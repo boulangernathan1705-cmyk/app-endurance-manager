@@ -102,8 +102,9 @@ test('a streamed iRacing endurance shows in the events list and under the home Â
   expect(errors).toEqual([]);
 });
 
-test('TDZ logo and endurance photo share the same mobile panel in the home',async({page})=>{
-  test.skip((page.viewportSize()?.width||0)>760,'Mobile card layout');
+test('TDZ logo and endurance photo share compact geometry in the home on desktop and mobile',async({page},info)=>{
+  const mobile=(page.viewportSize()?.width||0)<=760;
+  const errors=[];page.on('pageerror',error=>errors.push(error.message));
   await page.clock.setFixedTime(new Date('2026-11-25T10:00:00Z'));
   const date='2026-11-25', startsAt=Date.parse(date+'T20:00:00Z');
   const departure={id:'start',date,time:'21:00',startsAt,endsAt:startsAt+3600000,availability:[],crews:[]};
@@ -137,16 +138,37 @@ test('TDZ logo and endurance photo share the same mobile panel in the home',asyn
   const tint=card=>card.evaluate(el=>getComputedStyle(el).backgroundImage);
   const weekBackground=await tint(week);
   expect(weekBackground).toContain('linear-gradient(160deg');
+  await expect(week.locator('.week-block-kind')).toBeVisible();
+  await expect(week.locator('.week-block-plan')).toBeVisible();
+  expect(await week.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+  const weekLogo=await week.locator('.week-block-head').boundingBox();
+  const weekTitle=await week.locator('.week-block-title').boundingBox();
+  expect(weekLogo.x+weekLogo.width).toBeLessThanOrEqual(weekTitle.x+1);
   await page.getByRole('button',{name:'Liste',exact:true}).click();
   const list=page.locator('.tdz-agenda .race-card.tdz-event-artwork',{hasText:tdz.name});
   await expect(list.locator('.solo-card-stream')).toBeVisible();
   await expect(list.locator('.solo-card-start')).toBeVisible();
   await expect(list.locator('img.event-access-logo')).toHaveAttribute('src','/images/event-access/safe-lmu.png');
-  const listPanel=await list.locator('.race-card-type-logo').evaluate(geometry,null);
-  expect(listPanel[0]).toBeCloseTo(reference[0],1);
-  expect(listPanel.slice(1)).toEqual(reference.slice(1));
+  const listArt=list.locator('.race-card-type-logo');
+  const listPanel=await listArt.evaluate(geometry,null);
+  const enduList=page.locator('.tdz-agenda .race-card.is-endurance .endurance-card-head').first();
+  await expect(enduList).toBeVisible();
+  const listReference=await enduList.evaluate(geometry,null);
+  expect(listPanel[0]).toBeCloseTo(listReference[0],1);
+  expect(listPanel.slice(1)).toEqual(listReference.slice(1));
+  const [a,h,f]=await Promise.all([listArt.boundingBox(),list.locator('.race-head').boundingBox(),list.locator('.solo-card-foot').boundingBox()]);
+  expect(f.y).toBeGreaterThanOrEqual(a.y+a.height-1);
+  expect(f.x).toBeLessThan(h.x);
+  expect(f.width).toBeGreaterThan(h.width);
   expect(await list.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(0);
-  expect(await tint(list.locator('.race-card-body'))).toBe(weekBackground);
+  if(mobile)expect(await tint(list.locator('.race-card-body'))).toBe(weekBackground);
+  if(!mobile&&await page.evaluate(()=>matchMedia('(hover:hover) and (pointer:fine)').matches)){
+    await list.hover();
+    expect(await tint(list.locator('.race-card-body'))).toContain('linear-gradient(160deg');
+    expect(await listArt.evaluate(geometry,null)).toEqual(listPanel);
+    await page.mouse.move(0,0);
+  }
+  if(info.project.name.startsWith('chromium')||info.project.name.startsWith('android'))await list.screenshot({path:info.outputPath('tdz-list.png')});
   const tap=async card=>{
     if(await page.evaluate(()=>navigator.maxTouchPoints>0))await card.tap();
     else await card.click();
@@ -160,4 +182,5 @@ test('TDZ logo and endurance photo share the same mobile panel in the home',asyn
   await page.goto('/lmu/#accueil');
   await tap(page.locator('.week-block.is-endurance'));
   await expect(page.locator('.race-header h1')).toContainText(endu.name);
+  expect(errors).toEqual([]);
 });
