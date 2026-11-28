@@ -156,7 +156,9 @@ function multiRounds(event,departure,rounds,editor){
   const title=mineIn.length===rounds.length?`✓ Inscrit aux ${rounds.length} manches`:mineIn.length?`✓ Inscrit ${roundList(mineIn)}`:`Inscription aux ${rounds.length} manches`;
   const pilots=roundPilots(event,0,departure),capacity=Number(event.capacity)||null;
   const count=same?`${pilots}${capacity?` / ${capacity} places prises`:` pilote${pilots>1?'s':''} inscrit${pilots>1?'s':''}`}`:'Chaque manche a ses pilotes, ci-dessous.';
-  const block=`<section class="solo-entry-block${mineIn.length?' is-mine':''}"><span class="solo-entry-copy"><strong>${esc(title)}</strong><small>${esc(count)}</small></span>${quickActions(event,departure)}</section>`;
+  // Once the event has started, entering is over: the block stays only to tell the pilot where they raced.
+  const over=departure.startsAt<=Date.now()&&!mineIn.length;
+  const block=over?'':`<section class="solo-entry-block${mineIn.length?' is-mine':''}"><span class="solo-entry-copy"><strong>${esc(title)}</strong><small>${esc(count)}</small></span>${quickActions(event,departure)}</section>`;
   const cards=rounds.map((round,index)=>{
     const capacity=Number(round.capacity)||null,count=roundPilots(event,index,departure);
     return `<section class="solo-round-card${mineIn.includes(index)?' is-mine':''}"><p class="solo-round-card-title"><small>Manche ${index+1}</small><strong>${esc(eventCircuitName(event,round.circuit))}</strong>${mineIn.includes(index)?'<span class="planning-tag is-mine">Inscrit</span>':''}</p>${roundTiles(round)}${same?'':`<p class="solo-round-card-count">${capacity?`<strong>${count} / ${capacity}</strong> places prises`:`${count} pilote${count>1?'s':''}`}</p>${roundEntries(event,departure,index)}`}</section>`;

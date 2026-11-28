@@ -134,7 +134,10 @@ export function syncPlanning(root=globalThis.document){
     planning.dataset.offset=offset;
     state.planningWindow={event:planning.dataset.event,offset};
     const shown=days.filter((day,index)=>{const inside=index>=offset&&index<offset+span;day.classList.toggle('is-out',!inside);return inside;});
-    planning.querySelector('.planning-days').style.setProperty('--cols',shown.map(day=>day.querySelector('.planning-start[open]')?`minmax(${OPEN_MIN}px,1.8fr)`:day.classList.contains('is-past')?'minmax(170px,.75fr)':`minmax(${DAY_MIN}px,1fr)`).join(' '));
+    // A finished day is narrower than the others; when every shown day is finished they share the full width
+    // (a lone .75fr track would stop the page at three quarters).
+    const narrowPast=shown.some(day=>!day.classList.contains('is-past')||day.querySelector('.planning-start[open]'));
+    planning.querySelector('.planning-days').style.setProperty('--cols',shown.map(day=>day.querySelector('.planning-start[open]')?`minmax(${OPEN_MIN}px,1.8fr)`:day.classList.contains('is-past')?`minmax(170px,${narrowPast?'.75fr':'1fr'})`:`minmax(${DAY_MIN}px,1fr)`).join(' '));
     planning.classList.toggle('has-more',span<days.length);
     // Narrow columns (five or seven days at once): the count and the button go under the names.
     planning.classList.toggle('is-tight',planning.querySelector('.planning-scroll').clientWidth/span<560);
