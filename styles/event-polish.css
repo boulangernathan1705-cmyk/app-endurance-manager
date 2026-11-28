@@ -314,7 +314,7 @@
 .event-review-star-fill svg{fill:var(--em-warn);opacity:1}
 .event-review-picker input[type=range]{width:100%;box-sizing:border-box;min-height:30px;margin:0;accent-color:var(--em-warn);cursor:pointer;touch-action:pan-y;padding:0;background:transparent;border:0}
 .event-review-scale{display:flex;justify-content:space-between;font-size:12px;opacity:.75}
-.event-review-form textarea{display:block;width:100%;box-sizing:border-box;margin-top:6px;resize:vertical}
+.event-review-form textarea{display:block;width:100%;box-sizing:border-box;margin-top:6px;resize:vertical;font:inherit}
 .event-review-actions{display:flex;gap:var(--em-space-2);flex-wrap:wrap;align-items:center}
 .event-review-average span{color:var(--em-warn)}
 
@@ -329,7 +329,7 @@
 .event-review-replies>div{border-left:2px solid var(--em-border);padding-left:var(--em-space-3)}
 .event-review-reply{padding:10px 0;border-bottom:1px solid var(--em-border)}
 .event-review-reply-form{display:grid;gap:var(--em-space-2);margin:var(--em-space-2) 0}
-.event-review-reply-form textarea{display:block;width:100%;box-sizing:border-box;resize:vertical}
+.event-review-reply-form textarea{display:block;width:100%;box-sizing:border-box;resize:vertical;font:inherit}
 
 /* Keep every review control inside its own column, including long text on iOS. */
 .event-review-panel,.event-review-threads,.event-review-thread,.event-review-replies,.event-review-reply-form{min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}

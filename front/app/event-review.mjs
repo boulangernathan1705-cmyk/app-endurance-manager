@@ -5,37 +5,70 @@ const formatRating = value => Number(value).toLocaleString('fr-FR',{maximumFract
 const starPath = 'M16 2.5 20 11 29.5 12.4 22.7 19 24.3 28.3 16 24 7.7 28.3 9.3 19 2.5 12.4 12 11Z';
 const starMarkup = n => `<span class="event-review-star" data-star="${n}" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="${starPath}"/></svg><span class="event-review-star-fill"><svg viewBox="0 0 32 32"><path d="${starPath}"/></svg></span></span>`;
 
-export function bindRatingPicker(form, initial=3.5) {
+// A new review starts without a preset score: the pilot picks it (a preset would steer the vote).
+export function bindRatingPicker(form, initial=null) {
   const slider=form.elements.rating, output=form.querySelector('[data-rating-value]');
   const stars=[...form.querySelectorAll('[data-star]')];
+  const submit=form.querySelector('[type=submit]');
+  let chosen=initial!=null;
   const sync=()=>{
-    const value=Number(slider.value);
-    output.textContent=formatRating(value);
-    slider.setAttribute('aria-valuetext',formatRating(value)+' sur 5 étoiles');
+    const value=chosen?Number(slider.value):0;
+    output.textContent=chosen?formatRating(value):'–';
+    slider.setAttribute('aria-valuetext',chosen?formatRating(value)+' sur 5 étoiles':'Aucune note choisie');
     stars.forEach((star,index)=>star.style.setProperty('--star-fill',Math.max(0,Math.min(1,value-index))*100+'%'));
+    if(submit) submit.disabled=!chosen;
   };
-  slider.value=String(initial);
-  slider.addEventListener('input',sync);
-  slider.addEventListener('change',sync);
+  const pick=()=>{chosen=true;sync();};
+  slider.value=String(initial??0.5);
+  slider.addEventListener('input',pick);
+  slider.addEventListener('change',pick);
   stars.forEach((star,index)=>star.addEventListener('click',event=>{
     const rect=star.getBoundingClientRect();
     slider.value=String(index+(event.clientX-rect.left<rect.width/2?0.5:1));
-    sync();
+    pick();
     slider.focus({preventScroll:true});
   }));
   sync();
+  return {chosen:()=>chosen};
 }
 
-export async function mountEventReview(panel,eventId) {
+// One render per panel at a time: an older answer arriving late never overwrites a newer one.
+const renders=new WeakMap();
+const done={PUT:'Ton avis a été enregistré.',DELETE:'Ton avis a été supprimé.'};
+
+// Renders the panel. With refresh, a failed read is thrown to the caller (the action itself succeeded);
+// otherwise the panel stays empty. Every outcome replaces the previous content: nothing stale stays on screen.
+export async function mountEventReview(panel,eventId,{refresh=false}={}) {
   const path='/api/events/'+encodeURIComponent(eventId)+'/review';
+  const token={};renders.set(panel,token);
   let data;
-  try {data=await api(path);} catch {return;}
-  if (!panel.isConnected || !data.available) return;
+  try {data=await api(path);}
+  catch(error) {if(renders.get(panel)===token)panel.replaceChildren();if(refresh)throw error;return;}
+  if (!panel.isConnected || renders.get(panel)!==token) return;
+  panel.replaceChildren();
+  if (!data.available) return;
   if (!data.canVote && !data.own && data.average==null && !data.canReadThreads) return;
   panel.innerHTML='<h2>Avis et discussions</h2>'+(data.average!=null?`<p class="event-review-average"><span aria-hidden="true">★</span> <strong>${Number(data.average).toFixed(1).replace('.',',')}/5</strong> · ${data.count} avis</p>`:'');
+  // After a change, the panel is drawn again; the outcome is said below it, also when the read failed.
+  const after=async(method)=>{
+    let message=done[method];
+    try {await mountEventReview(panel,eventId,{refresh:true});}
+    catch {message+=' Actualise la page pour voir la mise à jour.';}
+    if (panel.isConnected) {const note=document.createElement('p');note.setAttribute('role','status');note.textContent=message;panel.append(note);}
+  };
   if (!data.canVote) {
     if(data.own) panel.insertAdjacentHTML('beforeend',`<p>Ton avis : ${formatRating(data.own.rating)}/5</p>${data.own.comment?`<p>${esc(data.own.comment)}</p>`:''}`);
-    if(data.canDelete) {const button=document.createElement('button');button.className='secondary-button';button.textContent='Supprimer mon avis';button.onclick=async()=>{if(!confirm('Supprimer ton avis et ses réponses ?'))return;try{await api(path,'DELETE');await mountEventReview(panel,eventId);}catch(error){alert(error.message);}};panel.append(button);}
+    if(data.canDelete) {
+      const button=document.createElement('button');button.type='button';button.className='secondary-button';button.textContent='Supprimer mon avis';
+      const status=document.createElement('span');status.setAttribute('role','status');
+      button.onclick=async()=>{
+        if(!confirm('Supprimer ton avis et ses réponses ?'))return;
+        button.disabled=true;status.textContent='';
+        try{await api(path,'DELETE');}catch(error){status.textContent=error.message;button.disabled=false;return;}
+        await after('DELETE');
+      };
+      panel.append(button,status);
+    }
     mountThreads(panel,path,data);
     return;
   }
@@ -43,7 +76,7 @@ export async function mountEventReview(panel,eventId) {
     <div class="event-review-picker">
       <p class="event-review-score"><strong data-rating-value></strong><span> / 5</span></p>
       <div class="event-review-stars" aria-hidden="true">${[1,2,3,4,5].map(starMarkup).join('')}</div>
-      <input type="range" name="rating" min="0.5" max="5" step="0.5" value="3.5" aria-label="Note sur 5 étoiles">
+      <input type="range" name="rating" min="0.5" max="5" step="0.5" value="0.5" aria-label="Note sur 5 étoiles">
       <div class="event-review-scale"><span>Insatisfait</span><span>Excellent</span></div>
     </div></fieldset>
     <label>Commentaire (facultatif)<textarea name="comment" maxlength="1000" rows="3" placeholder="Une suggestion sur le format, la durée, l’organisation…">${esc(data.own?.comment||'')}</textarea></label>
@@ -51,17 +84,21 @@ export async function mountEventReview(panel,eventId) {
     ${data.own&&!data.own.public?'<small class="event-review-visibility">Ton ancien avis reste anonyme jusqu’à sa republication.</small>':''}
     <div class="event-review-actions"><button class="primary-button" type="submit">${data.own?.public?'Modifier mon avis':'Publier mon avis'}</button>${data.own?'<button class="secondary-button" type="button" data-delete-review>Supprimer mon avis</button>':''}<span role="status"></span></div></form>`);
   const form=panel.querySelector('form'), status=form.querySelector('[role=status]');
-  bindRatingPicker(form,data.own?.rating??3.5);
+  const picker=bindRatingPicker(form,data.own?.rating??null);
   const save=async(method)=>{
     const buttons=[...form.querySelectorAll('button')]; buttons.forEach(b=>b.disabled=true);
+    status.textContent='';
     try {
       await api(path,method,method==='PUT'?{rating:Number(form.elements.rating.value),comment:form.elements.comment.value,public:true}:undefined);
-      await mountEventReview(panel,eventId);
-      if (panel.isConnected) panel.insertAdjacentHTML('beforeend','<p role="status">Ton avis a été enregistré.</p>');
-    } catch(error) {status.textContent=error.message;}
-    finally {buttons.forEach(b=>b.disabled=false);}
+    } catch(error) {
+      // The action failed: the form stays as typed, its buttons usable again.
+      status.textContent=error.message;
+      buttons.forEach(b=>b.disabled=b.type==='submit'&&!picker.chosen());
+      return;
+    }
+    await after(method);
   };
-  form.addEventListener('submit',e=>{e.preventDefault();void save('PUT');});
+  form.addEventListener('submit',e=>{e.preventDefault();if(picker.chosen())void save('PUT');});
   form.querySelector('[data-delete-review]')?.addEventListener('click',()=>{if(confirm('Supprimer ton avis et ses réponses ?'))void save('DELETE');});
   mountThreads(panel,path,data);
 }
