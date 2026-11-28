@@ -10,7 +10,7 @@ import {calendarType} from './season-calendar.mjs';
 import {app,state,esc,button,addMenu,notifyRender,activeGame,coversHour,can,otherGameEndurances} from './core.mjs';
 import {gameForEvent} from '../../shared/catalog.mjs';
 import {isSolo,eventAccessLogo,soloCardMeta,streamedStarts,mergedStream} from './solo.mjs';
-import {isStream,streamDetails,streamSpan,streamPlatform,streamUrl} from '../../shared/stream.mjs';
+import {isStream,streamDetails,streamSpan,streamPlatform,streamUrl,eventStreamUrl} from '../../shared/stream.mjs';
 import {isGrindfest} from '../../shared/grindfest.mjs';
 import {simForEvent,SIMS,simCatalog,isTraining,trainingSpan} from '../../shared/catalog.mjs';
 import {parisDay,weekStart,weekDays} from '../week-days.mjs';
@@ -73,7 +73,7 @@ function streamLine(event,starts=[]){
   const stream=isStream(event),info=streamer?{streamTime:streamer.streamTime,streamEnd:streamer.streamEnd}:stream?streamDetails(event):event.details||{};
   const span=streamSpan(info.streamTime,info.streamEnd);
   if(!span)return '';
-  const url=streamUrl(stream?info.streamUrl:state.communityStreamUrl)||'';
+  const url=stream?streamUrl(info.streamUrl)||'':eventStreamUrl(info,state.communityStreamUrl);
   const race=stream&&info.raceTime?` · 🏁 ${streamSpan(info.raceTime)}`:'';
   const link=url?`<span class="week-stream-link" role="link" tabindex="0" data-stream-url="${esc(url)}">▶ ${esc(streamPlatform(url))}</span>`:'';
   return `<span class="week-block-stream"><span>📺 ${esc(span)}${esc(race)}</span>${link}</span>`;
@@ -90,8 +90,8 @@ function planOf(item){
   const streamed=stream?null:starts.flatMap(start=>start.departure.availability||[]).find(reg=>reg.streamTime&&reg.status!=='unavailable');
   const info=stream?streamDetails(event):{...(event.details||{}),...(streamed&&!event.details?.streamTime?{streamTime:streamed.streamTime,streamEnd:streamed.streamEnd||''}:{})};
   if(info.streamTime||info.streamEnd){
-    const url=streamUrl(stream?info.streamUrl:state.communityStreamUrl)||'';
-    rows.push({key:clockMinutes(info.streamTime||info.streamEnd),cls:'is-stream',icon:'📺',label:'Stream',from:shortClock(info.streamTime),to:shortClock(info.streamEnd),
+    const url=stream?streamUrl(info.streamUrl)||'':eventStreamUrl(info,state.communityStreamUrl);
+    rows.push({key:clockMinutes(info.streamTime||info.streamEnd),cls:'is-stream',icon:'📺',label:info.streamerName?`Stream · ${info.streamerName}`:'Stream',from:shortClock(info.streamTime),to:shortClock(info.streamEnd),
       link:url?`<span class="week-stream-link" role="link" tabindex="0" data-stream-url="${esc(url)}">▶ ${esc(streamPlatform(url))}</span>`:''});
   }
   if(stream){if(info.raceTime)rows.push({key:clockMinutes(info.raceTime),icon:'🏁',label:'Course',from:shortClock(info.raceTime),to:''});}

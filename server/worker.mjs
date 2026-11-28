@@ -20,6 +20,7 @@ import {
 } from './community.mjs';
 import {isDevelopment} from './dev-environment.mjs';
 import {STREAM_SIM} from '../shared/stream.mjs';
+import {readStreamPreference, streamPreferenceStatement} from './event-stream-preferences.mjs';
 import {communityAccess, requirePermission, displayRole, ALL_PERMISSIONS, memberPermissions} from './access.mjs';
 // Solo races: a module each community turns on or off (settings of the members page).
 import {iracingSoloEnabled} from './iracing-visibility.mjs';
@@ -131,6 +132,7 @@ async function api(request, env) {
     // The community's stream link (« Annonce du jour »), for the events it streams on the week (members only).
     mayStream:access.status === 'member' && await mayStream(env, {permissions:access.permissions}, community, actor),
     communityStreamUrl:access.status === 'member' && soloRacesEnabled(env, community) ? announceStream(await botRecapSettings(env, community).catch(() => null)) : '',
+    eventStreamPreference:access.status === 'member' && actor.user && tdzOnly(community,isDevelopment(env)) && (can(actor,'create_race') || can(actor,'manage_races')) ? await readStreamPreference(env,community.id,actor.user.id) : null,
     combos:combosEnabled(community) && access.permissions.has('combos'),
     community:{id:community.id, slug:community.slug, name:community.name, shortName:community.shortName, discordInviteUrl:community.discordInviteUrl, appearance:appearanceOf(community)},
     ...(url.searchParams.has('crewRequests') && access.status === 'member' && actor.user ? {crewRequests:await listCrewRequests(env, actor, community).catch(() => null)} : {}),
@@ -239,7 +241,9 @@ async function api(request, env) {
     if (input.official === true && data.sim === STREAM_SIM) fail(400, 'Un stream reste dans sa communauté.');
     const owner = input.official === true ? OFFICIAL : community.id;
     await dropEmptyCommonStart(env, null, data);
-    await env.DB.prepare('INSERT INTO events(id,name,duration_hours,duration_minutes,event_type,circuit,schedule_pending,driver_change_required,format,access,capacity,rounds,categories,departures,created_by,created_at,community_id,sim,details) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(eventId, data.name, data.durationHours, data.durationMinutes, data.eventType, data.circuit, data.schedulePending?1:0, data.driverChangeRequired==null?null:(data.driverChangeRequired?1:0), data.format, data.access, data.capacity, JSON.stringify(data.rounds), JSON.stringify(data.categories), JSON.stringify(data.departures), actor.user.id, now(), owner, data.sim, JSON.stringify(data.details)).run();
+    const insert = env.DB.prepare('INSERT INTO events(id,name,duration_hours,duration_minutes,event_type,circuit,schedule_pending,driver_change_required,format,access,capacity,rounds,categories,departures,created_by,created_at,community_id,sim,details) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(eventId, data.name, data.durationHours, data.durationMinutes, data.eventType, data.circuit, data.schedulePending?1:0, data.driverChangeRequired==null?null:(data.driverChangeRequired?1:0), data.format, data.access, data.capacity, JSON.stringify(data.rounds), JSON.stringify(data.categories), JSON.stringify(data.departures), actor.user.id, now(), owner, data.sim, JSON.stringify(data.details));
+    const preference=tdzOnly(community,isDevelopment(env)) && owner===community.id ? streamPreferenceStatement(env,community.id,actor.user.id,input,data) : null;
+    if(preference) await env.DB.batch([insert,preference]); else await insert.run();
     return json({id:eventId}, 201);
   }
   // « Rendre officielle »: a race of the community becomes common to every community (managers); its entries and
@@ -300,10 +304,11 @@ async function api(request, env) {
       OR (r.streamer_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM json_each(?) s WHERE json_extract(s.value,'$.id')=r.streamer_id))
       OR EXISTS (SELECT 1 FROM json_each(?) h WHERE instr(',' || r.status || ',', ',' || h.value || ',') > 0)))`).bind(data.name, data.durationHours, data.durationMinutes, data.eventType, data.circuit, data.schedulePending?1:0, data.driverChangeRequired==null?null:(data.driverChangeRequired?1:0), data.access, data.capacity, JSON.stringify(data.rounds), cats, deps, data.sim, JSON.stringify(data.details), event.id, input.version, deps, cats, JSON.stringify(data.details.streamers || []), JSON.stringify(Array.from({length:24-data.durationHours},(_,i)=>`h${data.durationHours+i+1}`)));
     const refused = 'Modification impossible : événement modifié ailleurs, catégorie encore utilisée, ou disponibilités au-delà de la nouvelle durée. Ajuste les disponibilités concernées avant de raccourcir la course.';
-    if (moves) {
+    const preference=tdzOnly(community,isDevelopment(env)) && event.community_id===community.id ? streamPreferenceStatement(env,community.id,actor.user.id,input,data) : null;
+    if (moves || preference) {
       // One transaction: the entries move only if the race itself is saved (the last statement fails otherwise).
-      try { await env.DB.batch([...moves.statements(input.version), update,
-        env.DB.prepare("SELECT CASE WHEN (SELECT version FROM events WHERE id=?)<>? THEN json('refused') END").bind(event.id, input.version + 1)]); }
+      try { await env.DB.batch([...(moves?moves.statements(input.version):[]), update,
+        env.DB.prepare("SELECT CASE WHEN changes()=0 OR (SELECT version FROM events WHERE id=?)<>? THEN json('refused') END").bind(event.id, input.version + 1),...(preference?[preference]:[])]); }
       catch { fail(409, refused); }
     } else if (!(await update.run()).meta.changes) fail(409, refused);
     // The entered pilots are told what changed for them: the starts, the track, the length or the name.

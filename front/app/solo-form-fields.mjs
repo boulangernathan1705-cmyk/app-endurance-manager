@@ -1,5 +1,5 @@
 import {state,esc} from './core.mjs';
-import {streamUrl} from '../../shared/stream.mjs';
+import {streamUrl,eventStreamUrl} from '../../shared/stream.mjs';
 
 // The community's event types; an event keeps its type even once removed from the list.
 export function typeField(chosen){
@@ -33,11 +33,17 @@ export function clockState(input,on,error=''){
 // and the link is the community's (Discord setting). It decides the morning poster (@everyone or not) and the 📺 line.
 export function streamChoice(details={},editing=false){
   if(!state.eventTdz)return '';
-  const on=Boolean(details.streamTime),chosen=editing?(on?'yes':'no'):'',url=streamUrl(state.communityStreamUrl);
+  const on=Boolean(details.streamTime),chosen=editing?(on?'yes':'no'):'',pref=state.eventStreamPreference;
+  const url=editing&&on?eventStreamUrl(details,state.communityStreamUrl):pref?pref.streamUrl||'':streamUrl(state.communityStreamUrl)||'';
+  const name=editing&&on?details.streamerName||'':pref?.streamerName||'';
+  const remember=!editing&&!pref;
   const option=(value,label)=>`<label class="sim-option stream-choice-option"><input type="radio" name="eventStreamed" value="${value}" ${chosen===value?'checked':''} required><span>${label}</span></label>`;
   return `<fieldset class="sim-options stream-choice"><legend class="form-label">Stream</legend><div class="sim-option-row">${option('no','Sans stream')}${option('yes','📺 En stream')}</div></fieldset>
     <div data-stream-times ${on?'':'hidden'}><div class="solo-form-row">${timeInput('eventStreamTime','Début du stream',details.streamTime)}${timeInput('eventStreamEnd','Fin du stream',details.streamEnd)}</div>
-    <p class="creation-help stream-choice-link">${url?`Lien : <a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(url.replace(/^https:\/\/(www\.)?/,''))}</a>`:'Aucun lien de stream réglé : ajoute-le dans Administration › Discord.'}</p></div>`;
+    <label class="form-label">Nom du streamer <small>(facultatif)</small><input name="eventStreamerName" maxlength="60" value="${esc(name)}" placeholder="Nom du streamer"></label>
+    <label class="form-label">Lien du stream <small>(facultatif)</small><input name="eventStreamUrl" inputmode="url" maxlength="200" value="${esc(url)}" placeholder="https://twitch.tv/…"></label>
+    <p class="creation-help">${pref?'Paramètres mémorisés pour tes événements. Tu peux les modifier ponctuellement.':url?'Lien proposé par la communauté, modifiable.':'Aucun lien de stream réglé : renseigne ta chaîne ici.'}</p>
+    <label class="discord-check"><input type="checkbox" name="rememberStream" ${remember?'checked':''}><span>${pref?'Actualiser mes paramètres mémorisés':'Mémoriser pour mes prochains événements'}</span></label></div>`;
 }
 // « 22h → 1h » is the next morning (until 6h); otherwise the end must follow the start.
 export const endBefore=(start,end)=>Boolean(start&&end)&&(end===start||(end<start&&end>'06:00'));
@@ -52,4 +58,17 @@ export function syncStream(form){
     setClock(start,begin);setClock(end,training?form.elements.eventEnd.value:addMinutes(begin,120));
   }
   box.hidden=!on;clockState(start,on);clockState(end,on,endBefore(start.value,end.value)?'La fin du stream doit être après son début.':'');
+  for(const name of ['eventStreamerName','eventStreamUrl','rememberStream']) if(form.elements[name])form.elements[name].disabled=!on;
+  validateEventStreamUrl(form);
 }
+export function validateEventStreamUrl(form){
+  const field=form.elements.eventStreamUrl;if(!field)return;
+  field.setCustomValidity(!field.disabled&&field.value.trim()&&!streamUrl(field.value)?'Indique une chaîne Twitch, YouTube ou Kick.':'');
+}
+export function eventStreamFields(form){
+  const field=form.elements.eventStreamUrl;
+  if(!field||field.disabled)return {};
+  return {streamUrl:field.value.trim(),streamerName:form.elements.eventStreamerName.value.trim()};
+}
+export const rememberEventStream=form=>Boolean(form.elements.rememberStream&&!form.elements.rememberStream.disabled&&form.elements.rememberStream.checked);
+if(typeof document!=='undefined')document.addEventListener('input',event=>{if(event.target.name==='eventStreamUrl'&&event.target.form)validateEventStreamUrl(event.target.form);});

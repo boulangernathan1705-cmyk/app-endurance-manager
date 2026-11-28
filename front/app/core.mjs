@@ -186,6 +186,7 @@ export async function load() {
   // The community's stream link (Discord setting « Annonce du jour »): the events it streams link to it.
   state.mayStream=session.mayStream===true;
   state.communityStreamUrl=typeof session.communityStreamUrl==='string'?session.communityStreamUrl:'';
+  state.eventStreamPreference=session.eventStreamPreference && typeof session.eventStreamPreference==='object' ? session.eventStreamPreference : null;
   state.combos=session.combos===true;
   state.safeGuideUrl=typeof session.safeGuideUrl==='string'?session.safeGuideUrl:'';
   if (!state.soloRaces) state.listFormat='endurance';

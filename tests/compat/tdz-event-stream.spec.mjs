@@ -40,7 +40,10 @@ for(const width of [1440,390])test(`TDZ event: stream choice and training window
   await expect(form.locator('input[name="eventStreamed"]').first()).toHaveAttribute('required','');
   await form.locator('label:has(input[name="eventStreamed"][value="yes"])').click();
   await expect(form.locator('[data-stream-times]')).toBeVisible();
-  await expect(form.locator('[data-stream-times] a')).toHaveText('twitch.tv/lapraline_tdz');
+  await expect(form.locator('[name="eventStreamUrl"]')).toHaveValue('https://www.twitch.tv/lapraline_tdz');
+  await expect(form.locator('[name="rememberStream"]')).toBeChecked();
+  await form.locator('[name="eventStreamerName"]').fill('Organisateur test');
+  await form.locator('[name="eventStreamUrl"]').fill('https://www.twitch.tv/organisateur_test');
   await expect(form.locator('[name="eventStreamTime"]')).toHaveValue('20:00');
   await expect(form.locator('[name="eventStreamEnd"]')).toHaveValue('22:00');
   // An end before the start is refused (until 6h it is the next morning).
@@ -58,7 +61,8 @@ for(const width of [1440,390])test(`TDZ event: stream choice and training window
   await expect(form.locator('[data-solo-recap]')).toContainText('📺 20h–23h');
   await form.locator('[data-solo-submit]').click();
   await expect.poll(()=>saved).not.toBeNull();
-  expect(saved.details).toMatchObject({type:'TONDEUZ TRAINING',streamTime:'20:00',streamEnd:'23:00'});
+  expect(saved.details).toMatchObject({type:'TONDEUZ TRAINING',streamTime:'20:00',streamEnd:'23:00',streamUrl:'https://www.twitch.tv/organisateur_test',streamerName:'Organisateur test'});
+  expect(saved.rememberStream).toBe(true);
   expect(saved.rounds).toHaveLength(1);
   expect(saved.rounds[0]).toMatchObject({circuit:'spa',durationMinutes:120,practice:null,qualifying:null,capacity:null});
   expect(errors).toEqual([]);
@@ -96,6 +100,7 @@ test('TDZ event without stream sends no stream times',async({page})=>{
   await form.locator('[data-solo-submit]').click();
   await expect.poll(()=>saved).not.toBeNull();
   expect(saved.details.streamTime).toBe('');expect(saved.details.streamEnd).toBe('');
+  expect(saved.details.streamUrl).toBeUndefined();expect(saved.rememberStream).toBe(false);
 });
 test('TDZ rally night asks the stream too',async({page})=>{
   let saved=null;
