@@ -155,11 +155,24 @@ test('TDZ logo and endurance photo share compact geometry in the home on desktop
   await expect(enduList).toBeVisible();
   const listReference=await enduList.evaluate(geometry,null);
   expect(listPanel[0]).toBeCloseTo(listReference[0],1);
-  expect(listPanel.slice(1)).toEqual(listReference.slice(1));
-  const [a,h,f]=await Promise.all([listArt.boundingBox(),list.locator('.race-head').boundingBox(),list.locator('.solo-card-foot').boundingBox()]);
-  expect(f.y).toBeGreaterThanOrEqual(a.y+a.height-1);
-  expect(f.x).toBeLessThan(h.x);
-  expect(f.width).toBeGreaterThan(h.width);
+  // List artwork shares the week diagonal and width, not a fixed height.
+  expect(listPanel.slice(2)).toEqual(listReference.slice(2));
+  const [a,h,f,body,photo,enduBody,starts,fill]=await Promise.all([
+    listArt.boundingBox(),list.locator('.race-head').boundingBox(),list.locator('.solo-card-foot').boundingBox(),
+    list.locator('.race-card-body').boundingBox(),enduList.boundingBox(),
+    page.locator('.tdz-agenda .race-card.is-endurance .race-card-body').first().boundingBox(),
+    page.locator('.tdz-agenda .race-card.is-endurance .race-starts').first().boundingBox(),
+    page.locator('.tdz-agenda .race-card.is-endurance .race-fill').first().boundingBox()
+  ]);
+  expect(a.height).toBeCloseTo(body.height,0);
+  expect(photo.height).toBeCloseTo(enduBody.height,0);
+  expect(a.x+a.width).toBeLessThanOrEqual(h.x+1);
+  expect(f.x).toBeGreaterThanOrEqual(a.x+a.width-1);
+  expect(f.y+f.height).toBeLessThanOrEqual(a.y+a.height+1);
+  expect(starts.x).toBeGreaterThanOrEqual(photo.x+photo.width-1);
+  expect(fill.x).toBeGreaterThanOrEqual(photo.x+photo.width-1);
+  await expect(page.locator('.tdz-agenda .race-card.is-endurance .race-date')).toBeHidden();
+  await expect(page.locator('.tdz-agenda .race-card.is-endurance .race-day > em')).toBeHidden();
   expect(await list.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(0);
   if(mobile)expect(await tint(list.locator('.race-card-body'))).toBe(weekBackground);
   if(!mobile&&await page.evaluate(()=>matchMedia('(hover:hover) and (pointer:fine)').matches)){
