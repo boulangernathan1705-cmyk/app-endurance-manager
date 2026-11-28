@@ -53,6 +53,7 @@ for(const game of ['lmu','iracing'])test(`${game}: mobile cards show the simulat
     const cards=page.locator('.race-card');
     await expect(cards).toHaveCount(circuits.length);
     const artworkSizes=[];
+    const artworkShapes=[];
     for(const card of await cards.all()){
       await expect(card.locator('.circuit-visual')).toHaveCount(0);
       const art=card.locator('.race-card-top > .endurance-card-head'),head=card.locator('.race-head'),date=head.locator('.race-date'),times=card.locator('.race-starts');
@@ -65,6 +66,8 @@ for(const game of ['lmu','iracing'])test(`${game}: mobile cards show the simulat
       expect(await art.evaluate(el=>getComputedStyle(el).clipPath)).toContain('polygon');
       const [a,h,d,t,badgeBox]=await Promise.all([art.boundingBox(),head.boundingBox(),date.boundingBox(),times.boundingBox(),badge.boundingBox()]);
       artworkSizes.push(Math.round(a.width));
+      artworkShapes.push(await art.evaluate(el=>[getComputedStyle(el).clipPath,getComputedStyle(el,'::after').clipPath].join('|')));
+      expect(a.height).toBeCloseTo(104,0);
       expect(a.width).toBeGreaterThanOrEqual(82);
       expect(a.height).toBeGreaterThanOrEqual(82);
       expect(a.x+a.width).toBeLessThanOrEqual(h.x+1);
@@ -78,7 +81,31 @@ for(const game of ['lmu','iracing'])test(`${game}: mobile cards show the simulat
 
     }
     expect(new Set(artworkSizes).size).toBe(1);
+    expect(new Set(artworkShapes).size).toBe(1);
   }
+});
+
+for(const game of ['lmu','iracing'])test(`${game}: desktop artwork geometry is independent of the title and schedule`,async({page})=>{
+  await page.setViewportSize({width:1440,height:900});
+  const circuits=game==='lmu'?['spa','le-mans']:['iracing-spa','iracing-sebring'];
+  const events=circuits.map((circuit,index)=>race(game,{id:'desktop-'+index,circuit,name:index?'Production Endurance Challenge with a long title':'Spa',departures:index?[start(),{...start('second'),date:'2090-10-17',startsAt:Date.parse('2090-10-17T12:00:00Z')}]:[start()]}));
+  await boot(page,game,events);
+  await page.mouse.move(0,0);
+  const cards=page.locator('button.race-card.is-endurance');
+  await expect(cards).toHaveCount(2);
+  const geometry=[];
+  for(const card of await cards.all()){
+    const art=card.locator('.endurance-card-head'),head=card.locator('.race-head'),times=card.locator('.race-starts');
+    await expect(art).toBeVisible();
+    await expect(times).toBeVisible();
+    const [a,h,t]=await Promise.all([art.boundingBox(),head.boundingBox(),times.boundingBox()]);
+    expect(a.height).toBeCloseTo(104,0);
+    expect(t.y).toBeGreaterThanOrEqual(a.y+a.height-1);
+    expect(t.x).toBeLessThan(h.x);
+    expect(await card.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+    geometry.push(await art.evaluate(el=>[Math.round(el.getBoundingClientRect().width),getComputedStyle(el).clipPath,getComputedStyle(el,'::after').clipPath].join('|')));
+  }
+  expect(new Set(geometry).size).toBe(1);
 });
 
 test('LMU mobile: a full ten-start weekend stays compact without hiding departures or categories',async({page})=>{
