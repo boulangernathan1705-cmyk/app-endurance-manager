@@ -13,6 +13,7 @@ Point d'entrée après [AGENTS.md](../AGENTS.md). Lire seulement les documents u
 | LMU / iRacing | [MULTI_GAME.md](MULTI_GAME.md), [IRACING_SYNC.md](IRACING_SYNC.md) |
 | Discord | [DISCORD_ROLES.md](DISCORD_ROLES.md), [CREW_DISCORD.md](CREW_DISCORD.md), [DISCORD_WEEKLY.md](DISCORD_WEEKLY.md) |
 | Gridfest | [GRIDFEST.md](GRIDFEST.md) |
+| Avis et discussions | [EVENT_REVIEWS.md](EVENT_REVIEWS.md) |
 | Performance et coûts | [REQUEST_USAGE.md](REQUEST_USAGE.md), [OPTIMISATION.md](OPTIMISATION.md) |
 | Confidentialité et sécurité | [PRIVACY.md](PRIVACY.md), [SECURITY_AUDIT.md](SECURITY_AUDIT.md) |
 | Plugin SimHub (source distincte) | [Dépôt du plugin](https://github.com/boulangernathan1705-cmyk/endurance-manager-plugin), voir son AGENTS.md et docs/README.md |

@@ -4,11 +4,13 @@ import {requirePermission} from './access.mjs';
 import {isGrindfest, streamersOf, assignStreamerWaitlist} from '../shared/grindfest.mjs';
 import {isStream} from '../shared/stream.mjs';
 import {simForEvent} from '../shared/catalog.mjs';
+import {isDevelopment} from './dev-environment.mjs';
 
 export const REVIEW_WINDOW = 7 * 86400000;
 export const REVIEW_GRACE = 30 * 60000;
 export const REVIEW_RETENTION = 30 * 86400000;
 const PAGE_SIZE=20;
+const SOLICIT_BATCH=5, SOLICIT_SCAN=25;
 const pageOffset = request => Math.max(0,Math.min(100000,Math.floor(Number(new URL(request.url).searchParams.get('offset'))||0)));
 const displayName = `COALESCE(NULLIF(m.nickname,''),u.name,'Pilote')`;
 export function validateReply(input) {
@@ -74,10 +76,15 @@ export async function solicitEventReviews(env, at=Date.now()) {
       AND e.last_start+COALESCE(NULLIF(e.duration_minutes,0),e.duration_hours*60)*60000+? BETWEEN MAX(?,COALESCE(json_extract(c.modules,'$.eventReviewsSince'),?)) AND ?
       AND EXISTS (SELECT 1 FROM registrations r WHERE r.event_id=e.id AND r.community_id=c.id)
       AND NOT EXISTS (SELECT 1 FROM event_review_sessions s WHERE s.event_id=e.id AND s.community_id=c.id)
-    ORDER BY e.last_start LIMIT 5`,at-REVIEW_WINDOW-2*86400000,at,REVIEW_GRACE,at-REVIEW_WINDOW,at,at);
+    ORDER BY e.last_start LIMIT ?`,at-REVIEW_WINDOW-2*86400000,at,REVIEW_GRACE,at-REVIEW_WINDOW,at,at,SOLICIT_SCAN);
+  let opened=0;
   for (const event of candidates) {
+    // A race the SQL filter keeps but that cannot open (e.g. a pending start later than the real ones) is skipped
+    // without using one of the five slots: it can no longer hold back the races behind it.
+    if (opened>=SOLICIT_BATCH) break;
     const opens=reviewOpensAt(event), community=event.review_community;
     if (opens===null || opens>at || opens+REVIEW_WINDOW<=at) continue;
+    opened++;
     const rows=await all(env,`SELECT r.departure_id,r.status,r.streamer_id,r.round_choices,p.user_id,
        EXISTS(SELECT 1 FROM event_absences a WHERE a.event_id=r.event_id AND a.community_id=r.community_id AND a.user_id=p.user_id) AS absent
        FROM registrations r JOIN participants p ON p.id=r.participant_id
@@ -93,7 +100,7 @@ export async function solicitEventReviews(env, at=Date.now()) {
         FROM event_review_eligible WHERE event_id=? AND community_id=?`).bind(payload,Math.floor(at/1000),event.id,community)
     ]);
   }
-  return candidates.length;
+  return opened;
 }
 
 // A fixed event-relative expiry, never extended by a new reply. The aggregate is kept without identities.
@@ -116,10 +123,19 @@ function publicReview(row,actor,admin) {
   return {key:row.review_key,author:row.author,rating:row.rating,comment:row.comment,createdAt:row.created_at,replyCount:row.reply_count,mine:row.user_id===actor.user.id,canModerate:admin};
 }
 export async function eventReviewsApi(path,method,request,env,actor,community) {
-  const adminPath=path==='/api/event-reviews/admin';
+  const adminPath=path==='/api/event-reviews/admin', devRun=path==='/api/event-reviews/dev-run';
   const match=path.match(/^\/api\/events\/([^/]+)\/review(?:\/(threads|[^/]+)(?:\/(replies|comment)(?:\/([^/]+))?)?)?$/);
-  if (!adminPath&&!match) return null;
+  if (!adminPath&&!match&&!devRun) return null;
   if (!actor.user || !community.modules?.eventReviews) fail(404,'Module Avis et discussions désactivé.');
+  // Dev has no Cron Trigger: a platform manager runs only these two passes (bell notifications, never Discord).
+  if (devRun) {
+    if (!isDevelopment(env)) fail(404,'Fonction indisponible.');
+    if (!actor.manager) fail(403,'Réservé aux gestionnaires de la plateforme.');
+    if (method!=='POST') fail(405,'Action indisponible.');
+    await rateLimit(request,env,'event-review-dev-run',10);
+    const at=Date.now();
+    return json({opened:await solicitEventReviews(env,at),archived:await purgeEventDiscussions(env,at)});
+  }
   const admin=can(actor,'admin'), offset=pageOffset(request);
   if (adminPath) {
     requirePermission(actor,'admin');
@@ -138,7 +154,7 @@ export async function eventReviewsApi(path,method,request,env,actor,community) {
       FROM event_review_sessions s JOIN events e ON e.id=s.event_id
       LEFT JOIN event_reviews r ON r.event_id=s.event_id AND r.community_id=s.community_id
       WHERE s.community_id=? GROUP BY s.event_id,s.community_id ORDER BY s.opens_at DESC LIMIT 21 OFFSET ?`,community.id,offset);
-    return json({events:events.slice(0,20),more:events.length>20});
+    return json({events:events.slice(0,20),more:events.length>20,devRun:isDevelopment(env)&&Boolean(actor.manager)});
   }
   const event=await eventById(env,match[1],community);
   const at=Date.now(),finish=reviewOpensAt(event),args=[event.id,community.id];
@@ -186,7 +202,8 @@ export async function eventReviewsApi(path,method,request,env,actor,community) {
       await rateLimit(request,env,'event-review-reply',30);
       const input=await body(request,8192),comment=validateReply(input);
       let recipient=review.user_id;
-      if(input.replyTo){
+      if(input.replyTo!=null){
+        if(typeof input.replyTo!=='string' || input.replyTo.length>64)fail(400,'Réponse introuvable.');
         const target=await env.DB.prepare('SELECT user_id FROM event_review_replies WHERE id=? AND review_key=?').bind(input.replyTo,part).first();
         if(!target)fail(404,'Réponse introuvable.');
         recipient=target.user_id;
@@ -221,7 +238,8 @@ export async function eventReviewsApi(path,method,request,env,actor,community) {
     await env.DB.prepare('DELETE FROM event_reviews WHERE event_id=? AND community_id=? AND user_id=?').bind(...args,actor.user.id).run();
     return json({ok:true});
   }
-  if (!open || !session.eligible) fail(403,'Tu ne peux plus évaluer cet événement.');
+  if (!session.eligible) fail(403,'Seuls les participants peuvent noter cet événement.');
+  if (!open) fail(403,'Les votes sont clos pour cet événement.');
   if (method!=='PUT') fail(405,'Action indisponible.');
   const input=await body(request,8192),data=validateReview(input);
   if(input.public!==true)fail(400,'Confirme que ton avis et ton pseudo seront visibles par la communauté.');
