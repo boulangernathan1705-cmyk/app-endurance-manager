@@ -9,7 +9,7 @@ for(const width of [1440,390])test(`TDZ event: stream choice and training window
   let saved=null;
   await page.route('**/api/**',route=>{
     const request=route.request(),pathname=new URL(request.url()).pathname;let data={ok:true};
-    if(pathname==='/api/session')data={user:{id:'111111111111111111',name:'Admin',communityIntroSeen:true},access:'member',permissions:['access','admin','create_race','manage_races','endurance','solo_open'],soloRaces:true,eventTdz:true,eventTypes:['OPEN','SAFE','BOULOULES','TONDEUZ TRAINING'],communityStreamUrl:'https://www.twitch.tv/lapraline_tdz',community:{id:'tdz',slug:'tdz',name:'TDZ',appearance:{}},communities:[]};
+    if(pathname==='/api/session')data={user:{id:'111111111111111111',name:'Admin',communityIntroSeen:true},access:'member',permissions:['access','admin','create_race','manage_races','endurance','solo_open'],soloRaces:true,eventTdz:true,eventTypes:['OPEN','SAFE','BOULOULES','TONDEUZ TRAINING'],communityStreamUrl:'https://www.twitch.tv/lapraline_tdz',eventStreamPreference:saved?.rememberStream?{streamUrl:saved.details.streamUrl,streamerName:saved.details.streamerName}:null,community:{id:'tdz',slug:'tdz',name:'TDZ',appearance:{}},communities:[]};
     else if(['/api/events','/api/races'].includes(pathname)&&request.method()==='GET')data={events:[]};
     else if(pathname==='/api/races'&&request.method()==='POST'){saved=request.postDataJSON();data={id:EVENT};}
     else if(pathname.includes('notifications'))data={notifications:[],unread:0};
@@ -65,6 +65,19 @@ for(const width of [1440,390])test(`TDZ event: stream choice and training window
   expect(saved.rememberStream).toBe(true);
   expect(saved.rounds).toHaveLength(1);
   expect(saved.rounds[0]).toMatchObject({circuit:'spa',durationMinutes:120,practice:null,qualifying:null,capacity:null});
+  await page.goto('/events/');
+  await page.locator('.add-menu-toggle').click();
+  await page.getByRole('menuitem',{name:/Événement/}).click();
+  await form.locator('[name="eventName"]').fill('Course suivante');
+  await form.locator('label:has(input[name="eventType"][value="OPEN"])').click();
+  await next.click();
+  await expect(form.locator('input[name="eventStreamed"]:checked')).toHaveCount(0);
+  await form.locator('label:has(input[name="eventStreamed"][value="yes"])').click();
+  await expect(form.locator('[name="eventStreamerName"]')).toHaveValue('Organisateur test');
+  await expect(form.locator('[name="eventStreamUrl"]')).toHaveValue('https://www.twitch.tv/organisateur_test');
+  await expect(form.locator('[name="rememberStream"]')).not.toBeChecked();
+  await form.locator('[name="eventStreamUrl"]').fill('https://example.com/live');
+  expect(await form.locator('[name="eventStreamUrl"]').evaluate(el=>el.checkValidity())).toBe(false);
   expect(errors).toEqual([]);
 });
 test('TDZ event without stream sends no stream times',async({page})=>{

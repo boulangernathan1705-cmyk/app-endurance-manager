@@ -102,7 +102,7 @@ function raceBlock(race, url) {
 // streamName, streams:[{item, time}]}. live: items are the stream's; rest: the day's other races, below them.
 export function posterModel(items, site, {live = false, timestamp = Date.now(), rest = []} = {}) {
   const entries=items.map(item=>item.kind==='stream'?item.data.stream:(site.streams||[]).find(s=>s.item===item.data.id)).filter(Boolean);
-  const custom=entries.some(entry=>Object.hasOwn(entry,'streamUrl')||entry.streamerName);
+  const custom=items.some(item=>item.kind==='event'&&(site.streams||[]).some(entry=>entry.item===item.data.id&&(Object.hasOwn(entry,'streamUrl')||entry.streamerName)));
   const channels=custom?[...new Set(entries.map(entry=>eventStreamUrl(entry,site.streamUrl)))]:[];
   const streamUrl=custom?(channels.length===1?channels[0]:''):items.find(item => item.kind === 'stream' && item.data.stream?.streamUrl)?.data.stream.streamUrl || site.streamUrl || '';
   const channel = URL.canParse(streamUrl) ? new URL(streamUrl).pathname.split('/').filter(Boolean)[0] || '' : '';

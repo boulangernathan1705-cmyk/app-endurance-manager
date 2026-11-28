@@ -641,3 +641,15 @@ test('a day announced in two messages by the previous layout keeps them until mi
   await announceCommunity(env,TDZ,settings(),MORNING+HOUR);
   assert.equal(calls.filter(call=>call.path.startsWith('/channels/')).length,0,'not redrawn, not doubled');
 });
+
+
+test('poster with distinct TDZ streams does not attribute every event to the community channel',()=>{
+ const at=Date.parse('2026-11-25T20:00:00Z');
+ const event=id=>({kind:'event',data:{id,name:'Course '+id,sim:'lmu',tdz:true,type:'OPEN',access:'open',startsAt:at,entered:0,rounds:[{circuit:'spa',durationMinutes:30}]}});
+ const site={streamUrl:'https://www.twitch.tv/default_channel',streamName:'Défaut',streams:[{item:'a',time:'20:00',streamUrl:'https://www.twitch.tv/chaine_a',streamerName:'Pilote A'},{item:'b',time:'21:00',streamUrl:'https://www.twitch.tv/chaine_b',streamerName:'Pilote B'}]};
+ const model=posterModel([event('a'),event('b')],site,{live:true,timestamp:at});
+ assert.equal(model.streamUrl,'');assert.equal(model.streamer,'');
+ assert.match(posterText(model),/\[Pilote A\]\(https:\/\/www\.twitch\.tv\/chaine_a\)/);
+ assert.match(posterText(model),/\[Pilote B\]\(https:\/\/www\.twitch\.tv\/chaine_b\)/);
+ assert.doesNotMatch(posterText(model),/default_channel/);
+});
