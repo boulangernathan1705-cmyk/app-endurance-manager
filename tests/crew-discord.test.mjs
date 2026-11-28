@@ -441,6 +441,25 @@ test('a deleted crew is closed at once, and nothing happens without the module',
   assert.ok(closed.closed_at);
 });
 
+test('a race postponed by iRacing keeps its voice for two weeks after its old finish, then closes it', async () => {
+  const {POSTPONED_HOLD}=await import('../shared/duration.mjs');
+  const {DB,req,login,sync}=harness();
+  await login(ADMIN,'admin','Orga');await login(PILOT,'pilot','Alice');
+  assert.equal((await req('/api/events','POST',race,'admin')).status,201);
+  const event=(await req('/api/events','GET',null,'admin')).data.events[0];
+  const departure=event.departures[0], base=`/api/events/${event.id}/departures/${departure.id}`;
+  assert.equal((await req(base+'/registrations','POST',{name:'x',category:'GT3',status:'whole'},'pilot')).status,201);
+  assert.equal((await req(base+'/crews','POST',{name:'Solo',category:'GT3'},'pilot')).status,201);
+  assert.equal((await req('/api/community/modules','PATCH',{crewChannels:true},'admin')).status,200);
+  assert.equal((await sync(departure.startsAt-2*HOUR)).opened,1);
+  DB.db.prepare("UPDATE events SET official_schedule_status='postponed'").run();
+  const minutes=Number(event.durationMinutes)||Number(event.durationHours)*60;
+  const endsAt=departure.startsAt+(minutes+30)*60_000;
+  assert.equal((await sync(endsAt+CLOSE_AFTER+HOUR)).closed,0,'kept while a new date may come');
+  assert.equal(DB.db.prepare('SELECT closed_at FROM crew_discord').get().closed_at,null);
+  assert.equal((await sync(endsAt+CLOSE_AFTER+POSTPONED_HOLD+HOUR)).closed,1,'not kept forever');
+});
+
 test('a recap or a voice channel deleted on Discord is made again', async () => {
   const {DB,req,login,sync,discord}=harness();
   await login(ADMIN,'admin','Orga');await login(PILOT,'pilot','Alice');
