@@ -108,10 +108,10 @@ test('TDZ logo and endurance photo share compact geometry in the home on desktop
   await page.clock.setFixedTime(new Date('2026-11-25T10:00:00Z'));
   const date='2026-11-25', startsAt=Date.parse(date+'T20:00:00Z');
   const departure={id:'start',date,time:'21:00',startsAt,endsAt:startsAt+3600000,availability:[],crews:[]};
-  const tdz={id:'tdz-sample',name:'Course TDZ de test',format:'solo',sim:'lmu',access:'safe',details:{type:'SAFE',streamTime:'21:00',streamEnd:'23:00'},
+  const tdz={id:'tdz-sample',name:'Course TDZ de test avec un titre particulièrement long pour vérifier le panneau du logo lorsque les informations occupent plusieurs lignes',format:'solo',sim:'lmu',access:'safe',details:{type:'SAFE',streamTime:'21:00',streamEnd:'23:00'},
     circuit:'cota',rounds:[{circuit:'cota',durationMinutes:30,practice:10,qualifying:5}],categories:[],version:1,absences:[],departures:[departure]};
   const endu={id:'endurance-sample',name:'Course endurance de test',format:'endurance',circuit:'cota',eventType:'lmu',
-    categories:['Hypercar'],durationMinutes:120,version:1,details:{},absences:[],departures:[{...departure,id:'endurance-start'}]};
+    categories:['Hypercar'],durationMinutes:120,version:1,details:{},absences:[],departures:[12,14,16,20].map(h=>({...departure,id:'endurance-start-'+h,time:(h+1)+':00',startsAt:Date.parse(date+'T'+h+':00:00Z'),endsAt:Date.parse(date+'T'+h+':00:00Z')+120*60000}))};
   await page.route('**/api/**',route=>{
     const url=new URL(route.request().url());
     let data={ok:true};
@@ -132,8 +132,15 @@ test('TDZ logo and endurance photo share compact geometry in the home on desktop
   const reference=await track.evaluate(geometry,null);
   const weekPanel=await week.evaluate(geometry,'::before');
   expect(weekPanel[0]).toBeCloseTo(reference[0],1);
-  expect(weekPanel.slice(1)).toEqual(reference.slice(1));
-  expect(reference[1]).toBeCloseTo(104,0);
+  expect(weekPanel.slice(2)).toEqual(reference.slice(2));
+  const enduWeek=page.locator('.week-block.is-endurance');
+  await expect(enduWeek.locator('.week-plan-row')).toHaveCount(4);
+  const [enduranceHeight,tdzHeight]=await Promise.all([enduWeek.evaluate(el=>el.clientHeight),week.evaluate(el=>el.clientHeight)]);
+  expect(reference[1]).toBeGreaterThan(104);
+  expect(weekPanel[1]).toBeGreaterThan(104);
+  expect(reference[1]).toBeCloseTo(enduranceHeight,0);
+  expect(weekPanel[1]).toBeCloseTo(tdzHeight,0);
+  expect(await week.evaluate(el=>parseFloat(getComputedStyle(el,'::after').height))).toBeCloseTo(tdzHeight,0);
   expect(reference[2]).toContain('polygon');
   const tint=card=>card.evaluate(el=>getComputedStyle(el).backgroundImage);
   const weekBackground=await tint(week);
