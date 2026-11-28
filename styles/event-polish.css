@@ -296,3 +296,42 @@
     max-width:440px!important;
   }
 }
+
+/* Optional post-event review: accessible native half-star slider. */
+.event-review-panel:empty{display:none}
+.event-review-panel{margin-top:var(--em-space-4);padding:var(--em-space-4);border:1px solid var(--em-border);border-radius:var(--em-radius-md)}
+.event-review-panel h2{margin:0 0 var(--em-space-3);font-size:18px}
+.event-review-form{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--em-space-3);width:100%;max-width:640px;min-width:0;box-sizing:border-box}
+.event-review-form fieldset{border:0;margin:0;padding:0;min-width:0;max-width:100%}
+.event-review-picker{width:min(100%,320px);margin:12px auto 0;display:grid;gap:var(--em-space-2);justify-items:stretch}
+.event-review-score{margin:0;text-align:center;font-size:16px;color:inherit}
+.event-review-score strong{font-size:30px;line-height:1.15;color:var(--em-warn);font-variant-numeric:tabular-nums}
+.event-review-score span{opacity:.7}
+.event-review-stars{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--em-space-2);align-items:center}
+.event-review-star{display:block;position:relative;cursor:pointer;aspect-ratio:1;--star-fill:0%}
+.event-review-star svg{display:block;width:100%;height:100%;fill:var(--em-faint);opacity:.65}
+.event-review-star-fill{display:block;position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--star-fill)) 0 0);pointer-events:none}
+.event-review-star-fill svg{fill:var(--em-warn);opacity:1}
+.event-review-picker input[type=range]{width:100%;box-sizing:border-box;min-height:30px;margin:0;accent-color:var(--em-warn);cursor:pointer;touch-action:pan-y;padding:0;background:transparent;border:0}
+.event-review-scale{display:flex;justify-content:space-between;font-size:12px;opacity:.75}
+.event-review-form textarea{display:block;width:100%;box-sizing:border-box;margin-top:6px;resize:vertical;font:inherit}
+.event-review-actions{display:flex;gap:var(--em-space-2);flex-wrap:wrap;align-items:center}
+.event-review-average span{color:var(--em-warn)}
+
+.event-review-visibility{display:block;min-width:0;max-width:100%;font-size:12px;line-height:1.4;overflow-wrap:anywhere;opacity:.8}
+.event-review-threads{margin-top:var(--em-space-4)}
+.event-review-threads>summary,.event-review-replies>summary{cursor:pointer;font-weight:600;padding:9px 0}
+.event-review-thread{border-top:1px solid var(--em-border);padding:var(--em-space-3) 0}
+.event-review-thread-head{display:flex;justify-content:space-between;gap:var(--em-space-3);align-items:center}
+.event-review-thread-rating{color:var(--em-warn);white-space:nowrap}
+.event-review-thread p,.event-review-reply p{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0}
+.event-review-thread small,.event-review-reply small{display:block;opacity:.7}
+.event-review-replies>div{border-left:2px solid var(--em-border);padding-left:var(--em-space-3)}
+.event-review-reply{padding:10px 0;border-bottom:1px solid var(--em-border)}
+.event-review-reply-form{display:grid;gap:var(--em-space-2);margin:var(--em-space-2) 0}
+.event-review-reply-form textarea{display:block;width:100%;box-sizing:border-box;resize:vertical;font:inherit}
+
+/* Keep every review control inside its own column, including long text on iOS. */
+.event-review-panel,.event-review-threads,.event-review-thread,.event-review-replies,.event-review-reply-form{min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
+.event-review-form>*,.event-review-actions>*{min-width:0;max-width:100%;box-sizing:border-box}
+.event-review-actions button{white-space:normal}

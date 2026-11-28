@@ -53,6 +53,7 @@ for(const game of ['lmu','iracing'])test(`${game}: mobile cards show the simulat
     const cards=page.locator('.race-card');
     await expect(cards).toHaveCount(circuits.length);
     const artworkSizes=[];
+    const artworkShapes=[];
     for(const card of await cards.all()){
       await expect(card.locator('.circuit-visual')).toHaveCount(0);
       const art=card.locator('.race-card-top > .endurance-card-head'),head=card.locator('.race-head'),date=head.locator('.race-date'),times=card.locator('.race-starts');
@@ -65,6 +66,8 @@ for(const game of ['lmu','iracing'])test(`${game}: mobile cards show the simulat
       expect(await art.evaluate(el=>getComputedStyle(el).clipPath)).toContain('polygon');
       const [a,h,d,t,badgeBox]=await Promise.all([art.boundingBox(),head.boundingBox(),date.boundingBox(),times.boundingBox(),badge.boundingBox()]);
       artworkSizes.push(Math.round(a.width));
+      artworkShapes.push(await art.evaluate(el=>[getComputedStyle(el).clipPath,getComputedStyle(el,'::after').clipPath].join('|')));
+      expect(a.height).toBeCloseTo(104,0);
       expect(a.width).toBeGreaterThanOrEqual(82);
       expect(a.height).toBeGreaterThanOrEqual(82);
       expect(a.x+a.width).toBeLessThanOrEqual(h.x+1);
@@ -78,7 +81,31 @@ for(const game of ['lmu','iracing'])test(`${game}: mobile cards show the simulat
 
     }
     expect(new Set(artworkSizes).size).toBe(1);
+    expect(new Set(artworkShapes).size).toBe(1);
   }
+});
+
+for(const game of ['lmu','iracing'])test(`${game}: desktop artwork geometry is independent of the title and schedule`,async({page})=>{
+  await page.setViewportSize({width:1440,height:900});
+  const circuits=game==='lmu'?['spa','le-mans']:['iracing-spa','iracing-sebring'];
+  const events=circuits.map((circuit,index)=>race(game,{id:'desktop-'+index,circuit,name:index?'Production Endurance Challenge with a long title':'Spa',departures:index?[start(),{...start('second'),date:'2090-10-17',startsAt:Date.parse('2090-10-17T12:00:00Z')}]:[start()]}));
+  await boot(page,game,events);
+  await page.mouse.move(0,0);
+  const cards=page.locator('button.race-card.is-endurance');
+  await expect(cards).toHaveCount(2);
+  const geometry=[];
+  for(const card of await cards.all()){
+    const art=card.locator('.endurance-card-head'),head=card.locator('.race-head'),times=card.locator('.race-starts');
+    await expect(art).toBeVisible();
+    await expect(times).toBeVisible();
+    const [a,h,t]=await Promise.all([art.boundingBox(),head.boundingBox(),times.boundingBox()]);
+    expect(a.height).toBeCloseTo(104,0);
+    expect(t.y).toBeGreaterThanOrEqual(a.y+a.height-1);
+    expect(t.x).toBeLessThan(h.x);
+    expect(await card.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+    geometry.push(await art.evaluate(el=>[Math.round(el.getBoundingClientRect().width),getComputedStyle(el).clipPath,getComputedStyle(el,'::after').clipPath].join('|')));
+  }
+  expect(new Set(geometry).size).toBe(1);
 });
 
 test('LMU mobile: a full ten-start weekend stays compact without hiding departures or categories',async({page})=>{
@@ -166,7 +193,14 @@ test('TDZ agenda groups Paris days, uses one filter bar and ignores obsolete adv
   for(const width of [1440,390]){
     await page.setViewportSize({width,height:900});
     const heading=await days.first().locator('h2').boundingBox(),card=await days.first().locator('.event-card').boundingBox(),row=await days.first().boundingBox();
-    if(width>760){expect(card.x).toBeGreaterThan(heading.x);expect(card.width/row.width).toBeGreaterThan(.65);expect(card.width/row.width).toBeLessThan(.85);}
+    if(width>760){
+      // List uses a fixed date column rather than the old 25% split.
+      expect(heading.width).toBeGreaterThanOrEqual(130);
+      expect(heading.width).toBeLessThanOrEqual(170);
+      expect(card.x).toBeGreaterThanOrEqual(heading.x+heading.width-1);
+      expect(card.width/row.width).toBeGreaterThan(.85);
+      expect(card.x+card.width).toBeCloseTo(row.x+row.width,0);
+    }
     else {expect(card.y).toBeGreaterThan(heading.y);expect(card.width/row.width).toBeGreaterThan(.95);}
     expect(await list.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
   }
@@ -196,6 +230,85 @@ test('TDZ agenda groups Paris days, uses one filter bar and ignores obsolete adv
   await expect(page.locator('[data-group="kinds"]')).toHaveCount(0);
 });
 
+test('opening TDZ home resets dates, while browsing and switching views preserves the selected week',async({page})=>{
+  await page.setViewportSize({width:1440,height:900});
+  await page.clock.setFixedTime(Date.parse('2030-11-26T08:00:00Z'));
+  const event=race('lmu',{format:'solo',sim:'lmu',name:'Solo OPEN',access:'open',official:false,rounds:[{circuit:'spa',durationMinutes:120,categories:[]}],details:{type:'OPEN'},categories:[],departures:[{...start(),date:'2030-11-27',startsAt:Date.parse('2030-11-27T12:00:00Z')}]});
+  await boot(page,'lmu',[event]);
+  await page.locator('#navigation .nav-week-button').click();
+  const label=page.locator('.week-label');
+  const prev=page.getByRole('button',{name:'Semaine précédente'});
+  const next=page.getByRole('button',{name:'Semaine suivante'});
+  const view=name=>page.getByRole('button',{name,exact:true});
+  await expect(label).toContainText('Cette semaine');
+  await view('Tout').click();
+  await prev.click();
+  await expect(label).toContainText('La semaine dernière');
+  await view('Liste').click();
+  await expect(label).toContainText('La semaine dernière');
+  await view('Mois').click();
+  await expect(page.locator('.cal-month.on')).toHaveAttribute('data-month','2030-11');
+  await view('Semaine').click();
+  await expect(label).toContainText('La semaine dernière');
+  await page.locator('#navigation .nav-week-button').click();
+  await expect(label).toContainText('Cette semaine');
+  await expect(view('Tout')).toHaveAttribute('aria-pressed','true');
+  await view('Mois').click();
+  await view('Liste').click();
+  await expect(label).toContainText('Cette semaine');
+  await expect(page.locator('.tdz-agenda')).toContainText('Solo OPEN');
+  await next.click();
+  await expect(label).toContainText('La semaine prochaine');
+  await page.locator('#navigation [data-action="my-entries"]').click();
+  await expect(page).toHaveURL(/#inscriptions$/);
+  await page.locator('#navigation .nav-week-button').click();
+  await expect(view('Liste')).toHaveAttribute('aria-pressed','true');
+  await expect(label).toContainText('Cette semaine');
+  await view('Mois').click();
+  await page.locator('.cal-shift').first().click();
+  await expect(page.locator('.cal-month.on')).toHaveAttribute('data-month','2030-10');
+  await page.locator('#navigation .nav-week-button').click();
+  await expect(page.locator('.cal-month.on')).toHaveAttribute('data-month','2030-11');
+  await page.locator('.cal-num[data-day="2030-11-12"]').click();
+  await view('Semaine').click();
+  await expect(label).toContainText('du 11 novembre');
+  await page.locator('#navigation [data-action="my-entries"]').click();
+  await expect(page).toHaveURL(/#inscriptions$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/#accueil$/);
+  await expect(label).toContainText('Cette semaine');
+  await expect(view('Tout')).toHaveAttribute('aria-pressed','true');
+});
+
+test('TDZ weekly list keeps full cards and natural page scrolling on all screens',async({page})=>{
+  await page.setViewportSize({width:1440,height:900});
+  await page.clock.setFixedTime(Date.parse('2090-10-09T08:00:00Z'));
+  const date=i=>'2090-10-'+String(9+i).padStart(2,'0');
+  const make=(i,j)=>race('lmu',{id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa'+String(i*10+j).padStart(3,'0'),name:'Event '+i+'-'+j,format:'solo',sim:'lmu',access:'open',official:false,details:{type:'OPEN'},rounds:[{circuit:'spa',durationMinutes:120,categories:[]}],categories:[],departures:[{...start('d-'+i+'-'+j),date:date(i),startsAt:Date.parse(date(i)+'T12:00:00Z')+j*3600000,time:String(14+j).padStart(2,'0')+':00'}]});
+  const events=Array.from({length:7},(_,i)=>make(i,0));
+  events.push(...Array.from({length:5},(_,j)=>make(3,j+1)));
+  await page.addInitScript(()=>localStorage.setItem('endurance_manager_locale','fr'));
+  await boot(page,'lmu',events);
+  await page.goto('/lmu/#accueil');
+  await page.getByRole('button',{name:'Liste',exact:true}).click();
+  const agenda=page.locator('.tdz-agenda'),days=agenda.locator('.tdz-agenda-day[data-day]'),busy=days.nth(3).locator('.tdz-agenda-cards');
+  await expect(days).toHaveCount(7);
+  await expect(busy.locator('.event-card')).toHaveCount(6);
+  for(const [width,height] of [[1440,900],[1280,768],[390,844]]){
+    await page.setViewportSize({width,height});
+    await page.evaluate(()=>window.scrollTo(0,0));
+    await expect(busy).not.toHaveCSS('overflow-y','auto');
+    expect(await busy.evaluate(el=>el.scrollHeight-el.clientHeight)).toBeLessThanOrEqual(1);
+    const first=await days.first().boundingBox(),last=await days.last().boundingBox();
+    expect(first.y).toBeGreaterThan(0);
+    expect(last.y+last.height).toBeGreaterThan(height);
+    await days.last().scrollIntoViewIfNeeded();
+    await expect(days.last()).toBeInViewport();
+    expect(await agenda.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+    await expect(busy.locator('.event-card').last()).toBeVisible();
+  }
+});
+
 test('community choices update the whole race view and never hide a private event',async({page})=>{
   const event=race('lmu',{absences:[{name:'Absent Alpha'},{name:'Absent Beta',communityId:'beta'}],departures:[start(),{...start('next'),date:'2090-10-16',startsAt:Date.parse('2090-10-16T12:00:00Z')}]});
   for(const departure of event.departures)departure.availability=[{id:`a-${departure.id}`,participantId:'a',name:'Pilot Alpha',mine:true,status:'whole',category:'GT3',carAny:true,community:alpha},{id:`b-${departure.id}`,participantId:'b',name:'Pilot Beta',status:'whole',category:'GT3',carAny:true,community:beta}];
@@ -212,35 +325,30 @@ test('community choices update the whole race view and never hide a private even
   await expect(page.locator('.race-community-filter')).toHaveCount(0);await expect(page.locator('.ce-board-name')).toHaveCount(2);
 });
 
-for (const game of ['lmu','iracing']) test(`${game}: preview preserves card size and touch navigation`,async({page})=>{
+for (const game of ['lmu','iracing']) test(`${game}: endurance opens on first tap and mouse hover preserves card size`,async({page})=>{
   await page.setViewportSize({width:390,height:844});
-  await boot(page,game,[race(game),race(game,{id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',name:'Second race'})]);
-  const cards=page.locator('button.race-card.is-endurance'),card=cards.first(),body=card.locator('.race-card-body');
-  await expect(cards).toHaveCount(2);
+  await boot(page,game,[race(game)]);
+  const card=page.locator('button.race-card.is-endurance'),body=card.locator('.race-card-body');
+  await expect(card).toBeVisible();
   await page.mouse.move(0,0);
-  const before=await card.boundingBox();
-  expect(await body.evaluate(el=>getComputedStyle(el).backgroundImage)).not.toContain('lmu-pano/');
-  const touch=async locator=>{
-    await locator.dispatchEvent('pointerdown',{pointerType:'touch',bubbles:true});
-    await locator.dispatchEvent('click',{detail:1,bubbles:true,cancelable:true});
-  };
-  await touch(card);
-  await expect(card).toHaveClass(/is-panorama-preview/);
-  await expect(card.locator('.circuit-visual')).toHaveCount(0);
-  expect(await body.evaluate(el=>getComputedStyle(el).backgroundImage)).toContain(game==='lmu'?'/images/endurance/lmu-pano/spa.webp':'/images/endurance/iracing-pano/iracing-spa.webp');
-  if(game==='iracing')expect(await body.evaluate(el=>getComputedStyle(el).backgroundImage)).not.toContain('lmu-pano/');
-  const after=await card.boundingBox();
-  expect(after.width).toBeCloseTo(before.width,0);expect(after.height).toBeCloseTo(before.height,0);
-  await touch(cards.nth(1));
-  await expect(card).not.toHaveClass(/is-panorama-preview/);
-  await expect(cards.nth(1)).toHaveClass(/is-panorama-preview/);
-  await page.keyboard.press('Escape');
-  await expect(cards.nth(1)).not.toHaveClass(/is-panorama-preview/);
-  await touch(card);
-  await touch(card);
+  const background=()=>body.evaluate(el=>getComputedStyle(el).backgroundImage);
+  const panorama=game==='lmu'?'/images/endurance/lmu-pano/spa.webp':'/images/endurance/iracing-pano/iracing-spa.webp';
+  expect(await background()).not.toContain(panorama);
+  if(await page.evaluate(()=>matchMedia('(hover:hover) and (pointer:fine)').matches)){
+    const before=await card.boundingBox();
+    await card.hover();
+    expect(await background()).toContain(panorama);
+    const after=await card.boundingBox();
+    expect(after.width).toBeCloseTo(before.width,0);
+    expect(after.height).toBeCloseTo(before.height,0);
+    await page.mouse.move(0,0);
+    expect(await background()).not.toContain(panorama);
+  }
+  if(await page.evaluate(()=>navigator.maxTouchPoints>0))await card.tap();
+  else await card.click();
   const detail=page.locator('.race-header.is-endurance-detail');
   await expect(detail).toBeVisible();
-  await expect(detail.locator('.circuit-visual img')).toHaveCount(1);
+  await expect(detail.getByRole('heading',{name:'Special official'})).toBeVisible();
 });
 
 for(const enabled of [true,false])test('pilot space on iRacing and shared home, module '+enabled,async({page})=>{
@@ -262,6 +370,7 @@ test('iRacing circuit photos load independently in compact cards, previews and d
   const circuits=['iracing-spa','iracing-bathurst','iracing-laguna-seca','iracing-tbd'];
   const events=circuits.map((circuit,index)=>race('iracing',{id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa'+index,circuit,name:'Artwork '+circuit}));
   await boot(page,'iracing',events);
+  const canHover=await page.evaluate(()=>matchMedia('(hover:hover) and (pointer:fine)').matches);
   for(const width of [1440,390]){
     await page.setViewportSize({width,height:900});
     await page.mouse.move(0,0);
@@ -273,9 +382,11 @@ test('iRacing circuit photos load independently in compact cards, previews and d
       await expect(card).toBeVisible();
       expect(await art.evaluate(el=>getComputedStyle(el,'::before').backgroundImage)).toContain(cover);
       const before=await card.boundingBox();
-      await card.evaluate(el=>el.classList.add('is-panorama-preview'));
-      expect(await body.evaluate(el=>getComputedStyle(el).backgroundImage)).toContain(pano);
-      expect(await body.evaluate(el=>getComputedStyle(el).backgroundImage)).not.toContain('/lmu-pano/');
+      if(canHover){
+        await card.hover();
+        expect(await body.evaluate(el=>getComputedStyle(el).backgroundImage)).toContain(pano);
+        expect(await body.evaluate(el=>getComputedStyle(el).backgroundImage)).not.toContain('/lmu-pano/');
+      }
       expect(await page.evaluate(async urls=>{
         for(const url of urls){const img=new Image();img.src=url;await img.decode();if(!img.naturalWidth)return false;}
         return true;
@@ -284,7 +395,7 @@ test('iRacing circuit photos load independently in compact cards, previews and d
       expect(after.width).toBeCloseTo(before.width,0);
       expect(after.height).toBeCloseTo(before.height,0);
       await testInfo.attach(circuit+'-'+width,{body:await card.screenshot(),contentType:'image/png'});
-      await card.evaluate(el=>el.classList.remove('is-panorama-preview'));
+      if(canHover)await page.mouse.move(0,0);
     }
   }
   for(const [index,circuit] of circuits.slice(0,3).entries()){
@@ -293,7 +404,7 @@ test('iRacing circuit photos load independently in compact cards, previews and d
     await expect(detail).toHaveClass(new RegExp('endurance-track-'+circuit));
     const hero=detail.locator('.endurance-detail-hero');
     expect(await hero.evaluate(el=>getComputedStyle(el).backgroundImage)).toContain('/images/endurance/iracing-pano/'+circuit+'.webp');
-    await expect(hero.locator('.circuit-visual img')).toBeVisible();
+    await expect(detail.getByRole('heading',{name:events[index].name})).toBeVisible();
   }
 });
 
@@ -314,4 +425,58 @@ test('all named iRacing circuit images decode and stay separate from LMU',async(
     return bad;
   });
   expect(failures).toEqual([]);
+});
+
+for(const game of ['lmu','iracing'])test(`${game}: mixed home agenda uses each endurance's own catalog`,async({page})=>{
+  await page.clock.setFixedTime(Date.parse('2090-10-13T08:00:00Z'));
+  await page.addInitScript(()=>{localStorage.setItem('endurance_manager_locale','fr');localStorage.setItem('em_filters_v3:tdz-home:all:alpha:111111111111111111',JSON.stringify({view:'list'}));});
+  const events=[
+    race('lmu',{id:'mixed-lmu',name:'LMU series',eventType:'lmu',categories:['Hypercar','GT3','Unknown class']}),
+    race('iracing',{id:'mixed-iracing',name:'iRacing series',eventType:'lmu',categories:['GTP','LMP2 P217','GT3','Porsche Cup','Production']})
+  ];
+  await boot(page,game,events);
+  await page.goto(`/${game}/#accueil`);
+  await page.getByRole('button',{name:'Tout',exact:true}).click();
+  const lmu=page.locator('.tdz-agenda .race-card[data-id="mixed-lmu"]');
+  const iracing=page.locator('.tdz-agenda .race-card[data-id="mixed-iracing"]');
+  await expect(lmu).toHaveCount(1);
+  await expect(iracing).toHaveCount(1);
+  await expect(lmu.locator('.event-type-badge')).toHaveText('Championnat LMU');
+  await expect(iracing.locator('.event-type-badge')).toHaveText('Championnat iRacing');
+  await expect(lmu.locator('.race-meta')).not.toHaveText('Circuit à préciser');
+  await expect(iracing.locator('.race-meta')).not.toHaveText('Circuit à préciser');
+  for(const [card,files] of [[lmu,['HC.png','GT3.webp']],[iracing,['iracing-gtp.svg','iracing-lmp2.svg','iracing-gt3.svg','iracing-cup.svg','iracing-production.svg']]]){
+    await expect(card.locator('.category-logo')).toHaveCount(files.length);
+    for(const file of files)await expect(card.locator(`img.category-logo[src="/images/${file}"]`)).toHaveCount(1);
+    await expect(card.locator('.category-text-logo')).toHaveCount(0);
+  }
+  await expect(lmu.locator('.event-category-badge').filter({hasText:'Unknown class'})).toHaveCount(1);
+});
+
+test('TDZ home prioritises community events and streams with Tout on desktop and mobile',async({page})=>{
+  await page.clock.setFixedTime(Date.parse('2090-10-13T06:00:00Z'));
+  const slot=(id,time,availability=[])=>({id,date:'2090-10-13',time,startsAt:Date.parse('2090-10-13T'+time+':00+02:00'),availability,crews:[]});
+  const solo=(id,name,time,sim='lmu')=>race('lmu',{id,name,format:'solo',sim,access:'open',official:false,categories:[],rounds:sim==='stream'?[]:[{circuit:'spa',durationMinutes:30,categories:[]}],details:sim==='stream'?{streamTime:time,streamEnd:'22:00',activity:'Discussion'}:{type:'OPEN'},departures:[slot(id,time)]});
+  const events=[
+    race('lmu',{id:'plain-first',name:'Endurance matin',departures:[slot('early','10:00')]}),
+    solo('tdz-late','TDZ soir','20:00'),
+    race('lmu',{id:'plain-second',name:'Endurance après-midi',departures:[slot('afternoon','14:00')]}),
+    solo('tdz-stream','Stream indépendant','21:00','stream'),
+    race('lmu',{id:'streamed-endu',name:'Endurance streamée',departures:[slot('streamed','16:00',[{id:'reg',name:'Pilote',status:'whole',category:'GT3',streamTime:'15:30',streamEnd:'18:30'}])]}),
+    solo('tdz-early','TDZ midi','12:00')
+  ];
+  await page.addInitScript(()=>localStorage.setItem('endurance_manager_locale','fr'));
+  await boot(page,'lmu',events);
+  await page.goto('/lmu/#accueil');
+  await page.getByRole('button',{name:'Tout',exact:true}).click();
+  const names=['TDZ midi','Endurance streamée','TDZ soir','Stream indépendant','Endurance matin','Endurance après-midi'];
+  for(const width of [1440,390]){
+    await page.setViewportSize({width,height:900});
+    for(const [view,selector] of [['Semaine','.week-block'],['Liste','.tdz-agenda .event-card']]){
+      await page.getByRole('button',{name:view,exact:true}).click();
+      const cards=page.locator(selector);
+      await expect(cards).toHaveCount(names.length);
+      for(const [index,name] of names.entries())await expect(cards.nth(index)).toContainText(name);
+    }
+  }
 });
