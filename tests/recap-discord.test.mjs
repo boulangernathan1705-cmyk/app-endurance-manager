@@ -266,6 +266,8 @@ test('cleanup respects duration minutes and pending starts; names obey Discord l
   assert.equal(eventDeletionTime({departures:JSON.stringify([{startsAt:sunday}]),duration_hours:24}),sunday+(24*60+30)*60000);
   assert.equal(eventDeletionTime({...event,departures:JSON.stringify([{startsAt:NOW,tbd:true}])}),null);
   assert.equal(eventDeletionTime({...event,duration_minutes:0,duration_hours:0}),null);
+  const {POSTPONED_HOLD}=await import('../shared/duration.mjs');
+  assert.equal(eventDeletionTime({departures:JSON.stringify([{startsAt:sunday}]),duration_hours:24,official_schedule_status:'postponed'}),sunday+(24*60+30)*60000+POSTPONED_HOLD);
   assert.ok(eventChannelName('Événement '.repeat(30),'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee').length<=100);
 });
 

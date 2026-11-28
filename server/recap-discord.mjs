@@ -8,7 +8,7 @@ import {communityAdmins} from './access.mjs';
 import {loadWeeklyDiscordSnapshot, loadCalendarSnapshot, siteOf} from './discord-weekly-snapshot.mjs';
 import {CALENDAR_FORMAT, raceWeekOpen, weekTurnAfter, buildWeeklyDiscordPayload, buildWeekHeadPayload, buildCalendarPayload, CATEGORY_EMOJI_NAMES, nextStartsRecap} from './discord-weekly-format.mjs';
 import {tdzOnly} from '../shared/catalog.mjs';
-import {eventMinutes,raceFinishAt} from '../shared/duration.mjs';
+import {eventMinutes,raceFinishAt,POSTPONED_HOLD} from '../shared/duration.mjs';
 import {isDevelopment} from './dev-environment.mjs';
 import {crewVoiceName} from './crew-discord.mjs';
 import {brandEmojiAsset,knownDisplayEmojis,rememberDisplayEmojis,registerOneDisplayEmoji} from './discord-display-emojis.mjs';
@@ -293,13 +293,14 @@ export function eventDeletionTime(event) {
   // A tbd entry is an event-level waiting area kept for registrations, not an actual start.
   // Once the schedule is published, only real departures determine the Discord lifecycle.
   const departures = parse(event?.departures).filter(item => !item?.tbd);
-  if (!departures.length || event?.schedule_pending || event?.official_schedule_status === 'postponed' || departures.some(item => !Number.isFinite(Number(item?.startsAt)) || Number(item?.startsAt) <= 0)) return null;
+  if (!departures.length || event?.schedule_pending || departures.some(item => !Number.isFinite(Number(item?.startsAt)) || Number(item?.startsAt) <= 0)) return null;
   const minutes = Number(event.duration_minutes) || Number(event.duration_hours) * 60;
   if (!(minutes > 0)) return null;
   // A race's thread goes with its week, when the next one turns (Monday 7h30, Paris): the channel never shows two weeks
   // (Nathan, 2026-11-01). A race still running then (a 24 h) keeps it until its end plus its 30 min of practice and qualifying.
   const last = Math.max(...departures.map(item => Number(item.startsAt)));
-  return Math.max(weekTurnAfter(last), last + (minutes + 30) * 60000);
+  // A race postponed by iRacing keeps its thread while a new date may come, but not forever.
+  return Math.max(weekTurnAfter(last), last + (minutes + 30) * 60000) + (event?.official_schedule_status === 'postponed' ? POSTPONED_HOLD : 0);
 }
 // The races that get their thread now: from the Monday of the week of a start until it is over.
 export function racesOpenNow(events, scope, timestamp) {
