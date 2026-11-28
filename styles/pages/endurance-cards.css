@@ -456,8 +456,8 @@ html[data-game] #app button.race-card.is-endurance.endurance-preview:hover .race
   align-items: stretch;
 }
 .week-block.is-endurance > .endurance-card-head {
-  grid-column: 1; grid-row: 1; align-self: start;
-  height: var(--em-compact-race-height); min-height: var(--em-compact-race-height); max-height: var(--em-compact-race-height); padding: 0; border: 0; align-items: stretch;
+  grid-column: 1; grid-row: 1; align-self: stretch;
+  height: auto; min-height: var(--em-compact-race-height); max-height: none; padding: 0; border: 0; align-items: stretch;
   background: #171d23;
   clip-path: var(--em-compact-race-shape);
 }

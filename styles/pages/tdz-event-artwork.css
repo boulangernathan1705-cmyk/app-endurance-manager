@@ -38,9 +38,9 @@ html[data-game] #app .tdz-event-artwork.week-block::after {
   content: "";
   display: block;
   position: absolute;
-  inset: 0 auto auto 0;
+  inset: 0 auto 0 0;
   width: var(--tdz-week-panel);
-  height: var(--em-compact-race-height);
+  height: auto;
   pointer-events: none;
 }
 html[data-game] #app .tdz-event-artwork.week-block::before,
@@ -60,7 +60,9 @@ html[data-game] #app .tdz-event-artwork.week-block .week-block-head {
   grid-area: 1 / 1;
   display: grid;
   place-items: center;
-  height: var(--em-compact-race-height);
+  align-self: stretch;
+  height: auto;
+  min-height: var(--em-compact-race-height);
   min-width: 0;
   padding: 0 8% 0 0;
   box-sizing: border-box;
