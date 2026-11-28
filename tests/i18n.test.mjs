@@ -73,3 +73,10 @@ test('le sélecteur traduit aussi les confirmations natives en anglais',()=>{
   assert.match(i18n,/installNativeDialogTranslation/);
   assert.match(i18n,/globalThis\.confirm=message=>nativeConfirm\(translateTextForLocale\(message,'en'\)\)/);
 });
+
+test('accueil, vue Liste et page Équipages traduits en anglais',()=>{
+  for(const [fr,en] of [['Liste','List'],['Mois','Month'],['Filtres','Filters'],['Mes courses','My races'],['Ajouter','Add'],['Semaine suivante','Next week'],
+    ['du 23 novembre au 29 novembre','23 November to 29 November'],['À former · 3','To form · 3'],['Ajouter Jules Martin à un équipage','Add Jules Martin to a crew']])
+    assert.equal(translateTextForLocale(fr,'en'),en);
+  assert.equal(translateTextForLocale('Liste','fr'),'Liste');
+});

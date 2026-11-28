@@ -84,7 +84,7 @@ const ICONS = {
   lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
 };
-const infoChip = (icon, value, title) => `<span class="solo-info-chip" title="${esc(title)}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[icon]}</svg><span>${esc(value)}</span></span>`;
+const infoChip = (icon, value, title, variant = '') => `<span class="solo-info-chip${variant}" title="${esc(title)}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[icon]}</svg><span>${esc(value)}</span></span>`;
 // The event's details on the calendar card: per round its sessions, weather, multipliers and car, then the
 // schedule of an open session, the server password and the note.
 export function soloCardInfo(event) {
@@ -103,7 +103,7 @@ export function soloCardInfo(event) {
       rounds.length > 1 ? `<span class="solo-info-circuit">${esc(eventCircuitName(event, round.circuit))}</span>` : '',
       round.randomCategory ? '<span class="solo-info-chip" title="Catégorie aléatoire"><span aria-hidden="true">❓</span><span>Catégorie aléatoire</span></span>' : '',
       ...(round.categories || []).map(category => `<span class="solo-info-category" title="${esc(category)}">${logo(category)}</span>`),
-      training ? infoChip('time', `Entraînement ${training}`, 'Horaires de l’entraînement') : infoChip('format', roundFormat(round).replaceAll('/', ' · '), 'Essais · Qualifs · Course (min)'),
+      training ? infoChip('time', `Entraînement ${training}`, 'Horaires de l’entraînement', ' solo-card-training') : infoChip('format', roundFormat(round).replaceAll('/', ' · '), 'Essais · Qualifs · Course (min)'),
       weather ? `<span class="solo-info-chip solo-info-weather" title="Météo : ${esc(weather[2])}"><span aria-hidden="true">${weather[1]}</span><span class="sr-only">${esc(weather[2])}</span></span>` : '',
       round.fuel != null ? infoChip('fuel', `×${round.fuel}`, 'Consommation de carburant') : '',
       round.tyres != null ? infoChip('tyres', `×${round.tyres}`, 'Usure des pneus') : '',
@@ -115,7 +115,7 @@ export function soloCardInfo(event) {
   const roundLine = (round, index) => `<span class="solo-round-line"><span class="solo-round-label">Manche ${index + 1}</span><span class="solo-round-name">${esc(eventCircuitName(event, round.circuit))}</span><span class="solo-round-cats">${round.randomCategory ? '<span class="solo-info-chip" title="Catégorie aléatoire">❓</span>' : (round.categories || []).map(category => `<span class="solo-info-category" title="${esc(category)}">${logo(category)}</span>`).join('')}</span>${infoChip('format', roundFormat(round).replaceAll('/', ' · '), 'Essais · Qualifs · Course (min)')}</span>`;
   // The server password is not on the card: on the event page, for its pilots only.
   const extra = [
-    details.streamTime ? `<span class="solo-info-chip" title="Stream"><span aria-hidden="true">📺</span><span>${esc(streamSpan(details.streamTime, details.streamEnd))}</span></span>` : '',
+    details.streamTime ? `<span class="solo-info-chip solo-card-stream" title="Stream"><span aria-hidden="true">📺</span><span>${esc(streamSpan(details.streamTime, details.streamEnd))}</span></span>` : '',
     details.note ? infoChip('info', details.note, 'Info') : '',
   ].filter(Boolean);
   if (rounds.length > 1) return `<span class="solo-card-info"><span class="solo-round-lines">${rounds.map(roundLine).join('')}</span>${extra.length ? `<span class="solo-info-row">${extra.join('')}</span>` : ''}</span>`;
@@ -178,16 +178,18 @@ export function soloPasswordBlock(event){
   const password=canSeePassword(event)?event.details?.password:isGrindfest(event)&&entered?'Par MP Discord':'';
   return password?`<div class="solo-password-near-entry">${detailTile(detailSvg(ICONS.lock),'Mot de passe',esc(password))}</div>`:'';
 }
-export function soloHeaderChips(event){
+export function soloHeaderChips(event,{icons=false}={}){
   if(isGrindfest(event)||isStream(event)||simForEvent(event)==='acrally'||event.rounds?.length>1)return '';
   const round=event.rounds?.[0]||{durationMinutes:event.durationMinutes},weather=WEATHERS.find(([value])=>value===round.weather);
-  const chip=(label,value)=>value?`<span class="solo-session-pill">${esc(label)} · ${esc(value)}</span>`:'';
+  const chipIcons={'Essais':TILE_ICONS.practice,'Qualifs':TILE_ICONS.qualifying,'Course':TILE_ICONS.race,'Entraînement':ICONS.time,'Météo':'<path d="M6 17a4 4 0 1 1 1-7.9A6 6 0 0 1 18.5 11a3 3 0 0 1-.5 6z"/>','Carburant':ICONS.fuel,'Pneus':ICONS.tyres,'Voiture':ICONS.car,'Catégorie':ICONS.car};
+  const chip=(label,value)=>value?`<span class="solo-session-pill">${icons&&chipIcons[label]?detailSvg(chipIcons[label]):''}${esc(label)} · ${esc(value)}</span>`:'';
   const minutes=value=>Number(value)>0?`${Number(value)} min`:'';
   const training=isTraining(event)?trainingSpan(event.departures?.[0]?.startsAt,round.durationMinutes):'',stream=event.details?.streamTime?streamSpan(event.details.streamTime,event.details.streamEnd):'';
   const session=(training?chip('Entraînement',training):[chip('Essais',minutes(round.practice)),chip('Qualifs',minutes(round.qualifying)),chip('Course',minutes(round.durationMinutes))].join(''))+chip('📺 Stream',stream);
   const conditions=[chip('Météo',weather?.[2]),chip('Carburant',round.fuel!=null?`×${round.fuel}`:''),chip('Pneus',round.tyres!=null?`×${round.tyres}`:'')].join('');
   const cars=chip('Voiture',round.car)||chip('Catégorie',round.randomCategory?'Aléatoire':(round.categories||[]).join(' / ')||round.category);
-  return `<div class="solo-session-chips">${[session,conditions,cars].filter(Boolean).map(row=>`<div class="solo-session-row">${row}</div>`).join('')}</div>`;
+  const rows=[session,conditions,cars].filter(Boolean);
+  return rows.length?`<section class="solo-session-chips" aria-label="Réglages de course">${rows.map(row=>`<div class="solo-session-row">${row}</div>`).join('')}</section>`:'';
 }
 // Above the card's details: the circuit, or the number of rounds.
 export function soloCardMeta(event) {

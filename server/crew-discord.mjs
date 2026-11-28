@@ -14,7 +14,7 @@ import {effectivePermissions,guildPermissions,missingVoicePermissions,withPublic
 // after a change on a crew, a few requests at a time (a run of the Worker may make 50).
 import {allCommunities, communityById, communityUrl} from './community.mjs';
 import {bellReminders, BELL_REMINDER_WINDOW} from './race-bell-reminders.mjs';
-import {durationLabel,raceFinishAt} from '../shared/duration.mjs';
+import {durationLabel,raceFinishAt,POSTPONED_HOLD} from '../shared/duration.mjs';
 import {memoHref} from '../shared/memo-links.mjs';
 import {catalogForGame} from '../shared/catalog.mjs';
 import {carShortName} from '../shared/car-brands.mjs';
@@ -332,10 +332,13 @@ function voiceParent(row, setting) {
   } catch { /* an unreadable setting: the voices' category */ }
   return setting.voice_category_id || null;
 }
+// A race postponed by iRacing keeps its voice while a new date may come; after that it closes as usual (once empty).
+const postponedHold = (row, start, community, timestamp) => row.official_schedule_status === 'postponed' && start && community
+  && timestamp < start.endsAt + CLOSE_AFTER + POSTPONED_HOLD;
 // Whether a row has anything to do on Discord now (most of them have not).
 async function needsWork(env, timestamp, community, setting, row, pilots, emojis) {
   const start = row.crew_id && row.event_name ? startOf(row) : null;
-  if (row.official_schedule_status === 'postponed' && start && community) return false;
+  if (postponedHold(row, start, community, timestamp)) return false;
   if (!start || !community || timestamp >= start.endsAt + CLOSE_AFTER) return true;
   // Voices turned off (or everything taken off): the voice channel goes.
   if (community.modules?.crewChannels !== true || !setting) return Boolean(row.voice_id);
@@ -614,7 +617,7 @@ async function sortVoices(env, budget, row, parent) {
 async function syncRow(env, budget, timestamp, community, setting, row, pilots, emojis) {
   const start = row.crew_id && row.event_name ? startOf(row) : null;
   const members = [...new Set([...JSON.parse(row.members || '[]'), ...discordIds(pilots)])];
-  if (row.official_schedule_status === 'postponed' && start && community) return null;
+  if (postponedHold(row, start, community, timestamp)) return null;
   // Crew, race or start gone: closed now; 2 h after the planned end: closed once the voice channel is empty.
   if (!start || !community || timestamp >= start.endsAt + CLOSE_AFTER) {
     // A failed DELETE is still pending, regardless of the age of the crew or race.

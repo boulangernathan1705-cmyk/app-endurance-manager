@@ -1,0 +1,78 @@
+import {test,expect} from '@playwright/test';
+
+// The review panel of a finished event: no preset score, the confirmation names the action really done,
+// a failed action keeps the form usable and a failed refresh never leaves stale content on screen.
+const session={user:{id:'111111111111111111',name:'Nathan',communityIntroSeen:true},permissions:['access','endurance'],access:'member',discordReady:true,eventReviews:true,community:{id:'alpha',slug:'alpha',name:'Alpha'},communities:[]};
+const open={available:true,canVote:true,own:null,canDelete:false,canReadThreads:false,canReply:false,average:null,count:null};
+const voted={...open,own:{rating:4.5,comment:'Top 🏁',public:true},canDelete:true,canReadThreads:true};
+const closed={available:true,canVote:false,own:{rating:4,comment:'Bien',public:true},canDelete:true,canReadThreads:false,canReply:false,average:null,count:null};
+
+async function setup(page,handler){
+  await page.route('**/api/**',route=>{
+    const url=new URL(route.request().url()),path=url.pathname;
+    if(path==='/api/events/ev/review')return handler(route,route.request().method());
+    let data={ok:true};
+    if(path==='/api/session')data=session;else if(['/api/events','/api/races'].includes(path))data={events:[]};else if(path.includes('notifications'))data={notifications:[],unread:0};
+    return route.fulfill({json:data});
+  });
+  await page.goto('/lmu/');
+  await page.waitForLoadState('networkidle');
+}
+const mount=page=>page.evaluate(async()=>{
+  const {mountEventReview}=await import('/front/app/event-review.mjs');
+  document.querySelector('#review-test')?.remove();
+  const panel=document.createElement('section');panel.id='review-test';panel.className='event-review-panel';document.body.prepend(panel);
+  await mountEventReview(panel,'ev');
+});
+
+test('a new review starts without a score and confirms a publication',async({page})=>{
+  let state=open,body=null;
+  await setup(page,(route,method)=>{if(method==='PUT'){body=route.request().postDataJSON();state=voted;return route.fulfill({json:{ok:true}});}return route.fulfill({json:state});});
+  await mount(page);
+  const panel=page.locator('#review-test');
+  await expect(panel.locator('[data-rating-value]')).toHaveText('–');
+  await expect(panel.getByRole('button',{name:'Publier mon avis'})).toBeDisabled();
+  const star=panel.locator('[data-star="4"]'),box=await star.boundingBox();
+  await page.mouse.click(box.x+box.width*0.25,box.y+box.height/2);
+  await expect(panel.locator('[data-rating-value]')).toHaveText('3,5');
+  await expect(panel.locator('textarea')).toHaveCSS('font-family',await page.evaluate(()=>getComputedStyle(document.body).fontFamily));
+  await panel.getByRole('button',{name:'Publier mon avis'}).click();
+  await expect(panel.getByRole('status').last()).toHaveText('Ton avis a été enregistré.');
+  expect(body).toEqual({rating:3.5,comment:'',public:true});
+  await expect(panel.getByRole('button',{name:'Modifier mon avis'})).toBeEnabled();
+});
+
+test('deleting says so, and a failed delete keeps the form usable',async({page})=>{
+  let state=voted,fail=true;
+  await setup(page,(route,method)=>{
+    if(method==='DELETE'){if(fail){fail=false;return route.fulfill({status:500,json:{error:'Serveur indisponible.'}});}state=open;return route.fulfill({json:{ok:true}});}
+    return route.fulfill({json:state});
+  });
+  await mount(page);
+  const panel=page.locator('#review-test');
+  page.on('dialog',dialog=>dialog.accept());
+  await panel.getByRole('button',{name:'Supprimer mon avis'}).click();
+  await expect(panel.locator('form [role=status]')).toHaveText('Serveur indisponible.');
+  await expect(panel.getByRole('button',{name:'Supprimer mon avis'})).toBeEnabled();
+  await expect(panel.getByRole('button',{name:'Modifier mon avis'})).toBeEnabled();
+  await panel.getByRole('button',{name:'Supprimer mon avis'}).click();
+  await expect(panel.getByRole('status').last()).toHaveText('Ton avis a été supprimé.');
+  await expect(panel).not.toContainText('Top 🏁');
+  await expect(panel.getByRole('button',{name:'Publier mon avis'})).toBeDisabled();
+});
+
+test('after the votes close, deleting the last review clears the panel even when the refresh fails',async({page})=>{
+  let deleted=false;
+  await setup(page,(route,method)=>{
+    if(method==='DELETE'){deleted=true;return route.fulfill({json:{ok:true}});}
+    return deleted?route.fulfill({status:503,json:{error:'Indisponible.'}}):route.fulfill({json:closed});
+  });
+  await mount(page);
+  const panel=page.locator('#review-test');
+  await expect(panel).toContainText('Ton avis : 4/5');
+  page.on('dialog',dialog=>dialog.accept());
+  await panel.getByRole('button',{name:'Supprimer mon avis'}).click();
+  await expect(panel.getByRole('status')).toHaveText('Ton avis a été supprimé. Actualise la page pour voir la mise à jour.');
+  await expect(panel).not.toContainText('Ton avis : 4/5');
+  await expect(panel.getByRole('button',{name:'Supprimer mon avis'})).toHaveCount(0);
+});

@@ -23,3 +23,12 @@ La page `/charte` montre la référence visuelle. La charte s’applique à chaq
   les textes longs et les formulaires ouverts.
 - Les comparaisons se font dans le même moteur, avec les mêmes données. Les commandes et références sont dans
   [DEPLOYMENT.md](../DEPLOYMENT.md). Un refactoring à rendu constant conserve les références visuelles de la CI.
+
+## Habillage des Events TDZ
+
+La Semaine, la Liste et l’en-tête de la fiche TDZ utilisent les accents des simulateurs sur le liseré et le fond diagonal. La Liste et la fiche reprennent les mêmes teintes LMU et iRacing que les Endurances. Le logo de l’admin reste entier dans le panneau dédié et garde ses proportions. Les pastilles indiquent le format et l’accès. Le Mois conserve sa légende par type. Gridfest et les streams gardent leurs visuels dédiés.
+En Semaine et en Liste, le panneau photo des Endurances et le panneau des logos TDZ occupent toute la hauteur de la carte, avec un minimum de 104 px et une découpe de 10 px. Le contenu détermine la hauteur et la photo conserve son cadrage sans déformation. Les logos restent entiers. Les horaires, catégories et inscriptions sont à droite du visuel ; la Semaine conserve ses colonnes et la Liste une organisation par jour. La fiche détaillée et le calendrier Mois conservent leur présentation propre. La Liste affiche le circuit ou le nombre de manches, les horaires et les inscriptions. Les réglages des manches figurent sur la fiche.
+
+Sur téléphone, les cartes Endurances et Events TDZ ouvrent leur fiche au premier appui. Le fond teinté des cartes TDZ est visible au repos. Sur ordinateur, le panorama des Endurances apparaît au survol à la souris.
+
+Sur la fiche TDZ mobile, l’en-tête regroupe les pastilles, la date en ligne, le titre, le circuit et le départ autour du logo. Les réglages de la course apparaissent dans un bloc pleine largeur sous l’en-tête. Les cartes d’accueil et les autres formats de fiche suivent leurs dispositions propres.
