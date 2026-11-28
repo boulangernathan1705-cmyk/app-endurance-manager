@@ -110,7 +110,7 @@ test('on a phone a week card shows its schedule, start → end, the stream first
   const view = read('front/app/week-view.mjs'), css = read('styles/pages/weekly-calendar.css');
   // One line per moment: the stream with its link, then the race, each start of an endurance without its end.
   assert.match(view, /function planOf\(item\)/);
-  assert.match(view, /icon:'📺',label:'Stream'/);
+  assert.match(view, /icon:'📺',label:info\.streamerName\?`Stream · \$\{info\.streamerName\}`:'Stream'/);
   assert.match(view, /label:solo\?\(starts\.length>1\?`Course \$\{index\+1\}`:name\):''/);
   assert.match(view, /to:!solo\|\|pending\|\|!start\.endsAt\?'':hour\(start\.endsAt\)/);
   assert.match(view, /rows\.sort\(\(a,b\)=>a\.key-b\.key\)/);
