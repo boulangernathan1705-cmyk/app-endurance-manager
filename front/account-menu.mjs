@@ -164,7 +164,7 @@ function showcaseBanner(platformDiscordUrl) {
 }
 
 // Pages outside the races (help, administration, news…): the same sections as the race pages (EVENT TDZ,
-// ENDURANCE, Mes inscriptions), then the page's own tabs. The LMU / iRacing switch stays in Endurance.
+// ENDURANCES, Mes inscriptions), then the page's own tabs. The LMU / iRacing switch stays in Endurance.
 function unifyNav(session) {
   const nav = document.getElementById('navigation');
   if (!nav || document.documentElement.dataset.game || location.pathname === '/') return;
@@ -172,7 +172,7 @@ function unifyNav(session) {
   const sim = document.querySelector('[data-module-link]') ? 'lmu' : /(?:^|;\s*)em_sim=(lmu|iracing)(?:;|$)/.exec(document.cookie)?.[1] || 'lmu';
   const link = (href, label, extra = '') => `<a class="nav-section-button${extra}" href="${href}">${esc(label)}</a>`;
   const events = session.soloRaces === true;
-  const endurance = link(`/${sim}/`, 'ENDURANCE', ' nav-endurance-button');
+  const endurance = link(`/${sim}/`, 'ENDURANCES', ' nav-endurance-button');
   // Équipages, like on the race pages, for those who may place pilots in crews.
   const crews = Array.isArray(session.permissions) && session.permissions.includes('crews') ? link(`/${sim}/#equipages`, 'Équipages', ' nav-crews-button') : '';
   const own = [...nav.querySelectorAll('.nav-sections .nav-section-button')].map(item => item.outerHTML).join('');

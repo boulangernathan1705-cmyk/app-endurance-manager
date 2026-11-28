@@ -437,11 +437,6 @@ html[data-game] #app .tdz-event-artwork.race-card :is(.solo-fill-copy, .solo-fil
     background: color-mix(in srgb, var(--em-panel) 70%, transparent);
   }
 
-  html[data-game] #app .race-header.tdz-event-artwork ~ .race-controls [data-action="share-event"] {
-    flex: none;
-    min-width: max-content;
-    white-space: nowrap;
-  }
 }
 
 /* Detail only: shared endurance hierarchy, without changing the calendar artwork. */

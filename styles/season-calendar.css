@@ -106,7 +106,7 @@
   html[data-game] #app .page-head:has(.cal-view) > .event-filter > .event-filter-button{flex:1 1 auto;padding:0 8px !important;font-size:13px !important}
   html[data-game] #app .page-head:has(.cal-view) .race-filter-toggle span,html[data-game] #app .page-head:has(.cal-view) .add-menu-toggle span,html[data-game] #app .page-head:has(.cal-view) .add-menu-single span{display:none}
   html[data-game] #app .page-head:has(.cal-view) .add-menu-toggle,html[data-game] #app .page-head:has(.cal-view) .add-menu-single{min-width:40px;padding:0 10px !important}
-  html[data-game] #app .page-head:has(.cal-view) .cal-view .event-filter-button{padding:0 10px !important;font-size:13px !important}
+  html[data-game] #app .page-head:has(.cal-view) .cal-view .event-filter-button{flex:0 0 auto;padding:0 10px !important;font-size:13px !important}
   html[data-game] #app .page-head:has(.cal-view) > .cal-view{order:1}
   html[data-game] #app .page-head.page-head:has(.cal-view) > .home-create-event.home-create-event{order:2 !important;margin:0 !important}
 }

@@ -7,7 +7,7 @@ import {enduranceArtwork, enduranceCardDuration, enduranceCardIdentity, enduranc
 // (the other simulator's races in its own space), nothing is entered here. On a phone the days follow each other in
 // a list.
 import {calendarType} from './season-calendar.mjs';
-import {app,state,esc,button,addMenu,notifyRender,activeGame,coversHour,can,otherGameEndurances} from './core.mjs';
+import {app,state,esc,button,addMenu,notifyRender,activeGame,coversHour,can,otherGameEndurances,loadArchive} from './core.mjs';
 import {gameForEvent} from '../../shared/catalog.mjs';
 import {isSolo,eventAccessLogo,soloCardMeta,streamedStarts,mergedStream} from './solo.mjs';
 import {isStream,streamDetails,streamSpan,streamPlatform,streamUrl} from '../../shared/stream.mjs';
@@ -291,8 +291,17 @@ export function renderWeek(message=''){
   state.page='week';state.currentEventId=null;
   if(fusedTdzHome()&&tdzViews&&homeView()!=='week'){tdzViews.renderCalendar(message);return;}
   const offset=Number(state.weekOffset)||0,chosen=new Set([...weekFilters()].filter(key=>key!=='event'||state.soloRaces)),now=Date.now();
-  const races=[...state.events,...otherEndurances()],starts=streamedStarts(races),all=races.filter(event=>!mergedStream(event,starts));
   const monday=weekStart(now,offset),today=parisDay(now);
+  // The upcoming list keeps races until a day after their last start: a week reaching further back (its Monday,
+  // or any earlier week) also needs the archive, loaded once as for the month, so its finished races stay listed.
+  const rerender=()=>{if(state.page==='week')renderWeek();};
+  const past=monday*DAY<now-DAY;
+  if(past&&!state.archiveLoaded&&!state.archiveLoading){
+    state.archiveLoading=true;
+    loadArchive().then(()=>{state.archiveLoading=false;rerender();}).catch(()=>{state.archiveLoading=false;});
+  }
+  const races=[...new Map([...state.events,...otherEndurances(),...(past?otherGameEndurances('week-archive',rerender,'archived'):[])].map(event=>[event.id,event])).values()];
+  const starts=streamedStarts(races),all=races.filter(event=>!mergedStream(event,starts));
   const tdz=fusedTdzHome();
   const priority=item=>homePriority({...item.event,departures:item.starts.map(start=>start.departure)});
   const days=weekStarts(tdz?filterHomeEvents(all):all,monday).map(day=>{

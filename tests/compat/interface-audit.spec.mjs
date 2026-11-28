@@ -1,0 +1,39 @@
+import {test,expect} from '@playwright/test';
+
+// Interface audit 2026-11-28: a finished event in rounds no longer offers to enter, and « Copier le lien » stays on one line.
+const pilot=(id,name,extra={})=>({id,name,status:'whole',category:'GT3',...extra});
+const session={user:{id:'111111111111111111',name:'Nathan',communityIntroSeen:true},permissions:['access','endurance','solo_open'],access:'member',discordReady:true,community:{id:'alpha',slug:'alpha',name:'Alpha',modules:{soloRaces:true}},communities:[]};
+async function open(page,race){
+ await page.route('**/api/**',route=>{const path=new URL(route.request().url()).pathname;let data={ok:true};if(path==='/api/session')data=session;else if(['/api/events','/api/races'].includes(path))data={events:[race]};else if(path.includes('notifications'))data={notifications:[],unread:0};return route.fulfill({contentType:'application/json',body:JSON.stringify(data)});});
+ await page.addInitScript(()=>localStorage.setItem('endurance_manager_locale','fr'));
+ await page.goto('/lmu/');await page.waitForFunction(async()=>{const {state}=await import('/front/app/core.mjs');return Boolean(state.user)&&state.participantsLoaded;});
+ await page.waitForLoadState('networkidle');
+}
+const show=(page,race)=>page.evaluate(async race=>{const {state}=await import('/front/app/core.mjs');state.events=[race];state.currentEventId=race.id;const {renderEvent}=await import('/front/app/event-view.mjs');renderEvent();},race);
+const rounds=[{circuit:'imola',durationMinutes:25,categories:['GT3']},{circuit:'spa',durationMinutes:25,categories:['GT3']}];
+const raceAt=(startsAt,availability)=>({id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',name:'Sprint GT3',format:'solo',sim:'lmu',access:'open',circuit:'imola',durationHours:1,durationMinutes:50,categories:['GT3'],capacity:12,details:{type:'OPEN'},rounds,
+ departures:[{id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',date:'2026-01-15',time:'21:00',startsAt,crews:[],availability}],version:1});
+
+test('a finished event in rounds no longer offers to enter, but still tells the pilot where they raced',async({page})=>{
+ const past=Date.now()-3*86400000;
+ await open(page,raceAt(past,[pilot('p1','Sara Lopes')]));
+ await show(page,raceAt(past,[pilot('p1','Sara Lopes')]));
+ await expect(page.locator('.solo-round-card')).toHaveCount(2);
+ await expect(page.locator('.solo-entry-block')).toHaveCount(0);
+ await expect(page.locator('main')).not.toContainText('Inscription aux 2 manches');
+ await show(page,raceAt(past,[pilot('p1','Sara Lopes'),pilot('me','Nathan',{mine:true,roundChoices:[{category:'GT3'},{skip:true}]})]));
+ await expect(page.locator('.solo-entry-block')).toContainText('✓ Inscrit à la manche 1');
+});
+
+for(const width of [320,390,1366])test(`« Copier le lien » stays on one line at ${width}px`,async({page})=>{
+ await page.setViewportSize({width,height:900});
+ const race=raceAt(Date.now()+86400000,[]);
+ await open(page,race);await show(page,race);
+ const share=page.locator('.race-controls [data-action="share-event"]');
+ await expect(share).toBeVisible();
+ const lineHeight=await share.evaluate(el=>parseFloat(getComputedStyle(el).lineHeight)||parseFloat(getComputedStyle(el).fontSize)*1.4);
+ const box=await share.boundingBox();
+ expect(await share.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+ expect(await share.evaluate(el=>getComputedStyle(el).whiteSpace)).toBe('nowrap');
+ expect(box.height).toBeLessThan(lineHeight*2+24);
+});
