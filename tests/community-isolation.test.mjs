@@ -1,0 +1,92 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync, readdirSync} from 'node:fs';
+import app from '../server/worker-with-migrations.mjs';
+
+// Direct API calls with the ids of another community's private data, by an admin with every right in his own
+// community: nothing is read, changed or deleted (IDOR). Official races stay shared, their private parts do not.
+const A='https://commu-dev.endurance-manager.app', B='https://commu-test.endurance-manager.app';
+const CA='e0a1c0de-0000-4000-8000-000000000001', CB='c-test', GA='900000000000000001', GB='900000000000000091';
+const MALLORY='300000000000000001', BOBBY='300000000000000002';
+const uuid=n=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
+const EV=uuid(1), DEP=uuid(2), REG=uuid(3), CREW=uuid(4), REQ=uuid(5), NOTE=uuid(6), PERIOD=uuid(7), OFF=uuid(8), ODEP=uuid(9), OREG=uuid(10), OCREW=uuid(11);
+const MIGRATIONS=readdirSync(new URL('../migrations/',import.meta.url)).filter(name=>name.endsWith('.sql')).sort();
+class D1 {
+  constructor(){this.db=new DatabaseSync(':memory:');this.db.exec('PRAGMA foreign_keys=ON;');for(const file of MIGRATIONS)this.db.exec(readFileSync(new URL(`../migrations/${file}`,import.meta.url),'utf8'));}
+  prepare(sql){const self=this;return {params:[],bind(...params){this.params=params;return this;},async first(){return self.db.prepare(sql).get(...this.params)||null;},async all(){return {results:self.db.prepare(sql).all(...this.params)};},async run(){const result=self.db.prepare(sql).run(...this.params);return {meta:{changes:Number(result.changes)}};}};}
+  async batch(statements){this.db.exec('BEGIN');try{const results=[];for(const statement of statements)results.push(await statement.run());this.db.exec('COMMIT');return results;}catch(error){this.db.exec('ROLLBACK');throw error;}}
+}
+const sha=async value=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+
+async function setup(){
+  const DB=new D1(), db=DB.db, future=Date.now()+7*86400000, modules=JSON.stringify({soloRaces:true,combos:true,eventReviews:true});
+  db.prepare('UPDATE communities SET discord_guild_id=?,modules=? WHERE id=?').run(GA,modules,CA);
+  db.prepare('INSERT INTO communities(id,slug,name,short_name,discord_guild_id,modules,created_at) VALUES(?,?,?,?,?,?,0)').run(CB,'commu-test','Commu Test','TEST',GB,modules);
+  const all='["access","endurance","solo_open","solo_safe","crews","combos","admin","manage_registrations","create_race","manage_races"]';
+  db.prepare('INSERT INTO community_role_permissions(community_id,discord_role_id,permissions,updated_at) VALUES(?,?,?,0),(?,?,?,0)').run(CA,GA,all,CB,GB,all);
+  const tokens={};
+  for(const [user,community] of [[MALLORY,CA],[BOBBY,CB]]){
+    db.prepare('INSERT INTO users(id,name,created_at) VALUES(?,?,0)').run(user,user===MALLORY?'Mallory':'Bobby');
+    tokens[user]=user.repeat(4).slice(0,64);
+    db.prepare('INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,?)').run(await sha(tokens[user]),user,4102444800);
+    db.prepare("INSERT INTO memberships(community_id,user_id,discord_roles,status,checked_at,created_at) VALUES(?,?,'[]','member',4102444800,0)").run(community,user);
+  }
+  const event=(id,dep,community)=>db.prepare(`INSERT INTO events(id,name,categories,departures,version,created_by,created_at,duration_hours,event_type,circuit,schedule_pending,format,access,rounds,duration_minutes,community_id,details,sim)
+    VALUES(?,?,'["GT3"]',?,1,?,0,6,'private','spa',0,'endurance','open','[]',360,?,'{}','lmu')`).run(id,`Secret ${id}`,JSON.stringify([{id:dep,startsAt:future}]),BOBBY,community);
+  event(EV,DEP,CB);event(OFF,ODEP,'official');
+  db.prepare('INSERT INTO participants(id,name,user_id,created_by,created_at,community_id) VALUES(?,?,?,?,0,?)').run('pb','Bobby',BOBBY,BOBBY,CB);
+  const reg=(id,ev,dep)=>db.prepare(`INSERT INTO registrations(id,event_id,departure_id,user_id,owner_user_id,name,name_key,category,car,car_preferences,car_any,status,created_at,participant_id,community_id)
+    VALUES(?,?,?,?,?,'Bobby','bobby','GT3','BMW M4','[]',1,'whole',0,'pb',?)`).run(id,ev,dep,BOBBY,BOBBY,CB);
+  reg(REG,EV,DEP);reg(OREG,OFF,ODEP);
+  const crew=(id,ev,dep)=>{db.prepare(`INSERT INTO crews(id,event_id,departure_id,name,category,car,version,created_at,locked,owner_user_id,community_id) VALUES(?,?,?,'Team B','GT3','BMW M4',1,0,0,?,?)`).run(id,ev,dep,BOBBY,CB);};
+  crew(CREW,EV,DEP);crew(OCREW,OFF,ODEP);
+  db.prepare('INSERT INTO crew_members(registration_id,crew_id) VALUES(?,?),(?,?)').run(REG,CREW,OREG,OCREW);
+  db.prepare(`INSERT INTO crew_requests(id,community_id,event_id,departure_id,user_id,name,category,registration_ids,status,created_at) VALUES(?,?,?,?,?,'Req','GT3','[]','pending',0)`).run(REQ,CB,EV,DEP,BOBBY);
+  db.prepare(`INSERT INTO combo_notes(id,community_id,track,car,user_id,body,created_at,updated_at,theme,pinned) VALUES(?,?,'Spa','BMW M4',?,'secret setup',0,0,'setup',0)`).run(NOTE,CB,BOBBY);
+  db.prepare(`INSERT INTO combo_periods(id,community_id,kind,name,track,starts_at,created_by,created_at) VALUES(?,?,'version','Patch B',NULL,0,?,0)`).run(PERIOD,CB,BOBBY);
+  db.prepare(`INSERT INTO notifications(id,user_id,community_id,official,kind,event_id,data,created_at) VALUES('nb',?,?,0,'entry',?,'{"eventName":"Secret"}',0)`).run(BOBBY,CB,EV);
+  const env={DB,APP_ORIGIN:A,BASE_DOMAIN:'endurance-manager.app',SITE_ENV:'development',COMMUNITY:'commu-dev',DISCORD_CLIENT_ID:'id',DISCORD_CLIENT_SECRET:'s',ASSETS:{fetch:async()=>new Response('static')}};
+  async function call(site,user,path,method='GET',data){
+    const headers={'CF-Connecting-IP':'10.0.0.1',Cookie:`__Secure-em_dev_session=${tokens[user]}`};
+    if(method!=='GET'){headers.Origin=site;headers['Content-Type']='application/json';}
+    const response=await app.fetch(new Request(site+path,{method,headers,body:method==='GET'?undefined:JSON.stringify(data||{})}),env,{waitUntil(){}});
+    return {status:response.status,text:await response.text()};
+  }
+  return {db,call};
+}
+const snapshot=db=>['events','registrations','crews','crew_members','crew_requests','combo_notes','combo_periods','notifications']
+  .map(table=>JSON.stringify(db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all()));
+
+test('an admin of another community cannot read or change a private race, its entries, crews, requests, memo or bell',async()=>{
+  const {db,call}=await setup();
+  const before=snapshot(db);
+  const attempts=[
+    ['GET',`/api/events/${EV}/review`],['PUT',`/api/events/${EV}`,{name:'pwned',version:1}],['DELETE',`/api/events/${EV}`,{version:1}],
+    ['POST',`/api/events/${EV}/departures/${DEP}/registrations`,{name:'x',category:'GT3',status:'whole'}],
+    ['PATCH',`/api/registrations/${REG}`,{version:1,name:'x',category:'GT3',status:'whole'}],['DELETE',`/api/registrations/${REG}`,{version:1}],
+    ['PATCH',`/api/registrations/${REG}/departure`,{version:1,departureId:DEP}],
+    ['POST',`/api/crews/${CREW}/members`,{version:1,registrationId:REG}],['PATCH',`/api/crews/${CREW}`,{version:1,name:'pwned'}],['DELETE',`/api/crews/${CREW}`,{version:1}],
+    ['POST',`/api/crew-requests/${REQ}/refuse`,{}],['POST',`/api/crew-requests/${REQ}/cancel`,{}],
+    ['PATCH',`/api/combos/notes/${NOTE}`,{body:'pwned'}],['DELETE',`/api/combos/notes/${NOTE}`],['DELETE',`/api/combos/periods/${PERIOD}`],
+    ['GET',`/api/combos/sheet?track=Spa&car=BMW%20M4`],['GET',`/api/combos/crew?id=${CREW}`],
+    ['PATCH',`/api/crews/${OCREW}`,{version:1,name:'pwned'}],['DELETE',`/api/crews/${OCREW}`,{version:1}],['DELETE',`/api/registrations/${OREG}`,{version:1}],
+    ['POST','/api/notifications/read',{}]
+  ];
+  for(const [method,path,data] of attempts){
+    const {status,text}=await call(A,MALLORY,path,method,data);
+    assert.ok(status>=400 || ['/api/notifications/read',`/api/combos/sheet?track=Spa&car=BMW%20M4`].includes(path),`${method} ${path} answered ${status}`);
+    assert.doesNotMatch(text,/secret setup|Secret |Bobby|Team B|Patch B/,`${method} ${path} leaks: ${text.slice(0,200)}`);
+  }
+  // Official race: shared, but another community's entry and crew are neither shown nor editable.
+  const list=await call(A,MALLORY,'/api/events');
+  assert.equal(list.status,200);assert.doesNotMatch(list.text,/Team B|Bobby|Secret 00000000-0000-4000-8000-000000000001/);
+  assert.match(list.text,new RegExp(OFF),'the official race itself is shared');
+  assert.doesNotMatch((await call(A,MALLORY,'/api/notifications')).text,/Secret/);
+  // His own session on the other community's site: not a member.
+  for(const path of ['/api/events',`/api/combos/sheet?track=Spa&car=BMW%20M4`,'/api/notifications','/api/participants','/api/community/settings'])
+    assert.equal((await call(B,MALLORY,path)).status,403,path);
+  assert.deepEqual(snapshot(db),before,'nothing of community B changed');
+  // Control: the owner still reaches his data on his site.
+  assert.equal((await call(B,BOBBY,`/api/combos/notes/${NOTE}`,'PATCH',{body:'mine'})).status,200);
+});
