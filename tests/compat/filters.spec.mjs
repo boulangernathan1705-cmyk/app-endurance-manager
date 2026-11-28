@@ -193,7 +193,14 @@ test('TDZ agenda groups Paris days, uses one filter bar and ignores obsolete adv
   for(const width of [1440,390]){
     await page.setViewportSize({width,height:900});
     const heading=await days.first().locator('h2').boundingBox(),card=await days.first().locator('.event-card').boundingBox(),row=await days.first().boundingBox();
-    if(width>760){expect(card.x).toBeGreaterThan(heading.x);expect(card.width/row.width).toBeGreaterThan(.65);expect(card.width/row.width).toBeLessThan(.85);}
+    if(width>760){
+      // List uses a fixed date column rather than the old 25% split.
+      expect(heading.width).toBeGreaterThanOrEqual(130);
+      expect(heading.width).toBeLessThanOrEqual(170);
+      expect(card.x).toBeGreaterThanOrEqual(heading.x+heading.width-1);
+      expect(card.width/row.width).toBeGreaterThan(.85);
+      expect(card.x+card.width).toBeCloseTo(row.x+row.width,0);
+    }
     else {expect(card.y).toBeGreaterThan(heading.y);expect(card.width/row.width).toBeGreaterThan(.95);}
     expect(await list.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
   }
