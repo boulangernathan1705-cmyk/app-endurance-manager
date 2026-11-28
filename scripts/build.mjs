@@ -183,6 +183,18 @@ if (await access(pluginDir + 'EnduranceManager.SimHub.dll').then(() => true, () 
     await writeFile(new URL(folder + 'installer.cmd', out), installer);
     await writeFile(new URL(folder + 'plugin.json', out), JSON.stringify(json) + '\n');
   }
+  // Plugin 0.3.0: the update manifest signed in the plugin's CI (manifeste.json, docs/securite-0.3.0.md over there).
+  // The plugin checks its signature; here only that it announces this very DLL, so a stale pair never ships. Served
+  // as it is, in v0/ only (the 2.x plugins do not read it). Missing: the plugins install by hand, nothing breaks.
+  if (await access(pluginDir + 'manifeste.json').then(() => true, () => false)) {
+    const raw = await readFile(pluginDir + 'manifeste.json', 'utf8');
+    const envelope = JSON.parse(raw.replace(/^\uFEFF/, ''));
+    if (typeof envelope.payload !== 'string' || typeof envelope.signature !== 'string' || typeof envelope.cle !== 'string') throw new Error('connectors/simhub-plugin/v0/manifeste.json : payload, signature et cle attendus.');
+    const signed = JSON.parse(Buffer.from(envelope.payload, 'base64').toString('utf8').replace(/^\uFEFF/, ''));
+    if (signed.product !== 'EnduranceManager.SimHub' || signed.version !== info.version || signed.size !== dll.length || String(signed.sha256).toLowerCase() !== sha256)
+      throw new Error('connectors/simhub-plugin/v0/manifeste.json ne correspond pas à la DLL (produit, version, taille ou empreinte).');
+    await writeFile(new URL('downloads/simhub/v0/manifeste.json', out), raw);
+  }
 }
 
 // Module preloads: each page lists every module its scripts import (and their own imports), so the browser
