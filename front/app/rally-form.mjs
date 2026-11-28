@@ -1,4 +1,4 @@
-import {typeField,streamChoice,syncStream} from './solo-form-fields.mjs';
+import {typeField,streamChoice,syncStream,eventStreamFields,rememberEventStream} from './solo-form-fields.mjs';
 import {streamSpan} from '../../shared/stream.mjs';
 import {app,state,esc,api,notifyRender} from './core.mjs';
 import {formSheet} from './event-form-shell.mjs';
@@ -44,7 +44,7 @@ export function rallyFormData(form){
   const value=name=>form.elements[name].value.trim(),access=value('rallyAccess'),mode=value('rallyCarMode');
   const stages=[...form.querySelectorAll('[name="rallyStage"]')].map(input=>input.value.trim()).filter(Boolean),minutes=value('rallyMinutes');
   const start=form.querySelector('.departure-field'),live=name=>form.elements[name]&&!form.elements[name].disabled?form.elements[name].value:'';
-  return {name:value('eventName'),format:'solo',sim:'acrally',access,categories:[],rounds:[{circuit:stages[0]||'',durationMinutes:minutes?Number(minutes):60,capacity:Number(value('rallyCapacity')),categories:[],category:mode==='category'?value('rallyCategory'):'',car:mode==='car'?value('rallyCar'):'',weather:value('rallyWeather')}],details:{type:(form.querySelector('[name="eventType"]:checked')||form.querySelector('input[type="hidden"][name="eventType"]'))?.value||access.toUpperCase(),password:access==='safe'?value('eventPassword'):'',note:value('eventNote'),rallyHost:value('rallyHost'),rallyCarMode:mode,rallyStages:stages,rallyEstimatedMinutes:minutes?Number(minutes):null,streamTime:live('eventStreamTime'),streamEnd:live('eventStreamEnd')},departures:[{id:start.dataset.id||undefined,date:start.querySelector('[name="date"]').value,time:start.querySelector('[name="time"]').value,tbd:false}]};
+  return {name:value('eventName'),format:'solo',sim:'acrally',access,categories:[],rounds:[{circuit:stages[0]||'',durationMinutes:minutes?Number(minutes):60,capacity:Number(value('rallyCapacity')),categories:[],category:mode==='category'?value('rallyCategory'):'',car:mode==='car'?value('rallyCar'):'',weather:value('rallyWeather')}],details:{type:(form.querySelector('[name="eventType"]:checked')||form.querySelector('input[type="hidden"][name="eventType"]'))?.value||access.toUpperCase(),password:access==='safe'?value('eventPassword'):'',note:value('eventNote'),rallyHost:value('rallyHost'),rallyCarMode:mode,rallyStages:stages,rallyEstimatedMinutes:minutes?Number(minutes):null,streamTime:live('eventStreamTime'),streamEnd:live('eventStreamEnd'),...eventStreamFields(form)},rememberStream:rememberEventStream(form),departures:[{id:start.dataset.id||undefined,date:start.querySelector('[name="date"]').value,time:start.querySelector('[name="time"]').value,tbd:false}]};
 }
 function showStep(form,step){
   form.dataset.step=step;form.querySelectorAll('[data-rally-pane]').forEach(pane=>pane.hidden=Number(pane.dataset.rallyPane)!==step);

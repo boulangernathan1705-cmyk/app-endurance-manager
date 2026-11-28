@@ -11,7 +11,7 @@ import {formSheet} from './event-form-shell.mjs';
 import {app,state,esc,button,api,notifyRender} from './core.mjs';
 import {SIMS,EVENT_SIMS,simCatalog,eventCatalog,simForEvent,isRandomCircuit,isTrainingType} from '../../shared/catalog.mjs';
 import {departureFields} from './event-departure-fields.mjs';
-import {typeField,timeInput,setClock,addMinutes,clockState,streamChoice,minutesBetween,syncStream} from './solo-form-fields.mjs';
+import {typeField,timeInput,setClock,addMinutes,clockState,streamChoice,minutesBetween,syncStream,eventStreamFields,rememberEventStream} from './solo-form-fields.mjs';
 
 export {typeField,timeInput,addMinutes,streamChoice,endBefore,syncStream} from './solo-form-fields.mjs';
 import {refreshAfterSave} from './refresh.mjs';
@@ -116,12 +116,12 @@ function formData(form){
     category:value(row,'roundCategoryText'),car:value(row,'roundCar'),practice:optional(row,'roundPractice'),qualifying:optional(row,'roundQualifying'),weather:row.querySelector('[data-weather]:checked')?.value||'',fuel:optional(row,'roundFuel'),tyres:optional(row,'roundTyres'),capacity:optional(row,'roundCapacity')}));
   const start=form.querySelector('.departure-field');
   const live=name=>form.elements[name]&&!form.elements[name].disabled?form.elements[name].value:'';
-  const details={type:form.querySelector('[name="eventType"]:checked')?.value||'',password:form.elements.eventPassword.value.trim(),note:form.elements.eventNote.value.trim(),streamTime:live('eventStreamTime'),streamEnd:live('eventStreamEnd')};
+  const details={type:form.querySelector('[name="eventType"]:checked')?.value||'',password:form.elements.eventPassword.value.trim(),note:form.elements.eventNote.value.trim(),streamTime:live('eventStreamTime'),streamEnd:live('eventStreamEnd'),...eventStreamFields(form)};
   // A training: its first circuit only, as long as its window.
   if(isTrainingType(details.type)){rounds.splice(1);Object.assign(rounds[0],{durationMinutes:minutesBetween(start.querySelector('[name="time"]').value,form.elements.eventEnd.value),practice:null,qualifying:null,weather:'',fuel:null,tyres:null,capacity:null});}
   if (isGrindfest({details})) { details.streamers = streamerData(form); rounds.forEach(round => { round.capacity = null; }); }
   return {name:form.elements.eventName.value.trim(),format:'solo',sim:form.elements.eventSim.value,access:form.querySelector('[name="eventAccess"]:checked')?.value||'open',
-    rounds,categories:[],details,
+    rounds,categories:[],details,rememberStream:rememberEventStream(form),
     departures:[{id:start.dataset.id||undefined,date:start.querySelector('[name="date"]').value,time:start.querySelector('[name="time"]').value,tbd:false}]};
 }
 function fillRecap(form){
@@ -130,7 +130,7 @@ function fillRecap(form){
   const date=data.departures[0].date,day=date?new Intl.DateTimeFormat('fr-FR',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(`${date}T00:00:00Z`)):'—';
   const line=(n,label,value)=>`<button type="button" class="registration-summary-row" data-solo-step="${n}"><span>${label}</span><strong>${esc(value)}</strong><em>Modifier</em></button>`;
   const time=data.departures[0].time,training=isTrainingType(data.details.type);
-  const stream=data.details.streamTime?`📺 ${streamSpan(data.details.streamTime,data.details.streamEnd)}`:state.eventTdz?'sans stream':'';
+  const stream=data.details.streamTime?`📺 ${streamSpan(data.details.streamTime,data.details.streamEnd)}${data.details.streamerName?' · '+data.details.streamerName:''}${data.details.streamUrl?' · '+data.details.streamUrl:''}`:state.eventTdz?'sans stream':'';
   form.querySelector('[data-solo-recap]').innerHTML=line(1,'Événement',[data.name||'—',sim.short,data.details.type].filter(Boolean).join(' · '))
     +line(2,'Horaire',[day,training?`${streamSpan(time,form.elements.eventEnd.value)}`:time,stream,data.details.password&&`mdp : ${data.details.password}`].filter(Boolean).join(' · '))
     +data.rounds.map((round,index)=>line(3,training?'Circuit':data.rounds.length>1?`Manche ${index+1}`:'Manche',[circuitName(round.circuit),isRandomCircuit(round.circuit)&&eventCatalog(data.sim)?'catégorie aléatoire':round.categories.join(' ')||round.category,round.car,!training&&roundFormat(round),!training&&roundExtras(round)].filter(Boolean).join(' · '))).join('')

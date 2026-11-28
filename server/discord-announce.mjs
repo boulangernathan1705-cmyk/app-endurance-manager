@@ -145,7 +145,7 @@ async function streamTimes(env, rows, community = null, timestamp = Date.now()) 
     const event = await env.DB.prepare('SELECT name,details FROM events WHERE id=?').bind(row.item).first();
     // A stream announced with only the race's time starts then.
     const details = parse(event?.details, {}) || {}, time = details.streamTime || (row.kind === 'stream' ? details.raceTime : '');
-    if (time) streams.push({item:row.item, name:event.name, time});
+    if (time) streams.push({item:row.item, name:event.name, time,...(Object.hasOwn(details,'streamUrl')?{streamUrl:details.streamUrl||''}:{}),...(details.streamerName?{streamerName:details.streamerName}:{})});
   }
   return streams;
 }
@@ -374,7 +374,7 @@ async function publishAnnouncement(env, community, settings, timestamp) {
   const streamed = new Set(streams.map(item => item.item));
   site.streams = streams;
   // The stream's message: an « Annoncer un stream », or the community's stream link with a stream time on a race today.
-  const live = items.filter(item => item.kind === 'stream' || (stream && streamed.has(item.row.item)));
+  const live = items.filter(item => item.kind === 'stream' || (streamed.has(item.row.item) && streams.some(entry=>entry.item===item.row.item&&(Object.hasOwn(entry,'streamUrl')?entry.streamUrl:stream))));
   const rest = items.filter(item => !live.includes(item));
   const absent = discordAbsentButton(env), list = [...live, ...rest];
   const payload = !list.length ? null : posterPayload(live.length ? posterModel(live,site,{live:true,timestamp,rest}) : posterModel(rest,site,{timestamp}),list,absent);

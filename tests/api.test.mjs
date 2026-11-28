@@ -47,7 +47,7 @@ function harness(withParticipants=true){
  // The crews' owner column of migration 0016_crew_ownership (its backfill needs no data here).
  DB.db.exec('ALTER TABLE crews ADD COLUMN owner_user_id TEXT REFERENCES users(id) ON DELETE SET NULL;CREATE INDEX crews_owner_user ON crews(owner_user_id);');
  DB.db.exec(readFileSync(new URL('../migrations/0017_discord_weekly.sql',import.meta.url),'utf8'));
- if(withParticipants){DB.db.exec(readFileSync(new URL('../migrations/0034_communities.sql',import.meta.url),'utf8'));DB.db.exec(readFileSync(new URL('../migrations/0035_memberships.sql',import.meta.url),'utf8'));DB.db.exec(readFileSync(new URL('../migrations/0039_official_races.sql',import.meta.url),'utf8'));DB.db.exec(readFileSync(new URL('../migrations/0105_iracing_source_snapshot.sql',import.meta.url),'utf8'));DB.db.exec(readFileSync(new URL('../migrations/0106_iracing_supervision.sql',import.meta.url),'utf8'));linkTestServer(DB.db);DB.db.exec(`DROP TRIGGER community_slug_fixed;UPDATE communities SET slug='tdz',modules=json_set(modules,'$.soloRaces',json('true'))`);DB.db.exec(readFileSync(new URL('../migrations/0057_event_last_start.sql',import.meta.url),'utf8'));DB.db.exec(readFileSync(new URL('../migrations/0058_event_last_start_undated.sql',import.meta.url),'utf8'));DB.db.exec(readFileSync(new URL('../migrations/0090_event_list_revision.sql',import.meta.url),'utf8'));}
+ if(withParticipants){DB.db.exec(readFileSync(new URL('../migrations/0034_communities.sql',import.meta.url),'utf8'));DB.db.exec(readFileSync(new URL('../migrations/0035_memberships.sql',import.meta.url),'utf8'));DB.db.exec(readFileSync(new URL('../migrations/0039_official_races.sql',import.meta.url),'utf8'));DB.db.exec(readFileSync(new URL('../migrations/0105_iracing_source_snapshot.sql',import.meta.url),'utf8'));DB.db.exec(readFileSync(new URL('../migrations/0106_iracing_supervision.sql',import.meta.url),'utf8'));linkTestServer(DB.db);DB.db.exec(`DROP TRIGGER community_slug_fixed;UPDATE communities SET slug='tdz',modules=json_set(modules,'$.soloRaces',json('true'))`);DB.db.exec(readFileSync(new URL('../migrations/0057_event_last_start.sql',import.meta.url),'utf8'));DB.db.exec(readFileSync(new URL('../migrations/0058_event_last_start_undated.sql',import.meta.url),'utf8'));DB.db.exec(readFileSync(new URL('../migrations/0090_event_list_revision.sql',import.meta.url),'utf8'));DB.db.exec(readFileSync(new URL('../migrations/0110_event_stream_preferences.sql',import.meta.url),'utf8'));}
  const env={DB,...(withParticipants?{COMMUNITY:'tdz'}:{}),APP_ORIGIN:ROOT,DISCORD_CLIENT_ID:'app-id',DISCORD_CLIENT_SECRET:'test-only-secret',ADMIN_DISCORD_IDS:ADMIN,ASSETS:{fetch:async()=>new Response('static')}};
  const jars=new Map();
  async function req(path,method='GET',data,actor='guest',options={}){
@@ -972,4 +972,15 @@ test('a start removed with pilots on it: they wait without a time and are asked 
  const refused=await req('/api/events/'+event.id,'PATCH',{...base,categories:['GT3'],version:event.version,departures:[{id:event.departures[0].id,date:'2090-10-04',time:'20:00',tbd:true}]},'admin');
  assert.equal(refused.status,409);
  assert.equal(DB.db.prepare('SELECT departure_id FROM registrations WHERE id=?').get(solo.data?.id||leo.data.id).departure_id,event.departures[1].id);
+});
+
+
+test('TDZ stream defaults are saved with an event and returned only to its organiser',async()=>{
+ const {req,login}=harness();await login(ADMIN,'admin');await login(OTHER,'other');grant(OTHER,[ORGA_ROLE]);
+ const input={name:'Course stream test',format:'solo',sim:'lmu',access:'open',rounds:[{circuit:'spa',durationMinutes:30}],details:{type:'OPEN',streamTime:'20:00',streamUrl:'chaine_a',streamerName:'Pilote A'},departures:[{date:'2090-10-15',time:'21:00'}],rememberStream:true};
+ const created=await req('/api/events','POST',input,'admin');assert.equal(created.status,201,JSON.stringify(created.data));
+ assert.deepEqual((await req('/api/session','GET',null,'admin')).data.eventStreamPreference,{streamUrl:'https://www.twitch.tv/chaine_a',streamerName:'Pilote A'});
+ assert.equal((await req('/api/session','GET',null,'other')).data.eventStreamPreference,null);
+ const changed=await req('/api/events/'+created.data.id,'PATCH',{...input,version:1,rememberStream:false,details:{...input.details,streamUrl:'chaine_b'}},'admin');assert.equal(changed.status,200,JSON.stringify(changed.data));
+ assert.equal((await req('/api/session','GET',null,'admin')).data.eventStreamPreference.streamUrl,'https://www.twitch.tv/chaine_a');
 });

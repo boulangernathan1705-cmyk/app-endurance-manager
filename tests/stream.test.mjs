@@ -101,3 +101,12 @@ test('une seule règle « même course » pour le calendrier et l’affiche du j
   assert.equal(isEnduranceTwin({name:'PEC', startsAt:at + 30 * 60000}, {name:'pec', startsAt:at}), true);
   assert.equal(isEnduranceTwin({name:'PEC', startsAt:at + 61 * 60000}, {name:'PEC', startsAt:at}), false);
 });
+
+
+test('TDZ solo event saves its own stream identity, only when streamed',()=>{
+  const event=details=>({name:'Course TDZ',format:'solo',sim:'lmu',access:'open',rounds:[{circuit:'spa',durationMinutes:30}],details,departures:[{date:'2090-10-15',time:'21:00'}]});
+  assert.deepEqual(validateEvent(event({type:'OPEN',streamTime:'20:00',streamUrl:'organisateur_test',streamerName:' Pilote '})).details,{type:'OPEN',streamTime:'20:00',streamUrl:'https://www.twitch.tv/organisateur_test',streamerName:'Pilote'});
+  assert.equal(validateEvent(event({type:'OPEN',streamTime:'20:00',streamUrl:''})).details.streamUrl,'');
+  assert.equal(validateEvent(event({type:'OPEN',streamUrl:'organisateur_test'})).details.streamUrl,undefined);
+  assert.throws(()=>validateEvent(event({type:'OPEN',streamTime:'20:00',streamUrl:'https://example.com/live'})),/Twitch, YouTube ou Kick/);
+});

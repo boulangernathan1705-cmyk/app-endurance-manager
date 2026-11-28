@@ -4,7 +4,7 @@
 import {state,esc,pilotNameTip,button,can,logo,badge,categories} from './core.mjs';
 import {SIMS,simCatalog,simForEvent,eventLogoName,isTraining,trainingSpan} from '../../shared/catalog.mjs';
 import {isGrindfest} from '../../shared/grindfest.mjs';
-import {isStream,streamDetails,hourLabel,streamPlatform,streamSpan,streamDuringEndurance} from '../../shared/stream.mjs';
+import {isStream,streamDetails,hourLabel,streamPlatform,streamSpan,streamDuringEndurance,eventStreamUrl} from '../../shared/stream.mjs';
 
 export const ANY_CATEGORY = '*';
 export const isSolo = event => event?.format === 'solo';
@@ -87,11 +87,21 @@ const ICONS = {
 const infoChip = (icon, value, title, variant = '') => `<span class="solo-info-chip${variant}" title="${esc(title)}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[icon]}</svg><span>${esc(value)}</span></span>`;
 // The event's details on the calendar card: per round its sessions, weather, multipliers and car, then the
 // schedule of an open session, the server password and the note.
+function eventStreamLine(event,{card=false}={}){
+  const details=event.details||{};if(!details.streamTime||isGrindfest(event))return '';
+  const url=eventStreamUrl(details,state.communityStreamUrl),name=details.streamerName||'';
+  const label=`📺 Stream ${streamSpan(details.streamTime,details.streamEnd)}${name?' · '+name:''}`;
+  const link=url?(card?`<span class="week-stream-link" role="link" tabindex="0" data-stream-url="${esc(url)}">▶ ${esc(streamPlatform(url))}</span>`:`<a class="week-stream-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">▶ ${esc(streamPlatform(url))}</a>`):'';
+  return `<span class="solo-info-chip solo-card-stream"><span>${esc(label)}</span>${link}</span>`;
+}
+export function eventStreamDetail(event){
+  const line=eventStreamLine(event);return line?`<div class="stream-block"><div class="stream-block-copy">${line}</div></div>`:'';
+}
 export function soloCardInfo(event) {
   if (isStream(event)) { const crew = streamCrewLine(event); return crew ? `<span class="solo-card-info"><span class="solo-info-row"><span class="stream-crew">🏁 ${crew}</span></span></span>` : ''; }
   if(simForEvent(event)==='acrally'){
     const round=event.rounds?.[0]||{},details=event.details||{};
-    return `<span class="solo-card-info"><span class="solo-info-row">${infoChip('car',round.car||round.category||'Voitures libres','Voitures autorisées')}${details.rallyEstimatedMinutes?infoChip('time',`Environ ${details.rallyEstimatedMinutes} min`,'Durée estimée de la soirée'):''}${details.note?infoChip('info',details.note,'Consignes'):''}</span></span>`;
+    return `<span class="solo-card-info"><span class="solo-info-row">${infoChip('car',round.car||round.category||'Voitures libres','Voitures autorisées')}${details.rallyEstimatedMinutes?infoChip('time',`Environ ${details.rallyEstimatedMinutes} min`,'Durée estimée de la soirée'):''}${details.note?infoChip('info',details.note,'Consignes'):''}${eventStreamLine(event,{card:true})}</span></span>`;
   }
   const details = event.details || {}, rounds = event.rounds?.length ? event.rounds : [{circuit: event.circuit, durationMinutes: event.durationMinutes}];
   // A training shows its window instead of the sessions (« 20h–22h »).
@@ -115,7 +125,7 @@ export function soloCardInfo(event) {
   const roundLine = (round, index) => `<span class="solo-round-line"><span class="solo-round-label">Manche ${index + 1}</span><span class="solo-round-name">${esc(eventCircuitName(event, round.circuit))}</span><span class="solo-round-cats">${round.randomCategory ? '<span class="solo-info-chip" title="Catégorie aléatoire">❓</span>' : (round.categories || []).map(category => `<span class="solo-info-category" title="${esc(category)}">${logo(category)}</span>`).join('')}</span>${infoChip('format', roundFormat(round).replaceAll('/', ' · '), 'Essais · Qualifs · Course (min)')}</span>`;
   // The server password is not on the card: on the event page, for its pilots only.
   const extra = [
-    details.streamTime ? `<span class="solo-info-chip solo-card-stream" title="Stream"><span aria-hidden="true">📺</span><span>${esc(streamSpan(details.streamTime, details.streamEnd))}</span></span>` : '',
+    eventStreamLine(event,{card:true}),
     details.note ? infoChip('info', details.note, 'Info') : '',
   ].filter(Boolean);
   if (rounds.length > 1) return `<span class="solo-card-info"><span class="solo-round-lines">${rounds.map(roundLine).join('')}</span>${extra.length ? `<span class="solo-info-row">${extra.join('')}</span>` : ''}</span>`;

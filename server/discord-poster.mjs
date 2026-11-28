@@ -9,7 +9,7 @@
 //   endurance gets one line per crew with its pilots (6 at most, then « + N autres »), a Gridfest its streamers.
 import {catalogForGame, normalizeTdzEventType} from '../shared/catalog.mjs';
 import {durationLabel} from '../shared/duration.mjs';
-import {streamPlatform} from '../shared/stream.mjs';
+import {streamPlatform,eventStreamUrl} from '../shared/stream.mjs';
 
 const TIME_ZONE = 'Europe/Paris';
 const SIMS = {lmu:['LMU', '#d8322c'], iracing:['iRacing', '#2f6fd6'], ams2:['AMS2', '#f08a24'], ace:['AC EVO', '#2fae5b'], acrally:['AC Rally', '#8b5cf6'], stream:['Stream', '#9146ff']};
@@ -101,11 +101,22 @@ function raceBlock(race, url) {
 // The poster of the day. items: [{kind:'event'|'stream'|'race', data, url}]. site: {name, url, bannerUrl, streamUrl,
 // streamName, streams:[{item, time}]}. live: items are the stream's; rest: the day's other races, below them.
 export function posterModel(items, site, {live = false, timestamp = Date.now(), rest = []} = {}) {
-  const streamUrl = items.find(item => item.kind === 'stream' && item.data.stream?.streamUrl)?.data.stream.streamUrl || site.streamUrl || '';
+  const entries=items.map(item=>item.kind==='stream'?item.data.stream:(site.streams||[]).find(s=>s.item===item.data.id)).filter(Boolean);
+  const custom=items.some(item=>item.kind==='event'&&(site.streams||[]).some(entry=>entry.item===item.data.id&&(Object.hasOwn(entry,'streamUrl')||entry.streamerName)));
+  const channels=custom?[...new Set(entries.map(entry=>eventStreamUrl(entry,site.streamUrl)))]:[];
+  const streamUrl=custom?(channels.length===1?channels[0]:''):items.find(item => item.kind === 'stream' && item.data.stream?.streamUrl)?.data.stream.streamUrl || site.streamUrl || '';
   const channel = URL.canParse(streamUrl) ? new URL(streamUrl).pathname.split('/').filter(Boolean)[0] || '' : '';
-  const streamer = text(items.find(item => item.kind === 'stream' && item.data.stream?.streamerName)?.data.stream.streamerName || site.streamName || channel);
-  const block = item => item.kind === 'race' ? raceBlock(item.data, item.url)
-    : item.kind === 'stream' ? streamBlock(item.data, item.url, streamer) : eventBlock(item.data, item.url);
+  const names=custom?[...new Set(entries.map(entry=>entry.streamerName || (eventStreamUrl(entry,site.streamUrl)===site.streamUrl?site.streamName:'' ) || '').filter(Boolean))]:[];
+  const streamer = text(custom?(channels.length<=1?(names.join(' & ')||channel):''):items.find(item => item.kind === 'stream' && item.data.stream?.streamerName)?.data.stream.streamerName || site.streamName || channel);
+  const block = item => {
+    const result=item.kind==='race'?raceBlock(item.data,item.url):item.kind==='stream'?streamBlock(item.data,item.url,streamer):eventBlock(item.data,item.url);
+    const entry=(site.streams||[]).find(s=>s.item===item.data.id);
+    if(item.kind==='event'&&entry&&(Object.hasOwn(entry,'streamUrl')||entry.streamerName)){
+      result.eventStreamUrl=eventStreamUrl(entry,site.streamUrl);result.eventStreamer=entry.streamerName||streamPlatform(result.eventStreamUrl);
+      if(entry.streamerName)result.facts.push(['📺',text(entry.streamerName)]);
+    }
+    return result;
+  };
   // A streamed race below the stream keeps its live time (no stream link set: it is not one of the stream's races).
   const others = list => list.map(item => {
     const result = block(item), time = timeOf((site.streams || []).find(stream => stream.item === item.data?.id)?.time);
@@ -204,7 +215,7 @@ export function posterText(model) {
     const lines = item.lines.slice(0, MAX_LINES).map(line => `${line.same ? '↳' : `**${line.time || 'Horaire à confirmer'}** ·`} ${md(line.label)}${line.star || line.text ? `\n-# ${[line.star && `📺 ${md(line.star)}`, md(line.text)].filter(Boolean).join(' · ')}` : ''}`);
     if (item.lines.length > MAX_LINES) lines.push(`-# + ${item.lines.length - MAX_LINES} autres équipages sur le site`);
     const streamers = (item.streamers || []).map(s => `🎙️ **${md(s.name)}** · ${s.capacity && s.entered >= s.capacity ? 'complet' : `${Math.min(s.entered, s.capacity)} / ${s.capacity}`}`);
-    return [`### ${item.icon ? `${item.icon} ` : ''}${title}`, [tags, facts].filter(Boolean).join(' · '), item.note && `*${md(item.note)}*`, ...lines, ...streamers].filter(Boolean).join('\n');
+    return [`### ${item.icon ? `${item.icon} ` : ''}${title}`, [tags, facts].filter(Boolean).join(' · '), item.note && `*${md(item.note)}*`, item.eventStreamUrl&&`📺 [${md(item.eventStreamer)}](${item.eventStreamUrl})`, ...lines, ...streamers].filter(Boolean).join('\n');
   };
   const head = model.live
     ? [`# ${model.gridfest ? '🎉' : '📺'} ${model.gridfest ? model.big.replace('GRIDFEST', 'Gridfest') : model.big.replace(/^STREAMS?/, match => match === 'STREAMS' ? 'Streams à' : 'Stream à').replace(' & ', ' et ').toLowerCase().replace(/^streams? à/, match => match[0].toUpperCase() + match.slice(1))}`,

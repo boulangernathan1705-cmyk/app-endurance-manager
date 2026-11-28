@@ -354,6 +354,16 @@ function validateSoloRace(input, existing) {
   // An end needs a start; an end before the start is the next morning (until 6h), otherwise a mistake.
   if (details.streamEnd && !details.streamTime) fail(400, 'Indique le début du stream.');
   if (details.streamEnd && (details.streamEnd === details.streamTime || (details.streamEnd < details.streamTime && details.streamEnd > '06:00'))) fail(400, 'La fin du stream doit être après son début.');
+  if (details.streamTime && !isGrindfest({details})) {
+    if (raw.streamUrl != null) {
+      if (typeof raw.streamUrl !== 'string' || (raw.streamUrl.trim() && !streamUrl(raw.streamUrl))) fail(400, 'Lien du stream : une chaîne Twitch, YouTube ou Kick.');
+      details.streamUrl = streamUrl(raw.streamUrl) || '';
+    }
+    if (raw.streamerName != null) {
+      if (typeof raw.streamerName !== 'string') fail(400, 'Nom du streamer invalide.');
+      details.streamerName = raw.streamerName.trim() ? text(raw.streamerName,60,'Nom du streamer') : '';
+    }
+  }
   if(rally){
     if(isGrindfest({details})) fail(400, 'Le format Gridfest ne correspond pas à une soirée rallye.');
     if(raw.rallyHost) details.rallyHost=text(raw.rallyHost,60,'Hôte');

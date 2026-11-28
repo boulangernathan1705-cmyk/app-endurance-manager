@@ -49,6 +49,10 @@ export function streamUrl(raw) {
   url.protocol = 'https:';
   return url.toString();
 }
+// A saved empty URL is intentional; old events without the field keep the community default.
+export function eventStreamUrl(details={},fallback='') {
+  return streamUrl(Object.hasOwn(details,'streamUrl') ? details.streamUrl : fallback) || '';
+}
 // « Twitch », « YouTube », « Kick »: the platform of a stream address, to name the link.
 export function streamPlatform(url) {
   const host = URL.canParse(String(url || '')) ? new URL(url).hostname.replace(/^www\./, '') : '';
