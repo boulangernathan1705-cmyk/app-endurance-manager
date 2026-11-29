@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync,readdirSync} from 'node:fs';
 import worker from '../server/worker.mjs';
-import {flushDiscord,queueWeeklySync} from '../server/worker-with-migrations.mjs';
+import {flushDiscord,queueWeeklySync,scheduledJob,discordPassOrder} from '../server/worker-with-migrations.mjs';
 import {withPublicVoiceAccess} from '../server/discord-permissions.mjs';
 import {CREW_BOT_PERMISSIONS} from '../server/crew-discord.mjs';
 import {linkTestServer,DEV_COMMUNITY,GUILD} from './fixtures/discord-server.mjs';
@@ -1546,4 +1546,55 @@ test('an iRacing race category is named « IR », its thread keeps « iRacing »
   assert.equal(raceThreadName(iracing), 'iRacing · 8h de Spa');
   assert.equal(raceCategoryName(lmu), '🏎️ LMU · 6h de Spa');
   assert.equal(raceThreadName(lmu), 'LMU · 6h de Spa');
+});
+
+test('Discord cron reserves priority lanes without taking crew or maintenance minutes',()=>{
+  const minutes=Array.from({length:60},(_,i)=>i);
+  assert.equal(minutes.filter(i=>scheduledJob(i)==='crews').length,12);
+  assert.deepEqual(minutes.filter(i=>scheduledJob(i)==='maintenance'),[7,23,37,53]);
+  assert.equal(minutes.filter(i=>scheduledJob(i)==='discord').length,30);
+  assert.equal(minutes.filter(i=>scheduledJob(i)==='discord-fast').length,14);
+  assert.equal(discordPassOrder(30)[0],'announce','morning announcement retains its priority slot');
+  for(const kind of ['queue','week','ping','pending','members'])
+    assert.ok(minutes.some(i=>['discord','discord-fast'].includes(scheduledJob(i))&&discordPassOrder(i)[0]===kind),kind);
+  for(const i of minutes.filter(i=>scheduledJob(i)==='discord-fast'))
+    assert.deepEqual([...discordPassOrder(i)].sort(),['pending','queue','week']);
+});
+
+test('reserved Monday passes only process due communities and retry stale weekly publications with a cooldown',async t=>{
+  const {lastWeekTurn,weekTurnAfter}=await import('../server/discord-weekly-format.mjs');
+  const {DB,env}=setup(t);
+  const community={...COMMUNITY,modules:{...COMMUNITY.modules,soloRaces:true}};
+  DB.db.prepare('UPDATE communities SET modules=? WHERE id=?').run(JSON.stringify(community.modules),community.id);
+  solo(DB,'first','Training',NOW+DAY);
+  await saveBotRecap(env,community,settingsRow('general',RECAP,RECAP,RECAP));
+  await syncBotRecaps(env,NOW,community);
+  const turn=weekTurnAfter(NOW);
+  assert.equal(lastWeekTurn(turn),turn);
+  assert.equal(await syncDueRecaps(env,1,turn-60000,{weekTurn:true}),0);
+  assert.equal(await syncDueRecaps(env,1,turn+60000,{weekTurn:true}),1);
+  const calendar=DB.db.prepare("SELECT * FROM discord_recap_publications WHERE event_id='week:calendar'").get();
+  assert.ok(calendar.message_id);
+  assert.ok(calendar.checked_at>=turn,'calendar has its own successful week marker');
+  assert.equal(await syncDueRecaps(env,1,turn+120000,{weekTurn:true}),0);
+  DB.db.prepare("UPDATE discord_recap_publications SET checked_at=? WHERE event_id='week:calendar'").run(turn-1);
+  assert.equal(await syncDueRecaps(env,1,turn+5*60000,{weekTurn:true}),0,'no hot retry loop');
+  assert.equal(await syncDueRecaps(env,1,turn+12*60000,{weekTurn:true}),1,'a missed publication is retried');
+  assert.equal(await syncDueRecaps(env,1,turn+13*60000,{weekTurn:true}),0);
+});
+
+
+test('Monday publishes more than two newly eligible races through bounded pending continuations',async t=>{
+  const {weekTurnAfter}=await import('../server/discord-weekly-format.mjs');
+  const {DB,env}=setup(t);
+  const turn=weekTurnAfter(NOW);
+  for(let i=0;i<5;i++) race(DB,'next-'+i,'Next '+i,'spa',[{id:'next-start-'+i,startsAt:turn+DAY+i*3600000}]);
+  await layout(env,COMMUNITY,{mode:'events',sims:'lmu',under:'top'});
+  const count=()=>DB.db.prepare("SELECT COUNT(*) AS n FROM discord_recap_publications WHERE event_id LIKE 'next-%' AND message_id IS NOT NULL").get().n;
+  assert.equal(count(),0);
+  const result=await syncBotRecaps(env,turn+1000,COMMUNITY);
+  assert.ok(result.more || result.partial,'unfinished Monday races request a continuation');
+  assert.ok(count()<5,'the first batch is bounded');
+  for(let i=1;i<=8&&count()<5;i++) await syncDueRecaps(env,1,turn+i*60000,{pending:true});
+  assert.equal(count(),5,'all new races are published without waiting for hourly rotation');
 });

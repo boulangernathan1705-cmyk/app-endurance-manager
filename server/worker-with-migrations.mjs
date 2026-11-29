@@ -162,12 +162,21 @@ export function withoutEdgeScripts(response) {
   return kept;
 }
 
-// The minute decides the job: even = Discord pass (every 2 min), odd ending in 1 or 5 = crews (about every 5 min),
-// 7, 23, 37 and 53 = maintenance (once per quarter hour). Never two jobs in the same minute.
+// Keep the existing crews and maintenance slots. Previously idle minutes can drain the durable Discord queue
+// or the Monday rollover, without running a second Discord batch in the same invocation.
 export function scheduledJob(minute) {
   if (minute % 2 === 0) return 'discord';
   if (minute % 10 === 1 || minute % 10 === 5) return 'crews';
-  return [7, 23, 37, 53].includes(minute) ? 'maintenance' : '';
+  return [7, 23, 37, 53].includes(minute) ? 'maintenance' : 'discord-fast';
+}
+
+// Reserve turns for each kind of work, rather than letting a busy announcement/queue starve the others.
+// Fast slots never run the expensive background maintenance. A reserved slot falls through when it has no work.
+export function discordPassOrder(minute) {
+  if (scheduledJob(minute) === 'discord-fast') return minute % 4 === 3 ? ['week','queue','pending'] : ['queue','week','pending'];
+  const preferred = {0:'announce',2:'queue',4:'week',6:'ping',8:Math.floor(minute / 10) % 2 ? 'members' : 'pending'}[minute % 10];
+  const order = ['week','queue','announce','ping','pending','members'];
+  return preferred ? [preferred,...order.filter(task=>task!==preferred)] : [];
 }
 
 export default {
@@ -221,18 +230,19 @@ export default {
       if (!isDevelopment(env)) run('Gridfest MP retry failed', () => retryGridfestPasswords(env, Math.floor(at.getTime() / 1000)));
       return;
     }
-    // Every 2 minutes, one Discord task (a run may make 50 requests and 50 calls to the database): the day's announcement, the changes on the
-    // site, else a setting still being put in place (the first one, or Monday's new week, takes several passes), else
-    // the pilots added to the races' threads.
-    if (job === 'discord') {
-      // The setting and the threads take turns first, so that neither waits on the other.
-      // A setting being put in place or taken off moves its crews' voices too (« Tout retirer » in minutes, not a quarter of an hour).
+    // One bounded Discord batch per invocation. Spare minutes serve the priority queue, week rollover and pending recap continuations.
+    if (job === 'discord' || job === 'discord-fast') {
       const voices = community => community.modules?.crewChannels === true ? syncCrewDiscord(env, Date.now(), {community, requests:6}) : null;
-      const tasks = [() => syncDueRecaps(env, 1, at.getTime(), {pending:true, then:voices}), () => addThreadMembers(env, at.getTime(), 25)];
-      if (Math.floor(at.getUTCMinutes() / 2) % 2) tasks.reverse();
+      const tasks = {
+        announce: () => syncAnnouncements(env, at.getTime()),
+        ping: () => syncCalendarPings(env, at.getTime()),
+        queue: () => flushDiscord(env, 1),
+        week: () => syncDueRecaps(env, 1, at.getTime(), {weekTurn:true}),
+        pending: () => syncDueRecaps(env, 1, at.getTime(), {pending:true, then:voices}),
+        members: () => addThreadMembers(env, at.getTime(), 25)
+      };
       if (env.DISCORD_BOT_TOKEN) ctx.waitUntil((async () => {
-        // The morning announcement first (7h30), the calendar's weekly @everyone, then the changes on the site.
-        for (const task of [() => syncAnnouncements(env, at.getTime()), () => syncCalendarPings(env, at.getTime()), () => flushDiscord(env, 1), ...tasks]) if (await task()) return;
+        for (const key of discordPassOrder(at.getUTCMinutes())) if (await tasks[key]()) return;
       })().catch(error => console.error('Discord pass failed', error instanceof Error ? error.message : 'unknown')));
       return;
     }
