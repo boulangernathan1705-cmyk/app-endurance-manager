@@ -1,5 +1,12 @@
 # Nouveautés d'Endurance Manager
 
+## v3.0.1 — 29 novembre 2026
+
+### ✨ Améliorations
+
+- **Cartes Stream** : même carte que les Events, avec le logo du stream à gauche et les horaires à droite.
+- **Discord** : catégorie d'une course iRacing nommée « IR » pour des noms plus courts.
+
 ## v3.0 — 29 novembre 2026
 
 ### ✨ Nouveautés
