@@ -1,5 +1,57 @@
 # Nouveautés d'Endurance Manager
 
+## v2.14 — 29 novembre 2026
+
+### ✨ Nouveautés
+
+- **TDZ** · **Avis et discussions** : après une course, une note sur 5 étoiles, un commentaire signé et des réponses. Les discussions restent 30 jours.
+- **Fiche mémo refaite** : circuit et voiture choisis en images, favoris, 4 panneaux (rythme, conso, pneus, stands). Ouverte quel que soit le simulateur.
+- **iRacing** : une vraie photo pour chacun des 44 circuits.
+- **TDZ** · **Accueil** : Events TDZ par défaut, events et streams en tête de chaque jour, cartes aux couleurs du simulateur, ouverture sur la semaine en cours.
+
+### ✨ Améliorations
+
+- **Onglet « Endurances »** partout.
+- **Cartes** : elles s'ouvrent au premier appui sur téléphone ; les photos ont la même taille partout et chargent plus vite.
+- **Discord** : noms des fils et vocaux plus courts (« Équipage · Voiture · Catégorie »).
+- **Site en anglais** : accueil, Liste et Équipages traduits.
+- **Plugin SimHub 0.2.2** : les profils s'appliquent en entier. Les plugins installés proposent la mise à jour dans SimHub.
+
+### 🐛 Corrections
+
+- **Semaine** : une course finie reste visible jusqu'au dimanche.
+- **Event en plusieurs manches terminé** : on ne propose plus de s'inscrire.
+- **Events à plusieurs départs** : le nombre de pilotes est juste.
+- **Accueil LMU + iRacing** : bons logos et catégories.
+- **Téléphone** : départ « à définir » lisible à la création ; bouton « Semaine » et « Copier le lien » plus coupés.
+
+### 🛠️ Pour les admins
+
+- **Avis et discussions** : à activer dans Modules ; les commentaires sont modérables.
+- **iRacing** : synchro plus sûre (inscriptions protégées, conflits à arbitrer) et suivi dans Plateforme.
+- **Course iRacing reportée** : fil et vocal gardés 14 jours, puis fermés.
+
+## v2.13.20 — 26 novembre 2026
+
+### ✨ Améliorations
+
+- **Cartes Endurance refaites** : photo du circuit, badge « LMU Endurance » rouge ou « iRacing Endurance » bleu, durée en grand.
+- **Fiche d'une endurance** : en-tête avec photo et tracé.
+- **Vue Mois** : le jour montre tous les départs d'une endurance.
+- **Téléphone** : menu plus lisible, accueil plus compact, filtres toujours visibles.
+- **Cartes d'endurance et d'équipage** : même largeur, même repliées.
+- **Aide** : bouton pour réessayer si elle ne charge pas.
+
+### 🐛 Corrections
+
+- **Accueil sur téléphone** : les horaires ne s'affichent plus en double.
+- **Saisie** : la page ne se recharge plus toute seule pendant une saisie.
+
+### 🛠️ Pour les admins
+
+- **Discord** : nettoyage des fils et vocaux des courses finies plus fiable.
+- **Plateforme** : « Supervision Discord » (état par communauté, vérifier un fil fermé).
+
 ## v2.13.19 — 24 novembre 2026
 
 ### ✨ Améliorations
