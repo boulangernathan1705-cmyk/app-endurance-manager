@@ -1,12 +1,12 @@
 import {enduranceHeader, enduranceSim} from '../endurance-card.mjs';
 // EVENT TDZ calendar (Nathan, 2026-11-07): the season's months as tabs (with their number of events), then the month
 // as a grid. Each event sits in its day: logo, name, time, entries, ✓ when you are in, the stream in violet. The frame
-// colour follows the type (OPEN, SAFE, BOULOULES, Training, stream, Gridfest). On a phone a day shows its logos and its
+// colour follows the simulator, except streams and Gridfest which retain their own identity. On a phone a day shows its logos and its
 // time; a touch opens the day under its week. Events without a date go to « Date à confirmer ». The organisers set the
 // season (first month, length); seasons then follow each other on their own (shared/season.mjs).
 import {state,esc,button} from './core.mjs';
 import {mySituation} from '../race-filters.mjs';
-import {normalizeTdzEventType} from '../../shared/catalog.mjs';
+import {normalizeTdzEventType, simForEvent, SIMS} from '../../shared/catalog.mjs';
 import {isGrindfest} from '../../shared/grindfest.mjs';
 import {isStream,streamDetails,streamSpan,hourLabel} from '../../shared/stream.mjs';
 import {eventAccessLogo,soloCounts,isSolo} from './solo.mjs';
@@ -21,7 +21,7 @@ const monthName = (month, short = false) => (short ? SHORT : MONTHS)[monthNumber
 const parisToday = () => new Intl.DateTimeFormat('en-CA', {timeZone:'Europe/Paris', year:'numeric', month:'2-digit', day:'2-digit'}).format(Date.now());
 const pad = value => String(value).padStart(2, '0');
 
-// The frame colour of an event.
+// The event type is retained for logos, labels, filtering and format-specific details.
 export function calendarType(event) {
   if (event.streamedBy) return 'stream';
   if (!isSolo(event)) return event.eventType === 'special' ? 'special' : event.eventType === 'lmu' ? 'championnat' : 'prive';
@@ -32,6 +32,9 @@ export function calendarType(event) {
   if (type === 'BOULOULES') return 'bouloules';
   return event.access === 'safe' || type === 'SAFE' ? 'safe' : 'open';
 }
+// Colour identity is independent of the event type.
+const calendarColor = event => calendarType(event) === 'stream' ? 'stream' : isGrindfest(event) ? 'gridfest' : isSolo(event) ? simForEvent(event) : enduranceSim(event);
+const colorClass = event => `cal-color sim-${calendarColor(event)}`;
 const undated = event => event.schedulePending || !(event.departures || []).some(departure => !departure.tbd && /^\d{4}-\d{2}-\d{2}$/.test(departure.date || ''));
 // One entry per event and day, with the starts kept in chronological order.
 function entries(events) {
@@ -70,7 +73,7 @@ function entryHtml({event, departure, departures = []}) {
   const starts = endurance && more
     ? `<span class="cal-start-times">${departures.map(start => `<strong>${esc((!start.hideClock && timeOf(start)) || 'Horaire à définir')}</strong>`).join(' ')}</span>`
     : '';
-  if (event.streamedBy) return opener(event, departure, `cal-ev t-stream is-endurance endurance-sim-${enduranceSim(event)}`, `${enduranceHeader(event)}<b>📺 ${esc(event.name)}</b><small><strong>Stream ${esc(streamed(event))}</strong> · départ ${esc(timeOf(departure))} · ${esc(streamCrew({event, departure}))}${mySituation(event) ? ' <span class="cal-me" title="Tu es inscrit">✓</span>' : ''}${starts}</small><span class="cal-go" aria-hidden="true">›</span>`);
+  if (event.streamedBy) return opener(event, departure, `cal-ev t-stream ${colorClass(event)} is-endurance endurance-sim-${enduranceSim(event)}`, `${enduranceHeader(event)}<b>📺 ${esc(event.name)}</b><small><strong>Stream ${esc(streamed(event))}</strong> · départ ${esc(timeOf(departure))} · ${esc(streamCrew({event, departure}))}${mySituation(event) ? ' <span class="cal-me" title="Tu es inscrit">✓</span>' : ''}${starts}</small><span class="cal-go" aria-hidden="true">›</span>`);
   const type = calendarType(event), stream = streamDetails(event);
   const {confirmed} = isStream(event) ? {confirmed:0} : soloCounts(event, departure);
   const training = type === 'training';
@@ -79,9 +82,9 @@ function entryHtml({event, departure, departures = []}) {
   const time = undated(event) ? 'Date à confirmer' : isStream(event) ? hourLabel(stream.streamTime || stream.raceTime || departure.time) : timeOf(departure);
   const live = !isStream(event) && event.details?.streamTime ? `<span class="cal-live">● Stream ${esc(streamSpan(event.details.streamTime, event.details.streamEnd))}</span>` : '';
   const logo = endurance ? enduranceHeader(event) : eventAccessLogo(event) || `<span class="cal-logo-text" aria-hidden="true">${isStream(event) ? '🎙️' : isGrindfest(event) ? '🎉' : '🏁'}</span>`;
-  return `<button type="button" class="cal-ev t-${type}${endurance?` is-endurance endurance-sim-${enduranceSim(event)}`:''}" data-action="open" data-id="${esc(event.id)}" data-departure="${esc(departure.id)}">${logo}<b><i class="cal-t">${esc(time)} </i>${esc(event.name)}</b><small>${starts || `<strong>${esc(time)}</strong>`}${esc(info)}${type && type !== 'stream' && type !== 'training' ? `<em class="cal-type">${starts ? '' : ' · '}${esc(typeLabel(type))}</em>` : ''}${!endurance && more ? ` · +${more}` : ''}${mySituation(event) ? ' <span class="cal-me" title="Tu es inscrit">✓</span>' : ''}</small>${live}<span class="cal-go" aria-hidden="true">›</span></button>`;
+  return `<button type="button" class="cal-ev t-${type} ${colorClass(event)}${endurance?` is-endurance endurance-sim-${enduranceSim(event)}`:''}" data-action="open" data-id="${esc(event.id)}" data-departure="${esc(departure.id)}">${logo}<b><i class="cal-t">${esc(time)} </i>${esc(event.name)}</b><small>${starts || `<strong>${esc(time)}</strong>`}${esc(info)}${type && type !== 'stream' && type !== 'training' ? `<em class="cal-type">${starts ? '' : ' · '}${esc(typeLabel(type))}</em>` : ''}${!endurance && more ? ` · +${more}` : ''}${mySituation(event) ? ' <span class="cal-me" title="Tu es inscrit">✓</span>' : ''}</small>${live}<span class="cal-go" aria-hidden="true">›</span></button>`;
 }
-// In a day of the month on a computer: the logo on a band tinted with the type's colour, the race's name, then its time,
+// In a day of the month on a computer: the logo on a band tinted with the simulator's colour, the race's name, then its time,
 // sim and length (Nathan 2026-11-07, mockup B: a bigger month, the colour visible, the event, the sim and the time).
 function cellHtml({event, departure}) {
   const type = calendarType(event), endurance = !isSolo(event);
@@ -90,13 +93,13 @@ function cellHtml({event, departure}) {
   const confirmed = endurance || isStream(event) || type === 'training' ? 0 : soloCounts(event, departure).confirmed;
   const info = [confirmed ? `${confirmed} inscrit${confirmed > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ');
   const logo = endurance ? enduranceHeader(event) : eventAccessLogo(event) || `<span class="cal-logo-text" aria-hidden="true">${isStream(event) ? '🎙️' : isGrindfest(event) ? '🎉' : '🏁'}</span>`;
-  return opener(event, departure, `cal-cell t-${type}${endurance?` is-endurance endurance-sim-${enduranceSim(event)}`:''}`, `${logo}<b>${event.streamedBy ? '📺 ' : ''}${esc(event.name)}</b><small><strong>${esc(time)}</strong>${info ? ` · ${esc(info)}` : ''}${mySituation(event) ? ' <span class="cal-me" title="Tu es inscrit">✓</span>' : ''}</small>`);
+  return opener(event, departure, `cal-cell t-${type} ${colorClass(event)}${endurance?` is-endurance endurance-sim-${enduranceSim(event)}`:''}`, `${logo}<b>${event.streamedBy ? '📺 ' : ''}${esc(event.name)}</b><small><strong>${esc(time)}</strong>${info ? ` · ${esc(info)}` : ''}${mySituation(event) ? ' <span class="cal-me" title="Tu es inscrit">✓</span>' : ''}</small>`);
 }
 // On a phone every day is the same size: each race on one line, its time and the start of its name beside the type's
 // colour (Nathan 2026-11-07, mockup B); one line and « +N » when a day has more than two.
 const shortName = name => String(name || '').replace(/^(OPEN|SAFE|BOULOULES|Training|Stream)\s+/i, '');
 function dots(list) {
-  const line = ({event, departure}) => `<i class="cal-line t-${calendarType(event)}"><b>${esc(streamed(event) || timeOf(departure) || '?')}</b> ${event.streamedBy ? '📺 ' : ''}${esc(shortName(event.name))}</i>`;
+  const line = ({event, departure}) => `<i class="cal-line t-${calendarType(event)} ${colorClass(event)}"><b>${esc(streamed(event) || timeOf(departure) || '?')}</b> ${event.streamedBy ? '📺 ' : ''}${esc(shortName(event.name))}</i>`;
   return `<span class="cal-dots" aria-hidden="true">${list.slice(0, list.length > 2 ? 1 : 2).map(line).join('')}${list.length > 2 ? `<em>+${list.length - 1}</em>` : ''}</span>`;
 }
 
@@ -125,7 +128,7 @@ function chosenDay(month, byDay) {
   return dates.find(date => date >= today) || (today.startsWith(month) ? today : dates[0]) || `${month}-01`;
 }
 // The month: each day shows two events, or one and « +N » when it has more (the day opens beside the month). On a phone, the times
-// as small chips coloured by type.
+// as small chips coloured by simulator.
 function grid(month, byDay, selected) {
   const [year, number] = month.split('-').map(Number);
   const first = new Date(Date.UTC(year, number - 1, 1)), lead = (first.getUTCDay() + 6) % 7;
@@ -163,9 +166,9 @@ export function seasonCalendar(events, {mineOnly = false, canEdit = false, setti
   const tabs = months.map(month => `<button type="button" class="cal-month${month === state.calendarMonth ? ' on' : ''}" data-action="cal-month" data-month="${month}" aria-pressed="${month === state.calendarMonth}"><span class="cal-long">${monthName(month).replace(/^./, letter => letter.toUpperCase())}</span><span class="cal-short">${monthName(month, true).replace(/^./, letter => letter.toUpperCase())}</span> <small>${count(month) || '–'}</small></button>`).join('');
   const shift = (step, label) => `<button type="button" class="cal-shift" data-action="cal-step" data-step="${step}" aria-label="${label}">${step < 0 ? '‹' : '›'}</button>`;
   const later = list.filter(undated);
-  const legend = TYPES
-    .filter(([type]) => list.some(event => calendarType(event) === type || (type === 'stream' && event.details?.streamTime)))
-    .map(([type, label]) => `<span class="t-${type}">${label}</span>`).join('');
+  const legend = [...SIMS.map(sim => [sim.id, sim.short]), ['gridfest', 'Gridfest']]
+    .filter(([id]) => list.some(event => calendarColor(event) === id || (id === 'stream' && event.details?.streamTime)))
+    .map(([id, label]) => `<span class="cal-color sim-${id}">${esc(label)}</span>`).join('');
   const selected = chosenDay(state.calendarMonth, byDay), day = byDay.get(selected) || [];
   const side = `<aside class="cal-side" aria-label="${esc(dayTitle(selected))}"><h3 tabindex="-1">${esc(dayTitle(selected))}</h3>${day.length ? day.map(entryHtml).join('') : '<p class="cal-none">Rien ce jour-là.</p>'}${later.length ? `<h3 class="cal-later-title">Date à confirmer <small>${later.length}</small></h3>${later.map(event => entryHtml({event, departure:event.departures?.[0] || {id:'', time:''}})).join('')}` : ''}</aside>`;
   // The months go up in the page's head, on the line of the other choices (Nathan 2026-11-07: more room for the month).

@@ -63,7 +63,7 @@
 .cal-later-title{margin-top:10px !important;color:var(--muted) !important;font-size:13px !important}
 .cal-later-title small{font-weight:600}
 .cal-legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:10px;color:var(--muted);font-size:12.5px}
-.cal-legend span[class^="t-"]::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);margin-right:6px;vertical-align:-1px}
+.cal-legend .cal-color::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);margin-right:6px;vertical-align:-1px}
 .cal-legend-me b{color:var(--em-ok)}
 @media (max-width:700px){
   .cal-head{flex-wrap:wrap}
@@ -149,3 +149,7 @@
   .cal-body{grid-template-columns:minmax(0,1fr)}
   .cal-side{position:static;max-height:none}
 }
+
+/* The monthly calendar uses the same simulator palette as the event cards. */
+.cal .cal-color{--c:var(--sim,var(--em-muted))}
+.cal .cal-color.sim-gridfest{--c:var(--em-kind-gridfest)}
