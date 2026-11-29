@@ -26,12 +26,12 @@ export async function syncDueRecaps(env,limit=3,timestamp=Date.now(),{pending=fa
   // change on the site, so they would otherwise wait for its hourly turn (up to 4 hours with 4 communities, 2026-11-02).
   // The calendar predicates match the partial index added by migration 0103.
   const turn=lastWeekTurn(timestamp);
-  // Reserve Monday turns for communities whose weekly pass is still due. A calendar which did
+  // Reserve Monday turns for communities whose weekly pass is still due. A weekly message which did
   // not reach a successful publication gets a separate retry, spaced out to avoid monopolizing
   // the bot if its Discord channel is permanently unavailable.
-  const calendarDue = "EXISTS (SELECT 1 FROM discord_recap_publications p WHERE p.community_id=community_recap_settings.community_id AND p.closed_at IS NULL AND p.event_id LIKE 'week:calendar%' AND p.message_id IS NOT NULL AND COALESCE(p.checked_at,0)<?)";
+  const publicationDue = "EXISTS (SELECT 1 FROM discord_recap_publications p WHERE p.community_id=community_recap_settings.community_id AND p.closed_at IS NULL AND p.event_id LIKE 'week:%' AND p.message_id IS NOT NULL AND COALESCE(p.checked_at,0)<?)";
   const where = weekTurn
-    ? `WHERE enabled=1 AND (COALESCE(checked_at,0)<? OR (COALESCE(checked_at,0)<=? AND ${calendarDue}))`
+    ? `WHERE enabled=1 AND (COALESCE(checked_at,0)<? OR (COALESCE(checked_at,0)<=? AND ${publicationDue}))`
     : pending ? `WHERE last_error IS NULL AND (dirty=1 OR (enabled=1 AND checked_at<?) OR (enabled=1 AND EXISTS (SELECT 1 FROM discord_recap_publications p WHERE p.community_id=community_recap_settings.community_id AND p.closed_at IS NULL AND p.event_id LIKE 'week:calendar%' AND p.message_id IS NOT NULL AND p.content_hash NOT LIKE '${CALENDAR_FORMAT}%')))` : '';
   const statement=env.DB.prepare(`SELECT community_id,checked_at FROM community_recap_settings ${where} ORDER BY checked_at,community_id`);
   const query=weekTurn ? statement.bind(turn,timestamp-10*60000,turn) : pending ? statement.bind(turn) : statement;
