@@ -1,6 +1,6 @@
 # Nouveautés d'Endurance Manager
 
-## v2.14 — 29 novembre 2026
+## v3.0 — 29 novembre 2026
 
 ### ✨ Nouveautés
 
