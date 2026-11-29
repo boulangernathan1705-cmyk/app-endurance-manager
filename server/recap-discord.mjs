@@ -1011,8 +1011,11 @@ async function syncLocked(env,timestamp,community,settings, test = false, budget
     }
     const published = ordered.filter(id => raceOn(settings, events.find(item => item.id === id)));
     // Changed races left for the next pass: another pass soon.
-    waiting = published.slice(2).filter(id => changed.has(id));
+    const remaining = published.slice(2);
+    waiting = remaining.filter(id => changed.has(id));
     if (waiting.length) more = true;
+    const hasUnpublished = remaining.some(id => eligible.includes(id) && !rows.some(row => row.event_id === id && row.channel_id && row.message_id));
+    let advanced = false;
     for (const eventId of published.slice(0,2)) {
       const event = events.find(item => item.id === eventId);
       if (!event || (eventDeletionTime(event) !== null && timestamp >= eventDeletionTime(event))) continue;
@@ -1021,8 +1024,12 @@ async function syncLocked(env,timestamp,community,settings, test = false, budget
       if (!prepared.snapshot.futureDepartures.length && !rows.some(row => row.event_id === eventId)) continue;
       const row = await ensurePublication(env,community,eventId,settings);
       await publish(env,timestamp,community,settings,row,event,budget,prepared,test);
+      if (row.message_id) advanced = true;
       await env.DB.prepare('UPDATE discord_recap_publications SET checked_at=? WHERE community_id=? AND event_id=?').bind(timestamp,community.id,eventId).run();
     }
+    // New races must not wait for an hourly rotation just because they were not explicitly queued.
+    // Only request a continuation after progress, avoiding a tight retry loop on unavailable channels.
+    if (advanced && hasUnpublished) more = true;
   }
   if (layout && settings.enabled !== 0) {
     // A thread just opened: the week's message links to it now (nothing sent when unchanged).
