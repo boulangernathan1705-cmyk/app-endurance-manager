@@ -115,14 +115,26 @@ for(const scenario of [
   const list=page.locator('.event-agenda');
   await expect(list).toContainText('📺 Stream 13h30 · Nurburgring Endurance Championship');
   await expect(list).not.toContainText('Stream du Nurburgring');
-  await page.goto('/lmu/#accueil');
-  // A fresh entry must reset the week; switching views must preserve the selected week.
-  await expect(page.locator('.week-label')).toContainText('Cette semaine');
-  if(nextWeek)await page.getByRole('button',{name:'Semaine suivante'}).click();
+  // /events/ is canonicalized by the SPA to /lmu/#accueil via replaceState.
+  // Navigating to that same URL is not a guaranteed document reload (Firefox).
+  // Switch the actual view in place and verify that the chosen week stays selected.
+  await expect(page).toHaveURL(/\/lmu\/#accueil$/);
   await page.getByRole('button',{name:'Semaine',exact:true}).click();
   await expect(page.locator('.week-label')).toContainText(nextWeek?'La semaine prochaine':'Cette semaine');
-  await expect(page.locator('.week-block').filter({hasText:'Nurburgring Endurance Championship'})).toBeVisible();
+  const card=page.locator('.week-block').filter({hasText:'Nurburgring Endurance Championship'});
+  await expect(card).toBeVisible();
   await expect(page.locator('.week-grid')).not.toContainText('Stream du Nurburgring');
+  // The actual Home action must reset the date, without losing the selected view.
+  await page.getByRole('button',{name:'Accueil',exact:true}).click();
+  await expect(page.locator('.week-label')).toContainText('Cette semaine');
+  if(nextWeek){
+    await expect(card).toHaveCount(0);
+    await page.getByRole('button',{name:'Semaine suivante'}).click();
+    await expect(card).toBeVisible();
+  }
+  // A real fresh document load must reset the date too.
+  await page.reload();
+  await expect(page.locator('.week-label')).toContainText('Cette semaine');
   expect(errors).toEqual([]);
 });
 
