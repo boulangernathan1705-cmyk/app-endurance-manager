@@ -8,7 +8,7 @@ import {withPublicVoiceAccess} from '../server/discord-permissions.mjs';
 import {CREW_BOT_PERMISSIONS} from '../server/crew-discord.mjs';
 import {linkTestServer,DEV_COMMUNITY,GUILD} from './fixtures/discord-server.mjs';
 import {syncDueRecaps,syncWeeklyDiscord,loadCalendarSnapshot} from '../server/discord-weekly.mjs';
-import {RECAP_BOT_PERMISSIONS,THREADS,addThreadMembers,botRecapSettings,checkBotRights,missingRights,botCategoryEmojis,saveBotRecap,validateDiscordLayout,syncBotRecaps,previewBotRecap,recapDestinations,eventDeletionTime,eventChannelName,settingsRow,recapError,repairBotRecap,racesOpenNow} from '../server/recap-discord.mjs';
+import {RECAP_BOT_PERMISSIONS,THREADS,addThreadMembers,botRecapSettings,checkBotRights,missingRights,botCategoryEmojis,saveBotRecap,validateDiscordLayout,syncBotRecaps,previewBotRecap,recapDestinations,eventDeletionTime,eventChannelName,settingsRow,recapError,repairBotRecap,racesOpenNow,raceCategoryName,raceThreadName} from '../server/recap-discord.mjs';
 
 const OWNER='333333333333333333', BOT='444444444444444444', TEXT='555555555555555555', CATEGORY='666666666666666666';
 const NOW=Date.parse('2026-10-12T08:00:00Z'), DAY=86400000;
@@ -127,12 +127,12 @@ test('read-only previews preserve every departure and never send to Discord',asy
 test('two homonymous events get a category each with their recap; edits reuse their single silent messages',async t=>{
   const {DB,env,calls,messages,channels}=setup(t);race(DB,'a','Même course');race(DB,'b','Même course','iracing-spa');
   await saveBotRecap(env,COMMUNITY,SETTINGS);await syncWeeklyDiscord(env,NOW,COMMUNITY);
-  assert.deepEqual(creates(calls).map(call=>[call.body.type,call.body.name]),[[4,'🏎️ LMU · Même course'],[0,'infos-de-la-course'],[4,'🏁 iRacing · Même course'],[0,'infos-de-la-course']]);
+  assert.deepEqual(creates(calls).map(call=>[call.body.type,call.body.name]),[[4,'🏎️ LMU · Même course'],[0,'infos-de-la-course'],[4,'🏁 IR · Même course'],[0,'infos-de-la-course']]);
   assert.equal(sends(calls).length,2);
   const [lmu,iracing]=creates(calls).filter(call=>call.body.type===4).map(call=>channels.find(item=>item.name===call.body.name).id);
   assert.deepEqual(creates(calls).filter(call=>call.body.type===0).map(call=>call.body.parent_id),[lmu,iracing]);
   // Right after the chosen category, in the order they were made; the next category stays below them.
-  assert.deepEqual(channels.filter(item=>item.type===4).sort((a,b)=>a.position-b.position).map(item=>item.name),['Accueil','Endurances','🏎️ LMU · Même course','🏁 iRacing · Même course','Vocaux']);
+  assert.deepEqual(channels.filter(item=>item.type===4).sort((a,b)=>a.position-b.position).map(item=>item.name),['Accueil','Endurances','🏎️ LMU · Même course','🏁 IR · Même course','Vocaux']);
   for(const call of sends(calls)){assert.deepEqual(call.body.allowed_mentions,{parse:[]});assert.equal(call.body.flags,4096);}
   calls.length=0;await syncWeeklyDiscord(env,NOW+1000,COMMUNITY);assert.equal(written(calls).length,0);
   DB.db.prepare("UPDATE events SET name='Spa actualisé' WHERE id='a'").run();
@@ -601,7 +601,7 @@ test('les catégories des courses se rangent par simu, LMU puis iRacing, chacune
   await saveBotRecap(env,COMMUNITY,SETTINGS);
   for(let pass=0;pass<2;pass++)await syncBotRecaps(env,NOW+pass,COMMUNITY);
   assert.deepEqual(channels.filter(item=>item.type===4).sort((a,b)=>a.position-b.position).map(item=>item.name),
-    ['Accueil','Endurances','🏎️ LMU · LMU proche','🏎️ LMU · LMU tardive','🏁 iRacing · iRacing proche','🏁 iRacing · iRacing tardive','Vocaux']);
+    ['Accueil','Endurances','🏎️ LMU · LMU proche','🏎️ LMU · LMU tardive','🏁 IR · iRacing proche','🏁 IR · iRacing tardive','Vocaux']);
 });
 
 
@@ -684,8 +684,8 @@ test('LMU and iRacing races go under their own chosen category; the order of the
   await saveBotRecap(env,COMMUNITY,settingsRow('events',ENDURANCES,{id:VOICES,name:'Vocaux'}));await syncBotRecaps(env,NOW,COMMUNITY);
   const parent=name=>channels.find(item=>item.type===4&&item.name===name);
   const sorted=channels.filter(item=>item.type===4).sort((a,b)=>a.position-b.position).map(item=>item.name);
-  assert.deepEqual(sorted,['Accueil','Endurances','🏎️ LMU · 6h de Spa','Vocaux','🏁 iRacing · Course iRacing']);
-  assert.ok(parent('🏎️ LMU · 6h de Spa')&&parent('🏁 iRacing · Course iRacing'));
+  assert.deepEqual(sorted,['Accueil','Endurances','🏎️ LMU · 6h de Spa','Vocaux','🏁 IR · Course iRacing']);
+  assert.ok(parent('🏎️ LMU · 6h de Spa')&&parent('🏁 IR · Course iRacing'));
   // Only LMU published from now on: the iRacing race keeps its channels until they expire, no new one appears.
   race(DB,'ir2','Autre iRacing','iracing-monza');
   await saveBotRecap(env,COMMUNITY,SETTINGS_LMU());calls.length=0;await syncBotRecaps(env,NOW+1000,COMMUNITY);
@@ -1538,4 +1538,12 @@ test('a historical race thread is renamed in place, without deleting its message
   assert.equal(DB.db.prepare("SELECT message_id FROM discord_recap_publications WHERE event_id='race-a'").get().message_id,row.message_id);
   assert.ok(!calls.some(call=>call.method==='DELETE'&&call.path.startsWith(`/channels/${thread.id}`)));
   assert.deepEqual(DB.db.prepare('SELECT layout,destination_id,iracing_destination_id FROM community_recap_settings WHERE community_id=?').get(DEV_COMMUNITY),settings);
+});
+
+test('an iRacing race category is named « IR », its thread keeps « iRacing »', () => {
+  const iracing = {circuit:'iracing-spa', name:'8h de Spa'}, lmu = {circuit:'spa', name:'6h de Spa'};
+  assert.equal(raceCategoryName(iracing), '🏁 IR · 8h de Spa');
+  assert.equal(raceThreadName(iracing), 'iRacing · 8h de Spa');
+  assert.equal(raceCategoryName(lmu), '🏎️ LMU · 6h de Spa');
+  assert.equal(raceThreadName(lmu), 'LMU · 6h de Spa');
 });
