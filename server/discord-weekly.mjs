@@ -31,10 +31,10 @@ export async function syncDueRecaps(env,limit=3,timestamp=Date.now(),{pending=fa
   // the bot if its Discord channel is permanently unavailable.
   const publicationDue = "EXISTS (SELECT 1 FROM discord_recap_publications p WHERE p.community_id=community_recap_settings.community_id AND p.closed_at IS NULL AND p.event_id LIKE 'week:%' AND p.message_id IS NOT NULL AND COALESCE(p.checked_at,0)<?)";
   const where = weekTurn
-    ? `WHERE enabled=1 AND (COALESCE(checked_at,0)<? OR (COALESCE(checked_at,0)<=? AND ${publicationDue}))`
+    ? `WHERE enabled=1 AND COALESCE(lock_until,0)<? AND (COALESCE(checked_at,0)<? OR (COALESCE(checked_at,0)<=? AND ${publicationDue}))`
     : pending ? `WHERE last_error IS NULL AND (dirty=1 OR (enabled=1 AND checked_at<?) OR (enabled=1 AND EXISTS (SELECT 1 FROM discord_recap_publications p WHERE p.community_id=community_recap_settings.community_id AND p.closed_at IS NULL AND p.event_id LIKE 'week:calendar%' AND p.message_id IS NOT NULL AND p.content_hash NOT LIKE '${CALENDAR_FORMAT}%')))` : '';
   const statement=env.DB.prepare(`SELECT community_id,checked_at FROM community_recap_settings ${where} ORDER BY checked_at,community_id`);
-  const query=weekTurn ? statement.bind(turn,timestamp-10*60000,turn) : pending ? statement.bind(turn) : statement;
+  const query=weekTurn ? statement.bind(Date.now(),turn,timestamp-10*60000,turn) : pending ? statement.bind(turn) : statement;
   const rows=(await query.all()).results || [];
   if (!rows.length) return 0;
   const communities=await allCommunities(env);
