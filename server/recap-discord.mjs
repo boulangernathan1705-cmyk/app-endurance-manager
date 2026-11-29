@@ -912,21 +912,13 @@ async function syncLocked(env,timestamp,community,settings, test = false, budget
   // first at the Paris week turn. New/moved destinations retain the normal path; race links are
   // refreshed again after new threads are opened, as on the ordinary path.
   const turn = lastWeekTurn(timestamp), earlyWeek = new Map();
-  const markWeekPublication = async (entry,row) => {
+  const markWeekPublication = async (row) => {
     if (Number(row.checked_at || 0) < turn) {
       await env.DB.prepare('UPDATE discord_recap_publications SET checked_at=? WHERE community_id=? AND event_id=?')
         .bind(timestamp,community.id,row.event_id).run();
       row.checked_at=timestamp;
     }
   };
-  if (!test && sameServer && settings.enabled !== 0) for (const entry of weekPlan(env,community,settings)) {
-    if (entry.kind.startsWith('head')) continue;
-    const row = rows.find(item=>item.event_id==='week:'+entry.kind);
-    if (!row?.message_id || !row.channel_id || row.category_id!==entry.key || Number(row.checked_at||0)>=turn) continue;
-    await publish(env,timestamp,community,settings,row,null,budget,null,false,entry);
-    await markWeekPublication(entry,row);
-    earlyWeek.set(entry.kind,entry.key);
-  }
   // A right the bot lacks only skips what needs it; the admins are told (checkBotRights).
   const missing = sameServer && settings.enabled !== 0 ? await checkBotRights(env, community, settings, timestamp) : [];
   if (layout && sameServer) {
@@ -946,6 +938,14 @@ async function syncLocked(env,timestamp,community,settings, test = false, budget
       await env.DB.prepare("UPDATE community_crew_discord SET voice_category_id=? WHERE community_id=? AND COALESCE(voice_category_id,'')<>?")
         .bind(voiceCategory || null,community.id,voiceCategory || '').run();
     }
+  }
+  if (!test && sameServer && settings.enabled !== 0) for (const entry of weekPlan(env,community,settings)) {
+    if (entry.kind.startsWith('head')) continue;
+    const row = rows.find(item=>item.event_id==='week:'+entry.kind);
+    if (!row?.message_id || !row.channel_id || row.guild_id!==settings.guild_id || row.category_id!==entry.key || Number(row.checked_at||0)>=turn) continue;
+    await publish(env,timestamp,community,settings,row,null,budget,null,false,entry);
+    await markWeekPublication(row);
+    earlyWeek.set(entry.kind,entry.key);
   }
   // Cleanup is independent of mode/activation. Only bot-created event channels may be deleted: those with something to do
   // first, two per pass (more: another pass soon).
@@ -992,7 +992,7 @@ async function syncLocked(env,timestamp,community,settings, test = false, budget
       await env.DB.prepare("UPDATE discord_recap_publications SET message_id=NULL,content_hash='' WHERE community_id=? AND event_id=?").bind(community.id,below.event_id).run();
     }
     await publish(env,timestamp,community,settings,row,null,budget,null,test,entry);
-    await markWeekPublication(entry,row);
+    await markWeekPublication(row);
   }
   for (const row of rows.filter(item => !isRaceRow(item) && !plan.some(entry => 'week:' + entry.kind === item.event_id))) {
     if (row.channel_id || row.message_id) await takeDown(env, community, row, budget);
