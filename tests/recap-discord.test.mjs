@@ -1558,7 +1558,7 @@ test('Discord cron reserves priority lanes without taking crew or maintenance mi
   for(const kind of ['queue','week','ping','pending','members'])
     assert.ok(minutes.some(i=>['discord','discord-fast'].includes(scheduledJob(i))&&discordPassOrder(i)[0]===kind),kind);
   for(const i of minutes.filter(i=>scheduledJob(i)==='discord-fast'))
-    assert.deepEqual([...discordPassOrder(i)].sort(),['queue','week']);
+    assert.deepEqual([...discordPassOrder(i)].sort(),['pending','queue','week']);
 });
 
 test('reserved Monday passes only process due communities and retry stale weekly publications with a cooldown',async t=>{
