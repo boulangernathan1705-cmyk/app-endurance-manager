@@ -908,23 +908,24 @@ async function syncLocked(env,timestamp,community,settings, test = false, budget
   const layout = parseLayout(settings.layout), sameServer = settings.guild_id === community.discordGuildId;
   let channels = null, wanted = [];
   budget.moved = false;
-  // The Monday calendar is independent of old race channels. Refresh an already configured
-  // calendar before cleanup can exhaust the budget. New/moved calendars keep the normal path.
-  const turn = lastWeekTurn(timestamp), earlyCalendars = new Map();
-  const markCalendar = async (entry,row) => {
-    if (entry.kind.startsWith('calendar') && Number(row.checked_at || 0) < turn) {
+  // Existing weekly messages must not wait for old race channel cleanup to finish. Publish them
+  // first at the Paris week turn. New/moved destinations retain the normal path; race links are
+  // refreshed again after new threads are opened, as on the ordinary path.
+  const turn = lastWeekTurn(timestamp), earlyWeek = new Map();
+  const markWeekPublication = async (entry,row) => {
+    if (Number(row.checked_at || 0) < turn) {
       await env.DB.prepare('UPDATE discord_recap_publications SET checked_at=? WHERE community_id=? AND event_id=?')
         .bind(timestamp,community.id,row.event_id).run();
       row.checked_at=timestamp;
     }
   };
   if (!test && sameServer && settings.enabled !== 0) for (const entry of weekPlan(env,community,settings)) {
-    if (!entry.kind.startsWith('calendar')) continue;
+    if (entry.kind.startsWith('head')) continue;
     const row = rows.find(item=>item.event_id==='week:'+entry.kind);
     if (!row?.message_id || !row.channel_id || row.category_id!==entry.key || Number(row.checked_at||0)>=turn) continue;
     await publish(env,timestamp,community,settings,row,null,budget,null,false,entry);
-    await markCalendar(entry,row);
-    earlyCalendars.set(entry.kind,entry.key);
+    await markWeekPublication(entry,row);
+    earlyWeek.set(entry.kind,entry.key);
   }
   // A right the bot lacks only skips what needs it; the admins are told (checkBotRights).
   const missing = sameServer && settings.enabled !== 0 ? await checkBotRights(env, community, settings, timestamp) : [];
@@ -980,7 +981,7 @@ async function syncLocked(env,timestamp,community,settings, test = false, budget
   // The week's messages, each in its channel; then those no longer wanted are taken down (with their channel once empty).
   const plan = weekPlan(env, community, settings);
   for (const entry of plan) {
-    if (earlyCalendars.get(entry.kind)===entry.key) continue;
+    if (earlyWeek.get(entry.kind)===entry.key) continue;
     const row = await ensurePublication(env,community,'week:' + entry.kind,settings);
     // Discord keeps messages in the order they were sent: a banner not sent yet goes above the sims' messages already there,
     // which are sent again after it.
@@ -991,7 +992,7 @@ async function syncLocked(env,timestamp,community,settings, test = false, budget
       await env.DB.prepare("UPDATE discord_recap_publications SET message_id=NULL,content_hash='' WHERE community_id=? AND event_id=?").bind(community.id,below.event_id).run();
     }
     await publish(env,timestamp,community,settings,row,null,budget,null,test,entry);
-    await markCalendar(entry,row);
+    await markWeekPublication(entry,row);
   }
   for (const row of rows.filter(item => !isRaceRow(item) && !plan.some(entry => 'week:' + entry.kind === item.event_id))) {
     if (row.channel_id || row.message_id) await takeDown(env, community, row, budget);
