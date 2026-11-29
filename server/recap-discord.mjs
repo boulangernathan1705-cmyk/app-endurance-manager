@@ -336,9 +336,12 @@ export async function expectedRaceThreads(env, community, settings, timestamp = 
   const events = await raceEvents(env, community), open = new Set(await openRaces(env, community, events, scope, timestamp));
   return events.filter(event => open.has(event.id));
 }
-export const raceCategoryName = event =>
-  `${String(event?.circuit || '').startsWith('iracing-') ? '🏁 iRacing' : '🏎️ LMU'} · ${String(event?.name || 'Endurance').trim()}`.slice(0,100);
-export const raceThreadName = event => raceCategoryName(event).replace(/^(?:🏎️|🏁) /u, '');
+// The race's category holds its crews' voices: iRacing is shortened to « IR » there (Nathan 2026-11-29); its thread keeps
+// the full name, as the site and the other messages. A category already made keeps its name (never renamed or remade).
+const raceLabel = (event, iracing) =>
+  `${String(event?.circuit || '').startsWith('iracing-') ? iracing : '🏎️ LMU'} · ${String(event?.name || 'Endurance').trim()}`.slice(0,100);
+export const raceCategoryName = event => raceLabel(event, '🏁 IR');
+export const raceThreadName = event => raceLabel(event, '🏁 iRacing').replace(/^(?:🏎️|🏁) /u, '');
 // The race categories follow the category chosen for their sim: LMU first, then iRacing, each by date of its first start
 // (one request reorders them all).
 async function placeCategory(env, community, guildId, channels, category, settings, budget) {
@@ -849,7 +852,7 @@ async function raceThread(env, community, settings, layout, row, event, budget, 
     const later = error => { if (error.budget || error.status === 429) throw error; return null; };
     const recent = await discord(env,'GET',`/channels/${week.channel_id}/messages?limit=100`,null,budget).catch(later);
     for (const item of (recent || []).filter(item => Number(item.type) === 18 && item.author?.id === env.DISCORD_CLIENT_ID
-      && (item.message_reference?.channel_id === row.channel_id || [raceCategoryName(event),raceThreadName(event)].includes(item.content))))
+      && (item.message_reference?.channel_id === row.channel_id || [raceCategoryName(event),raceLabel(event,'🏁 iRacing'),raceThreadName(event)].includes(item.content))))
       await discord(env,'DELETE',`/channels/${week.channel_id}/messages/${item.id}`,null,budget).catch(later);
     row.thread_notice_gone = 1;
     await env.DB.prepare('UPDATE discord_recap_publications SET thread_notice_gone=1 WHERE community_id=? AND event_id=?').bind(community.id,row.event_id).run();
