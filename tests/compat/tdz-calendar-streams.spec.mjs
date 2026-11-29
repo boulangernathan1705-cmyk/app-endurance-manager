@@ -11,6 +11,10 @@ const reg=(id,name,more={})=>({id,name,status:'whole',category:'GT3',...more});
 const events=[
   {id:'open-1',name:'OPEN LMU Monza',format:'solo',sim:'lmu',access:'open',details:{type:'OPEN'},rounds:[{circuit:'monza'}],categories:[],version:1,absences:[],
     departures:[{id:'o1',...at(3,'21:00'),availability:[reg('a','Pilote A')],crews:[]}]},
+  {id:'safe-ir',name:'SAFE iRacing',format:'solo',sim:'iracing',access:'safe',details:{type:'SAFE'},categories:[],version:1,absences:[],
+    departures:[{id:'ir1',...at(4,'21:00'),availability:[],crews:[]}]},
+  {id:'safe-ace',name:'SAFE ACE',format:'solo',sim:'ace',access:'safe',details:{type:'SAFE'},categories:[],version:1,absences:[],
+    departures:[{id:'ace1',...at(5,'21:00'),availability:[],crews:[]}]},
   {id:'endu-1',name:'Nurburgring Endurance Championship',format:'endurance',circuit:'spa',eventType:'lmu',official:true,categories:['GT3'],durationHours:4,durationMinutes:240,version:1,absences:[],
     departures:[{id:'n1',...at(8,'14:00'),endsAt:at(8,'14:00').startsAt+4*3600000,availability:[reg('r1','La Praline',{streamTime:'13:30',streamEnd:'18:30'}),reg('r2','Paul')],
       crews:[{id:'c1',name:'01',registrationIds:['r1','r2']}]}]},
@@ -44,6 +48,18 @@ for(const width of [1440,390])test(`EVENT TDZ month: streamed endurances, one st
   }else{
     await expect(grid.locator('.cal-line.t-stream',{hasText:'Nurburgring'})).toContainText('13h30');
   }
+  // Type classes remain for semantics, but the colour follows the simulator on both screen sizes.
+  const cellClass=width>700?'.cal-cell':'.cal-line';
+  for(const [name,sim,type] of [['OPEN LMU Monza','lmu','open'],['SAFE iRacing','iracing','safe'],['SAFE ACE','ace','safe'],['Soirée setups','stream','stream']]){
+    const item=grid.locator(`${cellClass}.t-${type}.sim-${sim}`,{hasText:width>700?name:name.replace(/^(OPEN|SAFE) /,'')});
+    await expect(item).toBeVisible();
+    const [colour,palette]=await item.evaluate(el=>{const css=getComputedStyle(el);return [css.getPropertyValue('--c').trim(),css.getPropertyValue('--sim').trim()];});
+    expect(palette).not.toBe('');
+    expect(colour).toBe(palette);
+  }
+  await expect(page.locator('.cal-legend .sim-lmu')).toHaveText('LMU');
+  await expect(page.locator('.cal-legend .sim-iracing')).toHaveText('iRacing');
+  await expect(page.locator('.cal-legend .sim-ace')).toHaveText('ACE');
   // The stream announced during the streamed start is that start's; the endurance nobody streams stays in Endurance.
   await expect(page.locator('.cal')).not.toContainText('Stream du Nurburgring');
   await expect(page.locator('.cal')).not.toContainText('6h de Spa');
@@ -155,6 +171,8 @@ test('TDZ logo and endurance photo share compact geometry in the home on desktop
   const list=page.locator('.tdz-agenda .race-card.tdz-event-artwork',{hasText:tdz.name});
   await expect(list.locator('.solo-card-stream')).toBeVisible();
   await expect(list.locator('.solo-card-start')).toBeVisible();
+  await expect(list.locator('.solo-fill-copy')).toBeVisible();
+  await expect(list.locator('.solo-fill-bar')).toHaveCount(0);
   await expect(list.locator('img.event-access-logo')).toHaveAttribute('src','/images/event-access/safe-lmu.png');
   const listArt=list.locator('.race-card-type-logo');
   const listPanel=await listArt.evaluate(geometry,null);
