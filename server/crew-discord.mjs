@@ -2,9 +2,9 @@ import {discordFetch} from './discord-api.mjs';
 import {effectivePermissions,guildPermissions,missingVoicePermissions,withPublicVoiceAccess,PUBLIC_VOICE_ACCESS,VOICE_ACCESS,EMBED} from './discord-permissions.mjs';
 // Crews on Discord (migrations 0044, 0045). Two modules, each enabled by the admins of a community:
 // - crewChannels (« Salons d'équipage »): from the Monday of its race's week (at once if made during that week), every crew gets a voice
-//   channel named after its sim and its name (« LMU-Les Tondeuz »), made in the category the admins chose
+//   channel named after its sim and crew (« LMU #Les Tondeuz · car · category »), made in the category the admins chose
 //   (none: at the top of the server). When the recap gives each race its category (« 🏎️ LMU · 6h de Spa »), the
-//   voice channel goes there, named after the crew alone, and is moved there once if it was made before. A recap message in the voice channel's chat follows the crew
+//   voice channel goes there with the same naming format, and is moved there once if it was made before. A recap message in the voice channel's chat follows the crew
 //   (race, time, car, pilots), edited without a ping when a pilot joins. 2 h after the planned end the voice channel
 //   is deleted with its chat, once no pilot of the crew is in it. A crew deleted before is closed at once.
 //   (The first version made a category with a text channel and archived it: what is left of it is deleted too.)
@@ -437,7 +437,8 @@ export async function cleanupOrphanCrewDiscord(env, timestamp = Date.now()) {
     const card = ours.find(message => (links.some(link => String(message.content || '').split('\n').includes(`🔗 Inscriptions et équipage : ${link}`))
         || links.includes(message.embeds?.[0]?.url)));
     const name = (card?.content?.match(/^👥 Équipage \*\*([^\n]+)\*\* : /m) || card?.embeds?.[0]?.description?.match(/^Équipage \*\*([^\n]+)\*\* · /))?.[1];
-    // In a race's category the voice is named after its crew; elsewhere after its sim, race and crew.
+    // Identify the simulator from the bot's exact race link, not from the voice name.
+    const cardLink = links.find(link => card?.embeds?.[0]?.url === link || String(card?.content || '').split('\n').includes(`🔗 Inscriptions et équipage : ${link}`));
     const carLine = card?.embeds?.[0]?.description?.split('\n').find(line=>/^(?:🚗|<:em_brand_[a-z0-9_]+:\d+>) /.test(line));
     const parts=carLine?.replace(/^(?:🚗|<:em_brand_[a-z0-9_]+:\d+>) /,'').split(' · ')||[];
     const categoryLabel=parts[1]||'';
@@ -445,7 +446,8 @@ export async function cleanupOrphanCrewDiscord(env, timestamp = Date.now()) {
     const possible=customCategory?['lmu','iracing'].flatMap(sim=>Object.keys(catalogForGame(sim).categories).filter(category=>categoryDisplay(category,sim,{[customCategory[1]]:customCategory[2]})===categoryLabel)): [categoryLabel];
     const currentNames=name&&parts.length?possible.flatMap(category=>{
       const row={crew_name:name,car:parts[0]==='Voiture à choisir'?'':parts[0],category};
-      return [crewVoiceName(row),legacyCompactVoiceName(row)];
+      const circuit = cardLink === links[1] ? 'iracing-' : '';
+      return [crewVoiceName({...row,circuit}),compactVoiceName(row,omitLmp2Car(row)),legacyCompactVoiceName(row)];
     }):[];
     if (!name || (!currentNames.includes(channel.name) && channel.name !== clip(name,100) && !(/^(🏎️ LMU|🏁 iRacing) · /u.test(channel.name) && channel.name.endsWith(` · ${name}`)))) return 0;
     // Re-read immediately before deletion: a creation still in flight or another live crew is protected.
@@ -591,16 +593,16 @@ const waitsForCategory = (row, timestamp) => !row.race_category && timestamp - N
 
 // Both LMU LMP2 classes have a single car; keep the category and omit the redundant model in voice names only.
 const omitLmp2Car = row => !String(row.circuit||'').startsWith('iracing-') && ['LMP2 ELMS','LMP2 WEC'].includes(row.category);
-function compactVoiceName(row, omitCar=false) {
+function compactVoiceName(row, omitCar=false, prefix='#') {
   const car = safe(carShortName(row.car)) || 'Voiture à choisir';
   const category = safe(row.category === 'Hypercar' ? 'HY' : row.category);
   const suffix = omitCar ? ` · ${category}` : ` · ${car}${category ? ` · ${category}` : ''}`;
   const name = safe(row.crew_name) || 'Équipage';
-  return clip(`#${clip(name, Math.max(1, 99 - suffix.length))}${suffix}`, 100);
+  return clip(`${prefix}${clip(name, Math.max(1, 100 - prefix.length - suffix.length))}${suffix}`, 100);
 }
 // Recognize the previous exact name during orphan recovery; do not broaden deletion rules.
 const legacyCompactVoiceName = row => compactVoiceName(row);
-export const crewVoiceName = row => compactVoiceName(row,omitLmp2Car(row));
+export const crewVoiceName = row => compactVoiceName(row,omitLmp2Car(row),game(row.circuit)==='iracing'?'IR #':'LMU #');
 const voiceName = (row, crewName) => crewVoiceName({...row, crew_name:crewName});
 // In the admins' category the voice channels follow the races: LMU first, then iRacing, each by start (one request).
 async function sortVoices(env, budget, row, parent) {
