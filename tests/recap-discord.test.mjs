@@ -1582,3 +1582,19 @@ test('reserved Monday passes only process due communities and retry stale weekly
   assert.equal(await syncDueRecaps(env,1,turn+12*60000,{weekTurn:true}),1,'a missed publication is retried');
   assert.equal(await syncDueRecaps(env,1,turn+13*60000,{weekTurn:true}),0);
 });
+
+
+test('Monday publishes more than two newly eligible races through bounded pending continuations',async t=>{
+  const {weekTurnAfter}=await import('../server/discord-weekly-format.mjs');
+  const {DB,env}=setup(t);
+  const turn=weekTurnAfter(NOW);
+  for(let i=0;i<5;i++) race(DB,'next-'+i,'Next '+i,'spa',[{id:'next-start-'+i,startsAt:turn+DAY+i*3600000}]);
+  await layout(env,COMMUNITY,{mode:'events',sims:'lmu',under:'top'});
+  const count=()=>DB.db.prepare("SELECT COUNT(*) AS n FROM discord_recap_publications WHERE event_id LIKE 'next-%' AND message_id IS NOT NULL").get().n;
+  assert.equal(count(),0);
+  const result=await syncBotRecaps(env,turn+1000,COMMUNITY);
+  assert.ok(result.more || result.partial,'unfinished Monday races request a continuation');
+  assert.ok(count()<5,'the first batch is bounded');
+  for(let i=1;i<=8&&count()<5;i++) await syncDueRecaps(env,1,turn+i*60000,{pending:true});
+  assert.equal(count(),5,'all new races are published without waiting for hourly rotation');
+});
