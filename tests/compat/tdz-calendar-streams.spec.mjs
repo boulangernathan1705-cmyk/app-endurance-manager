@@ -85,13 +85,16 @@ for(const width of [1440,390])test(`EVENT TDZ month: streamed endurances, one st
 
 // The real case (Nathan 2026-11-08 12h): La Praline streams an iRacing endurance today, seen from the events' list and
 // from the home's « Events » filter, with a stream announced too. Both show the stream once, through the endurance.
-test('a streamed iRacing endurance shows in the events list and under the home « Events » filter',async({page})=>{
+for(const scenario of [
+  {name:'same week',now:'2026-11-25T11:00:00Z',start:'2026-11-25T13:00:00Z',date:'2026-11-25',nextWeek:false},
+  {name:'Sunday to Monday',now:'2026-11-29T22:00:00Z',start:'2026-11-30T13:00:00Z',date:'2026-11-30',nextWeek:true}
+])test(`a streamed iRacing endurance shows in the events list and under the home « Events » filter (${scenario.name})`,async({page})=>{
   await page.setViewportSize({width:1440,height:1000});
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
-  const start=Date.now()+2*3600000,date=new Date(start).toISOString().slice(0,10);
-  // On a Sunday night, in two hours is already next week in Paris: the home then shows it one week on.
-  const paris=(time,option)=>new Date(time).toLocaleDateString('en-GB',{timeZone:'Europe/Paris',...option});
-  const nextWeek=paris(Date.now(),{weekday:'long'})==='Sunday'&&paris(start)!==paris(Date.now());
+  // Fixed Paris dates, including a Sunday evening when the race is in the next week.
+  // Match the date, clock and timestamp that the real API supplies.
+  await page.clock.setFixedTime(new Date(scenario.now));
+  const start=Date.parse(scenario.start),date=scenario.date,nextWeek=scenario.nextWeek;
   const endu={id:'endu-ir',name:'Nurburgring Endurance Championship',format:'endurance',circuit:'iracing-spa',eventType:'lmu',official:true,categories:['GT3'],durationHours:4,durationMinutes:240,version:1,absences:[],
     departures:[{id:'n1',date,time:'14:00',startsAt:start,endsAt:start+4*3600000,availability:[{id:'r1',name:'La Praline',status:'whole',category:'GT3',streamTime:'13:30'}],crews:[]}]};
   const live={id:'stream-ir',name:'Stream du Nurburgring',format:'solo',sim:'stream',details:{streamTime:'13:30',activity:'iRacing'},categories:[],version:1,absences:[],
@@ -106,13 +109,18 @@ test('a streamed iRacing endurance shows in the events list and under the home �
   });
   await page.addInitScript(()=>{localStorage.setItem('endurance_manager_locale','fr');localStorage.setItem('calendar-view:solo','list');localStorage.setItem('em_week_filters','["event"]');document.cookie='em_sim=lmu; Path=/';});
   await page.goto('/events/');
+  await expect(page.locator('.week-label')).toContainText('Cette semaine');
   if(nextWeek)await page.getByRole('button',{name:'Semaine suivante'}).click();
+  await expect(page.locator('.week-label')).toContainText(nextWeek?'La semaine prochaine':'Cette semaine');
   const list=page.locator('.event-agenda');
   await expect(list).toContainText('📺 Stream 13h30 · Nurburgring Endurance Championship');
   await expect(list).not.toContainText('Stream du Nurburgring');
   await page.goto('/lmu/#accueil');
-  await page.getByRole('button',{name:'Semaine',exact:true}).click();
+  // A fresh entry must reset the week; switching views must preserve the selected week.
+  await expect(page.locator('.week-label')).toContainText('Cette semaine');
   if(nextWeek)await page.getByRole('button',{name:'Semaine suivante'}).click();
+  await page.getByRole('button',{name:'Semaine',exact:true}).click();
+  await expect(page.locator('.week-label')).toContainText(nextWeek?'La semaine prochaine':'Cette semaine');
   await expect(page.locator('.week-block').filter({hasText:'Nurburgring Endurance Championship'})).toBeVisible();
   await expect(page.locator('.week-grid')).not.toContainText('Stream du Nurburgring');
   expect(errors).toEqual([]);
