@@ -9,7 +9,7 @@ import {enduranceArtwork, enduranceCardDuration, enduranceCardIdentity, enduranc
 import {calendarType} from './season-calendar.mjs';
 import {app,state,esc,button,addMenu,notifyRender,activeGame,coversHour,can,otherGameEndurances,loadArchive} from './core.mjs';
 import {gameForEvent} from '../../shared/catalog.mjs';
-import {isSolo,eventAccessLogo,soloCardMeta,streamedStarts,mergedStream} from './solo.mjs';
+import {isSolo,eventAccessLogo,soloCardMeta,streamedStarts,mergedStream,streamPanel} from './solo.mjs';
 import {isStream,streamDetails,streamSpan,streamPlatform,streamUrl} from '../../shared/stream.mjs';
 import {isGrindfest} from '../../shared/grindfest.mjs';
 import {simForEvent,SIMS,simCatalog,isTraining,trainingSpan} from '../../shared/catalog.mjs';
@@ -62,7 +62,8 @@ function hoursOf(departure,reg,event){
 const myReg=departure=>(departure.availability||[]).find(reg=>reg.mine&&reg.status!=='unavailable')||null;
 
 // The event's logo (OPEN or SAFE of its simulator, Gridfest), as on its card.
-const logoOf=event=>isGrindfest(event)?'<img class="event-access-logo" src="/images/event-access/gridfest-stacked.png" alt="Gridfest" width="308" height="320" loading="lazy" decoding="async">':eventAccessLogo(event);
+// A stream shows its own logo (else the streamer's initials), as on its page.
+const logoOf=event=>isStream(event)?streamPanel(event):isGrindfest(event)?'<img class="event-access-logo" src="/images/event-access/gridfest-stacked.png" alt="Gridfest" width="308" height="320" loading="lazy" decoding="async">':eventAccessLogo(event);
 
 // When the stream is live, in small, with its link (Nathan 2026-11-02): « 📺 19h45–23h · ▶ Twitch ». A stream has its own
 // link; an event the community streams (« Début du stream ») takes the community's stream link. The card is a button: the
@@ -152,9 +153,10 @@ function block(item,now){
   const places=left===null||past?'':left<=0?'<span class="week-chip is-warn">Complet</span>':`<span class="week-chip is-warn">${left} place${left>1?'s':''} restante${left>1?'s':''}</span>`;
   const label=`${pending?'Horaire à définir':several?starts.map(start=>start.departure.hideClock?'à définir':hour(start.startsAt)).join(', '):hour(startsAt)} · ${event.name}${mine?' · tu es inscrit':''}`;
   // An event takes its simulator's colour, as its card on the events page (Nathan 2026-11-01).
-  const sim2=!solo?` is-${event.otherGame||activeGame}`:kind.key==='event'?` sim-${simForEvent(event)}`:'';
-  // Keep the kind for format-specific details. TDZ race artwork follows the simulator.
-  const tdzArtwork=state.eventTdz&&kind.key==='event'?' tdz-event-artwork':'';
+  const sim2=!solo?` is-${event.otherGame||activeGame}`:kind.key==='event'?` sim-${simForEvent(event)}`:stream?' sim-stream':'';
+  // Keep the kind for format-specific details. TDZ race artwork follows the simulator; a stream takes the same card,
+  // in the streams' colour (Nathan 2026-11-29).
+  const tdzArtwork=state.eventTdz&&kind.key==='event'||stream?' tdz-event-artwork':'';
   const type=solo?(state.eventTdz||isGrindfest(event)||stream?calendarType(event):''):event.eventType==='special'?'special':event.eventType==='lmu'?'championnat':'';
   const panorama=solo?'':endurancePreviewClass(event,enduSim);
   const cls=`week-block is-${kind.key}${sim2}${panorama}${tdzArtwork}${type?` t-${type}`:''}${mine?' is-mine':''}${past?' is-past':''}${live?' is-live':''}`;
