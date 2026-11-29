@@ -16,6 +16,14 @@ test('only the dev configuration marks the site as a test version', () => {
   assert.equal(read('wrangler.prod.jsonc').vars.SITE_ENV, undefined);
 });
 
+// Same edge prefilter on dev and prod (same thresholds), but never the same counters: both Workers share one account.
+test('dev and prod declare the same abuse prefilter with their own namespace', () => {
+  const jsonc = path => JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url), 'utf8').replace(/^\s*\/\/.*$/gm, ''));
+  const [dev, prod] = ['wrangler.dev.jsonc', 'wrangler.prod.jsonc'].map(path => jsonc(path).ratelimits.find(item => item.name === 'ABUSE_PREFILTER'));
+  assert.deepEqual(prod.simple, dev.simple);
+  assert.notEqual(prod.namespace_id, dev.namespace_id);
+});
+
 test('dev pages are kept out of search engines; production pages are untouched', async () => {
   const assets = {fetch: async () => page()};
   const dev = await workerWithMigrations.fetch(new Request('https://dev.example/lmu/'), {ASSETS:assets, SITE_ENV:'development'}, {});

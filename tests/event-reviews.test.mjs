@@ -68,3 +68,10 @@ test('reply text is required, Unicode is accepted and length is bounded',()=>{
  assert.equal(validateReply({comment:'  C’est bien ! 🏁 '}),'C’est bien ! 🏁');
  for(const comment of ['', '   ', 1, 'x'.repeat(1001)])assert.throws(()=>validateReply({comment}));
 });
+
+test('the privacy page states what the reviews keep and for how long', () => {
+  const page = readFileSync(new URL('../privacy.html', import.meta.url), 'utf8');
+  assert.match(page, /avis après course : ta note, ton commentaire et tes réponses/);
+  assert.match(page, /supprimés 30 jours après l’ouverture des avis/);
+  assert.equal(REVIEW_RETENTION, 30 * 86400000);
+});
