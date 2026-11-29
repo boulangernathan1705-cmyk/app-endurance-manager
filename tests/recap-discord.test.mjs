@@ -1202,7 +1202,7 @@ test('the crews\' voices: LMU first, then iRacing, each by its start; other voic
   calls.length=0;await syncBotRecaps(env,NOW+1000,community);await syncBotRecaps(env,NOW+1500,community);
   const order=channels.filter(item=>item.type===2&&item.parent_id===bot.id).sort((a,b)=>a.position-b.position).map(item=>item.name);
   // Named with the race's logo in front (voices made before it renamed).
-  assert.deepEqual(order,['Général','#monza · Voiture à choisir · GT3','#spa · Voiture à choisir · GT3','#iracing · Voiture à choisir · GT3']);
+  assert.deepEqual(order,['Général','LMU #monza · Voiture à choisir · GT3','LMU #spa · Voiture à choisir · GT3','IR #iracing · Voiture à choisir · GT3']);
   calls.length=0;await syncBotRecaps(env,NOW+2000,community);
   assert.ok(!calls.some(call=>call.method==='PATCH'&&call.path===`/guilds/${GUILD}/channels`),'in order: nothing sent');
 });
