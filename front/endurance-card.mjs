@@ -18,10 +18,66 @@ export function enduranceDuration(event, always = false) {
 
 export const enduranceSim = (event, game = event?.otherGame || gameForEvent(event)) => game === 'iracing' ? 'iracing' : 'lmu';
 const LMU_ARTWORK = new Set(['bahrain','barcelona','cota','daytona','fuji','imola','interlagos','laguna-seca','le-mans','long-beach','lusail','monza','paul-ricard','portimao','road-atlanta','sebring','silverstone','spa']);
-export function enduranceArtworkClass(event, game) {
-  return enduranceSim(event, game) === 'lmu' && LMU_ARTWORK.has(event?.circuit) ? ' endurance-track-'+event.circuit : '';
+// Only add local iRacing assets with documented permission (see docs/IRACING_ARTWORK.md).
+// The keys are complete iRacing circuit IDs; values identify the permission record.
+export const IRACING_ARTWORK = Object.freeze({
+  'iracing-spa':'Wikimedia Commons — ContextCreator, CC0 1.0',
+  'iracing-bathurst':'Wikimedia Commons — Mountain Ash, CC BY-SA 3.0',
+  'iracing-laguna-seca':'Wikimedia Commons — 菅野崇, CC BY-SA 3.0',
+  "iracing-adelaide":"Wikimedia Commons — John Dalton, CC BY-SA 3.0",
+  "iracing-portimao":"Wikimedia Commons — Pascal Richier pascoual, CC0 1.0",
+  "iracing-mexico":"Wikimedia Commons — ProtoplasmaKid, CC BY-SA 4.0",
+  "iracing-interlagos":"Wikimedia Commons — Morio, CC BY-SA 3.0",
+  "iracing-imola":"Wikimedia Commons — Monia Mascagni, CC BY-SA 4.0",
+  "iracing-monza":"Wikimedia Commons — Sitomon, CC BY-SA 2.0",
+  "iracing-mugello":"Wikimedia Commons — Anna.Massini, CC BY-SA 4.0",
+  "iracing-barcelona":"Wikimedia Commons — Tony Hisgett from Birmingham, UK, CC BY 2.0",
+  "iracing-magny-cours":"Wikimedia Commons — Cjp24, CC BY-SA 3.0",
+  "iracing-misano":"Wikimedia Commons — Enrico Siboni, CC BY-SA 3.0",
+  "iracing-le-mans":"Wikimedia Commons — OldLion, CC BY-SA 4.0",
+  "iracing-cota":"Wikimedia Commons — Uppsalo, CC BY-SA 3.0",
+  "iracing-daytona":"Wikimedia Commons — ImperialAssassin, Public domain",
+  "iracing-fuji":"Wikimedia Commons — United Autosports/James Roberts, CC BY-SA 2.0",
+  "iracing-hockenheim":"Wikimedia Commons — Matti Blume, CC BY-SA 4.0",
+  "iracing-indianapolis":"Wikimedia Commons — Not specified (public domain), Public domain",
+  "iracing-road-atlanta":"Wikimedia Commons — Paradigm Shift Driver Development, CC BY-SA 4.0",
+  "iracing-nurburgring-gp":"Wikimedia Commons — No machine-readable author provided. AndyMcG assumed (based on copyright claims)., CC BY-SA 3.0",
+  "iracing-nordschleife":"Wikimedia Commons — VLN-Fanclub.de, CC BY-SA 4.0",
+  "iracing-red-bull-ring":"Wikimedia Commons — Vanessa Machelett, CC BY-SA 4.0",
+  "iracing-road-america":"Wikimedia Commons — Royal Broil, CC BY-SA 2.0",
+  "iracing-sebring":"Wikimedia Commons — United Autosports, CC BY-SA 2.0",
+  "iracing-silverstone":"Wikimedia Commons — Harvey Milligan, CC BY-SA 4.0",
+  "iracing-sonoma":"Wikimedia Commons — Kkern19, CC BY-SA 4.0",
+  "iracing-suzuka":"Wikimedia Commons — Tokumeigakarinoaoshima, CC BY-SA 4.0",
+  "iracing-thruxton":"Wikimedia Commons — Barrie Cann, CC BY-SA 2.0",
+  "iracing-vir":"Wikimedia Commons — Freewheeling Daredevil, CC BY 2.0",
+  "iracing-watkins-glen":"Wikimedia Commons — United Autosports, CC BY-SA 2.0",
+  "iracing-zandvoort":"Wikimedia Commons — dronepicr, CC BY 2.0",
+  "iracing-brands-hatch":"Wikimedia Commons — Whiters, Public domain",
+  "iracing-charlotte":"Wikimedia Commons — Nascar1996, CC BY-SA 3.0",
+  "iracing-montreal":"Wikimedia Commons — Jmex, CC BY-SA 4.0",
+  "iracing-navarra":"Wikimedia Commons — Juanje 2712, CC BY-SA 3.0",
+  "iracing-zolder":"Wikimedia Commons — Paul Hermans, CC BY-SA 3.0",
+  "iracing-long-beach":"Wikimedia Commons — formulanone from Huntsville, United States, CC BY-SA 2.0",
+  "iracing-motegi":"Wikimedia Commons — ranpie, CC BY-SA 2.0",
+  "iracing-oschersleben":"Wikimedia Commons — Carsten Steger, CC BY-SA 4.0",
+  "iracing-oulton-park":"Wikimedia Commons — Oulton Park race track by TCExplorer, CC BY-SA 2.0",
+  "iracing-snetterton":"Wikimedia Commons — Bentley Straight, Snetterton by TCExplorer, CC BY-SA 2.0",
+  "iracing-summit-point":"Wikimedia Commons — SmackJam, CC BY-SA 4.0",
+  "iracing-the-bend":"Wikimedia Commons — SchueyFan, CC BY-SA 4.0"
+});
+function artworkTrack(event, game) {
+  const id = event?.circuit;
+  if (enduranceSim(event, game) === 'iracing') {
+    return typeof id === 'string' && /^iracing-[a-z0-9-]+$/.test(id) && Object.hasOwn(IRACING_ARTWORK,id) ? id : '';
+  }
+  return LMU_ARTWORK.has(id) ? id : '';
 }
-// Known LMU circuits only; no arbitrary class names from event input.
+export function enduranceArtworkClass(event, game) {
+  const track = artworkTrack(event, game);
+  return track ? ' endurance-track-'+track : '';
+}
+// Known artwork only; no arbitrary class names from event input.
 export function endurancePanoramaClass(event, game) {
   const track = enduranceArtworkClass(event, game);
   return track ? ' endurance-pano'+track : '';
@@ -29,12 +85,49 @@ export function endurancePanoramaClass(event, game) {
 // The compact cards share one interaction; the detail page retains its own hero.
 export function endurancePreviewClass(event, game) {
   const sim = enduranceSim(event, game);
-  const track = String(event?.circuit || '').replace(/^iracing-/, '');
-  return ' endurance-preview' + (LMU_ARTWORK.has(track) ? ' endurance-preview-track-'+track : '') + ' endurance-preview-'+sim;
+  // Keep simulator artwork isolated, even when the real-world track is shared.
+  const track = artworkTrack(event,sim);
+  return ' endurance-preview' + (track ? ' endurance-preview-track-'+track : '') + ' endurance-preview-'+sim;
 }
+// Background images do not support loading="lazy". Defer only compact cards;
+// full-size race detail heroes and unsupported browsers keep eager loading.
+const lazyPhotoSelector = '.endurance-card-head.endurance-photo-pending';
+const compactPhotoSelector = '.week-block.is-endurance, button.race-card.is-endurance, .cal-side .cal-ev.is-endurance';
+let lazyPhotosEnabled = false;
+export function watchEndurancePhotos(doc, Intersection, Mutation) {
+  if (!doc?.body || typeof Intersection !== 'function' || typeof Mutation !== 'function') return false;
+  const observer = new Intersection(entries=>{
+    for(const entry of entries) if(entry.isIntersecting){
+      entry.target.classList.remove('endurance-photo-pending');
+      observer.unobserve(entry.target);
+    }
+  },{rootMargin:'600px 0px'});
+  const forPhotos = (root,visit)=>{
+    if(root.matches?.(lazyPhotoSelector)) visit(root);
+    root.querySelectorAll?.(lazyPhotoSelector).forEach(visit);
+  };
+  const register = photo=>{
+    if(photo.closest(compactPhotoSelector)) observer.observe(photo);
+    else photo.classList.remove('endurance-photo-pending');
+  };
+  const mutations = new Mutation(records=>{
+    // Remove stale observations before registering replacements in rerendered lists.
+    for(const record of records) for(const node of record.removedNodes) forPhotos(node,photo=>observer.unobserve(photo));
+    for(const record of records) for(const node of record.addedNodes) forPhotos(node,register);
+  });
+  mutations.observe(doc.body,{childList:true,subtree:true});
+  forPhotos(doc.body,register);
+  return true;
+}
+if(typeof document !== 'undefined' && typeof IntersectionObserver === 'function' && typeof MutationObserver === 'function'){
+  const start = ()=>{lazyPhotosEnabled = watchEndurancePhotos(document,IntersectionObserver,MutationObserver);};
+  if(document.body) start();
+  else document.addEventListener('DOMContentLoaded',start,{once:true});
+}
+
 export function enduranceArtwork(event, game, caption = '') {
   const sim = enduranceSim(event, game);
-  return `<span class="endurance-card-head endurance-sim-${sim}${enduranceArtworkClass(event, game)}">${caption}</span>`;
+  return `<span class="endurance-card-head endurance-sim-${sim}${enduranceArtworkClass(event, game)}${lazyPhotosEnabled ? ' endurance-photo-pending' : ''}">${caption}</span>`;
 }
 
 export function enduranceCardIdentity(event, game) {
@@ -55,31 +148,4 @@ export function enduranceHeader(event, game) {
   const duration = enduranceDuration(event);
   const caption = `<span class="endurance-card-caption"><span class="endurance-card-label"><span class="endurance-card-kind">Endurance</span><span class="endurance-card-brand">${label}</span></span>${duration ? `<span class="endurance-card-duration">${duration}</span>` : ''}</span>`;
   return enduranceArtwork(event, game, caption);
-}
-
-/* Touch: first tap previews, second tap opens the normal link/button.
-   A keyboard activation or mouse click still opens immediately. */
-if (typeof document !== 'undefined') {
-  const selector = '.week-block.is-endurance.endurance-preview, button.race-card.is-endurance.endurance-preview';
-  let touchCard = null;
-  const cardOf = target => target?.closest?.(selector) || null;
-  const clear = except => document.querySelectorAll(selector.split(', ').map(s=>s+'.is-panorama-preview').join(', ')).forEach(card=>{
-    if(card!==except) card.classList.remove('is-panorama-preview');
-  });
-  document.addEventListener('pointerdown', event=>{
-    touchCard = event.pointerType === 'touch' || event.pointerType === 'pen' ? cardOf(event.target) : null;
-  }, true);
-  document.addEventListener('pointercancel', ()=>{touchCard=null;}, true);
-  document.addEventListener('click', event=>{
-    const card = cardOf(event.target);
-    const touch = event.detail !== 0 && (event.pointerType === 'touch' || event.pointerType === 'pen' || (card && card===touchCard));
-    touchCard=null;
-    if(!card || !touch) { clear(null); return; }
-    if(card.classList.contains('is-panorama-preview')) { clear(null); return; }
-    clear(card);
-    card.classList.add('is-panorama-preview');
-    event.preventDefault();
-    event.stopImmediatePropagation();
-  }, true);
-  document.addEventListener('keydown',event=>{if(event.key==='Escape')clear(null);},true);
 }

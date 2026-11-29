@@ -753,6 +753,8 @@ html[data-game] #app .race-header .race-side .race-header-actions { margin-top: 
 
 .race-controls-actions { display: flex; align-items: center; gap: 12px; margin-left: auto; }
 .race-controls-actions .race-header-actions { display: flex; margin: 0; }
+/* « Copier le lien » stays on one line, on every race page and width. */
+.race-controls-actions > [data-action="share-event"] { flex: none; min-width: max-content; white-space: nowrap; }
 .race-controls-actions .race-actions-popover { left: auto; right: 0; }
 
 /* SOLO / TDZ logos occupy the same visual space as endurance circuits. */

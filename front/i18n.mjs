@@ -13,6 +13,15 @@ const FR_NORMALIZE=new Map(Object.entries({
 }));
 
 const EN=new Map(Object.entries({
+  // Home week, list view and crews page (audit 2026-11-28).
+  'Ajouter':'Add','🏁 Événement':'🏁 Event','Tout':'All','Mes courses':'My races','Aujourd’hui':'Today','Ta prochaine course':'Your next race',
+  'Voir la course →':'View race →','Équipages à former':'Crews to form','Voir les équipages →':'View crews →','Nouveautés':'What’s new',
+  'Changer de semaine':'Change week','Semaine précédente':'Previous week','Semaine suivante':'Next week','Filtrer la semaine':'Filter the week',
+  'Liste':'List','Mois':'Month','Filtres':'Filters','Essais · Qualifs · Course (min)':'Practice · Qualifying · Race (min)','ÉQUIPAGES':'CREWS',
+  'Les endurances des deux prochaines semaines.':'Endurance races of the next two weeks.','Toutes catégories':'All categories',
+  'Tes filtres sont gardés pour la prochaine fois.':'Your filters are kept for next time.','pilotes placés':'drivers placed','sans équipage':'without a crew',
+  'équipage ouvert':'open crew','équipages ouverts':'open crews','Ouvrir la course →':'Open race →','Filtrer les départs':'Filter starts',
+  'Heures de chaque pilote':'Each driver’s hours',
   'Accueil':'Home','Aide':'Help','Événements':'Events','ÉVÉNEMENTS':'EVENTS','Mes inscriptions':'My entries','MES INSCRIPTIONS':'MY ENTRIES',
   'Mon inscription':'My entry','Inscriptions':'Entries','Mes inscriptions personnelles':'My personal entries','Inscriptions que je gère':'Entries I manage',
   'Gestion des membres':'Member management','GESTION DES MEMBRES':'MEMBER MANAGEMENT','Administration':'Administration','Membres':'Members','Diagnostics':'Diagnostics','DIAGNOSTICS':'DIAGNOSTICS',
@@ -214,7 +223,17 @@ const LEGAL_TEXT=new Map(Object.entries({
   'Une même carte peut être utilisée dans les espaces LMU et iRacing lorsqu’ils partagent le même circuit. « Circuit à préciser » utilise uniquement le pictogramme générique original d’Endurance Manager. Les cartes de circuits ne constituent pas des logos officiels des simulateurs, championnats ou circuits.':'The same map may be used in LMU and iRacing when they share the same circuit. “Circuit to be confirmed” uses only Endurance Manager’s original generic icon. Circuit maps are not official logos of simulators, championships or circuits.'
 }));
 
+const MONTHS_EN=Object.fromEntries('janvier février mars avril mai juin juillet août septembre octobre novembre décembre'.split(' ').map((m,i)=>[m,['January','February','March','April','May','June','July','August','September','October','November','December'][i]]));
 const PATTERNS=[
+  [/^du (\d{1,2}) (\S+) au (\d{1,2}) (\S+)$/u,([,a,m1,b,m2])=>`${a} ${MONTHS_EN[m1]||m1} to ${b} ${MONTHS_EN[m2]||m2}`],
+  [/^Ajouter : (.+)$/u,([,v])=>`Add: ${v}`],
+  [/^(À former|Tous les départs|Équipages|Sans équipage) · (\d+)$/u,([,label,n])=>`${({'À former':'To form','Tous les départs':'All starts','Équipages':'Crews','Sans équipage':'Without a crew'})[label]} · ${n}`],
+  [/^équipages, dont (\d+) ouverts?$/u,([,n])=>`crews, ${n} open`],
+  [/^✓ Les (.+) sont couvertes$/u,([,v])=>`✓ All ${v} covered`],
+  [/^Ajouter (.+) à un équipage$/u,([,name])=>`Add ${name} to a crew`],
+  [/^Autres actions pour (.+)$/u,([,name])=>`More actions for ${name}`],
+  [/^(.+) : complet, cliquer pour le rouvrir$/u,([,name])=>`${name}: complete, click to reopen`],
+  [/^(.+) : ouvert, cliquer pour le marquer complet$/u,([,name])=>`${name}: open, click to mark complete`],
   [/^Liste d’attente · (\d+)(?:er|e)$/u,([,n])=>`Waiting list · #${n}`],
   [/^✓ Inscrit · (.+)$/u,([,category])=>`✓ Registered · ${category==='Peu importe'?'Any':category}`],
   [/^Manche (\d)$/u,([,n])=>`Round ${n}`],

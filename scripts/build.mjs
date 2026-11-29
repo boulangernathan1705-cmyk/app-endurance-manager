@@ -4,11 +4,13 @@ import {createHash} from 'node:crypto';
 import {posix} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {changelogHtml} from './changelog.mjs';
+import {createCircuitPhotoVersioner,staticAssetInventory,checkStaticAssetBudget} from './static-asset-budget.mjs';
 import {relaySocketOrigin} from '../shared/relay-pass.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const out = new URL('../public/', import.meta.url);
 const workers = process.argv.includes('--workers');
+const versionCircuitPhoto = createCircuitPhotoVersioner(root);
 const stylesheetTagPattern = /<link\b[^>]*\brel=["']stylesheet["'][^>]*>/gi;
 const cssImportPattern = /@import\s+url\(\s*(["']?)([^"')]+)\1\s*\)\s*;/gi;
 const cssUrlPattern = /url\(\s*(["']?)([^"')]+)\1\s*\)/gi;
@@ -30,7 +32,7 @@ function rewriteCssUrls(source, fromPath) {
     if (!localAssetPath(href, fromPath)) return full;
     const match = href.match(/^([^?#]*)(.*)$/);
     const assetPath = localAssetPath(match[1], fromPath);
-    return `url(${quote}/${assetPath}${match[2]}${quote})`;
+    return `url(${quote}/${assetPath}${versionCircuitPhoto(assetPath,match[2])}${quote})`;
   });
 }
 
@@ -152,9 +154,13 @@ for (const file of ['app.js', 'crew-builder.js', 'help.js', 'privacy.css', 'sw.j
 }
 await copyFile(root + 'help.css', new URL('help.css', out));
 await cp(root + 'images', new URL('images/', out), {recursive: true});
-await cp(root + 'front', new URL('front/', out), {recursive: true});
+const publicModuleAsset = path => !path.endsWith('.map');
+await cp(root + 'front', new URL('front/', out), {recursive: true, filter: publicModuleAsset});
 await writeFile(new URL('front/version.json', out), JSON.stringify({build: BUILD_ID}) + '\n');
-await cp(root + 'shared', new URL('shared/', out), {recursive: true});
+await cp(root + 'shared', new URL('shared/', out), {
+  recursive: true,
+  filter: path => path !== root + 'shared/relay-pass.mjs' && publicModuleAsset(path)
+});
 
 // The SimHub plugin (its code lives in the endurance-manager-plugin repo; each of its Releases opens a PR here that
 // replaces connectors/simhub-plugin/v0/: the DLL, its plugin.json as published, the installer). Served twice:
@@ -229,6 +235,10 @@ await writeFile(new URL('_headers', out), `/*
   Cross-Origin-Resource-Policy: same-site
   X-DNS-Prefetch-Control: off
 
+/images/endurance/*
+  ! Cache-Control
+  Cache-Control: public, max-age=2592000
+
 /members.html
   X-Robots-Tag: noindex, nofollow
 
@@ -300,5 +310,10 @@ Preferred-Languages: fr, en
 Canonical: https://endurance-manager.app/.well-known/security.txt
 Policy: https://endurance-manager.app/about.html#security
 `);
+
+const assetBudget = checkStaticAssetBudget(await staticAssetInventory(fileURLToPath(out)));
+console.log(`Static assets: ${assetBudget.count}/20000 files; images ${(assetBudget.imageBytes/1024/1024).toFixed(2)} MiB`);
+for (const warning of assetBudget.warnings) console.warn(warning);
+if (assetBudget.errors.length) throw new Error(assetBudget.errors.join('\n'));
 
 console.log(`Build ready: public/ (${workers ? 'Workers' : 'Pages'}, accueil + LMU + iRacing + membres + diagnostics + aide + confiance, ${uniqueStylesheetPaths.length} feuilles CSS -> app.css)`);

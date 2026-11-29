@@ -47,16 +47,23 @@ for(const width of [1440,390])test(`EVENT TDZ month: streamed endurances, one st
   // The stream announced during the streamed start is that start's; the endurance nobody streams stays in Endurance.
   await expect(page.locator('.cal')).not.toContainText('Stream du Nurburgring');
   await expect(page.locator('.cal')).not.toContainText('6h de Spa');
+  await expect(page.getByRole('button',{name:'Events TDZ',exact:true})).toHaveAttribute('aria-pressed','true');
+  await page.getByRole('button',{name:'Tout',exact:true}).click();
+  await expect(page.locator('.cal')).toContainText('6h de Spa');
+  await page.getByRole('button',{name:'Events TDZ',exact:true}).click();
+  await expect(page.locator('.cal')).not.toContainText('6h de Spa');
   // The day number selects the day; clicking an event itself opens that race.
   await grid.locator(`${width>700?".cal-num":".cal-tap"}[data-day="${month}-08"]`).click();
   await expect(page.locator('.cal-side')).toContainText('Stream 13h30 · départ 14h · Équipage 01 · La Praline · Paul');
   if(info.project.name.startsWith('chromium'))await page.screenshot({path:test.info().outputPath(`calendrier-${width}.png`),fullPage:true});
+  await page.getByRole('button',{name:'Events TDZ',exact:true}).click();
   await page.getByRole('button',{name:'📺 Streams'}).click();
   await expect(page.locator('.cal')).not.toContainText('OPEN LMU Monza');
   await expect(page.locator('.cal')).toContainText('Soirée setups');
-  await page.getByRole('button',{name:'Events',exact:true}).click();
+  await page.getByRole('button',{name:'📺 Streams'}).click();
+  await page.getByRole('button',{name:'Events TDZ',exact:true}).click();
   await expect(page.locator('.cal')).toContainText('OPEN LMU Monza');
-  await expect(page.locator('.cal')).not.toContainText('Soirée setups');
+  await expect(page.locator('.cal')).toContainText('Soirée setups');
   expect(errors).toEqual([]);
 });
 
@@ -83,12 +90,117 @@ test('a streamed iRacing endurance shows in the events list and under the home �
   });
   await page.addInitScript(()=>{localStorage.setItem('endurance_manager_locale','fr');localStorage.setItem('calendar-view:solo','list');localStorage.setItem('em_week_filters','["event"]');document.cookie='em_sim=lmu; Path=/';});
   await page.goto('/events/');
+  if(nextWeek)await page.getByRole('button',{name:'Semaine suivante'}).click();
   const list=page.locator('.event-agenda');
   await expect(list).toContainText('📺 Stream 13h30 · Nurburgring Endurance Championship');
   await expect(list).not.toContainText('Stream du Nurburgring');
   await page.goto('/lmu/#accueil');
+  await page.getByRole('button',{name:'Semaine',exact:true}).click();
   if(nextWeek)await page.getByRole('button',{name:'Semaine suivante'}).click();
   await expect(page.locator('.week-block').filter({hasText:'Nurburgring Endurance Championship'})).toBeVisible();
   await expect(page.locator('.week-grid')).not.toContainText('Stream du Nurburgring');
+  expect(errors).toEqual([]);
+});
+
+test('TDZ logo and endurance photo share compact geometry in the home on desktop and mobile',async({page},info)=>{
+  const mobile=(page.viewportSize()?.width||0)<=760;
+  const errors=[];page.on('pageerror',error=>errors.push(error.message));
+  await page.clock.setFixedTime(new Date('2026-11-25T10:00:00Z'));
+  const date='2026-11-25', startsAt=Date.parse(date+'T20:00:00Z');
+  const departure={id:'start',date,time:'21:00',startsAt,endsAt:startsAt+3600000,availability:[],crews:[]};
+  const tdz={id:'tdz-sample',name:'Course TDZ de test avec un titre particulièrement long pour vérifier le panneau du logo lorsque les informations occupent plusieurs lignes',format:'solo',sim:'lmu',access:'safe',details:{type:'SAFE',streamTime:'21:00',streamEnd:'23:00'},
+    circuit:'cota',rounds:[{circuit:'cota',durationMinutes:30,practice:10,qualifying:5}],categories:[],version:1,absences:[],departures:[departure]};
+  const endu={id:'endurance-sample',name:'Course endurance de test',format:'endurance',circuit:'cota',eventType:'lmu',
+    categories:['Hypercar'],durationMinutes:120,version:1,details:{},absences:[],departures:[12,14,16,20].map(h=>({...departure,id:'endurance-start-'+h,time:(h+1)+':00',startsAt:Date.parse(date+'T'+h+':00:00Z'),endsAt:Date.parse(date+'T'+h+':00:00Z')+120*60000}))};
+  await page.route('**/api/**',route=>{
+    const url=new URL(route.request().url());
+    let data={ok:true};
+    if(url.pathname==='/api/session')data={user:{id:'111111111111111111',name:'Nathan',communityIntroSeen:true},access:'member',permissions:['access','endurance','solo_safe'],
+      soloRaces:true,eventTdz:true,eventTypes:['OPEN','SAFE'],community:{id:'tdz',slug:'tdz',name:'TDZ',appearance:{}},communities:[]};
+    else if(['/api/events','/api/races'].includes(url.pathname))data={events:url.searchParams.get('game')==='iracing'?[]:[tdz,endu]};
+    else if(url.pathname==='/api/participants')data={participants:[]};
+    else if(url.pathname.includes('notifications'))data={notifications:[],unread:0};
+    return route.fulfill({json:data});
+  });
+  await page.addInitScript(()=>{localStorage.setItem('endurance_manager_locale','fr');document.cookie='em_sim=lmu; Path=/';});
+  await page.goto('/lmu/#accueil');
+  await page.getByRole('button',{name:'Tout',exact:true}).click();
+  const track=page.locator('.week-block.is-endurance .endurance-card-head').first();
+  const week=page.locator('.week-block.tdz-event-artwork',{hasText:tdz.name});
+  const geometry=(element,pseudo)=>[parseFloat(getComputedStyle(element,pseudo).width),parseFloat(getComputedStyle(element,pseudo).height),getComputedStyle(element,pseudo).clipPath,getComputedStyle(element,'::after').clipPath];
+  await expect(track).toBeVisible();
+  const reference=await track.evaluate(geometry,null);
+  const weekPanel=await week.evaluate(geometry,'::before');
+  expect(weekPanel[0]).toBeCloseTo(reference[0],1);
+  expect(weekPanel.slice(2)).toEqual(reference.slice(2));
+  const enduWeek=page.locator('.week-block.is-endurance');
+  await expect(enduWeek.locator('.week-plan-row')).toHaveCount(4);
+  const [enduranceHeight,tdzHeight]=await Promise.all([enduWeek.evaluate(el=>el.clientHeight),week.evaluate(el=>el.clientHeight)]);
+  expect(reference[1]).toBeGreaterThan(104);
+  expect(weekPanel[1]).toBeGreaterThan(104);
+  expect(reference[1]).toBeCloseTo(enduranceHeight,0);
+  expect(weekPanel[1]).toBeCloseTo(tdzHeight,0);
+  expect(await week.evaluate(el=>parseFloat(getComputedStyle(el,'::after').height))).toBeCloseTo(tdzHeight,0);
+  expect(reference[2]).toContain('polygon');
+  const tint=card=>card.evaluate(el=>getComputedStyle(el).backgroundImage);
+  const weekBackground=await tint(week);
+  expect(weekBackground).toContain('linear-gradient(160deg');
+  await expect(week.locator('.week-block-kind')).toBeVisible();
+  await expect(week.locator('.week-block-plan')).toBeVisible();
+  expect(await week.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+  const weekLogo=await week.locator('.week-block-head').boundingBox();
+  const weekTitle=await week.locator('.week-block-title').boundingBox();
+  expect(weekLogo.x+weekLogo.width).toBeLessThanOrEqual(weekTitle.x+1);
+  await page.getByRole('button',{name:'Liste',exact:true}).click();
+  const list=page.locator('.tdz-agenda .race-card.tdz-event-artwork',{hasText:tdz.name});
+  await expect(list.locator('.solo-card-stream')).toBeVisible();
+  await expect(list.locator('.solo-card-start')).toBeVisible();
+  await expect(list.locator('img.event-access-logo')).toHaveAttribute('src','/images/event-access/safe-lmu.png');
+  const listArt=list.locator('.race-card-type-logo');
+  const listPanel=await listArt.evaluate(geometry,null);
+  const enduList=page.locator('.tdz-agenda .race-card.is-endurance .endurance-card-head').first();
+  await expect(enduList).toBeVisible();
+  const listReference=await enduList.evaluate(geometry,null);
+  expect(listPanel[0]).toBeCloseTo(listReference[0],1);
+  // List artwork shares the week diagonal and width, not a fixed height.
+  expect(listPanel.slice(2)).toEqual(listReference.slice(2));
+  const [a,h,f,body,photo,enduBody,starts,fill]=await Promise.all([
+    listArt.boundingBox(),list.locator('.race-head').boundingBox(),list.locator('.solo-card-foot').boundingBox(),
+    list.locator('.race-card-body').boundingBox(),enduList.boundingBox(),
+    page.locator('.tdz-agenda .race-card.is-endurance .race-card-body').first().boundingBox(),
+    page.locator('.tdz-agenda .race-card.is-endurance .race-starts').first().boundingBox(),
+    page.locator('.tdz-agenda .race-card.is-endurance .race-fill').first().boundingBox()
+  ]);
+  expect(a.height).toBeCloseTo(body.height,0);
+  expect(photo.height).toBeCloseTo(enduBody.height,0);
+  expect(a.x+a.width).toBeLessThanOrEqual(h.x+1);
+  expect(f.x).toBeGreaterThanOrEqual(a.x+a.width-1);
+  expect(f.y+f.height).toBeLessThanOrEqual(a.y+a.height+1);
+  expect(starts.x).toBeGreaterThanOrEqual(photo.x+photo.width-1);
+  expect(fill.x).toBeGreaterThanOrEqual(photo.x+photo.width-1);
+  await expect(page.locator('.tdz-agenda .race-card.is-endurance .race-date')).toBeHidden();
+  await expect(page.locator('.tdz-agenda .race-card.is-endurance .race-day > em')).toBeHidden();
+  expect(await list.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(0);
+  if(mobile)expect(await tint(list.locator('.race-card-body'))).toBe(weekBackground);
+  if(!mobile&&await page.evaluate(()=>matchMedia('(hover:hover) and (pointer:fine)').matches)){
+    await list.hover();
+    expect(await tint(list.locator('.race-card-body'))).toContain('linear-gradient(160deg');
+    expect(await listArt.evaluate(geometry,null)).toEqual(listPanel);
+    await page.mouse.move(0,0);
+  }
+  if(info.project.name.startsWith('chromium')||info.project.name.startsWith('android'))await list.screenshot({path:info.outputPath('tdz-list.png')});
+  const tap=async card=>{
+    if(await page.evaluate(()=>navigator.maxTouchPoints>0))await card.tap();
+    else await card.click();
+  };
+  await tap(list);
+  await expect(page.locator('.race-header h1')).toContainText(tdz.name);
+  await page.goto('/lmu/#accueil');
+  await page.getByRole('button',{name:'Semaine',exact:true}).click();
+  await tap(week);
+  await expect(page.locator('.race-header h1')).toContainText(tdz.name);
+  await page.goto('/lmu/#accueil');
+  await tap(page.locator('.week-block.is-endurance'));
+  await expect(page.locator('.race-header h1')).toContainText(endu.name);
   expect(errors).toEqual([]);
 });

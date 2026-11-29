@@ -3,6 +3,7 @@ import {MODE_NAMES, closeDiscordSheet, discordInput, discordPage, discordRefresh
 import {diagWhen, installCommunityDiagnostics} from './admin/discord-diagnostics.mjs';
 import {bannerImage, botImage, closeCropper, cropCanvas, openCropper, resetCropper, setZoom} from './admin/image-cropper.mjs';
 import {SUPERVISION_PANEL,installDiscordSupervision} from './admin/discord-supervision.mjs';
+import {IRACING_PANEL,installIracingSupervision} from './admin/iracing-supervision.mjs';
 import {helpContext} from './context-help.mjs';
 import {todoItems} from './admin-todo.mjs';
 const app = document.getElementById('members-app');
@@ -62,6 +63,7 @@ function memberCard(member, allPermissions) {
 // - « Apparence »: name, colour, banner, with a preview of the site.
 // Plus « Plateforme » for the managers of Endurance Manager. Every setting is in one place only.
 const ICONS = {
+  eventReviews:'<path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z"/>',
   overview:'<path d="M3 12h4l3-8 4 16 3-8h4"/>',
   people:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.6c2 .6 3.2 2.4 3.6 5.4"/>',
   modules:'<rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/>',
@@ -80,7 +82,7 @@ const copyButton = target => `<button type="button" class="secondary-button setu
 // What is on, for the overview and the modules.
 function moduleStates(settings, setup) {
   return {discord:Boolean(setup.botRecap?.enabled),
-    iracingImport:settings.modules.iracingImport === true, soloRaces:settings.modules.soloRaces === true, grindfest:settings.modules.grindfest === true, categoryEntry:settings.modules.categoryEntry === true, combos:settings.modules.combos === true};
+    iracingImport:settings.modules.iracingImport === true, soloRaces:settings.modules.soloRaces === true, grindfest:settings.modules.grindfest === true, categoryEntry:settings.modules.categoryEntry === true, combos:settings.modules.combos === true, eventReviews:settings.modules.eventReviews === true};
 }
 
 // A ⓘ that explains in a bubble (front/tooltip.mjs).
@@ -179,7 +181,7 @@ function membersMarkup(result, settings) {
 
 // Short names of the permissions (the chips) and of the modules (overview).
 const PERMISSION_SHORT = {access:'Accès au site', endurance:'Endurances', solo_open:'Events OPEN', solo_safe:'Events SAFE', crews:'Équipages', combos:'Plugin SimHub', admin:'Administrer'};
-const MODULE_NAMES = [['iracingImport', 'iRacing officiel'], ['soloRaces', 'Events'], ['categoryEntry', 'Inscription par catégorie'], ['combos', 'Plugin SimHub'], ['grindfest', 'Gridfest']];
+const MODULE_NAMES = [['iracingImport', 'iRacing officiel'], ['soloRaces', 'Events'], ['categoryEntry', 'Inscription par catégorie'], ['combos', 'Plugin SimHub'], ['grindfest', 'Gridfest'], ['eventReviews', 'Avis et discussions']];
 
 // « Modules »: one line each, its switch on the right (saved at once), its settings below when it has some.
 function modulesMarkup(settings, setup) {
@@ -193,6 +195,7 @@ function modulesMarkup(settings, setup) {
         <div class="settings-actions"><button class="primary-button" type="submit">Enregistrer</button><span class="settings-status" aria-live="polite"></span></div></form>`}
       : {key:'soloRaces', name:'EVENT SOLO', sub:'Un calendrier d’events : inscription en un clic, liste d’attente.', tip:'Les events de toutes les simus, avec des places limitées si besoin et une liste d’attente.'},
     {key:'categoryEntry', name:'Inscription par catégorie', sub:'Le pilote choisit ses catégories, les responsables forment les équipages.', tip:'Sur une course à plusieurs départs, le pilote coche ses catégories et ses départs possibles. Seuls les responsables d’équipage (autorisation « Équipages ») forment les équipages.'},
+    {key:'eventReviews', name:'Avis et discussions', sub:'Notes, commentaires et réponses sur les événements terminés.', tip:'Les avis publiés sont nominatifs et visibles par la communauté. Les réponses sont ouvertes aux participants et aux admins pendant 30 jours.'},
     ...(settings.modules.grindfestAvailable ? [{key:'grindfest', name:'Gridfest', sub:'Inscription par streamer.', tip:'Le pilote choisit le streamer qu’il représente et donne son nom en jeu ; le mot de passe arrive par message privé Discord.'}] : [])];
   const line = item => `<article class="adm-module${states[item.key] ? ' is-on' : ''}" data-module-tile="${item.key}">
     <div class="adm-module-line"><span class="admin-module-icon">${icon(item.key)}</span>
@@ -225,7 +228,7 @@ function lookMarkup(settings) {
       <div class="admin-preview-wrap"><p class="adm-label">Aperçu</p>
         <div class="admin-preview" data-look-preview style="--preview-accent:${esc(accent)}">
           <div class="admin-preview-banner"><img src="${esc(look.bannerUrl || '/images/endurance-manager-banner.webp')}" alt=""></div>
-          <div class="admin-preview-nav">${look.logoUrl ? `<img class="admin-preview-badge" src="${esc(look.logoUrl)}" alt="">` : `<b class="admin-preview-badge" data-preview-short>${esc(String(look.shortName || look.name).slice(0, 4))}</b>`}<span>Accueil</span><span class="is-active">ENDURANCE</span><span>Mes inscriptions</span></div>
+          <div class="admin-preview-nav">${look.logoUrl ? `<img class="admin-preview-badge" src="${esc(look.logoUrl)}" alt="">` : `<b class="admin-preview-badge" data-preview-short>${esc(String(look.shortName || look.name).slice(0, 4))}</b>`}<span>Accueil</span><span class="is-active">ENDURANCES</span><span>Mes inscriptions</span></div>
           <div class="admin-preview-body">
             <div class="admin-preview-race"><span><b>6h de Spa</b><small>samedi 20:00 · LMU</small></span><span class="admin-preview-button">M’inscrire</span></div>
             <div class="admin-preview-race"><span><b>Daytona 24h</b><small>dimanche 14:00 · iRacing</small></span><span class="admin-preview-button">M’inscrire</span></div>
@@ -271,6 +274,7 @@ function reportsMarkup(reports) {
 }
 
 installDiscordSupervision(app, {api, esc, diagWhen});
+installIracingSupervision(app, api);
 
 async function platformMarkup() {
   // The testers' reports sent from the plugin to this community (module Plugin SimHub open here), else nothing.
@@ -281,7 +285,7 @@ async function platformMarkup() {
     <span>${item.discordServer ? `Discord « ${esc(item.discordServer)} »` : item.guildId ? `Serveur ${esc(item.guildId)}` : 'Aucun serveur'}</span>
     <span class="${item.botPresent ? 'platform-ok' : 'platform-ko'}">${item.botPresent ? '✓ Bot présent' : item.botInviteUrl ? `<a href="${esc(item.botInviteUrl)}" target="_blank" rel="noopener">Bot absent : lien d’invitation</a>` : 'Bot absent'}</span><button type="button" class="danger-link platform-delete" data-delete-community="${esc(item.slug)}" data-name="${esc(item.name)}">Supprimer</button></article>`).join('');
   const plugin = communities.map(item => `<label class="platform-row platform-plugin"><strong>${esc(item.name)}</strong><span class="admin-switch"><input type="checkbox" role="switch" data-platform-plugin="${esc(item.slug)}" aria-label="Plugin SimHub pour ${esc(item.name)}" ${item.plugin ? 'checked' : ''}><i aria-hidden="true"></i></span></label>`).join('');
-  return `${SUPERVISION_PANEL}${requestsMarkup(requests, baseDomain, testSite)}<section class="settings-card"><h2>Communautés (${communities.length})</h2><div class="platform-list">${rows}</div></section>
+  return `${SUPERVISION_PANEL}${IRACING_PANEL}${requestsMarkup(requests, baseDomain, testSite)}<section class="settings-card"><h2>Communautés (${communities.length})</h2><div class="platform-list">${rows}</div></section>
     <section class="settings-card"><h2>Plugin SimHub</h2><p class="members-help">Ouvre l’onglet Plugin SimHub d’une communauté. Ses administrateurs donnent ensuite l’autorisation « Plugin SimHub » aux rôles.</p><div class="platform-list">${plugin}</div></section>
     ${reports ? reportsMarkup(reports) : ''}
     ${testSite ? `<section class="settings-card"><h2>Nouvelle communauté</h2><p class="members-help">Ce site est la version de test : une communauté créée ici n’est pas accessible à son adresse. Crée-la depuis <a href="https://endurance-manager.app/members.html">endurance-manager.app</a>.</p></section>` : `<section class="settings-card"><h2>Nouvelle communauté</h2>
@@ -327,9 +331,10 @@ async function load() {
     const overview = overviewMarkup(setup, settings, members);
     // The showcase (main address) has no Discord server and nobody real: only modules and appearance there.
     const sections = SECTIONS.filter(([key]) => !session.openSite || !['overview', 'roles', 'members', 'discord'].includes(key));
+    if (settings.modules.eventReviews && !session.openSite) sections.push(['eventReviews','Avis et discussions']);
     if (platform) sections.push(['platform', 'Plateforme']);
     const panels = {overview:overview.html, roles:rolesMarkup(settings), members:membersMarkup(result, settings), discord:discordTabMarkup(setup, settings, settings.community),
-      modules:modulesMarkup(settings, setup), look:lookMarkup(settings), platform:platform ? `<p class="adm-intro">Visible seulement des gestionnaires d’Endurance Manager : les demandes, les communautés et le Discord officiel.</p>${platform}` : ''};
+      eventReviews:'<div data-event-review-admin></div>', modules:modulesMarkup(settings, setup), look:lookMarkup(settings), platform:platform ? `<p class="adm-intro">Visible seulement des gestionnaires d’Endurance Manager : les demandes, les communautés et le Discord officiel.</p>${platform}` : ''};
     const wanted = TAB_ALIASES[openTab || location.hash.slice(1)] || openTab || location.hash.slice(1);
     const current = sections.some(([key]) => key === wanted) ? wanted : sections[0][0];
     app.innerHTML = `<div class="crews-head adm-head"><h1 class="page-title">ADMINISTRATION</h1><p class="crews-lead">${esc(settings.community?.name || '')} · les réglages du site et du bot Discord.</p></div>
@@ -338,6 +343,7 @@ async function load() {
       </div>
       ${sections.map(([key]) => `<section class="adm-panel${key === 'platform' ? ' community-settings' : ''}" id="adm-panel-${key}" data-panel="${key}" role="tabpanel" aria-labelledby="adm-tab-${key}" ${key === current ? '' : 'hidden'}>${helpContext('admin-'+key)}${panels[key]}</section>`).join('')}`;
     openTab = current;
+    if(current==='eventReviews') void loadEventReviewAdmin();
     for (const form of app.querySelectorAll('[data-discord-form]')) discordRefresh(form);
     void fillTodo(session.community?.id);
     if (openModule === 'discord') openDiscordSheet(app, api, true);
@@ -391,7 +397,31 @@ function selectTab(key, focus = false) {
   }
   for (const panel of app.querySelectorAll('[data-panel]')) panel.hidden = panel.dataset.panel !== key;
   openTab = key;
+  if(key==='eventReviews') void loadEventReviewAdmin();
   history.replaceState(null, '', key === 'overview' ? location.pathname : `#${key}`);
+}
+
+async function loadEventReviewAdmin(){
+  const root=app.querySelector('[data-event-review-admin]'); if(!root||root.dataset.loaded)return;
+  root.dataset.loaded='1';
+  const base='/api/event-reviews/admin';
+  async function show(offset=0,eventId='',name=''){
+    root.textContent='Chargement…';
+    try{
+      const data=await api(base+'?offset='+offset+(eventId?'&event='+encodeURIComponent(eventId):''));
+      if(!root.isConnected)return;
+      root.innerHTML='<h2>'+ (eventId?esc(name):'Avis et discussions')+'</h2>'+(eventId?'<button class="secondary-button" type="button" data-review-back>Retour aux événements</button>':'<p class="adm-intro">Notes, avis nominatifs et anciens avis anonymes. Les discussions sont sur la fiche de chaque événement.</p>'+(data.devRun?'<div class="settings-actions"><button class="secondary-button" type="button" data-review-dev-run>Lancer le passage des avis (dev)</button><span class="settings-status" role="status" data-review-dev-status></span></div>':''))+
+        (eventId? (data.reviews.length?data.reviews.map(r=>'<article class="admin-review-item"><strong>'+esc(r.author)+' · '+Number(r.rating).toLocaleString('fr-FR',{maximumFractionDigits:1})+'/5 ★</strong><p>'+esc(r.comment||'Aucun commentaire')+'</p>'+(r.comment?'<button class="link-button" type="button" data-review-remove="'+esc(r.key)+'">Supprimer le commentaire</button>':'')+'</article>').join(''):'<p>Aucun avis.</p>') : (data.events.length?data.events.map(e=>'<article class="admin-review-item"><strong>'+esc(e.name)+'</strong><p>'+(e.average==null?'Aucune note':Number(e.average).toFixed(1).replace('.',',')+'/5 ★')+' · '+e.count+' avis</p><button class="secondary-button" type="button" data-review-event="'+esc(e.id)+'" data-review-name="'+esc(e.name)+'">Voir les avis</button></article>').join(''):'<p>Aucun événement évalué pour le moment.</p>'))+
+        '<div class="settings-actions">'+(offset?'<button class="secondary-button" type="button" data-review-prev>Précédent</button>':'')+(data.more?'<button class="secondary-button" type="button" data-review-next>Suivant</button>':'')+'</div>';
+      root.querySelectorAll('[data-review-remove]').forEach(b=>b.addEventListener('click',async()=>{if(!confirm('Supprimer le commentaire et ses réponses ? La note est conservée.'))return;try{await api('/api/events/'+encodeURIComponent(eventId)+'/review/'+encodeURIComponent(b.dataset.reviewRemove)+'/comment','DELETE');await show(offset,eventId,name);}catch(error){alert(error.message);}}));
+      root.querySelectorAll('[data-review-event]').forEach(b=>b.addEventListener('click',()=>show(0,b.dataset.reviewEvent,b.dataset.reviewName)));
+      root.querySelector('[data-review-back]')?.addEventListener('click',()=>show());
+      root.querySelector('[data-review-dev-run]')?.addEventListener('click',async e=>{const button=e.currentTarget,status=root.querySelector('[data-review-dev-status]');button.disabled=true;try{const r=await api('/api/event-reviews/dev-run','POST',{});status.textContent=r.opened+' événement(s) ouvert(s), '+r.archived+' discussion(s) archivée(s).';if(r.opened||r.archived)await show();}catch(error){status.textContent=error.message;}finally{button.disabled=false;}});
+      root.querySelector('[data-review-prev]')?.addEventListener('click',()=>show(Math.max(0,offset-(eventId?50:20)),eventId,name));
+      root.querySelector('[data-review-next]')?.addEventListener('click',()=>show(offset+(eventId?50:20),eventId,name));
+    }catch(error){root.textContent=error.message;delete root.dataset.loaded;}
+  }
+  await show();
 }
 
 // Reloads the page content and comes back to the same tab.

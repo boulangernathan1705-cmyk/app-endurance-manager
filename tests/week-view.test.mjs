@@ -65,7 +65,8 @@ test('« Accueil » is reached from the bar and its own address, and shows both 
   assert.doesNotMatch(view, /départ\$\{count/);
   assert.match(view, /\['lmu','Endurance LMU'\],\['iracing','Endurance iRacing'\]/);
   // The other simulator's endurances open in its own space.
-  assert.match(read('front/app/race-service.mjs'), /\/api\/races\?game=\$\{otherGame\}&scope=upcoming/);
+  assert.match(read('front/app/race-service.mjs'), /\/api\/races\?game=\$\{otherGame\}&scope=\$\{scope\}/);
+  assert.match(read('front/app/race-service.mjs'), /otherGameEndurances\(view, onLoad, scope='upcoming'\)/);
   assert.match(view, /href="\/\$\{event\.otherGame\}\/#event=\$\{event\.id\}"/);
 });
 
@@ -90,7 +91,7 @@ test('community cards retain logos while endurances share a compact header', () 
   assert.match(css, /\.week-block\.is-endurance::before \{ display: none; \}/);
   assert.match(view, /équipage\$\{crews>1\?'s':''\}/);
   assert.match(css, /\.week-block-body \{ display: contents; \}/);
-  assert.match(css, /\.week-block \{ display: grid; grid-template-columns: 76px minmax\(0, 1fr\);/);
+  assert.match(css, /\.week-block \{ --week-logo-panel: 76px; display: grid; grid-template-columns: var\(--week-logo-panel\) minmax\(0, 1fr\);/);
   assert.match(css, /\.week-block-logo \{ width: 60px; height: 60px;/);
 });
 

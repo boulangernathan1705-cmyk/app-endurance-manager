@@ -49,12 +49,15 @@ for(const width of [1440,390])test(`the home shows the week and the next race at
     expect(statusBox.x+statusBox.width).toBeLessThanOrEqual(badgeBox.x);
    }
   }
-  const artwork=sim==='lmu'?'/images/endurance/lmu/spa.webp':'/images/endurance/iracing.webp';
-  expect(await art.evaluate(el=>getComputedStyle(el,'::before').backgroundImage)).toContain(artwork);
-  await card.evaluate(el=>el.classList.add('is-panorama-preview'));
-  await expect(card.locator('.circuit-visual')).toHaveCount(0);
-  expect(await card.evaluate(el=>getComputedStyle(el).backgroundImage)).toContain(sim==='lmu'?'/images/endurance/lmu-pano/spa.webp':'/images/endurance/lmu-pano/sebring.webp');
-  await card.evaluate(el=>el.classList.remove('is-panorama-preview'));
+  const artwork=sim==='lmu'?'/images/endurance/lmu/spa.webp':'/images/endurance/iracing/iracing-sebring.webp';
+  // Compact photos are intentionally deferred: bring the card into view and wait for the observer.
+  await art.scrollIntoViewIfNeeded();
+  await expect.poll(()=>art.evaluate(el=>getComputedStyle(el,'::before').backgroundImage)).toContain(artwork);
+  if(await page.evaluate(()=>matchMedia('(hover:hover) and (pointer:fine)').matches)){
+   await card.hover();
+   expect(await card.evaluate(el=>getComputedStyle(el).backgroundImage)).toContain(sim==='lmu'?'/images/endurance/lmu-pano/spa.webp':'/images/endurance/iracing-pano/iracing-sebring.webp');
+   await page.mouse.move(0,0);
+  }
   expect(await page.evaluate(async artwork=>{
    const image=new Image();image.src=artwork;
    try {await image.decode();return image.naturalWidth>=250;} catch {return false;}
@@ -63,6 +66,9 @@ for(const width of [1440,390])test(`the home shows the week and the next race at
    expect(await art.evaluate(el=>getComputedStyle(el).clipPath)).toContain('polygon');
    expect(await art.evaluate(el=>getComputedStyle(el,'::after').clipPath)).toContain('polygon');
    const a=await art.boundingBox(),b=await card.locator('.week-block-body').boundingBox();
+   expect(a.height).toBeCloseTo(await card.evaluate(el=>el.clientHeight),0);
+   expect(a.height).toBeGreaterThanOrEqual(104);
+   expect(await art.evaluate(el=>getComputedStyle(el,'::before').backgroundSize.split(',').map(size=>size.trim()).every(size=>size==='cover'))).toBe(true);
    expect(a.x+a.width).toBeLessThanOrEqual(b.x+1);
    expect((await badge.boundingBox()).x).toBeGreaterThanOrEqual(b.x);
    expect(b.width).toBeGreaterThan(width===390?150:80);

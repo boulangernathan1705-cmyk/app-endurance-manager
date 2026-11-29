@@ -10,6 +10,8 @@ export function durationLabel(minutes) {
 // finish shown everywhere (site and Discord) is the start + 30 min + the race duration.
 export const PRE_RACE_MINUTES = 30;
 export const raceFinishAt = (startsAt, minutes) => Number(startsAt) + (Number(minutes) + PRE_RACE_MINUTES) * 60_000;
+// A race postponed by iRacing keeps its Discord thread and voices this long after its old finish, waiting for a new date.
+export const POSTPONED_HOLD = 14 * 86_400_000;
 
 // Duration of an event in minutes (events saved before minutes existed only have whole hours).
 export const eventMinutes = event => Number(event?.durationMinutes) || (Number(event?.durationHours) || 6) * 60;

@@ -377,6 +377,7 @@ html[data-game] #app .race-header.endurance-pano .endurance-detail-hero > .endur
   border: 1px solid rgba(255,255,255,.18); gap: 5px;
 }
 .endurance-pano .endurance-card-caption .endurance-card-brand { color: #fff; background: #c92438; padding: 3px 5px; border-radius: 3px; }
+.endurance-pano.endurance-sim-iracing .endurance-card-caption .endurance-card-brand { background: var(--em-kind-iracing); }
 .endurance-pano .endurance-card-caption .endurance-card-duration { background: rgba(8,13,19,.8); padding: 4px 7px; border-radius: 5px; }
 html[data-game] #app .race-header.endurance-pano .endurance-detail-hero {
   grid-template-columns: minmax(0,7fr) minmax(0,3fr); grid-template-rows: auto minmax(0,1fr);
@@ -428,20 +429,6 @@ html[data-game] #app .race-header.endurance-pano .endurance-detail-hero > .endur
 .endurance-preview {
   --preview-shade: linear-gradient(90deg,rgba(7,12,17,.22),rgba(7,12,17,.78) 40%,rgba(7,12,17,.88));
 }
-.week-block.is-endurance.endurance-preview.is-panorama-preview, html[data-game] #app button.race-card.is-endurance.endurance-preview.is-panorama-preview > .race-card-body {
-  background-image: var(--preview-shade), linear-gradient(0deg,rgba(7,12,17,.92),transparent 70%), var(--endurance-panorama);
-  background-size: cover; background-position: var(--panorama-focus,center); background-repeat: no-repeat;
-  color: #fff;
-}
-.week-block.is-endurance.endurance-preview.is-panorama-preview > .endurance-card-head, html[data-game] #app button.race-card.is-endurance.endurance-preview.is-panorama-preview .race-card-top > .endurance-card-head {
-  background: transparent; border-color: transparent; clip-path: none;
-}
-.week-block.is-endurance.endurance-preview.is-panorama-preview > .endurance-card-head::before, .week-block.is-endurance.endurance-preview.is-panorama-preview > .endurance-card-head::after,
-html[data-game] #app button.race-card.is-endurance.endurance-preview.is-panorama-preview .race-card-top > .endurance-card-head::before, html[data-game] #app button.race-card.is-endurance.endurance-preview.is-panorama-preview .race-card-top > .endurance-card-head::after { opacity: 0; }
-.week-block.is-endurance.endurance-preview.is-panorama-preview .week-block-name, .week-block.is-endurance.endurance-preview.is-panorama-preview .week-block-circuit, .week-block.is-endurance.endurance-preview.is-panorama-preview .week-plan-row,
-html[data-game] #app button.race-card.is-endurance.endurance-preview.is-panorama-preview .race-head .event-name, html[data-game] #app button.race-card.is-endurance.endurance-preview.is-panorama-preview .race-head .race-meta {
-  color: #fff; text-shadow: 0 1px 3px #000;
-}
 
 @media (hover:hover) and (pointer:fine) {
 
@@ -465,19 +452,19 @@ html[data-game] #app button.race-card.is-endurance.endurance-preview:hover .race
 /* Review branch: common compact card, using the existing live markup and assets.
    All other pages, event types and calendar column sizes are untouched. */
 .week-block.is-endurance {
-  display: grid; grid-template-columns: minmax(72px, 29%) minmax(0,1fr);
+  display: grid; grid-template-columns: minmax(72px,29%) minmax(0,1fr);
   align-items: stretch;
 }
 .week-block.is-endurance > .endurance-card-head {
   grid-column: 1; grid-row: 1; align-self: stretch;
-  min-height: 104px; padding: 0; border: 0; align-items: stretch;
-  --endurance-cut: 10%; background: #171d23;
-  clip-path: polygon(0 0,100% 0,calc(100% - var(--endurance-cut)) 100%,0 100%);
+  height: auto; min-height: var(--em-compact-race-height); max-height: none; padding: 0; border: 0; align-items: stretch;
+  background: #171d23;
+  clip-path: var(--em-compact-race-shape);
 }
 .week-block.is-endurance > .endurance-card-head::after {
   content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none;
   background: var(--endurance-color);
-  clip-path: polygon(calc(100% - 2px) 0,100% 0,calc(100% - var(--endurance-cut)) 100%,calc(100% - var(--endurance-cut) - 2px) 100%);
+  clip-path: var(--em-compact-race-divider);
 }
 .week-block.is-endurance > .endurance-card-head[class*="endurance-track-"]::before {
   background-position: var(--track-focus-compact);
@@ -569,19 +556,20 @@ html[data-game] #app button.race-card.is-endurance.endurance-preview:hover .race
   font-size: var(--em-text-sm);
 }
 @media (max-width:760px) {
-  .week-block.is-endurance { grid-template-columns: minmax(76px,29%) minmax(0,1fr); }
+  .week-block.is-endurance { grid-template-columns: var(--em-compact-race-panel) minmax(0,1fr); }
 }
 html[data-game] #app button.race-card.is-endurance > .race-card-body {
-  display: grid !important; grid-template-columns: clamp(86px,28%,132px) minmax(0,1fr) !important;
+  display: grid !important; grid-template-columns: var(--em-compact-race-panel-desktop) minmax(0,1fr) !important;
   grid-template-rows: auto auto auto auto auto !important; gap: 3px 6px !important;
   align-items: start; padding: 0 7px 0 0 !important; width: 100%; min-width: 0; box-sizing: border-box;
 }
 html[data-game] #app button.race-card.is-endurance .race-card-content,
 html[data-game] #app button.race-card.is-endurance .race-card-top { display: contents !important; }
 html[data-game] #app button.race-card.is-endurance .race-card-top > .endurance-card-head {
-  grid-column: 1 !important; grid-row: 1/6 !important; align-self: stretch; width: 100% !important; height: auto !important;
-  min-height: 104px; max-height: none; margin: 0; padding: 0;
-  border-radius: 5px 0 0 5px; --endurance-cut: 10%;
+  grid-column: 1 !important; grid-row: 1 !important; align-self: start; width: 100% !important; height: var(--em-compact-race-height) !important;
+  min-height: var(--em-compact-race-height); max-height: var(--em-compact-race-height); margin: 0; padding: 0;
+  border-radius: 5px 0 0 5px; --endurance-cut: var(--em-compact-race-cut);
+  clip-path: var(--em-compact-race-shape);
 }
 html[data-game] #app button.race-card.is-endurance .race-head {
   grid-column: 2/-1 !important; grid-row: 1 !important; min-width: 0; width: auto !important; justify-self: stretch; padding: 6px 0 0 !important;
@@ -590,7 +578,7 @@ html[data-game] #app button.race-card.is-endurance .race-head .event-name {
   font-size: 15.5px !important; line-height: 1.2; overflow-wrap: anywhere;
 }
 html[data-game] #app button.race-card.is-endurance .race-head .race-meta { font-size: 12.5px; line-height: 1.25; }
-html[data-game] #app button.race-card.is-endurance .race-starts { grid-column: 2 !important; grid-row: 2 !important; min-width: 0; }
+html[data-game] #app button.race-card.is-endurance .race-starts { grid-column: 1/-1 !important; grid-row: 2 !important; min-width: 0; margin-inline: var(--em-space-2); }
 html[data-game] #app button.race-card.is-endurance .race-endurance-date,
 html[data-game] #app button.race-card.is-endurance .race-endurance-meta {
   display: flex;
@@ -623,22 +611,22 @@ html[data-game] #app button.race-card.is-endurance .race-endurance-meta > .endur
   margin-inline-start: auto;
 }
 html[data-game] #app button.race-card.is-endurance .race-start .endurance-start-icon { margin-inline-end: 3px; }
-html[data-game] #app button.race-card.is-endurance .race-situation { grid-column: 2/-1 !important; grid-row: 3 !important; min-width: 0; }
-html[data-game] #app button.race-card.is-endurance .race-fill { grid-column: 2/-1 !important; grid-row: 4 !important; min-width: 0; padding-bottom: 8px; }
-html[data-game] #app button.race-card.is-endurance .event-card-status { grid-column: 2/-1 !important; grid-row: 5 !important; min-width: 0; }
+html[data-game] #app button.race-card.is-endurance .race-situation { grid-column: 1/-1 !important; grid-row: 3 !important; min-width: 0; margin-inline: var(--em-space-2); }
+html[data-game] #app button.race-card.is-endurance .race-fill { grid-column: 1/-1 !important; grid-row: 4 !important; min-width: 0; margin-inline: var(--em-space-2); padding-bottom: 8px; }
+html[data-game] #app button.race-card.is-endurance .event-card-status { grid-column: 1/-1 !important; grid-row: 5 !important; min-width: 0; margin-inline: var(--em-space-2); }
 html[data-game] #app button.race-card.is-endurance .event-category-badges { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
 
 /* Keep the photo with the title. The schedule can then use the whole card. */
 @media (max-width:760px) {
   html[data-game] #app button.race-card.is-endurance > .race-card-body {
-    grid-template-columns: clamp(82px,27%,112px) minmax(0,1fr) !important;
+    grid-template-columns: var(--em-compact-race-panel) minmax(0,1fr) !important;
     gap: 3px var(--em-space-2) !important;
     padding-right: 0 !important;
   }
   html[data-game] #app button.race-card.is-endurance .race-card-top > .endurance-card-head {
     grid-row: 1 !important;
     min-width: 0;
-    min-height: 82px;
+    min-height: var(--em-compact-race-height);
   }
   html[data-game] #app button.race-card.is-endurance .race-head {
     align-self: center;
@@ -738,3 +726,97 @@ html[data-game] #app button.race-card.is-endurance .event-category-badges { disp
     overflow-wrap: anywhere;
   }
 }
+
+/* iRacing: independently licensed photographs of the real circuits. */
+.endurance-card-head.endurance-track-iracing-spa { --endurance-photo: url('/images/endurance/iracing/iracing-spa.webp'); --track-focus-compact: 39% 48%; --track-focus-wide: 43% 48%; --track-focus-detail: 42% 50%; }
+.endurance-pano.endurance-track-iracing-spa, .endurance-preview-track-iracing-spa { --endurance-panorama: url('/images/endurance/iracing-pano/iracing-spa.webp'); --panorama-focus: 42% 46%; }
+.endurance-card-head.endurance-track-iracing-bathurst { --endurance-photo: url('/images/endurance/iracing/iracing-bathurst.webp'); --track-focus-compact: 62% 68%; --track-focus-wide: 59% 65%; --track-focus-detail: 60% 64%; }
+.endurance-pano.endurance-track-iracing-bathurst, .endurance-preview-track-iracing-bathurst { --endurance-panorama: url('/images/endurance/iracing-pano/iracing-bathurst.webp'); --panorama-focus: 59% 64%; }
+.endurance-card-head.endurance-track-iracing-laguna-seca { --endurance-photo: url('/images/endurance/iracing/iracing-laguna-seca.webp'); --track-focus-compact: 50% 50%; --track-focus-wide: 50% 51%; --track-focus-detail: 48% 49%; }
+.endurance-pano.endurance-track-iracing-laguna-seca, .endurance-preview-track-iracing-laguna-seca { --endurance-panorama: url('/images/endurance/iracing-pano/iracing-laguna-seca.webp'); --panorama-focus: 49% 50%; }
+
+.endurance-card-head.endurance-track-iracing-adelaide { --endurance-photo: url('/images/endurance/iracing/iracing-adelaide.webp'); --track-focus-compact: 50% 50%; --track-focus-wide: 50% 50%; --track-focus-detail: 50% 50%; }
+.endurance-pano.endurance-track-iracing-adelaide, .endurance-preview-track-iracing-adelaide { --endurance-panorama: url('/images/endurance/iracing-pano/iracing-adelaide.webp'); --panorama-focus: 50% 50%; }
+.endurance-card-head.endurance-track-iracing-portimao { --endurance-photo: url('/images/endurance/iracing/iracing-portimao.webp'); --track-focus-compact: 50% 50%; --track-focus-wide: 50% 50%; --track-focus-detail: 50% 50%; }
+.endurance-pano.endurance-track-iracing-portimao, .endurance-preview-track-iracing-portimao { --endurance-panorama: url('/images/endurance/iracing-pano/iracing-portimao.webp'); --panorama-focus: 50% 50%; }
+.endurance-card-head.endurance-track-iracing-mexico { --endurance-photo: url('/images/endurance/iracing/iracing-mexico.webp'); --track-focus-compact: 50% 50%; --track-focus-wide: 50% 50%; --track-focus-detail: 50% 50%; }
+.endurance-pano.endurance-track-iracing-mexico, .endurance-preview-track-iracing-mexico { --endurance-panorama: url('/images/endurance/iracing-pano/iracing-mexico.webp'); --panorama-focus: 50% 50%; }
+.endurance-card-head.endurance-track-iracing-interlagos { --endurance-photo: url('/images/endurance/iracing/iracing-interlagos.webp'); --track-focus-compact: 50% 50%; --track-focus-wide: 50% 50%; --track-focus-detail: 50% 50%; }
+.endurance-pano.endurance-track-iracing-interlagos, .endurance-preview-track-iracing-interlagos { --endurance-panorama: url('/images/endurance/iracing-pano/iracing-interlagos.webp'); --panorama-focus: 50% 50%; }
+.endurance-card-head.endurance-track-iracing-imola { --endurance-photo: url('/images/endurance/iracing/iracing-imola.webp'); --track-focus-compact: 50% 50%; --track-focus-wide: 50% 50%; --track-focus-detail: 50% 50%; }
+.endurance-pano.endurance-track-iracing-imola, .endurance-preview-track-iracing-imola { --endurance-panorama: url('/images/endurance/iracing-pano/iracing-imola.webp'); --panorama-focus: 50% 50%; }
+.endurance-card-head.endurance-track-iracing-monza { --endurance-photo: url('/images/endurance/iracing/iracing-monza.webp'); --track-focus-compact: 50% 50%; --track-focus-wide: 50% 50%; --track-focus-detail: 50% 50%; }
+.endurance-pano.endurance-track-iracing-monza, .endurance-preview-track-iracing-monza { --endurance-panorama: url('/images/endurance/iracing-pano/iracing-monza.webp'); --panorama-focus: 50% 50%; }
+.endurance-card-head.endurance-track-iracing-mugello { --endurance-photo: url('/images/endurance/iracing/iracing-mugello.webp'); --track-focus-compact: 50% 50%; --track-focus-wide: 50% 50%; --track-focus-detail: 50% 50%; }
+.endurance-pano.endurance-track-iracing-mugello, .endurance-preview-track-iracing-mugello { --endurance-panorama: url('/images/endurance/iracing-pano/iracing-mugello.webp'); --panorama-focus: 50% 50%; }
+.endurance-card-head.endurance-track-iracing-barcelona { --endurance-photo: url('/images/endurance/iracing/iracing-barcelona.webp'); --track-focus-compact: 50% 50%; --track-focus-wide: 50% 50%; --track-focus-detail: 50% 50%; }
+.endurance-pano.endurance-track-iracing-barcelona, .endurance-preview-track-iracing-barcelona { --endurance-panorama: url('/images/endurance/iracing-pano/iracing-barcelona.webp'); --panorama-focus: 50% 50%; }
+.endurance-card-head.endurance-track-iracing-magny-cours { --endurance-photo: url('/images/endurance/iracing/iracing-magny-cours.webp'); --track-focus-compact: 50% 50%; --track-focus-wide: 50% 50%; --track-focus-detail: 50% 50%; }
+.endurance-pano.endurance-track-iracing-magny-cours, .endurance-preview-track-iracing-magny-cours { --endurance-panorama: url('/images/endurance/iracing-pano/iracing-magny-cours.webp'); --panorama-focus: 50% 50%; }
+.endurance-card-head.endurance-track-iracing-misano { --endurance-photo: url('/images/endurance/iracing/iracing-misano.webp'); --track-focus-compact: 50% 50%; --track-focus-wide: 50% 50%; --track-focus-detail: 50% 50%; }
+.endurance-pano.endurance-track-iracing-misano, .endurance-preview-track-iracing-misano { --endurance-panorama: url('/images/endurance/iracing-pano/iracing-misano.webp'); --panorama-focus: 50% 50%; }
+.endurance-card-head.endurance-track-iracing-le-mans { --endurance-photo: url('/images/endurance/iracing/iracing-le-mans.webp'); --track-focus-compact: 50% 50%; --track-focus-wide: 50% 50%; --track-focus-detail: 50% 50%; }
+.endurance-pano.endurance-track-iracing-le-mans, .endurance-preview-track-iracing-le-mans { --endurance-panorama: url('/images/endurance/iracing-pano/iracing-le-mans.webp'); --panorama-focus: 50% 50%; }
+.endurance-card-head.endurance-track-iracing-cota { --endurance-photo: url('/images/endurance/iracing/iracing-cota.webp'); --track-focus-compact: 50% 50%; --track-focus-wide: 50% 50%; --track-focus-detail: 50% 50%; }
+.endurance-pano.endurance-track-iracing-cota, .endurance-preview-track-iracing-cota { --endurance-panorama: url('/images/endurance/iracing-pano/iracing-cota.webp'); --panorama-focus: 50% 50%; }
+.endurance-card-head.endurance-track-iracing-daytona { --endurance-photo: url('/images/endurance/iracing/iracing-daytona.webp'); --track-focus-compact: 50% 50%; --track-focus-wide: 50% 50%; --track-focus-detail: 50% 50%; }
+.endurance-pano.endurance-track-iracing-daytona, .endurance-preview-track-iracing-daytona { --endurance-panorama: url('/images/endurance/iracing-pano/iracing-daytona.webp'); --panorama-focus: 50% 50%; }
+.endurance-card-head.endurance-track-iracing-fuji { --endurance-photo: url('/images/endurance/iracing/iracing-fuji.webp'); --track-focus-compact: 50% 50%; --track-focus-wide: 50% 50%; --track-focus-detail: 50% 50%; }
+.endurance-pano.endurance-track-iracing-fuji, .endurance-preview-track-iracing-fuji { --endurance-panorama: url('/images/endurance/iracing-pano/iracing-fuji.webp'); --panorama-focus: 50% 50%; }
+.endurance-card-head.endurance-track-iracing-hockenheim { --endurance-photo: url('/images/endurance/iracing/iracing-hockenheim.webp'); --track-focus-compact: 50% 50%; --track-focus-wide: 50% 50%; --track-focus-detail: 50% 50%; }
+.endurance-pano.endurance-track-iracing-hockenheim, .endurance-preview-track-iracing-hockenheim { --endurance-panorama: url('/images/endurance/iracing-pano/iracing-hockenheim.webp'); --panorama-focus: 50% 50%; }
+.endurance-card-head.endurance-track-iracing-indianapolis { --endurance-photo: url('/images/endurance/iracing/iracing-indianapolis.webp'); --track-focus-compact: 50% 50%; --track-focus-wide: 50% 50%; --track-focus-detail: 50% 50%; }
+.endurance-pano.endurance-track-iracing-indianapolis, .endurance-preview-track-iracing-indianapolis { --endurance-panorama: url('/images/endurance/iracing-pano/iracing-indianapolis.webp'); --panorama-focus: 50% 50%; }
+.endurance-card-head.endurance-track-iracing-road-atlanta { --endurance-photo: url('/images/endurance/iracing/iracing-road-atlanta.webp'); --track-focus-compact: 50% 50%; --track-focus-wide: 50% 50%; --track-focus-detail: 50% 50%; }
+.endurance-pano.endurance-track-iracing-road-atlanta, .endurance-preview-track-iracing-road-atlanta { --endurance-panorama: url('/images/endurance/iracing-pano/iracing-road-atlanta.webp'); --panorama-focus: 50% 50%; }
+.endurance-card-head.endurance-track-iracing-nurburgring-gp { --endurance-photo: url('/images/endurance/iracing/iracing-nurburgring-gp.webp'); --track-focus-compact: 50% 50%; --track-focus-wide: 50% 50%; --track-focus-detail: 50% 50%; }
+.endurance-pano.endurance-track-iracing-nurburgring-gp, .endurance-preview-track-iracing-nurburgring-gp { --endurance-panorama: url('/images/endurance/iracing-pano/iracing-nurburgring-gp.webp'); --panorama-focus: 50% 50%; }
+.endurance-card-head.endurance-track-iracing-nordschleife { --endurance-photo: url('/images/endurance/iracing/iracing-nordschleife.webp'); --track-focus-compact: 50% 50%; --track-focus-wide: 50% 50%; --track-focus-detail: 50% 50%; }
+.endurance-pano.endurance-track-iracing-nordschleife, .endurance-preview-track-iracing-nordschleife { --endurance-panorama: url('/images/endurance/iracing-pano/iracing-nordschleife.webp'); --panorama-focus: 50% 50%; }
+.endurance-card-head.endurance-track-iracing-red-bull-ring { --endurance-photo: url('/images/endurance/iracing/iracing-red-bull-ring.webp'); --track-focus-compact: 50% 50%; --track-focus-wide: 50% 50%; --track-focus-detail: 50% 50%; }
+.endurance-pano.endurance-track-iracing-red-bull-ring, .endurance-preview-track-iracing-red-bull-ring { --endurance-panorama: url('/images/endurance/iracing-pano/iracing-red-bull-ring.webp'); --panorama-focus: 50% 50%; }
+.endurance-card-head.endurance-track-iracing-road-america { --endurance-photo: url('/images/endurance/iracing/iracing-road-america.webp'); --track-focus-compact: 50% 50%; --track-focus-wide: 50% 50%; --track-focus-detail: 50% 50%; }
+.endurance-pano.endurance-track-iracing-road-america, .endurance-preview-track-iracing-road-america { --endurance-panorama: url('/images/endurance/iracing-pano/iracing-road-america.webp'); --panorama-focus: 50% 50%; }
+.endurance-card-head.endurance-track-iracing-sebring { --endurance-photo: url('/images/endurance/iracing/iracing-sebring.webp'); --track-focus-compact: 50% 50%; --track-focus-wide: 50% 50%; --track-focus-detail: 50% 50%; }
+.endurance-pano.endurance-track-iracing-sebring, .endurance-preview-track-iracing-sebring { --endurance-panorama: url('/images/endurance/iracing-pano/iracing-sebring.webp'); --panorama-focus: 50% 50%; }
+.endurance-card-head.endurance-track-iracing-silverstone { --endurance-photo: url('/images/endurance/iracing/iracing-silverstone.webp'); --track-focus-compact: 50% 50%; --track-focus-wide: 50% 50%; --track-focus-detail: 50% 50%; }
+.endurance-pano.endurance-track-iracing-silverstone, .endurance-preview-track-iracing-silverstone { --endurance-panorama: url('/images/endurance/iracing-pano/iracing-silverstone.webp'); --panorama-focus: 50% 50%; }
+.endurance-card-head.endurance-track-iracing-sonoma { --endurance-photo: url('/images/endurance/iracing/iracing-sonoma.webp'); --track-focus-compact: 50% 50%; --track-focus-wide: 50% 50%; --track-focus-detail: 50% 50%; }
+.endurance-pano.endurance-track-iracing-sonoma, .endurance-preview-track-iracing-sonoma { --endurance-panorama: url('/images/endurance/iracing-pano/iracing-sonoma.webp'); --panorama-focus: 50% 50%; }
+.endurance-card-head.endurance-track-iracing-suzuka { --endurance-photo: url('/images/endurance/iracing/iracing-suzuka.webp'); --track-focus-compact: 50% 50%; --track-focus-wide: 50% 50%; --track-focus-detail: 50% 50%; }
+.endurance-pano.endurance-track-iracing-suzuka, .endurance-preview-track-iracing-suzuka { --endurance-panorama: url('/images/endurance/iracing-pano/iracing-suzuka.webp'); --panorama-focus: 50% 50%; }
+.endurance-card-head.endurance-track-iracing-thruxton { --endurance-photo: url('/images/endurance/iracing/iracing-thruxton.webp'); --track-focus-compact: 50% 50%; --track-focus-wide: 50% 50%; --track-focus-detail: 50% 50%; }
+.endurance-pano.endurance-track-iracing-thruxton, .endurance-preview-track-iracing-thruxton { --endurance-panorama: url('/images/endurance/iracing-pano/iracing-thruxton.webp'); --panorama-focus: 50% 50%; }
+.endurance-card-head.endurance-track-iracing-vir { --endurance-photo: url('/images/endurance/iracing/iracing-vir.webp'); --track-focus-compact: 50% 50%; --track-focus-wide: 50% 50%; --track-focus-detail: 50% 50%; }
+.endurance-pano.endurance-track-iracing-vir, .endurance-preview-track-iracing-vir { --endurance-panorama: url('/images/endurance/iracing-pano/iracing-vir.webp'); --panorama-focus: 50% 50%; }
+.endurance-card-head.endurance-track-iracing-watkins-glen { --endurance-photo: url('/images/endurance/iracing/iracing-watkins-glen.webp'); --track-focus-compact: 50% 50%; --track-focus-wide: 50% 50%; --track-focus-detail: 50% 50%; }
+.endurance-pano.endurance-track-iracing-watkins-glen, .endurance-preview-track-iracing-watkins-glen { --endurance-panorama: url('/images/endurance/iracing-pano/iracing-watkins-glen.webp'); --panorama-focus: 50% 50%; }
+.endurance-card-head.endurance-track-iracing-zandvoort { --endurance-photo: url('/images/endurance/iracing/iracing-zandvoort.webp'); --track-focus-compact: 50% 50%; --track-focus-wide: 50% 50%; --track-focus-detail: 50% 50%; }
+.endurance-pano.endurance-track-iracing-zandvoort, .endurance-preview-track-iracing-zandvoort { --endurance-panorama: url('/images/endurance/iracing-pano/iracing-zandvoort.webp'); --panorama-focus: 50% 50%; }
+.endurance-card-head.endurance-track-iracing-brands-hatch { --endurance-photo: url('/images/endurance/iracing/iracing-brands-hatch.webp'); --track-focus-compact: 50% 50%; --track-focus-wide: 50% 50%; --track-focus-detail: 50% 50%; }
+.endurance-pano.endurance-track-iracing-brands-hatch, .endurance-preview-track-iracing-brands-hatch { --endurance-panorama: url('/images/endurance/iracing-pano/iracing-brands-hatch.webp'); --panorama-focus: 50% 50%; }
+.endurance-card-head.endurance-track-iracing-charlotte { --endurance-photo: url('/images/endurance/iracing/iracing-charlotte.webp'); --track-focus-compact: 50% 50%; --track-focus-wide: 50% 50%; --track-focus-detail: 50% 50%; }
+.endurance-pano.endurance-track-iracing-charlotte, .endurance-preview-track-iracing-charlotte { --endurance-panorama: url('/images/endurance/iracing-pano/iracing-charlotte.webp'); --panorama-focus: 50% 50%; }
+.endurance-card-head.endurance-track-iracing-montreal { --endurance-photo: url('/images/endurance/iracing/iracing-montreal.webp'); --track-focus-compact: 50% 50%; --track-focus-wide: 50% 50%; --track-focus-detail: 50% 50%; }
+.endurance-pano.endurance-track-iracing-montreal, .endurance-preview-track-iracing-montreal { --endurance-panorama: url('/images/endurance/iracing-pano/iracing-montreal.webp'); --panorama-focus: 50% 50%; }
+.endurance-card-head.endurance-track-iracing-navarra { --endurance-photo: url('/images/endurance/iracing/iracing-navarra.webp'); --track-focus-compact: 50% 50%; --track-focus-wide: 50% 50%; --track-focus-detail: 50% 50%; }
+.endurance-pano.endurance-track-iracing-navarra, .endurance-preview-track-iracing-navarra { --endurance-panorama: url('/images/endurance/iracing-pano/iracing-navarra.webp'); --panorama-focus: 50% 50%; }
+.endurance-card-head.endurance-track-iracing-zolder { --endurance-photo: url('/images/endurance/iracing/iracing-zolder.webp'); --track-focus-compact: 50% 50%; --track-focus-wide: 50% 50%; --track-focus-detail: 50% 50%; }
+.endurance-pano.endurance-track-iracing-zolder, .endurance-preview-track-iracing-zolder { --endurance-panorama: url('/images/endurance/iracing-pano/iracing-zolder.webp'); --panorama-focus: 50% 50%; }
+.endurance-card-head.endurance-track-iracing-long-beach { --endurance-photo: url('/images/endurance/iracing/iracing-long-beach.webp'); --track-focus-compact: 50% 50%; --track-focus-wide: 50% 50%; --track-focus-detail: 50% 50%; }
+.endurance-pano.endurance-track-iracing-long-beach, .endurance-preview-track-iracing-long-beach { --endurance-panorama: url('/images/endurance/iracing-pano/iracing-long-beach.webp'); --panorama-focus: 50% 50%; }
+.endurance-card-head.endurance-track-iracing-motegi { --endurance-photo: url('/images/endurance/iracing/iracing-motegi.webp'); --track-focus-compact: 50% 50%; --track-focus-wide: 50% 50%; --track-focus-detail: 50% 50%; }
+.endurance-pano.endurance-track-iracing-motegi, .endurance-preview-track-iracing-motegi { --endurance-panorama: url('/images/endurance/iracing-pano/iracing-motegi.webp'); --panorama-focus: 50% 50%; }
+.endurance-card-head.endurance-track-iracing-oschersleben { --endurance-photo: url('/images/endurance/iracing/iracing-oschersleben.webp'); --track-focus-compact: 50% 50%; --track-focus-wide: 50% 50%; --track-focus-detail: 50% 50%; }
+.endurance-pano.endurance-track-iracing-oschersleben, .endurance-preview-track-iracing-oschersleben { --endurance-panorama: url('/images/endurance/iracing-pano/iracing-oschersleben.webp'); --panorama-focus: 50% 50%; }
+.endurance-card-head.endurance-track-iracing-oulton-park { --endurance-photo: url('/images/endurance/iracing/iracing-oulton-park.webp'); --track-focus-compact: 50% 50%; --track-focus-wide: 50% 50%; --track-focus-detail: 50% 50%; }
+.endurance-pano.endurance-track-iracing-oulton-park, .endurance-preview-track-iracing-oulton-park { --endurance-panorama: url('/images/endurance/iracing-pano/iracing-oulton-park.webp'); --panorama-focus: 50% 50%; }
+.endurance-card-head.endurance-track-iracing-snetterton { --endurance-photo: url('/images/endurance/iracing/iracing-snetterton.webp'); --track-focus-compact: 50% 50%; --track-focus-wide: 50% 50%; --track-focus-detail: 50% 50%; }
+.endurance-pano.endurance-track-iracing-snetterton, .endurance-preview-track-iracing-snetterton { --endurance-panorama: url('/images/endurance/iracing-pano/iracing-snetterton.webp'); --panorama-focus: 50% 50%; }
+.endurance-card-head.endurance-track-iracing-summit-point { --endurance-photo: url('/images/endurance/iracing/iracing-summit-point.webp'); --track-focus-compact: 50% 50%; --track-focus-wide: 50% 50%; --track-focus-detail: 50% 50%; }
+.endurance-pano.endurance-track-iracing-summit-point, .endurance-preview-track-iracing-summit-point { --endurance-panorama: url('/images/endurance/iracing-pano/iracing-summit-point.webp'); --panorama-focus: 50% 50%; }
+.endurance-card-head.endurance-track-iracing-the-bend { --endurance-photo: url('/images/endurance/iracing/iracing-the-bend.webp'); --track-focus-compact: 50% 50%; --track-focus-wide: 50% 50%; --track-focus-detail: 50% 50%; }
+.endurance-pano.endurance-track-iracing-the-bend, .endurance-preview-track-iracing-the-bend { --endurance-panorama: url('/images/endurance/iracing-pano/iracing-the-bend.webp'); --panorama-focus: 50% 50%; }
+
+/* Do not download a compact card's background until it nears the viewport. */
+:is(.week-block.is-endurance, button.race-card.is-endurance, .cal-side .cal-ev.is-endurance) .endurance-card-head.endurance-photo-pending { --endurance-photo: none; }

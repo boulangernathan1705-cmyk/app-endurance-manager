@@ -85,8 +85,12 @@ export async function communityApi({path, method, request, env, actor, community
   if (path === '/api/admin/iracing-import' && method === 'POST') {
     requirePermission(actor,'admin');
     // Manual update from the iRacing space (admins), e.g. to repair after a change of the schedule data.
-    try { return json(await syncIracingEvents(env)); }
-    catch (error) { fail(502, 'Le calendrier iRacing est momentanément indisponible. Réessaie plus tard.'); }
+    let result;
+    try { result = await syncIracingEvents(env); }
+    catch { fail(502, 'Le calendrier iRacing est momentanément indisponible. Réessaie plus tard.'); }
+    if (result.busy) fail(409, 'Une synchronisation iRacing est déjà en cours.');
+    const {created, completed, repaired, updated, disabled} = result;
+    return json({created, completed, repaired, updated, disabled, partial:Boolean(result.errors?.length)});
   }
   // Members of the community: the players found on its Discord server, with their Discord roles and what
   // these roles allow here. Roles and access are managed on Discord; the role settings page comes with step 4.
@@ -122,7 +126,7 @@ export async function communityApi({path, method, request, env, actor, community
     await keepDiscordLook(env, community, discord);
     return json({community:{name:community.name, shortName:community.shortName, discordServer:discord?.name || null, ...appearanceOf(community), botAvatarUrl:community.appearance?.botAvatarUrl || null}, roles, permissions:PERMISSIONS,
       modules:{iracingImport:community.modules.iracingImport === true, discordWeekly:community.modules.discordWeekly === true, soloRaces:soloRacesEnabled(env, community), eventTdzAvailable:tdzOnly(community, isDevelopment(env)), eventsLabel:eventsLabel(community, isDevelopment(env)), eventTypes:!tdzOnly(community, isDevelopment(env)) ? [] : grindfestEnabled(community, isDevelopment(env)) ? [...TDZ_EVENT_TYPES, 'Gridfest'] : TDZ_EVENT_TYPES, grindfest:grindfestEnabled(community, isDevelopment(env)), grindfestAvailable:grindfestAvailable(community, isDevelopment(env)),
-        crewChannels:community.modules.crewChannels === true, raceReminders:community.modules.raceReminders === true, categoryEntry:community.modules.categoryEntry === true, combos:combosEnabled(community), combosManager:actor.manager === true},
+        eventReviews:community.modules.eventReviews === true, crewChannels:community.modules.crewChannels === true, raceReminders:community.modules.raceReminders === true, categoryEntry:community.modules.categoryEntry === true, combos:combosEnabled(community), combosManager:actor.manager === true},
       crews:await crewDiscordState(env, community)});
   }
   // Banner sent by the admins: the image itself (already resized by the browser), WebP, JPEG or PNG, 600 KB at most.
@@ -193,6 +197,10 @@ export async function communityApi({path, method, request, env, actor, community
     requirePermission(actor,'admin');
     const input = await body(request);
     const modules = {...community.modules};
+    if (typeof input.eventReviews === 'boolean') {
+      if (input.eventReviews && modules.eventReviews !== true) modules.eventReviewsSince = Date.now();
+      modules.eventReviews = input.eventReviews;
+    }
     if (typeof input.grindfest === 'boolean') {
       if (!grindfestAvailable(community, isDevelopment(env))) fail(403, 'Le module Gridfest est réservé aux TDZ.');
       modules.grindfest = input.grindfest;

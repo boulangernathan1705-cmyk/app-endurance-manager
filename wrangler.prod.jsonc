@@ -23,6 +23,7 @@
     { "pattern": "endurance-manager.app", "custom_domain": true },
     { "pattern": "*.endurance-manager.app/*", "zone_name": "endurance-manager.app" }
   ],
+  "ratelimits": [{ "name": "ABUSE_PREFILTER", "namespace_id": "260113", "simple": { "limit": 300, "period": 60 } }],
   "durable_objects": { "bindings": [{ "name": "LIVE", "class_name": "LiveRoom" }] },
   "migrations": [{ "tag": "v1-live-room", "new_sqlite_classes": ["LiveRoom"] }],
   "d1_databases": [
