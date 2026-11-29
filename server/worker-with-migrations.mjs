@@ -173,7 +173,7 @@ export function scheduledJob(minute) {
 // Reserve turns for each kind of work, rather than letting a busy announcement/queue starve the others.
 // Fast slots never run the expensive background maintenance. A reserved slot falls through when it has no work.
 export function discordPassOrder(minute) {
-  if (scheduledJob(minute) === 'discord-fast') return minute % 4 === 3 ? ['week','queue'] : ['queue','week'];
+  if (scheduledJob(minute) === 'discord-fast') return minute % 4 === 3 ? ['week','queue','pending'] : ['queue','week','pending'];
   const preferred = {0:'announce',2:'queue',4:'week',6:'ping',8:Math.floor(minute / 10) % 2 ? 'members' : 'pending'}[minute % 10];
   const order = ['week','queue','announce','ping','pending','members'];
   return preferred ? [preferred,...order.filter(task=>task!==preferred)] : [];
@@ -230,7 +230,7 @@ export default {
       if (!isDevelopment(env)) run('Gridfest MP retry failed', () => retryGridfestPasswords(env, Math.floor(at.getTime() / 1000)));
       return;
     }
-    // One bounded Discord batch per invocation. Spare minutes serve only the priority queue / week rollover.
+    // One bounded Discord batch per invocation. Spare minutes serve the priority queue, week rollover and pending recap continuations.
     if (job === 'discord' || job === 'discord-fast') {
       const voices = community => community.modules?.crewChannels === true ? syncCrewDiscord(env, Date.now(), {community, requests:6}) : null;
       const tasks = {
