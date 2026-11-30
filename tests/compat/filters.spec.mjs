@@ -65,18 +65,18 @@ for(const game of ['lmu','iracing'])test(`${game}: mobile cards show the simulat
       await expect(art.locator('.endurance-card-caption')).toHaveCount(0);
       await expect(card).toHaveClass(/endurance-preview/);
       expect(await art.evaluate(el=>getComputedStyle(el).clipPath)).toContain('polygon');
-      const [a,h,d,t,badgeBox]=await Promise.all([art.boundingBox(),head.boundingBox(),date.boundingBox(),times.boundingBox(),badge.boundingBox()]);
+      const [a,h,t,badgeBox,body]=await Promise.all([art.boundingBox(),head.boundingBox(),times.boundingBox(),badge.boundingBox(),card.locator('.race-card-body').boundingBox()]);
+      await expect(date).toBeHidden();
       artworkSizes.push(Math.round(a.width));
       artworkShapes.push(await art.evaluate(el=>[getComputedStyle(el).clipPath,getComputedStyle(el,'::after').clipPath].join('|')));
-      expect(a.height).toBeCloseTo(104,0);
-      expect(a.width).toBeGreaterThanOrEqual(82);
+      expect(a.height).toBeCloseTo(body.height,0);
+      expect(a.width).toBeGreaterThanOrEqual(76);
       expect(a.height).toBeGreaterThanOrEqual(82);
       expect(a.x+a.width).toBeLessThanOrEqual(h.x+1);
       expect(h.width).toBeGreaterThan(a.width);
-      expect(d.height).toBeLessThanOrEqual(34);
       expect(badgeBox.x).toBeGreaterThanOrEqual(h.x);
-      expect(t.y).toBeGreaterThanOrEqual(a.y+a.height);
-      expect(t.x).toBeLessThan(h.x);
+      expect(t.y).toBeGreaterThanOrEqual(h.y);
+      expect(t.x).toBeGreaterThanOrEqual(a.x+a.width-1);
       expect(t.x+t.width).toBeGreaterThanOrEqual(h.x+h.width-9);
       expect(await card.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
 
@@ -99,10 +99,10 @@ for(const game of ['lmu','iracing'])test(`${game}: desktop artwork geometry is i
     const art=card.locator('.endurance-card-head'),head=card.locator('.race-head'),times=card.locator('.race-starts');
     await expect(art).toBeVisible();
     await expect(times).toBeVisible();
-    const [a,h,t]=await Promise.all([art.boundingBox(),head.boundingBox(),times.boundingBox()]);
-    expect(a.height).toBeCloseTo(104,0);
-    expect(t.y).toBeGreaterThanOrEqual(a.y+a.height-1);
-    expect(t.x).toBeLessThan(h.x);
+    const [a,h,t,body]=await Promise.all([art.boundingBox(),head.boundingBox(),times.boundingBox(),card.locator('.race-card-body').boundingBox()]);
+    expect(a.height).toBeCloseTo(body.height,0);
+    expect(t.y).toBeGreaterThanOrEqual(h.y);
+    expect(t.x).toBeGreaterThanOrEqual(a.x+a.width-1);
     expect(await card.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
     geometry.push(await art.evaluate(el=>[Math.round(el.getBoundingClientRect().width),getComputedStyle(el).clipPath,getComputedStyle(el,'::after').clipPath].join('|')));
   }
