@@ -17,8 +17,8 @@ test('"/" opens the « Accueil » in the simulator the pilot chose, LMU otherwis
   // With EVENT TDZ too: the « Accueil » shows the events with the endurances.
   assert.equal(homeRedirect(new Request('https://site.example/')).headers.get('Location'), '/lmu/#accueil');
   const context = readFileSync(new URL('../front/game-context.js', import.meta.url), 'utf8');
-  // The « Accueil », the events calendar and a shared race are not a choice of simulator.
-  assert.match(context, /if \(!events && \(chosen \|\| !\/\^#\(solo\|event=\|accueil\)\/i\.test\(location\.hash\)\)\)/);
+  // The « Accueil », the events calendar, Time Attack and a shared race are not a choice of simulator.
+  assert.match(context, /if \(!events && \(chosen \|\| !\/\^#\(solo\|event=\|accueil\|time-attack\)\/i\.test\(location\.hash\)\)\)/);
   // The calendar has its own address (/events/); older links, even typed by hand (/lmu/#SOLO), lead there.
   const router = readFileSync(new URL('../front/app/router.mjs', import.meta.url), 'utf8');
   assert.match(router, /const hash=location\.hash\.toLowerCase\(\);[\s\S]*if\(hash===SOLO_HASH\)\{history\.replaceState\(null,'',EVENTS_PATH\+location\.search\);return \{page:'home',list:'solo'\};\}/);
