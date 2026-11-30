@@ -209,3 +209,26 @@ html[data-game] #app .ta-home-card:is(:hover,:focus-visible) { border-color:var(
 #app .ta-archive-controls {display:flex;gap:12px;flex-wrap:wrap}
 #app .ta-edit-gallery label {min-width:0}
 @media(max-width:760px){#app .ta-gallery-grid,#app .ta-edit-gallery {grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Time Attack organizer: separate saved challenges from the event-style creation sheet. */
+#app .ta-organizer {display:grid;gap:12px}
+#app .ta-organizer-head {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#app .ta-organizer-head h2 {margin:0 0 4px;font-size:var(--em-text-lg)}
+#app .ta-organizer-head p,#app .ta-organizer > p {margin:0}
+#app .ta-organizer-list {display:grid;gap:8px}
+#app .ta-organizer-item {display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px;border:1px solid var(--em-border);border-radius:var(--em-radius-md);min-width:0}
+#app .ta-organizer-item > div {display:grid;justify-items:start;gap:4px;min-width:0;overflow-wrap:anywhere}
+#app .ta-organizer-item .ta-muted {font-size:var(--em-text-sm)}
+#app .ta-wizard .creation-card {min-width:0;gap:12px}
+#app .ta-wizard .creation-card[hidden],#app .ta-wizard .registration-step-nav [hidden],#app .ta-wizard [data-ta-live-note][hidden] {display:none!important}
+#app .ta-wizard .creation-card h2 {margin:0}
+#app .ta-wizard .ta-media-fields {display:grid;gap:10px}
+#app .ta-wizard .ta-logo-options {padding:10px;border:1px solid var(--em-border);border-radius:var(--em-radius-md)}
+#app .ta-wizard .ta-logo-options summary {cursor:pointer;font-weight:600}
+#app .ta-wizard .ta-logo-options[open] summary {margin-bottom:10px}
+#app .ta-wizard .ta-check {display:flex;align-items:center;gap:8px}
+#app .ta-wizard .ta-edit-gallery:empty {display:none}
+#app .ta-wizard .ta-edit-gallery label {min-width:0}
+#app .ta-wizard .form-label input[type=file] {max-width:100%;min-width:0}
+#app .ta-wizard .registration-summary-row strong {overflow-wrap:anywhere;min-width:0}
+@media(max-width:760px){#app .ta-organizer-head > button {width:100%}#app .ta-organizer-item > button {flex:0 0 auto}}
