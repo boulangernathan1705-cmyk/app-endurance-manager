@@ -47,8 +47,9 @@ test('« Accueil » is reached from the bar and its own address, and shows both 
   assert.match(router, /WEEK_HASH='#accueil'/);
   // Its first address (#semaine) still leads there.
   assert.match(router, /OLD_WEEK_HASH='#semaine'/);
-  assert.match(read('front/app/home-view.mjs'), /button\('week','Accueil'/);
-  assert.match(read('front/account-menu.mjs'), /#accueil`, 'Accueil'/);
+  assert.match(read('front/app/home-view.mjs'), /mainNavigation\(state,activeGame\)/);
+  assert.match(read('front/account-menu.mjs'), /mainNavigation\(session,sim\)/);
+  assert.match(read('front/main-navigation.mjs'), /href:base\+'#accueil',label:'Accueil'/);
   // No cards repeating the bar (Nathan 2026-11-01): the week, and the pilot's next race beside it; endurances filtered by sim.
   assert.doesNotMatch(view, /home-card/);
   assert.match(view, /function nextBox\(all,now\)/);
@@ -59,9 +60,10 @@ test('« Accueil » is reached from the bar and its own address, and shows both 
   assert.match(view, /kind\.key==='event'\?` sim-\$\{simForEvent\(event\)\}`/);
   assert.match(read('styles/pages/weekly-calendar.css'), /\.week-block\.is-event \{ --kind: var\(--sim, var\(--em-kind-event\)\); \}/);
   // Those who may create races add an event or announce a stream from here.
-  assert.match(view, /can\('create_race'\)&&state\.soloRaces/);
+  assert.match(read('front/app/tdz-home-state.mjs'), /can\('create_race'\)&&state\.soloRaces/);
   // Behind one small « ＋ Ajouter » menu (core.mjs addMenu, 2026-11-03).
-  assert.match(view, /addMenu\(\[\['create','🏁 Événement','data-format="solo"'\],\['create-stream','🎙 Stream'\]\]\)/);
+  assert.match(view, /const create=homeCreateMenu\(\)/);
+  assert.match(read('front/app/tdz-home-state.mjs'), /addMenu\(items\)/);
   assert.doesNotMatch(view, /départ\$\{count/);
   assert.match(view, /\['lmu','Endurance LMU'\],\['iracing','Endurance iRacing'\]/);
   // The other simulator's endurances open in its own space.

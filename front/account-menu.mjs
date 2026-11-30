@@ -3,7 +3,7 @@ import {installContextHelp} from './context-help.mjs';
 import './tooltip.mjs?v=2';
 import {showCommunityIntro} from './community-intro.mjs';
 import {installNotifications} from './notifications.mjs?v=1';
-import {simChosen, openSimChooser} from './sim-chooser.mjs';
+import {mainNavigation} from './main-navigation.mjs';
 // On a phone, the main sections go to a bar at the bottom of the screen.
 import './tab-bar.mjs?v=2';
 const root = document.getElementById('account-menu-root');
@@ -170,23 +170,14 @@ function unifyNav(session) {
   if (!nav || document.documentElement.dataset.game || location.pathname === '/') return;
   if (session.access !== 'member' || session.openSite) return;
   const sim = document.querySelector('[data-module-link]') ? 'lmu' : /(?:^|;\s*)em_sim=(lmu|iracing)(?:;|$)/.exec(document.cookie)?.[1] || 'lmu';
-  const link = (href, label, extra = '') => `<a class="nav-section-button${extra}" href="${href}">${esc(label)}</a>`;
-  const events = session.soloRaces === true;
-  const endurance = link(`/${sim}/`, 'ENDURANCES', ' nav-endurance-button');
-  // Équipages, like on the race pages, for those who may place pilots in crews.
-  const crews = Array.isArray(session.permissions) && session.permissions.includes('crews') ? link(`/${sim}/#equipages`, 'Équipages', ' nav-crews-button') : '';
-  const own = [...nav.querySelectorAll('.nav-sections .nav-section-button')].map(item => item.outerHTML).join('');
-  // Pilot space is community-wide, regardless of the currently selected simulator.
-  const plugin = session.combos === true && !own.includes('nav-plugin-button') ? link('/simhub.html', 'Espace pilote', ' nav-plugin-button') : '';
+  const own = [...nav.querySelectorAll('.nav-sections .nav-section-button')].filter(item=>!item.hidden&&!mainNavigation(session,sim).some(section=>item.classList.contains(section.css))&&!item.classList.contains('nav-events-button')&&!item.classList.contains('nav-endurance-button')).map(item=>item.outerHTML).join('');
   nav.querySelector('.nav-game-switcher')?.remove();
   for (const group of nav.querySelectorAll('.nav-sections')) group.remove();
-  const sections = document.createElement('div');
-  sections.className = 'nav-sections';
-  sections.setAttribute('role', 'group');
-  sections.setAttribute('aria-label', 'Sections');
-  sections.innerHTML = `${link(`/${sim}/#accueil`, 'Accueil', ' nav-week-button')}${events ? link('/events/', session.soloLabel || 'EVENT TDZ', ' nav-events-button') : ''}${endurance}${link(`/${sim}/#inscriptions`, 'Mes inscriptions', ' nav-entries-button')}${crews}${own}${plugin}`;
-  // Simulator not chosen yet: « Endurance » asks for it first.
-  if (events) sections.children[1].addEventListener('click', event => { if (!simChosen()) { event.preventDefault(); openSimChooser(); } });
+  const sections=document.createElement('div');
+  sections.className='nav-sections';
+  sections.setAttribute('role','group');
+  sections.setAttribute('aria-label','Sections');
+  sections.innerHTML=mainNavigation(session,sim).map(({href,label,css})=>`<a class="nav-section-button ${css}" href="${href}"${location.pathname==='/simhub.html'&&css==='nav-plugin-button'?' aria-current="page"':''}>${esc(label)}</a>`).join('')+own;
   nav.append(sections);
 }
 
@@ -203,8 +194,10 @@ async function loadSession() {
     applyCommunity(session.community, Array.isArray(session.communities) ? session.communities : [], session.openSite === true);
     if (session.openSite) showcaseBanner(session.platformDiscordUrl);
     // EVENT TDZ on: the banner leads to the events (all sims).
-    if (session.soloRaces === true && session.access === 'member')
-      for (const link of document.querySelectorAll('a.brand-button')) link.href = '/events/';
+    if (session.access === 'member' && !session.openSite) {
+      const sim=/(?:^|;\s*)em_sim=(lmu|iracing)(?:;|$)/.exec(document.cookie)?.[1]||'lmu';
+      for (const link of document.querySelectorAll('a.brand-button')) link.href = `/${sim}/#accueil`;
+    }
     // The LMU module's own tab (Plugin SimHub: simhub.html, fiches-combo.html): only for the roles that see the fiches combo.
     for (const link of document.querySelectorAll('[data-module-link]')) link.hidden = link.dataset.moduleLink === 'combos' && session.combos !== true;
     // The administration's own tabs (Administration · Diagnostics): only for those who may open them.

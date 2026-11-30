@@ -531,7 +531,7 @@ test('the Plugin SimHub page: one tab in the menu and the phone bar, the fiche a
   // Hidden, the wall stops asking the room for the cars.
   assert.match(readFileSync(new URL('../front/pit-wall.mjs', import.meta.url), 'utf8'), /watch:shown\(\)/);
   assert.match(readFileSync(new URL('../front/account-menu.mjs', import.meta.url), 'utf8'), /link\.dataset\.moduleLink === 'combos' && session\.combos !== true/);
-  assert.match(readFileSync(new URL('../front/app/home-view.mjs', import.meta.url), 'utf8'), /state\.combos\?'<a class="nav-section-button nav-plugin-button" href="\/simhub\.html">Espace pilote<\/a>'/);
+  assert.match(readFileSync(new URL('../front/main-navigation.mjs', import.meta.url), 'utf8'), /session\.combos===true\)items\.push\(\{href:'\/simhub\.html',label:'Espace pilote',css:'nav-plugin-button'/);
   assert.match(readFileSync(new URL('../front/tab-bar.mjs', import.meta.url), 'utf8'), /\['nav-plugin-button', 'Pilote'/);
 });
 

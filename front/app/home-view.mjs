@@ -1,6 +1,8 @@
+import {mainNavigation} from '../main-navigation.mjs';
 import {soloEventCounts} from '../solo-card-counts.mjs';
-import {fusedTdzHome,homeView,homeViewSwitch,homeFilterBar,homeWeekNav,agendaDays,filterHomeEvents,homePriority} from './tdz-home-state.mjs';
+import {fusedTdzHome,homeView,homeViewSwitch,homeFilterBar,homeWeekNav,agendaDays,filterHomeEvents,homePriority,homeCreateMenu,homeAdvancedPanel} from './tdz-home-state.mjs';
 import {weekStart,parisDay} from '../week-days.mjs';
+import {parisMonth} from '../../shared/season.mjs';
 import {eventSchedule} from '../schedule.mjs';
 import {enduranceArtwork, enduranceCardDuration, enduranceCardIdentity, enduranceSim, endurancePreviewClass, enduranceStartIcon} from '../endurance-card.mjs';
 import {raceFilterKey,mySituation,emptyRaceFilters,normalizeRaceFilters,filteredCalendarEvents} from '../race-filters.mjs';
@@ -9,7 +11,7 @@ import {contextHelpMarker as helpContext} from './core.mjs';
 import {simForEvent,SIMS} from '../../shared/catalog.mjs';
 import {app,nav,state,activeGame,esc,button,addMenu,isAdmin,can,circuitLabel,EVENT_TYPES,CATEGORIES,eventTypeBadge,officialBadge,schedulePendingBadge,eventBadge,eventCategoryCount,logo,dateLabel,countdown,groupEvents,notifyRender,notifyNav,otherGameEndurances} from './core.mjs';
 import {raceRangeBlock} from './planning.mjs';
-import {calendarType,seasonCalendar} from './season-calendar.mjs';
+import {calendarType,seasonCalendar,calendarMonths} from './season-calendar.mjs';
 import {loadArchive} from './core.mjs';
 import {crewsTodoCount} from './crews-page.mjs';
 import {dateBlock,dayLabel,timeLabel} from '../dates.mjs';
@@ -63,17 +65,8 @@ function registeredRaceStatus(event,now=Date.now()){
   const departures=[...(event.departures||[])].filter(d=>Number.isFinite(Number(d.startsAt))&&hasRegisteredPilot(d)).sort((a,b)=>Number(a.startsAt)-Number(b.startsAt));
   return {next:departures.find(d=>Number(d.startsAt)>now)||null};
 }
-const gameLink=(game,full,short)=>`<a class="nav-game-switcher-button nav-game-switcher-${game}" href="/${game}/"${activeGame===game?' aria-current="page"':''}><span class="nav-full">${full}</span><span class="nav-short">${short}</span></a>`;
-// Two calendars, Events and Endurance, plus My entries. On a race page the tab of its format is active.
-function activeList(page){
-  if(page==='event'){const event=state.events.find(item=>item.id===state.currentEventId);return event?.format==='solo'?'solo':'endurance';}
-  return state.listFormat;
-}
-function syncNavSection(page){for(const item of nav.querySelectorAll('.nav-section-button')){const current=page==='time-attack'?item.dataset.action==='time-attack':item.dataset.action==='time-attack'?false:fusedTdzHome()&&page==='event'&&activeList(page)==='solo'?item.dataset.action==='week':item.dataset.action==='crews-page'?page==='crews':['my-entries','week'].includes(item.dataset.action)?page===item.dataset.action:!['my-entries','week','crews'].includes(page)&&item.dataset.list===activeList(page);item.setAttribute('aria-current',current?'page':'false');}
-  // The simulator is chosen in Endurance only: the events calendar shows every simulator.
-  const games=nav.querySelector('.nav-game-switcher');if(games)games.hidden=page==='time-attack'||page==='week'||page==='crews'||(page!=='my-entries'&&activeList(page)==='solo');}
-// Events of the community first (every simulator), then Endurance with its simulator (LMU or iRacing).
-export function renderNav(){const games=`<div class="nav-game-switcher" role="group" aria-label="Changer de simulateur">${gameLink('lmu','Le Mans Ultimate','LMU')}${gameLink('iracing','iRacing','iRacing')}</div>`;nav.innerHTML=`<div class="nav-sections" role="group" aria-label="Sections">${state.access==='member'?button('week','Accueil','','nav-section-button nav-week-button'):''}${state.soloRaces&&!fusedTdzHome()?button('home',esc(state.soloLabel),'data-list="solo"','nav-section-button nav-events-button'):''}${button('home','ENDURANCES','data-list="endurance"','nav-section-button nav-endurance-button')}${games}${state.timeAttackPreview?button('time-attack','Time Attack','','nav-section-button nav-time-attack-button'):''}${button('my-entries','Mes inscriptions','','nav-section-button nav-entries-button')}${crewsTab()}${state.combos?'<a class="nav-section-button nav-plugin-button" href="/simhub.html">Espace pilote</a>':''}</div>`;syncNavSection(state.page);notifyNav();}
+function syncNavSection(page){for(const item of nav.querySelectorAll('.nav-section-button')){const action=item.dataset.action;const current=action==='week'?['week','event','home','form'].includes(page):action==='crews-page'?page==='crews':action===page;item.setAttribute('aria-current',current?'page':'false');}}
+export function renderNav(){nav.innerHTML='<div class="nav-sections" role="group" aria-label="Sections">'+mainNavigation(state,activeGame).map(({href,label,css,action})=>action==='crews-page'?crewsTab():action?button(action,esc(label),'','nav-section-button '+css):`<a class="nav-section-button ${css}" href="${href}">${esc(label)}</a>`).join('')+'</div>';syncNavSection(state.page);notifyNav();}
 document.addEventListener('endurance:render',event=>syncNavSection(event.detail?.page));
 // « Équipages » for the organisers, with the number of pilots waiting for a crew and of requests.
 function crewsTab(){
@@ -117,6 +110,9 @@ function eventCard({event,next,archived,end},{agenda=false}={}){
   const game=enduranceSim(event);
   const enduranceDate=solo?'':`<span class="race-endurance-date">${calendarDate}${enduranceCardIdentity(event)}</span>`;
   const classification=solo?officialBadge(event)+accessBadge(event):`<span class="race-endurance-meta"><span class="race-endurance-types">${officialBadge(event)}${eventTypeBadge(event.eventType,game)}</span>${enduranceCardDuration(event)}</span>`;
+  // A real two-column layout for the agenda. Nested display:contents grid items
+  // spanning several rows can be measured taller than their button in iOS WebKit.
+  if(agenda&&!solo)return `<button class="event-card event-card-harmonized race-card event-type-${event.eventType||'private'} is-endurance endurance-sim-${game}${endurancePreviewClass(event)} agenda-endurance ${archived?'archived':''}" data-action="open" data-id="${event.id}"><span class="event-card-body race-card-body"><span class="race-card-top">${enduranceArtwork(event)}</span><span class="race-card-content"><span class="race-head">${enduranceDate}<span class="event-name">${event.streamedBy?`📺 Stream ${esc(String(event.streamedBy.streamTime||'').replace(':','h'))} · `:''}${esc(event.name)}</span><span class="race-meta">${esc(circuitLabel(event.circuit,game))}</span>${classification}</span>${raceStarts(event,archived,true)}${situation?`<span class="race-situation">${situation}</span>`:''}<span class="race-fill"><span class="event-category-badges">${event.categories.map(category=>eventBadge(category,eventCategoryCount(event,category),game)).join('')}</span></span><span class="event-card-status"><span class="event-countdown ${statusClass}" ${displayNext&&!archived?`data-status-time="${displayNext.startsAt}"`:''}>${status}</span></span></span></span></button>`;
   return `<button class="event-card event-card-harmonized race-card event-type-${event.eventType||'private'}${isSolo(event)?` is-solo is-solo-${event.access||'open'} sim-${simForEvent(event)}`:` is-endurance endurance-sim-${enduranceSim(event)}${endurancePreviewClass(event)}`}${isGrindfest(event)?' is-gridfest':''}${tdzArtwork} ${archived?'archived':''}"${isSolo(event)?` data-race-kind="${calendarType(event)}"`:''} data-action="open" data-id="${event.id}"><span class="event-card-body race-card-body"><span class="race-card-content"><span class="race-card-top">${solo?calendarDate:enduranceArtwork(event)}<span class="race-head">${enduranceDate}<span class="event-name">${event.streamedBy?`📺 Stream ${esc(String(event.streamedBy.streamTime||'').replace(':','h'))} · `:''}${esc(event.name)}</span><span class="race-meta">${isSolo(event)?soloCardMeta(event):esc(circuitLabel(event.circuit,game))}</span>${classification}</span></span>${isGrindfest(event)?`<span class="gridfest-avatars" aria-hidden="true">${streamersOf(event).map(streamer=>streamerLogo(streamer)).join('')}</span>`:''}${isSolo(event)?`${soloCardInfo(event)}${soloCardFoot(event,archived,situation,agenda)}</span>${soloCircuit(event)}`:`${raceStarts(event,archived,agenda)}${situation?`<span class="race-situation">${situation}</span>`:''}<span class="race-fill"><span class="event-category-badges">${event.categories.map(category=>eventBadge(category,eventCategoryCount(event,category),game)).join('')}</span></span></span>`}<span class="event-card-status"><span class="event-countdown ${statusClass}" ${displayNext&&!archived?`data-status-time="${displayNext.startsAt}"`:''}>${status}</span></span></span></button>`;
 }
 // Filters of the race list (communities, type, category, dates, situation), kept in the browser.
@@ -265,7 +261,7 @@ function renderSeasonCalendar(formatEvents,raceFilter,filtered,message,solo){
   app.innerHTML=`<div class="page-head cal-head"><h1 class="page-title">${solo?esc(state.soloLabel).toUpperCase():'ENDURANCE'}</h1>${viewSwitch(solo)}${filters}${calendar.head}${createMenu(solo)}${helpContext(solo?'events-calendar':'calendar')}</div>${state.raceFilterOpen?filterPanel(formatEvents,raceFilter):''}${message?`<p class="creation-success" role="status">${esc(message)}</p>`:''}${calendar.body}`;
   notifyRender();
 }
-export function renderHome(message=''){if(fusedTdzHome()&&state.listFormat==='solo'){state.page='week';state.editingEvent=null;state.drafts={};state.registrationOpen.clear();renderWeek(message);return;}if(state.access!=='member'){state.page='home';app.innerHTML=communityGate();notifyRender();return;}state.page='home';state.currentEventId=null;state.editingEvent=null;state.drafts={};state.registrationOpen.clear();const solo=state.listFormat==='solo';const formatEvents=state.events.filter(event=>(event.format==='solo')===solo);const raceFilter=raceFilters(),filtered=activeFilterCount(raceFilter);const filteredList=filteredCalendarEvents(formatEvents,raceFilter,{communityId:state.community?.id,archived:state.eventFilter==='archived'});const listEvents=solo&&state.eventFilter!=='archived'?withStreamedEndurances(filteredList,{upcoming:true}):filteredList;if(calendarView(solo)==='month'){renderSeasonCalendar(formatEvents,raceFilter,filtered,message,solo);return;}const hasMine=listEvents.some(event=>mySituation(event));if(state.eventFilter==='mine'&&!hasMine)state.eventFilter='upcoming';const mineOnly=state.eventFilter==='mine';const groups=groupEvents(mineOnly?listEvents.filter(event=>mySituation(event)):listEvents,mineOnly?'upcoming':state.eventFilter);const filters=`<div class="event-filter" role="group" aria-label="Filtrer les événements">${button('event-filter','À venir',`data-filter="upcoming" aria-pressed="${state.eventFilter==='upcoming'}"`,'event-filter-button')}${hasMine?button('event-filter','Mes courses',`data-filter="mine" aria-pressed="${state.eventFilter==='mine'}"`,'event-filter-button'):''}${button('event-filter','Archivés',`data-filter="archived" aria-pressed="${state.eventFilter==='archived'}"`,'event-filter-button')}${button('race-filter-toggle',`<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 5h18l-7 8v6l-4 2v-8z"/></svg><span>Filtres</span>${filtered?`<em>${filtered}</em>`:''}`,`aria-expanded="${!!state.raceFilterOpen}" data-tip="${solo?'Simu, type, dates, ta situation':'Communautés, type, catégorie, dates, ta situation'}"`,`event-filter-button race-filter-toggle${filtered?' has-filters':''}`)}</div>`;app.innerHTML=`<div class="page-head"><h1 class="page-title">${solo?esc(state.soloLabel).toUpperCase():'ENDURANCE'}</h1>${viewSwitch(solo)}${filters}${createMenu(solo)}${helpContext(solo?'events-calendar':'calendar')}</div>${state.raceFilterOpen?filterPanel(formatEvents,raceFilter):''}${message?`<p class="creation-success" role="status">${esc(message)}</p>`:''}${groups.length?`<div class="event-agenda">${groups.map(group=>`<section class="event-period" aria-labelledby="period-${group.key}"><h2 class="event-period-heading" id="period-${group.key}"><span>${esc(group.label)}</span><small>${group.items.length} événement${group.items.length>1?'s':''}</small></h2><div class="event-list">${group.items.map(eventCard).join('')}</div></section>`).join('')}</div>`:`<div class="empty">${filtered?`${solo?'Aucun événement ne correspond aux filtres.':'Aucune course ne correspond aux filtres.'} ${button('race-filter-reset','Effacer les filtres','','link-button')}`:state.eventFilter==='upcoming'?'Aucun événement à venir.':'Aucun événement archivé.'}</div>`}`;notifyRender();}
+export function renderHome(message=''){if(fusedTdzHome()){state.page='week';state.editingEvent=null;state.drafts={};state.registrationOpen.clear();renderWeek(message);return;}if(state.access!=='member'){state.page='home';app.innerHTML=communityGate();notifyRender();return;}state.page='home';state.currentEventId=null;state.editingEvent=null;state.drafts={};state.registrationOpen.clear();const solo=state.listFormat==='solo';const formatEvents=state.events.filter(event=>(event.format==='solo')===solo);const raceFilter=raceFilters(),filtered=activeFilterCount(raceFilter);const filteredList=filteredCalendarEvents(formatEvents,raceFilter,{communityId:state.community?.id,archived:state.eventFilter==='archived'});const listEvents=solo&&state.eventFilter!=='archived'?withStreamedEndurances(filteredList,{upcoming:true}):filteredList;if(calendarView(solo)==='month'){renderSeasonCalendar(formatEvents,raceFilter,filtered,message,solo);return;}const hasMine=listEvents.some(event=>mySituation(event));if(state.eventFilter==='mine'&&!hasMine)state.eventFilter='upcoming';const mineOnly=state.eventFilter==='mine';const groups=groupEvents(mineOnly?listEvents.filter(event=>mySituation(event)):listEvents,mineOnly?'upcoming':state.eventFilter);const filters=`<div class="event-filter" role="group" aria-label="Filtrer les événements">${button('event-filter','À venir',`data-filter="upcoming" aria-pressed="${state.eventFilter==='upcoming'}"`,'event-filter-button')}${hasMine?button('event-filter','Mes courses',`data-filter="mine" aria-pressed="${state.eventFilter==='mine'}"`,'event-filter-button'):''}${button('event-filter','Archivés',`data-filter="archived" aria-pressed="${state.eventFilter==='archived'}"`,'event-filter-button')}${button('race-filter-toggle',`<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 5h18l-7 8v6l-4 2v-8z"/></svg><span>Filtres</span>${filtered?`<em>${filtered}</em>`:''}`,`aria-expanded="${!!state.raceFilterOpen}" data-tip="${solo?'Simu, type, dates, ta situation':'Communautés, type, catégorie, dates, ta situation'}"`,`event-filter-button race-filter-toggle${filtered?' has-filters':''}`)}</div>`;app.innerHTML=`<div class="page-head"><h1 class="page-title">${solo?esc(state.soloLabel).toUpperCase():'ENDURANCE'}</h1>${viewSwitch(solo)}${filters}${createMenu(solo)}${helpContext(solo?'events-calendar':'calendar')}</div>${state.raceFilterOpen?filterPanel(formatEvents,raceFilter):''}${message?`<p class="creation-success" role="status">${esc(message)}</p>`:''}${groups.length?`<div class="event-agenda">${groups.map(group=>`<section class="event-period" aria-labelledby="period-${group.key}"><h2 class="event-period-heading" id="period-${group.key}"><span>${esc(group.label)}</span><small>${group.items.length} événement${group.items.length>1?'s':''}</small></h2><div class="event-list">${group.items.map(eventCard).join('')}</div></section>`).join('')}</div>`:`<div class="empty">${filtered?`${solo?'Aucun événement ne correspond aux filtres.':'Aucune course ne correspond aux filtres.'} ${button('race-filter-reset','Effacer les filtres','','link-button')}`:state.eventFilter==='upcoming'?'Aucun événement à venir.':'Aucun événement archivé.'}</div>`}`;notifyRender();}
 
 export {simChosen,openSimChooser} from '../sim-chooser.mjs';
 
@@ -276,18 +272,20 @@ export {mySituation} from '../race-filters.mjs';
 // Unified month and list reuse the existing TDZ calendar and native event cards.
 export function renderTdzCalendar(message=''){
   state.page='week';state.currentEventId=null;
-  if(!state.archiveLoaded&&!state.archiveLoading){
+  if(homeView()==='month')calendarMonths(state.eventTdz?state.tdzSeason:null);
+  const needsArchive=homeView()==='month'?(!state.calendarMonth||state.calendarMonth<=parisMonth()):weekStart(Date.now(),Number(state.weekOffset)||0)*86400000<Date.now()-86400000;
+  if(needsArchive&&!state.archiveLoaded&&!state.archiveLoading){
     state.archiveLoading=true;
     loadArchive().then(()=>{state.archiveLoading=false;if(state.page==='week'&&fusedTdzHome()&&homeView()!=='week')renderTdzCalendar();}).catch(()=>{state.archiveLoading=false;});
   }
   const rerender=()=>{if(state.page==='week'&&fusedTdzHome()&&homeView()!=='week')renderTdzCalendar();};
-  const races=[...new Map([...state.events,...otherEndurances(rerender),...otherGameEndurances('tdz-home-archive',rerender,'archived')].map(event=>[event.id,event])).values()];
+  const races=[...new Map([...state.events,...otherEndurances(rerender),...(needsArchive?otherGameEndurances('tdz-home-archive',rerender,'archived'):[])].map(event=>[event.id,event])).values()];
   const streams=streamedStarts(races);
   const visible=filterHomeEvents(races.filter(event=>!mergedStream(event,streams)));
   const head='<h1 class="page-title">ACCUEIL</h1>'+homeViewSwitch();
   const notice=message?'<p class="creation-success" role="status">'+esc(message)+'</p>':'';
-  const menu=createMenu(true);
-  const bar=homeFilterBar();
+  const menu=homeCreateMenu();
+  const bar=homeFilterBar(),advanced=homeAdvancedPanel();
   const decorate=event=>{
     if(isSolo(event))return [event];
     const streamed=event.departures.filter(d=>(d.availability||[]).some(reg=>reg.streamTime&&reg.status!=='unavailable'));
@@ -295,8 +293,8 @@ export function renderTdzCalendar(message=''){
     return [...(plain.length?[{...event,departures:plain}]:[]),...streamed.map(d=>({...event,departures:[d],streamedBy:d.availability.find(reg=>reg.streamTime&&reg.status!=='unavailable')}))];
   };
   if(homeView()==='month'){
-    const calendar=seasonCalendar(visible.flatMap(decorate),{setting:state.tdzSeason,canEdit:Boolean(state.tdzSeason)&&can('create_race')});
-    app.innerHTML='<div class="page-head cal-head">'+head+bar+calendar.head+menu+helpContext('events-calendar')+'</div>'+notice+calendar.body;
+    const calendar=seasonCalendar(visible.flatMap(decorate),{setting:state.eventTdz?state.tdzSeason:null,canEdit:state.eventTdz&&Boolean(state.tdzSeason)&&can('create_race')});
+    app.innerHTML='<div class="page-head cal-head">'+head+bar+calendar.head+menu+helpContext('events-calendar')+'</div>'+advanced+notice+calendar.body;
   }else{
     const monday=weekStart(Date.now(),Number(state.weekOffset)||0);
     const days=agendaDays(visible,monday),now=Date.now(),today=parisDay(now);
@@ -304,12 +302,12 @@ export function renderTdzCalendar(message=''){
     const date=new Intl.DateTimeFormat('fr-FR',{timeZone:'UTC',day:'numeric',month:'long'});
     const list=days.map(({day,events})=>{
       const label=new Date(day*86400000),items=events.flatMap(decorate).map(event=>eventSchedule(event,now))
-        .sort((a,b)=>homePriority(a.event)-homePriority(b.event)||Number(a.event.departures[0].startsAt)-Number(b.event.departures[0].startsAt));
+        .sort((a,b)=>(state.eventTdz?homePriority(a.event)-homePriority(b.event):0)||Number(a.event.departures[0].startsAt)-Number(b.event.departures[0].startsAt));
       return '<section class="tdz-agenda-day'+(day===today?' is-today':'')+'" aria-labelledby="tdz-day-'+day+'" data-day="'+label.toISOString().slice(0,10)+'"><h2 class="tdz-agenda-date" id="tdz-day-'+day+'"><span>'+esc(weekday.format(label))+'</span><small>'+esc(date.format(label))+'</small>'+(day===today?'<small class="tdz-agenda-today">Aujourd’hui</small>':'')+'</h2><div class="event-list tdz-agenda-cards">'+items.map(item=>eventCard(item,{agenda:true})).join('')+'</div></section>';
     }).join('');
-    const pending=visible.filter(event=>event.schedulePending||!event.departures.some(d=>!d.tbd&&d.date));
+    const pending=Number(state.weekOffset||0)===0?visible.filter(event=>event.schedulePending||!event.departures.some(d=>!d.tbd&&d.date)):[];
     const pendingList=pending.map(event=>eventCard(eventSchedule(event,now),{agenda:true})).join('');
-    app.innerHTML='<div class="page-head home-head">'+head+homeWeekNav()+menu+'</div>'+bar+notice+'<div class="event-agenda tdz-agenda">'+(list||'<div class="empty">Aucun événement cette semaine.</div>')+(pendingList?'<section class="tdz-agenda-day tdz-agenda-pending"><h2 class="tdz-agenda-date">Dates à confirmer</h2><div class="event-list tdz-agenda-cards">'+pendingList+'</div></section>':'')+'</div>';
+    app.innerHTML='<div class="page-head home-head">'+head+homeWeekNav()+menu+helpContext('calendar')+'</div>'+bar+advanced+notice+'<div class="event-agenda tdz-agenda">'+(list||'<div class="empty">Aucun événement cette semaine.</div>')+(pendingList?'<section class="tdz-agenda-day tdz-agenda-pending"><h2 class="tdz-agenda-date">Dates à confirmer</h2><div class="event-list tdz-agenda-cards">'+pendingList+'</div></section>':'')+'</div>';
   }
   notifyRender();
 }

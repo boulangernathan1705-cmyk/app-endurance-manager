@@ -285,3 +285,21 @@ html[data-game] .page-head .home-create-event { margin: 0 0 0 auto; }
 
 /* Formulaire d'inscription : le titre précis remplace « Inscriptions » dans l'en-tête ; pas de doublon. */
 .fold-registration .registration-form > .form-title { display: none; }
+
+/* The unified menu has no simulator switch: reclaim its column and allow the
+   main links to wrap before the account controls overflow a tablet viewport. */
+@media (min-width:901px) {
+  .site-nav-shell:has(#navigation .nav-week-button):not(:has(#navigation .nav-game-switcher)) {
+    grid-template-columns:auto minmax(0,1fr) auto auto;
+    grid-template-areas:"lang sections community account";
+  }
+  .site-nav-shell:has(#navigation .nav-week-button):not(:has(#navigation .nav-game-switcher)) #navigation > .nav-sections {
+    flex-wrap:wrap;
+  }
+}
+@media (min-width:901px) and (max-width:1150px) {
+  .site-nav-shell:has(#navigation .nav-week-button):not(:has(#navigation .nav-game-switcher)) {
+    grid-template-columns:auto minmax(0,1fr) auto;
+    grid-template-areas:"lang community account" "sections sections sections";
+  }
+}
