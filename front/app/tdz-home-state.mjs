@@ -1,11 +1,11 @@
 // Optional TDZ home: common view and filters, scoped to community and account.
-import {state,button,esc} from './core.mjs';
+import {state,button,esc,addMenu,can,isAdmin} from './core.mjs';
 import {filterStorageKey,readFilterState,writeFilterState} from '../filter-state.mjs';
 import {weekStart,parisDay} from '../week-days.mjs';
 import {simForEvent} from '../../shared/catalog.mjs';
 import {isStream} from '../../shared/stream.mjs';
 import {parisMonth,seasonMonths} from '../../shared/season.mjs';
-export const fusedTdzHome=()=>state.access==='member'&&state.eventTdz&&state.soloRaces;
+export const fusedTdzHome=()=>state.access==='member';
 const key=()=>filterStorageKey('tdz-home',{communityId:state.community?.id,userId:state.user?.id});
 const views=['week','month','list'],kinds=['lmu','iracing','event','stream','mine'];
 export function homePrefs(){
@@ -58,10 +58,11 @@ export function selectHomeFilter(k){
   p.filters=[...chosen];save();
 }
 // No selection: the TDZ programme. Explicit 'Tout': all types. A selected simulator replaces the implicit default.
-export function homeFilters(){const filters=homePrefs().filters;return new Set(filters.includes('all')?[]:filters.length?filters:['event']);}
+export function homeFilters(){const filters=homePrefs().filters.filter(k=>state.soloRaces||!['event','stream'].includes(k));return new Set(filters.includes('all')?[]:filters.length?filters:state.eventTdz&&state.soloRaces?['event']:[]);}
+export function setHomeFilters(filters){homePrefs().filters=filters.length?[...filters]:['all'];save();}
 export function homeFilterBar(){
   const chosen=homeFilters();
-  return '<div class="event-filter week-filters" role="group" aria-label="Filtrer les événements">'+[['all','Tout'],['lmu','Endurance LMU'],['iracing','Endurance iRacing'],['event','Events TDZ'],['stream','📺 Streams'],['mine','Mes courses']].map(([k,label])=>button('week-filter',(k==='all'?'':'<i aria-hidden="true"></i>')+label,'data-filter="'+k+'" aria-pressed="'+(k==='all'?!chosen.size:chosen.has(k))+'"','event-filter-button week-filter is-'+k)).join('')+'</div>';
+  return '<div class="event-filter week-filters" role="group" aria-label="Filtrer les événements">'+[['all','Tout'],['lmu','Endurance LMU'],['iracing','Endurance iRacing'],['event',state.eventTdz?'Events TDZ':esc(state.soloLabel||'Événements')],['stream','📺 Streams'],['mine','Mes courses']].filter(([k])=>state.soloRaces||!['event','stream'].includes(k)).map(([k,label])=>button('week-filter',(k==='all'?'':'<i aria-hidden="true"></i>')+label,'data-filter="'+k+'" aria-pressed="'+(k==='all'?!chosen.size:chosen.has(k))+'"','event-filter-button week-filter is-'+k)).join('')+'</div>';
 }
 const monthDay=new Intl.DateTimeFormat('fr-FR',{timeZone:'UTC',day:'numeric',month:'long'});
 export function homeWeekNav(){
@@ -114,3 +115,5 @@ export function agendaDays(events,monday){
   for(const day of days)day.events.sort((a,b)=>Number(a.departures[0].startsAt)-Number(b.departures[0].startsAt)||String(a.name).localeCompare(String(b.name),'fr'));
   return days.filter(day=>day.events.length);
 }
+
+export function homeCreateMenu(){const items=[can('create_race')&&['create-endurance','🏁 Endurance LMU','data-game="lmu"'],can('create_race')&&['create-endurance','🏁 Endurance iRacing','data-game="iracing"'],can('create_race')&&state.soloRaces&&['create','🏁 Événement','data-format="solo"'],can('create_race')&&state.soloRaces&&['create-stream','🎙 Stream'],isAdmin()&&['iracing-import','🔄 Calendrier iRacing']].filter(Boolean);return items.length?'<div class="home-create">'+addMenu(items)+'</div>':'';}
