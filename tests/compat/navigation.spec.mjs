@@ -163,3 +163,22 @@ test('weekly multi-start cards show only one schedule at mobile and desktop widt
     await expect(card.locator('.week-plan-row:visible')).toHaveCount(2);
   }
 });
+
+
+test('unified member navigation has no legacy Endurance or Events tabs on desktop and phone',async({page})=>{
+  const session={user:{id:'111111111111111111',name:'Pilote test',communityIntroSeen:true},access:'member',discordReady:true,permissions:['access','endurance','crews'],combos:true,soloRaces:true,eventTdz:true,timeAttackPreview:true,community:{id:'tdz',slug:'tdz',name:'TDZ',appearance:{}},communities:[]};
+  await page.addInitScript(()=>{localStorage.setItem('endurance_manager_locale','fr');document.cookie='em_sim=lmu; Path=/';});
+  await page.route('**/api/**',route=>{const path=new URL(route.request().url()).pathname;return route.fulfill({json:path==='/api/session'?session:['/api/events','/api/races'].includes(path)?{events:[]}:path.includes('notifications')?{notifications:[],unread:0}:{ok:true,participants:[],requests:[]}});});
+  for(const path of ['/lmu/#accueil','/iracing/#accueil','/simhub.html','/help.html']){
+    await page.goto(path);
+    const nav=page.locator('#navigation');
+    await expect(nav.getByText('Accueil',{exact:true})).toHaveCount(1);
+    await expect(nav.locator('.nav-endurance-button,.nav-events-button')).toHaveCount(0);
+    await expect(nav.getByText(/^Endurances?$/i)).toHaveCount(0);
+    await expect(nav.getByText('Espace pilote',{exact:true})).toHaveCount(1);
+    const bar=page.locator('.tab-bar');
+    await expect(bar.locator('[data-tab="nav-week-button"]')).toHaveCount(1);
+    await expect(bar.locator('[data-tab="nav-endurance-button"],[data-tab="nav-events-button"]')).toHaveCount(0);
+    await expect(bar.getByText(/^Endurances?$/i)).toHaveCount(0);
+  }
+});

@@ -5,7 +5,7 @@ import {showCommunityIntro} from './community-intro.mjs';
 import {installNotifications} from './notifications.mjs?v=1';
 import {mainNavigation} from './main-navigation.mjs';
 // On a phone, the main sections go to a bar at the bottom of the screen.
-import './tab-bar.mjs?v=2';
+import './tab-bar.mjs?v=3-unified-home';
 const root = document.getElementById('account-menu-root');
 
 const roleLabel = role => ({admin:'Administrateur',organizer:'Organisateur',pilot:'Pilote'}[role] || 'Pilote');
@@ -163,21 +163,22 @@ function showcaseBanner(platformDiscordUrl) {
   bar.after(banner);
 }
 
-// Pages outside the races (help, administration, news…): the same sections as the race pages (EVENT TDZ,
-// ENDURANCES, Mes inscriptions), then the page's own tabs. The LMU / iRacing switch stays in Endurance.
+// Standalone pages use the same unified navigation as Accueil. Keep only page-specific extra tabs.
 function unifyNav(session) {
   const nav = document.getElementById('navigation');
   if (!nav || document.documentElement.dataset.game || location.pathname === '/') return;
-  if (session.access !== 'member' || session.openSite) return;
+  if (session.access !== 'member') return;
   const sim = document.querySelector('[data-module-link]') ? 'lmu' : /(?:^|;\s*)em_sim=(lmu|iracing)(?:;|$)/.exec(document.cookie)?.[1] || 'lmu';
-  const own = [...nav.querySelectorAll('.nav-sections .nav-section-button')].filter(item=>!item.hidden&&!mainNavigation(session,sim).some(section=>item.classList.contains(section.css))&&!item.classList.contains('nav-events-button')&&!item.classList.contains('nav-endurance-button')).map(item=>item.outerHTML).join('');
+  const sectionsForMember=mainNavigation(session,sim);
+  const legacy=item=>item.matches('.nav-events-button,.nav-endurance-button,[data-list="endurance"],[data-list="solo"]') || /^(endurance?s?|event(?:s)?(?: tdz)?)$/i.test(item.textContent.trim());
+  const own = [...nav.querySelectorAll('.nav-sections .nav-section-button')].filter(item=>!item.hidden&&!legacy(item)&&!sectionsForMember.some(section=>item.classList.contains(section.css)||item.getAttribute('href')===section.href)).map(item=>item.outerHTML).join('');
   nav.querySelector('.nav-game-switcher')?.remove();
   for (const group of nav.querySelectorAll('.nav-sections')) group.remove();
   const sections=document.createElement('div');
   sections.className='nav-sections';
   sections.setAttribute('role','group');
   sections.setAttribute('aria-label','Sections');
-  sections.innerHTML=mainNavigation(session,sim).map(({href,label,css})=>`<a class="nav-section-button ${css}" href="${href}"${location.pathname==='/simhub.html'&&css==='nav-plugin-button'?' aria-current="page"':''}>${esc(label)}</a>`).join('')+own;
+  sections.innerHTML=sectionsForMember.map(({href,label,css})=>`<a class="nav-section-button ${css}" href="${href}"${location.pathname==='/simhub.html'&&css==='nav-plugin-button'?' aria-current="page"':''}>${esc(label)}</a>`).join('')+own;
   nav.append(sections);
 }
 

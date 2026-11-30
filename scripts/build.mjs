@@ -83,7 +83,8 @@ function productionHtml(source, stylesheets = ['/app.css']) {
     firstStylesheet = false;
     return stylesheets.map(href => `<link rel="stylesheet" href="${href}">`).join('\n');
   });
-  return injectI18n(bundled).replace('</head>', `<meta name="em-build" content="${BUILD_ID}">\n</head>`);
+  const versioned = injectI18n(bundled).replace(/(src=["'])(\/front\/account-menu\.mjs|\/app\.js)(?:\?[^"']*)?(["'])/g, `$1$2?v=${BUILD_ID}$3`);
+  return versioned.replace('</head>', `<meta name="em-build" content="${BUILD_ID}">\n</head>`);
 }
 
 await rm(out, {recursive: true, force: true});
