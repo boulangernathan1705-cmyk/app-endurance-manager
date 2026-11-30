@@ -34,15 +34,9 @@ html[data-game] #app .ta-hero.sim-iracing { --ta-accent:var(--em-kind-iracing); 
 #app .ta-message { color:var(--em-accent); margin:0; }
 #app .ta-board-head { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px; }
 #app .ta-board h2 { font-size:var(--em-text-lg); margin:0; }
-#app .ta-reference { color:var(--em-muted); font-size:var(--em-text-sm); font-variant-numeric:tabular-nums; }
-#app .ta-podium { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--em-space-2); margin-bottom:var(--em-space-3); }
 #app .ta-top-1 { --ta-medal:#e7b653; }
 #app .ta-top-2 { --ta-medal:#b8c5cb; }
 #app .ta-top-3 { --ta-medal:#bf8d65; }
-#app .ta-podium-item { min-width:0; display:flex; gap:8px; align-items:center; border:1px solid color-mix(in srgb,var(--ta-medal) 45%,var(--em-border)); border-left:3px solid var(--ta-medal); border-radius:var(--em-radius-sm); background:color-mix(in srgb,var(--ta-medal) 7%,var(--em-panel-2)); padding:10px; }
-#app .ta-podium-item div { min-width:0; display:grid; gap:3px; }
-#app .ta-podium-item strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-#app .ta-podium-rank { color:var(--ta-medal); font-size:var(--em-text-xl); font-weight:900; }
 #app .ta-time { font-variant-numeric:tabular-nums; white-space:nowrap; }
 #app .ta-line { display:grid; grid-template-columns:48px minmax(0,1fr) 112px 94px 94px; align-items:center; gap:8px; border-bottom:1px solid var(--em-border); padding:9px 6px; min-width:0; }
 #app .ta-line:last-child { border-bottom:0; }
@@ -76,10 +70,60 @@ html[data-game] #app .ta-hero.sim-iracing { --ta-accent:var(--em-kind-iracing); 
   #app .ta-car { font-size:var(--em-text-md); }
   #app .ta-intro { font-size:var(--em-text-sm); }
   #app .ta-submit { justify-self:stretch; min-height:40px; }
-  #app .ta-podium { gap:4px; }
-  #app .ta-podium-item { display:grid; gap:3px; padding:7px 5px; font-size:var(--em-text-xs); }
-  #app .ta-podium-rank { font-size:var(--em-text-sm); }
   #app .ta-line { grid-template-columns:26px minmax(0,1fr) 76px 61px; gap:5px; padding:9px 2px; font-size:var(--em-text-sm); }
   #app .ta-line .ta-prev { display:none; }
   #app .ta-fields { grid-template-columns:minmax(0,1fr); }
+}
+
+/* Time Attack: independent responsive layout; no duplicated podium. */
+#app .ta-page { width:100%; max-width:1280px; margin-inline:auto; box-sizing:border-box; grid-template-columns:minmax(0,1fr); }
+#app .ta-layout, #app .ta-main { display:grid; grid-template-columns:minmax(0,1fr); gap:var(--em-space-3); align-items:start; min-width:0; }
+#app .ta-page :is(.ta-hero,.ta-board,.ta-entry,.ta-how,.ta-manage,.ta-heading,.ta-table,.ta-hero-copy) { min-width:0; max-width:100%; box-sizing:border-box; }
+#app .ta-board-meta { color:var(--em-muted); font-size:var(--em-text-sm); }
+#app .ta-empty { margin:0; padding:12px 0; }
+#app .ta-line { grid-template-columns:36px minmax(0,1fr) minmax(82px,auto) minmax(64px,auto) minmax(74px,auto); }
+#app .ta-line:not(.ta-table-head) :is(.ta-pos,.ta-time) { font-variant-numeric:tabular-nums; }
+#app .ta-line:not(.ta-table-head):is(.ta-top-1,.ta-top-2,.ta-top-3) { background:color-mix(in srgb,var(--ta-medal) 8%,var(--em-panel)); }
+#app .ta-line.ta-own { background:color-mix(in srgb,var(--em-accent) 14%,var(--em-panel)); box-shadow:inset 3px 0 var(--em-accent); }
+#app .ta-name { overflow-wrap:anywhere; }
+#app .ta-entry-row input { min-width:0; box-sizing:border-box; }
+#app .ta-message { padding:6px 10px; border-left:2px solid var(--em-accent); font-size:var(--em-text-sm); }
+#app .ta-submit { width:100%; min-width:0; max-width:100%; white-space:normal; box-sizing:border-box; }
+#app .ta-mark { min-width:0; max-width:100%; }
+@media(min-width:980px) {
+  #app .ta-layout { grid-template-columns:minmax(280px,38%) minmax(0,1fr); }
+  html[data-game] #app .ta-hero { grid-template-columns:minmax(0,1fr); }
+  #app .ta-art { min-height:110px; padding:14px 16px 20px; clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),0 100%); }
+  #app .ta-art::after { clip-path:polygon(0 calc(100% - 2px),100% calc(100% - 14px),100% calc(100% - 12px),0 100%); }
+  #app .ta-mark { grid-template-columns:auto 1fr; column-gap:10px; justify-items:start; text-align:left; }
+  #app .ta-mark svg { grid-row:1 / 3; width:54px; height:54px; }
+  #app .ta-mark:has(.ta-community-logo) { grid-template-columns:auto auto 1fr; }
+  #app .ta-mark .ta-community-logo { grid-row:1 / 3; align-self:center; }
+  #app .ta-mark strong { font-size:clamp(16px,2vw,23px); }
+  #app .ta-mark span { font-size:10px; }
+  #app .ta-hero h2 { font-size:clamp(24px,2.5vw,34px); }
+}
+@media(max-width:979px) {
+  #app .ta-line { grid-template-columns:30px minmax(0,1fr) minmax(76px,auto) minmax(60px,auto); gap:5px; }
+  #app .ta-line .ta-prev { display:none; }
+}
+@media(max-width:760px) {
+  html[data-game] #app .ta-hero { grid-template-columns:minmax(0,1fr); }
+  #app .ta-art { min-height:0; padding:8px 12px 14px; clip-path:polygon(0 0,100% 0,100% calc(100% - 8px),0 100%); }
+  #app .ta-art::after { clip-path:polygon(0 calc(100% - 2px),100% calc(100% - 10px),100% calc(100% - 8px),0 100%); }
+  #app .ta-mark { grid-template-columns:auto 1fr; column-gap:8px; justify-items:start; text-align:left; }
+  #app .ta-mark svg { grid-row:1 / 3; width:32px; height:32px; }
+  #app .ta-mark:has(.ta-community-logo) { grid-template-columns:auto auto 1fr; }
+  #app .ta-mark .ta-community-logo { grid-row:1 / 3; align-self:center; width:28px; height:28px; }
+  #app .ta-mark strong { font-size:13px; }
+  #app .ta-mark span { font-size:9px; }
+  #app .ta-art:has(.ta-photo) { min-height:96px; }
+  #app .ta-hero-copy { padding:9px 12px 12px; gap:6px; }
+  #app .ta-submit { min-height:44px; }
+  #app .ta-line { grid-template-columns:24px minmax(0,1fr) minmax(69px,auto) minmax(57px,auto); gap:4px; padding-inline:2px; font-size:clamp(11px,3.3vw,13px); }
+  #app .ta-table-head { font-size:11px; }
+  #app .ta-board { padding:8px; }
+  #app .ta-entry-row input { font-size:16px; }
+  #app .ta-page .ta-heading { flex-wrap:wrap; }
+  #app .ta-tabs { min-width:0; max-width:100%; flex-wrap:wrap; }
 }
