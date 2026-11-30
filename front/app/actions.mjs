@@ -265,6 +265,7 @@ async function perform(action,target){
       await refreshAfterSave(result.disabled?'La synchronisation iRacing est désactivée.':result.partial?'Calendrier iRacing partiellement mis à jour.':parts.length?`Calendrier iRacing mis à jour : ${parts.join(', ')}.`:'Calendrier iRacing déjà à jour.');
       break;
     }
+    case 'create-endurance': {const game=target.dataset.game;if(!can('create_race')||!['lmu','iracing'].includes(game))break;if(game!==activeGame){location.href=`/${game}/#nouvelle-endurance`;break;}state.listFormat='endurance';renderEventForm();break;}
     case 'create': if(target.dataset.format)state.listFormat=target.dataset.format; renderEventForm(); break;
     case 'create-stream': if(!can('create_race'))throw Error('Tu n’as pas l’autorisation d’annoncer un stream.'); state.listFormat='solo'; renderStreamForm(); break;
     case 'edit-event': { const {details}=await api(`/api/events/${event.id}/edit-details`);renderEventForm({...event,details},{focusPassword:target.hasAttribute('data-focus-password')});break; }
@@ -341,7 +342,7 @@ document.addEventListener('error',event=>{const image=event.target;if(image inst
 setInterval(()=>document.querySelectorAll('[data-countdown]').forEach(element=>{element.textContent=countdown(Number(element.dataset.countdown));}),1000);
 
 async function start(){
-  try{const authError=new URLSearchParams(location.search).get('auth');if(authError){history.replaceState(null,'',location.pathname);state.flash='La connexion Discord n’a pas abouti. Tu peux réessayer.';}await load();renderNav();installRouter({renderHome,renderEvent,renderMyEntries,renderWeek,renderCrewsPage,renderTimeAttack});await applyRoute(routeFromLocation(),state.flash);installAutoRefresh(refresh);}catch(error){app.innerHTML='<h1 class="page-title">ENDURANCE MANAGER</h1>';showError(error);}
+  try{const authError=new URLSearchParams(location.search).get('auth');if(authError){history.replaceState(null,'',location.pathname);state.flash='La connexion Discord n’a pas abouti. Tu peux réessayer.';}await load();renderNav();installRouter({renderHome,renderEvent,renderMyEntries,renderWeek,renderCrewsPage,renderTimeAttack,renderEventForm});await applyRoute(routeFromLocation(),state.flash);installAutoRefresh(refresh);}catch(error){app.innerHTML='<h1 class="page-title">ENDURANCE MANAGER</h1>';showError(error);}
 }
 start();
 
