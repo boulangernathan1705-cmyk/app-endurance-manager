@@ -180,6 +180,7 @@ export async function load() {
   state.eventTypes=Array.isArray(session.eventTypes)?session.eventTypes:[];
   // EVENT TDZ (types, OPEN / SAFE); elsewhere EVENT SOLO, open to the « Endurances » permission.
   state.eventTdz=session.eventTdz===true;
+  state.timeAttackPreview=session.timeAttackPreview===true;
   state.grindfest=session.grindfest===true;
   // EVENT TDZ: the season chosen by the organisers (first month, length), for the calendar.
   state.tdzSeason=session.tdzSeason&&typeof session.tdzSeason==='object'?session.tdzSeason:null;
