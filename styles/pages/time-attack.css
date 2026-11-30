@@ -127,3 +127,14 @@ html[data-game] #app .ta-hero.sim-iracing { --ta-accent:var(--em-kind-iracing); 
   #app .ta-page .ta-heading { flex-wrap:wrap; }
   #app .ta-tabs { min-width:0; max-width:100%; flex-wrap:wrap; }
 }
+
+/* Mid-size desktop: keep every leaderboard column inside its own panel. */
+@media (min-width:980px) and (max-width:1150px) {
+  #app .ta-layout { grid-template-columns:minmax(0,35%) minmax(0,1fr); }
+  #app .ta-line { grid-template-columns:28px minmax(0,1fr) minmax(72px,auto) minmax(56px,auto) minmax(64px,auto); gap:5px; padding-inline:3px; font-size:var(--em-text-sm); }
+  #app .ta-table-head { font-size:var(--em-text-xs); }
+  #app .ta-mark { grid-template-columns:auto minmax(0,1fr); }
+  #app .ta-mark:has(.ta-community-logo) { grid-template-columns:auto auto minmax(0,1fr); }
+  #app .ta-mark :is(strong,span) { min-width:0; overflow-wrap:anywhere; }
+}
+#app .ta-line > * { min-width:0; }
