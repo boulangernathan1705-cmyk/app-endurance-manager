@@ -1,6 +1,6 @@
 // The mobile navigation mirrors only the current unified member sections.
 const SECTIONS = [
-  ['nav-week-button', 'Accueil', '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>'],
+  ['nav-week-button', 'Calendrier', '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/>'],
   ['nav-time-attack-button', 'Time Attack', '<circle cx="12" cy="13" r="8"/><path d="M12 5V2m-3 0h6m3 4 2-2m-8 9 3-3"/>'],
   ['nav-entries-button', 'Inscriptions', '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>'],
   ['nav-crews-button', 'Équipages', '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2c2.8.4 5 2.8 5 5.8"/>'],
