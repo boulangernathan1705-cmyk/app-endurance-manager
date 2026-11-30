@@ -163,6 +163,19 @@ function showcaseBanner(platformDiscordUrl) {
   bar.after(banner);
 }
 
+// A tab left by a previous navigation version must not survive alongside Accueil.
+const legacySection=item=>item.matches('.nav-events-button,.nav-endurance-button,[data-list="endurance"],[data-list="solo"]') || /^(endurance?s?|event(?:s)?(?: tdz)?)$/i.test(item.textContent.trim());
+function removeObsoleteMemberTabs(session){
+  const nav=document.getElementById('navigation');
+  if(!nav||session.access!=='member')return;
+  const clean=()=>{
+    if(!nav.querySelector('.nav-week-button'))return;
+    for(const item of nav.querySelectorAll('.nav-sections .nav-section-button'))if(legacySection(item))item.remove();
+  };
+  clean();
+  new MutationObserver(clean).observe(nav,{childList:true,subtree:true});
+}
+
 // Standalone pages use the same unified navigation as Accueil. Keep only page-specific extra tabs.
 function unifyNav(session) {
   const nav = document.getElementById('navigation');
@@ -170,8 +183,7 @@ function unifyNav(session) {
   if (session.access !== 'member') return;
   const sim = document.querySelector('[data-module-link]') ? 'lmu' : /(?:^|;\s*)em_sim=(lmu|iracing)(?:;|$)/.exec(document.cookie)?.[1] || 'lmu';
   const sectionsForMember=mainNavigation(session,sim);
-  const legacy=item=>item.matches('.nav-events-button,.nav-endurance-button,[data-list="endurance"],[data-list="solo"]') || /^(endurance?s?|event(?:s)?(?: tdz)?)$/i.test(item.textContent.trim());
-  const own = [...nav.querySelectorAll('.nav-sections .nav-section-button')].filter(item=>!item.hidden&&!legacy(item)&&!sectionsForMember.some(section=>item.classList.contains(section.css)||item.getAttribute('href')===section.href)).map(item=>item.outerHTML).join('');
+  const own = [...nav.querySelectorAll('.nav-sections .nav-section-button')].filter(item=>!item.hidden&&!legacySection(item)&&!sectionsForMember.some(section=>item.classList.contains(section.css)||item.getAttribute('href')===section.href)).map(item=>item.outerHTML).join('');
   nav.querySelector('.nav-game-switcher')?.remove();
   for (const group of nav.querySelectorAll('.nav-sections')) group.remove();
   const sections=document.createElement('div');
@@ -205,6 +217,7 @@ async function loadSession() {
     const admin = Array.isArray(session.permissions) && session.permissions.includes('admin');
     if (!admin) for (const link of document.querySelectorAll('.nav-sections a[href="/members.html"], .nav-sections a[href="/diagnostics.html"]')) link.remove();
     unifyNav(session);
+    removeObsoleteMemberTabs(session);
     siteCommunityName = session.openSite ? '' : session.community?.name || '';
     if (session.user) {
       renderConnected(session.user, Array.isArray(session.communities) ? session.communities : []);
