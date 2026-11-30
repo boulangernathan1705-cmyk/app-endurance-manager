@@ -9,32 +9,40 @@ const sims = new Set([...EVENT_SIMS.map(s=>s.id),'ac','acc','other']);
 export const timeAttackAvailable = (env, community) => soloRacesEnabled(env, community) &&
   tdzOnly(community, isDevelopment(env));
 const manages = actor => actor.permissions?.has('time_attack') || actor.permissions?.has('admin');
-const columns = 'month,sim,car,circuit,dlc,description,version,length(photo)>0 AS has_photo';
-const combo = row => row ? {month:row.month,sim:row.sim,car:row.car,circuit:row.circuit,dlc:Boolean(row.dlc),
-  description:row.description,version:row.version,photo:row.has_photo?'/api/time-attack/photo?month='+row.month+'&v='+row.version:''} : null;
-const monthRow = (db,cid,month) => db.prepare('SELECT '+columns+' FROM time_attack_challenges WHERE community_id=? AND month=?').bind(cid,month).first();
-const rows = async (db,cid,month,actor,own) => (await db.prepare('SELECT user_id,entry_id,name,ms FROM time_attack_laps WHERE community_id=? AND month=? ORDER BY ms,entry_id').bind(cid,month).all()).results.map(r=>({id:own&&r.user_id===actor.user.id?'self':r.entry_id,name:r.name,ms:r.ms}));
+const columns = 'month,sim,car,circuit,dlc,description,version,json_array_length(photos) AS photo_count,length(logo)>0 AS has_logo';
+const assetUrl=(row,index)=>'/api/time-attack/photo?month='+encodeURIComponent(row.month)+'&sim='+encodeURIComponent(row.sim)+'&index='+index+'&v='+row.version;
+const combo = row => {
+ if(!row)return null;
+ const photos=Array.from({length:row.photo_count},(_,i)=>assetUrl(row,i));
+ return {month:row.month,sim:row.sim,car:row.car,circuit:row.circuit,dlc:Boolean(row.dlc),description:row.description,version:row.version,photos,photo:photos[0]||'',logo:row.has_logo?assetUrl(row,'logo'):''};
+};
+const monthRows = async (db,cid,month) => (await db.prepare('SELECT '+columns+' FROM time_attack_challenges WHERE community_id=? AND month=? ORDER BY sim').bind(cid,month).all()).results;
+const rows = async (db,cid,month,sim,actor,own) => (await db.prepare('SELECT user_id,entry_id,name,ms FROM time_attack_laps WHERE community_id=? AND month=? AND sim=? ORDER BY ms,entry_id').bind(cid,month,sim).all()).results.map(r=>({id:own&&r.user_id===actor.user.id?'self':r.entry_id,name:r.name,ms:r.ms}));
 async function data(db,cid,actor,month) {
- const current=combo(await monthRow(db,cid,month));
- const [archives,upcoming,entries]=await Promise.all([
-  db.prepare('SELECT month FROM time_attack_challenges WHERE community_id=? AND month<? ORDER BY month DESC').bind(cid,month).all(),
-  manages(actor)?db.prepare('SELECT '+columns+' FROM time_attack_challenges WHERE community_id=? AND month>? ORDER BY month').bind(cid,month).all():{results:[]},
-  current?rows(db,cid,month,actor,true):[]
+ const [active,archives,upcoming]=await Promise.all([
+  monthRows(db,cid,month),
+  db.prepare('SELECT month,sim,car,circuit FROM time_attack_challenges WHERE community_id=? AND month<? ORDER BY month DESC,sim').bind(cid,month).all(),
+  manages(actor)?db.prepare('SELECT '+columns+' FROM time_attack_challenges WHERE community_id=? AND month>? ORDER BY month,sim').bind(cid,month).all():{results:[]}
  ]);
- return {current,entries,archives:archives.results,upcoming:upcoming.results.map(combo)};
+ const challenges=await Promise.all(active.map(async r=>({...combo(r),entries:await rows(db,cid,month,r.sim,actor,true)})));
+ return {challenges,current:challenges.length?combo(active[0]):null,entries:challenges[0]?.entries||[],archives:archives.results,upcoming:upcoming.results.map(combo)};
 }
 const text = (value,max,required=false) => {
  if(typeof value!=='string'||value.trim().length>max||(required&&!value.trim())||/[\u0000-\u001f]/.test(value.trim())) fail(400,'Champ invalide.');
  return value.trim();
 };
-function photoValue(value) {
- if(value===undefined||value===null)return null;
- if(value==='')return '';
- if(typeof value!=='string'||value.length>400000||!/^data:image\/(?:webp|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/.test(value))fail(400,'Photo invalide.');
- let bytes;try{bytes=atob(value.slice(23));}catch{fail(400,'Photo invalide.');}
+function photoValue(value,max=400000) {
+ if(typeof value!=='string'||value.length>max||!/^data:image\/(?:webp|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/.test(value))fail(400,'Image invalide.');
+ let bytes;try{bytes=atob(value.slice(value.indexOf(',')+1));}catch{fail(400,'Image invalide.');}
  const valid=value.startsWith('data:image/webp;')?bytes.slice(0,4)==='RIFF'&&bytes.slice(8,12)==='WEBP':bytes.charCodeAt(0)===255&&bytes.charCodeAt(1)===216&&bytes.charCodeAt(2)===255;
- if(!valid)fail(400,'Photo invalide.');
+ if(!valid)fail(400,'Image invalide.');
  return value;
+}
+async function resolveSim(db,cid,month,sim){
+ if(sim!==null&&sim!==undefined){if(!sims.has(sim))fail(400,'Simulateur invalide.');return sim;}
+ const found=await monthRows(db,cid,month);
+ if(found.length!==1)fail(409,'Sélectionne le simulateur du défi.');
+ return found[0].sim;
 }
 export async function timeAttackApi(path,method,request,env,actor,community,at=Date.now()) {
  if(!['/api/time-attack','/api/time-attack/lap','/api/time-attack/combo','/api/time-attack/photo'].includes(path))return null;
@@ -45,40 +53,60 @@ export async function timeAttackApi(path,method,request,env,actor,community,at=D
   const month=url.searchParams.get('month');
   if(!month)return json(await data(db,cid,actor,current));
   if(!validStart(month)||month>=current)fail(404,'Archive indisponible.');
-  const challenge=combo(await monthRow(db,cid,month));if(!challenge)fail(404,'Archive indisponible.');
-  return json({...challenge,entries:await rows(db,cid,month,actor,false)});
+  const sim=await resolveSim(db,cid,month,url.searchParams.get('sim'));
+  const challenge=combo(await db.prepare('SELECT '+columns+' FROM time_attack_challenges WHERE community_id=? AND month=? AND sim=?').bind(cid,month,sim).first());
+  if(!challenge)fail(404,'Archive indisponible.');
+  return json({...challenge,entries:await rows(db,cid,month,sim,actor,false)});
  }
  if(path==='/api/time-attack/photo'&&method==='GET'){
-  const month=url.searchParams.get('month');
-  if(!validStart(month)||(month>current&&!manages(actor)))fail(404,'Photo indisponible.');
-  const row=await db.prepare('SELECT photo FROM time_attack_challenges WHERE community_id=? AND month=?').bind(cid,month).first();
-  if(!row?.photo)fail(404,'Photo indisponible.');
-  return new Response(Uint8Array.from(atob(row.photo.slice(23)),c=>c.charCodeAt(0)),{headers:{'Content-Type':row.photo.startsWith('data:image/jpeg;')?'image/jpeg':'image/webp','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
+  const month=url.searchParams.get('month'),index=url.searchParams.get('index')||'0';
+  if(!validStart(month)||(month>current&&!manages(actor))||! /^(?:[0-3]|logo)$/.test(index))fail(404,'Image indisponible.');
+  const sim=await resolveSim(db,cid,month,url.searchParams.get('sim'));
+  const row=await db.prepare(index==='logo'?'SELECT logo AS image FROM time_attack_challenges WHERE community_id=? AND month=? AND sim=?':'SELECT json_extract(photos,\'$['+index+']\') AS image FROM time_attack_challenges WHERE community_id=? AND month=? AND sim=?').bind(cid,month,sim).first();
+  if(!row?.image)fail(404,'Image indisponible.');
+  return new Response(Uint8Array.from(atob(row.image.slice(row.image.indexOf(',')+1)),c=>c.charCodeAt(0)),{headers:{'Content-Type':row.image.startsWith('data:image/jpeg;')?'image/jpeg':'image/webp','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
  }
  if(path==='/api/time-attack/combo'&&method==='PUT'){
   if(!manages(actor))fail(403,'Gestionnaire Time Attack requis.');
-  const input=await body(request,420000),month=input.month;
-  if(!validStart(month)||month<current||!sims.has(input.sim)||typeof input.dlc!=='boolean')fail(400,'Combo invalide ou mois terminé.');
-  const car=text(input.car,100,true),circuit=text(input.circuit,120,true),description=text(typeof input.description==='string'?input.description.replace(/[\r\n\t]+/g,' '):input.description??'',400),photo=photoValue(input.photo);
-  // One atomic statement: do not switch car/track/sim/DLC after a real lap has been submitted.
-  const result=await db.prepare(`INSERT INTO time_attack_challenges(community_id,month,sim,car,circuit,dlc,description,photo)
-   VALUES(?,?,?,?,?,?,?,COALESCE(?,''))
-   ON CONFLICT(community_id,month) DO UPDATE SET sim=excluded.sim,car=excluded.car,circuit=excluded.circuit,dlc=excluded.dlc,
-   description=excluded.description,photo=COALESCE(?,time_attack_challenges.photo),version=time_attack_challenges.version+1
-   WHERE (time_attack_challenges.sim=excluded.sim AND time_attack_challenges.car=excluded.car AND time_attack_challenges.circuit=excluded.circuit AND time_attack_challenges.dlc=excluded.dlc)
-   OR NOT EXISTS(SELECT 1 FROM time_attack_laps l WHERE l.community_id=excluded.community_id AND l.month=excluded.month)`)
-   .bind(cid,month,input.sim,car,circuit,Number(input.dlc),description,photo,photo).run();
-  if(!result.meta.changes)fail(409,'Le combo ne peut plus changer après le premier chrono.');
+  const input=await body(request,1720000),month=input.month,sim=input.sim;
+  if(!validStart(month)||month<current||!sims.has(sim)||typeof input.dlc!=='boolean')fail(400,'Combo invalide ou mois terminé.');
+  const car=text(input.car,100,true),circuit=text(input.circuit,120,true),description=text(typeof input.description==='string'?input.description.replace(/[\r\n\t]+/g,' '):input.description??'',400);
+  const old=await db.prepare('SELECT photos,logo,version FROM time_attack_challenges WHERE community_id=? AND month=? AND sim=?').bind(cid,month,sim).first();
+  if(input.create===true&&old)fail(409,'Un défi existe déjà pour ce simulateur et ce mois.');
+  if(input.version!==undefined&&(!old||input.version!==old.version))fail(409,'Le combo a changé. Actualise avant de modifier.');
+  const existing=old?JSON.parse(old.photos):[];
+  let photos=existing;
+  if(input.photos!==undefined){
+   if(!Array.isArray(input.photos)||input.photos.length>4)fail(400,'Quatre images maximum.');
+   photos=input.photos.map(p=>Number.isInteger(p)&&p>=0&&p<existing.length?existing[p]:photoValue(p));
+  }else if(input.photo!==undefined&&input.photo!==null){photos=input.photo===''?[]:[photoValue(input.photo)];}
+  let logo=old?.logo||'';
+  if(!old&&input.logo===undefined){
+   const previous=await db.prepare('SELECT logo FROM time_attack_challenges WHERE community_id=? AND sim=? AND month<? AND length(logo)>0 ORDER BY month DESC LIMIT 1').bind(cid,sim,month).first();
+   logo=previous?.logo||'';
+  }
+  if(input.logo!==undefined)logo=input.logo===''?'':photoValue(input.logo,100000);
+  // Optimistic version condition prevents stale gallery indices and simultaneous edits.
+  const result=await db.prepare(`INSERT INTO time_attack_challenges(community_id,month,sim,car,circuit,dlc,description,photos,logo)
+   VALUES(?,?,?,?,?,?,?,?,?)
+   ON CONFLICT(community_id,month,sim) DO UPDATE SET car=excluded.car,circuit=excluded.circuit,dlc=excluded.dlc,
+   description=excluded.description,photos=excluded.photos,logo=excluded.logo,version=time_attack_challenges.version+1
+   WHERE time_attack_challenges.version=? AND
+   ((time_attack_challenges.car=excluded.car AND time_attack_challenges.circuit=excluded.circuit AND time_attack_challenges.dlc=excluded.dlc)
+   OR NOT EXISTS(SELECT 1 FROM time_attack_laps l WHERE l.community_id=excluded.community_id AND l.month=excluded.month AND l.sim=excluded.sim))`)
+   .bind(cid,month,sim,car,circuit,Number(input.dlc),description,JSON.stringify(photos),logo,old?.version??0).run();
+  if(!result.meta.changes)fail(409,'Le combo a changé ou ne peut plus être modifié après le premier chrono.');
   return json(await data(db,cid,actor,current));
  }
  if(path==='/api/time-attack/lap'&&method==='POST'){
   const input=await body(request);
   if(input.month!==current||!Number.isInteger(input.ms)||input.ms<1||input.ms>5999999||!Number.isInteger(input.version))fail(400,'Chrono ou mois invalide.');
+  const sim=await resolveSim(db,cid,current,input.sim);
   const name=await communityName(env,actor.user.id,cid)||actor.user.name||'Pilote';
-  const result=await db.prepare(`INSERT INTO time_attack_laps(community_id,month,user_id,entry_id,name,ms)
-   SELECT community_id,month,?,?,?,? FROM time_attack_challenges WHERE community_id=? AND month=? AND version=?
-   ON CONFLICT(community_id,month,user_id) DO UPDATE SET ms=MIN(time_attack_laps.ms,excluded.ms),name=excluded.name`)
-   .bind(actor.user.id,crypto.randomUUID(),name,input.ms,cid,current,input.version).run();
+  const result=await db.prepare(`INSERT INTO time_attack_laps(community_id,month,sim,user_id,entry_id,name,ms)
+   SELECT community_id,month,sim,?,?,?,? FROM time_attack_challenges WHERE community_id=? AND month=? AND sim=? AND version=?
+   ON CONFLICT(community_id,month,sim,user_id) DO UPDATE SET ms=MIN(time_attack_laps.ms,excluded.ms),name=excluded.name`)
+   .bind(actor.user.id,crypto.randomUUID(),name,input.ms,cid,current,sim,input.version).run();
   if(!result.meta.changes)fail(409,'Le combo a changé. Actualise avant de saisir ton chrono.');
   return json(await data(db,cid,actor,current));
  }

@@ -8,14 +8,20 @@ const at=Date.parse('2026-12-01T00:01:00+01:00'),month='2026-12',next='2027-01';
 const manager={user:{id:'m',name:'Manager'},permissions:new Set(['access','time_attack'])};
 const pilot={user:{id:'p',name:'Pilot'},permissions:new Set(['access'])};
 const a={id:'a',slug:'tdz',modules:{soloRaces:true}},b={id:'b',slug:'test',modules:{soloRaces:true}};
-const setup=()=>{
+const setup=(seedLegacy=false)=>{
  const sqlite=new DatabaseSync(':memory:');
  sqlite.exec(`PRAGMA foreign_keys=ON;CREATE TABLE communities(id TEXT PRIMARY KEY);CREATE TABLE users(id TEXT PRIMARY KEY,name TEXT);CREATE TABLE memberships(user_id TEXT,community_id TEXT,status TEXT,nickname TEXT);INSERT INTO communities VALUES('a'),('b');INSERT INTO users VALUES('m','Manager'),('p','Pilot');INSERT INTO memberships VALUES('p','a','member','Pseudo TDZ');`);
  sqlite.exec(readFileSync(new URL('../migrations/0110_time_attack.sql',import.meta.url),'utf8'));
+ if(seedLegacy){
+  sqlite.prepare('INSERT INTO time_attack_challenges(community_id,month,sim,car,circuit,photo,version) VALUES(?,?,?,?,?,?,?)').run('a',month,'ams2','Ultima','Cadwell Park','data:image/jpeg;base64,/9j/',4);
+  sqlite.prepare('INSERT INTO time_attack_laps(community_id,month,user_id,entry_id,name,ms) VALUES(?,?,?,?,?,?)').run('a',month,'p','legacy-entry','Pseudo TDZ',79000);
+ }
+ sqlite.exec(readFileSync(new URL('../migrations/0111_time_attack_multi.sql',import.meta.url),'utf8'));
+
  const DB={prepare(sql){return {bind(...args){return {async first(){return sqlite.prepare(sql).get(...args)||null;},async all(){return {results:sqlite.prepare(sql).all(...args)};},async run(){return {meta:{changes:Number(sqlite.prepare(sql).run(...args).changes)}};}};}};}};
  const call=async(actor,community,route,method='GET',input,now=at)=>{
    const path='/api/time-attack'+route;
-   try{const response=await timeAttackApi(path.split('?')[0],method,new Request('https://tdz.example'+path,{method,headers:{'Content-Type':'application/json'},body:input?JSON.stringify(input):undefined}),{DB,SITE_ENV:'development'},actor,community,now);return {status:response.status,data:await response.json()};}
+   try{const response=await timeAttackApi(path.split('?')[0],method,new Request('https://tdz.example'+path,{method,headers:{'Content-Type':'application/json'},body:input?JSON.stringify(input):undefined}),{DB,SITE_ENV:'development'},actor,community,now);return {status:response.status,data:response.headers.get('Content-Type')?.includes('application/json')?await response.json():new Uint8Array(await response.arrayBuffer())};}
    catch(e){return {status:e.status,message:e.message};}
  };
  return {call,sqlite};
@@ -51,4 +57,38 @@ test('real Time Attack: scope, permissions, future publication and archives',asy
  assert.notEqual(response.data.entries[0].id,'self');
  assert.equal((await call(pilot,a,'/lap','POST',{month,version:2,ms:78000},january)).status,400);
  assert.equal((await call(manager,a,'/combo','PUT',combo(),january)).status,400);
+});
+
+test('multi-simulator migration preserves legacy photos, versions and laps; rankings remain independent',async()=>{
+ const {call,sqlite}=setup(true);
+ const legacy=(await call(pilot,a,'')).data.challenges[0];
+ assert.equal(legacy.version,4);
+ assert.equal(legacy.photos.length,1);
+ assert.equal(legacy.entries[0].ms,79000);
+ assert.equal(sqlite.prepare('PRAGMA foreign_key_check').all().length,0);
+ const photo='data:image/jpeg;base64,/9j/';
+ const rally={...combo(),sim:'acrally',car:'Subaru',circuit:'Suède',photos:[photo,photo,photo,photo],logo:photo,create:true};
+ assert.equal((await call(manager,a,'/combo','PUT',rally)).status,200);
+ assert.equal((await call(manager,a,'/combo','PUT',rally)).status,409);
+ assert.equal((await call(manager,a,'/combo','PUT',{...rally,create:false,photos:[photo,photo,photo,photo,photo]})).status,400);
+ assert.equal((await call(pilot,a,'/lap','POST',{month,sim:'acrally',version:1,ms:222000})).status,200);
+ assert.equal((await call(pilot,a,'/lap','POST',{month,version:1,ms:1000})).status,409);
+ let active=(await call(pilot,a,'')).data.challenges;
+ assert.equal(active.length,2);
+ assert.equal(active.find(c=>c.sim==='ams2').entries[0].ms,79000);
+ assert.equal(active.find(c=>c.sim==='acrally').entries[0].ms,222000);
+ assert.equal(active.find(c=>c.sim==='acrally').photos.length,4);
+ assert.equal((await call(pilot,a,'/photo?month='+month+'&sim=acrally&index=3')).status,200);
+ assert.equal((await call(pilot,b,'/photo?month='+month+'&sim=acrally&index=3')).status,404);
+ assert.equal((await call(manager,a,'/combo','PUT',{...rally,create:false,version:1,car:'Other'})).status,409);
+ assert.equal((await call(manager,a,'/combo','PUT',{...rally,create:false,version:1,photos:[1,3]})).status,200);
+ active=(await call(pilot,a,'')).data.challenges;
+ assert.equal(active.find(c=>c.sim==='acrally').photos.length,2);
+ assert.equal((await call(manager,a,'/combo','PUT',{...rally,create:false,version:1})).status,409);
+ assert.equal((await call(manager,a,'/combo','PUT',{...combo(next),sim:'acrally',create:true})).status,200);
+ assert.equal((await call(pilot,a,'/photo?month='+next+'&sim=acrally&index=logo')).status,404);
+ const january=Date.parse('2027-01-01T00:00:00+01:00');
+ assert.equal((await call(pilot,a,'?month='+month+'&sim=ams2','GET',undefined,january)).data.entries[0].ms,79000);
+ assert.equal((await call(pilot,a,'?month='+month+'&sim=acrally','GET',undefined,january)).data.entries[0].ms,222000);
+ assert.equal((await call(pilot,a,'','GET',undefined,january)).data.challenges[0].logo.length>0,true);
 });

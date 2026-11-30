@@ -36,5 +36,54 @@ test('live TDZ challenge never shows preview data and saves through the API',asy
  await expect(page.locator('.ta-own')).toContainText('1:20.500');
  await page.reload();
  await expect(page.locator('.ta-own')).toContainText('1:20.500');
- expect(writes[1]).toEqual({month,version:1,ms:80500});
+ expect(writes[1]).toEqual({month,sim:'ams2',version:1,ms:80500});
+});
+
+test('multi-sim live cards, independent laps and four decoded PNG images',async({page})=>{
+ const month=parisMonth(),writes=[];
+ let challenges=['ams2','acrally'].map((sim,i)=>({month,sim,car:i?'Subaru':'Ultima',circuit:i?'Suède':'Cadwell Park',description:'',photos:[],dlc:false,version:1,entries:[]}));
+ await page.setViewportSize({width:1440,height:900});
+ await page.route('**/api/**',async route=>{
+  const request=route.request(),url=new URL(request.url());
+  let data={ok:true};
+  if(url.pathname==='/api/session')data={user:{id:'111111111111111111',name:'Pilote test',communityIntroSeen:true},access:'member',permissions:['access','time_attack'],soloRaces:true,eventTdz:true,timeAttackPreview:true,timeAttackLive:true,community:{id:'tdz',slug:'tdz',name:'TDZ'}};
+  else if(['/api/events','/api/races'].includes(url.pathname))data={events:[]};
+  else if(url.pathname==='/api/participants')data={participants:[]};
+  else if(url.pathname.includes('notifications'))data={notifications:[],unread:0};
+  else if(url.pathname.startsWith('/api/time-attack')){
+   if(request.method()==='POST'){const input=request.postDataJSON();writes.push(input);challenges=challenges.map(c=>c.sim===input.sim?{...c,entries:[{id:'self',name:'Pilote test',ms:input.ms}]}:c);}
+   if(request.method()==='PUT'){const input=request.postDataJSON();writes.push(input);challenges=challenges.map(c=>c.sim===input.sim?{...c,photos:input.photos,version:c.version+1}:c);}
+   data={challenges,archives:[],upcoming:[]};
+  }
+  return route.fulfill({json:data});
+ });
+ await page.addInitScript(()=>{localStorage.setItem('endurance_manager_locale','fr');document.cookie='em_sim=lmu; Path=/';});
+ await page.goto('/lmu/#time-attack');
+ const cards=page.locator('.ta-challenge'),first=cards.nth(0),second=cards.nth(1);
+ await expect(cards).toHaveCount(2);
+ const [a,b]=await Promise.all([first.boundingBox(),second.boundingBox()]);
+ expect(b.x).toBeGreaterThan(a.x+a.width-1);
+ await second.getByRole('button',{name:'Ajouter mon chrono'}).click();
+ await second.locator('[data-ta-lap]').fill('342500');
+ await second.getByRole('button',{name:'Enregistrer',exact:true}).click();
+ await expect(second.locator('.ta-own')).toContainText('3:42.500');
+ await expect(first.locator('.ta-own')).toHaveCount(0);
+ await page.locator('.ta-manage > summary').click();
+ await page.locator('[data-ta-live-manage-select]').selectOption(month+'|acrally');
+ const png=await page.evaluate(()=>{const canvas=document.createElement('canvas');canvas.width=32;canvas.height=32;const ctx=canvas.getContext('2d');ctx.fillStyle='red';ctx.fillRect(0,0,32,32);return canvas.toDataURL('image/png').split(',')[1];});
+ await page.locator('[name=photos]').setInputFiles(Array.from({length:4},(_,i)=>({name:'capture-'+i+'.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')})));
+ await expect(page.locator('[data-ta-preview=photos] img')).toHaveCount(4);
+ await page.getByRole('button',{name:'Enregistrer le combo'}).click();
+ await expect(second.locator('.ta-gallery summary')).toContainText('4');
+ expect(writes[0].sim).toEqual('acrally');
+ expect(writes[1].photos).toHaveLength(4);
+ expect(writes[1].photos.every(p=>/^data:image\/(webp|jpeg);base64,/.test(p))).toBeTruthy();
+ await second.locator('.ta-gallery summary').click();
+ await second.locator('.ta-gallery-thumb').first().click();
+ await expect(page.locator('.ta-image-dialog')).toBeVisible();
+ await page.locator('[data-ta-close-image]').click();
+ await page.setViewportSize({width:390,height:844});
+ const [mobileA,mobileB]=await Promise.all([first.boundingBox(),second.boundingBox()]);
+ expect(mobileB.y).toBeGreaterThan(mobileA.y+mobileA.height-1);
+ expect(await page.locator('.ta-page').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
 });
