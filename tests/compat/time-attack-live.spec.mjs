@@ -27,7 +27,8 @@ test('live TDZ challenge never shows preview data and saves through the API',asy
  await expect(wizard.locator('[data-ta-step-label]')).toContainText('Étape 1 sur 4');
  await wizard.getByRole('button',{name:'Continuer'}).click();
  await expect(wizard.locator('[data-ta-step-label]')).toContainText('Étape 1 sur 4');
- await wizard.locator('[name=sim][value=ams2]').check();
+ await wizard.locator('label.sim-option.sim-ams2').click();
+ await expect(wizard.locator('[name=sim][value=ams2]')).toBeChecked();
  await wizard.locator('[name=month]').fill(month);
  await wizard.getByRole('button',{name:'Continuer'}).click();
  await wizard.locator('[name=car]').fill(challenge.car);
