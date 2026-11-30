@@ -43,8 +43,9 @@ export function setHomeView(view){
   const prior=homeView();
   if(view==='month'&&prior!=='month'){
     const month=weekMonth(),setting=state.eventTdz?state.tdzSeason:null;
-    let shift=0;
-    for(let i=0;i<120&&!seasonMonths(setting,parisMonth(),shift).includes(month);i++)shift+=month<seasonMonths(setting,parisMonth(),shift)[0]?-1:1;
+    const current=seasonMonths(setting,parisMonth()),target=seasonMonths(setting,month);
+    const index=value=>{const [year,m]=value.split('-').map(Number);return year*12+m;};
+    const shift=(index(target[0])-index(current[0]))/current.length;
     state.calendarShift=shift;state.calendarMonth=month;state.calendarDay=null;
   }
   if(prior==='month'&&view!=='month'){
@@ -72,7 +73,7 @@ export function revealCreatedEvent(event){
   const date=start?Number(start.startsAt):Date.now(),wanted=homeView();
   if(wanted==='month')setHomeView('week');
   state.weekOffset=(weekStart(date)-weekStart())/7;
-  if(wanted==='month'){setHomeView('month');state.calendarMonth=parisMonth(date);state.calendarDay=start?.date||null;}
+  if(wanted==='month'){setHomeView('month');const month=parisMonth(date),setting=state.eventTdz?state.tdzSeason:null,current=seasonMonths(setting,parisMonth()),target=seasonMonths(setting,month);const index=value=>{const [year,m]=value.split('-').map(Number);return year*12+m;};state.calendarShift=(index(target[0])-index(current[0]))/current.length;state.calendarMonth=month;state.calendarDay=start?.date||null;}
 }
 export function homeViewSwitch(){return '<div class="cal-view" role="group" aria-label="Affichage">'+[['week','Semaine'],['month','Mois'],['list','Liste']].map(([k,label])=>button('tdz-home-view',label,'data-view="'+k+'" aria-pressed="'+(homeView()===k)+'"','event-filter-button')).join('')+'</div>';}
 export function selectHomeFilter(k){
