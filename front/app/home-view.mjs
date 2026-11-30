@@ -1,6 +1,6 @@
 import {mainNavigation} from '../main-navigation.mjs';
 import {soloEventCounts} from '../solo-card-counts.mjs';
-import {fusedTdzHome,homeView,homeViewSwitch,homeFilterBar,homeWeekNav,agendaDays,filterHomeEvents,homePriority,homeCreateMenu} from './tdz-home-state.mjs';
+import {fusedTdzHome,homeView,homeViewSwitch,homeFilterBar,homeWeekNav,agendaDays,filterHomeEvents,homePriority,homeCreateMenu,homeAdvancedPanel} from './tdz-home-state.mjs';
 import {weekStart,parisDay} from '../week-days.mjs';
 import {parisMonth} from '../../shared/season.mjs';
 import {eventSchedule} from '../schedule.mjs';
@@ -11,7 +11,7 @@ import {contextHelpMarker as helpContext} from './core.mjs';
 import {simForEvent,SIMS} from '../../shared/catalog.mjs';
 import {app,nav,state,activeGame,esc,button,addMenu,isAdmin,can,circuitLabel,EVENT_TYPES,CATEGORIES,eventTypeBadge,officialBadge,schedulePendingBadge,eventBadge,eventCategoryCount,logo,dateLabel,countdown,groupEvents,notifyRender,notifyNav,otherGameEndurances} from './core.mjs';
 import {raceRangeBlock} from './planning.mjs';
-import {calendarType,seasonCalendar} from './season-calendar.mjs';
+import {calendarType,seasonCalendar,calendarMonths} from './season-calendar.mjs';
 import {loadArchive} from './core.mjs';
 import {crewsTodoCount} from './crews-page.mjs';
 import {dateBlock,dayLabel,timeLabel} from '../dates.mjs';
@@ -269,6 +269,7 @@ export {mySituation} from '../race-filters.mjs';
 // Unified month and list reuse the existing TDZ calendar and native event cards.
 export function renderTdzCalendar(message=''){
   state.page='week';state.currentEventId=null;
+  if(homeView()==='month')calendarMonths(state.eventTdz?state.tdzSeason:null);
   const needsArchive=homeView()==='month'?(!state.calendarMonth||state.calendarMonth<=parisMonth()):weekStart(Date.now(),Number(state.weekOffset)||0)*86400000<Date.now()-86400000;
   if(needsArchive&&!state.archiveLoaded&&!state.archiveLoading){
     state.archiveLoading=true;
@@ -281,7 +282,7 @@ export function renderTdzCalendar(message=''){
   const head='<h1 class="page-title">ACCUEIL</h1>'+homeViewSwitch();
   const notice=message?'<p class="creation-success" role="status">'+esc(message)+'</p>':'';
   const menu=homeCreateMenu();
-  const bar=homeFilterBar();
+  const bar=homeFilterBar(),advanced=homeAdvancedPanel();
   const decorate=event=>{
     if(isSolo(event))return [event];
     const streamed=event.departures.filter(d=>(d.availability||[]).some(reg=>reg.streamTime&&reg.status!=='unavailable'));
@@ -290,7 +291,7 @@ export function renderTdzCalendar(message=''){
   };
   if(homeView()==='month'){
     const calendar=seasonCalendar(visible.flatMap(decorate),{setting:state.eventTdz?state.tdzSeason:null,canEdit:state.eventTdz&&Boolean(state.tdzSeason)&&can('create_race')});
-    app.innerHTML='<div class="page-head cal-head">'+head+bar+calendar.head+menu+helpContext('events-calendar')+'</div>'+notice+calendar.body;
+    app.innerHTML='<div class="page-head cal-head">'+head+bar+calendar.head+menu+helpContext('events-calendar')+'</div>'+advanced+notice+calendar.body;
   }else{
     const monday=weekStart(Date.now(),Number(state.weekOffset)||0);
     const days=agendaDays(visible,monday),now=Date.now(),today=parisDay(now);
@@ -303,7 +304,7 @@ export function renderTdzCalendar(message=''){
     }).join('');
     const pending=Number(state.weekOffset||0)===0?visible.filter(event=>event.schedulePending||!event.departures.some(d=>!d.tbd&&d.date)):[];
     const pendingList=pending.map(event=>eventCard(eventSchedule(event,now),{agenda:true})).join('');
-    app.innerHTML='<div class="page-head home-head">'+head+homeWeekNav()+menu+'</div>'+bar+notice+'<div class="event-agenda tdz-agenda">'+(list||'<div class="empty">Aucun événement cette semaine.</div>')+(pendingList?'<section class="tdz-agenda-day tdz-agenda-pending"><h2 class="tdz-agenda-date">Dates à confirmer</h2><div class="event-list tdz-agenda-cards">'+pendingList+'</div></section>':'')+'</div>';
+    app.innerHTML='<div class="page-head home-head">'+head+homeWeekNav()+menu+'</div>'+bar+advanced+notice+'<div class="event-agenda tdz-agenda">'+(list||'<div class="empty">Aucun événement cette semaine.</div>')+(pendingList?'<section class="tdz-agenda-day tdz-agenda-pending"><h2 class="tdz-agenda-date">Dates à confirmer</h2><div class="event-list tdz-agenda-cards">'+pendingList+'</div></section>':'')+'</div>';
   }
   notifyRender();
 }
