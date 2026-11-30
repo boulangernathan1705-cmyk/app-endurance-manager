@@ -85,7 +85,7 @@ export function carLabel(car, fallback) {
   const short = carShortName(car);
   return `${carLogo(car)}${short === car ? esc(car) : `<span title="${esc(car)}">${esc(short)}</span>`}`;
 }
-export function badge(category) { return `<span class="event-category-badge ${categories[category]?.css || ''}">${logo(category)}<span>${esc(category)}</span></span>`; }
+export function badge(category,game=activeGame) { return `<span class="event-category-badge ${catalogForGame(game).categories[category]?.css || ''}">${logo(category,game)}<span>${esc(category)}</span></span>`; }
 // Info bubbles (data-tip, see front/tooltip.mjs) of the race badges.
 const EVENT_TYPE_TIPS = {special:'Course officielle ponctuelle, souvent sur un week-end, avec ses propres créneaux de départ.', private:'Course organisée par ta communauté.'};
 export function eventTypeBadge(type,game=activeGame) { const catalog=catalogForGame(game),types=catalog.eventTypes,key=types[type]?type:'private',item=types[key]; const tip=key==='lmu'?`Manche du championnat officiel de ${catalog.name}.`:EVENT_TYPE_TIPS[key]||''; return `<span class="event-type-badge ${item.css}" data-tip="${esc(tip)}">${esc(item.label)}</span>`; }
