@@ -1,5 +1,5 @@
 import {renderTimeAttack} from './time-attack-preview.mjs';
-import {fusedTdzHome,setHomeView,resetHomeDate} from './tdz-home-state.mjs';
+import {fusedTdzHome,setHomeView,resetHomeDate,toggleHomeAdvanced,resetHomeAdvanced} from './tdz-home-state.mjs';
 import {renderTdzCalendar} from './home-view.mjs';
 import {entryCommunities} from './core.mjs';
 import {submitRallyEvent} from './rally-form.mjs';
@@ -175,6 +175,9 @@ async function perform(action,target){
     case 'cal-mine': state.calendarMine=!state.calendarMine; renderHome(); break;
     case 'cal-kind': state.calendarKind=target.dataset.kind; state.calendarMine=false; renderHome(); break;
     case 'cal-season-edit': state.calendarSeasonOpen=!state.calendarSeasonOpen; if(fusedTdzHome()&&state.page==='week')renderTdzCalendar();else renderHome(); break;
+    case 'home-advanced-toggle': state.homeAdvancedOpen=!state.homeAdvancedOpen;renderWeek();break;
+    case 'home-advanced-filter': toggleHomeAdvanced(target.dataset.group,target.dataset.value);renderWeek();break;
+    case 'home-advanced-reset': resetHomeAdvanced();renderWeek();break;
     case 'race-filter-toggle': if(fusedTdzHome()&&state.page==='week')break; state.raceFilterOpen=!state.raceFilterOpen;renderHome();break;
     case 'race-filter': if(fusedTdzHome()&&state.page==='week')break;toggleRaceFilter(target.dataset.group,target.dataset.value);renderHome();break;
     case 'race-filter-reset': if(fusedTdzHome()&&state.page==='week')break;resetRaceFilters();renderHome();break;
