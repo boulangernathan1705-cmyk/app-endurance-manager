@@ -1,4 +1,13 @@
 // Lap times are integer milliseconds, not decimal seconds.
+// Six digits for M:SS.mmm, seven for MM:SS.mmm. Partial input is displayed progressively.
+export function formatLapInput(value) {
+  const digits = String(value ?? '').replace(/[^0-9]/g,'');
+  if (digits.length > 7) return digits; // Keep overlong input visible; validation must reject it, not truncate a lap.
+  const minutes = digits.length === 7 ? 2 : 1;
+  return digits.slice(0,minutes)
+    + (digits.length > minutes ? ':'+digits.slice(minutes,minutes+2) : '')
+    + (digits.length > minutes+2 ? '.'+digits.slice(minutes+2) : '');
+}
 export function parseLap(value) {
   const match = /^(\d{1,2}):([0-5]\d)[.,](\d{3})$/.exec(String(value ?? '').trim());
   if (!match) return null;
