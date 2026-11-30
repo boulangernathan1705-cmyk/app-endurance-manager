@@ -30,9 +30,10 @@ const text = (value,max,required=false) => {
 function photoValue(value) {
  if(value===undefined||value===null)return null;
  if(value==='')return '';
- if(typeof value!=='string'||value.length>400000||!/^data:image\/webp;base64,[A-Za-z0-9+/]+={0,2}$/.test(value))fail(400,'Photo invalide.');
+ if(typeof value!=='string'||value.length>400000||!/^data:image\/(?:webp|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/.test(value))fail(400,'Photo invalide.');
  let bytes;try{bytes=atob(value.slice(23));}catch{fail(400,'Photo invalide.');}
- if(bytes.slice(0,4)!=='RIFF'||bytes.slice(8,12)!=='WEBP')fail(400,'Photo invalide.');
+ const valid=value.startsWith('data:image/webp;')?bytes.slice(0,4)==='RIFF'&&bytes.slice(8,12)==='WEBP':bytes.charCodeAt(0)===255&&bytes.charCodeAt(1)===216&&bytes.charCodeAt(2)===255;
+ if(!valid)fail(400,'Photo invalide.');
  return value;
 }
 export async function timeAttackApi(path,method,request,env,actor,community,at=Date.now()) {
@@ -52,7 +53,7 @@ export async function timeAttackApi(path,method,request,env,actor,community,at=D
   if(!validStart(month)||(month>current&&!manages(actor)))fail(404,'Photo indisponible.');
   const row=await db.prepare('SELECT photo FROM time_attack_challenges WHERE community_id=? AND month=?').bind(cid,month).first();
   if(!row?.photo)fail(404,'Photo indisponible.');
-  return new Response(Uint8Array.from(atob(row.photo.slice(23)),c=>c.charCodeAt(0)),{headers:{'Content-Type':'image/webp','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
+  return new Response(Uint8Array.from(atob(row.photo.slice(23)),c=>c.charCodeAt(0)),{headers:{'Content-Type':row.photo.startsWith('data:image/jpeg;')?'image/jpeg':'image/webp','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
  }
  if(path==='/api/time-attack/combo'&&method==='PUT'){
   if(!manages(actor))fail(403,'Gestionnaire Time Attack requis.');
