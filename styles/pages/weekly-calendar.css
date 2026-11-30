@@ -413,3 +413,53 @@ html[data-game] #app .tdz-agenda .stream-card-actions > * {
     overflow-wrap: anywhere;
   }
 }
+
+/* Agenda endurance: use two real grid children, not a grid spanning through
+   display:contents. The artwork stretches to the content on every engine,
+   including iOS WebKit (which could otherwise clip the category badges). */
+html[data-game] #app .tdz-agenda button.race-card.agenda-endurance > .race-card-body {
+  grid-template-rows: auto !important;
+  align-items: stretch;
+}
+html[data-game] #app .tdz-agenda button.race-card.agenda-endurance .race-card-top {
+  display: flex !important;
+  grid-area: 1 / 1 !important;
+  align-self: stretch;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+html[data-game] #app .tdz-agenda button.race-card.agenda-endurance .race-card-top > .endurance-card-head {
+  flex: 1 1 0;
+  align-self: stretch !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  margin: 0 !important;
+}
+html[data-game] #app .tdz-agenda button.race-card.agenda-endurance .race-card-content {
+  display: flex !important;
+  flex-direction: column;
+  grid-area: 1 / 2 !important;
+  align-self: stretch;
+  min-width: 0;
+  width: auto !important;
+  gap: 4px;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+html[data-game] #app .tdz-agenda button.race-card.agenda-endurance .race-head {
+  width: 100% !important;
+  box-sizing: border-box;
+}
+html[data-game] #app .tdz-agenda button.race-card.agenda-endurance :is(.race-starts,.race-fill,.race-situation,.event-card-status) {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+}
+@media(max-width:760px) {
+  html[data-game] #app .tdz-agenda button.race-card.agenda-endurance .race-card-content { gap: 3px; }
+}

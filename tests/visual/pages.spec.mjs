@@ -70,7 +70,10 @@ test('endurance-list',async({page})=>{
     return route.fulfill({contentType:'application/json',body:JSON.stringify({events:[event]})});
   });
   await page.goto('/iracing/');
-  await expect(page.locator('button.race-card.is-endurance')).toContainText('Production Endurance Challenge');
+  await expect(page.locator('button.race-card.is-endurance')).toHaveCount(2);
+  await expect(page.locator('button.race-card.is-endurance').first()).toContainText('Production Endurance Challenge');
+  await expect(page.locator('.tdz-agenda-day[data-day]')).toHaveCount(2);
+  await expect(page.locator('.week-label')).toContainText('4 novembre');
   await settle(page);
   await expect(page.locator('#app')).toHaveScreenshot('endurance-list.png');
 });
