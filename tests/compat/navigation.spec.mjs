@@ -172,7 +172,7 @@ test('unified member navigation has no legacy Endurance or Events tabs on deskto
   for(const path of ['/lmu/#accueil','/iracing/#accueil','/simhub.html','/help.html']){
     await page.goto(path);
     const nav=page.locator('#navigation');
-    await expect(nav.getByText('Accueil',{exact:true})).toHaveCount(1);
+    await expect(nav.getByText('Calendrier',{exact:true})).toHaveCount(1);
     await expect(nav.locator('.nav-endurance-button,.nav-events-button')).toHaveCount(0);
     await expect(nav.getByText(/^Endurances?$/i)).toHaveCount(0);
     await expect(nav.getByText('Espace pilote',{exact:true})).toHaveCount(1);

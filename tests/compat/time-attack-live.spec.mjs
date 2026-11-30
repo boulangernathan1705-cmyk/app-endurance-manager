@@ -22,7 +22,7 @@ test('live TDZ challenge never shows preview data and saves through the API',asy
  await page.goto('/lmu/#time-attack');
  await expect(page.locator('.ta-page')).toContainText('Aucun combo publié');
  await expect(page.locator('.ta-page')).not.toContainText('Cadwell Park');
- await page.locator('.ta-manage summary').click();
+ await page.locator('.ta-manage > summary').click();
  await page.locator('[name=car]').fill(challenge.car);
  await page.locator('[name=circuit]').fill(challenge.circuit);
  await page.locator('[name=sim]').selectOption('ams2');

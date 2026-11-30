@@ -125,7 +125,7 @@ for(const scenario of [
   await expect(card).toBeVisible();
   await expect(page.locator('.week-grid')).not.toContainText('Stream du Nurburgring');
   // The actual Home action must reset the date, without losing the selected view.
-  await page.getByRole('button',{name:'Accueil',exact:true}).click();
+  await page.getByRole('button',{name:'Calendrier',exact:true}).click();
   await expect(page.locator('.week-label')).toContainText('Cette semaine');
   if(nextWeek){
     await expect(card).toHaveCount(0);
