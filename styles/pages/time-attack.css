@@ -181,3 +181,31 @@ html[data-game] #app .ta-home-card:is(:hover,:focus-visible) { border-color:var(
   #app .home-layout > .home-side:has(> .ta-home-card) > :not(.ta-home-card) { order:-1; }
   #app .home-layout > .home-side > .ta-home-card { order:1; }
 }
+
+/* Independent challenge cards; keep the existing single-challenge layout. */
+#app .ta-challenges,#app .ta-challenge-column {display:grid;grid-template-columns:minmax(0,1fr);gap:var(--em-space-3);min-width:0;align-items:start}
+#app .ta-challenge {min-width:0}
+@media(min-width:980px){
+ #app .ta-multi {grid-template-columns:repeat(2,minmax(0,1fr))}
+ #app .ta-multi .ta-line {grid-template-columns:30px minmax(0,1fr) minmax(78px,auto) minmax(65px,auto);gap:5px}
+}
+#app .ta-cover {position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;background:transparent;cursor:zoom-in}
+#app .ta-cover:focus-visible {outline:2px solid var(--em-accent);outline-offset:-4px}
+#app .ta-hero.ta-has-photo .ta-art {min-height:145px}
+#app .ta-gallery {min-width:0;color:var(--em-muted);font-size:var(--em-text-sm)}
+#app .ta-gallery summary {cursor:pointer;font-weight:700}
+#app .ta-gallery-grid,#app .ta-edit-gallery {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px;min-width:0}
+#app .ta-gallery-thumb {padding:0;border:1px solid var(--em-border);border-radius:var(--em-radius-md);overflow:hidden;background:var(--em-panel);cursor:zoom-in}
+#app .ta-gallery-thumb img,#app .ta-edit-gallery img {width:100%;height:auto;aspect-ratio:16/10;object-fit:contain;display:block}
+#app .ta-media-fields {grid-column:1/-1;display:grid;gap:8px;min-width:0}
+#app .ta-media-fields .ta-edit-gallery:empty {display:none}
+#app .ta-media-fields .ta-logo-edit {display:flex;align-items:center;gap:10px}
+#app .ta-sim-logo,#app .ta-logo-edit img {width:48px;height:40px;object-fit:contain}
+#app .ta-image-dialog {max-width:min(95vw,1300px);max-height:92vh;padding:12px;border:1px solid var(--em-border);border-radius:var(--em-radius-md);background:var(--em-panel);color:var(--em-text);box-sizing:border-box}
+#app .ta-image-dialog::backdrop {background:rgba(0,0,0,.8)}
+#app .ta-image-dialog img {display:block;max-width:100%;max-height:78vh;object-fit:contain;margin:8px auto 0}
+#app .ta-home-combo {display:grid;gap:4px;min-width:0;padding:4px 0}
+#app .ta-home-combo p {margin:0;font-size:var(--em-text-sm);overflow-wrap:anywhere}
+#app .ta-archive-controls {display:flex;gap:12px;flex-wrap:wrap}
+#app .ta-edit-gallery label {min-width:0}
+@media(max-width:760px){#app .ta-gallery-grid,#app .ta-edit-gallery {grid-template-columns:repeat(2,minmax(0,1fr))}}
