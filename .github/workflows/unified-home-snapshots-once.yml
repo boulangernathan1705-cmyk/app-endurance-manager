@@ -1,0 +1,75 @@
+name: Unified home snapshot refresh (one time)
+on:
+  pull_request:
+    branches: [dev]
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+jobs:
+  refresh:
+    if: github.event.pull_request.number == 944 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feature/unified-home-navigation'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    env:
+      COMPAT_BASE_URL: http://localhost:8787
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: true
+      - name: Refuse any branch other than the approved preview
+        run: |
+          test "${{ github.head_ref }}" = feature/unified-home-navigation
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
+          if git log -1 --format=%s | grep -Fx 'Refresh unified home visual references'; then
+            echo "Snapshot refresh already committed."
+            echo "SKIP_REFRESH=1" >> "$GITHUB_ENV"
+          fi
+      - uses: actions/setup-node@v4
+        if: env.SKIP_REFRESH != '1'
+        with:
+          node-version: '22.13.0'
+          cache: npm
+      - if: env.SKIP_REFRESH != '1'
+        run: npm ci --no-audit --no-fund
+      - if: env.SKIP_REFRESH != '1'
+        run: npx playwright install --with-deps chromium
+      - if: env.SKIP_REFRESH != '1'
+        run: npm run build:workers
+        env:
+          LOCAL_HTTP: '1'
+      - if: env.SKIP_REFRESH != '1'
+        run: npx --yes wrangler@4.138.0 d1 migrations apply DB --local
+      - if: env.SKIP_REFRESH != '1'
+        name: Start local fixture server
+        run: |
+          LOCAL_HTTP=1 npx --yes wrangler@4.138.0 dev --port 8787 --var APP_ORIGIN:http://localhost:8787 --var DISCORD_CLIENT_ID:ci --var DISCORD_CLIENT_SECRET:ci > wrangler-dev.log 2>&1 &
+          for i in {1..60}; do
+            if curl --fail --silent --max-time 5 "${COMPAT_BASE_URL}/api/session" | grep -q '"discordReady"'; then exit 0; fi
+            sleep 2
+          done
+          cat wrangler-dev.log
+          exit 1
+      - if: env.SKIP_REFRESH != '1'
+        name: Generate only the changed visual references
+        run: npm run visual:test -- --update-snapshots=all --grep '^accueil$|^equipages$|^endurance-list$|^endurance-list-lmu$|^endurance-lmu-artwork-catalog$'
+      - if: env.SKIP_REFRESH != '1'
+        name: Commit only the approved PNG paths to the preview branch
+        run: |
+          git add -- tests/visual/__screenshots__/accueil-{desktop,mobile}.png tests/visual/__screenshots__/equipages-mobile.png tests/visual/__screenshots__/endurance-list-{desktop,mobile}.png tests/visual/__screenshots__/endurance-list-lmu-{desktop,mobile}.png tests/visual/__screenshots__/endurance-lmu-artwork-catalog-{desktop,mobile}.png
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Refresh unified home visual references'
+          git push origin HEAD:refs/heads/feature/unified-home-navigation
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unified-home-snapshots
+          path: |
+            tests/visual/__screenshots__/
+            test-results/
+          retention-days: 7
