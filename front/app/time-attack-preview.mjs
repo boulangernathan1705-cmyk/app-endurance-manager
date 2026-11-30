@@ -183,6 +183,7 @@ async function goComboStep(form,target){
  if(wanted<1||wanted>4)return;
  note(form,'');
  if(wanted>current){
+  if(liveManage==='new'&&!form.querySelector('[name="sim"]:checked')){showComboStep(form,1);note(form,'Choisis un simulateur pour continuer.');return;}
   for(let n=1;n<wanted;n++){
    for(const field of form.querySelectorAll('[data-ta-pane="'+n+'"] input,[data-ta-pane="'+n+'"] select,[data-ta-pane="'+n+'"] textarea')){
     if(!field.checkValidity()){showComboStep(form,n);field.reportValidity();return;}
