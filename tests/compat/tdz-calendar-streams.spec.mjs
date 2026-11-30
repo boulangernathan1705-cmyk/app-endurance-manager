@@ -70,6 +70,13 @@ for(const width of [1440,390])test(`EVENT TDZ month: streamed endurances, one st
   await expect(page.getByRole('button',{name:'Events TDZ',exact:true})).toHaveAttribute('aria-pressed','true');
   await page.getByRole('button',{name:'Tout',exact:true}).click();
   await expect(page.locator('.cal')).toContainText('6h de Spa');
+  const endu=grid.locator(width>700?'.cal-cell.is-endurance':'.cal-line.is-endurance',{hasText:'6h de Spa'});
+  await expect(endu).toBeVisible();
+  await expect(endu.locator('.cal-sim-mark')).toHaveText('LMU');
+  await expect(endu.locator('.cal-duration')).toHaveText('6H');
+  const photo=endu.locator('.endurance-card-head');
+  expect(await photo.evaluate(el=>getComputedStyle(el,'::before').display)).not.toBe('none');
+  expect(await photo.evaluate(el=>getComputedStyle(el,'::before').backgroundImage)).toContain('/spa.webp');
   await page.getByRole('button',{name:'Events TDZ',exact:true}).click();
   await expect(page.locator('.cal')).not.toContainText('6h de Spa');
   // The day number selects the day; clicking an event itself opens that race.

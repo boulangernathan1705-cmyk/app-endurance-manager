@@ -200,3 +200,31 @@
   .cal .cal-dots em{text-align:center;padding:0}
   .cal .cal-day.past .cal-dots{opacity:.8}.cal .cal-day.past .cal-line{opacity:1}
 }
+
+
+/* Endurance-only monthly artwork. Use the existing circuit image and simulator identity. */
+.cal .cal-cell.is-endurance .endurance-card-head,
+.cal .cal-line.is-endurance .endurance-card-head{display:block;position:relative;isolation:isolate;width:100%;height:100%;min-height:0;min-width:0;padding:0;border:0;border-radius:4px;overflow:hidden;background:var(--panel2);color:white}
+.cal .cal-cell.is-endurance .endurance-card-head::before,
+.cal .cal-line.is-endurance .endurance-card-head::before{display:block;background-image:linear-gradient(180deg,rgba(8,12,17,.75),transparent 65%),var(--endurance-photo);background-position:var(--track-focus-compact,var(--endurance-focus,center));background-size:cover}
+.cal .cal-cell.is-endurance .cal-endurance-band,
+.cal .cal-line.is-endurance .cal-endurance-band{position:absolute;inset:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:2px;min-width:0;padding:2px 3px;box-sizing:border-box;background:rgba(9,14,20,.78);border-left:2px solid var(--endurance-color);color:white;line-height:1.15}
+.cal .cal-endurance-band .cal-sim-mark{font-size:10px;font-weight:900;color:color-mix(in srgb,var(--endurance-color) 45%,white);white-space:nowrap;line-height:1.15}
+.cal .cal-endurance-band .cal-duration{font-size:9px;font-weight:800;white-space:nowrap}
+.cal .cal-feature.is-endurance .cal-art .endurance-card-head{border-radius:0}
+.cal .cal-feature.is-endurance .cal-endurance-band{padding:4px 5px}
+.cal .cal-feature.is-endurance .cal-endurance-band .cal-sim-mark{font-size:12px}
+@media(max-width:700px){
+  .cal .cal-main .cal-grid{grid-template-rows:auto var(--mobile-rows);grid-auto-rows:80px}
+  .cal .cal-main .cal-day{height:auto;min-height:0}
+  .cal .cal-line.is-endurance{padding:0;gap:1px}
+  .cal .cal-line.is-endurance .cal-mobile-art{height:36px;width:100%}
+  .cal .cal-line.is-endurance .cal-endurance-band{padding:2px 1px;flex-wrap:wrap;gap:0 1px;justify-content:center}
+  .cal .cal-line.is-endurance .cal-endurance-band .cal-sim-mark{font-size:8px}
+  .cal .cal-line.is-endurance .cal-endurance-band .cal-duration{font-size:7px}
+  .cal .cal-dots.is-multiple .cal-line.is-endurance{display:grid;grid-template-columns:max-content minmax(0,1fr);justify-items:center;gap:2px;padding:0 1px}
+  .cal .cal-dots.is-multiple .cal-line.is-endurance .cal-mobile-art{width:auto;min-width:0;height:auto;overflow:visible}
+  .cal .cal-dots.is-multiple .cal-line.is-endurance .cal-sim-mark{font-size:8px;line-height:1.1;white-space:nowrap}
+  .cal .cal-dots.is-multiple .cal-line.is-endurance>b{font-size:8px;line-height:1.1;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  .cal .cal-dots.is-multiple .cal-line.is-endurance .cal-mobile-me{top:0;right:0;font-size:7px}
+}
