@@ -1,4 +1,5 @@
-import {fusedTdzHome,homeView,homeViewSwitch,homeFilters,homeFilterBar,selectHomeFilter,filterHomeEvents,homePriority} from './tdz-home-state.mjs';
+import {fusedTdzHome,homeView,homeViewSwitch,homeFilters,homeFilterBar,selectHomeFilter,filterHomeEvents,homePriority,homeCreateMenu,homeAdvancedPanel} from './tdz-home-state.mjs';
+import {timeAttackHomeCard} from './time-attack-preview.mjs';
 import {memoHref} from '../../shared/memo-links.mjs';
 import {enduranceArtwork, enduranceCardDuration, enduranceCardIdentity, enduranceSim, endurancePreviewClass, enduranceStartIcon} from '../endurance-card.mjs';
 // « Accueil » (audit R25 + R26): the week at a glance, the pilot's next race beside it (none if signed up nowhere), and
@@ -309,7 +310,7 @@ export function renderWeek(message=''){
   const days=weekStarts(tdz?filterHomeEvents(all):all,monday).map(day=>{
     const items=day.items.filter(item=>tdz||keep(item,chosen));
     // Stable sort preserves the existing chronological order within each group.
-    if(tdz)items.sort((a,b)=>priority(a)-priority(b));
+    if(state.eventTdz&&state.soloRaces)items.sort((a,b)=>priority(a)-priority(b));
     return {...day,items};
   });
   const range=`du ${monthDay.format(dateOf(monday))} au ${monthDay.format(dateOf(monday+6))}`;
@@ -329,17 +330,19 @@ export function renderWeek(message=''){
       <div class="week-day-list">${day.shown.map(item=>block(item,now)).join('')}${doneLine(day)}${day.items.length?'':'<p class="week-empty">—</p>'}</div>
     </section>`).join('');
   const widths=shown.map(day=>`minmax(0,${day.weight}fr)`).join(' ');
-  const name=String(state.user?.name||'').trim().split(/\s+/)[0],side=nextBox(all,now)+crewsBox(),box=side?`<div class="home-side">${side}</div>`:'';
+  const name=String(state.user?.name||'').trim().split(/\s+/)[0],side=nextBox(all,now)+timeAttackHomeCard()+crewsBox(),box=side?`<div class="home-side">${side}</div>`:'';
   // Admins create an event or announce a stream from here too (Nathan 2026-11-01), as on the events page.
-  const create=can('create_race')&&state.soloRaces?`<div class="home-create">${addMenu([['create','🏁 Événement','data-format="solo"'],['create-stream','🎙 Stream']])}</div>`:'';
+  const create=homeCreateMenu();
+  const pending=offset===0?filterHomeEvents(all).filter(event=>event.schedulePending||!(event.departures||[]).some(d=>!d.tbd&&d.date)):[];
+  const pendingBlock=pending.length?`<section class="tdz-agenda-day tdz-agenda-pending"><h2 class="tdz-agenda-date">Dates à confirmer</h2><div class="event-list">${pending.map(event=>openRace(event,esc(event.name),'secondary-button')).join('')}</div></section>`:'';
   const weekLabel=offset===0?'Cette semaine':offset===1?'La semaine prochaine':offset===-1?'La semaine dernière':`Semaine du ${monthDay.format(dateOf(monday))}`;
-  app.innerHTML=`<div class="page-head home-head"><h1 class="page-title">${name?`SALUT ${esc(name.toLocaleUpperCase('fr-FR'))}`:'ACCUEIL'}</h1>${fusedTdzHome()?homeViewSwitch():''}
+  app.innerHTML=`<div class="page-head home-head"><h1 class="page-title">${name?`SALUT ${esc(name.toLocaleUpperCase('fr-FR'))}`:'CALENDRIER'}</h1>${fusedTdzHome()?homeViewSwitch():''}
       <div class="week-nav" role="group" aria-label="Changer de semaine">${button('week','‹','data-offset="-1" aria-label="Semaine précédente"','secondary-button week-step')}<span class="week-label">${esc(weekLabel)}<small>${esc(range)}</small></span>${button('week','›','data-offset="1" aria-label="Semaine suivante"','secondary-button week-step')}${offset?button('week','Revenir à cette semaine','data-offset="0"','link-button week-back'):''}</div>${create}</div>
     ${message?`<p class="creation-success" role="status">${esc(message)}</p>`:''}<div class="home-layout${box?'':' is-full'}">
       <section class="home-week" aria-label="${esc(weekLabel)}">
-        ${fusedTdzHome()?homeFilterBar():`<div class="event-filter week-filters" role="group" aria-label="Filtrer la semaine">${filters}</div>`}
+        ${fusedTdzHome()?homeFilterBar()+homeAdvancedPanel():`<div class="event-filter week-filters" role="group" aria-label="Filtrer la semaine">${filters}</div>`}
         <div class="week-grid${days.some(day=>day.items.length)?'':' is-quiet'}" style="--week-columns:${widths}">${columns}</div>
-      </section>
+      ${pendingBlock}</section>
       ${box}
     </div>`;
   notifyRender();

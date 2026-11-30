@@ -181,6 +181,11 @@ test('community admins set the permissions of each Discord role and the modules'
   assert.equal((await as(BOSS,`roles/${SAFE_ROLE}`,'PUT',{permissions:['everything']})).status,400);
   assert.equal((await as(BOSS,'roles/999999999999999999','PUT',{permissions:[]})).status,404,'only roles of the server');
   assert.ok((await communityAccess(env,{user:{id:PILOT}},{...(await import('../server/community.mjs')).DEFAULT_COMMUNITY_SLUG&&{id:DEV_COMMUNITY,slug:'commu-dev',discordGuildId:GUILD,modules:{}}})).permissions.has('crews'));
+  assert.equal((await as(BOSS,`roles/${SAFE_ROLE}`,'PUT',{permissions:['time_attack']})).status,200);
+  const taAccess=await communityAccess(env,{user:{id:PILOT}},{id:DEV_COMMUNITY,slug:'commu-dev',discordGuildId:GUILD,modules:{}});
+  assert.ok(taAccess.permissions.has('time_attack'));
+  assert.ok(!taAccess.permissions.has('admin'));
+  assert.equal((await as(PILOT,'settings')).status,403);
   assert.equal((await as(BOSS,'modules','PATCH',{iracingImport:true,discordWeekly:false})).status,200);
   assert.equal((await as(BOSS,'modules','PATCH',{safeGuideUrl:'https://evil.example/x'})).status,400,'only a Discord link');
   assert.equal((await as(BOSS,'modules','PATCH',{safeGuideUrl:'https://discord.com/channels/1/2'})).status,200);

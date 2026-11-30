@@ -1,4 +1,5 @@
-import {fusedTdzHome,setHomeView,resetHomeDate} from './tdz-home-state.mjs';
+import {renderTimeAttack} from './time-attack-preview.mjs';
+import {fusedTdzHome,setHomeView,resetHomeDate,toggleHomeAdvanced,resetHomeAdvanced} from './tdz-home-state.mjs';
 import {renderTdzCalendar} from './home-view.mjs';
 import {entryCommunities} from './core.mjs';
 import {submitRallyEvent} from './rally-form.mjs';
@@ -150,6 +151,7 @@ async function perform(action,target){
       if (overlay?.returnFocus?.isConnected) overlay.returnFocus.focus();
       break;
     }
+    case 'time-attack': if(state.timeAttackPreview)renderTimeAttack();break;
     case 'home': if(target.dataset.list==='solo'&&fusedTdzHome()){resetHomeDate();renderWeek();break;} if(target.dataset.list==='endurance'&&state.soloRaces&&!simChosen()){openSimChooser();break;} if(target.dataset.list)state.listFormat=target.dataset.list; renderHome(); break;
     case 'planning-community': togglePlanningCommunity(target.dataset.community||''); renderEvent(); break;
     // EVENT TDZ calendar (season-calendar.mjs): a month of the season, another season, a day on the phone, my entries.
@@ -173,6 +175,9 @@ async function perform(action,target){
     case 'cal-mine': state.calendarMine=!state.calendarMine; renderHome(); break;
     case 'cal-kind': state.calendarKind=target.dataset.kind; state.calendarMine=false; renderHome(); break;
     case 'cal-season-edit': state.calendarSeasonOpen=!state.calendarSeasonOpen; if(fusedTdzHome()&&state.page==='week')renderTdzCalendar();else renderHome(); break;
+    case 'home-advanced-toggle': state.homeAdvancedOpen=!state.homeAdvancedOpen;renderWeek();break;
+    case 'home-advanced-filter': toggleHomeAdvanced(target.dataset.group,target.dataset.value);renderWeek();break;
+    case 'home-advanced-reset': resetHomeAdvanced();renderWeek();break;
     case 'race-filter-toggle': if(fusedTdzHome()&&state.page==='week')break; state.raceFilterOpen=!state.raceFilterOpen;renderHome();break;
     case 'race-filter': if(fusedTdzHome()&&state.page==='week')break;toggleRaceFilter(target.dataset.group,target.dataset.value);renderHome();break;
     case 'race-filter-reset': if(fusedTdzHome()&&state.page==='week')break;resetRaceFilters();renderHome();break;
@@ -263,6 +268,7 @@ async function perform(action,target){
       await refreshAfterSave(result.disabled?'La synchronisation iRacing est désactivée.':result.partial?'Calendrier iRacing partiellement mis à jour.':parts.length?`Calendrier iRacing mis à jour : ${parts.join(', ')}.`:'Calendrier iRacing déjà à jour.');
       break;
     }
+    case 'create-endurance': {const game=target.dataset.game;if(!can('create_race')||!['lmu','iracing'].includes(game))break;if(game!==activeGame){location.href=`/${game}/#nouvelle-endurance`;break;}state.listFormat='endurance';renderEventForm();break;}
     case 'create': if(target.dataset.format)state.listFormat=target.dataset.format; renderEventForm(); break;
     case 'create-stream': if(!can('create_race'))throw Error('Tu n’as pas l’autorisation d’annoncer un stream.'); state.listFormat='solo'; renderStreamForm(); break;
     case 'edit-event': { const {details}=await api(`/api/events/${event.id}/edit-details`);renderEventForm({...event,details},{focusPassword:target.hasAttribute('data-focus-password')});break; }
@@ -339,7 +345,7 @@ document.addEventListener('error',event=>{const image=event.target;if(image inst
 setInterval(()=>document.querySelectorAll('[data-countdown]').forEach(element=>{element.textContent=countdown(Number(element.dataset.countdown));}),1000);
 
 async function start(){
-  try{const authError=new URLSearchParams(location.search).get('auth');if(authError){history.replaceState(null,'',location.pathname);state.flash='La connexion Discord n’a pas abouti. Tu peux réessayer.';}await load();renderNav();installRouter({renderHome,renderEvent,renderMyEntries,renderWeek,renderCrewsPage});await applyRoute(routeFromLocation(),state.flash);installAutoRefresh(refresh);}catch(error){app.innerHTML='<h1 class="page-title">ENDURANCE MANAGER</h1>';showError(error);}
+  try{const authError=new URLSearchParams(location.search).get('auth');if(authError){history.replaceState(null,'',location.pathname);state.flash='La connexion Discord n’a pas abouti. Tu peux réessayer.';}await load();renderNav();installRouter({renderHome,renderEvent,renderMyEntries,renderWeek,renderCrewsPage,renderTimeAttack,renderEventForm});await applyRoute(routeFromLocation(),state.flash);installAutoRefresh(refresh);}catch(error){app.innerHTML='<h1 class="page-title">ENDURANCE MANAGER</h1>';showError(error);}
 }
 start();
 

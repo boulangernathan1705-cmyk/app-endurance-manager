@@ -1,8 +1,8 @@
 // Keeps the address bar in sync with the page, so a race can be shared as a link
 // (/lmu/#event=<id>) and the browser Back button returns to the previous page.
 // The events calendar (every sim) has its own address, /events/, so a copied link never names a sim.
-import {fusedTdzHome,setHomeView,homeFilters,selectHomeFilter,resetHomeDate} from './tdz-home-state.mjs';
-import {app,state,activeGame,loadArchive,showError} from './core.mjs';
+import {fusedTdzHome,setHomeView,setHomeFilters,resetHomeDate,homeView,homeFilters} from './tdz-home-state.mjs';
+import {app,state,activeGame,loadArchive,showError,can} from './core.mjs';
 
 const EVENT_HASH=/^#event=([a-f0-9-]{36})$/;
 const ENTRIES_HASH='#inscriptions';
@@ -16,6 +16,10 @@ const EVENTS_PATH='/events/';
 const onEvents=()=>/^\/events\/?$/i.test(location.pathname);
 let views=null;
 let homeScroll=0;
+const homeScope=()=>JSON.stringify([state.community?.id||'',state.user?.id||'']);
+const homeSnapshot=()=>({scope:homeScope(),view:homeView(),filters:[...homeFilters()],weekOffset:state.weekOffset||0,calendarShift:state.calendarShift||0,calendarMonth:state.calendarMonth||null,calendarDay:state.calendarDay||null,scroll:scrollY});
+function saveHomeHistory(){if(location.hash.toLowerCase()===WEEK_HASH&&state.page==='week')history.replaceState({...history.state,emHome:homeSnapshot()},'',location.href);}
+function restoreHome(snapshot){setHomeView(snapshot.view);setHomeFilters(snapshot.filters);state.weekOffset=snapshot.weekOffset;state.calendarShift=snapshot.calendarShift;state.calendarMonth=snapshot.calendarMonth;state.calendarDay=snapshot.calendarDay;state.calendarStep=0;homeScroll=snapshot.scroll||0;}
 
 export function routeFromLocation(){
   const match=location.hash.match(EVENT_HASH);
@@ -26,8 +30,10 @@ export function routeFromLocation(){
   if(hash===SOLO_HASH){history.replaceState(null,'',EVENTS_PATH+location.search);return {page:'home',list:'solo'};}
   if(hash!==location.hash&&hash===ENTRIES_HASH)history.replaceState(null,'',location.pathname+location.search+hash);
   if(hash===ENTRIES_HASH)return {page:'my-entries'};
-  if(hash===OLD_WEEK_HASH){history.replaceState(null,'',location.pathname+location.search+WEEK_HASH);return {page:'week'};}
-  if(hash===WEEK_HASH)return {page:'week'};
+  if(hash===OLD_WEEK_HASH){history.replaceState(null,'',location.pathname+location.search+WEEK_HASH);return {page:'week',forceWeek:true};}
+  if(hash===WEEK_HASH){const back=globalThis.performance?.getEntriesByType('navigation')?.[0]?.type==='back_forward';return {page:'week',restore:back?history.state?.emHome:null};}
+  if(hash==='#nouvelle-endurance')return {page:'new-endurance'};
+  if(hash==='#time-attack')return {page:'time-attack'};
   const crews=location.hash.match(CREWS_HASH);
   if(crews)return {page:'crews',departureId:crews[1]||''};
   if(onEvents())return {page:'home',list:'solo'};
@@ -39,6 +45,7 @@ function addressFor(detail){
   if(detail.page==='event'&&detail.eventId)return `${here}#event=${detail.eventId}`;
   if(detail.page==='my-entries')return `${here}${ENTRIES_HASH}`;
   if(detail.page==='week')return `${here}${WEEK_HASH}`;
+  if(detail.page==='time-attack')return `${here}#time-attack`;
   if(detail.page==='crews')return `${here}#equipages${state.crewsFocus?`=${state.crewsFocus}`:''}`;
   if(detail.page==='home')return detail.list==='solo'?EVENTS_PATH+location.search:onEvents()?`/${activeGame}/${location.search}`:here;
   return null; // Event form: keep the current address.
@@ -62,19 +69,22 @@ export async function applyRoute(route,message=''){
     views.renderHome(message||'Cette course n’est plus disponible.');
     return;
   }
+  if(route.page==='new-endurance'&&state.access==='member'&&can('create_race')){history.replaceState(null,'',`/${activeGame}/${location.search}${WEEK_HASH}`);state.listFormat='endurance';views.renderEventForm();return;}
+  if(route.page==='time-attack'){if(state.timeAttackPreview){views.renderTimeAttack();return;}views.renderHome(message);return;}
   if(route.page==='my-entries'){views.renderMyEntries();return;}
   // A visitor (no access yet) sees the list of races.
-  if(route.page==='week'&&state.access==='member'){resetHomeDate();views.renderWeek();return;}
+  if(route.page==='week'&&state.access==='member'){if(route.restore?.scope===homeScope())restoreHome(route.restore);else {if(route.forceWeek)setHomeView('week');resetHomeDate();}views.renderWeek(message);return;}
   if(route.page==='crews'&&views.renderCrewsPage(route.departureId))return;
   if(route.page==='week'){views.renderHome(message);return;}
   if(route.list==='solo'&&fusedTdzHome()){
     let saved='';try{saved=localStorage.getItem('calendar-view:solo')||'';}catch{}
     setHomeView(saved==='list'?'list':'month');
     resetHomeDate();
-    selectHomeFilter('all');selectHomeFilter('event');
+    setHomeFilters(state.soloRaces?['event']:[]);
     history.replaceState(null,'',`/${activeGame}/${location.search}${WEEK_HASH}`);
     views.renderWeek();return;
   }
+  if(route.list==='endurance'&&fusedTdzHome()){setHomeView('list');resetHomeDate();setHomeFilters([activeGame]);history.replaceState(null,'',`/${activeGame}/${location.search}${WEEK_HASH}`);views.renderWeek(message);return;}
   if(route.list)state.listFormat=route.list==='solo'&&!state.soloRaces?'endurance':route.list;
   views.renderHome(message);
 }
@@ -82,20 +92,25 @@ export async function applyRoute(route,message=''){
 export function installRouter(renderers){
   views=renderers;
   let currentPage=state.page;
+  document.addEventListener('click',saveHomeHistory,true);
+  addEventListener('pagehide',saveHomeHistory);
   document.addEventListener('endurance:render',event=>{
     const detail=event.detail||{};
-    if(currentPage==='home'&&detail.page!=='home')homeScroll=scrollY;
+    if(['home','week'].includes(currentPage)&&!['home','week'].includes(detail.page))homeScroll=scrollY;
     const changedPage=detail.page!==currentPage;
     currentPage=detail.page;
     const wanted=addressFor(detail);
-    if(wanted===null||location.pathname+location.search+location.hash===wanted)return;
-    history.pushState(null,'',wanted);
+    if(wanted===null)return;
+    if(location.pathname+location.search+location.hash!==wanted)history.pushState(null,'',wanted);
+    else {if(detail.page==='week')saveHomeHistory();return;}
+    if(detail.page==='week')saveHomeHistory();
     if(changedPage||detail.page==='event')bringPageIntoView();
   });
   addEventListener('popstate',()=>{
     const route=routeFromLocation();
+    if(route.page==='week'&&history.state?.emHome)route.restore=history.state.emHome;
     applyRoute(route).then(()=>{
-      if(route.page==='home')requestAnimationFrame(()=>scrollTo(0,homeScroll));
+      if(['home','week'].includes(route.page))requestAnimationFrame(()=>scrollTo(0,homeScroll));
       else bringPageIntoView();
     }).catch(showError);
   });

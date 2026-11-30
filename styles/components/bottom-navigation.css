@@ -22,3 +22,28 @@
   body.has-tab-bar .site-nav-shell #navigation .nav-sections .nav-game-switcher { order: 0; flex: 0 0 auto; margin: 0; }
   body.has-tab-bar .site-nav-shell #navigation .nav-game-switcher-button { flex: 0 0 auto; min-height: 32px !important; padding: 0 12px !important; font-size: 12.5px !important; }
 }
+
+/* The TDZ preview can add a sixth or seventh tab; keep every target accessible
+   without a wider-than-viewport grid, and allow two-line labels. */
+@media (max-width: 760px) {
+  .tab-bar:has([data-tab="nav-time-attack-button"]) {
+    grid-auto-columns: minmax(0,1fr);
+    box-sizing:border-box;
+  }
+  .tab-bar:has([data-tab="nav-time-attack-button"]) a {
+    min-width:0;
+    min-height:44px;
+    box-sizing:border-box;
+    align-content:start;
+    text-align:center;
+    font-size:clamp(9px,2.6vw,10.5px);
+    padding-inline:1px;
+  }
+  .tab-bar:has([data-tab="nav-time-attack-button"]) a span {
+    min-width:0;
+    max-width:100%;
+    white-space:normal;
+    overflow-wrap:anywhere;
+  }
+  .tab-bar:has([data-tab="nav-time-attack-button"]) svg { width:22px; height:22px; }
+}

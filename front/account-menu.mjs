@@ -3,9 +3,9 @@ import {installContextHelp} from './context-help.mjs';
 import './tooltip.mjs?v=2';
 import {showCommunityIntro} from './community-intro.mjs';
 import {installNotifications} from './notifications.mjs?v=1';
-import {simChosen, openSimChooser} from './sim-chooser.mjs';
+import {mainNavigation} from './main-navigation.mjs';
 // On a phone, the main sections go to a bar at the bottom of the screen.
-import './tab-bar.mjs?v=2';
+import './tab-bar.mjs?v=3-unified-home';
 const root = document.getElementById('account-menu-root');
 
 const roleLabel = role => ({admin:'Administrateur',organizer:'Organisateur',pilot:'Pilote'}[role] || 'Pilote');
@@ -163,30 +163,34 @@ function showcaseBanner(platformDiscordUrl) {
   bar.after(banner);
 }
 
-// Pages outside the races (help, administration, news…): the same sections as the race pages (EVENT TDZ,
-// ENDURANCES, Mes inscriptions), then the page's own tabs. The LMU / iRacing switch stays in Endurance.
+// A tab left by a previous navigation version must not survive alongside Accueil.
+const legacySection=item=>item.matches('.nav-events-button,.nav-endurance-button,[data-list="endurance"],[data-list="solo"]') || /^(endurance?s?|event(?:s)?(?: tdz)?)$/i.test(item.textContent.trim());
+function removeObsoleteMemberTabs(session){
+  const nav=document.getElementById('navigation');
+  if(!nav||session.access!=='member')return;
+  const clean=()=>{
+    if(!nav.querySelector('.nav-week-button'))return;
+    for(const item of nav.querySelectorAll('.nav-sections .nav-section-button'))if(legacySection(item))item.remove();
+  };
+  clean();
+  new MutationObserver(clean).observe(nav,{childList:true,subtree:true});
+}
+
+// Standalone pages use the same unified navigation as Accueil. Keep only page-specific extra tabs.
 function unifyNav(session) {
   const nav = document.getElementById('navigation');
   if (!nav || document.documentElement.dataset.game || location.pathname === '/') return;
-  if (session.access !== 'member' || session.openSite) return;
+  if (session.access !== 'member') return;
   const sim = document.querySelector('[data-module-link]') ? 'lmu' : /(?:^|;\s*)em_sim=(lmu|iracing)(?:;|$)/.exec(document.cookie)?.[1] || 'lmu';
-  const link = (href, label, extra = '') => `<a class="nav-section-button${extra}" href="${href}">${esc(label)}</a>`;
-  const events = session.soloRaces === true;
-  const endurance = link(`/${sim}/`, 'ENDURANCES', ' nav-endurance-button');
-  // Équipages, like on the race pages, for those who may place pilots in crews.
-  const crews = Array.isArray(session.permissions) && session.permissions.includes('crews') ? link(`/${sim}/#equipages`, 'Équipages', ' nav-crews-button') : '';
-  const own = [...nav.querySelectorAll('.nav-sections .nav-section-button')].map(item => item.outerHTML).join('');
-  // Pilot space is community-wide, regardless of the currently selected simulator.
-  const plugin = session.combos === true && !own.includes('nav-plugin-button') ? link('/simhub.html', 'Espace pilote', ' nav-plugin-button') : '';
+  const sectionsForMember=mainNavigation(session,sim);
+  const own = [...nav.querySelectorAll('.nav-sections .nav-section-button')].filter(item=>!item.hidden&&!legacySection(item)&&!sectionsForMember.some(section=>item.classList.contains(section.css)||item.getAttribute('href')===section.href)).map(item=>item.outerHTML).join('');
   nav.querySelector('.nav-game-switcher')?.remove();
   for (const group of nav.querySelectorAll('.nav-sections')) group.remove();
-  const sections = document.createElement('div');
-  sections.className = 'nav-sections';
-  sections.setAttribute('role', 'group');
-  sections.setAttribute('aria-label', 'Sections');
-  sections.innerHTML = `${link(`/${sim}/#accueil`, 'Accueil', ' nav-week-button')}${events ? link('/events/', session.soloLabel || 'EVENT TDZ', ' nav-events-button') : ''}${endurance}${link(`/${sim}/#inscriptions`, 'Mes inscriptions', ' nav-entries-button')}${crews}${own}${plugin}`;
-  // Simulator not chosen yet: « Endurance » asks for it first.
-  if (events) sections.children[1].addEventListener('click', event => { if (!simChosen()) { event.preventDefault(); openSimChooser(); } });
+  const sections=document.createElement('div');
+  sections.className='nav-sections';
+  sections.setAttribute('role','group');
+  sections.setAttribute('aria-label','Sections');
+  sections.innerHTML=sectionsForMember.map(({href,label,css})=>`<a class="nav-section-button ${css}" href="${href}"${location.pathname==='/simhub.html'&&css==='nav-plugin-button'?' aria-current="page"':''}>${esc(label)}</a>`).join('')+own;
   nav.append(sections);
 }
 
@@ -203,14 +207,17 @@ async function loadSession() {
     applyCommunity(session.community, Array.isArray(session.communities) ? session.communities : [], session.openSite === true);
     if (session.openSite) showcaseBanner(session.platformDiscordUrl);
     // EVENT TDZ on: the banner leads to the events (all sims).
-    if (session.soloRaces === true && session.access === 'member')
-      for (const link of document.querySelectorAll('a.brand-button')) link.href = '/events/';
+    if (session.access === 'member' && !session.openSite) {
+      const sim=/(?:^|;\s*)em_sim=(lmu|iracing)(?:;|$)/.exec(document.cookie)?.[1]||'lmu';
+      for (const link of document.querySelectorAll('a.brand-button')) link.href = `/${sim}/#accueil`;
+    }
     // The LMU module's own tab (Plugin SimHub: simhub.html, fiches-combo.html): only for the roles that see the fiches combo.
     for (const link of document.querySelectorAll('[data-module-link]')) link.hidden = link.dataset.moduleLink === 'combos' && session.combos !== true;
     // The administration's own tabs (Administration · Diagnostics): only for those who may open them.
     const admin = Array.isArray(session.permissions) && session.permissions.includes('admin');
     if (!admin) for (const link of document.querySelectorAll('.nav-sections a[href="/members.html"], .nav-sections a[href="/diagnostics.html"]')) link.remove();
     unifyNav(session);
+    removeObsoleteMemberTabs(session);
     siteCommunityName = session.openSite ? '' : session.community?.name || '';
     if (session.user) {
       renderConnected(session.user, Array.isArray(session.communities) ? session.communities : []);
