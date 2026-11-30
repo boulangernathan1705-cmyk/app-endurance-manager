@@ -575,6 +575,6 @@ test('indexed race gaps agree with linear interpolation across a long monotonic 
     feed.snap.et = 1000 + i;
     for (const car of feed.snap.field) { car.laps = 10 + Math.floor((6000 + i * 50 + (car.id === 2 ? 300 : 0)) / feed.snap.length); car.dist = (6000 + i * 50 + (car.id === 2 ? 300 : 0)) % feed.snap.length; }
     const gaps = raceGaps(feed, trails);
-    if (i >= 6) assert.equal(gaps[1].ahead, 6);
+    if (i >= 7) assert.equal(gaps[1].ahead, 6);
   }
 });

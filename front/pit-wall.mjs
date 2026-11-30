@@ -112,10 +112,14 @@ document.addEventListener('sh-panel', () => { tellView(); if (shown() && view.st
 // Only the session under way: a car's feed in a new session replaces its earlier ones.
 function keep(input, pos = null) {
   view.raw.set(input.key, input);
-  const feed = readFeed(input, view.feeds.get(input.key));
+  const previous = view.feeds.get(input.key);
+  const feed = readFeed(input, previous);
+  if (previous && previous.since !== feed.since) {
+    motions.delete(input.key); teles.delete(input.key); frameGaps.delete(input.key);
+  }
   // The positions come with each message while the map is shown; without, the last ones stay.
   const at = Array.isArray(pos) ? new Map(pos.map(([id, x, z]) => [id, [x, z]]))
-    : new Map((view.feeds.get(input.key)?.snap.field || []).map(car => [car.id, [car.x, car.z]]));
+    : new Map((previous?.since === feed.since ? previous?.snap.field || [] : []).map(car => [car.id, [car.x, car.z]]));
   for (const car of feed.snap.field) [car.x, car.z] = at.get(car.id) || [null, null];
   for (const [key, other] of view.feeds) {
     if (key === feed.key || other.snap.me.vehicle !== feed.snap.me.vehicle) continue;
