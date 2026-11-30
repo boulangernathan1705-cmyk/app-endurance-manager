@@ -52,7 +52,7 @@ function compactCrew(departure,crew,game) {
   const names = (crew.registrationIds || [])
     .map(id => departure.availability.find(reg => String(reg.id) === String(id))?.name)
     .filter(Boolean);
-  return `<article class="ux-my-other-crew ${catalogForGame(game).catalogForGame(game).categories[crew.category]?.css||''}">
+  return `<article class="ux-my-other-crew ${catalogForGame(game).categories[crew.category]?.css||''}">
     <div class="ux-my-other-crew-main">${logo(crew.category,game)}<div><strong>${esc(crew.name)}</strong><span>${carLabel(crew.car,'Voiture à définir')}</span></div></div>
     <small>${names.length?esc(names.join(' · ')):'Aucun pilote affecté'}</small>
   </article>`;
@@ -95,7 +95,7 @@ function card({event,departure,reg}, grouped=false) {
     : [];
   const otherCrews = (departure.crews||[]).filter(item => item.id !== crew?.id).sort(crewSort(event));
 
-  const ownCrewBody = crew?`<article class="ux-my-own-crew ${categories[crew.category]?.css||''}">
+  const ownCrewBody = crew?`<article class="ux-my-own-crew ${catalogForGame(game).categories[crew.category]?.css||''}">
     <div class="ux-my-own-crew-head">
       <div class="ux-my-own-crew-identity">${logo(crew.category,game)}<div><strong>${esc(crew.name)}</strong><span>${carLabel(crew.car,'Voiture à définir')}</span></div></div>
       <span class="ux-my-crew-state">${crew.locked?'Équipage complet':'Équipage ouvert'}</span>
@@ -171,7 +171,7 @@ function raceCards(list){
           ${reg.managed?`<strong class="ux-managed-entry-name">${esc(reg.name)}</strong>`:''}
           <h2 class="event-name">${esc(event.name)}</h2>
           <span class="race-meta">${solo?soloCardMeta(event):esc(circuitLabel(event.circuit,enduranceSim(event)))}</span>
-          <span class="race-badges">${solo?accessBadge(event):eventTypeBadge(event.eventType)}${[...new Set(items.flatMap(item=>item.reg.groupCategories||[item.reg.category]))].filter(Boolean).map(badge).join('')}<span class="race-start">${starts.length} créneau${starts.length>1?'x':''}</span>${starts.map(start=>`<span class="race-start">${esc(new Date(start.startsAt).toLocaleDateString(localeTag(),{timeZone:'Europe/Paris',day:'numeric',month:'short'}))} · ${esc(departureLabel(start))}</span>`).join('')}</span>
+          <span class="race-badges">${solo?accessBadge(event):eventTypeBadge(event.eventType,enduranceSim(event))}${[...new Set(items.flatMap(item=>item.reg.groupCategories||[item.reg.category]))].filter(Boolean).map(badge).join('')}<span class="race-start">${starts.length} créneau${starts.length>1?'x':''}</span>${starts.map(start=>`<span class="race-start">${esc(new Date(start.startsAt).toLocaleDateString(localeTag(),{timeZone:'Europe/Paris',day:'numeric',month:'short'}))} · ${esc(departureLabel(start))}</span>`).join('')}</span>
         </span>${solo?eventAccessLogo(event)||circuitVisual(event.circuit,true):circuitVisual(event.circuit,true)}</span>
         <button type="button" class="primary-button native-my-entry-open-event" data-action="open" data-id="${event.id}">Voir ${solo?'l’événement':'la course'}</button>
       </summary>
