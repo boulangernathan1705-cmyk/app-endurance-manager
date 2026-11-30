@@ -254,6 +254,9 @@ html[data-game] #app .tdz-agenda .tdz-agenda-cards > .event-card { width: 100%; 
    but let the content determine the height of the entire panel. */
 html[data-game] #app .tdz-agenda {
   --agenda-art-width: clamp(160px, 23%, 220px);
+  /* Absolute panels resolve percentages against the padding box, while the
+     grid uses the content box. Deduct the shared 10px right padding. */
+  --agenda-art-width-positioned: clamp(160px, calc(23% - 2.3px), 220px);
 }
 html[data-game] #app .tdz-agenda .tdz-agenda-day {
   grid-template-columns: minmax(130px, 160px) minmax(0, 1fr);
@@ -389,6 +392,8 @@ html[data-game] #app .tdz-agenda .stream-card-actions > * {
 @media (max-width: 760px) {
   html[data-game] #app .tdz-agenda {
     --agenda-art-width: clamp(76px, 27%, 116px);
+    /* 27% of the mobile 6px right padding is 1.62px. */
+    --agenda-art-width-positioned: clamp(76px, calc(27% - 1.62px), 116px);
   }
   html[data-game] #app .tdz-agenda .tdz-agenda-day {
     grid-template-columns: minmax(0, 1fr);
@@ -440,7 +445,7 @@ html[data-game] #app .tdz-agenda button.race-card.agenda-endurance .race-card-to
   display: block !important;
   position: absolute;
   inset: 0 auto 0 0;
-  width: var(--agenda-art-width) !important;
+  width: var(--agenda-art-width-positioned) !important;
   height: auto !important;
   min-height: 0;
   max-height: none !important;
