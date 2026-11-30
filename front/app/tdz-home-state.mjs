@@ -32,9 +32,9 @@ export function setHomeView(view){
   if(!views.includes(view))return;
   const prior=homeView();
   if(view==='month'&&prior!=='month'){
-    const month=weekMonth();
+    const month=weekMonth(),setting=state.eventTdz?state.tdzSeason:null;
     let shift=0;
-    for(let i=0;i<120&&!seasonMonths(state.tdzSeason,parisMonth(),shift).includes(month);i++)shift+=month<seasonMonths(state.tdzSeason,parisMonth(),shift)[0]?-1:1;
+    for(let i=0;i<120&&!seasonMonths(setting,parisMonth(),shift).includes(month);i++)shift+=month<seasonMonths(setting,parisMonth(),shift)[0]?-1:1;
     state.calendarShift=shift;state.calendarMonth=month;state.calendarDay=null;
   }
   if(prior==='month'&&view!=='month'){
