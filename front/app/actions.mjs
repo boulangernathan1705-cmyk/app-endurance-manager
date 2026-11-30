@@ -1,3 +1,4 @@
+import {renderTimeAttack} from './time-attack-preview.mjs';
 import {fusedTdzHome,setHomeView,resetHomeDate} from './tdz-home-state.mjs';
 import {renderTdzCalendar} from './home-view.mjs';
 import {entryCommunities} from './core.mjs';
@@ -150,6 +151,7 @@ async function perform(action,target){
       if (overlay?.returnFocus?.isConnected) overlay.returnFocus.focus();
       break;
     }
+    case 'time-attack': if(state.timeAttackPreview)renderTimeAttack();break;
     case 'home': if(target.dataset.list==='solo'&&fusedTdzHome()){resetHomeDate();renderWeek();break;} if(target.dataset.list==='endurance'&&state.soloRaces&&!simChosen()){openSimChooser();break;} if(target.dataset.list)state.listFormat=target.dataset.list; renderHome(); break;
     case 'planning-community': togglePlanningCommunity(target.dataset.community||''); renderEvent(); break;
     // EVENT TDZ calendar (season-calendar.mjs): a month of the season, another season, a day on the phone, my entries.
@@ -339,7 +341,7 @@ document.addEventListener('error',event=>{const image=event.target;if(image inst
 setInterval(()=>document.querySelectorAll('[data-countdown]').forEach(element=>{element.textContent=countdown(Number(element.dataset.countdown));}),1000);
 
 async function start(){
-  try{const authError=new URLSearchParams(location.search).get('auth');if(authError){history.replaceState(null,'',location.pathname);state.flash='La connexion Discord n’a pas abouti. Tu peux réessayer.';}await load();renderNav();installRouter({renderHome,renderEvent,renderMyEntries,renderWeek,renderCrewsPage});await applyRoute(routeFromLocation(),state.flash);installAutoRefresh(refresh);}catch(error){app.innerHTML='<h1 class="page-title">ENDURANCE MANAGER</h1>';showError(error);}
+  try{const authError=new URLSearchParams(location.search).get('auth');if(authError){history.replaceState(null,'',location.pathname);state.flash='La connexion Discord n’a pas abouti. Tu peux réessayer.';}await load();renderNav();installRouter({renderHome,renderEvent,renderMyEntries,renderWeek,renderCrewsPage,renderTimeAttack});await applyRoute(routeFromLocation(),state.flash);installAutoRefresh(refresh);}catch(error){app.innerHTML='<h1 class="page-title">ENDURANCE MANAGER</h1>';showError(error);}
 }
 start();
 
