@@ -49,7 +49,7 @@ test('« Accueil » is reached from the bar and its own address, and shows both 
   assert.match(router, /OLD_WEEK_HASH='#semaine'/);
   assert.match(read('front/app/home-view.mjs'), /mainNavigation\(state,activeGame\)/);
   assert.match(read('front/account-menu.mjs'), /mainNavigation\(session,sim\)/);
-  assert.match(read('front/main-navigation.mjs'), /href:base\+'#accueil',label:'Accueil'/);
+  assert.match(read('front/main-navigation.mjs'), /href:base\+'#accueil',label:'Calendrier'/);
   // No cards repeating the bar (Nathan 2026-11-01): the week, and the pilot's next race beside it; endurances filtered by sim.
   assert.doesNotMatch(view, /home-card/);
   assert.match(view, /function nextBox\(all,now\)/);
