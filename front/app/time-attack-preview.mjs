@@ -15,7 +15,10 @@ const monthDays=month=>{const [y,m]=month.split('-').map(Number);return new Date
 const gap=ms=>ms==null?'—':'+'+(ms/1000).toFixed(3);
 function logo(){
   // Only the TDZ identity, never the logo of the preview's current test community.
-  const url=state.community?.slug==='tdz'?state.community.appearance?.logoUrl:state.communities?.find(item=>item.slug==='tdz')?.logoUrl;
+  // The isolated dev database may not contain TDZ at all. Use its public Discord
+  // icon (verified from the TDZ community configuration), not the test guild.
+  const official='https://cdn.discordapp.com/icons/974662616112840746/fd1f0b09e2cde15452708f12f04e9661.png?size=256';
+  const url=(state.community?.slug==='tdz'?state.community.appearance?.logoUrl:state.communities?.find(item=>item.slug==='tdz')?.logoUrl)||official;
   return url?'<img class="ta-community-logo" src="'+esc(url)+'" alt="" width="36" height="36">':'';
 }
 const mark='<svg viewBox="0 0 100 100" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><circle cx="50" cy="56" r="29"/><path d="M50 27V13M41 13h18M70 33l8-8M50 56l15-16M50 34v4M72 56h-4M50 78v-4M28 56h4"/></g><circle cx="50" cy="56" r="4" fill="currentColor"/><path d="M6 71h16M2 80h26M9 89h25" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';
