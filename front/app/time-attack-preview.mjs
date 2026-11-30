@@ -141,11 +141,27 @@ function openComboWizard(selected=null){
  pane(1,'<h2>Choisir le simulateur et le mois</h2><fieldset class="sim-options"><legend class="form-label">Simulateur</legend><div class="sim-option-row">'+sims.map(s=>'<label class="sim-option sim-'+esc(s.id)+'"><input type="radio" name="sim" value="'+esc(s.id)+'" required '+(s.id===c.sim?'checked':'')+' '+(selected?'disabled':'')+'><span>'+esc(s.short||s.name)+'</span></label>').join('')+'</div></fieldset><label class="form-label">Mois du défi<input type="month" name="month" min="'+esc(parisMonth())+'" required value="'+esc(c.month)+'" '+(selected?'readonly':'')+'></label><p class="creation-help">Un défi par simulateur et par mois. Il est visible des pilotes du premier au dernier jour du mois choisi.</p>')+
  pane(2,'<h2>Définir le combo</h2>'+(locked?'<p class="creation-help">Des chronos sont déjà enregistrés : le combo ne peut plus être changé.</p>':'')+'<label class="form-label">Voiture<input name="car" required maxlength="100" placeholder="Ex. Subaru Impreza S3 1993" value="'+esc(c.car)+'" '+(locked?'readonly':'')+'></label><label class="form-label">Circuit / tracé<input name="circuit" required maxlength="120" placeholder="Ex. Rallye de Suède" value="'+esc(c.circuit)+'" '+(locked?'readonly':'')+'></label><label class="ta-check"><input name="dlc" type="checkbox" '+(c.dlc?'checked':'')+' '+(locked?'disabled':'')+'> DLC nécessaire</label>')+
  pane(3,'<h2>Compléter le défi <small>(facultatif)</small></h2><label class="form-label">Informations pour les pilotes<textarea name="description" maxlength="400" rows="3" placeholder="Conditions de roulage, variante, petit mot…">'+esc(c.description)+'</textarea></label><div class="ta-media-fields"><label class="form-label">Captures du combo (4 maximum)<input type="file" name="photos" multiple accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"></label><p class="creation-help">La première image sert de couverture. PNG, JPG ou WebP · 8 Mo maximum par fichier.</p><div class="ta-edit-gallery">'+photos.map((src,i)=>'<label><img loading="lazy" src="'+esc(src)+'" alt="Image '+(i+1)+'"><span class="ta-check"><input type="checkbox" name="removePhoto" value="'+i+'"> Retirer</span></label>').join('')+'</div><div data-ta-preview="photos" class="ta-edit-gallery"></div><details class="ta-logo-options"><summary>Logo personnalisé du simulateur (facultatif)</summary><label class="form-label">Importer un logo<input type="file" name="logo" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"></label><p class="creation-help">Le dernier logo enregistré est repris pour les prochains défis.</p>'+(c.logo?'<label class="ta-logo-edit"><img src="'+esc(c.logo)+'" alt="Logo actuel"><span class="ta-check"><input type="checkbox" name="removeLogo"> Retirer le logo</span></label>':'')+'<div data-ta-preview="logo" class="ta-edit-gallery"></div></details></div>')+
- pane(4,'<h2>Vérifier le Time Attack</h2><div class="registration-summary" data-ta-recap></div><p class="creation-help" data-ta-publish-info></p>')+
+ pane(4,'<h2>Vérifier le Time Attack</h2><div class="registration-summary" data-ta-recap></div><p class="creation-help" data-ta-publish-info></p><details class="ta-discord"><summary>Aperçu de l’annonce Discord</summary><p data-ta-announcement></p><p class="ta-muted">Aperçu uniquement : envoi automatique non relié.</p></details>')+
  '<p data-ta-live-note class="ta-message" role="status" hidden></p><div class="creation-actions registration-step-nav"><button type="button" class="secondary-button registration-back" data-ta-step="back" hidden>Retour</button><button type="button" class="primary-button registration-next" data-ta-step="next">Continuer</button><button type="submit" class="primary-button registration-next" data-ta-wizard-submit hidden>'+(selected?'Enregistrer les modifications':'Créer le Time Attack')+'</button></div></form></div></div>';
  app.append(overlay);
  const form=overlay.querySelector('form');showComboStep(form,1);overlay.querySelector('h2').focus({preventScroll:true});
 }
+function closeComboWizard(overlay){
+ if(!overlay||liveSaving)return;
+ const key=liveManage;overlay.remove();liveManage='new';
+ [...app.querySelectorAll('[data-ta-create],[data-ta-edit]')].find(el=>key==='new'?el.hasAttribute('data-ta-create'):el.dataset.taEdit===key)?.focus();
+}
+app.addEventListener('keydown',e=>{
+ const overlay=e.target.closest?.('[data-ta-wizard-overlay]');
+ if(!overlay)return;
+ if(e.key==='Escape'){e.preventDefault();closeComboWizard(overlay);}
+ if(e.key==='Tab'){
+  const fields=[...overlay.querySelectorAll('button,input,textarea,select,summary,[tabindex="0"]')].filter(el=>!el.disabled&&el.getClientRects().length);
+  if(!fields.length)return;
+  if(e.shiftKey&&document.activeElement===fields[0]){e.preventDefault();fields.at(-1).focus();}
+  else if(!e.shiftKey&&document.activeElement===fields.at(-1)){e.preventDefault();fields[0].focus();}
+ }
+});
 function showComboStep(form,n){
  form.dataset.step=String(n);
  form.querySelectorAll('[data-ta-pane]').forEach(p=>{p.hidden=Number(p.dataset.taPane)!==n;});
@@ -157,6 +173,7 @@ function showComboStep(form,n){
   const count=pictures(selected).length-d.getAll('removePhoto').length+(form.elements.photos.files?.length||0);
   const row=(step,label,value)=>'<button type="button" class="registration-summary-row" data-ta-step="'+step+'"><span>'+label+'</span><strong>'+esc(value)+'</strong><em>Modifier</em></button>';
   form.querySelector('[data-ta-recap]').innerHTML=row(1,'Simulateur',simLabel(sim))+row(1,'Mois',monthLabel(month))+row(2,'Voiture',d.get('car'))+row(2,'Circuit / tracé',d.get('circuit'))+row(2,'DLC',(selected?.entries?.length?selected.dlc:d.has('dlc'))?'Nécessaire':'Non')+row(3,'Captures',count?count+' image(s)':'Aucune')+row(3,'Informations',d.get('description')||'Aucune');
+  form.querySelector('[data-ta-announcement]').textContent='🏁 Time Attack TDZ — '+simLabel(sim)+' · '+monthLabel(month)+' · '+d.get('car')+' · '+d.get('circuit');
   form.querySelector('[data-ta-publish-info]').textContent=month===parisMonth()?'Le défi sera visible immédiatement par les pilotes.':'Le défi sera visible automatiquement le 1er '+monthLabel(month)+'.';
  }
 }
@@ -245,7 +262,7 @@ async function prepareFiles(input){
 app.addEventListener('click',e=>{
  if(!state.timeAttackLive||state.page!=='time-attack')return;
  const wizard=e.target.closest('[data-ta-create],[data-ta-edit],[data-ta-step],[data-ta-wizard-close]');
- if(wizard){if(wizard.hasAttribute('data-ta-create'))openComboWizard();else if(wizard.hasAttribute('data-ta-edit')){const selected=liveChoices().find(c=>keyOf(c)===wizard.dataset.taEdit);if(selected)openComboWizard(selected);}else if(wizard.hasAttribute('data-ta-step'))void goComboStep(wizard.closest('form'),wizard.dataset.taStep);else if(!liveSaving){wizard.closest('[data-ta-wizard-overlay]').remove();}return;}
+ if(wizard){if(wizard.hasAttribute('data-ta-create'))openComboWizard();else if(wizard.hasAttribute('data-ta-edit')){const selected=liveChoices().find(c=>keyOf(c)===wizard.dataset.taEdit);if(selected)openComboWizard(selected);}else if(wizard.hasAttribute('data-ta-step'))void goComboStep(wizard.closest('form'),wizard.dataset.taStep);else if(!liveSaving){closeComboWizard(wizard.closest('[data-ta-wizard-overlay]'));}return;}
  const t=e.target.closest('[data-ta-live-view],[data-ta-live-open],[data-ta-image],[data-ta-close-image]');
  if(!t)return;
  if(t.hasAttribute('data-ta-image')){const dialog=app.querySelector('.ta-image-dialog');dialog.querySelector('img').src=t.dataset.taImage;dialog.showModal();return;}
