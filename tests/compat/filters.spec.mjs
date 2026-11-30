@@ -110,7 +110,7 @@ for(const game of ['lmu','iracing'])test(`${game}: desktop artwork geometry is i
 });
 
 test('LMU mobile: a full ten-start weekend stays compact without hiding departures or categories',async({page})=>{
-  const departures=[[15,['12:00','20:00']],[16,['03:00','09:00','15:00','21:00']],[17,['03:00','09:00','15:00','21:00']]].flatMap(([day,times])=>times.map(time=>{
+  const departures=[[13,['12:00','20:00']],[14,['03:00','09:00','15:00','21:00']],[15,['03:00','09:00','15:00','21:00']]].flatMap(([day,times])=>times.map(time=>{
     const date='2090-10-'+day;
     return {...start(date+'-'+time),date,time,startsAt:Date.parse(date+'T'+time+':00+02:00')};
   }));
@@ -481,4 +481,34 @@ test('TDZ home prioritises community events and streams with Tout on desktop and
       for(const [index,name] of names.entries())await expect(cards.nth(index)).toContainText(name);
     }
   }
+});
+
+
+test('unified home for endurance-only communities, seven-day list and standalone menu',async({page})=>{
+  await page.clock.setFixedTime(Date.parse('2090-10-13T08:00:00Z'));
+  const lmu=race('lmu',{name:'LMU this week'}),ir=race('iracing',{id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',name:'iRacing next week',departures:[{...start(),date:'2090-10-16',startsAt:Date.parse('2090-10-16T12:00:00Z')}]});
+  await page.route('**/api/**',async route=>{
+    const url=new URL(route.request().url());let data={ok:true};
+    if(url.pathname==='/api/session')data={user:{id:'111111111111111111',name:'Pilote',communityIntroSeen:true},access:'member',permissions:['access','endurance'],combos:true,community:alpha,communities:[alpha],soloRaces:false,eventTdz:false};
+    else if(url.pathname==='/api/races')data={events:url.searchParams.get('scope')==='archived'?[]:url.searchParams.get('game')==='iracing'?[ir]:[lmu]};
+    else if(url.pathname==='/api/participants')data={participants:[]};
+    else if(url.pathname.includes('notifications'))data={notifications:[],unread:0};
+    await route.fulfill({contentType:'application/json',body:JSON.stringify(data)});
+  });
+  await page.goto('/lmu/#accueil');
+  await expect(page.locator('#navigation .nav-endurance-button,#navigation .nav-events-button,#navigation .nav-game-switcher')).toHaveCount(0);
+  await page.getByRole('button',{name:'Liste',exact:true}).click();
+  const list=page.locator('.tdz-agenda');
+  await expect(list).toContainText('LMU this week');
+  await expect(list).not.toContainText('iRacing next week');
+  await page.getByRole('button',{name:'Semaine suivante'}).click();
+  await expect(list).toContainText('iRacing next week');
+  await expect(list).not.toContainText('LMU this week');
+  await page.getByRole('button',{name:'Semaine',exact:true}).click();
+  await expect(page.locator('.week-label')).toContainText('La semaine prochaine');
+  await page.getByRole('button',{name:'Mois',exact:true}).click();
+  await expect(page.locator('.cal')).toBeVisible();
+  await page.goto('/simhub.html');
+  await expect(page.locator('#navigation .nav-week-button')).toHaveCount(1);
+  await expect(page.locator('#navigation .nav-events-button,#navigation .nav-endurance-button')).toHaveCount(0);
 });
