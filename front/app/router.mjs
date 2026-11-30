@@ -29,7 +29,7 @@ export function routeFromLocation(){
   if(hash===SOLO_HASH){history.replaceState(null,'',EVENTS_PATH+location.search);return {page:'home',list:'solo'};}
   if(hash!==location.hash&&hash===ENTRIES_HASH)history.replaceState(null,'',location.pathname+location.search+hash);
   if(hash===ENTRIES_HASH)return {page:'my-entries'};
-  if(hash===OLD_WEEK_HASH){history.replaceState(null,'',location.pathname+location.search+WEEK_HASH);return {page:'week'};}
+  if(hash===OLD_WEEK_HASH){history.replaceState(null,'',location.pathname+location.search+WEEK_HASH);return {page:'week',forceWeek:true};}
   if(hash===WEEK_HASH)return {page:'week'};
   if(hash==='#nouvelle-endurance')return {page:'new-endurance'};
   if(hash==='#time-attack')return {page:'time-attack'};
@@ -72,7 +72,7 @@ export async function applyRoute(route,message=''){
   if(route.page==='time-attack'){if(state.timeAttackPreview){views.renderTimeAttack();return;}views.renderHome(message);return;}
   if(route.page==='my-entries'){views.renderMyEntries();return;}
   // A visitor (no access yet) sees the list of races.
-  if(route.page==='week'&&state.access==='member'){if(route.restore)restoreHome(route.restore);else resetHomeDate();views.renderWeek(message);return;}
+  if(route.page==='week'&&state.access==='member'){if(route.restore)restoreHome(route.restore);else {if(route.forceWeek)setHomeView('week');resetHomeDate();}views.renderWeek(message);return;}
   if(route.page==='crews'&&views.renderCrewsPage(route.departureId))return;
   if(route.page==='week'){views.renderHome(message);return;}
   if(route.list==='solo'&&fusedTdzHome()){
