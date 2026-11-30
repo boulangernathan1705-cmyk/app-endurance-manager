@@ -28,11 +28,12 @@ function renderError(message) {
 }
 
 // What each permission means (server/access.mjs, PERMISSIONS).
-const PERMISSION_LABELS = {access:'Accès Endurance Manager', endurance:'Endurances', solo_open:'Événements OPEN', solo_safe:'Événements SAFE', crews:'Équipages', combos:'Plugin SimHub', admin:'Administrer'};
+const PERMISSION_LABELS = {access:'Accès Endurance Manager', endurance:'Endurances', solo_open:'Événements OPEN', solo_safe:'Événements SAFE', crews:'Équipages', combos:'Plugin SimHub', time_attack:'Gestionnaire Time Attack', admin:'Administrer'};
 const PERMISSION_HELP = {access:'Accéder au site de la communauté. Sans cette autorisation sur au moins un rôle, le membre ne peut pas consulter les courses ni utiliser le site.', endurance:'S’inscrire aux endurances (et rejoindre un équipage existant).',
   solo_open:'S’inscrire aux événements OPEN.', solo_safe:'S’inscrire aux événements SAFE (et OPEN).',
   crews:'Créer et gérer les équipages.',
   combos:'Voir l’onglet Plugin SimHub de l’équipe et y envoyer ses séances avec le plugin.',
+  time_attack:'Préparer les combos du Time Attack TDZ sans accès aux réglages administratifs.',
   admin:'Administrer le site : réglages, rôles, créer et gérer les courses et les événements, inscrire n’importe quel pilote.'};
 
 // Members of the community: found on its Discord server by the bot. Roles are managed on Discord; this page
@@ -137,7 +138,7 @@ function overviewMarkup(setup, settings, members) {
 function rolesMarkup(settings) {
   // The solo races permissions only matter with the solo races module, the fiches combo one with its module.
   const shown = settings.permissions.filter(permission => ((settings.modules.soloRaces && settings.modules.eventTdzAvailable) || !permission.startsWith('solo_'))
-    && (permission !== 'combos' || settings.modules.combos));
+    && (permission !== 'combos' || settings.modules.combos) && (permission !== 'time_attack' || (settings.modules.soloRaces && settings.modules.eventTdzAvailable)));
   // The site only looks at the roles listed here: those with at least one permission, and @everyone. The others
   // (often dozens on a big server) wait in « Ajouter un rôle »; a role removed loses its permissions.
   const everyone = item => item.name === '@everyone';
@@ -175,12 +176,12 @@ function membersMarkup(result, settings) {
     <div class="adm-toolbar"><label class="members-search"><span class="sr-only">Rechercher un membre</span><input type="search" name="memberSearch" placeholder="Rechercher un pilote ou un rôle…" autocomplete="off"></label>
       <button type="button" class="secondary-button" data-members-refresh data-tip="Relit tout de suite sur Discord les rôles de chaque membre. Sinon, c’est fait chaque jour.">Relire sur Discord</button></div>
     <div class="event-filter crews-filters" role="group" aria-label="Filtrer les membres">${chip('all', 'Tous')}${chip('none', 'Sans accès')}${chip('admin', 'Admins')}</div>
-    <div class="members-list adm-members">${members.map(member => memberCard(member, permissions.filter(permission => permission !== 'combos' || settings.modules.combos))).join('')}</div>
+    <div class="members-list adm-members">${members.map(member => memberCard(member, permissions.filter(permission => (permission !== 'combos' || settings.modules.combos) && (permission !== 'time_attack' || (settings.modules.soloRaces && settings.modules.eventTdzAvailable))))).join('')}</div>
     <p class="members-empty adm-empty" hidden>Aucun membre ne correspond.</p>`;
 }
 
 // Short names of the permissions (the chips) and of the modules (overview).
-const PERMISSION_SHORT = {access:'Accès au site', endurance:'Endurances', solo_open:'Events OPEN', solo_safe:'Events SAFE', crews:'Équipages', combos:'Plugin SimHub', admin:'Administrer'};
+const PERMISSION_SHORT = {access:'Accès au site', endurance:'Endurances', solo_open:'Events OPEN', solo_safe:'Events SAFE', crews:'Équipages', combos:'Plugin SimHub', time_attack:'Gestionnaire Time Attack', admin:'Administrer'};
 const MODULE_NAMES = [['iracingImport', 'iRacing officiel'], ['soloRaces', 'Events'], ['categoryEntry', 'Inscription par catégorie'], ['combos', 'Plugin SimHub'], ['grindfest', 'Gridfest'], ['eventReviews', 'Avis et discussions']];
 
 // « Modules »: one line each, its switch on the right (saved at once), its settings below when it has some.
