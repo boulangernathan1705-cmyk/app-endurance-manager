@@ -282,7 +282,7 @@ export function renderTdzCalendar(message=''){
   const races=[...new Map([...state.events,...otherEndurances(rerender),...(needsArchive?otherGameEndurances('tdz-home-archive',rerender,'archived'):[])].map(event=>[event.id,event])).values()];
   const streams=streamedStarts(races);
   const visible=filterHomeEvents(races.filter(event=>!mergedStream(event,streams)));
-  const head='<h1 class="page-title">ACCUEIL</h1>'+homeViewSwitch();
+  const head='<h1 class="page-title">CALENDRIER</h1>'+homeViewSwitch();
   const notice=message?'<p class="creation-success" role="status">'+esc(message)+'</p>':'';
   const menu=homeCreateMenu();
   const bar=homeFilterBar(),advanced=homeAdvancedPanel();
