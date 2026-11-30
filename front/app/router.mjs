@@ -83,7 +83,7 @@ export async function applyRoute(route,message=''){
     history.replaceState(null,'',`/${activeGame}/${location.search}${WEEK_HASH}`);
     views.renderWeek();return;
   }
-  if(route.list==='endurance'&&fusedTdzHome()){resetHomeDate();setHomeFilters([activeGame]);history.replaceState(null,'',`/${activeGame}/${location.search}${WEEK_HASH}`);views.renderWeek(message);return;}
+  if(route.list==='endurance'&&fusedTdzHome()){setHomeView('list');resetHomeDate();setHomeFilters([activeGame]);history.replaceState(null,'',`/${activeGame}/${location.search}${WEEK_HASH}`);views.renderWeek(message);return;}
   if(route.list)state.listFormat=route.list==='solo'&&!state.soloRaces?'endurance':route.list;
   views.renderHome(message);
 }
