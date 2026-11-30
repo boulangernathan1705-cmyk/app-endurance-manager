@@ -134,3 +134,19 @@ html[data-game] #app .ta-hero.sim-iracing { --ta-accent:var(--em-kind-iracing); 
   #app .ta-academy .ta-community-logo { width:29px; height:29px; }
   #app .ta-mark .ta-academy span,#app .ta-academy small { font-size:10px; }
 }
+
+/* Additional TDZ tab: on narrow desktops the existing navigation can exceed
+   the viewport even when the Time Attack content itself fits. Reuse the
+   site's wrapped tablet navigation layout for communities with this tab. */
+@media (min-width:901px) and (max-width:1280px) {
+  .site-nav-shell:has(.nav-time-attack-button) {
+    grid-template-columns:minmax(0,1fr) auto auto !important;
+    grid-template-areas:"lang community account" "sections sections sections" !important;
+    column-gap:10px !important;
+  }
+  .site-nav-shell:has(.nav-time-attack-button) #navigation > .nav-sections {
+    flex-wrap:wrap;
+    min-width:0;
+    justify-content:center;
+  }
+}
