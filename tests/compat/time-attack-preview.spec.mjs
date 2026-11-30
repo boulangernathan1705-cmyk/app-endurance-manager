@@ -18,6 +18,7 @@ for(const width of [2560,1440,1024,768,430,390,375,360,320])test('TDZ Time Attac
   await page.route('**/tdz-test-logo.png', route=>route.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR2kAAAAASUVORK5CYII=','base64')}));
   await page.goto('/lmu/#time-attack');
   await expect(page.locator('.ta-hero')).toContainText('Cadwell Park');
+  await expect(page.locator('.ta-deadline')).toBeVisible();
   await expect(page.locator('.ta-line:not(.ta-table-head)')).toHaveCount(12);
   await expect(page.locator('.ta-podium, .ta-reference, .ta-prev')).toHaveCount(0);
   await expect(page.locator('.ta-mark .ta-academy')).toContainText('TONDEUZ AGAZON Driver Academy');
@@ -49,11 +50,18 @@ for(const width of [2560,1440,1024,768,430,390,375,360,320])test('TDZ Time Attac
   await page.getByRole('button',{name:'Archives',exact:true}).click();
   await expect(page.locator('.ta-line:not(.ta-table-head)')).toHaveCount(12);
   await expect(page.locator('.ta-own')).toHaveCount(0);
+  await expect(page.locator('[data-ta-archive]')).toHaveValue('2026-09');
+  await expect(page.locator('[data-ta-open]')).toHaveCount(0);
   await page.getByRole('button',{name:'Défi du mois',exact:true}).click();
   await expect(page.locator('.ta-own')).toContainText('1:20.500');
   expect(await page.locator('.ta-page').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBeTruthy();
   if(width<=760){const bar=page.locator('.tab-bar');await expect(bar).toBeVisible();expect(await bar.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();}
+  await page.goto('/lmu/#accueil');
+  await expect(page.locator('.home-side .ta-home-card')).toContainText('Cadwell Park');
+  await expect(page.locator('.ta-home-card')).toContainText('TIME ATTACK');
+  await page.locator('.ta-home-card').click();
+  await expect(page.locator('.ta-page')).toBeVisible();
   expect(errors).toEqual([]);
   expect(writes).toEqual([]);
 });
