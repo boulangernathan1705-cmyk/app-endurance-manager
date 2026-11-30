@@ -60,6 +60,9 @@ for(const width of [2560,1440,1024,768,430,390,375,360,320])test('TDZ Time Attac
   await page.goto('/lmu/#accueil');
   await expect(page.locator('.home-side .ta-home-card')).toContainText('Cadwell Park');
   await expect(page.locator('.ta-home-card')).toContainText('TIME ATTACK');
+  const [week,shortcut]=await Promise.all([page.locator('.home-week').boundingBox(),page.locator('.ta-home-card').boundingBox()]);
+  if(width<=760)expect(shortcut.y).toBeGreaterThanOrEqual(week.y+week.height-1);
+  if(width>1100)expect(shortcut.x).toBeGreaterThanOrEqual(week.x+week.width-1);
   await page.locator('.ta-home-card').click();
   await expect(page.locator('.ta-page')).toBeVisible();
   expect(errors).toEqual([]);
