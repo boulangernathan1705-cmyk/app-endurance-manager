@@ -1,7 +1,7 @@
 import {memoHref} from '../../shared/memo-links.mjs';
 import {enduranceHeader, enduranceSim} from '../endurance-card.mjs';
 import {contextHelpMarker as helpContext,carLabel} from './core.mjs';
-import {simForEvent} from '../../shared/catalog.mjs';
+import {simForEvent,catalogForGame} from '../../shared/catalog.mjs';
 import {renderHome} from './home-view.mjs';
 import {isSolo,eventAccessLogo,accessBadge,soloCardMeta,renderSoloEntries,ANY_CATEGORY} from './solo.mjs';
 import {dateBlock,timeLabel} from '../dates.mjs';
@@ -48,12 +48,12 @@ function column(title,count,body) {
   return `<section class="my-entry-column"><h3 class="my-entry-column-title">${esc(title)} <span>${count}</span></h3>${body}</section>`;
 }
 
-function compactCrew(departure,crew) {
+function compactCrew(departure,crew,game) {
   const names = (crew.registrationIds || [])
     .map(id => departure.availability.find(reg => String(reg.id) === String(id))?.name)
     .filter(Boolean);
-  return `<article class="ux-my-other-crew ${categories[crew.category]?.css||''}">
-    <div class="ux-my-other-crew-main">${logo(crew.category)}<div><strong>${esc(crew.name)}</strong><span>${carLabel(crew.car,'Voiture à définir')}</span></div></div>
+  return `<article class="ux-my-other-crew ${catalogForGame(game).catalogForGame(game).categories[crew.category]?.css||''}">
+    <div class="ux-my-other-crew-main">${logo(crew.category,game)}<div><strong>${esc(crew.name)}</strong><span>${carLabel(crew.car,'Voiture à définir')}</span></div></div>
     <small>${names.length?esc(names.join(' · ')):'Aucun pilote affecté'}</small>
   </article>`;
 }
@@ -82,6 +82,7 @@ function soloCard({event,departure,reg}, grouped=false) {
 
 function card({event,departure,reg}, grouped=false) {
   if (isSolo(event)) return soloCard({event,departure,reg},grouped);
+  const game=enduranceSim(event);
   const crew = (departure.crews||[]).find(item => (item.registrationIds||[]).some(id => String(id) === String(reg.id)));
   const assigned = new Set((departure.crews||[]).flatMap(item => (item.registrationIds||[]).map(String)));
   const pilotKey = pilot => pilot.participantId || `name:${String(pilot.name).toLowerCase()}`;
@@ -96,7 +97,7 @@ function card({event,departure,reg}, grouped=false) {
 
   const ownCrewBody = crew?`<article class="ux-my-own-crew ${categories[crew.category]?.css||''}">
     <div class="ux-my-own-crew-head">
-      <div class="ux-my-own-crew-identity">${logo(crew.category)}<div><strong>${esc(crew.name)}</strong><span>${carLabel(crew.car,'Voiture à définir')}</span></div></div>
+      <div class="ux-my-own-crew-identity">${logo(crew.category,game)}<div><strong>${esc(crew.name)}</strong><span>${carLabel(crew.car,'Voiture à définir')}</span></div></div>
       <span class="ux-my-crew-state">${crew.locked?'Équipage complet':'Équipage ouvert'}</span>
     </div>
     ${state.combos && memoHref(event,crew.car,crew.id)?`<a class="secondary-button" href="${esc(memoHref(event,crew.car,crew.id))}">Fiche mémo</a>`:''}
@@ -107,7 +108,7 @@ function card({event,departure,reg}, grouped=false) {
   </article>`;
 
   const otherCrewsBody = otherCrews.length
-    ? `<div class="ux-my-other-crews-grid">${otherCrews.map(item=>compactCrew(departure,item)).join('')}</div>`
+    ? `<div class="ux-my-other-crews-grid">${otherCrews.map(item=>compactCrew(departure,item,game)).join('')}</div>`
     : '<p class="muted">Aucun autre équipage sur ce départ.</p>';
 
   const unassignedBody = unassigned.length
@@ -132,7 +133,7 @@ function card({event,departure,reg}, grouped=false) {
         ${reg.managed?`<strong class="ux-managed-entry-name">${esc(reg.name)}</strong>`:''}
         <h2 class="event-name">${esc(event.name)}</h2>
         <span class="race-meta">${esc(circuitLabel(event.circuit,enduranceSim(event)))}</span>
-        <span class="race-badges">${eventTypeBadge(event.eventType)}${(reg.groupCategories||[reg.category]).map(badge).join('')}<span class="race-start">${esc(departureLabel(departure))}</span>${situation}</span>
+        <span class="race-badges">${eventTypeBadge(event.eventType,game)}${(reg.groupCategories||[reg.category]).map(badge).join('')}<span class="race-start">${esc(departureLabel(departure))}</span>${situation}</span>
       </span>${circuitVisual(event.circuit,true)}</span>
       <button type="button" class="primary-button native-my-entry-open-event" data-action="open" data-id="${event.id}" data-departure="${departure.id}">Voir la course</button>
     </summary>
