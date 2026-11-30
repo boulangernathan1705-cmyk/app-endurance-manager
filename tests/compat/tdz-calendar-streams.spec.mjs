@@ -3,7 +3,8 @@ import {test,expect} from '@playwright/test';
 // calendar in violet with the stream's time and the streamer's crew; a stream announced during one of them is shown once;
 // the other endurances stay in Endurance. Filters: Tout, Events, Streams, Mes courses.
 const pad=value=>String(value).padStart(2,'0');
-const now=new Date(),next=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth()+1,1));
+// Keep fixtures and browser on the same Paris month, even when CI crosses midnight.
+const now=new Date('2026-11-25T10:00:00Z'),next=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth()+1,1));
 const month=`${next.getUTCFullYear()}-${pad(next.getUTCMonth()+1)}`,season=`${now.getUTCFullYear()}-${pad(now.getUTCMonth()+1)}`;
 // Paris winter or summer time does not matter here: times are given as the site stores them.
 const at=(day,time)=>({date:`${month}-${pad(day)}`,time,startsAt:Date.parse(`${month}-${pad(day)}T${time}:00Z`)});
@@ -27,6 +28,7 @@ const events=[
 ];
 for(const width of [1440,390])test(`EVENT TDZ month: streamed endurances, one stream, filters at ${width}px`,async({page},info)=>{
   await page.setViewportSize({width,height:1000});
+  await page.clock.setFixedTime(now);
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
   await page.route('**/api/**',route=>{
     const request=route.request(),url=new URL(request.url());let data={ok:true};
@@ -39,6 +41,7 @@ for(const width of [1440,390])test(`EVENT TDZ month: streamed endurances, one st
   await page.addInitScript(()=>{localStorage.setItem('endurance_manager_locale','fr');localStorage.setItem('calendar-view:solo','month');document.cookie='em_sim=lmu; Path=/';});
   await page.goto('/events/');
   await page.locator('.cal-shift').last().click();
+  await expect(page.locator('.cal-month.on')).toHaveAttribute('data-month',month);
   const grid=page.locator('.cal-grid');
   await expect(grid).toBeVisible();
   const logo = grid.locator(width>700?'.cal-cell.t-open .cal-art .event-access-logo':'.cal-line.t-open .cal-mobile-art .event-access-logo').first();

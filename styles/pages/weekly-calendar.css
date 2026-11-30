@@ -493,3 +493,13 @@ html[data-game] #app .tdz-agenda button.race-card.agenda-endurance :is(.race-sta
     margin-left: calc(var(--agenda-art-width) + 6px) !important;
   }
 }
+
+/* Desktop list only: give the community and stream logos more presence without
+   changing the panel or card geometry. Keep the existing mobile artwork. */
+@media (min-width: 761px) {
+  html[data-game] #app .tdz-agenda button.race-card.tdz-event-artwork .race-card-type-logo .event-access-logo,
+  html[data-game] #app .tdz-agenda .race-card.stream-event-card .race-card-type-logo .stream-logo {
+    scale: 1.24;
+    transform-origin: center;
+  }
+}
