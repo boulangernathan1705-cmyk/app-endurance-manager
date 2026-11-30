@@ -90,14 +90,17 @@ function monthArtwork(event,mobile=false,compact=false) {
     const sim=enduranceSim(event), label=sim==="iracing" ? (mobile||compact?"IR":"iRacing") : "LMU";
     const mark=`<span class="cal-sim-mark">${label}</span>`;
     if (mobile&&compact) return mark;
-    const duration=enduranceDuration(event,true);
+    const duration=event.streamedBy ? enduranceDuration(event,true) : "";
     return enduranceArtwork(event,sim,`<span class="cal-endurance-band">${mark}${duration&&!compact?`<span class="cal-duration">${esc(duration)}</span>`:""}</span>`);
   }
   if (isGrindfest(event)) return '<img class="event-access-logo" src="/images/event-access/gridfest-stacked.png" alt="" width="308" height="320" loading="lazy" decoding="async">';
   if (isStream(event)) return streamPanel(event);
   return eventAccessLogo(event) || '<span class="cal-logo-text" aria-hidden="true">🏁</span>';
 }
+// A normal endurance can have several starts: the grid shows race length, not an arbitrary start.
+function monthShowsDuration(event) { return !isSolo(event) && !event.streamedBy; }
 function monthTime(event, departure) {
+  if (monthShowsDuration(event)) return enduranceDuration(event,true) || "—";
   return event.streamedBy ? `Stream ${streamed(event)}` : isStream(event) ? hourLabel(streamDetails(event).streamTime || streamDetails(event).raceTime || departure.time) : departure.hideClock ? "À définir" : timeOf(departure) || "À définir";
 }
 function cellHtml({event, departure, departures=[]}, featured=false) {
@@ -105,12 +108,12 @@ function cellHtml({event, departure, departures=[]}, featured=false) {
   const confirmed=endurance || isStream(event) || type==="training" ? null : soloCounts(event,departure).confirmed;
   const info=confirmed===null ? "" : `${confirmed} inscrit${confirmed>1?"s":""}`;
   const more=Math.max(0,departures.length-1);
-  return opener(event,departure,`cal-cell t-${type} ${colorClass(event)}${featured?" cal-feature":""}${endurance?` is-endurance endurance-sim-${enduranceSim(event)}`:""}`,`<span class="cal-art" aria-hidden="true">${monthArtwork(event,false,!featured)}</span><span class="cal-copy"><b>${event.streamedBy?"📺 ":""}${esc(event.name)}</b><small><strong>${esc(time)}</strong>${info?`<span class="cal-count">${esc(info)}</span>`:""}${more?`<span class="cal-count">+${more} départ${more>1?"s":""}</span>`:""}</small></span>${mySituation(event)?'<span class="cal-me" title="Tu es inscrit" aria-label="Tu es inscrit">✓</span>':""}`);
+  return opener(event,departure,`cal-cell t-${type} ${colorClass(event)}${featured?" cal-feature":""}${endurance?` is-endurance endurance-sim-${enduranceSim(event)}`:""}`,`<span class="cal-art" aria-hidden="true">${monthArtwork(event,false,!featured)}</span><span class="cal-copy"><b>${event.streamedBy?"📺 ":""}${esc(event.name)}</b><small><strong${monthShowsDuration(event)?' class="cal-duration" title="Durée de la course"':""}>${esc(time)}</strong>${info?`<span class="cal-count">${esc(info)}</span>`:""}${more?`<span class="cal-count">+${more} départ${more>1?"s":""}</span>`:""}</small></span>${mySituation(event)?'<span class="cal-me" title="Tu es inscrit" aria-label="Tu es inscrit">✓</span>':""}`);
 }
 const shortName = name => String(name || '').replace(/^(OPEN|SAFE|BOULOULES|Training|Stream)\s+/i, '');
 function dots(list) {
   const compact=list.length>1, hasEndurance=list.some(({event})=>!isSolo(event)), limit=list.length>2&&!hasEndurance?1:2;
-  const line=({event,departure})=>`<i class="cal-line t-${calendarType(event)} ${colorClass(event)}${!isSolo(event)?` is-endurance endurance-sim-${enduranceSim(event)}`:""}"><span class="cal-mobile-art">${monthArtwork(event,true,compact)}</span><b>${esc(monthTime(event,departure).replace(/^Stream /,""))}</b><span class="cal-mobile-name">${event.streamedBy?"📺 ":""}${esc(shortName(event.name))}</span>${mySituation(event)?'<span class="cal-mobile-me">✓</span>':""}</i>`;
+  const line=({event,departure})=>`<i class="cal-line t-${calendarType(event)} ${colorClass(event)}${!isSolo(event)?` is-endurance endurance-sim-${enduranceSim(event)}`:""}"><span class="cal-mobile-art">${monthArtwork(event,true,compact)}</span><b${monthShowsDuration(event)?' class="cal-duration" title="Durée de la course"':""}>${esc(monthTime(event,departure).replace(/^Stream /,""))}</b><span class="cal-mobile-name">${event.streamedBy?"📺 ":""}${esc(shortName(event.name))}</span>${mySituation(event)?'<span class="cal-mobile-me">✓</span>':""}</i>`;
   return `<span class="cal-dots${list.length>1?" is-multiple":""}" aria-hidden="true">${list.slice(0,limit).map(line).join("")}${list.length>limit?`<em>+${list.length-limit}</em>`:""}</span>`;
 }
 

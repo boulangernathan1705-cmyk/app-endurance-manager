@@ -74,6 +74,9 @@ for(const width of [1440,390])test(`EVENT TDZ month: streamed endurances, one st
   await expect(endu).toBeVisible();
   await expect(endu.locator('.cal-sim-mark')).toHaveText('LMU');
   await expect(endu.locator('.cal-duration')).toHaveText('6H');
+  await expect(endu).not.toContainText('15h');
+  await grid.locator(`${width>700?'.cal-num':'.cal-tap'}[data-day="${month}-15"]`).click();
+  await expect(page.locator('.cal-side')).toContainText('15h');
   const photo=endu.locator('.endurance-card-head');
   expect(await photo.evaluate(el=>getComputedStyle(el,'::before').display)).not.toBe('none');
   expect(await photo.evaluate(el=>getComputedStyle(el,'::before').backgroundImage)).toContain('/spa.webp');
