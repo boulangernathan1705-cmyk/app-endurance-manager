@@ -41,6 +41,10 @@ for(const width of [1440,390])test(`EVENT TDZ month: streamed endurances, one st
   await page.locator('.cal-shift').last().click();
   const grid=page.locator('.cal-grid');
   await expect(grid).toBeVisible();
+  const logo = grid.locator(width>700?'.cal-cell.t-open .cal-art .event-access-logo':'.cal-line.t-open .cal-mobile-art .event-access-logo').first();
+  await expect(logo).toBeVisible();
+  expect((await logo.boundingBox()).height).toBeGreaterThanOrEqual(width>700?40:15);
+  expect(await grid.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
   if(width>700){
     const streamed=grid.locator('.cal-cell.t-stream',{hasText:'Nurburgring'});
     await expect(streamed).toContainText('📺');await expect(streamed).toContainText('Stream 13h30');
