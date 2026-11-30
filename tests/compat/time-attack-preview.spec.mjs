@@ -15,7 +15,7 @@ for(const width of [2560,1440,1024,768,430,390,375,360,320])test('TDZ Time Attac
     return route.fulfill({contentType:'application/json',body:JSON.stringify(data)});
   });
   await page.addInitScript(()=>{localStorage.setItem('endurance_manager_locale','fr');document.cookie='em_sim=lmu; Path=/';});
-  await page.route('**/tdz-test-logo.png', route=>route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36"><rect width="36" height="36" fill="white"/></svg>'}));
+  await page.route('**/tdz-test-logo.png', route=>route.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR2kAAAAASUVORK5CYII=','base64')}));
   await page.goto('/lmu/#time-attack');
   await expect(page.locator('.ta-hero')).toContainText('Cadwell Park');
   await expect(page.locator('.ta-line:not(.ta-table-head)')).toHaveCount(12);
