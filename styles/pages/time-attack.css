@@ -173,3 +173,11 @@ html[data-game] #app .ta-home-card { display:grid; grid-template-columns:minmax(
 #app .ta-home-link { border-top:1px solid var(--em-border); padding-top:7px; color:var(--ta-accent); font-weight:700; font-size:var(--em-text-sm); }
 html[data-game] #app .ta-home-card:is(:hover,:focus-visible) { border-color:var(--ta-accent); }
 #app .ta-home-card:focus-visible { outline:2px solid var(--ta-accent); outline-offset:2px; }
+
+/* Keep the next race and crew reminders first on phones, but put the
+   Time Attack shortcut after the entire weekly calendar. Desktop is unchanged. */
+@media (max-width:760px) {
+  #app .home-layout > .home-side:has(> .ta-home-card) { display:contents; }
+  #app .home-layout > .home-side:has(> .ta-home-card) > :not(.ta-home-card) { order:-1; }
+  #app .home-layout > .home-side > .ta-home-card { order:1; }
+}
