@@ -18,9 +18,9 @@ test('le build produit les deux espaces simulateurs et Cloudflare conserve les U
   assert.equal(JSON.parse(wrangler).assets.html_handling, 'auto-trailing-slash');
   assert.match(home, /href="\/lmu\/"/);
   assert.match(home, /href="\/iracing\/"/);
-  assert.match(homeView, /href="\/\$\{game\}\/"/);
-  assert.match(homeView, /gameLink\('lmu'/);
-  assert.match(homeView, /gameLink\('iracing'/);
+  assert.match(homeView, /mainNavigation\(state,activeGame\)/);
+  assert.match(await read('front/account-menu.mjs'), /mainNavigation\(session,sim\)/);
+  assert.doesNotMatch(homeView, /function gameLink/);
 });
 
 test('la base commune rend les inscriptions sans interface parallèle', async () => {
