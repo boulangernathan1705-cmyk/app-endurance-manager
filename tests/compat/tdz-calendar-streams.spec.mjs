@@ -41,6 +41,10 @@ for(const width of [1440,390])test(`EVENT TDZ month: streamed endurances, one st
   await page.locator('.cal-shift').last().click();
   const grid=page.locator('.cal-grid');
   await expect(grid).toBeVisible();
+  const logo = grid.locator(width>700?'.cal-cell.t-open .cal-art .event-access-logo':'.cal-line.t-open .cal-mobile-art .event-access-logo').first();
+  await expect(logo).toBeVisible();
+  expect((await logo.boundingBox()).height).toBeGreaterThanOrEqual(width>700?40:15);
+  expect(await grid.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
   if(width>700){
     const streamed=grid.locator('.cal-cell.t-stream',{hasText:'Nurburgring'});
     await expect(streamed).toContainText('📺');await expect(streamed).toContainText('Stream 13h30');
@@ -66,6 +70,16 @@ for(const width of [1440,390])test(`EVENT TDZ month: streamed endurances, one st
   await expect(page.getByRole('button',{name:'Events TDZ',exact:true})).toHaveAttribute('aria-pressed','true');
   await page.getByRole('button',{name:'Tout',exact:true}).click();
   await expect(page.locator('.cal')).toContainText('6h de Spa');
+  const endu=grid.locator(width>700?'.cal-cell.is-endurance':'.cal-line.is-endurance',{hasText:'6h de Spa'});
+  await expect(endu).toBeVisible();
+  await expect(endu.locator('.cal-sim-mark')).toHaveText('LMU');
+  await expect(endu.locator('.cal-duration')).toHaveText('6H');
+  await expect(endu).not.toContainText('15h');
+  await grid.locator(`${width>700?'.cal-num':'.cal-tap'}[data-day="${month}-15"]`).click();
+  await expect(page.locator('.cal-side')).toContainText('15h');
+  const photo=endu.locator('.endurance-card-head');
+  expect(await photo.evaluate(el=>getComputedStyle(el,'::before').display)).not.toBe('none');
+  expect(await photo.evaluate(el=>getComputedStyle(el,'::before').backgroundImage)).toContain('/spa.webp');
   await page.getByRole('button',{name:'Events TDZ',exact:true}).click();
   await expect(page.locator('.cal')).not.toContainText('6h de Spa');
   // The day number selects the day; clicking an event itself opens that race.
