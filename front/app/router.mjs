@@ -16,7 +16,8 @@ const EVENTS_PATH='/events/';
 const onEvents=()=>/^\/events\/?$/i.test(location.pathname);
 let views=null;
 let homeScroll=0;
-const homeSnapshot=()=>({view:homeView(),filters:[...homeFilters()],weekOffset:state.weekOffset||0,calendarShift:state.calendarShift||0,calendarMonth:state.calendarMonth||null,calendarDay:state.calendarDay||null,scroll:scrollY});
+const homeScope=()=>JSON.stringify([state.community?.id||'',state.user?.id||'']);
+const homeSnapshot=()=>({scope:homeScope(),view:homeView(),filters:[...homeFilters()],weekOffset:state.weekOffset||0,calendarShift:state.calendarShift||0,calendarMonth:state.calendarMonth||null,calendarDay:state.calendarDay||null,scroll:scrollY});
 function saveHomeHistory(){if(location.hash.toLowerCase()===WEEK_HASH&&state.page==='week')history.replaceState({...history.state,emHome:homeSnapshot()},'',location.href);}
 function restoreHome(snapshot){setHomeView(snapshot.view);setHomeFilters(snapshot.filters);state.weekOffset=snapshot.weekOffset;state.calendarShift=snapshot.calendarShift;state.calendarMonth=snapshot.calendarMonth;state.calendarDay=snapshot.calendarDay;state.calendarStep=0;homeScroll=snapshot.scroll||0;}
 
@@ -30,7 +31,7 @@ export function routeFromLocation(){
   if(hash!==location.hash&&hash===ENTRIES_HASH)history.replaceState(null,'',location.pathname+location.search+hash);
   if(hash===ENTRIES_HASH)return {page:'my-entries'};
   if(hash===OLD_WEEK_HASH){history.replaceState(null,'',location.pathname+location.search+WEEK_HASH);return {page:'week',forceWeek:true};}
-  if(hash===WEEK_HASH)return {page:'week'};
+  if(hash===WEEK_HASH){const back=globalThis.performance?.getEntriesByType('navigation')?.[0]?.type==='back_forward';return {page:'week',restore:back?history.state?.emHome:null};}
   if(hash==='#nouvelle-endurance')return {page:'new-endurance'};
   if(hash==='#time-attack')return {page:'time-attack'};
   const crews=location.hash.match(CREWS_HASH);
@@ -72,7 +73,7 @@ export async function applyRoute(route,message=''){
   if(route.page==='time-attack'){if(state.timeAttackPreview){views.renderTimeAttack();return;}views.renderHome(message);return;}
   if(route.page==='my-entries'){views.renderMyEntries();return;}
   // A visitor (no access yet) sees the list of races.
-  if(route.page==='week'&&state.access==='member'){if(route.restore)restoreHome(route.restore);else {if(route.forceWeek)setHomeView('week');resetHomeDate();}views.renderWeek(message);return;}
+  if(route.page==='week'&&state.access==='member'){if(route.restore?.scope===homeScope())restoreHome(route.restore);else {if(route.forceWeek)setHomeView('week');resetHomeDate();}views.renderWeek(message);return;}
   if(route.page==='crews'&&views.renderCrewsPage(route.departureId))return;
   if(route.page==='week'){views.renderHome(message);return;}
   if(route.list==='solo'&&fusedTdzHome()){
