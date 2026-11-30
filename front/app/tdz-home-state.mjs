@@ -61,6 +61,19 @@ export function setHomeView(view){
   }
   homePrefs().view=view;save();
 }
+// After creating an event, reveal its actual date without expanding the seven-day list.
+export function revealCreatedEvent(event){
+  if(!event||!fusedTdzHome())return;
+  const start=(event.departures||[]).filter(d=>!d.tbd&&d.startsAt!=null&&Number.isFinite(Number(d.startsAt))).sort((a,b)=>Number(a.startsAt)-Number(b.startsAt))[0];
+  const kind=event.format==='solo'?'event':event.otherGame||simForEvent(event);
+  const filters=homeFilters();
+  if(filters.size&&(!filters.has(kind)||filters.has('mine')))setHomeFilters([kind]);
+  if(event.format!=='solo'&&advancedCount(homeAdvanced()))resetHomeAdvanced();
+  const date=start?Number(start.startsAt):Date.now(),wanted=homeView();
+  if(wanted==='month')setHomeView('week');
+  state.weekOffset=(weekStart(date)-weekStart())/7;
+  if(wanted==='month'){setHomeView('month');state.calendarMonth=parisMonth(date);state.calendarDay=start?.date||null;}
+}
 export function homeViewSwitch(){return '<div class="cal-view" role="group" aria-label="Affichage">'+[['week','Semaine'],['month','Mois'],['list','Liste']].map(([k,label])=>button('tdz-home-view',label,'data-view="'+k+'" aria-pressed="'+(homeView()===k)+'"','event-filter-button')).join('')+'</div>';}
 export function selectHomeFilter(k){
   const p=homePrefs(),chosen=new Set(p.filters);
