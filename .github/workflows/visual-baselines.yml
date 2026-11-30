@@ -7,16 +7,13 @@ on:
   workflow_dispatch:
   push:
     branches-ignore: [main, dev]
-  pull_request:
-    branches: [dev]
-    types: [synchronize]
 
 permissions:
   contents: write
 
 jobs:
   references:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[références visuelles]') || (github.event_name == 'pull_request' && github.event.pull_request.number == 944 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feature/unified-home-navigation')
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[références visuelles]')
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
@@ -24,8 +21,6 @@ jobs:
       WRANGLER_SEND_METRICS: 'false'
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: '22.13.0'
@@ -53,8 +48,4 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Références visuelles mises à jour"
-          if [ "${{ github.event_name }}" = pull_request ]; then
-            git push origin HEAD:refs/heads/feature/unified-home-navigation
-          else
-            git push
-          fi
+          git push
