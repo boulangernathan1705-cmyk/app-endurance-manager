@@ -37,6 +37,7 @@ Devise : « La simplicité, c'est la sophistication suprême » : interface la p
 - `fluid-functionalism` (MIT, copie de mickadesign/fluid-functionalism) : prévu pour React + shadcn. Le site n'a pas
   React : n'en garder que les règles de mouvement (`references/custom-motion.md`), traduites en CSS et `var(--em-…)`.
 - Ce sont des copies : ne pas les modifier, les remplacer par la nouvelle version pour mettre à jour.
+- `PRODUCT.md` (racine) : contexte produit lu par impeccable (`/impeccable init` pour le mettre à jour).
 
 ## Commandes
 
