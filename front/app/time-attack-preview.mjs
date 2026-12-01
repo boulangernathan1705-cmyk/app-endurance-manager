@@ -107,7 +107,7 @@ function liveReset(){
  if(key===liveScope)return;
  liveScope=key;liveView='current';liveManage='new';liveManageOpen=false;liveArchive='';liveFilter='';liveMessage='';liveLapOpen='';liveArchives=new Map();livePending=new Set();
 }
-const pilotCount=n=>n+' pilote'+(n>1?'s':'');
+const pilotCount=n=>n+' pilote'+(n!==1?'s':'');
 function liveHomeCard(){
  const active=currentChallenges();
  if(active.length===1){const c=active[0];return '<a class="ta-home-card ta-hero tdz-event-artwork sim-'+esc(c.sim)+'" href="#time-attack" aria-label="Voir le Time Attack du mois"><div class="ta-art" aria-hidden="true">'+artwork()+'</div><div class="ta-hero-copy"><div class="ta-kicker"><span class="event-sim-badge sim-'+esc(c.sim)+'">'+esc(simLabel(c.sim))+'</span><span>'+esc(monthLabel(c.month))+'</span></div><h2>'+esc(c.circuit)+'</h2><p class="ta-car">'+esc(c.car)+'</p><div class="ta-meta"><span>'+pilotCount(c.entries.length)+'</span><span>'+esc(countdownLabel(c.month))+'</span></div><span class="ta-home-link">Voir le Time Attack →</span></div></a>';}
@@ -120,15 +120,23 @@ function liveGallery(c){
 }
 function liveCard(c,historical=false,single=false){
  const rows=rankLaps(c.entries||[]),self=c.entries?.find(e=>e.id==='self'),key=keyOf(c),open=liveLapOpen===key,photos=pictures(c),id=single?'ta-lap':'ta-lap-'+c.sim;
+ const mine=rows.find(r=>r.id==='self');
+ const personal=!historical&&mine?'<div class="ta-personal"><span>Ta position <strong>P'+mine.rank+'</strong></span><span>Ton chrono <strong>'+lapLabel(mine.ms)+'</strong></span><span>Écart P1 <strong>'+(mine.rank===1?'—':gap(mine.gap))+'</strong></span>'+(mine.lastGainMs?'<small class="ta-last-gain">Dernière amélioration : −'+(mine.lastGainMs/1000).toFixed(3)+' s</small>':'')+'</div>':'';
  const cover=photos.length?'<button type="button" class="ta-cover" data-ta-image="'+esc(photos[0])+'" aria-label="Agrandir la photo du combo"><img class="ta-photo" loading="lazy" decoding="async" src="'+esc(photos[0])+'" alt="Photo du combo"></button>':'';
- return '<section class="ta-challenge ta-live-card sim-'+esc(c.sim)+'"><div class="ta-main"><article class="ta-hero tdz-event-artwork sim-'+esc(c.sim)+(photos.length?' ta-has-photo':'')+'"><div class="ta-art">'+artwork()+cover+'</div><div class="ta-hero-copy"><div class="ta-kicker">'+(c.logo?'<img class="ta-sim-logo" loading="lazy" src="'+esc(c.logo)+'" alt="">':'')+'<span class="event-sim-badge sim-'+esc(c.sim)+'">'+esc(simLabel(c.sim))+'</span></div><h2>'+esc(c.circuit)+'</h2><p class="ta-car">'+esc(c.car)+'</p><div class="ta-meta"><span>1er au '+monthDays(c.month)+' '+esc(monthLabel(c.month))+'</span><span class="ta-dlc">'+(c.dlc?'DLC nécessaire':'Sans DLC')+'</span><span>'+esc(pilotCount(rows.length))+'</span><span class="ta-deadline">'+(historical?'Défi terminé · lecture seule':'<strong>'+esc(countdownLabel(c.month))+'</strong>')+'</span></div>'+(c.description?'<p class="ta-intro">'+esc(c.description)+'</p>':'')+liveGallery(c)+(historical?'':'<button type="button" class="primary-button ta-submit" data-ta-live-open="'+esc(key)+'" aria-expanded="'+open+'">'+(open?'Fermer':self?'Améliorer mon chrono':'Ajouter mon chrono')+'</button>')+'</div></article>'+(open&&!historical?'<form class="ta-entry" data-ta-live-form="lap" data-key="'+esc(key)+'"><label for="'+esc(id)+'">Ton meilleur tour <small>Chiffres uniquement · 121500 → 1:21.500</small></label><div class="ta-entry-row"><input id="'+esc(id)+'" data-ta-lap name="lap" placeholder="1:21.500" inputmode="numeric" autocomplete="off" required value="'+(self?lapLabel(self.ms):'')+'"><button class="primary-button" type="submit">Enregistrer</button></div></form>':'')+'</div><section class="ta-board"><div class="ta-board-head"><h2>Classement '+esc(simLabel(c.sim))+'</h2><span class="ta-board-meta">'+esc(pilotCount(rows.length))+'</span></div>'+(rows.length?renderTable(rows):'<p class="ta-muted ta-empty">Pas encore de chrono. À toi de jouer !</p>')+'</section></section>';
+ return '<section class="ta-challenge ta-live-card sim-'+esc(c.sim)+'"><div class="ta-main"><article class="ta-hero tdz-event-artwork sim-'+esc(c.sim)+(photos.length?' ta-has-photo':'')+'"><div class="ta-art">'+artwork()+cover+'</div><div class="ta-hero-copy"><div class="ta-kicker">'+(c.logo?'<img class="ta-sim-logo" loading="lazy" src="'+esc(c.logo)+'" alt="">':'')+'<span class="event-sim-badge sim-'+esc(c.sim)+'">'+esc(simLabel(c.sim))+'</span></div><h2>'+esc(c.circuit)+'</h2><p class="ta-car">'+esc(c.car)+'</p><div class="ta-meta"><span>1er au '+monthDays(c.month)+' '+esc(monthLabel(c.month))+'</span><span class="ta-dlc">'+(c.dlc?'DLC nécessaire':'Sans DLC')+'</span><span>'+esc(pilotCount(rows.length))+'</span><span class="ta-deadline">'+(historical?'Défi terminé · lecture seule':'<strong>'+esc(countdownLabel(c.month))+'</strong>')+'</span></div>'+(c.conditions?'<p class="ta-intro"><strong>Conditions de roulage</strong><br>'+esc(c.conditions)+'</p>':'')+(c.description?'<p class="ta-intro">'+esc(c.description)+'</p>':'')+liveGallery(c)+personal+(historical?'':'<button type="button" class="primary-button ta-submit" data-ta-live-open="'+esc(key)+'" aria-expanded="'+open+'">'+(open?'Fermer':self?'Améliorer mon chrono':'Ajouter mon chrono')+'</button>')+'</div></article>'+(open&&!historical?'<form class="ta-entry" data-ta-live-form="lap" data-key="'+esc(key)+'"><label for="'+esc(id)+'">Ton meilleur tour <small>Chiffres uniquement · 121500 → 1:21.500</small></label><div class="ta-entry-row"><input id="'+esc(id)+'" data-ta-lap name="lap" placeholder="1:21.500" inputmode="numeric" autocomplete="off" required value="'+(self?lapLabel(self.ms):'')+'"><button class="primary-button" type="submit">Enregistrer</button></div></form>':'')+'</div><section class="ta-board"><div class="ta-board-head"><h2>Classement '+esc(simLabel(c.sim))+'</h2><span class="ta-board-meta">'+esc(pilotCount(rows.length))+'</span></div>'+(rows.length?renderTable(rows):'<p class="ta-muted ta-empty">Pas encore de chrono. À toi de jouer !</p>')+'</section></section>';
 }
 
 const TA_STEPS=['Simulateur et mois','Voiture et circuit','Images et informations','Récapitulatif'];
 const liveChoices=()=>[...currentChallenges(),...(state.timeAttackData?.upcoming||[])];
+function moderation(c){
+ const entries=c.entries||[];
+ if(!entries.length)return '<button type="button" class="secondary-button" data-ta-delete-combo="'+esc(keyOf(c))+'">Supprimer le défi</button>';
+ return '<details class="ta-moderation"><summary>Gérer les chronos ('+entries.length+')</summary>'+entries.filter(r=>r.entryId).map(r=>'<div class="ta-moderation-row"><span>'+esc(r.name)+' · <strong>'+lapLabel(r.ms)+'</strong></span><button type="button" class="secondary-button" data-ta-correct="'+esc(r.entryId)+'" data-key="'+esc(keyOf(c))+'">Corriger le chrono</button><button type="button" class="secondary-button" data-ta-delete-lap="'+esc(r.entryId)+'" data-key="'+esc(keyOf(c))+'">Supprimer le chrono</button></div>').join('')+'</details>';
+}
 function liveManagement(){
- const choices=liveChoices();
- return '<section class="ta-manage ta-organizer"><div class="ta-organizer-head"><div><h2>Gestion des Time Attack</h2><p class="ta-muted">Crée un défi ou modifie un combo déjà enregistré.</p></div><button type="button" class="primary-button" data-ta-create>+ Créer un Time Attack</button></div>'+(choices.length?'<div class="ta-organizer-list">'+choices.map(c=>'<div class="ta-organizer-item"><div><span class="event-sim-badge sim-'+esc(c.sim)+'">'+esc(simLabel(c.sim))+'</span><strong>'+esc(c.circuit)+'</strong><span class="ta-muted">'+esc(monthLabel(c.month))+' · '+esc(c.car)+' · '+(c.month===parisMonth()?'En cours':'Programmé')+'</span></div><button type="button" class="secondary-button" data-ta-edit="'+esc(keyOf(c))+'">Modifier</button></div>').join('')+'</div>':'<p class="ta-muted">Aucun défi enregistré pour le moment.</p>')+'</section>';
+ const choices=liveChoices(),settings=state.timeAttackData?.announcementSettings||{},log=state.timeAttackData?.announcementLog||[];
+ const discordSettings='<form class="ta-discord ta-settings" data-ta-live-form="settings"><h3>Annonces Discord</h3><p class="ta-muted">Le 1er du mois à partir de 8 h (heure de Paris), sans mention automatique. Aucun envoi en développement.</p><label class="form-label">Identifiant du salon textuel Discord<input name="channelId" inputmode="numeric" pattern="[0-9]{17,20}" value="'+esc(settings.channelId||'')+'" placeholder="Identifiant du salon"></label><label class="ta-check"><input type="checkbox" name="enabled" '+(settings.enabled?'checked':'')+'> Activer les annonces mensuelles</label><button type="submit" class="secondary-button">Enregistrer Discord</button>'+(log.length?'<p class="ta-muted">'+log.map(r=>esc(simLabel(r.sim))+' : '+({sent:'Envoyée',sending:'En cours ou à vérifier',error:'Échec — vérifier Discord'}[r.status]||'À vérifier')).join(' · ')+'</p>':'')+'</form>';
+ return '<section class="ta-manage ta-organizer"><div class="ta-organizer-head"><div><h2>Gestion des Time Attack</h2><p class="ta-muted">Crée un défi ou modifie un combo déjà enregistré.</p></div><button type="button" class="primary-button" data-ta-create>+ Créer un Time Attack</button></div>'+(choices.length?'<div class="ta-organizer-list">'+choices.map(c=>'<div class="ta-organizer-group"><div class="ta-organizer-item"><div><span class="event-sim-badge sim-'+esc(c.sim)+'">'+esc(simLabel(c.sim))+'</span><strong>'+esc(c.circuit)+'</strong><span class="ta-muted">'+esc(monthLabel(c.month))+' · '+esc(c.car)+' · '+(c.month===parisMonth()?'En cours':'Programmé')+'</span></div><button type="button" class="secondary-button" data-ta-edit="'+esc(keyOf(c))+'">Modifier</button></div>'+moderation(c)+'</div>').join('')+'</div>':'<p class="ta-muted">Aucun défi enregistré pour le moment.</p>')+discordSettings+'</section>';
 }
 function nextMonth(){const [year,month]=parisMonth().split('-').map(Number);return new Date(Date.UTC(year,month,1)).toISOString().slice(0,7);}
 function openComboWizard(selected=null){
@@ -142,8 +150,8 @@ function openComboWizard(selected=null){
  overlay.innerHTML='<div class="registration-sheet form-sheet" role="dialog" aria-modal="true" aria-labelledby="ta-wizard-title"><div class="registration-workspace-head"><div class="registration-workspace-title"><h2 id="ta-wizard-title" tabindex="-1">'+(selected?'Modifier le Time Attack':'Nouveau Time Attack')+'</h2></div><span class="registration-workspace-actions"><button type="button" class="secondary-button registration-close-button" data-ta-wizard-close>Fermer</button></span></div><div class="form-sheet-body"><form class="form-panel event-creation solo-event-form ta-wizard" data-ta-live-form="manage" data-step="1"><div class="registration-progress" aria-hidden="true">'+TA_STEPS.map(()=>'<span></span>').join('')+'</div><p class="registration-step-label" data-ta-step-label></p>'+
  pane(1,'<h2>Choisir le simulateur et le mois</h2><fieldset class="sim-options"><legend class="form-label">Simulateur</legend><div class="sim-option-row">'+sims.map(s=>'<label class="sim-option sim-'+esc(s.id)+'"><input type="radio" name="sim" value="'+esc(s.id)+'" required '+(s.id===c.sim?'checked':'')+' '+(selected?'disabled':'')+'><span>'+esc(s.short||s.name)+'</span></label>').join('')+'</div></fieldset><label class="form-label">Mois du défi<input type="month" name="month" min="'+esc(parisMonth())+'" required value="'+esc(c.month)+'" '+(selected?'readonly':'')+'></label><p class="creation-help">Un défi par simulateur et par mois. Il est visible des pilotes du premier au dernier jour du mois choisi.</p>')+
  pane(2,'<h2>Définir le combo</h2>'+(locked?'<p class="creation-help">Des chronos sont déjà enregistrés : le combo ne peut plus être changé.</p>':'')+'<label class="form-label">Voiture<input name="car" required maxlength="100" placeholder="Ex. Subaru Impreza S3 1993" value="'+esc(c.car)+'" '+(locked?'readonly':'')+'></label><label class="form-label">Circuit / tracé<input name="circuit" required maxlength="120" placeholder="Ex. Rallye de Suède" value="'+esc(c.circuit)+'" '+(locked?'readonly':'')+'></label><label class="ta-check"><input name="dlc" type="checkbox" '+(c.dlc?'checked':'')+' '+(locked?'disabled':'')+'> DLC nécessaire</label>')+
- pane(3,'<h2>Compléter le défi <small>(facultatif)</small></h2><label class="form-label">Informations pour les pilotes<textarea name="description" maxlength="400" rows="3" placeholder="Conditions de roulage, variante, petit mot…">'+esc(c.description)+'</textarea></label><div class="ta-media-fields"><label class="form-label">Captures du combo (4 maximum)<input type="file" name="photos" multiple accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"></label><p class="creation-help">La première image sert de couverture. PNG, JPG ou WebP · 8 Mo maximum par fichier.</p><div class="ta-edit-gallery">'+photos.map((src,i)=>'<label><img loading="lazy" src="'+esc(src)+'" alt="Image '+(i+1)+'"><span class="ta-check"><input type="checkbox" name="removePhoto" value="'+i+'"> Retirer</span></label>').join('')+'</div><div data-ta-preview="photos" class="ta-edit-gallery"></div><details class="ta-logo-options"><summary>Logo personnalisé du simulateur (facultatif)</summary><label class="form-label">Importer un logo<input type="file" name="logo" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"></label><p class="creation-help">Le dernier logo enregistré est repris pour les prochains défis.</p>'+(c.logo?'<label class="ta-logo-edit"><img src="'+esc(c.logo)+'" alt="Logo actuel"><span class="ta-check"><input type="checkbox" name="removeLogo"> Retirer le logo</span></label>':'')+'<div data-ta-preview="logo" class="ta-edit-gallery"></div></details></div>')+
- pane(4,'<h2>Vérifier le Time Attack</h2><div class="registration-summary" data-ta-recap></div><p class="creation-help" data-ta-publish-info></p><details class="ta-discord"><summary>Aperçu de l’annonce Discord</summary><p data-ta-announcement></p><p class="ta-muted">Aperçu uniquement : envoi automatique non relié.</p></details>')+
+ pane(3,'<h2>Compléter le défi <small>(facultatif)</small></h2><label class="form-label">Conditions de roulage<textarea name="conditions" maxlength="400" rows="2" '+(locked?'readonly':'')+' placeholder="Météo, pneus, setup…">'+esc(c.conditions||'')+'</textarea></label><label class="form-label">Petit mot pour les pilotes<textarea name="description" maxlength="400" rows="3" placeholder="Conseils, petit mot…">'+esc(c.description)+'</textarea></label><div class="ta-media-fields"><label class="form-label">Captures du combo (4 maximum)<input type="file" name="photos" multiple accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"></label><p class="creation-help">La première image sert de couverture. PNG, JPG ou WebP · 8 Mo maximum par fichier.</p><div class="ta-edit-gallery">'+photos.map((src,i)=>'<label><img loading="lazy" src="'+esc(src)+'" alt="Image '+(i+1)+'"><span class="ta-check"><input type="checkbox" name="removePhoto" value="'+i+'"> Retirer</span></label>').join('')+'</div><div data-ta-preview="photos" class="ta-edit-gallery"></div><details class="ta-logo-options"><summary>Logo personnalisé du simulateur (facultatif)</summary><label class="form-label">Importer un logo<input type="file" name="logo" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"></label><p class="creation-help">Le dernier logo enregistré est repris pour les prochains défis.</p>'+(c.logo?'<label class="ta-logo-edit"><img src="'+esc(c.logo)+'" alt="Logo actuel"><span class="ta-check"><input type="checkbox" name="removeLogo"> Retirer le logo</span></label>':'')+'<div data-ta-preview="logo" class="ta-edit-gallery"></div></details></div>')+
+ pane(4,'<h2>Vérifier le Time Attack</h2><div class="registration-summary" data-ta-recap></div><p class="creation-help" data-ta-publish-info></p><details class="ta-discord"><summary>Aperçu de l’annonce Discord</summary><p data-ta-announcement></p><label class="form-label">Texte libre de l’annonce Discord<textarea name="announcement" maxlength="1000" rows="3" placeholder="À vos tondeuses !">'+esc(c.announcement||'')+'</textarea></label><p class="ta-muted">Envoi le 1er du mois si un salon est configuré et les annonces activées.</p></details>')+
  '<p data-ta-live-note class="ta-message" role="status" hidden></p><div class="creation-actions registration-step-nav"><button type="button" class="secondary-button registration-back" data-ta-step="back" hidden>Retour</button><button type="button" class="primary-button registration-next" data-ta-step="next">Continuer</button><button type="submit" class="primary-button registration-next" data-ta-wizard-submit hidden>'+(selected?'Enregistrer les modifications':'Créer le Time Attack')+'</button></div></form></div></div>';
  app.append(overlay);
  const form=overlay.querySelector('form');showComboStep(form,1);overlay.querySelector('h2').focus({preventScroll:true});
@@ -174,7 +182,7 @@ function showComboStep(form,n){
   const selected=liveChoices().find(c=>keyOf(c)===liveManage),d=new FormData(form),month=selected?.month||d.get('month'),sim=selected?.sim||d.get('sim');
   const count=pictures(selected).length-d.getAll('removePhoto').length+(form.elements.photos.files?.length||0);
   const row=(step,label,value)=>'<button type="button" class="registration-summary-row" data-ta-step="'+step+'"><span>'+label+'</span><strong>'+esc(value)+'</strong><em>Modifier</em></button>';
-  form.querySelector('[data-ta-recap]').innerHTML=row(1,'Simulateur',simLabel(sim))+row(1,'Mois',monthLabel(month))+row(2,'Voiture',d.get('car'))+row(2,'Circuit / tracé',d.get('circuit'))+row(2,'DLC',(selected?.entries?.length?selected.dlc:d.has('dlc'))?'Nécessaire':'Non')+row(3,'Captures',count?count+' image(s)':'Aucune')+row(3,'Informations',d.get('description')||'Aucune');
+  form.querySelector('[data-ta-recap]').innerHTML=row(1,'Simulateur',simLabel(sim))+row(1,'Mois',monthLabel(month))+row(2,'Voiture',d.get('car'))+row(2,'Circuit / tracé',d.get('circuit'))+row(2,'DLC',(selected?.entries?.length?selected.dlc:d.has('dlc'))?'Nécessaire':'Non')+row(3,'Captures',count?count+' image(s)':'Aucune')+row(3,'Conditions',d.get('conditions')||'Aucune')+row(3,'Informations',d.get('description')||'Aucune');
   form.querySelector('[data-ta-announcement]').textContent='🏁 Time Attack TDZ — '+simLabel(sim)+' · '+monthLabel(month)+' · '+d.get('car')+' · '+d.get('circuit');
   form.querySelector('[data-ta-publish-info]').textContent=month===parisMonth()?'Le défi sera visible immédiatement par les pilotes.':'Le défi sera visible automatiquement le 1er '+monthLabel(month)+'.';
  }
@@ -267,8 +275,37 @@ async function prepareFiles(input){
  catch(e){if(previews.get(input)===task)note(form,e.message);}
  return task;
 }
+async function moderate(button){
+ if(liveSaving||!canManageTimeAttack())return;
+ const deletingCombo=button.hasAttribute('data-ta-delete-combo');
+ const c=liveChoices().find(c=>keyOf(c)===(deletingCombo?button.dataset.taDeleteCombo:button.dataset.key));
+ if(!c)return;
+ const payload={month:c.month,sim:c.sim,version:c.version};
+ let method='DELETE',path='/api/time-attack/combo';
+ if(deletingCombo){
+  if(!window.confirm('Supprimer définitivement ce défi sans chrono ?'))return;
+ }else{
+  const entry=(c.entries||[]).find(r=>r.entryId===(button.dataset.taCorrect||button.dataset.taDeleteLap));
+  if(!entry)return;
+  path='/api/time-attack/lap';Object.assign(payload,{entryId:entry.entryId,expectedMs:entry.ms});
+  if(button.hasAttribute('data-ta-correct')){
+   const value=window.prompt('Nouveau chrono de '+entry.name+' (ex. 1:21.500)',lapLabel(entry.ms));
+   if(value===null)return;
+   const ms=parseLap(formatLapInput(value));
+   if(ms===null){liveMessage='Chrono invalide. Exemple : 1:21.500.';renderLiveTimeAttack();return;}
+   if(!window.confirm('Confirmer la correction de '+entry.name+' : '+lapLabel(ms)+' ?'))return;
+   payload.ms=ms;method='PUT';
+  }else if(!window.confirm('Supprimer le chrono de '+entry.name+' ?'))return;
+ }
+ liveSaving=true;button.disabled=true;const own=liveScope;
+ try{const result=await api(path,method,payload);if(own!==liveScope)return;state.timeAttackData=result;liveMessage=deletingCombo?'Défi supprimé.':method==='PUT'?'Chrono corrigé.':'Chrono supprimé.';}
+ catch(error){if(own===liveScope)liveMessage=error.message;}
+ finally{liveSaving=false;button.disabled=false;if(own===liveScope&&state.page==='time-attack')renderLiveTimeAttack();}
+}
 app.addEventListener('click',e=>{
  if(!state.timeAttackLive||state.page!=='time-attack')return;
+ const moderationButton=e.target.closest('[data-ta-delete-combo],[data-ta-correct],[data-ta-delete-lap]');
+ if(moderationButton){void moderate(moderationButton);return;}
  const wizard=e.target.closest('[data-ta-create],[data-ta-edit],[data-ta-step],[data-ta-wizard-close]');
  if(wizard){if(wizard.hasAttribute('data-ta-create'))openComboWizard();else if(wizard.hasAttribute('data-ta-edit')){const selected=liveChoices().find(c=>keyOf(c)===wizard.dataset.taEdit);if(selected)openComboWizard(selected);}else if(wizard.hasAttribute('data-ta-step'))void goComboStep(wizard.closest('form'),wizard.dataset.taStep);else if(!liveSaving){closeComboWizard(wizard.closest('[data-ta-wizard-overlay]'));}return;}
  const t=e.target.closest('[data-ta-live-view],[data-ta-live-open],[data-ta-image],[data-ta-close-image]');
@@ -297,7 +334,12 @@ app.addEventListener('submit',async e=>{
    if(ms===null){form.elements.lap.setCustomValidity('Entre les minutes, les secondes (00 à 59) et les trois millièmes.');form.elements.lap.reportValidity();return;}
    if(!c)throw Error('Aucun combo actif.');
    result=await api('/api/time-attack/lap','POST',{month:c.month,sim:c.sim,version:c.version,ms});
-   if(own!==liveScope)return;liveLapOpen='';liveMessage='Ton meilleur chrono est enregistré.';
+   if(own!==liveScope)return;liveLapOpen='';
+   const old=c.entries?.find(r=>r.id==='self')?.ms;
+   liveMessage=old===undefined?'Ton premier chrono est enregistré.':ms<old?'Chrono amélioré de '+((old-ms)/1000).toFixed(3)+' s !':'Ton meilleur chrono est conservé.';
+  }else if(form.dataset.taLiveForm==='settings'&&canManageTimeAttack()){
+   result=await api('/api/time-attack/settings','PUT',{channelId:String(data.get('channelId')||''),enabled:data.has('enabled')});
+   if(own!==liveScope)return;liveMessage='Réglages Discord enregistrés.';
   }else if(canManageTimeAttack()){
    const selected=[...currentChallenges(),...(state.timeAttackData?.upcoming||[])].find(c=>keyOf(c)===liveManage),month=selected?.month||String(data.get('month')),sim=selected?.sim||String(data.get('sim'));
    const keep=pictures(selected).map((_,i)=>i).filter(i=>!data.getAll('removePhoto').includes(String(i)));
@@ -305,7 +347,7 @@ app.addEventListener('submit',async e=>{
    const newFiles=Array.from(fileInput.files||[]);
    if(keep.length+newFiles.length>4)throw Error('Quatre images maximum. Retire une image avant d’en ajouter une autre.');
    const added=newFiles.length?await (previews.get(fileInput)||prepareFiles(fileInput)):[];
-   const payload={month,sim,car:String(data.get('car')),circuit:String(data.get('circuit')),dlc:selected?.entries?.length?selected.dlc:data.has('dlc'),description:String(data.get('description')),photos:[...keep,...added],...(selected?{version:selected.version}:{create:true})};
+   const payload={month,sim,car:String(data.get('car')),circuit:String(data.get('circuit')),dlc:selected?.entries?.length?selected.dlc:data.has('dlc'),description:String(data.get('description')),conditions:String(data.get('conditions')||''),announcement:String(data.get('announcement')||''),photos:[...keep,...added],...(selected?{version:selected.version}:{create:true})};
    if(logoInput.files?.length)payload.logo=(await (previews.get(logoInput)||prepareFiles(logoInput)))[0];
    else if(data.has('removeLogo'))payload.logo='';
    if(own!==liveScope)return;
@@ -316,3 +358,18 @@ app.addEventListener('submit',async e=>{
  }catch(error){if(own===liveScope&&state.page==='time-attack'){note(form,error.message);}}
  finally{liveSaving=false;button.disabled=false;}
 });
+
+// Refresh only visible, idle challenge pages; never discard an open entry, wizard or gallery.
+let refreshingTimeAttack=false;
+async function refreshTimeAttack(){
+ if(refreshingTimeAttack||liveSaving||!state.timeAttackLive||state.page!=='time-attack'||liveView!=='current'||liveLapOpen||document.visibilityState==='hidden'||app.querySelector('[data-ta-wizard-overlay],dialog[open],.ta-gallery[open]'))return;
+ const own=liveScope,source=state.timeAttackData;refreshingTimeAttack=true;
+ try{const raw=await api('/api/time-attack'+(source?.month?'?active=1&knownMonth='+encodeURIComponent(source.month):''));const {activeOnly,...fresh}=raw;const result=activeOnly?{...source,...fresh}:raw;if(own!==liveScope||source!==state.timeAttackData||liveSaving||liveLapOpen||liveView!=='current'||state.page!=='time-attack'||app.querySelector('dialog[open],.ta-gallery[open]'))return;
+ if(JSON.stringify(result)!==JSON.stringify(source)){state.timeAttackData=result;renderLiveTimeAttack();}}
+ catch{/* Keep last confirmed standings on transient network failures. */}
+ finally{refreshingTimeAttack=false;}
+}
+setInterval(()=>void refreshTimeAttack(),120000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void refreshTimeAttack();});
+
+window.addEventListener('hashchange',()=>setTimeout(()=>void refreshTimeAttack(),0));
