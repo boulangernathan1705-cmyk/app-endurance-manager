@@ -4,6 +4,7 @@ import {EVENT_SIMS} from '../../shared/catalog.mjs';
 import {parisMonth} from '../../shared/season.mjs';
 import {parisDay} from '../week-days.mjs';
 import {parseLap,lapLabel,rankLaps,formatLapInput} from '../../shared/time-attack.mjs';
+import {previews,note,prepareFiles} from './time-attack-media.mjs';
 
 const sample=[80817,80916,81072,81140,82120,82700,83115,83680,83860,84251,84502,84947].map((ms,i)=>({id:'demo-'+i,name:'Pilote '+String(i+1).padStart(2,'0'),ms}));
 const base={month:parisMonth(),sim:'ams2',car:'Ultima GTR Race',circuit:'Cadwell Park',dlc:false,description:'À vos tondeuses ! Ce mois-ci, on se retrouve sur un petit circuit qui ne pardonne pas. Le but ? Se faire plaisir et grappiller quelques dixièmes.',photo:''};
@@ -48,7 +49,7 @@ const choices=[...(liveSource?.current?[liveSource.current]:[]),...(liveSource?.
 const selected=choices.find(c=>c.month===manageMonth)||(!manageMonth?choices[0]:null);
 const combo=live?(selected||{month:manageMonth&&manageMonth!=='new'?manageMonth:parisMonth(),sim:'lmu',car:'',circuit:'',description:'',dlc:false,photo:''}):globalCombo();
 return `<details class="ta-manage" ${openManage?'open':''}><summary>Préparer un combo <span>Organisateur${live?'':' · aperçu'}</span></summary><form data-ta-form="manage" class="ta-fields">${live?`<p class="ta-muted">Le combo devient actif au premier jour du mois. La voiture et le circuit sont verrouillés dès le premier chrono.</p>${choices.length?`<label>Combo enregistré<select data-ta-manage-month><option value="new" ${manageMonth==='new'?'selected':''}>Nouveau combo</option>${choices.map(c=>`<option value="${esc(c.month)}" ${selected?.month===c.month?'selected':''}>${esc(monthLabel(c.month))}</option>`).join('')}</select></label>`:''}`:'<p class="ta-muted">Essai local uniquement : aucune donnée n’est publiée.</p>'}<label>Mois<input type="month" name="month" required value="${esc(combo.month)}"></label><label>Simulateur<select name="sim">${sims.map(s=>`<option value="${esc(s.id)}" ${s.id===combo.sim?'selected':''}>${esc(s.name)}</option>`).join('')}</select></label><label>Voiture<input name="car" required maxlength="100" value="${esc(combo.car)}"></label><label>Circuit / tracé<input name="circuit" required maxlength="120" value="${esc(combo.circuit)}"></label><label class="ta-check"><input name="dlc" type="checkbox" ${combo.dlc?'checked':''}> DLC nécessaire</label><label>Petit mot (facultatif)<textarea name="description" maxlength="400" rows="2">${esc(combo.description)}</textarea></label><label>Photo facultative<input type="file" name="photo" accept="image/png,image/jpeg,image/webp"></label><div class="ta-actions"><button type="submit" class="primary-button">${live?'Enregistrer le combo':'Aperçu du combo'}</button>${combo.photo?(live?'<label class="ta-check"><input type="checkbox" name="removePhoto"> Retirer la photo à l’enregistrement</label>':'<button type="button" data-ta-remove-photo class="secondary-button">Retirer la photo</button>'):''}</div></form><details class="ta-discord"><summary>Annonce du 1er du mois · aperçu</summary><p><strong>🏁 Time Attack TDZ — ${esc(monthLabel(combo.month))}</strong></p><p>${esc(simLabel(combo.sim))} · ${esc(combo.car)} · ${esc(combo.circuit)}</p><p>À vos tondeuses ! Du 1er au ${monthDays(combo.month)}. Ajoute ton chrono sur Endurance Manager.</p><p class="ta-muted">Le salon textuel et l’envoi automatique ne sont pas encore reliés à Discord.</p></details></details>`;}
-function renderTable(rows){return `<div class="ta-table" role="table" aria-label="Classement du mois"><div class="ta-line ta-table-head" role="row"><span role="columnheader">Pos.</span><span role="columnheader">Pilote</span><span role="columnheader">Chrono</span><span role="columnheader">Écart P1</span></div>${rows.map(r=>`<div class="ta-line ${r.rank<=3?'ta-top-'+r.rank:''} ${r.id==='self'?'ta-own':''}" role="row"><span role="cell" class="ta-pos">${r.rank}</span><span role="cell" class="ta-name">${esc(r.name)}${r.id==='self'?' <small>Moi</small>':''}</span><strong role="cell" class="ta-time">${lapLabel(r.ms)}</strong><span role="cell" class="ta-gap">${r.rank===1?'—':gap(r.gap)}</span></div>`).join('')}</div>`;}
+function renderTable(rows){return `<div class="ta-table" role="table" aria-label="Classement du mois"><div class="ta-line ta-table-head" role="row"><span role="columnheader">Pos.</span><span role="columnheader">Pilote</span><span role="columnheader">Chrono</span><span role="columnheader">Écart leader</span></div>${rows.map(r=>`<div class="ta-line ${r.rank<=3?'ta-top-'+r.rank:''} ${r.id==='self'?'ta-own':''}" role="row"><span role="cell" class="ta-pos">${r.rank}</span><span role="cell" class="ta-name">${esc(r.name)}${r.id==='self'?' <small>Moi</small>':''}</span><strong role="cell" class="ta-time">${lapLabel(r.ms)}</strong><span role="cell" class="ta-gap">${r.rank===1?'—':gap(r.gap)}</span></div>`).join('')}</div>`;}
 export function renderTimeAttack(){
   if(!state.timeAttackPreview)return false;
   if(state.timeAttackLive)return renderLiveTimeAttack();
@@ -121,9 +122,8 @@ function liveGallery(c){
 function liveCard(c,historical=false,single=false){
  const rows=rankLaps(c.entries||[]),self=c.entries?.find(e=>e.id==='self'),key=keyOf(c),open=liveLapOpen===key,photos=pictures(c),id=single?'ta-lap':'ta-lap-'+c.sim;
  const mine=rows.find(r=>r.id==='self');
- const personal=!historical&&mine?'<div class="ta-personal"><span>Ta position <strong>P'+mine.rank+'</strong></span><span>Ton chrono <strong>'+lapLabel(mine.ms)+'</strong></span><span>Écart P1 <strong>'+(mine.rank===1?'—':gap(mine.gap))+'</strong></span>'+(mine.lastGainMs?'<small class="ta-last-gain">Dernière amélioration : −'+(mine.lastGainMs/1000).toFixed(3)+' s</small>':'')+'</div>':'';
- const cover=photos.length?'<button type="button" class="ta-cover" data-ta-image="'+esc(photos[0])+'" aria-label="Agrandir la photo du combo"><img class="ta-photo" loading="lazy" decoding="async" src="'+esc(photos[0])+'" alt="Photo du combo"></button>':'';
- return '<section class="ta-challenge ta-live-card sim-'+esc(c.sim)+'"><div class="ta-main"><article class="ta-hero tdz-event-artwork sim-'+esc(c.sim)+(photos.length?' ta-has-photo':'')+'"><div class="ta-art">'+artwork()+cover+'</div><div class="ta-hero-copy"><div class="ta-kicker">'+(c.logo?'<img class="ta-sim-logo" loading="lazy" src="'+esc(c.logo)+'" alt="">':'')+'<span class="event-sim-badge sim-'+esc(c.sim)+'">'+esc(simLabel(c.sim))+'</span></div><h2>'+esc(c.circuit)+'</h2><p class="ta-car">'+esc(c.car)+'</p><div class="ta-meta"><span>1er au '+monthDays(c.month)+' '+esc(monthLabel(c.month))+'</span><span class="ta-dlc">'+(c.dlc?'DLC nécessaire':'Sans DLC')+'</span><span>'+esc(pilotCount(rows.length))+'</span><span class="ta-deadline">'+(historical?'Défi terminé · lecture seule':'<strong>'+esc(countdownLabel(c.month))+'</strong>')+'</span></div>'+(c.conditions?'<p class="ta-intro"><strong>Conditions de roulage</strong><br>'+esc(c.conditions)+'</p>':'')+(c.description?'<p class="ta-intro">'+esc(c.description)+'</p>':'')+liveGallery(c)+personal+(historical?'':'<button type="button" class="primary-button ta-submit" data-ta-live-open="'+esc(key)+'" aria-expanded="'+open+'">'+(open?'Fermer':self?'Améliorer mon chrono':'Ajouter mon chrono')+'</button>')+'</div></article>'+(open&&!historical?'<form class="ta-entry" data-ta-live-form="lap" data-key="'+esc(key)+'"><label for="'+esc(id)+'">Ton meilleur tour <small>Chiffres uniquement · 121500 → 1:21.500</small></label><div class="ta-entry-row"><input id="'+esc(id)+'" data-ta-lap name="lap" placeholder="1:21.500" inputmode="numeric" autocomplete="off" required value="'+(self?lapLabel(self.ms):'')+'"><button class="primary-button" type="submit">Enregistrer</button></div></form>':'')+'</div><section class="ta-board"><div class="ta-board-head"><h2>Classement '+esc(simLabel(c.sim))+'</h2><span class="ta-board-meta">'+esc(pilotCount(rows.length))+'</span></div>'+(rows.length?renderTable(rows):'<p class="ta-muted ta-empty">Pas encore de chrono. À toi de jouer !</p>')+'</section></section>';
+ const personal=!historical&&mine?'<div class="ta-personal"><span>Ta position <strong>P'+mine.rank+'</strong></span><span>Ton chrono <strong>'+lapLabel(mine.ms)+'</strong></span><span>Écart leader <strong>'+(mine.rank===1?'—':gap(mine.gap))+'</strong></span>'+(mine.lastGainMs?'<small class="ta-last-gain">Dernière amélioration : −'+(mine.lastGainMs/1000).toFixed(3)+' s</small>':'')+'</div>':'';
+ return '<section class="ta-challenge '+(single?'ta-layout':'ta-challenge-column')+'"><div class="ta-main"><article class="ta-hero tdz-event-artwork sim-'+esc(c.sim)+(photos.length?' ta-has-photo':'')+'"><div class="ta-art">'+(photos.length?'<button type="button" class="ta-cover" data-ta-image="'+esc(photos[0])+'" aria-label="Agrandir la photo du combo"><img class="ta-photo" loading="lazy" src="'+esc(photos[0])+'" alt="Photo du combo"></button>':artwork())+'</div><div class="ta-hero-copy">'+(photos.length?academy():'')+'<div class="ta-kicker">'+(c.logo?'<img class="ta-sim-logo" loading="lazy" src="'+esc(c.logo)+'" alt="">':'')+'<span class="event-sim-badge sim-'+esc(c.sim)+'">'+esc(simLabel(c.sim))+'</span><span>'+esc(monthLabel(c.month))+'</span></div><h2>'+esc(c.circuit)+'</h2><p class="ta-car">'+esc(c.car)+'</p><div class="ta-meta"><span>1er – '+monthDays(c.month)+' '+esc(monthLabel(c.month).split(' ')[0])+'</span><span>'+(c.dlc?'DLC nécessaire':'Sans DLC')+'</span><span>'+rows.length+' pilote(s)</span></div><div class="ta-deadline">'+(historical?'Défi terminé · lecture seule':'<strong>'+esc(countdownLabel(c.month))+'</strong>')+'</div>'+(c.conditions?'<p class="ta-intro"><strong>Conditions de roulage</strong><br>'+esc(c.conditions)+'</p>':'')+(c.description?'<p class="ta-intro">'+esc(c.description)+'</p>':'')+liveGallery(c)+personal+(historical?'':'<button type="button" class="primary-button ta-submit" data-ta-live-open="'+esc(key)+'" aria-expanded="'+open+'">'+(open?'Fermer':self?'Améliorer mon chrono':'Ajouter mon chrono')+'</button>')+'</div></article>'+(open&&!historical?'<form class="ta-entry" data-ta-live-form="lap" data-key="'+esc(key)+'"><label for="'+esc(id)+'">Ton meilleur tour <small>Chiffres uniquement · 121500 → 1:21.500</small></label><div class="ta-entry-row"><input id="'+esc(id)+'" data-ta-lap name="lap" placeholder="1:21.500" inputmode="numeric" autocomplete="off" required value="'+(self?lapLabel(self.ms):'')+'"><button class="primary-button" type="submit">Enregistrer</button></div></form>':'')+'</div><section class="ta-board"><div class="ta-board-head"><h2>Classement '+esc(simLabel(c.sim))+'</h2><span class="ta-board-meta">'+rows.length+' pilotes</span></div>'+(rows.length?renderTable(rows):'<p class="ta-muted ta-empty">Pas encore de chrono. À toi de jouer !</p>')+'</section></section>';
 }
 
 const TA_STEPS=['Simulateur et mois','Voiture et circuit','Images et informations','Récapitulatif'];
@@ -224,7 +224,7 @@ function renderLiveTimeAttack(){
  const picker=historical&&archives.length?'<div class="ta-archive-controls"><label class="ta-archive-picker">Simulateur <select data-ta-live-filter><option value="">Tous</option>'+[...new Set(archives.map(c=>c.sim))].map(s=>'<option value="'+esc(s)+'" '+(s===liveFilter?'selected':'')+'>'+esc(simLabel(s))+'</option>').join('')+'</select></label><label class="ta-archive-picker">Défi archivé <select data-ta-live-archive>'+filtered.map(c=>'<option value="'+esc(keyOf(c))+'" '+(keyOf(c)===liveArchive?'selected':'')+'>'+esc(monthLabel(c.month)+' · '+simLabel(c.sim)+' · '+(c.circuit||''))+'</option>').join('')+'</select></label></div>':'';
  let content;
  if(managing)content=liveManagement();
- else if(historical)content=archived?liveCard(archived,true,true):'<article class="ta-hero tdz-event-artwork"><div class="ta-art">'+artwork()+'</div><div class="ta-hero-copy"><h2>'+(filtered.length?'Chargement de l’archive…':'Aucune archive pour le moment')+'</h2></div></article>';
+ else if(historical)content=archived?liveCard(archived,true,true):'<article class="ta-hero tdz-event-artwork"><div class="ta-art">'+artwork()+'</div><div class="ta-hero-copy"><h2>'+(filtered.length?(liveMessage?'Archive indisponible':'Chargement de l’archive…'):'Aucune archive pour le moment')+'</h2>'+(filtered.length&&liveMessage?'<button type="button" class="secondary-button" data-ta-retry-archive>Réessayer</button>':'')+'</div></article>';
  else content=active.length?'<div class="ta-challenges '+(active.length>1?'ta-multi':'')+'">'+active.map(c=>liveCard(c,false,active.length===1)).join('')+'</div>':'<article class="ta-hero tdz-event-artwork"><div class="ta-art">'+artwork()+'</div><div class="ta-hero-copy"><h2>Aucun combo publié ce mois-ci</h2><p>'+esc(state.timeAttackData?.error||'Les prochains défis seront annoncés ici.')+'</p></div></article>';
  const tabs=[['current','Défis du mois'],['archive','Archives'],...(canManageTimeAttack()?[['manage','Gestion']]:[])];
  const help=liveView==='current'?'<details class="ta-how ta-help"><summary>Comment participer ?</summary><p>Prends la voiture et le circuit du défi, roule quand tu veux, puis ajoute ton meilleur chrono. Tu peux l’améliorer autant de fois que tu le souhaites.</p></details>':'';
@@ -241,39 +241,6 @@ async function loadLiveArchive(){
  try{const c=await api('/api/time-attack?month='+encodeURIComponent(month)+'&sim='+encodeURIComponent(sim));if(own===liveScope)liveArchives.set(key,c);}
  catch(e){if(own===liveScope&&liveArchive===key)liveMessage=e.message;}
  finally{pending.delete(key);if(own===liveScope&&state.page==='time-attack'&&liveView==='archive'&&liveArchive===key)renderLiveTimeAttack();}
-}
-function fileData(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error('Impossible de lire ce fichier.'));reader.readAsDataURL(file);});}
-async function compressTimeAttackImage(file,isLogo=false){
- if(!file?.size)throw Error('Le fichier est vide.');
- if(file.size>8*1024*1024||(!['image/jpeg','image/png','image/webp'].includes(file.type)&&!(!file.type&&/\.(?:png|jpe?g|webp)$/i.test(file.name))))throw Error('Choisis une image PNG, JPG ou WebP de moins de 8 Mo.');
- let image;
- // Decode directly from the file when possible; avoid blob: URLs blocked by browser policy.
- if(typeof createImageBitmap==='function'){try{image=await createImageBitmap(file);}catch{/* fallback below */}}
- if(!image){
-  try{const source=await fileData(file);image=await new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=reject;img.src=source;});}
-  catch{throw Error('Impossible de lire cette image. Ouvre-la puis réenregistre-la en PNG ou JPG.');}
- }
- try{
-  const w=image.width||image.naturalWidth,h=image.height||image.naturalHeight;
-  if(!w||!h)throw Error('Les dimensions de cette image sont invalides.');
-  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
-  if(!ctx)throw Error('Le navigateur ne permet pas de compresser cette image.');
-  for(const size of isLogo?[500,350,240]:[1400,1100,800,600]){
-   const scale=Math.min(1,size/Math.max(w,h));canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale));ctx.drawImage(image,0,0,canvas.width,canvas.height);
-   for(const type of ['image/webp','image/jpeg'])for(const q of [.85,.7,.5,.35]){const value=canvas.toDataURL(type,q);if(value.startsWith('data:'+type+';base64,')&&value.length<=(isLogo?100000:400000))return value;}
-  }
-  throw Error('Image trop volumineuse après compression.');
- }finally{image.close?.();}
-}
-const previews=new WeakMap();
-function note(form,msg){const el=form.querySelector('[data-ta-live-note]')||form.querySelector('.ta-live-error')||document.createElement('p');el.className='ta-message ta-live-error';el.setAttribute('role','status');el.textContent=msg;el.hidden=!msg;if(!el.parentNode)form.append(el);}
-async function prepareFiles(input){
- const files=Array.from(input.files||[]),isLogo=input.name==='logo',form=input.form,container=form.querySelector('[data-ta-preview="'+input.name+'"]');
- const task=(async()=>{if(files.length>(isLogo?1:4))throw Error('Quatre images maximum.');const result=[];for(const f of files){try{result.push(await compressTimeAttackImage(f,isLogo));}catch(e){throw Error(f.name+' : '+e.message);}}return result;})();
- previews.set(input,task);container.replaceChildren();note(form,'');
- try{const values=await task;if(previews.get(input)!==task)return;for(const value of values){const img=document.createElement('img');img.src=value;img.alt='Aperçu de la nouvelle image';container.append(img);}}
- catch(e){if(previews.get(input)===task)note(form,e.message);}
- return task;
 }
 async function moderate(button){
  if(liveSaving||!canManageTimeAttack())return;
@@ -308,6 +275,7 @@ app.addEventListener('click',e=>{
  if(moderationButton){void moderate(moderationButton);return;}
  const wizard=e.target.closest('[data-ta-create],[data-ta-edit],[data-ta-step],[data-ta-wizard-close]');
  if(wizard){if(wizard.hasAttribute('data-ta-create'))openComboWizard();else if(wizard.hasAttribute('data-ta-edit')){const selected=liveChoices().find(c=>keyOf(c)===wizard.dataset.taEdit);if(selected)openComboWizard(selected);}else if(wizard.hasAttribute('data-ta-step'))void goComboStep(wizard.closest('form'),wizard.dataset.taStep);else if(!liveSaving){closeComboWizard(wizard.closest('[data-ta-wizard-overlay]'));}return;}
+ const retry=e.target.closest('[data-ta-retry-archive]');if(retry){liveMessage='';renderLiveTimeAttack();return;}
  const t=e.target.closest('[data-ta-live-view],[data-ta-live-open],[data-ta-image],[data-ta-close-image]');
  if(!t)return;
  if(t.hasAttribute('data-ta-image')){const dialog=app.querySelector('.ta-image-dialog');dialog.querySelector('img').src=t.dataset.taImage;dialog.showModal();return;}
@@ -333,7 +301,7 @@ app.addEventListener('submit',async e=>{
    const c=currentChallenges().find(c=>keyOf(c)===form.dataset.key),ms=parseLap(data.get('lap'));
    if(ms===null){form.elements.lap.setCustomValidity('Entre les minutes, les secondes (00 à 59) et les trois millièmes.');form.elements.lap.reportValidity();return;}
    if(!c)throw Error('Aucun combo actif.');
-   result=await api('/api/time-attack/lap','POST',{month:c.month,sim:c.sim,version:c.version,ms});
+   result=await api('/api/time-attack/lap','POST',{month:c.month,sim:c.sim,version:c.version,...(c.sportVersion===undefined?{}:{sportVersion:c.sportVersion}),ms});
    if(own!==liveScope)return;liveLapOpen='';
    const old=c.entries?.find(r=>r.id==='self')?.ms;
    liveMessage=old===undefined?'Ton premier chrono est enregistré.':ms<old?'Chrono amélioré de '+((old-ms)/1000).toFixed(3)+' s !':'Ton meilleur chrono est conservé.';
@@ -369,7 +337,7 @@ async function refreshTimeAttack(){
  catch{/* Keep last confirmed standings on transient network failures. */}
  finally{refreshingTimeAttack=false;}
 }
-setInterval(()=>void refreshTimeAttack(),120000);
+// Manual entry: refresh on opening the page or returning to the visible tab, not on a timer.
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void refreshTimeAttack();});
 
 window.addEventListener('hashchange',()=>setTimeout(()=>void refreshTimeAttack(),0));

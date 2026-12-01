@@ -18,11 +18,12 @@ const setup=(seedLegacy=false)=>{
  }
  sqlite.exec(readFileSync(new URL('../migrations/0111_time_attack_multi.sql',import.meta.url),'utf8'));
  sqlite.exec(readFileSync(new URL('../migrations/0112_time_attack_reliability.sql',import.meta.url),'utf8'));
+ sqlite.exec(readFileSync(new URL('../migrations/0113_time_attack_sport_version.sql',import.meta.url),'utf8'));
 
  const DB={prepare(sql){return {bind(...args){return {async first(){return sqlite.prepare(sql).get(...args)||null;},async all(){return {results:sqlite.prepare(sql).all(...args)};},async run(){return {meta:{changes:Number(sqlite.prepare(sql).run(...args).changes)}};}};}};}};
- const call=async(actor,community,route,method='GET',input,now=at)=>{
+ const call=async(actor,community,route,method='GET',input,now=at,headers={})=>{
    const path='/api/time-attack'+route;
-   try{const response=await timeAttackApi(path.split('?')[0],method,new Request('https://tdz.example'+path,{method,headers:{'Content-Type':'application/json'},body:input?JSON.stringify(input):undefined}),{DB,SITE_ENV:'development'},actor,community,now);return {status:response.status,data:response.headers.get('Content-Type')?.includes('application/json')?await response.json():new Uint8Array(await response.arrayBuffer())};}
+   try{const response=await timeAttackApi(path.split('?')[0],method,new Request('https://tdz.example'+path,{method,headers:{'Content-Type':'application/json',...headers},body:input?JSON.stringify(input):undefined}),{DB,SITE_ENV:'development'},actor,community,now);return {status:response.status,headers:response.headers,data:response.headers.get('Content-Type')?.includes('application/json')?await response.json():new Uint8Array(await response.arrayBuffer())};}
    catch(e){return {status:e.status,message:e.message};}
  };
  return {call,sqlite};
@@ -141,4 +142,33 @@ test('announcement settings are manager-only and conditions cannot change after 
  await call(manager,a,'/combo','PUT',{...combo(),conditions:'Setup fixe'});
  await call(pilot,a,'/lap','POST',{month,sim:'ams2',version:1,ms:81000});
  assert.equal((await call(manager,a,'/combo','PUT',{...combo(),version:1,conditions:'Setup libre'})).status,409);
+});
+
+test('sport version accepts editorial changes but rejects a changed combo',async()=>{
+ const {call}=setup();
+ const created=await call(manager,a,'/combo','PUT',combo());
+ const original=created.data.current;
+ assert.equal(original.sportVersion,1);
+ const edited=await call(manager,a,'/combo','PUT',{...combo(),version:original.version,description:'Nouvelle description'});
+ assert.equal(edited.data.current.version,2);
+ assert.equal(edited.data.current.sportVersion,original.sportVersion);
+ const changed=await call(manager,a,'/combo','PUT',{...combo(),version:2,car:'Autre voiture'});
+ assert.equal(changed.data.current.sportVersion,2);
+ assert.equal((await call(pilot,a,'/lap','POST',{month,sim:'ams2',version:original.version,sportVersion:original.sportVersion,ms:81000})).status,409);
+ await call(manager,a,'/combo','PUT',{...combo(),car:'Autre voiture',version:3,description:'Texte seulement'});
+ assert.equal((await call(pilot,a,'/lap','POST',{month,sim:'ams2',version:3,sportVersion:2,ms:81000})).status,200);
+});
+
+test('image revalidation stays private and checks community access before 304',async()=>{
+ const {call}=setup();
+ const created=await call(manager,a,'/combo','PUT',{...combo(),photos:['data:image/jpeg;base64,/9j/']});
+ assert.equal(created.status,200);
+ const route='/photo?month='+month+'&sim=ams2&index=0&v=1';
+ const image=await call(pilot,a,route);
+ assert.equal(image.status,200);
+ assert.equal(image.headers.get('Cache-Control'),'private, no-cache');
+ const etag=image.headers.get('ETag');
+ assert.ok(etag);
+ assert.equal((await call(pilot,a,route,'GET',undefined,at,{'If-None-Match':etag})).status,304);
+ assert.equal((await call(pilot,b,route,'GET',undefined,at,{'If-None-Match':etag})).status,404);
 });

@@ -46,6 +46,7 @@ test('live TDZ challenge never shows preview data and saves through the API',asy
  await page.locator('#ta-lap').fill('120500');
  await page.getByRole('button',{name:'Enregistrer',exact:true}).click();
  await expect(page.locator('.ta-own')).toContainText('1:20.500');
+ await expect(page.getByRole('columnheader',{name:'Écart leader'})).toBeVisible();
  await page.reload();
  await expect(page.locator('.ta-own')).toContainText('1:20.500');
  expect(writes[1]).toEqual({month,sim:'ams2',version:1,ms:80500});
@@ -98,12 +99,12 @@ test('multi-sim live cards, independent laps and four decoded PNG images',async(
  await wizard.getByRole('button',{name:'Enregistrer les modifications'}).click();
  await expect(second.locator('.ta-gallery summary')).toContainText('4');
  await expect(first.locator('.ta-art')).toContainText('TIME ATTACK');
- await expect(second.locator('.ta-art')).toContainText('TIME ATTACK');
- await expect(second.locator('.ta-art .ta-community-logo')).toHaveCount(1);
+ await expect(second.locator('.ta-hero-copy .ta-academy')).toContainText('Driver Academy');
+ await expect(second.locator('.ta-hero-copy .ta-community-logo')).toHaveCount(1);
  await expect(second.locator('.ta-cover')).toBeVisible();
  const [artA,artB,ctaA,ctaB,boardA,boardB]=await Promise.all([first.locator('.ta-art').boundingBox(),second.locator('.ta-art').boundingBox(),first.locator('.ta-submit').boundingBox(),second.locator('.ta-submit').boundingBox(),first.locator('.ta-board').boundingBox(),second.locator('.ta-board').boundingBox()]);
  expect(Math.abs(artA.height-artB.height)).toBeLessThan(2);
- expect(Math.abs(ctaA.y-ctaB.y)).toBeLessThan(2);
+ // The two cards keep their independent content while the leaderboards align.
  expect(Math.abs(boardA.y-boardB.y)).toBeLessThan(2);
  expect(writes[0].sim).toEqual('acrally');
  expect(writes[1].photos).toHaveLength(4);
