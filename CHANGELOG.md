@@ -1,5 +1,11 @@
 # Nouveautés d'Endurance Manager
 
+## v3.0.3 — 2 décembre 2026
+
+### ✨ Améliorations
+
+- **Plugin SimHub 0.4.2** : mur des stands plus lisible (Classement plus grand, cadres du bas sans titre). La durée du pit compte le passage dans la voie. L'entrée et la sortie des stands sont placées d'après les passages en piste.
+
 ## v3.0.2 — 1er décembre 2026
 
 ### ✨ Améliorations
