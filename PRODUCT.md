@@ -8,6 +8,8 @@ web
 
 ## Users
 
+Le pilote passe en premier : en cas de conflit, son parcours gagne sur celui des organisateurs.
+
 - **Pilotes** de communautés simracing francophones (FMT, TDZ, Les Moissonneuses, SPM…). Ils arrivent souvent depuis
   Discord, sur téléphone ou PC, pour s'inscrire à une course, dire leurs heures de disponibilité et voir leur équipage.
 - **Responsables** (droit Équipages) : composent les équipages, traitent les demandes d'équipage.
@@ -24,7 +26,7 @@ clic, un responsable monte ses équipages sans tableur, et Discord est tenu à j
 
 Un site par communauté (`<communauté>.endurance-manager.app`), réservé aux membres de son serveur Discord, avec les
 droits tirés de leurs rôles Discord. Le site et le bot vont ensemble : affiche du jour, calendrier, fils de course,
-vocaux d'équipage. Gratuit, projet communautaire indépendant.
+vocaux d'équipage. Ce lien avec Discord est ce qu'un tableur ou un bot seul ne fait pas.
 
 ## Operating Context
 
@@ -45,11 +47,11 @@ vocaux d'équipage. Gratuit, projet communautaire indépendant.
 - Budget Cloudflare gratuit (100k requêtes/jour) : rester léger.
 - Vocabulaire : endurance, event (OPEN, SAFE, SOLO), équipage, manche, stream, Accès, M'inscrire / Absent / Me
   désinscrire.
-- Non décidé : financement (prévu v3.1).
+- Non décidé : financement (prévu v3.1) ; ne pas écrire « gratuit » sur le site avant ce choix.
 
 ## Brand Commitments
 
-- Nom : ENDURANCE MANAGER. Langue : français, tutoiement.
+- Nom : ENDURANCE MANAGER. Langue : français seulement, tutoiement.
 - Devise de travail (jamais affichée) : « La simplicité, c'est la sophistication suprême ». Textes courts, cartes
   alignées, rien d'inutile.
 - Un texte générique ne cite jamais une communauté précise en exemple.
