@@ -161,7 +161,7 @@ main {
 
   cursor: pointer;
 
-  transition: .15s;
+  transition: all var(--em-motion-fast) var(--em-ease);
 }
 
 .event-card:hover {
@@ -351,7 +351,7 @@ input:focus {
 
   border-radius: 7px;
 
-  transition: .2s;
+  transition: all var(--em-motion-moderate) var(--em-ease);
 }
 
 .departure.finished {
@@ -678,7 +678,7 @@ input:focus {
 
   gap: 4px;
 
-  transition: .12s;
+  transition: all var(--em-motion-fast) var(--em-ease);
 }
 
 .category-button img {

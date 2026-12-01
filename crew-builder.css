@@ -104,7 +104,7 @@
   background: #101416;
   cursor: pointer;
   overflow:hidden;
-  transition: border-color .16s ease, background .16s ease, box-shadow .16s ease;
+  transition: border-color var(--em-motion-fast) var(--em-ease), background var(--em-motion-fast) var(--em-ease), box-shadow var(--em-motion-fast) var(--em-ease);
 }
 
 .crew-builder-pilot:hover { border-color: #587269; }

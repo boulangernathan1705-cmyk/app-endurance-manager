@@ -158,7 +158,7 @@ html[data-game] #app .ta-hero.sim-iracing { --ta-accent:var(--em-kind-iracing); 
 #app .ta-archive-picker { display:flex; align-items:center; gap:8px; flex-wrap:wrap; color:var(--em-muted); font-weight:700; font-size:var(--em-text-sm); }
 #app .ta-archive-picker select { min-width:0; max-width:100%; }
 #app .ta-hero-copy > .ta-academy { justify-content:flex-start; }
-html[data-game] #app .ta-home-card { display:grid; grid-template-columns:minmax(0,1fr); min-width:0; text-decoration:none; color:inherit; transition:border-color .15s,background .15s; }
+html[data-game] #app .ta-home-card { display:grid; grid-template-columns:minmax(0,1fr); min-width:0; text-decoration:none; color:inherit; transition:border-color var(--em-motion-fast) var(--em-ease), background var(--em-motion-fast) var(--em-ease); }
 #app .ta-home-card .ta-art { min-height:84px; padding:10px 12px 17px; clip-path:polygon(0 0,100% 0,100% calc(100% - 9px),0 100%); }
 #app .ta-home-card .ta-art::after { clip-path:polygon(0 calc(100% - 2px),100% calc(100% - 11px),100% calc(100% - 9px),0 100%); }
 #app .ta-home-card .ta-mark { grid-template-columns:auto minmax(0,1fr); gap:3px 8px; justify-items:start; text-align:left; }

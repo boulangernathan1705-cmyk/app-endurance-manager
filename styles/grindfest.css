@@ -44,7 +44,7 @@ html[data-game] #app .race-header[class*="is-solo-"] .event-type-panel:is([data-
 
 .gridfest-streamers {border:0;padding:0;margin:0}
 .gridfest-streamer-cards {display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-top:8px}
-.gridfest-streamer-card {position:relative;display:flex;align-items:center;gap:12px;padding:12px;border:1px solid #3a4548;border-radius:14px;background:#151b1d;cursor:pointer;transition:border-color .15s,background .15s,transform .15s}
+.gridfest-streamer-card {position:relative;display:flex;align-items:center;gap:12px;padding:12px;border:1px solid #3a4548;border-radius:14px;background:#151b1d;cursor:pointer;transition:border-color var(--em-motion-fast) var(--em-ease), background var(--em-motion-fast) var(--em-ease), transform var(--em-motion-moderate) var(--em-ease)}
 .gridfest-streamer-card input {position:absolute;opacity:0;pointer-events:none}
 .gridfest-streamer-card:hover {border-color:var(--gf-violet);transform:translateY(-1px)}
 .gridfest-streamer-card:has(input:checked) {border-color:transparent;background:linear-gradient(#22170c,#22170c) padding-box,var(--gf-grad) border-box;box-shadow:0 0 18px rgba(255,123,0,.35)}
