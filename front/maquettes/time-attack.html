@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="fr" data-game="lmu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Endurance Manager : inscriptions, disponibilités et équipages pour les courses d’endurance simracing LMU et iRacing.">
+<title>Maquettes Time Attack · Endurance Manager</title>
+<link rel="icon" href="/images/endurance-manager-logo.webp" type="image/webp">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/app-icon.png?size=180">
+<meta name="theme-color" content="#0a0b0c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="preload" as="image" href="/images/endurance-manager-banner.webp?v=39-optimized" type="image/webp" fetchpriority="high">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<meta name="robots" content="noindex,nofollow"><link rel="stylesheet" href="/app.css"><style>
+/* Isolated visual prototype: native shell and cards, alternative arrangements only. */
+#app .ta-maquette{max-width:1280px;margin:0 auto;width:100%;display:grid;gap:12px;min-width:0;container-type:inline-size}
+#app .mock-controls{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 12px;border:1px dashed var(--em-border);border-radius:var(--em-radius-md);color:var(--em-muted);font-size:var(--em-text-sm)}
+#app .mock-switch{display:flex;gap:6px;flex-wrap:wrap}
+#app .mock-switch button[aria-pressed=true]{border-color:var(--em-accent);color:var(--em-text-strong);box-shadow:inset 0 -2px var(--em-accent)}
+#app .mock-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+#app .mock-heading .page-title{margin:0}
+#app .mock-heading .ta-academy{justify-content:flex-start}
+#app .mock-heading .ta-academy span{display:grid;gap:2px;font-size:12px}
+#app .mock-month{color:var(--em-muted);font-size:var(--em-text-sm);font-weight:600}
+#app .mock-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;min-width:0;align-items:start}
+#app .mock-challenge{display:grid;min-width:0;gap:8px;align-content:start}
+html[data-game] #app .mock-challenge .ta-hero{grid-template-columns:minmax(0,1fr);border-radius:var(--em-radius-lg)}
+#app .mock-challenge .ta-art{padding:0;min-height:0;height:auto;aspect-ratio:2.55;clip-path:polygon(0 0,100% 0,100% calc(100% - 13px),0 100%)}
+#app .mock-challenge .ta-art::after{clip-path:polygon(0 calc(100% - 2px),100% calc(100% - 15px),100% calc(100% - 13px),0 100%)}
+#app .mock-challenge .ta-hero-copy{padding:12px 14px;gap:8px;align-content:start}
+#app .mock-challenge .ta-hero h2{font-size:clamp(20px,2.1vw,28px)}
+#app .mock-challenge .ta-car{font-size:var(--em-text-md)}
+#app .mock-challenge .ta-kicker{justify-content:space-between}
+#app .mock-sim{display:flex;align-items:center;gap:8px}
+#app .mock-sim .ta-sim-logo{width:44px;height:30px}
+#app .mock-challenge .ta-gallery-grid{display:flex;gap:6px;margin:0}
+#app .mock-challenge .ta-gallery-thumb{width:78px;flex:0 1 78px}
+#app .mock-challenge .ta-gallery-thumb img{aspect-ratio:16/9;object-fit:cover}
+#app .mock-challenge .ta-meta{font-size:var(--em-text-xs)}
+#app .mock-challenge .ta-intro{font-size:var(--em-text-sm)}
+#app .mock-challenge .ta-board{padding:12px;border-radius:var(--em-radius-lg)}
+#app .mock-challenge .ta-board-head{margin-bottom:6px}
+#app .mock-challenge .ta-line{grid-template-columns:30px minmax(0,1fr) 88px 72px;gap:6px}
+#app .mock-challenge .ta-submit{margin:0}
+#app .mock-personal{display:flex;gap:10px;justify-content:space-between;align-items:center;border-top:1px solid var(--em-border);padding-top:7px;flex-wrap:wrap;font-size:var(--em-text-sm);color:var(--em-muted)}
+#app .mock-personal strong{color:var(--em-text-strong);font-variant-numeric:tabular-nums}
+#app .mock-grid[data-layout="rows"]{grid-template-columns:minmax(0,1fr)}
+#app .mock-grid[data-layout="rows"] .mock-challenge{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:10px;align-items:start}
+html[data-game] #app .mock-grid[data-layout="rows"] .ta-hero{grid-template-columns:minmax(0,42%) minmax(0,1fr)}
+#app .mock-grid[data-layout="rows"] .ta-art{aspect-ratio:auto;height:100%;min-height:200px;clip-path:polygon(0 0,100% 0,calc(100% - 15px) 100%,0 100%)}
+#app .mock-grid[data-layout="rows"] .ta-art::after{clip-path:polygon(calc(100% - 2px) 0,100% 0,calc(100% - 15px) 100%,calc(100% - 17px) 100%)}
+#app .mock-grid[data-layout="rows"] .ta-hero h2{font-size:22px}
+#app .mock-grid[data-layout="rows"] .ta-board{height:100%;box-sizing:border-box}
+#app .mock-empty{padding:12px 0;color:var(--em-muted);font-size:var(--em-text-sm)}
+#app .mock-tabs{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#app .mock-tabs button[aria-pressed=true]{border-color:var(--em-accent);color:var(--em-text-strong)}
+#app .mock-challenge .ta-entry[hidden]{display:none}
+#app .mock-challenge .ta-entry{margin-top:0}
+#app .mock-view-mobile{max-width:390px}
+@container(max-width:850px){
+ #app .mock-grid,#app .mock-grid[data-layout="rows"]{grid-template-columns:minmax(0,1fr)}
+ #app .mock-grid[data-layout="rows"] .mock-challenge{grid-template-columns:minmax(0,1fr)}
+ html[data-game] #app .mock-grid[data-layout="rows"] .ta-hero{grid-template-columns:minmax(0,1fr)}
+ #app .mock-grid[data-layout="rows"] .ta-art{aspect-ratio:2.55;height:auto;min-height:0;clip-path:polygon(0 0,100% 0,100% calc(100% - 10px),0 100%)}
+ #app .mock-grid[data-layout="rows"] .ta-art::after{clip-path:polygon(0 calc(100% - 2px),100% calc(100% - 12px),100% calc(100% - 10px),0 100%)}
+ #app .mock-challenge .ta-hero h2{font-size:21px}
+ #app .mock-challenge .ta-hero-copy{padding:10px 12px;gap:7px}
+ #app .mock-challenge .ta-line{grid-template-columns:24px minmax(0,1fr) 76px 59px;gap:4px;padding-inline:2px;font-size:12px}
+ #app .mock-challenge .ta-table-head{font-size:11px}
+ #app .mock-heading .page-title{font-size:24px}
+}
+</style><script type="module" src="/front/maquettes/time-attack.mjs"></script></head>
+<body>
+<div class="top-stripes" aria-hidden="true"><div></div><div></div><div></div><div></div></div>
+<header class="site-hero">
+  <picture class="hero-picture" aria-hidden="true">
+    <img class="hero-banner" src="/images/endurance-manager-banner.webp?v=39-optimized" width="2048" height="512" alt="" fetchpriority="high" decoding="async" draggable="false">
+  </picture>
+  <div class="header-inner"><a class="brand-button logo" href="/" aria-label="Retour à l’accueil Endurance Manager"><span class="brand-mark-frame" aria-hidden="true"><img class="brand-mark" src="/images/endurance-manager-logo.webp" alt=""></span><span class="brand-copy">ENDURANCE <span>MANAGER</span></span></a></div>
+</header>
+<div class="site-nav-shell">
+  <div class="game-space-bar"><strong id="game-context-label">Le Mans Ultimate</strong></div>
+  <nav id="navigation" aria-label="Navigation principale"></nav>
+  <div class="account-bar"><div id="account-menu-root" class="account-menu-root" aria-live="polite"></div></div>
+</div>
+<main id="app"><p role="status">Chargement de la maquette…</p></main>
+<footer class="site-footer"><a href="/changelog.html">Nouveautés</a><span aria-hidden="true">·</span><a href="/help.html">Aide</a><span aria-hidden="true">·</span><a href="/about.html">À propos & sécurité</a><span aria-hidden="true">·</span><a href="/legal.html">Informations légales</a><span aria-hidden="true">·</span><a href="/circuit-credits.html">Crédits des circuits</a><span aria-hidden="true">·</span><a href="/privacy.html">Confidentialité</a></footer>
+<noscript>Active JavaScript pour consulter les événements et t’inscrire.</noscript>
+</body>
+</html>
