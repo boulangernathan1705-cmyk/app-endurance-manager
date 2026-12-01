@@ -1,5 +1,11 @@
 # Nouveautés d'Endurance Manager
 
+## v3.0.2 — 1er décembre 2026
+
+### ✨ Améliorations
+
+- **Plugin SimHub 0.4.1** : la mise à jour se fait dans SimHub. Le plugin propose la nouvelle version, l'installe et redémarre SimHub. Installer la 0.4.1 à la main une dernière fois.
+
 ## v3.0.1 — 29 novembre 2026
 
 ### ✨ Améliorations
