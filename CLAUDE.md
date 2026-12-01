@@ -30,6 +30,14 @@ Devise : « La simplicité, c'est la sophistication suprême » : interface la p
 À ne pas lire en entier : `CHANGELOG.md` (lire seulement la dernière version), `public/` (généré),
 `images/`, `tests/visual/__screenshots__/`, `docs/archive/`, `package-lock.json`.
 
+## Skills de design (`.claude/skills/`)
+
+- `impeccable` (Apache 2.0, copie de pbakaus/impeccable 4.12.1) : `/impeccable audit|critique|polish|…` pour revoir ou
+  améliorer une interface. Ses agents sont dans `.claude/agents/impeccable-*`. Le hook automatique n'est pas activé.
+- `fluid-functionalism` (MIT, copie de mickadesign/fluid-functionalism) : prévu pour React + shadcn. Le site n'a pas
+  React : n'en garder que les règles de mouvement (`references/custom-motion.md`), traduites en CSS et `var(--em-…)`.
+- Ce sont des copies : ne pas les modifier, les remplacer par la nouvelle version pour mettre à jour.
+
 ## Commandes
 
 - Un test : `node --test tests/<sujet>.test.mjs`

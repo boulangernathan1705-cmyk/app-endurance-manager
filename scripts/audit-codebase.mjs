@@ -5,7 +5,7 @@ import {extname, relative, resolve} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 
 const root = resolve(fileURLToPath(new URL('../', import.meta.url)));
-const ignored = new Set(['.git', 'node_modules', 'public']);
+const ignored = new Set(['.git', '.claude', 'node_modules', 'public']);
 const textExtensions = new Set(['.js', '.mjs', '.cjs', '.css', '.html', '.md', '.json', '.jsonc', '.sql', '.yml', '.yaml']);
 const assetExtensions = new Set(['.png', '.jpg', '.jpeg', '.webp', '.svg', '.gif']);
 const LARGE_FILE_BYTES = 40_000;
