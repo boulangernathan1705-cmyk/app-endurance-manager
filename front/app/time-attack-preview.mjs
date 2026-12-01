@@ -365,5 +365,5 @@ async function refreshTimeAttack(){
  catch{/* Keep last confirmed standings on transient network failures. */}
  finally{refreshingTimeAttack=false;}
 }
-setInterval(()=>void refreshTimeAttack(),30000);
+setInterval(()=>void refreshTimeAttack(),120000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void refreshTimeAttack();});
