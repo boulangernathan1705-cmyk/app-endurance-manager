@@ -92,3 +92,26 @@ test('multi-simulator migration preserves legacy photos, versions and laps; rank
  assert.equal((await call(pilot,a,'?month='+month+'&sim=acrally','GET',undefined,january)).data.entries[0].ms,222000);
  assert.equal((await call(pilot,a,'','GET',undefined,january)).data.challenges[0].logo.length>0,true);
 });
+
+test('moderation checks permissions, exact entry, current month and deletion guard',async()=>{
+ const {call}=setup();
+ const created=await call(manager,a,'/combo','PUT',combo());
+ assert.equal(created.status,200);
+ const key={month,sim:'ams2',version:1};
+ assert.equal((await call(pilot,a,'/combo','DELETE',key)).status,403);
+ assert.equal((await call(pilot,a,'/lap','POST',{...key,ms:1000})).status,200);
+ assert.equal((await call(manager,a,'/combo','DELETE',key)).status,409);
+ const entry=(await call(manager,a,'')).data.challenges[0].entries[0];
+ const mod={...key,entryId:entry.entryId,expectedMs:1000,ms:80500};
+ assert.equal((await call(pilot,a,'/lap','PUT',mod)).status,403);
+ assert.equal((await call(manager,b,'/lap','PUT',mod)).status,409);
+ assert.equal((await call(manager,a,'/lap','PUT',{...mod,expectedMs:999})).status,409);
+ assert.equal((await call(manager,a,'/lap','PUT',mod)).status,200);
+ assert.equal((await call(pilot,a,'')).data.entries[0].ms,80500);
+ assert.equal((await call(manager,a,'/lap','DELETE',mod)).status,409);
+ const corrected={...mod,expectedMs:80500};
+ assert.equal((await call(manager,a,'/lap','DELETE',corrected,Date.parse('2027-01-01T00:00:00+01:00'))).status,400);
+ assert.equal((await call(manager,a,'/lap','DELETE',corrected)).status,200);
+ assert.equal((await call(manager,a,'/combo','DELETE',key)).status,200);
+ assert.equal((await call(pilot,a,'')).data.current,null);
+});
