@@ -7,6 +7,7 @@ import {eventMinutes,raceFinishAt} from '../../shared/duration.mjs';
 import {raceDays,parisDayKey as dayKey} from '../../shared/start-times.mjs';
 import {state,esc,categories,logo,sortedCrews,crewColorClass,pilotCount,communityTag,communityPrefix,pickableSlots} from './core.mjs';
 import {isSolo,soloFill} from './solo.mjs';
+import {scrollBehavior} from '../motion.mjs';
 
 const LOCKED_ICON='<span class="planning-crew-lock is-locked" data-tip="Complet : l’équipage est verrouillé" aria-label="Complet"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M5 13a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM8 11V7a4 4 0 1 1 8 0v4"/></svg></span>';
 const OPEN_ICON='<span class="planning-crew-lock is-open" data-tip="Places libres : tu peux le rejoindre" aria-label="Places libres"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M5 13a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM8 11V7a4 4 0 0 1 8 0"/></svg></span>';
@@ -176,7 +177,7 @@ export function goToDeparture(departureId){
   if(tab)showPlanningDay(tab);
   start.open=true;
   syncPlanning();
-  start.scrollIntoView({behavior:'smooth',block:'center'});
+  start.scrollIntoView({behavior:scrollBehavior(),block:'center'});
 }
 
 // « Inscription » menu of a start: opens under its square; a click elsewhere or Escape closes it.
@@ -217,6 +218,6 @@ globalThis.document?.addEventListener('click',event=>{
   event.preventDefault();
   start.open=true;
   const pilots=start.querySelector('.ux-course-pilots-accordion');
-  if(pilots){pilots.open=true;requestAnimationFrame(()=>pilots.scrollIntoView({behavior:'smooth',block:'nearest'}));}
+  if(pilots){pilots.open=true;requestAnimationFrame(()=>pilots.scrollIntoView({behavior:scrollBehavior(),block:'nearest'}));}
 },true);
 

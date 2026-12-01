@@ -3,6 +3,7 @@
 // The plugin's install and link to the site sit in a pill at the top right that opens them. The testers' reports are in
 // Administration › Plateforme.
 import {installerFor} from '../shared/combos.mjs';
+import {scrollBehavior} from './motion.mjs';
 
 const body = document.getElementById('simhub-body');
 const pill = document.getElementById('simhub-pill');
@@ -64,7 +65,7 @@ window.addEventListener('hashchange', () => {
 function setOpen(open) {
   view.open = open;
   render();
-  if (open) body.scrollIntoView({block:'nearest', behavior:'smooth'});
+  if (open) body.scrollIntoView({block:'nearest', behavior:scrollBehavior()});
 }
 
 function pillMarkup() {

@@ -1,5 +1,5 @@
 /* Registration identity/context: make it unmistakable who is being edited. */
-.registration-nav-button{min-height:38px;padding:8px 13px;font-size:12px;font-weight:850;transition:border-color .15s ease,background .15s ease,color .15s ease}
+.registration-nav-button{min-height:38px;padding:8px 13px;font-size:12px;font-weight:850;transition:border-color var(--em-motion-fast) var(--em-ease), background var(--em-motion-fast) var(--em-ease), color var(--em-motion-fast) var(--em-ease)}
 .registration-nav-button[aria-pressed="true"]{box-shadow:inset 0 1px rgba(255,255,255,.13),0 0 0 1px rgba(53,185,120,.18)}
 .category-add-button{border-color:rgba(53,185,120,.55);color:#dff8e9}
 .registration-context-banner{display:grid;gap:4px;margin:12px 0 16px;padding:12px 14px;border:1px solid var(--border);border-left-width:4px;border-radius:9px;background:var(--panel2)}

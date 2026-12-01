@@ -391,7 +391,7 @@ body:has(.community-gate.welcome.is-visitor) .site-nav-shell { display: none !im
 .community-gate.welcome h1 { max-width: 720px; margin: 0 0 14px; font-size: clamp(28px, 4.2vw, 46px); line-height: 1.08; font-weight: 900; color: #f4f6f5; letter-spacing: -.01em; }
 .welcome-lead { max-width: 640px; margin: 0 0 26px; color: #c7d0d4; font-size: clamp(15px, 1.6vw, 18px); line-height: 1.6; }
 .welcome-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-.welcome-discord { display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 24px; border-radius: 12px; background: #5865f2; color: #fff; font-size: 16px; font-weight: 800; text-decoration: none; box-shadow: 0 10px 26px rgba(88,101,242,.35); transition: transform .15s, box-shadow .15s, background .15s; }
+.welcome-discord { display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 24px; border-radius: 12px; background: #5865f2; color: #fff; font-size: 16px; font-weight: 800; text-decoration: none; box-shadow: 0 10px 26px rgba(88,101,242,.35); transition: transform var(--em-motion-moderate) var(--em-ease), box-shadow var(--em-motion-fast) var(--em-ease), background var(--em-motion-fast) var(--em-ease); }
 .welcome-discord:hover, .welcome-discord:focus-visible { background: #4752c4; transform: translateY(-1px); box-shadow: 0 14px 30px rgba(88,101,242,.45); }
 .welcome-invite { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; text-align: center; text-decoration: none; }
 .welcome-discord svg { width: 22px; height: 22px; flex: 0 0 22px; }
@@ -456,7 +456,7 @@ body:has(.community-gate.welcome.is-visitor) .site-nav-shell { display: none !im
 .settings-status { color: #7fe0a8; font-size: 13px; font-weight: 700; }
 .role-pill { position: relative; display: inline-flex; cursor: pointer; }
 .role-pill input { position: absolute; opacity: 0; pointer-events: none; }
-.role-pill span { padding: 5px 11px; border: 1px solid var(--border, #292d31); border-radius: 999px; color: #99a3a0; font-size: 12.5px; font-weight: 700; transition: background .12s, color .12s, border-color .12s; }
+.role-pill span { padding: 5px 11px; border: 1px solid var(--border, #292d31); border-radius: 999px; color: #99a3a0; font-size: 12.5px; font-weight: 700; transition: background var(--em-motion-fast) var(--em-ease), color var(--em-motion-fast) var(--em-ease), border-color var(--em-motion-fast) var(--em-ease); }
 .role-pill input:checked + span { border-color: var(--community-accent, #52d3d8); background: rgba(82,211,216,.14); color: #f4f6f5; }
 .role-pill input:checked + span::before { content: "✓ "; }
 .role-pill input:focus-visible + span { outline: 2px solid var(--community-accent, #52d3d8); outline-offset: 2px; }

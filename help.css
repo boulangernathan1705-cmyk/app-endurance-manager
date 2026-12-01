@@ -97,7 +97,7 @@
   font-size: 22px;
   line-height: 1;
   text-align: center;
-  transition: transform .16s ease;
+  transition: transform var(--em-motion-moderate) var(--em-ease);
 }
 
 .help-item[open] .help-chevron {
