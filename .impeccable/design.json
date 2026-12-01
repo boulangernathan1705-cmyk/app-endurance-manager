@@ -1,0 +1,200 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-01T08:26:09.495304Z",
+  "title": "Design System: ENDURANCE MANAGER",
+  "extensions": {
+    "colorMeta": {
+      "community-cyan": {
+        "role": "primary",
+        "displayName": "Cyan de communauté",
+        "canonical": "var(--em-accent)"
+      },
+      "caution-amber": {
+        "role": "secondary",
+        "displayName": "Ambre de prudence"
+      },
+      "pit-green": {
+        "role": "tertiary",
+        "displayName": "Vert des stands"
+      },
+      "flag-red": {
+        "role": "tertiary",
+        "displayName": "Rouge drapeau"
+      },
+      "night-bg": {
+        "role": "neutral",
+        "displayName": "Fond de nuit"
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "Panneau"
+      },
+      "steel-border": {
+        "role": "neutral",
+        "displayName": "Bordure acier"
+      }
+    },
+    "shadows": [
+      {
+        "name": "reflet-bouton",
+        "value": "inset 0 1px rgba(255,255,255,.26), 0 5px 16px rgba(42,170,179,.12)",
+        "purpose": "Bouton principal."
+      },
+      {
+        "name": "lisere-etat",
+        "value": "inset 3px 0 0 <couleur d'état>",
+        "purpose": "Bord coloré d'une ligne d'état ou du jour courant."
+      },
+      {
+        "name": "flottant",
+        "value": "0 18px 42px rgba(0,0,0,.42)",
+        "purpose": "Menus et fenêtres."
+      }
+    ],
+    "motion": [
+      {
+        "name": "--em-motion-fast",
+        "value": "80ms",
+        "purpose": "Survol, couleur, focus (PR #967)."
+      },
+      {
+        "name": "--em-motion-moderate",
+        "value": "160ms",
+        "purpose": "Petits déplacements (PR #967)."
+      },
+      {
+        "name": "--em-motion-slow",
+        "value": "240ms",
+        "purpose": "Grandes surfaces (PR #967)."
+      },
+      {
+        "name": "--em-ease",
+        "value": "cubic-bezier(.2, 0, 0, 1)",
+        "purpose": "Courbe par défaut (PR #967)."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "phone",
+        "value": "760px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Bouton M'inscrire",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Action principale, un clic.",
+      "html": "<button class=\"ds-btn-primary\">M’inscrire</button>",
+      "css": ".ds-btn-primary{min-height:38px;padding:8px 13px;border:1px solid rgba(111,226,229,.32);border-radius:4px;background:linear-gradient(#62dce0,#31abb4);color:#061012;font:900 16px Arial,Helvetica,sans-serif;box-shadow:inset 0 1px rgba(255,255,255,.26),0 5px 16px rgba(42,170,179,.12);cursor:pointer}.ds-btn-primary:hover{filter:brightness(1.08)}.ds-btn-primary:focus-visible{outline:2px solid var(--em-accent,#52d3d8);outline-offset:2px}"
+    },
+    {
+      "name": "Bouton Absent",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Action secondaire.",
+      "html": "<button class=\"ds-btn-secondary\">Absent</button>",
+      "css": ".ds-btn-secondary{min-height:38px;padding:8px 13px;border:1px solid rgba(71,111,116,.72);border-radius:4px;background:linear-gradient(rgba(25,34,37,.96),rgba(15,21,23,.96));color:#dce6e3;font:800 16px Arial,Helvetica,sans-serif;cursor:pointer}.ds-btn-secondary:hover{border-color:var(--em-accent,#52d3d8)}.ds-btn-secondary:focus-visible{outline:2px solid var(--em-accent,#52d3d8);outline-offset:2px}"
+    },
+    {
+      "name": "Bouton Me désinscrire",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Action destructive, toujours rouge.",
+      "html": "<button class=\"ds-btn-danger\">Me désinscrire</button>",
+      "css": ".ds-btn-danger{min-height:38px;padding:8px 13px;border:1px solid rgba(228,72,61,.62);border-radius:4px;background:linear-gradient(#51211f,#351716);color:#ffd8d2;font:400 16px Arial,Helvetica,sans-serif;cursor:pointer}.ds-btn-danger:hover{filter:brightness(1.12)}.ds-btn-danger:focus-visible{outline:2px solid var(--em-accent,#52d3d8);outline-offset:2px}"
+    },
+    {
+      "name": "Filtres de la semaine",
+      "kind": "chip",
+      "refersTo": "filter-chip",
+      "description": "Pilules avec le point de couleur du type de course.",
+      "html": "<div class=\"ds-filters\"><button class=\"ds-chip is-on\">Tout</button><button class=\"ds-chip\"><i style=\"background:#e5484d\"></i>Endurance LMU</button><button class=\"ds-chip\"><i style=\"background:#4f74d8\"></i>Endurance iRacing</button></div>",
+      "css": ".ds-filters{display:flex;gap:8px;flex-wrap:wrap}.ds-chip{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:7px 13px;border:1px solid rgba(71,111,116,.72);border-radius:999px;background:linear-gradient(rgba(25,34,37,.96),rgba(15,21,23,.96));color:#dce6e3;font:800 13px Arial,Helvetica,sans-serif;cursor:pointer}.ds-chip i{width:8px;height:8px;border-radius:50%}.ds-chip.is-on{background:linear-gradient(#1f5f64,#17484d);border-color:rgba(91,213,218,.72);color:#eaffff}.ds-chip:hover{border-color:var(--em-accent,#52d3d8)}.ds-chip:focus-visible{outline:2px solid var(--em-accent,#52d3d8);outline-offset:2px}"
+    },
+    {
+      "name": "Puces d'état",
+      "kind": "chip",
+      "refersTo": "status-chip",
+      "description": "Vert confirmé, ambre attention, rouge alerte.",
+      "html": "<span class=\"ds-st ok\">✓ Apex Racing · 15h–18h</span> <span class=\"ds-st warn\">2 places restantes</span> <span class=\"ds-st bad\">Sans équipage</span>",
+      "css": ".ds-st{display:inline-block;padding:2px 7px;border-radius:7px;font:800 11px/1.3 Arial,Helvetica,sans-serif}.ds-st.ok{background:rgba(62,207,142,.16);color:#78ddb0}.ds-st.warn{background:rgba(231,182,83,.18);color:#ecc575}.ds-st.bad{background:rgba(228,72,61,.18);color:#ff8b82}"
+    },
+    {
+      "name": "Carte de course",
+      "kind": "card",
+      "refersTo": "race-card",
+      "description": "Bloc de la semaine, teinté par le type de course.",
+      "html": "<a class=\"ds-race\" href=\"#\"><span class=\"ds-race-time\">15h</span><span class=\"ds-race-name\">6h de Spa</span><span class=\"ds-race-meta\">Circuit de Spa-Francorchamps</span></a>",
+      "css": ".ds-race{display:grid;gap:3px;padding:10px 12px;border:1px solid #29454a;border-radius:10px;background:linear-gradient(160deg,rgba(51,29,31,.96),rgba(18,25,28,.95) 70%);color:#eef3f2;text-decoration:none;font-family:Arial,Helvetica,sans-serif}.ds-race-time{font-size:15px;font-weight:850;color:#fff}.ds-race-name{font-size:13.5px;font-weight:900;color:#fff}.ds-race-meta{font-size:12px;color:#9aa6aa}.ds-race:hover{border-color:var(--em-accent,#52d3d8)}.ds-race:focus-visible{outline:2px solid var(--em-accent,#52d3d8);outline-offset:2px}"
+    },
+    {
+      "name": "Ta prochaine course",
+      "kind": "custom",
+      "refersTo": "next-race-panel",
+      "description": "Encadré ambre de l'accueil.",
+      "html": "<aside class=\"ds-next\"><p class=\"ds-next-l\">Ta prochaine course</p><p class=\"ds-next-n\">6h de Spa</p><p class=\"ds-next-w\">sam 7 nov · 15h</p><button class=\"ds-next-go\">Voir la course →</button></aside>",
+      "css": ".ds-next{max-width:240px;padding:12px;border:1px solid rgba(231,182,83,.5);border-radius:14px;background:linear-gradient(160deg,rgba(231,182,83,.14),rgba(12,16,18,.94) 65%);color:#eef3f2;font-family:Arial,Helvetica,sans-serif}.ds-next p{margin:0}.ds-next-l{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#9aa6aa}.ds-next-n{margin-top:4px!important;font-size:18px;font-weight:850;color:#fff}.ds-next-w{font-weight:800;color:#e7b653}.ds-next-go{width:100%;margin-top:12px;min-height:38px;border:0;border-radius:9px;background:#e7b653;color:#111;font:800 16px Arial,Helvetica,sans-serif;cursor:pointer}.ds-next-go:hover{filter:brightness(1.08)}.ds-next-go:focus-visible{outline:2px solid var(--em-accent,#52d3d8);outline-offset:2px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Le stand de nuit",
+    "overview": "Le site ressemble au muret des stands pendant une course de nuit : un fond presque noir, des panneaux sombres posés\ndessus, et peu de couleurs qui ont toutes un sens. Le cyan dit « c'est ta communauté, c'est cliquable » ; le vert,\nl'ambre et le rouge disent l'état, comme des feux ; chaque type de course garde sa propre couleur partout (semaine,\naccueil, cartes, Discord). Rien n'est décoratif sauf un fond de lignes de circuit très atténué.\n\nLa densité est celle d'un outil : beaucoup d'informations par écran, mais lues d'un coup d'œil. Les textes sont\ncourts, les titres en gras très appuyé (800 à 900), les horaires en gros. L'information du jour passe d'abord. Le\npilote est servi avant l'organisateur.\n\nL'interface est la même pour toutes les communautés ; seules la couleur d'accent et la bannière changent. Gridfest est\nla seule exception autorisée à la charte.",
+    "keyCharacteristics": [
+      "Thème sombre unique, pas de mode clair.",
+      "Une couleur = un sens (communauté, état, type de course), jamais décorative.",
+      "Typographie système (Arial), poids très gras pour les noms et les heures.",
+      "Cartes alignées en grille, coins doucement arrondis, bordure fine.",
+      "Bannière de communauté en bande fine sur toutes les pages."
+    ],
+    "rules": [
+      {
+        "name": "La règle du feu",
+        "body": "Vert, ambre et rouge ne servent qu'à dire un état. Jamais pour décorer, jamais pour un titre.",
+        "section": "colors"
+      },
+      {
+        "name": "La règle de la couleur fixe",
+        "body": "Un type de course a une seule couleur, la même sur le site, l'affiche du jour et le",
+        "section": "colors"
+      },
+      {
+        "name": "La règle de l'accent emprunté",
+        "body": "Le cyan est la couleur de la communauté, pas celle du site : tout ce qui est",
+        "section": "colors"
+      },
+      {
+        "name": "La règle de l'heure en gras",
+        "body": "Une heure de départ se lit avant le reste : poids 850+, taille au moins celle du nom.",
+        "section": "typography"
+      },
+      {
+        "name": "La règle des cinq tailles",
+        "body": "On reste sur `--em-text-xs` à `--em-text-xl` ; une nouvelle taille brute est une",
+        "section": "typography"
+      },
+      {
+        "name": "La règle du plat par défaut",
+        "body": "Une carte au repos n'a pas d'ombre. La profondeur vient du ton et de la bordure.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do utiliser les variables `var(--em-…)` de `styles/tokens.css` pour toute couleur, taille, rayon ou espace.",
+      "Do garder une couleur par type de course, identique sur le site et dans Discord.",
+      "Do passer l'accent par `var(--em-accent)` pour suivre la couleur de chaque communauté.",
+      "Do aligner les cartes sur la même grille et les actions dans la même colonne.",
+      "Do vérifier un changement de style avec `scripts/css-compare.mjs` et les tests visuels.",
+      "Do utiliser les vitesses `--em-motion-*` pour les transitions et respecter la réduction des animations."
+    ],
+    "donts": [
+      "Don't ajouter une valeur brute (couleur, taille) dans un nouveau style.",
+      "Don't utiliser vert, ambre ou rouge pour décorer.",
+      "Don't ajouter une couche de style à `ux-refresh.css` : y retirer plutôt qu'y ajouter.",
+      "Don't s'écarter de la charte, sauf pour Gridfest.",
+      "Don't mettre une ombre sur une carte au repos.",
+      "Don't citer une communauté précise dans un texte ou un exemple générique."
+    ]
+  }
+}
