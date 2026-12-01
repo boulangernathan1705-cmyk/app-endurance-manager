@@ -167,7 +167,7 @@
   font-size: 25px;
   line-height: 1;
   transform: rotate(0deg);
-  transition: transform .15s ease;
+  transition: transform var(--em-motion-moderate) var(--em-ease);
 }
 
 .ux-course-pilots-accordion[open] > .ux-content-accordion-summary .ux-content-accordion-chevron {

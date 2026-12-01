@@ -114,8 +114,8 @@
 .admin-module-settings[hidden] { display: none; }
 .admin-switch { position: relative; flex: none; cursor: pointer; }
 .admin-switch input { position: absolute; opacity: 0; pointer-events: none; }
-.admin-switch i { display: block; position: relative; width: 44px; height: 24px; border-radius: 999px; background: #2b3034; transition: background .15s; }
-.admin-switch i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #f4f6f5; transition: transform .15s; }
+.admin-switch i { display: block; position: relative; width: 44px; height: 24px; border-radius: 999px; background: #2b3034; transition: background var(--em-motion-fast) var(--em-ease); }
+.admin-switch i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #f4f6f5; transition: transform var(--em-motion-moderate) var(--em-ease); }
 .admin-switch input:checked + i { background: var(--em-accent); }
 .admin-switch input:checked + i::after { transform: translateX(20px); }
 .admin-switch input:disabled + i { opacity: .45; cursor: not-allowed; }
@@ -180,7 +180,6 @@ img.admin-preview-badge { width: 22px; min-width: 0; padding: 0; border: 0; bord
   .admin-module-settings { padding: 0 12px 12px; }
   .settings-bot.adm-card { grid-template-columns: minmax(0, 1fr); }
 }
-@media (prefers-reduced-motion: reduce) { .admin-switch i, .admin-switch i::after { transition: none; } }
 
 /* « Discord »: the questions on one page (one per screen on a phone), the server sketch and the messages below. */
 .discord-form fieldset{border:0;margin:0;padding:8px 0 0;min-width:0}

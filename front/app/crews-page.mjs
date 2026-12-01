@@ -8,6 +8,7 @@ import {gameForEvent} from '../../shared/catalog.mjs';
 import {eventMinutes,raceFinishAt} from '../../shared/duration.mjs';
 import {raceDayGroups,LONG_RACE_HOURS} from '../timeline.mjs';
 import {waitingCrewEntries,belongsToCommunity} from '../admin-todo.mjs';
+import {scrollBehavior} from '../motion.mjs';
 
 const DAY=86400000,HORIZON=14*DAY;
 const SIM_NAME={lmu:'LMU',iracing:'iRacing'};
@@ -275,7 +276,7 @@ export function renderCrewsPage(focus=state.crewsFocus||'',{scroll=true}={}){
     <div id="crew-builder-root"></div>
   </div>`;
   notifyRender();
-  if(focus&&scroll)requestAnimationFrame(()=>document.getElementById(`crews-${focus}`)?.scrollIntoView({block:'start',behavior:'smooth'}));
+  if(focus&&scroll)requestAnimationFrame(()=>document.getElementById(`crews-${focus}`)?.scrollIntoView({block:'start',behavior:scrollBehavior()}));
   return true;
 }
 
@@ -290,7 +291,7 @@ export async function crewsAction(action,target){
     invalidateOtherEndurances();
     return 'refresh';
   }
-  if(action==='crews-see'){renderCrewsPage(target.dataset.departure);requestAnimationFrame(()=>document.getElementById(`request-${target.dataset.request}`)?.scrollIntoView({block:'center',behavior:'smooth'}));return true;}
+  if(action==='crews-see'){renderCrewsPage(target.dataset.departure);requestAnimationFrame(()=>document.getElementById(`request-${target.dataset.request}`)?.scrollIntoView({block:'center',behavior:scrollBehavior()}));return true;}
   if(action==='crew-request-refuse'){
     if(!confirm(`Refuser la demande de ${target.dataset.name} ? Le pilote reçoit une notification sur le site.`))return true;
     await api(`/api/crew-requests/${target.dataset.id}/refuse`,'POST',{});

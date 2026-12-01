@@ -57,4 +57,21 @@
   --em-banner-height-phone: 64px;
   /* Every page on a computer (lists and calendars 2026-11-07, all pages 2026-11-09): the page fits in the window */
   --em-banner-height-thin: 140px;
+  /* Motion: three speeds, picked by the size of what moves (from Fluid Functionalism's motion system).
+     Fast: hover, colour, focus. Moderate: small travel (chevrons, switches, a lifted card). Slow: large surfaces. */
+  --em-motion-fast: 80ms;
+  --em-motion-moderate: 160ms;
+  --em-motion-slow: 240ms;
+  --em-ease: cubic-bezier(.2, 0, 0, 1);
+}
+
+/* When the device asks for less motion: nothing travels or loops, colours still fade (fewer and gentler, not none).
+   Scripts read the same setting through front/motion.mjs. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-property: color, background-color, border-color, outline-color, opacity, box-shadow, filter !important;
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+  }
+  html { scroll-behavior: auto !important; }
 }

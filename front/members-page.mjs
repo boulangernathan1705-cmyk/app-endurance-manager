@@ -6,6 +6,7 @@ import {SUPERVISION_PANEL,installDiscordSupervision} from './admin/discord-super
 import {IRACING_PANEL,installIracingSupervision} from './admin/iracing-supervision.mjs';
 import {helpContext} from './context-help.mjs';
 import {todoItems} from './admin-todo.mjs';
+import {scrollBehavior} from './motion.mjs';
 const app = document.getElementById('members-app');
 
 async function api(path, method='GET', data) {
@@ -448,7 +449,7 @@ app.addEventListener('click', async event => {
   const go = event.target.closest('[data-go-tab]');
   if (go) {
     selectTab(go.dataset.goTab);
-    scrollTo({top:0, behavior:'smooth'});
+    scrollTo({top:0, behavior:scrollBehavior()});
     return;
   }
   if (event.target.closest('[data-discord-open]')) { openDiscordSheet(app, api); return; }
@@ -513,7 +514,7 @@ app.addEventListener('click', async event => {
     if (!item || !form) return;
     form.elements.name.value = item.communityName; form.elements.shortName.value = item.shortName;
     form.elements.slug.value = item.slug; form.elements.guildId.value = item.guildId; form.elements.requestId.value = item.id;
-    form.scrollIntoView({behavior:'smooth', block:'center'}); form.elements.name.focus({preventScroll:true});
+    form.scrollIntoView({behavior:scrollBehavior(), block:'center'}); form.elements.name.focus({preventScroll:true});
     return;
   }
   const requestStatus = event.target.closest('[data-request-status]');
@@ -731,7 +732,7 @@ app.addEventListener('change', async event => {
     roleOption(card.dataset.role, false);
     card.querySelector('.settings-status').textContent = '';
     card.querySelector('.adm-role-name strong').insertAdjacentHTML('afterend', '<small data-role-new>Coche ce que ce rôle permet</small>');
-    card.scrollIntoView({block:'nearest', behavior:'smooth'});
+    card.scrollIntoView({block:'nearest', behavior:scrollBehavior()});
     card.querySelector('input[data-permission]')?.focus({preventScroll:true});
     return;
   }

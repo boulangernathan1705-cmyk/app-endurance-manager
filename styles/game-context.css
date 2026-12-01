@@ -40,7 +40,7 @@ html[data-game="iracing"] .game-space-bar strong {
   letter-spacing: -.02em;
   text-decoration: none;
   box-shadow: 0 5px 16px rgba(0,0,0,.18);
-  transition: transform .16s ease, filter .16s ease, background .16s ease, box-shadow .16s ease;
+  transition: transform var(--em-motion-moderate) var(--em-ease), filter var(--em-motion-fast) var(--em-ease), background var(--em-motion-fast) var(--em-ease), box-shadow var(--em-motion-fast) var(--em-ease);
 }
 
 .nav-game-switcher-button:hover,
