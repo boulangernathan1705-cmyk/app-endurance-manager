@@ -1,11 +1,21 @@
 {
-  "version": "0.4.1",
-  "size": 2083840,
-  "sha256": "C55F2F5CB74D4B9AF5E26F794C0CC1EACCD253511EB91C4337C06059E283128B",
+  "version": "0.4.2",
+  "size": 2085376,
+  "sha256": "FA313FDC73273CB24FBE96E869EA9193B8CA9C1954292C30AD351741BB1BB31C",
   "changes": [
     {
       "type": "mieux",
-      "text": "Mise à jour automatique : le plugin propose la nouvelle version, l’installe et redémarre SimHub, sans rien télécharger à la main.",
+      "text": "Mur des stands : Classement plus grand, cadres du bas sans titre et plus grands.",
+      "page": "home"
+    },
+    {
+      "type": "corrige",
+      "text": "Mur des stands : la durée du pit compte le passage dans la voie, pas seulement l’arrêt.",
+      "page": "home"
+    },
+    {
+      "type": "corrige",
+      "text": "Mur des stands : l’entrée et la sortie des stands suivent les passages vus en piste, plus le repère du jeu qui tombait trop tard.",
       "page": "home"
     }
   ]
