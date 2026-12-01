@@ -1,17 +1,12 @@
 {
-  "version": "0.2.2",
-  "size": 1964544,
-  "sha256": "41E3AEAA44A2AB978536123858CDE0B52A7DBE4513DDDC5CCC35DEBC33345E86",
+  "version": "0.4.1",
+  "size": 2083840,
+  "sha256": "C55F2F5CB74D4B9AF5E26F794C0CC1EACCD253511EB91C4337C06059E283128B",
   "changes": [
     {
-      "type": "corrige",
-      "text": "Application des profils : une commande FMT réussie ne provoque plus un arrêt après le premier cran.",
-      "page": "profils"
-    },
-    {
-      "type": "corrige",
-      "text": "Suppression de l'attente fixe ajoutée en 0.2.1 ; le réglage suivant attend toujours le retour de LMU.",
-      "page": "profils"
+      "type": "mieux",
+      "text": "Mise à jour automatique : le plugin propose la nouvelle version, l’installe et redémarre SimHub, sans rien télécharger à la main.",
+      "page": "home"
     }
   ]
 }
