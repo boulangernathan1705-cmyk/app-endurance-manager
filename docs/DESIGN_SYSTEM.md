@@ -32,3 +32,7 @@ En Semaine et en Liste, le panneau photo des Endurances et le panneau des logos 
 Sur téléphone, les cartes Endurances et Events TDZ ouvrent leur fiche au premier appui. Le fond teinté des cartes TDZ est visible au repos. Sur ordinateur, le panorama des Endurances apparaît au survol à la souris.
 
 Sur la fiche TDZ mobile, l’en-tête regroupe les pastilles, la date en ligne, le titre, le circuit et le départ autour du logo. Les réglages de la course apparaissent dans un bloc pleine largeur sous l’en-tête. Les cartes d’accueil et les autres formats de fiche suivent leurs dispositions propres.
+
+## Time Attack (1er décembre 2026)
+
+Les défis actifs et archivés regroupent le combo et son classement dans un cadre commun. Le bandeau conserve le logo TDZ et la signature Driver Academy ; la première image facultative est agrandissable au clic. Les cartes côte à côte alignent leurs bandeaux, boutons et classements sur PC ; sur téléphone elles sont empilées. La couleur du simulateur et le trait oblique sont conservés. L’onglet Gestion est réservé aux rôles existants et conserve le formulaire en quatre étapes. Les chronos restent saisis manuellement ; aucun changement de contrat API. Les variantes et conditions restent dans les champs existants.
