@@ -297,3 +297,10 @@ html[data-game] #app .ta-live-card .ta-hero {
 #app .ta-moderation summary {cursor:pointer}
 #app .ta-moderation-row {display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
 #app .ta-moderation-row > span {flex:1 1 160px;overflow-wrap:anywhere}
+
+#app .ta-last-gain {grid-column:1/-1;color:var(--em-muted)}
+#app .ta-organizer-group {display:grid;gap:8px;min-width:0}
+#app .ta-settings {display:grid;gap:10px;margin-top:16px;padding:12px;border:1px solid var(--em-border);border-radius:var(--em-radius-md)}
+#app .ta-settings h3 {margin:0}
+#app .ta-settings .form-label {min-width:0}
+#app .ta-settings input:not([type=checkbox]) {width:100%;box-sizing:border-box}
