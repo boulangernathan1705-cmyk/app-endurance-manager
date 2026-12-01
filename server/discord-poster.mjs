@@ -23,6 +23,14 @@ const weekday = new Intl.DateTimeFormat('fr-FR', {timeZone:TIME_ZONE, weekday:'s
 const hhmm = timestamp => clock.format(timestamp).replace(':', 'h');
 const plural = (count, word) => `${count} ${word}${count > 1 ? 's' : ''}`;
 const text = value => String(value ?? '').replace(/[\u0000-\u001f]/g, ' ').trim();
+// A long description keeps its first sentences, never a word cut in half (2026-12-01).
+export function shortNote(value, max = 320) {
+  const all = text(value).replace(/\s+/g, ' ');
+  if (all.length <= max) return all;
+  const head = all.slice(0, max + 1), sentence = head.match(/^.*[.!?…](?=\s)/)?.[0] || '';
+  if (sentence.length >= max / 3) return sentence;
+  return `${head.slice(0, head.lastIndexOf(' ') > 0 ? head.lastIndexOf(' ') : max).replace(/[\s,;:.\-–—]+$/, '')}…`;
+}
 const html = value => text(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 // Discord markdown: a name typed on the site must not become a mention, a link or a title.
 const md = value => text(value).replace(/[\\*_~`|[\]<>@#]/g, match => `\\${match}`);
@@ -81,7 +89,7 @@ function streamBlock(event, url, streamer) {
   if (stream.raceTime) facts.push(['🏁 Course à', timeOf(stream.raceTime)]);
   // The streamer is already named first (📺): not twice in the crew's pilots.
   if (stream.crew) lines.push({time:timeOf(stream.raceTime) || timeOf(stream.streamTime), label:crewLabel(stream.crew.crew), text:[text(stream.crew.eventName), ...(stream.crew.pilots || []).map(text).filter(pilot => pilot.toLowerCase() !== text(streamer).toLowerCase())].filter(Boolean).join(' · '), star:streamer});
-  return {sim:'stream', icon:'🎙️', name:event.name, url, logo:stream.logoUrl || '', chips:[], facts, lines, note:stream.description ? text(stream.description).slice(0, 140) : ''};
+  return {sim:'stream', icon:'🎙️', name:event.name, url, logo:stream.logoUrl || '', chips:[], facts, lines, note:shortNote(stream.description)};
 }
 function raceBlock(race, url) {
   const sim = String(race.circuit || '').startsWith('iracing-') ? 'iracing' : 'lmu';
