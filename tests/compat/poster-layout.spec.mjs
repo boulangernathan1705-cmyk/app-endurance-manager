@@ -20,6 +20,8 @@ const cases={
   'seven meetings':[[...Array.from({length:7},(_,i)=>event({id:'e'+i,startsAt:at(10+i)}))],false],
   'long name':[[event({name:'TONDEUZ TRAINING SPÉCIAL HALLOWEEN AVEC UN NOM BEAUCOUP TROP LONG POUR UNE LIGNE'})],false],
   'stream':[[stream],true],
+  // A long description keeps whole sentences (2026-12-01: « L'occ » cut at 140 characters).
+  'stream with a long description':[[{...stream,data:{...stream.data,stream:{...stream.data.stream,logoUrl:img('event-access/open-lmu.png'),description:'Une longue soirée de courses entre amis, avec des invités et des surprises. '.repeat(8)}}}],true],
   'two streams':[[event({id:'a',startsAt:at(14)}),event({id:'b',name:'OPEN LMU',type:'OPEN',startsAt:at(21)})],true,[{item:'a',time:'13:45'},{item:'b',time:'20:45'}]],
   // One poster a day (2026-11-13): the stream, then « Aussi aujourd’hui ».
   'stream and the other races':[[stream],true,[],[race(),event()]],
