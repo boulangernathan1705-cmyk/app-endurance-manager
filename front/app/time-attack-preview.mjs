@@ -4,6 +4,7 @@ import {EVENT_SIMS} from '../../shared/catalog.mjs';
 import {parisMonth} from '../../shared/season.mjs';
 import {parisDay} from '../week-days.mjs';
 import {parseLap,lapLabel,rankLaps,formatLapInput} from '../../shared/time-attack.mjs';
+import {previews,note,prepareFiles} from './time-attack-media.mjs';
 
 const sample=[80817,80916,81072,81140,82120,82700,83115,83680,83860,84251,84502,84947].map((ms,i)=>({id:'demo-'+i,name:'Pilote '+String(i+1).padStart(2,'0'),ms}));
 const base={month:parisMonth(),sim:'ams2',car:'Ultima GTR Race',circuit:'Cadwell Park',dlc:false,description:'À vos tondeuses ! Ce mois-ci, on se retrouve sur un petit circuit qui ne pardonne pas. Le but ? Se faire plaisir et grappiller quelques dixièmes.',photo:''};
@@ -240,39 +241,6 @@ async function loadLiveArchive(){
  try{const c=await api('/api/time-attack?month='+encodeURIComponent(month)+'&sim='+encodeURIComponent(sim));if(own===liveScope)liveArchives.set(key,c);}
  catch(e){if(own===liveScope&&liveArchive===key)liveMessage=e.message;}
  finally{pending.delete(key);if(own===liveScope&&state.page==='time-attack'&&liveView==='archive'&&liveArchive===key)renderLiveTimeAttack();}
-}
-function fileData(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error('Impossible de lire ce fichier.'));reader.readAsDataURL(file);});}
-async function compressTimeAttackImage(file,isLogo=false){
- if(!file?.size)throw Error('Le fichier est vide.');
- if(file.size>8*1024*1024||(!['image/jpeg','image/png','image/webp'].includes(file.type)&&!(!file.type&&/\.(?:png|jpe?g|webp)$/i.test(file.name))))throw Error('Choisis une image PNG, JPG ou WebP de moins de 8 Mo.');
- let image;
- // Decode directly from the file when possible; avoid blob: URLs blocked by browser policy.
- if(typeof createImageBitmap==='function'){try{image=await createImageBitmap(file);}catch{/* fallback below */}}
- if(!image){
-  try{const source=await fileData(file);image=await new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=reject;img.src=source;});}
-  catch{throw Error('Impossible de lire cette image. Ouvre-la puis réenregistre-la en PNG ou JPG.');}
- }
- try{
-  const w=image.width||image.naturalWidth,h=image.height||image.naturalHeight;
-  if(!w||!h)throw Error('Les dimensions de cette image sont invalides.');
-  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
-  if(!ctx)throw Error('Le navigateur ne permet pas de compresser cette image.');
-  for(const size of isLogo?[500,350,240]:[1400,1100,800,600]){
-   const scale=Math.min(1,size/Math.max(w,h));canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale));ctx.drawImage(image,0,0,canvas.width,canvas.height);
-   for(const type of ['image/webp','image/jpeg'])for(const q of [.85,.7,.5,.35]){const value=canvas.toDataURL(type,q);if(value.startsWith('data:'+type+';base64,')&&value.length<=(isLogo?100000:400000))return value;}
-  }
-  throw Error('Image trop volumineuse après compression.');
- }finally{image.close?.();}
-}
-const previews=new WeakMap();
-function note(form,msg){const el=form.querySelector('[data-ta-live-note]')||form.querySelector('.ta-live-error')||document.createElement('p');el.className='ta-message ta-live-error';el.setAttribute('role','status');el.textContent=msg;el.hidden=!msg;if(!el.parentNode)form.append(el);}
-async function prepareFiles(input){
- const files=Array.from(input.files||[]),isLogo=input.name==='logo',form=input.form,container=form.querySelector('[data-ta-preview="'+input.name+'"]');
- const task=(async()=>{if(files.length>(isLogo?1:4))throw Error('Quatre images maximum.');const result=[];for(const f of files){try{result.push(await compressTimeAttackImage(f,isLogo));}catch(e){throw Error(f.name+' : '+e.message);}}return result;})();
- previews.set(input,task);container.replaceChildren();note(form,'');
- try{const values=await task;if(previews.get(input)!==task)return;for(const value of values){const img=document.createElement('img');img.src=value;img.alt='Aperçu de la nouvelle image';container.append(img);}}
- catch(e){if(previews.get(input)===task)note(form,e.message);}
- return task;
 }
 async function moderate(button){
  if(liveSaving||!canManageTimeAttack())return;
