@@ -17,6 +17,7 @@ const setup=(seedLegacy=false)=>{
   sqlite.prepare('INSERT INTO time_attack_laps(community_id,month,user_id,entry_id,name,ms) VALUES(?,?,?,?,?,?)').run('a',month,'p','legacy-entry','Pseudo TDZ',79000);
  }
  sqlite.exec(readFileSync(new URL('../migrations/0111_time_attack_multi.sql',import.meta.url),'utf8'));
+ sqlite.exec(readFileSync(new URL('../migrations/0112_time_attack_reliability.sql',import.meta.url),'utf8'));
 
  const DB={prepare(sql){return {bind(...args){return {async first(){return sqlite.prepare(sql).get(...args)||null;},async all(){return {results:sqlite.prepare(sql).all(...args)};},async run(){return {meta:{changes:Number(sqlite.prepare(sql).run(...args).changes)}};}};}};}};
  const call=async(actor,community,route,method='GET',input,now=at)=>{
@@ -45,7 +46,7 @@ test('real Time Attack: scope, permissions, future publication and archives',asy
  assert.equal((await call(pilot,a,'/lap','POST',{month,version:1,ms:80100})).status,200);
  assert.equal((await call(pilot,a,'/lap','POST',{month,version:1,ms:90000})).data.entries[0].ms,80100);
  response=await call(pilot,a,'/lap','POST',{month,version:1,ms:79000});
- assert.deepEqual(response.data.entries,[{id:'self',name:'Pseudo TDZ',ms:79000}]);
+ assert.deepEqual(response.data.entries,[{id:'self',name:'Pseudo TDZ',ms:79000,lastGainMs:1100}]);
  assert.equal((await call(manager,a,'/combo','PUT',{...combo(),car:'Different'})).status,409);
  assert.equal((await call(manager,a,'/combo','PUT',{...combo(),description:'Bonjour'})).status,200);
  assert.equal((await call(pilot,a,'/lap','POST',{month,version:1,ms:78000})).status,409);
@@ -114,4 +115,30 @@ test('moderation checks permissions, exact entry, current month and deletion gua
  assert.equal((await call(manager,a,'/lap','DELETE',corrected)).status,200);
  assert.equal((await call(manager,a,'/combo','DELETE',key)).status,200);
  assert.equal((await call(pilot,a,'')).data.current,null);
+});
+
+test('active-only refresh skips archives and falls back to full data when the month changes',async()=>{
+ const {call}=setup();
+ await call(manager,a,'/combo','PUT',{...combo(),conditions:'Setup fixe',announcement:'À vous de jouer !'});
+ await call(manager,a,'/combo','PUT',combo(next));
+ const active=(await call(pilot,a,'?active=1&knownMonth='+month)).data;
+ assert.equal(active.activeOnly,true);
+ assert.equal(active.current.conditions,'Setup fixe');
+ assert.equal(active.current.announcement,undefined);
+ assert.equal(active.archives,undefined);
+ assert.equal(active.upcoming,undefined);
+ const rollover=(await call(pilot,a,'?active=1&knownMonth='+month,'GET',undefined,Date.parse('2027-01-01T00:01:00+01:00'))).data;
+ assert.equal(rollover.month,next);
+ assert.equal(rollover.activeOnly,undefined);
+ assert.equal(rollover.archives.length,1);
+});
+test('announcement settings are manager-only and conditions cannot change after first lap',async()=>{
+ const {call}=setup(),settings={channelId:'123456789012345678',enabled:true};
+ assert.equal((await call(pilot,a,'/settings','PUT',settings)).status,403);
+ assert.equal((await call(manager,a,'/settings','PUT',{channelId:'invalid',enabled:true})).status,400);
+ assert.deepEqual((await call(manager,a,'/settings','PUT',settings)).data.announcementSettings,settings);
+ assert.equal((await call(pilot,a,'')).data.announcementSettings,undefined);
+ await call(manager,a,'/combo','PUT',{...combo(),conditions:'Setup fixe'});
+ await call(pilot,a,'/lap','POST',{month,sim:'ams2',version:1,ms:81000});
+ assert.equal((await call(manager,a,'/combo','PUT',{...combo(),version:1,conditions:'Setup libre'})).status,409);
 });
