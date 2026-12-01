@@ -567,3 +567,14 @@ test('connection cap applies to the same user and role only in guarded rooms', a
   assert.equal(response.status,429);
   assert.equal(response.headers.get('Retry-After'),'10');
 });
+
+test('indexed race gaps agree with linear interpolation across a long monotonic trail', () => {
+  const feed = ingest({}, cleanSnapshot(snap({field:[{id:2, place:1, dist:6300}]})), 1000);
+  const trails = new Map();
+  for (let i = 0; i < 400; i++) {
+    feed.snap.et = 1000 + i;
+    for (const car of feed.snap.field) { car.laps = 10 + Math.floor((6000 + i * 50 + (car.id === 2 ? 300 : 0)) / feed.snap.length); car.dist = (6000 + i * 50 + (car.id === 2 ? 300 : 0)) % feed.snap.length; }
+    const gaps = raceGaps(feed, trails);
+    if (i >= 7) assert.equal(gaps[1].ahead, 6);
+  }
+});

@@ -83,3 +83,33 @@ test('live updates refresh data without replacing the focused tab', async ({page
   expect(await original.evaluate(node => node.isConnected)).toBe(true);
   await expect(tab).toBeFocused();
 });
+
+test('fast telemetry updates instruments without replacing the mounted cockpit and canvases', async ({page}) => {
+  await page.route('**/api/**', route => route.fulfill({json:{}}));
+  let socket;
+  await page.routeWebSocket('**/api/combos/live', route => { socket = route; });
+  await page.goto('/mur.html');
+  await expect.poll(() => Boolean(socket)).toBe(true);
+  const now = await page.evaluate(() => Date.now());
+  const feed = snapshot(now);
+  socket.send(JSON.stringify({type:'hello', now, feeds:[feed]}));
+  await page.locator('button[data-tab="tele"]').click();
+  const send = (speed, brake) => socket.send(JSON.stringify({type:'fast', key:feed.key, now, et:1000.2, tm:[[1000,speed,80,brake,0,4]]}));
+  send(123, 10);
+  const canvas = page.locator('canvas[data-curve="v"]');
+  await expect(canvas).toBeVisible();
+  const original = await canvas.elementHandle();
+  await original.evaluate(node => node.setAttribute('data-test-kept', 'yes'));
+  send(234, 50);
+  await expect(page.locator('.pw-panel-wrap .pw-speed')).toHaveText('234');
+  await expect(page.locator('.pw-pedal.brake b')).toHaveText('50%');
+  await expect(canvas).toHaveAttribute('data-test-kept', 'yes');
+  expect(await original.evaluate(node => node.isConnected)).toBe(true);
+  await page.locator('button[data-tab="car"]').click();
+  const cockpit = page.locator('.pw-cockpit');
+  await expect(cockpit).toBeVisible();
+  await cockpit.evaluate(node => node.setAttribute('data-test-kept', 'yes'));
+  send(235, 0);
+  await expect(page.locator('.pw-cockpit .pw-speed')).toHaveText('235');
+  await expect(cockpit).toHaveAttribute('data-test-kept', 'yes');
+});

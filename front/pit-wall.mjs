@@ -25,7 +25,7 @@ const TELE_KEPT = 1800;
 
 const saved = (() => { try { return JSON.parse(localStorage.getItem('pw-view') || '{}'); } catch { return {}; } })();
 const view = {raw:new Map(), feeds:new Map(), key:null, tab:TABS.some(([id]) => id === location.hash.slice(1)) ? location.hash.slice(1) : saved.tab || 'board',
-  mode:saved.mode || 'all', cls:'all', offset:0, connected:false, started:false, rate:0};
+  mode:saved.mode || 'all', cls:'all', offset:0, connected:false, started:false};
 const remember = () => { try { localStorage.setItem('pw-view', JSON.stringify({tab:view.tab, mode:view.mode})); } catch {} };
 
 async function call(path) {
@@ -61,7 +61,15 @@ async function connect() {
     let message;
     try { message = JSON.parse(event.data); } catch { return; }
     if (known(message.now)) view.offset = Date.now() - message.now;
-    if (message.type === 'hello') { view.raw.clear(); for (const feed of message.feeds || []) keep(feed, message.pos?.[feed.key]); }
+    if (message.type === 'hello') {
+      // The room's hello is authoritative; keep the rolling history of feeds that still exist.
+      const keys = new Set((message.feeds || []).map(feed => feed.key));
+      view.raw.clear();
+      for (const key of view.feeds.keys()) if (!keys.has(key)) {
+        view.feeds.delete(key); motions.delete(key); teles.delete(key); frameGaps.delete(key);
+      }
+      for (const feed of message.feeds || []) keep(feed, message.pos?.[feed.key]);
+    }
     if (message.type === 'feed' && message.feed?.key) keep(message.feed, message.pos);
     if (message.type === 'patch' && message.key) {
       const before = view.raw.get(message.key);
@@ -74,7 +82,7 @@ async function connect() {
     if (message.type === 'fast') {
       const feed = view.feeds.get(key);
       if (feed && Array.isArray(message.pos) && known(message.et)) moveCars(feed, message.et, message.pos);
-      if (feed && feed.key === view.key && (view.tab === 'car' || view.tab === 'tele')) render();
+      if (feed && feed.key === view.key && shown() && (view.tab === 'car' || view.tab === 'tele')) refreshFast(feed);
       return;
     }
     pick();
@@ -83,7 +91,7 @@ async function connect() {
   socket.addEventListener('close', () => {
     view.connected = false;
     render();
-    setTimeout(connect, retry);
+    setTimeout(connect, retry + Math.random() * Math.min(1000, retry / 4));
     retry = Math.min(retry * 2, 30000);
   });
 }
@@ -97,17 +105,21 @@ function tellView(again = false) {
   socket.send(JSON.stringify(again ? {...state, again:true} : state));
   viewSent = text;
 }
-document.addEventListener('visibilitychange', () => tellView());
+document.addEventListener('visibilitychange', () => { tellView(); if (shown() && view.started) render(); });
 // The page's tabs (front/simhub-page.mjs): hidden, the wall stops watching; shown again, it catches up.
 document.addEventListener('sh-panel', () => { tellView(); if (shown() && view.started) render(); });
 
 // Only the session under way: a car's feed in a new session replaces its earlier ones.
 function keep(input, pos = null) {
   view.raw.set(input.key, input);
-  const feed = readFeed(input, view.feeds.get(input.key));
+  const previous = view.feeds.get(input.key);
+  const feed = readFeed(input, previous);
+  if (previous && previous.since !== feed.since) {
+    motions.delete(input.key); teles.delete(input.key); frameGaps.delete(input.key);
+  }
   // The positions come with each message while the map is shown; without, the last ones stay.
   const at = Array.isArray(pos) ? new Map(pos.map(([id, x, z]) => [id, [x, z]]))
-    : new Map((view.feeds.get(input.key)?.snap.field || []).map(car => [car.id, [car.x, car.z]]));
+    : new Map((previous?.since === feed.since ? previous?.snap.field || [] : []).map(car => [car.id, [car.x, car.z]]));
   for (const car of feed.snap.field) [car.x, car.z] = at.get(car.id) || [null, null];
   for (const [key, other] of view.feeds) {
     if (key === feed.key || other.snap.me.vehicle !== feed.snap.me.vehicle) continue;
@@ -117,6 +129,7 @@ function keep(input, pos = null) {
     view.raw.delete(key);
     motions.delete(key);
     teles.delete(key);
+    frameGaps.delete(key);
     if (view.key === key) view.key = feed.key;
   }
   view.feeds.set(feed.key, feed);
@@ -148,8 +161,7 @@ function addFrames(key, frames) {
   frames.forEach(([d, v, throttle, brake, steer, gear], index) => list.push({t:now - (frames.length - 1 - index) * step, d, v, throttle, brake, steer, gear}));
   if (list.length > TELE_KEPT) list.splice(0, list.length - TELE_KEPT);
   teles.set(key, list);
-  // The rate the car comes at: frames in the last 5 s.
-  view.rate = list.filter(item => item.t > now - 5).length / 5;
+  // The selected feed's rate is computed on demand, not on every other car's packet.
 }
 
 // ---------- The figures ----------
@@ -202,12 +214,20 @@ const box = (label, value, sub = '', cls = '') => `<div class="pw-box${cls ? ` $
 const chip = (text, cls = '') => `<span class="pw-chip${cls ? ` ${cls}` : ''}">${text}</span>`;
 const lastFrame = feed => { const list = teles.get(feed.key) || [], last = list.at(-1); return last && performance.now() / 1000 - last.t < 3 ? last : null; };
 const gearText = gear => gear === 0 ? 'N' : gear < 0 ? 'R' : gear;
+function frameRate(key) {
+  const list = teles.get(key) || [], cutoff = performance.now() / 1000 - 5;
+  let count = 0;
+  // Timestamps can overlap on a burst; count the entire small rolling window exactly.
+  for (const item of list) if (item.t > cutoff) count++;
+  return count / 5;
+}
 
 function header(feed) {
   const link = !view.connected ? `<span class="pw-pill late"><i></i>Reconnexion…</span>`
     : !feed ? `<span class="pw-pill off"><i></i>En attente pilote</span>`
       : isLive(feed) ? `<span class="pw-pill on"><i></i>Pilote en direct</span>` : `<span class="pw-pill late"><i></i>Il y a ${clock(age(feed))}</span>`;
-  const rate = feed && isLive(feed) && view.rate >= 2 ? `<span class="pw-hz">⚡ ${fr(view.rate, 0)} Hz</span>` : '';
+  const hz = feed ? frameRate(feed.key) : 0;
+  const rate = feed && isLive(feed) && hz >= 2 ? `<span class="pw-hz">⚡ ${fr(hz, 0)} Hz</span>` : '';
   const full = document.fullscreenEnabled ? `<button class="pw-icon" type="button" data-full aria-label="${document.fullscreenElement ? 'Quitter le plein écran' : 'Plein écran'}">${document.fullscreenElement ? '🗗' : '⛶'}</button>` : '';
   const session = feed ? `<div class="pw-session"><span>${esc(sessionName(feed.snap.session))}</span><b>${clock(timeLeft(feed))}</b></div>` : '';
   return `<div class="pw-top pw-card">
@@ -548,9 +568,13 @@ function drawCurves(feed) {
   for (const canvas of app.querySelectorAll('canvas[data-curve]')) {
     const ratio = window.devicePixelRatio || 1, width = canvas.clientWidth, height = canvas.clientHeight;
     if (!width) continue;
-    canvas.width = width * ratio; canvas.height = height * ratio;
+    const pixelWidth = Math.floor(width * ratio), pixelHeight = Math.floor(height * ratio);
+    if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
+    if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
     const ctx = canvas.getContext('2d');
-    ctx.scale(ratio, ratio);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.strokeStyle = style.getPropertyValue('--pw-grid'); ctx.lineWidth = 1;
     for (const y of [0.25, 0.5, 0.75]) { ctx.beginPath(); ctx.moveTo(0, y * height); ctx.lineTo(width, y * height); ctx.stroke(); }
     for (const x of [0.25, 0.5, 0.75]) { ctx.beginPath(); ctx.moveTo(x * width, 0); ctx.lineTo(x * width, height); ctx.stroke(); }
@@ -676,7 +700,7 @@ function map(feed) {
 
 function glide() {
   requestAnimationFrame(glide);
-  if (still || document.hidden || !frame?.svg || view.tab !== 'map') return;
+  if (still || !shown() || !frame?.svg || view.tab !== 'map') return;
   moveMapMarkers(frame, placed, performance.now());
 }
 
@@ -700,8 +724,45 @@ function renderSections(sections) {
   }
   previousSections = sections;
 }
+// The fast packet changes only cockpit instruments and the live curves.
+// Keep the exact existing markup, mounted canvases and slow statistics intact.
+function refreshFast(feed) {
+  const panel = app.querySelector('.pw-panel-wrap');
+  const now = lastFrame(feed);
+  if (!previousSections || !panel || !now || !panel.classList.contains('pw-' + view.tab)) { render(); return; }
+  const setText = (selector, value) => {
+    const node = panel.querySelector(selector);
+    if (node && node.textContent !== String(value)) node.textContent = String(value);
+  };
+  setText('.pw-gear', gearText(now.gear));
+  setText('.pw-speed', fr(now.v, 0));
+  if (view.tab === 'tele') {
+    // The first live packet creates the canvases through the normal renderer.
+    if (!panel.querySelector('canvas[data-curve]') || !panel.querySelector('.pw-acq .pw-pill.on')) { render(); return; }
+    for (const [cls, value] of [['brake', now.brake], ['gas', now.throttle]]) {
+      const selector = '.pw-pedal.' + cls;
+      setText(selector + ' b', known(value) ? fr(value, 0) + '%' : '—');
+      const bar = panel.querySelector(selector + ' i');
+      const level = (known(value) ? Math.max(0, Math.min(100, value)) : 0) + '%';
+      if (bar && bar.style.getPropertyValue('--level') !== level) bar.style.setProperty('--level', level);
+    }
+    setText('.pw-wheelbar span b', signed(now.steer, 0) + '%');
+    const steer = panel.querySelector('.pw-steer i');
+    const left = (50 + (known(now.steer) ? Math.max(-100, Math.min(100, now.steer)) : 0) / 2) + '%';
+    if (steer && steer.style.left !== left) steer.style.left = left;
+    for (const [id, , values] of CURVES) {
+      const canvas = panel.querySelector('canvas[data-curve="' + id + '"]');
+      const label = canvas?.closest('.pw-curve')?.querySelector('.pw-curve-now');
+      const html = values(now);
+      if (label && label.innerHTML !== html) label.innerHTML = html;
+    }
+    drawCurves(feed);
+  }
+  // The regular snapshot must reconcile the full panel, even if its HTML equals the last slow render.
+  previousSections[4].html = null;
+}
 function render() {
-  if (!view.started) return;
+  if (!view.started || !shown()) return;
   frame = null;
   const feed = current();
   if (!feed) {

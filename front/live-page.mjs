@@ -53,7 +53,15 @@ async function connect() {
     let message;
     try { message = JSON.parse(event.data); } catch { return; }
     if (known(message.now)) view.offset = Date.now() - message.now;
-    if (message.type === 'hello') { view.raw.clear(); for (const feed of message.feeds || []) keep(feed, message.pos?.[feed.key]); }
+    if (message.type === 'fast') return; // This legacy page uses only snapshot positions.
+    if (message.type === 'hello') {
+      const keys = new Set((message.feeds || []).map(feed => feed.key));
+      view.raw.clear();
+      for (const key of view.feeds.keys()) if (!keys.has(key)) {
+        view.feeds.delete(key); motions.delete(key);
+      }
+      for (const feed of message.feeds || []) keep(feed, message.pos?.[feed.key]);
+    }
     if (message.type === 'feed' && message.feed?.key) keep(message.feed, message.pos);
     // Only what changed since the last message: onto our copy, else everything again.
     if (message.type === 'patch' && message.key) {
@@ -68,7 +76,7 @@ async function connect() {
     view.connected = false;
     render();
     // Closed by the site to check the rights again, or the network dropped: open again, a little later each time.
-    setTimeout(connect, retry);
+    setTimeout(connect, retry + Math.random() * Math.min(1000, retry / 4));
     retry = Math.min(retry * 2, 30000);
   });
 }
@@ -85,7 +93,7 @@ function tellView(again = false) {
   socket.send(JSON.stringify(again ? {...state, again:true} : state));
   viewSent = text;
 }
-document.addEventListener('visibilitychange', () => tellView());
+document.addEventListener('visibilitychange', () => { tellView(); if (!document.hidden && view.started) render(); });
 
 // Only the session under way: a car's feed in a new session replaces its earlier ones (and is shown in their place).
 // pos: [id, x, z] of the cars, when the map is shown.
@@ -513,7 +521,7 @@ function racePanel(feed) {
 }
 
 function render() {
-  if (!view.started) return;
+  if (!view.started || document.hidden) return;
   frame = null;
   const feed = current();
   if (!feed) {

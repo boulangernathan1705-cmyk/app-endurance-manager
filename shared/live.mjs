@@ -254,11 +254,13 @@ export function ingest(feeds, snap, at, pilot = null, paths = null) {
     if (Array.isArray(known)) feed.path = known.slice();
   }
   const before = feed.snap;
+  const previousCars = new Map();
+  for (const car of before?.field || []) if (!previousCars.has(car.id)) previousCars.set(car.id, car);
   feed.updated = at;
   if (pilot) feed.pilot = pilot;
   for (const car of snap.field) {
     const state = feed.cars[car.id] ||= {laps:[], pitIn:null, stop:null, stopLap:null, lapPit:false, best:[null, null, null], lapTank:null};
-    const old = before?.field.find(item => item.id === car.id);
+    const old = previousCars.get(car.id);
     if (car.pit) state.lapPit = true;
     if (old && car.laps > old.laps) {
       const t = time(car.last), sectors = sectorsOf(car);
@@ -281,7 +283,7 @@ export function ingest(feeds, snap, at, pilot = null, paths = null) {
       state.stopLap = car.laps;
     }
   }
-  const ours = feed.ours, me = snap.field.find(car => car.id === snap.me.id), meBefore = before?.field.find(car => car.id === snap.me.id);
+  const ours = feed.ours, me = snap.field.find(car => car.id === snap.me.id), meBefore = previousCars.get(snap.me.id);
   if (!ours.start) ours.start = {laps:me.laps, ve:snap.me.ve, fuel:snap.me.fuel, wheels:snap.me.wheels.map(wheel => wheel.left), pit:false};
   if (snap.me.pit) ours.start.pit = true;
   if (meBefore && me.laps > meBefore.laps) {
@@ -530,7 +532,10 @@ export function trackGap(car, ref, length, now, trail = [], pace = null) {
   const mine = runOf(car, length), theirs = runOf(ref, length), apart = theirs - mine;
   if (apart <= 0) return {seconds:0};
   if (apart >= length) return {laps:Math.floor(apart / length)};
-  const next = trail.findIndex(point => point.d >= mine);
+  // addToTrail maintains nondecreasing distance; find the same first matching sample in O(log n).
+  let lo = 0, hi = trail.length;
+  while (lo < hi) { const mid = (lo + hi) >>> 1; if (trail[mid].d >= mine) hi = mid; else lo = mid + 1; }
+  const next = lo < trail.length ? lo : -1;
   if (next > 0) {
     const a = trail[next - 1], b = trail[next], at = b.d > a.d ? a.et + (b.et - a.et) * (mine - a.d) / (b.d - a.d) : b.et;
     return {seconds:Math.max(0, now - at)};
@@ -553,13 +558,21 @@ export function raceGaps(feed, trails) {
   if (!isRace(snap.session)) return {};
   const sorted = [...snap.field].sort((a, b) => (a.place || 999) - (b.place || 999)), gaps = {};
   const pace = car => { const five = cleanLaps(feed.cars[car.id]?.laps || []).slice(-5).map(lap => lap.t); return five.length >= 3 ? mean(five) : time(car.last) || time(car.best); };
-  const put = (car, ref, name) => {
-    const found = trackGap(car, ref, length, snap.et, trails.get(ref?.id), pace(car));
+  const put = (car, ref, name, lapPace) => {
+    const found = trackGap(car, ref, length, snap.et, trails.get(ref?.id), lapPace);
     return found?.laps ? {[`${name}Laps`]:found.laps} : found ? {[name]:round(found.seconds, 1)} : {};
   };
-  for (const cls of new Set(sorted.map(car => car.cls))) {
-    const mine = sorted.filter(car => car.cls === cls);
-    mine.forEach((car, index) => { if (index) gaps[car.id] = {...put(car, mine[0], 'lead'), ...put(car, mine[index - 1], 'ahead')}; });
+  const classes = new Map();
+  for (const car of sorted) {
+    if (!classes.has(car.cls)) classes.set(car.cls, []);
+    classes.get(car.cls).push(car);
+  }
+  for (const mine of classes.values()) {
+    mine.forEach((car, index) => {
+      if (!index) return;
+      const lapPace = pace(car);
+      gaps[car.id] = {...put(car, mine[0], 'lead', lapPace), ...put(car, mine[index - 1], 'ahead', lapPace)};
+    });
   }
   return gaps;
 }
