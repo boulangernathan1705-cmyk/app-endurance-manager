@@ -19,8 +19,13 @@ const combo = (row,manager=false) => {
 };
 const monthRows = async (db,cid,month) => (await db.prepare('SELECT '+columns+' FROM time_attack_challenges WHERE community_id=? AND month=? ORDER BY sim').bind(cid,month).all()).results;
 const rows = async (db,cid,month,sim,actor,own) => (await db.prepare('SELECT user_id,entry_id,name,ms,last_gain_ms FROM time_attack_laps WHERE community_id=? AND month=? AND sim=? ORDER BY ms,entry_id').bind(cid,month,sim).all()).results.map(r=>({id:own&&r.user_id===actor.user.id?'self':r.entry_id,name:r.name,ms:r.ms,...(own&&r.user_id===actor.user.id&&r.last_gain_ms?{lastGainMs:r.last_gain_ms}:{}),...(manages(actor)&&own?{entryId:r.entry_id}:{})}));
-async function data(db,cid,actor,month) {
+async function data(db,cid,actor,month,activeOnly=false) {
  const manager=manages(actor);
+ if(activeOnly){
+  const active=await monthRows(db,cid,month);
+  const challenges=await Promise.all(active.map(async r=>({...combo(r,manager),entries:await rows(db,cid,month,r.sim,actor,true)})));
+  return {month,activeOnly:true,challenges,current:challenges.length?combo(active[0],manager):null,entries:challenges[0]?.entries||[]};
+ }
  const [active,archives,upcoming,settings,announcements]=await Promise.all([
   monthRows(db,cid,month),
   db.prepare('SELECT month,sim,car,circuit FROM time_attack_challenges WHERE community_id=? AND month<? ORDER BY month DESC,sim').bind(cid,month).all(),
@@ -29,7 +34,7 @@ async function data(db,cid,actor,month) {
   manager?db.prepare('SELECT month,sim,status FROM time_attack_announcement_log WHERE community_id=? AND month=?').bind(cid,month).all():{results:[]}
  ]);
  const challenges=await Promise.all(active.map(async r=>({...combo(r,manager),entries:await rows(db,cid,month,r.sim,actor,true)})));
- return {challenges,current:challenges.length?combo(active[0],manager):null,entries:challenges[0]?.entries||[],archives:archives.results,upcoming:upcoming.results.map(r=>combo(r,manager)),...(manager?{announcementSettings:{channelId:settings?.channel_id||'',enabled:Boolean(settings?.enabled)},announcementLog:announcements.results}:{})};
+ return {month,challenges,current:challenges.length?combo(active[0],manager):null,entries:challenges[0]?.entries||[],archives:archives.results,upcoming:upcoming.results.map(r=>combo(r,manager)),...(manager?{announcementSettings:{channelId:settings?.channel_id||'',enabled:Boolean(settings?.enabled)},announcementLog:announcements.results}:{})};
 }
 const text = (value,max,required=false) => {
  if(typeof value!=='string'||value.trim().length>max||(required&&!value.trim())||/[\u0000-\u001f]/.test(value.trim())) fail(400,'Champ invalide.');
@@ -55,7 +60,7 @@ export async function timeAttackApi(path,method,request,env,actor,community,at=D
  const db=env.DB,cid=community.id,current=parisMonth(at),url=new URL(request.url);
  if(path==='/api/time-attack'&&method==='GET'){
   const month=url.searchParams.get('month');
-  if(!month)return json(await data(db,cid,actor,current));
+  if(!month)return json(await data(db,cid,actor,current,url.searchParams.get('active')==='1'&&url.searchParams.get('knownMonth')===current));
   if(!validStart(month)||month>=current)fail(404,'Archive indisponible.');
   const sim=await resolveSim(db,cid,month,url.searchParams.get('sim'));
   const challenge=combo(await db.prepare('SELECT '+columns+' FROM time_attack_challenges WHERE community_id=? AND month=? AND sim=?').bind(cid,month,sim).first());
