@@ -161,15 +161,15 @@ main {
 
   cursor: pointer;
 
-  transition: all var(--em-motion-fast) var(--em-ease);
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: var(--em-motion-fast);
+  transition-timing-function: var(--em-ease);
 }
 
 .event-card:hover {
   background: var(--panel2);
 
   border-color: #3a4045;
-
-  transform: translateX(2px);
 }
 
 .event-card::before {
@@ -351,7 +351,9 @@ input:focus {
 
   border-radius: 7px;
 
-  transition: all var(--em-motion-moderate) var(--em-ease);
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: var(--em-motion-moderate);
+  transition-timing-function: var(--em-ease);
 }
 
 .departure.finished {
@@ -678,7 +680,9 @@ input:focus {
 
   gap: 4px;
 
-  transition: all var(--em-motion-fast) var(--em-ease);
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: var(--em-motion-fast);
+  transition-timing-function: var(--em-ease);
 }
 
 .category-button img {
