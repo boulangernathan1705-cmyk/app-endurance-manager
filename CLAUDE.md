@@ -36,6 +36,7 @@ Devise : « La simplicité, c'est la sophistication suprême » : interface la p
   améliorer une interface. Ses agents sont dans `.claude/agents/impeccable-*`. Le hook automatique n'est pas activé.
 - `fluid-functionalism` (MIT, copie de mickadesign/fluid-functionalism) : prévu pour React + shadcn. Le site n'a pas
   React : n'en garder que les règles de mouvement (`references/custom-motion.md`), traduites en CSS et `var(--em-…)`.
+- `PRODUCT.md` (racine) : contexte produit lu par impeccable (`/impeccable init` pour le mettre à jour).
 - Ce sont des copies : ne pas les modifier, les remplacer par la nouvelle version pour mettre à jour.
 
 ## Commandes
