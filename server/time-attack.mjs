@@ -10,12 +10,12 @@ const sims = new Set([...EVENT_SIMS.map(s=>s.id),'ac','acc','other']);
 export const timeAttackAvailable = (env, community) => soloRacesEnabled(env, community) &&
   tdzOnly(community, isDevelopment(env));
 const manages = actor => actor.permissions?.has('time_attack') || actor.permissions?.has('admin');
-const columns = 'month,sim,car,circuit,dlc,description,conditions,announcement,version,json_array_length(photos) AS photo_count,length(logo)>0 AS has_logo';
+const columns = 'month,sim,car,circuit,dlc,description,conditions,announcement,version,sport_version,json_array_length(photos) AS photo_count,length(logo)>0 AS has_logo';
 const assetUrl=(row,index)=>'/api/time-attack/photo?month='+encodeURIComponent(row.month)+'&sim='+encodeURIComponent(row.sim)+'&index='+index+'&v='+row.version;
 const combo = (row,manager=false) => {
  if(!row)return null;
  const photos=Array.from({length:row.photo_count},(_,i)=>assetUrl(row,i));
- return {month:row.month,sim:row.sim,car:row.car,circuit:row.circuit,dlc:Boolean(row.dlc),description:row.description,conditions:row.conditions,...(manager?{announcement:row.announcement}:{}),version:row.version,photos,photo:photos[0]||'',logo:row.has_logo?assetUrl(row,'logo'):''};
+ return {month:row.month,sim:row.sim,car:row.car,circuit:row.circuit,dlc:Boolean(row.dlc),description:row.description,conditions:row.conditions,...(manager?{announcement:row.announcement}:{}),version:row.version,sportVersion:row.sport_version,photos,photo:photos[0]||'',logo:row.has_logo?assetUrl(row,'logo'):''};
 };
 const monthRows = async (db,cid,month) => (await db.prepare('SELECT '+columns+' FROM time_attack_challenges WHERE community_id=? AND month=? ORDER BY sim').bind(cid,month).all()).results;
 const rows = async (db,cid,month,sim,actor,own) => (await db.prepare('SELECT user_id,entry_id,name,ms,last_gain_ms FROM time_attack_laps WHERE community_id=? AND month=? AND sim=? ORDER BY ms,entry_id').bind(cid,month,sim).all()).results.map(r=>({id:own&&r.user_id===actor.user.id?'self':r.entry_id,name:r.name,ms:r.ms,...(own&&r.user_id===actor.user.id&&r.last_gain_ms?{lastGainMs:r.last_gain_ms}:{}),...(manages(actor)&&own?{entryId:r.entry_id}:{})}));
@@ -85,7 +85,12 @@ export async function timeAttackApi(path,method,request,env,actor,community,at=D
   const sim=await resolveSim(db,cid,month,url.searchParams.get('sim'));
   const row=await db.prepare(index==='logo'?'SELECT logo AS image FROM time_attack_challenges WHERE community_id=? AND month=? AND sim=?':'SELECT json_extract(photos,\'$['+index+']\') AS image FROM time_attack_challenges WHERE community_id=? AND month=? AND sim=?').bind(cid,month,sim).first();
   if(!row?.image)fail(404,'Image indisponible.');
-  return new Response(Uint8Array.from(atob(row.image.slice(row.image.indexOf(',')+1)),c=>c.charCodeAt(0)),{headers:{'Content-Type':row.image.startsWith('data:image/jpeg;')?'image/jpeg':'image/webp','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
+  const bytes=Uint8Array.from(atob(row.image.slice(row.image.indexOf(',')+1)),c=>c.charCodeAt(0));
+  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(cid+'|'+row.image));
+  const etag='"'+Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('')+'"';
+  const headers={'Content-Type':row.image.startsWith('data:image/jpeg;')?'image/jpeg':'image/webp','Cache-Control':'private, no-cache','Vary':'Cookie, Authorization','ETag':etag,'X-Content-Type-Options':'nosniff'};
+  if(request.headers.get('If-None-Match')?.split(',').map(v=>v.trim()).includes(etag))return new Response(null,{status:304,headers});
+  return new Response(bytes,{headers});
  }
  // Moderation is restricted to the active month, community and exact entry.
  if(path==='/api/time-attack/lap'&&(method==='PUT'||method==='DELETE')){
@@ -133,7 +138,8 @@ export async function timeAttackApi(path,method,request,env,actor,community,at=D
   const result=await db.prepare(`INSERT INTO time_attack_challenges(community_id,month,sim,car,circuit,dlc,description,photos,logo,conditions,announcement)
    VALUES(?,?,?,?,?,?,?,?,?,?,?)
    ON CONFLICT(community_id,month,sim) DO UPDATE SET car=excluded.car,circuit=excluded.circuit,dlc=excluded.dlc,
-   description=excluded.description,photos=excluded.photos,logo=excluded.logo,conditions=excluded.conditions,announcement=excluded.announcement,version=time_attack_challenges.version+1
+   description=excluded.description,photos=excluded.photos,logo=excluded.logo,conditions=excluded.conditions,announcement=excluded.announcement,version=time_attack_challenges.version+1,
+   sport_version=CASE WHEN time_attack_challenges.car=excluded.car AND time_attack_challenges.circuit=excluded.circuit AND time_attack_challenges.dlc=excluded.dlc AND time_attack_challenges.conditions=excluded.conditions THEN time_attack_challenges.sport_version ELSE time_attack_challenges.sport_version+1 END
    WHERE time_attack_challenges.version=? AND
    ((time_attack_challenges.car=excluded.car AND time_attack_challenges.circuit=excluded.circuit AND time_attack_challenges.dlc=excluded.dlc AND time_attack_challenges.conditions=excluded.conditions)
    OR NOT EXISTS(SELECT 1 FROM time_attack_laps l WHERE l.community_id=excluded.community_id AND l.month=excluded.month AND l.sim=excluded.sim))`)
@@ -143,13 +149,13 @@ export async function timeAttackApi(path,method,request,env,actor,community,at=D
  }
  if(path==='/api/time-attack/lap'&&method==='POST'){
   const input=await body(request);
-  if(input.month!==current||!Number.isInteger(input.ms)||input.ms<1||input.ms>5999999||!Number.isInteger(input.version))fail(400,'Chrono ou mois invalide.');
+  if(input.month!==current||!Number.isInteger(input.ms)||input.ms<1||input.ms>5999999||!Number.isInteger(input.sportVersion??input.version))fail(400,'Chrono ou mois invalide.');
   const sim=await resolveSim(db,cid,current,input.sim);
   const name=await communityName(env,actor.user.id,cid)||actor.user.name||'Pilote';
   const result=await db.prepare(`INSERT INTO time_attack_laps(community_id,month,sim,user_id,entry_id,name,ms)
-   SELECT community_id,month,sim,?,?,?,? FROM time_attack_challenges WHERE community_id=? AND month=? AND sim=? AND version=?
+   SELECT community_id,month,sim,?,?,?,? FROM time_attack_challenges WHERE community_id=? AND month=? AND sim=? AND ${input.sportVersion===undefined?'version':'sport_version'}=?
    ON CONFLICT(community_id,month,sim,user_id) DO UPDATE SET last_gain_ms=CASE WHEN excluded.ms<time_attack_laps.ms THEN time_attack_laps.ms-excluded.ms ELSE time_attack_laps.last_gain_ms END,ms=MIN(time_attack_laps.ms,excluded.ms),name=excluded.name`)
-   .bind(actor.user.id,crypto.randomUUID(),name,input.ms,cid,current,sim,input.version).run();
+   .bind(actor.user.id,crypto.randomUUID(),name,input.ms,cid,current,sim,input.sportVersion??input.version).run();
   if(!result.meta.changes)fail(409,'Le combo a changé. Actualise avant de saisir ton chrono.');
   return json(await data(db,cid,actor,current));
  }
