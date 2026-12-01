@@ -11,6 +11,7 @@ import {purgeNotifications} from './notifications.mjs';
 import {cleanupEventRecaps,addThreadMembers} from './recap-discord.mjs';
 import {syncCrewDiscord, cleanupOrphanCrewDiscord} from './crew-discord.mjs';
 import {syncAnnouncements} from './discord-announce.mjs';
+import {syncTimeAttackAnnouncements} from './time-attack-discord.mjs';
 import {syncCalendarPings} from './discord-calendar-ping.mjs';
 import {allCommunities, currentCommunity, communityById, communitySlug, appearanceOf} from './community.mjs';
 import {isDevelopment,devRobots,markDevelopmentResponse,withoutProductionCookies} from './dev-environment.mjs';
@@ -234,7 +235,7 @@ export default {
     if (job === 'discord' || job === 'discord-fast') {
       const voices = community => community.modules?.crewChannels === true ? syncCrewDiscord(env, Date.now(), {community, requests:6}) : null;
       const tasks = {
-        announce: () => syncAnnouncements(env, at.getTime()),
+        announce: async () => await syncAnnouncements(env, at.getTime()) || (at.getUTCMinutes()%10===0 && await syncTimeAttackAnnouncements(env,at.getTime())),
         ping: () => syncCalendarPings(env, at.getTime()),
         queue: () => flushDiscord(env, 1),
         week: () => syncDueRecaps(env, 1, at.getTime(), {weekTurn:true}),
