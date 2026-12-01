@@ -6,7 +6,7 @@ import worker from '../server/worker.mjs';
 import {announceCommunity,announceItems,parisDayStart} from '../server/discord-announce.mjs';
 
 import {layoutInput} from '../server/discord-layout.mjs';
-import {posterModel,posterHtml,posterText} from '../server/discord-poster.mjs';
+import {posterModel,posterHtml,posterText,shortNote} from '../server/discord-poster.mjs';
 import {linkTestServer,DEV_COMMUNITY,GUILD} from './fixtures/discord-server.mjs';
 
 const ANNOUNCES='555555555555555555', PILOT='777777777777777777';
@@ -640,4 +640,17 @@ test('a day announced in two messages by the previous layout keeps them until mi
     VALUES(?,?,?,?,0,?,?,?,'split-v1:poster:abc',?,?,1)`).run(DEV_COMMUNITY,'2026-10-28',item,item==='intro'?'intro':'part',GUILD,ANNOUNCES,id,MORNING,MORNING);
   await announceCommunity(env,TDZ,settings(),MORNING+HOUR);
   assert.equal(calls.filter(call=>call.path.startsWith('/channels/')).length,0,'not redrawn, not doubled');
+});
+
+test('a stream description on the poster is never cut in the middle of a word', () => {
+  const birthday = "C'est déjà les 5 ans de SuperChicane et pour l'occasion l'ami OlivRoiDuBocal m'invite à passer la soirée avec lui sur son Live Youtube. L'occasion de fêter ça ensemble autour de quelques courses, venez nombreux !";
+  assert.equal(shortNote(birthday), birthday);
+  const long = `${birthday} ${'Encore une phrase pour remplir la description. '.repeat(10)}`;
+  const short = shortNote(long);
+  assert.ok(short.length <= 320 && /[.!?…]$/.test(short), short);
+  assert.ok(long.startsWith(short));
+  const oneSentence = 'mot '.repeat(120).trim();
+  assert.match(shortNote(oneSentence), /^(mot )+mot…$/);
+  assert.equal(shortNote('  Court.\n\nDeux lignes.  '), 'Court. Deux lignes.');
+  assert.equal(shortNote(''), '');
 });
