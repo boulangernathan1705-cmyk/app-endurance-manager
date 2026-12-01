@@ -22,6 +22,8 @@ test('live TDZ challenge never shows preview data and saves through the API',asy
  await page.goto('/lmu/#time-attack');
  await expect(page.locator('.ta-page')).toContainText('Aucun combo publié');
  await expect(page.locator('.ta-page')).not.toContainText('Cadwell Park');
+ await expect(page.locator('.ta-organizer')).toHaveCount(0);
+ await page.getByRole('button',{name:'Gestion',exact:true}).click();
  await page.getByRole('button',{name:'Créer un Time Attack'}).click();
  const wizard=page.locator('.ta-wizard');
  await expect(wizard.locator('[data-ta-step-label]')).toContainText('Étape 1 sur 4');
@@ -78,6 +80,8 @@ test('multi-sim live cards, independent laps and four decoded PNG images',async(
  await second.getByRole('button',{name:'Enregistrer',exact:true}).click();
  await expect(second.locator('.ta-own')).toContainText('3:42.500');
  await expect(first.locator('.ta-own')).toHaveCount(0);
+ await page.getByRole('button',{name:'Gestion',exact:true}).click();
+ await expect(cards).toHaveCount(0);
  await page.locator('[data-ta-edit="'+month+'|acrally"]').click();
  const wizard=page.locator('.ta-wizard');
  await wizard.getByRole('button',{name:'Continuer'}).click();
@@ -93,6 +97,14 @@ test('multi-sim live cards, independent laps and four decoded PNG images',async(
  await wizard.getByRole('button',{name:'Continuer'}).click();
  await wizard.getByRole('button',{name:'Enregistrer les modifications'}).click();
  await expect(second.locator('.ta-gallery summary')).toContainText('4');
+ await expect(first.locator('.ta-art')).toContainText('TIME ATTACK');
+ await expect(second.locator('.ta-art')).toContainText('TIME ATTACK');
+ await expect(second.locator('.ta-art .ta-community-logo')).toHaveCount(1);
+ await expect(second.locator('.ta-cover')).toBeVisible();
+ const [artA,artB,ctaA,ctaB,boardA,boardB]=await Promise.all([first.locator('.ta-art').boundingBox(),second.locator('.ta-art').boundingBox(),first.locator('.ta-submit').boundingBox(),second.locator('.ta-submit').boundingBox(),first.locator('.ta-board').boundingBox(),second.locator('.ta-board').boundingBox()]);
+ expect(Math.abs(artA.height-artB.height)).toBeLessThan(2);
+ expect(Math.abs(ctaA.y-ctaB.y)).toBeLessThan(2);
+ expect(Math.abs(boardA.y-boardB.y)).toBeLessThan(2);
  expect(writes[0].sim).toEqual('acrally');
  expect(writes[1].photos).toHaveLength(4);
  expect(writes[1].photos.every(p=>/^data:image\/(webp|jpeg);base64,/.test(p))).toBeTruthy();

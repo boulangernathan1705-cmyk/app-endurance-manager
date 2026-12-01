@@ -232,3 +232,59 @@ html[data-game] #app .ta-home-card:is(:hover,:focus-visible) { border-color:var(
 #app .ta-wizard .form-label input[type=file] {max-width:100%;min-width:0}
 #app .ta-wizard .registration-summary-row strong {overflow-wrap:anywhere;min-width:0}
 @media(max-width:760px){#app .ta-organizer-head > button {width:100%}#app .ta-organizer-item > button {flex:0 0 auto}}
+
+/* Live challenge cards: one identity and one continuous leaderboard frame. */
+#app .ta-page .ta-live-card {
+  display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:auto 1fr;
+  min-width:0; border:1px solid var(--em-border); border-radius:var(--em-radius-lg);
+  background:var(--em-panel); overflow:hidden;
+}
+#app .ta-live-card .ta-main {display:flex;flex-direction:column;align-items:stretch;gap:0;min-width:0}
+html[data-game] #app .ta-live-card .ta-hero {
+  flex:1; grid-template-columns:minmax(0,1fr); grid-template-rows:auto 1fr;
+  border:0; border-radius:0; min-width:0;
+}
+#app .ta-live-card .ta-art, #app .ta-live-card .ta-hero.ta-has-photo .ta-art {
+  display:grid;grid-template-columns:minmax(0,1fr);align-items:center;
+  height:116px;min-height:0;box-sizing:border-box;padding:10px 14px 20px;
+  clip-path:polygon(0 0,100% 0,100% calc(100% - 10px),0 100%);
+}
+#app .ta-live-card .ta-art::after {
+  clip-path:polygon(0 calc(100% - 2px),100% calc(100% - 12px),100% calc(100% - 10px),0 100%);
+}
+#app .ta-live-card .ta-hero.ta-has-photo .ta-art {grid-template-columns:minmax(0,1fr) minmax(0,36%);gap:10px}
+#app .ta-live-card .ta-mark {
+  grid-template-columns:auto minmax(0,1fr);gap:3px 8px;justify-items:start;text-align:left;
+}
+#app .ta-live-card .ta-mark svg {grid-row:1/3;width:42px;height:42px}
+#app .ta-live-card .ta-mark strong {font-size:clamp(14px,1.5vw,23px)}
+#app .ta-live-card .ta-mark .ta-academy {justify-content:flex-start}
+#app .ta-live-card .ta-cover {
+  position:relative;inset:auto;width:100%;height:100%;min-height:0;min-width:0;
+  overflow:hidden;border-radius:var(--em-radius-md);border:1px solid var(--em-border);
+}
+#app .ta-live-card .ta-hero-copy {display:flex;flex-direction:column;align-items:stretch;gap:8px}
+#app .ta-live-card .ta-kicker {min-height:32px}
+#app .ta-live-card .ta-sim-logo {width:40px;height:32px}
+#app .ta-live-card .ta-hero h2 {font-size:clamp(22px,2.1vw,30px)}
+#app .ta-live-card .ta-meta {gap:6px 12px}
+#app .ta-live-card .ta-deadline {display:inline-flex;padding:0;border:0;background:none;color:var(--em-muted)}
+#app .ta-live-card .ta-dlc {padding:2px 6px;border:1px solid var(--em-border);border-radius:var(--em-radius-sm)}
+#app .ta-live-card .ta-submit {margin-top:auto;min-height:44px}
+#app .ta-live-card .ta-board {border:0;border-top:1px solid var(--em-border);border-radius:0}
+#app .ta-live-card .ta-entry {border-radius:0;border-inline:0;border-bottom:0}
+#app .ta-help {padding:8px 12px}
+#app .ta-help summary {font-size:var(--em-text-sm);color:var(--em-muted)}
+@media(min-width:980px) {
+  #app .ta-multi {align-items:stretch}
+  #app .ta-multi .ta-live-card {grid-row:span 2;grid-template-rows:subgrid;row-gap:0}
+}
+@media(max-width:760px) {
+  #app .ta-live-card .ta-art,#app .ta-live-card .ta-hero.ta-has-photo .ta-art {height:92px;padding:8px 10px 16px}
+  #app .ta-live-card .ta-mark svg {width:29px;height:29px}
+  #app .ta-live-card .ta-mark strong {font-size:13px}
+  #app .ta-live-card .ta-mark .ta-academy span,#app .ta-live-card .ta-academy small {font-size:9px}
+  #app .ta-live-card .ta-academy .ta-community-logo {width:24px;height:24px}
+  #app .ta-live-card .ta-hero h2 {font-size:22px}
+  #app .ta-live-card .ta-hero-copy {gap:7px}
+}
