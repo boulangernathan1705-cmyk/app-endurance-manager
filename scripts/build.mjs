@@ -240,6 +240,10 @@ await writeFile(new URL('_headers', out), `/*
   ! Cache-Control
   Cache-Control: public, max-age=2592000
 
+/images/time-attack/*
+  ! Cache-Control
+  Cache-Control: public, max-age=2592000
+
 /members.html
   X-Robots-Tag: noindex, nofollow
 
