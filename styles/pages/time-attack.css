@@ -259,3 +259,34 @@ html[data-game] #app .ta-home-card:is(:hover,:focus-visible) { border-color:var(
 #app .ta-settings h3 {margin:0}
 #app .ta-settings .form-label {min-width:0}
 #app .ta-settings input:not([type=checkbox]) {width:100%;box-sizing:border-box}
+
+/* Desktop multi-challenge: common monthly identity, independent cards and boards.
+   Keep the established mobile, single challenge and archive layouts. */
+#app .ta-shared-heading {display:none}
+@media(min-width:980px){
+ #app .ta-common-month .ta-heading {gap:8px 14px}
+ #app .ta-common-month .ta-shared-heading {display:flex;flex:1 1 270px;align-items:center;gap:12px;flex-wrap:wrap;min-width:0}
+ #app .ta-common-month .ta-shared-period {display:grid;gap:3px;color:var(--em-muted);font-size:var(--em-text-xs)}
+ #app .ta-common-month .ta-shared-period strong {color:var(--em-text-strong);font-size:var(--em-text-sm);text-transform:capitalize}
+ #app .ta-common-month .ta-shared-heading .ta-academy {font-size:var(--em-text-sm)}
+ #app .ta-common-month .ta-shared-heading .ta-academy span {display:grid;gap:2px}
+ #app .ta-common-month .ta-multi .ta-hero-copy > .ta-academy,
+ #app .ta-common-month .ta-multi .ta-mark .ta-academy,
+ #app .ta-common-month .ta-multi .ta-kicker > span:last-child,
+ #app .ta-common-month .ta-multi .ta-meta > span:first-child,
+ #app .ta-common-month .ta-multi .ta-deadline {display:none}
+ #app .ta-common-month .ta-help {padding:5px 10px;justify-self:start;max-width:100%}
+ #app .ta-common-month .ta-help[open] {justify-self:stretch}
+ #app .ta-common-month .ta-multi .ta-art {min-height:clamp(180px,16vw,220px)}
+ #app .ta-common-month .ta-multi .ta-photo {object-fit:contain;object-position:center;background:var(--em-panel-2)}
+ #app .ta-common-month .ta-multi .ta-hero-copy {display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:14px 18px;min-height:0}
+ #app .ta-common-month .ta-multi .ta-hero h2 {font-size:clamp(22px,2vw,29px);line-height:1.13}
+ #app .ta-common-month .ta-multi .ta-car {font-size:18px}
+ #app .ta-common-month .ta-multi .ta-sim-logo {width:56px;height:48px}
+ #app .ta-common-month .ta-multi .ta-submit {align-self:stretch;margin-top:auto;flex-shrink:0}
+ #app .ta-common-month .ta-board {min-height:112px}
+ #app .ta-common-month .ta-board-head {margin-bottom:8px}
+ #app .ta-common-month .ta-board h2 {font-size:17px}
+ #app .ta-common-month .ta-line {font-size:14px;grid-template-columns:30px minmax(0,1fr) minmax(85px,auto) minmax(88px,auto);padding-block:10px}
+ #app .ta-common-month .ta-line:not(.ta-table-head) .ta-time {font-size:16px}
+}
