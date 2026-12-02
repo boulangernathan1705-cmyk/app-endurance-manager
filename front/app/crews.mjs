@@ -49,7 +49,7 @@ function crewActions(crew,departure,ownMember,joinRegistration,memberElsewhere,e
     actions.push(button('join-crew','Rejoindre',`data-id="${crew.id}" data-departure="${departure.id}" data-registration="${registration}" data-version="${crew.version}" aria-label="Rejoindre l’équipage ${esc(crew.name)}"`,'primary-button crew-join-button'));
   }
   if(ownMember)actions.push(button('leave-crew','Quitter',`data-id="${crew.id}" data-departure="${departure.id}" data-registration="${ownMember.id}" data-version="${crew.version}" aria-label="Quitter l’équipage ${esc(crew.name)}"`,'link-button crew-leave-button'));
-  // The organisers manage the crews on the « Équipages » page; a crew's own manager without that right keeps « Gérer » here.
+  // Every authorized manager can act directly on the race page.
   if(crew.canManage){
     const managerActions=[];
     managerActions.push(button('edit-crew','Gérer',`data-id="${crew.id}" data-departure="${departure.id}" aria-label="Gérer l’équipage ${esc(crew.name)}"`,'link-button crew-manage-button'));
@@ -140,10 +140,3 @@ export async function updateCrewState(select){
   const event=state.events.find(item=>item.id===state.currentEventId);const departure=event?.departures.find(item=>item.id===select.dataset.departure);const crew=departure?.crews.find(item=>item.id===select.dataset.crewId);if(!crew)throw Error('Équipage introuvable. Actualise la page.');if(!crew.canManage)throw Error('Tu n’as pas l’autorisation de modifier cet équipage.');const locked=select.value==='locked';if(locked===!!crew.locked)return;if(locked&&!confirm(`Fermer « ${crew.name} » aux inscriptions libres ? Les responsables pourront toujours modifier sa composition.`)){select.value=crew.locked?'locked':'open';return;}select.disabled=true;try{await api(`/api/crews/${crew.id}`,'PATCH',{locked,version:crew.version});state.crewManagementOpen.add(crew.id);}finally{if(select.isConnected)select.disabled=false;}
 }
 
-if(typeof document!=='undefined')document.addEventListener('toggle',event=>{
-  const fold=event.target;
-  if(!fold.matches?.('details[data-crew-id]')||!fold.isConnected)return;
-  state.crewManuallyClosed??=new Set();
-  if(fold.open){state.crewManuallyClosed.delete(fold.dataset.crewId);state.crewManagementOpen.add(fold.dataset.crewId);}
-  else{state.crewManuallyClosed.add(fold.dataset.crewId);state.crewManagementOpen.delete(fold.dataset.crewId);}
-},true);
