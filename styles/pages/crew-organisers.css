@@ -146,3 +146,46 @@ button.crews-lock:disabled { opacity: .6; cursor: progress; }
 /* Creation forms: a part hidden by the form (training window, stream times, sessions of a training) stays hidden. */
 .solo-event-form [hidden] { display: none !important; }
 .stream-choice-link a { color: inherit; text-decoration: underline; font-weight: 700; }
+
+/* Organiser overview, scoped to this page. Existing availability bars and cards are unchanged. */
+.crews-page .crews-kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin:0 0 var(--em-space-3); }
+.crews-page .crews-kpi { display:grid; gap:4px; min-width:0; text-align:left; padding:12px; border:1px solid var(--em-border); border-radius:var(--em-radius-md); background:var(--em-panel); color:var(--em-text); }
+.crews-page .crews-kpi strong { font-size:clamp(22px,3vw,30px); color:var(--em-warn); line-height:1; }
+.crews-page .crews-kpi:last-child strong { color:var(--em-ok); }
+.crews-page .crews-kpi.is-on { border-color:var(--em-accent); }
+.crews-page .crews-kpi span { font-size:var(--em-text-sm); overflow-wrap:anywhere; }
+.crews-page .crews-event { --sim-color:var(--em-kind-lmu); border:1px solid var(--em-border); border-left:4px solid var(--sim-color); border-radius:var(--em-radius-lg); background:var(--em-panel); margin-bottom:var(--em-space-3); min-width:0; }
+.crews-page .crews-event.is-iracing { --sim-color:var(--em-kind-iracing); }
+.crews-page .crews-event > summary { cursor:pointer; padding:12px 16px; }
+.crews-page .crews-event > summary > strong { margin-left:8px; font-size:var(--em-text-lg); overflow-wrap:anywhere; }
+.crews-page .crews-event-meta { display:block; font-size:var(--em-text-sm); color:var(--em-muted); margin-top:4px; }
+.crews-page .crews-event-body { padding:8px; border-top:1px solid var(--em-border); }
+.crews-page .crews-start { border-left-width:1px; background:var(--em-panel-2); }
+.crews-page .crews-start-readiness { font-size:var(--em-text-sm); color:var(--em-muted); }
+.crews-page .crews-comparison { padding:10px; margin-bottom:10px; border:1px solid var(--em-border); border-radius:var(--em-radius-sm); min-width:0; }
+.crews-page .crews-comparison > summary { cursor:pointer; font-weight:700; }
+.crews-page .crews-compare-filter { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:10px 0; }
+.crews-page .crews-compare-table { width:100%; table-layout:fixed; border-collapse:collapse; font-size:var(--em-text-sm); margin:8px 0; }
+.crews-page .crews-compare-table th,.crews-page .crews-compare-table td { padding:5px 3px; border-bottom:1px solid var(--em-border); text-align:center; overflow-wrap:anywhere; }
+.crews-page .crews-compare-table th:first-child { width:32%; text-align:left; }
+.crews-page .crews-compare-cell { display:block; padding:5px 2px; border-radius:4px; background:var(--em-panel); }
+.crews-page .crews-compare-cell.is-whole { color:var(--em-ok); background:color-mix(in srgb,var(--em-ok) 14%,var(--em-panel)); }
+.crews-page .crews-compare-cell.is-partial { color:var(--em-warn); background:color-mix(in srgb,var(--em-warn) 14%,var(--em-panel)); }
+.crews-page .crews-compare-cell.is-unavailable { color:var(--em-danger-text); }
+.crews-page .crews-compare-cell.is-unknown { color:var(--em-muted); }
+.crews-page .crews-compare-legend { display:flex; flex-wrap:wrap; gap:8px 14px; font-size:12px; color:var(--em-muted); }
+.crews-page .crews-compare-legend span:nth-child(1) { color:var(--em-ok); }
+.crews-page .crews-compare-legend span:nth-child(2) { color:var(--em-warn); }
+.crews-page .crews-compare-legend span:nth-child(3) { color:var(--em-danger-text); }
+.crews-page .crews-period select,.crews-page .crews-compare-filter select,.crews-page .crews-add select { max-width:100%; min-width:0; }
+.crews-page .crews-roster-action { display:block; margin-top:4px; }
+.crews-page .crews-pilot[draggable="true"] { cursor:grab; }
+.crews-page .crews-crew.is-drop-target { outline:2px solid var(--em-accent); outline-offset:-2px; }
+@media(max-width:760px){
+  .crews-page .crews-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .crews-page .crews-cols > section:last-child { order:0; }
+  .crews-page .crews-event-body { padding:5px; }
+  .crews-page .crews-start > summary,.crews-page .crews-cols > section { padding:10px; }
+  .crews-page .crews-compare-table { font-size:12px; }
+  .crews-page .crews-pilot[draggable="true"] { cursor:default; }
+}

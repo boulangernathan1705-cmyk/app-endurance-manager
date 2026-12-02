@@ -16,3 +16,7 @@ Répertoire concis des choix validés ; les règles détaillées restent dans le
 - Site, plugin et relais : préserver leurs contrats partagés ; le relais est isolé sur un autre compte Cloudflare et le plugin a son propre dépôt. Voir [ARCHITECTURE.md](ARCHITECTURE.md) et [DEPLOYMENT.md](../DEPLOYMENT.md).
 
 Ne pas inventer de comportement à partir de ce résumé : pour les détails d'un module, consulter sa documentation et le code actuel.
+
+## Équipages – tableau des responsables (2 décembre 2026)
+- Regrouper les départs par événement uniquement sur la page Équipages ; période 14/30/60 jours ou toutes, 30 par défaut, mémorisée. Indicateurs cliquables (pilotes à affecter, demandes, équipages à compléter, prêts), préparation distincte du verrouillage. Prêt = fermé, voiture choisie, couverture intégrale.
+- Pilotes à gauche, équipages à droite (empilés dans cet ordre sur mobile) ; garder les disponibilités, préférences et demandes. Création vide ou présélection compatible, glisser-déposer facultatif sur PC via le même parcours que le sélecteur. Comparatif par catégorie, fermé par défaut, pour plusieurs départs datés, lecture seule et données déjà chargées. Distinguer indisponible et non renseigné ; heures cumulées ne garantissent pas la couverture. Transfert/affectation sur équipage fermé dépend du lot API fiche événement (#989).
