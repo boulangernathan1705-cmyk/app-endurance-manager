@@ -1,10 +1,11 @@
 import {can,state,esc,pilotNameTip,button,logo,registrationCarLabel,crewColorClass,sortedCrews,pilotCount,api,pickableSlots,communityTag,carLabel} from './core.mjs';
 import {shortDateLabel,timeLabel as clockLabel} from '../dates.mjs';
 import {renderRegistration} from './registration.mjs';
+import {categoryEntryOn} from './category-entry.mjs';
 import {hoursAxis,hoursBar,coverage as hoursCoverage} from './crews-page.mjs';
 
 function contentSummary(title,count){return `<summary class="ux-content-accordion-summary"><span class="ux-content-accordion-title">${esc(title)}</span><span class="ux-content-accordion-count">${count}</span><span class="ux-content-accordion-chevron" aria-hidden="true">›</span></summary>`;}
-function statusPill(crew){return `<span class="crew-compact-status ${crew.locked?'is-complete':'is-open'}" data-tip="${crew.locked?'Le responsable a verrouillé l’équipage : sa composition est fixée.':'Des pilotes de la catégorie peuvent encore rejoindre cet équipage.'}">${crew.locked?'Complet':'Places libres'}</span>`;}
+function statusPill(crew){return `<span class="crew-compact-status ${crew.locked?'is-complete':'is-open'}" data-tip="${crew.locked?'Les pilotes ne peuvent plus rejoindre librement cet équipage. Le responsable peut toujours le modifier.':'Équipage ouvert ; les affectations respectent le mode d’inscription de la communauté.'}">${crew.locked?'Complet':'Places libres'}</span>`;}
 // Opened crew: one thin bar per pilot under the hours of the race, then « Couverture » with the hours nobody drives.
 // A name is a link when the viewer may change that entry (the pilot himself, an organiser).
 // tag:false inside a crew that already shows its community before its name.
@@ -38,20 +39,22 @@ export function slotPicker(event,departure,{kind,id,version,label}){
   return `<label class="slot-picker"><span>${esc(label)}</span><select data-slot-picker data-kind="${kind}" data-id="${id}" data-version="${version}" data-departure="${departure.id}"><option value="">Choisir…</option>${slots.map(slot=>`<option value="${slot.id}">${esc(shortDateLabel(slot.startsAt))} · ${esc(clockLabel(slot.time))}</option>`).join('')}</select></label>`;
 }
 function crewActions(crew,departure,ownMember,joinRegistration,memberElsewhere,event,otherCommunity=false){
-  if(startHasBegun(departure))return '';
+  if(startHasBegun(departure)||event.officialScheduleStatus)return '';
   const actions=[];
   const slots=crew.canManage?slotPicker(event,departure,{kind:'crew',id:crew.id,version:crew.version,label:'Choisir notre départ'}):'';
   if(slots)actions.push(slots);
   // « Inscription par catégorie »: the TM places the pilots, they don't join by themselves.
-  if(!ownMember&&!memberElsewhere&&!otherCommunity&&!crew.locked&&state.user&&!(state.categoryEntry&&!can('crews'))){
+  if(!ownMember&&!memberElsewhere&&!otherCommunity&&!crew.locked&&state.user&&(crew.selfJoinAllowed??(!categoryEntryOn(event)||crew.canManage))){
     const registration=joinRegistration?.id||'';
     actions.push(button('join-crew','Rejoindre',`data-id="${crew.id}" data-departure="${departure.id}" data-registration="${registration}" data-version="${crew.version}" aria-label="Rejoindre l’équipage ${esc(crew.name)}"`,'primary-button crew-join-button'));
   }
   if(ownMember)actions.push(button('leave-crew','Quitter',`data-id="${crew.id}" data-departure="${departure.id}" data-registration="${ownMember.id}" data-version="${crew.version}" aria-label="Quitter l’équipage ${esc(crew.name)}"`,'link-button crew-leave-button'));
   // The organisers manage the crews on the « Équipages » page; a crew's own manager without that right keeps « Gérer » here.
-  if(crew.canManage&&!can('crews')){
-    actions.push(button('edit-crew','Gérer',`data-id="${crew.id}" data-departure="${departure.id}" aria-label="Gérer l’équipage ${esc(crew.name)}"`,'link-button crew-manage-button'));
-    actions.push(button('delete-crew','<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg><span>Supprimer</span>',`data-id="${crew.id}" data-departure="${departure.id}" data-version="${crew.version}" aria-label="Supprimer l’équipage ${esc(crew.name)}"`,'danger-link crew-delete-button'));
+  if(crew.canManage){
+    const managerActions=[];
+    managerActions.push(button('edit-crew','Gérer',`data-id="${crew.id}" data-departure="${departure.id}" aria-label="Gérer l’équipage ${esc(crew.name)}"`,'link-button crew-manage-button'));
+    managerActions.push(button('delete-crew','<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg><span>Supprimer</span>',`data-id="${crew.id}" data-departure="${departure.id}" data-version="${crew.version}" aria-label="Supprimer l’équipage ${esc(crew.name)}"`,'danger-link crew-delete-button'));
+    actions.push(`<details class="crew-event-menu"><summary aria-label="Actions de ${esc(crew.name)}">⋯</summary><div class="crew-event-menu-items">${managerActions.join('')}</div></details>`);
   }
   return actions.length?`<div class="crew-self-actions">${actions.join('')}</div>`:'';
 }
@@ -64,11 +67,12 @@ function crewCard(event,departure,crew,index,unassigned,allCrews){
   const sameCommunity=reg=>(reg.community?.id||'')===(crew.community?.id||'');
   const memberElsewhere=allCrews.some(other=>other.id!==crew.id&&(other.registrationIds||[]).some(id=>ownRegistrationIds.has(id)));
   // Official race: entered with another community, the player never joins this crew (no mixed crews).
-  const otherCommunity=Boolean(event.official)&&(departure.availability||[]).some(reg=>reg.mine&&!sameCommunity(reg));
+  const ownEntries=(departure.availability||[]).filter(reg=>reg.mine&&reg.status!=='unavailable');
+  const otherCommunity=Boolean(event.official)&&ownEntries.length>0&&!ownEntries.some(sameCommunity);
   const joinRegistration=ownMember||memberElsewhere?null:unassigned.find(reg=>reg.mine&&reg.category===crew.category&&sameCommunity(reg))||null;
-  const open=state.crewManagementOpen.has(crew.id);
+  const open=state.crewManagementOpen.has(crew.id)||(ownMember&&!state.crewManuallyClosed?.has(crew.id));
   const ownerBadge=crew.ownedByMe?'<span class="crew-owner-badge" data-tip="Tu as créé cet équipage : tu gères ses pilotes, sa voiture et son verrouillage.">Responsable</span>':'';
-  const management=crew.canManage&&!can('crews')&&!startHasBegun(departure)?`<div class="crew-inline-management">${stateControl(crew,departure)}</div>`:'';
+  const management=crew.canManage&&!startHasBegun(departure)&&!event.officialScheduleStatus?`<div class="crew-inline-management">${stateControl(crew,departure)}</div>`:'';
   const actions=crewActions(crew,departure,ownMember,joinRegistration,memberElsewhere,event,otherCommunity);
   return `<div class="crew-card-shell ${crewColorClass(crew.id,index)} ${crew.locked?'is-complete':'is-open'}${ownMember?' is-mine':''}">
     <details class="crew-pilot-group crew-pilot-accordion crew-unified-card ${crew.locked?'is-complete':'is-open'}" data-crew="${crew.id}" data-crew-id="${crew.id}" data-crew-locked="${Boolean(crew.locked)}" data-crew-mine="${Boolean(ownMember)}" data-crew-team="${esc(crew.name)}" ${open?'open':''}>
@@ -133,5 +137,13 @@ export async function pickSlot(select){
   return true;
 }
 export async function updateCrewState(select){
-  const event=state.events.find(item=>item.id===state.currentEventId);const departure=event?.departures.find(item=>item.id===select.dataset.departure);const crew=departure?.crews.find(item=>item.id===select.dataset.crewId);if(!crew)throw Error('Équipage introuvable. Actualise la page.');if(!crew.canManage)throw Error('Tu n’as pas l’autorisation de modifier cet équipage.');const locked=select.value==='locked';if(locked===!!crew.locked)return;if(locked&&!confirm(`Marquer « ${crew.name} » comme équipage complet et verrouiller sa composition ?`)){select.value=crew.locked?'locked':'open';return;}select.disabled=true;try{await api(`/api/crews/${crew.id}`,'PATCH',{locked,version:crew.version});state.crewManagementOpen.add(crew.id);}finally{if(select.isConnected)select.disabled=false;}
+  const event=state.events.find(item=>item.id===state.currentEventId);const departure=event?.departures.find(item=>item.id===select.dataset.departure);const crew=departure?.crews.find(item=>item.id===select.dataset.crewId);if(!crew)throw Error('Équipage introuvable. Actualise la page.');if(!crew.canManage)throw Error('Tu n’as pas l’autorisation de modifier cet équipage.');const locked=select.value==='locked';if(locked===!!crew.locked)return;if(locked&&!confirm(`Fermer « ${crew.name} » aux inscriptions libres ? Les responsables pourront toujours modifier sa composition.`)){select.value=crew.locked?'locked':'open';return;}select.disabled=true;try{await api(`/api/crews/${crew.id}`,'PATCH',{locked,version:crew.version});state.crewManagementOpen.add(crew.id);}finally{if(select.isConnected)select.disabled=false;}
 }
+
+if(typeof document!=='undefined')document.addEventListener('toggle',event=>{
+  const fold=event.target;
+  if(!fold.matches?.('details[data-crew-id]')||!fold.isConnected)return;
+  state.crewManuallyClosed??=new Set();
+  if(fold.open){state.crewManuallyClosed.delete(fold.dataset.crewId);state.crewManagementOpen.add(fold.dataset.crewId);}
+  else{state.crewManuallyClosed.add(fold.dataset.crewId);state.crewManagementOpen.delete(fold.dataset.crewId);}
+},true);

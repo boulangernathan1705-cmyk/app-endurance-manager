@@ -13,6 +13,9 @@ function crewCar(input,event) {
   if (!catalogForGame(gameForEvent(event)).cars[input.category]?.includes(car)) fail(400,'Choisis une voiture proposée pour cette catégorie.');
   return car;
 }
+export function categoryCrewManaged(event, community, at=Date.now()) {
+  return community?.modules?.categoryEntry===true && (event.format||'endurance')!=='solo' && JSON.parse(event.departures||'[]').filter(d=>!d.tbd&&Number(d.startsAt)>at).length>1;
+}
 export function canManageCrew(crew, actor) {
   return can(actor, 'crews') || Boolean(actor.user && crew?.owner_user_id === actor.user.id);
 }
@@ -154,13 +157,16 @@ export async function crewsApi({path, method, request, env, actor, community}) {
     const membership=crewRoute && path.includes('/members');
     if (membership) {
       if (method==='POST' && !crewRoute[2]) {
-        if (crew.locked) fail(409,'Cet équipage est complet. Son responsable doit le rouvrir avant de pouvoir le rejoindre.');
+        const manager=canManageCrew(crew,who);
+        if (crew.locked && (input.selfJoin===true || !manager)) fail(409,'Cet équipage est fermé aux inscriptions libres.');
+        if (input.selfJoin===true && !manager && categoryCrewManaged(event,here)) fail(403,'Les responsables composent les équipages de cette course.');
         if (!/^[a-f0-9-]{36}$/.test(input.registrationId || '')) fail(400,'Sélectionne un pilote inscrit.');
         const selected=await env.DB.prepare(registrationSelect+' WHERE r.id=? AND r.community_id=?').bind(input.registrationId,here.id).first();
         if (!selected || selected.event_id!==crew.event_id || selected.departure_id!==crew.departure_id) fail(409,'Ce pilote n’est pas inscrit sur ce départ. Actualise la page.');
         if (selected.category!==crew.category || selected.status==='unavailable') fail(409,'Cette inscription ne correspond pas à la catégorie de l’équipage.');
         const selfJoin=input.selfJoin===true && personal(selected,actor);
-        if (!canManageCrew(crew,who) && !selfJoin) fail(403,'Tu peux uniquement rejoindre un équipage avec ta propre inscription.');
+        if (!manager && !selfJoin) fail(403,'Tu peux uniquement rejoindre un équipage avec ta propre inscription.');
+        if (!manager) requirePermission(who,'endurance','Tu n’as pas l’autorisation de rejoindre un équipage dans cette communauté.');
         // Joining never makes a pilot the crew's manager: the organisers (« Équipages ») manage crews (2026-11-01).
         const crewUpdate=env.DB.prepare('UPDATE crews SET version=version+1 WHERE id=? AND version=?').bind(crew.id,input.version);
         const results=await env.DB.batch([

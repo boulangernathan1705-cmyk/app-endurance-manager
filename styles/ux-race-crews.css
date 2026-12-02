@@ -510,3 +510,9 @@ html[data-game] .race-card .race-card-circuit > .circuit-visual img { width: 100
 
 
 html[data-game] #app .crew-planning-row:has(.pilot-timeline-tone-0) .pilot-name { color: #8fb6c9 !important; }
+
+/* Discreet event crew actions; preserve the existing tile and responsive grid. */
+html[data-game] #app .crew-event-menu { margin-left:auto; min-width:32px; }
+html[data-game] #app .crew-event-menu > summary { cursor:pointer; list-style:none; padding:4px 10px; text-align:center; font-size:20px; line-height:1.2; }
+html[data-game] #app .crew-event-menu > summary::-webkit-details-marker { display:none; }
+html[data-game] #app .crew-event-menu-items { display:flex; flex-wrap:wrap; gap:6px; justify-content:flex-end; padding:4px 0; }
