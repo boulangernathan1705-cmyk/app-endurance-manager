@@ -75,7 +75,10 @@ test('multi-simulator migration preserves legacy photos, versions and laps; rank
  assert.equal((await call(manager,a,'/combo','PUT',{...rally,create:false,photos:[photo,photo,photo,photo,photo]})).status,400);
  assert.equal((await call(pilot,a,'/lap','POST',{month,sim:'acrally',version:1,ms:222000})).status,200);
  assert.equal((await call(pilot,a,'/lap','POST',{month,version:1,ms:1000})).status,409);
- let active=(await call(pilot,a,'')).data.challenges;
+ const monthly=(await call(pilot,a,'')).data;
+ assert.deepEqual(monthly.summary,{pilots:1,laps:2});
+ assert.deepEqual((await call(pilot,a,'?active=1&knownMonth='+month)).data.summary,{pilots:1,laps:2});
+ let active=monthly.challenges;
  assert.equal(active.length,2);
  assert.equal(active.find(c=>c.sim==='ams2').entries[0].ms,79000);
  assert.equal(active.find(c=>c.sim==='acrally').entries[0].ms,222000);

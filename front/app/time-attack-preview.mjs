@@ -215,6 +215,14 @@ async function goComboStep(form,target){
  if(!form.isConnected)return;
  showComboStep(form,wanted);form.closest('.form-sheet-body')?.scrollTo({top:0});
 }
+function monthlyOverview(month,challenges){
+ const n=challenges.length,summary=state.timeAttackData?.summary;
+ const laps=summary?.laps??challenges.reduce((total,c)=>total+(c.entries||[]).length,0);
+ const pilots=Number.isInteger(summary?.pilots)?summary.pilots:null;
+ const icons={calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/>',clock:'<circle cx="12" cy="13" r="8"/><path d="M12 9v5l3 2M9 2h6"/>',flag:'<path d="M4 22V3m0 1c6-4 10 4 16 0v12c-6 4-10-4-16 0"/>',people:'<circle cx="9" cy="7" r="3"/><path d="M2 21v-3a7 7 0 0 1 14 0v3M16 4a3 3 0 0 1 0 6m2 3a5 5 0 0 1 4 5v3"/>',lap:'<circle cx="12" cy="13" r="8"/><path d="M12 13l4-4M9 2h6M18 5l2-2"/>'};
+ const item=(icon,value,label,key)=>'<div class="ta-stat" data-ta-stat="'+key+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[icon]+'</svg><div><strong>'+esc(value)+'</strong><span>'+esc(label)+'</span></div></div>';
+ return '<div class="ta-shared-heading"><div class="ta-month-banner">'+logo()+'<div><h1>TIME ATTACK <span>TDZ</span></h1><p>TONDEUZ AGAZON · Driver Academy</p></div></div><div class="ta-month-stats" aria-label="Résumé du mois">'+item('calendar',monthLabel(month),'1er – '+monthDays(month)+' '+monthLabel(month).split(' ')[0],'month')+item('clock',countdownLabel(month),'Fin du défi','days')+item('flag',n,n===1?'Défi en cours':'Défis en cours','challenges')+item('people',pilots??'—',pilots===1?'Pilote classé':'Pilotes classés','pilots')+item('lap',laps,laps===1?'Chrono enregistré':'Chronos enregistrés','laps')+'</div></div>';
+}
 function renderLiveTimeAttack(){
  liveReset();state.page='time-attack';state.currentEventId=null;state.editingEvent=null;state.registrationOpen.clear();
  if(liveView==='manage'&&!canManageTimeAttack())liveView='current';
@@ -228,9 +236,9 @@ function renderLiveTimeAttack(){
  else content=active.length?'<div class="ta-challenges '+(active.length>1?'ta-multi':'')+'">'+active.map(c=>liveCard(c,false,active.length===1)).join('')+'</div>':'<article class="ta-hero tdz-event-artwork"><div class="ta-art">'+artwork()+'</div><div class="ta-hero-copy"><h2>Aucun combo publié ce mois-ci</h2><p>'+esc(state.timeAttackData?.error||'Les prochains défis seront annoncés ici.')+'</p></div></article>';
  const tabs=[['current','Défis du mois'],['archive','Archives'],...(canManageTimeAttack()?[['manage','Gestion']]:[])];
  const commonMonth=liveView==='current'&&active.length>1&&active.every(c=>c.month===active[0].month)?active[0].month:'';
- const sharedHeading=commonMonth?'<div class="ta-shared-heading">'+academy()+'<div class="ta-shared-period"><strong>'+esc(monthLabel(commonMonth))+'</strong><span>1er – '+monthDays(commonMonth)+' '+esc(monthLabel(commonMonth).split(' ')[0])+' · '+esc(countdownLabel(commonMonth))+'</span></div></div>':'';
+ const sharedHeading=commonMonth?monthlyOverview(commonMonth,active):'';
  const help=liveView==='current'?'<details class="ta-how ta-help"><summary>Comment participer ?</summary><p>Prends la voiture et le circuit du défi, roule quand tu veux, puis ajoute ton meilleur chrono. Tu peux l’améliorer autant de fois que tu le souhaites.</p></details>':'';
- app.innerHTML='<section class="ta-page'+(commonMonth?' ta-common-month':'')+'"><div class="page-head ta-heading"><h1 class="page-title">TIME ATTACK <span>TDZ</span></h1>'+sharedHeading+'<div class="event-filter ta-tabs" role="group" aria-label="Time Attack">'+tabs.map(([value,label])=>'<button type="button" class="event-filter-button" data-ta-live-view="'+value+'" aria-pressed="'+(liveView===value)+'">'+label+'</button>').join('')+'</div></div>'+help+picker+content+(liveMessage?'<p class="ta-message" role="status">'+esc(liveMessage)+'</p>':'')+'<dialog class="ta-image-dialog"><button type="button" class="secondary-button" data-ta-close-image aria-label="Fermer">Fermer ×</button><img alt="Capture du combo agrandie"></dialog></section>';
+ app.innerHTML='<section class="ta-page'+(commonMonth?' ta-common-month':'')+'">'+sharedHeading+'<div class="page-head ta-heading"><h1 class="page-title">TIME ATTACK <span>TDZ</span></h1><div class="event-filter ta-tabs" role="group" aria-label="Time Attack">'+tabs.map(([value,label])=>'<button type="button" class="event-filter-button" data-ta-live-view="'+value+'" aria-pressed="'+(liveView===value)+'">'+label+'</button>').join('')+'</div></div>'+help+picker+content+(liveMessage?'<p class="ta-message" role="status">'+esc(liveMessage)+'</p>':'')+'<dialog class="ta-image-dialog"><button type="button" class="secondary-button" data-ta-close-image aria-label="Fermer">Fermer ×</button><img alt="Capture du combo agrandie"></dialog></section>';
 
  notifyRender();
  if(historical&&liveArchive&&!archived&&!liveMessage)void loadLiveArchive();

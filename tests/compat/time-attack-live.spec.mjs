@@ -66,7 +66,7 @@ test('multi-sim live cards, independent laps and four decoded PNG images',async(
   else if(url.pathname.startsWith('/api/time-attack')){
    if(request.method()==='POST'){const input=request.postDataJSON();writes.push(input);challenges=challenges.map(c=>c.sim===input.sim?{...c,entries:[{id:'self',name:'Pilote test',ms:input.ms}]}:c);}
    if(request.method()==='PUT'){const input=request.postDataJSON();writes.push(input);challenges=challenges.map(c=>c.sim===input.sim?{...c,photos:input.photos,version:c.version+1}:c);}
-   data={challenges,archives:[],upcoming:[]};
+   data={challenges,summary:{pilots:challenges.some(c=>c.entries.length)?1:0,laps:challenges.reduce((n,c)=>n+c.entries.length,0)},archives:[],upcoming:[]};
   }
   return route.fulfill({json:data});
  });
@@ -74,6 +74,9 @@ test('multi-sim live cards, independent laps and four decoded PNG images',async(
  await page.goto('/lmu/#time-attack');
  const cards=page.locator('.ta-challenge'),first=cards.nth(0),second=cards.nth(1);
  await expect(cards).toHaveCount(2);
+ await expect(page.locator('.ta-month-banner h1')).toHaveText('TIME ATTACK TDZ');
+ await expect(page.locator('[data-ta-stat="challenges"] strong')).toHaveText('2');
+ await expect(page.locator('[data-ta-stat="laps"] strong')).toHaveText('0');
  const [a,b]=await Promise.all([first.boundingBox(),second.boundingBox()]);
  expect(b.x).toBeGreaterThan(a.x+a.width-1);
  await second.getByRole('button',{name:'Ajouter mon chrono'}).click();
@@ -81,6 +84,8 @@ test('multi-sim live cards, independent laps and four decoded PNG images',async(
  await second.getByRole('button',{name:'Enregistrer',exact:true}).click();
  await expect(second.locator('.ta-own')).toContainText('3:42.500');
  await expect(second.locator('.ta-own .ta-gap')).toHaveText('Leader');
+ await expect(page.locator('[data-ta-stat="pilots"] strong')).toHaveText('1');
+ await expect(page.locator('[data-ta-stat="laps"] strong')).toHaveText('1');
  await expect(first.locator('.ta-own')).toHaveCount(0);
  await page.getByRole('button',{name:'Gestion',exact:true}).click();
  await expect(cards).toHaveCount(0);
