@@ -150,3 +150,26 @@ test('atomic creation validates the entire selection and dated crew move uses th
   assert.deepEqual(after.departures[1].crews[0].registrationIds,[b.data.id]);
   assert.deepEqual(await entriesOf(req,event.id),[[],['Hypercar']]);
 });
+
+
+test('dated move distinguishes missing availability from explicitly unavailable and keeps the original crew',async()=>{
+  const {req,login}=harness();await login(ADMIN,'admin');await login(PILOT,'pilot');
+  const {event,first,second,enter}=await raceWithTwoStarts(req);
+  const a=await enter(first,'Hypercar');
+  const root=`/api/events/${event.id}/departures/${first.id}/crews`;
+  const created=await req(root,'POST',{name:'Protected',category:'Hypercar',car:'',registrationIds:[a.data.id],join:false},'admin');
+  assert.equal(created.status,201);
+  const path='/api/crews/'+created.data.id;
+  const absent=await req(path,'PATCH',{departureId:second.id,version:1},'admin');
+  assert.equal(absent.status,409);
+  assert.match(JSON.stringify(absent.data),/non renseignées/);
+  const unavail=await req(`/api/events/${event.id}/departures/${second.id}/registrations`,'POST',{name:'Pilot',category:'Hypercar',status:'unavailable'},'pilot');
+  assert.equal(unavail.status,201);
+  const refused=await req(path,'PATCH',{departureId:second.id,version:1},'admin');
+  assert.equal(refused.status,409);
+  assert.match(JSON.stringify(refused.data),/Indisponibles/);
+  const listing=(await req('/api/events','GET',null,'admin')).data.events[0];
+  assert.equal(listing.departures[0].crews[0].id,created.data.id);
+  assert.equal(listing.departures[0].crews[0].version,1);
+  assert.equal(listing.departures[1].crews.length,0);
+});

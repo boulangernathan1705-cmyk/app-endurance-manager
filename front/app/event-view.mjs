@@ -179,7 +179,7 @@ function departureActions(event,departure){
 function departureFoldBody(event,departure){
   const locked=departure.startsAt<=Date.now(),editorOpen=state.registrationOpen.has(departure.id);
   const participation=renderPilots(event,departure,{canCreateCrew:canCreateCrewOnDeparture(departure,event)});
-  return `<div class="departure-fold-body">${locked?'<p class="finished-history">Les inscriptions sont verrouillées. Les équipages restent consultables ci-dessous.</p>':`<section class="fold-section fold-registration" ${editorOpen?'':'hidden'}>${renderRegistrationWorkspace(event,departure)}</section>`}<section class="fold-section departure-participation-section">${participation}</section></div>`;
+  return `<div class="departure-fold-body">${locked?'<p class="finished-history">Les inscriptions sont verrouillées. Les équipages restent consultables ci-dessous.</p>':`<section class="fold-section fold-registration" ${editorOpen?'':'hidden'}>${editorOpen?renderRegistrationWorkspace(event,departure):''}</section>`}<section class="fold-section departure-participation-section">${participation}</section></div>`;
 }
 
 export function renderDeparturePanel(event,departure,index,open=false,{isPast=false}={}){

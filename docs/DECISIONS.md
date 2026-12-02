@@ -30,3 +30,8 @@ Ne pas inventer de comportement à partir de ce résumé : pour les détails d'u
 - Aucun filtre ni compteur ajouté ; toutes les courses et Events, chronologie avec les courses en cours d’abord. Résumé personnel visible, horaires détaillés dépliables ; autres équipages uniquement dans la fiche événement. Inscriptions gérées pour autrui dans une section repliée.
 - Raccourcis ciblés par événement, départ et équipage/inscription, compatibles avec les anciennes URL. Respecter les permissions ; ne pas créer d’inscription à l’ouverture d’un lien.
 - Conserver les actions de création visibles dans le résumé du départ, ignorer les événements toggle de cartes détachées du DOM, protéger les menus et formulaires pendant l’actualisation. Pas de nouvelle requête périodique.
+
+## Fiabilisation des équipages (2 décembre 2026)
+- Création avec sélection de pilotes transactionnelle (compatibilité conservée avec les anciens clients), vérification des versions, nettoyage limité à la communauté concernée. Aperçu des inscriptions concurrentes dans l’éditeur avant confirmation.
+- Déplacement d’un départ daté : réutiliser les inscriptions réellement déclarées sur la destination, conserver l’identité de l’équipage et ses canaux. Refuser les disponibilités manquantes ou explicitement indisponibles, sans modifier la source. Conserver le mécanisme historique du départ à définir.
+- Éviter la construction de formulaires masqués ; ne pas assimiler un dialogue caché à une saisie en cours. Les contrôles périodiques gardent leur cadence de 60 s. Tests API et navigateur dédiés.

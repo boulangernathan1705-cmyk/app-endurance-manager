@@ -260,7 +260,7 @@ export async function crewsApi({path, method, request, env, actor, community}) {
           // A dated move uses the actual target registration, never assumes that old hours apply.
           const source=(await env.DB.prepare(registrationSelect+' JOIN crew_members cm ON cm.registration_id=r.id WHERE cm.crew_id=? AND r.community_id=?').bind(crew.id,here.id).all()).results||[];
           const targetRows=(await env.DB.prepare(registrationSelect+' WHERE r.event_id=? AND r.departure_id=? AND r.community_id=?').bind(event.id,target.id,here.id).all()).results||[];
-          const mappings=[],unavailable=[],unknown=[],conflicts=[];
+          const mappings=[],unavailable=[],unknown=[];
           for(const reg of source){
             const same=targetRows.filter(row=>row.participant_id===reg.participant_id);
             const match=same.find(row=>row.category===crew.category);

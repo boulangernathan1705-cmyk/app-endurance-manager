@@ -15,7 +15,7 @@ export function pilotIsBusy(){
   if(state.page==='crews'&&app.querySelector('[data-crews-pick]:checked'))return true;
   const active=document.activeElement;
   if(active?.matches?.('input,select,textarea,[contenteditable="true"]'))return true;
-  if(document.querySelector('[aria-modal="true"],dialog[open],[data-ux-error-modal]'))return true;
+  if([...document.querySelectorAll('[aria-modal="true"],dialog[open],[data-ux-error-modal]')].some(element=>!element.closest('[hidden]')&&element.getClientRects().length))return true;
   if(document.querySelector('[data-crew-builder-panel],.crew-event-menu[open],.crews-more[open],.planning-quick-menu:not([hidden]),.crews-page .is-drop-target'))return true;
   return false;
 }
