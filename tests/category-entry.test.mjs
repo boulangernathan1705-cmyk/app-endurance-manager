@@ -109,3 +109,23 @@ test('category mode blocks self-join, but managers can add pilots to a closed cr
   assert.equal((await req(path+'/members/'+registration.data.id,'DELETE',{version:3},'pilot')).status,200);
   assert.deepEqual(await entriesOf(req,event.id),[['Hypercar'],[]]);
 });
+
+test('managers can transfer a pilot between compatible closed crews without losing registration',async()=>{
+  const {req,login}=harness();await login(ADMIN,'admin');await login(PILOT,'pilot');
+  const {event,first,enter}=await raceWithTwoStarts(req);const reg=await enter(first,'Hypercar');
+  const root=`/api/events/${event.id}/departures/${first.id}/crews`;
+  const a=await req(root,'POST',{name:'A',category:'Hypercar',car:''},'admin');
+  const b=await req(root,'POST',{name:'B',category:'Hypercar',car:''},'admin');
+  const pathA=`/api/crews/${a.data.id}`,pathB=`/api/crews/${b.data.id}`;
+  assert.equal((await req(pathA+'/members','POST',{registrationId:reg.data.id,version:1},'admin')).status,200);
+  assert.equal((await req(pathB,'PATCH',{locked:true,version:1},'admin')).status,200);
+  const move=pathA+'/members/'+reg.data.id;
+  assert.equal((await req(move,'PATCH',{version:2,targetCrewId:b.data.id,targetVersion:2},'pilot')).status,403);
+  assert.equal((await req(move,'PATCH',{version:2,targetCrewId:b.data.id,targetVersion:1},'admin')).status,409);
+  assert.equal((await req(move,'PATCH',{version:2,targetCrewId:b.data.id,targetVersion:2},'admin')).status,200);
+  const crews=(await req('/api/events','GET',null,'admin')).data.events[0].departures[0].crews;
+  assert.deepEqual(crews.find(c=>c.id===a.data.id).registrationIds,[]);
+  assert.deepEqual(crews.find(c=>c.id===b.data.id).registrationIds,[reg.data.id]);
+  assert.equal(crews.find(c=>c.id===b.data.id).locked,true);
+  assert.deepEqual(await entriesOf(req,event.id),[['Hypercar'],[]]);
+});

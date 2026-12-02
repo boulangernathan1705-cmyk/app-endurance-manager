@@ -317,6 +317,28 @@ async function perform(action,target){
 document.addEventListener('input',event=>{const field=event.target;if(field.dataset.departure&&state.drafts[field.dataset.departure]){if(field.name==='pilotName')state.drafts[field.dataset.departure].name=field.value;}});
 document.addEventListener('change',async event=>{
   const field=event.target;
+  if(field.matches?.('[data-event-crew-pilot],[data-event-crew-add]')){
+    if(!field.value||state.busy)return;
+    const event=state.events.find(item=>item.id===state.currentEventId),departure=event?.departures.find(item=>item.id===field.dataset.departure);
+    const add=field.matches('[data-event-crew-add]'),source=departure?.crews.find(item=>item.id===field.dataset.source);
+    const registrationId=add?field.value:field.dataset.registration;
+    const target=departure?.crews.find(item=>item.id===(add?field.dataset.crewId:field.value));
+    const reg=departure?.availability.find(item=>item.id===registrationId);
+    if(!reg||(!source&&!target)||(source&&!source.canManage)||(target&&!target.canManage)){field.value='';showError(Error('Affectation indisponible. Actualise la page.'));return;}
+    const question=source?(target?`Transférer ${reg.name} vers « ${target.name} » ?`:`Retirer ${reg.name} de « ${source.name} » ? Son inscription sera conservée.`):`Affecter ${reg.name} à « ${target.name} » ? Ses autres inscriptions concurrentes pourront être retirées.`;
+    if(!confirm(question)){field.value='';return;}
+    state.busy=true;field.disabled=true;
+    try{
+      if(source&&target)await api(`/api/crews/${source.id}/members/${registrationId}`,'PATCH',{version:source.version,targetCrewId:target.id,targetVersion:target.version});
+      else if(source)await api(`/api/crews/${source.id}/members/${registrationId}`,'DELETE',{version:source.version});
+      else await api(`/api/crews/${target.id}/members`,'POST',{registrationId,version:target.version});
+      state.selectedDepartureId=departure.id;
+      if(target)state.crewManagementOpen.add(target.id);
+      if(source)state.crewManagementOpen.add(source.id);
+      await refreshAfterSave('Équipages mis à jour.');
+    }catch(error){showError(error);}finally{state.busy=false;if(field.isConnected){field.value='';field.disabled=false;}}
+    return;
+  }
   if(field.matches?.('[data-slot-picker]')){try{if(await pickSlot(field))await refreshAfterSave('Départ choisi.');}catch(error){showError(error);}return;}
   if(field.matches?.('[data-crew-state-select]')){try{await updateCrewState(field);await refreshAfterSave('Équipage mis à jour.');}catch(error){showError(error);}return;}
   if(field.name==='participant'){const draft=state.drafts[field.dataset.departure],participant=state.participants.find(item=>item.id===field.value);if(draft){draft.participantUserId=participant?.id||null;draft.participantId=participant?.participantId||null;draft.name=participant?.name||'';draft.category='';draft.cars=[];draft.carAny=false;state.registrationOpen.add(field.dataset.departure);renderEvent();}return;}
