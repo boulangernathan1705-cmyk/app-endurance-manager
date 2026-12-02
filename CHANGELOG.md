@@ -1,5 +1,11 @@
 # Nouveautés d'Endurance Manager
 
+## v3.0.4 — 2 décembre 2026
+
+### ✨ Améliorations
+
+- **Plugin SimHub 0.4.3** : mur des stands, traits du limiteur à leur vraie place et bretelles d'entrée et de sortie autour. Écran du plugin plus réactif dans SimHub.
+
 ## v3.0.3 — 2 décembre 2026
 
 ### ✨ Améliorations
