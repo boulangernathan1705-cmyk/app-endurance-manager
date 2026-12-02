@@ -406,29 +406,12 @@ async function openBuilder(crewId = null, preferredDepartureId = '', preset = {}
 
 async function createCrew() {
   const result = await api(`/api/races/${builderState.eventId}/departures/${builderState.departureId}/crews`,'POST',{
-    name:builderState.name,
-    category:builderState.category,
-    car:builderState.car,
+    name:builderState.name,category:builderState.category,car:builderState.car,
+    registrationIds:builderState.registrationIds,
     ...(builderState.manager ? {join:false} : {}),
     ...(builderState.communityId && builderState.communityId !== sessionCache?.community?.id ? {communityId:builderState.communityId} : {})
   });
-  const createdId = result.id;
-  let removedRegistrations = Number(result.removedRegistrations) || 0;
-  const alreadyAdded = new Set(result.joined && builderState.ownerRegistrationId ? [builderState.ownerRegistrationId] : []);
-  const wanted = builderState.registrationIds.filter(id => !alreadyAdded.has(id));
-  if (wanted.length) {
-    const events = await loadEvents(true);
-    const event = events.find(item => item.id === builderState.eventId);
-    const departure = event?.departures?.find(item => item.id === builderState.departureId);
-    const crew = departure?.crews?.find(item => item.id === createdId);
-    if (!crew) throw new Error('L’équipage a été créé mais doit être actualisé avant d’y ajouter les autres pilotes.');
-    let version = crew.version;
-    for (const registrationId of wanted) {
-      const memberResult = await api(`/api/crews/${createdId}/members`,'POST',{registrationId,version});
-      removedRegistrations += Number(memberResult.removedRegistrations) || 0;
-      version += 1;
-    }
-  }
+  const createdId=result.id,removedRegistrations=Number(result.removedRegistrations)||0;
   // A pilot's request (« Demander un équipage »): done, the pilot is told.
   if (builderState.requestId) await api(`/api/crew-requests/${builderState.requestId}/accept`,'POST',{crewId:createdId});
   return {createdId,removedRegistrations};
@@ -480,6 +463,18 @@ async function submitBuilder(form) {
     builderState.name = (form.elements.builderName?.value ?? builderState.name).trim();
     builderState.car = form.elements.builderCar?.value ?? builderState.car;
     if (!builderState.name) throw new Error('Indique le nom de l’équipage.');
+    const current=(await loadEvents()).find(event=>event.id===builderState.eventId);
+    const dep=current?.departures?.find(d=>d.id===builderState.departureId);
+    const selected=(dep?.availability||[]).filter(reg=>builderState.registrationIds.includes(reg.id)&&!builderState.originalRegistrationIds.includes(reg.id));
+    const selectedIds=new Set(selected.map(reg=>reg.id)),participants=new Set(selected.map(reg=>reg.participantId).filter(Boolean));
+    const date=at=>new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(at);
+    const sameDay=at=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Paris'}).format(at);
+    const removed=(current?.departures||[]).flatMap(d=>{
+      if(d.id!==dep?.id&&!sessionCache?.categoryEntry&&sameDay(d.startsAt)!==sameDay(dep.startsAt))return [];
+      const assigned=assignedIds(d);
+      return (d.availability||[]).filter(reg=>participants.has(reg.participantId)&&inCrewCommunity(reg)&&!selectedIds.has(reg.id)&&!assigned.has(reg.id)).map(reg=>`${reg.name} · ${reg.category} · ${date(d.startsAt)}`);
+    });
+    if(removed.length&&!confirm('Ces inscriptions concurrentes seront retirées :\n\n'+removed.join('\n')+'\n\nContinuer ?'))return;
     const result = mode === 'edit' ? await editCrew() : await createCrew();
     const suffix = result.removedRegistrations ? ` ${result.removedRegistrations} autre(s) inscription(s) des pilotes ont été retirées.` : '';
     pendingMessage = {error:false,text:mode === 'edit' ? `Équipage « ${builderState.name} » mis à jour.${suffix}` : `Équipage « ${builderState.name} » créé.${suffix}`};

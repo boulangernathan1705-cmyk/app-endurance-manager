@@ -26,7 +26,7 @@ export function canManageCrew(crew, actor) {
 // Placed in a crew, the pilot leaves his other categories on that start, and his other starts of the race on the same
 // day where he has no crew (Nathan 2026-11-09: a pilot stayed entered on the other start of the day); with
 // « Inscription par catégorie », all his other starts. Run in a batch right after the crew_members insert.
-const leaveOtherStarts=`DELETE FROM registrations WHERE changes()=1 AND id!=? AND event_id=? AND participant_id=? AND (departure_id=?
+const leaveOtherStarts=`DELETE FROM registrations WHERE changes()=1 AND id!=? AND event_id=? AND participant_id=? AND community_id=? AND (departure_id=?
   OR (departure_id IN (SELECT value FROM json_each(?)) AND NOT EXISTS (SELECT 1 FROM crew_members cm WHERE cm.registration_id=registrations.id)))`;
 const parisDay = timestamp => new Intl.DateTimeFormat('en-CA', {timeZone:'Europe/Paris', year:'numeric', month:'2-digit', day:'2-digit'}).format(new Date(Number(timestamp)));
 function startsToLeave(event, departure, community) {
@@ -84,6 +84,7 @@ export async function crewsApi({path, method, request, env, actor, community}) {
     if (event.official_schedule_status) fail(409, 'Les demandes sont suspendues pour cette course iRacing.');
     if ((event.format||'endurance')==='solo') fail(409,'Les événements n’ont pas d’équipage.');
     const departure = departureById(event, requestCreate[2]);
+    if (categoryCrewManaged(event,community)&&!can(actor,'crews')) fail(403,'Les responsables composent les équipages de cette course.');
     if (departure.startsAt<=Date.now()) fail(409,'Ce départ est passé.');
     if (!JSON.parse(event.categories).includes(input.category)) fail(400,'Choisis une catégorie de cet événement.');
     const name = text(input.name,60,'Nom de l’équipage'), car = crewCar(input,event);
@@ -172,7 +173,7 @@ export async function crewsApi({path, method, request, env, actor, community}) {
         const results=await env.DB.batch([
           crewUpdate,
           env.DB.prepare('INSERT INTO crew_members(registration_id,crew_id) SELECT ?,? WHERE changes()=1').bind(input.registrationId,crew.id),
-          env.DB.prepare(leaveOtherStarts).bind(selected.id,selected.event_id,selected.participant_id,selected.departure_id,startsToLeave(event,departure,here))
+          env.DB.prepare(leaveOtherStarts).bind(selected.id,selected.event_id,selected.participant_id,here.id,selected.departure_id,startsToLeave(event,departure,here))
         ]);
         if (!results[0].meta.changes) fail(409,'Cet équipage a changé. Actualise la page.');
         const pilot=selected.participant_name||selected.name;
@@ -253,7 +254,46 @@ export async function crewsApi({path, method, request, env, actor, community}) {
       // Common "Horaire à définir" start: once the official slots are known, the crew picks its start and
       // moves there with its pilots.
       if (input.departureId!==undefined) {
-        const target=slotFor(event,departure,input.departureId);
+        const target=departure.tbd?slotFor(event,departure,input.departureId):JSON.parse(event.departures||'[]').find(d=>d.id===input.departureId&&!d.tbd&&d.id!==departure.id);
+        if(!target||target.startsAt<=Date.now()||event.official_schedule_status)fail(409,'Choisis un autre départ à venir de cette course.');
+        if(!departure.tbd){
+          // A dated move uses the actual target registration, never assumes that old hours apply.
+          const source=(await env.DB.prepare(registrationSelect+' JOIN crew_members cm ON cm.registration_id=r.id WHERE cm.crew_id=? AND r.community_id=?').bind(crew.id,here.id).all()).results||[];
+          const targetRows=(await env.DB.prepare(registrationSelect+' WHERE r.event_id=? AND r.departure_id=? AND r.community_id=?').bind(event.id,target.id,here.id).all()).results||[];
+          const mappings=[],unavailable=[],unknown=[],conflicts=[];
+          for(const reg of source){
+            const same=targetRows.filter(row=>row.participant_id===reg.participant_id);
+            const match=same.find(row=>row.category===crew.category);
+            const name=reg.participant_name||reg.name;
+            if(match?.status==='unavailable'||(!match&&same.some(row=>row.status==='unavailable')))unavailable.push(name);
+            else if(!match||!match.status)unknown.push(name);
+            else mappings.push({from:reg.id,fromVersion:reg.version,to:match.id,toVersion:match.version,participant:reg.participant_id});
+          }
+          if(unavailable.length||unknown.length)fail(409,[unavailable.length?'Indisponibles : '+unavailable.join(', '):'',unknown.length?'Disponibilités non renseignées dans cette catégorie : '+unknown.join(', '):'','Fais confirmer les disponibilités avant de déplacer l’équipage.'].filter(Boolean).join(' · '));
+          const snapshot=JSON.stringify(mappings),fromIds=JSON.stringify(mappings.map(row=>row.from)),toIds=JSON.stringify(mappings.map(row=>row.to));
+          const guard=env.DB.prepare(`UPDATE crews SET version=version+1 WHERE id=? AND version=? AND departure_id=?
+            AND EXISTS(SELECT 1 FROM events WHERE id=? AND version=?)
+            AND (SELECT COUNT(*) FROM crew_members WHERE crew_id=?)=?
+            AND NOT EXISTS(SELECT 1 FROM json_each(?) j
+              LEFT JOIN registrations a ON a.id=json_extract(j.value,'$.from')
+              LEFT JOIN registrations b ON b.id=json_extract(j.value,'$.to')
+              WHERE a.id IS NULL OR b.id IS NULL OR a.version!=json_extract(j.value,'$.fromVersion') OR b.version!=json_extract(j.value,'$.toVersion')
+              OR NOT EXISTS(SELECT 1 FROM crew_members WHERE crew_id=? AND registration_id=a.id)
+              OR b.community_id!=? OR b.event_id!=? OR b.departure_id!=? OR b.category!=? OR b.status='unavailable' OR b.participant_id!=a.participant_id
+              OR EXISTS(SELECT 1 FROM crew_members cm JOIN registrations other ON other.id=cm.registration_id WHERE other.event_id=b.event_id AND other.departure_id=b.departure_id AND other.participant_id=b.participant_id))`)
+            .bind(crew.id,input.version,departure.id,event.id,event.version,crew.id,mappings.length,snapshot,crew.id,here.id,event.id,target.id,crew.category);
+          const statements=[guard];
+          if(mappings.length){
+            statements.push(env.DB.prepare('DELETE FROM crew_members WHERE crew_id=? AND changes()=1').bind(crew.id));
+            statements.push(env.DB.prepare('UPDATE crews SET departure_id=? WHERE id=? AND version=? AND changes()=?').bind(target.id,crew.id,input.version+1,mappings.length));
+            statements.push(env.DB.prepare('DELETE FROM registrations WHERE id IN (SELECT value FROM json_each(?)) AND changes()=1').bind(fromIds));
+            statements.push(env.DB.prepare('INSERT INTO crew_members(registration_id,crew_id) SELECT value,? FROM json_each(?) WHERE changes()=?').bind(crew.id,toIds,mappings.length));
+          }else statements.push(env.DB.prepare('UPDATE crews SET departure_id=? WHERE id=? AND version=? AND changes()=1').bind(target.id,crew.id,input.version+1));
+          const results=await env.DB.batch(statements);
+          if(!results[0].meta.changes)fail(409,'L’équipage ou une inscription a changé, ou un pilote est déjà affecté sur le départ choisi. Actualise la page.');
+          await notify(env,await crewPilots(env,crew.id),'crew_start',event,{departure:target,skip:[actor.user.id],crewName:crew.name,by:actor.user.name});
+          return json({ok:true,departureId:target.id});
+        }
         // One atomic batch: the crew assignment guards forbid moving an assigned entry, so the members leave
         // the crew, their entries and the crew move, then they join it again. Every step checks the crew
         // version, so a crew changed in the meantime is left untouched.
@@ -290,6 +330,36 @@ export async function crewsApi({path, method, request, env, actor, community}) {
     // « Équipages »: a crew is created by whoever has that permission. Entered on this start and category, they
     // lead it and join it; otherwise (or as an administrator) the crew starts empty, to be composed.
     requirePermission(who,'crews','Tu n’as pas l’autorisation de créer un équipage dans cette communauté.');
+    // New clients submit the entire selection. D1 batches are transactional: no empty orphan crew on failure.
+    if(Array.isArray(input.registrationIds)){
+      const wanted=[...new Set(input.registrationIds)];
+      if(wanted.length>24||wanted.some(value=>typeof value!=='string'||!/^[a-f0-9-]{36}$/.test(value)))fail(400,'Sélection de pilotes invalide.');
+      const rows=(await env.DB.prepare(registrationSelect+' WHERE r.event_id=? AND r.departure_id=? AND r.community_id=? AND r.category=? AND r.status!=?').bind(event.id,departure.id,here.id,input.category,'unavailable').all()).results||[];
+      const selected=wanted.map(value=>rows.find(reg=>reg.id===value));
+      if(selected.some(reg=>!reg)||new Set(selected.map(reg=>reg.participant_id)).size!==selected.length)fail(409,'Un pilote sélectionné n’est plus disponible dans cette catégorie.');
+      const snapshot=JSON.stringify(selected.map(reg=>({id:reg.id,version:reg.version})));
+      const owner=input.join!==false&&selected.some(reg=>personal(reg,actor))?actor.user.id:null;
+      const statements=[env.DB.prepare(`INSERT INTO crews(id,event_id,departure_id,name,category,car,owner_user_id,created_at,community_id)
+        SELECT ?,?,?,?,?,?,?,?,? FROM events WHERE id=? AND version=?
+        AND NOT EXISTS(SELECT 1 FROM json_each(?) j LEFT JOIN registrations r ON r.id=json_extract(j.value,'$.id')
+          WHERE r.id IS NULL OR r.version!=json_extract(j.value,'$.version') OR r.event_id!=? OR r.departure_id!=? OR r.community_id!=? OR r.category!=? OR r.status='unavailable'
+          OR EXISTS(SELECT 1 FROM crew_members cm JOIN registrations other ON other.id=cm.registration_id WHERE other.event_id=r.event_id AND other.departure_id=r.departure_id AND other.participant_id=r.participant_id))`)
+        .bind(crewId,event.id,departure.id,name,input.category,car,owner,now(),here.id,event.id,event.version,snapshot,event.id,departure.id,here.id,input.category)];
+      if(wanted.length){
+        statements.push(env.DB.prepare('INSERT INTO crew_members(registration_id,crew_id) SELECT value,? FROM json_each(?) WHERE changes()=1').bind(crewId,JSON.stringify(wanted)));
+        statements.push(env.DB.prepare(`DELETE FROM registrations WHERE changes()=? AND event_id=? AND community_id=?
+          AND participant_id IN (SELECT r.participant_id FROM registrations r JOIN crew_members cm ON cm.registration_id=r.id WHERE cm.crew_id=?)
+          AND (departure_id=? OR departure_id IN (SELECT value FROM json_each(?))) AND NOT EXISTS(SELECT 1 FROM crew_members cm WHERE cm.registration_id=registrations.id)`)
+          .bind(wanted.length,event.id,here.id,crewId,departure.id,startsToLeave(event,departure,here)));
+      }
+      const results=await env.DB.batch(statements);
+      if(!results[0].meta.changes)fail(409,'Un pilote ou l’événement a changé. Actualise avant de réessayer.');
+      for(const reg of selected){
+        const answered=await acceptCrewRequests(env,here,reg.id,crewId,actor);
+        if(!answered&&reg.participant_user_id)await notify(env,[{user_id:reg.participant_user_id,community_id:here.id}],'crew_added',event,{departure,skip:[actor.user.id],crewName:name,by:actor.user.name});
+      }
+      return json({id:crewId,joined:Boolean(owner),removedRegistrations:results[2]?.meta.changes||0},201);
+    }
     // An organiser composing a crew for others (« Équipages » page, input.join false) is not put in it.
     const ownRows=can(who,'manage_registrations')||input.join===false?[]:(await env.DB.prepare(registrationSelect+' WHERE r.event_id=? AND r.departure_id=? AND r.category=? AND r.status!=? AND r.community_id=?').bind(event.id,departure.id,input.category,'unavailable',here.id).all()).results;
     const selected=ownRows.find(reg=>personal(reg,actor));
@@ -301,7 +371,7 @@ export async function crewsApi({path, method, request, env, actor, community}) {
     const results=await env.DB.batch([
       env.DB.prepare('INSERT INTO crews(id,event_id,departure_id,name,category,car,owner_user_id,created_at,community_id) SELECT ?,?,?,?,?,?,?,?,? FROM events WHERE id=? AND version=?').bind(crewId,event.id,departure.id,name,input.category,car,actor.user.id,now(),here.id,event.id,event.version),
       env.DB.prepare('INSERT INTO crew_members(registration_id,crew_id) SELECT ?,? WHERE changes()=1').bind(selected.id,crewId),
-      env.DB.prepare(leaveOtherStarts).bind(selected.id,selected.event_id,selected.participant_id,selected.departure_id,startsToLeave(event,departure,here))
+      env.DB.prepare(leaveOtherStarts).bind(selected.id,selected.event_id,selected.participant_id,here.id,selected.departure_id,startsToLeave(event,departure,here))
     ]);
     if (!results[0].meta.changes) fail(409,'Impossible de créer cet équipage. Actualise avant de réessayer.');
     await acceptCrewRequests(env,here,selected.id,crewId,actor);

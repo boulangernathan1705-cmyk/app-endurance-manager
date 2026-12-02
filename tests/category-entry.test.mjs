@@ -129,3 +129,24 @@ test('managers can transfer a pilot between compatible closed crews without losi
   assert.equal(crews.find(c=>c.id===b.data.id).locked,true);
   assert.deepEqual(await entriesOf(req,event.id),[['Hypercar'],[]]);
 });
+
+
+test('atomic creation validates the entire selection and dated crew move uses the destination availability',async()=>{
+  const {req,login}=harness();await login(ADMIN,'admin');await login(PILOT,'pilot');
+  const {event,first,second,enter}=await raceWithTwoStarts(req);
+  const a=await enter(first,'Hypercar'),b=await enter(second,'Hypercar');
+  const root=`/api/events/${event.id}/departures/${first.id}/crews`;
+  const bad=await req(root,'POST',{name:'Invalid',category:'Hypercar',car:'',registrationIds:[a.data.id,'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'],join:false},'admin');
+  assert.equal(bad.status,409);
+  const before=(await req('/api/events','GET',null,'admin')).data.events[0];assert.equal(before.departures[0].crews.length,0);
+  const created=await req(root,'POST',{name:'Atomic',category:'Hypercar',car:'',registrationIds:[a.data.id],join:false},'admin');
+  assert.equal(created.status,201);
+  const path='/api/crews/'+created.data.id;
+  assert.equal((await req(path,'PATCH',{departureId:second.id,version:1},'pilot')).status,403);
+  assert.equal((await req(path,'PATCH',{departureId:second.id,version:1},'admin')).status,200);
+  const after=(await req('/api/events','GET',null,'admin')).data.events[0];
+  assert.equal(after.departures[0].crews.length,0);
+  assert.equal(after.departures[1].crews[0].id,created.data.id);
+  assert.deepEqual(after.departures[1].crews[0].registrationIds,[b.data.id]);
+  assert.deepEqual(await entriesOf(req,event.id),[[],['Hypercar']]);
+});

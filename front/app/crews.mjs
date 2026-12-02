@@ -34,14 +34,14 @@ const startHasBegun=departure=>Number(departure.startsAt)<=Date.now();
 const categoryMode=event=>state.categoryEntry===true&&event?.format!=='solo'&&(event?.departures||[]).filter(d=>!d.tbd&&Number(d.startsAt)>Date.now()).length>1;
 // "Choisir notre départ": select of the official slots, for a crew (or a pilot without crew) of the common start.
 export function slotPicker(event,departure,{kind,id,version,label}){
-  const slots=pickableSlots(event,departure);
+  const slots=kind==='crew'&&!departure.tbd?(event.departures||[]).filter(d=>d.id!==departure.id&&!d.tbd&&Number(d.startsAt)>Date.now()):pickableSlots(event,departure);
   if(!slots.length)return '';
   return `<label class="slot-picker"><span>${esc(label)}</span><select data-slot-picker data-kind="${kind}" data-id="${id}" data-version="${version}" data-departure="${departure.id}"><option value="">Choisir…</option>${slots.map(slot=>`<option value="${slot.id}">${esc(shortDateLabel(slot.startsAt))} · ${esc(clockLabel(slot.time))}</option>`).join('')}</select></label>`;
 }
 function crewActions(crew,departure,ownMember,joinRegistration,memberElsewhere,event,otherCommunity=false){
   if(startHasBegun(departure)||event.officialScheduleStatus)return '';
   const actions=[];
-  const slots=crew.canManage?slotPicker(event,departure,{kind:'crew',id:crew.id,version:crew.version,label:'Choisir notre départ'}):'';
+  const slots=crew.canManage?slotPicker(event,departure,{kind:'crew',id:crew.id,version:crew.version,label:departure.tbd?'Choisir notre départ':'Changer de départ'}):'';
   if(slots)actions.push(slots);
   // « Inscription par catégorie »: the TM places the pilots, they don't join by themselves.
   if(!ownMember&&!memberElsewhere&&!otherCommunity&&!crew.locked&&state.user&&(crew.selfJoinAllowed??(!categoryMode(event)||crew.canManage))){
@@ -148,7 +148,9 @@ export function renderPilots(event,departure,options={}){
 export async function pickSlot(select){
   if(!select.value)return false;
   const path=select.dataset.kind==='crew'?`/api/crews/${select.dataset.id}`:`/api/registrations/${select.dataset.id}/departure`;
+  if(select.dataset.kind==='crew'&&!confirm('Déplacer cet équipage avec tous ses pilotes ? Les disponibilités du nouveau départ seront vérifiées.')){select.value='';return false;}
   await api(path,'PATCH',{departureId:select.value,version:Number(select.dataset.version)});
+  if(select.dataset.kind==='crew'){state.selectedDepartureId=select.value;state.eventLinkFocus={departureId:select.value,crewId:select.dataset.id};state.planningDay=null;state.planningWindow=null;}
   return true;
 }
 export async function updateCrewState(select){
