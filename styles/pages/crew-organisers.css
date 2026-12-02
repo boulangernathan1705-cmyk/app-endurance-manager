@@ -189,3 +189,6 @@ button.crews-lock:disabled { opacity: .6; cursor: progress; }
   .crews-page .crews-compare-table { font-size:12px; }
   .crews-page .crews-pilot[draggable="true"] { cursor:default; }
 }
+
+.crews-page .crews-roster-name { display:none; }
+@media(max-width:760px){.crews-page .crews-crew.is-done .crews-roster-name { display:block; font-size:12px; color:var(--em-muted); }}

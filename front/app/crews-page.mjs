@@ -186,7 +186,7 @@ function crewCard(start,crew){
   // The padlock opens and closes the crew in one click, no confirmation (Nathan 2026-11-01).
   const label=crew.locked?'🔒 Fermé':'🔓 Ouvert';
   const status=crew.canManage
-    ?`<button type="button" class="crews-chip crews-lock ${crew.locked?'is-ok':'is-warn'}" data-action="crews-lock" data-id="${esc(crew.id)}" data-version="${esc(crew.version)}" data-locked="${crew.locked?'1':'0'}" aria-pressed="${crew.locked?'true':'false'}" data-tip="${crew.locked?'Rouvrir l’équipage':'Marquer l’équipage complet'}" aria-label="${esc(`${crew.name} : ${crew.locked?'complet, cliquer pour le rouvrir':'ouvert, cliquer pour le marquer complet'}`)}">${label}</button>`
+    ?`<button type="button" class="crews-chip crews-lock ${crew.locked?'is-ok':'is-warn'}" data-action="crews-lock" data-id="${esc(crew.id)}" data-version="${esc(crew.version)}" data-locked="${crew.locked?'1':'0'}" aria-pressed="${crew.locked?'true':'false'}" data-tip="${crew.locked?'Rouvrir l’équipage':'Fermer aux inscriptions libres'}" aria-label="${esc(`${crew.name} : ${crew.locked?'fermé, cliquer pour le rouvrir':'ouvert, cliquer pour le fermer'}`)}">${label}</button>`
     :`<span class="crews-chip ${crew.locked?'is-ok':'is-warn'}">${label}</span>`;
   const manage=crew.canManage?`<button type="button" class="link-button crews-manage" data-action="edit-crew" data-id="${esc(crew.id)}" data-event="${esc(event.id)}" data-game="${game}" aria-label="Gérer l’équipage ${esc(crew.name)}">Gérer</button><details class="crews-more"><summary aria-label="Autres actions pour ${esc(crew.name)}">⋯</summary><button type="button" class="danger-link crews-manage" data-action="crews-delete" data-id="${esc(crew.id)}" data-version="${esc(crew.version)}" data-name="${esc(crew.name)}" aria-label="Supprimer l’équipage ${esc(crew.name)}">Supprimer</button></details>`:'';
   // A complete crew that covers the race is done: on a phone it keeps its names and « Couverture », without the bars.
@@ -194,7 +194,7 @@ function crewCard(start,crew){
   const readiness=`<span class="crews-chip ${done?'is-ok':'is-warn'}">${done?'Prêt':'À compléter'}</span>`;
   const transferEnabled=typeof crew.selfJoinAllowed==='boolean'&&crew.canManage&&!event.officialScheduleStatus;
   const targets=start.crews.filter(target=>target.id!==crew.id&&target.canManage&&target.category===crew.category);
-  const transfer=reg=>transferEnabled?`<label class="crews-add crews-roster-action"><span class="sr-only">Affectation de ${esc(reg.name)}</span><select data-crews-transfer data-source="${esc(crew.id)}" data-version="${crew.version}" data-registration="${esc(reg.id)}"><option value="">Actions pilote…</option><option value="remove">Retirer de l’équipage</option>${targets.map(target=>`<option value="${esc(target.id)}|${target.version}">Transférer vers ${esc(target.name)}</option>`).join('')}</select></label>`:'';
+  const transfer=reg=>transferEnabled?`<label class="crews-add crews-roster-action"><span class="crews-roster-name"> ${esc(reg.name)}</span><select aria-label="Affectation de ${esc(reg.name)}" data-crews-transfer data-source="${esc(crew.id)}" data-version="${crew.version}" data-registration="${esc(reg.id)}"><option value="">Actions pilote…</option><option value="remove">Retirer de l’équipage</option>${targets.map(target=>`<option value="${esc(target.id)}|${target.version}">Transférer vers ${esc(target.name)}</option>`).join('')}</select></label>`:'';
   return `<article class="crews-crew${done?' is-done':''}" ${crew.canManage&&!event.officialScheduleStatus&&(!crew.locked||transferEnabled)?`data-crews-drop="${esc(crew.id)}"`:''}>
     <div class="crews-crew-head">${communityTag(crew)}<span class="crews-cat">${logo(crew.category)}</span><strong>${esc(crew.name)}</strong><small>${carLabel(crew.car,'Voiture à choisir')}</small>${status}${readiness}${manage}</div>
     ${done?`<p class="crews-names">${esc(regs.map(reg=>reg.name).join(' · '))}</p>`:''}
@@ -301,7 +301,7 @@ export function renderCrewsPage(focus=state.crewsFocus||'',{scroll=true}={}){
   const simStarts=all.filter(start=>sims.includes(start.game));
   const categoryList=[...new Set(simStarts.flatMap(start=>start.event.categories||[]))];
   const categories=chosenCategories().filter(category=>categoryList.includes(category));
-  const shownSims=simStarts.filter(start=>!categories.length||start.event.categories.some(c=>categories.includes(c))).map(start=>inCategories(start,categories));
+  const shownSims=simStarts.filter(start=>!categories.length||(start.event.categories||[]).some(c=>categories.includes(c))).map(start=>inCategories(start,categories));
   const groups=groupStarts(shownSims),stats=overviewStats(groups),todo=groups.filter(group=>groupMatches(group,'todo'));
   const starts=groups.filter(group=>groupMatches(group,view)||group.starts.some(start=>start.departure.id===focus));
   const kpis=[['pilots','Pilotes à affecter'],['requests','Demandes en attente'],['incomplete','Équipages à compléter'],['ready','Équipages prêts']].map(([key,label])=>`<button type="button" class="crews-kpi ${view===key?'is-on':''}" data-action="crews-view" data-view="${view===key?'all':key}" aria-pressed="${view===key}"><strong>${stats[key]}</strong><span>${label}</span></button>`).join('');
@@ -391,7 +391,8 @@ if(typeof document!=='undefined'){
   let dragged=null;
   document.addEventListener('dragstart',event=>{
     const pilot=event.target.closest?.('[data-crews-drag]');
-    if(!pilot||!event.dataTransfer||!matchMedia('(pointer:fine)').matches)return;
+    if(!pilot)return;
+    if(!event.dataTransfer||!matchMedia('(pointer:fine)').matches){event.preventDefault();return;}
     const select=pilot.querySelector('[data-crews-add]');
     if(!select)return;
     dragged={select,start:pilot.closest('.crews-start')};
@@ -403,7 +404,7 @@ if(typeof document!=='undefined'){
     const option=[...dragged.select.options].find(item=>item.value.split('|')[0]===target.dataset.crewsDrop);
     return option?{target,option}:null;
   }
-  document.addEventListener('dragover',event=>{const match=dropOption(event);if(match){event.preventDefault();event.dataTransfer.dropEffect='move';match.target.classList.add('is-drop-target');}});
+  document.addEventListener('dragover',event=>{const match=dropOption(event);if(match){event.preventDefault();if(event.dataTransfer)event.dataTransfer.dropEffect='move';match.target.classList.add('is-drop-target');}});
   document.addEventListener('dragleave',event=>event.target.closest?.('[data-crews-drop]')?.classList.remove('is-drop-target'));
   const clearDrag=()=>{dragged=null;document.querySelectorAll('.crews-page .is-drop-target').forEach(item=>item.classList.remove('is-drop-target'));};
   document.addEventListener('dragend',clearDrag);
