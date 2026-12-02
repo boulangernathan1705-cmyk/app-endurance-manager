@@ -74,7 +74,7 @@ test('multi-sim live cards, independent laps and four decoded PNG images',async(
  await page.goto('/lmu/#time-attack');
  const cards=page.locator('.ta-challenge'),first=cards.nth(0),second=cards.nth(1);
  await expect(cards).toHaveCount(2);
- await expect(page.locator('.ta-month-banner h1')).toHaveText('TIME ATTACK TDZ');
+ await expect(page.locator('.ta-month-banner h1')).toHaveText('TIME ATTACK');
  await expect(page.locator('[data-ta-stat="challenges"] strong')).toHaveText('2');
  await expect(page.locator('[data-ta-stat="laps"] strong')).toHaveText('0');
  const [a,b]=await Promise.all([first.boundingBox(),second.boundingBox()]);
@@ -84,6 +84,7 @@ test('multi-sim live cards, independent laps and four decoded PNG images',async(
  await second.getByRole('button',{name:'Enregistrer',exact:true}).click();
  await expect(second.locator('.ta-own')).toContainText('3:42.500');
  await expect(second.locator('.ta-own .ta-gap')).toHaveText('Leader');
+ await expect(second.locator('.ta-own .ta-gap')).toHaveClass(/ta-leader/);
  await expect(page.locator('[data-ta-stat="pilots"] strong')).toHaveText('1');
  await expect(page.locator('[data-ta-stat="laps"] strong')).toHaveText('1');
  await expect(first.locator('.ta-own')).toHaveCount(0);
