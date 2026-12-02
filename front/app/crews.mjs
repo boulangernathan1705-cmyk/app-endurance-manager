@@ -1,7 +1,6 @@
-import {can,state,esc,pilotNameTip,button,logo,registrationCarLabel,crewColorClass,sortedCrews,pilotCount,api,pickableSlots,communityTag,carLabel} from './core.mjs';
+import {state,esc,pilotNameTip,button,logo,registrationCarLabel,crewColorClass,sortedCrews,pilotCount,api,pickableSlots,communityTag,carLabel} from './core.mjs';
 import {shortDateLabel,timeLabel as clockLabel} from '../dates.mjs';
 import {renderRegistration} from './registration.mjs';
-import {categoryEntryOn} from './category-entry.mjs';
 import {hoursAxis,hoursBar,coverage as hoursCoverage} from './crews-page.mjs';
 
 function contentSummary(title,count){return `<summary class="ux-content-accordion-summary"><span class="ux-content-accordion-title">${esc(title)}</span><span class="ux-content-accordion-count">${count}</span><span class="ux-content-accordion-chevron" aria-hidden="true">›</span></summary>`;}
@@ -32,6 +31,7 @@ function stateControl(crew,departure){return `<div class="crew-state-control"><s
 
 // Once a start has begun, crews are locked by the server: they stay visible without any action.
 const startHasBegun=departure=>Number(departure.startsAt)<=Date.now();
+const categoryMode=event=>state.categoryEntry===true&&event?.format!=='solo'&&(event?.departures||[]).filter(d=>!d.tbd&&Number(d.startsAt)>Date.now()).length>1;
 // "Choisir notre départ": select of the official slots, for a crew (or a pilot without crew) of the common start.
 export function slotPicker(event,departure,{kind,id,version,label}){
   const slots=pickableSlots(event,departure);
@@ -44,7 +44,7 @@ function crewActions(crew,departure,ownMember,joinRegistration,memberElsewhere,e
   const slots=crew.canManage?slotPicker(event,departure,{kind:'crew',id:crew.id,version:crew.version,label:'Choisir notre départ'}):'';
   if(slots)actions.push(slots);
   // « Inscription par catégorie »: the TM places the pilots, they don't join by themselves.
-  if(!ownMember&&!memberElsewhere&&!otherCommunity&&!crew.locked&&state.user&&(crew.selfJoinAllowed??(!categoryEntryOn(event)||crew.canManage))){
+  if(!ownMember&&!memberElsewhere&&!otherCommunity&&!crew.locked&&state.user&&(crew.selfJoinAllowed??(!categoryMode(event)||crew.canManage))){
     const registration=joinRegistration?.id||'';
     actions.push(button('join-crew','Rejoindre',`data-id="${crew.id}" data-departure="${departure.id}" data-registration="${registration}" data-version="${crew.version}" aria-label="Rejoindre l’équipage ${esc(crew.name)}"`,'primary-button crew-join-button'));
   }
@@ -77,8 +77,8 @@ function crewCard(event,departure,crew,index,unassigned,allCrews){
   const regs=(crew.registrationIds||[]).map(id=>departure.availability.find(reg=>reg.id===id)).filter(Boolean);
   const names=regs.map(reg=>reg.name).join(' · ')||'Aucun pilote affecté';
   const ownMember=regs.find(reg=>reg.mine)||null;
-  const ownRegistrationIds=new Set((departure.availability||[]).filter(reg=>reg.mine).map(reg=>reg.id));
   const sameCommunity=reg=>(reg.community?.id||'')===(crew.community?.id||'');
+  const ownRegistrationIds=new Set((departure.availability||[]).filter(reg=>reg.mine&&sameCommunity(reg)).map(reg=>reg.id));
   const memberElsewhere=allCrews.some(other=>other.id!==crew.id&&(other.registrationIds||[]).some(id=>ownRegistrationIds.has(id)));
   // Official race: entered with another community, the player never joins this crew (no mixed crews).
   const ownEntries=(departure.availability||[]).filter(reg=>reg.mine&&reg.status!=='unavailable');
