@@ -342,3 +342,32 @@ html[data-game] #app .ta-home-card:is(:hover,:focus-visible) { border-color:var(
  #app .ta-common-month .ta-multi .ta-hero-copy {padding-left:12px}
  #app .ta-common-month .ta-personal {grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* Desktop typography: separate sporting information from supporting metadata. */
+@media(min-width:980px){
+ #app .ta-month-banner h1 {font-size:clamp(28px,2.8vw,42px)}
+ #app .ta-month-banner p {font-size:12px;font-weight:550;color:var(--em-muted);letter-spacing:.07em}
+ #app .ta-stat strong {font-weight:750;text-transform:none}
+ #app .ta-stat[data-ta-stat="month"] strong {font-size:clamp(15px,1.35vw,19px);text-transform:capitalize}
+ #app .ta-stat[data-ta-stat="days"] strong {font-size:clamp(16px,1.5vw,21px);color:var(--em-accent)}
+ #app .ta-stat:is([data-ta-stat="challenges"],[data-ta-stat="pilots"],[data-ta-stat="laps"]) strong {font-size:clamp(22px,1.8vw,28px);line-height:1;font-weight:800}
+ #app .ta-stat span {font-size:12px;font-weight:450}
+ #app .ta-common-month .ta-multi .ta-hero h2 {font-size:clamp(20px,1.65vw,26px);font-weight:750;line-height:1.2;color:var(--em-text-strong)}
+ #app .ta-common-month .ta-multi .ta-car {font-size:16px;font-weight:600;color:color-mix(in srgb,var(--em-text) 78%,var(--em-muted))}
+ #app .ta-common-month .ta-multi .ta-meta {font-size:12px;font-weight:400;color:var(--em-muted);gap:5px 12px}
+ #app .ta-common-month .ta-multi .ta-intro {font-size:13px;font-weight:450;color:var(--em-muted)}
+ #app .ta-common-month .ta-multi .ta-gallery {font-size:12px;color:var(--em-muted)}
+ #app .ta-common-month .ta-multi .ta-gallery summary {font-weight:550}
+ #app .ta-common-month .ta-personal span {font-size:11.5px;font-weight:400}
+ #app .ta-common-month .ta-personal span:first-child strong {font-size:16px;font-weight:700}
+ #app .ta-common-month .ta-personal span:nth-child(2) strong {font-size:20px;line-height:1.15;color:var(--em-accent);font-weight:750}
+ #app .ta-common-month .ta-personal strong.ta-leader,
+ #app .ta-common-month .ta-line .ta-gap.ta-leader {color:#d8b46c;font-weight:650}
+ #app .ta-common-month .ta-multi .ta-submit {font-size:14px;font-weight:650}
+ #app .ta-common-month .ta-help summary {font-size:13px;font-weight:600;color:var(--em-text)}
+ #app .ta-common-month .ta-board h2 {font-size:16px;font-weight:650}
+ #app .ta-common-month .ta-table-head {font-size:12px;font-weight:550}
+ #app .ta-common-month .ta-line:not(.ta-table-head) .ta-name {font-size:14px;font-weight:500}
+ #app .ta-common-month .ta-line:not(.ta-table-head) .ta-time {font-size:19px;color:var(--em-accent);font-weight:750}
+ #app .ta-common-month .ta-line:not(.ta-table-head) .ta-gap {font-size:13px}
+}
