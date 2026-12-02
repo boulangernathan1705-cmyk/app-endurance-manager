@@ -242,9 +242,10 @@ async function perform(action,target){
     case 'category-entry-withdraw': if(await withdrawCategoryEntry(event))await refreshAfterSave('Inscription retirée de tous les départs.'); break;
     case 'join-crew': {
       const departure=event?.departures.find(item=>item.id===target.dataset.departure);const crew=departure?.crews.find(item=>item.id===target.dataset.id);const reg=departure?.availability.find(item=>item.id===target.dataset.registration);
-      if(!crew||crew.locked)throw Error('Cet équipage n’est plus disponible. Actualise la page.');
+      if(!crew||crew.locked||crew.selfJoinAllowed===false)throw Error('Cet équipage ne peut plus être rejoint librement. Actualise la page.');
+      state.selectedDepartureId=departure.id;
       if(!reg){beginCrewJoin(event,departure,crew);break;}
-      const result=await api(`/api/crews/${crew.id}/members`,'POST',{registrationId:reg.id,version:crew.version,selfJoin:true});state.crewManagementOpen.add(crew.id);
+      const result=await api(`/api/crews/${crew.id}/members`,'POST',{registrationId:reg.id,version:crew.version,selfJoin:true});state.crewManuallyClosed?.delete(crew.id);state.crewManagementOpen.add(crew.id);
       await refreshAfterSave(`Tu as rejoint « ${crew.name} ».`);break;
     }
     case 'leave-crew': {
@@ -255,6 +256,7 @@ async function perform(action,target){
     }
     case 'add-crew-pilot': case 'remove-crew-pilot': case 'delete-crew': {
       const departure=event.departures.find(item=>item.id===target.dataset.departure); const crew=departure.crews.find(item=>item.id===target.dataset.id); if(!crew)throw Error('Équipage introuvable.');
+      state.selectedDepartureId=departure.id;
       if(action==='delete-crew'){if(!confirm(`Supprimer « ${crew.name} » ? Les inscriptions des pilotes seront conservées.${inCommunity()}`))return; await api(`/api/crews/${crew.id}`,'DELETE',{version:crew.version});}
       else if(action==='add-crew-pilot'){const registrationId=target.dataset.registration;if(!registrationId)throw Error('Choisis un pilote.');const result=await api(`/api/crews/${crew.id}/members`,'POST',{registrationId,version:crew.version});state.crewManagementOpen.add(crew.id);await refreshAfterSave(`Pilote affecté. ${result.removedRegistrations||0} autre(s) inscription(s) retirée(s) pour ce départ.`);return;}
       else {if(!confirm(`Retirer ce pilote de l’équipage ? Son inscription sera conservée.${inCommunity()}`))return;await api(`/api/crews/${crew.id}/members/${target.dataset.registration}`,'DELETE',{version:crew.version});state.crewManagementOpen.add(crew.id);}

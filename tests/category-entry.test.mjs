@@ -94,3 +94,18 @@ test('without the module, the starts of another day keep their entries',async()=
   assert.equal(added.data.removedRegistrations,1);
   assert.deepEqual(await entriesOf(req,event.id),[['Hypercar'],['Hypercar']]);
 });
+
+test('category mode blocks self-join, but managers can add pilots to a closed crew',async()=>{
+  const {req,login}=harness();
+  await login(ADMIN,'admin');await login(PILOT,'pilot');
+  await req('/api/community/modules','PATCH',{categoryEntry:true},'admin');
+  const {event,first,enter}=await raceWithTwoStarts(req);
+  const registration=await enter(first,'Hypercar');
+  const created=await req(`/api/events/${event.id}/departures/${first.id}/crews`,'POST',{name:'Crew',category:'Hypercar',car:''},'admin');
+  const path=`/api/crews/${created.data.id}`;
+  assert.equal((await req(path+'/members','POST',{registrationId:registration.data.id,version:1,selfJoin:true},'pilot')).status,403);
+  assert.equal((await req(path,'PATCH',{locked:true,version:1},'admin')).status,200);
+  assert.equal((await req(path+'/members','POST',{registrationId:registration.data.id,version:2},'admin')).status,200);
+  assert.equal((await req(path+'/members/'+registration.data.id,'DELETE',{version:3},'pilot')).status,200);
+  assert.deepEqual(await entriesOf(req,event.id),[['Hypercar'],[]]);
+});

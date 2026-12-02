@@ -16,3 +16,8 @@ Répertoire concis des choix validés ; les règles détaillées restent dans le
 - Site, plugin et relais : préserver leurs contrats partagés ; le relais est isolé sur un autre compte Cloudflare et le plugin a son propre dépôt. Voir [ARCHITECTURE.md](ARCHITECTURE.md) et [DEPLOYMENT.md](../DEPLOYMENT.md).
 
 Ne pas inventer de comportement à partir de ce résumé : pour les détails d'un module, consulter sa documentation et le code actuel.
+
+## Équipages – fiche événement (2 décembre 2026)
+- Création depuis le départ, y compris sans pilote ; gestion et suppression accessibles au responsable depuis la fiche. Préserver la présentation existante PC/mobile.
+- Inscription classique : rejoindre un équipage ouvert. Inscription par catégorie (plusieurs départs futurs) : composition réservée aux responsables, contrôlée côté API. Le pilote peut quitter son équipage sans perdre son inscription. Un équipage fermé reste modifiable par son responsable.
+- Suite validée à implémenter : transfert atomique d'un pilote, déplacement d'un équipage vers un autre départ avec contrôle des disponibilités, affectations rapides et confirmation des inscriptions concurrentes retirées. Refonte de la page responsables et des raccourcis dans des lots séparés.
