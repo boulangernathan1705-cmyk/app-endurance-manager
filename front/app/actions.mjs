@@ -20,6 +20,7 @@ import {draftFor,registrationDraft,ownRegistrations,rerenderRegistrationSection,
 import {updateCrewState,pickSlot} from './crews.mjs';
 import {openCategoryEntry,categoryEntryAction,saveCategoryEntry,withdrawCategoryEntry,categoryEntryBoardFilter} from './category-entry.mjs';
 import {installRouter,routeFromLocation,applyRoute} from './router.mjs';
+import {eventHref} from '../event-links.mjs';
 import {installAutoRefresh} from './auto-refresh.mjs';
 import {introduceCommunitiesOnce} from '../community-intro.mjs';
 import {scrollBehavior} from '../motion.mjs';
@@ -184,7 +185,7 @@ async function perform(action,target){
     case 'race-filter-reset': if(fusedTdzHome()&&state.page==='week')break;resetRaceFilters();renderHome();break;
     case 'event-filter': state.eventFilter=target.dataset.filter||'upcoming'; if(state.eventFilter==='archived')await loadArchive(); renderHome(); break;
     case 'refresh': await refresh(); break;
-    case 'open': if(!state.events.some(event=>event.id===target.dataset.id)&&otherGameEvent(target.dataset.id)){location.href=`/${otherGameEvent(target.dataset.id).otherGame}/#event=${encodeURIComponent(target.dataset.id)}`;break;} state.currentEventId=target.dataset.id; state.selectedDepartureId=target.dataset.departure||null; state.eventSection='race'; state.drafts={}; state.pendingCrewJoin=null; state.registrationOpen.clear(); renderEvent(); break;
+    case 'open': if(!state.events.some(event=>event.id===target.dataset.id)&&otherGameEvent(target.dataset.id)){location.href=eventHref(otherGameEvent(target.dataset.id).otherGame,target.dataset.id,{departureId:target.dataset.departure});break;} state.currentEventId=target.dataset.id; state.selectedDepartureId=target.dataset.departure||null;state.eventLinkFocus={departureId:target.dataset.departure};state.planningDay=null;state.planningWindow=null; state.eventSection='race'; state.drafts={}; state.pendingCrewJoin=null; state.registrationOpen.clear(); renderEvent(); break;
     case 'event-section': state.eventSection='race'; renderEvent(); break;
     case 'choose-start': {const card=document.getElementById('departure-'+target.dataset.departure);if(card){card.open=true;const own=target.dataset.id&&card.querySelector(`[data-slot-picker][data-id="${target.dataset.id}"]`),pick=own||card.querySelector('[data-slot-picker][data-kind="crew"]')||card.querySelector('[data-slot-picker]');const fold=pick?.closest('details');if(fold)fold.open=true;pick?.scrollIntoView({block:'center'});pick?.focus();}break;}
     case 'my-registration': { state.pendingCrewJoin=null; state.selectedDepartureId=target.dataset.departure; const oneClick=event?.departures.find(item=>item.id===target.dataset.departure); if(oneClick&&canEnterInOneClick(event,oneClick)){await enterInOneClick(event,oneClick,api); await refreshAfterSave(()=>enteredMessage(event.id,oneClick.id,null,'Tu es inscrit.')); break;} delete state.drafts[state.selectedDepartureId]; state.registrationOpen.add(state.selectedDepartureId); renderEvent(); revealRegistration(state.selectedDepartureId); break; }
@@ -369,8 +370,28 @@ document.addEventListener('submit',async event=>{const form=event.target;if(!for
 document.addEventListener('error',event=>{const image=event.target;if(image instanceof HTMLImageElement&&image.matches('.circuit-visual img'))image.remove();},true);
 setInterval(()=>document.querySelectorAll('[data-countdown]').forEach(element=>{element.textContent=countdown(Number(element.dataset.countdown));}),1000);
 
+async function focusEventTarget(event,departure,route){
+  if(route.view==='availability'&&state.user&&(event.departures||[]).some(d=>(d.availability||[]).some(reg=>reg.mine&&reg.status!=='unavailable'))){
+    const button=document.querySelector('[data-action="category-entry-open"]');
+    if(button){openCategoryEntry(event);return;}
+  }
+  if(departure&&route.registrationId&&Number(departure.startsAt)>Date.now()){
+    const reg=(departure.availability||[]).find(item=>item.id===route.registrationId);
+    if(reg?.canEdit){await perform('edit-registration',{dataset:{departure:departure.id,id:reg.id}});return;}
+  }
+  if(!departure)return;
+  requestAnimationFrame(()=>{
+    const start=document.getElementById('departure-'+departure.id);
+    if(!start)return;
+    for(let fold=start.closest('details');fold;fold=fold.parentElement?.closest('details'))fold.open=true;
+    const crew=route.crewId?start.querySelector('[data-crew-id="'+CSS.escape(route.crewId)+'"]'):null;
+    if(crew?.matches('details'))crew.open=true;
+    (crew||(route.view==='crews'?start.querySelector('.ux-course-crews-block'):null)||start).scrollIntoView({block:'center',behavior:scrollBehavior()});
+  });
+}
+
 async function start(){
-  try{const authError=new URLSearchParams(location.search).get('auth');if(authError){history.replaceState(null,'',location.pathname);state.flash='La connexion Discord n’a pas abouti. Tu peux réessayer.';}await load();renderNav();installRouter({renderHome,renderEvent,renderMyEntries,renderWeek,renderCrewsPage,renderTimeAttack,renderEventForm});await applyRoute(routeFromLocation(),state.flash);installAutoRefresh(refresh);}catch(error){app.innerHTML='<h1 class="page-title">ENDURANCE MANAGER</h1>';showError(error);}
+  try{const authError=new URLSearchParams(location.search).get('auth');if(authError){history.replaceState(null,'',location.pathname);state.flash='La connexion Discord n’a pas abouti. Tu peux réessayer.';}await load();renderNav();installRouter({renderHome,renderEvent,renderMyEntries,renderWeek,renderCrewsPage,renderTimeAttack,renderEventForm,focusEventTarget});await applyRoute(routeFromLocation(),state.flash);installAutoRefresh(refresh);}catch(error){app.innerHTML='<h1 class="page-title">ENDURANCE MANAGER</h1>';showError(error);}
 }
 start();
 
