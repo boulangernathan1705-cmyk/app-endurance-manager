@@ -80,6 +80,7 @@ test('multi-sim live cards, independent laps and four decoded PNG images',async(
  await second.locator('[data-ta-lap]').fill('342500');
  await second.getByRole('button',{name:'Enregistrer',exact:true}).click();
  await expect(second.locator('.ta-own')).toContainText('3:42.500');
+ await expect(second.locator('.ta-own .ta-gap')).toHaveText('Leader');
  await expect(first.locator('.ta-own')).toHaveCount(0);
  await page.getByRole('button',{name:'Gestion',exact:true}).click();
  await expect(cards).toHaveCount(0);
@@ -106,6 +107,9 @@ test('multi-sim live cards, independent laps and four decoded PNG images',async(
  expect(Math.abs(artA.height-artB.height)).toBeLessThan(2);
  // The two cards keep their independent content while the leaderboards align.
  expect(Math.abs(boardA.y-boardB.y)).toBeLessThan(2);
+ expect(Math.abs(ctaA.y-ctaB.y)).toBeLessThan(2);
+ await expect(page.locator('.ta-shared-heading')).toBeVisible();
+ await expect(second.locator('.ta-hero-copy .ta-academy')).toBeHidden();
  expect(writes[0].sim).toEqual('acrally');
  expect(writes[1].photos).toHaveLength(4);
  expect(writes[1].photos.every(p=>/^data:image\/(webp|jpeg);base64,/.test(p))).toBeTruthy();
@@ -114,6 +118,8 @@ test('multi-sim live cards, independent laps and four decoded PNG images',async(
  await expect(page.locator('.ta-image-dialog')).toBeVisible();
  await page.locator('[data-ta-close-image]').click();
  await page.setViewportSize({width:390,height:844});
+ await expect(page.locator('.ta-shared-heading')).toBeHidden();
+ await expect(second.locator('.ta-hero-copy .ta-academy')).toBeVisible();
  const [mobileA,mobileB]=await Promise.all([first.boundingBox(),second.boundingBox()]);
  expect(mobileB.y).toBeGreaterThan(mobileA.y+mobileA.height-1);
  expect(await page.locator('.ta-page').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
