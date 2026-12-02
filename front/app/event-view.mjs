@@ -109,9 +109,9 @@ function quickActions(event,departure){
   const unregister=leave?square(ICON_UNREGISTER,leave.label,`data-action="${leave.action}" data-departure="${departure.id}" ${leave.extra}`,leave.label,' is-leave'):'';
   const menu=!more.length?'':more.length===1&&!main?square(ICON_REGISTER,more[0].label,`data-action="${more[0].action}" data-departure="${departure.id}" ${more[0].extra}`,'Inscrire')
     :`<span class="planning-quick-menu-wrap">${square(ICON_MORE,'Autres inscriptions','data-action="quick-menu" aria-haspopup="menu" aria-expanded="false"')}<span class="planning-quick-menu" role="menu" hidden>${more.map(item=>`<button type="button" role="menuitem" class="planning-quick-item" data-action="${item.action}" data-departure="${departure.id}" ${item.extra}>${esc(item.label)}</button>`).join('')}</span></span>`;
-  const crewAction=solo||canCreateCrewOnDeparture(departure,event)?null:crewButton(event,departure);
+  const crewAction=solo?null:crewButton(event,departure);
   // « Demander un équipage » is always written out; « Gérer les équipages » on the opened start only (a race has many starts).
-  const crew=crewAction?square(ICON_CREW,crewAction.label,crewAction.attrs,crewAction.kind==='builder'?'':crewAction.label,'',crewAction.kind==='request'):'';
+  const crew=crewAction?square(ICON_CREW,crewAction.label,crewAction.attrs,crewAction.label,'',true):'';
   const absence=absenceButton(event);
   return register||absence||menu||crew?`<span class="planning-quick">${register}${unregister}${absence}${menu}${crew}</span>`:'';
 }
@@ -169,7 +169,7 @@ function multiRounds(event,departure,rounds,editor){
 // Buttons of a start (enter, enter another pilot, create a crew) and what an opened start shows.
 function departureActions(event,departure){
   if(departure.startsAt<=Date.now()||event.officialScheduleStatus)return '';
-  const own=ownRegistration(departure),crewAction=canCreateCrewOnDeparture(departure,event)?null:crewButton(event,departure),canCreateCrew=Boolean(crewAction);
+  const own=ownRegistration(departure),crewAction=crewButton(event,departure),canCreateCrew=Boolean(crewAction);
   const crewTips={organiser:'Ouvre la page « Équipages » sur ce départ.',builder:'Choisis la voiture, compose les pilotes et verrouille l’équipage quand il est complet.',request:'Propose ton équipage : les organisateurs le vérifient et le créent.'};
   const createCrewAction=crewAction?`<button type="button" class="link-button ux-summary-create-crew" ${crewAction.attrs} data-tip="${esc(crewTips[crewAction.kind])}">${esc(crewAction.label)}${crewAction.kind==='organiser'?' →':''}</button>`:'';
   const mine=(departure.availability||[]).filter(reg=>reg.mine&&reg.status!=='unavailable');

@@ -196,17 +196,17 @@ test('Mes inscriptions reprend la carte de course et les frises d’équipage',(
   assert.match(entries,/native-my-entry-card race-card/);
   assert.match(entries,/Mes inscriptions personnelles/);
   assert.match(entries,/Inscriptions que je gère/);
-  assert.match(entries,/Pilotes sans équipage/);
+  assert.doesNotMatch(entries,/Pilotes sans équipage/);
   assert.match(entries,/departureDateBlock\(departure\)/);
   assert.match(entries,/crewAvailability\(event,departure,members,\{editable:false\}\)/);
-  assert.match(entries,/ux-my-other-crews-grid/);
+  assert.match(entries,/my-entry-availability/);
   assert.match(entries,/categories\[crew\.category\]\?\.css/);
 });
 
 test('les blocs dépliables ont un identifiant pour que le rafraîchissement automatique les garde ouverts',()=>{
   const refresh=read('front/app/auto-refresh.mjs');
   assert.match(refresh,/\[selector,details\.open\]/);
-  assert.match(read('front/app/entries-view.mjs'),/<details class="native-my-entry-card[^>]*id="entry-\$\{reg\.id\}"/);
+  assert.match(read('front/app/entries-view.mjs'),/<details class="my-entry-availability" id="entry-hours-\$\{esc\(reg\.id\)\}"/);
   assert.match(read('front/app/crews.mjs'),/<details class="ux-course-pilots-accordion" id="pilots-\$\{departure\.id\}"/);
   assert.match(read('front/app/event-view.mjs'),/<details class="departure-fold[^>]*id="departure-\$\{departure\.id\}"/);
 });

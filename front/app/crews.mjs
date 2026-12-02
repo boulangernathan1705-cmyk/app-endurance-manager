@@ -4,7 +4,7 @@ import {renderRegistration} from './registration.mjs';
 import {hoursAxis,hoursBar,coverage as hoursCoverage} from './crews-page.mjs';
 
 function contentSummary(title,count){return `<summary class="ux-content-accordion-summary"><span class="ux-content-accordion-title">${esc(title)}</span><span class="ux-content-accordion-count">${count}</span><span class="ux-content-accordion-chevron" aria-hidden="true">›</span></summary>`;}
-function statusPill(crew){return `<span class="crew-compact-status ${crew.locked?'is-complete':'is-open'}" data-tip="${crew.locked?'Les pilotes ne peuvent plus rejoindre librement cet équipage. Le responsable peut toujours le modifier.':'Équipage ouvert ; les affectations respectent le mode d’inscription de la communauté.'}">${crew.locked?'Complet':'Places libres'}</span>`;}
+function statusPill(crew){return `<span class="crew-compact-status ${crew.locked?'is-complete':'is-open'}" data-tip="${crew.locked?'Les pilotes ne peuvent plus rejoindre librement cet équipage. Le responsable peut toujours le modifier.':'Équipage ouvert ; les affectations respectent le mode d’inscription de la communauté.'}">${crew.locked?'Fermé':'Ouvert'}</span>`;}
 // Opened crew: one thin bar per pilot under the hours of the race, then « Couverture » with the hours nobody drives.
 // A name is a link when the viewer may change that entry (the pilot himself, an organiser).
 // tag:false inside a crew that already shows its community before its name.
@@ -27,7 +27,7 @@ export function crewAvailability(event,departure,regs,{editable=true,tag=true,co
   return `<section class="crew-pilot-lines" aria-label="Heures de chaque pilote">${pilotLines(event,departure,regs,{editable,tag,controls})}${hoursCoverage(event,departure,regs)}</section>`;
 }
 
-function stateControl(crew,departure){return `<div class="crew-state-control"><span class="crew-state-lock" aria-hidden="true">${crew.locked?'🔒':'🔓'}</span><label class="crew-state-select-wrap"><span class="sr-only">État de l’équipage</span><select class="crew-state-select" data-crew-state-select data-crew-id="${crew.id}" data-departure="${departure.id}" data-version="${crew.version}"><option value="open" ${crew.locked?'':'selected'}>Ouvert</option><option value="locked" ${crew.locked?'selected':''}>Complet</option></select><span class="crew-state-chevron" aria-hidden="true">▾</span></label></div>`;}
+function stateControl(crew,departure){return `<div class="crew-state-control"><span class="crew-state-lock" aria-hidden="true">${crew.locked?'🔒':'🔓'}</span><label class="crew-state-select-wrap"><span class="sr-only">État de l’équipage</span><select class="crew-state-select" data-crew-state-select data-crew-id="${crew.id}" data-departure="${departure.id}" data-version="${crew.version}"><option value="open" ${crew.locked?'':'selected'}>Ouvert</option><option value="locked" ${crew.locked?'selected':''}>Fermé</option></select><span class="crew-state-chevron" aria-hidden="true">▾</span></label></div>`;}
 
 // Once a start has begun, crews are locked by the server: they stay visible without any action.
 const startHasBegun=departure=>Number(departure.startsAt)<=Date.now();
@@ -54,7 +54,7 @@ function crewActions(crew,departure,ownMember,joinRegistration,memberElsewhere,e
     const managerActions=[];
     managerActions.push(button('edit-crew','Gérer',`data-id="${crew.id}" data-departure="${departure.id}" aria-label="Gérer l’équipage ${esc(crew.name)}"`,'link-button crew-manage-button'));
     managerActions.push(button('delete-crew','<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg><span>Supprimer</span>',`data-id="${crew.id}" data-departure="${departure.id}" data-version="${crew.version}" aria-label="Supprimer l’équipage ${esc(crew.name)}"`,'danger-link crew-delete-button'));
-    actions.push(`<details class="crew-event-menu"><summary aria-label="Actions de ${esc(crew.name)}">⋯</summary><div class="crew-event-menu-items">${managerActions.join('')}</div></details>`);
+    actions.push(`<details class="crew-event-menu" id="crew-menu-${esc(crew.id)}"><summary aria-label="Actions de ${esc(crew.name)}">⋯</summary><div class="crew-event-menu-items">${managerActions.join('')}</div></details>`);
   }
   return actions.length?`<div class="crew-self-actions">${actions.join('')}</div>`:'';
 }
@@ -89,7 +89,7 @@ function crewCard(event,departure,crew,index,unassigned,allCrews){
   const management=crew.canManage&&!startHasBegun(departure)&&!event.officialScheduleStatus?`<div class="crew-inline-management">${stateControl(crew,departure)}</div>`:'';
   const actions=crewActions(crew,departure,ownMember,joinRegistration,memberElsewhere,event,otherCommunity);
   return `<div class="crew-card-shell ${crewColorClass(crew.id,index)} ${crew.locked?'is-complete':'is-open'}${ownMember?' is-mine':''}">
-    <details class="crew-pilot-group crew-pilot-accordion crew-unified-card ${crew.locked?'is-complete':'is-open'}" data-crew="${crew.id}" data-crew-id="${crew.id}" data-crew-locked="${Boolean(crew.locked)}" data-crew-mine="${Boolean(ownMember)}" data-crew-team="${esc(crew.name)}" ${open?'open':''}>
+    <details id="crew-card-${esc(crew.id)}" class="crew-pilot-group crew-pilot-accordion crew-unified-card ${crew.locked?'is-complete':'is-open'}" data-crew="${crew.id}" data-crew-id="${crew.id}" data-crew-locked="${Boolean(crew.locked)}" data-crew-mine="${Boolean(ownMember)}" data-crew-team="${esc(crew.name)}" ${open?'open':''}>
       <summary class="crew-pilot-accordion-summary crew-tile-summary" aria-label="${esc(crew.name)} · ${esc(names)} · ${esc(crew.car||'Voiture à choisir')}">
         <span class="crew-tile-head">${communityTag(crew)}<span class="crew-compact-category" aria-hidden="true">${logo(crew.category)}</span><span class="crew-compact-team"><strong>${esc(crew.name)}</strong></span><span class="crew-compact-chevron" aria-hidden="true">›</span></span>
         ${ownMember||ownerBadge?`<span class="crew-tile-badges">${ownMember?'<span class="crew-mine-badge">Ton équipage</span>':''}${ownerBadge}</span>`:''}

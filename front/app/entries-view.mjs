@@ -7,7 +7,7 @@ import {eventMinutes,raceFinishAt,durationLabel} from '../../shared/duration.mjs
 import {categoryEntryOn} from './category-entry.mjs';
 import {simForEvent,catalogForGame} from '../../shared/catalog.mjs';
 import {renderHome} from './home-view.mjs';
-import {isSolo,eventAccessLogo,accessBadge,soloCardMeta,renderSoloEntries,ANY_CATEGORY} from './solo.mjs';
+import {isSolo,eventAccessLogo,accessBadge,soloCardMeta,ANY_CATEGORY} from './solo.mjs';
 import {dateBlock,timeLabel} from '../dates.mjs';
 
 import {
@@ -24,7 +24,7 @@ import {
   otherGameEndurances
 } from './core.mjs';
 import {crewAvailability,pilotLines,groupByPilot} from './crews.mjs';
-import {getLocale,localeTag} from '../i18n.mjs';
+import {localeTag} from '../i18n.mjs';
 
 
 // Same date block as the race cards, for this entry's own start.
@@ -34,7 +34,7 @@ const href=(event,focus={})=>esc(eventHref(event.otherGame||(!isSolo(event)?endu
 const live=(event,departure)=>!departure.tbd&&Number(departure.startsAt)<=Date.now()&&Number(departure.endsAt||raceFinishAt(departure.startsAt,eventMinutes(event)))>Date.now();
 const link=(event,focus,label,primary=false)=>`<a class="${primary?'primary-button':'secondary-button'}" href="${href(event,focus)}">${label}</a>`;
 const manageLink=(event,departure,reg)=>reg.canEdit&&Number(departure.startsAt)>Date.now()?link(event,{departureId:departure.id,registrationId:reg.id},reg.mine?'Mon inscription':'Modifier l’inscription'):'';
-const myHours=(event,departure,reg)=>`<details class="my-entry-availability" id="entry-hours-${esc(reg.id)}"><summary>Disponibilités détaillées</summary><section class="crew-pilot-lines">${pilotLines(event,departure,[reg],{editable:false})}</section></article>`;
+const myHours=(event,departure,reg)=>`<details class="my-entry-availability" id="entry-hours-${esc(reg.id)}"><summary>Disponibilités détaillées</summary><section class="crew-pilot-lines">${pilotLines(event,departure,[reg],{editable:false})}</section></details>`;
 // Solo race entry: same header as an endurance entry, then the participants and the waiting list.
 function soloCard({event,departure,reg}, grouped=false) {
   const category = reg.category === ANY_CATEGORY ? '<span class="event-category-badge">Peu importe</span>' : reg.category ? badge(reg.category) : '';
@@ -150,7 +150,7 @@ export function renderMyEntries() {
   }
   const cards=[...groups.values()].map(list=>list.length===1?list[0]:{...list[0],reg:groupByPilot(list.map(item=>item.reg),list[0].event)[0]});
   // One title when the pilot only has his own entries; the two groups are named only when he also manages others'.
-  const managed=cards.some(item=>item.reg.managed);
+  const managed=cards.some(item=>item.reg.managed&&!item.reg.mine);
   const section=(title,list)=>`<section class="native-my-entries-group">
     ${managed?`<div class="native-my-entries-group-heading"><h2>${title}</h2><span>${list.length} inscription${list.length>1?'s':''}</span></div>`:''}
     ${list.length?`<div class="native-my-entry-list">${raceCards(list)}</div>`:'<p class="empty">Aucune inscription.</p>'}

@@ -384,6 +384,7 @@ async function focusEventTarget(event,departure,route){
     const start=document.getElementById('departure-'+departure.id);
     if(!start)return;
     for(let fold=start.closest('details');fold;fold=fold.parentElement?.closest('details'))fold.open=true;
+    goToDeparture(departure.id);
     const crew=route.crewId?start.querySelector('[data-crew-id="'+CSS.escape(route.crewId)+'"]'):null;
     if(crew?.matches('details'))crew.open=true;
     (crew||(route.view==='crews'?start.querySelector('.ux-course-crews-block'):null)||start).scrollIntoView({block:'center',behavior:scrollBehavior()});
