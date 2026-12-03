@@ -9,18 +9,18 @@ const STALE_AFTER_MS=20000;
 let lastRefresh=Date.now();
 let running=false;
 
-function pilotIsBusy(){
+export function pilotIsBusy(){
   if(state.busy||state.pendingCrewJoin||state.registrationOpen.size)return true;
   if(!['home','event','my-entries','week','crews'].includes(state.page))return true;
   if(state.page==='crews'&&app.querySelector('[data-crews-pick]:checked'))return true;
   const active=document.activeElement;
   if(active?.matches?.('input,select,textarea,[contenteditable="true"]'))return true;
-  if(document.querySelector('[aria-modal="true"],dialog[open],[data-ux-error-modal]'))return true;
-  if(document.querySelector('[data-crew-builder-panel]'))return true;
+  if([...document.querySelectorAll('[aria-modal="true"],dialog[open],[data-ux-error-modal]')].some(element=>!element.closest('[hidden]')&&element.getClientRects().length))return true;
+  if(document.querySelector('[data-crew-builder-panel],.crew-event-menu[open],.crews-more[open],.planning-quick-menu:not([hidden]),.crews-page .is-drop-target'))return true;
   return false;
 }
 
-function openSections(){
+export function openSections(){
   return [...app.querySelectorAll('details')].flatMap(details=>{
     const selector=details.id?`#${CSS.escape(details.id)}`:details.classList.contains('past-departures-fold')?'.past-departures-fold':null;
     return selector?[[selector,details.open]]:[];
@@ -51,10 +51,8 @@ async function refreshInBackground(refresh){
   try{
     if(await reloadIfNewVersion())return;
     if(pilotIsBusy())return;
-    const sections=openSections(),scroll=scrollY;
-    await refresh();
-    for(const [selector,open] of sections)app.querySelector(selector)?.toggleAttribute('open',open);
-    scrollTo(0,scroll);
+    // Capture the current DOM immediately before rendering, not before the network round trip.
+    if(await refresh({background:true})===false)return;
     lastRefresh=Date.now();
   }catch{
     // Network hiccup: the next tick retries silently.

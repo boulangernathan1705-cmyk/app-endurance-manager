@@ -4,7 +4,7 @@ import {LEGACY_CAR_ALIASES, NAME_IN_COMMUNITY, owned, personal, registrationSele
 import {appearanceOf, communityFromRow, soloRacesEnabled} from './community.mjs';
 import {ALL_PERMISSIONS, memberPermissions} from './access.mjs';
 import {OFFICIAL, canManageRegistration, isRegistrationManager} from './api-shared.mjs';
-import {canManageCrew} from './api-crews.mjs';
+import {canManageCrew, categoryCrewManaged} from './api-crews.mjs';
 import {isDevelopment} from './dev-environment.mjs';
 import {iracingSoloSql} from './iracing-visibility.mjs';
 import {streamCrews} from './stream-crew.mjs';
@@ -106,12 +106,14 @@ export async function listEvents(env, actor, game='', scope='', community, at=Da
   // On official races, every entry and crew shows its community (Discord logo or short name, colour); in the
   // player's other communities, the rights of his Discord roles there apply.
   const official = new Set(rows.filter(row => row.community_id === OFFICIAL).map(row => row.id));
-  const names = new Map(), perms = new Map();
+  const names = new Map(), perms = new Map(), communitySettings=new Map([[community.id,community]]);
+  const eventsById=new Map(rows.map(row=>[row.id,row]));
   if (official.size) {
     const shown = new Set([...registrations.filter(reg => official.has(reg.event_id)).map(reg => reg.community_id), ...crews.filter(crew => official.has(crew.event_id)).map(crew => crew.community_id)]);
     for (const row of (await env.DB.prepare(`SELECT * FROM communities WHERE ${mine('id')}`).bind(community.id, accessible).all()).results || []) {
       if (!shown.has(row.id)) continue;
       const item = communityFromRow(row), look = appearanceOf(item);
+      communitySettings.set(row.id,item);
       names.set(row.id, {id:row.id, name:item.name, shortName:item.shortName, accent:look.accent, logoUrl:look.logoUrl});
       if (row.id === community.id || !actor.user) continue;
       if (otherPermissions.has(row.id)) perms.set(row.id, otherPermissions.get(row.id));
@@ -156,6 +158,7 @@ export async function listEvents(env, actor, game='', scope='', community, at=Da
       category:crew.category,
       car:crew.car,
       locked:Boolean(crew.locked),
+      selfJoinAllowed: !categoryCrewManaged(eventsById.get(crew.event_id),communitySettings.get(crew.community_id),at) || (crew.community_id===community.id ? canManageCrew(crew,actor) : perms.has(crew.community_id) && canManageCrew(crew,{...actor,permissions:perms.get(crew.community_id)})),
       version:crew.version,
       registrationIds:membersByCrew.get(crew.id) || [],
       canManage:crew.community_id===community.id ? canManageCrew(crew,actor) : perms.has(crew.community_id) && canManageCrew(crew,{...actor, permissions:perms.get(crew.community_id)}),

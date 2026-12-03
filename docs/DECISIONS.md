@@ -16,3 +16,24 @@ Répertoire concis des choix validés ; les règles détaillées restent dans le
 - Site, plugin et relais : préserver leurs contrats partagés ; le relais est isolé sur un autre compte Cloudflare et le plugin a son propre dépôt. Voir [ARCHITECTURE.md](ARCHITECTURE.md) et [DEPLOYMENT.md](../DEPLOYMENT.md).
 
 Ne pas inventer de comportement à partir de ce résumé : pour les détails d'un module, consulter sa documentation et le code actuel.
+
+## Équipages – fiche événement (2 décembre 2026)
+- Création depuis le départ, y compris sans pilote ; gestion et suppression accessibles au responsable depuis la fiche. Préserver la présentation existante PC/mobile.
+- Inscription classique : rejoindre un équipage ouvert. Inscription par catégorie (plusieurs départs futurs) : composition réservée aux responsables, contrôlée côté API. Le pilote peut quitter son équipage sans perdre son inscription. Un équipage fermé reste modifiable par son responsable.
+- Suite validée à implémenter : transfert atomique d'un pilote, déplacement d'un équipage vers un autre départ avec contrôle des disponibilités, affectations rapides et confirmation des inscriptions concurrentes retirées. Refonte de la page responsables et des raccourcis dans des lots séparés.
+
+## Équipages – tableau des responsables (2 décembre 2026)
+- Regrouper les départs par événement uniquement sur la page Équipages ; période 14/30/60 jours ou toutes, 30 par défaut, mémorisée. Indicateurs cliquables (pilotes à affecter, demandes, équipages à compléter, prêts), préparation distincte du verrouillage. Prêt = fermé, voiture choisie, couverture intégrale.
+- Pilotes à gauche, équipages à droite (empilés dans cet ordre sur mobile) ; garder les disponibilités, préférences et demandes. Création vide ou présélection compatible, glisser-déposer facultatif sur PC via le même parcours que le sélecteur. Comparatif par catégorie, fermé par défaut, pour plusieurs départs datés, lecture seule et données déjà chargées. Distinguer indisponible et non renseigné ; heures cumulées ne garantissent pas la couverture. Transfert/affectation sur équipage fermé dépend du lot API fiche événement (#989).
+
+## Mes inscriptions et raccourcis (2 décembre 2026)
+- Aucun filtre ni compteur ajouté ; toutes les courses et Events, chronologie avec les courses en cours d’abord. Résumé personnel visible, horaires détaillés dépliables ; autres équipages uniquement dans la fiche événement. Inscriptions gérées pour autrui dans une section repliée.
+- Raccourcis ciblés par événement, départ et équipage/inscription, compatibles avec les anciennes URL. Respecter les permissions ; ne pas créer d’inscription à l’ouverture d’un lien.
+- Conserver les actions de création visibles dans le résumé du départ, ignorer les événements toggle de cartes détachées du DOM, protéger les menus et formulaires pendant l’actualisation. Pas de nouvelle requête périodique.
+
+## Fiabilisation des équipages (2 décembre 2026)
+- Création avec sélection de pilotes transactionnelle (compatibilité conservée avec les anciens clients), vérification des versions, nettoyage limité à la communauté concernée. Aperçu des inscriptions concurrentes dans l’éditeur avant confirmation.
+- Déplacement d’un départ daté : réutiliser les inscriptions réellement déclarées sur la destination, conserver l’identité de l’équipage et ses canaux. Refuser les disponibilités manquantes ou explicitement indisponibles, sans modifier la source. Conserver le mécanisme historique du départ à définir.
+- Éviter la construction de formulaires masqués ; ne pas assimiler un dialogue caché à une saisie en cours. Les contrôles périodiques gardent leur cadence de 60 s. Tests API et navigateur dédiés.
+
+- Revue des six écarts visuels du run 46910413373 (captures réelles CI avant/après, desktop/mobile) : accueil = nouveau lien Mon équipage et libellé Calendrier ; fiche événement = équipage personnel déplié, création et actions de gestion, libellés ouvert/fermé ; tableau responsables = compteurs, période, regroupement, inversion des colonnes et états de préparation. Écarts intentionnels. Autoriser la régénération des références via le workflow prévu, sans modifier les seuils. Vérifier de nouveau la CI après la génération ; les captures mobiles longues contiennent la barre de navigation fixe, et certains noms longs restent tronqués. Pas de validation sur téléphone physique ni de benchmark réel.
