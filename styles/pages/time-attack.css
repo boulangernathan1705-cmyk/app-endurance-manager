@@ -402,3 +402,20 @@ html[data-game] #app .ta-page .ta-hero.ta-branded {grid-template-columns:minmax(
  #app .ta-page.ta-common-month:has(.ta-branded) .ta-heading .page-title,
  #app .ta-page.ta-common-month:has(.ta-branded) .ta-hero .ta-academy {display:none}
 }
+
+/* Time Attack combo semantics: inline SVG, no extra assets or requests. */
+#app .ta-detail-icon { width:18px;height:18px;flex:0 0 auto;color:var(--em-muted);vertical-align:middle; }
+#app .ta-combo-detail { display:flex;align-items:flex-start;gap:8px;min-width:0;margin:0; }
+#app .ta-combo-detail > .ta-detail-icon { margin-top:3px; }
+#app .ta-combo-detail > span { display:grid;gap:2px;min-width:0;overflow-wrap:anywhere; }
+#app .ta-combo-detail small { font-size:11px;font-weight:500;line-height:1.2;color:var(--em-muted); }
+#app .ta-combo-detail .ta-detail-value { line-height:1.2; }
+#app .ta-layout-detail { font-size:var(--em-text-sm);font-weight:600;color:var(--em-text); }
+#app .ta-meta .ta-meta-item { display:inline-flex;align-items:center;gap:5px;min-width:0; }
+#app .ta-meta-item .ta-detail-icon { width:15px;height:15px; }
+#app .ta-condition-label { display:inline-flex;align-items:center;gap:6px; }
+#app .ta-gallery summary .ta-detail-icon { margin-inline-end:6px; }
+@media (max-width:767px) {
+ #app .ta-combo-detail { gap:7px; }
+ #app .ta-combo-detail > .ta-detail-icon { width:16px;height:16px; }
+}
