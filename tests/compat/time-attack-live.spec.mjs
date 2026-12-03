@@ -1,6 +1,20 @@
 import {test,expect} from '@playwright/test';
 import {parisMonth} from '../../shared/season.mjs';
 
+const checkComboIconAlignment=async card=>{
+ const details=card.locator('[data-ta-detail]');
+ for(const detail of await details.all()){
+  const offset=await detail.evaluate(el=>{
+   const icon=el.querySelector('.ta-detail-icon').getBoundingClientRect();
+   const value=el.querySelector('.ta-detail-value');
+   const box=value.getBoundingClientRect(),lineHeight=parseFloat(getComputedStyle(value).lineHeight);
+   return Math.abs((icon.top+icon.height/2)-(box.top+lineHeight/2));
+  });
+  expect(offset).toBeLessThan(2);
+ }
+};
+
+
 test('live TDZ challenge never shows preview data and saves through the API',async({page})=>{
  const month=parisMonth(),challenge={month,sim:'ams2',car:'Vraie voiture',circuit:'Vrai circuit',description:'',photo:'',dlc:false,version:1};
  let current=null,entries=[],writes=[];
@@ -54,7 +68,7 @@ test('live TDZ challenge never shows preview data and saves through the API',asy
 
 test('multi-sim live cards, independent laps and four decoded PNG images',async({page})=>{
  const month=parisMonth(),writes=[];
- let challenges=['ams2','acrally'].map((sim,i)=>({month,sim,car:i?'Subaru':'Ultima',circuit:i?'Suède':'Cadwell Park',layout:i?'Spéciale test':'Circuit complet',description:'',photos:[],dlc:false,version:1,entries:[]}));
+ let challenges=['ams2','acrally'].map((sim,i)=>({month,sim,car:i?'Subaru':'Ultima',circuit:i?'Rallye de Suède / Spéciale de Vargasen':'Cadwell Park',layout:i?'Spéciale test':'Circuit complet',description:'',photos:[],dlc:false,version:1,entries:[]}));
  await page.setViewportSize({width:1440,height:900});
  await page.route('**/api/**',async route=>{
   const request=route.request(),url=new URL(request.url());
@@ -79,6 +93,8 @@ test('multi-sim live cards, independent laps and four decoded PNG images',async(
  await expect(second.locator('[data-ta-detail=mountain]')).toContainText('Rallye');
  await expect(second.locator('[data-ta-detail=route]')).toContainText('Spéciale test');
  await expect(first.locator('[data-ta-detail=route]')).toContainText('Circuit complet');
+ await checkComboIconAlignment(first);
+ await checkComboIconAlignment(second);
  await expect(page.locator('.ta-month-banner h1')).toHaveText('TIME ATTACK');
  await expect(page.locator('[data-ta-stat="challenges"] strong')).toHaveText('2');
  await expect(page.locator('[data-ta-stat="laps"] strong')).toHaveText('0');
@@ -142,6 +158,7 @@ test('multi-sim live cards, independent laps and four decoded PNG images',async(
  await expect(page.locator('.ta-month-stats')).toBeHidden();
  await expect(second.locator('.ta-hero-copy .ta-academy')).toBeHidden();
  for(const card of [first,second]){
+  await checkComboIconAlignment(card);
   const bannerBox=await card.locator('.ta-simulator-banner').boundingBox();
   expect(Math.abs(bannerBox.width/bannerBox.height-3)).toBeLessThan(.03);
  }
