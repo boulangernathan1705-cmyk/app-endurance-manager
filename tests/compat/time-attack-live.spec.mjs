@@ -54,7 +54,7 @@ test('live TDZ challenge never shows preview data and saves through the API',asy
 
 test('multi-sim live cards, independent laps and four decoded PNG images',async({page})=>{
  const month=parisMonth(),writes=[];
- let challenges=['ams2','acrally'].map((sim,i)=>({month,sim,car:i?'Subaru':'Ultima',circuit:i?'Suède':'Cadwell Park',description:'',photos:[],dlc:false,version:1,entries:[]}));
+ let challenges=['ams2','acrally'].map((sim,i)=>({month,sim,car:i?'Subaru':'Ultima',circuit:i?'Suède':'Cadwell Park',layout:i?'Spéciale test':'Circuit complet',description:'',photos:[],dlc:false,version:1,entries:[]}));
  await page.setViewportSize({width:1440,height:900});
  await page.route('**/api/**',async route=>{
   const request=route.request(),url=new URL(request.url());
@@ -74,6 +74,11 @@ test('multi-sim live cards, independent laps and four decoded PNG images',async(
  await page.goto('/lmu/#time-attack');
  const cards=page.locator('.ta-challenge'),first=cards.nth(0),second=cards.nth(1);
  await expect(cards).toHaveCount(2);
+ await expect(first.locator('[data-ta-detail=flag]')).toContainText('Circuit');
+ await expect(first.locator('[data-ta-detail=car]')).toContainText('Ultima');
+ await expect(second.locator('[data-ta-detail=mountain]')).toContainText('Rallye');
+ await expect(second.locator('[data-ta-detail=route]')).toContainText('Spéciale test');
+ await expect(first.locator('[data-ta-detail=route]')).toContainText('Circuit complet');
  await expect(page.locator('.ta-month-banner h1')).toHaveText('TIME ATTACK');
  await expect(page.locator('[data-ta-stat="challenges"] strong')).toHaveText('2');
  await expect(page.locator('[data-ta-stat="laps"] strong')).toHaveText('0');
@@ -94,6 +99,9 @@ test('multi-sim live cards, independent laps and four decoded PNG images',async(
  const wizard=page.locator('.ta-wizard');
  await wizard.getByRole('button',{name:'Continuer'}).click();
  await expect(wizard.locator('[name=car]')).toHaveAttribute('readonly','');
+ await expect(wizard.locator('[data-ta-location-label]')).toHaveText('Rallye');
+ await expect(wizard.locator('[data-ta-layout-label]')).toHaveText('Spéciale (facultatif)');
+ await expect(wizard.locator('[name=layout]')).toHaveAttribute('readonly','');
  await wizard.getByRole('button',{name:'Continuer'}).click();
  const png=await page.evaluate(()=>{const canvas=document.createElement('canvas');canvas.width=32;canvas.height=32;const ctx=canvas.getContext('2d');ctx.fillStyle='red';ctx.fillRect(0,0,32,32);return canvas.toDataURL('image/png').split(',')[1];});
  await page.locator('[name=photos]').setInputFiles(Array.from({length:4},(_,i)=>({name:'capture-'+i+'.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')})));
