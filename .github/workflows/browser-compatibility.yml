@@ -54,6 +54,11 @@ jobs:
           node-version: '22.13.0'
           cache: 'npm'
       - run: npm ci --no-audit --no-fund
+      # The Azure Ubuntu mirror can throttle WebKit's 137 MB of dependencies until the job times out.
+      # Keep the same packages and tests, using Ubuntu's official mirror on these ephemeral runners.
+      - name: Ubuntu mirror for WebKit dependencies
+        if: matrix.install == 'webkit'
+        run: echo 'http://archive.ubuntu.com/ubuntu/' | sudo tee /etc/apt/apt-mirrors.txt > /dev/null
       - run: npx playwright install --with-deps ${{ matrix.install }}
       # The local site is served over http: Safari (unlike Chrome) applies upgrade-insecure-requests to localhost too.
       - run: npm run build:workers
