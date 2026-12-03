@@ -405,9 +405,12 @@ html[data-game] #app .ta-page .ta-hero.ta-branded {grid-template-columns:minmax(
 
 /* Time Attack combo semantics: inline SVG, no extra assets or requests. */
 #app .ta-detail-icon { width:18px;height:18px;flex:0 0 auto;color:var(--em-muted);vertical-align:middle; }
-#app .ta-combo-detail { display:flex;align-items:flex-start;gap:8px;min-width:0;margin:0; }
-#app .ta-combo-detail > .ta-detail-icon { margin-top:3px; }
-#app .ta-combo-detail > span { display:grid;gap:2px;min-width:0;overflow-wrap:anywhere; }
+#app .ta-combo-detail { --ta-combo-icon-size:18px;display:grid;grid-template-columns:var(--ta-combo-icon-size) minmax(0,1fr);grid-template-rows:auto auto;column-gap:8px;row-gap:2px;min-width:0;margin:0; }
+/* Align the icon with the first line of the value, not with the small label or the whole multiline title. */
+#app .ta-combo-detail > .ta-detail-icon { grid-column:1;grid-row:2;align-self:start;width:var(--ta-combo-icon-size);height:var(--ta-combo-icon-size);margin-block-start:calc((1.2em - var(--ta-combo-icon-size)) / 2); }
+#app .ta-combo-detail > span { display:contents; }
+#app .ta-combo-detail small { grid-column:2;grid-row:1; }
+#app .ta-combo-detail .ta-detail-value { grid-column:2;grid-row:2;min-width:0;overflow-wrap:anywhere; }
 #app .ta-combo-detail small { font-size:11px;font-weight:500;line-height:1.2;color:var(--em-muted); }
 #app .ta-combo-detail .ta-detail-value { line-height:1.2; }
 #app .ta-layout-detail { font-size:var(--em-text-sm);font-weight:600;color:var(--em-text); }
@@ -416,6 +419,5 @@ html[data-game] #app .ta-page .ta-hero.ta-branded {grid-template-columns:minmax(
 #app .ta-condition-label { display:inline-flex;align-items:center;gap:6px; }
 #app .ta-gallery summary .ta-detail-icon { margin-inline-end:6px; }
 @media (max-width:767px) {
- #app .ta-combo-detail { gap:7px; }
- #app .ta-combo-detail > .ta-detail-icon { width:16px;height:16px; }
+ #app .ta-combo-detail { --ta-combo-icon-size:16px;column-gap:7px; }
 }
