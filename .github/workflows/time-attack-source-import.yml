@@ -1,0 +1,39 @@
+name: Import Time Attack source captures (one-off)
+on:
+  push:
+    branches: [feature/time-attack-motorsport-banners]
+    paths: ['.github/workflows/time-attack-source-import.yml']
+permissions:
+  contents: read
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fetch two published game captures
+        run: |
+          curl --fail --location --retry 2 --max-time 40 'https://cdn.akamai.steamstatic.com/steam/apps/1066890/ss_6d5b93efb2a3afde3bcaf87fa9d879a1e00633be.1920x1080.jpg?t=1638569628' -o ams2.jpg
+          curl --fail --location --retry 2 --max-time 40 'https://assettocorsa.gg/wp-content/uploads/ACR-EA-GENERAL-PR-86-1920x1080.jpg' -o acrally.jpg
+      - name: Resize and encode fixed local assets
+        run: |
+          python3 -m pip install --quiet Pillow
+          python3 - <<'PY'
+          from PIL import Image, ImageOps, ImageEnhance
+          import base64, textwrap, pathlib, hashlib
+          for sim in ['ams2','acrally']:
+              with Image.open(sim+'.jpg') as im:
+                  im=ImageOps.exif_transpose(im).convert('RGB')
+                  photo=ImageOps.fit(im,(712,400),Image.Resampling.LANCZOS)
+                  photo=ImageEnhance.Color(photo).enhance(.88)
+                  canvas=Image.new('RGB',(1200,400),'#171b1e')
+                  canvas.paste(photo,(488,0))
+                  path=pathlib.Path(sim+'.webp')
+                  for q in (83,78,73,68,60,52):
+                      canvas.save(path,format='WEBP',quality=q,method=6)
+                      if path.stat().st_size<=120000: break
+                  data=path.read_bytes()
+                  assert len(data)<=120000
+                  print('ASSET_SIZE',sim,len(data),hashlib.sha256(data).hexdigest())
+                  for line in textwrap.wrap(base64.b64encode(data).decode(),2048):
+                      print('ASSET_CHUNK_'+sim+' '+line)
+          PY
