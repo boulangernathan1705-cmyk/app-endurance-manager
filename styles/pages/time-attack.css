@@ -291,7 +291,7 @@ html[data-game] #app .ta-live {--ta-sticky-top:0px;--ta-anchor-offset:100px;disp
 #app .ta-live .ta-challenge {--ta-accent:var(--sim,var(--em-accent));display:grid;grid-template-columns:minmax(0,1fr);gap:0;align-content:start;border:1px solid var(--em-border);border-radius:var(--em-radius-md);overflow:clip;scroll-margin-top:var(--ta-anchor-offset)}
 #app .ta-live .ta-challenge:focus {outline:none}
 #app .ta-live .ta-challenge:focus-visible {outline:2px solid var(--ta-accent);outline-offset:3px}
-html[data-game] #app .ta-live .ta-challenge .ta-hero {display:grid;grid-template-columns:minmax(0,1fr);border:0;border-radius:0;background:var(--em-panel);min-height:0;padding:0}
+html[data-game] #app .ta-live .ta-challenge .ta-hero {--ta-accent:inherit;display:grid;grid-template-columns:minmax(0,1fr);border:0;border-radius:0;background:var(--em-panel);min-height:0;padding:0}
 #app .ta-live .ta-challenge .ta-art {grid-column:1;grid-row:auto;aspect-ratio:4/1;min-height:0;padding:0;clip-path:none;display:block;background:var(--em-panel-2)}
 #app .ta-live .ta-art::after {display:none}
 #app .ta-live .ta-simulator-banner {display:block;width:100%;height:auto;aspect-ratio:4/1;object-fit:cover;object-position:center}

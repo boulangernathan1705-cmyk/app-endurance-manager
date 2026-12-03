@@ -31,6 +31,7 @@ for(const width of [320,360,390,430,760,761,1024,1440])test('complete standings 
   await expect(card.locator('.ta-avatar').nth(1)).toHaveText('P1');
   await expect(card.locator('.ta-line:not(.ta-table-head)').nth(1).locator('.ta-gap')).toHaveText('+0.123');
   expect(await card.locator('.ta-submit').evaluate(el=>el.getBoundingClientRect().top>el.previousElementSibling.getBoundingClientRect().top)).toBeTruthy();
+  expect(await card.locator('.ta-banner-signature').evaluate(el=>getComputedStyle(el).getPropertyValue('--ta-accent'))).toBe(await card.locator('.ta-submit').evaluate(el=>getComputedStyle(el).getPropertyValue('--ta-accent')));
   expect(await card.locator('.ta-board').evaluate(el=>getComputedStyle(el).overflowY)).not.toMatch(/auto|scroll/);
  }
  if(process.env.TA_CAPTURES&&[390,1440].includes(width)){await page.locator('.ta-simulator-banner').first().evaluate(img=>img.decode());await page.screenshot({path:process.env.TA_CAPTURES+'/time-attack-'+width+'.png'});}
