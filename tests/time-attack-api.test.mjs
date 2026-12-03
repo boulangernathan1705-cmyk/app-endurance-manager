@@ -19,6 +19,7 @@ const setup=(seedLegacy=false)=>{
  sqlite.exec(readFileSync(new URL('../migrations/0111_time_attack_multi.sql',import.meta.url),'utf8'));
  sqlite.exec(readFileSync(new URL('../migrations/0112_time_attack_reliability.sql',import.meta.url),'utf8'));
  sqlite.exec(readFileSync(new URL('../migrations/0113_time_attack_sport_version.sql',import.meta.url),'utf8'));
+ sqlite.exec(readFileSync(new URL('../migrations/0114_time_attack_layout.sql',import.meta.url),'utf8'));
 
  const DB={prepare(sql){return {bind(...args){return {async first(){return sqlite.prepare(sql).get(...args)||null;},async all(){return {results:sqlite.prepare(sql).all(...args)};},async run(){return {meta:{changes:Number(sqlite.prepare(sql).run(...args).changes)}};}};}};}};
  const call=async(actor,community,route,method='GET',input,now=at,headers={})=>{
@@ -174,4 +175,21 @@ test('image revalidation stays private and checks community access before 304',a
  assert.ok(etag);
  assert.equal((await call(pilot,a,route,'GET',undefined,at,{'If-None-Match':etag})).status,304);
  assert.equal((await call(pilot,b,route,'GET',undefined,at,{'If-None-Match':etag})).status,404);
+});
+
+test('optional layout persists, legacy clients preserve it and sporting changes lock after a lap',async()=>{
+ const {call}=setup();
+ let r=await call(manager,a,'/combo','PUT',{...combo(),layout:'Full circuit'});
+ assert.equal(r.status,200);
+ assert.equal(r.data.current.layout,'Full circuit');
+ r=await call(manager,a,'/combo','PUT',{...combo(),version:r.data.current.version,description:'Editorial'});
+ assert.equal(r.data.current.layout,'Full circuit');
+ r=await call(manager,a,'/combo','PUT',{...combo(),version:r.data.current.version,layout:'Short circuit'});
+ assert.equal(r.data.current.sportVersion,2);
+ assert.equal(r.data.current.layout,'Short circuit');
+ assert.equal((await call(pilot,a,'/lap','POST',{month,sim:'ams2',sportVersion:2,ms:81000})).status,200);
+ assert.equal((await call(manager,a,'/combo','PUT',{...combo(),layout:'Other'})).status,409);
+ assert.equal((await call(manager,a,'/combo','PUT',{...combo(),layout:'x'.repeat(121)})).status,400);
+ const legacy=setup(true);
+ assert.equal((await legacy.call(pilot,a,'')).data.current.layout,'');
 });
