@@ -133,6 +133,9 @@ test('multi-sim live cards, independent laps and four decoded PNG images',async(
  await expect(second.locator('.ta-simulator-banner')).toHaveAttribute('src','/images/time-attack/acrally-time-attack.webp');
  for(const card of [first,second]){
   await expect(card.locator('.ta-simulator-banner')).toBeVisible();
+  await expect(card.locator('.ta-banner-signature')).toBeVisible();
+  await expect(card.locator('.ta-banner-signature strong')).toHaveText(/TIME\s*ATTACK/);
+  await expect(card.locator('.ta-banner-signature small')).toHaveText('Driver Academy');
   await expect.poll(()=>card.locator('.ta-simulator-banner').evaluate(img=>img.complete&&img.naturalWidth===1200&&img.naturalHeight===400)).toBeTruthy();
   await expect(card.locator('.ta-sim-logo')).toHaveCount(0);
  }
@@ -160,6 +163,10 @@ test('multi-sim live cards, independent laps and four decoded PNG images',async(
  for(const card of [first,second]){
   await checkComboIconAlignment(card);
   const bannerBox=await card.locator('.ta-simulator-banner').boundingBox();
+  const signature=await card.locator('.ta-banner-signature').boundingBox();
+  expect(signature.x).toBeGreaterThanOrEqual(bannerBox.x-1);
+  expect(signature.x+signature.width).toBeLessThanOrEqual(bannerBox.x+bannerBox.width*.42);
+  expect(await card.locator('.ta-banner-signature').evaluate(el=>el.scrollHeight<=el.clientHeight+1&&el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
   expect(Math.abs(bannerBox.width/bannerBox.height-3)).toBeLessThan(.03);
  }
  const [mobileA,mobileB]=await Promise.all([first.boundingBox(),second.boundingBox()]);
