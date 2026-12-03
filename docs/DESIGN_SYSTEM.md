@@ -40,3 +40,9 @@ Les défis actifs et archivés regroupent le combo et son classement dans un cad
 ### Bannières par simulateur (2 décembre 2026)
 
 AMS2 et AC Rally utilisent les illustrations TDZ statiques en WebP, au format 3:1 non recadré (orange et violet). Elles sont affichées automatiquement dans les défis actifs et archivés, indépendamment des captures du combo. Les captures restent toutes disponibles dans la galerie ; le logo personnalisé n'est pas répété si le bandeau l'identifie déjà. Les autres simulateurs conservent leur visuel habituel, les cartes restent alignées sur ordinateur et empilées sur téléphone, avec une seule signature TDZ pour les défis du même mois. Le raccourci calendrier, la gestion et l'API restent inchangés.
+
+### Direction photo motorsport (3 décembre 2026)
+
+Une capture promotionnelle issue de chaque simulateur, fixe, indépendante du combo, enregistrée localement (WebP 1200 × 400). Le cadrage 16:9 de la capture est conservé dans la partie droite (712 × 400), sur la gauche un panneau anthracite et la typographie HTML « TIME ATTACK / Driver Academy ». Accents cuivre AMS2 (#c78c57), violet désaturé AC Rally (#a68ebd), limités au liseré, au badge, au compte à rebours et aux interactions. Pas de néon ni d'illustration générative. Aucun accès aux sites sources lors de l'affichage. Conserver la galerie et les données de chaque combo. Sources promotionnelles (droits des éditeurs ; utilisation à confirmer avant production) :
+- AMS2, Reiza Studios / Steam : https://cdn.akamai.steamstatic.com/steam/apps/1066890/ss_6d5b93efb2a3afde3bcaf87fa9d879a1e00633be.1920x1080.jpg?t=1638569628
+- AC Rally, Supernova Games Studios / 505 Games / Kunos, galerie officielle : https://assettocorsa.gg/wp-content/uploads/ACR-EA-GENERAL-PR-86-1920x1080.jpg
