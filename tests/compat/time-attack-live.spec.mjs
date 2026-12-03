@@ -105,10 +105,16 @@ test('multi-sim live cards, independent laps and four decoded PNG images',async(
  await wizard.getByRole('button',{name:'Continuer'}).click();
  await wizard.getByRole('button',{name:'Enregistrer les modifications'}).click();
  await expect(second.locator('.ta-gallery summary')).toContainText('4');
- await expect(first.locator('.ta-art')).toContainText('TIME ATTACK');
+ await expect(first.locator('.ta-simulator-banner')).toHaveAttribute('src','/images/time-attack/ams2-time-attack.webp');
+ await expect(second.locator('.ta-simulator-banner')).toHaveAttribute('src','/images/time-attack/acrally-time-attack.webp');
+ for(const card of [first,second]){
+  await expect(card.locator('.ta-simulator-banner')).toBeVisible();
+  await expect.poll(()=>card.locator('.ta-simulator-banner').evaluate(img=>img.complete&&img.naturalWidth===1200&&img.naturalHeight===400)).toBeTruthy();
+  await expect(card.locator('.ta-sim-logo')).toHaveCount(0);
+ }
  await expect(second.locator('.ta-hero-copy .ta-academy')).toContainText('Driver Academy');
  await expect(second.locator('.ta-hero-copy .ta-community-logo')).toHaveCount(1);
- await expect(second.locator('.ta-cover')).toBeVisible();
+ await expect(second.locator('.ta-cover')).toHaveCount(0);
  const [artA,artB,ctaA,ctaB,boardA,boardB]=await Promise.all([first.locator('.ta-art').boundingBox(),second.locator('.ta-art').boundingBox(),first.locator('.ta-submit').boundingBox(),second.locator('.ta-submit').boundingBox(),first.locator('.ta-board').boundingBox(),second.locator('.ta-board').boundingBox()]);
  expect(Math.abs(artA.height-artB.height)).toBeLessThan(2);
  // The two cards keep their independent content while the leaderboards align.
@@ -124,8 +130,13 @@ test('multi-sim live cards, independent laps and four decoded PNG images',async(
  await expect(page.locator('.ta-image-dialog')).toBeVisible();
  await page.locator('[data-ta-close-image]').click();
  await page.setViewportSize({width:390,height:844});
- await expect(page.locator('.ta-shared-heading')).toBeHidden();
- await expect(second.locator('.ta-hero-copy .ta-academy')).toBeVisible();
+ await expect(page.locator('.ta-shared-heading')).toBeVisible();
+ await expect(page.locator('.ta-month-stats')).toBeHidden();
+ await expect(second.locator('.ta-hero-copy .ta-academy')).toBeHidden();
+ for(const card of [first,second]){
+  const bannerBox=await card.locator('.ta-simulator-banner').boundingBox();
+  expect(Math.abs(bannerBox.width/bannerBox.height-3)).toBeLessThan(.03);
+ }
  const [mobileA,mobileB]=await Promise.all([first.boundingBox(),second.boundingBox()]);
  expect(mobileB.y).toBeGreaterThan(mobileA.y+mobileA.height-1);
  expect(await page.locator('.ta-page').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();

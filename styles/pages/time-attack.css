@@ -371,3 +371,34 @@ html[data-game] #app .ta-home-card:is(:hover,:focus-visible) { border-color:var(
  #app .ta-common-month .ta-line:not(.ta-table-head) .ta-time {font-size:19px;color:var(--em-accent);font-weight:750}
  #app .ta-common-month .ta-line:not(.ta-table-head) .ta-gap {font-size:13px}
 }
+
+/* Simulator banners: preserve the entire 3:1 artwork, independently of combo captures.
+   Existing generic cards and the calendar shortcut remain unchanged. */
+html[data-game] #app .ta-page .ta-hero.ta-branded.sim-ams2 {--ta-accent:#ff8c25}
+html[data-game] #app .ta-page .ta-hero.ta-branded.sim-acrally {--ta-accent:#db50d9}
+html[data-game] #app .ta-page .ta-hero.ta-branded {grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
+#app .ta-page .ta-hero.ta-branded .ta-art {aspect-ratio:3/1;min-height:0;height:auto;padding:0;clip-path:none;background:var(--em-panel-2)}
+#app .ta-page .ta-hero.ta-branded .ta-art::after {display:none}
+#app .ta-simulator-banner {display:block;width:100%;height:auto;aspect-ratio:3/1;object-fit:contain}
+#app .ta-page .ta-hero.ta-branded .ta-submit {background:color-mix(in srgb,var(--ta-accent) 28%,var(--em-panel-2));color:var(--em-text-strong);border:1px solid color-mix(in srgb,var(--ta-accent) 65%,var(--em-border))}
+#app .ta-page .ta-hero.ta-branded .ta-submit:hover {background:color-mix(in srgb,var(--ta-accent) 40%,var(--em-panel-2))}
+#app .ta-page .ta-hero.ta-branded .ta-kicker .event-sim-badge {background:color-mix(in srgb,var(--ta-accent) 18%,var(--em-panel));color:var(--em-text-strong);border:1px solid color-mix(in srgb,var(--ta-accent) 45%,var(--em-border))}
+@media(min-width:980px){
+ /* Keep both leaderboards and buttons aligned, including a mixed generic/branded pair. */
+ html[data-game] #app .ta-page .ta-multi:has(.ta-branded) .ta-hero {grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr;min-height:0;padding:0}
+ #app .ta-page .ta-multi:has(.ta-branded) .ta-art {grid-column:1;grid-row:1;aspect-ratio:3/1;min-height:0;height:auto;padding:0;clip-path:none}
+ #app .ta-page .ta-multi:has(.ta-branded) .ta-art::after {display:none}
+ #app .ta-page .ta-multi:has(.ta-branded) .ta-mark {padding:8px;grid-template-columns:auto minmax(0,1fr);text-align:left;justify-items:start}
+ #app .ta-page .ta-multi:has(.ta-branded) .ta-hero-copy {grid-column:1;grid-row:2;display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:14px 18px;min-height:0}
+ #app .ta-page .ta-multi:has(.ta-branded) .ta-submit {position:static;width:100%;margin-top:auto;align-self:stretch}
+}
+@media(max-width:979px){
+ #app .ta-page.ta-common-month:has(.ta-branded) .ta-shared-heading {display:block}
+ #app .ta-page.ta-common-month:has(.ta-branded) .ta-month-banner {display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--em-border);border-radius:var(--em-radius-md);background:var(--em-panel)}
+ #app .ta-page.ta-common-month:has(.ta-branded) .ta-month-banner .ta-community-logo {width:44px;height:44px;flex-shrink:0}
+ #app .ta-page.ta-common-month:has(.ta-branded) .ta-month-banner h1 {margin:0;font-size:23px;line-height:1.15}
+ #app .ta-page.ta-common-month:has(.ta-branded) .ta-month-banner p {margin:4px 0 0;font-size:11px;color:var(--em-muted)}
+ #app .ta-page.ta-common-month:has(.ta-branded) .ta-month-stats,
+ #app .ta-page.ta-common-month:has(.ta-branded) .ta-heading .page-title,
+ #app .ta-page.ta-common-month:has(.ta-branded) .ta-hero .ta-academy {display:none}
+}
