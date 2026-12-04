@@ -8,7 +8,7 @@
 // - The bot checks membership and roles periodically, with a shorter window for administrative writes.
 //   The player's other servers are never looked at.
 // - No Discord server set for the community, or the bot cannot tell: no access (fail closed).
-import {administrators, fail, now} from './core.mjs';
+import {administrators, devAccountAllowed, privateDevelopment, fail, now} from './core.mjs';
 import {discordFetch, botToken} from './discord-api.mjs';
 
 export const PERMISSIONS = Object.freeze([
@@ -154,6 +154,11 @@ const STALE_ROLES = 7 * 24 * 3600;
 //   'forbidden' (member without site access), 'unavailable' (the server or the bot cannot be checked).
 export async function communityAccess(env, actor, community, {open = false, write = false} = {}) {
   const none = status => ({status, permissions:new Set(), manager:false});
+  if (privateDevelopment(env)) {
+    if (!actor.user) return none('anonymous');
+    if (!devAccountAllowed(env, actor.user.id)) return none('forbidden');
+    return {status:'member', permissions:new Set(ALL_PERMISSIONS), manager:true};
+  }
   const manager = Boolean(actor.user) && administrators(env).includes(actor.user.id);
   // Showcase (main address): everyone looks, signed in or not; only the platform managers change it.
   if (open) return manager ? {status:'member', permissions:new Set(ALL_PERMISSIONS), manager} : none('member');
