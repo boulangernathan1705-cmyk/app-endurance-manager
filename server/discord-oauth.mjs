@@ -1,7 +1,7 @@
 import {discoverMemberships} from './access.mjs';
 import {allCommunities} from './community.mjs';
 import {
-  DAY, SESSION_DAYS, cleanup, communityLabel, cookie, cookieNames, hash, now,
+  DAY, SESSION_DAYS, cleanup, communityLabel, cookie, cookieNames, devAccountAllowed, hash, now,
   origin, rateLimit, redirect, requireDiscord, returnPath, setCookie, siteOrigin, token
 } from './core.mjs';
 
@@ -41,6 +41,8 @@ export async function oauthCallback(request, env) {
     if (!profileResponse.ok) throw Error(`profile ${profileResponse.status}`);
     const profile = await profileResponse.json();
     if (!/^\d{15,22}$/.test(profile.id)) throw Error('identity');
+    // Reject before creating a user or a session, regardless of Discord roles.
+    if (!devAccountAllowed(env, profile.id)) return redirect(new URL(back).origin + '/?auth=denied', [clear, clearReturn]);
     const display = String(profile.global_name || profile.username || 'Pilote').slice(0, 32);
     const avatarHash = typeof profile.avatar === 'string' && /^[A-Za-z0-9_]{1,128}$/.test(profile.avatar) ? profile.avatar : '';
     const session = token();

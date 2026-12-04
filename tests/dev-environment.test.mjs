@@ -70,3 +70,37 @@ test('the dev site takes the production session cookies off every request', asyn
   const local = new Request('http://localhost:8787/', {headers:{Cookie:'__Host-em_session=local'}});
   assert.equal(withoutProductionCookies(local), local);
 });
+
+// The production and local environments are not affected by the private DEV gate.
+test('private DEV accepts only its two configured identities, independent of Discord roles', async () => {
+  const {privateDevelopment, devAccountAllowed, administrators} = await import('../server/core.mjs');
+  const {communityAccess, ALL_PERMISSIONS} = await import('../server/access.mjs');
+  const a='111111111111111111', b='222222222222222222', outsider='333333333333333333';
+  const env={SITE_ENV:'development',DEV_PRIVATE:'on',DEV_ALLOWED_DISCORD_IDS:a+','+b,ADMIN_DISCORD_IDS:outsider};
+  assert.equal(privateDevelopment(env),true);
+  assert.deepEqual(administrators(env),[a,b]);
+  for(const id of [a,b]) {
+    assert.equal(devAccountAllowed(env,id),true);
+    const result=await communityAccess(env,{user:{id}},{});
+    assert.equal(result.manager,true);
+    assert.deepEqual([...result.permissions],[...ALL_PERMISSIONS]);
+  }
+  assert.equal((await communityAccess(env,{user:{id:outsider}},{},{open:true})).status,'forbidden');
+  assert.equal((await communityAccess(env,{user:null},{},{open:true})).status,'anonymous');
+  assert.equal(devAccountAllowed({...env,DEV_ALLOWED_DISCORD_IDS:a},a),false);
+  assert.equal(devAccountAllowed({...env,DEV_ALLOWED_DISCORD_IDS:a+','+a},a),false);
+  assert.equal(devAccountAllowed({...env,DEV_ALLOWED_DISCORD_IDS:a+','+b+','+outsider},a),false);
+  assert.equal(devAccountAllowed({SITE_ENV:'production',DEV_PRIVATE:'on'},outsider),true);
+});
+test('private DEV blocks anonymous HTML, APIs and assets on both hosts before data access', async () => {
+  const env={SITE_ENV:'development',DEV_PRIVATE:'on',ASSETS:{fetch:()=>{throw Error('must not fetch assets');}}};
+  for(const host of ['dev.endurance-manager.app','dev2.endurance-manager.app']) {
+    for(const path of ['/','/lmu/','/api/events','/images/a.png','/app.js','/api/community/banner']) {
+      const response=await workerWithMigrations.fetch(new Request('https://'+host+path,{headers:{Accept:path==='/'?'text/html':'*/*'}}),env,{});
+      assert.equal(response.status,401,path);
+      assert.match(response.headers.get('Cache-Control'),/no-store/);
+    }
+  }
+  const config=JSON.parse(readFileSync(new URL('../wrangler.dev.jsonc',import.meta.url),'utf8').replace(/^\s*\/\/.*$/gm,''));
+  assert.deepEqual(config.assets.run_worker_first,['/*']);
+});

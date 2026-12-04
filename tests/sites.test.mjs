@@ -221,7 +221,53 @@ test('platform: no community is made on the test site; an empty community can be
 });
 
 test('dev.endurance-manager.app is a site of its own: a reserved name never names a community', async () => {
-  const {DB,call}=setup({APP_ORIGIN:'https://dev.endurance-manager.app',COMMUNITY:'commu-test'});
-  const session=await (await call('https://dev.endurance-manager.app/api/session')).json();
+  const admin='111111111111111111', other='222222222222222222', raw='a'.repeat(64);
+  const {DB,call}=setup({APP_ORIGIN:'https://dev.endurance-manager.app',COMMUNITY:'commu-test',DEV_ALLOWED_DISCORD_IDS:admin+','+other});
+  const anonymous=await call('https://dev.endurance-manager.app/api/session');
+  assert.equal(anonymous.status,401);
+  const hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+  DB.db.prepare("INSERT INTO users(id,name,created_at) VALUES(?,?,0)").run(admin,'Admin');
+  DB.db.prepare('INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,?)').run(hash,admin,4102444800);
+  const response=await call('https://dev.endurance-manager.app/api/session',{headers:{Cookie:`__Secure-em_dev_session=${raw}`}});
+  assert.equal(response.status,200);
+  const session=await response.json();
   assert.equal(session.community.slug,'commu-test','the community of the main address (COMMUNITY)');
+  assert.equal(session.manager,true);
+});
+
+test('private DEV refuses OAuth for outsiders and blocks any old outsider session', async () => {
+  const admin='111111111111111111', other='222222222222222222', outsider='333333333333333333';
+  const site='https://dev.endurance-manager.app';
+  const {DB,call}=setup({APP_ORIGIN:site,COMMUNITY:'commu-test',DEV_ALLOWED_DISCORD_IDS:admin+','+other});
+  const realFetch=globalThis.fetch;
+  try {
+    for(const id of [outsider,admin,other]) {
+      const start=await call(site+'/api/auth/discord');
+      assert.equal(start.status,302);
+      const jar=cookiesOf(start).map(value=>value.split(';')[0]).join('; ');
+      const state=new URL(start.headers.get('Location')).searchParams.get('state');
+      globalThis.fetch=async url=>Response.json(String(url).endsWith('/token')?{access_token:'mock'}:{id,username:'Test account'});
+      const callback=await call(site+'/api/auth/discord/callback?code=c&state='+state,{headers:{Cookie:jar}});
+      assert.equal(callback.status,302);
+      const sessionCookie=cookiesOf(callback).find(value=>value.startsWith('__Secure-em_dev_session='));
+      if(id===outsider) {
+        assert.equal(callback.headers.get('Location'),site+'/?auth=denied');
+        assert.equal(sessionCookie,undefined);
+        assert.equal(DB.db.prepare('SELECT COUNT(*) n FROM users WHERE id=?').get(id).n,0);
+      } else {
+        assert.ok(sessionCookie);
+        const session=await call(site+'/api/session',{headers:{Cookie:sessionCookie.split(';')[0]}});
+        assert.equal(session.status,200);
+        assert.equal((await session.json()).manager,true);
+      }
+    }
+  } finally {globalThis.fetch=realFetch;}
+  const raw='b'.repeat(64);
+  const hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+  DB.db.prepare("INSERT INTO users(id,name,created_at) VALUES(?,?,0)").run(outsider,'Outsider');
+  DB.db.prepare('INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,?)').run(hash,outsider,4102444800);
+  for(const path of ['/','/api/events','/images/a.png']) {
+    const response=await call(site+path,{headers:{Cookie:`__Secure-em_dev_session=${raw}`}});
+    assert.equal(response.status,403,path);
+  }
 });
