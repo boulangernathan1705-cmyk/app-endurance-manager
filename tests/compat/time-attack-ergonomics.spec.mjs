@@ -2,13 +2,14 @@ import {test,expect} from '@playwright/test';
 import {parisMonth} from '../../shared/season.mjs';
 const month=parisMonth();
 const png='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR2kAAAAASUVORK5CYII=';
-async function fixture(page,{count=2,pilots=50,manager=false}={}){
+async function fixture(page,{count=2,pilots=50,manager=false,native=false}={}){
  const errors=[],calls=[],writes=[];page.on('pageerror',e=>errors.push(e.message));
  let challenges=['ams2','acrally','acc'].slice(0,count).map((sim,index)=>({month,sim,car:'Voiture de compétition avec un nom particulièrement long',circuit:'Circuit ou rallye au nom particulièrement long pour vérifier le retour à la ligne',layout:index===1?'Spéciale avec un nom très long':'Tracé complet',dlc:index===1,description:'',photos:[],version:1,entries:Array.from({length:pilots},(_,i)=>({id:i===4?'self':'pilot-'+i,name:i===4?'Pilote connecté':'Pilote '+i+' au nom particulièrement long',ms:80500+i*123,...(i===0?{avatarUrl:'https://cdn.discordapp.com/ta-avatar.png'}:{})}))}));
+ if(native)challenges=challenges.map(c=>({...c,month:'2026-12',car:c.sim==='ams2'?'Sprint Race':'Subaru Impreza S3 de 1993',circuit:c.sim==='ams2'?'Jerez Moto':'Rally de Suède/ Spécial de Vargasen',layout:'',version:c.sim==='ams2'?3:5,description:c.sim==='acrally'?'Ransbysätter Sud  Variante 8/8':'',photos:Array.from({length:c.sim==='ams2'?1:4},()=>('data:image/png;base64,'+png))}));
  await page.route('**/ta-avatar.png',r=>r.fulfill({contentType:'image/png',body:Buffer.from(png,'base64')}));
  await page.route('**/api/**',async route=>{
   const req=route.request(),u=new URL(req.url());calls.push(u.pathname);let data={ok:true};
-  if(u.pathname==='/api/session')data={user:{id:'111111111111111111',name:'Pilote connecté',communityIntroSeen:true},access:'member',permissions:['access',...(manager?['time_attack']:[])],soloRaces:true,eventTdz:true,timeAttackPreview:true,timeAttackLive:true,community:{id:'tdz',slug:'tdz',name:'TDZ'}};
+  if(u.pathname==='/api/session')data={user:{id:'111111111111111111',name:'Pilote connecté',communityIntroSeen:true},access:'member',permissions:['access',...(manager?['time_attack']:[])],soloRaces:true,eventTdz:true,timeAttackPreview:true,timeAttackLive:true,community:{id:native?'e0a1c0de-0000-4000-8000-000000000001':'tdz',slug:'tdz',name:'TDZ'}};
   else if(['/api/events','/api/races'].includes(u.pathname))data={events:[]};
   else if(u.pathname==='/api/participants')data={participants:[]};
   else if(u.pathname.includes('notifications'))data={notifications:[],unread:0};
@@ -62,4 +63,17 @@ test('quick entry, automatic formatting, improvement and read-only archives',asy
  await card.getByRole('button',{name:'Améliorer mon chrono'}).click();await card.locator('[data-ta-lap]').fill('119000');await card.getByRole('button',{name:'Enregistrer',exact:true}).click();
  await expect(card.locator('.ta-own .ta-time')).toHaveText('1:19.000');expect(writes.map(w=>w.ms)).toEqual([80500,79000]);
  await page.getByRole('button',{name:'Archives',exact:true}).click();await expect(page.locator('.ta-challenge')).toHaveCount(1);await expect(page.locator('.ta-period')).toContainText('lecture seule');await expect(page.locator('.ta-submit')).toHaveCount(0);expect(errors).toEqual([]);
+});
+
+test('native menu trial preserves live TDZ standings and original screenshot access',async({page})=>{
+ await page.setViewportSize({width:1440,height:900});const {errors}=await fixture(page,{native:true,pilots:8});
+ const ams=page.locator('.ta-native-menu.ta-native-ams2'),rally=page.locator('.ta-native-menu.ta-native-acrally');
+ await expect(ams).toContainText('Sprint Race');await expect(ams).toContainText('Jerez Moto');
+ await expect(rally).toContainText('Vargasen');await expect(rally).toContainText('Ransbysätter Sud');
+ const board=page.locator('.ta-native-ranking');await expect(board.locator('.ta-line:not(.ta-table-head)')).toHaveCount(8);
+ await expect(board.locator('.ta-own')).toContainText('Pilote connecté');
+ await rally.locator('.ta-native-capture').first().click();await expect(page.locator('.ta-image-dialog')).toBeVisible();
+ await page.locator('[data-ta-close-image]').click();await expect(page.locator('.ta-image-dialog')).not.toBeVisible();
+ for(const width of [320,390,1440]){await page.setViewportSize({width,height:900});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();}
+ expect(errors).toEqual([]);
 });
