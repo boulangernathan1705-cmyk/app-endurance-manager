@@ -2,6 +2,7 @@ import './validate-image-assets.mjs';
 import {mkdir, copyFile, cp, writeFile, rm, readFile, access} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {buildPitCatalogue} from './pit-catalog.mjs';
+import {assertPublicPlugin} from './plugin-edition.mjs';
 import {posix} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {changelogHtml} from './changelog.mjs';
@@ -174,6 +175,7 @@ const pluginDir = root + 'connectors/simhub-plugin/v0/';
 if (await access(pluginDir + 'EnduranceManager.SimHub.dll').then(() => true, () => false)) {
   const dll = await readFile(pluginDir + 'EnduranceManager.SimHub.dll');
   const info = JSON.parse((await readFile(pluginDir + 'plugin.json', 'utf8')).replace(/^\uFEFF/, ''));
+  assertPublicPlugin(info);
   const sha256 = createHash('sha256').update(dll).digest('hex');
   if (!/^\d+\.\d+\.\d+$/.test(info.version || '')) throw new Error('connectors/simhub-plugin/v0/plugin.json : version attendue au format 1.2.3.');
   if (info.size !== dll.length || String(info.sha256).toLowerCase() !== sha256) throw new Error('connectors/simhub-plugin/v0 : plugin.json ne correspond pas à la DLL (taille ou empreinte).');
