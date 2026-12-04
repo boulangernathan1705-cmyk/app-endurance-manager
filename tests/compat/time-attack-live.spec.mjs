@@ -1,18 +1,6 @@
 import {test,expect} from '@playwright/test';
 import {parisMonth} from '../../shared/season.mjs';
 
-const checkComboIconAlignment=async card=>{
- const details=card.locator('[data-ta-detail]');
- for(const detail of await details.all()){
-  const offset=await detail.evaluate(el=>{
-   const icon=el.querySelector('.ta-detail-icon').getBoundingClientRect();
-   const value=el.querySelector('.ta-detail-value');
-   const box=value.getBoundingClientRect(),lineHeight=parseFloat(getComputedStyle(value).lineHeight);
-   return Math.abs((icon.top+icon.height/2)-(box.top+lineHeight/2));
-  });
-  expect(offset).toBeLessThan(2);
- }
-};
 
 test('live TDZ challenge never shows preview data and saves through the API',async({page})=>{
  const month=parisMonth(),challenge={month,sim:'ams2',car:'Vraie voiture',circuit:'Vrai circuit',description:'',photo:'',dlc:false,version:1};
@@ -87,23 +75,18 @@ test('multi-sim live cards, independent laps and four decoded PNG images',async(
  await page.goto('/lmu/#time-attack');
  const cards=page.locator('.ta-challenge'),first=cards.nth(0),second=cards.nth(1);
  await expect(cards).toHaveCount(2);
- await expect(first.locator('[data-ta-detail=flag]')).toContainText('Circuit');
- await expect(first.locator('[data-ta-detail=car]')).toContainText('Ultima');
- await expect(second.locator('[data-ta-detail=mountain] .ta-detail-value')).toHaveText('Rally de Suède');
- await expect(second.locator('[data-ta-detail=route] .ta-detail-value')).toHaveText('Vargasen');
- await expect(second.locator('[data-ta-detail=route] small')).toHaveText('Spéciale');
- await expect(second.locator('.ta-hero-copy .event-sim-badge')).toHaveCount(0);
- await expect(first.locator('.ta-hero-copy .event-sim-badge')).toHaveCount(0);
- await expect(second.locator('.ta-banner-sim')).toHaveText('Assetto Corsa Rally');
- await expect(first.locator('.ta-banner-sim')).toHaveText('Automobilista 2');
- await expect(first.locator('[data-ta-detail=route]')).toContainText('Circuit complet');
- await checkComboIconAlignment(first);
- await checkComboIconAlignment(second);
+ await expect(first.locator('.ta-native-menu')).toContainText('Cadwell Park');
+ await expect(first.locator('.ta-native-menu')).toContainText('Ultima');
+ await expect(first.locator('.ta-native-menu')).toContainText('Circuit complet');
+ await expect(second.locator('.ta-native-menu')).toContainText('Rally de Suède');
+ await expect(second.locator('.ta-native-menu')).toContainText('Vargasen');
+ await expect(second.locator('.ta-native-menu')).toContainText('Spéciale');
+ await expect(page.locator('.ta-simulator-banner,.ta-banner-signature,.ta-art')).toHaveCount(0);
  await expect(page.locator('.ta-month-banner h1')).toHaveText('TIME ATTACK');
  await expect(page.locator('[data-ta-stat="challenges"] strong')).toHaveText('2');
 
  const [a,b]=await Promise.all([first.boundingBox(),second.boundingBox()]);
- expect(b.x).toBeGreaterThan(a.x+a.width-1);
+ expect(b.y).toBeGreaterThan(a.y+a.height-1);
  await second.getByRole('button',{name:'Ajouter mon chrono'}).click();
  await second.locator('[data-ta-lap]').fill('342500');
  await second.getByRole('button',{name:'Enregistrer',exact:true}).click();
@@ -134,15 +117,8 @@ test('multi-sim live cards, independent laps and four decoded PNG images',async(
  await wizard.getByRole('button',{name:'Continuer'}).click();
  await wizard.getByRole('button',{name:'Enregistrer les modifications'}).click();
  await expect(second.locator('.ta-gallery summary')).toContainText('4');
- await expect(first.locator('.ta-simulator-banner')).toHaveAttribute('src','/images/time-attack/ams2-time-attack.webp');
- await expect(second.locator('.ta-simulator-banner')).toHaveAttribute('src','/images/time-attack/acrally-time-attack.webp');
- for(const card of [first,second]){
-  await expect(card.locator('.ta-simulator-banner')).toBeVisible();
-  await expect(card.locator('.ta-banner-signature')).toBeVisible();
-  await expect(card.locator('.ta-banner-signature strong,.ta-banner-signature small')).toHaveCount(0);
-  await expect.poll(()=>card.locator('.ta-simulator-banner').evaluate(img=>img.complete&&img.naturalWidth===1200&&img.naturalHeight===400)).toBeTruthy();
-  await expect(card.locator('.ta-sim-logo')).toHaveCount(0);
- }
+ await expect(page.locator('.ta-simulator-banner,.ta-banner-signature,.ta-art')).toHaveCount(0);
+ await expect(second.locator('.ta-crop-full')).toBeVisible();
  await expect(second.locator('.ta-hero-copy .ta-academy')).toHaveCount(0);
  expect(writes[0].sim).toEqual('acrally');
  expect(writes[1].circuit).toBe('Rally de Suède/ Spécial de Vargasen');
@@ -158,16 +134,10 @@ test('multi-sim live cards, independent laps and four decoded PNG images',async(
  await expect(page.locator('.ta-month-stats')).toBeVisible();
  await expect(second.locator('.ta-hero-copy .ta-academy')).toHaveCount(0);
  for(const card of [first,second]){
-  await checkComboIconAlignment(card);
-  const bannerBox=await card.locator('.ta-simulator-banner').boundingBox();
-  const signature=await card.locator('.ta-banner-signature').boundingBox();
-  expect(signature.x).toBeGreaterThanOrEqual(bannerBox.x-1);
-  expect(Math.abs(signature.x+signature.width-(bannerBox.x+bannerBox.width))).toBeLessThan(2);
+  await expect(card.locator('.ta-native-menu')).toBeVisible();
+  await expect(card.locator('.ta-simulator-banner,.ta-banner-signature,.ta-art')).toHaveCount(0);
   await expect(card.locator('.ta-period')).toHaveCount(0);
   await expect(card.locator('.ta-deadline')).toHaveCount(0);
-  expect(await card.locator('.ta-banner-signature').evaluate(el=>getComputedStyle(el).backgroundImage.includes('linear-gradient'))).toBeTruthy();
-  expect(await card.locator('.ta-banner-signature').evaluate(el=>el.scrollHeight<=el.clientHeight+1&&el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
-  expect(Math.abs(bannerBox.width/bannerBox.height-4)).toBeLessThan(.03);
  }
  const [mobileA,mobileB]=await Promise.all([first.boundingBox(),second.boundingBox()]);
  expect(mobileB.y).toBeGreaterThan(mobileA.y+mobileA.height-1);

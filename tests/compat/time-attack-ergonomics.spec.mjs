@@ -9,7 +9,7 @@ async function fixture(page,{count=2,pilots=50,manager=false,native=false}={}){
  await page.route('**/ta-avatar.png',r=>r.fulfill({contentType:'image/png',body:Buffer.from(png,'base64')}));
  await page.route('**/api/**',async route=>{
   const req=route.request(),u=new URL(req.url());calls.push(u.pathname);let data={ok:true};
-  if(u.pathname==='/api/session')data={user:{id:'111111111111111111',name:'Pilote connecté',communityIntroSeen:true},access:'member',permissions:['access',...(manager?['time_attack']:[])],soloRaces:true,eventTdz:true,timeAttackPreview:true,timeAttackLive:true,community:{id:native?'e0a1c0de-0000-4000-8000-000000000001':'tdz',slug:'tdz',name:'TDZ'}};
+  if(u.pathname==='/api/session')data={user:{id:'111111111111111111',name:'Pilote connecté',communityIntroSeen:true},access:'member',permissions:['access',...(manager?['time_attack']:[])],soloRaces:true,eventTdz:true,timeAttackPreview:true,timeAttackLive:true,community:{id:'tdz',slug:'tdz',name:'TDZ'}};
   else if(['/api/events','/api/races'].includes(u.pathname))data={events:[]};
   else if(u.pathname==='/api/participants')data={participants:[]};
   else if(u.pathname.includes('notifications'))data={notifications:[],unread:0};
@@ -32,10 +32,10 @@ for(const width of [320,360,390,430,760,761,1024,1440])test('complete standings 
   await expect(card.locator('.ta-avatar').nth(1)).toHaveText('P1');
   await expect(card.locator('.ta-line:not(.ta-table-head)').nth(1).locator('.ta-gap')).toHaveText('+0.123');
   expect(await card.locator('.ta-submit').evaluate(el=>el.getBoundingClientRect().top>el.previousElementSibling.getBoundingClientRect().top)).toBeTruthy();
-  expect(await card.locator('.ta-banner-signature').evaluate(el=>getComputedStyle(el).getPropertyValue('--ta-accent'))).toBe(await card.locator('.ta-submit').evaluate(el=>getComputedStyle(el).getPropertyValue('--ta-accent')));
+  if(await card.locator('.ta-native-menu').count()){await expect(card.locator('.ta-simulator-banner,.ta-banner-signature,.ta-art')).toHaveCount(0);}else{await expect(card.locator('.ta-banner-signature')).toBeVisible();}
   expect(await card.locator('.ta-board').evaluate(el=>getComputedStyle(el).overflowY)).not.toMatch(/auto|scroll/);
  }
- if(process.env.TA_CAPTURES&&[390,1440].includes(width)){await page.locator('.ta-simulator-banner').first().evaluate(img=>img.decode());await page.screenshot({path:process.env.TA_CAPTURES+'/time-attack-'+width+'.png'});}
+ if(process.env.TA_CAPTURES&&[390,1440].includes(width)){await page.screenshot({path:process.env.TA_CAPTURES+'/time-attack-'+width+'.png'});}
  await expect(cards.first().locator('.ta-avatar img')).toHaveAttribute('src','https://cdn.discordapp.com/ta-avatar.png');
  const shortcuts=page.locator('.ta-shortcuts');await expect(shortcuts.locator('[data-ta-jump]')).toHaveCount(4);
  const requestCount=calls.filter(p=>p==='/api/time-attack').length;
@@ -70,10 +70,19 @@ test('native menu trial preserves live TDZ standings and original screenshot acc
  const ams=page.locator('.ta-native-menu.ta-native-ams2'),rally=page.locator('.ta-native-menu.ta-native-acrally');
  await expect(ams).toContainText('Sprint Race');await expect(ams).toContainText('Jerez Moto');
  await expect(rally).toContainText('Vargasen');await expect(rally).toContainText('Ransbysätter Sud');
+ await expect(page.locator('.ta-simulator-banner,.ta-banner-signature,.ta-art')).toHaveCount(0);
  const board=page.locator('.ta-native-ranking');await expect(board.locator('.ta-line:not(.ta-table-head)')).toHaveCount(8);
  await expect(board.locator('.ta-own')).toContainText('Pilote connecté');
  await rally.locator('.ta-native-capture').first().click();await expect(page.locator('.ta-image-dialog')).toBeVisible();
  await page.locator('[data-ta-close-image]').click();await expect(page.locator('.ta-image-dialog')).not.toBeVisible();
  for(const width of [320,390,1440]){await page.setViewportSize({width,height:900});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();}
  expect(errors).toEqual([]);
+});
+
+test('native layout remains active without photos, for unrelated month and versions',async({page})=>{
+ await fixture(page,{count:2,pilots:2});
+ await expect(page.locator('.ta-native-menu')).toHaveCount(2);
+ await expect(page.locator('.ta-simulator-banner,.ta-banner-signature,.ta-art')).toHaveCount(0);
+ await expect(page.locator('.ta-native-ranking')).toBeVisible();
+ await expect(page.locator('.ta-native-capture')).toHaveCount(0);
 });
