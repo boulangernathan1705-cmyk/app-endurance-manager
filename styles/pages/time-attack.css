@@ -201,9 +201,15 @@ html[data-game] #app .ta-home-card:is(:hover,:focus-visible) { border-color:var(
 #app .ta-media-fields .ta-edit-gallery:empty {display:none}
 #app .ta-media-fields .ta-logo-edit {display:flex;align-items:center;gap:10px}
 #app .ta-sim-logo,#app .ta-logo-edit img {width:48px;height:40px;object-fit:contain}
-#app .ta-image-dialog {max-width:min(95vw,1300px);max-height:92vh;padding:12px;border:1px solid var(--em-border);border-radius:var(--em-radius-md);background:var(--em-panel);color:var(--em-text);box-sizing:border-box}
+/* Keep the top-layer viewer inside the viewport, including when WebKit
+   opens it far down a long full-width challenge. The close control never
+   moves as the capture decodes. */
+#app .ta-image-dialog {position:fixed;inset:0;margin:auto;width:min(95vw,1300px);max-width:95vw;height:min(88vh,900px);max-height:88vh;padding:12px;border:1px solid var(--em-border);border-radius:var(--em-radius-md);background:var(--em-panel);color:var(--em-text);box-sizing:border-box;overflow:hidden}
+#app .ta-image-dialog[open] {display:grid;grid-template-rows:44px minmax(0,1fr);gap:8px}
 #app .ta-image-dialog::backdrop {background:rgba(0,0,0,.8)}
-#app .ta-image-dialog img {display:block;max-width:100%;max-height:78vh;object-fit:contain;margin:8px auto 0}
+#app .ta-image-dialog [data-ta-close-image] {justify-self:end;align-self:start;min-height:44px;min-width:80px;position:relative;z-index:1}
+#app .ta-image-dialog img {display:block;width:100%;height:100%;min-width:0;min-height:0;max-width:100%;max-height:100%;object-fit:contain;margin:0}
+@supports(height:88dvh){#app .ta-image-dialog {height:min(88dvh,900px);max-height:88dvh}}
 #app .ta-home-combo {display:grid;gap:4px;min-width:0;padding:4px 0}
 #app .ta-home-combo p {margin:0;font-size:var(--em-text-sm);overflow-wrap:anywhere}
 #app .ta-archive-controls {display:flex;gap:12px;flex-wrap:wrap}
@@ -337,65 +343,85 @@ html:has(.ta-live),body:has(.ta-live) {overflow-x:clip}
 
 #app .ta-live .ta-shortcuts .ta-to-top {position:sticky;right:0;background:var(--em-panel)}
 
-/* Native menu prototype: real uploaded crops and live data, not flattened
-   artwork. The standard cards remain the fallback for other combos. */
-html[data-game] #app .ta-live .ta-challenge .ta-native-menu {display:grid;gap:8px;padding:10px;background:#262626;color:#f2f2f2;border-radius:0;font-family:"Roboto","Arial",sans-serif}
-#app .ta-live .ta-native-challenge {border-radius:0;border-color:#393939;background:#262626}
-#app .ta-live .ta-native-header {display:flex;flex-direction:column;gap:3px;padding:2px 3px 4px;min-width:0}
-#app .ta-live .ta-native-header > span {font-size:11px;color:#b9b9b9}
-#app .ta-live .ta-native-header > strong {font-size:clamp(17px,2vw,24px);font-weight:500;line-height:1.15;color:#fff}
+
+/* Native game menus: no panoramic artwork, no rounded web-card chrome.
+   Full-width challenges preserve the game-menu proportions. */
+#app .ta-live .ta-challenges:has(.ta-native-challenge) {grid-template-columns:minmax(0,1fr)}
+#app .ta-live .ta-challenge.ta-native-challenge {container-type:inline-size;border-radius:0;border:1px solid #393939;background:#262626;color:#f2f2f2}
+html[data-game] #app .ta-live .ta-challenge .ta-native-menu {display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:12px;background:#262626;color:#f2f2f2;border-radius:0;font-family:"Roboto","Arial",sans-serif}
+#app .ta-live .ta-native-header {display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;padding:0 2px 6px;min-width:0}
+#app .ta-live .ta-native-header > span {font-size:12px;color:#c1c1c1}
+#app .ta-live .ta-native-header > strong {font-size:clamp(20px,3vw,32px);font-weight:300;line-height:1.15;color:#fff}
 #app .ta-live .ta-native-capture {position:relative;display:block;width:100%;min-width:0;min-height:0;border:0;border-radius:0;padding:0;background:#262626;box-shadow:none;overflow:hidden;text-align:left;cursor:zoom-in}
 #app .ta-live .ta-native-capture:focus-visible {outline:2px solid #fff;outline-offset:2px;z-index:1}
 #app .ta-live .ta-native-capture img {position:absolute;display:block;max-width:none;height:auto;margin:0;object-fit:initial}
-#app .ta-live .ta-native-ams2-pane {display:grid;grid-template-columns:minmax(0,27%) minmax(0,1fr);gap:10px;align-items:start;background:#262626}
+#app .ta-live .ta-crop-full img {position:static;width:100%;max-height:520px;object-fit:contain}
+#app .ta-live .ta-native-upload {background:#262626}
+#app .ta-live .ta-native-value {display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
+#app .ta-live .ta-native-value small {font-size:13px;font-weight:400;color:#d0d0d0}
+#app .ta-live .ta-native-value strong {font-size:clamp(16px,2vw,24px);font-weight:400;color:#fff;line-height:1.2}
+#app .ta-live .ta-native-ams2-pane {display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:start;background:#262626}
+#app .ta-live .ta-native-ams2-pane.ta-has-native-recipe {grid-template-columns:minmax(0,16%) minmax(0,15%) minmax(0,1fr)}
 #app .ta-live .ta-native-ams2-rail {min-width:0;border-right:1px solid #393939;padding-right:5px}
 #app .ta-live .ta-crop-ams2-rail {aspect-ratio:190/590}
 #app .ta-live .ta-crop-ams2-rail img {width:647.368%;left:-13.158%;top:-8.983%}
-#app .ta-live .ta-native-ams2-car {display:grid;gap:6px;min-width:0;align-content:start}
-#app .ta-live .ta-native-ams2-heading {color:#b0b0b0;font-size:clamp(16px,2vw,25px);font-weight:300}
-#app .ta-live .ta-native-ams2-car .ta-car {font-size:clamp(17px,2vw,25px);font-weight:400;color:#fff}
+#app .ta-live .ta-native-ams2-selected {padding-top:48px}
+#app .ta-live .ta-crop-ams2-selected {aspect-ratio:173/74}
+#app .ta-live .ta-crop-ams2-selected img {width:710.983%;left:-130.058%;top:-135.135%}
+#app .ta-live .ta-native-ams2-car {display:grid;gap:8px;min-width:0;align-content:start}
+#app .ta-live .ta-native-ams2-heading {color:#b0b0b0;font-size:clamp(17px,2.4vw,32px);font-weight:300}
+#app .ta-live .ta-native-ams2-car .ta-car {font-size:clamp(20px,2.8vw,36px);font-weight:300;color:#fff}
 #app .ta-live .ta-crop-ams2-car {aspect-ratio:790/302}
 #app .ta-live .ta-crop-ams2-car img {width:155.696%;left:-54.684%;top:-48.013%}
-#app .ta-live .ta-native-ams2-track {display:grid;gap:4px;padding:10px;border:1px solid #777;background:#333}
-#app .ta-live .ta-native-ams2-track small {color:#bbb}
-#app .ta-live .ta-native-menu h2 {font-size:clamp(15px,1.7vw,21px);font-weight:400;color:#fff}
+#app .ta-live .ta-crop-ams2-stats {aspect-ratio:770/115}
+#app .ta-live .ta-crop-ams2-stats img {width:159.740%;left:-56.364%;top:-395.652%}
+#app .ta-live .ta-native-ams2-track {display:flex;flex-wrap:wrap;gap:8px 24px;padding:10px 12px;border:1px solid #777;background:#333}
 html[data-game] #app .ta-live .ta-challenge .ta-native-menu.ta-native-acrally {background:linear-gradient(115deg,#302c2e,#211e25);font-family:"Arial Narrow","Roboto Condensed",Arial,sans-serif}
 #app .ta-live .ta-native-acrally .ta-native-header > strong {font-weight:800}
-#app .ta-live .ta-native-rally-panes {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;align-items:stretch}
+#app .ta-live .ta-native-rally-panes {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;align-items:stretch}
 #app .ta-live .ta-native-tile {min-width:0;display:grid;grid-template-rows:auto 1fr auto;background:#3d4350}
 #app .ta-live .ta-native-tile:nth-child(2) {background:#606060}
-#app .ta-live .ta-crop-rally-track,#app .ta-live .ta-crop-rally-car {aspect-ratio:663/244}
-#app .ta-live .ta-crop-rally-track img {width:211.161%;left:-4.072%;top:-25.41%}
-#app .ta-live .ta-crop-rally-car img {width:211.161%;left:-105.279%;top:-25.41%}
-#app .ta-live .ta-native-label {padding:8px;display:grid;gap:3px;align-content:end;overflow-wrap:anywhere}
-#app .ta-live .ta-native-label small {color:#d2d2d2;font-size:11px}
-#app .ta-live .ta-native-label .ta-car {color:#fff;font-size:clamp(15px,1.7vw,21px);font-weight:500}
-#app .ta-live .ta-native-strip {margin:0 5px 5px;background:#222b3c;color:#fff;text-align:center;padding:8px 3px;font-size:11px;font-weight:600}
+#app .ta-live .ta-crop-rally-track,#app .ta-live .ta-crop-rally-car {aspect-ratio:663/312}
+#app .ta-live .ta-crop-rally-track img {width:211.161%;left:-4.072%;top:-19.551%}
+#app .ta-live .ta-crop-rally-car img {width:211.161%;left:-105.279%;top:-19.551%}
+#app .ta-live .ta-native-label {padding:8px;display:grid;gap:6px;align-content:end;overflow-wrap:anywhere}
+#app .ta-live .ta-native-strip {margin:0 7px 7px;background:#222b3c;color:#fff;text-align:center;padding:10px 3px;font-size:clamp(11px,1.3vw,16px);font-weight:600;border:0;border-radius:0;box-shadow:none}
 #app .ta-live .ta-native-tile:nth-child(2) .ta-native-strip {background:#393638}
 #app .ta-live .ta-native-variant {padding:4px;background:#3c393c}
 #app .ta-live .ta-crop-variant {aspect-ratio:1385/280}
 #app .ta-live .ta-crop-variant img {width:101.083%;left:-.505%;top:-1.071%}
-#app .ta-live .ta-native-variant-label {background:#d30b0b;color:white;text-align:center;padding:7px;line-height:1.3;font-size:13px;font-weight:600;overflow-wrap:anywhere}
+#app .ta-live .ta-native-variant-label {background:#d30b0b;color:white;text-align:center;padding:8px;line-height:1.3;font-size:clamp(13px,1.6vw,20px);font-weight:600;overflow-wrap:anywhere}
 #app .ta-live .ta-challenge .ta-native-footer {padding:5px 0 0;color:#ddd}
 #app .ta-live .ta-native-footer .ta-meta,#app .ta-live .ta-native-footer .ta-detail-icon {color:#ccc}
-#app .ta-live .ta-native-acrally .ta-board {background:linear-gradient(105deg,#242221,#34333c 65%,#282525);border-top:1px solid #454047;border-radius:0;color:#f0eeee;font-family:"Arial Narrow","Roboto Condensed",Arial,sans-serif;padding:9px}
+#app .ta-live .ta-native-challenge .ta-board {background:#292929;border-top:1px solid #454047;border-radius:0;color:#f0eeee;padding:10px 12px}
+#app .ta-live .ta-native-acrally .ta-board {background:linear-gradient(105deg,#242221,#34333c 65%,#282525);font-family:"Arial Narrow","Roboto Condensed",Arial,sans-serif}
+#app .ta-live .ta-native-acrally .ta-board-head {background:#d30b0b;padding:9px;margin-bottom:4px}
 #app .ta-live .ta-native-acrally .ta-board-head h2 {text-transform:uppercase;color:#fff}
-#app .ta-live .ta-native-acrally .ta-board-meta,#app .ta-live .ta-native-acrally .ta-quick-entry {color:#ccc}
-#app .ta-live .ta-native-ranking .ta-line {grid-template-columns:25px minmax(0,1fr) minmax(0,1fr) 76px 61px;gap:5px;padding:6px 3px;border-bottom:1px solid #ffffff20;background:#1112;font-size:12px;color:#eee}
-#app .ta-live .ta-native-ranking .ta-table-head {background:#16161680;color:#ddd;font-size:11px;font-weight:400}
-#app .ta-live .ta-native-ranking .ta-line > .ta-native-model {text-align:left;overflow-wrap:anywhere;min-width:0;font-size:11px}
+#app .ta-live .ta-native-challenge .ta-board-meta,#app .ta-live .ta-native-challenge .ta-quick-entry {color:#eee}
+#app .ta-live .ta-native-ranking .ta-line {grid-template-columns:36px minmax(0,1.2fr) minmax(0,1.4fr) minmax(55px,.6fr) minmax(55px,.6fr) 92px 74px;gap:6px;padding:6px 5px;border-bottom:1px solid #ffffff20;background:#1112;font-size:13px;color:#eee}
+#app .ta-live .ta-native-ranking .ta-table-head {background:#16161680;color:#ddd;font-size:12px;font-weight:400}
+#app .ta-live .ta-native-ranking .ta-line > :is(.ta-native-model,.ta-native-class,.ta-native-penalty) {text-align:left;overflow-wrap:anywhere;min-width:0}
 #app .ta-live .ta-native-ranking .ta-line .ta-name {font-weight:400;gap:5px}
-#app .ta-live .ta-native-ranking .ta-avatar {width:21px;height:21px;flex-basis:21px;border-radius:2px;font-size:9px}
-#app .ta-live .ta-native-ranking .ta-line .ta-time,#app .ta-live .ta-native-ranking .ta-line .ta-gap,#app .ta-live .ta-native-ranking .ta-pos {color:#eee;font-size:12px;font-weight:400}
+#app .ta-live .ta-native-ranking .ta-avatar {width:22px;height:22px;flex-basis:22px;border-radius:2px;font-size:9px}
+#app .ta-live .ta-native-ranking .ta-line .ta-time,#app .ta-live .ta-native-ranking .ta-line .ta-gap,#app .ta-live .ta-native-ranking .ta-pos {color:#eee;font-size:13px;font-weight:400}
 #app .ta-live .ta-native-ranking .ta-own {background:linear-gradient(90deg,#9c1515,#8a222466);box-shadow:inset 4px 0 #e21515}
 #app .ta-live .ta-native-ranking .ta-own small {color:#fff}
 #app .ta-live .ta-challenge.ta-native-acrally .ta-submit {background:#fff;color:#161616;border-radius:0;border:0;text-transform:uppercase;font-weight:750}
-@media(max-width:760px){
+#app .ta-live .ta-challenge.ta-native-ams2 .ta-submit {background:#3d3d3d;color:#fff;border:1px solid #ddd;border-radius:0}
+#app .ta-live .ta-native-ams2 .ta-line {border-color:#ffffff20}
+#app .ta-live .ta-native-ams2 .ta-line .ta-pos,#app .ta-live .ta-native-ams2 .ta-line .ta-time {color:#fff}
+#app .ta-live .ta-native-ams2 .ta-line .ta-gap,#app .ta-live .ta-native-ams2 .ta-table-head {color:#ccc}
+#app .ta-live .ta-native-ams2 .ta-line.ta-own {background:#582222;box-shadow:inset 3px 0 #c60000}
+@container(max-width:760px){
  #app .ta-live .ta-native-ranking .ta-line {grid-template-columns:22px minmax(0,1fr) 78px 59px;gap:5px}
- #app .ta-live .ta-native-ranking .ta-native-model {display:none}
- #app .ta-live .ta-native-ranking .ta-line .ta-pos,#app .ta-live .ta-native-ranking .ta-line .ta-name,#app .ta-live .ta-native-ranking .ta-line .ta-time,#app .ta-live .ta-native-ranking .ta-line .ta-gap,#app .ta-live .ta-native-ranking .ta-table-head > :nth-child(4) {grid-column:auto;grid-row:auto}
+ #app .ta-live .ta-native-ranking :is(.ta-native-model,.ta-native-class,.ta-native-penalty) {display:none}
+ #app .ta-live .ta-native-ranking .ta-line :is(.ta-pos,.ta-name,.ta-time,.ta-gap),#app .ta-live .ta-native-ranking .ta-table-head > :nth-child(4) {grid-column:auto;grid-row:auto}
+ #app .ta-live .ta-native-ams2-pane.ta-has-native-recipe {grid-template-columns:minmax(0,21%) minmax(0,1fr)}
+ #app .ta-live .ta-native-ams2-selected {display:none}
 }
-@media(max-width:380px){
+@container(max-width:440px){
  #app .ta-live .ta-native-rally-panes {grid-template-columns:minmax(0,1fr)}
- #app .ta-live .ta-native-ams2-pane {grid-template-columns:minmax(0,23%) minmax(0,1fr)}
+ #app .ta-live .ta-native-ams2-pane.ta-has-native-recipe {grid-template-columns:minmax(0,1fr)}
+ #app .ta-live .ta-native-ams2-rail {display:none}
+ #app .ta-live .ta-native-menu {padding:8px}
 }
