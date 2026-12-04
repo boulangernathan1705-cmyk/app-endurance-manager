@@ -1,6 +1,7 @@
 import './validate-image-assets.mjs';
 import {mkdir, copyFile, cp, writeFile, rm, readFile, access} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
+import {buildPitCatalogue} from './pit-catalog.mjs';
 import {posix} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {changelogHtml} from './changelog.mjs';
@@ -186,6 +187,13 @@ if (await access(pluginDir + 'EnduranceManager.SimHub.dll').then(() => true, () 
   }
 }
 
+// Independent static catalogue: no D1, no accounts or runtime server writes.
+const pits=buildPitCatalogue(JSON.parse(await readFile(root+'connectors/simhub-plugin/pit-catalogue.json','utf8')));
+const pitFolder=new URL('downloads/simhub/pits/v1/',out);
+await mkdir(pitFolder,{recursive:true});
+await writeFile(new URL('catalogue-'+pits.manifest.sha256+'.json',pitFolder),pits.body);
+await writeFile(new URL('revision.json',pitFolder),JSON.stringify(pits.manifest)+'\n');
+
 // Module preloads: each page lists every module its scripts import (and their own imports), so the browser
 // fetches them all at once instead of discovering them one level at a time.
 const staticImportPattern = /(?:^|[;\n])\s*(?:import|export)\s*(?:[\w*{}\s,$]+\s*from\s*)?['"]([^'"]+)['"]/g;
@@ -269,6 +277,9 @@ await writeFile(new URL('_headers', out), `/*
 
 /downloads/*
   X-Robots-Tag: noindex, nofollow
+
+/downloads/simhub/pits/v1/revision.json
+  Cache-Control: no-cache, max-age=0, must-revalidate
 
 https://app.endurance-manager.workers.dev/*
   X-Robots-Tag: noindex, nofollow
