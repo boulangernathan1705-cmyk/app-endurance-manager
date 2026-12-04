@@ -54,6 +54,9 @@ test('live TDZ challenge never shows preview data and saves through the API',asy
 });
 
 test('multi-sim live cards, independent laps and four decoded PNG images',async({page})=>{
+ // This end-to-end scenario includes a full wizard, four image encodes and a viewport change.
+ // Keep each assertion/action timeout unchanged while allowing the entire scenario more time.
+ test.setTimeout(60000);
  const month=parisMonth(),writes=[];
  let challenges=['ams2','acrally'].map((sim,i)=>({month,sim,car:i?'Subaru':'Ultima',circuit:i?'Rally de Suède/ Spécial de Vargasen':'Cadwell Park',layout:i?'':'Circuit complet',description:'',photos:[],dlc:false,version:1,entries:[]}));
  await page.setViewportSize({width:1440,height:900});
@@ -128,7 +131,9 @@ test('multi-sim live cards, independent laps and four decoded PNG images',async(
  await second.locator('.ta-gallery summary').click();
  await second.locator('.ta-gallery-thumb').first().click();
  await expect(page.locator('.ta-image-dialog')).toBeVisible();
+ await expect(page.locator('[data-ta-close-image]')).toBeInViewport();
  await page.locator('[data-ta-close-image]').click();
+ await expect(page.locator('.ta-image-dialog')).not.toBeVisible();
  await page.setViewportSize({width:390,height:844});
  await expect(page.locator('.ta-month-banner')).toBeVisible();
  await expect(page.locator('.ta-month-stats')).toBeVisible();
@@ -142,4 +147,10 @@ test('multi-sim live cards, independent laps and four decoded PNG images',async(
  const [mobileA,mobileB]=await Promise.all([first.boundingBox(),second.boundingBox()]);
  expect(mobileB.y).toBeGreaterThan(mobileA.y+mobileA.height-1);
  expect(await page.locator('.ta-page').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
+ // Verify the same viewer from the native card on a real mobile-sized viewport.
+ await second.locator('.ta-crop-full').click();
+ await expect(page.locator('.ta-image-dialog')).toBeVisible();
+ await expect(page.locator('[data-ta-close-image]')).toBeInViewport();
+ await page.locator('[data-ta-close-image]').click();
+ await expect(page.locator('.ta-image-dialog')).not.toBeVisible();
 });
