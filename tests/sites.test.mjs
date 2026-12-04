@@ -221,7 +221,16 @@ test('platform: no community is made on the test site; an empty community can be
 });
 
 test('dev.endurance-manager.app is a site of its own: a reserved name never names a community', async () => {
-  const {DB,call}=setup({APP_ORIGIN:'https://dev.endurance-manager.app',COMMUNITY:'commu-test'});
-  const session=await (await call('https://dev.endurance-manager.app/api/session')).json();
+  const admin='111111111111111111', other='222222222222222222', raw='a'.repeat(64);
+  const {DB,call}=setup({APP_ORIGIN:'https://dev.endurance-manager.app',COMMUNITY:'commu-test',DEV_ALLOWED_DISCORD_IDS:admin+','+other});
+  const anonymous=await call('https://dev.endurance-manager.app/api/session');
+  assert.equal(anonymous.status,401);
+  const hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+  DB.db.prepare("INSERT INTO users(id,name,created_at) VALUES(?,?,0)").run(admin,'Admin');
+  DB.db.prepare('INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,?)').run(hash,admin,4102444800);
+  const response=await call('https://dev.endurance-manager.app/api/session',{headers:{Cookie:`__Secure-em_dev_session=${raw}`}});
+  assert.equal(response.status,200);
+  const session=await response.json();
   assert.equal(session.community.slug,'commu-test','the community of the main address (COMMUNITY)');
+  assert.equal(session.manager,true);
 });
