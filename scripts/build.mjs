@@ -1,6 +1,8 @@
 import './validate-image-assets.mjs';
 import {mkdir, copyFile, cp, writeFile, rm, readFile, access} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
+import {buildPitCatalogue} from './pit-catalog.mjs';
+import {assertPublicPlugin} from './plugin-edition.mjs';
 import {posix} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {changelogHtml} from './changelog.mjs';
@@ -173,6 +175,7 @@ const pluginDir = root + 'connectors/simhub-plugin/v0/';
 if (await access(pluginDir + 'EnduranceManager.SimHub.dll').then(() => true, () => false)) {
   const dll = await readFile(pluginDir + 'EnduranceManager.SimHub.dll');
   const info = JSON.parse((await readFile(pluginDir + 'plugin.json', 'utf8')).replace(/^\uFEFF/, ''));
+  assertPublicPlugin(info);
   const sha256 = createHash('sha256').update(dll).digest('hex');
   if (!/^\d+\.\d+\.\d+$/.test(info.version || '')) throw new Error('connectors/simhub-plugin/v0/plugin.json : version attendue au format 1.2.3.');
   if (info.size !== dll.length || String(info.sha256).toLowerCase() !== sha256) throw new Error('connectors/simhub-plugin/v0 : plugin.json ne correspond pas à la DLL (taille ou empreinte).');
@@ -185,6 +188,13 @@ if (await access(pluginDir + 'EnduranceManager.SimHub.dll').then(() => true, () 
     await writeFile(new URL(folder + 'plugin.json', out), JSON.stringify(json) + '\n');
   }
 }
+
+// Independent static catalogue: no D1, no accounts or runtime server writes.
+const pits=buildPitCatalogue(JSON.parse(await readFile(root+'connectors/simhub-plugin/pit-catalogue.json','utf8')));
+const pitFolder=new URL('downloads/simhub/pits/v1/',out);
+await mkdir(pitFolder,{recursive:true});
+await writeFile(new URL('catalogue-'+pits.manifest.sha256+'.json',pitFolder),pits.body);
+await writeFile(new URL('revision.json',pitFolder),JSON.stringify(pits.manifest)+'\n');
 
 // Module preloads: each page lists every module its scripts import (and their own imports), so the browser
 // fetches them all at once instead of discovering them one level at a time.
