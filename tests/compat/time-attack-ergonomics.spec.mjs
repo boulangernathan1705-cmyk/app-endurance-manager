@@ -19,47 +19,38 @@ async function fixture(page,{count=2,pilots=50,manager=false}={}){
   await route.fulfill({json:data});
  });
  await page.addInitScript(()=>{localStorage.setItem('endurance_manager_locale','fr');document.cookie='em_sim=lmu; Path=/';});
- await page.goto('/lmu/#time-attack');await expect(page.locator('.ta-live')).toBeVisible();return {errors,calls,writes};
+ await page.goto('/lmu/#time-attack');await expect(page.locator('.ta-page')).toBeVisible();return {errors,calls,writes};
 }
-for(const width of [320,360,390,430,760,761,1024,1440])test('complete standings and sticky shortcuts at '+width,async({page})=>{
- await page.setViewportSize({width,height:900});const {errors,calls}=await fixture(page,{count:3});
+
+// Retain coverage for large standings and narrow viewports after the rollback.
+for(const width of [320,360,390,430,760,761,1024,1440])test('stable Time Attack layout and full standings at '+width,async({page})=>{
+ await page.setViewportSize({width,height:900});const {errors}=await fixture(page,{count:3,pilots:50});
  const cards=page.locator('.ta-challenge');await expect(cards).toHaveCount(3);
+ await expect(page.locator('.ta-simulator-banner,.ta-native-menu,.ta-shortcuts')).toHaveCount(0);
  for(const card of await cards.all()){
   await expect(card.locator('.ta-line:not(.ta-table-head)')).toHaveCount(50);
-  await expect(card.locator('.ta-avatar')).toHaveCount(50);
   await expect(card.locator('.ta-own')).toContainText('Pilote connecté');
-  await expect(card.locator('.ta-avatar').nth(1)).toHaveText('P1');
   await expect(card.locator('.ta-line:not(.ta-table-head)').nth(1).locator('.ta-gap')).toHaveText('+0.123');
-  expect(await card.locator('.ta-submit').evaluate(el=>el.getBoundingClientRect().top>el.previousElementSibling.getBoundingClientRect().top)).toBeTruthy();
-  expect(await card.locator('.ta-banner-signature').evaluate(el=>getComputedStyle(el).getPropertyValue('--ta-accent'))).toBe(await card.locator('.ta-submit').evaluate(el=>getComputedStyle(el).getPropertyValue('--ta-accent')));
-  expect(await card.locator('.ta-board').evaluate(el=>getComputedStyle(el).overflowY)).not.toMatch(/auto|scroll/);
+  await expect(card.locator('.ta-submit')).toBeVisible();
  }
- if(process.env.TA_CAPTURES&&[390,1440].includes(width)){await page.locator('.ta-simulator-banner').first().evaluate(img=>img.decode());await page.screenshot({path:process.env.TA_CAPTURES+'/time-attack-'+width+'.png'});}
- await expect(cards.first().locator('.ta-avatar img')).toHaveAttribute('src','https://cdn.discordapp.com/ta-avatar.png');
- const shortcuts=page.locator('.ta-shortcuts');await expect(shortcuts.locator('[data-ta-jump]')).toHaveCount(4);
- const requestCount=calls.filter(p=>p==='/api/time-attack').length;
- await shortcuts.getByRole('button',{name:/AC Rally|AC RALLY/i}).click();
- await expect.poll(()=>cards.nth(1).evaluate(el=>Math.abs(el.getBoundingClientRect().top-parseFloat(getComputedStyle(el).scrollMarginTop)-(parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)||0)))).toBeLessThan(3);
- expect(await shortcuts.evaluate(el=>el.getBoundingClientRect().top>=0)).toBeTruthy();
- await expect(cards).toHaveCount(3);
- await shortcuts.getByRole('button',{name:'Revenir en haut de page'}).click();await expect(page.locator('.ta-month-banner')).toBeInViewport();
- expect(calls.filter(p=>p==='/api/time-attack').length).toBe(requestCount);
- expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
- expect(await page.locator('.ta-live').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
+ expect(await page.locator('.ta-page').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
  expect(errors).toEqual([]);
 });
-for(const [count,pilots] of [[0,0],[1,0],[1,1],[2,8]])test('challenge count '+count+' and pilots '+pilots,async({page})=>{
+for(const [count,pilots] of [[0,0],[1,0],[1,1],[2,8]])test('stable challenge count '+count+' and pilots '+pilots,async({page})=>{
  const {errors}=await fixture(page,{count,pilots});await expect(page.locator('.ta-challenge')).toHaveCount(count);
- if(!count)await expect(page.locator('.ta-live')).toContainText('Aucun combo publié');
- else {await expect(page.locator('.ta-line:not(.ta-table-head)')).toHaveCount(count*pilots);if(!pilots)await expect(page.locator('.ta-empty')).toContainText('Soyez le premier');}
+ if(!count)await expect(page.locator('.ta-page')).toContainText('Aucun combo publié');
+ else await expect(page.locator('.ta-line:not(.ta-table-head)')).toHaveCount(count*pilots);
  await expect(page.getByRole('button',{name:'Gestion',exact:true})).toHaveCount(0);expect(errors).toEqual([]);
 });
-test('quick entry, automatic formatting, improvement and read-only archives',async({page})=>{
+test('stable lap entry and archives',async({page})=>{
  const {writes,errors}=await fixture(page);const card=page.locator('.ta-challenge').first();
- await card.locator('.ta-quick-entry').click();await expect(card.locator('[data-ta-lap]')).toBeFocused();
- await card.locator('[data-ta-lap]').fill('120500');await expect(card.locator('[data-ta-lap]')).toHaveValue('1:20.500');
- await card.getByRole('button',{name:'Enregistrer',exact:true}).click();await expect(card.locator('.ta-own .ta-time')).toHaveText('1:20.500');
- await card.getByRole('button',{name:'Améliorer mon chrono'}).click();await card.locator('[data-ta-lap]').fill('119000');await card.getByRole('button',{name:'Enregistrer',exact:true}).click();
+ await card.getByRole('button',{name:'Améliorer mon chrono'}).click();
+ await card.locator('[data-ta-lap]').fill('120500');
+ await card.getByRole('button',{name:'Enregistrer',exact:true}).click();
+ await expect(card.locator('.ta-own .ta-time')).toHaveText('1:20.500');
+ await card.getByRole('button',{name:'Améliorer mon chrono'}).click();
+ await card.locator('[data-ta-lap]').fill('119000');
+ await card.getByRole('button',{name:'Enregistrer',exact:true}).click();
  await expect(card.locator('.ta-own .ta-time')).toHaveText('1:19.000');expect(writes.map(w=>w.ms)).toEqual([80500,79000]);
- await page.getByRole('button',{name:'Archives',exact:true}).click();await expect(page.locator('.ta-challenge')).toHaveCount(1);await expect(page.locator('.ta-period')).toContainText('lecture seule');await expect(page.locator('.ta-submit')).toHaveCount(0);expect(errors).toEqual([]);
+ await page.getByRole('button',{name:'Archives',exact:true}).click();await expect(page.locator('.ta-challenge')).toHaveCount(1);await expect(page.locator('.ta-deadline')).toContainText('lecture seule');await expect(page.locator('.ta-submit')).toHaveCount(0);expect(errors).toEqual([]);
 });
