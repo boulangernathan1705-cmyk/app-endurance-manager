@@ -16,3 +16,5 @@ Répertoire concis des choix validés ; les règles détaillées restent dans le
 - Site, plugin et relais : préserver leurs contrats partagés ; le relais est isolé sur un autre compte Cloudflare et le plugin a son propre dépôt. Voir [ARCHITECTURE.md](ARCHITECTURE.md) et [DEPLOYMENT.md](../DEPLOYMENT.md).
 
 Ne pas inventer de comportement à partir de ce résumé : pour les détails d'un module, consulter sa documentation et le code actuel.
+
+- 04/12/2026 : catalogue commun de géométries LMU validées, servi en fichiers statiques versionnés, sans D1. Contrôle au démarrage du plugin, cache local hors ligne, aucune publication de candidat. Voir docs/PIT_CATALOGUE.md.
