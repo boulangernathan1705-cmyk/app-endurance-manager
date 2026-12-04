@@ -278,9 +278,6 @@ await writeFile(new URL('_headers', out), `/*
 /downloads/*
   X-Robots-Tag: noindex, nofollow
 
-/downloads/simhub/pits/v1/revision.json
-  Cache-Control: no-cache, max-age=0, must-revalidate
-
 https://app.endurance-manager.workers.dev/*
   X-Robots-Tag: noindex, nofollow
 `);
