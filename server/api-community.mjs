@@ -211,7 +211,7 @@ export async function communityApi({path, method, request, env, actor, community
     for (const key of ['iracingImport','soloRaces','raceReminders','categoryEntry']) if (typeof input[key] === 'boolean') modules[key] = input[key];
     // Fiches combo: a private module, opened for a team by the platform managers only.
     if (typeof input.combos === 'boolean') {
-      if (!actor.manager) fail(403, 'Seuls les gestionnaires de la plateforme ouvrent les fiches combo.');
+      if (!actor.manager) fail(403, 'Seuls les gestionnaires de la plateforme ouvrent la fiche mémo.');
       modules.combos = input.combos;
     }
     // EVENT TDZ: the Discord channel that explains how to become SAFE (a button for the pilots who are not).

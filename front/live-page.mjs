@@ -327,7 +327,7 @@ function carPanel(feed) {
       <dl class="lw-kv"><div><dt>Dernier tour</dt><dd class="lw-num">${fr(energy ? ours.lastVe : ours.lastFuel, 2)} ${unit}${delta(energy ? ours.lastVe : ours.lastFuel, ref)}</dd></div>
         <div><dt>Moy. 5 tours</dt><dd class="lw-num">${fr(energy ? ours.ve5 : ours.fuel5, 2)} ${unit}${delta(energy ? ours.ve5 : ours.fuel5, ref)}</dd></div>
         <div><dt>Moy. du relais</dt><dd class="lw-num">${fr(energy ? ours.stintVe : ours.stintFuel, 2)} ${unit}</dd></div><div><dt>Tours possibles</dt><dd class="lw-num">${known(perLap) && perLap > 0 ? fr(amount / perLap, 1) : '—'}</dd></div></dl>
-      ${ref ? `<p class="lw-target">Fiche combo, relais de ${target.laps} tours : <b>${fr(ref, 2)} % / tour à tenir</b></p>` : ''}
+      ${ref ? `<p class="lw-target">Fiche mémo, relais de ${target.laps} tours : <b>${fr(ref, 2)} % / tour à tenir</b></p>` : ''}
     </div>
     <div class="lw-sub"><h3>Rythme <span>tour ${row.laps + 1} en cours</span></h3>
       <div class="lw-lap lw-num">${me.pit ? '—' : lapTime(cur)}</div>
@@ -518,7 +518,7 @@ function render() {
   const feed = current();
   if (!feed) {
     app.innerHTML = `${header(null)}<section class="lw-panel"><h2>Personne ne partage en ce moment</h2>
-      <p class="lw-empty">Le mur des stands s’allume dès qu’un pilote de l’équipe roule avec le plugin SimHub des fiches combo (version 1.3 ou plus, « Partager ma voiture en direct » coché). Cette page se met à jour toute seule.</p></section>`;
+      <p class="lw-empty">Le mur des stands s’allume dès qu’un pilote de l’équipe roule avec le plugin SimHub Endurance Manager (« Partage en direct » activé). Cette page se met à jour toute seule.</p></section>`;
     return;
   }
   loadTarget(feed);
