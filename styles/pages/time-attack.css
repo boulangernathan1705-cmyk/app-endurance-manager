@@ -339,3 +339,5 @@ html:has(.ta-live),body:has(.ta-live) {overflow-x:clip}
 
 /* Optional reference in the challenge header, separate from the standings. */
 #app .ta-world-record .ta-detail-value { font-weight:700; font-variant-numeric:tabular-nums; }
+
+#app .ta-world-record .ta-wr-driver { display:block; margin-top:4px; color:var(--em-accent); font-size:var(--em-text-sm); font-weight:700; overflow-wrap:anywhere; }

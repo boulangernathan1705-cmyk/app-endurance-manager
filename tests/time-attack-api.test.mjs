@@ -229,3 +229,24 @@ test('legacy combo changes clear an obsolete reference and future challenges do 
  r=await call(manager,a,'/combo','PUT',combo(next));
  assert.equal(r.data.upcoming[0].worldRecordMs,null);
 });
+
+test('TDZ record attribution is optional, editable and never carried to another record implicitly',async()=>{
+ const {call}=setup();
+ let r=await call(manager,a,'/combo','PUT',{...combo(),worldRecordMs:78000,worldRecordTdzDriver:' Pilote TDZ '});
+ assert.equal(r.status,200);
+ assert.equal(r.data.current.worldRecordTdzDriver,'Pilote TDZ');
+ assert.equal((await call(pilot,a,'')).data.current.worldRecordTdzDriver,'Pilote TDZ');
+ assert.equal((await call(pilot,a,'/combo','PUT',{...combo(),worldRecordMs:78000,worldRecordTdzDriver:'Autre'})).status,403);
+ assert.equal((await call(manager,a,'/combo','PUT',{...combo(),worldRecordMs:78000,worldRecordTdzDriver:'x'.repeat(81)})).status,400);
+ r=await call(manager,a,'/combo','PUT',{...combo(),version:r.data.current.version,description:'Editorial'});
+ assert.equal(r.data.current.worldRecordTdzDriver,'Pilote TDZ');
+ r=await call(manager,a,'/combo','PUT',{...combo(),version:r.data.current.version,worldRecordMs:77500});
+ assert.equal(r.data.current.worldRecordTdzDriver,'');
+ r=await call(manager,a,'/combo','PUT',{...combo(),version:r.data.current.version,worldRecordMs:77500,worldRecordTdzDriver:'Autre TDZ'});
+ assert.equal(r.data.current.sportVersion,1);
+ const archived=await call(pilot,a,'?month='+month+'&sim=ams2','GET',undefined,Date.parse('2027-01-01T00:00:00+01:00'));
+ assert.equal(archived.data.worldRecordTdzDriver,'Autre TDZ');
+ r=await call(manager,a,'/combo','PUT',{...combo(),version:r.data.current.version,worldRecordMs:null,worldRecordTdzDriver:'Ancien'});
+ assert.equal(r.data.current.worldRecordTdzDriver,'');
+ assert.equal(r.data.current.worldRecordMs,null);
+});

@@ -14,7 +14,7 @@ test('manager can add, edit and clear the optional world record without changing
     else if(path==='/api/participants')data={participants:[]};
     else if(path.includes('notifications'))data={notifications:[],unread:0};
     else if(path.startsWith('/api/time-attack')){
-      if(req.method()==='PUT'){const input=req.postDataJSON();writes.push(input);challenge={...challenge,worldRecordMs:input.worldRecordMs,version:challenge.version+1};}
+      if(req.method()==='PUT'){const input=req.postDataJSON();writes.push(input);challenge={...challenge,worldRecordMs:input.worldRecordMs,worldRecordTdzDriver:input.worldRecordTdzDriver,version:challenge.version+1};}
       data={month,challenges:[challenge],archives:[],upcoming:[]};
     }
     return route.fulfill({json:data});
@@ -22,7 +22,7 @@ test('manager can add, edit and clear the optional world record without changing
   await page.goto('/lmu/#time-attack');
   await expect(page.locator('.ta-hero .ta-world-record')).toHaveCount(0);
   await expect(page.locator('.ta-own')).toContainText('1:21.000');
-  for(const [raw,ms] of [['120500',80500],['119900',79900],['',null]]){
+  for(const [raw,ms,driver] of [['120500',80500,'Pilote TDZ test'],['119900',79900,''],['',null,'Nom à effacer']]){
     await page.getByRole('button',{name:'Gestion',exact:true}).click();
     await page.getByRole('button',{name:'Modifier',exact:true}).click();
     const wizard=page.locator('.ta-wizard');
@@ -32,6 +32,7 @@ test('manager can add, edit and clear the optional world record without changing
     const field=wizard.locator('[name=worldRecord]');
     await expect(field).toBeEditable();
     await field.fill(raw);
+    await wizard.locator('[name=worldRecordTdzDriver]').fill(driver);
     if(raw)await expect(field).toHaveValue(raw==='120500'?'1:20.500':'1:19.900');
     await wizard.getByRole('button',{name:'Continuer'}).click();
     if(raw)await expect(wizard.locator('[data-ta-recap]')).toContainText('World Record');
@@ -45,5 +46,8 @@ test('manager can add, edit and clear the optional world record without changing
     await expect(page.locator('.ta-own')).toContainText('1:21.000');
     await expect(page.locator('.ta-line:not(.ta-table-head)')).toHaveCount(1);
     expect(writes.at(-1).worldRecordMs).toBe(ms);
+    expect(writes.at(-1).worldRecordTdzDriver).toBe(ms===null?'':driver);
+    if(ms!==null&&driver)await expect(page.locator('.ta-wr-driver')).toHaveText('Pilote TDZ · '+driver);
+    else await expect(page.locator('.ta-wr-driver')).toHaveCount(0);
   }
 });
