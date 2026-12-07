@@ -18,12 +18,25 @@ const combo = (row,manager=false) => {
  return {month:row.month,sim:row.sim,car:row.car,circuit:row.circuit,layout:row.layout,dlc:Boolean(row.dlc),description:row.description,conditions:row.conditions,...(manager?{announcement:row.announcement}:{}),version:row.version,sportVersion:row.sport_version,worldRecordMs:row.world_record_ms??null,worldRecordTdzDriver:row.world_record_ms?row.world_record_tdz_driver||'':'',photos,photo:photos[0]||'',logo:row.has_logo?assetUrl(row,'logo'):''};
 };
 const monthRows = async (db,cid,month) => (await db.prepare('SELECT '+columns+' FROM time_attack_challenges WHERE community_id=? AND month=? ORDER BY sim').bind(cid,month).all()).results;
-const rows = async (db,cid,month,sim,actor,own,pilots) => (await db.prepare('SELECT user_id,entry_id,name,ms,last_gain_ms FROM time_attack_laps WHERE community_id=? AND month=? AND sim=? ORDER BY ms,entry_id').bind(cid,month,sim).all()).results.map(r=>{pilots?.add(r.user_id);return {id:own&&r.user_id===actor.user.id?'self':r.entry_id,name:r.name,ms:r.ms,...(own&&r.user_id===actor.user.id&&r.last_gain_ms?{lastGainMs:r.last_gain_ms}:{}),...(manages(actor)&&own?{entryId:r.entry_id}:{})};});
+const entry = (r,actor,own) => ({id:own&&r.user_id===actor.user.id?'self':r.entry_id,name:r.name,ms:r.ms,...(own&&r.user_id===actor.user.id&&r.last_gain_ms?{lastGainMs:r.last_gain_ms}:{}),...(manages(actor)&&own?{entryId:r.entry_id}:{})});
+const rows = async (db,cid,month,sim,actor,own) => (await db.prepare('SELECT user_id,entry_id,name,ms,last_gain_ms FROM time_attack_laps WHERE community_id=? AND month=? AND sim=? ORDER BY ms,entry_id').bind(cid,month,sim).all()).results.map(r=>entry(r,actor,own));
+
+async function activeChallenges(db,cid,month,active,actor,manager,pilots) {
+ const entriesBySim=new Map(active.map(r=>[r.sim,[]]));
+ if(active.length){
+  // Read only the challenges already selected for this community and month.
+  // The rank index has the same community/month/sim/ms/entry_id order.
+  const placeholders=active.map(()=>'?').join(',');
+  const {results}=await db.prepare('SELECT sim,user_id,entry_id,name,ms,last_gain_ms FROM time_attack_laps WHERE community_id=? AND month=? AND sim IN ('+placeholders+') ORDER BY sim,ms,entry_id').bind(cid,month,...entriesBySim.keys()).all();
+  for(const r of results){pilots.add(r.user_id);entriesBySim.get(r.sim).push(entry(r,actor,true));}
+ }
+ return active.map(r=>({...combo(r,manager),entries:entriesBySim.get(r.sim)}));
+}
 async function data(db,cid,actor,month,activeOnly=false) {
  const manager=manages(actor),pilots=new Set();
  if(activeOnly){
   const active=await monthRows(db,cid,month);
-  const challenges=await Promise.all(active.map(async r=>({...combo(r,manager),entries:await rows(db,cid,month,r.sim,actor,true,pilots)})));
+  const challenges=await activeChallenges(db,cid,month,active,actor,manager,pilots);
   return {month,activeOnly:true,challenges,summary:{pilots:pilots.size,laps:challenges.reduce((n,c)=>n+c.entries.length,0)},current:challenges.length?combo(active[0],manager):null,entries:challenges[0]?.entries||[]};
  }
  const [active,archives,upcoming,settings,announcements]=await Promise.all([
@@ -33,7 +46,7 @@ async function data(db,cid,actor,month,activeOnly=false) {
   manager?db.prepare('SELECT channel_id,enabled FROM time_attack_announcement_settings WHERE community_id=?').bind(cid).first():null,
   manager?db.prepare('SELECT month,sim,status FROM time_attack_announcement_log WHERE community_id=? AND month=?').bind(cid,month).all():{results:[]}
  ]);
- const challenges=await Promise.all(active.map(async r=>({...combo(r,manager),entries:await rows(db,cid,month,r.sim,actor,true,pilots)})));
+ const challenges=await activeChallenges(db,cid,month,active,actor,manager,pilots);
  return {month,challenges,summary:{pilots:pilots.size,laps:challenges.reduce((n,c)=>n+c.entries.length,0)},current:challenges.length?combo(active[0],manager):null,entries:challenges[0]?.entries||[],archives:archives.results,upcoming:upcoming.results.map(r=>combo(r,manager)),...(manager?{announcementSettings:{channelId:settings?.channel_id||'',enabled:Boolean(settings?.enabled)},announcementLog:announcements.results}:{})};
 }
 const text = (value,max,required=false) => {
@@ -49,7 +62,7 @@ function photoValue(value,max=400000) {
 }
 async function resolveSim(db,cid,month,sim){
  if(sim!==null&&sim!==undefined){if(!sims.has(sim))fail(400,'Simulateur invalide.');return sim;}
- const found=await monthRows(db,cid,month);
+ const {results:found}=await db.prepare('SELECT sim FROM time_attack_challenges WHERE community_id=? AND month=? ORDER BY sim LIMIT 2').bind(cid,month).all();
  if(found.length!==1)fail(409,'Sélectionne le simulateur du défi.');
  return found[0].sim;
 }
