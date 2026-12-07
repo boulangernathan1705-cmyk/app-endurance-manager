@@ -60,13 +60,15 @@ export async function notificationsApi(path, method, env, actor, community) {
   if (path !== '/api/notifications' && path !== '/api/notifications/read') return null;
   if (!actor.user) fail(401, 'Connecte-toi avec Discord pour voir tes notifications.');
   if (path === '/api/notifications' && method === 'GET') {
-    const items = (await all(env, `SELECT id, kind, event_id, data, created_at, read_at FROM notifications WHERE ${VISIBLE} ORDER BY created_at DESC, rowid DESC LIMIT ${LIST_SIZE}`, actor.user.id, community.id))
-      .map(row => {
+    const rows = await all(env, `SELECT id, kind, event_id, data, created_at, read_at FROM notifications WHERE ${VISIBLE} ORDER BY created_at DESC, rowid DESC LIMIT ${LIST_SIZE}`, actor.user.id, community.id);
+    const items = rows.map(row => {
         let data = {};
         try { data = JSON.parse(row.data || '{}'); } catch {}
         return {id:row.id, kind:row.kind, eventId:row.event_id, createdAt:row.created_at, read:row.read_at != null, ...data};
       });
-    const unread = (await env.DB.prepare(`SELECT COUNT(*) AS n FROM notifications WHERE ${VISIBLE} AND read_at IS NULL`).bind(actor.user.id, community.id).first())?.n || 0;
+    // A non-full page is the complete visible list. Only a full page may hide older unread items.
+    const unread = rows.length < LIST_SIZE ? rows.filter(row => row.read_at == null).length
+      : (await env.DB.prepare(`SELECT COUNT(*) AS n FROM notifications WHERE ${VISIBLE} AND read_at IS NULL`).bind(actor.user.id, community.id).first())?.n || 0;
     return json({unread:Number(unread), notifications:items});
   }
   if (path === '/api/notifications/read' && method === 'POST') {
