@@ -33,14 +33,16 @@ function webpDimensions(buffer){
   throw new Error('dimensions WebP introuvables');
 }
 
-async function validateWebp(path,{minWidth=1,minHeight=1,maxBytes=Infinity,landscape=false}={}){
+async function validateWebp(path,{minWidth=1,minHeight=1,maxWidth=Infinity,maxHeight=Infinity,maxBytes=Infinity,landscape=false}={}){
   const buffer=await readFile(root+path);
   const {width,height}=webpDimensions(buffer);
-  if(width<minWidth||height<minHeight) throw new Error(`${path}: dimensions invalides ${width}×${height}`);
+  if(width<minWidth||height<minHeight||width>maxWidth||height>maxHeight) throw new Error(`${path}: dimensions invalides ${width}×${height}`);
   if(landscape&&width<=height) throw new Error(`${path}: un panorama doit être horizontal`);
   if(buffer.length>maxBytes) throw new Error(`${path}: asset trop lourd ${(buffer.length/1024).toFixed(1)} KiB (maximum ${(maxBytes/1024).toFixed(1)} KiB)`);
   console.log(`Asset image OK: ${path} (${width}×${height}, ${(buffer.length/1024).toFixed(1)} KiB)`);
 }
+
+for (const name of ['P3.webp','GT3.webp','GTE.webp']) await validateWebp(`images/category-small/${name}`,{minWidth:100,minHeight:100,maxWidth:128,maxHeight:128,maxBytes:20000});
 
 await validateWebp('images/endurance-manager-banner.webp',{minWidth:1900,minHeight:512,maxBytes:300000});
 for(const sim of ['ams2','acrally']) await validateWebp(`images/time-attack/${sim}-time-attack.webp`,{minWidth:1200,minHeight:400,maxBytes:120000,landscape:true});
