@@ -63,3 +63,7 @@ et `status`, puis comparer :
 Ne pas confondre l'échantillon de journaux avec les totaux de facturation. Les anciens onglets
 continuent à fonctionner mais ne profiteront des requêtes conditionnelles qu'après leur mise à jour.
 Valider les gains en développement puis en production avant d'envisager un changement d'offre.
+
+### Rendu des notifications
+
+Le rafraîchissement de la cloche conserve les éléments HTML lorsque leur contenu calculé ne change pas. La comparaison porte sur la source avant traduction ; les libellés, les temps relatifs et les nouvelles notifications sont toujours actualisés quand ils changent. Le compteur, les routes, les droits et la fréquence de lecture restent inchangés. Cette optimisation réduit les mutations DOM et évite la perte de focus lors d'un rafraîchissement identique ; elle n'introduit aucun appel Worker ou D1 supplémentaire.

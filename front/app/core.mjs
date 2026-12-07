@@ -72,7 +72,7 @@ export function notifyNav() { queueMicrotask(() => document.dispatchEvent(new Cu
 
 export function logo(category, game=activeGame) {
   const config = catalogForGame(game).categories[category];
-  return config?.image ? `<img class="category-logo" src="/images/${esc(config.image)}" alt="">` : `<span class="category-text-logo" aria-hidden="true">${esc(category)}</span>`;
+  return config?.image ? `<img class="category-logo" src="/images/${esc(config.badgeImage || config.image)}" alt="">` : `<span class="category-text-logo" aria-hidden="true">${esc(category)}</span>`;
 }
 // Small brand logo (or initials) before a car name; nothing when the car is not chosen.
 export function carLogo(car) {
