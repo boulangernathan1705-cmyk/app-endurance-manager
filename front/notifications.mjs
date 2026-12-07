@@ -3,6 +3,8 @@
 import {isIdle, onWake} from './idle.mjs';
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const REFRESH_MS = 60000;
+const RETURN_STALE_MS = 20000;
+let lastSuccessfulRead = null;
 const CHANGES = {starts:'horaires', circuit:'circuit', duration:'durée', name:'nom', categories:'catégories', rounds:'format', driverChangeRequired:'règles d’équipage'};
 let wrap = null, items = [], unread = 0, loading = false;
 
@@ -100,6 +102,7 @@ async function load() {
     items = Array.isArray(data.notifications) ? data.notifications : [];
     unread = Number(data.unread) || 0;
     render();
+    lastSuccessfulRead = Date.now();
   } catch {
     // Network hiccup: the next refresh tries again.
   } finally {
@@ -122,6 +125,13 @@ function setOpen(open) {
   if (!open) for (const item of items) item.read = true;
 }
 
+// A focus/idle wake is useful only when the last confirmed list is stale.
+// Do not throttle the regular timer or delay recovery from an initial failure.
+function catchUp() {
+  const age = lastSuccessfulRead === null ? Infinity : Date.now() - lastSuccessfulRead;
+  if (age < 0 || age >= RETURN_STALE_MS) void load();
+}
+
 // Placed just before the account menu (`root`), once.
 export function installNotifications(root) {
   if (!root || wrap) return;
@@ -138,8 +148,8 @@ export function installNotifications(root) {
   wrap.querySelector('.notif-list').addEventListener('click', event => { if (event.target.closest('a')) setOpen(false); });
   document.addEventListener('click', event => { if (!wrap.contains(event.target) && !wrap.querySelector('.notif-panel').hidden) setOpen(false); });
   document.addEventListener('keydown', event => { if (event.key === 'Escape' && !wrap.querySelector('.notif-panel').hidden) setOpen(false); });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) catchUp(); });
   setInterval(load, REFRESH_MS);
-  onWake(load);
+  onWake(catchUp);
   load();
 }
