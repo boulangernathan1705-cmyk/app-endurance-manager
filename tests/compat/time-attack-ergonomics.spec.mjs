@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 import {parisMonth} from '../../shared/season.mjs';
 const month=parisMonth();
-const png='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR2kAAAAASUVORK5CYII=';
+const png='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4////fwAJ+wP9KobjigAAAABJRU5ErkJggg==';
 async function fixture(page,{count=2,pilots=50,manager=false}={}){
  const errors=[],calls=[],writes=[];page.on('pageerror',e=>errors.push(e.message));
  let challenges=['ams2','acrally','acc'].slice(0,count).map((sim,index)=>({month,sim,car:'Voiture de compétition avec un nom particulièrement long',circuit:'Circuit ou rallye au nom particulièrement long pour vérifier le retour à la ligne',layout:index===1?'Spéciale avec un nom très long':'Tracé complet',dlc:index===1,description:'',photos:[],version:1,entries:Array.from({length:pilots},(_,i)=>({id:i===4?'self':'pilot-'+i,name:i===4?'Pilote connecté':'Pilote '+i+' au nom particulièrement long',ms:80500+i*123,...(i===0?{avatarUrl:'https://cdn.discordapp.com/ta-avatar.png'}:{})}))}));
