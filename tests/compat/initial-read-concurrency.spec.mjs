@@ -34,6 +34,9 @@ test('independent initial reads do not wait for the race response',async({page})
   }finally{release();}
   await expect(page.locator('#app > p[role="status"]')).toHaveCount(0);
   expect(participantReads).toBe(1);
+  // A later load of the same session reuses the participants list.
+  await page.evaluate(async()=>{const {load}=await import('/front/app/core.mjs');await load();});
+  expect(participantReads).toBe(1);
 });
 
 test('anonymous initial load does not fetch private race or participant data',async({page})=>{
