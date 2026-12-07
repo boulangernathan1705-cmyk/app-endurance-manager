@@ -97,7 +97,7 @@ function applyCommunity(community, communities = [], openSite = false) {
     for (const image of document.querySelectorAll('.brand-mark')) image.src = look.logoUrl;
     const icon = document.querySelector('link[rel="icon"]'); if (icon) { icon.href = look.logoUrl; icon.type = 'image/png'; }
   }
-  if (look.bannerUrl) for (const image of document.querySelectorAll('.hero-banner')) { image.removeAttribute('srcset'); image.src = look.bannerUrl; }
+  if (look.bannerUrl) for (const image of document.querySelectorAll('.hero-banner')) { image.closest('picture')?.querySelector('source[data-em-mobile-banner]')?.remove(); image.removeAttribute('srcset'); image.src = look.bannerUrl; }
   // The community of this site next to the language flag: its Discord logo and its short name (the other
   // communities are in the account menu).
   const place = document.querySelector('.site-nav-shell .game-space-bar');
