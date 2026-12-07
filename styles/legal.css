@@ -19,3 +19,12 @@
   opacity: 1;
   text-decoration: underline;
 }
+
+/* Do not paint the legal footer above the fold while the application awaits its first response.
+   The loading marker is replaced by the first real view (or the error view). Keep legal links
+   available when scripting is disabled, and leave the final layout unchanged. */
+@media (scripting: enabled) {
+  #app:has(> .app-initial-loading:only-child) + .site-footer {
+    display: none;
+  }
+}
