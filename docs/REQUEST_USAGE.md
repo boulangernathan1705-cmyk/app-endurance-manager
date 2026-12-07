@@ -8,6 +8,12 @@ une réponse 200 remplace la liste. Le rythme d'une minute, la pause pendant la 
 au retour sur la page et le secours XHR restent inchangés. Une modification de la session,
 du compte, des permissions ou des paramètres de communauté vide les deux réponses mémorisées.
 
+## Lecture initiale mutualisée (LMU, iRacing, Events)
+
+Le gabarit jeu identifie explicitement les pages qui hébergent à la fois le menu Discord et l'application. Leur première lecture peut partager la même réponse privée de `/api/session?crewRequests=1`, en mémoire du document uniquement. Chaque consommateur reçoit une copie indépendante. L'échange est consommé une fois par composant, abandonné à la prochaine lecture de ce composant, et expire cinq secondes après une réponse réussie si l'autre composant n'a pas encore démarré. Une erreur n'est pas mémorisée ; le menu peut réessayer sa route habituelle sans les demandes d'équipage. Les autres pages gardent leur route de compte existante.
+
+Les actualisations ultérieures de l'application demandent une nouvelle session. Ni les permissions côté serveur, ni le rythme d'actualisation, ni le cache HTTP ou le stockage persistant ne changent. Gain attendu sur un chargement normal : une lecture de session en moins (deux vers une pour ces deux consommateurs), pas une réduction de moitié des requêtes globales. Mesurer aussi la latence du menu, qui attend désormais la réponse incluant les demandes d'équipage, ainsi que les erreurs et lignes D1.
+
 ## Invalidation et migration
 
 Appliquer `0090_event_list_revision.sql` par le flux habituel de migrations D1 avant la publication.

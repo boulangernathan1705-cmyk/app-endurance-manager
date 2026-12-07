@@ -1,5 +1,6 @@
 import {helpContext} from '../context-help.mjs';
 import {api,reportClientError} from './api-client.mjs';
+import {readGameSession} from '../initial-session.mjs';
 import {createRaceService} from './race-service.mjs';
 import {CATEGORIES, EVENT_TYPES, CIRCUITS, categories, CARS, gameForEvent, catalogForGame} from '../../shared/catalog.mjs';
 import {countdown, dateLabel, groupEvents} from '../schedule.mjs';
@@ -160,7 +161,7 @@ function mergeEvents(...lists) {
 // the first time it is needed (Archivés filter, link to a past race) and then kept fresh.
 export async function load() {
   // The community is only open to the members of its Discord server: nothing else is loaded otherwise.
-  const session = await api('/api/session?crewRequests=1');
+  const session = await readGameSession('app');
   // Account, community settings or permissions changed: discard both private representations.
   const {crewRequests,...accessSession}=session;
   const sessionKey=JSON.stringify(accessSession);
