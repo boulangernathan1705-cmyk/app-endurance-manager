@@ -1,5 +1,4 @@
 import {avatarUrl} from './profile-avatar.mjs';
-import {readGameSession} from './initial-session.mjs';
 import {installContextHelp} from './context-help.mjs';
 // Info bubbles on every page (data-tip).
 import './tooltip.mjs?v=2';
@@ -178,7 +177,7 @@ async function loadSession() {
     // Only the shared game template has both startup consumers. If its
     // richer session read fails, retain the account's independent recovery.
     const session = document.body.hasAttribute('data-game-workspace')
-      ? await readGameSession('account').catch(standaloneSession)
+      ? await import('./initial-session.mjs').then(({readGameSession})=>readGameSession('account')).catch(standaloneSession)
       : await standaloneSession();
     installContextHelp(session);
     applyCommunity(session.community, Array.isArray(session.communities) ? session.communities : [], session.openSite === true);
