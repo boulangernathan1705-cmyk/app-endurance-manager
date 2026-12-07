@@ -86,6 +86,21 @@ export function memoHref(event, car = '', crew = '') {
   if (/^[a-f0-9-]{36}$/i.test(crew || '')) q.set('crew', crew);
   return '/simhub.html?' + q.toString() + '#memo';
 }
+// Resolve the same personal crew/car context as the race header, without
+// rescanning every registration for each crew member. Only compare within a start.
+export function memoHrefForEvent(event) {
+  const crews=[];
+  for(const departure of event.departures||[]){
+    if(!departure.crews?.length)continue;
+    const mine=new Set((departure.availability||[]).filter(reg=>reg.mine).map(reg=>String(reg.id)));
+    if(!mine.size)continue;
+    for(const crew of departure.crews){
+      if((crew.registrationIds||[]).some(id=>mine.has(String(id))))crews.push(crew);
+    }
+  }
+  const cars=[...new Set(crews.map(crew=>crew.car).filter(Boolean))];
+  return memoHref(event,cars.length===1?cars[0]:'',crews.length===1?crews[0].id:'');
+}
 export function memoCandidates(combos, params) {
   const circuit = params.get('circuit'), track = params.get('track'), car = params.get('car');
   const item = catalogForGame('lmu').circuits.find(c => c.id === circuit && !c.random);
