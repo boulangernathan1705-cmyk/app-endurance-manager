@@ -9,6 +9,15 @@ import {isDevelopment} from './dev-environment.mjs';
 import {iracingSoloSql} from './iracing-visibility.mjs';
 import {streamCrews} from './stream-crew.mjs';
 
+// Keep the read decision and the serializer's visibility rule identical.
+function canSeeRegistrationCreator(reg, actor) {
+  const participantUserId=reg.participant_user_id||reg.user_id||'';
+  const creatorId=reg.owner_user_id||'';
+  return Boolean(creatorId&&creatorId!==participantUserId&&actor.user&&(
+    actor.user.id === creatorId || actor.user.id === participantUserId || isRegistrationManager(actor)
+  ));
+}
+
 function publicRegistration(reg, actor, userNames = new Map(), community = null, names = new Map(), perms = new Map(), official = new Set(), pilotNames = new Map()) {
   let cars = [];
   try { cars = JSON.parse(reg.car_preferences || '[]'); } catch {}
@@ -24,10 +33,7 @@ function publicRegistration(reg, actor, userNames = new Map(), community = null,
     || knownNames.find(item => item.communityId === reg.community_id) || knownNames[0];
   const displayName = primary?.name || reg.participant_global_name || reg.participant_name || reg.name;
   const otherNames = knownNames.filter(item => item.name !== displayName);
-  const createdForOther = Boolean(creatorId && creatorId !== participantUserId);
-  const canSeeCreator = createdForOther && Boolean(actor.user) && (
-    actor.user.id === creatorId || actor.user.id === participantUserId || isRegistrationManager(actor)
-  );
+  const canSeeCreator = canSeeRegistrationCreator(reg, actor);
   return {
     id:reg.id,
     participantId:reg.participant_id,
@@ -94,23 +100,26 @@ export async function listEvents(env, actor, game='', scope='', community, at=Da
   const inPack = ids => ids.map(() => '?').join(',');
   const byPacks = (sql, extra) => Promise.all(packs.map(ids => env.DB.prepare(sql(inPack(ids))).bind(...ids, ...extra).all()))
     .then(parts => parts.flatMap(part => part.results || []));
-  const [registrations, crews, memberships, users, absenceRows] = await Promise.all([
+  const [registrations, crews, memberships, absenceRows] = await Promise.all([
     byPacks(ids => registrationSelect+` WHERE r.event_id IN (${ids}) AND ${mine('r.community_id')} ORDER BY COALESCE(r.streamer_order,r.created_at),r.rowid`, [community.id, accessible]),
     byPacks(ids => `SELECT c.* FROM crews c WHERE c.event_id IN (${ids}) AND ${mine('c.community_id')} ORDER BY c.created_at,c.id`, [community.id, accessible]),
     byPacks(ids => `SELECT cm.crew_id,cm.registration_id FROM crew_members cm JOIN crews c ON c.id=cm.crew_id WHERE c.event_id IN (${ids}) AND ${mine('c.community_id')}`, [community.id, accessible]),
-    // Only registration creators' names are displayed (addedByName).
-    byPacks(ids => `SELECT DISTINCT u.id,${NAME_IN_COMMUNITY.replace('?', 'r.community_id')} AS name FROM users u JOIN registrations r ON r.owner_user_id=u.id WHERE r.event_id IN (${ids}) AND ${mine('r.community_id')}`, [community.id, accessible]),
     // « Je serai absent »: the pilots of the site's community who said they will miss the event.
     byPacks(ids => `SELECT a.event_id,a.user_id,${NAME_IN_COMMUNITY.replace('?', 'a.community_id')} AS name FROM event_absences a JOIN users u ON u.id=a.user_id WHERE a.event_id IN (${ids}) AND a.community_id=? ORDER BY a.created_at`, [community.id])
   ]);
+  // Preserve the original query and its name selection when any creator is visible.
+  // Self registrations and creators hidden from this reader need no name lookup.
+  const users = registrations.some(reg => canSeeRegistrationCreator(reg, actor))
+    ? await byPacks(ids => `SELECT DISTINCT u.id,${NAME_IN_COMMUNITY.replace('?', 'r.community_id')} AS name FROM users u JOIN registrations r ON r.owner_user_id=u.id WHERE r.event_id IN (${ids}) AND ${mine('r.community_id')}`, [community.id, accessible])
+    : [];
   // On official races, every entry and crew shows its community (Discord logo or short name, colour); in the
   // player's other communities, the rights of his Discord roles there apply.
   const official = new Set(rows.filter(row => row.community_id === OFFICIAL).map(row => row.id));
   const names = new Map(), perms = new Map();
   if (official.size) {
     const shown = new Set([...registrations.filter(reg => official.has(reg.event_id)).map(reg => reg.community_id), ...crews.filter(crew => official.has(crew.event_id)).map(crew => crew.community_id)]);
-    for (const row of (await env.DB.prepare(`SELECT * FROM communities WHERE ${mine('id')}`).bind(community.id, accessible).all()).results || []) {
-      if (!shown.has(row.id)) continue;
+    const shownRows = shown.size ? (await env.DB.prepare(`SELECT * FROM communities WHERE ${mine('id')} AND id IN (SELECT value FROM json_each(?))`).bind(community.id, accessible, JSON.stringify([...shown])).all()).results || [] : [];
+    for (const row of shownRows) {
       const item = communityFromRow(row), look = appearanceOf(item);
       names.set(row.id, {id:row.id, name:item.name, shortName:item.shortName, accent:look.accent, logoUrl:look.logoUrl});
       if (row.id === community.id || !actor.user) continue;
