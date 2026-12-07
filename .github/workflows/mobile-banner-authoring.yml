@@ -1,0 +1,21 @@
+name: Mobile banner authoring
+on:
+  pull_request:
+    branches: [dev]
+  push:
+    branches: [perf/consolidation-mobile-banner]
+permissions:
+  contents: read
+jobs:
+  render:
+    if: github.ref == 'refs/heads/perf/consolidation-mobile-banner' || github.head_ref == 'perf/consolidation-mobile-banner'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m venv /tmp/em-banner-venv
+          /tmp/em-banner-venv/bin/pip install --disable-pip-version-check Pillow==12.0.0
+          /tmp/em-banner-venv/bin/python scripts/prepare-mobile-banner.py
