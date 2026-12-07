@@ -32,3 +32,19 @@ Ce suivi reprend les points de l’audit du 25 novembre 2026. La référence de 
 ## Relevé D1 des fiches combo
 
 D1 Insights, du 19 au 26 novembre 2026 à 12 h, heure de Paris. Les requêtes impliquant une table `combo_*` ont totalisé environ 20 623 lignes lues et 431 écrites sur dev. Quelques requêtes identifiées en production représentent deux lignes lues et aucune écrite sur cette période. La requête retirée du résumé représente 2 995 lignes lues pour 73 exécutions sur dev. Ces compteurs sont des estimations historiques. Le prochain relevé doit comparer les lignes lues par ouverture de fiche avec un jeu de sessions comparable. La conservation des télémétries est inchangée.
+
+## Consolidation du site — audit du 7 décembre 2026
+
+Référence de l'audit : main `e95a67cd`. Les mesures connectées ont été faites en local avec des données de démonstration ; les métriques Cloudflare et le direct réel restent à mesurer. Vérifier les constats sur dev avant chaque lot.
+
+Ordre validé : corrections prioritaires (CLS, poids des logos de catégories, Time Attack, clavier Équipages), consolidation du socle graphique existant, optimisation ciblée des ressources et appels réseau, harmonisation page par page, résorption progressive des couches CSS, puis validation comparative complète.
+
+- P1-01 : la première vue ne doit plus afficher le pied de page au milieu de l'écran pendant le chargement. Le correctif de ce lot traite le clignotement du pied de page sur LMU/iRacing/Events. Mesurer ensuite les autres déplacements (dont la barre de compte et l'administration) avant de déclarer le CLS résolu. Objectif : CLS ≤ 0,1 sur les scénarios mesurés à froid, sans dégrader le rendu final. 
+- P1-02 : réexporter les logos existants en petites variantes nettes (sans changer leur identité ni les usages grand format), vérifier les octets et les dimensions avant/après.
+- P1-03 et P1-04 : tenir compte des PR Équipages #989 et Time Attack #945/#1005 avant tout changement des mêmes fichiers. Vérifier notamment que le repli du logo ne dépend pas d'une URL Discord obsolète et que l'identité TDZ reste conforme à la charte.
+- La charte existante, ses exceptions validées et ses tokens restent les références. Les largeurs suivent la fonction de la page : ne pas imposer une limite unique aux écrans de données. Les changements visibles importants sont proposés et validés séparément. Ne pas supprimer du CSS sur la seule base de sa couverture à froid.
+- Cache long seulement après versionnement cohérent des assets et tests de changement de version ; préserver le cloisonnement des caches et la fraîcheur des données. Optimiser la traduction sans décider de sa suppression.
+- Conserver le mur équipage et les contrats plugin/relais ; mesurer le direct en conditions réelles. Toute suppression de l'ancien mur dépend d'une vérification de ses usages et d'une décision distincte.
+- Comparer les résultats à données, résolutions, réseau et moteur identiques (trois passages froid/chaud minimum, CLS, LCP, INP si interaction réelle, poids et appels, plus les tests de non-régression). Les gains D1/Workers sont à vérifier sur des fenêtres de trafic comparables, pas à supposer à partir de la seule réduction du nombre d'appels.
+
+Les lots restent indépendants, sur branches dédiées avec PR vers dev, et aucune publication main sans validation explicite.
