@@ -16,7 +16,7 @@ const versionCircuitPhoto = createCircuitPhotoVersioner(root);
 const stylesheetTagPattern = /<link\b[^>]*\brel=["']stylesheet["'][^>]*>/gi;
 const cssImportPattern = /@import\s+url\(\s*(["']?)([^"')]+)\1\s*\)\s*;/gi;
 const cssUrlPattern = /url\(\s*(["']?)([^"')]+)\1\s*\)/gi;
-const i18nScriptTag = '<script type="module" src="/front/i18n.mjs"></script>\n<script type="module" src="/front/i18n-content.mjs"></script>\n<script type="module" src="/front/language-toggle-layout.mjs"></script>';
+const i18nScriptTag = '<script type="module" src="/front/i18n.mjs"></script>\n<script type="module" src="/front/language-toggle-layout.mjs"></script>';
 
 function localAssetPath(href, fromPath = '') {
   const clean = String(href || '').trim();
@@ -70,7 +70,7 @@ function stylesheetPaths(source, sourceName) {
 const compatScriptTag = '<script src="/front/compat.js"></script>';
 function injectI18n(source) {
   if (!source.includes('/front/compat.js')) source = source.replace(/<head>/i, `<head>\n${compatScriptTag}`);
-  if (source.includes('/front/i18n.mjs') && source.includes('/front/i18n-content.mjs') && source.includes('/front/language-toggle-layout.mjs')) return source;
+  if (source.includes('/front/i18n.mjs') && source.includes('/front/language-toggle-layout.mjs')) return source;
   if (!source.includes('</head>')) throw new Error('Document HTML sans balise </head> pour le sélecteur de langue.');
   return source.replace('</head>', `${i18nScriptTag}\n</head>`);
 }

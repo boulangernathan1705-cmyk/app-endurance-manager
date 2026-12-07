@@ -48,3 +48,7 @@ Ordre validé : corrections prioritaires (CLS, poids des logos de catégories, T
 - Comparer les résultats à données, résolutions, réseau et moteur identiques (trois passages froid/chaud minimum, CLS, LCP, INP si interaction réelle, poids et appels, plus les tests de non-régression). Les gains D1/Workers sont à vérifier sur des fenêtres de trafic comparables, pas à supposer à partir de la seule réduction du nombre d'appels.
 
 Les lots restent indépendants, sur branches dédiées avec PR vers dev, et aucune publication main sans validation explicite.
+
+### Traductions : chargement conditionnel du dictionnaire complémentaire
+
+Le module `front/i18n-content.mjs` ne traduit et n'observe le DOM qu'en anglais. Il n'est plus demandé systématiquement par le HTML : le socle le charge dynamiquement lorsque la locale sélectionnée est `en`. La normalisation française, les dates, le sélecteur et toutes les traductions existantes sont conservés. Une ouverture à froid en français évite le transfert de ce fichier et son initialisation ; aucun service ou calcul serveur ajouté. Mesurer les octets compressés réellement économisés et vérifier le rendu anglais, y compris les mutations du DOM et le changement de langue avec rechargement. Les tests de traduction restent inchangés hors contrat de chargement.
