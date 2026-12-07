@@ -82,9 +82,9 @@ const LMU_CATEGORIES = {
   Hypercar:{image:'HC.png',css:'hyper'},
   'LMP2 ELMS':{image:'LMP2.png',css:'lmp2'},
   'LMP2 WEC':{image:'LMP2.png',css:'lmp2'},
-  LMP3:{image:'P3.webp',css:'lmp3'},
-  GT3:{image:'GT3.webp',css:'gt3'},
-  GTE:{image:'GTE.webp',css:'gte'}
+  LMP3:{image:'P3.webp',badgeImage:'category-small/P3.webp',css:'lmp3'},
+  GT3:{image:'GT3.webp',badgeImage:'category-small/GT3.webp',css:'gt3'},
+  GTE:{image:'GTE.webp',badgeImage:'category-small/GTE.webp',css:'gte'}
 };
 
 const IRACING_CATEGORIES = {
