@@ -11,7 +11,10 @@ test('a page left open without a gesture stops refreshing, and catches up at the
   assert.match(refresh, /onWake\(catchUp\)/);
   const bell = read('front/notifications.mjs');
   assert.match(bell, /document\.hidden \|\| isIdle\(\)/);
-  assert.match(bell, /onWake\(load\)/);
+  assert.match(bell, /onWake\(catchUp\)/);
+  assert.match(bell, /const RETURN_STALE_MS = 20000/);
+  assert.match(bell, /if \(age < 0 \|\| age >= RETURN_STALE_MS\) void load\(\)/);
+  assert.match(bell, /setInterval\(load, REFRESH_MS\)/);
 });
 
 test('the build lists every module of a page as a preload', () => {
