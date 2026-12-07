@@ -120,3 +120,37 @@ test('a notification never stops the action, and old ones go', async () => {
   await purgeNotifications({DB});
   assert.deepEqual(DB.db.prepare('SELECT id FROM notifications').all().map(row=>row.id),['new']);
 });
+
+test('unread count reuses complete visible lists but includes older unread notifications on full pages', async () => {
+  const {DB,req,login}=harness();
+  await login(PILOT,'pilot','Alice');
+  const reads=[], originalPrepare=DB.prepare.bind(DB);
+  DB.prepare=sql=>{reads.push(sql);return originalPrepare(sql);};
+  const insert=DB.db.prepare("INSERT INTO notifications(id,user_id,community_id,official,kind,data,created_at,read_at) VALUES(?,?,?,?,'entry','{}',?,?)");
+  const countReads=()=>reads.filter(sql=>sql.includes('SELECT COUNT(*) AS n FROM notifications')).length;
+  async function check(size,unread,queries){
+    reads.length=0;
+    const r=await req('/api/notifications','GET',null,'pilot');
+    assert.equal(r.status,200);
+    assert.equal(r.data.notifications.length,size);
+    assert.equal(r.data.unread,unread);
+    assert.equal(countReads(),queries);
+    return r.data.notifications;
+  }
+  await check(0,0,0);
+  // An unrelated private notification must not affect the count.
+  insert.run('hidden',PILOT,TEST,0,999,null);
+  // An official notification from another community remains visible.
+  insert.run('official',PILOT,TEST,1,1,null);
+  for(let i=2;i<=29;i++)insert.run('notice-'+i,PILOT,DEV,0,i,i%2===0?i:null);
+  await check(29,15,0);
+  insert.run('notice-30',PILOT,DEV,0,30,30);
+  await check(30,15,1);
+  insert.run('notice-31',PILOT,DEV,0,31,31);
+  const items=await check(30,15,1);
+  assert.equal(items.some(item=>item.id==='official'),false,'old unread item is outside the visible page');
+  assert.equal(items.filter(item=>!item.read).length,14);
+  assert.equal((await req('/api/notifications/read','POST',{},'pilot')).status,200);
+  await check(30,0,1);
+  assert.equal(DB.db.prepare("SELECT read_at FROM notifications WHERE id='hidden'").get().read_at,null);
+});
