@@ -52,3 +52,8 @@ Les lots restent indépendants, sur branches dédiées avec PR vers dev, et aucu
 ### Notifications : retours sur l'onglet
 
 La cloche conserve sa lecture initiale et son actualisation toutes les 60 s lorsque l'onglet est visible et actif. Un retour sur l'onglet ou une sortie d'inactivité ne relance pas une lecture si la dernière réponse réussie date de moins de 20 s (même seuil que les courses). Après une erreur, une première lecture manquante ou un retour avec données anciennes, la lecture reste possible immédiatement. Aucun changement de marquage lu, d'accès, de données ni de fréquence périodique ; aucun nouveau service Cloudflare. Le gain dépend du nombre de retours rapides sur la page, à mesurer.
+
+
+### Traductions : chargement conditionnel du dictionnaire complémentaire
+
+Le module `front/i18n-content.mjs` ne traduit et n'observe le DOM qu'en anglais. Il n'est plus demandé systématiquement par le HTML : le socle le charge dynamiquement lorsque la locale sélectionnée est `en`. La normalisation française, les dates, le sélecteur et toutes les traductions existantes sont conservés. Une ouverture à froid en français évite le transfert de ce fichier et son initialisation ; aucun service ou calcul serveur ajouté. Mesurer les octets compressés réellement économisés et vérifier le rendu anglais, y compris les mutations du DOM et le changement de langue avec rechargement. Les tests de traduction restent inchangés hors contrat de chargement.

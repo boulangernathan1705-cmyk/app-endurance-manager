@@ -233,6 +233,9 @@ test('TDZ agenda groups Paris days, uses one filter bar and ignores obsolete adv
 });
 
 test('opening TDZ home resets dates, while browsing and switching views preserves the selected week',async({page})=>{
+  // This long scenario runs more than twenty interactions on the mobile WebKit runner.
+  // Keep the individual assertions unchanged; allow the full scenario to finish.
+  test.setTimeout(60000);
   await page.setViewportSize({width:1440,height:900});
   await page.clock.setFixedTime(Date.parse('2030-11-26T08:00:00Z'));
   const event=race('lmu',{format:'solo',sim:'lmu',name:'Solo OPEN',access:'open',official:false,rounds:[{circuit:'spa',durationMinutes:120,categories:[]}],details:{type:'OPEN'},categories:[],departures:[{...start(),date:'2030-11-27',startsAt:Date.parse('2030-11-27T12:00:00Z')}]});
