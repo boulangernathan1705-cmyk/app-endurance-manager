@@ -83,7 +83,7 @@ function productionHtml(source, stylesheets = ['/app.css']) {
   const bundled = source.replace(new RegExp(stylesheetTagPattern.source, stylesheetTagPattern.flags), () => {
     if (!firstStylesheet) return '';
     firstStylesheet = false;
-    return stylesheets.map(href => `<link rel="stylesheet" href="${href}">`).join('\n');
+    return stylesheets.map(href => `<link rel="stylesheet" href="${href}"${href.startsWith('/assets/css/app-')?' data-em-css-fallback="/app.css"':''}>`).join('\n');
   });
   const versioned = injectI18n(bundled).replace(/(src=["'])(\/front\/account-menu\.mjs|\/app\.js)(?:\?[^"']*)?(["'])/g, `$1$2?v=${BUILD_ID}$3`);
   return versioned.replace('</head>', `<meta name="em-build" content="${BUILD_ID}">\n</head>`);
@@ -128,11 +128,19 @@ async function writeBundle(name, list) {
   await writeFile(new URL(name, out), css);
 }
 await writeBundle('app.css', order.filter(path => !PAGE_ONLY[path]));
+// Fingerprint the actual compiled bytes, not the deployment id. Keep the
+// unversioned alias for older pages and a one-shot recovery on version skew.
+const appCssBytes = await readFile(new URL('app.css', out));
+const appCssHash = createHash('sha256').update(appCssBytes).digest('hex').slice(0,24);
+const appCssPath = `assets/css/app-${appCssHash}.css`;
+await mkdir(new URL('assets/css/', out), {recursive:true});
+await writeFile(new URL(appCssPath, out), appCssBytes);
 for (const name of new Set(Object.values(PAGE_ONLY))) await writeBundle(`page-${name}.css`, order.filter(path => PAGE_ONLY[path] === name));
 const pageHtml = name => {
   const index = PAGES.findIndex(([page]) => page === name);
   const extra = [...new Set(pagePaths[index].map(path => PAGE_ONLY[path]).filter(Boolean))];
-  return productionHtml(PAGES[index][1], ['/app.css', ...extra.map(item => `/page-${item}.css`)]);
+  const common = ['mur.html','mur-des-stands.html'].includes(name) ? '/app.css' : '/'+appCssPath;
+  return productionHtml(PAGES[index][1], [common, ...extra.map(item => `/page-${item}.css`)]);
 };
 const uniqueStylesheetPaths = order;
 
@@ -250,6 +258,10 @@ await writeFile(new URL('_headers', out), `/*
 /images/endurance/*
   ! Cache-Control
   Cache-Control: public, max-age=2592000
+
+/assets/css/*
+  ! Cache-Control
+  Cache-Control: public, max-age=2592000, immutable
 
 /members.html
   X-Robots-Tag: noindex, nofollow

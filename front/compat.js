@@ -21,3 +21,15 @@
   // The site only clones plain API data (no dates, maps or functions).
   add(globalThis, 'structuredClone', value => value === undefined ? undefined : JSON.parse(JSON.stringify(value)));
 })();
+
+// A navigation can overlap a deployment that removes the old fingerprinted
+// CSS. The stable alias is intentionally not cached long-term. Listen before
+// stylesheets are parsed; retry only this known same-origin asset, once.
+globalThis.document?.addEventListener('error', event => {
+  const link = event.target;
+  if (link?.tagName !== 'LINK' || link.rel !== 'stylesheet' ||
+      link.getAttribute('data-em-css-fallback') !== '/app.css' ||
+      !/^\/assets\/css\/app-[a-f0-9]{24}\.css$/.test(link.getAttribute('href') || '')) return;
+  link.removeAttribute('data-em-css-fallback');
+  link.href = '/app.css';
+}, true);
