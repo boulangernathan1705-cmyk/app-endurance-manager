@@ -182,3 +182,32 @@ test('event assembly skips invisible creator names and unused official community
   assert.equal(reg.addedByName,'Creator nickname');
   assert.ok(DB.reads.some(creatorRead));
 });
+
+test('only the requested event scope changes its tag at an ordinary race boundary',async t=>{
+  const {DB,req,raceId}=await setup();
+  const clock=Date.now,start=clock()+10000;
+  DB.db.prepare('UPDATE events SET departures=? WHERE id=?').run(JSON.stringify([{id:'dep',startsAt:start}]),raceId);
+  t.after(()=>{Date.now=clock;});
+  const paths=['/api/races?game=lmu&scope=upcoming','/api/races?game=lmu&scope=archived','/api/races?game=lmu'];
+  const read=async(path,tag)=>{DB.reads=[];const response=await req(tag,{path});const sql=DB.reads.find(sql=>sql.includes('FROM event_list_revision WHERE id=1'));
+    assert.ok(sql);
+    const boundaryCount=(sql.match(/SELECT MAX\(last_start\)/g)||[]).length;
+    assert.equal(boundaryCount,path.includes('scope=')?1:0);
+    assert.ok(sql.includes('AS stream_expired'));
+    return response;
+  };
+  Date.now=()=>start-1;
+  const tags=[];
+  for(const path of paths){
+    const response=await read(path);assert.equal(response.status,200);tags.push(response.headers.get('ETag'));
+  }
+  Date.now=()=>start;
+  assert.equal((await read(paths[0],tags[0])).status,304);
+  const archived=await read(paths[1],tags[1]);assert.equal(archived.status,200);assert.equal((await archived.json()).events.length,1);
+  tags[1]=archived.headers.get('ETag');
+  assert.equal((await read(paths[2],tags[2])).status,304);
+  Date.now=()=>start+86400000;
+  const expired=await read(paths[0],tags[0]);assert.equal(expired.status,200);assert.deepEqual((await expired.json()).events,[]);
+  assert.equal((await read(paths[1],tags[1])).status,304);
+  assert.equal((await read(paths[2],tags[2])).status,304);
+});
