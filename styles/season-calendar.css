@@ -228,3 +228,45 @@
   .cal .cal-dots.is-multiple .cal-line.is-endurance>b{font-size:8px;line-height:1.1;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis}
   .cal .cal-dots.is-multiple .cal-line.is-endurance .cal-mobile-me{top:0;right:0;font-size:7px}
 }
+
+/* Unified Calendar: on a phone the view switch and creation control always
+   occupy the first row; the active period comes next. Other two-view pages
+   and desktop headers keep their existing layout. */
+@media (max-width:760px) {
+  html[data-game] #app .page-head:has(> .cal-view > [data-action="tdz-home-view"]) {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto;
+    align-items: center;
+    gap: var(--em-space-2);
+  }
+  html[data-game] #app .page-head:has(> .cal-view > [data-action="tdz-home-view"]) > .cal-view {
+    grid-area: 1 / 1;
+    justify-self: start;
+  }
+  html[data-game] #app .page-head:has(> .cal-view > [data-action="tdz-home-view"]) > .home-create {
+    grid-area: 1 / 2;
+    justify-self: end;
+    margin: 0;
+  }
+  html[data-game] #app .page-head:has(> .cal-view > [data-action="tdz-home-view"]) > :is(.week-nav,.cal-tabs) {
+    grid-area: 2 / 1 / 3 / -1;
+    min-width: 0;
+  }
+  html[data-game] #app .page-head:has(> .cal-view > [data-action="tdz-home-view"]) > .week-nav {
+    justify-content: space-between;
+  }
+  html[data-game] #app .page-head:has(> .cal-view > [data-action="tdz-home-view"]) > .week-nav .week-label {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  html[data-game] #app .page-head:has(> .cal-view > [data-action="tdz-home-view"]) > .week-nav .week-label small {
+    white-space: normal;
+  }
+  html[data-game] #app .page-head:has(> .cal-view > [data-action="tdz-home-view"]) > .week-nav .week-back {
+    flex: 0 0 100%;
+    text-align: center;
+  }
+  html[data-game] #app .page-head:has(> .cal-view > [data-action="tdz-home-view"]) > .event-filter {
+    grid-area: 3 / 1 / 4 / -1;
+  }
+}
