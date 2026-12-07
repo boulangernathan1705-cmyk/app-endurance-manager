@@ -336,3 +336,8 @@ html[data-game] #app .ta-live .ta-challenge .ta-hero {--ta-accent:inherit;displa
 html:has(.ta-live),body:has(.ta-live) {overflow-x:clip}
 
 #app .ta-live .ta-shortcuts .ta-to-top {position:sticky;right:0;background:var(--em-panel)}
+
+/* Optional reference in the challenge header, separate from the standings. */
+#app .ta-world-record .ta-detail-value { font-weight:700; font-variant-numeric:tabular-nums; }
+
+#app .ta-world-record .ta-wr-driver { display:block; margin-top:4px; color:var(--em-accent); font-size:var(--em-text-sm); font-weight:700; overflow-wrap:anywhere; }
