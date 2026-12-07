@@ -13,7 +13,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<link rel="preload" as="image" href="/images/endurance-manager-banner.webp?v=39-optimized" type="image/webp" fetchpriority="high">
+<link rel="preload" as="image" href="/images/endurance-manager-banner-mobile.webp?v=1" type="image/webp" media="(max-width: 760px)" fetchpriority="high">
+<link rel="preload" as="image" href="/images/endurance-manager-banner.webp?v=39-optimized" type="image/webp" media="(min-width: 761px)" fetchpriority="high">
 <link rel="stylesheet" href="/styles.css?v=46-race-planning">
 <link rel="stylesheet" href="/styles/game-hub.css?v=9-shared-crew-cards">
 <link rel="stylesheet" href="/styles/account-menu.css?v=4-oauth-trust">
@@ -27,7 +28,7 @@
 <div class="top-stripes" aria-hidden="true"><div></div><div></div><div></div><div></div></div>
 <header class="site-hero">
   <picture class="hero-picture" aria-hidden="true">
-    <img class="hero-banner" src="/images/endurance-manager-banner.webp?v=39-optimized" width="2048" height="512" alt="" fetchpriority="high" decoding="async" draggable="false">
+    <source data-em-mobile-banner media="(max-width: 760px)" srcset="/images/endurance-manager-banner-mobile.webp?v=1"><img class="hero-banner" src="/images/endurance-manager-banner.webp?v=39-optimized" width="2048" height="512" alt="" fetchpriority="high" decoding="async" draggable="false">
   </picture>
   <div class="header-inner"><div class="brand-button logo"><span class="brand-mark-frame" aria-hidden="true"><img class="brand-mark" src="/images/endurance-manager-logo.webp" alt=""></span><span class="brand-copy">ENDURANCE <span>MANAGER</span></span></div></div>
 </header>
