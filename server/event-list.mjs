@@ -14,7 +14,7 @@ function canSeeRegistrationCreator(reg, actor) {
   const participantUserId=reg.participant_user_id||reg.user_id||'';
   const creatorId=reg.owner_user_id||'';
   return Boolean(creatorId&&creatorId!==participantUserId&&actor.user&&(
-    actor.user.id===creatorId||actor.user.id===participantUserId||isRegistrationManager(actor)
+    actor.user.id === creatorId || actor.user.id === participantUserId || isRegistrationManager(actor)
   ));
 }
 
