@@ -80,12 +80,14 @@ function registrationStream(input) {
   return {time:raw.start, end:raw.end || ''};
 }
 // « Je streame ce départ »: an admin, or the community's streamer (his name here = « Nom du streamer » of Admin › Discord).
+const streamName = settings => String(parseLayout(settings?.layout)?.streamName || '').trim().toLowerCase();
+const sameStreamer = (name, streamer) => Boolean(streamer) && String(name || '').trim().toLowerCase() === streamer;
 async function mayStream(env, who, community, actor) {
   if (can(who, 'admin')) return true;
-  const streamer = String(parseLayout((await botRecapSettings(env, community).catch(() => null))?.layout)?.streamName || '').trim().toLowerCase();
+  const streamer = streamName(await botRecapSettings(env, community).catch(() => null));
   if (!streamer || !actor.user) return false;
   const name = await communityName(env, actor.user.id, community.id) || actor.user.name;
-  return String(name || '').trim().toLowerCase() === streamer;
+  return sameStreamer(name, streamer);
 }
 async function api(request, env) {
   if (!env.DB) fail(503, 'La base partagée n’est pas encore configurée.');
@@ -130,10 +132,16 @@ async function api(request, env) {
   if (path === '/api/session' && method === 'GET') {
     // Both session lists derive from one freshly authorized community enumeration.
     const allowedCommunities = await myCommunities(env, actor, community);
+    // The session name has already been resolved in this community. Read the
+    // stream settings at most once for the two display fields, not for writes.
+    const member = access.status === 'member';
+    const adminStream = access.permissions.has('admin');
+    const streamSettings = member && (soloRacesEnabled(env, community) || (actor.user && !adminStream))
+      ? await botRecapSettings(env, community).catch(() => null) : null;
     return json({user:actor.user, discordReady:!!(env.DISCORD_CLIENT_ID && env.DISCORD_CLIENT_SECRET), adminConfigured:administrators(env).length > 0, soloRaces:soloRacesEnabled(env, community), iracingImport:community.modules?.iracingImport===true, eventReviews:community.modules?.eventReviews === true, categoryEntry:community.modules?.categoryEntry === true, soloLabel:eventsLabel(community, isDevelopment(env)), eventTdz:tdzOnly(community, isDevelopment(env)), timeAttackPreview:access.status === 'member' && Boolean(actor.user) && access.permissions.has('access') && timeAttackAvailable(env,community), timeAttackLive:access.status === 'member' && Boolean(actor.user) && access.permissions.has('access') && timeAttackAvailable(env,community), tdzSeason:access.status === 'member' && soloRacesEnabled(env, community) && tdzOnly(community, isDevelopment(env)) ? await communitySeason(env, community).catch(() => null) : null, eventTypes:!tdzOnly(community, isDevelopment(env)) ? [] : grindfestEnabled(community, isDevelopment(env)) ? [...TDZ_EVENT_TYPES, 'Gridfest'] : TDZ_EVENT_TYPES, grindfest:grindfestEnabled(community, isDevelopment(env)), grindfestAvailable:grindfestAvailable(community, isDevelopment(env)), safeGuideUrl:community.modules?.safeGuideUrl || '',
     // The community's stream link (« Annonce du jour »), for the events it streams on the week (members only).
-    mayStream:access.status === 'member' && await mayStream(env, {permissions:access.permissions}, community, actor),
-    communityStreamUrl:access.status === 'member' && soloRacesEnabled(env, community) ? announceStream(await botRecapSettings(env, community).catch(() => null)) : '',
+    mayStream:member && (adminStream || Boolean(actor.user && sameStreamer(actor.user.name, streamName(streamSettings)))),
+    communityStreamUrl:member && soloRacesEnabled(env, community) ? announceStream(streamSettings) : '',
     combos:combosEnabled(community) && access.permissions.has('combos'),
     community:{id:community.id, slug:community.slug, name:community.name, shortName:community.shortName, discordInviteUrl:community.discordInviteUrl, appearance:appearanceOf(community)},
     ...(url.searchParams.has('crewRequests') && access.status === 'member' && actor.user ? {crewRequests:await listCrewRequests(env, actor, community).catch(() => null)} : {}),
