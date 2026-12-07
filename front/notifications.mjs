@@ -5,6 +5,7 @@ const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp
 const REFRESH_MS = 60000;
 const RETURN_STALE_MS = 20000;
 let lastSuccessfulRead = null;
+let lastBellLabel = null, lastListMarkup = null;
 const CHANGES = {starts:'horaires', circuit:'circuit', duration:'durée', name:'nom', categories:'catégories', rounds:'format', driverChangeRequired:'règles d’équipage'};
 let wrap = null, items = [], unread = 0, loading = false;
 
@@ -84,12 +85,24 @@ function itemMarkup(item) {
 function render() {
   if (!wrap) return;
   const count = wrap.querySelector('.notif-count');
-  count.hidden = !unread;
-  count.textContent = unread > 9 ? '9+' : String(unread);
-  wrap.querySelector('.notif-bell').setAttribute('aria-label', unread ? `Notifications : ${unread} non lue${unread > 1 ? 's' : ''}` : 'Notifications');
-  wrap.querySelector('.notif-list').innerHTML = items.length
+  const hidden = !unread, text = unread > 9 ? '9+' : String(unread);
+  if (count.hidden !== hidden) count.hidden = hidden;
+  if (count.textContent !== text) count.textContent = text;
+  const bell = wrap.querySelector('.notif-bell');
+  const label = unread ? `Notifications : ${unread} non lue${unread > 1 ? 's' : ''}` : 'Notifications';
+  // i18n may translate the actual DOM. Compare the source values rather
+  // than the translated markup, so an identical response preserves focus.
+  if (lastBellLabel !== label) {
+    bell.setAttribute('aria-label', label);
+    lastBellLabel = label;
+  }
+  const markup = items.length
     ? items.map(itemMarkup).join('')
     : '<p class="notif-empty">Rien de neuf pour l’instant. Tu seras prévenu ici quand un pilote s’inscrit sur ton départ, rejoint ou quitte ton équipage, ou quand une de tes courses change.</p>';
+  if (lastListMarkup !== markup) {
+    wrap.querySelector('.notif-list').innerHTML = markup;
+    lastListMarkup = markup;
+  }
 }
 
 async function load() {
