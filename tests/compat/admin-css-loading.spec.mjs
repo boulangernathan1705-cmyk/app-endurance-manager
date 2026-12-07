@@ -4,7 +4,7 @@ test('calendar does not load administration CSS; administration and charter decl
   const paths=[];
   page.on('request',req=>paths.push(new URL(req.url()).pathname));
   await page.goto('/lmu/');
-  await expect(page.locator('link[rel="stylesheet"][href="/app.css"]')).toHaveCount(1);
+  await expect(page.locator('link[rel="stylesheet"][href^="/assets/css/app-"]')).toHaveCount(1);
   await expect(page.locator('link[href="/page-admin.css"]')).toHaveCount(0);
   expect(paths).not.toContain('/page-admin.css');
   // Use the built HTML: this check is independent of real account permissions.
