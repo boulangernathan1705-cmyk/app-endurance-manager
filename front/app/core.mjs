@@ -168,8 +168,16 @@ export async function load() {
   const accessChanged = state.access !== session.access;
   state.access=session.access; state.permissions=session.permissions||[]; state.manager=session.manager===true; state.community=session.community||null; state.communities=Array.isArray(session.communities)?session.communities:[]; state.openSite=session.openSite===true; state.platformDiscordUrl=session.platformDiscordUrl||null; state.elsewhere=Array.isArray(session.elsewhere)?session.elsewhere:[];
   const member = session.access === 'member';
-  const [upcoming,archived] = member ? await Promise.all([races.fetchEvents('upcoming'), state.archiveLoaded ? races.fetchEvents('archived') : []]) : [[],[]];
   const userChanged=(session.user?.id||null)!==(state.user?.id||null);
+  const participantsNeeded=userChanged||accessChanged||!state.participantsLoaded;
+  // These reads depend on the authenticated session, not on each other's results.
+  // Keep the same permissions, error handling and per-session participant cache.
+  const [upcoming,archived,timeAttackData,participants] = await Promise.all([
+    member ? races.fetchEvents('upcoming') : [],
+    member && state.archiveLoaded ? races.fetchEvents('archived') : [],
+    session.timeAttackLive===true ? api('/api/time-attack').catch(error=>({error:error.message})) : null,
+    participantsNeeded ? (session.user && member ? api('/api/participants').then(result=>result.participants) : []) : state.participants
+  ]);
   state.user=session.user;
   state.discordReady=session.discordReady;
   // Solo races and SAFE drivers only where the site enables them (dev for now).
@@ -182,7 +190,7 @@ export async function load() {
   state.eventTdz=session.eventTdz===true;
   state.timeAttackPreview=session.timeAttackPreview===true;
   state.timeAttackLive=session.timeAttackLive===true;
-  state.timeAttackData=state.timeAttackLive?await api('/api/time-attack').catch(error=>({error:error.message})):null;
+  state.timeAttackData=timeAttackData;
   state.grindfest=session.grindfest===true;
   // EVENT TDZ: the season chosen by the organisers (first month, length), for the calendar.
   state.tdzSeason=session.tdzSeason&&typeof session.tdzSeason==='object'?session.tdzSeason:null;
@@ -195,8 +203,8 @@ export async function load() {
   state.events=markUndefinedStarts(mergeEvents(upcoming,archived));
   if (!member) { state.page='home'; state.currentEventId=null; state.drafts={}; state.registrationOpen.clear(); }
   // The members list rarely changes: fetch it once per session instead of on every refresh.
-  if (userChanged || accessChanged || !state.participantsLoaded) {
-    state.participants=state.user && member ? (await api('/api/participants')).participants : [];
+  if (participantsNeeded) {
+    state.participants=participants;
     state.participantsLoaded=true;
   }
   if (state.user && !state.pilotName) state.pilotName=state.user.name.slice(0,32);
