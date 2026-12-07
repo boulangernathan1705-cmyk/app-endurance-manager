@@ -166,6 +166,16 @@ for (const [label,path] of builtPages) {
   if (!/<meta\s+name=["']description["']/i.test(page)) warnings.push(`Le build ${label} doit exposer une description publique claire.`);
 }
 if (!publicCss.trim()) warnings.push('Le bundle public/app.css est absent ou vide.');
+const adminCss = await readable(resolve(publicDir,'page-admin.css'));
+if (publicCss.includes('/* styles/admin.css */') || !adminCss.includes('/* styles/admin.css */')) warnings.push('Les styles administration doivent rester dans page-admin.css.');
+for (const name of ['members.html','charte.html']) {
+  const page = await readable(resolve(publicDir,name));
+  if (!page.includes('href="/page-admin.css"')) warnings.push(`Le build ${name} doit charger les styles administration.`);
+}
+for (const name of ['index.html','lmu/index.html','iracing/index.html','events/index.html','help.html']) {
+  const page = await readable(resolve(publicDir,name));
+  if (page.includes('href="/page-admin.css"')) warnings.push(`Le build ${name} ne doit pas charger les styles administration.`);
+}
 const residualImports = publicCss.split(/\r?\n/).filter(line => /^\s*@import\s+url\(/i.test(line));
 if (residualImports.length) warnings.push(`public/app.css contient encore de vrais imports CSS : ${residualImports.slice(0,5).join(' | ')}`);
 if (await exists(resolve(publicDir, 'styles'))) warnings.push('Le dossier CSS source ne doit pas être publié séparément dans public/.');

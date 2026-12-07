@@ -115,7 +115,8 @@ const PAGES = [
   ['help.html', sourceHelp], ['demande-communaute.html', sourceRequest], ['fiches-combo.html', sourceCombos], ['simhub.html', sourceSimhub],
   ['mur-des-stands.html', sourceLive], ['mur.html', sourceWall], ['charte.html', sourceCharte]];
 const PAGE_ONLY = {'styles/combos.css':'combos', 'styles/simhub.css':'combos', 'styles/live.css':'live', 'styles/pit-wall.css':'wall',
-  'styles/charte.css':'charte', 'styles/diagnostics.css':'diagnostics', 'help.css':'help'};
+  'styles/charte.css':'charte', 'styles/diagnostics.css':'diagnostics', 'help.css':'help',
+  'styles/admin.css':'admin'};
 const FINAL_LAYER = 'styles/ux-refresh.css';
 const pagePaths = PAGES.map(([name, source]) => stylesheetPaths(source, name));
 const order = [...new Set(pagePaths.flat())].sort((a, b) => (a === FINAL_LAYER) - (b === FINAL_LAYER));
