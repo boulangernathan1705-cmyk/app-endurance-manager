@@ -24,6 +24,12 @@ La page `/charte` montre la référence visuelle. La charte s’applique à chaq
 - Les comparaisons se font dans le même moteur, avec les mêmes données. Les commandes et références sont dans
   [DEPLOYMENT.md](../DEPLOYMENT.md). Un refactoring à rendu constant conserve les références visuelles de la CI.
 
+## Consolidation des composants — décembre 2026
+
+- Les dimensions sémantiques des boutons, filtres, puces et cartes sont maintenant définies dans `styles/tokens.css` ; les filtres de la semaine gardent leur rayon en pilule. Les hauteurs de 38 px (action compacte) et 40 px (action tactile) sont des références, pas une modification globale des anciens contrôles.
+- Premier lot à rendu constant : menu Ajouter, rayon des boutons danger, cartes et puces de la semaine. Ne pas modifier le rendu, l'ordre de la cascade ni les exceptions communautaires pour réduire les compteurs CSS.
+- Le test `design-token-guard.test.mjs` plafonne les valeurs couleur brutes et les surcharges `!important` sur les deux feuilles pilotes. Ces plafonds sont locaux, pas une mesure de la dette globale ; les abaisser lors d'une réduction vérifiée et étendre le périmètre au fil des composants migrés. Les tests visuels et comparaisons de styles restent indispensables.
+
 ## Habillage des Events TDZ
 
 La Semaine, la Liste et l’en-tête de la fiche TDZ utilisent les accents des simulateurs sur le liseré et le fond diagonal. La Liste et la fiche reprennent les mêmes teintes LMU et iRacing que les Endurances. Le logo de l’admin reste entier dans le panneau dédié et garde ses proportions. Les pastilles indiquent le format et l’accès. Le Mois conserve sa légende par type. Gridfest et les streams gardent leurs visuels dédiés.
