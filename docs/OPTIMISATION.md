@@ -69,3 +69,41 @@ Le build publie le CSS commun avec une empreinte SHA-256 de ses octets compilés
 ### Navigation mobile : éviter la reconstruction à l’identique
 
 La barre inférieure observe toujours les modifications de navigation et de contenu. Elle compare désormais le HTML source de ses onglets avant de remplacer le DOM : un rafraîchissement sans changement de libellé, destination, état actif, compteur ou permission conserve les liens et leur focus. Les changements réels et la disparition/réapparition de la barre restent traités, y compris les traductions. Aucun appel réseau supplémentaire ; le gain de mutations DOM reste à mesurer. Le test de compatibilité couvre un rafraîchissement, le changement de permissions, la navigation et la suppression/recréation de la barre.
+
+
+## Clôture du lot du 7 décembre 2026 — contrôle avant publication
+
+Les consolidations 17 à 20 sont fusionnées et ont chacune passé les contrôles qualité, navigateurs et visuels de la CI. Le déploiement Cloudflare de `endurance-manager-dev` du 7 décembre à 22 h 35 (Paris), version 974, est confirmé par le build réussi du commit `abe147912bd40387c49057f62cf84735fd5886f6`. Les consolidations 21 et 22 restent soumises à leurs contrôles et à la fusion avant le contrôle intégré final.
+
+| PR | Économie structurelle vérifiable | Limite |
+| --- | --- | --- |
+| #1026 | Une lecture de chronos actifs pour plusieurs simulateurs ; aucune sans défi. Recherche historique de simulateur limitée à deux identifiants. | Les lignes de chronos restent nécessaires. |
+| #1027 | Pas de lecture des noms de créateurs invisibles ; métadonnées des communautés officielles limitées aux entrées affichées. | Mesurer la latence lorsque la lecture de créateur reste nécessaire. |
+| #1028 | Une seule jointure communautés/appartenances pour la session et une seule énumération pour les deux listes. | Les permissions sont toujours relues. |
+| #1029 | Pas de COUNT SQL si la liste des notifications contient moins de 30 éléments. | Comptage complet si la page est pleine. |
+| #1030 | Pseudonyme déjà résolu et une seule lecture des réglages de stream dans la session. | Les écritures gardent leurs propres contrôles. |
+| #1031 | Horloges d'invalidation limitées au périmètre de la liste ; expiration stream conservée. | Nouvelle version d'ETag : une première réponse 200 après publication. |
+
+Aucun nouvel index, migration, service Cloudflare, cache d'autorisation ou changement de cadence dans ces six PR. La migration additive 0115 du World Record appartient au lot fonctionnel précédent ; elle est incluse dans la publication habituelle des migrations, sans copie des données de dev vers prod.
+
+### Relevé exploratoire D1
+
+Lecture de D1 Insights le 7 décembre, base `endurance-manager-dev`, sur deux fenêtres de 21 heures (UTC) :
+
+| Fenêtre | Requêtes | Lignes lues | Lignes écrites |
+| --- | ---: | ---: | ---: |
+| 6 décembre, 00 h–21 h | 375 | 730 | 154 |
+| 7 décembre, 00 h–21 h | 2 019 | 12 767 | 13 |
+
+Les fenêtres ont la même durée mais pas le même trafic, ni le même code sur toute leur durée ; le dernier déploiement vérifié est postérieur à la deuxième fenêtre. Elles ne constituent donc pas une mesure de gain ou de régression. Aucun pourcentage global ni coût économisé ne peut en être déduit. Comparer les journaux `request_usage` à route, statut, profil, volume de données et version équivalents, puis mesurer sur une période représentative. Garder les réglages de journalisation actuels.
+
+### Portes de sortie
+
+- Vérifier les PR #1030 et #1031 puis le commit intégré : `check`, quatre moteurs/profils navigateur et références visuelles, sans régénérer les captures pour masquer une régression.
+- Confirmer par Workers Builds le commit effectivement déployé sur dev, commun à dev et dev2 ; tester les deux communautés avec un compte autorisé, puis vérifier les restrictions avec un compte non autorisé dans les scénarios de test.
+- Comparer à données et réseau identiques les temps de chargement, CLS, LCP, requêtes et octets à froid et à chaud (trois passages minimum), ainsi que les mesures D1 par exécution. Ne pas annoncer de gain non mesuré.
+- Vérifier le calendrier mois/semaine/liste, inscriptions, équipages, fiches mémo, notifications, World Record et attribution TDZ en lecture/édition/archive. Tester une session SimHub réelle et le retour d'un onglet pendant un déploiement.
+- Examiner le diff complet dev/main (y compris les changements des autres chantiers), les migrations et le changelog. Ne pas supposer que la publication ne contient que les optimisations.
+- Publier par PR dev vers main seulement après accord explicite de Nathan ; vérifier ensuite le build de production et les métriques. Aucune modification du relais ou du plugin dans ce lot.
+
+Stopper les micro-optimisations spéculatives : les éventuelles nouvelles PR de code doivent répondre à un écart observé dans cette validation. Les contrôles réels non réalisés restent ouverts.
