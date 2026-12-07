@@ -53,10 +53,9 @@ export async function api(path,method='GET',data,conditional=null) {
       if (response.status===304 && conditional?.tag && conditional.data) return structuredClone(conditional.data);
       const elapsed=Math.round(tick()-started);
       const text=await response.text();
-      const bytes=new TextEncoder().encode(text).length;
       let result;
       try { result=JSON.parse(text); }
-      catch { const error=Error(`Le service partagé ne répond pas correctement (${method} ${path}, statut ${response.status}, ${bytes} octets).`);reportClientError({path,method,message:error.message,detail:`fetch ${attempt+1}; ${elapsed}ms; status ${response.status}; ${bytes} bytes; server ${response.headers.get('X-Endurance-Approx-Bytes')||'n/a'}`});throw error; }
+      catch { const bytes=new TextEncoder().encode(text).length; const error=Error(`Le service partagé ne répond pas correctement (${method} ${path}, statut ${response.status}, ${bytes} octets).`);reportClientError({path,method,message:error.message,detail:`fetch ${attempt+1}; ${elapsed}ms; status ${response.status}; ${bytes} bytes; server ${response.headers.get('X-Endurance-Approx-Bytes')||'n/a'}`});throw error; }
       if (!response.ok) throw Error(result.error || `Cette action a échoué (${response.status}).`);
       if (conditional && method==='GET') {
         conditional.tag=response.headers.get('ETag')||'';
