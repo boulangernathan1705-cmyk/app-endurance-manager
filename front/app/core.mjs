@@ -159,7 +159,28 @@ function mergeEvents(...lists) {
 }
 // Only upcoming races are loaded at start and on every refresh; the archive is fetched
 // the first time it is needed (Archivés filter, link to a past race) and then kept fresh.
-export async function load() {
+let timeAttackSessionKey=null, timeAttackDeferred=false, deferredTimeAttackRead=null;
+const readTimeAttack=()=>api('/api/time-attack').catch(error=>({error:error.message}));
+const hidesTimeAttack=()=>['event','my-entries','crews'].includes(state.page);
+
+// After a skipped background read, refresh before exposing the shortcut or
+// management/archives again. Never reuse a response across access scopes.
+export async function ensureTimeAttackFresh(){
+  if(!state.timeAttackLive||!timeAttackDeferred)return;
+  const scope=timeAttackSessionKey, previous=state.timeAttackData;
+  if(deferredTimeAttackRead?.scope===scope&&deferredTimeAttackRead.previous===previous)return deferredTimeAttackRead.promise;
+  const request={scope,previous};
+  request.promise=readTimeAttack().then(data=>{
+    if(timeAttackSessionKey===scope&&state.timeAttackData===previous&&timeAttackDeferred){
+      state.timeAttackData=data;
+      timeAttackDeferred=false;
+    }
+  }).finally(()=>{if(deferredTimeAttackRead===request)deferredTimeAttackRead=null;});
+  deferredTimeAttackRead=request;
+  return request.promise;
+}
+
+export async function load({background=false}={}) {
   // The community is only open to the members of its Discord server: nothing else is loaded otherwise.
   const session = await readGameSession('app');
   // Account, community settings or permissions changed: discard both private representations.
@@ -171,12 +192,19 @@ export async function load() {
   const member = session.access === 'member';
   const userChanged=(session.user?.id||null)!==(state.user?.id||null);
   const participantsNeeded=userChanged||accessChanged||!state.participantsLoaded;
+  const sameTimeAttackScope=timeAttackSessionKey===sessionKey;
+  if(!sameTimeAttackScope||session.timeAttackLive!==true){
+    timeAttackDeferred=false;state.timeAttackData=null;
+  }
+  timeAttackSessionKey=sessionKey;
+  const skipTimeAttack=background&&member&&session.timeAttackLive===true&&sameTimeAttackScope&&hidesTimeAttack()&&state.timeAttackData&&!state.timeAttackData.error;
+  if(skipTimeAttack)timeAttackDeferred=true;
   // These reads depend on the authenticated session, not on each other's results.
   // Keep the same permissions, error handling and per-session participant cache.
   const [upcoming,archived,timeAttackData,participants] = await Promise.all([
     member ? races.fetchEvents('upcoming') : [],
     member && state.archiveLoaded ? races.fetchEvents('archived') : [],
-    session.timeAttackLive===true ? api('/api/time-attack').catch(error=>({error:error.message})) : null,
+    session.timeAttackLive===true&&!skipTimeAttack ? readTimeAttack() : null,
     participantsNeeded ? (session.user && member ? api('/api/participants').then(result=>result.participants) : []) : state.participants
   ]);
   state.user=session.user;
@@ -191,7 +219,7 @@ export async function load() {
   state.eventTdz=session.eventTdz===true;
   state.timeAttackPreview=session.timeAttackPreview===true;
   state.timeAttackLive=session.timeAttackLive===true;
-  state.timeAttackData=timeAttackData;
+  if(!skipTimeAttack){state.timeAttackData=timeAttackData;timeAttackDeferred=false;}
   state.grindfest=session.grindfest===true;
   // EVENT TDZ: the season chosen by the organisers (first month, length), for the calendar.
   state.tdzSeason=session.tdzSeason&&typeof session.tdzSeason==='object'?session.tdzSeason:null;
