@@ -88,7 +88,12 @@ test('"Mes communautés": the communities of the player, with the address of eac
   member.run('e0a1c0de-0000-4000-8000-000000000001',user,time,time);
   assert.deepEqual((await (await call(`${MAIN}/api/session`,{headers})).json()).communities,[],'a single community: no selector');
   DB.db.prepare("INSERT INTO memberships(community_id,user_id,status,checked_at,created_at) VALUES('c-test',?,'left',?,?)").run(user,time,time);
+  const reads=[], originalPrepare=DB.prepare.bind(DB);
+  DB.prepare=sql=>{reads.push(sql);return originalPrepare(sql);};
   const outside=await (await call(`${TEST_SITE}/api/session`,{headers})).json();
+  assert.equal(reads.filter(sql=>sql.includes('FROM communities c JOIN memberships m ON m.community_id=c.id WHERE m.user_id=?')).length,1,'both lists share a fresh enumeration');
+  assert.equal(reads.filter(sql=>sql==="SELECT * FROM memberships WHERE user_id=? AND status='member'").length,0,'membership roles are included in the enumeration');
+  assert.deepEqual(outside.communities,[]);
   assert.equal(outside.access,'not-member');
   assert.deepEqual(outside.elsewhere.map(item=>item.url),[`${MAIN}/`],'not a member here: his communities, one link each');
   assert.deepEqual((await (await call(`${MAIN}/api/session`,{headers})).json()).elsewhere,[],'a member sees no such list');
@@ -100,8 +105,12 @@ test('"Mes communautés": the communities of the player, with the address of eac
   assert.equal((await (await call(`${TEST_SITE}/api/session`,{headers})).json()).communities.length,2,'the same on every site');
   DB.db.prepare('DELETE FROM community_role_permissions WHERE community_id=?').run('c-test');
   assert.deepEqual((await (await call(`${MAIN}/api/session`,{headers})).json()).communities,[],'a restricted community is absent from the selector');
-  assert.equal((await (await call(`${TEST_SITE}/api/session`,{headers})).json()).access,'forbidden','Discord membership alone does not open the other site');
-  assert.deepEqual((await (await call(`${TEST_SITE}/api/session`,{headers})).json()).elsewhere.map(item=>item.url),[`${MAIN}/`],'no access here: where he can go');
+  reads.length=0;
+  const denied=await (await call(`${TEST_SITE}/api/session`,{headers})).json();
+  assert.equal(denied.access,'forbidden','Discord membership alone does not open the other site');
+  assert.deepEqual(denied.elsewhere.map(item=>item.url),[`${MAIN}/`],'no access here: where he can go');
+  assert.deepEqual(denied.communities,[]);
+  assert.equal(reads.filter(sql=>sql.includes('FROM communities c JOIN memberships m ON m.community_id=c.id WHERE m.user_id=?')).length,1);
   // The explanation of communities, read once for the account (every device, every site).
   assert.equal((await (await call(`${MAIN}/api/session`,{headers})).json()).user.communityIntroSeen,false);
   const read=await call(`${TEST_SITE}/api/me/community-intro`,{method:'POST',headers:{...headers,Origin:TEST_SITE,'Content-Type':'application/json'},body:'{}'});
