@@ -20,28 +20,34 @@ test('background refresh outside Time Attack skips its read and calendar return 
     if(path.includes('notifications'))return route.fulfill({json:{notifications:[],unread:0}});
     return route.fulfill({json:{ok:true}});
   });
+  // On phones the actual visible control lives in the bottom tab bar.
+  const navigate=async(css)=>{
+    const desktop=page.locator('#navigation .'+css);
+    const mobile=page.locator('.tab-bar [data-tab="'+css+'"]');
+    await desktop.or(mobile).filter({visible:true}).click();
+  };
   await page.goto('/lmu/#accueil');
   await expect(page.locator('.ta-home-card')).toContainText('Ancien circuit');
-  await page.locator('#navigation [data-action="my-entries"]').click();
+  await navigate('nav-entries-button');
   await expect(page).toHaveURL(/#inscriptions$/);
   const initial=reads, sessions=sessionReads;
   circuit='Nouveau circuit';
   await page.evaluate(async()=>{const {refresh}=await import('/front/app/refresh.mjs');await refresh({background:true});await refresh({background:true});});
   expect(reads).toBe(initial);
   expect(sessionReads).toBe(sessions+2);
-  await page.locator('#navigation .nav-week-button').click();
+  await navigate('nav-week-button');
   await expect(page.locator('.ta-home-card')).toContainText('Nouveau circuit');
   expect(reads).toBe(initial+1);
   // A regular refresh on the calendar still fetches the complete challenge.
   await page.evaluate(async()=>{const {refresh}=await import('/front/app/refresh.mjs');await refresh({background:true});});
   expect(reads).toBe(initial+2);
-  await page.locator('#navigation [data-action="my-entries"]').click();
+  await navigate('nav-entries-button');
   await expect(page).toHaveURL(/#inscriptions$/);
   const beforeDisable=reads;
   allowed=false;
   await page.evaluate(async()=>{const {refresh}=await import('/front/app/refresh.mjs');await refresh({background:true});});
   expect(reads).toBe(beforeDisable);
   expect(await page.evaluate(async()=>{const {state}=await import('/front/app/core.mjs');return state.timeAttackData;})).toBeNull();
-  await page.locator('#navigation .nav-week-button').click();
+  await navigate('nav-week-button');
   await expect(page.locator('.ta-home-card')).toHaveCount(0);
 });

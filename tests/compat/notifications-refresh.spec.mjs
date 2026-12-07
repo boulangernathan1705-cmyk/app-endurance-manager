@@ -48,3 +48,38 @@ test('a failed notification read is retried on return without a freshness delay'
   }).toBe(2);
   await expect(page.locator('.notif-count')).toHaveText('3');
 });
+
+test('unchanged notification markup preserves the focused link; changed content still renders',async({page})=>{
+  const now=Date.parse('2030-11-06T09:00:00Z');
+  await page.clock.setFixedTime(now);
+  let reads=0, unread=0;
+  let item={kind:'entry',pilot:'Alex',eventId:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',eventName:'6h de Spa',game:'lmu',createdAt:now/1000,read:true};
+  await page.route('**/api/**',route=>{
+    const path=new URL(route.request().url()).pathname;
+    if(path==='/api/session')return route.fulfill({json:{access:'member',user:{id:'1',name:'Pilote test',communityIntroSeen:true},permissions:['access','endurance'],community:{id:'test',name:'Test',slug:'test',appearance:{}},crewRequests:[]}});
+    if(path==='/api/notifications'){reads++;return route.fulfill({json:{notifications:[item],unread}});}
+    if(['/api/races','/api/events'].includes(path))return route.fulfill({json:{events:[]}});
+    if(path==='/api/participants')return route.fulfill({json:{participants:[]}});
+    return route.fulfill({json:{ok:true}});
+  });
+  await page.goto('/lmu/');
+  await expect(page.locator('.notif-list a')).toHaveCount(1);
+  await page.locator('.notif-bell').click();
+  const link=page.locator('.notif-list a');
+  await link.focus();
+  await expect(link).toBeFocused();
+  await page.evaluate(()=>{window.originalNotificationLink=document.querySelector('.notif-list a');});
+  // The aggregate unread count can change independently of the visible item.
+  unread=1;
+  await page.clock.setFixedTime(now+21000);
+  await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+  await expect(page.locator('.notif-count')).toHaveText('1');
+  expect(reads).toBe(2);
+  expect(await page.evaluate(()=>window.originalNotificationLink===document.querySelector('.notif-list a'))).toBe(true);
+  await expect(link).toBeFocused();
+  item={...item,pilot:'Camille'};
+  await page.clock.setFixedTime(now+42000);
+  await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+  await expect(link).toContainText('Camille');
+  expect(reads).toBe(3);
+});
