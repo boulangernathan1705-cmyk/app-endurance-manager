@@ -61,3 +61,7 @@ Le module `front/i18n-content.mjs` ne traduit et n'observe le DOM qu'en anglais.
 ### CSS : isolation des styles d'administration
 
 Le fichier `styles/admin.css` (environ 23 000 caractères source) est publié dans `page-admin.css` au lieu du bundle commun. Seules les pages qui le déclarent explicitement (`members.html`, `charte.html`) le chargent ; les autres conservent une feuille commune plus légère. Aucune règle CSS supprimée, aucune dépendance ou transformation Cloudflare ajoutée. Le mécanisme PAGE_ONLY existant charge les styles spécifiques après le bundle commun : vérifier en CI les effets de cascade sur l'administration et la charte, sans modifier les références visuelles. Une requête statique supplémentaire uniquement sur ces deux pages, et aucune requête API ou D1 supplémentaire. Mesurer le poids compressé et les temps de chargement.
+
+### Navigation mobile : éviter la reconstruction à l’identique
+
+La barre inférieure observe toujours les modifications de navigation et de contenu. Elle compare désormais le HTML source de ses onglets avant de remplacer le DOM : un rafraîchissement sans changement de libellé, destination, état actif, compteur ou permission conserve les liens et leur focus. Les changements réels et la disparition/réapparition de la barre restent traités, y compris les traductions. Aucun appel réseau supplémentaire ; le gain de mutations DOM reste à mesurer. Le test de compatibilité couvre un rafraîchissement, le changement de permissions, la navigation et la suppression/recréation de la barre.
