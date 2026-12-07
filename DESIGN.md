@@ -304,4 +304,4 @@ Ligne sombre avec liseré coloré à gauche (vert, ambre, rouge), titre en gras,
 ### Écarts connus (à résorber, pas à copier)
 - Le texte du `body` hérite d'un crème (`#f3ead8`, ancien thème) alors que `--em-text` est un blanc froid
   (`#eef3f2`) : les composants doivent utiliser `--em-text`.
-- Les rayons des boutons (4px), filtres (6px), puces (7px) et cartes (10px) ne sont pas encore des variables.
+- Les rayons des boutons (4px), filtres (6px), puces (7px) et cartes (10px) ont des variables dédiées `--em-radius-button`, `--em-radius-filter`, `--em-radius-status`, `--em-radius-card`. Leur adoption dans les anciens composants est progressive ; les filtres de la semaine restent des pilules. `--em-control-height` et `--em-control-height-touch` représentent les hauteurs existantes de 38 et 40 px ; les contrôles historiques sont harmonisés séparément.
