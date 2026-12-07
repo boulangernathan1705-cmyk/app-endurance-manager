@@ -450,7 +450,7 @@ for(const game of ['lmu','iracing'])test(`${game}: mixed home agenda uses each e
   await expect(iracing.locator('.event-type-badge')).toHaveText('Championnat iRacing');
   await expect(lmu.locator('.race-meta')).not.toHaveText('Circuit à préciser');
   await expect(iracing.locator('.race-meta')).not.toHaveText('Circuit à préciser');
-  for(const [card,files] of [[lmu,['HC.png','GT3.webp']],[iracing,['iracing-gtp.svg','iracing-lmp2.svg','iracing-gt3.svg','iracing-cup.svg','iracing-production.svg']]]){
+  for(const [card,files] of [[lmu,['HC.png','category-small/GT3.webp']],[iracing,['iracing-gtp.svg','iracing-lmp2.svg','iracing-gt3.svg','iracing-cup.svg','iracing-production.svg']]]){
     await expect(card.locator('.category-logo')).toHaveCount(files.length);
     for(const file of files)await expect(card.locator(`img.category-logo[src="/images/${file}"]`)).toHaveCount(1);
     await expect(card.locator('.category-text-logo')).toHaveCount(0);
