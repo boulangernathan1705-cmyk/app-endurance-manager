@@ -280,3 +280,38 @@ test('private DEV refuses OAuth for outsiders and blocks any old outsider sessio
     assert.equal(response.status,403,path);
   }
 });
+
+test('session stream display shares settings and the resolved nickname without caching', async () => {
+  const {DB,call}=setup();
+  const user='222222222222222222', raw='f'.repeat(64), cid='e0a1c0de-0000-4000-8000-000000000001', guild='900000000000000001';
+  const tokenHash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+  DB.db.prepare("INSERT INTO users(id,name,created_at) VALUES(?,?,0)").run(user,'Global name');
+  DB.db.prepare('INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,?)').run(tokenHash,user,4102444800);
+  DB.db.prepare("UPDATE communities SET discord_guild_id=?,modules=json_set(modules,'$.soloRaces',json('true')) WHERE id=?").run(guild,cid);
+  DB.db.prepare('INSERT INTO community_role_permissions(community_id,discord_role_id,permissions,updated_at) VALUES(?,?,?,0)').run(cid,guild,'["access"]');
+  const time=Math.floor(Date.now()/1000);
+  DB.db.prepare("INSERT INTO memberships(community_id,user_id,status,checked_at,created_at,nickname) VALUES(?,?,'member',?,?,?)").run(cid,user,time,time,'Streamer TDZ');
+  DB.db.prepare("INSERT INTO community_recap_settings(community_id,mode,scope,guild_id,destination_id,destination_name,layout) VALUES(?,'events','all',?,'500000000000000002','Courses',?)").run(cid,guild,JSON.stringify({streamName:' streamer tdz ',stream:'https://twitch.tv/tdz'}));
+  const reads=[], originalPrepare=DB.prepare.bind(DB);
+  DB.prepare=sql=>{reads.push(sql);return originalPrepare(sql);};
+  const headers={Cookie:`__Secure-em_dev_session=${raw}`};
+  const session=async()=>{reads.length=0;const r=await call(`${MAIN}/api/session`,{headers});assert.equal(r.status,200);return r.json();};
+  const settingsReads=()=>reads.filter(sql=>sql==='SELECT * FROM community_recap_settings WHERE community_id=?').length;
+  let data=await session();
+  assert.equal(data.user.name,'Streamer TDZ');
+  assert.equal(data.mayStream,true);
+  assert.equal(data.communityStreamUrl,'https://twitch.tv/tdz');
+  assert.equal(settingsReads(),1);
+  assert.equal(reads.filter(sql=>sql.includes("SELECT m.nickname FROM memberships m WHERE m.user_id=u.id")).length,1);
+  DB.db.prepare('UPDATE memberships SET nickname=? WHERE user_id=? AND community_id=?').run('Other nickname',user,cid);
+  data=await session();
+  assert.equal(data.mayStream,false);
+  assert.equal(data.communityStreamUrl,'https://twitch.tv/tdz');
+  assert.equal(settingsReads(),1);
+  DB.db.prepare("UPDATE communities SET modules=json_set(modules,'$.soloRaces',json('false')) WHERE id=?").run(cid);
+  DB.db.prepare('UPDATE memberships SET discord_admin=1 WHERE user_id=? AND community_id=?').run(user,cid);
+  data=await session();
+  assert.equal(data.mayStream,true);
+  assert.equal(data.communityStreamUrl,'');
+  assert.equal(settingsReads(),0);
+});
