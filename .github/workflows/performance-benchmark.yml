@@ -1,0 +1,48 @@
+name: Controlled performance benchmark
+
+on:
+  pull_request:
+    branches: [dev]
+    paths:
+      - 'scripts/benchmark-browser.mjs'
+      - '.github/workflows/performance-benchmark.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: e95a67cd7033f2dc3f8cbc36447e3b256ca4ef2c
+          path: baseline
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.13.0'
+      - name: Build both versions locally
+        run: |
+          for version in baseline candidate; do
+            (cd "$version" && npm ci --no-audit --no-fund && LOCAL_HTTP=1 npm run build:workers)
+          done
+      - name: Install Chromium
+        working-directory: candidate
+        run: npx playwright install --with-deps chromium
+      - name: Same data, same conditions
+        working-directory: candidate
+        run: node scripts/benchmark-browser.mjs ../baseline/public public > ../benchmark-results.json
+      - name: Publish measurements
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: performance-main-dev
+          path: benchmark-results.json
+          retention-days: 7
