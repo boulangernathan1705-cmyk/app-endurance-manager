@@ -185,9 +185,9 @@ function nextTarget(rows){
  return ahead?{name:ahead.name,gap:rows[own].ms-ahead.ms}:null;
 }
 const seconds=ms=>(ms/1000).toFixed(3);
-function poster(c,{over=true,hero=false}={}){
+function poster(c,{over=true,hero=false,sheet=''}={}){
  const src=simPosters[c.sim],{circuit}=displayComboLocation(c);
- return '<div class="ta-poster'+(hero?' ta-poster-hero':'')+(src?'':' ta-poster-plain')+'">'+(src?'<img class="ta-simulator-banner" src="'+esc(src)+'" alt="Time Attack '+esc(simLabel(c.sim))+'" width="1200" height="400" decoding="async">':'<span class="ta-poster-sim">'+esc(simLabel(c.sim))+'</span>')+(over?'<div class="ta-poster-over"><h2 data-ta-detail="'+(isRally(c.sim)?'stage':'circuit')+'">'+taIcon(isRally(c.sim)?'stage':'circuit',taLocationLabel(c.sim))+'<span>'+esc(circuit)+'</span></h2>'+specList(comboSpecs(c))+'</div>':'')+'</div>';
+ return '<div class="ta-poster'+(hero?' ta-poster-hero':'')+(src?'':' ta-poster-plain')+'">'+(src?'<img class="ta-simulator-banner" src="'+esc(src)+'" alt="Time Attack '+esc(simLabel(c.sim))+'" width="1200" height="400" decoding="async">':'<span class="ta-poster-sim">'+esc(simLabel(c.sim))+'</span>')+(over?'<div class="ta-poster-over"><h2 data-ta-detail="'+(isRally(c.sim)?'stage':'circuit')+'">'+taIcon(isRally(c.sim)?'stage':'circuit',taLocationLabel(c.sim))+'<span>'+esc(circuit)+'</span></h2>'+specList(comboSpecs(c))+'</div>':'')+sheet+'</div>';
 }
 // One standings row. The bar grows as the driver gets closer to the best time.
 function standingRow(c,r,rows,{full=false}={}){
@@ -216,9 +216,12 @@ function tower(c,{historical=false}={}){
 function simPage(c){
  const rows=rankLaps(c.entries||[]),self=rows.find(r=>r.id==='self'),target=nextTarget(rows),key=keyOf(c),open=liveLapOpen===key,{circuit}=displayComboLocation(c);
  const remaining=deadlineDays(c.month),period='Jusqu’au '+monthDays(c.month)+' '+monthLabel(c.month).split(' ')[0]+(remaining?' · J-'+remaining:' · terminé');
- const sheet='<aside class="ta-sheet"><h2 data-ta-detail="'+(isRally(c.sim)?'stage':'circuit')+'">'+taIcon(isRally(c.sim)?'stage':'circuit',taLocationLabel(c.sim))+'<span>'+esc(circuit)+'</span></h2>'+specList([...comboSpecs(c,{conditions:true}),['flag','Période',period],['people','Pilotes',pilotCount(rows.length)]],'ta-specs ta-specs-big')+(hasWorldRecord(c)?'<div class="ta-wr-box"><small>'+taIcon('wr')+'World Record</small><strong>'+lapLabel(c.worldRecordMs)+'</strong><span'+(c.worldRecordTdzDriver?' class="ta-wr-driver">'+esc(c.worldRecordTdzDriver)+', une Tondeuz':'>Record extérieur')+'</span></div>':'')+(c.description?'<p class="ta-note" data-ta-detail="note">'+taIcon('note','Le mot de l’organisateur')+'<span>'+esc(c.description)+'</span></p>':'')+liveGallery(c)+(canManageTimeAttack()?'<button type="button" class="ta-text-button" data-ta-edit="'+esc(key)+'">Modifier ce défi</button>':'')+'</aside>';
+ const place=isRally(c.sim)?'stage':'circuit';
+ // The combo sheet sits on the darkened right of the poster, as in the recap towers.
+ const sheet='<div class="ta-poster-over ta-sheet"><h2 data-ta-detail="'+place+'">'+taIcon(place,taLocationLabel(c.sim))+'<span>'+esc(circuit)+'</span></h2>'+specList([...comboSpecs(c,{conditions:true}),['flag','Période',period],['people','Pilotes',pilotCount(rows.length)]])+worldRecordLine(c)+'</div>';
+ const extras=c.description||pictures(c).length||canManageTimeAttack()?'<div class="ta-sim-extras">'+(c.description?'<p class="ta-note" data-ta-detail="note">'+taIcon('note','Le mot de l’organisateur')+'<span>'+esc(c.description)+'</span></p>':'')+liveGallery(c)+(canManageTimeAttack()?'<button type="button" class="ta-text-button" data-ta-edit="'+esc(key)+'">Modifier ce défi</button>':'')+'</div>':'';
  const board='<section class="ta-board"><div class="ta-board-head"><h2>Classement</h2><span class="ta-board-meta">'+pilotCount(rows.length)+'</span><span class="ta-mine">'+(self?'Toi <strong>P'+self.rank+'</strong>'+(target?' à '+seconds(target.gap)+' de '+esc(target.name):' en tête'):'Pas encore de chrono')+'</span><button type="button" class="primary-button ta-submit" data-ta-live-open="'+esc(key)+'" aria-expanded="'+open+'">'+(self?'Améliorer mon chrono':'Ajouter mon chrono')+'</button></div>'+(open?lapForm(c):'')+messageLine()+standings(c,rows,{full:true})+'</section>';
- return '<section id="'+esc(challengeId(c))+'" tabindex="-1" class="ta-sim ta-challenge sim-'+esc(c.sim)+'" style="'+simStyle(c.sim)+'" aria-label="Défi '+esc(simLabel(c.sim))+'">'+poster(c,{over:false,hero:true})+'<div class="ta-sim-grid">'+sheet+board+'</div></section>';
+ return '<section id="'+esc(challengeId(c))+'" tabindex="-1" class="ta-sim ta-challenge sim-'+esc(c.sim)+'" style="'+simStyle(c.sim)+'" aria-label="Défi '+esc(simLabel(c.sim))+'">'+poster(c,{over:false,hero:true,sheet})+extras+board+'</section>';
 }
 
 const TA_STEPS=['Simulateur et mois','Voiture et circuit','Images et informations','Récapitulatif'];

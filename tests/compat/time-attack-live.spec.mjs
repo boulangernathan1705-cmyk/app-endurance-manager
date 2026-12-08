@@ -147,14 +147,14 @@ test('recap towers: pictograms on the poster, own strip, closest target and inde
  expect(writes[1].photos.every(p=>/^data:image\/(webp|jpeg);base64,/.test(p))).toBeTruthy();
  expect(writes[1].layout).toBe('');
  await page.locator('[data-ta-live-view="sim:acrally"]').first().click();
- const sheet=page.locator('.ta-sheet');
+ const sheet=page.locator('.ta-sim-extras');
  await expect(sheet.locator('.ta-gallery summary')).toContainText('4');
  await sheet.locator('.ta-gallery summary').click();
  await sheet.locator('.ta-gallery-thumb').first().click();
  await expect(page.locator('.ta-image-dialog')).toBeVisible();
  await page.locator('[data-ta-close-image]').click();
  await expect(page.locator('.ta-image-dialog')).toBeHidden();
- // Organisers edit the challenge straight from its sheet.
+ // Organisers edit the challenge straight from its page.
  await sheet.getByRole('button',{name:'Modifier ce défi'}).click();
  await expect(page.locator('#ta-wizard-title')).toHaveText('Modifier le Time Attack');
  await page.locator('[data-ta-wizard-close]').click();
@@ -185,9 +185,13 @@ test('simulator pages use the loaded standings, with interval and gap, and no ne
  await page.locator('[data-ta-live-view="sim:acrally"]').first().click();
  await expect(page.locator('.ta-sim')).toHaveCount(1);
  await expect(page.locator('.ta-sheet [data-ta-detail=conditions] > span')).toHaveText('Sec');
- await expect(page.locator('.ta-sheet .ta-note')).toContainText('Freine tôt.');
- await expect(page.locator('.ta-sheet .ta-wr-box')).toContainText('Record extérieur');
- await expect(page.locator('.ta-sheet [data-ta-edit]')).toHaveCount(0);
+ // The combo sheet lies on the poster, so the standings get the full width.
+ const [hero,sheetBox,board]=await Promise.all([page.locator('.ta-poster-hero').boundingBox(),page.locator('.ta-sheet').boundingBox(),page.locator('.ta-board').boundingBox()]);
+ if(page.viewportSize().width>760)expect(sheetBox.y+sheetBox.height).toBeLessThanOrEqual(hero.y+hero.height+1);
+ expect(board.width).toBeGreaterThan(hero.width-2);
+ await expect(page.locator('.ta-sim-extras .ta-note')).toContainText('Freine tôt.');
+ await expect(page.locator('.ta-sheet .ta-wr-line')).toContainText('Record extérieur');
+ await expect(page.locator('[data-ta-edit]')).toHaveCount(0);
  await expect(page.locator('.ta-mine')).toContainText('P2');
  await expect(page.locator('.ta-own .ta-interval')).toHaveText('+0.400');
  await expect(page.locator('.ta-rows-full .ta-row').nth(2).locator('.ta-gap')).toHaveText('+0.900');
