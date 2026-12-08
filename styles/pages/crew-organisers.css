@@ -199,9 +199,9 @@ button.crews-lock:disabled { opacity: .6; cursor: progress; }
 .crews-page .crews-draft-head select{max-width:100%;min-width:0;}
 .crews-page .crews-draft-bar{display:grid;grid-template-columns:repeat(var(--hours),minmax(0,1fr));gap:2px;}
 .crews-page .crews-draft-bar i{display:grid;place-items:center;min-height:20px;min-width:0;border-radius:3px;font-size:10px;font-style:normal;font-weight:800;overflow:hidden;}
-.crews-page .crews-draft-bar .hole{background:var(--em-danger);color:#fff;}
-.crews-page .crews-draft-bar .fragile{background:var(--em-warn);color:#111;}
-.crews-page .crews-draft-bar .safe{background:var(--em-ok);color:#111;}
+.crews-page .crews-draft-bar .hole{background:var(--em-danger);color:var(--em-text-strong);}
+.crews-page .crews-draft-bar .fragile{background:var(--em-warn);color:var(--em-bg);}
+.crews-page .crews-draft-bar .safe{background:var(--em-ok);color:var(--em-bg);}
 .crews-page .crews-draft-summary,.crews-page .crews-draft-cars,.crews-page .crews-draft-legend{margin:0;font-size:var(--em-text-sm);overflow-wrap:anywhere;}
 .crews-page .crews-draft-legend{display:flex;flex-wrap:wrap;gap:4px 10px;color:var(--em-muted);}
 

@@ -76,7 +76,12 @@ function inCategories(start,categories){
 const ours=reg=>!reg.foreign&&reg.status!=='unavailable';
 const ourCrew=crew=>belongsToCommunity(crew,state.community?.id);
 const hoursOf=event=>Math.max(1,Math.ceil(eventMinutes(event)/60));
-const raceOffset=(event,departure,index)=>departure.tbd||departure.hideClock?formatMinutes(Math.min(eventMinutes(event),index*60)):hour(Number(departure.startsAt)+Math.min(eventMinutes(event),index*60)*60000);
+// The end of the race reads as the real finish (start + 30 min + duration), like everywhere else on the site.
+const raceOffset=(event,departure,index)=>{
+  const minutes=Math.min(eventMinutes(event),index*60);
+  if(departure.tbd||departure.hideClock)return formatMinutes(minutes);
+  return hour(minutes>=eventMinutes(event)?raceFinishAt(Number(departure.startsAt),minutes):Number(departure.startsAt)+minutes*60000);
+};
 // A pilot entered in several categories shows once, with all of them.
 function pilotsAlone(departure){
   const byPilot=new Map();
