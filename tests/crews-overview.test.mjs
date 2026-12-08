@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {availableMinutes,crewReady,groupStarts,overviewStats,groupMatches,compareAvailability,compositionPreview,crewSuggestions,remainingAvailability,concurrentEntries,departureCoverage} from '../front/crews-overview.mjs';
+import {availableMinutes,crewReady,groupStarts,overviewStats,groupMatches,compareAvailability,compositionPreview,crewSuggestions,remainingAvailability,concurrentEntries,departureCoverage,proposeComposition,movePreview} from '../front/crews-overview.mjs';
 const event={id:'race',durationMinutes:150,categories:['GT3','Hypercar']};
 const reg=(id,name,status,category='GT3',foreign=false)=>({id,participantId:id,name,status,category,foreign});
 const a=reg('a','Alex','whole'),b=reg('b','Bob','h2,h3'),c=reg('c','Camille','unavailable'),foreign=reg('f','Foreign','whole','GT3',true);
@@ -55,4 +55,14 @@ test('concurrent entries stay in the community and preserve assigned entries on 
  const race={...event,departures:[first,second,third]};
  assert.deepEqual(concurrentEntries(race,first,[selected],{communityId:'local'}).map(x=>x.reg.id),['other-category','same-day']);
  assert.deepEqual(concurrentEntries(race,first,[selected],{communityId:'local',categoryEntry:true}).map(x=>x.reg.id),['other-category','same-day','other-day']);
+});
+
+test('propose from zero and preview moves without changing existing registrations',()=>{
+ const first={...a,status:'h1',cars:['Ferrari'],preferredPilot:'Bob'},second={...b,status:'h2,h3',cars:['Ferrari']};
+ const proposal=proposeComposition(event,[first,second,foreign])[0];
+ assert.deepEqual(proposal.regs.map(reg=>reg.id).sort(),['a','b']);
+ assert.equal(proposal.preview.covered,150);
+ const crew={category:'GT3',registrationIds:['a','b']},source={availability:[first,second]};
+ assert.deepEqual(movePreview(event,source,crew,{availability:[first]}).blocked,['Bob']);
+ assert.equal(movePreview(event,source,crew,{availability:[first,second]}).preview.covered,150);
 });

@@ -223,3 +223,7 @@ button.crews-lock:disabled { opacity: .6; cursor: progress; }
   .crews-page .crews-mobile-actions span{flex:1;min-width:0;font-size:var(--em-text-sm);}
   .crews-page .crews-mobile-actions button{min-width:0;}
 }
+
+.crews-page .crews-propose{margin:0 0 8px;max-width:100%;white-space:normal;}
+.crews-page [data-crews-proposals]:not([hidden]){margin-bottom:10px;}
+@media(max-width:760px){.crews-page .crews-start{overflow:clip;}}

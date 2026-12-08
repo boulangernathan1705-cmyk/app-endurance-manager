@@ -48,6 +48,12 @@ test('organiser overview groups future starts and compares availability without 
   await second.locator('[data-crews-pick]').nth(0).uncheck();
   await second.locator('[data-crews-pick]').nth(1).uncheck();
   await expect(second.locator('[data-crews-preview]')).toBeHidden();
+  await second.locator('[data-crews-propose]').click();
+  await expect(second.locator('[data-crews-apply-proposal]').first()).toBeVisible();
+  await second.locator('[data-crews-apply-proposal]').first().click();
+  await expect(second.locator('[data-crews-pick]:checked')).toHaveCount(2);
+  await second.locator('[data-crews-pick]').nth(0).uncheck();
+  await second.locator('[data-crews-pick]').nth(1).uncheck();
   await expect(page.locator('#crews-event-'+later.id)).toHaveCount(0);
   await page.locator('[data-crews-period]').selectOption('60');
   await expect(page.locator('#crews-event-'+later.id)).toBeAttached();

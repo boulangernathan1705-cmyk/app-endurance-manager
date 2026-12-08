@@ -127,3 +127,51 @@ export function departureCoverage(event,departures,category){
     return {departureId:dep.id,available:compositionPreview(event,regs)};
   });
 }
+
+// Bounded heuristic, not a global assignment solver.
+export function proposeComposition(event,options){
+  const categories=[...new Set(options.filter(reg=>reg&&!reg.foreign&&availableMinutes(event,reg)>0).map(reg=>reg.category))];
+  const proposals=[];
+  for(const category of categories){
+    const pool=[...new Map(options.filter(reg=>reg.category===category&&!reg.foreign&&availableMinutes(event,reg)>0).map(reg=>[pilotKey(reg),reg])).values()].sort((a,b)=>availableMinutes(event,b)-availableMinutes(event,a)||String(a.name).localeCompare(String(b.name),'fr'));
+    if(!pool.length)continue;
+    const shortlist=pool.slice(0,40);
+    let best=null;
+    const score=regs=>{
+      const preview=compositionPreview(event,regs),remaining=remainingAvailability(event,pool,regs,category);
+      const wishes=regs.filter(reg=>reg.preferredPilot&&regs.some(other=>other!==reg&&normName(other.name)===normName(reg.preferredPilot))).length;
+      return {category,regs,preview,remaining,wishes,conflict:preview.hasCarPreferences&&!preview.commonCars.length};
+    };
+    const rank=(a,b)=>a.preview.missing-b.preview.missing||Number(a.conflict)-Number(b.conflict)||Number(a.remaining.count===1)-Number(b.remaining.count===1)||b.wishes-a.wishes||a.preview.fragile-b.preview.fragile||a.regs.length-b.regs.length;
+    for(let i=0;i<shortlist.length;i++){
+      const first=shortlist[i];
+      if(shortlist.length===1){best=score([first]);break;}
+      for(let j=i+1;j<shortlist.length;j++){
+        const candidate=score([first,shortlist[j]]);
+        if(!best||rank(candidate,best)<0)best=candidate;
+      }
+    }
+    if(!best)continue;
+    while(best.preview.missing&&best.regs.length<4){
+      const next=crewSuggestions(event,pool,best.regs,category)[0];
+      if(!next||next.gain<=0)break;
+      best=score([...best.regs,next.reg]);
+    }
+    proposals.push(best);
+  }
+  return proposals.sort((a,b)=>a.preview.missing-b.preview.missing||Number(a.conflict)-Number(b.conflict)||Number(a.remaining.count===1)-Number(b.remaining.count===1)||b.wishes-a.wishes||a.preview.fragile-b.preview.fragile);
+}
+export function rosterAt(departure,crew){
+  const ids=new Set((crew?.registrationIds||[]).map(String));
+  return (departure?.availability||[]).filter(reg=>ids.has(String(reg.id)));
+}
+export function movePreview(event,source,crew,target){
+  const regs=rosterAt(source,crew),targetRegs=[],blocked=[];
+  const targetAssigned=new Set((target?.crews||[]).flatMap(item=>rosterAt(target,item).map(pilotKey)));
+  for(const reg of regs){
+    const match=(target?.availability||[]).find(item=>!item.foreign&&pilotKey(item)===pilotKey(reg)&&item.category===crew.category);
+    if(!match||!match.status||match.status==='unavailable'||targetAssigned.has(pilotKey(reg)))blocked.push(reg.name);
+    else targetRegs.push(match);
+  }
+  return {blocked,preview:compositionPreview(event,targetRegs)};
+}
