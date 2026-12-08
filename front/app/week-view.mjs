@@ -345,6 +345,6 @@ export function renderWeek(message=''){
         <div class="week-grid${days.some(day=>day.items.length)?'':' is-quiet'}" style="--week-columns:${widths}">${columns}</div>
       ${pendingBlock}</section>
       ${box}
-    </div>`,JSON.stringify([state.access,state.user?.id,state.community?.id]));
+    </div>`,JSON.stringify([state.access,state.user?.id,state.community?.id]),{regions:'.week-day,.home-side > *,.tdz-agenda-pending',shell:'.week-grid',rebuildOnShellChange:true});
   notifyRender();
 }
