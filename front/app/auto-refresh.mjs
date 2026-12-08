@@ -9,14 +9,15 @@ const STALE_AFTER_MS=20000;
 let lastRefresh=Date.now();
 let running=false;
 
-function pilotIsBusy(){
+export function pilotIsBusy(){
   if(state.busy||state.pendingCrewJoin||state.registrationOpen.size)return true;
   if(!['home','event','my-entries','week','crews'].includes(state.page))return true;
   if(state.page==='crews'&&app.querySelector('[data-crews-pick]:checked'))return true;
   const active=document.activeElement;
   if(active?.matches?.('input,select,textarea,[contenteditable="true"]'))return true;
-  if(document.querySelector('[aria-modal="true"],dialog[open],[data-ux-error-modal]'))return true;
-  if(document.querySelector('[data-crew-builder-panel]'))return true;
+  // Registration sheets are pre-rendered even when hidden; only visible dialogs block polling.
+  if([...document.querySelectorAll('[aria-modal="true"],dialog[open],[data-ux-error-modal]')].some(node=>node.getClientRects().length>0&&getComputedStyle(node).visibility!=='hidden'))return true;
+  if(document.querySelector('[data-crew-builder-panel],.event-review-reply-form,[data-review-dirty],[data-review-pending]'))return true;
   return false;
 }
 
@@ -51,10 +52,22 @@ async function refreshInBackground(refresh){
   try{
     if(await reloadIfNewVersion())return;
     if(pilotIsBusy())return;
-    const sections=openSections(),scroll=scrollY;
-    await refresh({background:true});
-    for(const [selector,open] of sections)app.querySelector(selector)?.toggleAttribute('open',open);
-    scrollTo(0,scroll);
+    const view=state.page,eventId=state.currentEventId,root=app.firstChild;
+    const sameView=()=>state.page===view&&state.currentEventId===eventId;
+    let sections,scroll;
+    const canRender=()=>{
+      if(!sameView()||app.firstChild!==root||document.hidden||isIdle()||pilotIsBusy())return false;
+      sections=openSections();scroll=scrollY;return true;
+    };
+    const result=await refresh({background:true,canRender});
+    if(result===false)return;
+    if(result!=='session-changed'&&sameView()&&sections){
+      for(const [selector,open] of sections){
+        const details=app.querySelector(selector);
+        if(details&&details.open!==open)details.open=open;
+      }
+      if(scrollY!==scroll)scrollTo(0,scroll);
+    }
     lastRefresh=Date.now();
   }catch{
     // Network hiccup: the next tick retries silently.

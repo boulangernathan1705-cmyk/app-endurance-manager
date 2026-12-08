@@ -6,7 +6,7 @@ import {raceFinishAt} from '../shared/duration.mjs';
 import {grindfestEnabled} from '../shared/grindfest.mjs';
 import {isDevelopment} from './dev-environment.mjs';
 import {isStream, streamDetails, streamDuringEndurance, streamIsRace, isEnduranceTwin} from '../shared/stream.mjs';
-import {streamCrew} from './stream-crew.mjs';
+import {streamCrews} from './stream-crew.mjs';
 import {parseLayout} from './discord-layout.mjs';
 
 // Race and event data for the Discord recaps.
@@ -204,8 +204,7 @@ const nameKey = value => String(value || '').trim().toLowerCase();
 // The endurances of the community's streamer in the calendar (Nathan, 2026-11-03): each start where he is in a crew of
 // this community (his name on the site = « Nom du streamer » of Admin > Discord), or where an admin streams it
 // (« Je streame ce départ »), with that crew and the stream's times and link.
-async function streamerEndurances(env, community, timestamp) {
-  const layout = parseLayout((await env.DB.prepare('SELECT layout FROM community_recap_settings WHERE community_id=?').bind(community.id).first())?.layout) || {};
+async function streamerEndurances(env, community, timestamp, layout) {
   const streamer = nameKey(layout.streamName);
   const regs = (await env.DB.prepare(`SELECT r.event_id,r.departure_id,r.stream_time,r.stream_end,COALESCE(p.name,r.name) AS pilot,cm.crew_id,
       e.name,e.circuit,e.departures,e.schedule_pending,e.duration_minutes
@@ -229,12 +228,24 @@ async function streamerEndurances(env, community, timestamp) {
     if (reg.crew_id && (!item.crewId || (own && !item.streamerCrew))) { item.crewId = reg.crew_id; item.streamerCrew = own; }
     byStart.set(key, item);
   }
-  for (const item of byStart.values()) {
-    if (!item.crewId) continue;
-    const crew = await env.DB.prepare('SELECT name FROM crews WHERE id=?').bind(item.crewId).first();
-    const pilots = (await env.DB.prepare(`SELECT COALESCE(p.name,r.name) AS name FROM crew_members cm JOIN registrations r ON r.id=cm.registration_id
-      LEFT JOIN participants p ON p.id=r.participant_id WHERE cm.crew_id=? ORDER BY r.created_at,r.id`).bind(item.crewId).all()).results || [];
-    if (crew) item.endurance.info.crew = {name:String(crew.name), pilots:pilots.map(pilot => String(pilot.name)).filter(Boolean)};
+  const ids=[...new Set([...byStart.values()].map(item=>item.crewId).filter(Boolean))];
+  const crews=new Map();
+  if(ids.length){
+    const members=(await env.DB.prepare(`SELECT c.id AS crew_id,c.name AS crew_name,r.id AS registration_id,COALESCE(p.name,r.name) AS name
+      FROM crews c LEFT JOIN crew_members cm ON cm.crew_id=c.id LEFT JOIN registrations r ON r.id=cm.registration_id
+      LEFT JOIN participants p ON p.id=r.participant_id WHERE c.id IN (SELECT value FROM json_each(?))
+      ORDER BY r.created_at,r.id`).bind(JSON.stringify(ids)).all()).results || [];
+    for(const member of members){
+      if(!crews.has(member.crew_id))crews.set(member.crew_id,{name:String(member.crew_name),pilots:[]});
+      if(member.registration_id!=null){
+        const name=String(member.name);
+        if(name)crews.get(member.crew_id).pilots.push(name);
+      }
+    }
+  }
+  for(const item of byStart.values()){
+    const crew=crews.get(item.crewId);
+    if(crew)item.endurance.info.crew={name:crew.name,pilots:[...crew.pilots]};
   }
   return [...byStart.values()].map(({crewId, streamerCrew, ...item}) => item);
 }
@@ -250,20 +261,23 @@ export async function loadCalendarSnapshot(env, timestamp, community, sim = null
   const simOf = row => isStream(row) ? streamDetails({details:parseJson(row.details, {})}).raceSim || 'stream' : simForEvent(row);
   const starts = rows.filter(row => !sim || (simOf(row) === 'iracing') === (sim === 'iracing')).flatMap(row => parseJson(row.departures, []).filter(start => Number.isFinite(Number(start?.startsAt)))
     .map(start => ({row, start, startsAt:Number(start.startsAt)})));
-  const endurances = await streamerEndurances(env, community, timestamp);
+  const layout = parseLayout((await env.DB.prepare('SELECT layout FROM community_recap_settings WHERE community_id=?').bind(community.id).first())?.layout) || {};
+  const endurances = await streamerEndurances(env, community, timestamp, layout);
   // A stream announced during a streamed endurance start is that endurance's stream: shown once (Nathan, 2026-11-08).
   const streamed = endurances.filter(item => item.endurance.info.streamTime);
   // An event of the calendar for the same race as one of these endurances (same name, same start): told once, by the endurance.
   const sameRace = item => !isStream(item.row) && endurances.some(endu => isEnduranceTwin({name:item.row.name, startsAt:item.startsAt}, {name:endu.row.name, startsAt:endu.startsAt}));
   for (let index = starts.length - 1; index >= 0; index--) if (sameRace(starts[index])) starts.splice(index, 1);
-  const link = (parseLayout((await env.DB.prepare('SELECT layout FROM community_recap_settings WHERE community_id=?').bind(community.id).first())?.layout) || {}).stream || '';
+  const link = layout.stream || '';
+  const matchingStreams=[...new Map(starts.filter(item=>isStream(item.row)&&!streamDuringEndurance(item.startsAt,streamed)).map(item=>[item.row.id,item.row])).values()];
+  const associatedCrews=await streamCrews(env,community.id,matchingStreams);
   const crews = new Map();
   for (let index = starts.length - 1; index >= 0; index--) {
     const {row, startsAt} = starts[index];
     if (!isStream(row)) continue;
     if (streamDuringEndurance(startsAt, streamed)) { starts.splice(index, 1); continue; }
     // The streamer's own endurance that day (his crew in it): the stream goes into its entry (Nathan, 2026-11-11).
-    const crew = await streamCrew(env, community.id, row);
+    const crew = associatedCrews.get(row.id) || null;
     const own = crew && endurances.find(item => item.row.id === crew.eventId && parisDay(item.startsAt) === parisDay(startsAt));
     const details = streamDetails({details:parseJson(row.details, {})});
     if (!own) {
@@ -299,7 +313,7 @@ export async function loadCalendarSnapshot(env, timestamp, community, sim = null
       .bind(...ids, community.id).all()).results || [];
     for (const row of result) counts.set(`${row.event_id}:${row.departure_id}`, Number(row.entered) || 0);
   }
-  for (const {row} of selected) if (isStream(row) && !crews.has(row.id)) crews.set(row.id, await streamCrew(env, community.id, row));
+  for (const {row} of selected) if (isStream(row) && !crews.has(row.id)) crews.set(row.id, associatedCrews.get(row.id) || null);
   return {periodKey:week.key, periodLabel:week.label, events:selected.map(({row, start, startsAt, endurance, streamed}) => {
     if (endurance) return {id:row.id, name:row.name, sim:endurance.sim, circuits:[row.circuit], startsAt, timePending:Boolean(row.schedule_pending) || start.tbd === true, endurance:endurance.info};
     const rounds = parseJson(row.rounds, []);

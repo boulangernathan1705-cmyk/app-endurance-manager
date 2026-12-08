@@ -1,3 +1,4 @@
+import {commitStaticHtml,invalidateStaticHtml} from './static-render.mjs';
 // « Équipages » (#equipages): the organisers' page (permission « Équipages », Nathan 2026-11-01). Every endurance of
 // the next two weeks, LMU and iRacing together (a simulator filter kept in the browser), one card per start: its
 // crews on one side, its pilots without a crew on the other, each with the bar of their hours. The organiser ticks
@@ -268,13 +269,14 @@ export function renderCrewsPage(focus=state.crewsFocus||'',{scroll=true}={}){
   const requests=shownSims.flatMap(start=>start.requests.map(request=>({request,start})));
   const chip=(action,label,pressed,extra='')=>button(action,label,`${extra} aria-pressed="${pressed}"`,`event-filter-button crews-filter${pressed?' is-on':''}`);
   const list=requests.length?`<section class="crews-requests" aria-label="Demandes d’équipage"><h2>Demandes d’équipage · ${requests.length}</h2>${requests.map(({request,start})=>`<div class="crews-request-row"><span><strong>${esc(request.requester)}</strong> demande l’équipage <strong>« ${esc(request.name)} »</strong> · ${esc(request.category)}${request.car?` · ${esc(request.car)}`:''}<small>${esc(start.event.name)} · ${esc(when(start))} · ${esc(ago(request.createdAt))}</small></span>${button('crews-see','Voir',`data-departure="${esc(start.departure.id)}" data-request="${esc(request.id)}"`,'primary-button')}</div>`).join('')}</section>`:'';
-  app.innerHTML=`<div class="crews-page" data-crews-page>
+  if(scroll||state.busy||app.querySelector('[data-crews-pick]:checked,[data-crew-builder-panel],form'))invalidateStaticHtml(app);
+  commitStaticHtml(app,`<div class="crews-page" data-crews-page>
     <div class="crews-head"><h1 class="page-title">ÉQUIPAGES</h1><p class="crews-lead">Les endurances des deux prochaines semaines.</p></div>
     <div class="event-filter crews-filters" role="group" aria-label="Filtrer les départs">${chip('crews-view',`À former · ${todo.length}`,view==='todo','data-view="todo"')}${chip('crews-view',`Tous les départs · ${shownSims.length}`,view==='all','data-view="all"')}<span class="crews-sep" aria-hidden="true"></span>${['lmu','iracing'].map(sim=>chip('crews-sim',`<i aria-hidden="true"></i>${SIM_NAME[sim]}`,sims.includes(sim),`data-sim="${sim}" data-sim-color="${sim}"`)).join('')}${categoryList.length>1?`<span class="crews-sep" aria-hidden="true"></span>${chip('crews-category','Toutes catégories',!categories.length,'data-category=""')}${categoryList.map(category=>chip('crews-category',esc(category),categories.includes(category),`data-category="${esc(category)}"`)).join('')}`:''}<span class="crews-filters-hint">Tes filtres sont gardés pour la prochaine fois.</span></div>
     ${list}
     ${starts.length?starts.map(start=>startCard(start,focus)).join(''):`<p class="crews-done">${shownSims.length?'✓ Tout le monde a un équipage sur les deux prochaines semaines.':'Aucun pilote inscrit sur les deux prochaines semaines.'}</p>`}
     <div id="crew-builder-root"></div>
-  </div>`;
+  </div>`,JSON.stringify([state.access,state.user?.id,state.community?.id,state.permissions,state.manager]),{regions:'.crews-filters,.crews-requests,.crews-start'});
   notifyRender();
   if(focus&&scroll)requestAnimationFrame(()=>document.getElementById(`crews-${focus}`)?.scrollIntoView({block:'start',behavior:scrollBehavior()}));
   return true;

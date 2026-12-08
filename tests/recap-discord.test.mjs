@@ -1388,7 +1388,12 @@ test('the events calendar lists the endurances of the community streamer, with h
   // « Annoncer un stream » just before the streamed Monza start: the same stream, shown once (Nathan, 2026-11-08).
   solo(DB,'live','Stream Monza',Date.parse('2026-11-05T17:30:00Z'));
   DB.db.prepare("UPDATE events SET sim='stream',details=? WHERE id='live'").run(JSON.stringify({streamTime:'18:30'}));
+  const reads=[], prepare=DB.prepare.bind(DB);
+  DB.prepare=sql=>{reads.push(sql);return prepare(sql);};
   const snap=await loadCalendarSnapshot(env,monday,COMMUNITY);
+  assert.equal(reads.filter(sql=>sql.includes('SELECT layout FROM community_recap_settings')).length,1);
+  assert.equal(reads.filter(sql=>sql.includes('SELECT c.id AS crew_id,c.name AS crew_name')).length,1);
+  assert.equal(reads.filter(sql=>sql.includes('SELECT name FROM crews WHERE id=')).length,0);
   assert.deepEqual(snap.events.map(event=>event.name),['BMC Round 6','6h de Spa','4h de Monza']);
   const {buildCalendarPayload}=await import('../server/discord-weekly-format.mjs');
   const text=JSON.stringify(buildCalendarPayload(snap,{url:'https://site.example'},monday));

@@ -107,3 +107,17 @@ Les fenêtres ont la même durée mais pas le même trafic, ni le même code sur
 - Publier par PR dev vers main seulement après accord explicite de Nathan ; vérifier ensuite le build de production et les métriques. Aucune modification du relais ou du plugin dans ce lot.
 
 Stopper les micro-optimisations spéculatives : les éventuelles nouvelles PR de code doivent répondre à un écart observé dans cette validation. Les contrôles réels non réalisés restent ouverts.
+
+
+### Benchmark comparatif contrôlé
+
+`scripts/benchmark-browser.mjs <main/public> <dev/public>` compare les deux builds locaux dans Chromium, sur les profils bureau et Pixel 7. Trois itérations alternées par profil et version, 12 courses fictives et 24 inscriptions par course, même heure fixe et réponses API simulées avec 80 ms de délai. Une première navigation puis un rechargement dans le même contexte ; cache HTTP statique modélisé (CSS identifié par contenu et photos, autres ressources revalidées), aucune compression HTTP. Mesure des octets de corps effectivement servis, requêtes HTTP/API/session, temps jusqu'au calendrier et au compte visibles, LCP, somme des décalages de mise en page sans interaction et tâches longues observées pendant le chargement. Mesure séparée des mutations DOM et de la durée lors d'une actualisation identique. Les résultats bruts sont conservés en artefact GitHub ; ne pas assimiler cette somme des décalages à un CLS terrain ni cette mesure de rafraîchissement à l'INP.
+
+Le workflow **Controlled performance benchmark** utilise la référence main du 4 décembre `e95a67cd7033f2dc3f8cbc36447e3b256ca4ef2c`. Il tourne sur les PR modifiant le benchmark et peut ensuite être lancé manuellement ; aucune exécution périodique ni nouveau service Cloudflare. Pas de données réelles, de secrets ni de modification des protections de dev. Les résultats ne mesurent pas la latence D1, le CDN réel, le réseau d'un pilote ou la consommation CPU de production. Le mode privé de dev force notamment `private, no-store` et vérifie l'identité avant les ressources : ne pas désactiver cette protection pour comparer les performances. Compléter le benchmark par des tests autorisés sur les deux communautés et les métriques serveur existantes.
+
+
+## Clôture des optimisations — décembre 2026
+
+La référence de cette dernière série est la publication main `f517609a71117822f44b062ce2664024cc343ed8` (#1035). Les PR #1036–1041 couvrent la navigation et le calendrier, la conservation des vues sans édition, les actualisations tardives, les associations stream/équipage et les lectures du récapitulatif Discord. Le benchmark compare une actualisation sans modification puis une modification contrôlée du nom d'une seule course, avec nombre de jours du calendrier et nœuds de navigation conservés, mutations et durée. Le workflow peut être lancé manuellement avec un autre commit de référence et se déclenche sur les changements du code de rendu ciblé de dev. Aucun trafic ou donnée de production ni nouveau service Cloudflare.
+
+Critères de sortie : CI qualité et navigateurs sur l'ensemble intégré, aucune régression des parcours et références visuelles, benchmark du dev intégré contre cette référence (ne pas confondre résultats synthétiques et terrain), contrôle Workers/D1 avant publication. Pas de publication main sans accord explicite. Les résultats restent à renseigner après exécution. Les optimisations générales sont ensuite clôturées ; les nouvelles interventions devront répondre à une régression mesurée ou aux besoins des évolutions graphiques.
