@@ -238,6 +238,7 @@ export async function load({background=false}={}) {
   }
   if (state.user && !state.pilotName) state.pilotName=state.user.name.slice(0,32);
   state.crewRequests = member && state.user ? (crewRequests ?? ((await api('/api/crew-requests').catch(() => null))?.requests || [])) : [];
+  return {sessionChanged:!sameTimeAttackScope};
 }
 export async function loadArchive() {
   if (state.archiveLoaded) return;
