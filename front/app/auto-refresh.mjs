@@ -16,7 +16,7 @@ function pilotIsBusy(){
   const active=document.activeElement;
   if(active?.matches?.('input,select,textarea,[contenteditable="true"]'))return true;
   if(document.querySelector('[aria-modal="true"],dialog[open],[data-ux-error-modal]'))return true;
-  if(document.querySelector('[data-crew-builder-panel]'))return true;
+  if(document.querySelector('[data-crew-builder-panel],.event-review-reply-form,[data-review-dirty],[data-review-pending]'))return true;
   return false;
 }
 
@@ -51,10 +51,22 @@ async function refreshInBackground(refresh){
   try{
     if(await reloadIfNewVersion())return;
     if(pilotIsBusy())return;
-    const sections=openSections(),scroll=scrollY;
-    await refresh({background:true});
-    for(const [selector,open] of sections)app.querySelector(selector)?.toggleAttribute('open',open);
-    scrollTo(0,scroll);
+    const view=state.page,eventId=state.currentEventId,root=app.firstChild;
+    const sameView=()=>state.page===view&&state.currentEventId===eventId;
+    let sections,scroll;
+    const canRender=()=>{
+      if(!sameView()||app.firstChild!==root||document.hidden||isIdle()||pilotIsBusy())return false;
+      sections=openSections();scroll=scrollY;return true;
+    };
+    const result=await refresh({background:true,canRender});
+    if(result===false)return;
+    if(result!=='session-changed'&&sameView()&&sections){
+      for(const [selector,open] of sections){
+        const details=app.querySelector(selector);
+        if(details&&details.open!==open)details.open=open;
+      }
+      if(scrollY!==scroll)scrollTo(0,scroll);
+    }
     lastRefresh=Date.now();
   }catch{
     // Network hiccup: the next tick retries silently.
