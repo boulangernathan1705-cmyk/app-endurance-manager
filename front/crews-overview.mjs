@@ -80,3 +80,50 @@ export function compositionPreview(event,registrations){
   const commonCars=preferences.length?preferences[0].filter(car=>preferences.every(cars=>cars.includes(car))):[];
   return {slots,total,covered,missing:total-covered,fragile,commonCars,hasCarPreferences:preferences.length>0};
 }
+
+const normName=value=>String(value||'').trim().normalize('NFKC').toLocaleLowerCase('fr');
+// Advisory only: never invent eligibility or treat preferences as sporting restrictions.
+export function crewSuggestions(event,options,selected=[],category=''){
+  const picked=selected.filter(Boolean), selectedKeys=new Set(picked.map(pilotKey));
+  const candidates=options.filter(reg=>reg&&!reg.foreign&&reg.status!=='unavailable'&&(!category||reg.category===category)&&!selectedKeys.has(pilotKey(reg))&&availableMinutes(event,reg)>0);
+  const base=compositionPreview(event,picked);
+  return candidates.map(reg=>{
+    const preview=compositionPreview(event,[...picked,reg]);
+    const wishes=picked.filter(other=>normName(other.preferredPilot)===normName(reg.name)||normName(reg.preferredPilot)===normName(other.name)).length;
+    const gain=preview.covered-base.covered, relief=base.fragile-preview.fragile;
+    const carConflict=preview.hasCarPreferences&&!preview.commonCars.length;
+    return {reg,preview,gain,relief,wishes,carConflict};
+  }).sort((a,b)=>b.gain-a.gain||Number(a.carConflict)-Number(b.carConflict)||b.wishes-a.wishes||b.relief-a.relief||String(a.reg.name).localeCompare(String(b.reg.name),'fr'));
+}
+export function remainingAvailability(event,options,selected,category){
+  const keys=new Set(selected.map(pilotKey));
+  const rest=options.filter(reg=>reg.category===category&&!keys.has(pilotKey(reg))&&!reg.foreign&&reg.status!=='unavailable');
+  return {count:new Set(rest.map(pilotKey)).size, ...compositionPreview(event,rest)};
+}
+// Mirrors the known server deletion scope, but the live API is authoritative.
+const parisDay=at=>Number.isFinite(Number(at))?new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Paris'}).format(Number(at)):'';
+export function concurrentEntries(event,departure,selected,{categoryEntry=false,communityId=''}={}){
+  if(!departure)return [];
+  const selectedIds=new Set(selected.map(reg=>String(reg.id)));
+  const people=new Set(selected.map(reg=>reg.participantId).filter(Boolean).map(String));
+  const matches=[];
+  for(const dep of event.departures||[]){
+    const same=dep.id===departure.id;
+    if(!same&&!categoryEntry&&(!parisDay(dep.startsAt)||parisDay(dep.startsAt)!==parisDay(departure.startsAt)))continue;
+    const assigned=new Set((dep.crews||[]).flatMap(crew=>(crew.registrationIds||[]).map(String)));
+    for(const reg of dep.availability||[]){
+      if(reg.foreign||selectedIds.has(String(reg.id))||!people.has(String(reg.participantId)))continue;
+      if(communityId&&reg.community?.id&&reg.community.id!==communityId)continue;
+      if(!same&&assigned.has(String(reg.id)))continue;
+      matches.push({reg,departure:dep});
+    }
+  }
+  return matches;
+}
+export function departureCoverage(event,departures,category){
+  return departures.map(dep=>{
+    const assigned=new Set((dep.crews||[]).flatMap(crew=>(crew.registrationIds||[]).map(String)));
+    const regs=(dep.availability||[]).filter(reg=>reg.category===category&&!reg.foreign&&!assigned.has(String(reg.id))&&reg.status!=='unavailable');
+    return {departureId:dep.id,available:compositionPreview(event,regs)};
+  });
+}
