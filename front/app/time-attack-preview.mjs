@@ -155,7 +155,7 @@ const hasWorldRecord=c=>Number.isInteger(c.worldRecordMs)&&c.worldRecordMs>0;
 const sameName=(a,b)=>String(a||'').trim().toLocaleLowerCase('fr')===String(b||'').trim().toLocaleLowerCase('fr');
 function worldRecordLine(c){
  if(!hasWorldRecord(c))return '';
- return '<p class="ta-wr-line">'+taIcon('wr','World Record')+'<strong>'+lapLabel(c.worldRecordMs)+'</strong>'+(c.worldRecordTdzDriver?'<span class="ta-wr-driver">'+esc(c.worldRecordTdzDriver)+' · Tondeuz</span>':'<span>Record extérieur</span>')+'</p>';
+ return '<p class="ta-wr-line">'+taIcon('wr','World Record')+'<strong>'+lapLabel(c.worldRecordMs)+'</strong>'+(c.worldRecordTdzDriver?'<span class="ta-wr-driver">'+esc(c.worldRecordTdzDriver)+' · Tondeuz</span>':'<span>Record mondial</span>')+'</p>';
 }
 
 function liveGallery(c){
