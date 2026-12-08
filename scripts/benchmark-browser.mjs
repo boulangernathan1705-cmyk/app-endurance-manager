@@ -21,6 +21,7 @@ const events=Array.from({length:12},(_,i)=>{
 const mime={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.json':'application/json','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.svg':'image/svg+xml','.woff2':'font/woff2','.woff':'font/woff','.ico':'image/x-icon','.webmanifest':'application/manifest+json'};
 async function fixtureServer(directory){
  const root=resolve(directory), hits=[];
+ let changed=false;
  const server=createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost'),path=url.pathname;
   const send=(status,body,headers={})=>{
@@ -34,9 +35,9 @@ async function fixtureServer(directory){
    let data={ok:true};
    if(path==='/api/session')data=SESSION;
    else if(['/api/races','/api/events'].includes(path)){
-    const tag='"benchmark-events-'+(url.searchParams.get('game')||'all')+'-'+(url.searchParams.get('scope')||'all')+'"';
+    const tag='"benchmark-events-'+(url.searchParams.get('game')||'all')+'-'+(url.searchParams.get('scope')||'all')+'-'+Number(changed)+'"';
     if(req.headers['if-none-match']===tag)return send(304,'',{'ETag':tag,'Cache-Control':'no-store'});
-    data={events:url.searchParams.get('game')==='iracing'||url.searchParams.get('scope')==='archived'?[]:events};
+    data={events:url.searchParams.get('game')==='iracing'||url.searchParams.get('scope')==='archived'?[]:changed?events.map((event,i)=>i===0?{...event,name:event.name+' — mise à jour',version:2}:event):events};
     return send(200,JSON.stringify(data),{'Content-Type':'application/json','ETag':tag,'Cache-Control':'no-store'});
    }else if(path==='/api/participants')data={participants:[]};
    else if(path==='/api/time-attack')data={challenges:[],archives:[],upcoming:[]};
@@ -58,7 +59,7 @@ async function fixtureServer(directory){
  });
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  const origin=new URL('http://localhost');origin.port=String(server.address().port);
- return {url:origin.origin,hits,close:()=>new Promise(resolve=>server.close(resolve))};
+ return {url:origin.origin,hits,setChanged:value=>{changed=value;},close:()=>new Promise(resolve=>server.close(resolve))};
 }
 
 const summarize=(hits)=>({httpRequests:hits.length,apiRequests:hits.filter(h=>h.path.startsWith('/api/')).length,
@@ -68,6 +69,7 @@ const summarize=(hits)=>({httpRequests:hits.length,apiRequests:hits.filter(h=>h.
  imageBytes:hits.filter(h=>h.path.startsWith('/images/')).reduce((n,h)=>n+h.bytes,0),
  missing:hits.filter(h=>h.status===404).map(h=>h.path)});
 async function sample(browser,server,profile){
+ server.setChanged(false);
  const context=await browser.newContext({...profile,locale:'fr-FR',timezoneId:'Europe/Paris',serviceWorkers:'block'});
  try{
   const page=await context.newPage(),errors=[];
@@ -102,9 +104,11 @@ async function sample(browser,server,profile){
    return {readyMs,...metrics,...summarize(server.hits)};
   }
   const cold=await load(false),warm=await load(true);
-  server.hits.length=0;
-  const refresh=await page.evaluate(async()=>{
-   const app=document.querySelector('#app'),nav=document.querySelector('#navigation'),first=app.firstElementChild;
+  async function measureRefresh(){
+   server.hits.length=0;
+   const refresh=await page.evaluate(async()=>{
+   const app=document.querySelector('#app'),nav=document.querySelector('#navigation'),first=app.firstElementChild,navFirst=nav.firstElementChild;
+   const days=[...app.querySelectorAll('.week-day')],side=app.querySelector('.home-next-box');
    const counts={app:0,nav:0,added:0,removed:0};
    const observe=(node,key)=>{const observer=new MutationObserver(records=>{for(const record of records){counts[key]++;counts.added+=record.addedNodes.length;counts.removed+=record.removedNodes.length;}});observer.observe(node,{subtree:true,childList:true});return observer;};
    const a=observe(app,'app'),b=observe(nav,'nav');
@@ -113,10 +117,17 @@ async function sample(browser,server,profile){
    await refresh({background:true});
    await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
    a.disconnect();b.disconnect();
-   return {durationMs:performance.now()-start,firstNodePreserved:first===app.firstElementChild,...counts};
+   return {durationMs:performance.now()-start,firstNodePreserved:first===app.firstElementChild,navPreserved:navFirst===nav.firstElementChild,
+    daysTotal:days.length,daysPreserved:days.filter(day=>app.contains(day)).length,nextBoxPreserved:side===app.querySelector('.home-next-box'),...counts};
   });
-  if(errors.length)throw Error(errors.join('\n'));
-  return {cold,warm,refresh:{...refresh,...summarize(server.hits)}};
+   if(errors.length)throw Error(errors.join('\n'));
+   return {...refresh,...summarize(server.hits)};
+  }
+  const refresh=await measureRefresh();
+  server.setChanged(true);
+  const changedRefresh=await measureRefresh();
+  await page.locator('.home-next-box').filter({hasText:'6h de Spa — mise à jour'}).waitFor({state:'visible',timeout:10000});
+  return {cold,warm,refresh,changedRefresh};
  }finally{await context.close();}
 }
 const servers={main:await fixtureServer(main),dev:await fixtureServer(dev)};
