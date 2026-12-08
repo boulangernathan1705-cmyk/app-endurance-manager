@@ -23,7 +23,7 @@ html[data-game] #app .planning-race-actions .race-header-actions > .secondary-bu
 .planning-scroll { min-width: 0; }
 .planning-arrows button:disabled { opacity: .35; cursor: default; }
 .planning-day.is-out { display: none; }
-.planning-days { display: grid; grid-template-columns: var(--cols, repeat(var(--days), minmax(230px, 1fr))); gap: 16px; align-items: start; transition: grid-template-columns .28s ease; }
+.planning-days { display: grid; grid-template-columns: var(--cols, repeat(var(--days), minmax(230px, 1fr))); gap: 16px; align-items: start; transition: grid-template-columns var(--em-motion-slow) var(--em-ease); }
 /* Days shown at once when the race lasts more than three days: 3 (default), 5 or 7. */
 .planning-span { display: inline-flex; gap: 3px; padding: 3px; margin-left: 6px; border: 1px solid #2b3538; border-radius: 10px; background: #0f1415; }
 .planning-span button { border: 0; border-radius: 7px; padding: 5px 11px; background: none; color: #c7d0d4; font-size: 13px; font-weight: 700; cursor: pointer; }
@@ -39,7 +39,7 @@ html[data-game] #app .planning-race-actions .race-header-actions > .secondary-bu
 .planning-day.is-past .planning-day-head { opacity: .55; border-bottom-color: #3a4447; }
 
 /* A start */
-.planning-start { position: relative; border: 1px solid #2b3538; border-radius: 12px; background: #111617; transition: border-color .15s ease, background .15s ease, box-shadow .2s ease; }
+.planning-start { position: relative; border: 1px solid #2b3538; border-radius: 12px; background: #111617; transition: border-color var(--em-motion-fast) var(--em-ease), background var(--em-motion-fast) var(--em-ease), box-shadow var(--em-motion-fast) var(--em-ease); }
 .planning-start > summary { display: grid; gap: 8px; padding: 14px 44px 15px 16px; cursor: pointer; list-style: none; }
 .planning-start > summary::-webkit-details-marker { display: none; }
 .planning-start:hover { border-color: #3f4b4e; background: #141a1c; }
@@ -52,7 +52,7 @@ html[data-game] #app .planning-race-actions .race-header-actions > .secondary-bu
 .planning-start.is-empty:not([open]) .planning-start-head strong { color: #7d878a; }
 .planning-start.is-empty:not([open]) .planning-chevron { color: #5b6568; }
 .planning-start[open] { border-style: solid; border-color: var(--community-accent, #52d3d8); background: #141a1c; box-shadow: 0 14px 34px rgba(0, 0, 0, .45); opacity: 1; }
-.planning-chevron { position: absolute; top: 13px; right: 12px; width: 18px; height: 18px; color: #92999c; transition: transform .2s ease; }
+.planning-chevron { position: absolute; top: 13px; right: 12px; width: 18px; height: 18px; color: #92999c; transition: transform var(--em-motion-moderate) var(--em-ease); }
 .planning-start.is-compact .planning-chevron { top: 10px; }
 .planning-start[open] .planning-chevron { transform: rotate(180deg); color: var(--community-accent, #52d3d8); }
 .planning-start-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 9px; }
@@ -82,7 +82,7 @@ html[data-game] #app .planning-race-actions .race-header-actions > .secondary-bu
 .planning-quick { position: absolute; top: 9px; right: 40px; display: flex; gap: 6px; }
 .planning-start.is-compact .planning-quick { top: 7px; }
 .planning-start.is-compact.has-quick > summary { min-height: 46px; align-content: center; }
-.planning-quick-button { display: grid; place-items: center; width: 32px; height: 32px; min-width: 0; min-height: 0; padding: 0; border: 1px solid #3a4548; border-radius: 9px; background: #151b1d; color: #c7d0d4; cursor: pointer; transition: border-color .15s ease, color .15s ease, background .15s ease; }
+.planning-quick-button { display: grid; place-items: center; width: 32px; height: 32px; min-width: 0; min-height: 0; padding: 0; border: 1px solid #3a4548; border-radius: 9px; background: #151b1d; color: #c7d0d4; cursor: pointer; transition: border-color var(--em-motion-fast) var(--em-ease), color var(--em-motion-fast) var(--em-ease), background var(--em-motion-fast) var(--em-ease); }
 .planning-quick-button svg { width: 19px; height: 19px; }
 .planning-quick-icon { position: relative; display: grid; place-items: center; }
 .planning-quick-label { display: none; }
@@ -127,7 +127,6 @@ html[data-game] #app .race-card .race-date.is-range strong { font-size: 23px; }
 
 /* Race header: a shortcut to the pilot's own start */
 
-@media (prefers-reduced-motion: reduce) { .planning-days, .planning-start, .planning-chevron { transition: none; } }
 
 /* Phone: one day at a time */
 @media (max-width: 760px) {

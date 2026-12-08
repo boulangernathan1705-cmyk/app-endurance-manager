@@ -1,3 +1,4 @@
+import {avatarUrl} from './profile-avatar.mjs';
 import {installContextHelp} from './context-help.mjs';
 // Info bubbles on every page (data-tip).
 import './tooltip.mjs?v=2';
@@ -6,6 +7,7 @@ import {installNotifications} from './notifications.mjs?v=1';
 import {mainNavigation} from './main-navigation.mjs';
 // On a phone, the main sections go to a bar at the bottom of the screen.
 import './tab-bar.mjs?v=3-unified-home';
+import {installGlide} from './glide.mjs';
 const root = document.getElementById('account-menu-root');
 
 const roleLabel = role => ({admin:'Administrateur',organizer:'Organisateur',pilot:'Pilote'}[role] || 'Pilote');
@@ -17,40 +19,6 @@ let siteCommunityName = '';
 
 function discordMark() {
   return `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.5 5.3A16.3 16.3 0 0 0 15.4 4l-.5 1.1a14.6 14.6 0 0 0-5.8 0L8.6 4a16.1 16.1 0 0 0-4.1 1.3C1.9 9.2 1.2 13 1.6 16.8A16.8 16.8 0 0 0 6.7 19l1.2-1.7c-.7-.3-1.4-.7-2-1.2l.5-.4c3.8 1.8 7.8 1.8 11.6 0l.5.4c-.6.5-1.3.9-2 1.2l1.2 1.7a16.7 16.7 0 0 0 5.1-2.2c.5-4.4-.9-8.2-3.3-11.5ZM8.5 14.7c-1.2 0-2.1-1.1-2.1-2.4 0-1.4.9-2.4 2.1-2.4s2.1 1.1 2.1 2.4-.9 2.4-2.1 2.4Zm7 0c-1.2 0-2.1-1.1-2.1-2.4 0-1.4.9-2.4 2.1-2.4s2.1 1.1 2.1 2.4-.9 2.4-2.1 2.4Z"/></svg>`;
-}
-
-function sessionAvatar(user) {
-  const raw = document.cookie.split(';').map(item => item.trim()).find(item => item.startsWith('em_discord_avatar='));
-  if (!raw) return '';
-  try {
-    const value = decodeURIComponent(raw.slice('em_discord_avatar='.length));
-    const separator = value.indexOf(':');
-    if (separator < 0) return '';
-    const id = value.slice(0, separator);
-    const hash = value.slice(separator + 1);
-    if (String(user?.id || '') !== id || !/^\d{15,22}$/.test(id) || !/^[A-Za-z0-9_]{1,128}$/.test(hash)) return '';
-    return `https://cdn.discordapp.com/avatars/${encodeURIComponent(id)}/${encodeURIComponent(hash)}.png?size=128`;
-  } catch {
-    return '';
-  }
-}
-
-function avatarUrl(user) {
-  const direct = user?.avatarUrl || user?.avatar_url;
-  if (typeof direct === 'string' && /^https?:\/\//.test(direct)) return direct;
-  if (typeof user?.avatar === 'string' && /^https?:\/\//.test(user.avatar)) return user.avatar;
-  const id = user?.discordId || user?.discord_id || user?.id;
-  const hash = user?.discordAvatar || user?.discord_avatar || (typeof user?.avatar === 'string' && !user.avatar.includes('/') ? user.avatar : '');
-  if (id && hash) return `https://cdn.discordapp.com/avatars/${encodeURIComponent(id)}/${encodeURIComponent(hash)}.png?size=128`;
-  const stored = sessionAvatar(user);
-  if (stored) return stored;
-  if (id && /^\d{15,22}$/.test(String(id))) {
-    try {
-      const index = Number((BigInt(id) >> 22n) % 6n);
-      return `https://cdn.discordapp.com/embed/avatars/${index}.png`;
-    } catch {}
-  }
-  return '';
 }
 
 function avatarMarkup(user) {
@@ -129,7 +97,7 @@ function applyCommunity(community, communities = [], openSite = false) {
     for (const image of document.querySelectorAll('.brand-mark')) image.src = look.logoUrl;
     const icon = document.querySelector('link[rel="icon"]'); if (icon) { icon.href = look.logoUrl; icon.type = 'image/png'; }
   }
-  if (look.bannerUrl) for (const image of document.querySelectorAll('.hero-banner')) { image.removeAttribute('srcset'); image.src = look.bannerUrl; }
+  if (look.bannerUrl) for (const image of document.querySelectorAll('.hero-banner')) { image.closest('picture')?.querySelector('source[data-em-mobile-banner]')?.remove(); image.removeAttribute('srcset'); image.src = look.bannerUrl; }
   // The community of this site next to the language flag: its Discord logo and its short name (the other
   // communities are in the account menu).
   const place = document.querySelector('.site-nav-shell .game-space-bar');
@@ -197,12 +165,20 @@ function unifyNav(session) {
 // Installable app (home screen): the service worker only shows an offline page, it never caches the races.
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/sw.js').catch(() => {});
 
+async function standaloneSession() {
+  const response = await fetch('/api/session', {credentials:'same-origin',cache:'no-store'});
+  if (!response.ok) throw new Error('session');
+  return response.json();
+}
+
 async function loadSession() {
   if (!root) return;
   try {
-    const response = await fetch('/api/session', {credentials:'same-origin',cache:'no-store'});
-    if (!response.ok) throw new Error('session');
-    const session = await response.json();
+    // Only the shared game template has both startup consumers. If its
+    // richer session read fails, retain the account's independent recovery.
+    const session = document.body.hasAttribute('data-game-workspace')
+      ? await import('./initial-session.mjs').then(({readGameSession})=>readGameSession('account')).catch(standaloneSession)
+      : await standaloneSession();
     installContextHelp(session);
     applyCommunity(session.community, Array.isArray(session.communities) ? session.communities : [], session.openSite === true);
     if (session.openSite) showcaseBanner(session.platformDiscordUrl);
@@ -287,5 +263,6 @@ document.addEventListener('keydown', event => {
 });
 
 installContextHelp();
+installGlide();
 void loadSession();
 activateLegacyHashAction();

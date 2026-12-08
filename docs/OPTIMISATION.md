@@ -32,3 +32,78 @@ Ce suivi reprend les points de l’audit du 25 novembre 2026. La référence de 
 ## Relevé D1 des fiches combo
 
 D1 Insights, du 19 au 26 novembre 2026 à 12 h, heure de Paris. Les requêtes impliquant une table `combo_*` ont totalisé environ 20 623 lignes lues et 431 écrites sur dev. Quelques requêtes identifiées en production représentent deux lignes lues et aucune écrite sur cette période. La requête retirée du résumé représente 2 995 lignes lues pour 73 exécutions sur dev. Ces compteurs sont des estimations historiques. Le prochain relevé doit comparer les lignes lues par ouverture de fiche avec un jeu de sessions comparable. La conservation des télémétries est inchangée.
+
+## Consolidation du site — audit du 7 décembre 2026
+
+Référence de l'audit : main `e95a67cd`. Les mesures connectées ont été faites en local avec des données de démonstration ; les métriques Cloudflare et le direct réel restent à mesurer. Vérifier les constats sur dev avant chaque lot.
+
+Ordre validé : corrections prioritaires (CLS, poids des logos de catégories, Time Attack, clavier Équipages), consolidation du socle graphique existant, optimisation ciblée des ressources et appels réseau, harmonisation page par page, résorption progressive des couches CSS, puis validation comparative complète.
+
+- P1-01 : la première vue ne doit plus afficher le pied de page au milieu de l'écran pendant le chargement. Le correctif de ce lot traite le clignotement du pied de page sur LMU/iRacing/Events. Mesurer ensuite les autres déplacements (dont la barre de compte et l'administration) avant de déclarer le CLS résolu. Objectif : CLS ≤ 0,1 sur les scénarios mesurés à froid, sans dégrader le rendu final. 
+- P1-02 : réexporter les logos existants en petites variantes nettes (sans changer leur identité ni les usages grand format), vérifier les octets et les dimensions avant/après.
+- P1-03 et P1-04 : tenir compte des PR Équipages #989 et Time Attack #945/#1005 avant tout changement des mêmes fichiers. Vérifier notamment que le repli du logo ne dépend pas d'une URL Discord obsolète et que l'identité TDZ reste conforme à la charte.
+- La charte existante, ses exceptions validées et ses tokens restent les références. Les largeurs suivent la fonction de la page : ne pas imposer une limite unique aux écrans de données. Les changements visibles importants sont proposés et validés séparément. Ne pas supprimer du CSS sur la seule base de sa couverture à froid.
+- Cache long seulement après versionnement cohérent des assets et tests de changement de version ; préserver le cloisonnement des caches et la fraîcheur des données. Optimiser la traduction sans décider de sa suppression.
+- Conserver le mur équipage et les contrats plugin/relais ; mesurer le direct en conditions réelles. Toute suppression de l'ancien mur dépend d'une vérification de ses usages et d'une décision distincte.
+- Comparer les résultats à données, résolutions, réseau et moteur identiques (trois passages froid/chaud minimum, CLS, LCP, INP si interaction réelle, poids et appels, plus les tests de non-régression). Les gains D1/Workers sont à vérifier sur des fenêtres de trafic comparables, pas à supposer à partir de la seule réduction du nombre d'appels.
+
+Les lots restent indépendants, sur branches dédiées avec PR vers dev, et aucune publication main sans validation explicite.
+
+### Notifications : retours sur l'onglet
+
+La cloche conserve sa lecture initiale et son actualisation toutes les 60 s lorsque l'onglet est visible et actif. Un retour sur l'onglet ou une sortie d'inactivité ne relance pas une lecture si la dernière réponse réussie date de moins de 20 s (même seuil que les courses). Après une erreur, une première lecture manquante ou un retour avec données anciennes, la lecture reste possible immédiatement. Aucun changement de marquage lu, d'accès, de données ni de fréquence périodique ; aucun nouveau service Cloudflare. Le gain dépend du nombre de retours rapides sur la page, à mesurer.
+
+
+### Traductions : chargement conditionnel du dictionnaire complémentaire
+
+Le module `front/i18n-content.mjs` ne traduit et n'observe le DOM qu'en anglais. Il n'est plus demandé systématiquement par le HTML : le socle le charge dynamiquement lorsque la locale sélectionnée est `en`. La normalisation française, les dates, le sélecteur et toutes les traductions existantes sont conservés. Une ouverture à froid en français évite le transfert de ce fichier et son initialisation ; aucun service ou calcul serveur ajouté. Mesurer les octets compressés réellement économisés et vérifier le rendu anglais, y compris les mutations du DOM et le changement de langue avec rechargement. Les tests de traduction restent inchangés hors contrat de chargement.
+
+### CSS : isolation des styles d'administration
+
+Le fichier `styles/admin.css` (environ 23 000 caractères source) est publié dans `page-admin.css` au lieu du bundle commun. Seules les pages qui le déclarent explicitement (`members.html`, `charte.html`) le chargent ; les autres conservent une feuille commune plus légère. Aucune règle CSS supprimée, aucune dépendance ou transformation Cloudflare ajoutée. Le mécanisme PAGE_ONLY existant charge les styles spécifiques après le bundle commun : vérifier en CI les effets de cascade sur l'administration et la charte, sans modifier les références visuelles. Une requête statique supplémentaire uniquement sur ces deux pages, et aucune requête API ou D1 supplémentaire. Mesurer le poids compressé et les temps de chargement.
+
+### Cache : premier lot CSS identifié par son contenu
+
+Le build publie le CSS commun avec une empreinte SHA-256 de ses octets compilés, et conserve `/app.css` comme alias sans cache prolongé. Les pages hors muret utilisent le fichier identifié par son contenu, avec un cache navigateur de 30 jours (`immutable`) limité à `/assets/css/`. Une nouvelle feuille donne un nouveau nom ; une modification sans impact CSS conserve le même nom. Les deux pages du mur conservent leurs liens habituels. En cas d'échec de chargement pendant une publication, le script de compatibilité déjà présent réessaie une seule fois l'alias stable. Aucun cache prolongé pour HTML, API, sessions ou modules JavaScript. Le garde-fou de build vérifie que le dossier ne contient que le fichier attendu et que les octets sont identiques à l'alias. Tester aussi le passage entre versions, l'en-tête effectif sur dev et les octets transférés à chaud ; le secours nécessite JavaScript, et la conservation des anciens fichiers entre déploiements n'est pas assurée. Aucun nouveau produit Cloudflare ni réglage de compte.
+
+### Navigation mobile : éviter la reconstruction à l’identique
+
+La barre inférieure observe toujours les modifications de navigation et de contenu. Elle compare désormais le HTML source de ses onglets avant de remplacer le DOM : un rafraîchissement sans changement de libellé, destination, état actif, compteur ou permission conserve les liens et leur focus. Les changements réels et la disparition/réapparition de la barre restent traités, y compris les traductions. Aucun appel réseau supplémentaire ; le gain de mutations DOM reste à mesurer. Le test de compatibilité couvre un rafraîchissement, le changement de permissions, la navigation et la suppression/recréation de la barre.
+
+
+## Clôture du lot du 7 décembre 2026 — contrôle avant publication
+
+Les consolidations 17 à 20 sont fusionnées et ont chacune passé les contrôles qualité, navigateurs et visuels de la CI. Le déploiement Cloudflare de `endurance-manager-dev` du 7 décembre à 22 h 35 (Paris), version 974, est confirmé par le build réussi du commit `abe147912bd40387c49057f62cf84735fd5886f6`. Les consolidations 21 et 22 restent soumises à leurs contrôles et à la fusion avant le contrôle intégré final.
+
+| PR | Économie structurelle vérifiable | Limite |
+| --- | --- | --- |
+| #1026 | Une lecture de chronos actifs pour plusieurs simulateurs ; aucune sans défi. Recherche historique de simulateur limitée à deux identifiants. | Les lignes de chronos restent nécessaires. |
+| #1027 | Pas de lecture des noms de créateurs invisibles ; métadonnées des communautés officielles limitées aux entrées affichées. | Mesurer la latence lorsque la lecture de créateur reste nécessaire. |
+| #1028 | Une seule jointure communautés/appartenances pour la session et une seule énumération pour les deux listes. | Les permissions sont toujours relues. |
+| #1029 | Pas de COUNT SQL si la liste des notifications contient moins de 30 éléments. | Comptage complet si la page est pleine. |
+| #1030 | Pseudonyme déjà résolu et une seule lecture des réglages de stream dans la session. | Les écritures gardent leurs propres contrôles. |
+| #1031 | Horloges d'invalidation limitées au périmètre de la liste ; expiration stream conservée. | Nouvelle version d'ETag : une première réponse 200 après publication. |
+
+Aucun nouvel index, migration, service Cloudflare, cache d'autorisation ou changement de cadence dans ces six PR. La migration additive 0115 du World Record appartient au lot fonctionnel précédent ; elle est incluse dans la publication habituelle des migrations, sans copie des données de dev vers prod.
+
+### Relevé exploratoire D1
+
+Lecture de D1 Insights le 7 décembre, base `endurance-manager-dev`, sur deux fenêtres de 21 heures (UTC) :
+
+| Fenêtre | Requêtes | Lignes lues | Lignes écrites |
+| --- | ---: | ---: | ---: |
+| 6 décembre, 00 h–21 h | 375 | 730 | 154 |
+| 7 décembre, 00 h–21 h | 2 019 | 12 767 | 13 |
+
+Les fenêtres ont la même durée mais pas le même trafic, ni le même code sur toute leur durée ; le dernier déploiement vérifié est postérieur à la deuxième fenêtre. Elles ne constituent donc pas une mesure de gain ou de régression. Aucun pourcentage global ni coût économisé ne peut en être déduit. Comparer les journaux `request_usage` à route, statut, profil, volume de données et version équivalents, puis mesurer sur une période représentative. Garder les réglages de journalisation actuels.
+
+### Portes de sortie
+
+- Vérifier les PR #1030 et #1031 puis le commit intégré : `check`, quatre moteurs/profils navigateur et références visuelles, sans régénérer les captures pour masquer une régression.
+- Confirmer par Workers Builds le commit effectivement déployé sur dev, commun à dev et dev2 ; tester les deux communautés avec un compte autorisé, puis vérifier les restrictions avec un compte non autorisé dans les scénarios de test.
+- Comparer à données et réseau identiques les temps de chargement, CLS, LCP, requêtes et octets à froid et à chaud (trois passages minimum), ainsi que les mesures D1 par exécution. Ne pas annoncer de gain non mesuré.
+- Vérifier le calendrier mois/semaine/liste, inscriptions, équipages, fiches mémo, notifications, World Record et attribution TDZ en lecture/édition/archive. Tester une session SimHub réelle et le retour d'un onglet pendant un déploiement.
+- Examiner le diff complet dev/main (y compris les changements des autres chantiers), les migrations et le changelog. Ne pas supposer que la publication ne contient que les optimisations.
+- Publier par PR dev vers main seulement après accord explicite de Nathan ; vérifier ensuite le build de production et les métriques. Aucune modification du relais ou du plugin dans ce lot.
+
+Stopper les micro-optimisations spéculatives : les éventuelles nouvelles PR de code doivent répondre à un écart observé dans cette validation. Les contrôles réels non réalisés restent ouverts.

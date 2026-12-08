@@ -71,7 +71,14 @@ function origin(env) {
 function requireDiscord(env) {
   if (!env.DISCORD_CLIENT_ID || !env.DISCORD_CLIENT_SECRET) fail(503, 'La connexion Discord n’est pas encore configurée.');
 }
-const administrators = env => String(env.ADMIN_DISCORD_IDS || '').split(',').map(x => x.trim()).filter(x => /^\d{15,22}$/.test(x));
+// The deployed test sites are private, unlike local development and production.
+const privateDevelopment = env => env?.SITE_ENV === 'development' && (env.DEV_PRIVATE === 'on' || env.APP_ORIGIN === 'https://dev.endurance-manager.app');
+function privateDevIds(env) {
+  const ids = String(env.DEV_ALLOWED_DISCORD_IDS || '').split(',').map(x => x.trim());
+  return ids.length === 2 && new Set(ids).size === 2 && ids.every(x => /^\d{15,22}$/.test(x)) ? ids : [];
+}
+const administrators = env => privateDevelopment(env) ? privateDevIds(env) : String(env.ADMIN_DISCORD_IDS || '').split(',').map(x => x.trim()).filter(x => /^\d{15,22}$/.test(x));
+const devAccountAllowed = (env, id) => !privateDevelopment(env) || privateDevIds(env).includes(id);
 // The signed-in player (their role in the community is given by server/access.mjs).
 function publicUser(row) { return row ? {id: row.id, name: row.name} : null; }
 async function identity(request, env) {
@@ -543,7 +550,7 @@ function validateRegistration(input, event) {
 
 export {
   LEGACY_CAR_ALIASES, COOKIE_SESSION, COOKIE_STATE, COOKIE_RETURN, DAY, HttpError, fail, now, id, token, hash, cookie,
-  SESSION_DAYS, setCookie, cookieNames, siteOrigin, communityLabel, baseDomain, json, jsonText, redirect, origin, requireDiscord, administrators, identity, owned, personal,
+  SESSION_DAYS, setCookie, cookieNames, siteOrigin, communityLabel, baseDomain, json, jsonText, redirect, origin, requireDiscord, administrators, privateDevelopment, devAccountAllowed, identity, owned, personal,
   registrationSelect, registrationParticipant, NAME_IN_COMMUNITY, communityName, body, readLimitedText, rateLimit, cleanup, returnPath, text, parisTimestamp, validateEvent, validateRegistration, ANY_CATEGORY
 };
 

@@ -1,6 +1,7 @@
 import {CAR_BRAND_LOGOS} from '../shared/car-brands.mjs';
 import {CATEGORY_EMOJI_NAMES} from '../server/discord-weekly-format.mjs';
 import {access, readdir, readFile, stat} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
 import {extname, relative, resolve} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 
@@ -146,6 +147,8 @@ if (!wranglerProd.includes('"APP_ORIGIN": "https://endurance-manager.app"')) war
 
 const publicDir = resolve(root, 'public');
 const publicCss = await readable(resolve(publicDir, 'app.css'));
+const cssHash = createHash('sha256').update(publicCss).digest('hex').slice(0,24);
+const versionedCssPath = 'assets/css/app-'+cssHash+'.css';
 const publicHeaders = await readable(resolve(publicDir, '_headers'));
 const publicRobots = await readable(resolve(publicDir, 'robots.txt'));
 const publicSitemap = await readable(resolve(publicDir, 'sitemap.xml'));
@@ -162,18 +165,39 @@ for (const [label,path] of builtPages) {
     continue;
   }
   const stylesheetLinks = page.match(/<link\b[^>]*\brel=["']stylesheet["'][^>]*>/gi) || [];
-  if (stylesheetLinks.length !== 1 || !stylesheetLinks[0].includes('/app.css')) warnings.push(`Le build ${label} doit charger une seule feuille /app.css.`);
+  if (stylesheetLinks.length !== 1 || !stylesheetLinks[0].includes('href="/'+versionedCssPath+'"') || !stylesheetLinks[0].includes('data-em-css-fallback="/app.css"')) warnings.push(`Le build ${label} doit charger une seule feuille commune versionnée, avec secours /app.css.`);
   if (!/<meta\s+name=["']description["']/i.test(page)) warnings.push(`Le build ${label} doit exposer une description publique claire.`);
 }
 if (!publicCss.trim()) warnings.push('Le bundle public/app.css est absent ou vide.');
+if ((await readable(resolve(publicDir,versionedCssPath))) !== publicCss) warnings.push('Le CSS versionné doit correspondre octet pour octet au CSS commun.');
+for (const name of ['mur.html','mur-des-stands.html']) {
+  const page = await readable(resolve(publicDir,name));
+  if (!page.includes('href="/app.css"') || page.includes('href="/assets/css/')) warnings.push(`Le build ${name} doit conserver son CSS historique.`);
+}
+const adminCss = await readable(resolve(publicDir,'page-admin.css'));
+if (publicCss.includes('/* styles/admin.css */') || !adminCss.includes('/* styles/admin.css */')) warnings.push('Les styles administration doivent rester dans page-admin.css.');
+for (const name of ['members.html','charte.html']) {
+  const page = await readable(resolve(publicDir,name));
+  if (!page.includes('href="/page-admin.css"')) warnings.push(`Le build ${name} doit charger les styles administration.`);
+}
+for (const name of ['index.html','lmu/index.html','iracing/index.html','events/index.html','help.html']) {
+  const page = await readable(resolve(publicDir,name));
+  if (page.includes('href="/page-admin.css"')) warnings.push(`Le build ${name} ne doit pas charger les styles administration.`);
+}
 const residualImports = publicCss.split(/\r?\n/).filter(line => /^\s*@import\s+url\(/i.test(line));
 if (residualImports.length) warnings.push(`public/app.css contient encore de vrais imports CSS : ${residualImports.slice(0,5).join(' | ')}`);
 if (await exists(resolve(publicDir, 'styles'))) warnings.push('Le dossier CSS source ne doit pas être publié séparément dans public/.');
 if (await exists(resolve(publicDir, 'styles.css'))) warnings.push('styles.css est une source de build et ne doit pas être publié séparément.');
 if (await exists(resolve(publicDir, 'shared/relay-pass.mjs'))) warnings.push('Le module de signature du relais doit rester côté serveur.');
-// Only content-versioned circuit artwork may override the native static cache.
+// Only content-versioned circuit artwork and fingerprinted CSS may override the native static cache.
 const circuitCacheBlock = /^\/images\/endurance\/\*\r?\n  ! Cache-Control\r?\n  Cache-Control: public, max-age=2592000\r?\n(?=\r?\n|$)/m;
-if (/^\s*!?\s*Cache-Control:/mi.test(publicHeaders.replace(circuitCacheBlock, ''))) warnings.push('Le cache statique hors photos de circuits doit rester géré par Workers Static Assets et ses ETag natifs.');
+const cssCacheBlock = /^\/assets\/css\/\*\r?\n  ! Cache-Control\r?\n  Cache-Control: public, max-age=2592000, immutable\r?\n(?=\r?\n|$)/m;
+if (!cssCacheBlock.test(publicHeaders)) warnings.push('Cache CSS versionné manquant ou invalide.');
+if (/^\s*!?\s*Cache-Control:/mi.test(publicHeaders.replace(circuitCacheBlock, '').replace(cssCacheBlock,''))) warnings.push('Le cache statique hors ressources versionnées doit rester géré par Workers Static Assets et ses ETag natifs.');
+if (await exists(resolve(publicDir,'assets/css'))) {
+  const files=await readdir(resolve(publicDir,'assets/css'));
+  if(files.length!==1||files[0]!==versionedCssPath.split('/').at(-1)) warnings.push('Le dossier de cache CSS ne doit contenir que le bundle identifié par son contenu.');
+}
 const requiredHeaderFragments = [
   "Content-Security-Policy: default-src 'self'",
   "script-src 'self'",

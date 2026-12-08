@@ -18,7 +18,9 @@ test('all logged in pilots can use the Discord pilot picker',()=>{
   // Only the members of the community (its Discord server) can be picked.
   assert.match(eventList,/FROM memberships m JOIN users u ON u\.id=m\.user_id/);
   assert.doesNotMatch(core,/if \(!manager\) fail\(403,'Seuls les organisateurs peuvent inscrire un autre pilote\.'/);
-  assert.match(clientCore,/state\.participants=state\.user && member \? \(await api\('\/api\/participants'\)\)\.participants : \[\]/);
+  // The participant request is independent of the race request but stays session-scoped.
+  assert.match(clientCore,/participantsNeeded \? \(session\.user && member \? api\('\/api\/participants'\)\.then\(result=>result\.participants\) : \[\]\) : state\.participants/);
+  assert.match(clientCore,/if \(participantsNeeded\) \{\s*state\.participants=participants;\s*state\.participantsLoaded=true;/);
   assert.match(eventView,/Inscrire un autre pilote/);
   assert.match(registration,/name="participant"/);
   assert.match(registration,/participantUserId/);

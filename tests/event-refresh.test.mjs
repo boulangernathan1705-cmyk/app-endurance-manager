@@ -131,3 +131,83 @@ test('code before migration stays compatible; rolled-back writes do not invalida
   DB.db.exec('BEGIN');DB.db.prepare('UPDATE events SET name=? WHERE id=?').run('Uncommitted',raceId);DB.db.exec('ROLLBACK');
   assert.equal((await req(tag)).status,304);
 });
+
+test('event assembly skips invisible creator names and unused official community metadata',async()=>{
+  const {DB,req,raceId,departureId}=await setup();
+  const participant='cccccccc-cccc-4ccc-8ccc-cccccccccccc',registration='dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+  const creatorRead=sql=>sql.includes('FROM users u JOIN registrations r ON r.owner_user_id=u.id');
+  const communityRead=sql=>sql.includes('SELECT * FROM communities WHERE id IN (SELECT ? UNION SELECT value FROM json_each(?))');
+  DB.db.prepare("UPDATE events SET community_id='official' WHERE id=?").run(raceId);
+  DB.reads=[];
+  let response=await req();
+  assert.equal(response.status,200);
+  assert.equal((await response.json()).events.find(e=>e.id===raceId).official,true);
+  assert.equal(DB.reads.some(creatorRead),false);
+  assert.equal(DB.reads.some(communityRead),false);
+  DB.db.prepare('INSERT INTO participants(id,name,user_id,created_at,community_id) VALUES(?,?,?,0,?)').run(participant,'Pilot',USER,DEV_COMMUNITY);
+  DB.db.prepare(`INSERT INTO registrations(id,event_id,departure_id,name,name_key,category,status,created_at,user_id,participant_id,community_id,owner_user_id)
+    VALUES(?,?,?,'Pilot','pilot','Hypercar','whole',0,?,?,?,?)`).run(registration,raceId,departureId,USER,participant,DEV_COMMUNITY,USER);
+  DB.reads=[];
+  response=await req();
+  assert.equal(response.status,200);
+  let reg=(await response.json()).events.find(e=>e.id===raceId).departures[0].availability[0];
+  assert.equal(reg.addedByName,'');
+  assert.equal(reg.community.id,DEV_COMMUNITY);
+  assert.equal(DB.reads.some(creatorRead),false);
+  assert.ok(DB.reads.some(sql=>communityRead(sql)&&sql.includes('AND id IN (SELECT value FROM json_each(?))')));
+  DB.db.prepare('UPDATE registrations SET owner_user_id=? WHERE id=?').run(OTHER,registration);
+  DB.db.prepare('UPDATE memberships SET nickname=? WHERE user_id=? AND community_id=?').run('Creator nickname',OTHER,DEV_COMMUNITY);
+  DB.reads=[];
+  response=await req();
+  assert.equal(response.status,200);
+  reg=(await response.json()).events.find(e=>e.id===raceId).departures[0].availability[0];
+  assert.equal(reg.addedByName,'Creator nickname');
+  assert.ok(DB.reads.some(creatorRead));
+  const observer='444444444444444444';
+  DB.db.prepare('INSERT INTO users(id,name,created_at) VALUES(?,?,0)').run(observer,'Observer');
+  setMember(DB.db,observer);
+  const raw='4'.repeat(64);
+  DB.db.prepare('INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,?)').run(await hash(raw),observer,Math.floor(Date.now()/1000)+86400);
+  DB.reads=[];
+  response=await req(null,{user:observer,cookie:`__Host-em_session=${raw}`});
+  assert.equal(response.status,200);
+  reg=(await response.json()).events.find(e=>e.id===raceId).departures[0].availability[0];
+  assert.equal(reg.addedByName,'');
+  assert.equal(DB.reads.some(creatorRead),false);
+  setMember(DB.db,observer,[],{admin:true});
+  DB.reads=[];
+  response=await req(null,{user:observer,cookie:`__Host-em_session=${raw}`});
+  assert.equal(response.status,200);
+  reg=(await response.json()).events.find(e=>e.id===raceId).departures[0].availability[0];
+  assert.equal(reg.addedByName,'Creator nickname');
+  assert.ok(DB.reads.some(creatorRead));
+});
+
+test('only the requested event scope changes its tag at an ordinary race boundary',async t=>{
+  const {DB,req,raceId}=await setup();
+  const clock=Date.now,start=clock()+10000;
+  DB.db.prepare('UPDATE events SET departures=? WHERE id=?').run(JSON.stringify([{id:'dep',startsAt:start}]),raceId);
+  t.after(()=>{Date.now=clock;});
+  const paths=['/api/races?game=lmu&scope=upcoming','/api/races?game=lmu&scope=archived','/api/races?game=lmu'];
+  const read=async(path,tag)=>{DB.reads=[];const response=await req(tag,{path});const sql=DB.reads.find(sql=>sql.includes('FROM event_list_revision WHERE id=1'));
+    assert.ok(sql);
+    const boundaryCount=(sql.match(/SELECT MAX\(last_start\)/g)||[]).length;
+    assert.equal(boundaryCount,path.includes('scope=')?1:0);
+    assert.ok(sql.includes('AS stream_expired'));
+    return response;
+  };
+  Date.now=()=>start-1;
+  const tags=[];
+  for(const path of paths){
+    const response=await read(path);assert.equal(response.status,200);tags.push(response.headers.get('ETag'));
+  }
+  Date.now=()=>start;
+  assert.equal((await read(paths[0],tags[0])).status,304);
+  const archived=await read(paths[1],tags[1]);assert.equal(archived.status,200);assert.equal((await archived.json()).events.length,1);
+  tags[1]=archived.headers.get('ETag');
+  assert.equal((await read(paths[2],tags[2])).status,304);
+  Date.now=()=>start+86400000;
+  const expired=await read(paths[0],tags[0]);assert.equal(expired.status,200);assert.deepEqual((await expired.json()).events,[]);
+  assert.equal((await read(paths[1],tags[1])).status,304);
+  assert.equal((await read(paths[2],tags[2])).status,304);
+});

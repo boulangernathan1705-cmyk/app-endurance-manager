@@ -2,7 +2,7 @@ import worker from './worker.mjs';
 import {homeRedirect, homePage} from './home.mjs';
 import {isWeeklyDiscordMutation, mutationTarget} from './discord-weekly-format.mjs';
 import {syncWeeklyDiscord, syncDueRecaps} from './discord-weekly.mjs';
-import {cleanup, communityLabel, origin} from './core.mjs';
+import {cleanup, communityLabel, origin, privateDevelopment, devAccountAllowed, identity} from './core.mjs';
 import {importNextCommunity, syncIracingEvents} from './iracing-import.mjs';
 import {refreshShowcaseIfDue} from './demo.mjs';
 import {refreshMemberships} from './access.mjs';
@@ -11,6 +11,7 @@ import {purgeNotifications} from './notifications.mjs';
 import {cleanupEventRecaps,addThreadMembers} from './recap-discord.mjs';
 import {syncCrewDiscord, cleanupOrphanCrewDiscord} from './crew-discord.mjs';
 import {syncAnnouncements} from './discord-announce.mjs';
+import {syncTimeAttackAnnouncements} from './time-attack-discord.mjs';
 import {syncCalendarPings} from './discord-calendar-ping.mjs';
 import {allCommunities, currentCommunity, communityById, communitySlug, appearanceOf} from './community.mjs';
 import {isDevelopment,devRobots,markDevelopmentResponse,withoutProductionCookies} from './dev-environment.mjs';
@@ -179,11 +180,34 @@ export function discordPassOrder(minute) {
   return preferred ? [preferred,...order.filter(task=>task!==preferred)] : [];
 }
 
+// The private DEV login page is intentionally standalone: no public assets or community data.
+export function privateDevDenied(request, user) {
+  const url = new URL(request.url);
+  const denied = Boolean(user) || url.searchParams.get('auth') === 'denied';
+  const status = denied ? 403 : 401;
+  const message = denied ? 'Ce compte Discord ne dispose pas d’un accès à cet environnement.' : 'Cet environnement est réservé aux administrateurs autorisés.';
+  const headers = {'Cache-Control':'private, no-store', 'X-Robots-Tag':'noindex, nofollow', 'X-Content-Type-Options':'nosniff'};
+  if (request.method === 'GET' && (url.pathname === '/' || (request.headers.get('Accept') || '').includes('text/html'))) {
+    return new Response(`<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Accès privé · Endurance Manager</title><body style="background:#0b0d0f;color:#e6ecea;font:16px system-ui;padding:32px"><main><h1>Endurance Manager — DEV privé</h1><p>${message}</p><p><a style="color:#5fd3dc" href="/api/auth/discord?return=%2F">Se connecter avec Discord</a></p></main></body></html>`, {status, headers:{...headers,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'"}});
+  }
+  return Response.json({error:message}, {status, headers});
+}
 export default {
   async fetch(request, env, ctx) {
     const pathname = new URL(request.url).pathname;
     const development = isDevelopment(env);
     if (development) request = withoutProductionCookies(request);
+    if (privateDevelopment(env)) {
+      if (pathname === '/robots.txt' && ['GET','HEAD'].includes(request.method)) return devRobots();
+      // OAuth is the only public login flow. Plugin calls authenticate their own keys
+      // and use communityAccess, which applies the very same private allowlist.
+      const oauth = request.method === 'GET' && ['/api/auth/discord','/api/auth/discord/callback'].includes(pathname);
+      const plugin = pathname.startsWith('/api/combos/plugin/');
+      if (!oauth && !plugin) {
+        const actor = await identity(request, env);
+        if (!actor.user || !devAccountAllowed(env, actor.user.id)) return privateDevDenied(request, actor.user);
+      }
+    }
     // A page of a community's site: its look is put in the page itself (server/community-look.mjs).
     const lookOf = env?.DB && isCommunityPage(request, communityLabel(new URL(request.url), env)) ? await currentCommunity(env, request).catch(() => null) : null;
     if (lookOf) request = freshPageRequest(request);
@@ -212,6 +236,11 @@ export default {
     // A WebSocket opening (mur des stands) goes back untouched: a copied response would lose its socket.
     if (response.status === 101) return response;
     const page = withoutEdgeScripts(response);
+    if (privateDevelopment(env)) {
+      const headers = new Headers(page.headers);
+      headers.set('Cache-Control', 'private, no-store');
+      return markDevelopmentResponse(new Response(page.body, {status:page.status, statusText:page.statusText, headers}), env);
+    }
     return development ? markDevelopmentResponse(page, env) : page;
   },
 
@@ -234,7 +263,7 @@ export default {
     if (job === 'discord' || job === 'discord-fast') {
       const voices = community => community.modules?.crewChannels === true ? syncCrewDiscord(env, Date.now(), {community, requests:6}) : null;
       const tasks = {
-        announce: () => syncAnnouncements(env, at.getTime()),
+        announce: async () => await syncAnnouncements(env, at.getTime()) || (at.getUTCMinutes()%10===0 && await syncTimeAttackAnnouncements(env,at.getTime())),
         ping: () => syncCalendarPings(env, at.getTime()),
         queue: () => flushDiscord(env, 1),
         week: () => syncDueRecaps(env, 1, at.getTime(), {weekTurn:true}),

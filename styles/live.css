@@ -5,6 +5,7 @@
   --lw-line: var(--border, #292d31);
   --lw-panel: var(--panel, #111315);
   --lw-panel2: var(--panel2, #17191c);
+  --lw-meter-speed: .6s; /* deliberately slower than the site's speeds: smooths the live gauge between updates */
   --lw-live: #35b978; --lw-warn: #d9a640; --lw-best: #b98cff; --lw-up: #e4a341; --lw-down: #5fb7e8;
   --lw-hyper: #e4002b; --lw-lmp2: #2a7de1; --lw-gt3: #f28c00; --lw-other: #9aa3a7;
   margin: 0 auto;
@@ -39,7 +40,6 @@ body.live-body .site-nav-shell #navigation { top: 9px; }
 .lw-dot.on { background: var(--lw-live); animation: lw-pulse 2s infinite; }
 .lw-dot.late { background: var(--lw-warn); }
 @keyframes lw-pulse { 0% { box-shadow: 0 0 0 0 rgba(53,185,120,.55); } 70% { box-shadow: 0 0 0 7px rgba(53,185,120,0); } 100% { box-shadow: 0 0 0 0 rgba(53,185,120,0); } }
-@media (prefers-reduced-motion: reduce) { .lw-dot.on { animation: none; } }
 
 .lw-cars { display: flex; flex-wrap: wrap; gap: 8px; }
 .lw-car { display: inline-flex; align-items: center; gap: 8px; background: var(--lw-panel); border: 1px solid var(--lw-line); border-radius: 99px; padding: 5px 12px 5px 6px; cursor: pointer; max-width: 100%; }
@@ -149,7 +149,7 @@ body.live-body .site-nav-shell #navigation { top: 9px; }
 .lw-big { font-size: 62px; font-weight: 700; line-height: 1; }
 .lw-big small { font-size: 26px; color: var(--muted); font-weight: 600; margin-left: 2px; }
 .lw-meter { height: 10px; border-radius: 6px; background: var(--lw-panel2); border: 1px solid var(--lw-line); overflow: hidden; position: relative; }
-.lw-meter i { position: absolute; inset: 0 auto 0 0; background: var(--lw-live); transition: width .6s; }
+.lw-meter i { position: absolute; inset: 0 auto 0 0; background: var(--lw-live); transition: width var(--lw-meter-speed) ease; }
 .lw-meter.grey i { background: var(--muted); }
 .lw-row2 { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 16px; align-items: center; }
 .lw-kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px 14px; margin: 0; }

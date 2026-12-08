@@ -52,7 +52,7 @@ async function refreshInBackground(refresh){
     if(await reloadIfNewVersion())return;
     if(pilotIsBusy())return;
     const sections=openSections(),scroll=scrollY;
-    await refresh();
+    await refresh({background:true});
     for(const [selector,open] of sections)app.querySelector(selector)?.toggleAttribute('open',open);
     scrollTo(0,scroll);
     lastRefresh=Date.now();

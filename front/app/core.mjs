@@ -1,5 +1,6 @@
 import {helpContext} from '../context-help.mjs';
 import {api,reportClientError} from './api-client.mjs';
+import {readGameSession} from '../initial-session.mjs';
 import {createRaceService} from './race-service.mjs';
 import {CATEGORIES, EVENT_TYPES, CIRCUITS, categories, CARS, gameForEvent, catalogForGame} from '../../shared/catalog.mjs';
 import {countdown, dateLabel, groupEvents} from '../schedule.mjs';
@@ -71,7 +72,7 @@ export function notifyNav() { queueMicrotask(() => document.dispatchEvent(new Cu
 
 export function logo(category, game=activeGame) {
   const config = catalogForGame(game).categories[category];
-  return config?.image ? `<img class="category-logo" src="/images/${esc(config.image)}" alt="">` : `<span class="category-text-logo" aria-hidden="true">${esc(category)}</span>`;
+  return config?.image ? `<img class="category-logo" src="/images/${esc(config.badgeImage || config.image)}" alt="">` : `<span class="category-text-logo" aria-hidden="true">${esc(category)}</span>`;
 }
 // Small brand logo (or initials) before a car name; nothing when the car is not chosen.
 export function carLogo(car) {
@@ -158,9 +159,30 @@ function mergeEvents(...lists) {
 }
 // Only upcoming races are loaded at start and on every refresh; the archive is fetched
 // the first time it is needed (Archivés filter, link to a past race) and then kept fresh.
-export async function load() {
+let timeAttackSessionKey=null, timeAttackDeferred=false, deferredTimeAttackRead=null;
+const readTimeAttack=()=>api('/api/time-attack').catch(error=>({error:error.message}));
+const hidesTimeAttack=()=>['event','my-entries','crews'].includes(state.page);
+
+// After a skipped background read, refresh before exposing the shortcut or
+// management/archives again. Never reuse a response across access scopes.
+export async function ensureTimeAttackFresh(){
+  if(!state.timeAttackLive||!timeAttackDeferred)return;
+  const scope=timeAttackSessionKey, previous=state.timeAttackData;
+  if(deferredTimeAttackRead?.scope===scope&&deferredTimeAttackRead.previous===previous)return deferredTimeAttackRead.promise;
+  const request={scope,previous};
+  request.promise=readTimeAttack().then(data=>{
+    if(timeAttackSessionKey===scope&&state.timeAttackData===previous&&timeAttackDeferred){
+      state.timeAttackData=data;
+      timeAttackDeferred=false;
+    }
+  }).finally(()=>{if(deferredTimeAttackRead===request)deferredTimeAttackRead=null;});
+  deferredTimeAttackRead=request;
+  return request.promise;
+}
+
+export async function load({background=false}={}) {
   // The community is only open to the members of its Discord server: nothing else is loaded otherwise.
-  const session = await api('/api/session?crewRequests=1');
+  const session = await readGameSession('app');
   // Account, community settings or permissions changed: discard both private representations.
   const {crewRequests,...accessSession}=session;
   const sessionKey=JSON.stringify(accessSession);
@@ -168,8 +190,23 @@ export async function load() {
   const accessChanged = state.access !== session.access;
   state.access=session.access; state.permissions=session.permissions||[]; state.manager=session.manager===true; state.community=session.community||null; state.communities=Array.isArray(session.communities)?session.communities:[]; state.openSite=session.openSite===true; state.platformDiscordUrl=session.platformDiscordUrl||null; state.elsewhere=Array.isArray(session.elsewhere)?session.elsewhere:[];
   const member = session.access === 'member';
-  const [upcoming,archived] = member ? await Promise.all([races.fetchEvents('upcoming'), state.archiveLoaded ? races.fetchEvents('archived') : []]) : [[],[]];
   const userChanged=(session.user?.id||null)!==(state.user?.id||null);
+  const participantsNeeded=userChanged||accessChanged||!state.participantsLoaded;
+  const sameTimeAttackScope=timeAttackSessionKey===sessionKey;
+  if(!sameTimeAttackScope||session.timeAttackLive!==true){
+    timeAttackDeferred=false;state.timeAttackData=null;
+  }
+  timeAttackSessionKey=sessionKey;
+  const skipTimeAttack=background&&member&&session.timeAttackLive===true&&sameTimeAttackScope&&hidesTimeAttack()&&state.timeAttackData&&!state.timeAttackData.error;
+  if(skipTimeAttack)timeAttackDeferred=true;
+  // These reads depend on the authenticated session, not on each other's results.
+  // Keep the same permissions, error handling and per-session participant cache.
+  const [upcoming,archived,timeAttackData,participants] = await Promise.all([
+    member ? races.fetchEvents('upcoming') : [],
+    member && state.archiveLoaded ? races.fetchEvents('archived') : [],
+    session.timeAttackLive===true&&!skipTimeAttack ? readTimeAttack() : null,
+    participantsNeeded ? (session.user && member ? api('/api/participants').then(result=>result.participants) : []) : state.participants
+  ]);
   state.user=session.user;
   state.discordReady=session.discordReady;
   // Solo races and SAFE drivers only where the site enables them (dev for now).
@@ -182,7 +219,7 @@ export async function load() {
   state.eventTdz=session.eventTdz===true;
   state.timeAttackPreview=session.timeAttackPreview===true;
   state.timeAttackLive=session.timeAttackLive===true;
-  state.timeAttackData=state.timeAttackLive?await api('/api/time-attack').catch(error=>({error:error.message})):null;
+  if(!skipTimeAttack){state.timeAttackData=timeAttackData;timeAttackDeferred=false;}
   state.grindfest=session.grindfest===true;
   // EVENT TDZ: the season chosen by the organisers (first month, length), for the calendar.
   state.tdzSeason=session.tdzSeason&&typeof session.tdzSeason==='object'?session.tdzSeason:null;
@@ -195,8 +232,8 @@ export async function load() {
   state.events=markUndefinedStarts(mergeEvents(upcoming,archived));
   if (!member) { state.page='home'; state.currentEventId=null; state.drafts={}; state.registrationOpen.clear(); }
   // The members list rarely changes: fetch it once per session instead of on every refresh.
-  if (userChanged || accessChanged || !state.participantsLoaded) {
-    state.participants=state.user && member ? (await api('/api/participants')).participants : [];
+  if (participantsNeeded) {
+    state.participants=participants;
     state.participantsLoaded=true;
   }
   if (state.user && !state.pilotName) state.pilotName=state.user.name.slice(0,32);

@@ -20,6 +20,9 @@ test('a community page comes with its banner, logo and colour, never the site ba
     const page = withCommunityLook(html(), community);
     assert.equal(page.headers.get('ETag'), null);
     const on = selector => page.handlers.find(([name]) => name === selector)[1];
+    let removed = false;
+    on('source[data-em-mobile-banner]').element({remove(){removed = true;}});
+    assert.equal(removed, true);
     const banner = element({src:'/images/endurance-manager-banner.webp', srcset:'x'});
     on('img.hero-banner').element(banner);
     assert.deepEqual(banner.attributes, {src:'/api/community/banner?v=12'});

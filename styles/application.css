@@ -146,7 +146,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .toolbar { margin: 16px 0; }
 .account-name { font-size: 14px; }
 .account-name small { display: block; color: var(--muted); font-size: 13px; }
-.danger-button { border: 1px solid var(--red); padding: 10px 15px; border-radius: 4px; }
+.danger-button { border: 1px solid var(--red); padding: 10px 15px; border-radius: var(--em-radius-button); }
 .event-card { display: block; width: 100%; text-align: left; color: var(--text); }
 .event-card > .event-name, .event-card > .event-countdown { display: block; }
 .event-countdown, .departure-date, .form-label, .registration-status { font-size: 14px; }

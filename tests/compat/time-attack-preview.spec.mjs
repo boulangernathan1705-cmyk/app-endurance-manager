@@ -23,7 +23,7 @@ for(const width of [2560,1440,1024,768,430,390,375,360,320])test('TDZ Time Attac
   await expect(page.locator('.ta-podium, .ta-reference, .ta-prev')).toHaveCount(0);
   await expect(page.locator('.ta-mark .ta-academy')).toContainText('TONDEUZ AGAZON Driver Academy');
   await expect(page.locator('.ta-academy .ta-community-logo')).toHaveAttribute('src','/tdz-test-logo.png');
-  await expect(page.locator('.ta-table-head [role=columnheader]')).toHaveText(['Pos.','Pilote','Chrono','Écart P1']);
+  await expect(page.locator('.ta-table-head [role=columnheader]')).toHaveText(['Pos.','Pilote','Chrono','Écart leader']);
   await expect(page.locator('.ta-line:not(.ta-table-head)').nth(1).locator('.ta-gap')).toHaveText('+0.099');
   const [hero,board]=await Promise.all([page.locator('.ta-hero').boundingBox(),page.locator('.ta-board').boundingBox()]);
   if(width>=980){expect(board.x).toBeGreaterThan(hero.x+hero.width-1);expect(Math.abs(board.y-hero.y)).toBeLessThan(3);}else{expect(board.y).toBeGreaterThan(hero.y+hero.height-1);}

@@ -1,7 +1,7 @@
 import {renderTimeAttack} from './time-attack-preview.mjs';
 import {fusedTdzHome,setHomeView,resetHomeDate,toggleHomeAdvanced,resetHomeAdvanced} from './tdz-home-state.mjs';
 import {renderTdzCalendar} from './home-view.mjs';
-import {entryCommunities} from './core.mjs';
+import {entryCommunities,ensureTimeAttackFresh} from './core.mjs';
 import {submitRallyEvent} from './rally-form.mjs';
 import {renderStreamForm,submitStreamEvent} from './stream-form.mjs';
 import {app,state,api,load,loadArchive,showError,countdown,CARS,inCommunity,can,activeGame} from './core.mjs';
@@ -22,6 +22,7 @@ import {openCategoryEntry,categoryEntryAction,saveCategoryEntry,withdrawCategory
 import {installRouter,routeFromLocation,applyRoute} from './router.mjs';
 import {installAutoRefresh} from './auto-refresh.mjs';
 import {introduceCommunitiesOnce} from '../community-intro.mjs';
+import {scrollBehavior} from '../motion.mjs';
 
 // After an entry: the place on the waiting list when the event (or the round) is full.
 function enteredMessage(eventId,departureId,round,done){
@@ -117,7 +118,7 @@ function beginCrewJoin(event,departure,crew){
     : {name:state.user.name?.slice(0,32)||state.pilotName,status:'',preferredPilot:'',forOther:false,participantUserId:null,participantId:null,category:crew.category,cars:[],carAny:false,id:null,version:null,mode:'pilot',communityId:crew.community?.id||''};
   state.registrationOpen.add(departure.id);
   renderEvent();
-  document.getElementById(`departure-${departure.id}`)?.scrollIntoView({block:'start',behavior:'smooth'});
+  document.getElementById(`departure-${departure.id}`)?.scrollIntoView({block:'start',behavior:scrollBehavior()});
   introduceCommunitiesOnce(state.openSite?'':state.community?.name||'',(state.communities||[]).length,state.user?.communityIntroSeen===true);
 }
 
@@ -143,6 +144,7 @@ async function finishPendingCrewJoin(departureId,registrationId){
 }
 
 async function perform(action,target){
+  if(['home','week','time-attack','tdz-home-view','close-form'].includes(action))await ensureTimeAttackFresh();
   const event=state.events.find(item=>item.id===state.currentEventId);
   switch(action){
     case 'dismiss-error': {
