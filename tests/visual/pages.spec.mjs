@@ -42,6 +42,9 @@ test('accueil',async({page})=>{
   await mockSite(page);
   await page.goto('/lmu/#accueil');
   await expect(page.locator('.home-next-box')).toContainText('6h de Spa');
+  const crewLink=page.locator('.home-next-box a.home-next-go').first();
+  await expect(crewLink).toHaveText('Mon équipage →');
+  if(page.viewportSize().width<=760)await expect.poll(()=>crewLink.evaluate(link=>link.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
   await settle(page);
   await expect(page.locator('#app')).toHaveScreenshot('accueil.png');
 });
