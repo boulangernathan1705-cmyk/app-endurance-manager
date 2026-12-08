@@ -298,7 +298,7 @@ export function renderTdzCalendar(message=''){
   };
   if(homeView()==='month'){
     const calendar=seasonCalendar(visible.flatMap(decorate),{setting:state.eventTdz?state.tdzSeason:null,canEdit:state.eventTdz&&Boolean(state.tdzSeason)&&can('create_race')});
-    commitStaticHtml(app,'<div class="page-head cal-head">'+head+bar+calendar.head+menu+helpContext('events-calendar')+'</div>'+advanced+notice+calendar.body,renderScope(),{regions:'.cal-day,.cal-side,.cal-tabs',shell:'.cal-grid'});
+    commitStaticHtml(app,'<div class="page-head cal-head">'+head+bar+calendar.head+menu+helpContext('events-calendar')+'</div>'+advanced+notice+calendar.body,renderScope(),{regions:'.cal-day,.cal-side,.cal-tabs',shell:'.cal-grid',rebuildOnShellChange:true});
   }else{
     const monday=weekStart(Date.now(),Number(state.weekOffset)||0);
     const days=agendaDays(visible,monday),now=Date.now(),today=parisDay(now);
