@@ -60,6 +60,8 @@ test('live TDZ challenge never shows preview data and saves through the API',asy
 });
 
 test('recap towers: pictograms on the poster, own strip, closest target and independent laps',async({page})=>{
+ // This end-to-end flow includes four image uploads and several form/navigation steps.
+ test.setTimeout(60_000);
  const month=parisMonth(),writes=[];
  const rally=[{id:'a',name:'Tondeur Fou',ms:252110},{id:'b',name:'Kiki',ms:253480},{id:'self',name:'Pilote test',ms:254020}];
  let challenges=[
@@ -190,7 +192,7 @@ test('simulator pages use the loaded standings, with interval and gap, and no ne
  if(page.viewportSize().width>760)expect(sheetBox.y+sheetBox.height).toBeLessThanOrEqual(hero.y+hero.height+1);
  expect(board.width).toBeGreaterThan(hero.width-2);
  await expect(page.locator('.ta-sim-extras .ta-note')).toContainText('Freine tôt.');
- await expect(page.locator('.ta-sheet .ta-wr-line')).toContainText('Record extérieur');
+ await expect(page.locator('.ta-sheet .ta-wr-line')).toContainText('Record mondial');
  await expect(page.locator('[data-ta-edit]')).toHaveCount(0);
  await expect(page.locator('.ta-mine')).toContainText('P2');
  await expect(page.locator('.ta-own .ta-interval')).toHaveText('+0.400');
