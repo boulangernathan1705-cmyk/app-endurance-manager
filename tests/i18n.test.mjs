@@ -53,10 +53,11 @@ test('la locale anglaise utilise un format britannique cohérent avec les heures
   assert.equal(localeTag('fr'),'fr-FR');
 });
 
-test('le build injecte les deux couches de traduction sur les pages publiques et applicatives',()=>{
+test('le build injecte le socle de traduction et réserve le dictionnaire étendu à la locale anglaise',()=>{
   const build=read('scripts/build.mjs');
   assert.match(build,/front\/i18n\.mjs/);
-  assert.match(build,/front\/i18n-content\.mjs/);
+  assert.doesNotMatch(build,/src="\/front\/i18n-content\.mjs"/);
+  assert.match(read('front/i18n.mjs'),/if\(locale==='en'\)void import\('\.\/i18n-content\.mjs'\)/);
   assert.match(build,/privacy\.html/);
   assert.match(build,/circuit-credits\.html/);
 });

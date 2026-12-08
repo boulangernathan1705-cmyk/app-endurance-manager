@@ -9,12 +9,12 @@ const SECTIONS = [
 ];
 
 const nav = document.getElementById('navigation');
-let bar = null, queued = false;
+let bar = null, queued = false, lastMarkup = null;
 
 function render() {
   queued = false;
   const found = SECTIONS.map(([css, label, icon]) => [nav.querySelector(`.nav-sections .${css}`), label, icon, css]).filter(([item]) => item && !item.hidden);
-  if (found.length < 2 || document.querySelector('.community-gate')) { bar?.remove(); bar = null; document.body.classList.remove('has-tab-bar'); return; }
+  if (found.length < 2 || document.querySelector('.community-gate')) { bar?.remove(); bar = null; lastMarkup = null; document.body.classList.remove('has-tab-bar'); return; }
   if (!bar) {
     bar = document.createElement('nav');
     bar.className = 'tab-bar';
@@ -28,12 +28,18 @@ function render() {
     document.body.append(bar);
     document.body.classList.add('has-tab-bar');
   }
-  bar.innerHTML = found.map(([item, label, icon, css]) => {
+  const markup = found.map(([item, label, icon, css]) => {
     const count = item.querySelector('.nav-count')?.textContent.trim();
     const current = item.getAttribute('aria-current') === 'page';
     return `<a href="${item.getAttribute('href') || '#'}" data-tab="${css}"${current ? ' aria-current="page"' : ''}>`
       + `<svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg><span>${label}</span>${count ? `<em aria-label="${count} à traiter">${count}</em>` : ''}</a>`;
   }).join('');
+  // Compare the untranslated source: the language observer may have changed
+  // the displayed text. Identical navigation must not replace focused links.
+  if (markup !== lastMarkup) {
+    bar.innerHTML = markup;
+    lastMarkup = markup;
+  }
 }
 
 function queue() { if (!queued) { queued = true; requestAnimationFrame(render); } }

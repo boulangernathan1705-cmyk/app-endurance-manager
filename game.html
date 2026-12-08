@@ -13,7 +13,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<link rel="preload" as="image" href="/images/endurance-manager-banner.webp?v=39-optimized" type="image/webp" fetchpriority="high">
+<link rel="preload" as="image" href="/images/endurance-manager-banner-mobile.webp?v=1" type="image/webp" media="(max-width: 760px)" fetchpriority="high">
+<link rel="preload" as="image" href="/images/endurance-manager-banner.webp?v=39-optimized" type="image/webp" media="(min-width: 761px)" fetchpriority="high">
 <link rel="stylesheet" href="/styles.css?v=46-race-planning">
 <link rel="stylesheet" href="/crew-accordion.css?v=3">
 <link rel="stylesheet" href="/crew-builder.css?v=2-pilot-crews">
@@ -49,11 +50,11 @@
 <script type="module" src="/front/crew-builder-registration-shortcut.mjs?v=4-steps"></script>
 <script type="module" src="/front/timeline-colors.mjs?v=2-render-events"></script>
 </head>
-<body>
+<body data-game-workspace>
 <div class="top-stripes" aria-hidden="true"><div></div><div></div><div></div><div></div></div>
 <header class="site-hero">
   <picture class="hero-picture" aria-hidden="true">
-    <img class="hero-banner" src="/images/endurance-manager-banner.webp?v=39-optimized" width="2048" height="512" alt="" fetchpriority="high" decoding="async" draggable="false">
+    <source data-em-mobile-banner media="(max-width: 760px)" srcset="/images/endurance-manager-banner-mobile.webp?v=1"><img class="hero-banner" src="/images/endurance-manager-banner.webp?v=39-optimized" width="2048" height="512" alt="" fetchpriority="high" decoding="async" draggable="false">
   </picture>
   <div class="header-inner"><a class="brand-button logo" href="/" aria-label="Retour à l’accueil Endurance Manager"><span class="brand-mark-frame" aria-hidden="true"><img class="brand-mark" src="/images/endurance-manager-logo.webp" alt=""></span><span class="brand-copy">ENDURANCE <span>MANAGER</span></span></a></div>
 </header>
@@ -62,7 +63,7 @@
   <nav id="navigation" aria-label="Navigation principale"></nav>
   <div class="account-bar"><div id="account-menu-root" class="account-menu-root" aria-live="polite"></div></div>
 </div>
-<main id="app"><p role="status">Chargement des événements…</p></main>
+<main id="app"><p class="app-initial-loading" role="status">Chargement des événements…</p></main>
 <footer class="site-footer"><a href="/changelog.html">Nouveautés</a><span aria-hidden="true">·</span><a href="/help.html">Aide</a><span aria-hidden="true">·</span><a href="/about.html">À propos & sécurité</a><span aria-hidden="true">·</span><a href="/legal.html">Informations légales</a><span aria-hidden="true">·</span><a href="/circuit-credits.html">Crédits des circuits</a><span aria-hidden="true">·</span><a href="/privacy.html">Confidentialité</a></footer>
 <noscript>Active JavaScript pour consulter les événements et t’inscrire.</noscript>
 </body>

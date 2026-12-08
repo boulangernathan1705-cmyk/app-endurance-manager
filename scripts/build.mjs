@@ -1,6 +1,8 @@
 import './validate-image-assets.mjs';
 import {mkdir, copyFile, cp, writeFile, rm, readFile, access} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
+import {buildPitCatalogue} from './pit-catalog.mjs';
+import {assertPublicPlugin} from './plugin-edition.mjs';
 import {posix} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {changelogHtml} from './changelog.mjs';
@@ -14,7 +16,7 @@ const versionCircuitPhoto = createCircuitPhotoVersioner(root);
 const stylesheetTagPattern = /<link\b[^>]*\brel=["']stylesheet["'][^>]*>/gi;
 const cssImportPattern = /@import\s+url\(\s*(["']?)([^"')]+)\1\s*\)\s*;/gi;
 const cssUrlPattern = /url\(\s*(["']?)([^"')]+)\1\s*\)/gi;
-const i18nScriptTag = '<script type="module" src="/front/i18n.mjs"></script>\n<script type="module" src="/front/i18n-content.mjs"></script>\n<script type="module" src="/front/language-toggle-layout.mjs"></script>';
+const i18nScriptTag = '<script type="module" src="/front/i18n.mjs"></script>\n<script type="module" src="/front/language-toggle-layout.mjs"></script>';
 
 function localAssetPath(href, fromPath = '') {
   const clean = String(href || '').trim();
@@ -68,7 +70,7 @@ function stylesheetPaths(source, sourceName) {
 const compatScriptTag = '<script src="/front/compat.js"></script>';
 function injectI18n(source) {
   if (!source.includes('/front/compat.js')) source = source.replace(/<head>/i, `<head>\n${compatScriptTag}`);
-  if (source.includes('/front/i18n.mjs') && source.includes('/front/i18n-content.mjs') && source.includes('/front/language-toggle-layout.mjs')) return source;
+  if (source.includes('/front/i18n.mjs') && source.includes('/front/language-toggle-layout.mjs')) return source;
   if (!source.includes('</head>')) throw new Error('Document HTML sans balise </head> pour le sélecteur de langue.');
   return source.replace('</head>', `${i18nScriptTag}\n</head>`);
 }
@@ -81,7 +83,7 @@ function productionHtml(source, stylesheets = ['/app.css']) {
   const bundled = source.replace(new RegExp(stylesheetTagPattern.source, stylesheetTagPattern.flags), () => {
     if (!firstStylesheet) return '';
     firstStylesheet = false;
-    return stylesheets.map(href => `<link rel="stylesheet" href="${href}">`).join('\n');
+    return stylesheets.map(href => `<link rel="stylesheet" href="${href}"${href.startsWith('/assets/css/app-')?' data-em-css-fallback="/app.css"':''}>`).join('\n');
   });
   const versioned = injectI18n(bundled).replace(/(src=["'])(\/front\/account-menu\.mjs|\/app\.js)(?:\?[^"']*)?(["'])/g, `$1$2?v=${BUILD_ID}$3`);
   return versioned.replace('</head>', `<meta name="em-build" content="${BUILD_ID}">\n</head>`);
@@ -113,7 +115,8 @@ const PAGES = [
   ['help.html', sourceHelp], ['demande-communaute.html', sourceRequest], ['fiches-combo.html', sourceCombos], ['simhub.html', sourceSimhub],
   ['mur-des-stands.html', sourceLive], ['mur.html', sourceWall], ['charte.html', sourceCharte]];
 const PAGE_ONLY = {'styles/combos.css':'combos', 'styles/simhub.css':'combos', 'styles/live.css':'live', 'styles/pit-wall.css':'wall',
-  'styles/charte.css':'charte', 'styles/diagnostics.css':'diagnostics', 'help.css':'help'};
+  'styles/charte.css':'charte', 'styles/diagnostics.css':'diagnostics', 'help.css':'help',
+  'styles/admin.css':'admin'};
 const FINAL_LAYER = 'styles/ux-refresh.css';
 const pagePaths = PAGES.map(([name, source]) => stylesheetPaths(source, name));
 const order = [...new Set(pagePaths.flat())].sort((a, b) => (a === FINAL_LAYER) - (b === FINAL_LAYER));
@@ -125,11 +128,19 @@ async function writeBundle(name, list) {
   await writeFile(new URL(name, out), css);
 }
 await writeBundle('app.css', order.filter(path => !PAGE_ONLY[path]));
+// Fingerprint the actual compiled bytes, not the deployment id. Keep the
+// unversioned alias for older pages and a one-shot recovery on version skew.
+const appCssBytes = await readFile(new URL('app.css', out));
+const appCssHash = createHash('sha256').update(appCssBytes).digest('hex').slice(0,24);
+const appCssPath = `assets/css/app-${appCssHash}.css`;
+await mkdir(new URL('assets/css/', out), {recursive:true});
+await writeFile(new URL(appCssPath, out), appCssBytes);
 for (const name of new Set(Object.values(PAGE_ONLY))) await writeBundle(`page-${name}.css`, order.filter(path => PAGE_ONLY[path] === name));
 const pageHtml = name => {
   const index = PAGES.findIndex(([page]) => page === name);
   const extra = [...new Set(pagePaths[index].map(path => PAGE_ONLY[path]).filter(Boolean))];
-  return productionHtml(PAGES[index][1], ['/app.css', ...extra.map(item => `/page-${item}.css`)]);
+  const common = ['mur.html','mur-des-stands.html'].includes(name) ? '/app.css' : '/'+appCssPath;
+  return productionHtml(PAGES[index][1], [common, ...extra.map(item => `/page-${item}.css`)]);
 };
 const uniqueStylesheetPaths = order;
 
@@ -173,6 +184,7 @@ const pluginDir = root + 'connectors/simhub-plugin/v0/';
 if (await access(pluginDir + 'EnduranceManager.SimHub.dll').then(() => true, () => false)) {
   const dll = await readFile(pluginDir + 'EnduranceManager.SimHub.dll');
   const info = JSON.parse((await readFile(pluginDir + 'plugin.json', 'utf8')).replace(/^\uFEFF/, ''));
+  assertPublicPlugin(info);
   const sha256 = createHash('sha256').update(dll).digest('hex');
   if (!/^\d+\.\d+\.\d+$/.test(info.version || '')) throw new Error('connectors/simhub-plugin/v0/plugin.json : version attendue au format 1.2.3.');
   if (info.size !== dll.length || String(info.sha256).toLowerCase() !== sha256) throw new Error('connectors/simhub-plugin/v0 : plugin.json ne correspond pas à la DLL (taille ou empreinte).');
@@ -185,6 +197,13 @@ if (await access(pluginDir + 'EnduranceManager.SimHub.dll').then(() => true, () 
     await writeFile(new URL(folder + 'plugin.json', out), JSON.stringify(json) + '\n');
   }
 }
+
+// Independent static catalogue: no D1, no accounts or runtime server writes.
+const pits=buildPitCatalogue(JSON.parse(await readFile(root+'connectors/simhub-plugin/pit-catalogue.json','utf8')));
+const pitFolder=new URL('downloads/simhub/pits/v1/',out);
+await mkdir(pitFolder,{recursive:true});
+await writeFile(new URL('catalogue-'+pits.manifest.sha256+'.json',pitFolder),pits.body);
+await writeFile(new URL('revision.json',pitFolder),JSON.stringify(pits.manifest)+'\n');
 
 // Module preloads: each page lists every module its scripts import (and their own imports), so the browser
 // fetches them all at once instead of discovering them one level at a time.
@@ -239,6 +258,10 @@ await writeFile(new URL('_headers', out), `/*
 /images/endurance/*
   ! Cache-Control
   Cache-Control: public, max-age=2592000
+
+/assets/css/*
+  ! Cache-Control
+  Cache-Control: public, max-age=2592000, immutable
 
 /members.html
   X-Robots-Tag: noindex, nofollow

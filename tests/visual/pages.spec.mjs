@@ -180,17 +180,28 @@ test('endurance-lmu-artwork-catalog',async({page},testInfo)=>{
   test.setTimeout(120000);
   await mockSite(page);
   await page.goto('/lmu/#accueil');
+  // The other simulator's async response can replace a card between the
+  // visibility assertion and measurement. Require a real, non-zero box;
+  // never fall back to invented dimensions or relax the screenshot assertion.
+  const measure=async locator=>{
+    let box;
+    await expect.poll(async()=>{
+      box=await locator.boundingBox();
+      return Boolean(box&&box.width>0&&box.height>0);
+    }).toBe(true);
+    return box;
+  };
   const home=page.locator('.week-block.is-lmu .endurance-card-head').first();
   await expect(home).toBeVisible();
-  const homeSize=await home.boundingBox();
+  const homeSize=await measure(home);
   await page.goto('/lmu/');
   const list=page.locator('button.race-card.is-endurance .endurance-card-head').first();
   await expect(list).toBeVisible();
-  const listSize=await list.boundingBox();
+  const listSize=await measure(list);
   await page.goto('/lmu/#event='+SPA.id);
   const detail=page.locator('.endurance-detail-hero .endurance-card-head');
   await expect(detail).toBeVisible();
-  const detailSize=await detail.boundingBox();
+  const detailSize=await measure(detail);
   const result=await page.evaluate(async({sizes})=>{
     const {GAME_CATALOGS}=await import('/shared/catalog.mjs');
     const {enduranceArtwork,enduranceHeader}=await import('/front/endurance-card.mjs');

@@ -10,30 +10,43 @@ const sims = new Set([...EVENT_SIMS.map(s=>s.id),'ac','acc','other']);
 export const timeAttackAvailable = (env, community) => soloRacesEnabled(env, community) &&
   tdzOnly(community, isDevelopment(env));
 const manages = actor => actor.permissions?.has('time_attack') || actor.permissions?.has('admin');
-const columns = 'month,sim,car,circuit,dlc,description,conditions,announcement,version,sport_version,json_array_length(photos) AS photo_count,length(logo)>0 AS has_logo';
+const columns = 'month,sim,car,circuit,layout,dlc,description,conditions,announcement,version,sport_version,world_record_ms,world_record_tdz_driver,json_array_length(photos) AS photo_count,length(logo)>0 AS has_logo';
 const assetUrl=(row,index)=>'/api/time-attack/photo?month='+encodeURIComponent(row.month)+'&sim='+encodeURIComponent(row.sim)+'&index='+index+'&v='+row.version;
 const combo = (row,manager=false) => {
  if(!row)return null;
  const photos=Array.from({length:row.photo_count},(_,i)=>assetUrl(row,i));
- return {month:row.month,sim:row.sim,car:row.car,circuit:row.circuit,dlc:Boolean(row.dlc),description:row.description,conditions:row.conditions,...(manager?{announcement:row.announcement}:{}),version:row.version,sportVersion:row.sport_version,photos,photo:photos[0]||'',logo:row.has_logo?assetUrl(row,'logo'):''};
+ return {month:row.month,sim:row.sim,car:row.car,circuit:row.circuit,layout:row.layout,dlc:Boolean(row.dlc),description:row.description,conditions:row.conditions,...(manager?{announcement:row.announcement}:{}),version:row.version,sportVersion:row.sport_version,worldRecordMs:row.world_record_ms??null,worldRecordTdzDriver:row.world_record_ms?row.world_record_tdz_driver||'':'',photos,photo:photos[0]||'',logo:row.has_logo?assetUrl(row,'logo'):''};
 };
 const monthRows = async (db,cid,month) => (await db.prepare('SELECT '+columns+' FROM time_attack_challenges WHERE community_id=? AND month=? ORDER BY sim').bind(cid,month).all()).results;
-const rows = async (db,cid,month,sim,actor,own,pilots) => (await db.prepare('SELECT user_id,entry_id,name,ms,last_gain_ms FROM time_attack_laps WHERE community_id=? AND month=? AND sim=? ORDER BY ms,entry_id').bind(cid,month,sim).all()).results.map(r=>{pilots?.add(r.user_id);return {id:own&&r.user_id===actor.user.id?'self':r.entry_id,name:r.name,ms:r.ms,...(own&&r.user_id===actor.user.id&&r.last_gain_ms?{lastGainMs:r.last_gain_ms}:{}),...(manages(actor)&&own?{entryId:r.entry_id}:{})};});
+const entry = (r,actor,own) => ({id:own&&r.user_id===actor.user.id?'self':r.entry_id,name:r.name,ms:r.ms,...(own&&r.user_id===actor.user.id&&r.last_gain_ms?{lastGainMs:r.last_gain_ms}:{}),...(manages(actor)&&own?{entryId:r.entry_id}:{})});
+const rows = async (db,cid,month,sim,actor,own) => (await db.prepare('SELECT user_id,entry_id,name,ms,last_gain_ms FROM time_attack_laps WHERE community_id=? AND month=? AND sim=? ORDER BY ms,entry_id').bind(cid,month,sim).all()).results.map(r=>entry(r,actor,own));
+
+async function activeChallenges(db,cid,month,active,actor,manager,pilots) {
+ const entriesBySim=new Map(active.map(r=>[r.sim,[]]));
+ if(active.length){
+  // Read only the challenges already selected for this community and month.
+  // The rank index has the same community/month/sim/ms/entry_id order.
+  const placeholders=active.map(()=>'?').join(',');
+  const {results}=await db.prepare('SELECT sim,user_id,entry_id,name,ms,last_gain_ms FROM time_attack_laps WHERE community_id=? AND month=? AND sim IN ('+placeholders+') ORDER BY sim,ms,entry_id').bind(cid,month,...entriesBySim.keys()).all();
+  for(const r of results){pilots.add(r.user_id);entriesBySim.get(r.sim).push(entry(r,actor,true));}
+ }
+ return active.map(r=>({...combo(r,manager),entries:entriesBySim.get(r.sim)}));
+}
 async function data(db,cid,actor,month,activeOnly=false) {
  const manager=manages(actor),pilots=new Set();
  if(activeOnly){
   const active=await monthRows(db,cid,month);
-  const challenges=await Promise.all(active.map(async r=>({...combo(r,manager),entries:await rows(db,cid,month,r.sim,actor,true,pilots)})));
+  const challenges=await activeChallenges(db,cid,month,active,actor,manager,pilots);
   return {month,activeOnly:true,challenges,summary:{pilots:pilots.size,laps:challenges.reduce((n,c)=>n+c.entries.length,0)},current:challenges.length?combo(active[0],manager):null,entries:challenges[0]?.entries||[]};
  }
  const [active,archives,upcoming,settings,announcements]=await Promise.all([
   monthRows(db,cid,month),
-  db.prepare('SELECT month,sim,car,circuit FROM time_attack_challenges WHERE community_id=? AND month<? ORDER BY month DESC,sim').bind(cid,month).all(),
+  db.prepare('SELECT month,sim,car,circuit,layout FROM time_attack_challenges WHERE community_id=? AND month<? ORDER BY month DESC,sim').bind(cid,month).all(),
   manager?db.prepare('SELECT '+columns+' FROM time_attack_challenges WHERE community_id=? AND month>? ORDER BY month,sim').bind(cid,month).all():{results:[]},
   manager?db.prepare('SELECT channel_id,enabled FROM time_attack_announcement_settings WHERE community_id=?').bind(cid).first():null,
   manager?db.prepare('SELECT month,sim,status FROM time_attack_announcement_log WHERE community_id=? AND month=?').bind(cid,month).all():{results:[]}
  ]);
- const challenges=await Promise.all(active.map(async r=>({...combo(r,manager),entries:await rows(db,cid,month,r.sim,actor,true,pilots)})));
+ const challenges=await activeChallenges(db,cid,month,active,actor,manager,pilots);
  return {month,challenges,summary:{pilots:pilots.size,laps:challenges.reduce((n,c)=>n+c.entries.length,0)},current:challenges.length?combo(active[0],manager):null,entries:challenges[0]?.entries||[],archives:archives.results,upcoming:upcoming.results.map(r=>combo(r,manager)),...(manager?{announcementSettings:{channelId:settings?.channel_id||'',enabled:Boolean(settings?.enabled)},announcementLog:announcements.results}:{})};
 }
 const text = (value,max,required=false) => {
@@ -49,7 +62,7 @@ function photoValue(value,max=400000) {
 }
 async function resolveSim(db,cid,month,sim){
  if(sim!==null&&sim!==undefined){if(!sims.has(sim))fail(400,'Simulateur invalide.');return sim;}
- const found=await monthRows(db,cid,month);
+ const {results:found}=await db.prepare('SELECT sim FROM time_attack_challenges WHERE community_id=? AND month=? ORDER BY sim LIMIT 2').bind(cid,month).all();
  if(found.length!==1)fail(409,'Sélectionne le simulateur du défi.');
  return found[0].sim;
 }
@@ -116,12 +129,22 @@ export async function timeAttackApi(path,method,request,env,actor,community,at=D
   const input=await body(request,1720000),month=input.month,sim=input.sim;
   if(!validStart(month)||month<current||!sims.has(sim)||typeof input.dlc!=='boolean')fail(400,'Combo invalide ou mois terminé.');
   const car=text(input.car,100,true),circuit=text(input.circuit,120,true),description=text(typeof input.description==='string'?input.description.replace(/[\r\n\t]+/g,' '):input.description??'',400);
-  const old=await db.prepare('SELECT photos,logo,version,conditions,announcement FROM time_attack_challenges WHERE community_id=? AND month=? AND sim=?').bind(cid,month,sim).first();
+  const old=await db.prepare('SELECT photos,logo,version,conditions,announcement,layout,car,circuit,dlc,world_record_ms,world_record_tdz_driver FROM time_attack_challenges WHERE community_id=? AND month=? AND sim=?').bind(cid,month,sim).first();
   if(input.create===true&&old)fail(409,'Un défi existe déjà pour ce simulateur et ce mois.');
   if(input.version!==undefined&&(!old||input.version!==old.version))fail(409,'Le combo a changé. Actualise avant de modifier.');
   const multiline=(v,max)=>text(typeof v==='string'?v.replace(/[\r\n\t]+/g,' '):v,max);
+  const layout=input.layout===undefined?old?.layout||'':text(input.layout,120);
   const conditions=input.conditions===undefined?old?.conditions||'':multiline(input.conditions,400);
   const announcement=input.announcement===undefined?old?.announcement||'':multiline(input.announcement,1000);
+  const sameCombo=old&&old.car===car&&old.circuit===circuit&&old.layout===layout&&Boolean(old.dlc)===input.dlc&&old.conditions===conditions;
+  // An older client can edit the description without clearing a reference.
+  // If the sporting combo changes without a new reference, discard the old one.
+  const worldRecordMs=input.worldRecordMs===undefined?(sameCombo?old.world_record_ms:null):input.worldRecordMs;
+  if(worldRecordMs!==null&&(!Number.isInteger(worldRecordMs)||worldRecordMs<1||worldRecordMs>5999999))fail(400,'World Record invalide.');
+  // Attribution is entered by the manager, not inferred from the leaderboard.
+  // Never transfer a name implicitly to a different combo or a different record.
+  const enteredDriver=input.worldRecordTdzDriver===undefined?undefined:text(input.worldRecordTdzDriver,80);
+  const worldRecordTdzDriver=worldRecordMs===null?'':enteredDriver??(sameCombo&&old.world_record_ms===worldRecordMs?old.world_record_tdz_driver:'');
   const existing=old?JSON.parse(old.photos):[];
   let photos=existing;
   if(input.photos!==undefined){
@@ -135,15 +158,15 @@ export async function timeAttackApi(path,method,request,env,actor,community,at=D
   }
   if(input.logo!==undefined)logo=input.logo===''?'':photoValue(input.logo,100000);
   // Optimistic version condition prevents stale gallery indices and simultaneous edits.
-  const result=await db.prepare(`INSERT INTO time_attack_challenges(community_id,month,sim,car,circuit,dlc,description,photos,logo,conditions,announcement)
-   VALUES(?,?,?,?,?,?,?,?,?,?,?)
-   ON CONFLICT(community_id,month,sim) DO UPDATE SET car=excluded.car,circuit=excluded.circuit,dlc=excluded.dlc,
-   description=excluded.description,photos=excluded.photos,logo=excluded.logo,conditions=excluded.conditions,announcement=excluded.announcement,version=time_attack_challenges.version+1,
-   sport_version=CASE WHEN time_attack_challenges.car=excluded.car AND time_attack_challenges.circuit=excluded.circuit AND time_attack_challenges.dlc=excluded.dlc AND time_attack_challenges.conditions=excluded.conditions THEN time_attack_challenges.sport_version ELSE time_attack_challenges.sport_version+1 END
+  const result=await db.prepare(`INSERT INTO time_attack_challenges(community_id,month,sim,car,circuit,layout,dlc,description,photos,logo,conditions,announcement,world_record_ms,world_record_tdz_driver)
+   VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+   ON CONFLICT(community_id,month,sim) DO UPDATE SET car=excluded.car,circuit=excluded.circuit,layout=excluded.layout,dlc=excluded.dlc,
+   description=excluded.description,photos=excluded.photos,logo=excluded.logo,conditions=excluded.conditions,announcement=excluded.announcement,world_record_ms=excluded.world_record_ms,world_record_tdz_driver=excluded.world_record_tdz_driver,version=time_attack_challenges.version+1,
+   sport_version=CASE WHEN time_attack_challenges.car=excluded.car AND time_attack_challenges.circuit=excluded.circuit AND time_attack_challenges.layout=excluded.layout AND time_attack_challenges.dlc=excluded.dlc AND time_attack_challenges.conditions=excluded.conditions THEN time_attack_challenges.sport_version ELSE time_attack_challenges.sport_version+1 END
    WHERE time_attack_challenges.version=? AND
-   ((time_attack_challenges.car=excluded.car AND time_attack_challenges.circuit=excluded.circuit AND time_attack_challenges.dlc=excluded.dlc AND time_attack_challenges.conditions=excluded.conditions)
+   ((time_attack_challenges.car=excluded.car AND time_attack_challenges.circuit=excluded.circuit AND time_attack_challenges.layout=excluded.layout AND time_attack_challenges.dlc=excluded.dlc AND time_attack_challenges.conditions=excluded.conditions)
    OR NOT EXISTS(SELECT 1 FROM time_attack_laps l WHERE l.community_id=excluded.community_id AND l.month=excluded.month AND l.sim=excluded.sim))`)
-   .bind(cid,month,sim,car,circuit,Number(input.dlc),description,JSON.stringify(photos),logo,conditions,announcement,old?.version??0).run();
+   .bind(cid,month,sim,car,circuit,layout,Number(input.dlc),description,JSON.stringify(photos),logo,conditions,announcement,worldRecordMs,worldRecordTdzDriver,old?.version??0).run();
   if(!result.meta.changes)fail(409,'Le combo a changé ou ne peut plus être modifié après le premier chrono.');
   return json(await data(db,cid,actor,current));
  }

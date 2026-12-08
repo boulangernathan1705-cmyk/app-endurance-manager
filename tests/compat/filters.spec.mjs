@@ -233,6 +233,9 @@ test('TDZ agenda groups Paris days, uses one filter bar and ignores obsolete adv
 });
 
 test('opening TDZ home resets dates, while browsing and switching views preserves the selected week',async({page})=>{
+  // This long scenario runs more than twenty interactions on the mobile WebKit runner.
+  // Keep the individual assertions unchanged; allow the full scenario to finish.
+  test.setTimeout(60000);
   await page.setViewportSize({width:1440,height:900});
   await page.clock.setFixedTime(Date.parse('2030-11-26T08:00:00Z'));
   const event=race('lmu',{format:'solo',sim:'lmu',name:'Solo OPEN',access:'open',official:false,rounds:[{circuit:'spa',durationMinutes:120,categories:[]}],details:{type:'OPEN'},categories:[],departures:[{...start(),date:'2030-11-27',startsAt:Date.parse('2030-11-27T12:00:00Z')}]});
@@ -447,7 +450,7 @@ for(const game of ['lmu','iracing'])test(`${game}: mixed home agenda uses each e
   await expect(iracing.locator('.event-type-badge')).toHaveText('Championnat iRacing');
   await expect(lmu.locator('.race-meta')).not.toHaveText('Circuit à préciser');
   await expect(iracing.locator('.race-meta')).not.toHaveText('Circuit à préciser');
-  for(const [card,files] of [[lmu,['HC.png','GT3.webp']],[iracing,['iracing-gtp.svg','iracing-lmp2.svg','iracing-gt3.svg','iracing-cup.svg','iracing-production.svg']]]){
+  for(const [card,files] of [[lmu,['HC.png','category-small/GT3.webp']],[iracing,['iracing-gtp.svg','iracing-lmp2.svg','iracing-gt3.svg','iracing-cup.svg','iracing-production.svg']]]){
     await expect(card.locator('.category-logo')).toHaveCount(files.length);
     for(const file of files)await expect(card.locator(`img.category-logo[src="/images/${file}"]`)).toHaveCount(1);
     await expect(card.locator('.category-text-logo')).toHaveCount(0);

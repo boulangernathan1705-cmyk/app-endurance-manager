@@ -37,3 +37,11 @@ Ne pas inventer de comportement à partir de ce résumé : pour les détails d'u
 - Éviter la construction de formulaires masqués ; ne pas assimiler un dialogue caché à une saisie en cours. Les contrôles périodiques gardent leur cadence de 60 s. Tests API et navigateur dédiés.
 
 - Revue des six écarts visuels du run 46910413373 (captures réelles CI avant/après, desktop/mobile) : accueil = nouveau lien Mon équipage et libellé Calendrier ; fiche événement = équipage personnel déplié, création et actions de gestion, libellés ouvert/fermé ; tableau responsables = compteurs, période, regroupement, inversion des colonnes et états de préparation. Écarts intentionnels. Autoriser la régénération des références via le workflow prévu, sans modifier les seuils. Vérifier de nouveau la CI après la génération ; les captures mobiles longues contiennent la barre de navigation fixe, et certains noms longs restent tronqués. Pas de validation sur téléphone physique ni de benchmark réel.
+
+- 04/12/2026 : catalogue commun de géométries LMU validées, servi en fichiers statiques versionnés, sans D1. Contrôle au démarrage du plugin, cache local hors ligne, aucune publication de candidat. Voir docs/PIT_CATALOGUE.md.
+
+- 07/12/2026 : consolidation du site à coût Cloudflare constant. Aucun nouvel abonnement ni service payant sans accord explicite de Nathan ; privilégier les ressources statiques préparées au build et la réduction des appels Workers et des lectures D1, sans affaiblir les permissions ni les fonctionnalités. Mesurer les gains réels avant publication ; préserver le relais et le plugin.
+
+- 07/12/2026 : Time Attack, World Record facultatif par défi (simulateur, mois, communauté), saisi manuellement par le gestionnaire, affiché dans l'entête et les archives. Référence informative, jamais incluse dans le classement ni dans les écarts au leader ; éditable après le premier chrono, sans changer la version sportive. Aucun service externe. À inclure dans la prochaine publication main après validation des optimisations et accord de publication.
+
+- 07/12/2026 : si le World Record est détenu par une Tondeuz, le gestionnaire peut renseigner son pseudo facultatif. Le nom est mis en évidence dans l’en-tête du défi et conservé en archive, indépendamment du classement. Aucun nom affiché sans chrono ; ne pas attribuer automatiquement un record à un pilote.

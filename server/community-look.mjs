@@ -30,6 +30,7 @@ export function withCommunityLook(response, community) {
     if (accent) { html.setAttribute('style', `--community-accent:${accent}`); html.setAttribute('data-community-accent', 'true'); }
   }});
   if (bannerUrl) rewriter = rewriter
+    .on('source[data-em-mobile-banner]', {element(source) { source.remove(); }})
     .on('img.hero-banner', {element(image) { image.removeAttribute('srcset'); image.setAttribute('src', bannerUrl); }})
     .on('link[rel="preload"][as="image"]', {element(link) { if ((link.getAttribute('href') || '').includes('-banner')) { link.setAttribute('href', bannerUrl); link.removeAttribute('type'); } }});
   if (logoUrl) rewriter = rewriter

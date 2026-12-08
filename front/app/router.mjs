@@ -2,7 +2,7 @@
 // (/lmu/#event=<id>) and the browser Back button returns to the previous page.
 // The events calendar (every sim) has its own address, /events/, so a copied link never names a sim.
 import {fusedTdzHome,setHomeView,setHomeFilters,resetHomeDate,homeView,homeFilters} from './tdz-home-state.mjs';
-import {app,state,activeGame,loadArchive,showError,can} from './core.mjs';
+import {app,state,activeGame,loadArchive,showError,can,ensureTimeAttackFresh} from './core.mjs';
 
 import {eventTarget,eventHash} from '../event-links.mjs';
 const ENTRIES_HASH='#inscriptions';
@@ -56,6 +56,7 @@ function bringPageIntoView(){
 }
 
 export async function applyRoute(route,message=''){
+  if(['home','week','time-attack'].includes(route.page))await ensureTimeAttackFresh();
   if(route.page==='event'){
     // A shared link can point to a past race: fetch the archive before giving up.
     if(!state.events.some(event=>event.id===route.eventId)&&!state.archiveLoaded)await loadArchive();
@@ -72,7 +73,7 @@ export async function applyRoute(route,message=''){
       return;
     }
     history.replaceState(null,'',location.pathname+location.search);
-    views.renderHome(message||'Cette course n’est plus disponible.');
+    await ensureTimeAttackFresh();views.renderHome(message||'Cette course n’est plus disponible.');
     return;
   }
   if(route.page==='new-endurance'&&state.access==='member'&&can('create_race')){history.replaceState(null,'',`/${activeGame}/${location.search}${WEEK_HASH}`);state.listFormat='endurance';views.renderEventForm();return;}
@@ -81,6 +82,7 @@ export async function applyRoute(route,message=''){
   // A visitor (no access yet) sees the list of races.
   if(route.page==='week'&&state.access==='member'){if(route.restore?.scope===homeScope())restoreHome(route.restore);else {if(route.forceWeek)setHomeView('week');resetHomeDate();}views.renderWeek(message);return;}
   if(route.page==='crews'&&views.renderCrewsPage(route.departureId))return;
+  if(route.page==='crews')await ensureTimeAttackFresh();
   if(route.page==='week'){views.renderHome(message);return;}
   if(route.list==='solo'&&fusedTdzHome()){
     let saved='';try{saved=localStorage.getItem('calendar-view:solo')||'';}catch{}

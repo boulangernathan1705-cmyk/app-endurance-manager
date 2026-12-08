@@ -3,6 +3,9 @@
 import {isIdle, onWake} from './idle.mjs';
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const REFRESH_MS = 60000;
+const RETURN_STALE_MS = 20000;
+let lastSuccessfulRead = null;
+let lastBellLabel = null, lastListMarkup = null;
 const CHANGES = {starts:'horaires', circuit:'circuit', duration:'durée', name:'nom', categories:'catégories', rounds:'format', driverChangeRequired:'règles d’équipage'};
 let wrap = null, items = [], unread = 0, loading = false;
 
@@ -82,12 +85,24 @@ function itemMarkup(item) {
 function render() {
   if (!wrap) return;
   const count = wrap.querySelector('.notif-count');
-  count.hidden = !unread;
-  count.textContent = unread > 9 ? '9+' : String(unread);
-  wrap.querySelector('.notif-bell').setAttribute('aria-label', unread ? `Notifications : ${unread} non lue${unread > 1 ? 's' : ''}` : 'Notifications');
-  wrap.querySelector('.notif-list').innerHTML = items.length
+  const hidden = !unread, text = unread > 9 ? '9+' : String(unread);
+  if (count.hidden !== hidden) count.hidden = hidden;
+  if (count.textContent !== text) count.textContent = text;
+  const bell = wrap.querySelector('.notif-bell');
+  const label = unread ? `Notifications : ${unread} non lue${unread > 1 ? 's' : ''}` : 'Notifications';
+  // i18n may translate the actual DOM. Compare the source values rather
+  // than the translated markup, so an identical response preserves focus.
+  if (lastBellLabel !== label) {
+    bell.setAttribute('aria-label', label);
+    lastBellLabel = label;
+  }
+  const markup = items.length
     ? items.map(itemMarkup).join('')
     : '<p class="notif-empty">Rien de neuf pour l’instant. Tu seras prévenu ici quand un pilote s’inscrit sur ton départ, rejoint ou quitte ton équipage, ou quand une de tes courses change.</p>';
+  if (lastListMarkup !== markup) {
+    wrap.querySelector('.notif-list').innerHTML = markup;
+    lastListMarkup = markup;
+  }
 }
 
 async function load() {
@@ -100,6 +115,7 @@ async function load() {
     items = Array.isArray(data.notifications) ? data.notifications : [];
     unread = Number(data.unread) || 0;
     render();
+    lastSuccessfulRead = Date.now();
   } catch {
     // Network hiccup: the next refresh tries again.
   } finally {
@@ -122,6 +138,13 @@ function setOpen(open) {
   if (!open) for (const item of items) item.read = true;
 }
 
+// A focus/idle wake is useful only when the last confirmed list is stale.
+// Do not throttle the regular timer or delay recovery from an initial failure.
+function catchUp() {
+  const age = lastSuccessfulRead === null ? Infinity : Date.now() - lastSuccessfulRead;
+  if (age < 0 || age >= RETURN_STALE_MS) void load();
+}
+
 // Placed just before the account menu (`root`), once.
 export function installNotifications(root) {
   if (!root || wrap) return;
@@ -138,8 +161,8 @@ export function installNotifications(root) {
   wrap.querySelector('.notif-list').addEventListener('click', event => { if (event.target.closest('a')) setOpen(false); });
   document.addEventListener('click', event => { if (!wrap.contains(event.target) && !wrap.querySelector('.notif-panel').hidden) setOpen(false); });
   document.addEventListener('keydown', event => { if (event.key === 'Escape' && !wrap.querySelector('.notif-panel').hidden) setOpen(false); });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) catchUp(); });
   setInterval(load, REFRESH_MS);
-  onWake(load);
+  onWake(catchUp);
   load();
 }

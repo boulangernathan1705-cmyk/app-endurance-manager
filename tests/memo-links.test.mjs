@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {memoHref,memoCandidates,memoTrackImage,memoCarImage} from '../shared/memo-links.mjs';
+import {memoHref,memoHrefForEvent,memoCandidates,memoTrackImage,memoCarImage} from '../shared/memo-links.mjs';
 import {catalogForGame} from '../shared/catalog.mjs';
 import {existsSync,readFileSync} from 'node:fs';
 const combos=[{track:'Circuit de la Sarthe',car:'Ferrari 499P'},{track:'Spa-Francorchamps',car:'Toyota GR010 Hybrid'},{track:'Spa-Francorchamps',car:'Ferrari 499P'}];
@@ -94,4 +94,33 @@ test('memo link carries a validated crew identifier through sign-in',()=>{
  const link=memoHref({circuit:'spa',format:'endurance'},'Ferrari 499P',crew);
  assert.equal(new URL(link,'https://site.example').searchParams.get('crew'),crew);
  assert.equal(returnPath(link),link);
+});
+
+test('personal memo links preserve crew and car selection across starts',()=>{
+ const crew='00000000-0000-4000-8000-000000000001', other='00000000-0000-4000-8000-000000000002';
+ const own={id:crew,car:'Ferrari 499P',registrationIds:['42']};
+ const unrelated={id:other,car:'Toyota GR010 Hybrid',registrationIds:[42]};
+ const event={circuit:'spa',format:'endurance',departures:[
+  {availability:[{id:42,mine:true}],crews:[own]},
+  {availability:[{id:42,mine:false}],crews:[unrelated]}
+ ]};
+ assert.equal(memoHrefForEvent(event),memoHref(event,own.car,crew));
+ event.departures[1].availability[0].mine=true;
+ assert.equal(memoHrefForEvent(event),memoHref(event));
+ unrelated.car=own.car;
+ assert.equal(memoHrefForEvent(event),memoHref(event,own.car));
+ event.departures=[];
+ assert.equal(memoHrefForEvent(event),memoHref(event));
+ assert.equal(memoHrefForEvent({...event,format:'solo'}),'');
+});
+
+test('memo crew indexing matches the previous calculation with missing fields and duplicate crews',()=>{
+ const crew={id:'00000000-0000-4000-8000-000000000001',car:'Ferrari 499P',registrationIds:['7']};
+ const event={circuit:'spa',format:'endurance',departures:[
+  {},{crews:[{registrationIds:[]}]},
+  {availability:[{id:7,mine:true,status:'unavailable'},{id:8,mine:false}],crews:[crew,crew,{registrationIds:[8]}]}
+ ]};
+ const old=event.departures.flatMap(d=>(d.crews||[]).filter(c=>(c.registrationIds||[]).some(id=>(d.availability||[]).some(reg=>reg.mine&&String(reg.id)===String(id)))));
+ const cars=[...new Set(old.map(c=>c.car).filter(Boolean))];
+ assert.equal(memoHrefForEvent(event),memoHref(event,cars.length===1?cars[0]:'',old.length===1?old[0].id:''));
 });

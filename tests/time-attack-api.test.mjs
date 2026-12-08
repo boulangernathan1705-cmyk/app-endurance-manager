@@ -19,14 +19,17 @@ const setup=(seedLegacy=false)=>{
  sqlite.exec(readFileSync(new URL('../migrations/0111_time_attack_multi.sql',import.meta.url),'utf8'));
  sqlite.exec(readFileSync(new URL('../migrations/0112_time_attack_reliability.sql',import.meta.url),'utf8'));
  sqlite.exec(readFileSync(new URL('../migrations/0113_time_attack_sport_version.sql',import.meta.url),'utf8'));
+ sqlite.exec(readFileSync(new URL('../migrations/0114_time_attack_layout.sql',import.meta.url),'utf8'));
+ sqlite.exec(readFileSync(new URL('../migrations/0115_time_attack_world_record.sql',import.meta.url),'utf8'));
 
- const DB={prepare(sql){return {bind(...args){return {async first(){return sqlite.prepare(sql).get(...args)||null;},async all(){return {results:sqlite.prepare(sql).all(...args)};},async run(){return {meta:{changes:Number(sqlite.prepare(sql).run(...args).changes)}};}};}};}};
+ const queries=[];
+ const DB={prepare(sql){queries.push(sql);return {bind(...args){return {async first(){return sqlite.prepare(sql).get(...args)||null;},async all(){return {results:sqlite.prepare(sql).all(...args)};},async run(){return {meta:{changes:Number(sqlite.prepare(sql).run(...args).changes)}};}};}};}};
  const call=async(actor,community,route,method='GET',input,now=at,headers={})=>{
    const path='/api/time-attack'+route;
    try{const response=await timeAttackApi(path.split('?')[0],method,new Request('https://tdz.example'+path,{method,headers:{'Content-Type':'application/json',...headers},body:input?JSON.stringify(input):undefined}),{DB,SITE_ENV:'development'},actor,community,now);return {status:response.status,headers:response.headers,data:response.headers.get('Content-Type')?.includes('application/json')?await response.json():new Uint8Array(await response.arrayBuffer())};}
    catch(e){return {status:e.status,message:e.message};}
  };
- return {call,sqlite};
+ return {call,sqlite,queries};
 };
 const combo=(m=month)=>({month:m,sim:'ams2',car:'Ultima',circuit:'Cadwell Park',dlc:false,description:''});
 test('real Time Attack: scope, permissions, future publication and archives',async()=>{
@@ -174,4 +177,128 @@ test('image revalidation stays private and checks community access before 304',a
  assert.ok(etag);
  assert.equal((await call(pilot,a,route,'GET',undefined,at,{'If-None-Match':etag})).status,304);
  assert.equal((await call(pilot,b,route,'GET',undefined,at,{'If-None-Match':etag})).status,404);
+});
+
+test('optional layout persists, legacy clients preserve it and sporting changes lock after a lap',async()=>{
+ const {call}=setup();
+ let r=await call(manager,a,'/combo','PUT',{...combo(),layout:'Full circuit'});
+ assert.equal(r.status,200);
+ assert.equal(r.data.current.layout,'Full circuit');
+ r=await call(manager,a,'/combo','PUT',{...combo(),version:r.data.current.version,description:'Editorial'});
+ assert.equal(r.data.current.layout,'Full circuit');
+ r=await call(manager,a,'/combo','PUT',{...combo(),version:r.data.current.version,layout:'Short circuit'});
+ assert.equal(r.data.current.sportVersion,2);
+ assert.equal(r.data.current.layout,'Short circuit');
+ assert.equal((await call(pilot,a,'/lap','POST',{month,sim:'ams2',sportVersion:2,ms:81000})).status,200);
+ assert.equal((await call(manager,a,'/combo','PUT',{...combo(),layout:'Other'})).status,409);
+ assert.equal((await call(manager,a,'/combo','PUT',{...combo(),layout:'x'.repeat(121)})).status,400);
+ const legacy=setup(true);
+ assert.equal((await legacy.call(pilot,a,'')).data.current.layout,'');
+});
+
+test('optional world record is scoped, editorial, validated and retained in archives',async()=>{
+ const {call}=setup(true);
+ let r=await call(manager,a,'');
+ assert.equal(r.data.current.worldRecordMs,null);
+ assert.equal((await call(pilot,a,'/combo','PUT',{...combo(),worldRecordMs:78000})).status,403);
+ for(const invalid of [-1,0,1.2,6000000,'78000',{}])assert.equal((await call(manager,a,'/combo','PUT',{...combo(),worldRecordMs:invalid})).status,400);
+ r=await call(manager,a,'/combo','PUT',{...combo(),version:r.data.current.version,worldRecordMs:78000});
+ assert.equal(r.status,200);
+ assert.equal(r.data.current.worldRecordMs,78000);
+ const sport=r.data.current.sportVersion;
+ assert.equal(r.data.entries[0].ms,79000);
+ r=await call(manager,a,'/combo','PUT',{...combo(),version:r.data.current.version,description:'Editorial'});
+ assert.equal(r.data.current.worldRecordMs,78000);
+ assert.equal(r.data.current.sportVersion,sport);
+ assert.equal((await call(pilot,a,'?active=1&knownMonth='+month)).data.current.worldRecordMs,78000);
+ assert.equal((await call(pilot,b,'')).data.current,null);
+ r=await call(manager,a,'/combo','PUT',{...combo(),version:r.data.current.version,worldRecordMs:null});
+ assert.equal(r.data.current.worldRecordMs,null);
+ r=await call(manager,a,'/combo','PUT',{...combo(),version:r.data.current.version,worldRecordMs:77500});
+ assert.equal(r.data.current.sportVersion,sport);
+ assert.equal((await call(pilot,a,'/lap','POST',{month,sim:'ams2',sportVersion:sport,ms:78500})).status,200);
+ const archived=await call(pilot,a,'?month='+month+'&sim=ams2','GET',undefined,Date.parse('2027-01-01T00:00:00+01:00'));
+ assert.equal(archived.data.worldRecordMs,77500);
+ assert.equal(archived.data.entries[0].ms,78500);
+});
+
+test('legacy combo changes clear an obsolete reference and future challenges do not inherit it',async()=>{
+ const {call}=setup();
+ let r=await call(manager,a,'/combo','PUT',{...combo(),worldRecordMs:78000});
+ r=await call(manager,a,'/combo','PUT',{...combo(),version:r.data.current.version,circuit:'Other circuit'});
+ assert.equal(r.data.current.worldRecordMs,null);
+ r=await call(manager,a,'/combo','PUT',combo(next));
+ assert.equal(r.data.upcoming[0].worldRecordMs,null);
+});
+
+test('TDZ record attribution is optional, editable and never carried to another record implicitly',async()=>{
+ const {call}=setup();
+ let r=await call(manager,a,'/combo','PUT',{...combo(),worldRecordMs:78000,worldRecordTdzDriver:' Pilote TDZ '});
+ assert.equal(r.status,200);
+ assert.equal(r.data.current.worldRecordTdzDriver,'Pilote TDZ');
+ assert.equal((await call(pilot,a,'')).data.current.worldRecordTdzDriver,'Pilote TDZ');
+ assert.equal((await call(pilot,a,'/combo','PUT',{...combo(),worldRecordMs:78000,worldRecordTdzDriver:'Autre'})).status,403);
+ assert.equal((await call(manager,a,'/combo','PUT',{...combo(),worldRecordMs:78000,worldRecordTdzDriver:'x'.repeat(81)})).status,400);
+ r=await call(manager,a,'/combo','PUT',{...combo(),version:r.data.current.version,description:'Editorial'});
+ assert.equal(r.data.current.worldRecordTdzDriver,'Pilote TDZ');
+ r=await call(manager,a,'/combo','PUT',{...combo(),version:r.data.current.version,worldRecordMs:77500});
+ assert.equal(r.data.current.worldRecordTdzDriver,'');
+ r=await call(manager,a,'/combo','PUT',{...combo(),version:r.data.current.version,worldRecordMs:77500,worldRecordTdzDriver:'Autre TDZ'});
+ assert.equal(r.data.current.sportVersion,1);
+ const archived=await call(pilot,a,'?month='+month+'&sim=ams2','GET',undefined,Date.parse('2027-01-01T00:00:00+01:00'));
+ assert.equal(archived.data.worldRecordTdzDriver,'Autre TDZ');
+ r=await call(manager,a,'/combo','PUT',{...combo(),version:r.data.current.version,worldRecordMs:null,worldRecordTdzDriver:'Ancien'});
+ assert.equal(r.data.current.worldRecordTdzDriver,'');
+ assert.equal(r.data.current.worldRecordMs,null);
+});
+
+test('monthly rankings read active simulators together, preserve scope, order and private fields',async()=>{
+ const {call,sqlite,queries}=setup();
+ await call(manager,a,'/combo','PUT',combo());
+ await call(manager,a,'/combo','PUT',{...combo(),sim:'acrally'});
+ await call(manager,a,'/combo','PUT',combo(next));
+ await call(manager,b,'/combo','PUT',combo());
+ await call(pilot,a,'/lap','POST',{month,sim:'ams2',version:1,ms:81000});
+ await call(pilot,a,'/lap','POST',{month,sim:'ams2',version:1,ms:80000});
+ await call(manager,a,'/lap','POST',{month,sim:'ams2',version:1,ms:80000});
+ await call(pilot,a,'/lap','POST',{month,sim:'acrally',version:1,ms:70000});
+ await call(pilot,b,'/lap','POST',{month,sim:'ams2',version:1,ms:1000});
+ const january=Date.parse('2027-01-01T00:01:00+01:00');
+ await call(pilot,a,'/lap','POST',{month:next,sim:'ams2',version:1,ms:2000},january);
+ for(const actor of [pilot,manager])for(const route of ['', '?active=1&knownMonth='+month]){
+  queries.length=0;
+  const r=await call(actor,a,route);
+  assert.equal(r.status,200);
+  assert.deepEqual(r.data.summary,{pilots:2,laps:3});
+  assert.deepEqual(r.data.challenges.map(c=>c.sim),['acrally','ams2']);
+  for(const challenge of r.data.challenges){
+   const expected=sqlite.prepare('SELECT * FROM time_attack_laps WHERE community_id=? AND month=? AND sim=? ORDER BY ms,entry_id').all('a',month,challenge.sim);
+   assert.deepEqual(challenge.entries,expected.map(row=>({id:row.user_id===actor.user.id?'self':row.entry_id,name:row.name,ms:row.ms,...(row.user_id===actor.user.id&&row.last_gain_ms?{lastGainMs:row.last_gain_ms}:{}),...(actor===manager?{entryId:row.entry_id}:{})})));
+  }
+  assert.deepEqual(r.data.entries,r.data.challenges[0].entries);
+  const reads=queries.filter(sql=>sql.includes('FROM time_attack_laps'));
+  assert.equal(reads.length,1);
+  assert.match(reads[0],/sim IN \(\?,\?\)/);
+  assert.ok(sqlite.prepare('EXPLAIN QUERY PLAN '+reads[0]).all('a',month,'acrally','ams2').some(row=>row.detail.includes('time_attack_rank')));
+ }
+ queries.length=0;
+ const empty=await call(pilot,b,'?active=1&knownMonth='+next,'GET',undefined,january);
+ assert.equal(empty.status,200);
+ assert.deepEqual(empty.data.summary,{pilots:0,laps:0});
+ assert.equal(queries.filter(sql=>sql.includes('FROM time_attack_laps')).length,0);
+});
+
+test('legacy simulator resolution is bounded and does not read photo metadata',async()=>{
+ const {call,sqlite,queries}=setup();
+ const photo='data:image/jpeg;base64,/9j/';
+ await call(manager,a,'/combo','PUT',{...combo(),photos:[photo]});
+ queries.length=0;
+ assert.equal((await call(pilot,a,'/photo?month='+month+'&index=0')).status,200);
+ const lookup=queries[0];
+ assert.equal(lookup,'SELECT sim FROM time_attack_challenges WHERE community_id=? AND month=? ORDER BY sim LIMIT 2');
+ assert.ok(sqlite.prepare('EXPLAIN QUERY PLAN '+lookup).all('a',month).some(row=>row.detail.includes('COVERING INDEX')));
+ await call(manager,a,'/combo','PUT',{...combo(),sim:'acrally'});
+ assert.equal((await call(pilot,a,'/photo?month='+month+'&index=0')).status,409);
+ assert.equal((await call(pilot,b,'/photo?month='+month+'&index=0')).status,409);
+ assert.equal((await call(pilot,a,'/photo?month='+month+'&sim=ams2&index=0')).status,200);
 });

@@ -31,3 +31,7 @@ Retirer l’accès ne supprime pas les inscriptions ni les équipages existants.
 ## Mise en service
 
 Le bot doit être présent sur le Discord de la communauté, son identifiant enregistré et son jeton configuré comme secret Cloudflare `DISCORD_BOT_TOKEN`. L’activation de cette autorisation nécessite que les administrateurs cochent l’accès sur les rôles choisis avant que les pilotes puissent revenir. Les autorisations sont stockées dans les réglages existants : aucune migration D1 n’est nécessaire.
+
+## DEV / DEV2 privés (4 décembre 2026)
+
+Les deux environnements déployés sont réservés aux deux gestionnaires explicitement inscrits dans le secret Cloudflare `DEV_ALLOWED_DISCORD_IDS` (deux identifiants Discord distincts). Les rôles Discord, y compris les administrateurs, ne peuvent pas ouvrir cet accès. Le contrôle a lieu avant la création d'une session OAuth et sur chaque requête (pages, fichiers, API). Les clés SimHub restent utilisables uniquement pour ces mêmes comptes via le contrôle de communauté. Une configuration absente ou invalide ferme l'accès. Aucun changement de droits en production ou sur le développement local.

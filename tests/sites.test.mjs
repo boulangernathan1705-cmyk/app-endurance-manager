@@ -88,7 +88,12 @@ test('"Mes communautés": the communities of the player, with the address of eac
   member.run('e0a1c0de-0000-4000-8000-000000000001',user,time,time);
   assert.deepEqual((await (await call(`${MAIN}/api/session`,{headers})).json()).communities,[],'a single community: no selector');
   DB.db.prepare("INSERT INTO memberships(community_id,user_id,status,checked_at,created_at) VALUES('c-test',?,'left',?,?)").run(user,time,time);
+  const reads=[], originalPrepare=DB.prepare.bind(DB);
+  DB.prepare=sql=>{reads.push(sql);return originalPrepare(sql);};
   const outside=await (await call(`${TEST_SITE}/api/session`,{headers})).json();
+  assert.equal(reads.filter(sql=>sql.includes('FROM communities c JOIN memberships m ON m.community_id=c.id WHERE m.user_id=?')).length,1,'both lists share a fresh enumeration');
+  assert.equal(reads.filter(sql=>sql==="SELECT * FROM memberships WHERE user_id=? AND status='member'").length,0,'membership roles are included in the enumeration');
+  assert.deepEqual(outside.communities,[]);
   assert.equal(outside.access,'not-member');
   assert.deepEqual(outside.elsewhere.map(item=>item.url),[`${MAIN}/`],'not a member here: his communities, one link each');
   assert.deepEqual((await (await call(`${MAIN}/api/session`,{headers})).json()).elsewhere,[],'a member sees no such list');
@@ -100,8 +105,12 @@ test('"Mes communautés": the communities of the player, with the address of eac
   assert.equal((await (await call(`${TEST_SITE}/api/session`,{headers})).json()).communities.length,2,'the same on every site');
   DB.db.prepare('DELETE FROM community_role_permissions WHERE community_id=?').run('c-test');
   assert.deepEqual((await (await call(`${MAIN}/api/session`,{headers})).json()).communities,[],'a restricted community is absent from the selector');
-  assert.equal((await (await call(`${TEST_SITE}/api/session`,{headers})).json()).access,'forbidden','Discord membership alone does not open the other site');
-  assert.deepEqual((await (await call(`${TEST_SITE}/api/session`,{headers})).json()).elsewhere.map(item=>item.url),[`${MAIN}/`],'no access here: where he can go');
+  reads.length=0;
+  const denied=await (await call(`${TEST_SITE}/api/session`,{headers})).json();
+  assert.equal(denied.access,'forbidden','Discord membership alone does not open the other site');
+  assert.deepEqual(denied.elsewhere.map(item=>item.url),[`${MAIN}/`],'no access here: where he can go');
+  assert.deepEqual(denied.communities,[]);
+  assert.equal(reads.filter(sql=>sql.includes('FROM communities c JOIN memberships m ON m.community_id=c.id WHERE m.user_id=?')).length,1);
   // The explanation of communities, read once for the account (every device, every site).
   assert.equal((await (await call(`${MAIN}/api/session`,{headers})).json()).user.communityIntroSeen,false);
   const read=await call(`${TEST_SITE}/api/me/community-intro`,{method:'POST',headers:{...headers,Origin:TEST_SITE,'Content-Type':'application/json'},body:'{}'});
@@ -221,7 +230,88 @@ test('platform: no community is made on the test site; an empty community can be
 });
 
 test('dev.endurance-manager.app is a site of its own: a reserved name never names a community', async () => {
-  const {DB,call}=setup({APP_ORIGIN:'https://dev.endurance-manager.app',COMMUNITY:'commu-test'});
-  const session=await (await call('https://dev.endurance-manager.app/api/session')).json();
+  const admin='111111111111111111', other='222222222222222222', raw='a'.repeat(64);
+  const {DB,call}=setup({APP_ORIGIN:'https://dev.endurance-manager.app',COMMUNITY:'commu-test',DEV_ALLOWED_DISCORD_IDS:admin+','+other});
+  const anonymous=await call('https://dev.endurance-manager.app/api/session');
+  assert.equal(anonymous.status,401);
+  const hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+  DB.db.prepare("INSERT INTO users(id,name,created_at) VALUES(?,?,0)").run(admin,'Admin');
+  DB.db.prepare('INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,?)').run(hash,admin,4102444800);
+  const response=await call('https://dev.endurance-manager.app/api/session',{headers:{Cookie:`__Secure-em_dev_session=${raw}`}});
+  assert.equal(response.status,200);
+  const session=await response.json();
   assert.equal(session.community.slug,'commu-test','the community of the main address (COMMUNITY)');
+  assert.equal(session.manager,true);
+});
+
+test('private DEV refuses OAuth for outsiders and blocks any old outsider session', async () => {
+  const admin='111111111111111111', other='222222222222222222', outsider='333333333333333333';
+  const site='https://dev.endurance-manager.app';
+  const {DB,call}=setup({APP_ORIGIN:site,COMMUNITY:'commu-test',DEV_ALLOWED_DISCORD_IDS:admin+','+other});
+  const realFetch=globalThis.fetch;
+  try {
+    for(const id of [outsider,admin,other]) {
+      const start=await call(site+'/api/auth/discord');
+      assert.equal(start.status,302);
+      const jar=cookiesOf(start).map(value=>value.split(';')[0]).join('; ');
+      const state=new URL(start.headers.get('Location')).searchParams.get('state');
+      globalThis.fetch=async url=>Response.json(String(url).endsWith('/token')?{access_token:'mock'}:{id,username:'Test account'});
+      const callback=await call(site+'/api/auth/discord/callback?code=c&state='+state,{headers:{Cookie:jar}});
+      assert.equal(callback.status,302);
+      const sessionCookie=cookiesOf(callback).find(value=>value.startsWith('__Secure-em_dev_session='));
+      if(id===outsider) {
+        assert.equal(callback.headers.get('Location'),site+'/?auth=denied');
+        assert.equal(sessionCookie,undefined);
+        assert.equal(DB.db.prepare('SELECT COUNT(*) n FROM users WHERE id=?').get(id).n,0);
+      } else {
+        assert.ok(sessionCookie);
+        const session=await call(site+'/api/session',{headers:{Cookie:sessionCookie.split(';')[0]}});
+        assert.equal(session.status,200);
+        assert.equal((await session.json()).manager,true);
+      }
+    }
+  } finally {globalThis.fetch=realFetch;}
+  const raw='b'.repeat(64);
+  const hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+  DB.db.prepare("INSERT INTO users(id,name,created_at) VALUES(?,?,0)").run(outsider,'Outsider');
+  DB.db.prepare('INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,?)').run(hash,outsider,4102444800);
+  for(const path of ['/','/api/events','/images/a.png']) {
+    const response=await call(site+path,{headers:{Cookie:`__Secure-em_dev_session=${raw}`}});
+    assert.equal(response.status,403,path);
+  }
+});
+
+test('session stream display shares settings and the resolved nickname without caching', async () => {
+  const {DB,call}=setup();
+  const user='222222222222222222', raw='f'.repeat(64), cid='e0a1c0de-0000-4000-8000-000000000001', guild='900000000000000001';
+  const tokenHash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+  DB.db.prepare("INSERT INTO users(id,name,created_at) VALUES(?,?,0)").run(user,'Global name');
+  DB.db.prepare('INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,?)').run(tokenHash,user,4102444800);
+  DB.db.prepare("UPDATE communities SET discord_guild_id=?,modules=json_set(modules,'$.soloRaces',json('true')) WHERE id=?").run(guild,cid);
+  DB.db.prepare('INSERT INTO community_role_permissions(community_id,discord_role_id,permissions,updated_at) VALUES(?,?,?,0)').run(cid,guild,'["access"]');
+  const time=Math.floor(Date.now()/1000);
+  DB.db.prepare("INSERT INTO memberships(community_id,user_id,status,checked_at,created_at,nickname) VALUES(?,?,'member',?,?,?)").run(cid,user,time,time,'Streamer TDZ');
+  DB.db.prepare("INSERT INTO community_recap_settings(community_id,mode,scope,guild_id,destination_id,destination_name,layout) VALUES(?,'events','all',?,'500000000000000002','Courses',?)").run(cid,guild,JSON.stringify({streamName:' streamer tdz ',stream:'https://twitch.tv/tdz'}));
+  const reads=[], originalPrepare=DB.prepare.bind(DB);
+  DB.prepare=sql=>{reads.push(sql);return originalPrepare(sql);};
+  const headers={Cookie:`__Secure-em_dev_session=${raw}`};
+  const session=async()=>{reads.length=0;const r=await call(`${MAIN}/api/session`,{headers});assert.equal(r.status,200);return r.json();};
+  const settingsReads=()=>reads.filter(sql=>sql==='SELECT * FROM community_recap_settings WHERE community_id=?').length;
+  let data=await session();
+  assert.equal(data.user.name,'Streamer TDZ');
+  assert.equal(data.mayStream,true);
+  assert.equal(data.communityStreamUrl,'https://twitch.tv/tdz');
+  assert.equal(settingsReads(),1);
+  assert.equal(reads.filter(sql=>sql.includes("SELECT m.nickname FROM memberships m WHERE m.user_id=u.id")).length,1);
+  DB.db.prepare('UPDATE memberships SET nickname=? WHERE user_id=? AND community_id=?').run('Other nickname',user,cid);
+  data=await session();
+  assert.equal(data.mayStream,false);
+  assert.equal(data.communityStreamUrl,'https://twitch.tv/tdz');
+  assert.equal(settingsReads(),1);
+  DB.db.prepare("UPDATE communities SET modules=json_set(modules,'$.soloRaces',json('false')) WHERE id=?").run(cid);
+  DB.db.prepare('UPDATE memberships SET discord_admin=1 WHERE user_id=? AND community_id=?').run(user,cid);
+  data=await session();
+  assert.equal(data.mayStream,true);
+  assert.equal(data.communityStreamUrl,'');
+  assert.equal(settingsReads(),0);
 });

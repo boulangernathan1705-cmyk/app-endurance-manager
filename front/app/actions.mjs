@@ -1,7 +1,7 @@
 import {renderTimeAttack} from './time-attack-preview.mjs';
 import {fusedTdzHome,setHomeView,resetHomeDate,toggleHomeAdvanced,resetHomeAdvanced} from './tdz-home-state.mjs';
 import {renderTdzCalendar} from './home-view.mjs';
-import {entryCommunities} from './core.mjs';
+import {entryCommunities,ensureTimeAttackFresh} from './core.mjs';
 import {submitRallyEvent} from './rally-form.mjs';
 import {renderStreamForm,submitStreamEvent} from './stream-form.mjs';
 import {app,state,api,load,loadArchive,showError,countdown,CARS,inCommunity,can,activeGame} from './core.mjs';
@@ -145,6 +145,7 @@ async function finishPendingCrewJoin(departureId,registrationId){
 }
 
 async function perform(action,target){
+  if(['home','week','time-attack','tdz-home-view','close-form'].includes(action))await ensureTimeAttackFresh();
   const event=state.events.find(item=>item.id===state.currentEventId);
   switch(action){
     case 'dismiss-error': {

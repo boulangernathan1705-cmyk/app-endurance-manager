@@ -24,6 +24,12 @@ La page `/charte` montre la référence visuelle. La charte s’applique à chaq
 - Les comparaisons se font dans le même moteur, avec les mêmes données. Les commandes et références sont dans
   [DEPLOYMENT.md](../DEPLOYMENT.md). Un refactoring à rendu constant conserve les références visuelles de la CI.
 
+## Consolidation des composants — décembre 2026
+
+- Les dimensions sémantiques des boutons, filtres, puces et cartes sont maintenant définies dans `styles/tokens.css` ; les filtres de la semaine gardent leur rayon en pilule. Les hauteurs de 38 px (action compacte) et 40 px (action tactile) sont des références, pas une modification globale des anciens contrôles.
+- Premier lot à rendu constant : menu Ajouter, rayon des boutons danger, cartes et puces de la semaine. Ne pas modifier le rendu, l'ordre de la cascade ni les exceptions communautaires pour réduire les compteurs CSS.
+- Le test `design-token-guard.test.mjs` plafonne les valeurs couleur brutes et les surcharges `!important` sur les deux feuilles pilotes. Ces plafonds sont locaux, pas une mesure de la dette globale ; les abaisser lors d'une réduction vérifiée et étendre le périmètre au fil des composants migrés. Les tests visuels et comparaisons de styles restent indispensables.
+
 ## Habillage des Events TDZ
 
 La Semaine, la Liste et l’en-tête de la fiche TDZ utilisent les accents des simulateurs sur le liseré et le fond diagonal. La Liste et la fiche reprennent les mêmes teintes LMU et iRacing que les Endurances. Le logo de l’admin reste entier dans le panneau dédié et garde ses proportions. Les pastilles indiquent le format et l’accès. Le Mois conserve sa légende par type. Gridfest et les streams gardent leurs visuels dédiés.
@@ -36,3 +42,25 @@ Sur la fiche TDZ mobile, l’en-tête regroupe les pastilles, la date en ligne, 
 ## Time Attack (1er décembre 2026)
 
 Les défis actifs et archivés regroupent le combo et son classement dans un cadre commun. Le bandeau conserve le logo TDZ et la signature Driver Academy ; la première image facultative est agrandissable au clic. Les cartes côte à côte alignent leurs bandeaux, boutons et classements sur PC ; sur téléphone elles sont empilées. La couleur du simulateur et le trait oblique sont conservés. L’onglet Gestion est réservé aux rôles existants et conserve le formulaire en quatre étapes. Les chronos restent saisis manuellement ; aucun changement de contrat API. Les variantes et conditions restent dans les champs existants.
+
+### Bannières par simulateur (2 décembre 2026)
+
+AMS2 et AC Rally utilisent les illustrations TDZ statiques en WebP, au format 3:1 non recadré (orange et violet). Elles sont affichées automatiquement dans les défis actifs et archivés, indépendamment des captures du combo. Les captures restent toutes disponibles dans la galerie ; le logo personnalisé n'est pas répété si le bandeau l'identifie déjà. Les autres simulateurs conservent leur visuel habituel, les cartes restent alignées sur ordinateur et empilées sur téléphone, avec une seule signature TDZ pour les défis du même mois. Le raccourci calendrier, la gestion et l'API restent inchangés.
+
+### Direction photo motorsport (3 décembre 2026)
+
+Une capture promotionnelle issue de chaque simulateur, fixe, indépendante du combo, enregistrée localement (WebP 1200 × 400). Le cadrage 16:9 de la capture est conservé dans la partie droite (712 × 400), sur la gauche un panneau anthracite et la typographie HTML « TIME ATTACK / Driver Academy ». Accents cuivre AMS2 (#c78c57), violet désaturé AC Rally (#a68ebd), limités au liseré, au badge, au compte à rebours et aux interactions. Pas de néon ni d'illustration générative. Aucun accès aux sites sources lors de l'affichage. Conserver la galerie et les données de chaque combo. Sources promotionnelles (droits des éditeurs ; utilisation à confirmer avant production) :
+- AMS2, Reiza Studios / Steam : https://cdn.akamai.steamstatic.com/steam/apps/1066890/ss_6d5b93efb2a3afde3bcaf87fa9d879a1e00633be.1920x1080.jpg?t=1638569628
+- AC Rally, Supernova Games Studios / 505 Games / Kunos, galerie officielle : https://assettocorsa.gg/wp-content/uploads/ACR-EA-GENERAL-PR-86-1920x1080.jpg
+
+#### Finition panoramique et lecture compacte
+
+Les mêmes captures promotionnelles sont recadrées en 1200 × 400 plein cadre, sans génération ni montage d'éléments. Le titre reste en HTML sur un dégradé sombre côté droit : les voitures des deux captures se trouvent à gauche. Accents orange cuivre (#cf8a4b) et violet (#9565c4) un peu plus présents sur le bouton et le liseré, sans halo. Le nom complet du simulateur figure dans le bandeau, sans répétition du badge. La date complète et l'échéance sont réunies dans une ligne compacte (sauf si le résumé du mois les affiche déjà sur PC). Le tracé ou la spéciale suit le nom du circuit/rallye, puis la voiture. Les anciens combos AC Rally dont le titre contient explicitement « / Spécial(e) [de] … » sont séparés uniquement à l'affichage quand aucun tracé dédié n'existe ; aucun changement D1 ni de chronos. Les champs renseignés ont priorité, les autres titres restent intacts. Les sources et réserves de droits mentionnées ci-dessus restent applicables.
+
+### Classements communautaires et navigation (3 décembre 2026)
+
+La refonte ergonomique demandée remplace l’alignement forcé des cartes et les signatures répétées ci-dessus : identité TDZ unique, onglets soulignés, mois et échéance communs sur tous les écrans. Chaque défi conserve son bandeau photographique existant et affiche les informations du combo, le classement intégral, puis la saisie du chrono. Les cartes ont une hauteur indépendante ; la grille s’adapte à la place disponible. Les raccourcis sticky sont des liens de défilement sans filtrage, avec le nombre réel de pilotes par défi et un retour en haut. Leur décalage suit la hauteur de la navigation du site.
+
+Les avatars réutilisent uniquement les données de profil disponibles et le cookie Discord du pilote connecté ; les initiales remplacent une image absente ou inaccessible. L’API Time Attack actuelle ne transmet pas les avatars des autres pilotes et la table `users` ne les stocke pas : aucun appel Discord, champ D1 ni chargement de profil supplémentaire n’est introduit. Un helper commun conserve aussi le comportement du menu de compte. Les classements restent sans pagination, accordéon ou défilement interne ; l’accès rapide à la saisie apparaît à partir de dix pilotes. Le tri, les écarts, les permissions, la saisie, la galerie et les annonces conservent leurs contrats.
+
+Validation ciblée : `tests/compat/time-attack-ergonomics.spec.mjs` couvre les listes vides, un à trois défis, zéro à cinquante pilotes, textes longs, avatars et initiales, ligne personnelle, raccourcis, saisie/amélioration et archives, de 320 à 1440 px. Les parcours existants couvrent la gestion et les images ; les tests API couvrent notamment les permissions et le changement de mois.
