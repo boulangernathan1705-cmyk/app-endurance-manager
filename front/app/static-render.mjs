@@ -22,7 +22,7 @@ function remember(root,html,scope,regions,shell){
   rendered.set(root,{html,scope,regions,shell,nodes:Array.from(root.childNodes),
     parts:query(root,regions),shells:query(root,shell)});
 }
-export function commitStaticHtml(root,html,scope,{regions='',shell='',force=false}={}){
+export function commitStaticHtml(root,html,scope,{regions='',shell='',force=false,rebuildOnShellChange=false}={}){
   const prior=rendered.get(root);
   const stable=prior&&!force&&prior.scope===scope&&prior.regions===regions&&prior.shell===shell&&
     sameNodes(prior.nodes,root.childNodes)&&sameNodes(prior.parts,query(root,regions))&&sameNodes(prior.shells,query(root,shell));
@@ -30,6 +30,7 @@ export function commitStaticHtml(root,html,scope,{regions='',shell='',force=fals
   if(stable&&regions&&prior.parts.length){
     const before=partition(root,prior.html,regions,shell),after=partition(root,html,regions,shell);
     if(before&&after&&before.skeleton===after.skeleton&&before.parts.length===prior.parts.length&&
+        (!rebuildOnShellChange||JSON.stringify(before.values)===JSON.stringify(after.values))&&
         before.values.length===prior.shells.length&&after.values.length===prior.shells.length){
       for(const [i,node] of prior.shells.entries())for(const [j,name] of attrs.entries()){
         const value=after.values[i][j];
