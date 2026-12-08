@@ -234,16 +234,11 @@ html[data-game] #app .ta-home-card:is(:hover,:focus-visible) { border-color:var(
 @media(max-width:760px){#app .ta-organizer-head > button {width:100%}#app .ta-organizer-item > button {flex:0 0 auto}}
 
 #app .ta-table-head .ta-gap {white-space:normal}
-/* Management stays inside its dedicated tab; keep controls readable on phones. */
-#app .ta-personal {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:8px;border:1px solid var(--em-border);border-radius:var(--em-radius-md);font-size:var(--em-text-xs)}
-#app .ta-personal span {display:grid;gap:4px;min-width:0;color:var(--em-muted)}
-#app .ta-personal strong {color:var(--em-text);font-size:var(--em-text-sm);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 #app .ta-moderation {border:1px solid var(--em-border);border-radius:var(--em-radius-md);padding:10px}
 #app .ta-moderation summary {cursor:pointer}
 #app .ta-moderation-row {display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
 #app .ta-moderation-row > span {flex:1 1 160px;overflow-wrap:anywhere}
 
-#app .ta-last-gain {grid-column:1/-1;color:var(--em-muted)}
 #app .ta-organizer-group {display:grid;gap:8px;min-width:0}
 #app .ta-settings {display:grid;gap:10px;margin-top:16px;padding:12px;border:1px solid var(--em-border);border-radius:var(--em-radius-md)}
 #app .ta-settings h3 {margin:0}
