@@ -25,3 +25,22 @@ test('static regions update only changed blocks, including grid sizing, and fall
   });
   expect(result).toEqual({partial:{first:true,second:true,text:'Translated',focus:true,style:'2fr 1fr',changed:'After'},structuralFallback:true,scopeFallback:true,externalFallback:true});
 });
+
+
+test('calendar grid geometry changes rebuild the layout, stable geometry preserves days',async({page})=>{
+  await page.goto('/lmu/');
+  const result=await page.evaluate(async()=>{
+    const {commitStaticHtml}=await import('/front/app/static-render.mjs');
+    const root=document.createElement('div');document.body.append(root);
+    const html=(width,label)=>'<section class="grid" style="--cols:'+width+'"><article class="day">A</article><article class="day">'+label+'</article></section>';
+    const config={regions:'.day',shell:'.grid',rebuildOnShellChange:true};
+    commitStaticHtml(root,html('1fr 1fr','B'),'same',config);
+    const first=root.querySelector('.day');
+    commitStaticHtml(root,html('1fr 1fr','C'),'same',config);
+    const stable=first===root.querySelector('.day');
+    commitStaticHtml(root,html('1fr 2fr','C'),'same',config);
+    const rebuilt=first!==root.querySelector('.day');
+    root.remove();return {stable,rebuilt};
+  });
+  expect(result).toEqual({stable:true,rebuilt:true});
+});
