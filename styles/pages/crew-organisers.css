@@ -192,3 +192,38 @@ button.crews-lock:disabled { opacity: .6; cursor: progress; }
 
 .crews-page .crews-roster-name { display:none; }
 @media(max-width:760px){.crews-page .crews-crew.is-done .crews-roster-name { display:block; font-size:12px; color:var(--em-muted); }}
+
+/* Composition preview: read-only, scoped to the organiser's selection. */
+.crews-page .crews-draft-preview:not([hidden]){display:grid;gap:8px;padding:12px;margin:10px 0;border:1px solid var(--em-border);border-radius:var(--em-radius-md);background:var(--em-panel);min-width:0;}
+.crews-page .crews-draft-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;}
+.crews-page .crews-draft-head select{max-width:100%;min-width:0;}
+.crews-page .crews-draft-bar{display:grid;grid-template-columns:repeat(var(--hours),minmax(0,1fr));gap:2px;}
+.crews-page .crews-draft-bar i{display:grid;place-items:center;min-height:20px;min-width:0;border-radius:3px;font-size:10px;font-style:normal;font-weight:800;overflow:hidden;}
+.crews-page .crews-draft-bar .hole{background:var(--em-danger);color:var(--em-text-strong);}
+.crews-page .crews-draft-bar .fragile{background:var(--em-warn);color:var(--em-bg);}
+.crews-page .crews-draft-bar .safe{background:var(--em-ok);color:var(--em-bg);}
+.crews-page .crews-draft-summary,.crews-page .crews-draft-cars,.crews-page .crews-draft-legend{margin:0;font-size:var(--em-text-sm);overflow-wrap:anywhere;}
+.crews-page .crews-draft-legend{display:flex;flex-wrap:wrap;gap:4px 10px;color:var(--em-muted);}
+
+/* Workshop: compact guidance, explicit mobile navigation and a selected-roster action strip. */
+.crews-page .crews-work-note{margin:4px 0;color:var(--em-muted);font-size:var(--em-text-sm);overflow-wrap:anywhere;}
+.crews-page .crews-risk{margin:8px 0;padding:6px;border:1px solid var(--em-border);border-radius:var(--em-radius-sm);font-size:var(--em-text-sm);}
+.crews-page .crews-risk>summary{cursor:pointer;color:var(--em-warn);}
+.crews-page .crews-risk .crews-draft-bar{margin:8px 0;}
+.crews-page .crews-suggestions{display:grid;gap:6px;}
+.crews-page .crews-suggestions button{display:grid;gap:3px;text-align:left;white-space:normal;overflow-wrap:anywhere;background:var(--em-panel-2);border:1px solid var(--em-border);border-radius:var(--em-radius-sm);padding:8px;}
+.crews-page .crews-suggestions small{color:var(--em-muted);}
+.crews-page .crews-work-tabs,.crews-page .crews-mobile-actions{display:none;}
+@media(max-width:760px){
+  .crews-page .crews-work-tabs{display:flex;flex-wrap:wrap;gap:6px;padding:8px;}
+  .crews-page .crews-work-tabs button{flex:1;min-width:0;padding:6px;white-space:normal;}
+  .crews-page .crews-work-tabs button[aria-pressed="true"]{border-color:var(--em-accent);color:var(--em-accent);}
+  .crews-page .crews-cols[data-crews-mobile-view="pilots"]>section:last-child,.crews-page .crews-cols[data-crews-mobile-view="teams"]>section:first-child{display:none;}
+  .crews-page .crews-mobile-actions:not([hidden]){position:sticky;bottom:calc(68px + env(safe-area-inset-bottom,0px));z-index:5;display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:8px;background:var(--em-panel);border-top:1px solid var(--em-border);}
+  .crews-page .crews-mobile-actions span{flex:1;min-width:0;font-size:var(--em-text-sm);}
+  .crews-page .crews-mobile-actions button{min-width:0;}
+}
+
+.crews-page .crews-propose{margin:0 0 8px;max-width:100%;white-space:normal;}
+.crews-page [data-crews-proposals]:not([hidden]){margin-bottom:10px;}
+@media(max-width:760px){.crews-page .crews-start{overflow:clip;}}
