@@ -154,6 +154,11 @@ test('recap towers: pictograms on the poster, own strip, closest target and inde
  await expect(page.locator('.ta-image-dialog')).toBeVisible();
  await page.locator('[data-ta-close-image]').click();
  await expect(page.locator('.ta-image-dialog')).toBeHidden();
+ // Organisers edit the challenge straight from its sheet.
+ await sheet.getByRole('button',{name:'Modifier ce défi'}).click();
+ await expect(page.locator('#ta-wizard-title')).toHaveText('Modifier le Time Attack');
+ await page.locator('[data-ta-wizard-close]').click();
+ await expect(page.locator('.ta-wizard')).toHaveCount(0);
  // Phone: the towers stack, the tabs stay on one line and nothing overflows.
  await page.locator('[data-ta-live-view="current"]').click();
  await page.setViewportSize({width:390,height:844});
