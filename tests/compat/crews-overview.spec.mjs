@@ -37,6 +37,16 @@ test('organiser overview groups future starts and compares availability without 
   await expect(compare).toContainText('Aucune disponibilité renseignée');
   await compare.locator('select').selectOption('GT3');
   await expect(compare.locator('.crews-compare-table')).toBeVisible();
+  const second=group.locator('.crews-start').nth(1);
+  await second.locator('[data-crews-pick]').nth(0).check();
+  await second.locator('[data-crews-pick]').nth(1).check();
+  await expect(second.locator('[data-crews-preview]')).toBeVisible();
+  await expect(second.locator('.crews-draft-summary')).toContainText('2h / 4h couvertes');
+  await expect(second.locator('.crews-draft-bar i')).toHaveText(['2','1','0','0']);
+  await expect(second.locator('[data-crews-create]')).toHaveAttribute('data-category','GT3');
+  await second.locator('[data-crews-pick]').nth(0).uncheck();
+  await second.locator('[data-crews-pick]').nth(1).uncheck();
+  await expect(second.locator('[data-crews-preview]')).toBeHidden();
   await expect(page.locator('#crews-event-'+later.id)).toHaveCount(0);
   await page.locator('[data-crews-period]').selectOption('60');
   await expect(page.locator('#crews-event-'+later.id)).toBeAttached();

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {availableMinutes,crewReady,groupStarts,overviewStats,groupMatches,compareAvailability} from '../front/crews-overview.mjs';
+import {availableMinutes,crewReady,groupStarts,overviewStats,groupMatches,compareAvailability,compositionPreview} from '../front/crews-overview.mjs';
 const event={id:'race',durationMinutes:150,categories:['GT3','Hypercar']};
 const reg=(id,name,status,category='GT3',foreign=false)=>({id,participantId:id,name,status,category,foreign});
 const a=reg('a','Alex','whole'),b=reg('b','Bob','h2,h3'),c=reg('c','Camille','unavailable'),foreign=reg('f','Foreign','whole','GT3',true);
@@ -25,4 +25,14 @@ test('grouping counts a waiting pilot once per event and keeps incomplete crews 
  assert.deepEqual(overviewStats([group]),{pilots:1,requests:0,incomplete:1,ready:0});
  assert.equal(groupMatches(group,'todo'),true);
  assert.equal(groupMatches(group,'ready'),false);
+});
+
+test('draft preview counts distinct drivers, fractional hours, gaps and common car preferences',()=>{
+ const result=compositionPreview(event,[{...a,status:'h1,h2',cars:['Porsche','Ferrari']},{...b,status:'h2',cars:['Ferrari']},{...b,id:'duplicate',status:'whole'},foreign,c]);
+ assert.deepEqual(result.slots.map(slot=>[slot.count,slot.minutes]),[[1,60],[2,60],[0,30]]);
+ assert.equal(result.covered,120);assert.equal(result.missing,30);assert.equal(result.fragile,60);
+ assert.deepEqual(result.commonCars,['Ferrari']);
+ const any=compositionPreview(event,[{...a,carAny:true,cars:['Porsche']},{...b,cars:['Ferrari']}]);
+ assert.deepEqual(any.commonCars,['Ferrari']);
+ assert.deepEqual(compositionPreview(event,[{...a,cars:['Porsche']},{...b,cars:['Ferrari']}]).commonCars,[]);
 });

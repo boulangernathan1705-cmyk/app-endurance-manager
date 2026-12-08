@@ -10,7 +10,7 @@ import {eventMinutes,raceFinishAt} from '../../shared/duration.mjs';
 import {raceDayGroups,LONG_RACE_HOURS} from '../timeline.mjs';
 import {waitingCrewEntries,belongsToCommunity} from '../admin-todo.mjs';
 import {scrollBehavior} from '../motion.mjs';
-import {crewReady,startStats,groupStarts,overviewStats,groupMatches,compareAvailability} from '../crews-overview.mjs';
+import {crewReady,startStats,groupStarts,overviewStats,groupMatches,compareAvailability,compositionPreview} from '../crews-overview.mjs';
 
 const DAY=86400000,HORIZON=14*DAY;
 const PERIOD_KEY='em-crews-period',PERIODS=['14','30','60','all'];
@@ -211,7 +211,7 @@ function pilotCard(start,{main,regs}){
   const open=event.officialScheduleStatus?[]:crews.filter(crew=>(!crew.locked||typeof crew.selfJoinAllowed==='boolean')&&crew.canManage&&categories.includes(crew.category));
   const add=open.length?`<label class="crews-add"><span class="sr-only">Ajouter ${esc(main.name)} à un équipage</span><select data-crews-add>${['<option value="">Ajouter à…</option>',...open.map(crew=>{const reg=regs.find(item=>item.category===crew.category);return `<option value="${esc(crew.id)}|${esc(reg.id)}|${crew.version}">${esc(crew.name)} · ${esc(crew.category)}</option>`;})].join('')}</select></label>`:'';
   return `<div class="crews-pilot" ${open.length?'draggable="true" data-crews-drag':''}>
-    <label class="crews-pick"><input type="checkbox" data-crews-pick value="${esc(regs.map(reg=>reg.id).join(','))}" data-category="${esc(main.category)}" data-categories="${esc(JSON.stringify(categories))}"><span>${communityTag(main)}<strong>${esc(main.name)}</strong> ${categories.map(category=>`<span class="crews-cat">${logo(category)}</span>`).join('')}</span></label>
+    <label class="crews-pick"><input type="checkbox" data-crews-pick value="${esc(regs.map(reg=>reg.id).join(','))}" data-category="${esc(main.category)}" data-categories="${esc(JSON.stringify(categories))}" data-crews-options="${esc(JSON.stringify(regs.map(reg=>({id:reg.id,participantId:reg.participantId,category:reg.category,status:reg.status,carAny:reg.carAny,cars:reg.cars,car:reg.car}))))}"><span>${communityTag(main)}<strong>${esc(main.name)}</strong> ${categories.map(category=>`<span class="crews-cat">${logo(category)}</span>`).join('')}</span></label>
     ${add}
     ${pilotMeta(event,departure,main)}
     ${hoursBar(event,departure,main)}
@@ -261,7 +261,7 @@ function startCard(start,focus){
     ${requests.map(request=>requestRecap(start,request)).join('')}
     <div class="crews-cols">
       <section><h3>Sans équipage · ${alone.length}</h3>${alone.map(pilot=>pilotCard(start,pilot)).join('')||'<p class="crews-empty">Personne.</p>'}
-        <div class="crews-actions">${pick}${open}</div></section>
+        ${pick?`<div class="crews-draft-preview" data-crews-preview data-minutes="${eventMinutes(event)}" hidden></div>`:''}<div class="crews-actions">${pick}${open}</div></section>
       <section><h3>Équipages · ${crews.length}</h3>${crews.length?crews.map(crew=>crewCard(start,crew)).join(''):'<p class="crews-empty">Aucun équipage pour l’instant.</p>'}</section>
     </div>
   </details>`;
@@ -352,7 +352,30 @@ export async function crewsAction(action,target){
   return false;
 }
 
-// Ticking pilots: the « Créer un équipage » button of their start counts them and opens the crew window with them.
+
+function updateDraftPreview(card,changedField,requestedCategory){
+  const create=card?.querySelector('[data-crews-create]'),preview=card?.querySelector('[data-crews-preview]');
+  if(!create||!preview)return;
+  let picked=[...card.querySelectorAll('[data-crews-pick]:checked')];
+  const common=items=>items.length?JSON.parse(items[0].dataset.categories).filter(c=>items.every(item=>JSON.parse(item.dataset.categories).includes(c))):[];
+  if(picked.length&&!common(picked).length&&changedField){changedField.checked=false;picked=[...card.querySelectorAll('[data-crews-pick]:checked')];showError(Error('Sélectionne des pilotes ayant au moins une catégorie en commun.'));}
+  const categories=common(picked);
+  create.textContent=picked.length?`Créer un équipage avec ${plural(picked.length,'pilote')}`:'Créer un équipage';
+  if(!picked.length||!categories.length){
+    delete create.dataset.registrations;delete create.dataset.category;delete create.dataset.step;
+    preview.hidden=true;preview.replaceChildren();return;
+  }
+  const preferred=requestedCategory||create.dataset.category;
+  const category=categories.includes(preferred)?preferred:categories[0];
+  const regs=picked.map(item=>JSON.parse(item.dataset.crewsOptions).find(reg=>reg.category===category)).filter(Boolean);
+  create.dataset.registrations=regs.map(reg=>reg.id).join(',');create.dataset.category=category;create.dataset.step='1';
+  const result=compositionPreview({durationMinutes:Number(preview.dataset.minutes)},regs);
+  const carText=!result.hasCarPreferences?'Aucune préférence de voiture déclarée.':result.commonCars.length?'Préférences communes : '+result.commonCars.join(', '):'Pas de voiture commune dans les préférences déclarées.';
+  preview.hidden=false;
+  preview.innerHTML=`<div class="crews-draft-head"><strong>Composition en cours · ${esc(plural(picked.length,'pilote'))}</strong>${categories.length>1?`<label>Catégorie <select data-crews-draft-category>${categories.map(c=>`<option value="${esc(c)}" ${c===category?'selected':''}>${esc(c)}</option>`).join('')}</select></label>`:`<span>${esc(category)}</span>`}</div><div class="crews-draft-bar" style="--hours:${result.slots.length}" role="img" aria-label="${esc('Couverture : '+formatMinutes(result.covered)+' sur '+formatMinutes(result.total))}">${result.slots.map(slot=>`<i class="${slot.count===0?'hole':slot.count===1?'fragile':'safe'}" title="${esc(plural(slot.count,'pilote')+' disponible'+(slot.count>1?'s':''))}">${slot.count}</i>`).join('')}</div><p class="crews-draft-summary" aria-live="polite">${esc(formatMinutes(result.covered)+' / '+formatMinutes(result.total)+' couvertes')} · ${esc(formatMinutes(result.missing)+' non couvertes')} · ${esc(formatMinutes(result.fragile)+' avec un seul pilote')}</p><p class="crews-draft-legend"><span>0 : absent</span><span>1 : fragile</span><span>2+ : plusieurs pilotes</span></p><p class="crews-draft-cars">${esc(carText)}</p><p class="crews-empty">Disponibilités déclarées, pas un plan de relais.</p>`;
+}
+
+// Ticking pilots previews the selected category before opening the existing crew builder.
 if(typeof document!=='undefined'){
   document.addEventListener('change',async event=>{
     const field=event.target;
@@ -375,15 +398,12 @@ if(typeof document!=='undefined'){
       try{const path=`/api/crews/${field.dataset.source}/members/${field.dataset.registration}`,version=Number(field.dataset.version);await api(path,targetCrewId==='remove'?'DELETE':'PATCH',targetCrewId==='remove'?{version}:{version,targetCrewId,targetVersion:Number(targetVersion)});invalidateOtherEndurances();document.dispatchEvent(new CustomEvent('endurance:refresh'));}catch(error){showError(error);}finally{state.busy=false;field.disabled=false;field.value='';}
       return;
     }
+    if(field.matches?.('[data-crews-draft-category]')){
+      updateDraftPreview(field.closest('.crews-start'),null,field.value);
+      return;
+    }
     if(field.matches?.('[data-crews-pick]')){
-      const card=field.closest('.crews-start'),create=card?.querySelector('[data-crews-create]');
-      if(!create)return;
-      let picked=[...card.querySelectorAll('[data-crews-pick]:checked')];
-      const common=items=>items.length?JSON.parse(items[0].dataset.categories).filter(c=>items.every(item=>JSON.parse(item.dataset.categories).includes(c))):[];
-      if(picked.length&&!common(picked).length){field.checked=false;picked=[...card.querySelectorAll('[data-crews-pick]:checked')];showError(Error('Sélectionne des pilotes ayant au moins une catégorie en commun.'));}
-      create.textContent=picked.length?`Créer un équipage avec ${plural(picked.length,'pilote')}`:'Créer un équipage';
-      if(picked.length){create.dataset.registrations=picked.map(item=>item.value).join(',');create.dataset.category=common(picked)[0];create.dataset.step='1';}
-      else{delete create.dataset.registrations;delete create.dataset.category;delete create.dataset.step;}
+      updateDraftPreview(field.closest('.crews-start'),field);
       return;
     }
     if(field.matches?.('[data-crews-add]')&&field.value){

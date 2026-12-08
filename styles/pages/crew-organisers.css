@@ -192,3 +192,15 @@ button.crews-lock:disabled { opacity: .6; cursor: progress; }
 
 .crews-page .crews-roster-name { display:none; }
 @media(max-width:760px){.crews-page .crews-crew.is-done .crews-roster-name { display:block; font-size:12px; color:var(--em-muted); }}
+
+/* Composition preview: read-only, scoped to the organiser's selection. */
+.crews-page .crews-draft-preview:not([hidden]){display:grid;gap:8px;padding:12px;margin:10px 0;border:1px solid var(--em-border);border-radius:var(--em-radius-md);background:var(--em-panel);min-width:0;}
+.crews-page .crews-draft-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;}
+.crews-page .crews-draft-head select{max-width:100%;min-width:0;}
+.crews-page .crews-draft-bar{display:grid;grid-template-columns:repeat(var(--hours),minmax(0,1fr));gap:2px;}
+.crews-page .crews-draft-bar i{display:grid;place-items:center;min-height:20px;min-width:0;border-radius:3px;font-size:10px;font-style:normal;font-weight:800;overflow:hidden;}
+.crews-page .crews-draft-bar .hole{background:var(--em-danger);color:#fff;}
+.crews-page .crews-draft-bar .fragile{background:var(--em-warn);color:#111;}
+.crews-page .crews-draft-bar .safe{background:var(--em-ok);color:#111;}
+.crews-page .crews-draft-summary,.crews-page .crews-draft-cars,.crews-page .crews-draft-legend{margin:0;font-size:var(--em-text-sm);overflow-wrap:anywhere;}
+.crews-page .crews-draft-legend{display:flex;flex-wrap:wrap;gap:4px 10px;color:var(--em-muted);}

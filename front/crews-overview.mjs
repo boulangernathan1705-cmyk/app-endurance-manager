@@ -63,3 +63,20 @@ export function compareAvailability(event,departures,category){
   })})).sort((a,b)=>a.name.localeCompare(b.name,'fr'));
   return {starts,rows,totals:starts.map((_,i)=>({pilots:rows.filter(row=>row.cells[i].minutes>0).length,minutes:rows.reduce((n,row)=>n+row.cells[i].minutes,0)}))};
 }
+
+// A draft is informational only: one driver per slot is coverage, not redundancy or a legal stint plan.
+export function compositionPreview(event,registrations){
+  const unique=new Map();
+  for(const reg of registrations||[]){
+    if(!reg||reg.foreign||reg.status==='unavailable')continue;
+    const key=pilotKey(reg);
+    if(!unique.has(key))unique.set(key,reg);
+  }
+  const regs=[...unique.values()],total=eventMinutes(event);
+  const slots=Array.from({length:Math.ceil(total/60)},(_,index)=>({index,minutes:Math.min(60,total-index*60),count:regs.filter(reg=>hourAvailable(reg,index)).length}));
+  const covered=slots.reduce((sum,slot)=>sum+(slot.count?slot.minutes:0),0);
+  const fragile=slots.reduce((sum,slot)=>sum+(slot.count===1?slot.minutes:0),0);
+  const preferences=regs.map(reg=>reg.carAny?null:[...new Set((reg.cars?.length?reg.cars:reg.car?[reg.car]:[]).filter(Boolean))]).filter(cars=>cars?.length);
+  const commonCars=preferences.length?preferences[0].filter(car=>preferences.every(cars=>cars.includes(car))):[];
+  return {slots,total,covered,missing:total-covered,fragile,commonCars,hasCarPreferences:preferences.length>0};
+}
