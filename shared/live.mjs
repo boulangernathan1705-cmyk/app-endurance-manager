@@ -98,6 +98,19 @@ function cleanStop(input) {
     drive:num(input.drive, -30, 300), driver:text(input.driver, 40)};
 }
 
+// DEV plugin's versioned energy snapshot: preserve nulls and zero, never recalculate a supplied estimate.
+function cleanEnergyModel(input) {
+  if (!input || input.version !== 1 || typeof input.hasVe !== 'boolean') return null;
+  const count = key => Number.isInteger(input[key]) ? num(input[key], 0, 5) : null;
+  const source = key => ['HUD','LMU_EXPECTED_USAGE','EM'].includes(input[key]) ? input[key] : null;
+  return {version:1, hasVe:input.hasVe, fuelAvg:num(input.fuelAvg, 0, 500), veAvg:num(input.veAvg, 0, 100),
+    fuelLast:num(input.fuelLast, 0, 500), veLast:num(input.veLast, 0, 100), ratio:num(input.ratio, 0, 500),
+    ratioSamples:count('ratioSamples'), fuelSamples:count('fuelSamples'), veSamples:count('veSamples'),
+    fuelLaps:num(input.fuelLaps, 0, 10000), veLaps:num(input.veLaps, 0, 10000),
+    fuelLapsSource:source('fuelLapsSource'), veLapsSource:source('veLapsSource'), safeLaps:num(input.safeLaps, 0, 10000),
+    pacePerformance:time(input.pacePerformance), paceStrategic:time(input.paceStrategic), raceLapsLeft:num(input.raceLapsLeft, 0, 10000)};
+}
+
 const CONTROL = ['tc', 'cut', 'slip', 'abs', 'map', 'mig', 'arbF', 'arbR', 'bias'];
 const SERVICE = ['connect', 'energyRate', 'fuelRate', 'tyres4', 'tyresAlong', 'driver', 'driverAlong', 'repair'];
 
@@ -134,7 +147,7 @@ export function cleanSnapshot(input) {
     wetAvg:num(input.wetAvg, 0, 1), wind:num(input.wind, 0, 200), limitsPenalty:num(input.limitsPenalty, 0, 255),
     // car: the model as the fiches combo name it (their track + car), vehicle: the entry's full name in the scoring.
     me:{id, driver:text(me.driver, 40), car:text(me.car, 120), vehicle:text(me.vehicle, 80), cls:text(me.cls, 40), compound:text(me.compound, 40),
-      cur:num(me.cur, -10, 3600), pit:num(me.pit, 0, 2) ?? 0, ve:num(me.ve, -1, 100), fuel:num(me.fuel, 0, 500), capacity:num(me.capacity, 0, 500),
+      cur:num(me.cur, -10, 3600), pit:num(me.pit, 0, 2) ?? 0, ve:num(me.ve, -1, 100), fuel:num(me.fuel, 0, 500), capacity:num(me.capacity, 0, 500), energyModel:cleanEnergyModel(me.energyModel),
       wheels:[0, 1, 2, 3].map(index => cleanWheel(me.wheels?.[index])), damage:num(me.damage, 0, 100), dents:cleanDents(me.dents), detached:me.detached === true,
       limits:num(me.limits, 0, 1000), battery:num(me.battery, 0, 100), regen:num(me.regen, -1000, 1000), delta:num(me.delta, -600, 600),
       water:num(me.water, -50, 250), oil:num(me.oil, -50, 250), control:control && Object.values(control).some(value => value !== null) ? control : null,
@@ -385,7 +398,7 @@ export function publicFeed(feed, gaps = null) {
       sinceStop:state?.stopLap !== null && state?.stopLap !== undefined ? car.laps - state.stopLap : car.stops ? null : car.laps,
       lastSectors:sectorsOf(car), best:state?.best || [null, null, null], ...gaps?.[car.id]};
   }
-  const ours = feed.ours, laps = cleanLaps(ours.laps), five = laps.slice(-5);
+  const ours = feed.ours, laps = cleanLaps(ours.laps), five = laps.slice(-5), model = snap.me.energyModel;
   const stint = ours.stints.at(-1);
   const stintLaps = stint ? ours.laps.filter(lap => lap.n > stint.from) : [];
   const avgOf = (list, pick) => { const values = list.map(pick).filter(value => finite(value) && value > 0); return values.length ? round(mean(values)) : null; };
@@ -394,11 +407,12 @@ export function publicFeed(feed, gaps = null) {
     key:feed.key, since:feed.since ?? null, updated:feed.updated, pilot:feed.pilot, snap:{...snap, field},
     outline:outlineOf(feed), mapFromGame:Boolean(feed.mapFromGame), cars,
     ours:{
-      avg5:avgOf(five, lap => lap.t), sd5:round(spread(five.map(lap => lap.t))),
+      avg5:model ? model.pacePerformance : avgOf(five, lap => lap.t), sd5:round(spread(five.map(lap => lap.t))),
       sectors5:[0, 1, 2].map(index => avgOf(five.filter(lap => lap.s), lap => lap.s[index])),
-      ve5:avgOf(ours.laps.slice(-5), lap => lap.ve), fuel5:avgOf(ours.laps.slice(-5), lap => lap.fuel),
+      ve5:model ? model.veAvg : avgOf(ours.laps.slice(-5), lap => lap.ve), fuel5:model ? model.fuelAvg : avgOf(ours.laps.slice(-5), lap => lap.fuel),
+      ratioPaired:model?.ratio ?? null, ratioSamples:model?.ratioSamples ?? 0,
       wear5:[0, 1, 2, 3].map(index => avgOf(ours.laps.slice(-5), lap => lap.wear[index])),
-      lastVe:ours.laps.at(-1)?.ve ?? null, lastFuel:ours.laps.at(-1)?.fuel ?? null,
+      lastVe:model ? model.veLast : ours.laps.at(-1)?.ve ?? null, lastFuel:model ? model.fuelLast : ours.laps.at(-1)?.fuel ?? null,
       lastWear:ours.laps.at(-1)?.wear ?? null,
       stintVe:avgOf(stintLaps, lap => lap.ve), stintFuel:avgOf(stintLaps, lap => lap.fuel), stintAvg:avgOf(cleanLaps(stintLaps), lap => lap.t),
       bestSectors:[0, 1, 2].map(index => { const values = laps.filter(lap => lap.s).map(lap => lap.s[index]); return values.length ? Math.min(...values) : null; }),
@@ -497,6 +511,7 @@ export function readFeed(input, previous = null) {
 // Laps still to drive: by time, at our 5-lap pace (the lap under way when the clock runs out is driven to the line); or
 // by the session's lap count.
 export function lapsLeft(snap, lap) {
+  if (snap.me?.energyModel?.version === 1) return snap.me.energyModel.raceLapsLeft;
   if (snap.maxLaps && snap.maxLaps < 10000) return Math.max(0, snap.maxLaps - Math.max(...snap.field.map(car => car.laps)));
   if (!snap.end || !lap) return null;
   const me = snap.field.find(car => car.id === snap.me.id);
