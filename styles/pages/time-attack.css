@@ -387,3 +387,17 @@ html:has(.ta-live),body:has(.ta-live) {overflow-x:clip}
  #app .ta-participation-row .ta-avatar {width:26px;height:26px;flex-basis:26px}
  #app .ta-participation-grid {overflow-x:auto}
 }
+
+/* Keep the expanded simulator navigation within the available width on small phones.
+   The shared event-filter has mobile !important padding and flex children. */
+#app .ta-redesign .ta-heading {width:100%;min-width:0;box-sizing:border-box}
+#app .ta-redesign .ta-tabs {min-width:0;max-width:100%;box-sizing:border-box}
+#app .ta-redesign .ta-tabs button {min-width:0;max-width:100%;overflow-wrap:anywhere;box-sizing:border-box}
+@media(max-width:360px){
+ html[data-game] #app .ta-redesign .ta-heading .ta-tabs {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px!important;
+  flex:0 1 100%;padding:0!important;
+ }
+ #app .ta-redesign .ta-tabs button {width:100%;padding-inline:4px!important}
+ #app .ta-redesign .ta-month-stats > * {min-width:0;max-width:100%;overflow-wrap:anywhere}
+}
