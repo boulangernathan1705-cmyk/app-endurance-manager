@@ -9,13 +9,14 @@ const STALE_AFTER_MS=20000;
 let lastRefresh=Date.now();
 let running=false;
 
-function pilotIsBusy(){
+export function pilotIsBusy(){
   if(state.busy||state.pendingCrewJoin||state.registrationOpen.size)return true;
   if(!['home','event','my-entries','week','crews'].includes(state.page))return true;
   if(state.page==='crews'&&app.querySelector('[data-crews-pick]:checked'))return true;
   const active=document.activeElement;
   if(active?.matches?.('input,select,textarea,[contenteditable="true"]'))return true;
-  if(document.querySelector('[aria-modal="true"],dialog[open],[data-ux-error-modal]'))return true;
+  // Registration sheets are pre-rendered even when hidden; only visible dialogs block polling.
+  if([...document.querySelectorAll('[aria-modal="true"],dialog[open],[data-ux-error-modal]')].some(node=>node.getClientRects().length>0&&getComputedStyle(node).visibility!=='hidden'))return true;
   if(document.querySelector('[data-crew-builder-panel],.event-review-reply-form,[data-review-dirty],[data-review-pending]'))return true;
   return false;
 }
