@@ -22,7 +22,7 @@ const mime={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8',
 async function fixtureServer(directory){
  const root=resolve(directory), hits=[];
  const server=createServer(async(req,res)=>{
-  const url=new URL(req.url,'http://127.0.0.1'),path=url.pathname;
+  const url=new URL(req.url,'http://localhost'),path=url.pathname;
   const send=(status,body,headers={})=>{
    const bytes=Buffer.isBuffer(body)?body:Buffer.from(body);
    hits.push({path,status,bytes:status===304?0:bytes.length});
@@ -34,7 +34,7 @@ async function fixtureServer(directory){
    let data={ok:true};
    if(path==='/api/session')data=SESSION;
    else if(['/api/races','/api/events'].includes(path)){
-    const tag='"benchmark-events"';
+    const tag='"benchmark-events-'+(url.searchParams.get('game')||'all')+'-'+(url.searchParams.get('scope')||'all')+'"';
     if(req.headers['if-none-match']===tag)return send(304,'',{'ETag':tag,'Cache-Control':'no-store'});
     data={events:url.searchParams.get('game')==='iracing'||url.searchParams.get('scope')==='archived'?[]:events};
     return send(200,JSON.stringify(data),{'Content-Type':'application/json','ETag':tag,'Cache-Control':'no-store'});
@@ -57,7 +57,8 @@ async function fixtureServer(directory){
   }catch{return send(404,'Not found');}
  });
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
- return {url:'http://127.0.0.1:'+server.address().port,hits,close:()=>new Promise(resolve=>server.close(resolve))};
+ const origin=new URL('http://localhost');origin.port=String(server.address().port);
+ return {url:origin.origin,hits,close:()=>new Promise(resolve=>server.close(resolve))};
 }
 
 const summarize=(hits)=>({httpRequests:hits.length,apiRequests:hits.filter(h=>h.path.startsWith('/api/')).length,
@@ -96,7 +97,7 @@ async function sample(browser,server,profile){
    const readyMs=await page.evaluate(()=>performance.now());
    await page.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));});
    await page.waitForTimeout(500);
-   const metrics=await page.evaluate(()=>({...window.__emPerf,resourceCount:performance.getEntriesByType('resource').length}));
+   const metrics=await page.evaluate(()=>({...window.__emPerf}));
    if(errors.length)throw Error(errors.join('\n'));
    return {readyMs,...metrics,...summarize(server.hits)};
   }
