@@ -18,7 +18,7 @@ export function bindRatingPicker(form, initial=null) {
     stars.forEach((star,index)=>star.style.setProperty('--star-fill',Math.max(0,Math.min(1,value-index))*100+'%'));
     if(submit) submit.disabled=!chosen;
   };
-  const pick=()=>{chosen=true;sync();};
+  const pick=()=>{chosen=true;if(form.dataset)form.dataset.reviewDirty='true';sync();};
   slider.value=String(initial??0.5);
   slider.addEventListener('input',pick);
   slider.addEventListener('change',pick);
@@ -63,8 +63,8 @@ export async function mountEventReview(panel,eventId,{refresh=false}={}) {
       const status=document.createElement('span');status.setAttribute('role','status');
       button.onclick=async()=>{
         if(!confirm('Supprimer ton avis et ses réponses ?'))return;
-        button.disabled=true;status.textContent='';
-        try{await api(path,'DELETE');}catch(error){status.textContent=error.message;button.disabled=false;return;}
+        button.disabled=true;button.dataset.reviewPending='true';status.textContent='';
+        try{await api(path,'DELETE');}catch(error){status.textContent=error.message;button.disabled=false;delete button.dataset.reviewPending;return;}
         await after('DELETE');
       };
       panel.append(button,status);
@@ -85,7 +85,9 @@ export async function mountEventReview(panel,eventId,{refresh=false}={}) {
     <div class="event-review-actions"><button class="primary-button" type="submit">${data.own?.public?'Modifier mon avis':'Publier mon avis'}</button>${data.own?'<button class="secondary-button" type="button" data-delete-review>Supprimer mon avis</button>':''}<span role="status"></span></div></form>`);
   const form=panel.querySelector('form'), status=form.querySelector('[role=status]');
   const picker=bindRatingPicker(form,data.own?.rating??null);
+  form.addEventListener('input',()=>{form.dataset.reviewDirty='true';});
   const save=async(method)=>{
+    form.dataset.reviewPending='true';
     const buttons=[...form.querySelectorAll('button')]; buttons.forEach(b=>b.disabled=true);
     status.textContent='';
     try {
@@ -93,6 +95,7 @@ export async function mountEventReview(panel,eventId,{refresh=false}={}) {
     } catch(error) {
       // The action failed: the form stays as typed, its buttons usable again.
       status.textContent=error.message;
+      delete form.dataset.reviewPending;
       buttons.forEach(b=>b.disabled=b.type==='submit'&&!picker.chosen());
       return;
     }
@@ -112,10 +115,10 @@ function mountThreads(panel,path,data){
   const date=value=>new Intl.DateTimeFormat('fr-FR',{dateStyle:'short',timeStyle:'short'}).format(new Date(value));
   const action=(label,run,cls='link-button')=>{const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=label;b.onclick=run;return b;};
   async function mutate(url,method,body,refresh,button){
-    if(button)button.disabled=true;
+    if(button){button.disabled=true;button.dataset.reviewPending='true';}
     try{await api(url,method,body);await refresh();}
     catch(error){alert(error.message);}
-    finally{if(button)button.disabled=false;}
+    finally{if(button){button.disabled=false;delete button.dataset.reviewPending;}}
   }
   function editor(host,url,method,refresh,{comment='',replyTo}={}){
     host.querySelector('form.event-review-reply-form')?.remove();
