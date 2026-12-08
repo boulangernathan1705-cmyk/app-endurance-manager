@@ -1,3 +1,4 @@
+import {commitStaticHtml,invalidateStaticHtml} from './static-render.mjs';
 import {memoHref} from '../../shared/memo-links.mjs';
 import {enduranceHeader, enduranceSim} from '../endurance-card.mjs';
 import {contextHelpMarker as helpContext,carLabel} from './core.mjs';
@@ -203,9 +204,10 @@ export function renderMyEntries() {
     ${managed?`<div class="native-my-entries-group-heading"><h2>${title}</h2><span>${list.length} inscription${list.length>1?'s':''}</span></div>`:''}
     ${list.length?`<div class="native-my-entry-list">${raceCards(list)}</div>`:'<p class="empty">Aucune inscription.</p>'}
   </section>`;
-  app.innerHTML=`<div class="native-my-entries-heading"><h1 class="page-title">MES INSCRIPTIONS</h1>${helpContext('entries')}</div>
+  if(state.busy||app.querySelector('form,[data-crew-builder-panel]'))invalidateStaticHtml(app);
+  commitStaticHtml(app,`<div class="native-my-entries-heading"><h1 class="page-title">MES INSCRIPTIONS</h1>${helpContext('entries')}</div>
     ${section('Mes inscriptions personnelles',cards.filter(item=>item.reg.mine))}
-    ${managed?section('Inscriptions que je gère',cards.filter(item=>item.reg.managed)):''}`;
+    ${managed?section('Inscriptions que je gère',cards.filter(item=>item.reg.managed)):''}`,JSON.stringify([state.access,state.user?.id,state.community?.id,state.permissions,state.manager]),{regions:'.native-my-entry-list > .native-my-entry-card'});
   notifyRender();
 }
 
