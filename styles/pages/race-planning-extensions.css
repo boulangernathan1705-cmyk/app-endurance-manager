@@ -105,3 +105,38 @@ html[data-game] #app .crew-tile-head > .community-tag.has-logo { width: 30px; }
 .crews-line-note { grid-column: 2; margin-top: -2px; color: var(--em-muted); font-size: var(--em-text-xs); }
 .free-pilots-group > .crews-line { grid-template-columns: 164px minmax(0, 1fr); }
 @media (max-width: 760px) { .free-pilots-group > .crews-line { grid-template-columns: 128px minmax(0, 1fr); } }
+
+/* An iRacing category can be a text label (Production, etc.), not a square
+   icon. Reserve its real width so it cannot cover the driver's name. */
+@media (max-width: 760px) {
+  html[data-game] #app .crews-pick > span {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 6px;
+    min-width: 0;
+    max-width: 100%;
+  }
+  html[data-game] #app .crews-pick > span > strong {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  html[data-game] #app .crews-pick .community-tag { margin-right: 0; }
+  html[data-game] #app .crews-page .crews-cat:has(.category-text-logo) {
+    flex: 0 1 auto;
+    width: auto;
+    min-width: 0;
+    max-width: 100%;
+    height: auto;
+  }
+  html[data-game] #app .crews-page .crews-cat .category-text-logo {
+    display: inline-block;
+    width: auto;
+    min-width: 0;
+    max-width: 100%;
+    height: auto;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    box-sizing: border-box;
+  }
+}

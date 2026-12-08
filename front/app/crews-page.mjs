@@ -1,3 +1,4 @@
+import {commitStaticHtml,invalidateStaticHtml} from './static-render.mjs';
 // « Équipages » (#equipages): the organisers' page (permission « Équipages », Nathan 2026-11-01). Every endurance of
 // the next two weeks, LMU and iRacing together (a simulator filter kept in the browser), one card per start: its
 // crews on one side, its pilots without a crew on the other, each with the bar of their hours. The organiser ticks
@@ -310,13 +311,14 @@ export function renderCrewsPage(focus=state.crewsFocus||'',{scroll=true}={}){
   const requests=shownSims.flatMap(start=>start.requests.map(request=>({request,start})));
   const chip=(action,label,pressed,extra='')=>button(action,label,`${extra} aria-pressed="${pressed}"`,`event-filter-button crews-filter${pressed?' is-on':''}`);
   const list=requests.length&&(view==='todo'||view==='all'||view==='requests')?`<section class="crews-requests" aria-label="Demandes d’équipage"><h2>Demandes d’équipage · ${requests.length}</h2>${requests.map(({request,start})=>`<div class="crews-request-row"><span><strong>${esc(request.requester)}</strong> demande l’équipage <strong>« ${esc(request.name)} »</strong> · ${esc(request.category)}${request.car?` · ${esc(request.car)}`:''}<small>${esc(start.event.name)} · ${esc(when(start))} · ${esc(ago(request.createdAt))}</small></span>${button('crews-see','Voir',`data-departure="${esc(start.departure.id)}" data-request="${esc(request.id)}"`,'primary-button')}</div>`).join('')}</section>`:'';
-  app.innerHTML=`<div class="crews-page" data-crews-page>
+  if(scroll||state.busy||app.querySelector('[data-crews-pick]:checked,[data-crew-builder-panel],form'))invalidateStaticHtml(app);
+  commitStaticHtml(app,`<div class="crews-page" data-crews-page>
     <div class="crews-head"><h1 class="page-title">ÉQUIPAGES</h1><p class="crews-lead">Organiser les prochaines endurances de ta communauté.</p></div><div class="crews-kpis">${kpis}</div>
     <div class="event-filter crews-filters" role="group" aria-label="Filtrer les départs">${chip('crews-view',`À traiter · ${todo.length}`,view==='todo','data-view="todo"')}${chip('crews-view',`Toutes les courses · ${groups.length}`,view==='all','data-view="all"')}<label class="crews-period"><span class="sr-only">Période</span><select data-crews-period>${PERIODS.map(v=>`<option value="${v}" ${v===chosenPeriod()?'selected':''}>${v==='all'?'Toutes les dates':v+' jours'}</option>`).join('')}</select></label><span class="crews-sep" aria-hidden="true"></span>${['lmu','iracing'].map(sim=>chip('crews-sim',`<i aria-hidden="true"></i>${SIM_NAME[sim]}`,sims.includes(sim),`data-sim="${sim}" data-sim-color="${sim}"`)).join('')}${categoryList.length>1?`<span class="crews-sep" aria-hidden="true"></span>${chip('crews-category','Toutes catégories',!categories.length,'data-category=""')}${categoryList.map(category=>chip('crews-category',esc(category),categories.includes(category),`data-category="${esc(category)}"`)).join('')}`:''}<span class="crews-filters-hint">Tes filtres sont gardés pour la prochaine fois.</span></div>
     ${list}
     ${starts.length?starts.map(group=>eventCard(group,focus)).join(''):'<p class="crews-done">Aucune course ne correspond à ces filtres.</p>'}
     <div id="crew-builder-root"></div>
-  </div>`;
+  </div>`,JSON.stringify([state.access,state.user?.id,state.community?.id,state.permissions,state.manager]),{regions:'.crews-kpis,.crews-filters,.crews-requests,.crews-event'});
   for(const fold of app.querySelectorAll('.crews-page details[id]'))if(savedFolds.has(fold.id))fold.open=savedFolds.get(fold.id);
   if(focus){const target=document.getElementById('crews-'+focus);if(target){target.open=true;const group=target.closest('.crews-event');if(group)group.open=true;}}
   notifyRender();

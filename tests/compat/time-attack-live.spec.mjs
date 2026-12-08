@@ -173,3 +173,31 @@ test('multi-sim live cards, independent laps and four decoded PNG images',async(
  expect(mobileB.y).toBeGreaterThan(mobileA.y+mobileA.height-1);
  expect(await page.locator('.ta-page').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
 });
+
+test('simulator tabs retain existing standings and do not request new data',async({page})=>{
+ const month=parisMonth();let reads=0;
+ const challenges=['acrally','ams2'].map(sim=>({month,sim,car:'Voiture',circuit:'Circuit',layout:'',version:1,entries:[{id:'self',name:'Pilote test',ms:80500}]}));
+ await page.route('**/api/**',async route=>{
+  const url=new URL(route.request().url());let data={ok:true};
+  if(url.pathname==='/api/session')data={user:{id:'111111111111111111',name:'Pilote test',communityIntroSeen:true},access:'member',permissions:['access'],soloRaces:true,eventTdz:true,timeAttackPreview:true,timeAttackLive:true,community:{id:'tdz',slug:'tdz',name:'TDZ'}};
+  else if(url.pathname==='/api/time-attack'){reads++;data={month,challenges,archives:[],summary:{pilots:1,laps:2},participation:[{name:'Pilote test',own:true,positions:[{sim:'acrally',rank:1},{sim:'ams2',rank:1}]}]};}
+  else if(['/api/events','/api/races'].includes(url.pathname))data={events:[]};
+  else if(url.pathname==='/api/participants')data={participants:[]};
+  else if(url.pathname.includes('notifications'))data={notifications:[],unread:0};
+  return route.fulfill({json:data});
+ });
+ await page.addInitScript(()=>{localStorage.setItem('endurance_manager_locale','fr');document.cookie='em_sim=lmu; Path=/';});
+ await page.goto('/lmu/#time-attack');
+ await expect(page.locator('.ta-challenge')).toHaveCount(2);
+ await expect(page.locator('.ta-participation')).toContainText('2/2');
+ const before=reads;
+ await page.locator('[data-ta-live-view="sim:acrally"]').first().click();
+ await expect(page.locator('.ta-challenge')).toHaveCount(1);
+ await expect(page.locator('.ta-detail-stats')).toContainText('1:20.500');
+ await page.locator('[data-ta-live-view="sim:ams2"]').first().click();
+ await expect(page.locator('.ta-challenge')).toHaveCount(1);
+ await expect(page.locator('.ta-simulator-banner')).toHaveAttribute('src','/images/time-attack/ams2-time-attack.webp');
+ await page.locator('[data-ta-live-view="current"]').click();
+ await expect(page.locator('.ta-challenge')).toHaveCount(2);
+ expect(reads).toBe(before);
+});

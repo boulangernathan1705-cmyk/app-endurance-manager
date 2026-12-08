@@ -3,6 +3,7 @@
 // and it keeps open sections and the scroll position.
 import {app,state} from './core.mjs';
 import {isIdle,onWake} from '../idle.mjs';
+import {syncPlanning} from './planning.mjs';
 
 const INTERVAL_MS=60000;
 const STALE_AFTER_MS=20000;
@@ -15,12 +16,13 @@ export function pilotIsBusy(){
   if(state.page==='crews'&&app.querySelector('[data-crews-pick]:checked'))return true;
   const active=document.activeElement;
   if(active?.matches?.('input,select,textarea,[contenteditable="true"]'))return true;
-  if([...document.querySelectorAll('[aria-modal="true"],dialog[open],[data-ux-error-modal]')].some(element=>!element.closest('[hidden]')&&element.getClientRects().length))return true;
-  if(document.querySelector('[data-crew-builder-panel],.crew-event-menu[open],.crews-more[open],.planning-quick-menu:not([hidden]),.crews-page .is-drop-target'))return true;
+  // Registration sheets are pre-rendered even when hidden; only visible dialogs block polling.
+  if([...document.querySelectorAll('[aria-modal="true"],dialog[open],[data-ux-error-modal]')].some(node=>!node.closest('[hidden]')&&node.getClientRects().length>0&&getComputedStyle(node).visibility!=='hidden'))return true;
+  if(document.querySelector('[data-crew-builder-panel],.event-review-reply-form,[data-review-dirty],[data-review-pending],.crew-event-menu[open],.crews-more[open],.planning-quick-menu:not([hidden]),.crews-page .is-drop-target'))return true;
   return false;
 }
 
-export function openSections(){
+function openSections(){
   return [...app.querySelectorAll('details')].flatMap(details=>{
     const selector=details.id?`#${CSS.escape(details.id)}`:details.classList.contains('past-departures-fold')?'.past-departures-fold':null;
     return selector?[[selector,details.open]]:[];
@@ -51,8 +53,23 @@ async function refreshInBackground(refresh){
   try{
     if(await reloadIfNewVersion())return;
     if(pilotIsBusy())return;
-    // Capture the current DOM immediately before rendering, not before the network round trip.
-    if(await refresh({background:true})===false)return;
+    const view=state.page,eventId=state.currentEventId,root=app.firstChild;
+    const sameView=()=>state.page===view&&state.currentEventId===eventId;
+    let sections,scroll;
+    const canRender=()=>{
+      if(!sameView()||app.firstChild!==root||document.hidden||isIdle()||pilotIsBusy())return false;
+      sections=openSections();scroll=scrollY;return true;
+    };
+    const result=await refresh({background:true,canRender});
+    if(result===false)return;
+    if(result!=='session-changed'&&sameView()&&sections){
+      for(const [selector,open] of sections){
+        const details=app.querySelector(selector);
+        if(details&&details.open!==open)details.open=open;
+      }
+      if(state.page==='event')syncPlanning(app);
+      if(scrollY!==scroll)scrollTo(0,scroll);
+    }
     lastRefresh=Date.now();
   }catch{
     // Network hiccup: the next tick retries silently.

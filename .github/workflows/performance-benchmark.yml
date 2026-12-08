@@ -6,7 +6,22 @@ on:
     paths:
       - 'scripts/benchmark-browser.mjs'
       - '.github/workflows/performance-benchmark.yml'
+  push:
+    branches: [dev]
+    paths:
+      - 'scripts/benchmark-browser.mjs'
+      - '.github/workflows/performance-benchmark.yml'
+      - 'front/app/static-render.mjs'
+      - 'front/app/event-view.mjs'
+      - 'front/app/crews-page.mjs'
+      - 'front/app/entries-view.mjs'
+      - 'front/app/refresh.mjs'
   workflow_dispatch:
+    inputs:
+      baseline_ref:
+        description: 'Commit de référence (publication du 8 décembre par défaut)'
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -22,7 +37,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: e95a67cd7033f2dc3f8cbc36447e3b256ca4ef2c
+          ref: ${{ inputs.baseline_ref || 'f517609a71117822f44b062ce2664024cc343ed8' }}
           path: baseline
           persist-credentials: false
       - uses: actions/setup-node@v4
