@@ -108,7 +108,8 @@ function cleanEnergyModel(input) {
     ratioSamples:count('ratioSamples'), fuelSamples:count('fuelSamples'), veSamples:count('veSamples'),
     fuelLaps:num(input.fuelLaps, 0, 10000), veLaps:num(input.veLaps, 0, 10000),
     fuelLapsSource:source('fuelLapsSource'), veLapsSource:source('veLapsSource'), safeLaps:num(input.safeLaps, 0, 10000),
-    pacePerformance:time(input.pacePerformance), paceStrategic:time(input.paceStrategic), raceLapsLeft:num(input.raceLapsLeft, 0, 10000)};
+    pacePerformance:time(input.pacePerformance), paceStrategic:time(input.paceStrategic), raceLapsLeft:num(input.raceLapsLeft, 0, 10000),
+    fuelNeeded:num(input.fuelNeeded,0,5000000), veNeeded:num(input.veNeeded,0,1000000), remainingStops:Number.isInteger(input.remainingStops)?num(input.remainingStops,0,10000):null};
 }
 
 const CONTROL = ['tc', 'cut', 'slip', 'abs', 'map', 'mig', 'arbF', 'arbR', 'bias'];
@@ -147,7 +148,7 @@ export function cleanSnapshot(input) {
     wetAvg:num(input.wetAvg, 0, 1), wind:num(input.wind, 0, 200), limitsPenalty:num(input.limitsPenalty, 0, 255),
     // car: the model as the fiches combo name it (their track + car), vehicle: the entry's full name in the scoring.
     me:{id, driver:text(me.driver, 40), car:text(me.car, 120), vehicle:text(me.vehicle, 80), cls:text(me.cls, 40), compound:text(me.compound, 40),
-      cur:num(me.cur, -10, 3600), pit:num(me.pit, 0, 2) ?? 0, ve:num(me.ve, -1, 100), fuel:num(me.fuel, 0, 500), capacity:num(me.capacity, 0, 500), energyModel:cleanEnergyModel(me.energyModel),
+      cur:num(me.cur, -10, 3600), pit:num(me.pit, 0, 2) ?? 0, ve:num(me.ve, -1, 100), fuel:num(me.fuel, 0, 500), capacity:num(me.capacity, 0, 500), ...(me.energyModel?.version===1 ? {energyModel:cleanEnergyModel(me.energyModel)} : {}),
       wheels:[0, 1, 2, 3].map(index => cleanWheel(me.wheels?.[index])), damage:num(me.damage, 0, 100), dents:cleanDents(me.dents), detached:me.detached === true,
       limits:num(me.limits, 0, 1000), battery:num(me.battery, 0, 100), regen:num(me.regen, -1000, 1000), delta:num(me.delta, -600, 600),
       water:num(me.water, -50, 250), oil:num(me.oil, -50, 250), control:control && Object.values(control).some(value => value !== null) ? control : null,
@@ -410,7 +411,7 @@ export function publicFeed(feed, gaps = null) {
       avg5:model ? model.pacePerformance : avgOf(five, lap => lap.t), sd5:round(spread(five.map(lap => lap.t))),
       sectors5:[0, 1, 2].map(index => avgOf(five.filter(lap => lap.s), lap => lap.s[index])),
       ve5:model ? model.veAvg : avgOf(ours.laps.slice(-5), lap => lap.ve), fuel5:model ? model.fuelAvg : avgOf(ours.laps.slice(-5), lap => lap.fuel),
-      ratioPaired:model?.ratio ?? null, ratioSamples:model?.ratioSamples ?? 0,
+      ...(model ? {ratioPaired:model.ratio, ratioSamples:model.ratioSamples} : {}),
       wear5:[0, 1, 2, 3].map(index => avgOf(ours.laps.slice(-5), lap => lap.wear[index])),
       lastVe:model ? model.veLast : ours.laps.at(-1)?.ve ?? null, lastFuel:model ? model.fuelLast : ours.laps.at(-1)?.fuel ?? null,
       lastWear:ours.laps.at(-1)?.wear ?? null,
