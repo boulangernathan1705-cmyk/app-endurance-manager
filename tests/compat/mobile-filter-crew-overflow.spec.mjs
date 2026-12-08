@@ -23,6 +23,10 @@ async function boot(page,tdz){
 
 for(const tdz of [false,true])test('mobile calendar filters fit without stretching: '+(tdz?'TDZ':'endurance'),async({page})=>{
   await boot(page,tdz);
+  // TDZ defaults to events only: enable all kinds so the endurance-specific
+  // advanced filters are actually present, as on the reported screenshots.
+  await page.locator('.week-filters [data-filter="all"]').click();
+  await expect(page.locator('.week-filters .race-filter-toggle')).toBeVisible();
   for(const width of [320,375,390,430]){
     await page.setViewportSize({width,height:844});
     for(const mode of ['week','month','list']){
@@ -33,8 +37,13 @@ for(const tdz of [false,true])test('mobile calendar filters fit without stretchi
         const r=el.getBoundingClientRect();
         const buttons=[...el.querySelectorAll('button')];
         const toggle=el.querySelector('.race-filter-toggle');
-        return !!toggle&&r.right<=innerWidth+1&&buttons.every(b=>{const box=b.getBoundingClientRect();return box.left>=r.left-1&&box.right<=r.right+1;})&&getComputedStyle(toggle).flexGrow==='0';
-      })).toBe(true);
+        const errors=[];
+        if(!toggle)errors.push('missing filter toggle');
+        else if(getComputedStyle(toggle).flexGrow!=='0')errors.push('toggle flex-grow='+getComputedStyle(toggle).flexGrow);
+        if(r.right>innerWidth+1)errors.push('bar right '+r.right+' > '+innerWidth);
+        for(const b of buttons){const box=b.getBoundingClientRect();if(box.left<r.left-1||box.right>r.right+1)errors.push(b.textContent+' outside bar: '+box.left+'–'+box.right+' vs '+r.left+'–'+r.right);}
+        return errors;
+      }),{message:'calendar '+mode+' at '+width+'px'}).toEqual([]);
     }
   }
 });
