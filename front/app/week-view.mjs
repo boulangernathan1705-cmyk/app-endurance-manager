@@ -19,6 +19,7 @@ import {parisDay,weekStart,weekDays} from '../week-days.mjs';
 import {eventMinutes,raceFinishAt} from '../../shared/duration.mjs';
 import {RACE_WEATHERS} from '../../shared/catalog.mjs';
 import {crewStarts} from './crews-page.mjs';
+import {eventHref} from '../event-links.mjs';
 
 const DAY=86400000;
 const dateOf=day=>new Date(day*DAY);
@@ -265,7 +266,7 @@ function nextBox(all,now){
   const sim=isSolo(event)?SIMS.find(item=>item.id===simForEvent(event))?.short||'':SIM_NAME[simOf(event)];
   const weather=isSolo(event)?'':weatherOf(event);
   const rows=[['Simu',sim],['Équipage',crew?.name],['Tes heures',!isSolo(event)&&reg?hoursOf(departure,reg,event):''],['Voiture',crew?.car],['Météo',weather]].filter(([,value])=>value);
-  const go=event.otherGame?`<a class="home-next-go" href="/${event.otherGame}/#event=${event.id}">Voir la course →</a>`:button('open','Voir la course →',`data-id="${event.id}"`,'home-next-go');
+  const go=`<a class="home-next-go" href="${esc(eventHref(event.otherGame||gameForEvent(event),event.id,{departureId:departure.id,crewId:crew?.id}))}">${crew?'Mon équipage':'Voir la course'} →</a>`;
   return `<aside class="home-next-box"><h2 class="home-next-label">${live?'En course':'Ta prochaine course'}</h2>
     <p class="home-next-name">${esc(event.name)}</p><p class="home-next-when">${esc(when(startsAt))} · ${esc(hour(startsAt))}</p>
     ${rows.length?`<dl class="home-next-rows">${rows.map(([key,value])=>`<div><dt>${esc(key)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>`:''}

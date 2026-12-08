@@ -48,14 +48,14 @@ test('a stream keeps its logo beside its name and time in a day of the month', (
   assert.doesNotMatch(css, /,\.cal-main \.cal-day \.cal-logo-text\{/);
 });
 
-test('race page: thin hour bars and « Couverture », the organisers manage crews on the « Équipages » page',async()=>{
+test('race page: thin hour bars and « Couverture », managers can manage crews directly from the race page',async()=>{
   const crews=read('front/app/crews.mjs');
   assert.match(crews,/hoursAxis\(event,departure\)/);
   assert.match(crews,/hoursCoverage\(event,departure,regs\)/);
-  assert.match(crews,/crew\.canManage&&!can\('crews'\)/);
+  assert.match(crews,/if\(crew\.canManage\)/);
   assert.doesNotMatch(crews,/renderAvailabilityTimeline/);
   const view=read('front/app/event-view.mjs');
-  assert.match(view,/label:'Gérer les équipages'/);
+  assert.match(view,/renderPilots\(event,departure,\{canCreateCrew:canCreateCrewOnDeparture/);
   const page=read('front/app/crews-page.mjs');
   assert.match(page,/data-action="crews-delete"/);
 });

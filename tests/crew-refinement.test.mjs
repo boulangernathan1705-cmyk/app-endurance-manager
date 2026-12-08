@@ -9,8 +9,8 @@ test('Course rend directement les équipages et pilotes du départ sur une seule
   const eventView = read('front/app/event-view.mjs');
   assert.match(crews, /crew-pilot-accordion-summary/);
   assert.match(crews, /crew-unified-card/);
-  assert.match(crews, /'Complet'/);
-  assert.match(crews, /'Places libres'/);
+  assert.match(crews, /'Fermé'/);
+  assert.match(crews, /'Ouvert'/);
   assert.match(crews, /Pilotes sans équipage/);
   assert.match(crews, /ux-course-crews-body/);
   assert.match(eventView, /renderPilots\(event,departure/);

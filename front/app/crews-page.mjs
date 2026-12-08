@@ -10,8 +10,13 @@ import {eventMinutes,raceFinishAt} from '../../shared/duration.mjs';
 import {raceDayGroups,LONG_RACE_HOURS} from '../timeline.mjs';
 import {waitingCrewEntries,belongsToCommunity} from '../admin-todo.mjs';
 import {scrollBehavior} from '../motion.mjs';
+import {crewReady,startStats,groupStarts,overviewStats,groupMatches,compareAvailability} from '../crews-overview.mjs';
 
 const DAY=86400000,HORIZON=14*DAY;
+const PERIOD_KEY='em-crews-period',PERIODS=['14','30','60','all'];
+function chosenPeriod(){try{const v=localStorage.getItem(PERIOD_KEY);if(PERIODS.includes(v))return v;}catch{}return '30';}
+function savePeriod(value){if(PERIODS.includes(value))try{localStorage.setItem(PERIOD_KEY,value);}catch{}}
+const periodHorizon=()=>chosenPeriod()==='all'?Infinity:Number(chosenPeriod())*DAY;
 const SIM_NAME={lmu:'LMU',iracing:'iRacing'};
 const SIMS_KEY='em-crews-sims',CATS_KEY='em-crews-categories';
 const dateFormat=new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',weekday:'short',day:'numeric',month:'short'});
@@ -60,7 +65,7 @@ function toggleCategory(category){
 function inCategories(start,categories){
   if(!categories.length)return start;
   const keep=new Set(categories);
-  const alone=start.alone.filter(pilot=>pilot.regs.some(reg=>keep.has(reg.category)));
+  const alone=start.alone.map(pilot=>{const regs=pilot.regs.filter(reg=>keep.has(reg.category));return {regs,main:regs.find(reg=>reg.status==='whole')||regs[0]};}).filter(pilot=>pilot.regs.length);
   return {...start,alone,crews:start.crews.filter(crew=>keep.has(crew.category)),requests:start.requests.filter(item=>keep.has(item.category))};
 }
 
@@ -80,7 +85,7 @@ function pilotsAlone(departure){
 }
 
 // Every start of the next two weeks with pilots or a request, the soonest first.
-export function crewStarts(now=Date.now()){
+export function crewStarts(now=Date.now(),horizon=HORIZON,{includeEmpty=false,focus=''}={}){
   const requests=state.crewRequests||[];
   const events=[...state.events.filter(event=>!event.archived),...otherEndurances()].filter(event=>event.format!=='solo');
   const starts=[];
@@ -88,10 +93,10 @@ export function crewStarts(now=Date.now()){
     const game=gameForEvent(event);
     for(const departure of event.departures||[]){
       const startsAt=Number(departure.startsAt);
-      if(!Number.isFinite(startsAt)||startsAt<=now||startsAt>now+HORIZON)continue;
+      if(!Number.isFinite(startsAt)||startsAt<=now||(startsAt>now+horizon&&departure.id!==focus))continue;
       const asked=requests.filter(item=>item.departureId===departure.id);
       const alone=pilotsAlone(departure),crews=(departure.crews||[]).filter(ourCrew);
-      if(!alone.length&&!crews.length&&!asked.length)continue;
+      if(!includeEmpty&&!alone.length&&!crews.length&&!asked.length)continue;
       starts.push({event,game,departure,startsAt,alone,crews,requests:asked});
     }
   }
@@ -180,27 +185,33 @@ function crewCard(start,crew){
   const {event,game,departure}=start;
   const regs=(crew.registrationIds||[]).map(id=>(departure.availability||[]).find(reg=>String(reg.id)===String(id))).filter(Boolean);
   // The padlock opens and closes the crew in one click, no confirmation (Nathan 2026-11-01).
-  const label=crew.locked?'🔒 Complet':'🔓 Ouvert';
+  const label=crew.locked?'🔒 Fermé':'🔓 Ouvert';
   const status=crew.canManage
-    ?`<button type="button" class="crews-chip crews-lock ${crew.locked?'is-ok':'is-warn'}" data-action="crews-lock" data-id="${esc(crew.id)}" data-version="${esc(crew.version)}" data-locked="${crew.locked?'1':'0'}" aria-pressed="${crew.locked?'true':'false'}" data-tip="${crew.locked?'Rouvrir l’équipage':'Marquer l’équipage complet'}" aria-label="${esc(`${crew.name} : ${crew.locked?'complet, cliquer pour le rouvrir':'ouvert, cliquer pour le marquer complet'}`)}">${label}</button>`
+    ?`<button type="button" class="crews-chip crews-lock ${crew.locked?'is-ok':'is-warn'}" data-action="crews-lock" data-id="${esc(crew.id)}" data-version="${esc(crew.version)}" data-locked="${crew.locked?'1':'0'}" aria-pressed="${crew.locked?'true':'false'}" data-tip="${crew.locked?'Rouvrir l’équipage':'Fermer aux inscriptions libres'}" aria-label="${esc(`${crew.name} : ${crew.locked?'fermé, cliquer pour le rouvrir':'ouvert, cliquer pour le fermer'}`)}">${label}</button>`
     :`<span class="crews-chip ${crew.locked?'is-ok':'is-warn'}">${label}</span>`;
   const manage=crew.canManage?`<button type="button" class="link-button crews-manage" data-action="edit-crew" data-id="${esc(crew.id)}" data-event="${esc(event.id)}" data-game="${game}" aria-label="Gérer l’équipage ${esc(crew.name)}">Gérer</button><details class="crews-more"><summary aria-label="Autres actions pour ${esc(crew.name)}">⋯</summary><button type="button" class="danger-link crews-manage" data-action="crews-delete" data-id="${esc(crew.id)}" data-version="${esc(crew.version)}" data-name="${esc(crew.name)}" aria-label="Supprimer l’équipage ${esc(crew.name)}">Supprimer</button></details>`:'';
   // A complete crew that covers the race is done: on a phone it keeps its names and « Couverture », without the bars.
-  const done=crew.locked&&regs.length>0&&!gaps(event,departure,regs).length;
-  return `<article class="crews-crew${done?' is-done':''}">
-    <div class="crews-crew-head">${communityTag(crew)}<span class="crews-cat">${logo(crew.category)}</span><strong>${esc(crew.name)}</strong><small>${carLabel(crew.car,'Voiture à choisir')}</small>${status}${manage}</div>
+  const done=crewReady(event,departure,crew);
+  const readiness=`<span class="crews-chip ${done?'is-ok':'is-warn'}">${done?'Prêt':'À compléter'}</span>`;
+  const moveTargets=crew.canManage&&!event.officialScheduleStatus?(event.departures||[]).filter(d=>d.id!==departure.id&&!d.tbd&&Number(d.startsAt)>Date.now()):[];
+  const move=moveTargets.length?`<label class="crews-add"><span class="sr-only">Changer le départ de ${esc(crew.name)}</span><select data-crews-move data-id="${esc(crew.id)}" data-version="${esc(crew.version)}"><option value="">Changer de départ…</option>${moveTargets.map(d=>`<option value="${esc(d.id)}">${esc(day(d.startsAt))} · ${esc(hour(d.startsAt))}</option>`).join('')}</select></label>`:'';
+  const transferEnabled=typeof crew.selfJoinAllowed==='boolean'&&crew.canManage&&!event.officialScheduleStatus;
+  const targets=start.crews.filter(target=>target.id!==crew.id&&target.canManage&&target.category===crew.category);
+  const transfer=reg=>transferEnabled?`<label class="crews-add crews-roster-action"><span class="crews-roster-name"> ${esc(reg.name)}</span><select aria-label="Affectation de ${esc(reg.name)}" data-crews-transfer data-source="${esc(crew.id)}" data-version="${crew.version}" data-registration="${esc(reg.id)}"><option value="">Actions pilote…</option><option value="remove">Retirer de l’équipage</option>${targets.map(target=>`<option value="${esc(target.id)}|${target.version}">Transférer vers ${esc(target.name)}</option>`).join('')}</select></label>`:'';
+  return `<article class="crews-crew${done?' is-done':''}" ${crew.canManage&&!event.officialScheduleStatus&&(!crew.locked||transferEnabled)?`data-crews-drop="${esc(crew.id)}"`:''}>
+    <div class="crews-crew-head">${communityTag(crew)}<span class="crews-cat">${logo(crew.category)}</span><strong>${esc(crew.name)}</strong><small>${carLabel(crew.car,'Voiture à choisir')}</small>${status}${readiness}${manage}${move}</div>
     ${done?`<p class="crews-names">${esc(regs.map(reg=>reg.name).join(' · '))}</p>`:''}
-    ${regs.length?`${hoursAxis(event,departure)}${regs.map(reg=>`<div class="crews-line"><span>${crew.community?esc(reg.name):pilotLabel(reg)}</span>${hoursBar(event,departure,reg)}</div>`).join('')}${coverage(event,departure,regs)}`:'<p class="crews-empty">Aucun pilote</p>'}
+    ${regs.length?`${hoursAxis(event,departure)}${regs.map(reg=>`<div class="crews-line"><span>${crew.community?esc(reg.name):pilotLabel(reg)}</span>${hoursBar(event,departure,reg)}</div>${transfer(reg)}`).join('')}${coverage(event,departure,regs)}`:'<p class="crews-empty">Aucun pilote</p>'}
   </article>`;
 }
 function pilotCard(start,{main,regs}){
   const {event,departure,crews}=start;
   const categories=regs.map(reg=>reg.category);
   // « Ajouter à… »: the open crews of one of his categories.
-  const open=crews.filter(crew=>!crew.locked&&crew.canManage&&categories.includes(crew.category));
+  const open=event.officialScheduleStatus?[]:crews.filter(crew=>(!crew.locked||typeof crew.selfJoinAllowed==='boolean')&&crew.canManage&&categories.includes(crew.category));
   const add=open.length?`<label class="crews-add"><span class="sr-only">Ajouter ${esc(main.name)} à un équipage</span><select data-crews-add>${['<option value="">Ajouter à…</option>',...open.map(crew=>{const reg=regs.find(item=>item.category===crew.category);return `<option value="${esc(crew.id)}|${esc(reg.id)}|${crew.version}">${esc(crew.name)} · ${esc(crew.category)}</option>`;})].join('')}</select></label>`:'';
-  return `<div class="crews-pilot">
-    <label class="crews-pick"><input type="checkbox" data-crews-pick value="${esc(regs.map(reg=>reg.id).join(','))}" data-category="${esc(main.category)}"><span>${communityTag(main)}<strong>${esc(main.name)}</strong> ${categories.map(category=>`<span class="crews-cat">${logo(category)}</span>`).join('')}</span></label>
+  return `<div class="crews-pilot" ${open.length?'draggable="true" data-crews-drag':''}>
+    <label class="crews-pick"><input type="checkbox" data-crews-pick value="${esc(regs.map(reg=>reg.id).join(','))}" data-category="${esc(main.category)}" data-categories="${esc(JSON.stringify(categories))}"><span>${communityTag(main)}<strong>${esc(main.name)}</strong> ${categories.map(category=>`<span class="crews-cat">${logo(category)}</span>`).join('')}</span></label>
     ${add}
     ${pilotMeta(event,departure,main)}
     ${hoursBar(event,departure,main)}
@@ -242,41 +253,74 @@ function when(start){
 }
 function startCard(start,focus){
   const {event,game,departure,alone,crews,requests}=start;
-  const todo=alone.length+requests.length;
+  const stats=startStats(start),todo=stats.pilots+stats.requests+stats.incomplete;
   const open=event.otherGame||game!==activeGame?`<a class="link-button" href="/${game}/#event=${esc(event.id)}">Ouvrir la course →</a>`:button('open','Ouvrir la course →',`data-id="${esc(event.id)}"`,'link-button');
-  const pick=alone.length?`<button type="button" class="primary-button crews-create" data-crews-create data-event="${esc(event.id)}" data-game="${game}" data-departure="${esc(departure.id)}" disabled>Créer un équipage</button>`:'';
+  const pick=event.officialScheduleStatus?'':`<button type="button" class="primary-button crews-create" data-crews-create data-crew-builder-open data-event="${esc(event.id)}" data-game="${game}" data-departure="${esc(departure.id)}">Créer un équipage</button>`;
   return `<details class="crews-start is-${game}${focus===departure.id?' is-focus':''}" id="crews-${esc(departure.id)}" ${todo||focus===departure.id?'open':''}>
-    <summary><span class="crews-sim">${SIM_NAME[game]}</span><strong>${esc(event.name)}</strong><span class="crews-when">${esc(when(start))}</span>${gauge(start)}</summary>
+    <summary><strong class="crews-when">${esc(when(start))}</strong>${gauge(start)}<span class="crews-start-readiness">${stats.incomplete?esc(plural(stats.incomplete,'équipage')+' à compléter'):''}${stats.ready?` · ${esc(plural(stats.ready,'équipage')+' prêt'+(stats.ready>1?'s':''))}`:''}</span></summary>
     ${requests.map(request=>requestRecap(start,request)).join('')}
     <div class="crews-cols">
-      <section><h3>Équipages · ${crews.length}</h3>${crews.length?crews.map(crew=>crewCard(start,crew)).join(''):'<p class="crews-empty">Aucun équipage pour l’instant.</p>'}</section>
       <section><h3>Sans équipage · ${alone.length}</h3>${alone.map(pilot=>pilotCard(start,pilot)).join('')||'<p class="crews-empty">Personne.</p>'}
         <div class="crews-actions">${pick}${open}</div></section>
+      <section><h3>Équipages · ${crews.length}</h3>${crews.length?crews.map(crew=>crewCard(start,crew)).join(''):'<p class="crews-empty">Aucun équipage pour l’instant.</p>'}</section>
     </div>
   </details>`;
+}
+
+const formatMinutes=minutes=>minutes%60?`${Math.floor(minutes/60)}h${String(minutes%60).padStart(2,'0')}`:`${minutes/60}h`;
+function compareTable(group,category){
+  const result=compareAvailability(group.event,group.starts.map(start=>start.departure),category);
+  if(!result.rows.length)return '<p class="crews-empty">Aucune disponibilité renseignée dans cette catégorie.</p>';
+  const labels={whole:'Course entière',partial:'Disponibilité partielle',unavailable:'Indisponible',unknown:'Non renseigné'};
+  const chunks=[];
+  for(let offset=0;offset<result.starts.length;offset+=3){
+    const starts=result.starts.slice(offset,offset+3);
+    chunks.push(`<table class="crews-compare-table"><caption class="sr-only">Disponibilités – ${esc(category)}</caption><thead><tr><th scope="col">Pilotes</th>${starts.map(dep=>`<th scope="col">${esc(day(dep.startsAt))}<br>${esc(hour(dep.startsAt))}</th>`).join('')}</tr></thead><tbody>${result.rows.map(row=>`<tr><th scope="row">${esc(row.name)}</th>${row.cells.slice(offset,offset+3).map(cell=>`<td><span class="crews-compare-cell is-${cell.kind}" title="${labels[cell.kind]}" aria-label="${labels[cell.kind]}${cell.kind==='unknown'?'':', '+formatMinutes(cell.minutes)}">${cell.kind==='unknown'?'—':formatMinutes(cell.minutes)}</span></td>`).join('')}</tr>`).join('')}</tbody><tfoot><tr><th scope="row">Disponibles</th>${result.totals.slice(offset,offset+3).map(total=>`<td>${total.pilots}</td>`).join('')}</tr><tr><th scope="row">Total heures</th>${result.totals.slice(offset,offset+3).map(total=>`<td>${formatMinutes(total.minutes)}</td>`).join('')}</tr></tfoot></table>`);
+  }
+  return chunks.join('')+'<p class="crews-compare-legend"><span>Entière</span><span>Partielle</span><span>Indisponible (0h)</span><span>Non renseigné (—)</span></p><p class="crews-empty">Le total d’heures ne garantit pas la couverture de la course.</p>';
+}
+function comparison(group){
+  const timed=group.starts.filter(start=>!start.departure.tbd&&!start.departure.hideClock);
+  if(timed.length<2)return '';
+  const categories=group.event.categories||[];
+  if(!categories.length)return '';
+  const key=group.game+':'+group.event.id,remembered=state.crewsCompareCategories?.[key];
+  const category=categories.includes(remembered)?remembered:categories.find(c=>chosenCategories().includes(c))||categories[0];
+  return `<details class="crews-comparison" id="crews-compare-${esc(group.event.id)}"><summary>Comparer les disponibilités</summary><label class="crews-compare-filter">Catégorie <select data-crews-compare data-event="${esc(group.event.id)}" data-game="${group.game}">${categories.map(c=>`<option value="${esc(c)}" ${c===category?'selected':''}>${esc(c)}</option>`).join('')}</select></label><div data-crews-compare-body>${compareTable(group,category)}</div></details>`;
+}
+function eventCard(group,focus){
+  const {event,game,starts,stats}=group;
+  const todo=stats.pilots+stats.requests+stats.incomplete;
+  const id='crews-event-'+event.id;
+  const open=starts.some(start=>start.departure.id===focus)||todo>0;
+  return `<details class="crews-event is-${game}" id="${esc(id)}" ${open?'open':''}><summary><span class="crews-sim">${SIM_NAME[game]}</span><strong>${esc(event.name)}</strong><span class="crews-event-meta">${esc(plural(starts.length,'départ'))} · ${esc(plural(stats.pilots,'pilote'))} à affecter · ${stats.incomplete} à compléter · ${stats.ready} prêts${stats.requests?` · ${stats.requests} demandes`:''}</span></summary><div class="crews-event-body">${comparison(group)}${starts.map(start=>startCard(start,focus)).join('')}</div></details>`;
 }
 
 export function renderCrewsPage(focus=state.crewsFocus||'',{scroll=true}={}){
   if(state.access!=='member'||!can('crews')){state.page='home';return false;}
   state.page='crews';state.currentEventId=null;state.crewsFocus=focus;
-  const view=state.crewsView||'todo',sims=chosenSims(),all=crewStarts();
+  const savedFolds=new Map([...app.querySelectorAll('.crews-page details[id]')].map(fold=>[fold.id,fold.open]));
+  const view=state.crewsView||'todo',sims=chosenSims(),all=crewStarts(Date.now(),periodHorizon(),{includeEmpty:true,focus});
   const simStarts=all.filter(start=>sims.includes(start.game));
   const categoryList=[...new Set(simStarts.flatMap(start=>start.event.categories||[]))];
   const categories=chosenCategories().filter(category=>categoryList.includes(category));
-  const shownSims=simStarts.map(start=>inCategories(start,categories)).filter(start=>!categories.length||start.alone.length||start.crews.length||start.requests.length);
-  const todo=shownSims.filter(start=>start.alone.length||start.requests.length);
-  const starts=view==='todo'&&!focus?todo:shownSims;
+  const shownSims=simStarts.filter(start=>!categories.length||(start.event.categories||[]).some(c=>categories.includes(c))).map(start=>inCategories(start,categories));
+  const groups=groupStarts(shownSims),stats=overviewStats(groups),todo=groups.filter(group=>groupMatches(group,'todo'));
+  const starts=groups.filter(group=>groupMatches(group,view)||group.starts.some(start=>start.departure.id===focus));
+  const kpis=[['pilots','Pilotes à affecter'],['requests','Demandes en attente'],['incomplete','Équipages à compléter'],['ready','Équipages prêts']].map(([key,label])=>`<button type="button" class="crews-kpi ${view===key?'is-on':''}" data-action="crews-view" data-view="${view===key?'all':key}" aria-pressed="${view===key}"><strong>${stats[key]}</strong><span>${label}</span></button>`).join('');
   const requests=shownSims.flatMap(start=>start.requests.map(request=>({request,start})));
   const chip=(action,label,pressed,extra='')=>button(action,label,`${extra} aria-pressed="${pressed}"`,`event-filter-button crews-filter${pressed?' is-on':''}`);
-  const list=requests.length?`<section class="crews-requests" aria-label="Demandes d’équipage"><h2>Demandes d’équipage · ${requests.length}</h2>${requests.map(({request,start})=>`<div class="crews-request-row"><span><strong>${esc(request.requester)}</strong> demande l’équipage <strong>« ${esc(request.name)} »</strong> · ${esc(request.category)}${request.car?` · ${esc(request.car)}`:''}<small>${esc(start.event.name)} · ${esc(when(start))} · ${esc(ago(request.createdAt))}</small></span>${button('crews-see','Voir',`data-departure="${esc(start.departure.id)}" data-request="${esc(request.id)}"`,'primary-button')}</div>`).join('')}</section>`:'';
+  const list=requests.length&&(view==='todo'||view==='all'||view==='requests')?`<section class="crews-requests" aria-label="Demandes d’équipage"><h2>Demandes d’équipage · ${requests.length}</h2>${requests.map(({request,start})=>`<div class="crews-request-row"><span><strong>${esc(request.requester)}</strong> demande l’équipage <strong>« ${esc(request.name)} »</strong> · ${esc(request.category)}${request.car?` · ${esc(request.car)}`:''}<small>${esc(start.event.name)} · ${esc(when(start))} · ${esc(ago(request.createdAt))}</small></span>${button('crews-see','Voir',`data-departure="${esc(start.departure.id)}" data-request="${esc(request.id)}"`,'primary-button')}</div>`).join('')}</section>`:'';
   if(scroll||state.busy||app.querySelector('[data-crews-pick]:checked,[data-crew-builder-panel],form'))invalidateStaticHtml(app);
   commitStaticHtml(app,`<div class="crews-page" data-crews-page>
-    <div class="crews-head"><h1 class="page-title">ÉQUIPAGES</h1><p class="crews-lead">Les endurances des deux prochaines semaines.</p></div>
-    <div class="event-filter crews-filters" role="group" aria-label="Filtrer les départs">${chip('crews-view',`À former · ${todo.length}`,view==='todo','data-view="todo"')}${chip('crews-view',`Tous les départs · ${shownSims.length}`,view==='all','data-view="all"')}<span class="crews-sep" aria-hidden="true"></span>${['lmu','iracing'].map(sim=>chip('crews-sim',`<i aria-hidden="true"></i>${SIM_NAME[sim]}`,sims.includes(sim),`data-sim="${sim}" data-sim-color="${sim}"`)).join('')}${categoryList.length>1?`<span class="crews-sep" aria-hidden="true"></span>${chip('crews-category','Toutes catégories',!categories.length,'data-category=""')}${categoryList.map(category=>chip('crews-category',esc(category),categories.includes(category),`data-category="${esc(category)}"`)).join('')}`:''}<span class="crews-filters-hint">Tes filtres sont gardés pour la prochaine fois.</span></div>
+    <div class="crews-head"><h1 class="page-title">ÉQUIPAGES</h1><p class="crews-lead">Organiser les prochaines endurances de ta communauté.</p></div><div class="crews-kpis">${kpis}</div>
+    <div class="event-filter crews-filters" role="group" aria-label="Filtrer les départs">${chip('crews-view',`À traiter · ${todo.length}`,view==='todo','data-view="todo"')}${chip('crews-view',`Toutes les courses · ${groups.length}`,view==='all','data-view="all"')}<label class="crews-period"><span class="sr-only">Période</span><select data-crews-period>${PERIODS.map(v=>`<option value="${v}" ${v===chosenPeriod()?'selected':''}>${v==='all'?'Toutes les dates':v+' jours'}</option>`).join('')}</select></label><span class="crews-sep" aria-hidden="true"></span>${['lmu','iracing'].map(sim=>chip('crews-sim',`<i aria-hidden="true"></i>${SIM_NAME[sim]}`,sims.includes(sim),`data-sim="${sim}" data-sim-color="${sim}"`)).join('')}${categoryList.length>1?`<span class="crews-sep" aria-hidden="true"></span>${chip('crews-category','Toutes catégories',!categories.length,'data-category=""')}${categoryList.map(category=>chip('crews-category',esc(category),categories.includes(category),`data-category="${esc(category)}"`)).join('')}`:''}<span class="crews-filters-hint">Tes filtres sont gardés pour la prochaine fois.</span></div>
     ${list}
-    ${starts.length?starts.map(start=>startCard(start,focus)).join(''):`<p class="crews-done">${shownSims.length?'✓ Tout le monde a un équipage sur les deux prochaines semaines.':'Aucun pilote inscrit sur les deux prochaines semaines.'}</p>`}
+    ${starts.length?starts.map(group=>eventCard(group,focus)).join(''):'<p class="crews-done">Aucune course ne correspond à ces filtres.</p>'}
     <div id="crew-builder-root"></div>
-  </div>`,JSON.stringify([state.access,state.user?.id,state.community?.id,state.permissions,state.manager]),{regions:'.crews-filters,.crews-requests,.crews-start'});
+  </div>`,JSON.stringify([state.access,state.user?.id,state.community?.id,state.permissions,state.manager]),{regions:'.crews-kpis,.crews-filters,.crews-requests,.crews-event'});
+  for(const fold of app.querySelectorAll('.crews-page details[id]'))if(savedFolds.has(fold.id))fold.open=savedFolds.get(fold.id);
+  if(focus){const target=document.getElementById('crews-'+focus);if(target){target.open=true;const group=target.closest('.crews-event');if(group)group.open=true;}}
   notifyRender();
   if(focus&&scroll)requestAnimationFrame(()=>document.getElementById(`crews-${focus}`)?.scrollIntoView({block:'start',behavior:scrollBehavior()}));
   return true;
@@ -312,24 +356,69 @@ export async function crewsAction(action,target){
 if(typeof document!=='undefined'){
   document.addEventListener('change',async event=>{
     const field=event.target;
+    if(field.matches?.('[data-crews-period]')){savePeriod(field.value);renderCrewsPage('');return;}
+    if(field.matches?.('[data-crews-compare]')){
+      state.crewsCompareCategories??={};state.crewsCompareCategories[field.dataset.game+':'+field.dataset.event]=field.value;
+      const starts=crewStarts(Date.now(),periodHorizon(),{includeEmpty:true,focus:state.crewsFocus}).filter(start=>start.game===field.dataset.game&&start.event.id===field.dataset.event);
+      if(starts.length)field.closest('.crews-comparison').querySelector('[data-crews-compare-body]').innerHTML=compareTable({event:starts[0].event,starts},field.value);
+      return;
+    }
+    if(field.matches?.('[data-crews-move]')&&field.value){
+      if(!confirm('Déplacer cet équipage et tous ses pilotes ? Les disponibilités du nouveau départ seront vérifiées.')){field.value='';return;}
+      field.disabled=true;state.busy=true;
+      try{await api('/api/crews/'+field.dataset.id,'PATCH',{departureId:field.value,version:Number(field.dataset.version)});state.crewsFocus=field.value;invalidateOtherEndurances();document.dispatchEvent(new CustomEvent('endurance:refresh'));}catch(error){showError(error);}finally{state.busy=false;field.disabled=false;field.value='';}return;
+    }
+    if(field.matches?.('[data-crews-transfer]')&&field.value){
+      const [targetCrewId,targetVersion]=field.value.split('|');
+      if(!confirm(targetCrewId==='remove'?'Retirer ce pilote ? Son inscription sera conservée.':'Transférer ce pilote vers cet équipage ?')){field.value='';return;}
+      field.disabled=true;state.busy=true;
+      try{const path=`/api/crews/${field.dataset.source}/members/${field.dataset.registration}`,version=Number(field.dataset.version);await api(path,targetCrewId==='remove'?'DELETE':'PATCH',targetCrewId==='remove'?{version}:{version,targetCrewId,targetVersion:Number(targetVersion)});invalidateOtherEndurances();document.dispatchEvent(new CustomEvent('endurance:refresh'));}catch(error){showError(error);}finally{state.busy=false;field.disabled=false;field.value='';}
+      return;
+    }
     if(field.matches?.('[data-crews-pick]')){
       const card=field.closest('.crews-start'),create=card?.querySelector('[data-crews-create]');
       if(!create)return;
-      const picked=[...card.querySelectorAll('[data-crews-pick]:checked')];
-      create.disabled=!picked.length;
+      let picked=[...card.querySelectorAll('[data-crews-pick]:checked')];
+      const common=items=>items.length?JSON.parse(items[0].dataset.categories).filter(c=>items.every(item=>JSON.parse(item.dataset.categories).includes(c))):[];
+      if(picked.length&&!common(picked).length){field.checked=false;picked=[...card.querySelectorAll('[data-crews-pick]:checked')];showError(Error('Sélectionne des pilotes ayant au moins une catégorie en commun.'));}
       create.textContent=picked.length?`Créer un équipage avec ${plural(picked.length,'pilote')}`:'Créer un équipage';
-      if(picked.length){create.dataset.crewBuilderOpen='';create.dataset.registrations=picked.map(item=>item.value).join(',');create.dataset.category=picked[0].dataset.category;create.dataset.step='1';}
-      else delete create.dataset.crewBuilderOpen;
+      if(picked.length){create.dataset.registrations=picked.map(item=>item.value).join(',');create.dataset.category=common(picked)[0];create.dataset.step='1';}
+      else{delete create.dataset.registrations;delete create.dataset.category;delete create.dataset.step;}
       return;
     }
     if(field.matches?.('[data-crews-add]')&&field.value){
       const [crewId,registrationId,version]=field.value.split('|');
-      field.disabled=true;
+      if(!confirm('Affecter ce pilote ? Ses inscriptions concurrentes pourront être retirées.')){field.value='';return;}
+      field.disabled=true;state.busy=true;
       try{
         await api(`/api/crews/${crewId}/members`,'POST',{registrationId,version:Number(version)});
         invalidateOtherEndurances();
         document.dispatchEvent(new CustomEvent('endurance:refresh'));
-      }catch(error){field.disabled=false;field.value='';showError(error);}
+      }catch(error){field.disabled=false;field.value='';showError(error);}finally{state.busy=false;}
     }
+  });
+  let dragged=null;
+  document.addEventListener('dragstart',event=>{
+    const pilot=event.target.closest?.('[data-crews-drag]');
+    if(!pilot)return;
+    if(!event.dataTransfer||!matchMedia('(pointer:fine)').matches){event.preventDefault();return;}
+    const select=pilot.querySelector('[data-crews-add]');
+    if(!select)return;
+    dragged={select,start:pilot.closest('.crews-start')};
+    event.dataTransfer.effectAllowed='move';event.dataTransfer.setData('text/plain','em-crew-pilot');
+  });
+  function dropOption(event){
+    const target=event.target.closest?.('[data-crews-drop]');
+    if(!dragged||!target||target.closest('.crews-start')!==dragged.start)return null;
+    const option=[...dragged.select.options].find(item=>item.value.split('|')[0]===target.dataset.crewsDrop);
+    return option?{target,option}:null;
+  }
+  document.addEventListener('dragover',event=>{const match=dropOption(event);if(match){event.preventDefault();if(event.dataTransfer)event.dataTransfer.dropEffect='move';match.target.classList.add('is-drop-target');}});
+  document.addEventListener('dragleave',event=>event.target.closest?.('[data-crews-drop]')?.classList.remove('is-drop-target'));
+  const clearDrag=()=>{dragged=null;document.querySelectorAll('.crews-page .is-drop-target').forEach(item=>item.classList.remove('is-drop-target'));};
+  document.addEventListener('dragend',clearDrag);
+  document.addEventListener('drop',event=>{
+    const match=dropOption(event);if(!match)return;
+    event.preventDefault();const select=dragged.select;select.value=match.option.value;clearDrag();select.dispatchEvent(new Event('change',{bubbles:true}));
   });
 }

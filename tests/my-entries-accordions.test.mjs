@@ -4,13 +4,14 @@ import {readFileSync} from 'node:fs';
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url),'utf8');
 
-test('Mes inscriptions présente les trois blocs en colonnes, sans cadres imbriqués',()=>{
+test('Mes inscriptions reste personnelle, avec disponibilités dépliables et accès ciblés',()=>{
   const view=read('front/app/entries-view.mjs');
-  assert.match(view,/column\('Mon équipage',members\.length,ownCrewBody\)/);
-  assert.match(view,/column\('Autres équipages',otherCrews\.length,otherCrewsBody\)/);
-  assert.match(view,/column\('Pilotes sans équipage',freePilots\.length,unassignedBody\)/);
-  assert.match(view,/my-entry-columns/);
-  assert.doesNotMatch(view,/contentAccordion/);
+  assert.match(view,/my-entry-availability/);
+  assert.match(view,/Mon équipage/);
+  assert.match(view,/registrationId:reg.id/);
+  assert.match(view,/my-managed-entries/);
+  assert.doesNotMatch(view,/Autres équipages|Pilotes sans équipage|my-entry-collective/);
+  assert.doesNotMatch(view,/<details class="native-my-entry-card/);
 });
 
 test('les modules internes sont importés sous une seule adresse (pas de doublon ?v=)',()=>{

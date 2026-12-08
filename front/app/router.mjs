@@ -4,7 +4,7 @@
 import {fusedTdzHome,setHomeView,setHomeFilters,resetHomeDate,homeView,homeFilters} from './tdz-home-state.mjs';
 import {app,state,activeGame,loadArchive,showError,can,ensureTimeAttackFresh} from './core.mjs';
 
-const EVENT_HASH=/^#event=([a-f0-9-]{36})$/;
+import {eventTarget,eventHash} from '../event-links.mjs';
 const ENTRIES_HASH='#inscriptions';
 const SOLO_HASH='#solo';
 // « Accueil » (#accueil); its first address, #semaine, still leads there.
@@ -22,8 +22,8 @@ function saveHomeHistory(){if(location.hash.toLowerCase()===WEEK_HASH&&state.pag
 function restoreHome(snapshot){setHomeView(snapshot.view);setHomeFilters(snapshot.filters);state.weekOffset=snapshot.weekOffset;state.calendarShift=snapshot.calendarShift;state.calendarMonth=snapshot.calendarMonth;state.calendarDay=snapshot.calendarDay;state.calendarStep=0;homeScroll=snapshot.scroll||0;}
 
 export function routeFromLocation(){
-  const match=location.hash.match(EVENT_HASH);
-  if(match)return {page:'event',eventId:match[1]};
+  const match=eventTarget(location.hash);
+  if(match)return match;
   // Shared links are often typed by hand (#SOLO, #Inscriptions): the case does not matter.
   const hash=location.hash.toLowerCase();
   // Older links to the calendar (/lmu/#solo) show its own address.
@@ -42,7 +42,7 @@ export function routeFromLocation(){
 
 function addressFor(detail){
   const here=location.pathname+location.search;
-  if(detail.page==='event'&&detail.eventId)return `${here}#event=${detail.eventId}`;
+  if(detail.page==='event'&&detail.eventId)return here+eventHash(detail.eventId,state.eventLinkFocus||{});
   if(detail.page==='my-entries')return `${here}${ENTRIES_HASH}`;
   if(detail.page==='week')return `${here}${WEEK_HASH}`;
   if(detail.page==='time-attack')return `${here}#time-attack`;
@@ -61,9 +61,15 @@ export async function applyRoute(route,message=''){
     // A shared link can point to a past race: fetch the archive before giving up.
     if(!state.events.some(event=>event.id===route.eventId)&&!state.archiveLoaded)await loadArchive();
     if(state.events.some(event=>event.id===route.eventId)){
-      state.currentEventId=route.eventId;state.selectedDepartureId=null;state.eventSection='race';
+      const event=state.events.find(item=>item.id===route.eventId);
+      const departure=(event.departures||[]).find(d=>route.crewId&&(d.crews||[]).some(c=>c.id===route.crewId))||(event.departures||[]).find(d=>d.id===route.departureId);
+      state.currentEventId=route.eventId;state.selectedDepartureId=departure?.id||null;state.eventSection='race';state.planningDay=null;state.planningWindow=null;
+      state.eventLinkFocus={departureId:departure?.id,crewId:route.crewId,registrationId:route.registrationId,view:route.view};
+      if(departure&&route.crewId&&(departure.crews||[]).some(crew=>crew.id===route.crewId)){state.crewManuallyClosed?.delete(route.crewId);state.crewManagementOpen.add(route.crewId);}
+      if(departure&&can('crews'))state.categoryEntryPeek=event.id;
       state.drafts={};state.pendingCrewJoin=null;state.registrationOpen.clear();
       views.renderEvent(message);
+      if(departure||route.view)await views.focusEventTarget?.(event,departure,route);
       return;
     }
     history.replaceState(null,'',location.pathname+location.search);
