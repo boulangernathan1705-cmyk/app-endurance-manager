@@ -153,6 +153,7 @@ test('recap towers: pictograms on the poster, own strip, closest target and inde
  await sheet.locator('.ta-gallery-thumb').first().click();
  await expect(page.locator('.ta-image-dialog')).toBeVisible();
  await page.locator('[data-ta-close-image]').click();
+ await expect(page.locator('.ta-image-dialog')).toBeHidden();
  // Phone: the towers stack, the tabs stay on one line and nothing overflows.
  await page.locator('[data-ta-live-view="current"]').click();
  await page.setViewportSize({width:390,height:844});

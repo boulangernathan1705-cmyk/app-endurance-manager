@@ -363,7 +363,7 @@ function renderLiveTimeAttack(){
  const tab=([value,label,sim])=>'<button type="button" class="ta-tab" data-ta-live-view="'+value+'" aria-pressed="'+(liveView===value)+'"'+(sim?' style="'+simStyle(sim)+'"':'')+'>'+(sim?'<i aria-hidden="true"></i>':'')+esc(label)+'</button>';
  const tool=(value,icon,label)=>'<button type="button" class="ta-tool" data-ta-live-view="'+value+'" aria-pressed="'+(liveView===value)+'" aria-label="'+label+'">'+taIcon(icon)+'<span>'+label+'</span></button>';
  const tabs='<nav class="ta-tabs" aria-label="Time Attack">'+[['current','Récapitulatif'],...simulatorTabs(active)].map(tab).join('')+'<span class="ta-tabs-gap"></span>'+tool('archive','archive','Archives')+(canManageTimeAttack()?tool('manage','key','Gestion'):'')+'</nav>';
- app.innerHTML='<section id="ta-top" tabindex="-1" class="ta-page ta-live '+(liveView.startsWith('sim:')?'ta-sim-page':historical?'ta-archive-page':managing?'ta-manage-page':'ta-recap-page')+'">'+header(active)+tabs+(liveView.startsWith('sim:')||(liveView==='current'&&active.length)?'':messageLine())+content+'<dialog class="ta-image-dialog"><button type="button" class="secondary-button" data-ta-close-image aria-label="Fermer">Fermer ×</button><img alt="Capture du combo agrandie"></dialog></section>';
+ app.innerHTML='<section id="ta-top" tabindex="-1" class="ta-page ta-live '+(liveView.startsWith('sim:')?'ta-sim-page':historical?'ta-archive-page':managing?'ta-manage-page':'ta-recap-page')+'">'+header(active)+tabs+(liveView.startsWith('sim:')||(liveView==='current'&&active.length)?'':messageLine())+content+'<dialog class="ta-image-dialog"><form method="dialog"><button type="submit" class="secondary-button" data-ta-close-image aria-label="Fermer">Fermer ×</button></form><img alt="Capture du combo agrandie"></dialog></section>';
  notifyRender();
  if(historical&&liveArchive&&!archived&&!liveMessage)void loadLiveArchive();
  return true;
@@ -413,7 +413,7 @@ app.addEventListener('click',e=>{
  const t=e.target.closest('[data-ta-live-view],[data-ta-live-open],[data-ta-lap-choice],[data-ta-lap-close],[data-ta-open-archive],[data-ta-image],[data-ta-close-image]');
  if(!t)return;
  if(t.hasAttribute('data-ta-image')){const dialog=app.querySelector('.ta-image-dialog');dialog.querySelector('img').src=t.dataset.taImage;dialog.showModal();return;}
- if(t.hasAttribute('data-ta-close-image')){t.closest('dialog').close();return;}
+ if(t.hasAttribute('data-ta-close-image'))return; // The dialog form closes it natively.
  const opener=liveLapOpen;
  if(t.hasAttribute('data-ta-live-view')||t.hasAttribute('data-ta-open-archive')){
   if(t.hasAttribute('data-ta-open-archive')){liveView='archive';liveFilter='';liveArchive=t.dataset.taOpenArchive;}else liveView=t.dataset.taLiveView;
