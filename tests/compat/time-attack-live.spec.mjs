@@ -167,7 +167,7 @@ test('multi-sim live cards, independent laps and four decoded PNG images',async(
   await expect(card.locator('.ta-deadline')).toHaveCount(0);
   expect(await card.locator('.ta-banner-signature').evaluate(el=>getComputedStyle(el).backgroundImage.includes('linear-gradient'))).toBeTruthy();
   expect(await card.locator('.ta-banner-signature').evaluate(el=>el.scrollHeight<=el.clientHeight+1&&el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
-  expect(Math.abs(bannerBox.width/bannerBox.height-4)).toBeLessThan(.03);
+  expect(Math.abs(bannerBox.width/bannerBox.height-3)).toBeLessThan(.03);
  }
  const [mobileA,mobileB]=await Promise.all([first.boundingBox(),second.boundingBox()]);
  expect(mobileB.y).toBeGreaterThan(mobileA.y+mobileA.height-1);
@@ -194,6 +194,8 @@ test('simulator tabs retain existing standings and do not request new data',asyn
  await page.locator('[data-ta-live-view="sim:acrally"]').first().click();
  await expect(page.locator('.ta-challenge')).toHaveCount(1);
  await expect(page.locator('.ta-detail-stats')).toContainText('1:20.500');
+ await expect(page.locator('.ta-action-strip .ta-submit')).toBeVisible();
+ expect(await page.locator('.ta-action-strip').evaluate(el=>el.getBoundingClientRect().bottom<=el.nextElementSibling.getBoundingClientRect().top+1)).toBeTruthy();
  await page.locator('[data-ta-live-view="sim:ams2"]').first().click();
  await expect(page.locator('.ta-challenge')).toHaveCount(1);
  await expect(page.locator('.ta-simulator-banner')).toHaveAttribute('src','/images/time-attack/ams2-time-attack.webp');

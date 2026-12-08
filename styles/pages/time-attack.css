@@ -342,62 +342,107 @@ html:has(.ta-live),body:has(.ta-live) {overflow-x:clip}
 
 #app .ta-world-record .ta-wr-driver { display:block; margin-top:4px; color:var(--em-accent); font-size:var(--em-text-sm); font-weight:700; overflow-wrap:anywhere; }
 
-/* Time Attack redesign: community standings first, full-width simulator views.
-   Keep the streamer artwork intact; the muted presentation is CSS only. */
-#app .ta-redesign .ta-tabs {gap:4px 20px;align-items:center;width:100%;border-bottom:1px solid var(--em-border)}
-#app .ta-redesign .ta-tabs button {font-weight:600;white-space:normal}
-#app .ta-redesign .ta-tabs button[aria-pressed=true] {border-bottom-color:var(--em-muted)}
-#app .ta-redesign .ta-challenge .ta-art {aspect-ratio:auto;height:clamp(96px,9vw,120px)}
-#app .ta-redesign .ta-challenge .ta-simulator-banner {height:100%;width:100%;aspect-ratio:auto;object-fit:cover;filter:saturate(.45) brightness(.58) contrast(.9)}
-#app .ta-redesign .ta-banner-signature {background:linear-gradient(90deg,rgba(18,20,24,.24),rgba(18,20,24,.72));border-right:0;justify-content:flex-start;align-items:flex-end}
-#app .ta-redesign .ta-banner-sim {max-width:100%;text-align:left;color:#f0f1f3;font-size:clamp(15px,1.8vw,22px)}
-#app .ta-redesign .ta-challenge .ta-art:not(:has(img)) {height:auto;min-height:56px}
-#app .ta-redesign .ta-line:not(.ta-table-head):is(.ta-top-1,.ta-top-2,.ta-top-3) {background:transparent}
-#app .ta-redesign .ta-line.ta-own {background:color-mix(in srgb,var(--em-muted) 9%,var(--em-panel));box-shadow:inset 2px 0 var(--em-muted)}
-#app .ta-redesign .ta-world-record .ta-wr-driver {color:var(--em-text-strong)}
-#app .ta-redesign .ta-challenge .ta-submit {background:var(--em-panel-2);border-color:var(--em-border)}
-#app .ta-redesign .ta-shortcuts button {border-left-color:var(--em-border)}
-#app .ta-redesign .ta-detail-link {justify-self:start;min-height:36px;border:0;background:none;color:var(--em-text);padding:4px 0;text-align:left;box-shadow:none;font-size:var(--em-text-sm)}
-#app .ta-redesign .ta-detail-link:hover {text-decoration:underline}
-#app .ta-redesign .ta-participation {border:1px solid var(--em-border);border-radius:var(--em-radius-md);min-width:0}
+
+/* Time Attack — competition identity. Artwork is the original TDZ commission.
+   Colour follows the simulator, but only on the active tab, primary actions
+   and key competition data; neutral surfaces keep the standings readable. */
+#app .ta-redesign .ta-month-banner {padding:8px 0 12px;gap:12px}
+#app .ta-redesign .ta-month-banner h1 {font-size:clamp(28px,4vw,42px);font-weight:900;letter-spacing:-.035em;line-height:1}
+#app .ta-redesign .ta-month-banner p {font-weight:650;letter-spacing:.04em}
+#app .ta-redesign .ta-heading {width:100%;min-width:0;box-sizing:border-box}
+#app .ta-redesign .ta-tabs {gap:6px;align-items:center;width:100%;min-width:0;max-width:100%;box-sizing:border-box;border:0;border-bottom:1px solid var(--em-border);padding:0 0 8px}
+#app .ta-redesign .ta-tabs button {min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere;white-space:normal;flex:0 1 auto;padding:10px 18px;font-weight:750;border:1px solid transparent;border-radius:6px;color:var(--em-muted);transition:background .15s,border-color .15s}
+#app .ta-redesign .ta-tabs button:hover {background:var(--em-panel-2);color:var(--em-text-strong)}
+#app .ta-redesign .ta-tabs button[aria-pressed=true] {background:var(--em-panel-2);color:var(--em-text-strong);border-color:var(--em-border);border-bottom:3px solid var(--em-text-strong)}
+#app .ta-redesign .ta-tabs [data-ta-live-view="sim:acrally"][aria-pressed=true] {border-bottom-color:#c18bcf}
+#app .ta-redesign .ta-tabs [data-ta-live-view="sim:ams2"][aria-pressed=true] {border-bottom-color:#d19a61}
+#app .ta-redesign .ta-tabs [data-ta-live-view="archive"] {margin-inline-start:auto}
+#app .ta-redesign .ta-tabs [data-ta-live-view="archive"],#app .ta-redesign .ta-tabs [data-ta-live-view="manage"] {font-weight:550;font-size:var(--em-text-sm)}
+#app .ta-redesign .ta-month-stats {padding:10px 0;gap:8px 18px;border-bottom:1px solid var(--em-border)}
+#app .ta-redesign .ta-month-stats > strong {font-size:clamp(19px,2.4vw,27px);font-weight:850;letter-spacing:-.025em}
+#app .ta-redesign .ta-month-stats > span strong {color:var(--em-text-strong);font-size:1.15em;font-variant-numeric:tabular-nums}
+#app .ta-redesign .ta-shortcuts {background:var(--em-panel);padding:4px 6px}
+#app .ta-redesign .ta-shortcuts button {border-left-color:var(--ta-accent);padding-block:3px}
+#app .ta-redesign .ta-shortcuts button strong {font-size:var(--em-text-sm)}
+#app .ta-redesign .ta-challenge {border-radius:8px;border-color:var(--em-border);border-top:2px solid var(--ta-accent)}
+#app .ta-redesign .ta-challenge .ta-art {aspect-ratio:3/1;height:auto;background:#111014;overflow:hidden}
+#app .ta-redesign .ta-challenge .ta-simulator-banner {height:100%;width:100%;aspect-ratio:3/1;object-fit:contain;filter:saturate(.74) brightness(.88) contrast(.96)}
+#app .ta-redesign .ta-banner-signature {background:linear-gradient(90deg,transparent 58%,rgba(12,13,16,.22));border:0;justify-content:flex-end;align-items:flex-end}
+#app .ta-redesign .ta-banner-sim {max-width:46%;text-align:right;color:#f1eef3;font-size:clamp(10px,1vw,13px);line-height:1.2;text-shadow:0 1px 5px #000;background:rgba(12,13,16,.72);padding:3px 6px;border-radius:3px;overflow-wrap:anywhere}
+#app .ta-redesign .ta-challenge .ta-art:not(:has(.ta-simulator-banner)) {height:auto;aspect-ratio:auto;min-height:64px}
+#app .ta-redesign .ta-art:not(:has(.ta-simulator-banner)) .ta-banner-sim {max-width:100%;font-size:var(--em-text-md)}
+#app .ta-redesign .ta-challenge .ta-hero-copy {padding:clamp(12px,1.6vw,22px);gap:10px}
+#app .ta-redesign .ta-hero h2 {font-size:clamp(21px,2.2vw,30px);font-weight:850;letter-spacing:-.025em}
+#app .ta-redesign .ta-combo-detail small {font-size:10px;font-weight:650;text-transform:uppercase;letter-spacing:.07em}
+#app .ta-redesign .ta-world-record {background:color-mix(in srgb,#c3a269 9%,var(--em-panel));border-left:3px solid #c3a269;padding:10px 12px;border-radius:0 5px 5px 0}
+#app .ta-redesign .ta-world-record .ta-detail-value {font-size:clamp(21px,2.4vw,32px);font-weight:850;letter-spacing:-.025em;color:var(--em-text-strong)}
+#app .ta-redesign .ta-world-record .ta-detail-icon {margin-block-start:calc((clamp(21px,2.4vw,32px)*1.2 - var(--ta-combo-icon-size))/2)}
+#app .ta-redesign .ta-world-record .ta-wr-driver {color:var(--em-text-strong);font-size:var(--em-text-sm);letter-spacing:0}
+#app .ta-redesign .ta-meta {font-size:var(--em-text-xs)}
+#app .ta-redesign .ta-detail-link {justify-self:stretch;min-height:44px;border:1px solid var(--ta-accent);border-radius:5px;background:color-mix(in srgb,var(--ta-accent) 15%,var(--em-panel));color:var(--em-text-strong);padding:9px 14px;text-align:center;box-shadow:none;font-size:var(--em-text-sm);font-weight:750}
+#app .ta-redesign .ta-detail-link:hover {background:color-mix(in srgb,var(--ta-accent) 24%,var(--em-panel))}
+#app .ta-redesign .ta-board {padding:clamp(10px,1.5vw,20px)}
+#app .ta-redesign .ta-board-head {padding-bottom:10px;border-bottom:1px solid var(--em-border);gap:6px 12px}
+#app .ta-redesign .ta-board h2 {font-weight:850;font-size:clamp(20px,2vw,27px);letter-spacing:-.025em}
+#app .ta-redesign .ta-board-meta {font-size:var(--em-text-xs)}
+#app .ta-redesign .ta-table-head {text-transform:uppercase;letter-spacing:.04em}
+#app .ta-redesign .ta-line:not(.ta-table-head) {padding-block:11px}
+#app .ta-redesign .ta-line .ta-time {font-size:clamp(15px,1.5vw,19px);font-weight:760;letter-spacing:-.025em}
+#app .ta-redesign .ta-line:not(.ta-table-head):is(.ta-top-2,.ta-top-3) {background:transparent}
+#app .ta-redesign .ta-line.ta-top-1 {background:color-mix(in srgb,var(--ta-accent) 9%,var(--em-panel));box-shadow:inset 2px 0 var(--ta-accent)}
+#app .ta-redesign .ta-line.ta-top-1 .ta-pos {color:var(--ta-accent);font-size:1.2em}
+#app .ta-redesign .ta-line.ta-top-1 .ta-time {font-weight:900}
+#app .ta-redesign .ta-line.ta-own {background:color-mix(in srgb,var(--ta-accent) 12%,var(--em-panel));box-shadow:inset 2px 0 var(--ta-accent)}
+#app .ta-redesign .ta-name small {color:var(--em-text-strong)}
+#app .ta-redesign .ta-quick-entry {border:1px solid var(--em-border);border-radius:5px;padding:7px 10px;color:var(--em-text-strong)}
+#app .ta-redesign .ta-challenge .ta-submit {background:var(--em-panel-2);border-color:var(--em-border);font-weight:750}
+#app .ta-redesign .ta-challenge .ta-submit:hover {border-color:var(--ta-accent)}
+#app .ta-redesign .ta-participation {border:1px solid var(--em-border);border-radius:8px;min-width:0}
 #app .ta-participation-row {display:grid;grid-template-columns:minmax(0,1.8fr) repeat(var(--ta-columns),minmax(0,1fr)) minmax(0,.7fr);gap:8px;align-items:center;padding:8px 4px;border-bottom:1px solid var(--em-border);font-size:var(--em-text-sm);font-variant-numeric:tabular-nums}
 #app .ta-participation-row > span {min-width:0;overflow-wrap:anywhere}
 #app .ta-participation-row > :not(:first-child) {text-align:center}
 #app .ta-participation-row:last-child {border-bottom:0}
-#app .ta-participation-head {color:var(--em-muted);font-weight:600;font-size:var(--em-text-xs)}
-#app .ta-participation-first {color:var(--em-text-strong);font-weight:700}
-#app .ta-redesign.ta-sim-page .ta-challenge .ta-art {height:clamp(140px,18vw,220px)}
-#app .ta-redesign.ta-sim-page .ta-banner-sim {font-size:clamp(20px,3vw,32px)}
-#app .ta-redesign.ta-sim-page .ta-challenge .ta-hero-copy {padding:var(--em-space-4)}
-#app .ta-redesign.ta-sim-page .ta-board h2 {font-size:var(--em-text-lg)}
-#app .ta-detail-stats {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;padding:var(--em-space-3);border-top:1px solid var(--em-border);background:var(--em-panel)}
-#app .ta-detail-stats > div {display:grid;gap:4px;min-width:0}
-#app .ta-detail-stats strong {font-size:clamp(18px,2.4vw,27px);font-variant-numeric:tabular-nums}
+#app .ta-participation-head {color:var(--em-muted);font-weight:650;font-size:var(--em-text-xs)}
+#app .ta-participation-first {color:var(--em-text-strong);font-weight:800}
+/* Simulator detail: large artwork, distinct combo data, personal performance,
+   one unmistakable call to action, then the full-width leaderboard. */
+#app .ta-redesign.ta-sim-page .ta-challenge .ta-art:has(.ta-simulator-banner) {aspect-ratio:3/1;max-height:340px}
+#app .ta-redesign.ta-sim-page .ta-challenge .ta-simulator-banner {height:100%;max-height:340px}
+#app .ta-redesign.ta-sim-page .ta-banner-sim {font-size:var(--em-text-sm)}
+#app .ta-redesign.ta-sim-page .ta-challenge .ta-hero-copy {padding:clamp(14px,2vw,28px)}
+#app .ta-redesign.ta-sim-page .ta-board h2 {font-size:clamp(23px,2.7vw,34px)}
+#app .ta-detail-stats {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;border-block:1px solid var(--em-border);background:var(--em-panel-2)}
+#app .ta-detail-stats > div {display:grid;gap:5px;min-width:0;padding:clamp(12px,2.3vw,26px)}
+#app .ta-detail-stats > div:first-child {border-inline-end:1px solid var(--em-border)}
+#app .ta-detail-stats strong {font-size:clamp(24px,4vw,47px);font-weight:900;letter-spacing:-.04em;font-variant-numeric:tabular-nums;color:var(--em-text-strong)}
 #app .ta-detail-stats :is(small,span) {color:var(--em-muted);font-size:var(--em-text-sm);overflow-wrap:anywhere}
+#app .ta-detail-stats small {font-weight:650;text-transform:uppercase;letter-spacing:.04em;font-size:var(--em-text-xs)}
+#app .ta-action-strip {display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:clamp(12px,1.6vw,20px);background:var(--em-panel);border-bottom:1px solid var(--em-border)}
+#app .ta-redesign.ta-sim-page .ta-action-strip .ta-submit {width:auto;min-width:0;margin:0;padding:12px 22px;background:var(--ta-accent);color:#17131a;border:1px solid var(--ta-accent);font-size:var(--em-text-md);font-weight:850}
+#app .ta-action-strip > span {color:var(--em-muted);font-size:var(--em-text-sm)}
+#app .ta-redesign.ta-sim-page .ta-entry {margin:0;padding:16px;border:0;border-bottom:1px solid var(--em-border);border-radius:0}
+#app .ta-redesign .ta-help {color:var(--em-muted);padding:4px 0}
 @media(min-width:761px){
  #app .ta-redesign.ta-sim-page .ta-challenge .ta-hero-copy {grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px}
  #app .ta-redesign.ta-sim-page .ta-hero-copy > :is(.ta-meta,.ta-intro,.ta-gallery) {grid-column:1/-1}
- #app .ta-redesign.ta-sim-page .ta-line {grid-template-columns:44px minmax(0,1fr) 125px 110px;padding:12px 8px}
+ #app .ta-redesign.ta-sim-page .ta-line {grid-template-columns:44px minmax(0,1fr) 140px 110px;padding:13px 10px}
 }
 @media(max-width:760px){
- #app .ta-redesign .ta-tabs {gap:0 12px}
- #app .ta-redesign.ta-recap-page .ta-challenge .ta-art:has(.ta-simulator-banner) {height:auto;aspect-ratio:4/1}
- #app .ta-redesign.ta-recap-page .ta-simulator-banner {aspect-ratio:4/1}
+ #app .ta-redesign .ta-tabs {gap:4px!important;padding:0!important}
+ #app .ta-redesign .ta-tabs button {flex:1 1 auto;padding:8px 10px!important}
+ #app .ta-redesign .ta-tabs [data-ta-live-view="archive"] {margin-inline-start:0}
+ #app .ta-redesign .ta-line .ta-time {font-size:var(--em-text-sm)}
+ #app .ta-redesign .ta-board-head {padding-bottom:8px}
+ #app .ta-redesign .ta-board {padding:10px}
+ #app .ta-redesign .ta-quick-entry {font-size:10px;padding:4px 6px}
  #app .ta-participation-row {gap:4px;font-size:var(--em-text-xs)}
  #app .ta-participation-row .ta-avatar {width:26px;height:26px;flex-basis:26px}
  #app .ta-participation-grid {overflow-x:auto}
+ #app .ta-redesign.ta-sim-page .ta-action-strip .ta-submit {width:100%}
 }
-
-/* Keep the expanded simulator navigation within the available width on small phones.
-   The shared event-filter has mobile !important padding and flex children. */
-#app .ta-redesign .ta-heading {width:100%;min-width:0;box-sizing:border-box}
-#app .ta-redesign .ta-tabs {min-width:0;max-width:100%;box-sizing:border-box}
-#app .ta-redesign .ta-tabs button {min-width:0;max-width:100%;overflow-wrap:anywhere;box-sizing:border-box}
 @media(max-width:360px){
- html[data-game] #app .ta-redesign .ta-heading .ta-tabs {
-  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px!important;
-  flex:0 1 100%;padding:0!important;
- }
+ html[data-game] #app .ta-redesign .ta-heading .ta-tabs {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px!important;flex:0 1 100%;padding:0!important}
  #app .ta-redesign .ta-tabs button {width:100%;padding-inline:4px!important}
  #app .ta-redesign .ta-month-stats > * {min-width:0;max-width:100%;overflow-wrap:anywhere}
+ #app .ta-redesign .ta-board-head {gap:4px 8px}
 }
