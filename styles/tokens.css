@@ -30,6 +30,10 @@
   --em-kind-bouloules: #ef8197;
   --em-kind-gridfest: #f47c57;
   --em-kind-stream: #a970ff;
+  /* Time Attack: one colour per simulator, and the gold of the World Record */
+  --em-kind-acrally: #c45ad6;
+  --em-kind-ams2: #f0892a;
+  --em-record: #e9c46a;
   /* Compact artwork: one fixed height and diagonal; text may grow independently. */
   --em-compact-race-panel: clamp(82px, 29%, 132px);
   --em-compact-race-panel-desktop: clamp(86px, 28%, 132px);
@@ -43,6 +47,8 @@
   --em-text-md: 14.5px;
   --em-text-lg: 17px;
   --em-text-xl: 19px;
+  /* Condensed display face for timing figures (self-hosted Barlow Condensed, OFL) */
+  --em-font-condensed: "Barlow Condensed", "Arial Narrow", Arial, sans-serif;
   --em-radius-sm: 9px;
   --em-radius-md: 12px;
   --em-radius-lg: 14px;
