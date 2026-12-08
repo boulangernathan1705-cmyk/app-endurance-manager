@@ -23,6 +23,9 @@ colors:
   kind-bouloules: "#ef8197"
   kind-gridfest: "#f47c57"
   kind-stream: "#a970ff"
+  kind-acrally: "#c45ad6"
+  kind-ams2: "#f0892a"
+  record: "#e9c46a"
 typography:
   headline:
     fontFamily: "Arial, Helvetica, sans-serif"
@@ -177,6 +180,8 @@ Une nuit froide et neutre, éclairée par l'accent de la communauté et des coul
 `kind-lmu` rouge, `kind-iracing` bleu, `kind-event` or, `kind-open` cyan, `kind-safe` sable, `kind-bouloules` rose,
 `kind-gridfest` orange, `kind-stream` violet (`--em-kind-*`). Elles marquent le point des filtres, la teinte du
 dégradé d'une carte et les puces de type.
+Time Attack : `kind-acrally` violet et `kind-ams2` orange marquent chaque simulateur (onglet, tour, barres d'écart) ;
+`record` (or) est réservé au World Record. Les chronos s'écrivent en Barlow Condensed (`--em-font-condensed`).
 
 ### Named Rules
 **La règle du feu.** Vert, ambre et rouge ne servent qu'à dire un état. Jamais pour décorer, jamais pour un titre.

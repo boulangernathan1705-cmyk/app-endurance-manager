@@ -309,3 +309,16 @@
 
   .native-my-entry-body { padding: 9px; }
 }
+
+/* Personal entry cards keep the existing header artwork, but no longer hide the summary. */
+.native-my-entry-card > .native-my-entry-header { grid-template-columns:minmax(0,1fr) auto; cursor:default; }
+.native-my-entry-card > .native-my-entry-header .race-card-top { min-width:0; }
+.native-my-entry-card .my-entry-personal-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.native-my-entry-card .my-entry-personal-actions a { white-space:normal; min-width:0; text-align:center; }
+.native-my-entry-card .my-entry-members,.native-my-entry-card .my-entry-coverage { margin:5px 0; overflow-wrap:anywhere; }
+.native-my-entry-card .my-entry-coverage.is-ok { color:var(--em-ok); }
+.native-my-entry-card .my-entry-coverage.is-warn { color:var(--em-warn); }
+.native-my-entry-card .my-entry-availability { margin:6px 0 10px; }
+.native-my-entry-card .my-entry-availability > summary,.my-managed-entries > summary { cursor:pointer; padding:8px 0; font-weight:700; color:var(--em-muted); }
+.my-managed-entries { margin-top:18px; border-top:1px solid var(--em-border); }
+@media(max-width:760px){.native-my-entry-card > .native-my-entry-header { grid-template-columns:minmax(0,1fr); }.native-my-entry-card > .native-my-entry-header .native-my-entry-open-event { grid-column:1; }.native-my-entry-card .my-entry-personal-actions a { flex:1 1 auto; }}

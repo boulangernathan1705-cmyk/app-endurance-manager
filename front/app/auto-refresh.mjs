@@ -3,6 +3,7 @@
 // and it keeps open sections and the scroll position.
 import {app,state} from './core.mjs';
 import {isIdle,onWake} from '../idle.mjs';
+import {syncPlanning} from './planning.mjs';
 
 const INTERVAL_MS=60000;
 const STALE_AFTER_MS=20000;
@@ -16,8 +17,8 @@ export function pilotIsBusy(){
   const active=document.activeElement;
   if(active?.matches?.('input,select,textarea,[contenteditable="true"]'))return true;
   // Registration sheets are pre-rendered even when hidden; only visible dialogs block polling.
-  if([...document.querySelectorAll('[aria-modal="true"],dialog[open],[data-ux-error-modal]')].some(node=>node.getClientRects().length>0&&getComputedStyle(node).visibility!=='hidden'))return true;
-  if(document.querySelector('[data-crew-builder-panel],.event-review-reply-form,[data-review-dirty],[data-review-pending]'))return true;
+  if([...document.querySelectorAll('[aria-modal="true"],dialog[open],[data-ux-error-modal]')].some(node=>!node.closest('[hidden]')&&node.getClientRects().length>0&&getComputedStyle(node).visibility!=='hidden'))return true;
+  if(document.querySelector('[data-crew-builder-panel],.event-review-reply-form,[data-review-dirty],[data-review-pending],.crew-event-menu[open],.crews-more[open],.planning-quick-menu:not([hidden]),.crews-page .is-drop-target'))return true;
   return false;
 }
 
@@ -66,6 +67,7 @@ async function refreshInBackground(refresh){
         const details=app.querySelector(selector);
         if(details&&details.open!==open)details.open=open;
       }
+      if(state.page==='event')syncPlanning(app);
       if(scrollY!==scroll)scrollTo(0,scroll);
     }
     lastRefresh=Date.now();

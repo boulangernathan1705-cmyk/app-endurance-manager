@@ -270,6 +270,10 @@ test('monthly rankings read active simulators together, preserve scope, order an
   const r=await call(actor,a,route);
   assert.equal(r.status,200);
   assert.deepEqual(r.data.summary,{pilots:2,laps:3});
+  assert.equal(r.data.participation.length,2);
+  assert.deepEqual(r.data.participation.map(p=>p.positions.length).sort(),[1,2]);
+  assert.equal(r.data.participation.filter(p=>p.own).length,1);
+  assert.ok(r.data.participation.every(p=>!('id' in p)&&!('userId' in p)&&p.positions.every(v=>v.rank===1)));
   assert.deepEqual(r.data.challenges.map(c=>c.sim),['acrally','ams2']);
   for(const challenge of r.data.challenges){
    const expected=sqlite.prepare('SELECT * FROM time_attack_laps WHERE community_id=? AND month=? AND sim=? ORDER BY ms,entry_id').all('a',month,challenge.sim);

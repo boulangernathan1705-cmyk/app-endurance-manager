@@ -21,27 +21,30 @@ for(const width of [1440,390])test(`entries group race starts and keep crews and
  await expect(personal.locator('.native-my-entry-card')).toHaveCount(2);
  const grouped=personal.locator('.my-entry-grouped');
  await expect(grouped.locator('h2')).toHaveText('4h de Portimao');
- await expect(grouped.locator('summary.native-my-entry-header')).toContainText('2 créneaux');
- await expect(grouped.locator('summary.native-my-entry-header')).toContainText('14h');await expect(grouped.locator('summary.native-my-entry-header')).toContainText('19h');
- await grouped.locator('summary.native-my-entry-header').click();
+ await expect(grouped.locator('.native-my-entry-header')).toContainText('2 créneaux');
+ await expect(grouped.locator('.native-my-entry-header')).toContainText('14h');await expect(grouped.locator('.native-my-entry-header')).toContainText('19h');
+ await expect(grouped.locator('.my-entry-slot').first()).toBeVisible();
  await expect(grouped.locator('.my-entry-slot')).toHaveCount(2);
  await expect(grouped.locator('[data-entry-departure="start-1"]')).toContainText('En attente d’affectation');
  await expect(grouped.locator('[data-entry-departure="start-2"]')).toContainText('Apex Racing');
  await expect(grouped.locator('.my-entry-slot').nth(1)).toContainText('17 oct.');
- const managed=page.locator('.native-my-entries-group').filter({has:page.getByRole('heading',{name:'Inscriptions que je gère'})});
+ await page.locator('#my-managed-entries > summary').click();
+  const managed=page.locator('.native-my-entries-group').filter({has:page.getByRole('heading',{name:'Inscriptions que je gère'})});
  await expect(managed.locator('.native-my-entry-card')).toHaveCount(2);
  await expect(managed.locator('.my-entry-grouped .ux-managed-entry-name')).toHaveText('Other pilot');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
- await grouped.getByRole('button',{name:'Voir la course'}).click();
+ await grouped.getByRole('link',{name:'Voir la course',exact:true}).click();
  await expect(page).toHaveURL(new RegExp(`#event=${event.id}$`));
- await page.evaluate(async()=>{
+ await page.goto('/lmu/#inscriptions');
+  await expect(page.locator('.my-entry-grouped').first()).toBeVisible();
+  await page.evaluate(async()=>{
   const {state}=await import('/front/app/core.mjs');
   state.events[0].format='solo';state.events[0].rounds=[{circuit:'portimao',durationMinutes:40,categories:['Hypercar']}];
   (await import('/front/app/entries-view.mjs')).renderMyEntries();
  });
  const solo=personal.locator('.my-entry-grouped.is-solo');
  await expect(solo).toHaveCount(1);
- await solo.locator('summary.native-my-entry-header').click();
+ await expect(solo.locator('.my-entry-slot').first()).toBeVisible();
  await expect(solo.locator('.my-entry-slot')).toHaveCount(2);
  await expect(solo.locator('.native-my-entry-card')).toHaveCount(0);
 });

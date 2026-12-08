@@ -503,3 +503,26 @@ html[data-game] #app .tdz-agenda button.race-card.agenda-endurance :is(.race-sta
     transform-origin: center;
   }
 }
+
+/* Mobile: the advanced filter is a chip, not a growing spacer. All chips
+   wrap within the same container in week, month and list views. */
+@media (max-width: 760px) {
+  html[data-game] #app .event-filter.week-filters {
+    display: flex;
+    flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  html[data-game] #app .week-filters > .event-filter-button {
+    flex: 0 0 auto;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    white-space: normal;
+  }
+  html[data-game] #app .week-filters > .race-filter-toggle {
+    justify-content: center;
+    width: auto;
+  }
+}

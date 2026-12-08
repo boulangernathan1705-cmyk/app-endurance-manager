@@ -5,6 +5,8 @@
   body { overflow-x: hidden; font-size: 15px; }
   button, input, select, textarea { min-width: 0; }
   button { min-height: var(--mobile-touch); }
+  /* The targeted crew link replaces a button; keep its mobile touch target and alignment. */
+  a.home-next-go { display: flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: var(--mobile-touch); }
 
   /* Header + navigation */
   .site-hero { min-height: 0 !important; padding: 0 !important; border-bottom: 0; background-size: 100% auto !important; background-position: top center !important; }

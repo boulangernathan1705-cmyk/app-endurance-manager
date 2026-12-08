@@ -270,3 +270,22 @@
     grid-area: 3 / 1 / 4 / -1;
   }
 }
+
+/* Unified calendar: month shares the same chip layout as week and list.
+   Override the older page-head rule that grows each filter button. */
+@media (max-width: 760px) {
+  html[data-game] #app .page-head:has(.cal-view) > .event-filter.week-filters {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    flex-wrap: wrap;
+    box-sizing: border-box;
+  }
+  html[data-game] #app .page-head:has(.cal-view) > .event-filter.week-filters > .event-filter-button {
+    flex: 0 0 auto;
+    width: auto;
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+  }
+}

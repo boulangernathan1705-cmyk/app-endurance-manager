@@ -20,7 +20,7 @@ test('manager can add, edit and clear the optional world record without changing
     return route.fulfill({json:data});
   });
   await page.goto('/lmu/#time-attack');
-  await expect(page.locator('.ta-hero .ta-world-record')).toHaveCount(0);
+  await expect(page.locator('.ta-wr-line')).toHaveCount(0);
   await expect(page.locator('.ta-own')).toContainText('1:21.000');
   for(const [raw,ms,driver] of [['120500',80500,'Pilote TDZ test'],['119900',79900,''],['',null,'Nom à effacer']]){
     await page.getByRole('button',{name:'Gestion',exact:true}).click();
@@ -41,13 +41,13 @@ test('manager can add, edit and clear the optional world record without changing
     // Existing edit flow may keep the management tab open; return to the current challenge.
     const current=page.locator('[data-ta-live-view="current"]');
     if(await current.getAttribute('aria-pressed')!=='true')await current.click();
-    if(ms===null)await expect(page.locator('.ta-hero .ta-world-record')).toHaveCount(0);
-    else await expect(page.locator('.ta-hero .ta-world-record')).toContainText(ms===80500?'1:20.500':'1:19.900');
+    if(ms===null)await expect(page.locator('.ta-wr-line')).toHaveCount(0);
+    else await expect(page.locator('.ta-wr-line')).toContainText(ms===80500?'1:20.500':'1:19.900');
     await expect(page.locator('.ta-own')).toContainText('1:21.000');
-    await expect(page.locator('.ta-line:not(.ta-table-head)')).toHaveCount(1);
+    await expect(page.locator('.ta-row')).toHaveCount(1);
     expect(writes.at(-1).worldRecordMs).toBe(ms);
     expect(writes.at(-1).worldRecordTdzDriver).toBe(ms===null?'':driver);
-    if(ms!==null&&driver)await expect(page.locator('.ta-wr-driver')).toHaveText('Pilote TDZ · '+driver);
+    if(ms!==null&&driver)await expect(page.locator('.ta-wr-driver')).toHaveText(driver+' · Tondeuz');
     else await expect(page.locator('.ta-wr-driver')).toHaveCount(0);
   }
 });

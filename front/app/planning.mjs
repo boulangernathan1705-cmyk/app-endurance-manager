@@ -94,7 +94,7 @@ export function renderPlanning(event,days,body,{actions='',quick=()=>'',cards=()
   const rowOf=departure=>table?times.indexOf(departure.tbd?'':String(departure.time||''))+2:0;
   const finished=day=>day.items.every(({departure})=>raceFinishAt(departure.startsAt,minutes)<=now);
   const openId=state.selectedDepartureId||[...state.registrationOpen].find(id=>days.some(day=>day.items.some(item=>item.departure.id===id)));
-  const active=days.find(day=>day.key===state.planningDay)||days.find(day=>day.items.some(item=>item.departure.id===openId))||days.find(day=>!finished(day))||days[0];
+  const active=days.find(day=>day.items.some(item=>item.departure.id===openId))||days.find(day=>day.key===state.planningDay)||days.find(day=>!finished(day))||days[0];
   // One day only: no day tabs on phones, the day heading below already gives the date.
   const tabs=days.map(day=>{const first=day.items[0].departure.startsAt,mine=day.items.some(({departure})=>(departure.availability||[]).some(reg=>reg.mine&&reg.status!=='unavailable'));
     return `<button type="button" class="planning-tab${day===active?' is-active':''}" data-action="planning-day" data-day="${day.key}" aria-pressed="${day===active}"><small>${esc(weekdayLabel(first))}</small><strong>${esc(dayMonthShort(first))}</strong><small>${finished(day)?'terminé':`${day.items.length} départ${day.items.length>1?'s':''}`}</small>${mine?'<i class="planning-tab-mine" aria-label="ton départ"></i>':''}</button>`;}).join('');
@@ -201,7 +201,7 @@ globalThis.document?.addEventListener('keydown',event=>{if(event.key==='Escape')
 // One start open at a time in a planning (the rounds of an event apart); the widths follow.
 globalThis.document?.addEventListener('toggle',event=>{
   const start=event.target;
-  if(!start?.classList?.contains('planning-start'))return;
+  if(!start?.isConnected||!start.classList?.contains('planning-start'))return;
   // The rounds of an event stay open together.
   if(start.dataset.roundKey){syncPlanning();return;}
   if(start.open)for(const other of start.closest('.departure-planning')?.querySelectorAll('.planning-start[open]:not([data-round-key])')||[])if(other!==start)other.open=false;
