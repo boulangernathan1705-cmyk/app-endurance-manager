@@ -369,7 +369,12 @@
 .week-circuit-short { display: none; }
 
 
-/* Direct discussion links: no race hero, compact title and navigation only. */
+/* Direct discussions have no site or race hero. The navigation is a separate
+   sibling and remains available. Match the actual dedicated view, not an
+   inline review panel on a regular race page; navigation restores the banner. */
+html:has(#app > .review-page-head) header.site-hero { display:none; }
+
+/* Direct discussion links: compact title and navigation only. */
 .review-page-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
 .review-page-head>div:first-child{min-width:0;overflow-wrap:anywhere}
 .review-page-head .page-title{margin:0}
