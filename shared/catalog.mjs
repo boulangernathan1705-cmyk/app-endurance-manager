@@ -13,6 +13,7 @@ const LMU_CIRCUITS = [
   {id:'daytona',name:'Daytona International Speedway',file:'track-placeholder.svg'},
   {id:'fuji',name:'Fuji Speedway',file:'track-placeholder.svg'},
   {id:'imola',name:'Autodromo Enzo e Dino Ferrari (Imola)',file:'track-placeholder.svg'},
+  {id:'indianapolis',name:'Indianapolis Motor Speedway (Road Course)',file:'track-placeholder.svg'},
   {id:'interlagos',name:'Interlagos',file:'track-placeholder.svg'},
   {id:'laguna-seca',name:'WeatherTech Raceway Laguna Seca',file:'track-placeholder.svg'},
   {id:'le-mans',name:'Circuit de la Sarthe (Le Mans)',file:'track-placeholder.svg'},
@@ -25,6 +26,8 @@ const LMU_CIRCUITS = [
   {id:'sebring',name:'Sebring International Raceway',file:'track-placeholder.svg'},
   {id:'silverstone',name:'Silverstone Circuit',file:'track-placeholder.svg'},
   {id:'spa',name:'Circuit de Spa-Francorchamps',file:'track-placeholder.svg'},
+  {id:'watkins-glen',name:'Watkins Glen International (Grand Prix)',file:'track-placeholder.svg'},
+  {id:'watkins-glen-short',name:'Watkins Glen International (Short)',file:'track-placeholder.svg'},
   {id:'random',name:'Circuit aléatoire',file:'track-placeholder.svg',random:true}
 ];
 
@@ -84,7 +87,8 @@ const LMU_CATEGORIES = {
   'LMP2 WEC':{image:'LMP2.png',css:'lmp2'},
   LMP3:{image:'P3.webp',badgeImage:'category-small/P3.webp',css:'lmp3'},
   GT3:{image:'GT3.webp',badgeImage:'category-small/GT3.webp',css:'gt3'},
-  GTE:{image:'GTE.webp',badgeImage:'category-small/GTE.webp',css:'gte'}
+  GTE:{image:'GTE.webp',badgeImage:'category-small/GTE.webp',css:'gte'},
+  'Innovative':{image:'innovative.webp',badgeImage:'category-small/innovative.webp',css:'innovative'}
 };
 
 const IRACING_CATEGORIES = {
@@ -111,7 +115,8 @@ const LMU_CARS = {
   'LMP2 WEC': ['Oreca 07 Gibson'],
   LMP3: ['Ligier JS P325','Ginetta G61-LT-P3','Duqueine D09','Adess AD25'],
   GT3: ['Aston Martin Vantage AMR LMGT3','BMW M4 LMGT3','Chevrolet Corvette Z06 LMGT3.R','Ferrari 296 LMGT3','Ford Mustang LMGT3','Lamborghini Huracán LMGT3','Lexus RC F LMGT3','Mercedes-AMG LMGT3','McLaren 720S LMGT3','Porsche 911 GT3 R LMGT3'],
-  GTE: ['Aston Martin Vantage GTE','Chevrolet Corvette C8.R','Ferrari 488 GTE','Porsche 911 RSR-19']
+  GTE: ['Aston Martin Vantage GTE','Chevrolet Corvette C8.R','Ferrari 488 GTE','Porsche 911 RSR-19'],
+  'Innovative': ['Chevrolet Camaro ZL1']
 };
 
 const IRACING_CARS = {

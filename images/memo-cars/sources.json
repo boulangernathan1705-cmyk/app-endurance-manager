@@ -254,5 +254,12 @@
       "Porsche 911 RSR-19"
     ],
     "source": "start/images/cars/FrontThumbnail/16_PROTON9F4BBEF5_frontAngle.webp"
+  },
+  {
+    "id": "camaro-zl1",
+    "names": [
+      "Chevrolet Camaro ZL1"
+    ],
+    "source": "start/images/cars/FrontThumbnail/24_23_HEND60106505_frontAngle.webp"
   }
 ]
