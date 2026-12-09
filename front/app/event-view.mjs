@@ -251,6 +251,22 @@ function eventTypePanel(event){
 }
 export function renderEvent(message=''){
   state.page='event';state.eventSection='race';const full=state.events.find(item=>item.id===state.currentEventId);if(!full){renderHome('Cet événement n’est plus disponible.');return;}
+  // A direct review link is a discussion-only view. Keep the ordinary race
+  // detail (and its artwork) unchanged when the pilot opens the race itself.
+  if(state.eventLinkFocus?.view==='reviews'){
+    app.eventViewData={eventId:full.id,events:state.events,message};
+    const hasReview=state.eventReviews&&!isStream(full)&&!full.schedulePending&&!full.officialScheduleStatus&&(full.departures||[]).some(d=>!d.tbd&&d.startsAt<=Date.now());
+    invalidateStaticHtml(app);
+    commitStaticHtml(app,`<div class="page-head review-page-head review-sim-${esc(simForEvent(full))}"><div><p class="home-next-label">Avis et discussions</p><h1 class="page-title review-race-name">${esc(full.name)}</h1></div><div class="review-page-actions">${button('open','Voir la course',`data-id="${esc(full.id)}"`,'secondary-button')}<a class="secondary-button" href="#accueil">Calendrier</a></div></div><section id="event-reviews" class="event-review-panel" aria-label="Avis et discussions"><p role="status">${hasReview?'Chargement des avis…':'Les avis ne sont pas disponibles pour cet événement.'}</p></section>`,JSON.stringify([state.access,state.user?.id,state.community?.id,full.id,'reviews']));
+    const panel=app.querySelector('#event-reviews');
+    const focus=state.reviewFocusRequested===true;state.reviewFocusRequested=false;
+    if(hasReview)void mountEventReview(panel,full.id).then(()=>{
+      if(!panel.isConnected)return;
+      if(!panel.childNodes.length){const empty=document.createElement('p');empty.textContent='Les avis ne sont pas disponibles pour cet événement.';panel.append(empty);}
+      if(focus){panel.tabIndex=-1;panel.focus({preventScroll:true});}
+    });
+    notifyRender();return;
+  }
   // The race as shown: on an official race, the pilots and crews of the chosen communities only.
   const {shown:event,present,chosen}=communityView(full);
   const now=Date.now();

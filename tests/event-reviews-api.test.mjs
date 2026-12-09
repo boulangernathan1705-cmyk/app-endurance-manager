@@ -98,6 +98,20 @@ test('only confirmed, present pilots are asked and may vote; the others read wit
   assert.equal((await call(DEV,ADMIN,`/api/events/solo/review/${key}/replies`,'POST',{comment:'Merci !'})).status,200);
   assert.equal((await call(DEV,ALICE,`/api/events/solo/review/${key}/replies`,'POST',{comment:'x',replyTo:['bad']})).status,400);
   assert.equal(db.prepare("SELECT COUNT(*) n FROM notifications WHERE kind='event_review_reply' AND user_id=?").get(ALICE).n,1);
+  const heart='/api/events/solo/review/'+key+'/heart';
+  const reply=(await call(DEV,DAN,'/api/events/solo/review/'+key+'/replies')).data.replies[0];
+  const replyHeart='/api/events/solo/review/'+key+'/replies/'+reply.id+'/heart';
+  const notifications=db.prepare('SELECT COUNT(*) n FROM notifications').get().n;
+  assert.deepEqual((await call(DEV,DAN,heart,'PUT')).data,{heartCount:1,hearted:true});
+  assert.deepEqual((await call(DEV,DAN,heart,'PUT')).data,{heartCount:1,hearted:true},'idempotent');
+  assert.deepEqual((await call(DEV,BOB,heart,'GET')).data,{authors:['Dan'],more:false});
+  assert.deepEqual((await call(DEV,DAN,heart,'DELETE')).data,{heartCount:0,hearted:false});
+  assert.deepEqual((await call(DEV,BOB,heart,'PUT')).data,{heartCount:1,hearted:true});
+  assert.deepEqual((await call(DEV,DAN,replyHeart,'PUT')).data,{heartCount:1,hearted:true});
+  assert.equal((await call(DEV,DAN,'/api/events/solo/review/threads')).data.reviews[0].hearted,false);
+  assert.equal((await call(DEV,DAN,'/api/events/solo/review/threads')).data.reviews[0].heartCount,1);
+  assert.equal((await call(DEV,DAN,'/api/events/solo/review/'+key+'/replies')).data.replies[0].hearted,true);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM notifications').get().n,notifications);
   // Votes close after 7 days; replies close at 30 days, reading closes at 90 days, even before the purge.
   at(opens+REVIEW_WINDOW);
   assert.equal((await call(DEV,ALICE,'/api/events/solo/review','PUT',{rating:5,public:true})).status,403);
@@ -105,6 +119,8 @@ test('only confirmed, present pilots are asked and may vote; the others read wit
   at(opens+REVIEW_REPLY_WINDOW);
   assert.equal((await view(ALICE)).data.canReply,false);
   assert.equal((await view(ALICE)).data.replyClosed,true);
+  assert.equal((await call(DEV,DAN,heart,'PUT')).status,403);
+  assert.equal((await call(DEV,DAN,replyHeart,'GET')).status,200);
   assert.equal((await feed(DAN)).data.items[0].replyClosed,true);
   assert.equal((await feed(DAN)).data.items[0].comments,2);
   assert.equal((await call(DEV,DAN,'/api/events/solo/review/threads')).status,200);
@@ -115,7 +131,7 @@ test('only confirmed, present pilots are asked and may vote; the others read wit
   assert.equal((await call(DEV,ADMIN,`/api/events/solo/review/${key}/replies`)).status,403);
   assert.deepEqual((await call(DEV,ADMIN,'/api/event-reviews/admin?event=solo')).data.reviews,[]);
   assert.equal(await purgeEventDiscussions(env,opens+REVIEW_RETENTION),1);
-  for(const table of ['event_reviews','event_review_eligible','event_review_replies']) assert.equal(db.prepare(`SELECT COUNT(*) n FROM ${table}`).get().n,0,table);
+  for(const table of ['event_reviews','event_review_eligible','event_review_replies','event_review_hearts','event_review_reply_hearts']) assert.equal(db.prepare(`SELECT COUNT(*) n FROM ${table}`).get().n,0,table);
   assert.equal(db.prepare("SELECT COUNT(*) n FROM notifications WHERE kind LIKE 'event_review%'").get().n,0);
   const archived=(await feed(ADMIN,DEV,'archived')).data.items[0];
   assert.equal(archived.preview,null);assert.equal(archived.comments,null);assert.equal(archived.average,4.5);
@@ -135,6 +151,7 @@ test('an official race with several starts: each community has its own reviews a
   const dev=(await call(DEV,DAN,'/api/events/official1/review/threads')).data.reviews;
   assert.deepEqual(dev.map(r=>r.author),['Alice']);
   const eveKey=db.prepare('SELECT review_key FROM event_reviews WHERE user_id=?').get(EVE).review_key;
+  assert.equal((await call(DEV,ADMIN,`/api/events/official1/review/${eveKey}/heart`,'PUT')).status,404);
   assert.equal((await call(DEV,ADMIN,`/api/events/official1/review/${eveKey}/replies`)).status,404,'a key of another community is unknown here');
   assert.equal((await call(DEV,ADMIN,`/api/events/official1/review/${eveKey}/comment`,'DELETE')).status,404,'an admin moderates only his community');
   assert.equal(db.prepare('SELECT comment FROM event_reviews WHERE user_id=?').get(EVE).comment,'Eve');

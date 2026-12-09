@@ -83,14 +83,26 @@ test('a newer build reloads once the pilot finishes editing',async({page})=>{
   });
   const versionReceived=page.waitForResponse('**/front/version.json');
   releaseVersion();
-  await versionReceived;
-  await expect.poll(()=>draft.evaluate(input=>input.value)).toBe('Saisie en cours');
+  const response=await versionReceived;
+  await response.finished();
+  // A full network response can arrive before the application's async
+  // refresh has released its running flag. Keep the draft focused through
+  // that response and observe the next real version check after blurring.
+  await expect.poll(()=>draft.evaluate(input=>({value:input.value,focused:document.activeElement===input}))).toEqual({value:'Saisie en cours',focused:true});
+  let reloads=0;
+  const onNavigation=frame=>{if(frame===page.mainFrame())reloads++;};
+  page.on('framenavigated',onNavigation);
   await draft.evaluate(input=>input.blur());
-
-  const reloaded=page.waitForEvent('framenavigated',frame=>frame===page.mainFrame());
-  await page.clock.fastForward(65000);
-  await reloaded;
-  await expect(page.getByRole('heading',{name:'ÉQUIPAGES',exact:true})).toBeVisible();
+  try{
+    // At most three normal refresh periods; never bypass the busy guard
+    // or call the refresh function from the test.
+    for(let i=0;i<3&&!reloads;i++){
+      await page.clock.fastForward(65000);
+      if(!reloads)await expect.poll(()=>reloads,{timeout:1500}).toBeGreaterThan(0).catch(()=>{});
+    }
+    expect(reloads).toBe(1);
+    await expect(page.getByRole('heading',{name:'ÉQUIPAGES',exact:true})).toBeVisible();
+  }finally{page.off('framenavigated',onNavigation);}
 });
 
 

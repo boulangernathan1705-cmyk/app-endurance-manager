@@ -165,7 +165,7 @@ function liveGallery(c){
 }
 // Permanent streamer posters, independent of the uploaded monthly combo photos.
 const simPosters={ams2:'/images/time-attack/ams2-time-attack.webp',acrally:'/images/time-attack/acrally-time-attack.webp'};
-const simColors={ams2:'var(--em-kind-ams2)',acrally:'var(--em-kind-acrally)'};
+const simColors={ams2:'var(--em-kind-ams2)',acrally:'var(--em-kind-acrally)',lmu:'var(--em-kind-lmu)',iracing:'var(--em-kind-iracing)',ace:'#c54248'};
 const simStyle=sim=>'--ta-sim:'+(simColors[sim]||'var(--em-accent)');
 const challengeId=c=>'ta-challenge-'+c.month+'-'+c.sim;
 // Read-only compatibility for legacy rally titles that explicitly name their stage.
@@ -189,18 +189,17 @@ function poster(c,{over=true,hero=false,sheet=''}={}){
  const src=simPosters[c.sim],{circuit}=displayComboLocation(c);
  return '<div class="ta-poster'+(hero?' ta-poster-hero':'')+(src?'':' ta-poster-plain')+'">'+(src?'<img class="ta-simulator-banner" src="'+esc(src)+'" alt="Time Attack '+esc(simLabel(c.sim))+'" width="1200" height="400" decoding="async">':'<span class="ta-poster-sim">'+esc(simLabel(c.sim))+'</span>')+(over?'<div class="ta-poster-over"><h2 data-ta-detail="'+(isRally(c.sim)?'stage':'circuit')+'">'+taIcon(isRally(c.sim)?'stage':'circuit',taLocationLabel(c.sim))+'<span>'+esc(circuit)+'</span></h2>'+specList(comboSpecs(c))+'</div>':'')+sheet+'</div>';
 }
-// One standings row. The bar grows as the driver gets closer to the best time.
-function standingRow(c,r,rows,{full=false}={}){
- const worst=rows.at(-1)?.gap||1,width=r.rank===1?100:Math.max(4,Math.round(100-r.gap/worst*96));
+// One shared standings row; simulator-specific themes are applied in CSS.
+function standingRow(c,r,{full=false}={}){
  const wr=hasWorldRecord(c)&&c.worldRecordTdzDriver&&sameName(c.worldRecordTdzDriver,r.name),own=r.id==='self';
- return '<li class="ta-row'+(r.rank===1?' ta-row-first':'')+(own?' ta-own':'')+(wr?' ta-row-wr':'')+'"><span class="ta-pos">'+r.rank+'</span>'+driverAvatar(r)+'<span class="ta-who"><span class="ta-driver">'+esc(r.name)+(wr?'<abbr class="ta-wr-tag" title="Détient le World Record">WR</abbr>':'')+(own?'<small class="ta-me-tag">Toi</small>':'')+'</span><span class="ta-bar" aria-hidden="true"><i style="width:'+width+'%"></i></span></span><strong class="ta-time">'+lapLabel(r.ms)+'</strong>'+(full?'<span class="ta-interval">'+(r.relative?'+'+seconds(r.relative):'')+'</span>':'')+'<span class="ta-gap'+(r.rank===1?' ta-leader':'')+'">'+(r.rank===1?'Meilleur':gap(r.gap))+'</span></li>';
+ return '<li class="ta-row'+(r.rank===1?' ta-row-first':'')+(own?' ta-own':'')+(wr?' ta-row-wr':'')+'"><span class="ta-pos">'+r.rank+'</span>'+driverAvatar(r)+'<span class="ta-who"><span class="ta-driver">'+esc(r.name)+(wr?'<abbr class="ta-wr-tag" title="Détient le World Record">WR</abbr>':'')+(own?'<small class="ta-me-tag">Toi</small>':'')+'</span></span><strong class="ta-time">'+lapLabel(r.ms)+'</strong>'+(full?'<span class="ta-interval">'+(r.relative?'+'+seconds(r.relative):'')+'</span>':'')+'<span class="ta-gap'+(r.rank===1?' ta-leader':'')+'">'+(r.rank===1?'Meilleur':gap(r.gap))+'</span></li>';
 }
 // Without a time yet, a ghost row shows where the viewer enters the standings.
 const ghostRow=full=>'<li class="ta-row ta-ghost">'+'<span class="ta-pos">?</span>'+driverAvatar({id:'self',name:state.user?.name||'Toi'})+'<span class="ta-who"><span class="ta-driver">Toi · pas encore de chrono</span></span><span class="ta-time">—</span>'+(full?'<span class="ta-interval"></span>':'')+'<span class="ta-gap"></span></li>';
 function standings(c,rows,{full=false,historical=false}={}){
  const self=rows.some(r=>r.id==='self');
  if(!rows.length)return '<ol class="ta-rows'+(full?' ta-rows-full':'')+'" aria-label="Classement">'+(historical?'':ghostRow(full))+'</ol><p class="ta-empty">'+(historical?'Aucun chrono enregistré.':'Aucun chrono. Ouvre le bal !')+'</p>';
- return (full?'<div class="ta-cols" aria-hidden="true"><span>Pos</span><span></span><span>Pilote</span><span>Chrono</span><span>Interv.</span><span>Écart</span></div>':'')+'<ol class="ta-rows'+(full?' ta-rows-full':'')+'" aria-label="Classement">'+rows.map(r=>standingRow(c,r,rows,{full})).join('')+(!self&&!historical?ghostRow(full):'')+'</ol>';
+ return '<div class="ta-cols'+(full?' ta-cols-full':'')+'" aria-hidden="true"><span>Pos</span><span></span><span>Pilote</span><span>Chrono</span>'+(full?'<span class="ta-col-interval">Interv.</span>':'')+'<span>Écart</span></div>'+'<ol class="ta-rows'+(full?' ta-rows-full':'')+'" aria-label="Classement">'+rows.map(r=>standingRow(c,r,{full})).join('')+(!self&&!historical?ghostRow(full):'')+'</ol>';
 }
 function lapForm(c,{choice=false}={}){
  const active=currentChallenges(),rows=rankLaps(c.entries||[]),self=rows.find(r=>r.id==='self'),target=nextTarget(rows),key=keyOf(c);
