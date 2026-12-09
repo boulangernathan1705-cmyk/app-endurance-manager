@@ -21,3 +21,24 @@ Périmètre : site uniquement, aucun changement de plugin, pit catalogue, télé
 - Badge Discord original (PNG local), catégorie et ordre de présentation pris en charge ; aucun changement de permissions ni d'API Discord.
 - Aliases de noms publics de tracés dans la fiche mémo : GP/Short/RC, sans rattachement ambigu de « Watkins Glen » au GP. Les noms réellement remontés par le plugin restent à confirmer par les résultats locaux. Test de parcours API ajouté (course, inscription, équipage, solo, séparation iRacing).
 - Sources d'images candidates : [article officiel avec captures](https://lemansultimate.com/le-mans-ultimate-announces-final-us-track-dlc-together-with-new-racecontrol-gg/) (Watkins Glen et Indianapolis) et [communiqué du 8 décembre](https://ir.motorsportgames.com/news-releases/news-release-details/le-mans-ultimate-version-15-update-debuts-fully-house). Les droits de republication ne sont pas confirmés ; ne pas assimiler mise à disposition publique à une licence de réutilisation.
+
+## Validation des visuels par Nathan (9 décembre 2026)
+
+Le responsable du projet confirme avoir vérifié les droits d'utilisation et autorise l'intégration. Ce point n'est plus un blocage de principe. Les captures HD retenues sont : [Watkins Glen](https://traxion.gg/wp-content/uploads/2026/12/1920x1080WG_3-1024x576.jpg), [Indianapolis](https://traxion.gg/wp-content/uploads/2026/12/1920x1080IMS_1-1024x576.jpg), [Camaro](https://traxion.gg/wp-content/uploads/2026/12/1920x1080G56_5-1024x576.jpg) (cette dernière est une référence visuelle, pas le FrontThumbnail natif). Provenance : Studio 397 / Motorsport Games, captures relayées par Traxion. Ne pas utiliser les images iRacing pour LMU.
+
+Le transfert binaire des captures n'a pas abouti dans la session ChatGPT. Le nouvel importeur `scripts/import-lmu-v15-artwork.py` automatise les WebP locaux et les crédits, active les images et les vérifications de taille. Aucun téléchargement à l'exécution du site. Les fonds restent génériques jusqu'à import réussi.
+
+Depuis la branche de cette PR :
+
+```sh
+python -m pip install Pillow
+python scripts/import-lmu-v15-artwork.py --download
+# Ou, si le téléchargement ne fonctionne pas :
+python scripts/import-lmu-v15-artwork.py --watkins /chemin/watkins.jpg --indianapolis /chemin/indy.jpg
+# Pour la voiture, identifier visuellement le fichier natif exact dans UI.zip :
+python scripts/import-lmu-v15-artwork.py --ui-zip /chemin/UI.zip --list-thumbnails
+python scripts/import-lmu-v15-artwork.py --ui-zip /chemin/UI.zip --camaro-thumbnail 'start/images/cars/FrontThumbnail/FICHIER_VERIFIE_frontAngle.webp'
+npm run check
+```
+
+La variante Short peut partager la photo du lieu, mais conserve un tracé, des chronos et une fiche mémo séparés. Les règles CSS et les validations sont prêtes ; les images ne sont pas encore commitées. Le check qualité du deuxième commit est passé sur GitHub.

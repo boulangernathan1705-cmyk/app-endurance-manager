@@ -1,3 +1,5 @@
+import {catalogForGame} from '../shared/catalog.mjs';
+import {LMU_PENDING_TRACK_ARTWORK} from '../shared/lmu-artwork.mjs';
 import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {IRACING_ARTWORK} from '../front/endurance-card.mjs';
@@ -49,9 +51,9 @@ for(const sim of ['ams2','acrally']) await validateWebp(`images/time-attack/${si
 
 for (const sim of ['lmu','iracing']) await validateWebp(`images/endurance/${sim}.webp`,{minWidth:400,minHeight:250,maxBytes:100000});
 
-for (const circuit of ['bahrain','barcelona','cota','daytona','fuji','imola','interlagos','laguna-seca','le-mans','long-beach','lusail','monza','paul-ricard','portimao','road-atlanta','sebring','silverstone','spa']) await validateWebp(`images/endurance/lmu/${circuit}.webp`,{minWidth:250,minHeight:250,maxBytes:180000});
+for (const circuit of catalogForGame('lmu').circuits.filter(c=>!c.random&&!LMU_PENDING_TRACK_ARTWORK.includes(c.id)).map(c=>c.id)) await validateWebp(`images/endurance/lmu/${circuit}.webp`,{minWidth:250,minHeight:250,maxBytes:180000});
 
-for (const circuit of ['bahrain','barcelona','cota','daytona','fuji','imola','interlagos','laguna-seca','le-mans','long-beach','lusail','monza','paul-ricard','portimao','road-atlanta','sebring','silverstone','spa']) await validateWebp(`images/endurance/lmu-pano/${circuit}.webp`,{minWidth:400,minHeight:120,maxBytes:180000});
+for (const circuit of catalogForGame('lmu').circuits.filter(c=>!c.random&&!LMU_PENDING_TRACK_ARTWORK.includes(c.id)).map(c=>c.id)) await validateWebp(`images/endurance/lmu-pano/${circuit}.webp`,{minWidth:400,minHeight:120,maxBytes:180000});
 
 const validIracingIds=new Set(GAME_CATALOGS.iracing.circuits.filter(c=>!c.random&&!c.id.endsWith('-tbd')).map(c=>c.id));
 const css=await readFile(root+'styles/pages/endurance-cards.css','utf8');

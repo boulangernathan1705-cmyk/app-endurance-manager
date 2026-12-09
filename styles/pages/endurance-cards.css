@@ -820,3 +820,12 @@ html[data-game] #app button.race-card.is-endurance .event-category-badges { disp
 
 /* Do not download a compact card's background until it nears the viewport. */
 :is(.week-block.is-endurance, button.race-card.is-endurance, .cal-side .cal-ev.is-endurance) .endurance-card-head.endurance-photo-pending { --endurance-photo: none; }
+
+.endurance-card-head.endurance-track-indianapolis { --endurance-photo: url('/images/endurance/lmu/indianapolis.webp'); --track-focus-compact: 50% 50%; --track-focus-wide: 50% 50%; --track-focus-detail: 50% 50%; }
+.endurance-pano.endurance-track-indianapolis, .endurance-preview-track-indianapolis { --endurance-panorama: url('/images/endurance/lmu-pano/indianapolis.webp'); --panorama-focus: 50% 50%; }
+
+.endurance-card-head.endurance-track-watkins-glen { --endurance-photo: url('/images/endurance/lmu/watkins-glen.webp'); --track-focus-compact: 50% 50%; --track-focus-wide: 50% 50%; --track-focus-detail: 50% 50%; }
+.endurance-pano.endurance-track-watkins-glen, .endurance-preview-track-watkins-glen { --endurance-panorama: url('/images/endurance/lmu-pano/watkins-glen.webp'); --panorama-focus: 50% 50%; }
+
+.endurance-card-head.endurance-track-watkins-glen-short { --endurance-photo: url('/images/endurance/lmu/watkins-glen-short.webp'); --track-focus-compact: 50% 50%; --track-focus-wide: 50% 50%; --track-focus-detail: 50% 50%; }
+.endurance-pano.endurance-track-watkins-glen-short, .endurance-preview-track-watkins-glen-short { --endurance-panorama: url('/images/endurance/lmu-pano/watkins-glen-short.webp'); --panorama-focus: 50% 50%; }
