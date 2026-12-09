@@ -1,5 +1,19 @@
 # Nouveautés d'Endurance Manager
 
+## v3.0.5 — 9 décembre 2026
+
+### ✨ Nouveautés
+
+- **LMU 1.5** : Indianapolis, Watkins Glen (Grand Prix et Short) et la Chevrolet Camaro ZL1 en catégorie « Innovative ».
+- **TDZ** · **Avis** : un bouton « Avis » en haut de chaque course, une page Avis par course et une page « Tout voir » (Récentes, Mes courses, Archivées). Des cœurs sur les commentaires et les réponses. Les avis restent lisibles 90 jours.
+
+### ✨ Améliorations
+
+- **Calendrier** : les courses terminées restent en entier dans leur journée. Sur portable et tablette, la semaine prend toute la largeur et les cartes sont plus compactes.
+- **Accueil** : le cadre Après-course passe sous le calendrier ; Time Attack visible sur téléphone.
+- **Import iRacing** : quand la nouvelle saison n'est pas encore publiée, le suivi le dit, et la saison en cours reste importée jusqu'au bout.
+- **Menus** : plus de rectangle parasite sous le menu du compte sur grand écran.
+
 ## v3.0.4 — 2 décembre 2026
 
 ### ✨ Améliorations
