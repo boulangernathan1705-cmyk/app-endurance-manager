@@ -78,7 +78,8 @@ test('a week card shows its simulator on top, its start time(s), the name and it
   // No end time (Nathan 2026-11-01): the circuit tells the weekend's endurances apart.
   assert.doesNotMatch(view, /fin \$\{/);
   assert.doesNotMatch(view, /Arrivée \$\{hour/);
-  assert.match(view, /<span class="week-block-circuit">\$\{circuit\}<\/span>/);
+  assert.match(view, /class="week-block-circuit" title="\$\{circuit\}"/);
+  assert.match(view, /class="week-circuit-short">\$\{shortCircuit\}/);
   assert.match(view, /simCatalog\(event\.otherGame\|\|activeGame\)/);
   // Several starts on one card: every start time.
   assert.match(view, /join\('<i> · <\/i>'\)/);
