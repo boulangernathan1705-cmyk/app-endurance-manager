@@ -1,3 +1,4 @@
+import {afterRaceBox,afterRaceCard,loadAfterRace} from './after-race.mjs';
 import {commitStaticHtml} from './static-render.mjs';
 import {fusedTdzHome,homeView,homeViewSwitch,homeFilters,homeFilterBar,selectHomeFilter,filterHomeEvents,homePriority,homeCreateMenu,homeAdvancedPanel} from './tdz-home-state.mjs';
 import {timeAttackHomeCard} from './time-attack-preview.mjs';
@@ -322,10 +323,10 @@ export function renderWeek(message=''){
   const shown=days.map(day=>({...day,shown:day.items,soon:day.day===today?soonOf(day.items,now):'',weight:day.items.length?1:.5}));
   const columns=shown.map(day=>`<section class="week-day${day.day===today?' is-today':''}${day.day<today?' is-past':''}${day.items.length?'':' is-empty'}${day.shown.length>2?' is-busy':''}" aria-labelledby="week-day-${day.day}">
       <h3 class="week-day-head" id="week-day-${day.day}"><span class="week-day-name">${esc(dayName.format(dateOf(day.day)))}</span><small>${esc(monthDay.format(dateOf(day.day)))}</small>${day.day===today?`<span class="week-today">Aujourd’hui${day.soon?`<span class="week-soon"> · ${esc(day.soon)}</span>`:''}</span>`:''}</h3>
-      <div class="week-day-list">${day.shown.map(item=>block(item,now)).join('')}${day.items.length?'':'<p class="week-empty">—</p>'}</div>
+      <div class="week-day-list">${day.shown.map(item=>afterRaceCard(item.event,block(item,now))).join('')}${day.items.length?'':'<p class="week-empty">—</p>'}</div>
     </section>`).join('');
   const widths=shown.map(day=>`minmax(0,${day.weight}fr)`).join(' ');
-  const name=String(state.user?.name||'').trim().split(/\s+/)[0],side=nextBox(all,now)+timeAttackHomeCard()+crewsBox(),box=side?`<div class="home-side">${side}</div>`:'';
+  const name=String(state.user?.name||'').trim().split(/\s+/)[0],side=nextBox(all,now)+timeAttackHomeCard()+crewsBox()+afterRaceBox(),box=side?`<div class="home-side">${side}</div>`:'';
   // Admins create an event or announce a stream from here too (Nathan 2026-11-01), as on the events page.
   const create=homeCreateMenu();
   const pending=offset===0?filterHomeEvents(all).filter(event=>event.schedulePending||!(event.departures||[]).some(d=>!d.tbd&&d.date)):[];
@@ -341,4 +342,5 @@ export function renderWeek(message=''){
       ${box}
     </div>`,JSON.stringify([state.access,state.user?.id,state.community?.id]),{regions:'.week-day,.home-side > *,.tdz-agenda-pending',shell:'.week-grid',rebuildOnShellChange:true});
   notifyRender();
+  loadAfterRace(()=>{if(state.page==='week')renderWeek();});
 }
