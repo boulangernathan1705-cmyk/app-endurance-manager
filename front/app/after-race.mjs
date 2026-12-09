@@ -41,7 +41,8 @@ if(typeof document!=='undefined'){
     const button=e.target.closest?.('[data-after-race]');if(!button)return;
     const m=model();if(!m)return;
     const action=button.dataset.afterRace;
-    if(action==='expand'){m.expanded=!m.expanded;renderAgain?.();}
+    if(action==='jump'){document.getElementById('after-race')?.scrollIntoView({block:'start'});}
+    else if(action==='expand'){m.expanded=!m.expanded;renderAgain?.();if(m.expanded)requestAnimationFrame(()=>document.querySelector('.after-race-full')?.scrollIntoView({block:'start'}));}
     else if(action==='reload'){m.pages.clear();m.mode='recent';void read(m,'recent');}
     else if(action==='more'){void read(m,m.mode,true);}
     else if(['recent','mine','archived'].includes(action)){m.mode=action;renderAgain?.();void read(m,action);}
@@ -62,18 +63,26 @@ function row(item){
     '<small>'+esc(item.archived?'Archivé · statistiques conservées':item.replyClosed?'Lecture seule · '+date(item.activity):'Activité · '+date(item.activity))+'</small></a>';
 }
 const control=(action,label,pressed)=>'<button type="button" class="secondary-button" data-after-race="'+action+'"'+(pressed===undefined?'':' aria-pressed="'+pressed+'"')+'>'+label+'</button>';
+export function afterRaceShortcut(){
+  const m=model();return m&&pageFor(m,'recent').loaded?'<button type="button" class="link-button after-race-jump" data-after-race="jump">Après-course ↓</button>':'';
+}
 export function afterRaceBox(){
   const m=model();if(!m)return '';
-  const recent=pageFor(m,'recent'),p=pageFor(m,m.mode),items=recent.items.filter(relevant).slice(0,3);
-  if(!m.expanded&&(!recent.loaded||!items.length)&&!recent.error)return recent.loaded?'<aside class="after-race-box after-race-compact" aria-label="Discussions des courses">'+control('expand','Discussions des courses',false)+'</aside>':'';
-  return '<aside class="after-race-box" aria-label="Après-course"><header><h2>Après-course</h2>'+control('expand',m.expanded?'Réduire':'Tout voir',m.expanded)+'</header>'+
-    (m.expanded?'<div class="after-race-filters">'+[['recent','Récentes'],['mine','Mes courses'],['archived','Archivées']].map(([key,label])=>control(key,label,m.mode===key)).join('')+'</div>':'')+
-    (m.expanded?p.items.map(row).join(''):items.map(row).join(''))+
+  const recent=pageFor(m,'recent'),items=recent.items.filter(relevant).slice(0,3);
+  if((!recent.loaded||!items.length)&&!recent.error)return recent.loaded?'<aside id="after-race" class="after-race-box after-race-compact" aria-label="Discussions des courses">'+control('expand',m.expanded?'Réduire':'Discussions des courses',m.expanded)+'</aside>':'';
+  return '<aside id="after-race" class="after-race-box" aria-label="Après-course"><header><h2>Après-course</h2>'+control('expand',m.expanded?'Réduire':'Tout voir',m.expanded)+'</header>'+items.map(row).join('')+(recent.error?'<small role="status">Impossible de charger les discussions.</small>':'')+control('reload','Actualiser')+'</aside>';
+}
+export function afterRaceFull(){
+  const m=model();if(!m?.expanded)return '';
+  const p=pageFor(m,m.mode);
+  return '<section class="after-race-box after-race-full" aria-label="Discussions des courses"><header><h2>Discussions des courses</h2>'+control('expand','Fermer',true)+'</header>'+
+    ('<div class="after-race-filters">'+[['recent','Récentes'],['mine','Mes courses'],['archived','Archivées']].map(([key,label])=>control(key,label,m.mode===key)).join('')+'</div>')+
+    '<div class="after-race-full-rows">'+p.items.map(row).join('')+'</div>'+
     (m.expanded&&p.loaded&&!p.items.length?'<p>Aucune discussion dans cette vue.</p>':'')+
     (m.expanded&&p.more&&p.loaded?control('more','Voir plus'):'')+
     (p.pending?'<small role="status">Chargement…</small>':'')+
-    (p.error||recent.error?'<small role="status">Impossible de charger les discussions.</small>':'')+
-    control('reload','Actualiser')+'</aside>';
+    (p.error?'<small role="status">Impossible de charger les discussions.</small>':'')+
+    control('reload','Actualiser')+'</section>';
 }
 export function afterRaceCard(event,markup){
   const m=model();if(!m)return markup;
