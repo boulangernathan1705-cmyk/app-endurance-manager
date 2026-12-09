@@ -178,7 +178,7 @@ html[data-game] #app .ta-home-card:is(:hover,:focus-visible) { border-color:var(
    Time Attack shortcut after the entire weekly calendar. Desktop is unchanged. */
 @media (max-width:760px) {
   #app .home-layout > .home-side:has(> .ta-home-card) { display:contents; }
-  #app .home-layout > .home-side:has(> .ta-home-card) > :not(.ta-home-card) { order:-1; }
+  #app .home-layout > .home-side:has(> .ta-home-card) > :not(.ta-home-card):not(.after-race-box) { order:-1; }
   #app .home-layout > .home-side > .ta-home-card { order:1; }
 }
 
