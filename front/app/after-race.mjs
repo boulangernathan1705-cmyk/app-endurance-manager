@@ -58,8 +58,9 @@ const href=item=>esc(eventHref(item.game,item.id,{view:'reviews'}));
 const date=at=>new Intl.DateTimeFormat('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Paris'}).format(new Date(at));
 function relevant(item){return item.pending||item.comments>0||item.count>0;}
 function row(item){
-  return '<a class="after-race-row" href="'+href(item)+'"><strong>'+esc(item.name)+'</strong><small>'+esc(item.pending?'Donner mon avis':stats(item)||'Avis et discussions')+'</small>'+
-    (item.preview&&Date.now()<item.opensAt+90*86400000?'<span class="after-race-preview">'+esc(item.preview.author)+': '+esc(item.preview.text)+'</span>':'')+
+  const sim=['lmu','iracing','acrally','ams2'].includes(item.sim)?item.sim:item.game==='iracing'?'iracing':'lmu';
+  return '<a class="after-race-row review-sim-'+sim+'" href="'+href(item)+'"><strong class="review-race-name">'+esc(item.name)+'</strong><small>'+esc(item.pending?'Donner mon avis':stats(item)||'Avis et discussions')+'</small>'+
+    (item.preview&&Date.now()<item.opensAt+90*86400000?'<span class="after-race-preview"><span class="review-preview-author">'+esc(item.preview.author)+': </span>'+esc(item.preview.text)+'</span>':'')+
     '<small>'+esc(item.archived?'Archivé · statistiques conservées':item.replyClosed?'Lecture seule · '+date(item.activity):'Activité · '+date(item.activity))+'</small></a>';
 }
 const control=(action,label,pressed)=>'<button type="button" class="secondary-button" data-after-race="'+action+'"'+(pressed===undefined?'':' aria-pressed="'+pressed+'"')+'>'+label+'</button>';
@@ -89,5 +90,10 @@ export function afterRaceCard(event,markup){
   const item=[...m.pages.values()].flatMap(p=>p.items).find(item=>item.id===event.id);
   if(!item||(!item.canRead&&!item.pending&&item.average==null))return markup;
   const label=item.pending?'Donner mon avis':[stats(item),item.archived?'Notes archivées':'Voir les avis'].filter(Boolean).join(' · ');
-  return '<div class="after-race-card">'+markup+'<a class="after-race-card-link" href="'+href(item)+'">'+esc(label)+'</a></div>';
+  const compact=item.pending?'Donner mon avis':[
+    item.average!=null?'★ '+Number(item.average).toFixed(1).replace('.',','):'',
+    item.count!=null?item.count+' avis':'',
+    item.comments!=null?item.comments+' msg':''
+  ].filter(Boolean).join(' · ')||'Voir les avis';
+  return '<div class="after-race-card">'+markup+'<a class="after-race-card-link" href="'+href(item)+'" aria-label="'+esc(label)+'" title="'+esc(label)+'"><span class="after-race-link-wide" aria-hidden="true">'+esc(label)+'</span><span class="after-race-link-compact" aria-hidden="true">'+esc(compact)+'</span></a></div>';
 }

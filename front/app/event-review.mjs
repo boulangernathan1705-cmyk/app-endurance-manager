@@ -138,6 +138,43 @@ function mountThreads(panel,path,data){
     catch(error){alert(error.message);}
     finally{if(button){button.disabled=false;delete button.dataset.reviewPending;}}
   }
+  // Update just the message controls; never remount a thread or lose a draft.
+  function heart(host,url,item){
+    const wrap=document.createElement('span');wrap.className='review-heart-controls';
+    const toggle=action('',async()=>{
+      toggle.disabled=true;toggle.dataset.reviewPending='true';status.textContent='';
+      try{
+        const result=await api(url,item.hearted?'DELETE':'PUT');
+        item.hearted=result.hearted;item.heartCount=result.heartCount;
+        names.hidden=true;names.replaceChildren();sync();
+      }catch(error){status.textContent=error.message;}
+      finally{delete toggle.dataset.reviewPending;sync();}
+    },'review-heart-toggle');
+    toggle.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></svg><span></span>';
+    const names=document.createElement('span');names.className='review-heart-names';names.hidden=true;
+    const status=document.createElement('span');status.setAttribute('role','status');
+    let read=0;
+    async function showNames(offset=0){
+      const token=++read;names.hidden=false;names.textContent='Chargement…';
+      try{
+        const result=await api(url+'?offset='+offset);
+        if(token!==read||names.hidden)return;
+        names.textContent=result.authors.join(', ')||'Aucune réaction';
+        if(offset)names.append(action('Précédents',()=>showNames(Math.max(0,offset-20))));
+        if(result.more)names.append(action('Suivants',()=>showNames(offset+20)));
+      }catch(error){if(token===read&&!names.hidden)names.textContent=error.message;}
+    }
+    const people=action('Voir qui a réagi',()=>{if(names.hidden)void showNames();else{read++;names.hidden=true;}});
+    function sync(){
+      toggle.setAttribute('aria-pressed',String(!!item.hearted));
+      toggle.setAttribute('aria-label',item.hearted?'Retirer mon cœur':'Ajouter un cœur');
+      toggle.title=item.hearted?'Retirer mon cœur':'Ajouter un cœur';
+      toggle.lastElementChild.textContent=String(item.heartCount||0);
+      toggle.disabled=!!toggle.dataset.reviewPending||(!data.canReact&&!item.hearted);
+      people.hidden=!item.heartCount;
+    }
+    sync();wrap.append(toggle,people,names,status);host.prepend(wrap);
+  }
   function editor(host,url,method,refresh,{comment='',replyTo}={}){
     host.querySelector('form.event-review-reply-form')?.remove();
     const form=document.createElement('form');form.className='event-review-reply-form';
@@ -157,6 +194,7 @@ function mountThreads(panel,path,data){
         const row=document.createElement('article');row.className='event-review-reply';
         row.innerHTML='<strong>'+esc(reply.author)+'</strong><small>'+esc(date(reply.createdAt))+'</small><p>'+esc(reply.comment)+'</p>';
         const actions=document.createElement('div');actions.className='event-review-actions';row.append(actions);
+        heart(actions,url+'/'+encodeURIComponent(reply.id)+'/heart',reply);
         if(data.canReply)actions.append(action('Répondre',()=>editor(row,url,'POST',reload,{replyTo:reply.id})));
         if(reply.mine&&!data.replyClosed)actions.append(action('Modifier',()=>editor(row,url+'/'+encodeURIComponent(reply.id),'PUT',reload,{comment:reply.comment})));
         if(reply.mine||reply.canModerate)actions.append(action('Supprimer',e=>{if(confirm('Supprimer ce message ?'))void mutate(url+'/'+encodeURIComponent(reply.id),'DELETE',undefined,reload,e.currentTarget);}));
@@ -184,6 +222,7 @@ function mountThreads(panel,path,data){
         const buttons=document.createElement('div');buttons.className='event-review-actions';article.append(buttons);
         const replies=document.createElement('details');replies.className='event-review-replies';replies.innerHTML='<summary>'+review.replyCount+' réponse'+(review.replyCount===1?'':'s')+'</summary><div></div>';article.append(replies);
         replies.addEventListener('toggle',()=>{if(replies.open)void showReplies(replies.lastElementChild,review);});
+        if(review.comment)heart(buttons,path+'/'+encodeURIComponent(review.key)+'/heart',review);
         if(data.canReply)buttons.append(action('Répondre',()=>{replies.open=true;}));
         if(review.mine||review.canModerate)buttons.append(action('Supprimer le commentaire et ses réponses',e=>{if(confirm('Supprimer le commentaire et ses réponses ? La note est conservée.'))void mutate(path+'/'+encodeURIComponent(review.key)+'/comment','DELETE',undefined,()=>load(offset),e.currentTarget);}));
         list.append(article);

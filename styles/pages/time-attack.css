@@ -327,15 +327,13 @@ html[data-game] #app .ta-live {--ta-sim:var(--em-accent);display:block;max-width
 #app .ta-live .ta-wr-driver {color:var(--em-record);font-weight:800;overflow-wrap:anywhere}
 #app .ta-live .ta-archive-note {margin:0;padding:9px 0;border-bottom:1px solid var(--em-border);font-size:var(--em-text-sm);color:var(--em-muted)}
 
-/* Standings rows: position, driver with gap bar, time, gap. */
+/* Standings rows: position, driver, time, gap. */
 #app .ta-live .ta-rows {margin:0;padding:0;list-style:none}
 #app .ta-live .ta-row {display:grid;grid-template-columns:34px 32px minmax(0,1fr) auto 66px;align-items:center;gap:10px;min-height:46px;padding:4px var(--em-space-2) 4px 0;border-bottom:1px solid color-mix(in srgb,var(--em-border) 70%,transparent)}
 #app .ta-live .ta-row .ta-avatar {flex-basis:32px;width:32px;height:32px}
 #app .ta-live .ta-pos {font-size:22px;font-weight:800;line-height:1;text-align:right;color:var(--em-muted)}
 #app .ta-live .ta-who {min-width:0}
 #app .ta-live .ta-driver {display:flex;align-items:center;gap:var(--em-space-2);min-width:0;font-weight:700;color:var(--em-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#app .ta-live .ta-bar {display:block;height:3px;margin-top:5px;background:color-mix(in srgb,var(--em-text) 6%,transparent)}
-#app .ta-live .ta-bar i {display:block;height:100%;background:var(--ta-sim);opacity:.55}
 #app .ta-live .ta-time {font-size:21px;font-weight:800;line-height:1;color:var(--em-text-strong)}
 #app .ta-live .ta-gap,#app .ta-live .ta-interval {font-size:15px;font-weight:700;line-height:1;text-align:right;color:var(--em-muted)}
 #app .ta-live .ta-row-first {min-height:60px}
@@ -430,3 +428,64 @@ html[data-game] #app .ta-live {--ta-sim:var(--em-accent);display:block;max-width
 /* overflow-x:hidden creates a non-scrolling body container that traps sticky
    descendants. Clip only on this page so the viewport owns scrolling. */
 html:has(.ta-live),body:has(.ta-live) {overflow-x:clip}
+
+
+/* Time Attack — five simulator themes, one standings component.
+   Scope the styling to standings: the approved posters stay untouched. */
+#app .ta-live .ta-challenge {
+  --ta-row-a:#1c2328;
+  --ta-row-b:#2b343a;
+  --ta-row-lead:color-mix(in srgb,var(--ta-sim) 28%,#181d21);
+  --ta-row-head:color-mix(in srgb,var(--ta-sim) 18%,#252b30);
+  --ta-position:#39434a;
+  --ta-columns:34px 30px minmax(0,1fr) 92px 74px;
+  --ta-columns-full:40px 32px minmax(0,1fr) 110px 84px 84px;
+}
+#app .ta-live .ta-challenge.sim-acrally {--ta-row-a:#1c1b20;--ta-row-b:#302b35;--ta-row-lead:#673277;--ta-row-head:#332b3a}
+#app .ta-live .ta-challenge.sim-ams2 {--ta-row-a:#1a2226;--ta-row-b:#30393e;--ta-row-lead:#432c1d;--ta-row-head:#35291f;--ta-position:#3c474e}
+#app .ta-live .ta-challenge.sim-lmu {--ta-row-a:#191e22;--ta-row-b:#2d3539;--ta-row-lead:#49292d;--ta-row-head:#352529}
+#app .ta-live .ta-challenge.sim-iracing {--ta-row-a:#19212b;--ta-row-b:#2b3948;--ta-row-lead:#293f62;--ta-row-head:#2b4165;--ta-position:#354354}
+#app .ta-live .ta-challenge.sim-ace {--ta-row-a:#202020;--ta-row-b:#343434;--ta-row-lead:#493036;--ta-row-head:#e4e4e4;--ta-position:#414141}
+#app .ta-live .ta-challenge .ta-cols,#app .ta-live .ta-challenge .ta-row {
+  grid-template-columns:var(--ta-columns);
+  gap:6px;min-width:0;box-sizing:border-box;padding-inline:4px 8px;
+}
+#app .ta-live .ta-challenge .ta-cols-full,#app .ta-live .ta-challenge .ta-rows-full .ta-row {grid-template-columns:var(--ta-columns-full)}
+#app .ta-live .ta-challenge .ta-cols {
+  margin-top:10px;padding-block:8px;
+  background:var(--ta-row-head);border-top:2px solid var(--ta-sim);
+  color:#e7e9ed;letter-spacing:.035em;
+}
+#app .ta-live .ta-challenge.sim-ace .ta-cols {color:#171717}
+#app .ta-live .ta-challenge .ta-rows {display:grid;gap:2px}
+#app .ta-live .ta-challenge .ta-row {
+  min-height:44px;padding-block:3px;background:var(--ta-row-a);
+  border:0;border-bottom:1px solid #ffffff0d;align-items:center;
+}
+#app .ta-live .ta-challenge .ta-row:nth-child(even) {background:var(--ta-row-b)}
+#app .ta-live .ta-challenge .ta-row-first {background:var(--ta-row-lead)}
+#app .ta-live .ta-challenge .ta-row .ta-pos {display:grid;place-items:center;align-self:stretch;text-align:center;font-size:21px;color:#f5f5f5;font-weight:800}
+#app .ta-live .ta-challenge .ta-row .ta-avatar {width:28px;height:28px;flex-basis:28px}
+#app .ta-live .ta-challenge .ta-row .ta-driver {font-size:var(--em-text-sm);font-weight:700;color:#fff;white-space:normal;overflow-wrap:anywhere;line-height:1.2}
+#app .ta-live .ta-challenge .ta-row-wr .ta-driver {color:var(--em-record)}
+#app .ta-live .ta-challenge .ta-row .ta-time {font-size:21px;text-align:right;white-space:nowrap;line-height:1;font-variant-numeric:tabular-nums;color:#fff}
+#app .ta-live .ta-challenge .ta-row .ta-gap,#app .ta-live .ta-challenge .ta-row .ta-interval {font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap;color:#c6cdd5;text-align:right}
+#app .ta-live .ta-challenge .ta-row-first .ta-gap {font-size:11px;letter-spacing:0;text-transform:none;color:#eee}
+#app .ta-live .ta-challenge .ta-row.ta-own {background:color-mix(in srgb,var(--ta-sim) 25%,var(--ta-row-b));box-shadow:inset 3px 0 var(--ta-sim),inset 0 0 0 1px var(--ta-sim)}
+#app .ta-live .ta-challenge .ta-me-tag {color:#fff;border:1px solid var(--ta-sim);padding:1px 3px;border-radius:2px}
+#app .ta-live .ta-challenge .ta-ghost {margin-top:5px;background:var(--ta-row-a);border:1px solid var(--ta-sim);opacity:1}
+#app .ta-live .ta-challenge .ta-ghost .ta-driver,#app .ta-live .ta-challenge .ta-ghost .ta-pos {color:#c6cdd5}
+#app .ta-live .ta-challenge:is(.sim-ams2,.sim-iracing,.sim-ace) .ta-row .ta-pos {background:var(--ta-position);margin-block:-3px}
+#app .ta-live .ta-challenge.sim-ams2 .ta-row .ta-pos {clip-path:polygon(0 0,100% 0,78% 100%,0 100%);padding-right:5px}
+#app .ta-live .ta-challenge:is(.sim-ams2,.sim-iracing,.sim-ace) .ta-row-first .ta-pos {background:var(--ta-sim)}
+#app .ta-live .ta-challenge.sim-lmu .ta-row-first .ta-pos {color:#ff7379}
+@media(max-width:760px){
+  #app .ta-live .ta-challenge {--ta-columns:24px 24px minmax(0,1fr) 76px 62px;--ta-columns-full:var(--ta-columns)}
+  #app .ta-live .ta-challenge .ta-cols,#app .ta-live .ta-challenge .ta-row {gap:4px;padding-inline:3px 5px}
+  #app .ta-live .ta-challenge .ta-row .ta-avatar {width:24px;height:24px;flex-basis:24px}
+  #app .ta-live .ta-challenge .ta-row .ta-time {font-size:18px}
+  #app .ta-live .ta-challenge .ta-row .ta-gap {display:block;font-size:11px}
+  #app .ta-live .ta-challenge .ta-row .ta-interval,#app .ta-live .ta-challenge .ta-cols .ta-col-interval {display:none}
+  #app .ta-live .ta-challenge .ta-cols span:last-child {display:block}
+  #app .ta-live .ta-challenge .ta-row .ta-pos {font-size:18px}
+}

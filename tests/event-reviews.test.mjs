@@ -71,7 +71,7 @@ test('reply text is required, Unicode is accepted and length is bounded',()=>{
 
 test('the privacy page states what the reviews keep and for how long', () => {
   const page = readFileSync(new URL('../privacy.html', import.meta.url), 'utf8');
-  assert.match(page, /avis après course : ta note, ton commentaire et tes réponses/);
+  assert.match(page, /avis après course : ta note, ton commentaire, tes réponses et tes réactions/);
   assert.match(page, /supprimés 90 jours après l’ouverture des avis/);
   assert.equal(REVIEW_RETENTION, 90 * 86400000);
 });
