@@ -47,8 +47,9 @@ export async function mountEventReview(panel,eventId,{refresh=false}={}) {
   if (!panel.isConnected || renders.get(panel)!==token) return;
   panel.replaceChildren();
   if (!data.available) return;
-  if (!data.canVote && !data.own && data.average==null && !data.canReadThreads) return;
+  if (!data.canVote && !data.own && data.average==null && !data.canReadThreads && !data.archived) return;
   panel.innerHTML='<h2>Avis et discussions</h2>'+(data.average!=null?`<p class="event-review-average"><span aria-hidden="true">★</span> <strong>${Number(data.average).toFixed(1).replace('.',',')}/5</strong> · ${data.count} avis</p>`:'');
+  if(data.archived)panel.insertAdjacentHTML('beforeend','<p>Discussion archivée. Seules les statistiques anonymes sont conservées.</p>');
   // After a change, the panel is drawn again; the outcome is said below it, also when the read failed.
   const after=async(method)=>{
     let message=done[method];
@@ -109,9 +110,11 @@ export async function mountEventReview(panel,eventId,{refresh=false}={}) {
 function mountThreads(panel,path,data){
   if(!data.canReadThreads)return;
   const section=document.createElement('section');section.className='event-review-threads';
-  section.innerHTML='<h3>Commentaires et discussions</h3>'+(data.replyClosed?'<p>Les réponses sont closes. Les commentaires restent consultables pendant 90 jours après l’ouverture des avis.</p>':'')+'<div class="event-review-thread-list"></div>';
+  section.innerHTML='<h3>Commentaires et discussions</h3>'+(data.replyClosed?'<p>Les réponses sont closes. Les commentaires restent consultables pendant 90 jours après l’ouverture des avis.</p>':'')+'<div class="after-race-filters" role="group" aria-label="Filtrer les avis"><button class="secondary-button" type="button" data-thread-mode="comments" aria-pressed="true">Commentaires</button><button class="secondary-button" type="button" data-thread-mode="ratings" aria-pressed="false">Notes seules</button><button class="secondary-button" type="button" data-thread-mode="all" aria-pressed="false">Tous les avis</button></div><div class="event-review-thread-list"></div>';
   panel.append(section);
   const list=section.lastElementChild;
+  let mode='comments',readToken=0;
+  section.querySelectorAll('[data-thread-mode]').forEach(button=>button.onclick=()=>{mode=button.dataset.threadMode;section.querySelectorAll('[data-thread-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));void load();});
   const date=value=>new Intl.DateTimeFormat('fr-FR',{dateStyle:'short',timeStyle:'short'}).format(new Date(value));
   const action=(label,run,cls='link-button')=>{const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=label;b.onclick=run;return b;};
   async function mutate(url,method,body,refresh,button){
@@ -151,11 +154,13 @@ function mountThreads(panel,path,data){
     }catch(error){host.textContent=error.message;}
   }
   async function load(offset=0){
+    const token=++readToken;
     list.textContent='Chargement…';
     try{
-      const page=await api(path+'/threads?offset='+offset);
+      const page=await api(path+'/threads?mode='+mode+'&offset='+offset);
+      if(token!==readToken||!list.isConnected)return;
       list.replaceChildren();
-      if(!page.reviews.length)list.textContent='Aucun avis public pour le moment.';
+      if(!page.reviews.length)list.textContent=mode==='comments'?'Aucun commentaire pour le moment.':'Aucun avis public pour le moment.';
       for(const review of page.reviews){
         const article=document.createElement('article');article.className='event-review-thread';
         article.innerHTML='<div class="event-review-thread-head"><strong>'+esc(review.author)+'</strong><span class="event-review-thread-rating">★ '+formatRating(review.rating)+'/5</span></div><small>'+esc(date(review.createdAt))+'</small>'+(review.comment?'<p>'+esc(review.comment)+'</p>':'<p>Aucun commentaire.</p>');
@@ -168,7 +173,7 @@ function mountThreads(panel,path,data){
       }
       if(offset)list.append(action('Avis précédents',()=>load(Math.max(0,offset-20))));
       if(page.more)list.append(action('Avis suivants',()=>load(offset+20)));
-    }catch(error){list.textContent=error.message;}
+    }catch(error){if(token===readToken&&list.isConnected)list.textContent=error.message;}
   }
   void load();
 }
