@@ -1,5 +1,5 @@
 import {body, fail, json, id, communityName, rateLimit} from './core.mjs';
-import {eventById, can} from './api-shared.mjs';
+import {eventById, eventVisible, can} from './api-shared.mjs';
 import {requirePermission} from './access.mjs';
 import {isGrindfest, streamersOf, assignStreamerWaitlist} from '../shared/grindfest.mjs';
 import {isStream} from '../shared/stream.mjs';
@@ -123,10 +123,68 @@ const canReadThreads=(session,at,admin)=>admin || !session.eligible || session.r
 function publicReview(row,actor,admin) {
   return {key:row.review_key,author:row.author,rating:row.rating,comment:row.comment,createdAt:row.created_at,replyCount:row.reply_count,mine:row.user_id===actor.user.id,canModerate:admin};
 }
+// A single community-scoped grouped read. Never expose a participant's peers' ratings
+// or activity until they have voted (or the voting window closes).
+async function reviewFeed(env,request,actor,community,admin,offset) {
+  const at=Date.now(), mode=new URL(request.url).searchParams.get('mode')||'recent';
+  if(!['recent','mine','archived'].includes(mode))fail(400,'Filtre indisponible.');
+  const archived=mode==='archived', size=50;
+  const rows=await all(env,`WITH base AS (
+    SELECT e.*,s.opens_at,s.closes_at,s.archived_count,s.archived_sum,x.user_id AS eligible,own.rating AS own_rating,
+      CASE WHEN ?=1 OR x.user_id IS NULL OR own.rating IS NOT NULL OR s.closes_at<=? THEN 1 ELSE 0 END AS visible
+    FROM event_review_sessions s JOIN events e ON e.id=s.event_id
+    LEFT JOIN event_review_eligible x ON x.event_id=s.event_id AND x.community_id=s.community_id AND x.user_id=?
+    LEFT JOIN event_reviews own ON own.event_id=s.event_id AND own.community_id=s.community_id AND own.user_id=?
+    WHERE s.community_id=? AND (e.community_id=? OR e.community_id='official')
+      AND s.opens_at<=? AND COALESCE(e.schedule_pending,0)=0 AND COALESCE(e.official_schedule_status,'')=''
+      AND ${archived?'(s.archived_count IS NOT NULL OR s.opens_at<=?)':'s.archived_count IS NULL AND s.opens_at>?'}
+      ${mode==='mine'?'AND x.user_id IS NOT NULL':''}
+  ), ratings AS (
+    SELECT r.event_id,COUNT(*) AS n,AVG(r.rating) AS average,
+      SUM(CASE WHEN r.public=1 AND trim(r.comment)<>'' THEN 1 ELSE 0 END) AS comments
+    FROM event_reviews r JOIN base b ON b.id=r.event_id AND b.visible=1
+    WHERE r.community_id=? GROUP BY r.event_id
+  ), messages AS (
+    SELECT r.event_id,r.comment AS message,${displayName} AS author,r.created_at AS activity,0 AS reply,r.review_key AS key
+    FROM event_reviews r JOIN base b ON b.id=r.event_id AND b.visible=1
+    LEFT JOIN users u ON u.id=r.user_id LEFT JOIN memberships m ON m.user_id=u.id AND m.community_id=r.community_id AND m.status='member'
+    WHERE r.community_id=? AND r.public=1 AND trim(r.comment)<>''
+    UNION ALL
+    SELECT r.event_id,p.comment,p.author_name,p.created_at,1,p.id
+    FROM event_review_replies p JOIN event_reviews r ON r.review_key=p.review_key
+    JOIN base b ON b.id=r.event_id AND b.visible=1 WHERE r.community_id=? AND r.public=1
+  ), ranked AS (
+    SELECT *,ROW_NUMBER() OVER(PARTITION BY event_id ORDER BY activity DESC,key DESC) AS position,
+      SUM(reply) OVER(PARTITION BY event_id) AS replies FROM messages
+  )
+  SELECT b.*,ratings.n,ratings.average,ratings.comments,ranked.replies,ranked.message,ranked.author,ranked.activity
+    FROM base b LEFT JOIN ratings ON ratings.event_id=b.id LEFT JOIN ranked ON ranked.event_id=b.id AND ranked.position=1
+    ORDER BY CASE WHEN b.eligible IS NOT NULL AND b.own_rating IS NULL AND b.closes_at>? THEN 0 ELSE 1 END,
+      COALESCE(ranked.activity,b.opens_at) DESC,b.id LIMIT ? OFFSET ?`,
+      admin?1:0,at,actor.user.id,actor.user.id,community.id,community.id,at,at-REVIEW_RETENTION,
+      community.id,community.id,community.id,at,size+1,offset);
+  const items=[];
+  for(const row of rows.slice(0,size)){
+    const finish=reviewOpensAt(row);
+    if(!eventVisible(env,row,community)||finish===null||at<Math.max(finish,row.opens_at))continue;
+    const retained=row.archived_count===null && at<row.opens_at+REVIEW_RETENTION;
+    const visible=!!row.visible;
+    const stats=visible?publicStats(row.archived_count!==null?{count:row.archived_count,average:row.archived_count?row.archived_sum/row.archived_count:null}:{count:row.n||0,average:row.average},admin):publicStats(null,admin);
+    const pending=retained&&!!row.eligible&&row.own_rating==null&&at<row.closes_at;
+    // Past the retention boundary the aggregate may still be awaiting purge. No content leaves the server.
+    items.push({id:row.id,name:row.name,game:simForEvent(row)==='iracing'?'iracing':'lmu',opensAt:row.opens_at,
+      mine:!!row.eligible,pending,canRead:retained&&visible,replyClosed:at>=row.opens_at+REVIEW_REPLY_WINDOW,
+      archived:!retained,...stats,comments:retained&&visible?Number(row.comments||0)+Number(row.replies||0):null,
+      activity:retained&&visible?row.activity||row.opens_at:row.opens_at,
+      preview:retained&&visible&&row.message?{author:row.author,text:[...row.message].slice(0,140).join('')}:null});
+  }
+  return json({items,more:rows.length>size,nextOffset:offset+size});
+}
+
 export async function eventReviewsApi(path,method,request,env,actor,community) {
-  const adminPath=path==='/api/event-reviews/admin', devRun=path==='/api/event-reviews/dev-run';
+  const adminPath=path==='/api/event-reviews/admin', devRun=path==='/api/event-reviews/dev-run', feedPath=path==='/api/event-reviews/feed';
   const match=path.match(/^\/api\/events\/([^/]+)\/review(?:\/(threads|[^/]+)(?:\/(replies|comment)(?:\/([^/]+))?)?)?$/);
-  if (!adminPath&&!match&&!devRun) return null;
+  if (!adminPath&&!match&&!devRun&&!feedPath) return null;
   if (!actor.user || !community.modules?.eventReviews) fail(404,'Module Avis et discussions désactivé.');
   // Dev has no Cron Trigger: a platform manager runs only these two passes (bell notifications, never Discord).
   if (devRun) {
@@ -138,6 +196,7 @@ export async function eventReviewsApi(path,method,request,env,actor,community) {
     return json({opened:await solicitEventReviews(env,at),archived:await purgeEventDiscussions(env,at)});
   }
   const admin=can(actor,'admin'), offset=pageOffset(request);
+  if(feedPath){if(method!=='GET')fail(405,'Action indisponible.');return reviewFeed(env,request,actor,community,admin,offset);}
   if (adminPath) {
     requirePermission(actor,'admin');
     if (method!=='GET') fail(405,'Action indisponible.');
