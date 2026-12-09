@@ -58,11 +58,13 @@ function render(result) {
   const history = result.history.map(run => `<li>${esc(when(run.started_at))} · ${run.mode === 'calendar' ? 'Calendrier' : 'Special Events'} ·
     ${esc(states[run.status])} · ${run.summary.created ?? 0} ajout(s) · ${run.summary.updated ?? 0} modification(s)
     ${run.summary.errors?.length ? `<small>${esc(run.summary.errors.join(' · '))}</small>` : ''}</li>`).join('');
+  const awaiting = result.history.find(run => run.mode === 'calendar' && run.status !== 'failed')?.summary.awaitingCalendar;
   const waiting = result.waiting.map(item => `<li>${esc(item.name)} · ${esc(when(item.last_start))}</li>`).join('');
   return `<ul class="members-help diag-facts">
     <li>Saison actuelle <strong>${esc(result.seasons?.current || '—')}</strong> · suivante <strong>${esc(result.seasons?.next || '—')}</strong></li>
     <li>Dernière tentative <strong>${esc(when(result.history[0]?.started_at))}</strong></li>
     <li>Dernier calendrier réussi <strong>${esc(when(result.lastCalendar))}</strong> · derniers Special Events <strong>${esc(when(result.lastSpecial))}</strong></li>
+    ${awaiting ? '<li><strong>Courses de la nouvelle saison pas encore publiées.</strong> Elles seront ajoutées dès leur publication.</li>' : ''}
     </ul>
     <h3>Sources</h3><ul class="members-help">${sources || '<li>Aucune source vérifiée.</li>'}</ul>
     <h3>En attente d’horaires</h3><ul class="members-help">${waiting || '<li>Aucune course en attente.</li>'}</ul>

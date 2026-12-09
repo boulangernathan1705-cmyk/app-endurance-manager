@@ -223,3 +223,31 @@ test('12: a special event entered before its times are known keeps its pilots wh
   await h.sync(NOW+120000);
   assert.equal(h.notes('choose_departure').filter(n=>n.user_id==='301').length,1,'once');
 });
+
+test('new season switched early: the ending season still syncs, and unpublished races are reported, not silently missing',async()=>{
+  const DB=new D1(), env={DB};
+  const week13={name:'13th Week - GT3 Challenge Fixed',series_id:900,category:'SPORTS CAR',typical_session_duration_minutes:20,car_class:'GT3',
+    session_times_by_day:{'5':['10:00']},weeks:[{week_number:1,track_name:'Monza',date_start:'2026-10-03',date_end:'2026-10-09',duration_minutes:20}]};
+  const feed={old:{championships:[series({weeks:[{week_number:12,track_name:'Long Beach Street Circuit',date_start:'2026-10-03',date_end:'2026-10-09',duration_minutes:160}]})],special_events:[]},
+    next:{championships:[week13],special_events:[]}};
+  let oldServed=true;
+  const fetchImpl=async url=>{
+    const text=String(url);
+    if(text.endsWith('manifest.json'))return Response.json({current:'2027S1',previous:'2026S4'});
+    if(text.includes('2026_s4'))return oldServed?Response.json(feed.old):new Response('',{status:404});
+    if(text.includes('2027_s1'))return Response.json(feed.next);
+    if(text.includes('wp-json'))return Response.json([]);
+    return new Response('',{status:404});
+  };
+  const imported=()=>DB.db.prepare("SELECT external_id FROM iracing_imports WHERE external_id LIKE 'series:%' ORDER BY external_id").all().map(row=>row.external_id);
+  const first=await syncIracingEvents(env,{timestamp:NOW,fetchImpl});
+  assert.deepEqual(imported(),['series:imsa-endurance-series:2026-10-03'],'the last week of the ending season is still imported');
+  assert.equal(first.awaitingCalendar,true);
+  assert.deepEqual(first.errors,[]);
+  oldServed=false;
+  feed.next.championships.push(series({series_id:448,weeks:[{week_number:1,track_name:'Road Atlanta',date_start:'2026-10-17',date_end:'2026-10-23',duration_minutes:160}]}));
+  const second=await syncIracingEvents(env,{timestamp:NOW+60000,fetchImpl});
+  assert.deepEqual(imported(),['series:imsa-endurance-series:2026-10-03','series:imsa-endurance-series:2026-10-17'],'the published races of the new season arrive');
+  assert.equal(second.awaitingCalendar,undefined);
+  assert.deepEqual(second.errors,[],'an ended season the feed no longer serves is not an error');
+});

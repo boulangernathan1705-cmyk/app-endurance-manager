@@ -263,8 +263,14 @@ export function planIracingEvents(season, timestamp = Date.now(), {code = season
 const seasonCode = value => typeof value === 'string' && /^\d{4}S[1-4]$/.test(value);
 function validateManifest(data) {
   if (!seasonCode(data?.current) || (data.next != null && !seasonCode(data.next))) throw new Error('saison invalide');
-  return {current:data.current, next:data.next === data.current ? null : data.next ?? null};
+  if (data.previous != null && !seasonCode(data.previous)) throw new Error('saison invalide');
+  const other = value => value === data.current ? null : value ?? null;
+  return {current:data.current, next:other(data.next), previous:other(data.previous)};
 }
+// The feed switches to the new season before iRacing publishes its races (13th week): say so instead of a silent 0.
+const UPCOMING_MS = 7 * DAY_MS;
+export const awaitsCalendar = (seasons, timestamp) => !seasons.some(season =>
+  season.championships.some(series => series.weeks.some(week => Date.parse(week.date_start) > timestamp + UPCOMING_MS)));
 function seasonValidator(code) {
   return (data, previous) => {
     if ((!data?.counts && data?.season?.code && data.season.code !== code) || !Array.isArray(data?.championships) ||
@@ -507,7 +513,7 @@ export function syncIracingEvents(env, {timestamp = Date.now(), fetchImpl = fetc
       return data;
     };
     const specialCutoff = timestamp + 10 * DAY_MS;
-    const plans = [], validSeasons = [];
+    const plans = [], validSeasons = [], seasonData = [];
     if (specialOnly) {
       const {results} = await env.DB.prepare(`SELECT name,payload FROM iracing_sync_sources WHERE name IN (
         'season:' || (SELECT json_extract(payload,'$.current') FROM iracing_sync_sources WHERE name='manifest'),
@@ -519,11 +525,15 @@ export function syncIracingEvents(env, {timestamp = Date.now(), fetchImpl = fetc
       const manifestResult = await readIracingSource(env, 'manifest', IRACING_FEED+'manifest.json', fetchImpl, validateManifest, timestamp);
       const manifest = observe('manifest', manifestResult);
       if (!manifest || manifestResult.error) throw Object.assign(new Error(errors.join(' · ')), {sources});
-      for (const code of [manifest.current, manifest.next].filter(Boolean)) {
+      // The ending season stays read while its last weeks run: the feed may switch to the new one first.
+      for (const code of [manifest.previous, manifest.current, manifest.next].filter(Boolean)) {
         const key = `season:${code}`;
         const result = await readIracingSource(env, key, `${IRACING_FEED}${code.slice(0,4)}_s${code.slice(5)}.json`, fetchImpl, seasonValidator(code), timestamp);
+        // An ended season the feed no longer serves is not a failure.
+        if (code === manifest.previous && result.error) continue;
         if (observe(key, result) && !result.error) {
           validSeasons.push(code);
+          seasonData.push(result.data);
           plans.push(...planIracingEvents(result.data, timestamp, {code, review,supplement:true}));
         }
       }
@@ -551,6 +561,7 @@ export function syncIracingEvents(env, {timestamp = Date.now(), fetchImpl = fetc
         result.conflicts++;
       }
     }
+    if (!specialOnly && seasonData.length && awaitsCalendar(seasonData, timestamp)) result.awaitingCalendar = true;
     return {...result, sources, errors};
   });
 }
