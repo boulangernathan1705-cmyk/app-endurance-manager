@@ -21,8 +21,8 @@ async function read(m,mode,append=false){
   p.pending=true;p.error=false;
   try{
     const data=await api('/api/event-reviews/feed?mode='+mode+'&offset='+(append?p.offset:0));
-    if(!valid(m))return;
-    p.items=append?[...p.items,...(data.items||[])]:data.items||[];
+    if(!valid(m)||m.pages.get(mode)!==p)return;
+    p.items=append?[...new Map([...p.items,...(data.items||[])].map(item=>[item.id,item])).values()]:data.items||[];
     p.offset=data.nextOffset||0;p.more=!!data.more;p.loaded=true;
   }catch{if(valid(m))p.error=true;}
   finally{p.pending=false;if(valid(m))renderAgain?.();}
@@ -50,7 +50,7 @@ if(typeof document!=='undefined'){
 const plural=(n,label)=>n+' '+label+(n===1?'':'s');
 function stats(item){
   return [item.average!=null?'★ '+Number(item.average).toFixed(1).replace('.',',')+'/5':'',
-    item.count!=null?plural(item.count,'avis') .replace('aviss','avis'):'',
+    item.count!=null?item.count+' avis':'',
     item.comments!=null?plural(item.comments,'message'):''].filter(Boolean).join(' · ');
 }
 const href=item=>esc(eventHref(item.game,item.id,{view:'reviews'}));
@@ -58,14 +58,14 @@ const date=at=>new Intl.DateTimeFormat('fr-FR',{day:'numeric',month:'short',hour
 function relevant(item){return item.pending||item.comments>0||item.count>0;}
 function row(item){
   return '<a class="after-race-row" href="'+href(item)+'"><strong>'+esc(item.name)+'</strong><small>'+esc(item.pending?'Donner mon avis':stats(item)||'Avis et discussions')+'</small>'+
-    (item.preview?'<span class="after-race-preview">'+esc(item.preview.author)+': '+esc(item.preview.text)+'</span>':'')+
+    (item.preview&&Date.now()<item.opensAt+90*86400000?'<span class="after-race-preview">'+esc(item.preview.author)+': '+esc(item.preview.text)+'</span>':'')+
     '<small>'+esc(item.archived?'Archivé · statistiques conservées':item.replyClosed?'Lecture seule · '+date(item.activity):'Activité · '+date(item.activity))+'</small></a>';
 }
 const control=(action,label,pressed)=>'<button type="button" class="secondary-button" data-after-race="'+action+'"'+(pressed===undefined?'':' aria-pressed="'+pressed+'"')+'>'+label+'</button>';
 export function afterRaceBox(){
   const m=model();if(!m)return '';
   const recent=pageFor(m,'recent'),p=pageFor(m,m.mode),items=recent.items.filter(relevant).slice(0,3);
-  if(!m.expanded&&(!recent.loaded||!items.length)&&!recent.error)return '';
+  if(!m.expanded&&(!recent.loaded||!items.length)&&!recent.error)return recent.loaded?'<aside class="after-race-box after-race-compact" aria-label="Discussions des courses">'+control('expand','Discussions des courses',false)+'</aside>':'';
   return '<aside class="after-race-box" aria-label="Après-course"><header><h2>Après-course</h2>'+control('expand',m.expanded?'Réduire':'Tout voir',m.expanded)+'</header>'+
     (m.expanded?'<div class="after-race-filters">'+[['recent','Récentes'],['mine','Mes courses'],['archived','Archivées']].map(([key,label])=>control(key,label,m.mode===key)).join('')+'</div>':'')+
     (m.expanded?p.items.map(row).join(''):items.map(row).join(''))+
