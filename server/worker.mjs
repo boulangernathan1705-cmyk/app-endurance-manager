@@ -41,6 +41,7 @@ import {combosApi, combosPlugin, combosEnabled} from './combos.mjs';
 import {botRecapSettings} from './recap-discord.mjs';
 import {parseLayout} from './discord-layout.mjs';
 import {eventReviewsApi} from './event-reviews.mjs';
+import {streamReviewsApi} from './stream-reviews.mjs';
 import {timeAttackApi,timeAttackAvailable} from './time-attack.mjs';
 import {notify, notificationsApi, departurePilots, eventPilots, crewPilots} from './notifications.mjs';
 import {dropEmptyCommonStart, waitingMoves, askToChooseStart} from './event-departures.mjs';
@@ -187,6 +188,8 @@ async function api(request, env) {
   if (timeAttack) return timeAttack;
   const reviews = await eventReviewsApi(path,method,request,env,actor,community);
   if (reviews) return reviews;
+  const streamReviews = await streamReviewsApi(path,method,request,env,actor,community);
+  if (streamReviews) return streamReviews;
   // Fiches combo (server/combos.mjs).
   const combos = await combosApi(path, method, request, env, actor, community);
   if (combos) return combos;

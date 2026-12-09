@@ -382,6 +382,7 @@
 .review-sim-iracing{--review-race-color:var(--em-kind-iracing)}
 .review-sim-acrally{--review-race-color:var(--em-kind-acrally)}
 .review-sim-ams2{--review-race-color:var(--em-kind-ams2)}
+.review-sim-stream{--review-race-color:var(--em-kind-stream)}
 #app .review-race-name{color:var(--review-race-color,var(--em-text-strong))}
 #app :is(.after-race-preview,.event-review-thread p,.event-review-reply p){color:var(--em-text-strong)}
 #app .review-preview-author{font-weight:650}
@@ -393,3 +394,8 @@
 .review-heart-toggle[aria-pressed=true] svg{fill:currentColor}
 .review-heart-toggle:focus-visible{outline:2px solid var(--em-accent);outline-offset:2px}
 .review-heart-names{flex-basis:100%;font-size:12px;overflow-wrap:anywhere;color:var(--em-text)}
+
+/* « Avis sur le stream »: the Course / Stream tabs and the pilot tag. */
+.review-tabs{margin-block:var(--em-space-2)}
+.review-tabs small{color:var(--em-muted);font-weight:500;margin-inline-start:var(--em-space-1)}
+.review-pilot-tag{display:inline-block;margin-inline-start:var(--em-space-1);padding:0 var(--em-space-1);border:1px solid var(--em-kind-stream);border-radius:var(--em-radius-filter);color:var(--em-kind-stream);font-size:var(--em-text-xs);font-weight:600;vertical-align:middle}

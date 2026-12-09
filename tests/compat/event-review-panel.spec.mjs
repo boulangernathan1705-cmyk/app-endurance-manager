@@ -148,3 +148,56 @@ test('the Avis box links each race to its page and « Tout voir » opens the lis
   await expect(row).toHaveAttribute('href','/lmu/#event='+item.id+'&view=reviews');
   await expect(page.getByRole('button',{name:/Actualiser/})).toHaveCount(0);
 });
+
+test('a streamed race has two tabs: a viewer lands on the stream and rates it, the pilots tab stays apart',async({page})=>{
+  const id='12345678-1234-4234-8234-123456789abc',start=Date.now()-86400000;
+  const event={id,name:'2H de Spa',format:'endurance',eventType:'private',sim:'lmu',circuit:'spa',access:'open',durationHours:2,durationMinutes:120,categories:['GT3'],communityId:'alpha',details:{},
+    departures:[{id:'12345678-1234-4234-8234-123456789abd',date:new Date(start).toISOString().slice(0,10),time:'19:00',startsAt:start,availability:[{id:'r1',name:'Bob',status:'whole',streamTime:'18:45'}],crews:[]}]};
+  let rated=null;
+  await page.route('**/api/**',route=>{
+    const url=new URL(route.request().url()),path=url.pathname,method=route.request().method();
+    let data={ok:true};
+    if(path==='/api/session')data=session;
+    else if(['/api/events','/api/races'].includes(path))data={events:[event]};
+    else if(path==='/api/events/'+id+'/review')data={available:true,canVote:false,own:null,canReadThreads:true,canReply:false,average:4.2,count:5};
+    else if(path==='/api/events/'+id+'/review/threads')data={reviews:[{key:'a',author:'Alice',rating:4,comment:'Course propre',createdAt:Date.now(),replyCount:0}],more:false};
+    else if(path==='/api/events/'+id+'/stream-review'&&method==='PUT'){rated=route.request().postDataJSON();data={ok:true};}
+    else if(path==='/api/events/'+id+'/stream-review')data={available:true,canVote:true,own:rated?{rating:rated.rating,comment:rated.comment}:null,average:4.7,count:12};
+    else if(path==='/api/events/'+id+'/stream-review/list')data={reviews:[{key:'k',author:'Tom',rating:4.5,comment:'Revu après la course',createdAt:Date.now(),pilot:true,mine:false,canDelete:false}],more:false};
+    else if(path.includes('notifications'))data={notifications:[],unread:0};
+    return route.fulfill({json:data});
+  });
+  await page.goto('/lmu/#event='+id+'&view=reviews');
+  const tabs=page.locator('.review-tabs');
+  await expect(tabs.getByRole('button',{name:/Course/})).toContainText('★ 4,2 · 5');
+  await expect(tabs.getByRole('button',{name:/Stream/})).toHaveAttribute('aria-pressed','true');
+  const live=page.locator('#stream-reviews');
+  await expect(live).toBeVisible();
+  await expect(page.locator('#event-reviews')).toBeHidden();
+  await expect(live.getByText('Comment as-tu trouvé le stream ?')).toBeVisible();
+  await expect(live.locator('.review-pilot-tag')).toHaveText('pilote');
+  const star=live.locator('[data-star="5"]'),box=await star.boundingBox();
+  await page.mouse.click(box.x+box.width*0.75,box.y+box.height/2);
+  await live.getByRole('button',{name:'Publier mon avis'}).click();
+  await expect(live.getByRole('status').last()).toHaveText('Ton avis a été enregistré.');
+  expect(rated).toEqual({rating:5,comment:''});
+  await tabs.getByRole('button',{name:/Course/}).click();
+  await expect(page.locator('#event-reviews')).toContainText('Course propre');
+  await expect(live).toBeHidden();
+});
+
+test('the Avis list shows one line per race: the pilots and the stream together',async({page})=>{
+  const id='12345678-1234-4234-8234-123456789abc';
+  await page.route('**/api/**',route=>{
+    const path=new URL(route.request().url()).pathname;
+    let data={ok:true};
+    if(path==='/api/session')data=session;else if(['/api/events','/api/races'].includes(path))data={events:[]};
+    else if(path==='/api/event-reviews/feed')data={items:[{id,name:'2H de Spa',game:'lmu',sim:'lmu',canRead:true,average:4,count:4,comments:2,activity:Date.now()-1000,opensAt:Date.now()}],
+      streams:[{id,name:'2H de Spa',game:'lmu',sim:'lmu',stream:true,pending:false,average:5,count:4,comments:1,activity:Date.now(),opensAt:Date.now()}],more:false,nextOffset:0};
+    else if(path.includes('notifications'))data={notifications:[],unread:0};
+    return route.fulfill({json:data});
+  });
+  await page.goto('/lmu/#avis');
+  await expect(page.locator('.after-race-row')).toHaveCount(1);
+  await expect(page.locator('.after-race-row')).toContainText('★ 4,5/5 · 8 avis · 3 messages');
+});
