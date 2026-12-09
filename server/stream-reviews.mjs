@@ -53,7 +53,7 @@ export async function streamFeed(env,actor,community,admin){
   const ids=JSON.stringify(rows.map(event=>event.id));
   const streamerRows=await all(env,`SELECT DISTINCT r.event_id,p.user_id FROM registrations r JOIN participants p ON p.id=r.participant_id
     WHERE r.event_id IN (SELECT value FROM json_each(?)) AND r.community_id=? AND r.stream_time<>'' AND COALESCE(r.status,'')<>'unavailable' AND p.user_id IS NOT NULL`,ids,community.id);
-  const summaries=new Map((await all(env,`SELECT event_id,COUNT(*) AS count,AVG(rating) AS average,MAX(updated_at) AS activity,
+  const summaries=new Map((await all(env,`SELECT event_id,COUNT(*) AS count,AVG(rating) AS average,MAX(updated_at) AS activity,SUM(CASE WHEN trim(comment)<>'' THEN 1 ELSE 0 END) AS comments,
       SUM(CASE WHEN user_id=? THEN 1 ELSE 0 END) AS own FROM event_stream_reviews
       WHERE event_id IN (SELECT value FROM json_each(?)) AND community_id=? GROUP BY event_id`,actor.user.id,ids,community.id)).map(row=>[row.event_id,row]));
   const items=[];
@@ -65,7 +65,7 @@ export async function streamFeed(env,actor,community,admin){
     const pending=at<opensAt+REVIEW_WINDOW&&!summary.own;
     if(!pending&&!Number(summary.count))continue;
     items.push({id:event.id,name:event.name,sim:simForEvent(event),game:simForEvent(event)==='iracing'?'iracing':'lmu',stream:true,
-      pending,opensAt,activity:summary.activity||opensAt,...stats(summary,admin)});
+      pending,opensAt,activity:summary.activity||opensAt,comments:Number(summary.comments||0),...stats(summary,admin)});
   }
   return items;
 }

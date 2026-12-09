@@ -185,3 +185,19 @@ test('a streamed race has two tabs: a viewer lands on the stream and rates it, t
   await expect(page.locator('#event-reviews')).toContainText('Course propre');
   await expect(live).toBeHidden();
 });
+
+test('the Avis list shows one line per race: the pilots and the stream together',async({page})=>{
+  const id='12345678-1234-4234-8234-123456789abc';
+  await page.route('**/api/**',route=>{
+    const path=new URL(route.request().url()).pathname;
+    let data={ok:true};
+    if(path==='/api/session')data=session;else if(['/api/events','/api/races'].includes(path))data={events:[]};
+    else if(path==='/api/event-reviews/feed')data={items:[{id,name:'2H de Spa',game:'lmu',sim:'lmu',canRead:true,average:4,count:4,comments:2,activity:Date.now()-1000,opensAt:Date.now()}],
+      streams:[{id,name:'2H de Spa',game:'lmu',sim:'lmu',stream:true,pending:false,average:5,count:4,comments:1,activity:Date.now(),opensAt:Date.now()}],more:false,nextOffset:0};
+    else if(path.includes('notifications'))data={notifications:[],unread:0};
+    return route.fulfill({json:data});
+  });
+  await page.goto('/lmu/#avis');
+  await expect(page.locator('.after-race-row')).toHaveCount(1);
+  await expect(page.locator('.after-race-row')).toContainText('★ 4,5/5 · 8 avis · 3 messages');
+});
