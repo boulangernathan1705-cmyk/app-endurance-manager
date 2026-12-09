@@ -1,5 +1,5 @@
 import {durationLabel} from '../shared/duration.mjs';
-import {gameForEvent} from '../shared/catalog.mjs';
+import {gameForEvent,catalogForGame} from '../shared/catalog.mjs';
 
 const storedDuration = event => Number(event?.durationMinutes) || Number(event?.durationHours) * 60;
 
@@ -17,7 +17,7 @@ export function enduranceDuration(event, always = false) {
 }
 
 export const enduranceSim = (event, game = event?.otherGame || gameForEvent(event)) => game === 'iracing' ? 'iracing' : 'lmu';
-const LMU_ARTWORK = new Set(['bahrain','barcelona','cota','daytona','fuji','imola','interlagos','laguna-seca','le-mans','long-beach','lusail','monza','paul-ricard','portimao','road-atlanta','sebring','silverstone','spa']);
+const LMU_ARTWORK = new Set(catalogForGame('lmu').circuits.filter(circuit=>!circuit.random).map(circuit=>circuit.id));
 // Only add local iRacing assets with documented permission (see docs/IRACING_ARTWORK.md).
 // The keys are complete iRacing circuit IDs; values identify the permission record.
 export const IRACING_ARTWORK = Object.freeze({
