@@ -89,5 +89,10 @@ export function afterRaceCard(event,markup){
   const item=[...m.pages.values()].flatMap(p=>p.items).find(item=>item.id===event.id);
   if(!item||(!item.canRead&&!item.pending&&item.average==null))return markup;
   const label=item.pending?'Donner mon avis':[stats(item),item.archived?'Notes archivées':'Voir les avis'].filter(Boolean).join(' · ');
-  return '<div class="after-race-card">'+markup+'<a class="after-race-card-link" href="'+href(item)+'">'+esc(label)+'</a></div>';
+  const compact=item.pending?'Donner mon avis':[
+    item.average!=null?'★ '+Number(item.average).toFixed(1).replace('.',','):'',
+    item.count!=null?item.count+' avis':'',
+    item.comments!=null?item.comments+' msg':''
+  ].filter(Boolean).join(' · ')||'Voir les avis';
+  return '<div class="after-race-card">'+markup+'<a class="after-race-card-link" href="'+href(item)+'" aria-label="'+esc(label)+'" title="'+esc(label)+'"><span class="after-race-link-wide" aria-hidden="true">'+esc(label)+'</span><span class="after-race-link-compact" aria-hidden="true">'+esc(compact)+'</span></a></div>';
 }
