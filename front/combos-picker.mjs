@@ -21,6 +21,7 @@ export function memoPicker({view,esc,comboKey,openCombo,dialog}) {
     let image=kind==='track' ? memoTrackImage(name) : memoCarImage(name);
     if (!image && ['Hypercar','LMP2','LMP3'].includes(group)) image='/images/memo-prototype.svg';
     if (!image && ['GTE','LMGT3'].includes(group)) image='/images/memo-gt.svg';
+    if (!image && kind==='car' && group==='Garage 56') image='/images/garage-56.svg';
     const logo=brand?.logo ? `<img class="cb-brand" src="/images/brands/${brand.logo}.webp" alt="">` : '';
     return `<button type="button" class="cb-tile is-${kind}" ${attrs}>
       <span class="cb-tile-art">${image?`<img src="${image}" alt="" loading="lazy">`:''}</span>

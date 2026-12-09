@@ -2,12 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {memoHref,memoHrefForEvent,memoCandidates,memoTrackImage,memoCarImage} from '../shared/memo-links.mjs';
 import {catalogForGame} from '../shared/catalog.mjs';
+import {LMU_PENDING_TRACK_ARTWORK,LMU_PENDING_CAR_ARTWORK} from '../shared/lmu-artwork.mjs';
 import {existsSync,readFileSync} from 'node:fs';
 const combos=[{track:'Circuit de la Sarthe',car:'Ferrari 499P'},{track:'Spa-Francorchamps',car:'Toyota GR010 Hybrid'},{track:'Spa-Francorchamps',car:'Ferrari 499P'}];
 
 test('LMU car images cover the catalogue and verified telemetry names with local WebP assets',()=>{
  const sources=JSON.parse(readFileSync(new URL('../images/memo-cars/sources.json',import.meta.url),'utf8'));
- for(const name of Object.values(catalogForGame('lmu').cars).flat())assert.ok(memoCarImage(name),name);
+ for(const name of Object.values(catalogForGame('lmu').cars).flat()){
+  if(LMU_PENDING_CAR_ARTWORK.includes(name)) { assert.equal(memoCarImage(name),'',name); continue; }
+  assert.ok(memoCarImage(name),name);
+ }
  const seen=new Set();
  for(const {id,names,source} of sources){
   assert.match(source,/^start\/images\/cars\/FrontThumbnail\/.+_frontAngle\.webp$/);
@@ -48,6 +52,8 @@ test('LMU memo artwork resolves observed variants to existing parent photos',()=
  }
  for(const item of catalogForGame('lmu').circuits.filter(item=>!item.random)){
   assert.equal(memoTrackImage(item.id),memoTrackImage(item.name));
+  if(LMU_PENDING_TRACK_ARTWORK.includes(item.id)) { assert.equal(memoTrackImage(item.name),'',item.name); continue; }
+  assert.ok(memoTrackImage(item.name),item.name);
   assert.ok(existsSync(new URL('..'+memoTrackImage(item.name),import.meta.url)),item.name);
  }
  assert.equal(memoTrackImage('  PAUL RICARD – ELMS '),memoTrackImage('Paul Ricard - ELMS'));
@@ -123,4 +129,14 @@ test('memo crew indexing matches the previous calculation with missing fields an
  const old=event.departures.flatMap(d=>(d.crews||[]).filter(c=>(c.registrationIds||[]).some(id=>(d.availability||[]).some(reg=>reg.mine&&String(reg.id)===String(id)))));
  const cars=[...new Set(old.map(c=>c.car).filter(Boolean))];
  assert.equal(memoHrefForEvent(event),memoHref(event,cars.length===1?cars[0]:'',old.length===1?old[0].id:''));
+});
+
+test('LMU 1.5 memo layout aliases never mix the two Watkins Glen circuits',()=>{
+ const car='Chevrolet Camaro ZL1 (Garage 56)';
+ const pairs=[{track:'Watkins Glen (GP)',car},{track:'Watkins Glen (Short)',car},{track:'Watkins Glen',car},{track:'Indianapolis Road Course',car}];
+ for(const [id,index] of [['watkins-glen',0],['watkins-glen-short',1],['indianapolis',3]]){
+  assert.deepEqual(memoCandidates(pairs,new URLSearchParams({circuit:id,car})),[pairs[index]]);
+ }
+ assert.equal(memoTrackImage('Watkins Glen (Short)'),'');
+ assert.equal(memoTrackImage('Indianapolis (RC)'),'');
 });

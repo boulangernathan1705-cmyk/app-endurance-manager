@@ -1,4 +1,5 @@
 import {catalogForGame, simForEvent} from './catalog.mjs';
+import {LMU_PENDING_TRACK_ARTWORK} from './lmu-artwork.mjs';
 
 // Deliberately conservative: never send a pilot to a different circuit or car.
 const normal = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -10,7 +11,10 @@ const aliases = {
   barcelona:['Barcelona','Barcelona Catalunya'], cota:['COTA','Circuit of the Americas'],
   daytona:['Daytona'], fuji:['Fuji'], interlagos:['Interlagos','Autodromo Jose Carlos Pace'],
   'laguna-seca':['Laguna Seca'], 'long-beach':['Long Beach'], lusail:['Lusail','Losail International Circuit'],
-  'paul-ricard':['Paul Ricard'], 'road-atlanta':['Road Atlanta'], sebring:['Sebring'], silverstone:['Silverstone']
+  'paul-ricard':['Paul Ricard'], 'road-atlanta':['Road Atlanta'], sebring:['Sebring'], silverstone:['Silverstone'],
+  indianapolis:['Indianapolis Road Course','Indianapolis (RC)'],
+  'watkins-glen':['Watkins Glen (Grand Prix)','Watkins Glen (GP)'],
+  'watkins-glen-short':['Watkins Glen (Short)','Watkins Glen Short']
 };
 
 // Artwork only: these observed LMU names share a venue photo, never memo data.
@@ -28,7 +32,7 @@ const imageAliases = {
   daytona:['Daytona International Speedway Road Course'],
   'long-beach':['Grand Prix of Long Beach']
 };
-const trackImages = new Map(catalogForGame('lmu').circuits.filter(item => !item.random).flatMap(item =>
+const trackImages = new Map(catalogForGame('lmu').circuits.filter(item => !item.random && !LMU_PENDING_TRACK_ARTWORK.includes(item.id)).flatMap(item =>
   [item.id,item.name,...(aliases[item.id] || []),...(imageAliases[item.id] || [])]
     .map(name => [normal(name),'/images/endurance/lmu-pano/'+item.id+'.webp'])
 ));

@@ -275,6 +275,8 @@ test('chaque catégorie LMU et iRacing a son image d’emoji', () => {
   }
   assert.equal(categoryEmojiName('iracing','GT3'),'em_ir_gt3');
   assert.equal(categoryEmojiName('lmu','LMP2 WEC'),'em_lmp2');
+  assert.equal(categoryEmojiName('lmu','Garage 56'),'em_garage_56');
+  assert.equal(categoryEmojiName('iracing','Garage 56'),'');
 });
 
 test('plusieurs départs : chaque pilote sans équipage une seule fois, avec ses départs', () => {

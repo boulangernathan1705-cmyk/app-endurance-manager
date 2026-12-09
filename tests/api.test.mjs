@@ -973,3 +973,23 @@ test('a start removed with pilots on it: they wait without a time and are asked 
  assert.equal(refused.status,409);
  assert.equal(DB.db.prepare('SELECT departure_id FROM registrations WHERE id=?').get(solo.data?.id||leo.data.id).departure_id,event.departures[1].id);
 });
+
+
+test('LMU 1.5: Garage 56 endurance, Camaro registration and crew, plus separate solo layouts',async()=>{
+ const {req,login}=harness();await login(ADMIN,'admin');await login(PILOT,'pilot');
+ const category='Garage 56',car='Chevrolet Camaro ZL1 (Garage 56)';
+ const created=await req('/api/events','POST',{...eventInput,name:'Garage 56 Endurance',circuit:'watkins-glen',categories:[category]},'admin');
+ assert.equal(created.status,201,JSON.stringify(created.data));
+ const event=(await req('/api/events','GET',null,'admin')).data.events.find(e=>e.id===created.data.id);
+ const base='/api/events/'+event.id+'/departures/'+event.departures[0].id;
+ const registration=await req(base+'/registrations','POST',{name:'Pilote Camaro',category,car,status:'whole'},'pilot');
+ assert.equal(registration.status,201,JSON.stringify(registration.data));
+ const crew=await req(base+'/crews','POST',{name:'Garage 56 Team',category,car},'admin');
+ assert.equal(crew.status,201,JSON.stringify(crew.data));
+ assert.equal((await req('/api/crews/'+crew.data.id+'/members','POST',{registrationId:registration.data.id,version:1},'admin')).status,200);
+ const solo=await req('/api/events','POST',{...soloInput,name:'Garage 56 Sprint',sim:'lmu',rounds:['watkins-glen-short','indianapolis'].map(circuit=>({circuit,durationMinutes:20,categories:[category]})),categories:[category]},'admin');
+ assert.equal(solo.status,201,JSON.stringify(solo.data));
+ const saved=(await req('/api/events','GET',null,'admin')).data.events.find(e=>e.id===solo.data.id);
+ assert.deepEqual(saved.rounds.map(round=>round.circuit),['watkins-glen-short','indianapolis']);
+ assert.equal((await req('/api/events','POST',{...eventInput,name:'Invalid iRacing Garage 56',circuit:'iracing-watkins-glen',categories:[category]},'admin')).status,400);
+});

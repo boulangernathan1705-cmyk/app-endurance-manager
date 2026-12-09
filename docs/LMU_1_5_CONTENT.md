@@ -14,3 +14,10 @@ Sources officielles : [notes de version](https://guide.lemansultimate.com/hc/en-
 - [ ] Exécuter les tests Node et les tests navigateur du dépôt ; vérifier CI.
 
 Périmètre : site uniquement, aucun changement de plugin, pit catalogue, télémétrie, RaceOS, ni API privées.
+
+## Suivi du second commit
+
+- Les six échecs du premier check CI concernaient les ressources absentes (photos, vignette, emoji). Un registre d'exceptions temporaire et explicite empêche les liens d'image inexistants, et les tests maintiennent les exigences pour les autres circuits et voitures. Les cartes utilisent le fond générique LMU ; la fiche mémo affiche le badge Garage 56 tant que la vignette originale n'est pas disponible.
+- Badge Discord original (PNG local), catégorie et ordre de présentation pris en charge ; aucun changement de permissions ni d'API Discord.
+- Aliases de noms publics de tracés dans la fiche mémo : GP/Short/RC, sans rattachement ambigu de « Watkins Glen » au GP. Les noms réellement remontés par le plugin restent à confirmer par les résultats locaux. Test de parcours API ajouté (course, inscription, équipage, solo, séparation iRacing).
+- Sources d'images candidates : [article officiel avec captures](https://lemansultimate.com/le-mans-ultimate-announces-final-us-track-dlc-together-with-new-racecontrol-gg/) (Watkins Glen et Indianapolis) et [communiqué du 8 décembre](https://ir.motorsportgames.com/news-releases/news-release-details/le-mans-ultimate-version-15-update-debuts-fully-house). Les droits de republication ne sont pas confirmés ; ne pas assimiler mise à disposition publique à une licence de réutilisation.
