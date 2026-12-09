@@ -148,11 +148,11 @@ async function reviewFeed(env,request,actor,community,admin,offset) {
     SELECT r.event_id,r.comment AS message,${displayName} AS author,r.created_at AS activity,0 AS reply,r.review_key AS key
     FROM event_reviews r JOIN base b ON b.id=r.event_id AND b.visible=1
     LEFT JOIN users u ON u.id=r.user_id LEFT JOIN memberships m ON m.user_id=u.id AND m.community_id=r.community_id AND m.status='member'
-    WHERE r.community_id=? AND r.public=1 AND trim(r.comment)<>''
+    WHERE r.community_id=? AND r.public=1 AND trim(r.comment)<>'' AND ${archived?'0=1':'1=1'}
     UNION ALL
     SELECT r.event_id,p.comment,p.author_name,p.created_at,1,p.id
     FROM event_review_replies p JOIN event_reviews r ON r.review_key=p.review_key
-    JOIN base b ON b.id=r.event_id AND b.visible=1 WHERE r.community_id=? AND r.public=1
+    JOIN base b ON b.id=r.event_id AND b.visible=1 WHERE r.community_id=? AND r.public=1 AND ${archived?'0=1':'1=1'}
   ), ranked AS (
     SELECT *,ROW_NUMBER() OVER(PARTITION BY event_id ORDER BY activity DESC,key DESC) AS position,
       SUM(reply) OVER(PARTITION BY event_id) AS replies FROM messages
@@ -233,15 +233,18 @@ export async function eventReviewsApi(path,method,request,env,actor,community) {
   if (!part && method==='GET') {
     if (!active) return json({available:false});
     const stats=visible?(session.archived_count!==null?{count:session.archived_count,average:session.archived_count?session.archived_sum/session.archived_count:null}:await env.DB.prepare('SELECT COUNT(*) AS count,AVG(rating) AS average FROM event_reviews WHERE event_id=? AND community_id=?').bind(...args).first()):null;
-    return json({available:true,canVote:open&&!!session.eligible,own,canDelete:discussing&&!!own,canReadThreads:discussing&&visible,canReply:mayReply,replyClosed:discussing&&!replyOpen,replyEndsAt:session.opens_at+REVIEW_REPLY_WINDOW,discussionEndsAt:session.opens_at+REVIEW_RETENTION,...publicStats(stats,admin)});
+    return json({available:true,canVote:open&&!!session.eligible,own,canDelete:discussing&&!!own,canReadThreads:discussing&&visible,archived:!discussing,canReply:mayReply,replyClosed:discussing&&!replyOpen,replyEndsAt:session.opens_at+REVIEW_REPLY_WINDOW,discussionEndsAt:session.opens_at+REVIEW_RETENTION,...publicStats(stats,admin)});
   }
   if (!discussing) fail(403,'La discussion est clôturée.');
   if (part==='threads' && !action && method==='GET') {
     if(!visible)fail(403,'Donne d’abord ton avis.');
+    const mode=new URL(request.url).searchParams.get('mode')||'all';
+    if(!['all','comments','ratings'].includes(mode))fail(400,'Filtre indisponible.');
+    const hasText="(trim(r.comment)<>'' OR EXISTS(SELECT 1 FROM event_review_replies p WHERE p.review_key=r.review_key))";
     const rows=await all(env,`SELECT r.review_key,r.user_id,r.rating,r.comment,r.created_at,${displayName} AS author,
       (SELECT COUNT(*) FROM event_review_replies p WHERE p.review_key=r.review_key) AS reply_count
       FROM event_reviews r JOIN users u ON u.id=r.user_id LEFT JOIN memberships m ON m.user_id=u.id AND m.community_id=r.community_id AND m.status='member'
-      WHERE r.event_id=? AND r.community_id=? AND r.public=1 ORDER BY r.created_at DESC,r.review_key DESC LIMIT ? OFFSET ?`,...args,PAGE_SIZE+1,offset);
+      WHERE r.event_id=? AND r.community_id=? AND r.public=1 ${mode==='comments'?'AND '+hasText:mode==='ratings'?'AND NOT '+hasText:''} ORDER BY r.created_at DESC,r.review_key DESC LIMIT ? OFFSET ?`,...args,PAGE_SIZE+1,offset);
     return json({reviews:rows.slice(0,PAGE_SIZE).map(row=>publicReview(row,actor,admin)),more:rows.length>PAGE_SIZE,canReply:mayReply});
   }
   if(part && action) {
