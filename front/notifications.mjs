@@ -72,7 +72,7 @@ function link(item) {
   if (discordChannel(item)) return discordChannel(item);
   // A crew request opens the organisers' « Équipages » page on its start.
   if (item.kind === 'crew_request') return `/${item.game === 'iracing' ? 'iracing' : 'lmu'}/#equipages${item.departureId ? `=${item.departureId}` : ''}`;
-  return `/${item.game === 'iracing' ? 'iracing' : 'lmu'}/#event=${item.eventId}`;
+  return `/${item.game === 'iracing' ? 'iracing' : 'lmu'}/#event=${item.eventId}${['event_review','event_review_reply'].includes(item.kind)?'&view=reviews':''}`;
 }
 
 function itemMarkup(item) {
