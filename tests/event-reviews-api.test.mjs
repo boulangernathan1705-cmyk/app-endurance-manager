@@ -88,6 +88,8 @@ test('only confirmed, present pilots are asked and may vote; the others read wit
   const threads=(await call(DEV,DAN,'/api/events/solo/review/threads')).data;
   assert.equal(threads.reviews.length,1);assert.equal(threads.reviews[0].author,'Alice');assert.equal(threads.reviews[0].rating,4.5);
   assert.equal(threads.reviews[0].comment,'Très bien 🏁 <b>gras</b>','stored as text; the page escapes it');
+  assert.equal((await call(DEV,DAN,'/api/events/solo/review/threads?mode=comments')).data.reviews.length,1);
+  assert.equal((await call(DEV,DAN,'/api/events/solo/review/threads?mode=ratings')).data.reviews.length,0);
   const key=threads.reviews[0].key;
   const summary=(await feed(DAN)).data.items[0];
   assert.equal(summary.comments,1);assert.equal(summary.preview.author,'Alice');assert.equal(summary.average,null);
