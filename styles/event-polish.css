@@ -352,3 +352,14 @@
 .after-race-filters [aria-pressed=true]{border-color:var(--em-accent);color:var(--em-accent)}
 .event-review-panel{scroll-margin-top:100px}
 .event-review-threads>h3{margin:var(--em-space-3) 0;font-size:16px}
+
+.after-race-full{scroll-margin-top:100px;margin-top:var(--em-space-4)}
+.after-race-full-rows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:var(--em-space-3)}
+.after-race-jump{display:none}
+#after-race{scroll-margin-top:100px}
+@media (max-width:760px){
+  #app .home-layout > .home-side:has(> .after-race-box){display:contents}
+  #app .home-layout > .home-side:has(> .after-race-box) > :not(.after-race-box):not(.ta-home-card){order:-1}
+  #app .home-layout > .home-side:has(> .after-race-box) > .after-race-box{order:1}
+  #app .after-race-jump{display:inline-flex}
+}
