@@ -96,10 +96,10 @@ test('after the votes close, deleting the last review clears the panel even when
 });
 
 
-test('direct review links show only the discussions, with no race banner',async({page})=>{
+for(const width of [390,1440])test('direct review links hide both banners and restore the site header at '+width+'px',async({page})=>{
   const id='12345678-1234-4234-8234-123456789abc',start=Date.now()-86400000;
   const event={id,name:'2H de Spa',format:'endurance',eventType:'private',sim:'lmu',circuit:'spa',access:'open',durationHours:2,durationMinutes:120,categories:['GT3'],communityId:'alpha',details:{},departures:[{id:'12345678-1234-4234-8234-123456789abd',date:new Date(start).toISOString().slice(0,10),time:'19:00',startsAt:start,availability:[],crews:[]}]};
-  await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize({width,height:844});
   await page.route('**/api/**',route=>{
     const url=new URL(route.request().url()),path=url.pathname;
     let data={ok:true};
@@ -116,8 +116,11 @@ test('direct review links show only the discussions, with no race banner',async(
   await expect(page.locator('.review-page-head h1')).toHaveCSS('color','rgb(229, 72, 77)');
   await expect(page.locator('#event-reviews')).toContainText('Une discussion visible');
   await expect(page.locator('#app .event-header,#app .endurance-detail-hero,#app .race-controls')).toHaveCount(0);
+  await expect(page.locator('header.site-hero')).toBeHidden();
+  await expect(page.locator('.site-nav-shell')).toBeVisible();
   await page.getByRole('button',{name:'Voir la course',exact:true}).click();
   await expect(page.locator('#app .event-header')).toBeVisible();
+  await expect(page.locator('header.site-hero')).toBeVisible();
   await expect(page.locator('#app .review-page-head')).toHaveCount(0);
   expect(new URL(page.url()).hash).not.toContain('view=reviews');
 });
