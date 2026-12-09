@@ -475,15 +475,21 @@ a.notif-item:focus-visible {
 }
 .em-glide.is-on { opacity: 1; }
 .em-glide.is-placing { transition: opacity var(--em-motion-fast) var(--em-ease); }
-.site-nav-shell #navigation > .nav-sections { position: relative; }
-.site-nav-shell #navigation > .nav-sections { --glide-bg: rgba(255, 255, 255, .06); }
 .account-popover { --glide-bg: rgba(89, 211, 216, .09); }
 .planning-quick-menu { --glide-bg: color-mix(in srgb, var(--community-accent, #52d3d8) 14%, transparent); }
-.site-nav-shell #navigation > .nav-sections > .nav-section-button,
 .account-popover .account-menu-item,
 .planning-quick-menu .planning-quick-item { position: relative; z-index: 1; }
 @media (hover: hover) and (pointer: fine) {
-  html.em-glide-ready .site-nav-shell #navigation > .nav-sections > .nav-section-button:hover:not([aria-current="page"]),
   html.em-glide-ready .account-popover .account-menu-item:hover:not(:focus-visible),
   html.em-glide-ready .planning-quick-menu .planning-quick-item:hover:not(:focus-visible) { background: transparent; }
+}
+
+/* Desktop navigation: a local hover, never an absolute moving highlight.
+   The account and planning popovers retain their glide animation. */
+@media (min-width:761px) {
+  .site-nav-shell { background:var(--em-bg); }
+  .site-nav-shell #navigation > .nav-sections > .em-glide { display:none; }
+  .site-nav-shell #navigation > .nav-sections > .nav-section-button:not([aria-current="page"]):is(:hover,:focus-visible) {
+    background:var(--em-panel-2);
+  }
 }

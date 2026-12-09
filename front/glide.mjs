@@ -1,8 +1,7 @@
-// Survol qui glisse (Fluid Functionalism's « fluid hover »): in a menu or a row of tabs, one highlight follows the
+// Survol qui glisse (Fluid Functionalism's « fluid hover »): in a popup menu, one highlight follows the
 // mouse from item to item instead of each item lighting up on its own. Mouse only (a finger has no hover), and the
 // lists are re-rendered freely: the highlight is created on demand inside each container. Styles: account-menu.css.
 const GROUPS = [
-  ['.site-nav-shell #navigation > .nav-sections', ':scope > .nav-section-button'],
   ['.account-popover', '.account-menu-item'],
   ['.planning-quick-menu', '.planning-quick-item']
 ];
