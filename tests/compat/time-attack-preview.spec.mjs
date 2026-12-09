@@ -6,13 +6,20 @@ for(const width of [3440,2560,1920,1536,1440,1280,1024,768,430,390,375,360,320])
   const errors=[],writes=[];
   const oldStart=(weekStart(Date.now(),-1)+1)*86400000+18*3600000;
   const oldRace={id:'review-demo',name:'Sprint test terminé',format:'solo',eventType:'private',sim:'lmu',circuit:'monza',access:'open',durationMinutes:45,durationHours:1,categories:['GT3'],details:{type:'OPEN'},communityId:'test',departures:[{id:'review-start',date:new Date(oldStart).toISOString().slice(0,10),time:'19:00',startsAt:oldStart,availability:[],crews:[]}]};
+  const currentWeek=weekStart(Date.now());
+  const busyRaces=Array.from({length:7},(_,i)=>{
+    const start=(currentWeek+i)*86400000+18*3600000;
+    const solo=i%2===0;
+    const track=['monza','spa','fuji','iracing-daytona','imola','le-mans','portimao'][i];
+    return {...oldRace,id:'busy-'+i,name:i%2===0?'Événement de démonstration particulièrement long '+i:'Endurance '+i,format:solo?'solo':'endurance',sim:track.startsWith('iracing-')?'iracing':'lmu',circuit:track,details:solo?{type:'OPEN'}:{},durationHours:2,durationMinutes:solo?45:120,departures:[{...oldRace.departures[0],id:'busy-start-'+i,date:new Date(start).toISOString().slice(0,10),startsAt:start}]};
+  });
   page.on('pageerror',error=>errors.push(error.message));
   await page.route('**/api/**',route=>{
     const request=route.request(),url=new URL(request.url());
     if(request.method()!=='GET'&&url.pathname.includes('time-attack'))writes.push(url.pathname);
     let data={ok:true};
     if(url.pathname==='/api/session')data={user:{id:'111111111111111111',name:'Pilote test',communityIntroSeen:true},access:'member',permissions:['access','admin','crews'],eventReviews:true,soloRaces:true,eventTdz:true,timeAttackPreview:true,combos:true,community:{id:'test',slug:'test',name:'Test',appearance:{logoUrl:'/not-tdz-logo.png'}},communities:[{id:'test',slug:'test',logoUrl:'/not-tdz-logo.png'},{id:'tdz',slug:'tdz',logoUrl:'/tdz-test-logo.png'}]};
-    else if(['/api/events','/api/races'].includes(url.pathname))data={events:url.searchParams.get('scope')==='archived'&&url.searchParams.get('game')==='lmu'?[oldRace]:[]};
+    else if(['/api/events','/api/races'].includes(url.pathname))data={events:url.searchParams.get('scope')==='archived'?(url.searchParams.get('game')==='lmu'?[oldRace]:[]):busyRaces.filter(r=>(r.circuit.startsWith('iracing-')?'iracing':'lmu')===(url.searchParams.get('game')||'lmu'))};
     else if(url.pathname==='/api/event-reviews/feed')data={items:[{id:'review-demo',name:'Sprint test',game:'lmu',opensAt:Date.now()-86400000,activity:Date.now()-3600000,average:4.5,count:4,comments:3,canRead:true,preview:{author:'Pilote test',text:'Belle course !'}}],more:false,nextOffset:0};
     else if(url.pathname==='/api/participants')data={participants:[]};
     else if(url.pathname.includes('notifications'))data={notifications:[],unread:0};
@@ -66,6 +73,23 @@ for(const width of [3440,2560,1920,1536,1440,1280,1024,768,430,390,375,360,320])
   await expect(page.locator('.ta-home-card')).toContainText('TIME ATTACK');
   await expect(page.locator('#after-race')).toContainText('Sprint test');
   await expect(page.locator('.home-crews-box')).toBeVisible();
+  await page.locator('[data-action="week-filter"][data-filter="all"]').click();
+  await expect(page.locator('.week-grid .week-block')).toHaveCount(7);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBeTruthy();
+  if(width>760){
+    const geometry=await page.locator('.week-grid .week-block[data-week-simple="true"]').evaluateAll(cards=>cards.map(card=>{
+      const r=card.getBoundingClientRect(),body=card.querySelector('.week-block-body').getBoundingClientRect(),panel=card.querySelector('.endurance-card-head,.week-block-head').getBoundingClientRect();
+      return {height:r.height,width:r.width,ratio:panel.width/r.width,bodyFits:body.top>=r.top-1&&body.bottom<=r.bottom+1,diagonal:card.classList.contains('tdz-event-artwork')?getComputedStyle(card,'::before').clipPath:getComputedStyle(card.querySelector('.endurance-card-head')).clipPath};
+    }));
+    expect(geometry).toHaveLength(7);
+    for(const card of geometry){
+      expect(card.height).toBeCloseTo(156,0);
+      expect(card.ratio).toBeLessThan(.5);
+      expect(card.bodyFits).toBeTruthy();
+      expect(card.diagonal).toContain('polygon');
+    }
+    await expect(page.locator('.week-grid .week-block-name').first()).toHaveAttribute('title',/particulièrement long/);
+  }
   const [week,shortcut,afterRace,crews]=await Promise.all([page.locator('.home-week').boundingBox(),page.locator('.ta-home-card').boundingBox(),page.locator('#after-race').boundingBox(),page.locator('.home-crews-box').boundingBox()]);
   if(width<=760||width>=1800){
     expect(afterRace.y).toBeGreaterThanOrEqual(shortcut.y+shortcut.height-1);
