@@ -363,3 +363,7 @@
   #app .home-layout > .home-side:has(> .after-race-box) > .after-race-box{order:2}
   #app .after-race-jump{display:inline-flex}
 }
+
+/* Compact labels are opt-in only for desktop week cards. */
+.after-race-link-compact { display: none; }
+.week-circuit-short { display: none; }
