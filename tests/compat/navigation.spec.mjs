@@ -216,3 +216,34 @@ test('desktop navigation hover stays on the individual tab at wide resolutions',
     }
   }
 });
+
+
+test('account menu hover never creates a floating highlight at desktop scale',async({page})=>{
+  const session={user:{id:'111111111111111111',name:'Pilote test',role:'admin',communityIntroSeen:true},access:'member',discordReady:true,permissions:['access','admin','crews'],combos:true,community:{id:'test',slug:'test',name:'Test',appearance:{}},communities:[]};
+  await page.addInitScript(()=>{localStorage.setItem('endurance_manager_locale','fr');document.cookie='em_sim=lmu; Path=/';});
+  await page.route('**/api/**',route=>{
+    const path=new URL(route.request().url()).pathname;
+    return route.fulfill({json:path==='/api/session'?session:['/api/events','/api/races'].includes(path)?{events:[]}:path.includes('notifications')?{notifications:[],unread:0}:{ok:true,participants:[],requests:[]}});
+  });
+  for(const width of [1440,2560,3440]){
+    await page.setViewportSize({width,height:900});
+    await page.goto('/lmu/#accueil');
+    const trigger=page.locator('.account-trigger');
+    await expect(trigger).toBeVisible();
+    await trigger.click();
+    const menu=page.locator('.account-popover');
+    await expect(menu).toBeVisible();
+    const logout=menu.locator('.account-menu-logout');
+    await expect(logout).toBeVisible();
+    await logout.dispatchEvent('pointerover',{pointerType:'mouse',bubbles:true});
+    await expect(page.locator('.em-glide')).toHaveCount(0);
+    if(await page.evaluate(()=>matchMedia('(hover:hover) and (pointer:fine)').matches)){
+      const before=await logout.evaluate(el=>getComputedStyle(el).backgroundColor);
+      await logout.hover();
+      await expect.poll(()=>logout.evaluate(el=>getComputedStyle(el).backgroundColor)).not.toBe(before);
+    }
+    await trigger.click();
+    await expect(menu).toBeHidden();
+    await expect(page.locator('.em-glide:visible')).toHaveCount(0);
+  }
+});
