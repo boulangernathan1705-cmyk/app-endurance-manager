@@ -111,8 +111,11 @@ test('recap towers: pictograms on the poster, own strip, closest target and inde
  await expect(ams2.locator('.ta-ghost')).toHaveCount(1);
  await expect(rallyTower.locator('.ta-ghost')).toHaveCount(0);
  await expect(rallyTower.locator('.ta-own .ta-me-tag')).toHaveText('Toi');
- const widths=await rallyTower.locator('.ta-bar i').evaluateAll(bars=>bars.map(bar=>parseFloat(bar.style.width)));
- expect(widths[0]).toBe(100);expect(widths[1]).toBeGreaterThan(widths[2]);
+ await expect(page.locator('.ta-bar')).toHaveCount(0);
+ await expect(rallyTower.locator('.ta-row').nth(1).locator('.ta-gap')).toHaveText('+1.370');
+ const backgrounds=await rallyTower.locator('.ta-row').evaluateAll(rows=>rows.map(row=>getComputedStyle(row).backgroundColor));
+ expect(backgrounds[0]).not.toBe(backgrounds[1]);expect(backgrounds[1]).not.toBe(backgrounds[2]);
+ await expect(ams2.locator('.ta-row-first .ta-pos')).toHaveCSS('clip-path','polygon(0px 0px, 100% 0px, 78% 100%, 0px 100%)');
  // The form preselects the challenge where a place is closest, and the choice switches it.
  await page.getByRole('button',{name:/Saisir un chrono/}).click();
  const form=page.locator('[data-ta-live-form=lap]');
