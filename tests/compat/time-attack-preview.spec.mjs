@@ -105,6 +105,9 @@ for(const width of [3440,2560,1920,1536,1440,1280,1024,768,430,390,375,360,320])
     }
     await expect(page.locator('.week-grid .week-block-name').first()).toHaveAttribute('title',/particulièrement long/);
   }
+  await expect(page.locator('#after-race .after-race-head')).toBeVisible();
+  await expect(page.locator('#after-race header')).toHaveCount(0);
+  await expect(page.locator('#after-race .after-race-head')).toHaveCSS('background-image','none');
   const [week,shortcut,afterRace,crews]=await Promise.all([page.locator('.home-week').boundingBox(),page.locator('.ta-home-card').boundingBox(),page.locator('#after-race').boundingBox(),page.locator('.home-crews-box').boundingBox()]);
   const sideBySide=width>760&&shortcut.x>=week.x+week.width-1;
   if(width<=760||sideBySide){
