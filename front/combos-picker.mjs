@@ -60,7 +60,7 @@ export function memoPicker({view,esc,comboKey,openCombo,dialog}) {
           if(matches(name))add('',tile('track',name,n+' voiture'+(n===1?'':'s'),`data-track-choice="${esc(name)}" aria-pressed="${name===view.combo.track}"`));
         }
       } else {
-        const order=['Hypercar','LMP2','LMP3','LMGT3'];
+        const order=['Hypercar','LMP2','LMP3','LMGT3','GTE','Garage 56'];
         for(const group of order) sections.set(group,[]);
         for(const item of items.filter(item=>item.track===track).sort((a,b)=>a.car.localeCompare(b.car,'fr')))car(item,category(item));
       }

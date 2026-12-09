@@ -68,12 +68,13 @@ select:focus { border-color: var(--green); outline: none; }
 .lmp3 { --category-color: #8c3980; }
 .gt3 { --category-color: #20b96b; }
 .gte { --category-color: #f07808; }
+.garage56 { --category-color: #d3a9ff; }
 .event-category-option:has(input:checked) { border-color: var(--category-color); background: color-mix(in srgb, var(--category-color) 22%, var(--panel)); box-shadow: inset 0 -3px var(--category-color); }
 .event-category-option input { accent-color: var(--category-color); flex-shrink: 0; }
 .event-category-option .category-logo { width: 44px; height: 42px; object-fit: contain; flex-shrink: 0; }
 .event-category-option { flex-wrap: wrap; }
 .category-text-logo { display: inline-flex; align-items: center; justify-content: center; padding: 4px; border: 2px solid currentColor; border-radius: 4px; font-size: 13px; font-weight: 900; }
-.category-button.active.hyper, .category-button.active.lmp2, .category-button.active.lmp3, .category-button.active.gt3, .category-button.active.gte { background: color-mix(in srgb, var(--category-color) 28%, var(--panel)); border-color: var(--category-color); color: var(--text); box-shadow: inset 0 -3px var(--category-color); }
+.category-button.active.hyper, .category-button.active.lmp2, .category-button.active.lmp3, .category-button.active.gt3, .category-button.active.gte, .category-button.active.garage56 { background: color-mix(in srgb, var(--category-color) 28%, var(--panel)); border-color: var(--category-color); color: var(--text); box-shadow: inset 0 -3px var(--category-color); }
 .event-category-badges { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 .event-category-badge { display: inline-flex; align-items: center; gap: 8px; min-width: 132px; padding: 7px 10px; border: 1px solid var(--category-color); border-radius: 7px; font-size: 14px; background: color-mix(in srgb, var(--category-color) 15%, var(--panel)); }
 .event-category-badge img { width: 28px; height: 28px; object-fit: contain; }

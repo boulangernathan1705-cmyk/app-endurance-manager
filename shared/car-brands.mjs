@@ -58,6 +58,7 @@ const SHORT_NAMES = {
   "Porsche 911 GT3 R LMGT3": "911 GT3 R",
   "Aston Martin Vantage GTE": "Vantage GTE",
   "Chevrolet Corvette C8.R": "Corvette C8.R",
+  "Chevrolet Camaro ZL1 (Garage 56)": "Camaro ZL1",
   "Ferrari 488 GTE": "Ferrari 488",
   "Porsche 911 RSR-19": "911 RSR",
   "Acura ARX-06 GTP": "Acura ARX-06",
