@@ -11,6 +11,8 @@ async function setup(page,handler){
   await page.route('**/api/**',route=>{
     const url=new URL(route.request().url()),path=url.pathname;
     if(path==='/api/events/ev/review')return handler(route,route.request().method());
+    if(path==='/api/events/ev/review/threads')return route.fulfill({json:{reviews:[{key:'a',author:'Alice',rating:4,comment:'Une discussion visible',createdAt:Date.now(),replyCount:0}],more:false}});
+    if(path==='/api/event-reviews/feed')return route.fulfill({json:{items:[],more:false,nextOffset:0}});
     let data={ok:true};
     if(path==='/api/session')data=session;else if(['/api/events','/api/races'].includes(path))data={events:[]};else if(path.includes('notifications'))data={notifications:[],unread:0};
     return route.fulfill({json:data});
@@ -40,6 +42,8 @@ test('a new review starts without a score and confirms a publication',async({pag
   await expect(panel.getByRole('status').last()).toHaveText('Ton avis a été enregistré.');
   expect(body).toEqual({rating:3.5,comment:'',public:true});
   await expect(panel.getByRole('button',{name:'Modifier mon avis'})).toBeEnabled();
+  await expect(panel.getByText('Une discussion visible')).toBeVisible();
+  await expect(panel.getByRole('button',{name:'Notes seules'})).toBeVisible();
 });
 
 test('deleting says so, and a failed delete keeps the form usable',async({page})=>{
