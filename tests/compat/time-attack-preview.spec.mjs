@@ -20,7 +20,7 @@ for(const width of [3440,2560,1920,1536,1440,1280,1024,768,430,390,375,360,320])
     let data={ok:true};
     if(url.pathname==='/api/session')data={user:{id:'111111111111111111',name:'Pilote test',communityIntroSeen:true},access:'member',permissions:['access','admin','crews'],eventReviews:true,soloRaces:true,eventTdz:true,timeAttackPreview:true,combos:true,community:{id:'test',slug:'test',name:'Test',appearance:{logoUrl:'/not-tdz-logo.png'}},communities:[{id:'test',slug:'test',logoUrl:'/not-tdz-logo.png'},{id:'tdz',slug:'tdz',logoUrl:'/tdz-test-logo.png'}]};
     else if(['/api/events','/api/races'].includes(url.pathname))data={events:url.searchParams.get('scope')==='archived'?(url.searchParams.get('game')==='lmu'?[oldRace]:[]):busyRaces.filter(r=>(r.circuit.startsWith('iracing-')?'iracing':'lmu')===(url.searchParams.get('game')||'lmu'))};
-    else if(url.pathname==='/api/event-reviews/feed')data={items:[{id:'review-demo',name:'Sprint test',game:'lmu',opensAt:Date.now()-86400000,activity:Date.now()-3600000,average:4.5,count:4,comments:3,canRead:true,preview:{author:'Pilote test',text:'Belle course !'}}],more:false,nextOffset:0};
+    else if(url.pathname==='/api/event-reviews/feed')data={items:[{id:'review-demo',name:'Sprint test',game:'lmu',opensAt:Date.now()-86400000,activity:Date.now()-3600000,average:4.5,count:4,comments:3,canRead:true,preview:{author:'Pilote test',text:'Belle course !'}},{id:'busy-0',name:busyRaces[0].name,game:'lmu',opensAt:Date.now()-86400000,activity:Date.now()-3600000,average:4.6,count:5,comments:7,canRead:true}],more:false,nextOffset:0};
     else if(url.pathname==='/api/participants')data={participants:[]};
     else if(url.pathname.includes('notifications'))data={notifications:[],unread:0};
     return route.fulfill({contentType:'application/json',body:JSON.stringify(data)});
@@ -76,10 +76,11 @@ for(const width of [3440,2560,1920,1536,1440,1280,1024,768,430,390,375,360,320])
   await page.locator('[data-action="week-filter"][data-filter="all"]').click();
   await expect(page.locator('.week-grid .week-block')).toHaveCount(7);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBeTruthy();
+  await expect(page.locator('.week-grid .after-race-card-link')).toHaveAccessibleName(/4,6\/5.*5 avis.*7 messages/);
   if(width>760){
     const geometry=await page.locator('.week-grid .week-block[data-week-simple="true"]').evaluateAll(cards=>cards.map(card=>{
       const r=card.getBoundingClientRect(),body=card.querySelector('.week-block-body').getBoundingClientRect(),panel=card.querySelector('.endurance-card-head,.week-block-head').getBoundingClientRect();
-      return {height:r.height,width:r.width,ratio:panel.width/r.width,bodyFits:body.top>=r.top-1&&body.bottom<=r.bottom+1,diagonal:card.classList.contains('tdz-event-artwork')?getComputedStyle(card,'::before').clipPath:getComputedStyle(card.querySelector('.endurance-card-head')).clipPath};
+      return {height:r.height,width:r.width,ratio:panel.width/r.width,bodyFits:body.top>=r.top-1&&body.bottom<=r.bottom+1&&card.querySelector('.week-block-body').scrollHeight<=card.querySelector('.week-block-body').clientHeight+1,diagonal:card.classList.contains('tdz-event-artwork')?getComputedStyle(card,'::before').clipPath:getComputedStyle(card.querySelector('.endurance-card-head')).clipPath};
     }));
     expect(geometry).toHaveLength(7);
     for(const card of geometry){
