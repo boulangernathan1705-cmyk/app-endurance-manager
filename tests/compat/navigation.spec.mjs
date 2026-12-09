@@ -245,5 +245,35 @@ test('account menu hover never creates a floating highlight at desktop scale',as
     await trigger.click();
     await expect(menu).toBeHidden();
     await expect(page.locator('.em-glide:visible')).toHaveCount(0);
+    // Exercise the real quick-menu styles in a deterministic left-side
+    // fixture, including an old client that still imports the glide module.
+    await page.evaluate(async()=>{
+      const {installGlide}=await import('/front/glide.mjs');
+      installGlide();
+      const host=document.createElement('div');
+      host.id='left-menu-regression';
+      host.className='planning-quick-menu-wrap';
+      host.style.cssText='position:fixed;left:8px;top:200px;width:280px;z-index:2000';
+      host.innerHTML='<div class="planning-quick-menu"><button class="planning-quick-item" type="button">Action A</button><button class="planning-quick-item" type="button">Action B</button></div>';
+      document.body.append(host);
+    });
+    const quick=page.locator('#left-menu-regression .planning-quick-menu');
+    const item=quick.locator('.planning-quick-item').first();
+    await expect(quick).toBeVisible();
+    await item.dispatchEvent('pointerover',{pointerType:'mouse',bubbles:true});
+    await expect(quick.locator('.em-glide')).toHaveCount(0);
+    if(await page.evaluate(()=>matchMedia('(hover:hover) and (pointer:fine)').matches)){
+      const before=await item.evaluate(el=>getComputedStyle(el).backgroundColor);
+      await item.hover();
+      await expect.poll(()=>item.evaluate(el=>getComputedStyle(el).backgroundColor)).not.toBe(before);
+    }
+    await quick.evaluate(el=>{
+      const stale=document.createElement('span');
+      stale.className='em-glide is-on';
+      stale.style.cssText='width:500px;height:80px;transform:translate(300px,200px)';
+      el.append(stale);
+    });
+    await expect(quick.locator('.em-glide')).toBeHidden();
+    await page.locator('#left-menu-regression').evaluate(el=>el.remove());
   }
 });
