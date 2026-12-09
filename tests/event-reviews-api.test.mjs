@@ -72,6 +72,10 @@ test('only confirmed, present pilots are asked and may vote; the others read wit
   assert.equal(await solicitEventReviews(env,opens+60000),0,'a second pass adds nothing');
   assert.deepEqual(db.prepare("SELECT user_id FROM notifications WHERE kind='event_review'").all().map(r=>r.user_id),[ALICE],'absent (Bob) and waiting (Chloé) are not asked');
   const view=user=>call(DEV,user,'/api/events/solo/review');
+  const feed=(user,site=DEV,mode='recent')=>call(site,user,'/api/event-reviews/feed?mode='+mode);
+  assert.equal((await feed(ALICE)).data.items[0].pending,true);
+  assert.equal((await feed(ALICE)).data.items[0].comments,null);
+  assert.equal((await feed(EVE,OTHER)).data.items.length,0);
   assert.equal((await view(ALICE)).data.canVote,true);
   for(const user of [BOB,CHLOE,DAN]){const {data}=await view(user);assert.equal(data.canVote,false);assert.equal(data.canReply,false);}
   assert.equal((await view(ADMIN)).data.canReply,true);
@@ -85,6 +89,9 @@ test('only confirmed, present pilots are asked and may vote; the others read wit
   assert.equal(threads.reviews.length,1);assert.equal(threads.reviews[0].author,'Alice');assert.equal(threads.reviews[0].rating,4.5);
   assert.equal(threads.reviews[0].comment,'Très bien 🏁 <b>gras</b>','stored as text; the page escapes it');
   const key=threads.reviews[0].key;
+  const summary=(await feed(DAN)).data.items[0];
+  assert.equal(summary.comments,1);assert.equal(summary.preview.author,'Alice');assert.equal(summary.average,null);
+  assert.equal((await feed(ALICE,DEV,'mine')).data.items[0].id,'solo');
   assert.equal((await call(DEV,DAN,`/api/events/solo/review/${key}/replies`,'POST',{comment:'moi aussi'})).status,403,'not entered: reads only');
   assert.equal((await call(DEV,ADMIN,`/api/events/solo/review/${key}/replies`,'POST',{comment:'Merci !'})).status,200);
   assert.equal((await call(DEV,ALICE,`/api/events/solo/review/${key}/replies`,'POST',{comment:'x',replyTo:['bad']})).status,400);
@@ -96,6 +103,8 @@ test('only confirmed, present pilots are asked and may vote; the others read wit
   at(opens+REVIEW_REPLY_WINDOW);
   assert.equal((await view(ALICE)).data.canReply,false);
   assert.equal((await view(ALICE)).data.replyClosed,true);
+  assert.equal((await feed(DAN)).data.items[0].replyClosed,true);
+  assert.equal((await feed(DAN)).data.items[0].comments,2);
   assert.equal((await call(DEV,DAN,'/api/events/solo/review/threads')).status,200);
   assert.equal((await call(DEV,ADMIN,`/api/events/solo/review/${key}/replies`,'POST',{comment:'Trop tard'})).status,403);
   assert.equal(await purgeEventDiscussions(env,opens+REVIEW_REPLY_WINDOW),0);
@@ -106,6 +115,8 @@ test('only confirmed, present pilots are asked and may vote; the others read wit
   assert.equal(await purgeEventDiscussions(env,opens+REVIEW_RETENTION),1);
   for(const table of ['event_reviews','event_review_eligible','event_review_replies']) assert.equal(db.prepare(`SELECT COUNT(*) n FROM ${table}`).get().n,0,table);
   assert.equal(db.prepare("SELECT COUNT(*) n FROM notifications WHERE kind LIKE 'event_review%'").get().n,0);
+  const archived=(await feed(ADMIN,DEV,'archived')).data.items[0];
+  assert.equal(archived.preview,null);assert.equal(archived.comments,null);assert.equal(archived.average,4.5);
   const listed=(await call(DEV,ADMIN,'/api/event-reviews/admin')).data.events[0];
   assert.deepEqual([listed.count,listed.average],[1,4.5],'the aggregate stays, without identities');
 });
