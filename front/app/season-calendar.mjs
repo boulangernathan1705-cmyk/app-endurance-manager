@@ -1,3 +1,4 @@
+import {afterRaceCard} from './after-race.mjs';
 import {enduranceHeader, enduranceSim, enduranceArtwork, enduranceDuration} from '../endurance-card.mjs';
 // EVENT TDZ calendar (Nathan, 2026-11-07): the season's months as tabs (with their number of events), then the month
 // as a grid. Each event sits in its day: logo, name, time, entries, ✓ when you are in, the stream in violet. The frame
@@ -67,7 +68,8 @@ function streamCrew({event, departure}) {
 const opener = (event, departure, cls, inner) => event.otherGame
   ? `<a class="${cls}" href="/${esc(event.otherGame)}/#event=${esc(event.id)}">${inner}</a>`
   : `<button type="button" class="${cls}" data-action="open" data-id="${esc(event.id)}" data-departure="${esc(departure.id)}">${inner}</button>`;
-function entryHtml({event, departure, departures = []}) {
+function entryHtml(item){return afterRaceCard(item.event,entryMarkup(item));}
+function entryMarkup({event, departure, departures = []}) {
   const endurance = !isSolo(event);
   const more = Math.max(0, departures.length - 1);
   const starts = endurance && more

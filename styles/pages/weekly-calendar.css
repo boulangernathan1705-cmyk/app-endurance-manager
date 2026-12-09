@@ -25,11 +25,8 @@ main:not(.charte):has(.home-layout) { max-width: 2400px; }
   .week-day-list { max-height: 452px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--em-accent) 55%, transparent) transparent; }
 }
 .week-day-head .week-day-name, .week-day-head small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.week-done { justify-self: stretch; grid-column: 1 / -1; padding: 5px 9px; border: 1px dashed var(--em-border); border-radius: 8px; background: none; color: var(--em-muted); font: inherit; font-size: 12.5px; font-weight: 700; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
-.week-done:hover { color: var(--em-text); border-color: var(--em-muted); }
 .week-day { min-width: 0; min-height: 260px; border: 1px solid var(--em-border); border-radius: var(--em-radius-md); background: var(--em-panel); overflow: hidden; }
 .week-day.is-today { border-color: color-mix(in srgb, var(--em-accent) 70%, transparent); box-shadow: inset 0 3px 0 var(--em-accent); }
-.week-day.is-past { opacity: .6; }
 .week-day-head { display: flow-root; margin: 0; padding: 9px 10px 7px; border-bottom: 1px solid var(--em-border); font-size: var(--em-text-md); font-weight: 850; color: var(--em-text); }
 .week-day-name { display: block; text-transform: capitalize; }
 .week-day-head small { font-size: 12px; font-weight: 600; color: var(--em-muted); }
@@ -49,7 +46,6 @@ main:not(.charte):has(.home-layout) { max-width: 2400px; }
 .week-block.is-event { --kind: var(--sim, var(--em-kind-event)); }
 .week-block.is-gridfest { --kind: var(--em-kind-gridfest); }
 .week-block.is-stream { --kind: var(--em-kind-stream); }
-.week-block.is-past { opacity: .6; }
 .week-block.is-mine { box-shadow: 0 0 0 1px color-mix(in srgb, var(--em-ok) 60%, transparent); }
 .week-block-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .week-block-time { font-size: 15px; font-weight: 850; color: var(--em-text-strong); }

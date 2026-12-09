@@ -335,3 +335,31 @@
 .event-review-panel,.event-review-threads,.event-review-thread,.event-review-replies,.event-review-reply-form{min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
 .event-review-form>*,.event-review-actions>*{min-width:0;max-width:100%;box-sizing:border-box}
 .event-review-actions button{white-space:normal}
+
+/* After-race links are independent of the race card (no nested interactive controls). */
+.after-race-card{display:grid;grid-template-columns:minmax(0,1fr);gap:3px;min-width:0}
+.after-race-card>.week-block,.after-race-card>.event-card,.after-race-card>.cal-ev{width:100%;min-width:0;box-sizing:border-box}
+.after-race-card-link{display:block;color:var(--em-accent);font-size:var(--em-text-sm);font-weight:650;padding:4px 6px;overflow-wrap:anywhere;text-decoration:underline;text-underline-offset:2px}
+.after-race-box{display:grid;gap:var(--em-space-2);min-width:0;padding:var(--em-space-3);border:1px solid var(--em-border);border-radius:var(--em-radius-lg);margin-block:var(--em-space-2)}
+.after-race-box header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px}
+.after-race-box h2{margin:0;font-size:16px}
+.after-race-box button{min-width:0;font-size:12px;padding:5px 8px}
+.after-race-row{display:grid;gap:4px;padding-block:8px;border-top:1px solid var(--em-border);color:var(--em-text);text-decoration:none;overflow-wrap:anywhere}
+.after-race-row:hover strong{text-decoration:underline}
+.after-race-row small{color:var(--em-muted)}
+.after-race-preview{font-size:var(--em-text-sm);line-height:1.35;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.after-race-filters{display:flex;flex-wrap:wrap;gap:4px}
+.after-race-filters [aria-pressed=true]{border-color:var(--em-accent);color:var(--em-accent)}
+.event-review-panel{scroll-margin-top:100px}
+.event-review-threads>h3{margin:var(--em-space-3) 0;font-size:16px}
+
+.after-race-full{scroll-margin-top:100px;margin-top:var(--em-space-4)}
+.after-race-full-rows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:var(--em-space-3)}
+.after-race-jump{display:none}
+#after-race{scroll-margin-top:100px}
+@media (max-width:760px){
+  #app .home-layout > .home-side:has(> .after-race-box){display:contents}
+  #app .home-layout > .home-side:has(> .after-race-box) > :not(.after-race-box):not(.ta-home-card){order:-1}
+  #app .home-layout > .home-side:has(> .after-race-box) > .after-race-box{order:1}
+  #app .after-race-jump{display:inline-flex}
+}

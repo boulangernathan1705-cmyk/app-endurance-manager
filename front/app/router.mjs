@@ -65,6 +65,7 @@ export async function applyRoute(route,message=''){
       const departure=(event.departures||[]).find(d=>route.crewId&&(d.crews||[]).some(c=>c.id===route.crewId))||(event.departures||[]).find(d=>d.id===route.departureId);
       state.currentEventId=route.eventId;state.selectedDepartureId=departure?.id||null;state.eventSection='race';state.planningDay=null;state.planningWindow=null;
       state.eventLinkFocus={departureId:departure?.id,crewId:route.crewId,registrationId:route.registrationId,view:route.view};
+       state.reviewFocusRequested=route.view==='reviews';
       if(departure&&route.crewId&&(departure.crews||[]).some(crew=>crew.id===route.crewId)){state.crewManuallyClosed?.delete(route.crewId);state.crewManagementOpen.add(route.crewId);}
       if(departure&&can('crews'))state.categoryEntryPeek=event.id;
       state.drafts={};state.pendingCrewJoin=null;state.registrationOpen.clear();

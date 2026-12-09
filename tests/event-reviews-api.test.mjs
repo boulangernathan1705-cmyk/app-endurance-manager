@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync, readdirSync} from 'node:fs';
 import app from '../server/worker-with-migrations.mjs';
-import {solicitEventReviews, purgeEventDiscussions, REVIEW_GRACE, REVIEW_WINDOW, REVIEW_RETENTION} from '../server/event-reviews.mjs';
+import {solicitEventReviews, purgeEventDiscussions, REVIEW_GRACE, REVIEW_WINDOW, REVIEW_REPLY_WINDOW, REVIEW_RETENTION} from '../server/event-reviews.mjs';
 
 // « Avis et discussions » end to end through the Worker, with every kind of account: entered pilot, absent pilot,
 // waiting list, member not entered, admin, a member of another community, on two community sites.
@@ -72,6 +72,10 @@ test('only confirmed, present pilots are asked and may vote; the others read wit
   assert.equal(await solicitEventReviews(env,opens+60000),0,'a second pass adds nothing');
   assert.deepEqual(db.prepare("SELECT user_id FROM notifications WHERE kind='event_review'").all().map(r=>r.user_id),[ALICE],'absent (Bob) and waiting (Chloé) are not asked');
   const view=user=>call(DEV,user,'/api/events/solo/review');
+  const feed=(user,site=DEV,mode='recent')=>call(site,user,'/api/event-reviews/feed?mode='+mode);
+  assert.equal((await feed(ALICE)).data.items[0].pending,true);
+  assert.equal((await feed(ALICE)).data.items[0].comments,null);
+  assert.equal((await feed(EVE,OTHER)).data.items.length,0);
   assert.equal((await view(ALICE)).data.canVote,true);
   for(const user of [BOB,CHLOE,DAN]){const {data}=await view(user);assert.equal(data.canVote,false);assert.equal(data.canReply,false);}
   assert.equal((await view(ADMIN)).data.canReply,true);
@@ -84,15 +88,28 @@ test('only confirmed, present pilots are asked and may vote; the others read wit
   const threads=(await call(DEV,DAN,'/api/events/solo/review/threads')).data;
   assert.equal(threads.reviews.length,1);assert.equal(threads.reviews[0].author,'Alice');assert.equal(threads.reviews[0].rating,4.5);
   assert.equal(threads.reviews[0].comment,'Très bien 🏁 <b>gras</b>','stored as text; the page escapes it');
+  assert.equal((await call(DEV,DAN,'/api/events/solo/review/threads?mode=comments')).data.reviews.length,1);
+  assert.equal((await call(DEV,DAN,'/api/events/solo/review/threads?mode=ratings')).data.reviews.length,0);
   const key=threads.reviews[0].key;
+  const summary=(await feed(DAN)).data.items[0];
+  assert.equal(summary.comments,1);assert.equal(summary.preview.author,'Alice');assert.equal(summary.average,null);
+  assert.equal((await feed(ALICE,DEV,'mine')).data.items[0].id,'solo');
   assert.equal((await call(DEV,DAN,`/api/events/solo/review/${key}/replies`,'POST',{comment:'moi aussi'})).status,403,'not entered: reads only');
   assert.equal((await call(DEV,ADMIN,`/api/events/solo/review/${key}/replies`,'POST',{comment:'Merci !'})).status,200);
   assert.equal((await call(DEV,ALICE,`/api/events/solo/review/${key}/replies`,'POST',{comment:'x',replyTo:['bad']})).status,400);
   assert.equal(db.prepare("SELECT COUNT(*) n FROM notifications WHERE kind='event_review_reply' AND user_id=?").get(ALICE).n,1);
-  // Votes close after 7 days; the discussion goes on until 30 days, then nothing can be read, even before the purge.
+  // Votes close after 7 days; replies close at 30 days, reading closes at 90 days, even before the purge.
   at(opens+REVIEW_WINDOW);
   assert.equal((await call(DEV,ALICE,'/api/events/solo/review','PUT',{rating:5,public:true})).status,403);
   assert.equal((await call(DEV,BOB,'/api/events/solo/review/threads')).status,200);
+  at(opens+REVIEW_REPLY_WINDOW);
+  assert.equal((await view(ALICE)).data.canReply,false);
+  assert.equal((await view(ALICE)).data.replyClosed,true);
+  assert.equal((await feed(DAN)).data.items[0].replyClosed,true);
+  assert.equal((await feed(DAN)).data.items[0].comments,2);
+  assert.equal((await call(DEV,DAN,'/api/events/solo/review/threads')).status,200);
+  assert.equal((await call(DEV,ADMIN,`/api/events/solo/review/${key}/replies`,'POST',{comment:'Trop tard'})).status,403);
+  assert.equal(await purgeEventDiscussions(env,opens+REVIEW_REPLY_WINDOW),0);
   at(opens+REVIEW_RETENTION);
   assert.equal((await call(DEV,DAN,'/api/events/solo/review/threads')).status,403);
   assert.equal((await call(DEV,ADMIN,`/api/events/solo/review/${key}/replies`)).status,403);
@@ -100,6 +117,8 @@ test('only confirmed, present pilots are asked and may vote; the others read wit
   assert.equal(await purgeEventDiscussions(env,opens+REVIEW_RETENTION),1);
   for(const table of ['event_reviews','event_review_eligible','event_review_replies']) assert.equal(db.prepare(`SELECT COUNT(*) n FROM ${table}`).get().n,0,table);
   assert.equal(db.prepare("SELECT COUNT(*) n FROM notifications WHERE kind LIKE 'event_review%'").get().n,0);
+  const archived=(await feed(ADMIN,DEV,'archived')).data.items[0];
+  assert.equal(archived.preview,null);assert.equal(archived.comments,null);assert.equal(archived.average,4.5);
   const listed=(await call(DEV,ADMIN,'/api/event-reviews/admin')).data.events[0];
   assert.deepEqual([listed.count,listed.average],[1,4.5],'the aggregate stays, without identities');
 });
@@ -137,7 +156,7 @@ test('races that cannot open never hold back the next ones, and a late purge cat
   race(db,{id:'good',community:C1,starts:[T-12*3600000],entries:[[ALICE,C1]]});
   assert.equal(await solicitEventReviews(env,T),1);
   assert.ok(db.prepare("SELECT 1 FROM event_review_sessions WHERE event_id='good'").get());
-  // Twelve sessions past 30 days: five per pass, the oldest first, never more.
+  // Twelve sessions past 90 days: five per pass, the oldest first, never more.
   for(let i=0;i<12;i++){
     db.prepare(`INSERT INTO events(id,name,categories,departures,version,created_by,created_at,duration_hours,event_type,circuit,schedule_pending,format,access,rounds,community_id,details) VALUES(?,?,'[]','[]',1,?,0,1,'private','spa',0,'endurance','open','[]',?,'{}')`).run(`old${i}`,`Old ${i}`,ADMIN,C1);
     db.prepare('INSERT INTO event_review_sessions(event_id,community_id,opens_at,closes_at) VALUES(?,?,?,?)').run(`old${i}`,C1,T-REVIEW_RETENTION-(12-i)*1000,0);

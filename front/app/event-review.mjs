@@ -1,5 +1,5 @@
 import {api} from './api-client.mjs';
-import {esc} from './core.mjs';
+import {esc,state} from './core.mjs';
 
 const formatRating = value => Number(value).toLocaleString('fr-FR',{maximumFractionDigits:1});
 const starPath = 'M16 2.5 20 11 29.5 12.4 22.7 19 24.3 28.3 16 24 7.7 28.3 9.3 19 2.5 12.4 12 11Z';
@@ -34,21 +34,31 @@ export function bindRatingPicker(form, initial=null) {
 
 // One render per panel at a time: an older answer arriving late never overwrites a newer one.
 const renders=new WeakMap();
+// Keep thread pages only for the current race visit. The existing summary read
+// still revalidates access on each render, but does not poll the full threads.
+let threadCache=null;
+const threadScope=(path,data)=>JSON.stringify([path,state.user?.id,state.community?.id,state.permissions,state.manager,data.count,data.average,data.replyClosed,data.discussionEndsAt]);
+if(typeof document!=='undefined')document.addEventListener('endurance:render',e=>{
+  if(e.detail?.page!=='event'||!threadCache?.path.endsWith('/'+encodeURIComponent(e.detail?.eventId)+'/review'))threadCache=null;
+});
 const done={PUT:'Ton avis a été enregistré.',DELETE:'Ton avis a été supprimé.'};
 
 // Renders the panel. With refresh, a failed read is thrown to the caller (the action itself succeeded);
 // otherwise the panel stays empty. Every outcome replaces the previous content: nothing stale stays on screen.
 export async function mountEventReview(panel,eventId,{refresh=false}={}) {
   const path='/api/events/'+encodeURIComponent(eventId)+'/review';
+  if(refresh)threadCache=null;
   const token={};renders.set(panel,token);
   let data;
   try {data=await api(path);}
-  catch(error) {if(renders.get(panel)===token)panel.replaceChildren();if(refresh)throw error;return;}
+  catch(error) {if(renders.get(panel)===token){panel.replaceChildren();threadCache=null;}if(refresh)throw error;return;}
   if (!panel.isConnected || renders.get(panel)!==token) return;
   panel.replaceChildren();
+  if(!data.canReadThreads)threadCache=null;
   if (!data.available) return;
-  if (!data.canVote && !data.own && data.average==null && !data.canReadThreads) return;
+  if (!data.canVote && !data.own && data.average==null && !data.canReadThreads && !data.archived) return;
   panel.innerHTML='<h2>Avis et discussions</h2>'+(data.average!=null?`<p class="event-review-average"><span aria-hidden="true">★</span> <strong>${Number(data.average).toFixed(1).replace('.',',')}/5</strong> · ${data.count} avis</p>`:'');
+  if(data.archived)panel.insertAdjacentHTML('beforeend','<p>Discussion archivée. Seules les statistiques anonymes sont conservées.</p>');
   // After a change, the panel is drawn again; the outcome is said below it, also when the read failed.
   const after=async(method)=>{
     let message=done[method];
@@ -80,7 +90,7 @@ export async function mountEventReview(panel,eventId,{refresh=false}={}) {
       <div class="event-review-scale"><span>Insatisfait</span><span>Excellent</span></div>
     </div></fieldset>
     <label>Commentaire (facultatif)<textarea name="comment" maxlength="1000" rows="3" placeholder="Une suggestion sur le format, la durée, l’organisation…">${esc(data.own?.comment||'')}</textarea></label>
-    <small class="event-review-visibility">Ton avis est visible avec ton pseudo par la communauté pendant 30 jours.</small>
+    <small class="event-review-visibility">Ton avis est visible avec ton pseudo par la communauté pendant 90 jours après l’ouverture des avis.</small>
     ${data.own&&!data.own.public?'<small class="event-review-visibility">Ton ancien avis reste anonyme jusqu’à sa republication.</small>':''}
     <div class="event-review-actions"><button class="primary-button" type="submit">${data.own?.public?'Modifier mon avis':'Publier mon avis'}</button>${data.own?'<button class="secondary-button" type="button" data-delete-review>Supprimer mon avis</button>':''}<span role="status"></span></div></form>`);
   const form=panel.querySelector('form'), status=form.querySelector('[role=status]');
@@ -108,15 +118,23 @@ export async function mountEventReview(panel,eventId,{refresh=false}={}) {
 
 function mountThreads(panel,path,data){
   if(!data.canReadThreads)return;
-  const section=document.createElement('details');section.className='event-review-threads';
-  section.innerHTML='<summary>Voir les avis et discussions</summary><div class="event-review-thread-list"></div>';
+  const scope=threadScope(path,data);
+  if(threadCache?.scope!==scope)threadCache={scope,path,pages:new Map(),mode:'comments',offset:0};
+  const cache=threadCache;
+  const section=document.createElement('section');section.className='event-review-threads';
+  section.innerHTML='<h3>Commentaires et discussions</h3>'+(data.replyClosed?'<p>Les réponses sont closes. Les commentaires restent consultables pendant 90 jours après l’ouverture des avis.</p>':'')+'<div class="after-race-filters" role="group" aria-label="Filtrer les avis"><button class="secondary-button" type="button" data-thread-mode="comments" aria-pressed="true">Commentaires</button><button class="secondary-button" type="button" data-thread-mode="ratings" aria-pressed="false">Notes seules</button><button class="secondary-button" type="button" data-thread-mode="all" aria-pressed="false">Tous les avis</button><button class="secondary-button" type="button" data-thread-refresh>Actualiser les commentaires</button></div><div class="event-review-thread-list"></div>';
   panel.append(section);
   const list=section.lastElementChild;
+  let mode=cache.mode,readToken=0;
+  const syncMode=()=>section.querySelectorAll('[data-thread-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.threadMode===mode)));
+  syncMode();
+  section.querySelectorAll('[data-thread-mode]').forEach(button=>button.onclick=()=>{mode=cache.mode=button.dataset.threadMode;syncMode();void load();});
+  section.querySelector('[data-thread-refresh]').onclick=()=>{cache.pages.clear();void load(cache.offset);};
   const date=value=>new Intl.DateTimeFormat('fr-FR',{dateStyle:'short',timeStyle:'short'}).format(new Date(value));
   const action=(label,run,cls='link-button')=>{const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=label;b.onclick=run;return b;};
   async function mutate(url,method,body,refresh,button){
     if(button){button.disabled=true;button.dataset.reviewPending='true';}
-    try{await api(url,method,body);await refresh();}
+    try{await api(url,method,body);cache.pages.clear();await refresh();}
     catch(error){alert(error.message);}
     finally{if(button){button.disabled=false;delete button.dataset.reviewPending;}}
   }
@@ -140,7 +158,7 @@ function mountThreads(panel,path,data){
         row.innerHTML='<strong>'+esc(reply.author)+'</strong><small>'+esc(date(reply.createdAt))+'</small><p>'+esc(reply.comment)+'</p>';
         const actions=document.createElement('div');actions.className='event-review-actions';row.append(actions);
         if(data.canReply)actions.append(action('Répondre',()=>editor(row,url,'POST',reload,{replyTo:reply.id})));
-        if(reply.mine)actions.append(action('Modifier',()=>editor(row,url+'/'+encodeURIComponent(reply.id),'PUT',reload,{comment:reply.comment})));
+        if(reply.mine&&!data.replyClosed)actions.append(action('Modifier',()=>editor(row,url+'/'+encodeURIComponent(reply.id),'PUT',reload,{comment:reply.comment})));
         if(reply.mine||reply.canModerate)actions.append(action('Supprimer',e=>{if(confirm('Supprimer ce message ?'))void mutate(url+'/'+encodeURIComponent(reply.id),'DELETE',undefined,reload,e.currentTarget);}));
         host.append(row);
       }
@@ -151,11 +169,15 @@ function mountThreads(panel,path,data){
     }catch(error){host.textContent=error.message;}
   }
   async function load(offset=0){
+    const token=++readToken;cache.offset=offset;
+    const key=mode+':'+offset;
     list.textContent='Chargement…';
     try{
-      const page=await api(path+'/threads?offset='+offset);
+      if(!cache.pages.has(key))cache.pages.set(key,api(path+'/threads?mode='+mode+'&offset='+offset));
+      const page=await cache.pages.get(key);
+      if(token!==readToken||!list.isConnected)return;
       list.replaceChildren();
-      if(!page.reviews.length)list.textContent='Aucun avis public pour le moment.';
+      if(!page.reviews.length)list.textContent=mode==='comments'?'Aucun commentaire pour le moment.':'Aucun avis public pour le moment.';
       for(const review of page.reviews){
         const article=document.createElement('article');article.className='event-review-thread';
         article.innerHTML='<div class="event-review-thread-head"><strong>'+esc(review.author)+'</strong><span class="event-review-thread-rating">★ '+formatRating(review.rating)+'/5</span></div><small>'+esc(date(review.createdAt))+'</small>'+(review.comment?'<p>'+esc(review.comment)+'</p>':'<p>Aucun commentaire.</p>');
@@ -168,7 +190,7 @@ function mountThreads(panel,path,data){
       }
       if(offset)list.append(action('Avis précédents',()=>load(Math.max(0,offset-20))));
       if(page.more)list.append(action('Avis suivants',()=>load(offset+20)));
-    }catch(error){list.textContent=error.message;}
+    }catch(error){cache.pages.delete(key);if(token===readToken&&list.isConnected)list.textContent=error.message;}
   }
-  section.addEventListener('toggle',()=>{if(section.open)void load();});
+  void load(cache.offset);
 }

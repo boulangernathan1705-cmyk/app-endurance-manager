@@ -11,6 +11,8 @@ async function setup(page,handler){
   await page.route('**/api/**',route=>{
     const url=new URL(route.request().url()),path=url.pathname;
     if(path==='/api/events/ev/review')return handler(route,route.request().method());
+    if(path==='/api/events/ev/review/threads')return route.fulfill({json:{reviews:[{key:'a',author:'Alice',rating:4,comment:'Une discussion visible',createdAt:Date.now(),replyCount:0}],more:false}});
+    if(path==='/api/event-reviews/feed')return route.fulfill({json:{items:[],more:false,nextOffset:0}});
     let data={ok:true};
     if(path==='/api/session')data=session;else if(['/api/events','/api/races'].includes(path))data={events:[]};else if(path.includes('notifications'))data={notifications:[],unread:0};
     return route.fulfill({json:data});
@@ -26,7 +28,8 @@ const mount=page=>page.evaluate(async()=>{
 });
 
 test('a new review starts without a score and confirms a publication',async({page})=>{
-  let state=open,body=null;
+  let state=open,body=null;let threadReads=0;
+  page.on('request',req=>{if(new URL(req.url()).pathname==='/api/events/ev/review/threads')threadReads++;});
   await setup(page,(route,method)=>{if(method==='PUT'){body=route.request().postDataJSON();state=voted;return route.fulfill({json:{ok:true}});}return route.fulfill({json:state});});
   await mount(page);
   const panel=page.locator('#review-test');
@@ -40,6 +43,14 @@ test('a new review starts without a score and confirms a publication',async({pag
   await expect(panel.getByRole('status').last()).toHaveText('Ton avis a été enregistré.');
   expect(body).toEqual({rating:3.5,comment:'',public:true});
   await expect(panel.getByRole('button',{name:'Modifier mon avis'})).toBeEnabled();
+  await expect(panel.getByText('Une discussion visible')).toBeVisible();
+  await expect(panel.getByRole('button',{name:'Notes seules'})).toBeVisible();
+  await mount(page);
+  await expect(panel.getByText('Une discussion visible')).toBeVisible();
+  expect(threadReads).toBe(1);
+  await panel.getByRole('button',{name:'Actualiser les commentaires'}).click();
+  await expect(panel.getByText('Une discussion visible')).toBeVisible();
+  expect(threadReads).toBe(2);
 });
 
 test('deleting says so, and a failed delete keeps the form usable',async({page})=>{

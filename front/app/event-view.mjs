@@ -291,7 +291,9 @@ export function renderEvent(message=''){
   if(hasReview||interactive)invalidateStaticHtml(app);
   commitStaticHtml(app,markup,JSON.stringify([state.access,state.user?.id,state.community?.id,state.permissions,state.manager,event.id]),{regions:'.event-header,.race-controls,.departure-accordion > .departure-fold,.past-departures-fold'});
   if(hasReview) {
-    const panel=document.createElement('section'); panel.className='event-review-panel'; app.append(panel); mountEventReview(panel,event.id);
+    const panel=document.createElement('section'); panel.className='event-review-panel'; panel.id='event-reviews'; app.append(panel);
+    const focus=state.reviewFocusRequested===true;state.reviewFocusRequested=false;
+    void mountEventReview(panel,event.id).then(()=>{if(focus&&panel.isConnected&&panel.childNodes.length){panel.tabIndex=-1;panel.focus({preventScroll:true});panel.scrollIntoView({block:'start'});}});
   }
   if(days.length)syncPlanning(app);
   notifyRender();
