@@ -137,6 +137,7 @@ test('LMU 1.5 memo layout aliases never mix the two Watkins Glen circuits',()=>{
  for(const [id,index] of [['watkins-glen',0],['watkins-glen-short',1],['indianapolis',3]]){
   assert.deepEqual(memoCandidates(pairs,new URLSearchParams({circuit:id,car})),[pairs[index]]);
  }
- assert.equal(memoTrackImage('Watkins Glen (Short)'),'');
- assert.equal(memoTrackImage('Indianapolis (RC)'),'');
+ for(const [id,name] of [['watkins-glen-short','Watkins Glen (Short)'],['indianapolis','Indianapolis (RC)']]){
+  assert.equal(memoTrackImage(name),LMU_PENDING_TRACK_ARTWORK.includes(id)?'':`/images/endurance/lmu-pano/${id}.webp`);
+ }
 });
