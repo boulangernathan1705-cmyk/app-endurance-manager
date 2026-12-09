@@ -1,20 +1,24 @@
 import {api} from './api-client.mjs';
-import {state,esc} from './core.mjs';
+import {app,state,esc,notifyRender} from './core.mjs';
+import {commitStaticHtml} from './static-render.mjs';
 import {eventHref} from '../event-links.mjs';
 
+// One name everywhere: « Avis ». Every link opens the race's Avis page
+// (#event=…&view=reviews); « Tout voir » opens the list page (#avis).
 // Page-visit cache only, never persisted, never shared across access scopes.
-// Explicit reload and navigation back to the calendar read again; no polling.
+// Navigation back to the calendar or the list reads again; no polling.
+const PAGES=['home','week','reviews'];
 let current=null, renderAgain=null;
 const scope=()=>state.access==='member'&&state.eventReviews&&state.user
   ?JSON.stringify([state.user.id,state.community?.id,state.permissions,state.manager,state.soloRaces,state.iracingImport,state.grindfest]):null;
 function model(){
   const key=scope();
   if(!key){current=null;return null;}
-  if(current?.key!==key)current={key,pages:new Map(),mode:'recent',expanded:false};
+  if(current?.key!==key)current={key,pages:new Map(),mode:'recent'};
   return current;
 }
 function pageFor(m,mode){if(!m.pages.has(mode))m.pages.set(mode,{items:[],offset:0,more:true,loaded:false,pending:false,error:false});return m.pages.get(mode);}
-function valid(m){return current===m&&scope()===m.key&&['week','home'].includes(state.page);}
+const valid=m=>current===m&&scope()===m.key&&PAGES.includes(state.page);
 async function read(m,mode,append=false){
   const p=pageFor(m,mode);
   if(p.pending||(!append&&p.loaded))return;
@@ -35,65 +39,57 @@ export function loadAfterRace(rerender){
 }
 if(typeof document!=='undefined'){
   document.addEventListener('endurance:render',e=>{
-    if(!['home','week'].includes(e.detail?.page)){current=null;renderAgain=null;}
+    if(!PAGES.includes(e.detail?.page)){current=null;renderAgain=null;}
   });
   document.addEventListener('click',e=>{
     const button=e.target.closest?.('[data-after-race]');if(!button)return;
     const m=model();if(!m)return;
     const action=button.dataset.afterRace;
-    if(action==='jump'){document.getElementById('after-race')?.scrollIntoView({block:'start'});}
-    else if(action==='expand'){m.expanded=!m.expanded;renderAgain?.();if(m.expanded)requestAnimationFrame(()=>document.querySelector('.after-race-full')?.scrollIntoView({block:'start'}));}
-    else if(action==='reload'){m.pages.clear();m.mode='recent';void read(m,'recent');}
-    else if(action==='more'){void read(m,m.mode,true);}
+    if(action==='more')void read(m,m.mode,true);
     else if(['recent','mine','archived'].includes(action)){m.mode=action;renderAgain?.();void read(m,action);}
   });
 }
-const plural=(n,label)=>n+' '+label+(n===1?'':'s');
-function stats(item){
-  return [item.average!=null?'★ '+Number(item.average).toFixed(1).replace('.',',')+'/5':'',
-    item.count!=null?item.count+' avis':'',
-    item.comments!=null?plural(item.comments,'message'):''].filter(Boolean).join(' · ');
-}
+export const reviewStats=item=>[item.average!=null?'★ '+Number(item.average).toFixed(1).replace('.',',')+'/5':'',item.count?item.count+' avis':''].filter(Boolean).join(' · ');
 const href=item=>esc(eventHref(item.game,item.id,{view:'reviews'}));
-const date=at=>new Intl.DateTimeFormat('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Paris'}).format(new Date(at));
-function relevant(item){return item.pending||item.comments>0||item.count>0;}
+const date=at=>new Intl.DateTimeFormat('fr-FR',{day:'numeric',month:'short',timeZone:'Europe/Paris'}).format(new Date(at));
+const relevant=item=>item.pending||item.comments>0||item.count>0;
 function row(item){
   const sim=['lmu','iracing','acrally','ams2'].includes(item.sim)?item.sim:item.game==='iracing'?'iracing':'lmu';
-  return '<a class="after-race-row review-sim-'+sim+'" href="'+href(item)+'"><strong class="review-race-name">'+esc(item.name)+'</strong><small>'+esc(item.pending?'Donner mon avis':stats(item)||'Avis et discussions')+'</small>'+
-    (item.preview&&Date.now()<item.opensAt+90*86400000?'<span class="after-race-preview"><span class="review-preview-author">'+esc(item.preview.author)+': </span>'+esc(item.preview.text)+'</span>':'')+
-    '<small>'+esc(item.archived?'Archivé · statistiques conservées':item.replyClosed?'Lecture seule · '+date(item.activity):'Activité · '+date(item.activity))+'</small></a>';
+  const status=item.pending?'Donner mon avis':[reviewStats(item),item.comments?item.comments+' message'+(item.comments===1?'':'s'):''].filter(Boolean).join(' · ')||'Voir les avis';
+  const preview=item.preview&&Date.now()<item.opensAt+90*86400000?'<span class="after-race-preview"><span class="review-preview-author">'+esc(item.preview.author)+' : </span>'+esc(item.preview.text)+'</span>':'';
+  return '<a class="after-race-row review-sim-'+sim+'" href="'+href(item)+'"><strong class="review-race-name">'+esc(item.name)+'</strong><small'+(item.pending?' class="after-race-pending"':'')+'>'+esc(status)+'</small>'+preview+
+    '<small>'+esc(item.archived?'Archivé':(item.replyClosed?'Lecture seule · ':'')+date(item.activity))+'</small></a>';
 }
 const control=(action,label,pressed)=>'<button type="button" class="secondary-button" data-after-race="'+action+'"'+(pressed===undefined?'':' aria-pressed="'+pressed+'"')+'>'+label+'</button>';
-export function afterRaceShortcut(){
-  const m=model();return m&&pageFor(m,'recent').loaded?'<button type="button" class="link-button after-race-jump" data-after-race="jump">Après-course ↓</button>':'';
-}
+// The calendar's box: the 3 latest races with something to read or to give.
 export function afterRaceBox(){
   const m=model();if(!m)return '';
   const recent=pageFor(m,'recent'),items=recent.items.filter(relevant).slice(0,3);
-  if((!recent.loaded||!items.length)&&!recent.error)return recent.loaded?'<aside id="after-race" class="after-race-box after-race-compact" aria-label="Discussions des courses">'+control('expand',m.expanded?'Réduire':'Discussions des courses',m.expanded)+'</aside>':'';
-  return '<aside id="after-race" class="after-race-box" aria-label="Après-course"><div class="after-race-head"><h2>Après-course</h2>'+control('expand',m.expanded?'Réduire':'Tout voir',m.expanded)+'</div>'+items.map(row).join('')+(recent.error?'<small role="status">Impossible de charger les discussions.</small>':'')+control('reload','Actualiser')+'</aside>';
+  if(!recent.loaded||!items.length)return '';
+  return '<aside id="after-race" class="after-race-box" aria-label="Avis"><div class="after-race-head"><h2>Avis</h2><a class="link-button" href="#avis">Tout voir</a></div>'+items.map(row).join('')+'</aside>';
 }
-export function afterRaceFull(){
-  const m=model();if(!m?.expanded)return '';
+// The list page (#avis): every race with reviews, three filters.
+export function renderReviewsPage(){
+  state.page='reviews';state.currentEventId=null;
+  const m=model();
+  if(!m){app.innerHTML='<div class="page-head"><h1 class="page-title">AVIS</h1></div><p class="empty">Les avis ne sont pas disponibles.</p>';notifyRender();return;}
+  renderAgain=()=>{if(state.page==='reviews')renderReviewsPage();};
   const p=pageFor(m,m.mode);
-  return '<section class="after-race-box after-race-full" aria-label="Discussions des courses"><div class="after-race-head"><h2>Discussions des courses</h2>'+control('expand','Fermer',true)+'</div>'+
-    ('<div class="after-race-filters">'+[['recent','Récentes'],['mine','Mes courses'],['archived','Archivées']].map(([key,label])=>control(key,label,m.mode===key)).join('')+'</div>')+
+  if(!p.loaded&&!p.pending&&!p.error)void read(m,m.mode);
+  commitStaticHtml(app,'<div class="page-head reviews-page-head"><div><h1 class="page-title">AVIS</h1></div><div class="after-race-filters" role="group" aria-label="Filtrer les avis">'+
+    [['recent','Récentes'],['mine','Mes courses'],['archived','Archivées']].map(([key,label])=>control(key,label,m.mode===key)).join('')+'</div></div>'+
     '<div class="after-race-full-rows">'+p.items.map(row).join('')+'</div>'+
-    (m.expanded&&p.loaded&&!p.items.length?'<p>Aucune discussion dans cette vue.</p>':'')+
-    (m.expanded&&p.more&&p.loaded?control('more','Voir plus'):'')+
-    (p.pending?'<small role="status">Chargement…</small>':'')+
-    (p.error?'<small role="status">Impossible de charger les discussions.</small>':'')+
-    control('reload','Actualiser')+'</section>';
+    (p.loaded&&!p.items.length?'<p class="empty">Aucun avis dans cette vue.</p>':'')+
+    (p.more&&p.loaded?control('more','Voir plus'):'')+
+    (p.pending&&!p.items.length?'<p role="status">Chargement…</p>':'')+
+    (p.error?'<p role="status">Impossible de charger les avis.</p>':''),JSON.stringify([m.key,'reviews']));
+  notifyRender();
 }
+// Under a finished calendar card: one short link to its Avis page.
 export function afterRaceCard(event,markup){
   const m=model();if(!m)return markup;
   const item=[...m.pages.values()].flatMap(p=>p.items).find(item=>item.id===event.id);
   if(!item||(!item.canRead&&!item.pending&&item.average==null))return markup;
-  const label=item.pending?'Donner mon avis':[stats(item),item.archived?'Notes archivées':'Voir les avis'].filter(Boolean).join(' · ');
-  const compact=item.pending?'Donner mon avis':[
-    item.average!=null?'★ '+Number(item.average).toFixed(1).replace('.',','):'',
-    item.count!=null?item.count+' avis':'',
-    item.comments!=null?item.comments+' msg':''
-  ].filter(Boolean).join(' · ')||'Voir les avis';
-  return '<div class="after-race-card">'+markup+'<a class="after-race-card-link" href="'+href(item)+'" aria-label="'+esc(label)+'" title="'+esc(label)+'"><span class="after-race-link-wide" aria-hidden="true">'+esc(label)+'</span><span class="after-race-link-compact" aria-hidden="true">'+esc(compact)+'</span></a></div>';
+  const label=item.pending?'Donner mon avis':reviewStats(item)||'Avis';
+  return '<div class="after-race-card">'+markup+'<a class="after-race-card-link" href="'+href(item)+'">'+esc(label)+'</a></div>';
 }

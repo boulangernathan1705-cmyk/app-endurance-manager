@@ -45,7 +45,8 @@ test('a new review starts without a score and confirms a publication',async({pag
   expect(body).toEqual({rating:3.5,comment:'',public:true});
   await expect(panel.getByRole('button',{name:'Modifier mon avis'})).toBeEnabled();
   await expect(panel.getByText('Une discussion visible')).toBeVisible();
-  await expect(panel.getByRole('button',{name:'Notes seules'})).toBeVisible();
+  await expect(panel.getByRole('button',{name:'Notes seules'})).toHaveCount(0);
+  await expect(panel.getByRole('button',{name:/Actualiser/})).toHaveCount(0);
   await panel.getByRole('button',{name:'Ajouter un cœur'}).click();
   await expect(panel.getByRole('button',{name:'Retirer mon cœur'})).toHaveAttribute('aria-pressed','true');
   await panel.getByRole('button',{name:'Voir qui a réagi'}).click();
@@ -55,9 +56,6 @@ test('a new review starts without a score and confirms a publication',async({pag
   await mount(page);
   await expect(panel.getByText('Une discussion visible')).toBeVisible();
   expect(threadReads).toBe(1);
-  await panel.getByRole('button',{name:'Actualiser les commentaires'}).click();
-  await expect(panel.getByText('Une discussion visible')).toBeVisible();
-  expect(threadReads).toBe(2);
 });
 
 test('deleting says so, and a failed delete keeps the form usable',async({page})=>{
@@ -123,4 +121,30 @@ for(const width of [390,1440])test('direct review links hide the race banner at 
   await expect(page.locator('header.site-hero')).toBeVisible();
   await expect(page.locator('#app .review-page-head')).toHaveCount(0);
   expect(new URL(page.url()).hash).not.toContain('view=reviews');
+  // The race page shows one « Avis » button at the top, never the panel at the bottom.
+  await expect(page.locator('#app .event-review-panel')).toHaveCount(0);
+  const link=page.locator('.race-controls [data-review-link]');
+  await expect(link).toHaveText('Avis · ★ 4,5');
+  await link.click();
+  await expect(page.locator('.review-page-head h1')).toHaveText('2H de Spa');
+  expect(new URL(page.url()).hash).toContain('view=reviews');
+});
+
+test('the Avis box links each race to its page and « Tout voir » opens the list page',async({page})=>{
+  const item={id:'12345678-1234-4234-8234-123456789abc',name:'2H de Spa',game:'lmu',sim:'lmu',pending:false,canRead:true,average:4.5,count:4,comments:2,activity:Date.now(),opensAt:Date.now()};
+  await page.route('**/api/**',route=>{
+    const path=new URL(route.request().url()).pathname;
+    let data={ok:true};
+    if(path==='/api/session')data=session;else if(['/api/events','/api/races'].includes(path))data={events:[]};
+    else if(path==='/api/event-reviews/feed')data={items:[item],more:false,nextOffset:0};
+    else if(path.includes('notifications'))data={notifications:[],unread:0};
+    return route.fulfill({json:data});
+  });
+  await page.goto('/lmu/#avis');
+  await expect(page.locator('.reviews-page-head h1')).toHaveText('AVIS');
+  await expect(page.getByRole('button',{name:'Récentes'})).toHaveAttribute('aria-pressed','true');
+  const row=page.locator('.after-race-row');
+  await expect(row).toContainText('★ 4,5/5 · 4 avis · 2 messages');
+  await expect(row).toHaveAttribute('href','/lmu/#event='+item.id+'&view=reviews');
+  await expect(page.getByRole('button',{name:/Actualiser/})).toHaveCount(0);
 });

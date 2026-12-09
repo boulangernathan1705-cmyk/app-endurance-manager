@@ -57,7 +57,7 @@ export async function mountEventReview(panel,eventId,{refresh=false}={}) {
   if(!data.canReadThreads)threadCache=null;
   if (!data.available) return;
   if (!data.canVote && !data.own && data.average==null && !data.canReadThreads && !data.archived) return;
-  panel.innerHTML='<h2>Avis et discussions</h2>'+(data.average!=null?`<p class="event-review-average"><span aria-hidden="true">★</span> <strong>${Number(data.average).toFixed(1).replace('.',',')}/5</strong> · ${data.count} avis</p>`:'');
+  panel.innerHTML=(data.average!=null?`<p class="event-review-average"><span aria-hidden="true">★</span> <strong>${Number(data.average).toFixed(1).replace('.',',')}/5</strong> · ${data.count} avis</p>`:'');
   if(data.archived)panel.insertAdjacentHTML('beforeend','<p>Discussion archivée. Seules les statistiques anonymes sont conservées.</p>');
   // After a change, the panel is drawn again; the outcome is said below it, also when the read failed.
   const after=async(method)=>{
@@ -116,20 +116,36 @@ export async function mountEventReview(panel,eventId,{refresh=false}={}) {
   mountThreads(panel,path,data);
 }
 
+// The race page's « Avis » button: shown once the summary says there is something to give or to read.
+// The last answer is shown at once on a redraw of the same race, then read again.
+let lastLink=null;
+const showLink=(root,label)=>{const link=root.querySelector('[data-review-link]');if(link&&label){link.textContent=label;link.hidden=false;}};
+export async function syncReviewLink(root,eventId){
+  if(lastLink?.eventId===eventId)showLink(root,lastLink.label);
+  let data;
+  try{data=await api('/api/events/'+encodeURIComponent(eventId)+'/review');}catch{return;}
+  let label='';
+  if(!data.available)label='';
+  else if(data.canVote&&!data.own)label='Donner mon avis';
+  else if(data.average!=null)label='Avis · ★ '+Number(data.average).toFixed(1).replace('.',',');
+  else if(data.own||data.canReadThreads||data.archived)label='Avis';
+  lastLink={eventId,label};
+  const link=root.querySelector('[data-review-link]');
+  if(link&&!label)link.hidden=true;
+  showLink(root,label);
+}
+
 function mountThreads(panel,path,data){
   if(!data.canReadThreads)return;
   const scope=threadScope(path,data);
   if(threadCache?.scope!==scope)threadCache={scope,path,pages:new Map(),mode:'comments',offset:0};
   const cache=threadCache;
   const section=document.createElement('section');section.className='event-review-threads';
-  section.innerHTML='<h3>Commentaires et discussions</h3>'+(data.replyClosed?'<p>Les réponses sont closes. Les commentaires restent consultables pendant 90 jours après l’ouverture des avis.</p>':'')+'<div class="after-race-filters" role="group" aria-label="Filtrer les avis"><button class="secondary-button" type="button" data-thread-mode="comments" aria-pressed="true">Commentaires</button><button class="secondary-button" type="button" data-thread-mode="ratings" aria-pressed="false">Notes seules</button><button class="secondary-button" type="button" data-thread-mode="all" aria-pressed="false">Tous les avis</button><button class="secondary-button" type="button" data-thread-refresh>Actualiser les commentaires</button></div><div class="event-review-thread-list"></div>';
+  // Comments first; the ratings without a comment come on request, below them.
+  section.innerHTML='<h3>Commentaires</h3>'+(data.replyClosed?'<p>Les réponses sont closes.</p>':'')+'<div class="event-review-thread-list"></div>';
   panel.append(section);
   const list=section.lastElementChild;
   let mode=cache.mode,readToken=0;
-  const syncMode=()=>section.querySelectorAll('[data-thread-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.threadMode===mode)));
-  syncMode();
-  section.querySelectorAll('[data-thread-mode]').forEach(button=>button.onclick=()=>{mode=cache.mode=button.dataset.threadMode;syncMode();void load();});
-  section.querySelector('[data-thread-refresh]').onclick=()=>{cache.pages.clear();void load(cache.offset);};
   const date=value=>new Intl.DateTimeFormat('fr-FR',{dateStyle:'short',timeStyle:'short'}).format(new Date(value));
   const action=(label,run,cls='link-button')=>{const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=label;b.onclick=run;return b;};
   async function mutate(url,method,body,refresh,button){
@@ -200,14 +216,16 @@ function mountThreads(panel,path,data){
         if(reply.mine||reply.canModerate)actions.append(action('Supprimer',e=>{if(confirm('Supprimer ce message ?'))void mutate(url+'/'+encodeURIComponent(reply.id),'DELETE',undefined,reload,e.currentTarget);}));
         host.append(row);
       }
-      if(!page.replies.length)host.textContent='Aucune réponse pour le moment.';
-      if(data.canReply)host.append(action('Répondre à cet avis',()=>editor(host,url,'POST',reload),'secondary-button'));
+      if(!page.replies.length&&data.canReply)editor(host,url,'POST',reload);
+      else if(!page.replies.length)host.textContent='Aucune réponse pour le moment.';
+      else if(data.canReply)host.append(action('Répondre à cet avis',()=>editor(host,url,'POST',reload),'secondary-button'));
       if(offset)host.append(action('Réponses précédentes',()=>showReplies(host,review,Math.max(0,offset-20))));
       if(page.more)host.append(action('Réponses suivantes',()=>showReplies(host,review,offset+20)));
     }catch(error){host.textContent=error.message;}
   }
   async function load(offset=0){
     const token=++readToken;cache.offset=offset;
+    section.firstElementChild.textContent=mode==='ratings'?'Notes sans commentaire':'Commentaires';
     const key=mode+':'+offset;
     list.textContent='Chargement…';
     try{
@@ -215,20 +233,24 @@ function mountThreads(panel,path,data){
       const page=await cache.pages.get(key);
       if(token!==readToken||!list.isConnected)return;
       list.replaceChildren();
-      if(!page.reviews.length)list.textContent=mode==='comments'?'Aucun commentaire pour le moment.':'Aucun avis public pour le moment.';
+      if(!page.reviews.length)list.textContent=mode==='comments'?'Aucun commentaire pour le moment.':'Aucune note seule.';
       for(const review of page.reviews){
         const article=document.createElement('article');article.className='event-review-thread';
         article.innerHTML='<div class="event-review-thread-head"><strong>'+esc(review.author)+'</strong><span class="event-review-thread-rating">★ '+formatRating(review.rating)+'/5</span></div><small>'+esc(date(review.createdAt))+'</small>'+(review.comment?'<p>'+esc(review.comment)+'</p>':'<p>Aucun commentaire.</p>');
         const buttons=document.createElement('div');buttons.className='event-review-actions';article.append(buttons);
-        const replies=document.createElement('details');replies.className='event-review-replies';replies.innerHTML='<summary>'+review.replyCount+' réponse'+(review.replyCount===1?'':'s')+'</summary><div></div>';article.append(replies);
-        replies.addEventListener('toggle',()=>{if(replies.open)void showReplies(replies.lastElementChild,review);});
         if(review.comment)heart(buttons,path+'/'+encodeURIComponent(review.key)+'/heart',review);
-        if(data.canReply)buttons.append(action('Répondre',()=>{replies.open=true;}));
+        if(review.comment&&(review.replyCount||data.canReply)){
+          const replies=document.createElement('details');replies.className='event-review-replies';
+          replies.innerHTML='<summary>'+(review.replyCount?review.replyCount+' réponse'+(review.replyCount===1?'':'s')+(data.canReply?' · Répondre':''):'Répondre')+'</summary><div></div>';article.append(replies);
+          replies.addEventListener('toggle',()=>{if(replies.open)void showReplies(replies.lastElementChild,review);});
+        }
         if(review.mine||review.canModerate)buttons.append(action('Supprimer le commentaire et ses réponses',e=>{if(confirm('Supprimer le commentaire et ses réponses ? La note est conservée.'))void mutate(path+'/'+encodeURIComponent(review.key)+'/comment','DELETE',undefined,()=>load(offset),e.currentTarget);}));
         list.append(article);
       }
       if(offset)list.append(action('Avis précédents',()=>load(Math.max(0,offset-20))));
       if(page.more)list.append(action('Avis suivants',()=>load(offset+20)));
+      else if(mode==='comments'&&data.count>offset+page.reviews.length)list.append(action('Voir les notes sans commentaire',()=>{mode=cache.mode='ratings';void load();}));
+      else if(mode==='ratings')list.append(action('Revenir aux commentaires',()=>{mode=cache.mode='comments';void load();}));
     }catch(error){cache.pages.delete(key);if(token===readToken&&list.isConnected)list.textContent=error.message;}
   }
   void load(cache.offset);
