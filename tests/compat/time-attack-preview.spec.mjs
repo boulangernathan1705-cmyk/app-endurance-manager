@@ -76,7 +76,7 @@ for(const width of [3440,2560,1920,1536,1440,1280,1024,768,430,390,375,360,320])
   await page.locator('[data-action="week-filter"][data-filter="all"]').click();
   await expect(page.locator('.week-grid .week-block')).toHaveCount(7);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBeTruthy();
-  await expect(page.locator('.week-grid .after-race-card-link')).toHaveAccessibleName(/4,6\/5.*5 avis.*7 messages/);
+  await expect(page.locator('.week-grid .after-race-card-link')).toHaveText('★ 4,6/5 · 5 avis');
   if(width>760){
     const geometry=await page.locator('.week-grid .week-block[data-week-simple="true"]').evaluateAll(cards=>cards.map(card=>{
       const r=card.getBoundingClientRect(),body=card.querySelector('.week-block-body').getBoundingClientRect(),panel=card.querySelector('.endurance-card-head,.week-block-head').getBoundingClientRect();

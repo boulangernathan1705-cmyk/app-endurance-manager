@@ -603,8 +603,6 @@ main:not(.charte):has(.home-layout) { container: week-page / inline-size; }
   #app .week-grid .week-block.is-endurance .endurance-card-identity { max-width: 100%; min-width: 0; padding-inline: 3px; flex-wrap: wrap; }
   #app .week-grid .week-block.is-endurance .endurance-card-duration { font-size: 11px; }
   #app .week-grid .after-race-card-link { font-size: 11px; padding: 3px 4px; line-height: 1.3; }
-  #app .week-grid .after-race-link-wide { display: none; }
-  #app .week-grid .after-race-link-compact { display: inline; }
   @container (max-width: 205px) {
     #app .week-grid .week-block-name { font-size: 13px; }
     #app .week-grid .week-block-circuit { font-size: 11px; }
