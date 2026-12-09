@@ -28,7 +28,8 @@ const mount=page=>page.evaluate(async()=>{
 });
 
 test('a new review starts without a score and confirms a publication',async({page})=>{
-  let state=open,body=null;
+  let state=open,body=null;let threadReads=0;
+  page.on('request',req=>{if(new URL(req.url()).pathname==='/api/events/ev/review/threads')threadReads++;});
   await setup(page,(route,method)=>{if(method==='PUT'){body=route.request().postDataJSON();state=voted;return route.fulfill({json:{ok:true}});}return route.fulfill({json:state});});
   await mount(page);
   const panel=page.locator('#review-test');
@@ -44,6 +45,12 @@ test('a new review starts without a score and confirms a publication',async({pag
   await expect(panel.getByRole('button',{name:'Modifier mon avis'})).toBeEnabled();
   await expect(panel.getByText('Une discussion visible')).toBeVisible();
   await expect(panel.getByRole('button',{name:'Notes seules'})).toBeVisible();
+  await mount(page);
+  await expect(panel.getByText('Une discussion visible')).toBeVisible();
+  expect(threadReads).toBe(1);
+  await panel.getByRole('button',{name:'Actualiser les commentaires'}).click();
+  await expect(panel.getByText('Une discussion visible')).toBeVisible();
+  expect(threadReads).toBe(2);
 });
 
 test('deleting says so, and a failed delete keeps the form usable',async({page})=>{
