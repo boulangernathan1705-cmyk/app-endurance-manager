@@ -182,3 +182,37 @@ test('unified member navigation has no legacy Endurance or Events tabs on deskto
     await expect(bar.getByText(/^Endurances?$/i)).toHaveCount(0);
   }
 });
+
+
+test('desktop navigation hover stays on the individual tab at wide resolutions',async({page})=>{
+  const session={user:{id:'111111111111111111',name:'Pilote test',communityIntroSeen:true},access:'member',discordReady:true,permissions:['access','endurance','crews'],combos:true,soloRaces:true,eventTdz:true,timeAttackPreview:true,community:{id:'tdz',slug:'tdz',name:'TDZ',appearance:{}},communities:[]};
+  await page.addInitScript(()=>{localStorage.setItem('endurance_manager_locale','fr');document.cookie='em_sim=lmu; Path=/';});
+  await page.route('**/api/**',route=>{
+    const path=new URL(route.request().url()).pathname;
+    return route.fulfill({json:path==='/api/session'?session:['/api/events','/api/races'].includes(path)?{events:[]}:path.includes('notifications')?{notifications:[],unread:0}:{ok:true,participants:[],requests:[]}});
+  });
+  for(const width of [1440,2560,3440]){
+    await page.setViewportSize({width,height:900});
+    await page.goto('/lmu/#accueil');
+    const sections=page.locator('#navigation > .nav-sections');
+    const current=sections.locator('.nav-week-button');
+    const crew=sections.locator('.nav-crews-button');
+    const entries=sections.locator('.nav-entries-button');
+    await expect(current).toHaveAttribute('aria-current','page');
+    await expect(crew).toBeVisible();
+    // Simulate real mouse events even in touch-emulated projects, where
+    // CSS :hover is not necessarily supported. No shared moving box may exist.
+    await crew.dispatchEvent('pointerover',{pointerType:'mouse',bubbles:true});
+    await expect(sections.locator('.em-glide')).toHaveCount(0);
+    await entries.dispatchEvent('pointerover',{pointerType:'mouse',bubbles:true});
+    await expect(sections.locator('.em-glide')).toHaveCount(0);
+    await expect(current).toHaveAttribute('aria-current','page');
+    if(await page.evaluate(()=>matchMedia('(hover:hover) and (pointer:fine)').matches)){
+      const before=await crew.evaluate(el=>getComputedStyle(el).backgroundColor);
+      await crew.hover();
+      await expect.poll(()=>crew.evaluate(el=>getComputedStyle(el).backgroundColor)).not.toBe(before);
+      const other=await entries.evaluate(el=>getComputedStyle(el).backgroundColor);
+      expect(other).not.toBe(await crew.evaluate(el=>getComputedStyle(el).backgroundColor));
+    }
+  }
+});
