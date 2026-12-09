@@ -975,9 +975,9 @@ test('a start removed with pilots on it: they wait without a time and are asked 
 });
 
 
-test('LMU 1.5: Garage 56 endurance, Camaro registration and crew, plus separate solo layouts',async()=>{
+test('LMU 1.5: Innovative endurance, Camaro registration and crew, plus separate solo layouts',async()=>{
  const {req,login}=harness();await login(ADMIN,'admin');await login(PILOT,'pilot');
- const category='Garage 56',car='Chevrolet Camaro ZL1 (Garage 56)';
+ const category='Innovative',car='Chevrolet Camaro ZL1';
  const created=await req('/api/events','POST',{...eventInput,name:'Garage 56 Endurance',circuit:'watkins-glen',categories:[category]},'admin');
  assert.equal(created.status,201,JSON.stringify(created.data));
  const event=(await req('/api/events','GET',null,'admin')).data.events.find(e=>e.id===created.data.id);

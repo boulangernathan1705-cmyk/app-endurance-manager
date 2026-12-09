@@ -16,8 +16,8 @@ test('LMU 1.5 circuits are separate from iRacing and each other',()=>{
   assert.equal(gameForEvent({circuit:'iracing-indianapolis'}),'iracing');
   assert.equal(gameForEvent({circuit:'iracing-watkins-glen'}),'iracing');
 });
-test('Garage 56 is an LMU category, not GT3 or GTE',()=>{
-  const cat='Garage 56', car='Chevrolet Camaro ZL1 (Garage 56)';
+test('Innovative (Garage 56 Camaro) is an LMU category, not GT3 or GTE',()=>{
+  const cat='Innovative', car='Chevrolet Camaro ZL1';
   assert.deepEqual(GAME_CATALOGS.lmu.cars[cat],[car]);
   assert.ok(CATEGORIES.includes(cat));
   assert.ok(CARS[cat].includes(car));

@@ -2,14 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {memoHref,memoHrefForEvent,memoCandidates,memoTrackImage,memoCarImage} from '../shared/memo-links.mjs';
 import {catalogForGame} from '../shared/catalog.mjs';
-import {LMU_PENDING_CAR_ARTWORK} from '../shared/lmu-artwork.mjs';
 import {existsSync,readFileSync} from 'node:fs';
 const combos=[{track:'Circuit de la Sarthe',car:'Ferrari 499P'},{track:'Spa-Francorchamps',car:'Toyota GR010 Hybrid'},{track:'Spa-Francorchamps',car:'Ferrari 499P'}];
 
 test('LMU car images cover the catalogue and verified telemetry names with local WebP assets',()=>{
  const sources=JSON.parse(readFileSync(new URL('../images/memo-cars/sources.json',import.meta.url),'utf8'));
  for(const name of Object.values(catalogForGame('lmu').cars).flat()){
-  if(LMU_PENDING_CAR_ARTWORK.includes(name)) { assert.equal(memoCarImage(name),'',name); continue; }
   assert.ok(memoCarImage(name),name);
  }
  const seen=new Set();
@@ -131,7 +129,7 @@ test('memo crew indexing matches the previous calculation with missing fields an
 });
 
 test('LMU 1.5 memo layout aliases never mix the two Watkins Glen circuits',()=>{
- const car='Chevrolet Camaro ZL1 (Garage 56)';
+ const car='Chevrolet Camaro ZL1';
  const pairs=[{track:'Watkins Glen (GP)',car},{track:'Watkins Glen (Short)',car},{track:'Watkins Glen',car},{track:'Indianapolis Road Course',car}];
  for(const [id,index] of [['watkins-glen',0],['watkins-glen-short',1],['indianapolis',3]]){
   assert.deepEqual(memoCandidates(pairs,new URLSearchParams({circuit:id,car})),[pairs[index]]);

@@ -76,7 +76,7 @@ const carImages = new Map([
   ["corvette-gte", "Chevrolet Corvette C8.R", "Corvette C8.R GTE"],
   ["ferrari-488", "Ferrari 488 GTE", "Ferrari 488 GTE EVO"],
   ["porsche-gte", "Porsche 911 RSR-19"],
-  ["camaro-garage56", "Chevrolet Camaro ZL1 (Garage 56)", "Chevrolet Camaro ZL1"],
+  ["camaro-zl1", "Chevrolet Camaro ZL1"],
 ].flatMap(([id,...names]) => names.map(name => [normal(name),'/images/memo-cars/'+id+'.webp'])));
 export function memoCarImage(car, game = 'lmu') {
   return game === 'lmu' ? carImages.get(normal(car)) || '' : '';

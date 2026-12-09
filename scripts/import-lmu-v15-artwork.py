@@ -1,4 +1,4 @@
-"""Import the native Camaro ZL1 (Garage 56) thumbnail from LMU's Bin/UI.zip. Requires Python 3 and Pillow.
+"""Import the native Camaro ZL1 (Garage 56, class Innovative) thumbnail from LMU's Bin/UI.zip. Requires Python 3 and Pillow.
 
 The circuit photos of LMU 1.5 are already in images/endurance (see images/endurance/SOURCES.md).
 
@@ -14,10 +14,9 @@ from zipfile import ZipFile
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
-CAR = 'Chevrolet Camaro ZL1 (Garage 56)'
-ID = 'camaro-garage56'
+CAR = 'Chevrolet Camaro ZL1'
+ID = 'camaro-zl1'
 PREFIX = 'start/images/cars/FrontThumbnail/'
-PENDING = ROOT / 'shared/lmu-artwork.mjs'
 MEMO = ROOT / 'shared/memo-links.mjs'
 SOURCES = ROOT / 'images/memo-cars/sources.json'
 
@@ -52,12 +51,10 @@ def main():
         if memo.count(anchor) != 1:
             raise SystemExit('shared/memo-links.mjs changed: add the mapping by hand')
         memo = memo.replace(anchor, anchor + '\n' + entry)
-    pending = PENDING.read_text(encoding='utf-8').replace(f"'{CAR}'", '')
 
     (ROOT / f'images/memo-cars/{ID}.webp').write_bytes(raw)
     SOURCES.write_text(json.dumps(sources, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     MEMO.write_text(memo, encoding='utf-8')
-    PENDING.write_text(pending, encoding='utf-8')
     print('Done. Run npm run check.')
 
 

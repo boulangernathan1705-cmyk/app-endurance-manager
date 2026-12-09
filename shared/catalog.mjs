@@ -88,7 +88,7 @@ const LMU_CATEGORIES = {
   LMP3:{image:'P3.webp',badgeImage:'category-small/P3.webp',css:'lmp3'},
   GT3:{image:'GT3.webp',badgeImage:'category-small/GT3.webp',css:'gt3'},
   GTE:{image:'GTE.webp',badgeImage:'category-small/GTE.webp',css:'gte'},
-  'Garage 56':{image:'garage-56.svg',css:'garage56'}
+  'Innovative':{image:'innovative.webp',badgeImage:'category-small/innovative.webp',css:'innovative'}
 };
 
 const IRACING_CATEGORIES = {
@@ -116,7 +116,7 @@ const LMU_CARS = {
   LMP3: ['Ligier JS P325','Ginetta G61-LT-P3','Duqueine D09','Adess AD25'],
   GT3: ['Aston Martin Vantage AMR LMGT3','BMW M4 LMGT3','Chevrolet Corvette Z06 LMGT3.R','Ferrari 296 LMGT3','Ford Mustang LMGT3','Lamborghini Huracán LMGT3','Lexus RC F LMGT3','Mercedes-AMG LMGT3','McLaren 720S LMGT3','Porsche 911 GT3 R LMGT3'],
   GTE: ['Aston Martin Vantage GTE','Chevrolet Corvette C8.R','Ferrari 488 GTE','Porsche 911 RSR-19'],
-  'Garage 56': ['Chevrolet Camaro ZL1 (Garage 56)']
+  'Innovative': ['Chevrolet Camaro ZL1']
 };
 
 const IRACING_CARS = {
