@@ -367,3 +367,12 @@
 /* Compact labels are opt-in only for desktop week cards. */
 .after-race-link-compact { display: none; }
 .week-circuit-short { display: none; }
+
+
+/* Direct discussion links: no race hero, compact title and navigation only. */
+.review-page-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.review-page-head>div:first-child{min-width:0;overflow-wrap:anywhere}
+.review-page-head .page-title{margin:0}
+.review-page-actions{display:flex;flex-wrap:wrap;gap:8px}
+.review-page-head+#event-reviews{margin-top:var(--em-space-2)}
+@media(max-width:760px){.review-page-actions{width:100%}.review-page-actions>*{flex:1 1 auto;text-align:center}}
