@@ -360,6 +360,6 @@
 @media (max-width:760px){
   #app .home-layout > .home-side:has(> .after-race-box){display:contents}
   #app .home-layout > .home-side:has(> .after-race-box) > :not(.after-race-box):not(.ta-home-card){order:-1}
-  #app .home-layout > .home-side:has(> .after-race-box) > .after-race-box{order:1}
+  #app .home-layout > .home-side:has(> .after-race-box) > .after-race-box{order:2}
   #app .after-race-jump{display:inline-flex}
 }

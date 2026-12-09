@@ -1,15 +1,19 @@
 import {test,expect} from '@playwright/test';
+import {weekStart} from '../../front/week-days.mjs';
 
 for(const width of [2560,1440,1024,768,430,390,375,360,320])test('TDZ Time Attack dev preview at '+width+'px',async({page})=>{
   await page.setViewportSize({width,height:900});
   const errors=[],writes=[];
+  const oldStart=(weekStart(Date.now(),-1)+1)*86400000+18*3600000;
+  const oldRace={id:'review-demo',name:'Sprint test terminé',format:'solo',eventType:'private',sim:'lmu',circuit:'monza',access:'open',durationMinutes:45,durationHours:1,categories:['GT3'],details:{type:'OPEN'},communityId:'test',departures:[{id:'review-start',date:new Date(oldStart).toISOString().slice(0,10),time:'19:00',startsAt:oldStart,availability:[],crews:[]}]};
   page.on('pageerror',error=>errors.push(error.message));
   await page.route('**/api/**',route=>{
     const request=route.request(),url=new URL(request.url());
     if(request.method()!=='GET'&&url.pathname.includes('time-attack'))writes.push(url.pathname);
     let data={ok:true};
-    if(url.pathname==='/api/session')data={user:{id:'111111111111111111',name:'Pilote test',communityIntroSeen:true},access:'member',permissions:['access','admin'],soloRaces:true,eventTdz:true,timeAttackPreview:true,combos:true,community:{id:'test',slug:'test',name:'Test',appearance:{logoUrl:'/not-tdz-logo.png'}},communities:[{id:'test',slug:'test',logoUrl:'/not-tdz-logo.png'},{id:'tdz',slug:'tdz',logoUrl:'/tdz-test-logo.png'}]};
-    else if(['/api/events','/api/races'].includes(url.pathname))data={events:[]};
+    if(url.pathname==='/api/session')data={user:{id:'111111111111111111',name:'Pilote test',communityIntroSeen:true},access:'member',permissions:['access','admin','crews'],eventReviews:true,soloRaces:true,eventTdz:true,timeAttackPreview:true,combos:true,community:{id:'test',slug:'test',name:'Test',appearance:{logoUrl:'/not-tdz-logo.png'}},communities:[{id:'test',slug:'test',logoUrl:'/not-tdz-logo.png'},{id:'tdz',slug:'tdz',logoUrl:'/tdz-test-logo.png'}]};
+    else if(['/api/events','/api/races'].includes(url.pathname))data={events:url.searchParams.get('scope')==='archived'&&url.searchParams.get('game')==='lmu'?[oldRace]:[]};
+    else if(url.pathname==='/api/event-reviews/feed')data={items:[{id:'review-demo',name:'Sprint test',game:'lmu',opensAt:Date.now()-86400000,activity:Date.now()-3600000,average:4.5,count:4,comments:3,canRead:true,preview:{author:'Pilote test',text:'Belle course !'}}],more:false,nextOffset:0};
     else if(url.pathname==='/api/participants')data={participants:[]};
     else if(url.pathname.includes('notifications'))data={notifications:[],unread:0};
     return route.fulfill({contentType:'application/json',body:JSON.stringify(data)});
@@ -60,9 +64,22 @@ for(const width of [2560,1440,1024,768,430,390,375,360,320])test('TDZ Time Attac
   await page.goto('/lmu/#accueil');
   await expect(page.locator('.home-side .ta-home-card')).toContainText('Cadwell Park');
   await expect(page.locator('.ta-home-card')).toContainText('TIME ATTACK');
-  const [week,shortcut]=await Promise.all([page.locator('.home-week').boundingBox(),page.locator('.ta-home-card').boundingBox()]);
+  await expect(page.locator('#after-race')).toContainText('Sprint test');
+  await expect(page.locator('.home-crews-box')).toBeVisible();
+  const [week,shortcut,afterRace,crews]=await Promise.all([page.locator('.home-week').boundingBox(),page.locator('.ta-home-card').boundingBox(),page.locator('#after-race').boundingBox(),page.locator('.home-crews-box').boundingBox()]);
+  expect(afterRace.y).toBeGreaterThanOrEqual(shortcut.y+shortcut.height-1);
+  expect(afterRace.y).toBeGreaterThanOrEqual(crews.y+crews.height-1);
+  if(width<=760)expect(afterRace.y).toBeGreaterThanOrEqual(week.y+week.height-1);
   if(width<=760)expect(shortcut.y).toBeGreaterThanOrEqual(week.y+week.height-1);
   if(width>1100)expect(shortcut.x).toBeGreaterThanOrEqual(week.x+week.width-1);
+  await page.getByRole('button',{name:'Semaine précédente'}).click();
+  const finished=page.locator('.week-block.is-past').filter({hasText:'Sprint test terminé'});
+  await expect(finished).toBeVisible();
+  await expect(finished.locator('.week-block-name')).toBeVisible();
+  await expect(finished.locator('.week-block-circuit')).toBeVisible();
+  await expect(finished.locator('.week-block-meta')).toContainText('Terminé');
+  await expect(finished).toHaveCSS('filter','grayscale(0.85)');
+  await expect(page.locator('.week-done')).toHaveCount(0);
   await page.locator('.ta-home-card').click();
   await expect(page.locator('.ta-page')).toBeVisible();
   expect(errors).toEqual([]);
