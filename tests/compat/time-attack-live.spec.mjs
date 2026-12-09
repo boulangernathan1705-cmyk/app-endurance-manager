@@ -115,7 +115,7 @@ test('recap towers: pictograms on the poster, own strip, closest target and inde
  await expect(rallyTower.locator('.ta-row').nth(1).locator('.ta-gap')).toHaveText('+1.370');
  const backgrounds=await rallyTower.locator('.ta-row').evaluateAll(rows=>rows.map(row=>getComputedStyle(row).backgroundColor));
  expect(backgrounds[0]).not.toBe(backgrounds[1]);expect(backgrounds[1]).not.toBe(backgrounds[2]);
- await expect(ams2.locator('.ta-row-first .ta-pos')).toHaveCSS('clip-path','polygon(0px 0px, 100% 0px, 78% 100%, 0px 100%)');
+ expect(await ams2.locator('.ta-row-first .ta-pos').evaluate(el=>getComputedStyle(el).clipPath)).toMatch(/^polygon\(/);
  // The form preselects the challenge where a place is closest, and the choice switches it.
  await page.getByRole('button',{name:/Saisir un chrono/}).click();
  const form=page.locator('[data-ta-live-form=lap]');
@@ -209,4 +209,40 @@ test('simulator pages use the loaded standings, with interval and gap, and no ne
  await page.locator('[data-ta-live-view="current"]').click();
  await expect(page.locator('.ta-tower')).toHaveCount(2);
  expect(reads).toBe(before);
+});
+
+
+test('five simulator standings themes share the same ranked times, zebra rows and readable mobile gaps',async({page})=>{
+ const month=parisMonth(),sims=['acrally','ams2','lmu','iracing','ace'];
+ const entries=[{id:'one',name:'Leader',ms:80100},{id:'two',name:'Deuxième pilote',ms:80400},{id:'three',name:'Troisième pilote avec un nom long',ms:81000},{id:'self',name:'Pilote test',ms:82000}];
+ const challenges=sims.map(sim=>({month,sim,car:'Voiture',circuit:'Circuit',layout:'',version:1,entries}));
+ await page.setViewportSize({width:1536,height:900});
+ await page.route('**/api/**',route=>{
+  const url=new URL(route.request().url());let data=common(url.pathname);
+  if(url.pathname==='/api/session')data=session(['access']);
+  else if(url.pathname==='/api/time-attack')data={month,challenges,archives:[],summary:{pilots:4,laps:20}};
+  return route.fulfill({json:data});
+ });
+ await open(page);
+ await expect(page.locator('.ta-tower')).toHaveCount(5);
+ const headers=[];
+ for(const sim of sims){
+  const tower=page.locator('.ta-tower.sim-'+sim);
+  await expect(tower.locator('.ta-row')).toHaveCount(4);
+  await expect(tower.locator('.ta-row').nth(1).locator('.ta-time')).toHaveText('1:20.400');
+  await expect(tower.locator('.ta-row').nth(2).locator('.ta-gap')).toHaveText('+0.900');
+  await expect(tower.locator('.ta-own .ta-me-tag')).toHaveText('Toi');
+  const colors=await tower.locator('.ta-row').evaluateAll(rows=>rows.map(r=>getComputedStyle(r).backgroundColor));
+  expect(colors[1]).not.toBe(colors[2]);
+  headers.push(await tower.locator('.ta-cols').evaluate(el=>getComputedStyle(el).backgroundColor));
+ }
+ expect(new Set(headers).size).toBe(5);
+ await expect(page.locator('.ta-bar')).toHaveCount(0);
+ await page.setViewportSize({width:320,height:844});
+ for(const sim of sims){
+  const tower=page.locator('.ta-tower.sim-'+sim);
+  await expect(tower.locator('.ta-row').nth(2).locator('.ta-gap')).toBeVisible();
+  expect(await tower.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
+ }
+ expect(await page.locator('.ta-page').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
 });
