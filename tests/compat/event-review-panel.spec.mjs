@@ -87,3 +87,28 @@ test('after the votes close, deleting the last review clears the panel even when
   await expect(panel).not.toContainText('Ton avis : 4/5');
   await expect(panel.getByRole('button',{name:'Supprimer mon avis'})).toHaveCount(0);
 });
+
+
+test('direct review links show only the discussions, with no race banner',async({page})=>{
+  const id='12345678-1234-4234-8234-123456789abc',start=Date.now()-86400000;
+  const event={id,name:'2H de Spa',format:'endurance',eventType:'private',sim:'lmu',circuit:'spa',access:'open',durationHours:2,durationMinutes:120,categories:['GT3'],communityId:'alpha',details:{},departures:[{id:'12345678-1234-4234-8234-123456789abd',date:new Date(start).toISOString().slice(0,10),time:'19:00',startsAt:start,availability:[],crews:[]}]};
+  await page.setViewportSize({width:390,height:844});
+  await page.route('**/api/**',route=>{
+    const url=new URL(route.request().url()),path=url.pathname;
+    let data={ok:true};
+    if(path==='/api/session')data=session;
+    else if(['/api/events','/api/races'].includes(path))data={events:[event]};
+    else if(path==='/api/events/'+id+'/review')data={...voted,average:4.5,count:4};
+    else if(path==='/api/events/'+id+'/review/threads')data={reviews:[{key:'a',author:'Alice',rating:4,comment:'Une discussion visible',createdAt:Date.now(),replyCount:0}],more:false};
+    else if(path.includes('notifications'))data={notifications:[],unread:0};
+    return route.fulfill({json:data});
+  });
+  await page.goto('/lmu/#event='+id+'&view=reviews');
+  await expect(page.locator('.review-page-head h1')).toHaveText('2H de Spa');
+  await expect(page.locator('#event-reviews')).toContainText('Une discussion visible');
+  await expect(page.locator('#app .event-header,#app .endurance-detail-hero,#app .race-controls')).toHaveCount(0);
+  await page.getByRole('button',{name:'Voir la course',exact:true}).click();
+  await expect(page.locator('#app .event-header')).toBeVisible();
+  await expect(page.locator('#app .review-page-head')).toHaveCount(0);
+  expect(new URL(page.url()).hash).not.toContain('view=reviews');
+});
