@@ -129,6 +129,9 @@ function soonOf(items,now){
   return minutes<60?`dans ${Math.max(minutes,1)} min`:`dans ${Math.round(minutes/60)} h`;
 }
 
+// Short track labels for narrow calendar cards; keep the catalogue name in the
+// title and on the mobile / wide card. Non-circuit round descriptions stay intact.
+const SHORT_CIRCUITS={'spa':'Spa-Francorchamps','monza':'Monza','le-mans':'Le Mans','sebring':'Sebring','fuji':'Fuji','imola':'Imola','portimao':'Portimão','daytona':'Daytona','cota':'COTA','bahrain':'Bahreïn','laguna-seca':'Laguna Seca','road-atlanta':'Road Atlanta','nurburgring-gp':'Nürburgring GP','nordschleife':'Nordschleife','silverstone':'Silverstone','suzuka':'Suzuka'};
 function block(item,now){
   const {event,departure,startsAt,endsAt,kind,mine,pilots,pending,starts}=item;
   const past=(endsAt||startsAt)<now,solo=isSolo(event),stream=isStream(event);
@@ -140,6 +143,8 @@ function block(item,now){
   // Simulator on top, then the start time(s), the name and its circuit: no end time, the circuit tells the weekend's
   // many endurances apart (Nathan 2026-11-01).
   const circuit=stream?'':solo?soloCardMeta(event).replace('Circuit à préciser',''):esc(simCatalog(event.otherGame||activeGame)?.circuits.find(item=>item.id===event.circuit)?.name||'');
+  const trackKey=String(event.circuit||'').replace(/^iracing-/,'');
+  const shortCircuit=(event.rounds||[]).length>1?circuit:esc(SHORT_CIRCUITS[trackKey]||'')||circuit;
   const sim=solo?(stream?'':SIMS.find(item=>item.id===simForEvent(event))?.short||''):SIM_NAME[event.otherGame||activeGame];
   // Endurances share the compact simulator/duration header; community logos stay unchanged.
   const enduSim=event.otherGame||activeGame;
@@ -164,8 +169,10 @@ function block(item,now){
   const type=solo?(state.eventTdz||isGrindfest(event)||stream?calendarType(event):''):event.eventType==='special'?'special':event.eventType==='lmu'?'championnat':'';
   const panorama=solo?'':endurancePreviewClass(event,enduSim);
   const cls=`week-block is-${kind.key}${sim2}${panorama}${tdzArtwork}${type?` t-${type}`:''}${mine?' is-mine':''}${past?' is-past':''}${live?' is-live':''}`;
-  const open=event.otherGame?`<a class="${cls}" href="/${event.otherGame}/#event=${event.id}" aria-label="${esc(label)}">`
-    :`<button type="button" class="${cls}" data-action="open" data-id="${event.id}" aria-label="${esc(label)}">`;
+  // Multi-start cards and special details may grow: never hide an actual start.
+  const simple=starts.length===1&&!stream&&!isTraining(event)&&!event.details?.streamTime&&!starts.some(s=>(s.departure.availability||[]).some(r=>r.streamTime))&&!mine&&left===null;
+  const open=event.otherGame?`<a class="${cls}" href="/${event.otherGame}/#event=${event.id}" aria-label="${esc(label)}" data-week-simple="${simple}">`
+    :`<button type="button" class="${cls}" data-action="open" data-id="${event.id}" aria-label="${esc(label)}" data-week-simple="${simple}">`;
   // « LMU · Training », « iRacing · Endurance », « Stream »: above the name on a phone.
   const access=state.eventTdz&&solo&&!stream?(event.access==='safe'?'SAFE':'OPEN'):'';
   const kindLine=[sim,solo?kind.label:'Endurance',access].filter(Boolean).filter((text,index,list)=>list.findIndex(other=>String(other).toLowerCase()===String(text).toLowerCase())===index).join(' · ');
@@ -182,8 +189,8 @@ function block(item,now){
     <span class="week-block-body">
     <span class="week-block-title">
     ${solo?`${liveStatus}<span class="week-block-kind">${esc(kindLine)}</span>`:`<span class="week-endurance-heading">${liveStatus}${enduranceCardIdentity(event,enduSim)}</span>`}
-    <span class="week-block-name">${esc(event.name)}</span>
-    ${circuit?`<span class="week-block-circuit">${circuit}</span>`:''}
+    <span class="week-block-name" title="${esc(event.name)}">${esc(event.name)}</span>
+    ${circuit?`<span class="week-block-circuit" title="${circuit}"><span class="week-circuit-full">${circuit}</span><span class="week-circuit-short">${shortCircuit}</span></span>`:''}
     </span>
     ${solo&&isTraining(event)?`<span class="week-block-stream"><span>🏁 Entraînement ${esc(trainingSpan(startsAt,eventMinutes(event)))}</span></span>`:''}
     ${solo?streamLine(event,starts):''}
@@ -325,7 +332,7 @@ export function renderWeek(message=''){
       <h3 class="week-day-head" id="week-day-${day.day}"><span class="week-day-name">${esc(dayName.format(dateOf(day.day)))}</span><small>${esc(monthDay.format(dateOf(day.day)))}</small>${day.day===today?`<span class="week-today">Aujourd’hui${day.soon?`<span class="week-soon"> · ${esc(day.soon)}</span>`:''}</span>`:''}</h3>
       <div class="week-day-list">${day.shown.map(item=>afterRaceCard(item.event,block(item,now))).join('')}${day.items.length?'':'<p class="week-empty">—</p>'}</div>
     </section>`).join('');
-  const widths=shown.map(day=>`minmax(0,${day.weight}fr)`).join(' ');
+  const widths=shown.map(day=>`minmax(${day.items.length?0:72}px,${day.weight}fr)`).join(' ');
   const name=String(state.user?.name||'').trim().split(/\s+/)[0],side=nextBox(all,now)+timeAttackHomeCard()+crewsBox()+afterRaceBox(),box=side?`<div class="home-side">${side}</div>`:'';
   // Admins create an event or announce a stream from here too (Nathan 2026-11-01), as on the events page.
   const create=homeCreateMenu();
