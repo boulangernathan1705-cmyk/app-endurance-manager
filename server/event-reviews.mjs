@@ -8,7 +8,8 @@ import {isDevelopment} from './dev-environment.mjs';
 
 export const REVIEW_WINDOW = 7 * 86400000;
 export const REVIEW_GRACE = 30 * 60000;
-export const REVIEW_RETENTION = 30 * 86400000;
+export const REVIEW_REPLY_WINDOW = 30 * 86400000;
+export const REVIEW_RETENTION = 90 * 86400000;
 const PAGE_SIZE=20;
 const SOLICIT_BATCH=5, SOLICIT_SCAN=25;
 const pageOffset = request => Math.max(0,Math.min(100000,Math.floor(Number(new URL(request.url).searchParams.get('offset'))||0)));
@@ -167,12 +168,13 @@ export async function eventReviewsApi(path,method,request,env,actor,community) {
   const open=discussing && at<session.closes_at;
   const own=discussing && session.rating!=null?{rating:session.rating,comment:session.comment,public:!!session.public}:null;
   const visible=active && canReadThreads(session,at,admin);
-  const mayReply=discussing && visible && (admin||!!session.eligible);
+  const replyOpen=discussing && at<session.opens_at+REVIEW_REPLY_WINDOW;
+  const mayReply=replyOpen && visible && (admin||!!session.eligible);
   const part=match[2],action=match[3],replyId=match[4];
   if (!part && method==='GET') {
     if (!active) return json({available:false});
     const stats=visible?(session.archived_count!==null?{count:session.archived_count,average:session.archived_count?session.archived_sum/session.archived_count:null}:await env.DB.prepare('SELECT COUNT(*) AS count,AVG(rating) AS average FROM event_reviews WHERE event_id=? AND community_id=?').bind(...args).first()):null;
-    return json({available:true,canVote:open&&!!session.eligible,own,canDelete:discussing&&!!own,canReadThreads:discussing&&visible,canReply:mayReply,discussionEndsAt:session.opens_at+REVIEW_RETENTION,...publicStats(stats,admin)});
+    return json({available:true,canVote:open&&!!session.eligible,own,canDelete:discussing&&!!own,canReadThreads:discussing&&visible,canReply:mayReply,replyClosed:discussing&&!replyOpen,replyEndsAt:session.opens_at+REVIEW_REPLY_WINDOW,discussionEndsAt:session.opens_at+REVIEW_RETENTION,...publicStats(stats,admin)});
   }
   if (!discussing) fail(403,'La discussion est clôturée.');
   if (part==='threads' && !action && method==='GET') {
@@ -198,6 +200,7 @@ export async function eventReviewsApi(path,method,request,env,actor,community) {
       return json({replies:rows.slice(0,PAGE_SIZE).map(r=>({id:r.id,author:r.author_name,comment:r.comment,createdAt:r.created_at,updatedAt:r.updated_at,mine:r.user_id===actor.user.id,canModerate:admin})),more:rows.length>PAGE_SIZE});
     }
     if(!replyId&&method==='POST'){
+      if(!replyOpen)fail(403,'Les réponses sont closes.');
       if(!mayReply)fail(403,'Seuls les participants et administrateurs peuvent répondre.');
       await rateLimit(request,env,'event-review-reply',30);
       const input=await body(request,8192),comment=validateReply(input);
@@ -224,6 +227,7 @@ export async function eventReviewsApi(path,method,request,env,actor,community) {
         if(!admin&&reply.user_id!==actor.user.id)fail(403,'Action réservée à l’auteur ou à un administrateur.');
         await env.DB.prepare('DELETE FROM event_review_replies WHERE id=? AND review_key=?').bind(replyId,part).run();
       } else {
+        if(!replyOpen)fail(403,'Les réponses sont closes.');
         if(reply.user_id!==actor.user.id)fail(403,'Seul l’auteur peut modifier sa réponse.');
         const comment=validateReply(await body(request,8192));
         await env.DB.prepare('UPDATE event_review_replies SET comment=?,updated_at=? WHERE id=? AND review_key=?').bind(comment,at,replyId,part).run();
