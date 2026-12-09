@@ -1,5 +1,4 @@
 import {catalogForGame, simForEvent} from './catalog.mjs';
-import {LMU_PENDING_TRACK_ARTWORK} from './lmu-artwork.mjs';
 
 // Deliberately conservative: never send a pilot to a different circuit or car.
 const normal = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -32,7 +31,7 @@ const imageAliases = {
   daytona:['Daytona International Speedway Road Course'],
   'long-beach':['Grand Prix of Long Beach']
 };
-const trackImages = new Map(catalogForGame('lmu').circuits.filter(item => !item.random && !LMU_PENDING_TRACK_ARTWORK.includes(item.id)).flatMap(item =>
+const trackImages = new Map(catalogForGame('lmu').circuits.filter(item => !item.random).flatMap(item =>
   [item.id,item.name,...(aliases[item.id] || []),...(imageAliases[item.id] || [])]
     .map(name => [normal(name),'/images/endurance/lmu-pano/'+item.id+'.webp'])
 ));

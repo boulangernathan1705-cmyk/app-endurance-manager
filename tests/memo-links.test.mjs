@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {memoHref,memoHrefForEvent,memoCandidates,memoTrackImage,memoCarImage} from '../shared/memo-links.mjs';
 import {catalogForGame} from '../shared/catalog.mjs';
-import {LMU_PENDING_TRACK_ARTWORK,LMU_PENDING_CAR_ARTWORK} from '../shared/lmu-artwork.mjs';
+import {LMU_PENDING_CAR_ARTWORK} from '../shared/lmu-artwork.mjs';
 import {existsSync,readFileSync} from 'node:fs';
 const combos=[{track:'Circuit de la Sarthe',car:'Ferrari 499P'},{track:'Spa-Francorchamps',car:'Toyota GR010 Hybrid'},{track:'Spa-Francorchamps',car:'Ferrari 499P'}];
 
@@ -52,7 +52,6 @@ test('LMU memo artwork resolves observed variants to existing parent photos',()=
  }
  for(const item of catalogForGame('lmu').circuits.filter(item=>!item.random)){
   assert.equal(memoTrackImage(item.id),memoTrackImage(item.name));
-  if(LMU_PENDING_TRACK_ARTWORK.includes(item.id)) { assert.equal(memoTrackImage(item.name),'',item.name); continue; }
   assert.ok(memoTrackImage(item.name),item.name);
   assert.ok(existsSync(new URL('..'+memoTrackImage(item.name),import.meta.url)),item.name);
  }
@@ -138,6 +137,6 @@ test('LMU 1.5 memo layout aliases never mix the two Watkins Glen circuits',()=>{
   assert.deepEqual(memoCandidates(pairs,new URLSearchParams({circuit:id,car})),[pairs[index]]);
  }
  for(const [id,name] of [['watkins-glen-short','Watkins Glen (Short)'],['indianapolis','Indianapolis (RC)']]){
-  assert.equal(memoTrackImage(name),LMU_PENDING_TRACK_ARTWORK.includes(id)?'':`/images/endurance/lmu-pano/${id}.webp`);
+  assert.equal(memoTrackImage(name),`/images/endurance/lmu-pano/${id}.webp`);
  }
 });

@@ -13,11 +13,9 @@ test('the endurance header only shows a real duration absent from the title',()=
 });
 
 import {GAME_CATALOGS} from '../shared/catalog.mjs';
-import {LMU_PENDING_TRACK_ARTWORK} from '../shared/lmu-artwork.mjs';
 import {existsSync,readFileSync} from 'node:fs';
 test('all named LMU circuits have local artwork; other games and unknown circuits keep their fallback',()=>{
  for(const c of GAME_CATALOGS.lmu.circuits.filter(c=>!c.random&&!c.id.endsWith('-tbd'))){
-  if(LMU_PENDING_TRACK_ARTWORK.includes(c.id)) { assert.equal(enduranceArtworkClass({circuit:c.id},'lmu'),''); continue; }
   assert.equal(enduranceArtworkClass({circuit:c.id},'lmu'),' endurance-track-'+c.id);
   assert.ok(existsSync(new URL('../images/endurance/lmu/'+c.id+'.webp',import.meta.url)));
  }
@@ -40,8 +38,7 @@ test('preview artwork never crosses simulator boundaries',()=>{
   }
  }
  for(const c of GAME_CATALOGS.lmu.circuits.filter(c=>!c.random)){
-  const expected=LMU_PENDING_TRACK_ARTWORK.includes(c.id)?' endurance-preview endurance-preview-lmu':' endurance-preview endurance-preview-track-'+c.id+' endurance-preview-lmu';
-  assert.equal(endurancePreviewClass({circuit:c.id},'lmu'),expected);
+  assert.equal(endurancePreviewClass({circuit:c.id},'lmu'),' endurance-preview endurance-preview-track-'+c.id+' endurance-preview-lmu');
   assert.equal(endurancePreviewClass({circuit:c.id},'iracing'),' endurance-preview endurance-preview-iracing');
  }
  assert.equal(endurancePreviewClass({circuit:'iracing-spa'},'lmu'),' endurance-preview endurance-preview-lmu');

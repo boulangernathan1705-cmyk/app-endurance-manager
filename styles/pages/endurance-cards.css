@@ -313,6 +313,7 @@ html[data-game] #app button.race-card.is-endurance .race-card-top > .endurance-c
 .endurance-card-head.endurance-track-daytona { --endurance-photo: url('/images/endurance/lmu/daytona.webp'); --track-focus-compact: 50% 64%; --track-focus-wide: 50% 62%; --track-focus-detail: 50% 65%; }
 .endurance-card-head.endurance-track-fuji { --endurance-photo: url('/images/endurance/lmu/fuji.webp'); --track-focus-compact: 50% 78%; --track-focus-wide: 50% 70%; --track-focus-detail: 50% 76%; }
 .endurance-card-head.endurance-track-imola { --endurance-photo: url('/images/endurance/lmu/imola.webp'); --track-focus-compact: 50% 34%; --track-focus-wide: 50% 41%; --track-focus-detail: 50% 40%; }
+.endurance-card-head.endurance-track-indianapolis { --endurance-photo: url('/images/endurance/lmu/indianapolis.webp'); --track-focus-compact: 50% 45%; --track-focus-wide: 50% 34%; --track-focus-detail: 50% 40%; }
 .endurance-card-head.endurance-track-interlagos { --endurance-photo: url('/images/endurance/lmu/interlagos.webp'); --track-focus-compact: 50% 52%; --track-focus-wide: 50% 37%; --track-focus-detail: 50% 45%; }
 .endurance-card-head.endurance-track-laguna-seca { --endurance-photo: url('/images/endurance/lmu/laguna-seca.webp'); --track-focus-compact: 50% 44%; --track-focus-wide: 50% 62%; --track-focus-detail: 50% 53%; }
 .endurance-card-head.endurance-track-le-mans { --endurance-photo: url('/images/endurance/lmu/le-mans.webp'); --track-focus-compact: 50% 34%; --track-focus-wide: 50% 45%; --track-focus-detail: 50% 40%; }
@@ -325,6 +326,8 @@ html[data-game] #app button.race-card.is-endurance .race-card-top > .endurance-c
 .endurance-card-head.endurance-track-sebring { --endurance-photo: url('/images/endurance/lmu/sebring.webp'); --track-focus-compact: 50% 48%; --track-focus-wide: 50% 52%; --track-focus-detail: 50% 54%; }
 .endurance-card-head.endurance-track-silverstone { --endurance-photo: url('/images/endurance/lmu/silverstone.webp'); --track-focus-compact: 50% 23%; --track-focus-wide: 50% 18%; --track-focus-detail: 50% 27%; }
 .endurance-card-head.endurance-track-spa { --endurance-photo: url('/images/endurance/lmu/spa.webp'); --track-focus-compact: 50% 28%; --track-focus-wide: 50% 30%; --track-focus-detail: 50% 28%; }
+.endurance-card-head.endurance-track-watkins-glen { --endurance-photo: url('/images/endurance/lmu/watkins-glen.webp'); --track-focus-compact: 50% 62%; --track-focus-wide: 50% 56%; --track-focus-detail: 50% 58%; }
+.endurance-card-head.endurance-track-watkins-glen-short { --endurance-photo: url('/images/endurance/lmu/watkins-glen-short.webp'); --track-focus-compact: 50% 62%; --track-focus-wide: 50% 56%; --track-focus-detail: 50% 58%; }
 
 /* Portrait covers need different crops for the almost square cards and the
    horizontal desktop banners. Each focus was chosen from the original cover:
@@ -347,6 +350,7 @@ html[data-game] #app button.race-card.is-endurance .race-card-top > .endurance-c
 .endurance-pano.endurance-track-daytona { --endurance-panorama: url('/images/endurance/lmu-pano/daytona.webp'); --panorama-focus: 50% 50%; }
 .endurance-pano.endurance-track-fuji { --endurance-panorama: url('/images/endurance/lmu-pano/fuji.webp'); --panorama-focus: 50% 50%; }
 .endurance-pano.endurance-track-imola { --endurance-panorama: url('/images/endurance/lmu-pano/imola.webp'); --panorama-focus: 50% 50%; }
+.endurance-pano.endurance-track-indianapolis { --endurance-panorama: url('/images/endurance/lmu-pano/indianapolis.webp'); --panorama-focus: 50% 50%; }
 .endurance-pano.endurance-track-interlagos { --endurance-panorama: url('/images/endurance/lmu-pano/interlagos.webp'); --panorama-focus: 50% 50%; }
 .endurance-pano.endurance-track-laguna-seca { --endurance-panorama: url('/images/endurance/lmu-pano/laguna-seca.webp'); --panorama-focus: 50% 50%; }
 .endurance-pano.endurance-track-le-mans { --endurance-panorama: url('/images/endurance/lmu-pano/le-mans.webp'); --panorama-focus: 54% 50%; }
@@ -359,6 +363,8 @@ html[data-game] #app button.race-card.is-endurance .race-card-top > .endurance-c
 .endurance-pano.endurance-track-sebring { --endurance-panorama: url('/images/endurance/lmu-pano/sebring.webp'); --panorama-focus: 50% 50%; }
 .endurance-pano.endurance-track-silverstone { --endurance-panorama: url('/images/endurance/lmu-pano/silverstone.webp'); --panorama-focus: 50% 50%; }
 .endurance-pano.endurance-track-spa { --endurance-panorama: url('/images/endurance/lmu-pano/spa.webp'); --panorama-focus: 49% 50%; }
+.endurance-pano.endurance-track-watkins-glen { --endurance-panorama: url('/images/endurance/lmu-pano/watkins-glen.webp'); --panorama-focus: 50% 50%; }
+.endurance-pano.endurance-track-watkins-glen-short { --endurance-panorama: url('/images/endurance/lmu-pano/watkins-glen-short.webp'); --panorama-focus: 50% 50%; }
 .endurance-pano {
   --panorama-shade: linear-gradient(90deg,rgba(7,12,17,.94) 0%,rgba(7,12,17,.76) 31%,rgba(7,12,17,.20) 66%,rgba(7,12,17,.49) 100%);
 }
@@ -414,6 +420,7 @@ html[data-game] #app .race-header.endurance-pano .endurance-detail-hero > .endur
 .endurance-preview-track-daytona { --endurance-panorama: url('/images/endurance/lmu-pano/daytona.webp'); --panorama-focus: 50% 50%; }
 .endurance-preview-track-fuji { --endurance-panorama: url('/images/endurance/lmu-pano/fuji.webp'); --panorama-focus: 50% 50%; }
 .endurance-preview-track-imola { --endurance-panorama: url('/images/endurance/lmu-pano/imola.webp'); --panorama-focus: 50% 50%; }
+.endurance-preview-track-indianapolis { --endurance-panorama: url('/images/endurance/lmu-pano/indianapolis.webp'); --panorama-focus: 50% 50%; }
 .endurance-preview-track-interlagos { --endurance-panorama: url('/images/endurance/lmu-pano/interlagos.webp'); --panorama-focus: 50% 50%; }
 .endurance-preview-track-laguna-seca { --endurance-panorama: url('/images/endurance/lmu-pano/laguna-seca.webp'); --panorama-focus: 50% 50%; }
 .endurance-preview-track-le-mans { --endurance-panorama: url('/images/endurance/lmu-pano/le-mans.webp'); --panorama-focus: 54% 50%; }
@@ -426,6 +433,8 @@ html[data-game] #app .race-header.endurance-pano .endurance-detail-hero > .endur
 .endurance-preview-track-sebring { --endurance-panorama: url('/images/endurance/lmu-pano/sebring.webp'); --panorama-focus: 50% 50%; }
 .endurance-preview-track-silverstone { --endurance-panorama: url('/images/endurance/lmu-pano/silverstone.webp'); --panorama-focus: 50% 50%; }
 .endurance-preview-track-spa { --endurance-panorama: url('/images/endurance/lmu-pano/spa.webp'); --panorama-focus: 49% 50%; }
+.endurance-preview-track-watkins-glen { --endurance-panorama: url('/images/endurance/lmu-pano/watkins-glen.webp'); --panorama-focus: 50% 50%; }
+.endurance-preview-track-watkins-glen-short { --endurance-panorama: url('/images/endurance/lmu-pano/watkins-glen-short.webp'); --panorama-focus: 50% 50%; }
 .endurance-preview {
   --preview-shade: linear-gradient(90deg,rgba(7,12,17,.22),rgba(7,12,17,.78) 40%,rgba(7,12,17,.88));
 }
@@ -820,12 +829,3 @@ html[data-game] #app button.race-card.is-endurance .event-category-badges { disp
 
 /* Do not download a compact card's background until it nears the viewport. */
 :is(.week-block.is-endurance, button.race-card.is-endurance, .cal-side .cal-ev.is-endurance) .endurance-card-head.endurance-photo-pending { --endurance-photo: none; }
-
-.endurance-card-head.endurance-track-indianapolis { --endurance-photo: url('/images/endurance/lmu/indianapolis.webp'); --track-focus-compact: 50% 50%; --track-focus-wide: 50% 50%; --track-focus-detail: 50% 50%; }
-.endurance-pano.endurance-track-indianapolis, .endurance-preview-track-indianapolis { --endurance-panorama: url('/images/endurance/lmu-pano/indianapolis.webp'); --panorama-focus: 50% 50%; }
-
-.endurance-card-head.endurance-track-watkins-glen { --endurance-photo: url('/images/endurance/lmu/watkins-glen.webp'); --track-focus-compact: 50% 50%; --track-focus-wide: 50% 50%; --track-focus-detail: 50% 50%; }
-.endurance-pano.endurance-track-watkins-glen, .endurance-preview-track-watkins-glen { --endurance-panorama: url('/images/endurance/lmu-pano/watkins-glen.webp'); --panorama-focus: 50% 50%; }
-
-.endurance-card-head.endurance-track-watkins-glen-short { --endurance-photo: url('/images/endurance/lmu/watkins-glen-short.webp'); --track-focus-compact: 50% 50%; --track-focus-wide: 50% 50%; --track-focus-detail: 50% 50%; }
-.endurance-pano.endurance-track-watkins-glen-short, .endurance-preview-track-watkins-glen-short { --endurance-panorama: url('/images/endurance/lmu-pano/watkins-glen-short.webp'); --panorama-focus: 50% 50%; }
