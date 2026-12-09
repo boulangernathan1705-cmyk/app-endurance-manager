@@ -12,7 +12,7 @@ Sources : [notes de version](https://guide.lemansultimate.com/hc/en-gb/articles/
 
 - Dans le jeu : CarType `Chevrolet Camaro ZL1`, classe `Innovative` (abrégé `IC`, couleur `#555555`, pas de logo : badge texte). C'est le Garage 56 du Mans 2023 (Hendrick Motorsport #24).
 - Sur le site : catégorie `Innovative`, voiture `Chevrolet Camaro ZL1`, badge « IC » gris dans le style des autres catégories, emoji Discord `em_innovative`. Jamais rangée en GT3 ou GTE.
-- Vignette : `start/images/cars/FrontThumbnail/24_23_HEND60106505_frontAngle.webp` (livrée Le Mans), comme les autres voitures (`images/memo-cars/sources.json`). Réimport : `scripts/import-lmu-v15-artwork.py`.
+- Vignette : `images/memo-cars/camaro-zl1.webp`, fichier d'origine `start/images/cars/FrontThumbnail/24_23_HEND60106505_frontAngle.webp` (livrée Le Mans), comme les autres voitures (`images/memo-cars/sources.json`). Réimport : `scripts/import-lmu-v15-artwork.py`.
 
 ## Audit du catalogue (9 décembre 2026)
 
