@@ -80,7 +80,14 @@ for(const width of [3440,2560,1920,1536,1440,1280,1024,768,430,390,375,360,320])
   if(width>760){
     const geometry=await page.locator('.week-grid .week-block[data-week-simple="true"]').evaluateAll(cards=>cards.map(card=>{
       const r=card.getBoundingClientRect(),body=card.querySelector('.week-block-body').getBoundingClientRect(),panel=card.querySelector('.endurance-card-head,.week-block-head').getBoundingClientRect();
-      return {height:r.height,width:r.width,ratio:panel.width/r.width,bodyFits:body.top>=r.top-1&&body.bottom<=r.bottom+1&&card.querySelector('.week-block-body').scrollHeight<=card.querySelector('.week-block-body').clientHeight+1,diagonal:card.classList.contains('tdz-event-artwork')?getComputedStyle(card,'::before').clipPath:getComputedStyle(card.querySelector('.endurance-card-head')).clipPath};
+      const style=getComputedStyle(card);
+      // The design height is in layout CSS pixels. A zoomed wide-screen
+      // viewport can scale the rendered rectangle, not the layout dimensions.
+      // Independently verify the rectangle scales equally on both axes.
+      return {name:card.querySelector('.week-block-name')?.textContent,
+        height:card.offsetHeight,cssHeight:parseFloat(style.height),
+        renderedHeight:r.height,renderedWidth:r.width,layoutWidth:card.offsetWidth,
+        width:r.width,ratio:panel.width/r.width,bodyFits:body.top>=r.top-1&&body.bottom<=r.bottom+1&&card.querySelector('.week-block-body').scrollHeight<=card.querySelector('.week-block-body').clientHeight+1,diagonal:card.classList.contains('tdz-event-artwork')?getComputedStyle(card,'::before').clipPath:getComputedStyle(card.querySelector('.endurance-card-head')).clipPath};
     }));
     expect(geometry).toHaveLength(7);
     if(width===1536){
@@ -89,7 +96,9 @@ for(const width of [3440,2560,1920,1536,1440,1280,1024,768,430,390,375,360,320])
       expect(Math.min(...geometry.map(card=>card.width))).toBeGreaterThanOrEqual(195);
     }
     for(const card of geometry){
-      expect(card.height).toBeCloseTo(180,0);
+      expect(card.cssHeight,JSON.stringify(card)).toBeCloseTo(180,0);
+      expect(card.height,JSON.stringify(card)).toBeCloseTo(180,0);
+      expect(Math.abs(card.renderedHeight/card.height-card.renderedWidth/card.layoutWidth),JSON.stringify(card)).toBeLessThan(0.02);
       expect(card.ratio).toBeLessThan(.5);
       expect(card.bodyFits).toBeTruthy();
       expect(card.diagonal).toContain('polygon');
