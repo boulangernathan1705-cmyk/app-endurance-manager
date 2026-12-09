@@ -80,7 +80,7 @@ export async function mountEventReview(panel,eventId,{refresh=false}={}) {
       <div class="event-review-scale"><span>Insatisfait</span><span>Excellent</span></div>
     </div></fieldset>
     <label>Commentaire (facultatif)<textarea name="comment" maxlength="1000" rows="3" placeholder="Une suggestion sur le format, la durée, l’organisation…">${esc(data.own?.comment||'')}</textarea></label>
-    <small class="event-review-visibility">Ton avis est visible avec ton pseudo par la communauté pendant 30 jours.</small>
+    <small class="event-review-visibility">Ton avis est visible avec ton pseudo par la communauté pendant 90 jours après l’ouverture des avis.</small>
     ${data.own&&!data.own.public?'<small class="event-review-visibility">Ton ancien avis reste anonyme jusqu’à sa republication.</small>':''}
     <div class="event-review-actions"><button class="primary-button" type="submit">${data.own?.public?'Modifier mon avis':'Publier mon avis'}</button>${data.own?'<button class="secondary-button" type="button" data-delete-review>Supprimer mon avis</button>':''}<span role="status"></span></div></form>`);
   const form=panel.querySelector('form'), status=form.querySelector('[role=status]');
@@ -108,8 +108,8 @@ export async function mountEventReview(panel,eventId,{refresh=false}={}) {
 
 function mountThreads(panel,path,data){
   if(!data.canReadThreads)return;
-  const section=document.createElement('details');section.className='event-review-threads';
-  section.innerHTML='<summary>Voir les avis et discussions</summary><div class="event-review-thread-list"></div>';
+  const section=document.createElement('section');section.className='event-review-threads';
+  section.innerHTML='<h3>Commentaires et discussions</h3>'+(data.replyClosed?'<p>Les réponses sont closes. Les commentaires restent consultables pendant 90 jours après l’ouverture des avis.</p>':'')+'<div class="event-review-thread-list"></div>';
   panel.append(section);
   const list=section.lastElementChild;
   const date=value=>new Intl.DateTimeFormat('fr-FR',{dateStyle:'short',timeStyle:'short'}).format(new Date(value));
@@ -140,7 +140,7 @@ function mountThreads(panel,path,data){
         row.innerHTML='<strong>'+esc(reply.author)+'</strong><small>'+esc(date(reply.createdAt))+'</small><p>'+esc(reply.comment)+'</p>';
         const actions=document.createElement('div');actions.className='event-review-actions';row.append(actions);
         if(data.canReply)actions.append(action('Répondre',()=>editor(row,url,'POST',reload,{replyTo:reply.id})));
-        if(reply.mine)actions.append(action('Modifier',()=>editor(row,url+'/'+encodeURIComponent(reply.id),'PUT',reload,{comment:reply.comment})));
+        if(reply.mine&&!data.replyClosed)actions.append(action('Modifier',()=>editor(row,url+'/'+encodeURIComponent(reply.id),'PUT',reload,{comment:reply.comment})));
         if(reply.mine||reply.canModerate)actions.append(action('Supprimer',e=>{if(confirm('Supprimer ce message ?'))void mutate(url+'/'+encodeURIComponent(reply.id),'DELETE',undefined,reload,e.currentTarget);}));
         host.append(row);
       }
@@ -170,5 +170,5 @@ function mountThreads(panel,path,data){
       if(page.more)list.append(action('Avis suivants',()=>load(offset+20)));
     }catch(error){list.textContent=error.message;}
   }
-  section.addEventListener('toggle',()=>{if(section.open)void load();});
+  void load();
 }
