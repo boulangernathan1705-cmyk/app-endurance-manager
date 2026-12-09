@@ -83,8 +83,13 @@ for(const width of [3440,2560,1920,1536,1440,1280,1024,768,430,390,375,360,320])
       return {height:r.height,width:r.width,ratio:panel.width/r.width,bodyFits:body.top>=r.top-1&&body.bottom<=r.bottom+1&&card.querySelector('.week-block-body').scrollHeight<=card.querySelector('.week-block-body').clientHeight+1,diagonal:card.classList.contains('tdz-event-artwork')?getComputedStyle(card,'::before').clipPath:getComputedStyle(card.querySelector('.endurance-card-head')).clipPath};
     }));
     expect(geometry).toHaveLength(7);
+    if(width===1536){
+      const dayRects=await page.locator('.week-grid .week-day').evaluateAll(days=>days.map(day=>({y:day.getBoundingClientRect().y,width:day.getBoundingClientRect().width})));
+      expect(dayRects.every(d=>Math.abs(d.y-dayRects[0].y)<1)).toBeTruthy();
+      expect(Math.min(...geometry.map(card=>card.width))).toBeGreaterThanOrEqual(195);
+    }
     for(const card of geometry){
-      expect(card.height).toBeCloseTo(156,0);
+      expect(card.height).toBeCloseTo(180,0);
       expect(card.ratio).toBeLessThan(.5);
       expect(card.bodyFits).toBeTruthy();
       expect(card.diagonal).toContain('polygon');
@@ -92,19 +97,25 @@ for(const width of [3440,2560,1920,1536,1440,1280,1024,768,430,390,375,360,320])
     await expect(page.locator('.week-grid .week-block-name').first()).toHaveAttribute('title',/particulièrement long/);
   }
   const [week,shortcut,afterRace,crews]=await Promise.all([page.locator('.home-week').boundingBox(),page.locator('.ta-home-card').boundingBox(),page.locator('#after-race').boundingBox(),page.locator('.home-crews-box').boundingBox()]);
-  if(width<=760||width>=1800){
+  const sideBySide=width>760&&shortcut.x>=week.x+week.width-1;
+  if(width<=760||sideBySide){
     expect(afterRace.y).toBeGreaterThanOrEqual(shortcut.y+shortcut.height-1);
     expect(afterRace.y).toBeGreaterThanOrEqual(crews.y+crews.height-1);
   }
-  if(width<1800){
+  if(!sideBySide){
     expect(afterRace.y).toBeGreaterThanOrEqual(week.y+week.height-1);
     expect(shortcut.y).toBeGreaterThanOrEqual(week.y+week.height-1);
   }
-  if(width>=1280&&width<1800){
+  if(width>=1280&&!sideBySide){
     expect(crews.x).toBeGreaterThanOrEqual(shortcut.x+shortcut.width-1);
     expect(afterRace.x).toBeGreaterThanOrEqual(crews.x+crews.width-1);
   }
-  if(width>=1800)expect(shortcut.x).toBeGreaterThanOrEqual(week.x+week.width-1);
+  if(width===1536)expect(sideBySide).toBeFalsy();
+  if(width>=2560)expect(sideBySide).toBeTruthy();
+  if(sideBySide){
+    const cards=await page.locator('.week-grid .week-block').evaluateAll(cards=>cards.map(c=>c.getBoundingClientRect().width));
+    expect(Math.min(...cards)).toBeGreaterThanOrEqual(204);
+  }
   await page.getByRole('button',{name:'Semaine précédente'}).click();
   const finished=page.locator('.week-block.is-past').filter({hasText:'Sprint test terminé'});
   await expect(finished).toBeVisible();
