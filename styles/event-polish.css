@@ -341,7 +341,7 @@
 .after-race-card>.week-block,.after-race-card>.event-card,.after-race-card>.cal-ev{width:100%;min-width:0;box-sizing:border-box}
 .after-race-card-link{display:block;color:var(--em-accent);font-size:var(--em-text-sm);font-weight:650;padding:4px 6px;overflow-wrap:anywhere;text-decoration:underline;text-underline-offset:2px}
 .after-race-box{display:grid;gap:var(--em-space-2);min-width:0;padding:var(--em-space-3);border:1px solid var(--em-border);border-radius:var(--em-radius-lg);margin-block:var(--em-space-2)}
-.after-race-box header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px}
+.after-race-box .after-race-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px}
 .after-race-box h2{margin:0;font-size:16px}
 .after-race-box button{min-width:0;font-size:12px;padding:5px 8px}
 .after-race-row{display:grid;gap:4px;padding-block:8px;border-top:1px solid var(--em-border);color:var(--em-text);text-decoration:none;overflow-wrap:anywhere}
@@ -368,11 +368,6 @@
 .after-race-link-compact { display: none; }
 .week-circuit-short { display: none; }
 
-
-/* Direct discussions have no site or race hero. The navigation is a separate
-   sibling and remains available. Match the actual dedicated view, not an
-   inline review panel on a regular race page; navigation restores the banner. */
-html:has(#app > .review-page-head) header.site-hero { display:none; }
 
 /* Direct discussion links: compact title and navigation only. */
 .review-page-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
