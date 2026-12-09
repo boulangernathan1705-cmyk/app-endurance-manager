@@ -8,8 +8,9 @@ for(const width of [2560,1440,1024,768,430,390,375,360,320])test('TDZ Time Attac
     const request=route.request(),url=new URL(request.url());
     if(request.method()!=='GET'&&url.pathname.includes('time-attack'))writes.push(url.pathname);
     let data={ok:true};
-    if(url.pathname==='/api/session')data={user:{id:'111111111111111111',name:'Pilote test',communityIntroSeen:true},access:'member',permissions:['access','admin'],soloRaces:true,eventTdz:true,timeAttackPreview:true,combos:true,community:{id:'test',slug:'test',name:'Test',appearance:{logoUrl:'/not-tdz-logo.png'}},communities:[{id:'test',slug:'test',logoUrl:'/not-tdz-logo.png'},{id:'tdz',slug:'tdz',logoUrl:'/tdz-test-logo.png'}]};
+    if(url.pathname==='/api/session')data={user:{id:'111111111111111111',name:'Pilote test',communityIntroSeen:true},access:'member',permissions:['access','admin','crews'],eventReviews:true,soloRaces:true,eventTdz:true,timeAttackPreview:true,combos:true,community:{id:'test',slug:'test',name:'Test',appearance:{logoUrl:'/not-tdz-logo.png'}},communities:[{id:'test',slug:'test',logoUrl:'/not-tdz-logo.png'},{id:'tdz',slug:'tdz',logoUrl:'/tdz-test-logo.png'}]};
     else if(['/api/events','/api/races'].includes(url.pathname))data={events:[]};
+    else if(url.pathname==='/api/event-reviews/feed')data={items:[{id:'review-demo',name:'Sprint test',game:'lmu',opensAt:Date.now()-86400000,activity:Date.now()-3600000,average:4.5,count:4,comments:3,canRead:true,preview:{author:'Pilote test',text:'Belle course !'}}],more:false,nextOffset:0};
     else if(url.pathname==='/api/participants')data={participants:[]};
     else if(url.pathname.includes('notifications'))data={notifications:[],unread:0};
     return route.fulfill({contentType:'application/json',body:JSON.stringify(data)});
@@ -60,7 +61,12 @@ for(const width of [2560,1440,1024,768,430,390,375,360,320])test('TDZ Time Attac
   await page.goto('/lmu/#accueil');
   await expect(page.locator('.home-side .ta-home-card')).toContainText('Cadwell Park');
   await expect(page.locator('.ta-home-card')).toContainText('TIME ATTACK');
-  const [week,shortcut]=await Promise.all([page.locator('.home-week').boundingBox(),page.locator('.ta-home-card').boundingBox()]);
+  await expect(page.locator('#after-race')).toContainText('Sprint test');
+  await expect(page.locator('.home-crews-box')).toBeVisible();
+  const [week,shortcut,afterRace,crews]=await Promise.all([page.locator('.home-week').boundingBox(),page.locator('.ta-home-card').boundingBox(),page.locator('#after-race').boundingBox(),page.locator('.home-crews-box').boundingBox()]);
+  expect(afterRace.y).toBeGreaterThanOrEqual(shortcut.y+shortcut.height-1);
+  expect(afterRace.y).toBeGreaterThanOrEqual(crews.y+crews.height-1);
+  if(width<=760)expect(afterRace.y).toBeGreaterThanOrEqual(week.y+week.height-1);
   if(width<=760)expect(shortcut.y).toBeGreaterThanOrEqual(week.y+week.height-1);
   if(width>1100)expect(shortcut.x).toBeGreaterThanOrEqual(week.x+week.width-1);
   await page.locator('.ta-home-card').click();
