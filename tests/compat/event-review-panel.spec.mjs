@@ -162,7 +162,7 @@ test('a streamed race has two tabs: a viewer lands on the stream and rates it, t
     else if(path==='/api/events/'+id+'/review')data={available:true,canVote:false,own:null,canReadThreads:true,canReply:false,average:4.2,count:5};
     else if(path==='/api/events/'+id+'/review/threads')data={reviews:[{key:'a',author:'Alice',rating:4,comment:'Course propre',createdAt:Date.now(),replyCount:0}],more:false};
     else if(path==='/api/events/'+id+'/stream-review'&&method==='PUT'){rated=route.request().postDataJSON();data={ok:true};}
-    else if(path==='/api/events/'+id+'/stream-review')data={available:true,canVote:true,streamer:false,own:rated?{rating:rated.rating,comment:rated.comment}:null,average:4.7,count:12};
+    else if(path==='/api/events/'+id+'/stream-review')data={available:true,canVote:true,own:rated?{rating:rated.rating,comment:rated.comment}:null,average:4.7,count:12};
     else if(path==='/api/events/'+id+'/stream-review/list')data={reviews:[{key:'k',author:'Tom',rating:4.5,comment:'Revu après la course',createdAt:Date.now(),pilot:true,mine:false,canDelete:false}],more:false};
     else if(path.includes('notifications'))data={notifications:[],unread:0};
     return route.fulfill({json:data});

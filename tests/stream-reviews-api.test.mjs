@@ -6,7 +6,7 @@ import app from '../server/worker-with-migrations.mjs';
 import {solicitEventReviews, REVIEW_GRACE, REVIEW_WINDOW, REVIEW_RETENTION} from '../server/event-reviews.mjs';
 import {purgeStreamReviews, streamEventEnd} from '../server/stream-reviews.mjs';
 
-// « Avis sur le stream » end to end through the Worker: viewers rate, the streamer does not, pilots may,
+// « Avis sur le stream » end to end through the Worker: viewers, pilots and the streamer rate,
 // another community sees nothing, nothing is kept after 90 days.
 const DEV='https://commu-dev.endurance-manager.app', OTHER='https://commu-test.endurance-manager.app';
 const C1='e0a1c0de-0000-4000-8000-000000000001', C2='c-test', G1='900000000000000001', G2='900000000000000091', ADMIN_ROLE='900000000000000002';
@@ -74,7 +74,7 @@ test('the end of a stream event is its given end time, or two hours after its st
   assert.equal(streamEventEnd({departures:JSON.stringify([{startsAt:T}]),details:'{}'}),T+120*60000);
 });
 
-test('every member except the streamer rates a stream, apart from the pilots, then nothing is kept after 90 days',async()=>{
+test('every member, the streamer too, rates a stream, apart from the pilots, then nothing is kept after 90 days',async()=>{
   const T=Date.UTC(2026,10,20,19);
   const {db,env,call}=await setup(T);
   stream(db,{id:'live',community:C1,startsAt:T,createdBy:BOB,details:{streamTime:'20:00',streamEnd:'22:00'}});
@@ -84,9 +84,8 @@ test('every member except the streamer rates a stream, apart from the pilots, th
   at(opens);
   const feed=async user=>(await call(DEV,user,'/api/event-reviews/feed?mode=recent')).data.streams;
   assert.equal((await feed(ALICE))[0].pending,true);
-  assert.equal((await feed(BOB)).length,0,'the streamer has nothing to rate');
-  assert.equal((await view(BOB)).data.canVote,false);
-  assert.equal((await call(DEV,BOB,'/api/events/live/stream-review','PUT',{rating:5})).status,403);
+  assert.equal((await feed(BOB))[0].pending,true,'the streamer rates their own stream too (Nathan, 2026-12-09)');
+  assert.equal((await view(BOB)).data.canVote,true);
   assert.equal((await call(DEV,ALICE,'/api/events/live/stream-review','PUT',{rating:4.5,comment:'Top'})).status,200);
   assert.equal((await call(DEV,CHLOE,'/api/events/live/stream-review','PUT',{rating:4})).status,200);
   assert.equal((await call(DEV,DAN,'/api/events/live/stream-review','PUT',{rating:3.7})).status,400,'half stars only');
@@ -118,7 +117,7 @@ test('every member except the streamer rates a stream, apart from the pilots, th
   assert.deepEqual((await view(ALICE)).data,{available:false});
 });
 
-test('a race a crew streamed has a stream tab: the streaming pilot does not rate it, the other pilots and members do',async()=>{
+test('a race a crew streamed has a stream tab: pilots, the streaming one too, and members rate it',async()=>{
   const T=Date.UTC(2026,10,20,19);
   const {db,env,call}=await setup(T);
   const {opens}=race(db,{id:'spa',community:C1,starts:[T],entries:[[ALICE,C1],[BOB,C1]]});
@@ -127,7 +126,7 @@ test('a race a crew streamed has a stream tab: the streaming pilot does not rate
   at(opens);
   await solicitEventReviews(env,opens);
   assert.equal((await call(DEV,DAN,'/api/events/plain/stream-review')).data.available,false,'no stream, no stream reviews');
-  assert.equal((await call(DEV,BOB,'/api/events/spa/stream-review')).data.canVote,false);
+  assert.equal((await call(DEV,BOB,'/api/events/spa/stream-review')).data.canVote,true,'the streaming pilot too');
   assert.equal((await call(DEV,ALICE,'/api/events/spa/stream-review','PUT',{rating:5})).status,200);
   assert.equal((await call(DEV,DAN,'/api/events/spa/stream-review','PUT',{rating:4,comment:'Bien'})).status,200);
   const list=(await call(DEV,DAN,'/api/events/spa/stream-review/list')).data.reviews;

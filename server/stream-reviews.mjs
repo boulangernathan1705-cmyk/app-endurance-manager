@@ -4,7 +4,7 @@ import {isStream} from '../shared/stream.mjs';
 import {simForEvent} from '../shared/catalog.mjs';
 import {reviewOpensAt, validateReview, REVIEW_WINDOW, REVIEW_RETENTION} from './review-rules.mjs';
 
-// « Avis sur le stream » (Nathan, 2026-12-09): every member of the community except the streamer rates a stream, a
+// « Avis sur le stream » (Nathan, 2026-12-09): every member of the community, the streamer too, rates a stream, a
 // « stream » event or a race a crew streamed (registrations.stream_time). Kept apart from the pilots' reviews: no bell,
 // no replies, never in the same average. 7 days to rate, readable 90 days, then deleted.
 const PAGE_SIZE=20;
@@ -62,7 +62,7 @@ export async function streamFeed(env,actor,community,admin){
     const opensAt=isStream(event)?streamEventEnd(event):reviewOpensAt(event);
     if(opensAt===null||opensAt<since||at<opensAt||at>=opensAt+REVIEW_RETENTION||(!isStream(event)&&!streamers.size))continue;
     const summary=summaries.get(event.id)||{count:0};
-    const pending=at<opensAt+REVIEW_WINDOW&&!streamers.has(actor.user.id)&&!summary.own;
+    const pending=at<opensAt+REVIEW_WINDOW&&!summary.own;
     if(!pending&&!Number(summary.count))continue;
     items.push({id:event.id,name:event.name,sim:simForEvent(event),game:simForEvent(event)==='iracing'?'iracing':'lmu',stream:true,
       pending,opensAt,activity:summary.activity||opensAt,...stats(summary,admin)});
@@ -88,8 +88,7 @@ export async function streamReviewsApi(path,method,request,env,actor,community){
     if(!active)return json({available:false});
     const own=await env.DB.prepare('SELECT rating,comment FROM event_stream_reviews WHERE event_id=? AND community_id=? AND user_id=?').bind(...args,actor.user.id).first();
     const summary=await env.DB.prepare('SELECT COUNT(*) AS count,AVG(rating) AS average FROM event_stream_reviews WHERE event_id=? AND community_id=?').bind(...args).first();
-    const streamer=session.streamers.has(actor.user.id);
-    return json({available:true,canVote:at<session.closesAt&&!streamer,streamer,own:own?{rating:own.rating,comment:own.comment}:null,closesAt:session.closesAt,...stats(summary,admin)});
+    return json({available:true,canVote:at<session.closesAt,own:own?{rating:own.rating,comment:own.comment}:null,closesAt:session.closesAt,...stats(summary,admin)});
   }
   if(!active)fail(403,'Les avis sur ce stream sont clos.');
   if(match[2]==='list'){
@@ -115,7 +114,6 @@ export async function streamReviewsApi(path,method,request,env,actor,community){
     return json({ok:true});
   }
   if(method!=='PUT')fail(405,'Action indisponible.');
-  if(session.streamers.has(actor.user.id))fail(403,'Le streamer ne note pas son propre stream.');
   if(at>=session.closesAt)fail(403,'Les votes sont clos pour ce stream.');
   await rateLimit(request,env,'event-stream-review',30);
   const input=await body(request,8192),data=validateReview(input);

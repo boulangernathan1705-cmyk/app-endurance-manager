@@ -139,7 +139,7 @@ export async function syncReviewLink(root,eventId,{course=true,stream=false}={})
   showLink(root,label);
 }
 
-// The Avis page of an event: « Course » (the pilots) and « 📺 Stream » (everyone but the streamer), never mixed.
+// The Avis page of an event: « Course » (the pilots) and « 📺 Stream » (every member), never mixed.
 // A pilot lands on the race, a viewer on the stream.
 export async function mountReviewPage(root,eventId,{course,stream,focus=false}){
   const racePanel=root.querySelector('#event-reviews'), livePanel=root.querySelector('#stream-reviews'), tabs=root.querySelector('.review-tabs');
@@ -174,8 +174,7 @@ export async function mountStreamReview(panel,eventId){
   if(!data.available){panel.innerHTML='<p>Les avis sur ce stream sont clos.</p>';return;}
   if(data.average!=null)panel.insertAdjacentHTML('beforeend',`<p class="event-review-average"><span aria-hidden="true">★</span> <strong>${Number(data.average).toFixed(1).replace('.',',')}/5</strong> · ${data.count} avis</p>`);
   const after=async message=>{await mountStreamReview(panel,eventId);if(panel.isConnected){const note=document.createElement('p');note.setAttribute('role','status');note.textContent=message;panel.append(note);}};
-  if(data.streamer)panel.insertAdjacentHTML('beforeend','<p>C’est ton stream : tu ne le notes pas.</p>');
-  else if(!data.canVote&&data.own)panel.insertAdjacentHTML('beforeend',`<p>Ton avis : ${formatRating(data.own.rating)}/5</p>`);
+  if(!data.canVote&&data.own)panel.insertAdjacentHTML('beforeend',`<p>Ton avis : ${formatRating(data.own.rating)}/5</p>`);
   if(data.canVote){
     panel.insertAdjacentHTML('beforeend',`<form class="event-review-form"><fieldset><legend>Comment as-tu trouvé le stream ?</legend>
       <div class="event-review-picker">
