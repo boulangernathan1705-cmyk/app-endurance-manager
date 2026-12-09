@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 import {weekStart} from '../../front/week-days.mjs';
 
-for(const width of [2560,1440,1024,768,430,390,375,360,320])test('TDZ Time Attack dev preview at '+width+'px',async({page})=>{
+for(const width of [3440,2560,1920,1536,1440,1280,1024,768,430,390,375,360,320])test('TDZ Time Attack dev preview at '+width+'px',async({page})=>{
   await page.setViewportSize({width,height:900});
   const errors=[],writes=[];
   const oldStart=(weekStart(Date.now(),-1)+1)*86400000+18*3600000;
@@ -67,11 +67,19 @@ for(const width of [2560,1440,1024,768,430,390,375,360,320])test('TDZ Time Attac
   await expect(page.locator('#after-race')).toContainText('Sprint test');
   await expect(page.locator('.home-crews-box')).toBeVisible();
   const [week,shortcut,afterRace,crews]=await Promise.all([page.locator('.home-week').boundingBox(),page.locator('.ta-home-card').boundingBox(),page.locator('#after-race').boundingBox(),page.locator('.home-crews-box').boundingBox()]);
-  expect(afterRace.y).toBeGreaterThanOrEqual(shortcut.y+shortcut.height-1);
-  expect(afterRace.y).toBeGreaterThanOrEqual(crews.y+crews.height-1);
-  if(width<=760)expect(afterRace.y).toBeGreaterThanOrEqual(week.y+week.height-1);
-  if(width<=760)expect(shortcut.y).toBeGreaterThanOrEqual(week.y+week.height-1);
-  if(width>1100)expect(shortcut.x).toBeGreaterThanOrEqual(week.x+week.width-1);
+  if(width<=760||width>=1800){
+    expect(afterRace.y).toBeGreaterThanOrEqual(shortcut.y+shortcut.height-1);
+    expect(afterRace.y).toBeGreaterThanOrEqual(crews.y+crews.height-1);
+  }
+  if(width<1800){
+    expect(afterRace.y).toBeGreaterThanOrEqual(week.y+week.height-1);
+    expect(shortcut.y).toBeGreaterThanOrEqual(week.y+week.height-1);
+  }
+  if(width>=1280&&width<1800){
+    expect(crews.x).toBeGreaterThanOrEqual(shortcut.x+shortcut.width-1);
+    expect(afterRace.x).toBeGreaterThanOrEqual(crews.x+crews.width-1);
+  }
+  if(width>=1800)expect(shortcut.x).toBeGreaterThanOrEqual(week.x+week.width-1);
   await page.getByRole('button',{name:'Semaine précédente'}).click();
   const finished=page.locator('.week-block.is-past').filter({hasText:'Sprint test terminé'});
   await expect(finished).toBeVisible();
