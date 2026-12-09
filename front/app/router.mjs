@@ -34,6 +34,7 @@ export function routeFromLocation(){
   if(hash===WEEK_HASH){const back=globalThis.performance?.getEntriesByType('navigation')?.[0]?.type==='back_forward';return {page:'week',restore:back?history.state?.emHome:null};}
   if(hash==='#nouvelle-endurance')return {page:'new-endurance'};
   if(hash==='#time-attack')return {page:'time-attack'};
+  if(hash==='#avis')return {page:'reviews'};
   const crews=location.hash.match(CREWS_HASH);
   if(crews)return {page:'crews',departureId:crews[1]||''};
   if(onEvents())return {page:'home',list:'solo'};
@@ -46,6 +47,7 @@ function addressFor(detail){
   if(detail.page==='my-entries')return `${here}${ENTRIES_HASH}`;
   if(detail.page==='week')return `${here}${WEEK_HASH}`;
   if(detail.page==='time-attack')return `${here}#time-attack`;
+  if(detail.page==='reviews')return `${here}#avis`;
   if(detail.page==='crews')return `${here}#equipages${state.crewsFocus?`=${state.crewsFocus}`:''}`;
   if(detail.page==='home')return detail.list==='solo'?EVENTS_PATH+location.search:onEvents()?`/${activeGame}/${location.search}`:here;
   return null; // Event form: keep the current address.
@@ -65,6 +67,7 @@ export async function applyRoute(route,message=''){
       const departure=(event.departures||[]).find(d=>route.crewId&&(d.crews||[]).some(c=>c.id===route.crewId))||(event.departures||[]).find(d=>d.id===route.departureId);
       state.currentEventId=route.eventId;state.selectedDepartureId=departure?.id||null;state.eventSection='race';state.planningDay=null;state.planningWindow=null;
       state.eventLinkFocus={departureId:departure?.id,crewId:route.crewId,registrationId:route.registrationId,view:route.view};
+       state.reviewFocusRequested=route.view==='reviews';
       if(departure&&route.crewId&&(departure.crews||[]).some(crew=>crew.id===route.crewId)){state.crewManuallyClosed?.delete(route.crewId);state.crewManagementOpen.add(route.crewId);}
       if(departure&&can('crews'))state.categoryEntryPeek=event.id;
       state.drafts={};state.pendingCrewJoin=null;state.registrationOpen.clear();
@@ -79,6 +82,7 @@ export async function applyRoute(route,message=''){
   if(route.page==='new-endurance'&&state.access==='member'&&can('create_race')){history.replaceState(null,'',`/${activeGame}/${location.search}${WEEK_HASH}`);state.listFormat='endurance';views.renderEventForm();return;}
   if(route.page==='time-attack'){if(state.timeAttackPreview){views.renderTimeAttack();return;}views.renderHome(message);return;}
   if(route.page==='my-entries'){views.renderMyEntries();return;}
+  if(route.page==='reviews'&&state.access==='member'&&state.eventReviews){views.renderReviewsPage();return;}
   // A visitor (no access yet) sees the list of races.
   if(route.page==='week'&&state.access==='member'){if(route.restore?.scope===homeScope())restoreHome(route.restore);else {if(route.forceWeek)setHomeView('week');resetHomeDate();}views.renderWeek(message);return;}
   if(route.page==='crews'&&views.renderCrewsPage(route.departureId))return;

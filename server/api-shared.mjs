@@ -10,11 +10,13 @@ export const OFFICIAL = 'official';
 // A race of the current community, or an official race: any id from another community answers "introuvable".
 export async function eventById(env, eventId, community) {
   const row = await env.DB.prepare('SELECT * FROM events WHERE id=? AND (community_id=? OR community_id=?)').bind(eventId, community.id, OFFICIAL).first();
-  // A solo race does not exist where solo races are off (production): no entry, edit or crew through its id.
-  if (!row || (row.format === 'solo' && !soloRacesEnabled(env, community))) fail(404, 'Événement introuvable.');
-  if (importedIracingSolo(row) && !iracingSoloEnabled(env,community)) fail(404, 'Événement introuvable.');
-  if (isGrindfest(row) && !grindfestEnabled(community, isDevelopment(env))) fail(404, 'Événement introuvable.');
+  if (!eventVisible(env,row,community)) fail(404, 'Événement introuvable.');
   return row;
+}
+export function eventVisible(env,row,community) {
+  return !!row && (row.format!=='solo'||soloRacesEnabled(env,community))
+    && (!importedIracingSolo(row)||iracingSoloEnabled(env,community))
+    && (!isGrindfest(row)||grindfestEnabled(community,isDevelopment(env)));
 }
 // On an official race, a player acts for one of his communities (chosen at the first step of an entry or a crew;
 // the one of an existing entry or crew), not only for the site's one: his membership and the rights of his

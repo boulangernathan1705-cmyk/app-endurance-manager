@@ -459,31 +459,17 @@ a.notif-item:focus-visible {
   }
 }
 
-/* Survol qui glisse (front/glide.mjs): one highlight per menu follows the mouse; the items stop painting their own
-   hover background. Without the script (or on a touch screen) the items keep their usual hover. */
-.em-glide {
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 0;
-  border-radius: var(--em-radius-sm);
-  background: var(--glide-bg, rgba(255, 255, 255, .06));
-  opacity: 0;
-  pointer-events: none;
-  transition: transform var(--em-motion-moderate) var(--em-ease), width var(--em-motion-moderate) var(--em-ease),
-    height var(--em-motion-moderate) var(--em-ease), opacity var(--em-motion-fast) var(--em-ease);
+/* Local hover only: never position a shared highlight using viewport
+   coordinates. This also protects pages served with older cached scripts. */
+.em-glide { display:none; }
+.planning-quick-menu .planning-quick-item:is(:hover,:focus-visible) {
+  background:color-mix(in srgb,var(--community-accent,var(--em-accent)) 14%,transparent);
 }
-.em-glide.is-on { opacity: 1; }
-.em-glide.is-placing { transition: opacity var(--em-motion-fast) var(--em-ease); }
-.site-nav-shell #navigation > .nav-sections { position: relative; }
-.site-nav-shell #navigation > .nav-sections { --glide-bg: rgba(255, 255, 255, .06); }
-.account-popover { --glide-bg: rgba(89, 211, 216, .09); }
-.planning-quick-menu { --glide-bg: color-mix(in srgb, var(--community-accent, #52d3d8) 14%, transparent); }
-.site-nav-shell #navigation > .nav-sections > .nav-section-button,
-.account-popover .account-menu-item,
-.planning-quick-menu .planning-quick-item { position: relative; z-index: 1; }
-@media (hover: hover) and (pointer: fine) {
-  html.em-glide-ready .site-nav-shell #navigation > .nav-sections > .nav-section-button:hover:not([aria-current="page"]),
-  html.em-glide-ready .account-popover .account-menu-item:hover:not(:focus-visible),
-  html.em-glide-ready .planning-quick-menu .planning-quick-item:hover:not(:focus-visible) { background: transparent; }
+
+/* Desktop navigation uses the same local hover. */
+@media (min-width:761px) {
+  .site-nav-shell { background:var(--em-bg); }
+  .site-nav-shell #navigation > .nav-sections > .nav-section-button:not([aria-current="page"]):is(:hover,:focus-visible) {
+    background:var(--em-panel-2);
+  }
 }

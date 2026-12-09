@@ -33,6 +33,14 @@ Resized to max 640 × 480, WebP quality 78. No image generation or runtime remot
 
 18 previously downloaded LMU Assister `tracks/backgrounds/` WebP photos, stored separately in `images/endurance/lmu-pano/`. The previous covers are retained for other views and fallback. These are the real source photos, not the illustrative AI mockup. Source rights must be checked before production.
 
+## LMU 1.5 — official game captures
+
+LMU Assister is paused and has no cover for the new circuits, so these come from the official Le Mans Ultimate press captures (Studio 397 / Motorsport Games, December 2026), relayed by Traxion. Reuse approved by the project owner on 9 December 2026. Cropped to avoid the game watermark, resized to the same sizes as the other LMU images (cover 760 × 1172, panorama 1280 × 240), WebP quality 80. No runtime requests.
+
+- indianapolis (cover): https://lemansultimate.com/wp-content/uploads/2026/12/1920x1080IMS_1.jpg (same file on traxion.gg)
+- indianapolis (panorama): https://traxion.gg/wp-content/uploads/2026/12/1920x1080IMS_2.jpg
+- watkins-glen, watkins-glen-short (cover and panorama, shared venue photo; track maps stay distinct): https://traxion.gg/wp-content/uploads/2026/12/1920x1080WG_4.jpg
+
 ## iRacing — catalogue of independently licensed real-world circuit photos
 
 The local cover (640 × 640) and panorama (1280 × 720) are cropped, resized and converted to WebP. Both versions retain the source licence; credits are also displayed on `/circuit-credits.html#photos-iracing`.

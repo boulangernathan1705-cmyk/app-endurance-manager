@@ -182,3 +182,98 @@ test('unified member navigation has no legacy Endurance or Events tabs on deskto
     await expect(bar.getByText(/^Endurances?$/i)).toHaveCount(0);
   }
 });
+
+
+test('desktop navigation hover stays on the individual tab at wide resolutions',async({page})=>{
+  const session={user:{id:'111111111111111111',name:'Pilote test',communityIntroSeen:true},access:'member',discordReady:true,permissions:['access','endurance','crews'],combos:true,soloRaces:true,eventTdz:true,timeAttackPreview:true,community:{id:'tdz',slug:'tdz',name:'TDZ',appearance:{}},communities:[]};
+  await page.addInitScript(()=>{localStorage.setItem('endurance_manager_locale','fr');document.cookie='em_sim=lmu; Path=/';});
+  await page.route('**/api/**',route=>{
+    const path=new URL(route.request().url()).pathname;
+    return route.fulfill({json:path==='/api/session'?session:['/api/events','/api/races'].includes(path)?{events:[]}:path.includes('notifications')?{notifications:[],unread:0}:{ok:true,participants:[],requests:[]}});
+  });
+  for(const width of [1440,2560,3440]){
+    await page.setViewportSize({width,height:900});
+    await page.goto('/lmu/#accueil');
+    const sections=page.locator('#navigation > .nav-sections');
+    const current=sections.locator('.nav-week-button');
+    const crew=sections.locator('.nav-crews-button');
+    const entries=sections.locator('.nav-entries-button');
+    await expect(current).toHaveAttribute('aria-current','page');
+    await expect(crew).toBeVisible();
+    // Simulate real mouse events even in touch-emulated projects, where
+    // CSS :hover is not necessarily supported. No shared moving box may exist.
+    await crew.dispatchEvent('pointerover',{pointerType:'mouse',bubbles:true});
+    await expect(sections.locator('.em-glide')).toHaveCount(0);
+    await entries.dispatchEvent('pointerover',{pointerType:'mouse',bubbles:true});
+    await expect(sections.locator('.em-glide')).toHaveCount(0);
+    await expect(current).toHaveAttribute('aria-current','page');
+    if(await page.evaluate(()=>matchMedia('(hover:hover) and (pointer:fine)').matches)){
+      const before=await crew.evaluate(el=>getComputedStyle(el).backgroundColor);
+      await crew.hover();
+      await expect.poll(()=>crew.evaluate(el=>getComputedStyle(el).backgroundColor)).not.toBe(before);
+      const other=await entries.evaluate(el=>getComputedStyle(el).backgroundColor);
+      expect(other).not.toBe(await crew.evaluate(el=>getComputedStyle(el).backgroundColor));
+    }
+  }
+});
+
+
+test('account menu hover never creates a floating highlight at desktop scale',async({page})=>{
+  const session={user:{id:'111111111111111111',name:'Pilote test',role:'admin',communityIntroSeen:true},access:'member',discordReady:true,permissions:['access','admin','crews'],combos:true,community:{id:'test',slug:'test',name:'Test',appearance:{}},communities:[]};
+  await page.addInitScript(()=>{localStorage.setItem('endurance_manager_locale','fr');document.cookie='em_sim=lmu; Path=/';});
+  await page.route('**/api/**',route=>{
+    const path=new URL(route.request().url()).pathname;
+    return route.fulfill({json:path==='/api/session'?session:['/api/events','/api/races'].includes(path)?{events:[]}:path.includes('notifications')?{notifications:[],unread:0}:{ok:true,participants:[],requests:[]}});
+  });
+  for(const width of [1440,2560,3440]){
+    await page.setViewportSize({width,height:900});
+    await page.goto('/lmu/#accueil');
+    const trigger=page.locator('.account-trigger');
+    await expect(trigger).toBeVisible();
+    await trigger.click();
+    const menu=page.locator('.account-popover');
+    await expect(menu).toBeVisible();
+    const logout=menu.locator('.account-menu-logout');
+    await expect(logout).toBeVisible();
+    await logout.dispatchEvent('pointerover',{pointerType:'mouse',bubbles:true});
+    await expect(page.locator('.em-glide')).toHaveCount(0);
+    if(await page.evaluate(()=>matchMedia('(hover:hover) and (pointer:fine)').matches)){
+      const before=await logout.evaluate(el=>getComputedStyle(el).backgroundColor);
+      await logout.hover();
+      await expect.poll(()=>logout.evaluate(el=>getComputedStyle(el).backgroundColor)).not.toBe(before);
+    }
+    await trigger.click();
+    await expect(menu).toBeHidden();
+    await expect(page.locator('.em-glide:visible')).toHaveCount(0);
+    // Exercise the real quick-menu styles in a deterministic left-side
+    // fixture, including an old client that still imports the glide module.
+    await page.evaluate(async()=>{
+      const {installGlide}=await import('/front/glide.mjs');
+      installGlide();
+      const host=document.createElement('div');
+      host.id='left-menu-regression';
+      host.className='planning-quick-menu-wrap';
+      host.style.cssText='position:fixed;left:8px;top:200px;width:280px;z-index:2000';
+      host.innerHTML='<div class="planning-quick-menu"><button class="planning-quick-item" type="button">Action A</button><button class="planning-quick-item" type="button">Action B</button></div>';
+      document.body.append(host);
+    });
+    const quick=page.locator('#left-menu-regression .planning-quick-menu');
+    const item=quick.locator('.planning-quick-item').first();
+    await expect(quick).toBeVisible();
+    await item.dispatchEvent('pointerover',{pointerType:'mouse',bubbles:true});
+    await expect(quick.locator('.em-glide')).toHaveCount(0);
+    if(await page.evaluate(()=>matchMedia('(hover:hover) and (pointer:fine)').matches)){
+      const before=await item.evaluate(el=>getComputedStyle(el).backgroundColor);
+      await item.hover();
+      await expect.poll(()=>item.evaluate(el=>getComputedStyle(el).backgroundColor)).not.toBe(before);
+    }
+    await quick.evaluate(el=>{
+      const stale=document.createElement('span');
+      stale.className='em-glide is-on';
+      stale.style.cssText='width:500px;height:80px;transform:translate(300px,200px)';
+      el.append(stale);
+    });
+    await expect(quick.locator('.em-glide')).toBeHidden();
+    await page.locator('#left-menu-regression').evaluate(el=>el.remove());
+  }
+});

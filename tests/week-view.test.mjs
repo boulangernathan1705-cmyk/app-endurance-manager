@@ -78,7 +78,8 @@ test('a week card shows its simulator on top, its start time(s), the name and it
   // No end time (Nathan 2026-11-01): the circuit tells the weekend's endurances apart.
   assert.doesNotMatch(view, /fin \$\{/);
   assert.doesNotMatch(view, /Arrivée \$\{hour/);
-  assert.match(view, /<span class="week-block-circuit">\$\{circuit\}<\/span>/);
+  assert.match(view, /class="week-block-circuit" title="\$\{circuit\}"/);
+  assert.match(view, /class="week-circuit-short">\$\{shortCircuit\}/);
   assert.match(view, /simCatalog\(event\.otherGame\|\|activeGame\)/);
   // Several starts on one card: every start time.
   assert.match(view, /join\('<i> · <\/i>'\)/);
@@ -97,11 +98,13 @@ test('community cards retain logos while endurances share a compact header', () 
   assert.match(css, /\.week-block-logo \{ width: 60px; height: 60px;/);
 });
 
-test('the week is short: finished races fold per day, busy days are wider, the home takes the width (C + A)', () => {
+test('finished races remain visible, busy days are wider, the home takes the width', () => {
   const view = read('front/app/week-view.mjs'), css = read('styles/pages/weekly-calendar.css'), actions = read('front/app/actions.mjs');
-  assert.match(view, /button\('week-done',day\.opened\?'▴ Replier':`✓ \$\{day\.done\.length\} terminée/);
-  assert.match(actions, /case 'week-done':/);
-  assert.match(view, /weight:items\.length\?1:done\.length\?\.75:\.5/);
+  assert.doesNotMatch(view, /week-done/);
+  assert.doesNotMatch(actions, /case 'week-done':/);
+  assert.match(view, /weight:day\.items\.length\?1:\.5/);
+  assert.match(view, /shown:day\.items/);
+  assert.match(view, /past&&'Terminé'/);
   assert.match(view, /style="--week-columns:\$\{widths\}"/);
   assert.match(css, /grid-template-columns: var\(--week-columns, repeat\(7, minmax\(0, 1fr\)\)\)/);
   assert.match(css, /main:not\(\.charte\):has\(\.home-layout\) \{ max-width: 2400px; \}/);

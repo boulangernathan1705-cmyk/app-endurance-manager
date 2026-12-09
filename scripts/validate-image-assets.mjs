@@ -1,3 +1,4 @@
+import {catalogForGame} from '../shared/catalog.mjs';
 import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {IRACING_ARTWORK} from '../front/endurance-card.mjs';
@@ -42,16 +43,16 @@ async function validateWebp(path,{minWidth=1,minHeight=1,maxWidth=Infinity,maxHe
   console.log(`Asset image OK: ${path} (${width}×${height}, ${(buffer.length/1024).toFixed(1)} KiB)`);
 }
 
-for (const name of ['P3.webp','GT3.webp','GTE.webp']) await validateWebp(`images/category-small/${name}`,{minWidth:100,minHeight:100,maxWidth:128,maxHeight:128,maxBytes:20000});
+for (const name of ['P3.webp','GT3.webp','GTE.webp','innovative.webp']) await validateWebp(`images/category-small/${name}`,{minWidth:100,minHeight:100,maxWidth:128,maxHeight:128,maxBytes:20000});
 
 await validateWebp('images/endurance-manager-banner.webp',{minWidth:1900,minHeight:512,maxBytes:300000});
 for(const sim of ['ams2','acrally']) await validateWebp(`images/time-attack/${sim}-time-attack.webp`,{minWidth:1200,minHeight:400,maxBytes:120000,landscape:true});
 
 for (const sim of ['lmu','iracing']) await validateWebp(`images/endurance/${sim}.webp`,{minWidth:400,minHeight:250,maxBytes:100000});
 
-for (const circuit of ['bahrain','barcelona','cota','daytona','fuji','imola','interlagos','laguna-seca','le-mans','long-beach','lusail','monza','paul-ricard','portimao','road-atlanta','sebring','silverstone','spa']) await validateWebp(`images/endurance/lmu/${circuit}.webp`,{minWidth:250,minHeight:250,maxBytes:180000});
+for (const circuit of catalogForGame('lmu').circuits.filter(c=>!c.random).map(c=>c.id)) await validateWebp(`images/endurance/lmu/${circuit}.webp`,{minWidth:250,minHeight:250,maxBytes:180000});
 
-for (const circuit of ['bahrain','barcelona','cota','daytona','fuji','imola','interlagos','laguna-seca','le-mans','long-beach','lusail','monza','paul-ricard','portimao','road-atlanta','sebring','silverstone','spa']) await validateWebp(`images/endurance/lmu-pano/${circuit}.webp`,{minWidth:400,minHeight:120,maxBytes:180000});
+for (const circuit of catalogForGame('lmu').circuits.filter(c=>!c.random).map(c=>c.id)) await validateWebp(`images/endurance/lmu-pano/${circuit}.webp`,{minWidth:400,minHeight:120,maxBytes:180000});
 
 const validIracingIds=new Set(GAME_CATALOGS.iracing.circuits.filter(c=>!c.random&&!c.id.endsWith('-tbd')).map(c=>c.id));
 const css=await readFile(root+'styles/pages/endurance-cards.css','utf8');

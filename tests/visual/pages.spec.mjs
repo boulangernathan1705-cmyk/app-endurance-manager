@@ -176,7 +176,7 @@ for(const game of ['lmu','iracing'])test('endurance-circuit-catalog-'+game,async
   await expect(page.locator('#circuit-audit-sheet')).toHaveScreenshot('endurance-circuit-catalog-'+game+'.png',{timeout:20000});
 });
 
-/* Review all 18 real covers in all three card contexts at each viewport.
+/* Review every real LMU cover in all three card contexts at each viewport.
    Use the actual header dimensions measured on the application, and the same
    production selectors. Scale only the review cells, not the source artwork. */
 test('endurance-lmu-artwork-catalog',async({page},testInfo)=>{
@@ -262,15 +262,17 @@ test('endurance-lmu-artwork-catalog',async({page},testInfo)=>{
     }));
     return {count:circuits.length,audit};
   },{sizes:[homeSize,listSize,detailSize]});
-  expect(result.count).toBe(18);
-  expect(result.audit).toHaveLength(54);
+  const {GAME_CATALOGS}=await import('../../shared/catalog.mjs');
+  const expected=GAME_CATALOGS.lmu.circuits.filter(c=>!c.random&&!c.id.endsWith('-tbd')).length;
+  expect(result.count).toBe(expected);
+  expect(result.audit).toHaveLength(expected*3);
   expect(result.audit.filter(a=>!a.loaded||!a.correct)).toEqual([]);
-  console.log('18 covers, 54 framings verified ('+testInfo.project.name+')');
+  console.log(expected+' covers, '+expected*3+' framings verified ('+testInfo.project.name+')');
   await page.evaluate(()=>document.fonts.ready);
   await expect(page.locator('#lmu-artwork-audit')).toHaveScreenshot('endurance-lmu-artwork-catalog.png',{timeout:20000});
 });
 
-/* Use real list markup for all 18 panoramas; no synthetic circuit images. */
+/* Use real list markup for every LMU panorama; no synthetic circuit images. */
 test('endurance-lmu-panoramas',async({page},testInfo)=>{
   test.setTimeout(120000);
   await mockSite(page);
@@ -280,11 +282,11 @@ test('endurance-lmu-panoramas',async({page},testInfo)=>{
   await page.route('**/api/races?**',route=>route.fulfill({contentType:'application/json',body:JSON.stringify({events})}));
   await page.goto('/lmu/');
   const cards=page.locator('button.race-card.is-endurance.endurance-preview');
-  await expect(cards).toHaveCount(18);
+  await expect(cards).toHaveCount(circuits.length);
   test.skip(!await page.evaluate(()=>matchMedia('(hover:hover) and (pointer:fine)').matches),'Panoramas use mouse hover');
   await page.evaluate(()=>document.fonts.ready);
   await cards.locator('img').evaluateAll(async imgs=>Promise.all(imgs.map(async img=>{img.loading='eager';await img.decode().catch(()=>{}); })));
-  for(let i=0;i<18;i++){
+  for(let i=0;i<circuits.length;i++){
     const card=cards.nth(i);
     await card.hover();
     const result=await card.evaluate(async el=>{

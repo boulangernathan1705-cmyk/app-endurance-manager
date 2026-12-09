@@ -1,5 +1,5 @@
 import {body, fail, json, id, communityName, rateLimit} from './core.mjs';
-import {eventById, can} from './api-shared.mjs';
+import {eventById, eventVisible, can} from './api-shared.mjs';
 import {requirePermission} from './access.mjs';
 import {isGrindfest, streamersOf, assignStreamerWaitlist} from '../shared/grindfest.mjs';
 import {isStream} from '../shared/stream.mjs';
@@ -8,7 +8,8 @@ import {isDevelopment} from './dev-environment.mjs';
 
 export const REVIEW_WINDOW = 7 * 86400000;
 export const REVIEW_GRACE = 30 * 60000;
-export const REVIEW_RETENTION = 30 * 86400000;
+export const REVIEW_REPLY_WINDOW = 30 * 86400000;
+export const REVIEW_RETENTION = 90 * 86400000;
 const PAGE_SIZE=20;
 const SOLICIT_BATCH=5, SOLICIT_SCAN=25;
 const pageOffset = request => Math.max(0,Math.min(100000,Math.floor(Number(new URL(request.url).searchParams.get('offset'))||0)));
@@ -120,12 +121,70 @@ export async function purgeEventDiscussions(env,at=Date.now()) {
 const publicStats=(stats,admin)=>({average:stats && (stats.count>=3 || admin) && stats.count?stats.average:null,count:stats && (stats.count>=3 || admin)?stats.count:null});
 const canReadThreads=(session,at,admin)=>admin || !session.eligible || session.rating!=null || at>=session.closes_at;
 function publicReview(row,actor,admin) {
-  return {key:row.review_key,author:row.author,rating:row.rating,comment:row.comment,createdAt:row.created_at,replyCount:row.reply_count,mine:row.user_id===actor.user.id,canModerate:admin};
+  return {key:row.review_key,author:row.author,rating:row.rating,comment:row.comment,createdAt:row.created_at,replyCount:row.reply_count,heartCount:Number(row.heart_count||0),hearted:!!row.hearted,mine:row.user_id===actor.user.id,canModerate:admin};
 }
+// A single community-scoped grouped read. Never expose a participant's peers' ratings
+// or activity until they have voted (or the voting window closes).
+async function reviewFeed(env,request,actor,community,admin,offset) {
+  const at=Date.now(), mode=new URL(request.url).searchParams.get('mode')||'recent';
+  if(!['recent','mine','archived'].includes(mode))fail(400,'Filtre indisponible.');
+  const archived=mode==='archived', size=50;
+  const rows=await all(env,`WITH base AS (
+    SELECT e.*,s.opens_at,s.closes_at,s.archived_count,s.archived_sum,x.user_id AS eligible,own.rating AS own_rating,
+      CASE WHEN ?=1 OR x.user_id IS NULL OR own.rating IS NOT NULL OR s.closes_at<=? THEN 1 ELSE 0 END AS visible
+    FROM event_review_sessions s JOIN events e ON e.id=s.event_id
+    LEFT JOIN event_review_eligible x ON x.event_id=s.event_id AND x.community_id=s.community_id AND x.user_id=?
+    LEFT JOIN event_reviews own ON own.event_id=s.event_id AND own.community_id=s.community_id AND own.user_id=?
+    WHERE s.community_id=? AND (e.community_id=? OR e.community_id='official')
+      AND s.opens_at<=? AND COALESCE(e.schedule_pending,0)=0 AND COALESCE(e.official_schedule_status,'')=''
+      AND ${archived?'(s.archived_count IS NOT NULL OR s.opens_at<=?)':'s.archived_count IS NULL AND s.opens_at>?'}
+      ${mode==='mine'?'AND x.user_id IS NOT NULL':''}
+  ), ratings AS (
+    SELECT r.event_id,COUNT(*) AS n,AVG(r.rating) AS average,
+      SUM(CASE WHEN r.public=1 AND trim(r.comment)<>'' THEN 1 ELSE 0 END) AS comments
+    FROM event_reviews r JOIN base b ON b.id=r.event_id AND b.visible=1
+    WHERE r.community_id=? GROUP BY r.event_id
+  ), messages AS (
+    SELECT r.event_id,r.comment AS message,${displayName} AS author,r.created_at AS activity,0 AS reply,r.review_key AS key
+    FROM event_reviews r JOIN base b ON b.id=r.event_id AND b.visible=1
+    LEFT JOIN users u ON u.id=r.user_id LEFT JOIN memberships m ON m.user_id=u.id AND m.community_id=r.community_id AND m.status='member'
+    WHERE r.community_id=? AND r.public=1 AND trim(r.comment)<>'' AND ${archived?'0=1':'1=1'}
+    UNION ALL
+    SELECT r.event_id,p.comment,p.author_name,p.created_at,1,p.id
+    FROM event_review_replies p JOIN event_reviews r ON r.review_key=p.review_key
+    JOIN base b ON b.id=r.event_id AND b.visible=1 WHERE r.community_id=? AND r.public=1 AND ${archived?'0=1':'1=1'}
+  ), ranked AS (
+    SELECT *,ROW_NUMBER() OVER(PARTITION BY event_id ORDER BY activity DESC,key DESC) AS position,
+      SUM(reply) OVER(PARTITION BY event_id) AS replies FROM messages
+  )
+  SELECT b.*,ratings.n,ratings.average,ratings.comments,ranked.replies,ranked.message,ranked.author,ranked.activity
+    FROM base b LEFT JOIN ratings ON ratings.event_id=b.id LEFT JOIN ranked ON ranked.event_id=b.id AND ranked.position=1
+    ORDER BY CASE WHEN b.eligible IS NOT NULL AND b.own_rating IS NULL AND b.closes_at>? THEN 0 ELSE 1 END,
+      COALESCE(ranked.activity,b.opens_at) DESC,b.id LIMIT ? OFFSET ?`,
+      admin?1:0,at,actor.user.id,actor.user.id,community.id,community.id,at,at-REVIEW_RETENTION,
+      community.id,community.id,community.id,at,size+1,offset);
+  const items=[];
+  for(const row of rows.slice(0,size)){
+    const finish=reviewOpensAt(row);
+    if(!eventVisible(env,row,community)||finish===null||at<Math.max(finish,row.opens_at))continue;
+    const retained=row.archived_count===null && at<row.opens_at+REVIEW_RETENTION;
+    const visible=!!row.visible;
+    const stats=visible?publicStats(row.archived_count!==null?{count:row.archived_count,average:row.archived_count?row.archived_sum/row.archived_count:null}:{count:row.n||0,average:row.average},admin):publicStats(null,admin);
+    const pending=retained&&!!row.eligible&&row.own_rating==null&&at<row.closes_at;
+    // Past the retention boundary the aggregate may still be awaiting purge. No content leaves the server.
+    items.push({id:row.id,name:row.name,sim:simForEvent(row),game:simForEvent(row)==='iracing'?'iracing':'lmu',opensAt:row.opens_at,
+      mine:!!row.eligible,pending,canRead:retained&&visible,replyClosed:at>=row.opens_at+REVIEW_REPLY_WINDOW,
+      archived:!retained,...stats,comments:retained&&visible?Number(row.comments||0)+Number(row.replies||0):null,
+      activity:retained&&visible?row.activity||row.opens_at:row.opens_at,
+      preview:retained&&visible&&row.message?{author:row.author,text:[...row.message].slice(0,140).join('')}:null});
+  }
+  return json({items,more:rows.length>size,nextOffset:offset+size});
+}
+
 export async function eventReviewsApi(path,method,request,env,actor,community) {
-  const adminPath=path==='/api/event-reviews/admin', devRun=path==='/api/event-reviews/dev-run';
-  const match=path.match(/^\/api\/events\/([^/]+)\/review(?:\/(threads|[^/]+)(?:\/(replies|comment)(?:\/([^/]+))?)?)?$/);
-  if (!adminPath&&!match&&!devRun) return null;
+  const adminPath=path==='/api/event-reviews/admin', devRun=path==='/api/event-reviews/dev-run', feedPath=path==='/api/event-reviews/feed';
+  const match=path.match(/^\/api\/events\/([^/]+)\/review(?:\/(threads|[^/]+)(?:\/(replies|comment|heart)(?:\/([^/]+))?(?:\/(heart))?)?)?$/);
+  if (!adminPath&&!match&&!devRun&&!feedPath) return null;
   if (!actor.user || !community.modules?.eventReviews) fail(404,'Module Avis et discussions désactivé.');
   // Dev has no Cron Trigger: a platform manager runs only these two passes (bell notifications, never Discord).
   if (devRun) {
@@ -137,6 +196,7 @@ export async function eventReviewsApi(path,method,request,env,actor,community) {
     return json({opened:await solicitEventReviews(env,at),archived:await purgeEventDiscussions(env,at)});
   }
   const admin=can(actor,'admin'), offset=pageOffset(request);
+  if(feedPath){if(method!=='GET')fail(405,'Action indisponible.');return reviewFeed(env,request,actor,community,admin,offset);}
   if (adminPath) {
     requirePermission(actor,'admin');
     if (method!=='GET') fail(405,'Action indisponible.');
@@ -167,26 +227,55 @@ export async function eventReviewsApi(path,method,request,env,actor,community) {
   const open=discussing && at<session.closes_at;
   const own=discussing && session.rating!=null?{rating:session.rating,comment:session.comment,public:!!session.public}:null;
   const visible=active && canReadThreads(session,at,admin);
-  const mayReply=discussing && visible && (admin||!!session.eligible);
-  const part=match[2],action=match[3],replyId=match[4];
+  const replyOpen=discussing && at<session.opens_at+REVIEW_REPLY_WINDOW;
+  const mayReply=replyOpen && visible && (admin||!!session.eligible);
+  const part=match[2],action=match[3],replyId=match[4],reaction=match[5];
   if (!part && method==='GET') {
     if (!active) return json({available:false});
     const stats=visible?(session.archived_count!==null?{count:session.archived_count,average:session.archived_count?session.archived_sum/session.archived_count:null}:await env.DB.prepare('SELECT COUNT(*) AS count,AVG(rating) AS average FROM event_reviews WHERE event_id=? AND community_id=?').bind(...args).first()):null;
-    return json({available:true,canVote:open&&!!session.eligible,own,canDelete:discussing&&!!own,canReadThreads:discussing&&visible,canReply:mayReply,discussionEndsAt:session.opens_at+REVIEW_RETENTION,...publicStats(stats,admin)});
+    return json({available:true,canVote:open&&!!session.eligible,own,canDelete:discussing&&!!own,canReadThreads:discussing&&visible,archived:!discussing,canReply:mayReply,canReact:replyOpen&&visible,replyClosed:discussing&&!replyOpen,replyEndsAt:session.opens_at+REVIEW_REPLY_WINDOW,discussionEndsAt:session.opens_at+REVIEW_RETENTION,...publicStats(stats,admin)});
   }
   if (!discussing) fail(403,'La discussion est clôturée.');
   if (part==='threads' && !action && method==='GET') {
     if(!visible)fail(403,'Donne d’abord ton avis.');
+    const mode=new URL(request.url).searchParams.get('mode')||'all';
+    if(!['all','comments','ratings'].includes(mode))fail(400,'Filtre indisponible.');
+    const hasText="(trim(r.comment)<>'' OR EXISTS(SELECT 1 FROM event_review_replies p WHERE p.review_key=r.review_key))";
     const rows=await all(env,`SELECT r.review_key,r.user_id,r.rating,r.comment,r.created_at,${displayName} AS author,
-      (SELECT COUNT(*) FROM event_review_replies p WHERE p.review_key=r.review_key) AS reply_count
+      (SELECT COUNT(*) FROM event_review_replies p WHERE p.review_key=r.review_key) AS reply_count,
+      (SELECT COUNT(*) FROM event_review_hearts h WHERE h.review_key=r.review_key) AS heart_count,
+      EXISTS(SELECT 1 FROM event_review_hearts h WHERE h.review_key=r.review_key AND h.user_id=?) AS hearted
       FROM event_reviews r JOIN users u ON u.id=r.user_id LEFT JOIN memberships m ON m.user_id=u.id AND m.community_id=r.community_id AND m.status='member'
-      WHERE r.event_id=? AND r.community_id=? AND r.public=1 ORDER BY r.created_at DESC,r.review_key DESC LIMIT ? OFFSET ?`,...args,PAGE_SIZE+1,offset);
+      WHERE r.event_id=? AND r.community_id=? AND r.public=1 ${mode==='comments'?'AND '+hasText:mode==='ratings'?'AND NOT '+hasText:''} ORDER BY r.created_at DESC,r.review_key DESC LIMIT ? OFFSET ?`,actor.user.id,...args,PAGE_SIZE+1,offset);
     return json({reviews:rows.slice(0,PAGE_SIZE).map(row=>publicReview(row,actor,admin)),more:rows.length>PAGE_SIZE,canReply:mayReply});
   }
   if(part && action) {
     // The opaque key is always resolved within this event AND community.
-    const review=await env.DB.prepare('SELECT review_key,user_id,public FROM event_reviews WHERE event_id=? AND community_id=? AND review_key=?').bind(...args,part).first();
+    const review=await env.DB.prepare('SELECT review_key,user_id,public,comment FROM event_reviews WHERE event_id=? AND community_id=? AND review_key=?').bind(...args,part).first();
     if(!review || (!review.public && !(admin&&action==='comment')))fail(404,'Avis introuvable.');
+    if((action==='heart'&&!replyId&&!reaction)||(action==='replies'&&replyId&&reaction==='heart')){
+      if(!visible)fail(403,'Donne d’abord ton avis.');
+      const reply=action==='replies';
+      if(reply){
+        const exists=await env.DB.prepare('SELECT id FROM event_review_replies WHERE id=? AND review_key=?').bind(replyId,part).first();
+        if(!exists)fail(404,'Réponse introuvable.');
+      }else if(!review.comment.trim())fail(404,'Commentaire introuvable.');
+      const table=reply?'event_review_reply_hearts':'event_review_hearts',key=reply?'reply_id':'review_key',target=reply?replyId:part;
+      if(method==='GET'){
+        const rows=await all(env,`SELECT ${displayName} AS author FROM ${table} h JOIN users u ON u.id=h.user_id
+          LEFT JOIN memberships m ON m.user_id=u.id AND m.community_id=? AND m.status='member'
+          WHERE h.${key}=? ORDER BY author,h.user_id LIMIT ? OFFSET ?`,community.id,target,PAGE_SIZE+1,offset);
+        return json({authors:rows.slice(0,PAGE_SIZE).map(r=>r.author),more:rows.length>PAGE_SIZE});
+      }
+      if(!['PUT','DELETE'].includes(method))fail(405,'Action indisponible.');
+      if(method==='PUT'&&!replyOpen)fail(403,'Les réactions sont closes.');
+      await rateLimit(request,env,'event-review-heart',60);
+      if(method==='PUT')await env.DB.prepare(`INSERT OR IGNORE INTO ${table}(${key},user_id) VALUES(?,?)`).bind(target,actor.user.id).run();
+      else await env.DB.prepare(`DELETE FROM ${table} WHERE ${key}=? AND user_id=?`).bind(target,actor.user.id).run();
+      const stats=await env.DB.prepare(`SELECT COUNT(*) AS count,COALESCE(MAX(user_id=?),0) AS hearted FROM ${table} WHERE ${key}=?`).bind(actor.user.id,target).first();
+      return json({heartCount:Number(stats.count),hearted:!!stats.hearted});
+    }
+    if(reaction||action==='heart')fail(404,'Action indisponible.');
     if(action==='comment' && !replyId && method==='DELETE') {
       if(!admin && review.user_id!==actor.user.id)fail(403,'Action réservée à l’auteur ou à un administrateur.');
       await env.DB.batch([env.DB.prepare("UPDATE event_reviews SET comment='' WHERE review_key=?").bind(part),env.DB.prepare('DELETE FROM event_review_replies WHERE review_key=?').bind(part)]);
@@ -194,10 +283,14 @@ export async function eventReviewsApi(path,method,request,env,actor,community) {
     }
     if(action!=='replies'||!visible)fail(403,'Action indisponible.');
     if(!replyId&&method==='GET'){
-      const rows=await all(env,'SELECT id,user_id,author_name,comment,created_at,updated_at FROM event_review_replies WHERE review_key=? ORDER BY created_at,id LIMIT ? OFFSET ?',part,PAGE_SIZE+1,offset);
-      return json({replies:rows.slice(0,PAGE_SIZE).map(r=>({id:r.id,author:r.author_name,comment:r.comment,createdAt:r.created_at,updatedAt:r.updated_at,mine:r.user_id===actor.user.id,canModerate:admin})),more:rows.length>PAGE_SIZE});
+      const rows=await all(env,`SELECT p.id,p.user_id,p.author_name,p.comment,p.created_at,p.updated_at,
+        (SELECT COUNT(*) FROM event_review_reply_hearts h WHERE h.reply_id=p.id) AS heart_count,
+        EXISTS(SELECT 1 FROM event_review_reply_hearts h WHERE h.reply_id=p.id AND h.user_id=?) AS hearted
+        FROM event_review_replies p WHERE p.review_key=? ORDER BY p.created_at,p.id LIMIT ? OFFSET ?`,actor.user.id,part,PAGE_SIZE+1,offset);
+      return json({replies:rows.slice(0,PAGE_SIZE).map(r=>({id:r.id,author:r.author_name,comment:r.comment,createdAt:r.created_at,updatedAt:r.updated_at,heartCount:Number(r.heart_count||0),hearted:!!r.hearted,mine:r.user_id===actor.user.id,canModerate:admin})),more:rows.length>PAGE_SIZE});
     }
     if(!replyId&&method==='POST'){
+      if(!replyOpen)fail(403,'Les réponses sont closes.');
       if(!mayReply)fail(403,'Seuls les participants et administrateurs peuvent répondre.');
       await rateLimit(request,env,'event-review-reply',30);
       const input=await body(request,8192),comment=validateReply(input);
@@ -224,6 +317,7 @@ export async function eventReviewsApi(path,method,request,env,actor,community) {
         if(!admin&&reply.user_id!==actor.user.id)fail(403,'Action réservée à l’auteur ou à un administrateur.');
         await env.DB.prepare('DELETE FROM event_review_replies WHERE id=? AND review_key=?').bind(replyId,part).run();
       } else {
+        if(!replyOpen)fail(403,'Les réponses sont closes.');
         if(reply.user_id!==actor.user.id)fail(403,'Seul l’auteur peut modifier sa réponse.');
         const comment=validateReply(await body(request,8192));
         await env.DB.prepare('UPDATE event_review_replies SET comment=?,updated_at=? WHERE id=? AND review_key=?').bind(comment,at,replyId,part).run();

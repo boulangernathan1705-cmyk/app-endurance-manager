@@ -10,7 +10,10 @@ const aliases = {
   barcelona:['Barcelona','Barcelona Catalunya'], cota:['COTA','Circuit of the Americas'],
   daytona:['Daytona'], fuji:['Fuji'], interlagos:['Interlagos','Autodromo Jose Carlos Pace'],
   'laguna-seca':['Laguna Seca'], 'long-beach':['Long Beach'], lusail:['Lusail','Losail International Circuit'],
-  'paul-ricard':['Paul Ricard'], 'road-atlanta':['Road Atlanta'], sebring:['Sebring'], silverstone:['Silverstone']
+  'paul-ricard':['Paul Ricard'], 'road-atlanta':['Road Atlanta'], sebring:['Sebring'], silverstone:['Silverstone'],
+  indianapolis:['Indianapolis Road Course','Indianapolis (RC)'],
+  'watkins-glen':['Watkins Glen (Grand Prix)','Watkins Glen (GP)'],
+  'watkins-glen-short':['Watkins Glen (Short)','Watkins Glen Short']
 };
 
 // Artwork only: these observed LMU names share a venue photo, never memo data.
@@ -73,6 +76,7 @@ const carImages = new Map([
   ["corvette-gte", "Chevrolet Corvette C8.R", "Corvette C8.R GTE"],
   ["ferrari-488", "Ferrari 488 GTE", "Ferrari 488 GTE EVO"],
   ["porsche-gte", "Porsche 911 RSR-19"],
+  ["camaro-zl1", "Chevrolet Camaro ZL1"],
 ].flatMap(([id,...names]) => names.map(name => [normal(name),'/images/memo-cars/'+id+'.webp'])));
 export function memoCarImage(car, game = 'lmu') {
   return game === 'lmu' ? carImages.get(normal(car)) || '' : '';

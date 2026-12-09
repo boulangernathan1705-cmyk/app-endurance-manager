@@ -1,5 +1,6 @@
 import {commitStaticHtml,invalidateStaticHtml} from './static-render.mjs';
-import {mountEventReview} from './event-review.mjs';
+import {mountEventReview,syncReviewLink} from './event-review.mjs';
+import {eventHash} from '../event-links.mjs';
 import {memoHrefForEvent} from '../../shared/memo-links.mjs';
 import {contextHelpMarker as helpContext} from './core.mjs';
 import {calendarType} from './season-calendar.mjs';
@@ -251,6 +252,22 @@ function eventTypePanel(event){
 }
 export function renderEvent(message=''){
   state.page='event';state.eventSection='race';const full=state.events.find(item=>item.id===state.currentEventId);if(!full){renderHome('Cet événement n’est plus disponible.');return;}
+  // A direct review link is a discussion-only view. Keep the ordinary race
+  // detail (and its artwork) unchanged when the pilot opens the race itself.
+  if(state.eventLinkFocus?.view==='reviews'){
+    app.eventViewData={eventId:full.id,events:state.events,message};
+    const hasReview=state.eventReviews&&!isStream(full)&&!full.schedulePending&&!full.officialScheduleStatus&&(full.departures||[]).some(d=>!d.tbd&&d.startsAt<=Date.now());
+    invalidateStaticHtml(app);
+    commitStaticHtml(app,`<div class="page-head review-page-head review-sim-${esc(simForEvent(full))}"><div><p class="home-next-label">Avis</p><h1 class="page-title review-race-name">${esc(full.name)}</h1></div><div class="review-page-actions">${button('open','Voir la course',`data-id="${esc(full.id)}"`,'secondary-button')}</div></div><section id="event-reviews" class="event-review-panel" aria-label="Avis"><p role="status">${hasReview?'Chargement des avis…':'Les avis ne sont pas disponibles pour cet événement.'}</p></section>`,JSON.stringify([state.access,state.user?.id,state.community?.id,full.id,'reviews']));
+    const panel=app.querySelector('#event-reviews');
+    const focus=state.reviewFocusRequested===true;state.reviewFocusRequested=false;
+    if(hasReview)void mountEventReview(panel,full.id).then(()=>{
+      if(!panel.isConnected)return;
+      if(!panel.childNodes.length){const empty=document.createElement('p');empty.textContent='Les avis ne sont pas disponibles pour cet événement.';panel.append(empty);}
+      if(focus){panel.tabIndex=-1;panel.focus({preventScroll:true});}
+    });
+    notifyRender();return;
+  }
   // The race as shown: on an official race, the pilots and crews of the chosen communities only.
   const {shown:event,present,chosen}=communityView(full);
   const now=Date.now();
@@ -284,15 +301,13 @@ export function renderEvent(message=''){
   const panorama=solo?'':endurancePanoramaClass(event,sim);
   const detailContent=`<div class="race-card-top endurance-detail-content"><div class="race-head"><div class="endurance-detail-meta">${raceDate}${badges}</div><h1 class="event-title event-name">${esc(event.name)}</h1><span class="race-meta">${esc(circuitLabel(event.circuit,game))}</span>${raceInfoChips(event)}</div></div>`;
   const header=solo?`<div class="race-card-top"><div class="race-side">${raceDateBlock(event,!next&&!undated.length)}${badges}</div><div class="race-head"><h1 class="event-title event-name">${esc(event.name)}</h1><span class="race-meta">${(event.rounds||[]).length>1?soloCardMeta(event):`<strong class="solo-header-circuit">${soloCardMeta(event)}</strong>`}${!isStream(event)?soloHeaderTime(event,next):''}</span>${soloHeaderChips(event,{icons:Boolean(tdzArtwork)})}</div>${eventTypePanel(event)}</div>${isSolo(event)&&soloEventDetails(event)?`<div class="race-header-footer">${soloEventDetails(event)}</div>`:''}`:`<div class="endurance-detail-hero">${enduranceHeader(event,sim)}${circuitVisual(event.circuit)}${panorama?detailContent:''}</div>${panorama?'':detailContent}`;
-  const markup=`<div class="event-header event-header-compact race-header event-type-${event.eventType||'private'}${solo?` is-solo-${event.access||'open'} sim-${simForEvent(event)}`:` is-endurance-detail endurance-sim-${sim}${panorama}`}${isGrindfest(event)?' is-gridfest':''}${tdzArtwork}"${solo?` data-race-kind="${calendarType(event)}"`:''} data-event-id="${event.id}">${header}</div><div id="crew-builder-root"></div>${message?`<p class="creation-success" role="status">${esc(message)}</p>`:''}<div class="race-controls">${communityFilter(present,chosen)}<span class="race-controls-actions">${helpContext(isGrindfest(event)?'grindfest':simForEvent(event)==='acrally'?'rally':isSolo(event)?'solo':'race')}${memo?`<a class="secondary-button" href="${esc(memo)}">Fiche mémo</a>`:''}${shareAction}${eventActions}</span></div>${gate||`${categoryEntryBar(full)}${categoryEntryBoard(event)}${soloPasswordBlock(full)}${starts}${isStream(event)?'':absencesSection(event,!!(next||undated.length))}`}`;
   const hasReview=state.eventReviews && !isStream(event) && !event.schedulePending && !event.officialScheduleStatus && (event.departures||[]).some(d=>!d.tbd&&d.startsAt<=now);
+  const markup=`<div class="event-header event-header-compact race-header event-type-${event.eventType||'private'}${solo?` is-solo-${event.access||'open'} sim-${simForEvent(event)}`:` is-endurance-detail endurance-sim-${sim}${panorama}`}${isGrindfest(event)?' is-gridfest':''}${tdzArtwork}"${solo?` data-race-kind="${calendarType(event)}"`:''} data-event-id="${event.id}">${header}</div><div id="crew-builder-root"></div>${message?`<p class="creation-success" role="status">${esc(message)}</p>`:''}<div class="race-controls">${communityFilter(present,chosen)}<span class="race-controls-actions">${helpContext(isGrindfest(event)?'grindfest':simForEvent(event)==='acrally'?'rally':isSolo(event)?'solo':'race')}${memo?`<a class="secondary-button" href="${esc(memo)}">Fiche mémo</a>`:''}${hasReview?`<a class="secondary-button" data-review-link href="${esc(eventHash(event.id,{view:'reviews'}))}" hidden>Avis</a>`:''}${shareAction}${eventActions}</span></div>${gate||`${categoryEntryBar(full)}${categoryEntryBoard(event)}${soloPasswordBlock(full)}${starts}${isStream(event)?'':absencesSection(event,!!(next||undated.length))}`}`;
   // User-driven actions and mounted forms keep their full render lifecycle. Reviews have independent data.
-  const interactive=state.busy||message||state.registrationOpen.size||state.crewManagementOpen.size||state.pendingCrewJoin||app.querySelector('[data-crew-builder-panel],.event-review-panel')||[...app.querySelectorAll('form')].some(form=>!form.closest('[hidden],details:not([open])'));
-  if(hasReview||interactive)invalidateStaticHtml(app);
+  const interactive=state.busy||message||state.registrationOpen.size||state.crewManagementOpen.size||state.pendingCrewJoin||app.querySelector('[data-crew-builder-panel]')||[...app.querySelectorAll('form')].some(form=>!form.closest('[hidden],details:not([open])'));
+  if(interactive)invalidateStaticHtml(app);
   commitStaticHtml(app,markup,JSON.stringify([state.access,state.user?.id,state.community?.id,state.permissions,state.manager,event.id]),{regions:'.event-header,.race-controls,.departure-accordion > .departure-fold,.past-departures-fold'});
-  if(hasReview) {
-    const panel=document.createElement('section'); panel.className='event-review-panel'; app.append(panel); mountEventReview(panel,event.id);
-  }
+  if(hasReview)void syncReviewLink(app,event.id);
   if(days.length)syncPlanning(app);
   notifyRender();
 }
