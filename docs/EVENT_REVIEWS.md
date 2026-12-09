@@ -27,6 +27,16 @@ La synthèse `GET /api/event-reviews/feed` est paginée (50 par réponse), limit
 
 La conservation à 90 jours ne peut pas restaurer des discussions déjà purgées.
 
+## Avis sur le stream
+
+Code : `server/stream-reviews.mjs` (règles communes dans `server/review-rules.mjs`), migration 0117, test
+`tests/stream-reviews-api.test.mjs`. Un stream (événement `stream`, ou course dont un équipage a « Je streame ce départ »)
+se note par tous les membres de la communauté sauf le streamer, pilotes compris. Onglets « Course » et « 📺 Stream » sur la
+page Avis : un pilote arrive sur la course, un viewer sur le stream. Jamais mélangé avec la moyenne des pilotes.
+Pas de cloche ni de réponses. Ouverture à la fin du stream (heure de fin donnée, sinon 2 h après le début ; fin de course
++ 30 min pour une course streamée), 7 jours pour noter, lecture 90 jours puis suppression (passage de maintenance).
+La synthèse renvoie `streams` (première page des récentes) : « Noter le stream » sous la carte et dans le cadre Avis.
+
 ## Tester sur dev
 
 Dev n'a pas de Cron Trigger. Un gestionnaire de plateforme lance les deux passages à la main : Administration →
