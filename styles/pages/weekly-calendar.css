@@ -522,3 +522,6 @@ html[data-game] #app .tdz-agenda button.race-card.agenda-endurance :is(.race-sta
     width: auto;
   }
 }
+
+/* Finished races stay full-size and readable on all devices. Only desaturate the card, not the review link. */
+.week-block.is-past:not(.is-live) { filter: grayscale(.85); }
