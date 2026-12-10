@@ -2,6 +2,8 @@ import {test,expect} from '@playwright/test';
 import {weekStart} from '../../front/week-days.mjs';
 
 for(const width of [3440,2560,1920,1536,1440,1280,1024,768,430,390,375,360,320])test('TDZ Time Attack dev preview at '+width+'px',async({page})=>{
+  // The whole home, Time Attack and calendar tour: at 3440 px on the emulated iPhone it passes 30 s on a busy runner.
+  test.setTimeout(60000);
   await page.setViewportSize({width,height:900});
   const errors=[],writes=[];
   const oldStart=(weekStart(Date.now(),-1)+1)*86400000+18*3600000;

@@ -2,14 +2,12 @@ import {body, fail, json, id, communityName, rateLimit} from './core.mjs';
 import {eventById, eventVisible, can} from './api-shared.mjs';
 import {requirePermission} from './access.mjs';
 import {isGrindfest, streamersOf, assignStreamerWaitlist} from '../shared/grindfest.mjs';
-import {isStream} from '../shared/stream.mjs';
 import {simForEvent} from '../shared/catalog.mjs';
 import {isDevelopment} from './dev-environment.mjs';
+import {streamFeed} from './stream-reviews.mjs';
 
-export const REVIEW_WINDOW = 7 * 86400000;
-export const REVIEW_GRACE = 30 * 60000;
-export const REVIEW_REPLY_WINDOW = 30 * 86400000;
-export const REVIEW_RETENTION = 90 * 86400000;
+export {REVIEW_WINDOW, REVIEW_GRACE, REVIEW_REPLY_WINDOW, REVIEW_RETENTION, reviewOpensAt, validateReview} from './review-rules.mjs';
+import {REVIEW_WINDOW, REVIEW_GRACE, REVIEW_REPLY_WINDOW, REVIEW_RETENTION, reviewOpensAt, validateReview} from './review-rules.mjs';
 const PAGE_SIZE=20;
 const SOLICIT_BATCH=5, SOLICIT_SCAN=25;
 const pageOffset = request => Math.max(0,Math.min(100000,Math.floor(Number(new URL(request.url).searchParams.get('offset'))||0)));
@@ -22,15 +20,6 @@ export function validateReply(input) {
 }
 const parse = (value, fallback) => {try {return typeof value==='string'?JSON.parse(value):value??fallback;} catch {return fallback;}};
 const all = async (env,sql,...params) => (await env.DB.prepare(sql).bind(...params).all()).results || [];
-
-export function reviewOpensAt(event) {
-  if (event.schedule_pending || event.official_schedule_status || isStream(event)) return null;
-  const departures=parse(event.departures,[]);
-  const starts=departures.filter(d=>!d.tbd && Number.isFinite(d.startsAt) && d.startsAt>0).map(d=>d.startsAt);
-  const duration=Number(event.duration_minutes)||Number(event.duration_hours)*60;
-  if (!starts.length || !Number.isFinite(duration) || duration<=0) return null;
-  return Math.max(...starts)+duration*60000+REVIEW_GRACE;
-}
 
 export function eligibleReviewUsers(event, rows) {
   const real=new Set(parse(event.departures,[]).filter(d=>!d.tbd && Number.isFinite(d.startsAt) && d.startsAt>0).map(d=>d.id));
@@ -55,14 +44,6 @@ export function eligibleReviewUsers(event, rows) {
     });
   }
   return [...users];
-}
-
-export function validateReview(input) {
-  if (typeof input?.rating!=='number' || !Number.isInteger(input.rating*2) || input.rating<0.5 || input.rating>5) fail(400,'Choisis une note de 0,5 à 5 étoiles, par demi-étoile.');
-  if (input.comment!=null && typeof input.comment!=='string') fail(400,'Commentaire invalide.');
-  const comment=(input.comment||'').trim();
-  if ([...comment].length>1000) fail(400,'Le commentaire est limité à 1000 caractères.');
-  return {rating:input.rating,comment};
 }
 
 // Bounded maintenance: indexed recent starts only; one atomic snapshot and one notification per eligible user.
@@ -178,7 +159,9 @@ async function reviewFeed(env,request,actor,community,admin,offset) {
       activity:retained&&visible?row.activity||row.opens_at:row.opens_at,
       preview:retained&&visible&&row.message?{author:row.author,text:[...row.message].slice(0,140).join('')}:null});
   }
-  return json({items,more:rows.length>size,nextOffset:offset+size});
+  // The streams the member may rate or read (« Avis sur le stream »), with the first page of recent races only.
+  const streams=mode==='recent'&&!offset?await streamFeed(env,actor,community,admin):[];
+  return json({items,streams,more:rows.length>size,nextOffset:offset+size});
 }
 
 export async function eventReviewsApi(path,method,request,env,actor,community) {
