@@ -5,7 +5,7 @@ import {parisMonth} from '../../shared/season.mjs';
 import {parisDay} from '../week-days.mjs';
 import {parseLap,lapLabel,rankLaps,formatLapInput} from '../../shared/time-attack.mjs';
 import {avatarUrl} from '../profile-avatar.mjs';
-import {roleStyle,roleTextStyle,initials} from '../discord-display-identity.mjs';
+import {roleTextStyle,initials} from '../discord-display-identity.mjs';
 import {previews,note,prepareFiles} from './time-attack-media.mjs';
 
 const sample=[80817,80916,81072,81140,82120,82700,83115,83680,83860,84251,84502,84947].map((ms,i)=>({id:'demo-'+i,name:'Pilote '+String(i+1).padStart(2,'0'),ms}));
@@ -53,7 +53,7 @@ return `<details class="ta-manage" ${openManage?'open':''}><summary>Préparer un
 function driverAvatar(row){
  const profile=row.id==='self'?{...state.user,...row,id:state.user?.id}:row;
  const src=avatarUrl(profile,false),letters=initials(row.name);
- return '<span class="ta-avatar" aria-hidden="true"'+roleStyle(row)+'><span>'+esc(letters)+'</span>'+(src?'<img loading="lazy" decoding="async" src="'+esc(src)+'" alt="" referrerpolicy="no-referrer">':'')+'</span>';
+ return '<span class="ta-avatar" aria-hidden="true"><span>'+esc(letters)+'</span>'+(src?'<img loading="lazy" decoding="async" src="'+esc(src)+'" alt="" referrerpolicy="no-referrer">':'')+'</span>';
 }
 // Failed avatar images reveal the initials underneath, without another request.
 app.addEventListener('error',event=>{if(event.target.matches?.('.ta-avatar img'))event.target.remove();},true);

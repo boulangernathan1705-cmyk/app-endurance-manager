@@ -490,4 +490,3 @@ html:has(.ta-live),body:has(.ta-live) {overflow-x:clip}
   #app .ta-live .ta-challenge .ta-row .ta-pos {font-size:18px}
 }
 
-#app .ta-avatar[style]::after{content:'';position:absolute;inset:0;border:1px solid var(--pilot-role-color);border-radius:inherit;pointer-events:none}

@@ -1,10 +1,6 @@
 import {avatarUrl} from './profile-avatar.mjs';
 // Scoped to discussions and Time Attack.
 export const roleColor=row=>/^#[0-9a-f]{6}$/i.test(row?.roleColor||'')?row.roleColor:'';
-export function roleStyle(row) {
-  const color=roleColor(row);
-  return color?' style="--pilot-role-color:'+color+'"':'';
-}
 export function roleTextStyle(row) {
   const color=roleColor(row);
   if(!color)return '';

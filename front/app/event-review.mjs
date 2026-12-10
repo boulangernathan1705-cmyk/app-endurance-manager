@@ -1,9 +1,9 @@
 import {api} from './api-client.mjs';
 import {esc,state} from './core.mjs';
-import {initials,roleStyle,roleTextStyle,reviewAvatarUrl} from '../discord-display-identity.mjs';
+import {initials,roleTextStyle,reviewAvatarUrl} from '../discord-display-identity.mjs';
 function reviewIdentity(row,tag='') {
   const src=reviewAvatarUrl(row,state.user);
-  return '<span class="review-identity"><span class="review-avatar" aria-hidden="true"'+roleStyle(row)+'><span>'+esc(initials(row.author))+'</span>'+(src?'<img loading="lazy" decoding="async" src="'+esc(src)+'" alt="" referrerpolicy="no-referrer">':'')+'</span><strong'+roleTextStyle(row)+'>'+esc(row.author)+'</strong>'+tag+'</span>';
+  return '<span class="review-identity"><span class="review-avatar" aria-hidden="true"><span>'+esc(initials(row.author))+'</span>'+(src?'<img loading="lazy" decoding="async" src="'+esc(src)+'" alt="" referrerpolicy="no-referrer">':'')+'</span><strong'+roleTextStyle(row)+'>'+esc(row.author)+'</strong>'+tag+'</span>';
 }
 document.addEventListener('error',event=>{if(event.target.matches?.('.review-avatar img'))event.target.remove();},true);
 
