@@ -45,7 +45,8 @@ const done={PUT:'Ton avis a été enregistré.',DELETE:'Ton avis a été supprim
 
 // Renders the panel. With refresh, a failed read is thrown to the caller (the action itself succeeded);
 // otherwise the panel stays empty. Every outcome replaces the previous content: nothing stale stays on screen.
-export async function mountEventReview(panel,eventId,{refresh=false}={}) {
+// With onDone (the Avis page), only the form is drawn: the page shows the marks and the comments itself.
+export async function mountEventReview(panel,eventId,{refresh=false,onDone=null}={}) {
   const path='/api/events/'+encodeURIComponent(eventId)+'/review';
   if(refresh)threadCache=null;
   const token={};renders.set(panel,token);
@@ -57,10 +58,12 @@ export async function mountEventReview(panel,eventId,{refresh=false}={}) {
   if(!data.canReadThreads)threadCache=null;
   if (!data.available) return;
   if (!data.canVote && !data.own && data.average==null && !data.canReadThreads && !data.archived) return;
-  panel.innerHTML=(data.average!=null?`<p class="event-review-average"><span aria-hidden="true">★</span> <strong>${Number(data.average).toFixed(1).replace('.',',')}/5</strong> · ${data.count} avis</p>`:'');
-  if(data.archived)panel.insertAdjacentHTML('beforeend','<p>Discussion archivée. Seules les statistiques anonymes sont conservées.</p>');
+  if(onDone)panel.replaceChildren();
+  else panel.innerHTML=(data.average!=null?`<p class="event-review-average"><span aria-hidden="true">★</span> <strong>${Number(data.average).toFixed(1).replace('.',',')}/5</strong> · ${data.count} avis</p>`:'');
+  if(data.archived&&!onDone)panel.insertAdjacentHTML('beforeend','<p>Discussion archivée. Seules les statistiques anonymes sont conservées.</p>');
   // After a change, the panel is drawn again; the outcome is said below it, also when the read failed.
   const after=async(method)=>{
+    if(onDone)return onDone(method);
     let message=done[method];
     try {await mountEventReview(panel,eventId,{refresh:true});}
     catch {message+=' Actualise la page pour voir la mise à jour.';}
@@ -79,7 +82,7 @@ export async function mountEventReview(panel,eventId,{refresh=false}={}) {
       };
       panel.append(button,status);
     }
-    mountThreads(panel,path,data);
+    if(!onDone)mountThreads(panel,path,data);
     return;
   }
   panel.insertAdjacentHTML('beforeend',`<form class="event-review-form"><fieldset><legend>Comment as-tu trouvé cet événement ?</legend>
@@ -113,7 +116,7 @@ export async function mountEventReview(panel,eventId,{refresh=false}={}) {
   };
   form.addEventListener('submit',e=>{e.preventDefault();if(picker.chosen())void save('PUT');});
   form.querySelector('[data-delete-review]')?.addEventListener('click',()=>{if(confirm('Supprimer ton avis et ses réponses ?'))void save('DELETE');});
-  mountThreads(panel,path,data);
+  if(!onDone)mountThreads(panel,path,data);
 }
 
 // The race page's « Avis » button: shown once the summary says there is something to give or to read.
@@ -139,105 +142,99 @@ export async function syncReviewLink(root,eventId,{course=true,stream=false}={})
   showLink(root,label);
 }
 
-// The Avis page of an event: « Course » (the pilots) and « 📺 Stream » (every member), never mixed.
-// A pilot lands on the race, a viewer on the stream.
-export async function mountReviewPage(root,eventId,{course,stream,focus=false}){
-  const racePanel=root.querySelector('#event-reviews'), livePanel=root.querySelector('#stream-reviews'), tabs=root.querySelector('.review-tabs');
+// The Avis page of an event: the marks stay apart at the top (« Course », « 📺 Stream »), one button
+// opens each form, then every comment in one list, newest first, tagged « pilote » or « stream ».
+export async function mountReviewPage(root,eventId,{course,stream,focus=false,message=''}){
+  const panel=root.querySelector('#event-reviews');
+  const token={};if(panel)renders.set(panel,token);
   const [race,live]=await Promise.all([course?api(coursePath(eventId)).catch(()=>null):null,stream?api(streamPath(eventId)).catch(()=>null):null]);
-  if(!racePanel?.isConnected)return;
+  if(!panel?.isConnected||renders.get(panel)!==token)return;
   const raceOk=readable(race), liveOk=!!live?.available;
-  if(!raceOk&&!liveOk){racePanel.innerHTML='<p>Les avis ne sont pas disponibles pour cet événement.</p>';return;}
-  const show=kind=>{
-    racePanel.hidden=kind!=='course';livePanel.hidden=kind!=='stream';
-    tabs.querySelectorAll('[data-review-tab]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.reviewTab===kind)));
+  if(!raceOk&&!liveOk){panel.innerHTML='<p>Les avis ne sont pas disponibles pour cet événement.</p>';return;}
+  const mark=(name,data)=>'<div class="review-mark"><span>'+name+'</span><p>'+(data.average!=null?'<strong><span aria-hidden="true">★</span> '+Number(data.average).toFixed(1).replace('.',',')+'</strong> · '+data.count+' avis':'Pas encore de note')+'</p></div>';
+  const forms=[
+    raceOk&&race.canVote?{kind:'course',label:race.own?'Modifier mon avis':'Donner mon avis',pending:!race.own}:null,
+    liveOk&&live.canVote?{kind:'stream',label:live.own?'Modifier ma note du stream':'Noter le stream',pending:!live.own}:null,
+  ].filter(Boolean);
+  const primary=forms.find(form=>form.pending);
+  panel.innerHTML='<div class="review-marks">'+(raceOk?mark('Course',race):'')+(liveOk?mark('📺 Stream',live):'')+'</div>'
+    +(raceOk&&race.archived?'<p>Discussion archivée. Seules les statistiques anonymes sont conservées.</p>':'')
+    +(liveOk&&!live.canVote&&live.own?'<p>Ta note du stream : '+formatRating(live.own.rating)+'/5</p>':'')
+    +(forms.length?'<div class="event-review-actions review-buttons">'+forms.map(form=>'<button type="button" class="'+(form===primary?'primary-button':'secondary-button')+'" data-review-form="'+form.kind+'" aria-expanded="false">'+esc(form.label)+'</button>').join('')+'</div>':'')
+    +'<div class="review-form-host"></div>';
+  const host=panel.querySelector('.review-form-host');
+  if(message){const note=document.createElement('p');note.setAttribute('role','status');note.textContent=message;host.before(note);}
+  // After a change, the whole page is read again: the marks, the buttons and the list stay in step.
+  const reload=method=>mountReviewPage(root,eventId,{course,stream,message:done[method]});
+  const open=kind=>{
+    const button=panel.querySelector('[data-review-form="'+kind+'"]'), shut=button?.getAttribute('aria-expanded')==='true';
+    panel.querySelectorAll('[data-review-form]').forEach(b=>b.setAttribute('aria-expanded','false'));
+    host.replaceChildren();
+    if(shut)return;
+    button?.setAttribute('aria-expanded','true');
+    if(kind==='course')void mountEventReview(host,eventId,{onDone:reload});else mountStreamForm(host,streamPath(eventId),live,reload);
   };
-  if(raceOk&&liveOk){
-    const label=(name,data)=>esc(name)+(data.count?' <small>'+esc([stars(data),data.count].filter(Boolean).join(' · '))+'</small>':'');
-    tabs.innerHTML='<button type="button" class="secondary-button" data-review-tab="course">'+label('Course',race)+'</button><button type="button" class="secondary-button" data-review-tab="stream">'+label('📺 Stream',live)+'</button>';
-    tabs.hidden=false;
-    tabs.querySelectorAll('[data-review-tab]').forEach(button=>button.onclick=()=>show(button.dataset.reviewTab));
-  }
-  const first=liveOk&&(!raceOk||!(race.canVote||race.own))?'stream':'course';
-  if(raceOk)void mountEventReview(racePanel,eventId);else racePanel.replaceChildren();
-  if(liveOk)void mountStreamReview(livePanel,eventId);
-  show(first);
-  if(focus){const panel=first==='stream'?livePanel:racePanel;panel.tabIndex=-1;panel.focus({preventScroll:true});}
+  panel.querySelectorAll('[data-review-form]').forEach(button=>button.onclick=()=>open(button.dataset.reviewForm));
+  if(primary&&!message)open(primary.kind);
+  else if(raceOk&&!race.canVote&&race.own)void mountEventReview(host,eventId,{onDone:reload});
+  mountThreads(panel,coursePath(eventId),raceOk?race:{},{
+    stream:liveOk?{path:streamPath(eventId),data:live}:null,
+    hint:raceOk&&!race.canReadThreads&&race.canVote?'Donne ton avis pour lire les commentaires des pilotes.':'',
+  });
+  if(focus){panel.tabIndex=-1;panel.focus({preventScroll:true});}
 }
 
-// « Avis sur le stream »: a mark and a comment, no replies. Comments first, then the marks alone.
-export async function mountStreamReview(panel,eventId){
-  const path=streamPath(eventId);
-  let data;
-  try{data=await api(path);}catch{panel.replaceChildren();return;}
-  if(!panel.isConnected)return;
-  panel.replaceChildren();
-  if(!data.available){panel.innerHTML='<p>Les avis sur ce stream sont clos.</p>';return;}
-  if(data.average!=null)panel.insertAdjacentHTML('beforeend',`<p class="event-review-average"><span aria-hidden="true">★</span> <strong>${Number(data.average).toFixed(1).replace('.',',')}/5</strong> · ${data.count} avis</p>`);
-  const after=async message=>{await mountStreamReview(panel,eventId);if(panel.isConnected){const note=document.createElement('p');note.setAttribute('role','status');note.textContent=message;panel.append(note);}};
-  if(!data.canVote&&data.own)panel.insertAdjacentHTML('beforeend',`<p>Ton avis : ${formatRating(data.own.rating)}/5</p>`);
-  if(data.canVote){
-    panel.insertAdjacentHTML('beforeend',`<form class="event-review-form"><fieldset><legend>Comment as-tu trouvé le stream ?</legend>
-      <div class="event-review-picker">
-        <p class="event-review-score"><strong data-rating-value></strong><span> / 5</span></p>
-        <div class="event-review-stars" aria-hidden="true">${[1,2,3,4,5].map(starMarkup).join('')}</div>
-        <input type="range" name="rating" min="0.5" max="5" step="0.5" value="0.5" aria-label="Note sur 5 étoiles">
-        <div class="event-review-scale"><span>Insatisfait</span><span>Excellent</span></div>
-      </div></fieldset>
-      <label>Commentaire (facultatif)<textarea name="comment" maxlength="1000" rows="3" placeholder="L’ambiance, les explications, l’image…">${esc(data.own?.comment||'')}</textarea></label>
-      <small class="event-review-visibility">Ton avis est visible avec ton pseudo par la communauté.</small>
-      <div class="event-review-actions"><button class="primary-button" type="submit">${data.own?'Modifier mon avis':'Publier mon avis'}</button>${data.own?'<button class="secondary-button" type="button" data-delete-review>Supprimer mon avis</button>':''}<span role="status"></span></div></form>`);
-    const form=panel.querySelector('form'),status=form.querySelector('[role=status]');
-    const picker=bindRatingPicker(form,data.own?.rating??null);
-    form.addEventListener('input',()=>{form.dataset.reviewDirty='true';});
-    const save=async method=>{
-      form.dataset.reviewPending='true';
-      const buttons=[...form.querySelectorAll('button')];buttons.forEach(b=>b.disabled=true);status.textContent='';
-      try{await api(path,method,method==='PUT'?{rating:Number(form.elements.rating.value),comment:form.elements.comment.value}:undefined);}
-      catch(error){status.textContent=error.message;delete form.dataset.reviewPending;buttons.forEach(b=>b.disabled=b.type==='submit'&&!picker.chosen());return;}
-      await after(done[method]);
-    };
-    form.addEventListener('submit',e=>{e.preventDefault();if(picker.chosen())void save('PUT');});
-    form.querySelector('[data-delete-review]')?.addEventListener('click',()=>{if(confirm('Supprimer ton avis ?'))void save('DELETE');});
-  }
-  const section=document.createElement('section');section.className='event-review-threads';
-  section.innerHTML='<h3>Avis sur le stream</h3><div class="event-review-thread-list"></div>';
-  panel.append(section);
-  const list=section.lastElementChild;
-  const date=value=>new Intl.DateTimeFormat('fr-FR',{dateStyle:'short',timeStyle:'short'}).format(new Date(value));
-  async function load(offset=0){
-    if(!offset)list.textContent='Chargement…';
-    try{
-      const page=await api(path+'/list?offset='+offset);
-      if(!list.isConnected)return;
-      if(!offset)list.replaceChildren();
-      list.querySelector('[data-more]')?.remove();
-      if(!offset&&!page.reviews.length)list.textContent='Aucun avis pour le moment.';
-      for(const review of page.reviews){
-        const article=document.createElement('article');article.className='event-review-thread';
-        article.innerHTML='<div class="event-review-thread-head"><strong>'+esc(review.author)+(review.pilot?' <span class="review-pilot-tag">pilote</span>':'')+'</strong><span class="event-review-thread-rating">★ '+formatRating(review.rating)+'/5</span></div><small>'+esc(date(review.createdAt))+'</small>'+(review.comment?'<p>'+esc(review.comment)+'</p>':'');
-        if(review.canDelete&&!review.mine){
-          const remove=document.createElement('button');remove.type='button';remove.className='link-button';remove.textContent='Supprimer';
-          remove.onclick=async()=>{if(!confirm('Supprimer cet avis ?'))return;remove.disabled=true;try{await api(path+'/'+encodeURIComponent(review.key),'DELETE');article.remove();}catch(error){remove.disabled=false;alert(error.message);}};
-          const actions=document.createElement('div');actions.className='event-review-actions';actions.append(remove);article.append(actions);
-        }
-        list.append(article);
-      }
-      if(page.more){const more=document.createElement('button');more.type='button';more.className='link-button';more.dataset.more='';more.textContent='Voir plus';more.onclick=()=>load(offset+20);list.append(more);}
-    }catch(error){if(list.isConnected&&!offset)list.textContent=error.message;}
-  }
-  void load();
+// The stream's form: a mark and a comment, no replies.
+function mountStreamForm(host,path,data,onDone){
+  host.insertAdjacentHTML('beforeend',`<form class="event-review-form"><fieldset><legend>Comment as-tu trouvé le stream ?</legend>
+    <div class="event-review-picker">
+      <p class="event-review-score"><strong data-rating-value></strong><span> / 5</span></p>
+      <div class="event-review-stars" aria-hidden="true">${[1,2,3,4,5].map(starMarkup).join('')}</div>
+      <input type="range" name="rating" min="0.5" max="5" step="0.5" value="0.5" aria-label="Note sur 5 étoiles">
+      <div class="event-review-scale"><span>Insatisfait</span><span>Excellent</span></div>
+    </div></fieldset>
+    <label>Commentaire (facultatif)<textarea name="comment" maxlength="1000" rows="3" placeholder="L’ambiance, les explications, l’image…">${esc(data.own?.comment||'')}</textarea></label>
+    <small class="event-review-visibility">Ton avis est visible avec ton pseudo par la communauté.</small>
+    <div class="event-review-actions"><button class="primary-button" type="submit">${data.own?'Modifier mon avis':'Publier mon avis'}</button>${data.own?'<button class="secondary-button" type="button" data-delete-review>Supprimer mon avis</button>':''}<span role="status"></span></div></form>`);
+  const form=host.querySelector('form'),status=form.querySelector('[role=status]');
+  const picker=bindRatingPicker(form,data.own?.rating??null);
+  form.addEventListener('input',()=>{form.dataset.reviewDirty='true';});
+  const save=async method=>{
+    form.dataset.reviewPending='true';
+    const buttons=[...form.querySelectorAll('button')];buttons.forEach(b=>b.disabled=true);status.textContent='';
+    try{await api(path,method,method==='PUT'?{rating:Number(form.elements.rating.value),comment:form.elements.comment.value}:undefined);}
+    catch(error){status.textContent=error.message;delete form.dataset.reviewPending;buttons.forEach(b=>b.disabled=b.type==='submit'&&!picker.chosen());return;}
+    await onDone(method);
+  };
+  form.addEventListener('submit',e=>{e.preventDefault();if(picker.chosen())void save('PUT');});
+  form.querySelector('[data-delete-review]')?.addEventListener('click',()=>{if(confirm('Supprimer ton avis ?'))void save('DELETE');});
 }
 
-function mountThreads(panel,path,data){
-  if(!data.canReadThreads)return;
+// The comments of the pilots and, on the Avis page, of the stream, in one list: newest first, then
+// « Voir plus ». With both, filters « Tous / Pilotes / Stream » and a tag next to each name.
+function mountThreads(panel,path,data,{stream=null,hint=''}={}){
+  const courseOn=!!data.canReadThreads;
+  if(!courseOn&&!stream){if(hint)panel.insertAdjacentHTML('beforeend','<p>'+esc(hint)+'</p>');return;}
   const scope=threadScope(path,data);
-  if(threadCache?.scope!==scope)threadCache={scope,path,pages:new Map(),mode:'comments',offset:0};
+  if(threadCache?.scope!==scope)threadCache={scope,path,pages:new Map(),mode:'comments',filter:'all'};
   const cache=threadCache;
+  const both=courseOn&&!!stream;
+  let filter=both?cache.filter:courseOn?'course':'stream';
   const section=document.createElement('section');section.className='event-review-threads';
   // Comments first; the ratings without a comment come on request, below them.
-  section.innerHTML='<h3>Commentaires</h3>'+(data.replyClosed?'<p>Les réponses sont closes.</p>':'')+'<div class="event-review-thread-list"></div>';
+  section.innerHTML='<h3>Commentaires</h3>'
+    +(both?'<div class="after-race-filters review-filters" role="group" aria-label="Filtrer les commentaires">'+[['all','Tous'],['course','Pilotes'],['stream','Stream']].map(([key,label])=>'<button type="button" class="secondary-button" data-review-filter="'+key+'">'+label+'</button>').join('')+'</div>':'')
+    +(hint?'<p>'+esc(hint)+'</p>':'')
+    +(courseOn&&data.replyClosed?'<p data-reply-closed>Les réponses sont closes.</p>':'')
+    +'<div class="event-review-thread-list"></div>';
   panel.append(section);
   const list=section.lastElementChild;
+  const syncFilters=()=>{
+    section.querySelectorAll('[data-review-filter]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.reviewFilter===filter)));
+    const closed=section.querySelector('[data-reply-closed]');if(closed)closed.hidden=filter==='stream';
+  };
+  section.querySelectorAll('[data-review-filter]').forEach(button=>button.onclick=()=>{filter=cache.filter=button.dataset.reviewFilter;syncFilters();void load();});
+  syncFilters();
   let mode=cache.mode,readToken=0;
   const date=value=>new Intl.DateTimeFormat('fr-FR',{dateStyle:'short',timeStyle:'short'}).format(new Date(value));
   const action=(label,run,cls='link-button')=>{const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=label;b.onclick=run;return b;};
@@ -316,35 +313,69 @@ function mountThreads(panel,path,data){
       if(page.more)host.append(action('Réponses suivantes',()=>showReplies(host,review,offset+20)));
     }catch(error){host.textContent=error.message;}
   }
-  async function load(offset=0){
-    const token=++readToken;cache.offset=offset;
-    section.firstElementChild.textContent=mode==='ratings'?'Notes sans commentaire':'Commentaires';
-    const key=mode+':'+offset;
-    list.textContent='Chargement…';
-    try{
-      if(!cache.pages.has(key))cache.pages.set(key,api(path+'/threads?mode='+mode+'&offset='+offset));
-      const page=await cache.pages.get(key);
-      if(token!==readToken||!list.isConnected)return;
-      list.replaceChildren();
-      if(!page.reviews.length)list.textContent=mode==='comments'?'Aucun commentaire pour le moment.':'Aucune note seule.';
-      for(const review of page.reviews){
-        const article=document.createElement('article');article.className='event-review-thread';
-        article.innerHTML='<div class="event-review-thread-head"><strong>'+esc(review.author)+'</strong><span class="event-review-thread-rating">★ '+formatRating(review.rating)+'/5</span></div><small>'+esc(date(review.createdAt))+'</small>'+(review.comment?'<p>'+esc(review.comment)+'</p>':'<p>Aucun commentaire.</p>');
-        const buttons=document.createElement('div');buttons.className='event-review-actions';article.append(buttons);
-        if(review.comment)heart(buttons,path+'/'+encodeURIComponent(review.key)+'/heart',review);
-        if(review.comment&&(review.replyCount||data.canReply)){
-          const replies=document.createElement('details');replies.className='event-review-replies';
-          replies.innerHTML='<summary>'+(review.replyCount?review.replyCount+' réponse'+(review.replyCount===1?'':'s')+(data.canReply?' · Répondre':''):'Répondre')+'</summary><div></div>';article.append(replies);
-          replies.addEventListener('toggle',()=>{if(replies.open)void showReplies(replies.lastElementChild,review);});
-        }
-        if(review.mine||review.canModerate)buttons.append(action('Supprimer le commentaire et ses réponses',e=>{if(confirm('Supprimer le commentaire et ses réponses ? La note est conservée.'))void mutate(path+'/'+encodeURIComponent(review.key)+'/comment','DELETE',undefined,()=>load(offset),e.currentTarget);}));
-        list.append(article);
-      }
-      if(offset)list.append(action('Avis précédents',()=>load(Math.max(0,offset-20))));
-      if(page.more)list.append(action('Avis suivants',()=>load(offset+20)));
-      else if(mode==='comments'&&data.count>offset+page.reviews.length)list.append(action('Voir les notes sans commentaire',()=>{mode=cache.mode='ratings';void load();}));
-      else if(mode==='ratings')list.append(action('Revenir aux commentaires',()=>{mode=cache.mode='comments';void load();}));
-    }catch(error){cache.pages.delete(key);if(token===readToken&&list.isConnected)list.textContent=error.message;}
+  const tag=kind=>both?' <span class="review-kind-tag review-kind-'+kind+'">'+(kind==='stream'?'stream':'pilote')+'</span>':'';
+  const head=review=>'<div class="event-review-thread-head"><strong>'+esc(review.author)+tag(review.kind)+'</strong><span class="event-review-thread-rating">★ '+formatRating(review.rating)+'/5</span></div><small>'+esc(date(review.createdAt))+'</small>';
+  function courseArticle(review){
+    const article=document.createElement('article');article.className='event-review-thread';
+    article.innerHTML=head(review)+(review.comment?'<p>'+esc(review.comment)+'</p>':'<p>Aucun commentaire.</p>');
+    const buttons=document.createElement('div');buttons.className='event-review-actions';article.append(buttons);
+    if(review.comment)heart(buttons,path+'/'+encodeURIComponent(review.key)+'/heart',review);
+    if(review.comment&&(review.replyCount||data.canReply)){
+      const replies=document.createElement('details');replies.className='event-review-replies';
+      replies.innerHTML='<summary>'+(review.replyCount?review.replyCount+' réponse'+(review.replyCount===1?'':'s')+(data.canReply?' · Répondre':''):'Répondre')+'</summary><div></div>';article.append(replies);
+      replies.addEventListener('toggle',()=>{if(replies.open)void showReplies(replies.lastElementChild,review);});
+    }
+    if(review.mine||review.canModerate)buttons.append(action('Supprimer le commentaire et ses réponses',e=>{if(confirm('Supprimer le commentaire et ses réponses ? La note est conservée.'))void mutate(path+'/'+encodeURIComponent(review.key)+'/comment','DELETE',undefined,()=>load(),e.currentTarget);}));
+    return article;
   }
-  void load(cache.offset);
+  function streamArticle(review){
+    const article=document.createElement('article');article.className='event-review-thread';
+    article.innerHTML=head(review)+(review.comment?'<p>'+esc(review.comment)+'</p>':'');
+    if(review.canDelete&&!review.mine){
+      const remove=action('Supprimer',async()=>{if(!confirm('Supprimer cet avis ?'))return;remove.disabled=true;try{await api(stream.path+'/'+encodeURIComponent(review.key),'DELETE');article.remove();}catch(error){remove.disabled=false;alert(error.message);}});
+      const actions=document.createElement('div');actions.className='event-review-actions';actions.append(remove);article.append(actions);
+    }
+    return article;
+  }
+  const fetchPage=(kind,offset)=>{
+    if(kind==='stream')return api(stream.path+'/list?mode='+mode+'&offset='+offset);
+    const key=mode+':'+offset;
+    if(!cache.pages.has(key))cache.pages.set(key,api(path+'/threads?mode='+mode+'&offset='+offset).catch(error=>{cache.pages.delete(key);throw error;}));
+    return cache.pages.get(key);
+  };
+  // Each source keeps its own place; a page merges what they return, newest first.
+  let cursor={},shown=0;
+  async function load(more=false){
+    const token=++readToken;
+    section.firstElementChild.textContent=mode==='ratings'?'Notes sans commentaire':'Commentaires';
+    if(!more){
+      cursor={};shown=0;
+      if(courseOn&&filter!=='stream')cursor.course={offset:0,more:true};
+      if(stream&&filter!=='course')cursor.stream={offset:0,more:true};
+      list.textContent='Chargement…';
+    }
+    const kinds=Object.keys(cursor).filter(kind=>cursor[kind].more);
+    try{
+      const pages=await Promise.all(kinds.map(kind=>fetchPage(kind,cursor[kind].offset)));
+      if(token!==readToken||!list.isConnected)return;
+      if(more)list.querySelector('[data-more]')?.remove();else list.replaceChildren();
+      const items=[];
+      kinds.forEach((kind,index)=>{const page=pages[index];cursor[kind].offset+=page.reviews.length;cursor[kind].more=!!page.more;items.push(...page.reviews.map(review=>({...review,kind})));});
+      items.sort((x,y)=>new Date(y.createdAt)-new Date(x.createdAt));
+      for(const review of items)list.append(review.kind==='stream'?streamArticle(review):courseArticle(review));
+      shown+=items.length;
+      if(!shown)list.textContent=mode==='comments'?'Aucun commentaire pour le moment.':'Aucune note seule.';
+      const total=(cursor.course?Number(data.count)||0:0)+(cursor.stream?Number(stream.data.count)||0:0);
+      let next=null;
+      if(Object.values(cursor).some(place=>place.more))next=action('Voir plus',()=>{next.disabled=true;void load(true);});
+      else if(mode==='comments'&&total>shown)next=action('Voir les notes sans commentaire',()=>{mode=cache.mode='ratings';void load();});
+      else if(mode==='ratings')next=action('Revenir aux commentaires',()=>{mode=cache.mode='comments';void load();});
+      if(next){next.dataset.more='';list.append(next);}
+    }catch(error){
+      if(token!==readToken||!list.isConnected)return;
+      if(more){const next=list.querySelector('[data-more]');if(next){next.disabled=false;next.textContent='Voir plus · '+error.message;}}
+      else list.textContent=error.message;
+    }
+  }
+  void load();
 }
