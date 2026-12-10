@@ -412,4 +412,3 @@
 .review-identity strong{overflow-wrap:anywhere;min-width:0}
 .review-avatar{position:relative;display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;border-radius:50%;overflow:hidden;background:var(--em-panel-2);color:var(--em-muted);font-size:12px;font-weight:800}
 .review-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.review-avatar[style]::after{content:'';position:absolute;inset:0;border:1px solid var(--pilot-role-color);border-radius:inherit;pointer-events:none}
