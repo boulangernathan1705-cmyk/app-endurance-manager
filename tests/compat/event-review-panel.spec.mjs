@@ -150,6 +150,10 @@ test('the Avis box links each race to its page and « Tout voir » opens the lis
   await expect(row.locator('.review-preview-author')).toHaveCSS('color','rgb(255, 255, 255)');
   await expect(row.locator('.after-race-preview-avatar')).not.toHaveAttribute('style',/./);
   await expect(row.locator('.after-race-preview-avatar img')).toHaveAttribute('src',item.preview.avatarUrl);
+  await expect(row.locator('.after-race-preview-avatar')).toHaveCSS('width','26px');
+  await expect(row.locator('.after-race-preview-avatar img')).toHaveCSS('width','22px');
+  await expect(row.locator('.after-race-preview-avatar img')).toHaveCSS('top','2px');
+  await expect(row.locator('.after-race-preview-avatar img')).toHaveCSS('object-fit','contain');
   await expect(row).toHaveAttribute('href','/lmu/#event='+item.id+'&view=reviews');
   await expect(page.getByRole('button',{name:/Actualiser/})).toHaveCount(0);
 });
