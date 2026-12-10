@@ -54,9 +54,13 @@ export async function streamFeed(env,actor,community,admin){
   const ids=JSON.stringify(rows.map(event=>event.id));
   const streamerRows=await all(env,`SELECT DISTINCT r.event_id,p.user_id FROM registrations r JOIN participants p ON p.id=r.participant_id
     WHERE r.event_id IN (SELECT value FROM json_each(?)) AND r.community_id=? AND r.stream_time<>'' AND COALESCE(r.status,'')<>'unavailable' AND p.user_id IS NOT NULL`,ids,community.id);
-  const summaries=new Map((await all(env,`SELECT event_id,COUNT(*) AS count,AVG(rating) AS average,MAX(updated_at) AS activity,SUM(CASE WHEN trim(comment)<>'' THEN 1 ELSE 0 END) AS comments,
-      SUM(CASE WHEN user_id=? THEN 1 ELSE 0 END) AS own FROM event_stream_reviews
-      WHERE event_id IN (SELECT value FROM json_each(?)) AND community_id=? GROUP BY event_id`,actor.user.id,ids,community.id)).map(row=>[row.event_id,row]));
+  const summaries=new Map((await all(env,`WITH scoped AS (SELECT r.* FROM event_stream_reviews r WHERE r.event_id IN (SELECT value FROM json_each(?)) AND r.community_id=?),
+      totals AS (SELECT event_id,COUNT(*) AS count,AVG(rating) AS average,MAX(updated_at) AS activity,SUM(CASE WHEN trim(comment)<>'' THEN 1 ELSE 0 END) AS comments,
+      SUM(CASE WHEN user_id=? THEN 1 ELSE 0 END) AS own FROM scoped GROUP BY event_id),
+      ranked AS (SELECT r.*,ROW_NUMBER() OVER(PARTITION BY event_id ORDER BY created_at DESC,review_key DESC) AS position FROM scoped r WHERE trim(comment)<>'')
+      SELECT t.*,r.comment AS message,r.created_at AS comment_activity,r.user_id,${displayName} AS author,m.discord_avatar,m.discord_role_color
+      FROM totals t LEFT JOIN ranked r ON r.event_id=t.event_id AND r.position=1 LEFT JOIN users u ON u.id=r.user_id
+      LEFT JOIN memberships m ON m.user_id=r.user_id AND m.community_id=r.community_id AND m.status='member'`,ids,community.id,actor.user.id)).map(row=>[row.event_id,row]));
   const items=[];
   for(const event of rows){
     const streamers=isStream(event)?new Set([event.created_by]):new Set(streamerRows.filter(row=>row.event_id===event.id).map(row=>row.user_id));
@@ -66,7 +70,8 @@ export async function streamFeed(env,actor,community,admin){
     const pending=at<opensAt+REVIEW_WINDOW&&!summary.own;
     if(!pending&&!Number(summary.count))continue;
     items.push({id:event.id,name:event.name,sim:simForEvent(event),game:simForEvent(event)==='iracing'?'iracing':'lmu',stream:true,
-      pending,opensAt,activity:summary.activity||opensAt,comments:Number(summary.comments||0),...stats(summary,admin)});
+      pending,opensAt,activity:summary.activity||opensAt,comments:Number(summary.comments||0),commentActivity:summary.comment_activity||0,
+      preview:summary.message?{author:summary.author,text:[...summary.message].slice(0,140).join(''),...publicIdentity(summary),mine:summary.user_id===actor.user.id}:null,...stats(summary,admin)});
   }
   return items;
 }
