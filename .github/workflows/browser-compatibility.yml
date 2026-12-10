@@ -19,7 +19,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # The browsers run side by side on four machines (about 5 min instead of 13 to 18 min on one machine).
+  # The browsers run side by side on six machines (Safari and the iPhone in two halves each).
   browsers:
     name: navigateur (${{ matrix.name }})
     strategy:
@@ -33,12 +33,20 @@ jobs:
           - name: firefox
             install: firefox
             projects: --project=firefox-desktop --project=firefox-mobile-viewport
-          - name: safari-desktop
+          # Safari and the iPhone are the slowest (10 to 12 min each): each one is split in two halves on two machines,
+          # same tests, side by side.
+          - name: safari-desktop-1
             install: webkit
-            projects: --project=webkit-desktop
-          - name: iphone
+            projects: --project=webkit-desktop --shard=1/2
+          - name: safari-desktop-2
             install: webkit
-            projects: --project=iphone-safari
+            projects: --project=webkit-desktop --shard=2/2
+          - name: iphone-1
+            install: webkit
+            projects: --project=iphone-safari --shard=1/2
+          - name: iphone-2
+            install: webkit
+            projects: --project=iphone-safari --shard=2/2
     # Playwright 1.55 is pinned in package-lock.json and does not support Ubuntu 26.04.
     runs-on: ubuntu-24.04
     timeout-minutes: 25
