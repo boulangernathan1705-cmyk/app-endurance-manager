@@ -219,6 +219,8 @@ test('desktop navigation hover stays on the individual tab at wide resolutions',
 
 
 test('account menu hover never creates a floating highlight at desktop scale',async({page})=>{
+  // Three full page loads at desktop widths: on the emulated iPhone (WebKit) this passes 30 s on a busy runner.
+  test.setTimeout(60000);
   const session={user:{id:'111111111111111111',name:'Pilote test',role:'admin',communityIntroSeen:true},access:'member',discordReady:true,permissions:['access','admin','crews'],combos:true,community:{id:'test',slug:'test',name:'Test',appearance:{}},communities:[]};
   await page.addInitScript(()=>{localStorage.setItem('endurance_manager_locale','fr');document.cookie='em_sim=lmu; Path=/';});
   await page.route('**/api/**',route=>{
