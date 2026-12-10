@@ -349,6 +349,8 @@
 .after-race-preview{font-size:var(--em-text-sm);line-height:1.35;display:flex;align-items:flex-start;gap:8px;min-width:0}
 .after-race-preview-text{min-width:0;flex:1;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 #app .after-race-preview-avatar{flex:0 0 26px;width:26px;height:26px;font-size:10px}
+#app .after-race-preview-avatar img{inset:2px;width:22px;height:22px;object-fit:contain;object-position:center;border-radius:50%}
+#app .after-race-preview-text{padding-top:3px}
 .after-race-filters{display:flex;flex-wrap:wrap;gap:4px}
 .after-race-filters [aria-pressed=true]{border-color:var(--em-accent);color:var(--em-accent)}
 .event-review-panel{scroll-margin-top:100px}
