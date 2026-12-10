@@ -4,6 +4,8 @@ import {weekStart} from '../../front/week-days.mjs';
 // One width per layout the test checks: side by side (2560), the 1536 case, between 980 and 1280, just above the
 // phone limit (760), phone, smallest phone.
 for(const width of [2560,1536,1024,768,390,320])test('TDZ Time Attack dev preview at '+width+'px',async({page})=>{
+  // The whole home, Time Attack and calendar tour: at the widest screen on the emulated iPhone it passes 30 s on a busy runner.
+  test.setTimeout(60000);
   await page.setViewportSize({width,height:900});
   const errors=[],writes=[];
   const oldStart=(weekStart(Date.now(),-1)+1)*86400000+18*3600000;
