@@ -98,6 +98,8 @@ test('every member, the streamer too, rates a stream, apart from the pilots, the
   assert.equal(list.length,3);
   assert.equal(list[0].comment,'Top','comments first');
   assert.equal(list.every(r=>!r.canDelete),true,'the streamer cannot delete the others');
+  assert.deepEqual((await call(DEV,BOB,'/api/events/live/stream-review/list?mode=comments')).data.reviews.map(r=>r.comment),['Top']);
+  assert.equal((await call(DEV,BOB,'/api/events/live/stream-review/list?mode=ratings')).data.reviews.length,2);
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM event_review_sessions').get().n,0,'no pilots session for a stream');
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM notifications").get().n,0,'no bell');
   // Admin moderation, then the author withdraws.

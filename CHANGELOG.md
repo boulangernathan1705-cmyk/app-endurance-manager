@@ -1,5 +1,12 @@
 # Nouveautés d'Endurance Manager
 
+## v3.0.6 — 10 décembre 2026
+
+### ✨ Nouveautés
+
+- **TDZ** · **Avis sur le stream** : tout le monde peut noter un stream, même sans rouler, streamer compris, pendant 7 jours. Sur la page Avis, la note de la course et celle du stream restent séparées ; les commentaires sont réunis dans une seule liste, avec les filtres Tous / Pilotes / Stream.
+- **Calendrier** et cadre **Avis** : une seule ligne par course, avec la note des pilotes et du stream ensemble.
+
 ## v3.0.5 — 9 décembre 2026
 
 ### ✨ Nouveautés

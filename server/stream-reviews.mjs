@@ -94,10 +94,13 @@ export async function streamReviewsApi(path,method,request,env,actor,community){
   if(match[2]==='list'){
     if(method!=='GET')fail(405,'Action indisponible.');
     const offset=pageOffset(request);
+    // ?mode=comments or ?mode=ratings (the marks alone); without it, comments first then the marks.
+    const mode=new URL(request.url).searchParams.get('mode');
+    const filter=mode==='comments'?"AND trim(r.comment)<>''":mode==='ratings'?"AND trim(r.comment)=''":'';
     const rows=await all(env,`SELECT r.review_key,r.user_id,r.rating,r.comment,r.created_at,${displayName} AS author,
       EXISTS(SELECT 1 FROM event_review_eligible x WHERE x.event_id=r.event_id AND x.community_id=r.community_id AND x.user_id=r.user_id) AS pilot
       FROM event_stream_reviews r JOIN users u ON u.id=r.user_id LEFT JOIN memberships m ON m.user_id=u.id AND m.community_id=r.community_id AND m.status='member'
-      WHERE r.event_id=? AND r.community_id=? ORDER BY trim(r.comment)='' ,r.created_at DESC,r.review_key LIMIT ? OFFSET ?`,...args,PAGE_SIZE+1,offset);
+      WHERE r.event_id=? AND r.community_id=? ${filter} ORDER BY trim(r.comment)='' ,r.created_at DESC,r.review_key LIMIT ? OFFSET ?`,...args,PAGE_SIZE+1,offset);
     return json({reviews:rows.slice(0,PAGE_SIZE).map(row=>({key:row.review_key,author:row.author,rating:row.rating,comment:row.comment,createdAt:row.created_at,
       pilot:!!row.pilot,mine:row.user_id===actor.user.id,canDelete:row.user_id===actor.user.id||admin})),more:rows.length>PAGE_SIZE});
   }
