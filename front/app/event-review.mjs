@@ -1,5 +1,11 @@
 import {api} from './api-client.mjs';
 import {esc,state} from './core.mjs';
+import {initials,roleStyle,roleTextStyle} from '../discord-display-identity.mjs';
+function reviewIdentity(row,tag='') {
+  const src=typeof row.avatarUrl==='string'&&/^https:\/\/cdn\.discordapp\.com\/avatars\/\d{15,22}\/(?:a_)?[a-f0-9]{32}\.png\?size=128$/i.test(row.avatarUrl)?row.avatarUrl:'';
+  return '<span class="review-identity"><span class="review-avatar" aria-hidden="true"'+roleStyle(row)+'><span>'+esc(initials(row.author))+'</span>'+(src?'<img loading="lazy" decoding="async" src="'+esc(src)+'" alt="" referrerpolicy="no-referrer">':'')+'</span><strong'+roleTextStyle(row)+'>'+esc(row.author)+'</strong>'+tag+'</span>';
+}
+document.addEventListener('error',event=>{if(event.target.matches?.('.review-avatar img'))event.target.remove();},true);
 
 const formatRating = value => Number(value).toLocaleString('fr-FR',{maximumFractionDigits:1});
 const starPath = 'M16 2.5 20 11 29.5 12.4 22.7 19 24.3 28.3 16 24 7.7 28.3 9.3 19 2.5 12.4 12 11Z';
@@ -298,7 +304,7 @@ function mountThreads(panel,path,data,{stream=null,hint=''}={}){
       const reload=()=>showReplies(host,review,offset);
       for(const reply of page.replies){
         const row=document.createElement('article');row.className='event-review-reply';
-        row.innerHTML='<strong>'+esc(reply.author)+'</strong><small>'+esc(date(reply.createdAt))+'</small><p>'+esc(reply.comment)+'</p>';
+        row.innerHTML=reviewIdentity(reply)+'<small>'+esc(date(reply.createdAt))+'</small><p>'+esc(reply.comment)+'</p>';
         const actions=document.createElement('div');actions.className='event-review-actions';row.append(actions);
         heart(actions,url+'/'+encodeURIComponent(reply.id)+'/heart',reply);
         if(data.canReply)actions.append(action('Répondre',()=>editor(row,url,'POST',reload,{replyTo:reply.id})));
@@ -314,7 +320,7 @@ function mountThreads(panel,path,data,{stream=null,hint=''}={}){
     }catch(error){host.textContent=error.message;}
   }
   const tag=kind=>both?' <span class="review-kind-tag review-kind-'+kind+'">'+(kind==='stream'?'stream':'pilote')+'</span>':'';
-  const head=review=>'<div class="event-review-thread-head"><strong>'+esc(review.author)+tag(review.kind)+'</strong><span class="event-review-thread-rating">★ '+formatRating(review.rating)+'/5</span></div><small>'+esc(date(review.createdAt))+'</small>';
+  const head=review=>'<div class="event-review-thread-head">'+reviewIdentity(review,tag(review.kind))+'<span class="event-review-thread-rating">★ '+formatRating(review.rating)+'/5</span></div><small>'+esc(date(review.createdAt))+'</small>';
   function courseArticle(review){
     const article=document.createElement('article');article.className='event-review-thread';
     article.innerHTML=head(review)+(review.comment?'<p>'+esc(review.comment)+'</p>':'<p>Aucun commentaire.</p>');
