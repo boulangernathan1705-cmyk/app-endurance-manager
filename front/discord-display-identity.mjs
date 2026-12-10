@@ -1,3 +1,4 @@
+import {avatarUrl} from './profile-avatar.mjs';
 // Scoped to discussions and Time Attack.
 export const roleColor=row=>/^#[0-9a-f]{6}$/i.test(row?.roleColor||'')?row.roleColor:'';
 export function roleStyle(row) {
@@ -12,4 +13,10 @@ export function roleTextStyle(row) {
   while(luminance()<.42)rgb=rgb.map(n=>Math.ceil(n+(255-n)*.12));
   return ' style="color:#'+rgb.map(n=>n.toString(16).padStart(2,'0')).join('')+'"';
 }
-export const initials=name=>String(name||'?').trim().split(/\s+/u).slice(0,2).map(word=>Array.from(word)[0]||'').join('').toLocaleUpperCase('fr')||'?';
+export const initials=name=>String(name||'?').replace(/^\s*\[[^\]]+\]\s*/u,'').trim().split(/\s+/u).map(word=>Array.from(word).find(c=>/[\p{L}\p{N}]/u.test(c))||'').filter(Boolean).slice(0,2).join('').toLocaleUpperCase('fr')||'?';
+// An authenticated "mine" flag is required to use the viewer's session avatar.
+// Never infer identity from a display name or apply the viewer's photo to another author.
+export function reviewAvatarUrl(row,viewer) {
+  const direct=typeof row?.avatarUrl==='string'&&/^https:\/\/cdn\.discordapp\.com\/avatars\/\d{15,22}\/(?:a_)?[a-f0-9]{32}\.png\?size=128$/i.test(row.avatarUrl)?row.avatarUrl:'';
+  return direct||(row?.mine===true&&viewer?.id?avatarUrl(viewer,false):'');
+}

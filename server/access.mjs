@@ -80,7 +80,7 @@ export async function keepDiscordLook(env, community, details) {
 
 // Asks Discord (bot) whether the player is on the server and with which roles; stores the answer.
 // Returns the membership row, or null when Discord could not answer (the previous row is kept).
-export async function checkMembership(env, community, userId) {
+export async function checkMembership(env, community, userId, {presentationOnly=false} = {}) {
   const guildId = community.discordGuildId;
   if (!guildId) return null;
   const member = await bot(env, `/guilds/${guildId}/members/${userId}`);
@@ -95,7 +95,7 @@ export async function checkMembership(env, community, userId) {
   }
   if (!member.ok) return null;
   const details = await guild(env, guildId);
-  await keepDiscordLook(env, community, details);
+  if (!presentationOnly) await keepDiscordLook(env, community, details);
   const roles = (member.data?.roles || []).map(String);
   const adminRoles = new Set((details?.roles || []).filter(role => role.administrator).map(role => role.id));
   const discordAdmin = details?.ownerId === userId || roles.some(role => adminRoles.has(role)) ? 1 : 0;
@@ -109,7 +109,7 @@ export async function checkMembership(env, community, userId) {
         discord_avatar=COALESCE(?,memberships.discord_avatar),discord_role_color=COALESCE(?,memberships.discord_role_color)`)
     .bind(community.id, userId, JSON.stringify(roles), nickname, discordAdmin, time, time, avatar, roleColor, avatar, roleColor).run();
   // His pilot entry here follows his name on this server (nickname, else Discord name).
-  await env.DB.prepare(`UPDATE participants SET name=COALESCE(NULLIF(?,''),(SELECT name FROM users WHERE id=?)) WHERE community_id=? AND user_id=?`)
+  if (!presentationOnly) await env.DB.prepare(`UPDATE participants SET name=COALESCE(NULLIF(?,''),(SELECT name FROM users WHERE id=?)) WHERE community_id=? AND user_id=?`)
     .bind(nickname, userId, community.id, userId).run();
   return {status:'member', discord_roles:JSON.stringify(roles), discord_admin:discordAdmin, checked_at:time};
 }
@@ -153,6 +153,27 @@ export async function memberPermissions(env, community, membership) {
 }
 
 const STALE_ROLES = 7 * 24 * 3600;
+// Private DEV bypasses membership for authorization. Refresh only the signed-in, allowlisted
+// viewer's presentation data on the relevant screens. Never require Discord for access.
+// A failed or empty answer is also throttled, so polling cannot hammer the bot.
+const privateIdentityAttempts=new WeakMap();
+export async function refreshPrivateDisplayIdentity(env,community,userId) {
+  if(!privateDevelopment(env)||!devAccountAllowed(env,userId)||!community.discordGuildId||!botToken(env)||!env.DB)return;
+  try {
+    let attempts=privateIdentityAttempts.get(env.DB);
+    if(!attempts){attempts=new Map();privateIdentityAttempts.set(env.DB,attempts);}
+    const key=community.id+':'+community.discordGuildId+':'+userId,time=now();
+    if((attempts.get(key)||0)>time)return;
+    for(const [k,until] of attempts)if(until<=time)attempts.delete(k);
+    if(attempts.size>=100)attempts.delete(attempts.keys().next().value);
+    attempts.set(key,time+VISIT_CHECK_EVERY);
+    const saved=await env.DB.prepare('SELECT checked_at,discord_avatar,discord_role_color,status FROM memberships WHERE community_id=? AND user_id=?').bind(community.id,userId).first();
+    // Existing rows may predate the avatar migration, so do not treat empty fields as filled.
+    if(saved&&saved.checked_at>time-VISIT_CHECK_EVERY&&(saved.status==='left'||saved.discord_avatar||saved.discord_role_color))return;
+    await checkMembership(env,community,userId,{presentationOnly:true});
+  }catch{ /* Identity decoration is optional, even when Discord or D1 is unavailable. */ }
+}
+
 // Access of the actor to the community: {status, permissions, manager}.
 //   status: 'member' (access), 'anonymous' (not signed in), 'not-member' (not on the Discord server),
 //   'forbidden' (member without site access), 'unavailable' (the server or the bot cannot be checked).
