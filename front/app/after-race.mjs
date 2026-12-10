@@ -55,7 +55,7 @@ if(typeof document!=='undefined'){
 export const reviewStats=item=>[item.average!=null?'★ '+Number(item.average).toFixed(1).replace('.',',')+'/5':'',item.count?item.count+' avis':''].filter(Boolean).join(' · ');
 const href=item=>esc(eventHref(item.game,item.id,{view:'reviews'}));
 const date=at=>new Intl.DateTimeFormat('fr-FR',{day:'numeric',month:'short',timeZone:'Europe/Paris'}).format(new Date(at));
-const relevant=item=>item.pending||item.comments>0||item.count>0;
+const commentTime=item=>item.preview?(item.commentActivity??item.activity??0):0;
 // One line per event (Nathan, 2026-12-09): the pilots' and the stream's reviews together, one mark and one count.
 // The Avis page keeps them apart (Course / 📺 Stream).
 function together(race,stream){
@@ -66,7 +66,9 @@ function together(race,stream){
     average:count?parts.reduce((sum,item)=>sum+item.average*item.count,0)/count:race.average,
     count:(race.count||0)+(stream.count||0)||race.count,
     comments:race.comments==null&&!stream.comments?race.comments:(race.comments||0)+(stream.comments||0),
-    activity:Math.max(race.activity||0,stream.activity||0)};
+    activity:Math.max(race.activity||0,stream.activity||0),
+    commentActivity:Math.max(commentTime(race),commentTime(stream)),
+    preview:commentTime(stream)>commentTime(race)?stream.preview:race.preview};
 }
 function merged(items,streams=[]){
   const byId=new Map(streams.map(item=>[item.id,item])), used=new Set();
@@ -74,24 +76,24 @@ function merged(items,streams=[]){
   return [...rows,...streams.filter(item=>!used.has(item.id))];
 }
 const recentOrder=(a,b)=>Number(b.pending)-Number(a.pending)||(b.activity||0)-(a.activity||0);
-const recentRows=p=>merged(p.items,p.streams).filter(relevant).sort(recentOrder);
-function row(item){
+const recentRows=p=>merged(p.items,p.streams).filter(item=>item.preview&&Date.now()<item.opensAt+90*86400000).sort((a,b)=>commentTime(b)-commentTime(a));
+function row(item,commentsOnly=false){
   const sim=item.stream?'stream':['lmu','iracing','acrally','ams2'].includes(item.sim)?item.sim:item.game==='iracing'?'iracing':'lmu';
-  const status=item.pending?(item.stream||item.streamPending?'Noter le stream':'Donner mon avis'):[reviewStats(item),item.comments?item.comments+' message'+(item.comments===1?'':'s'):''].filter(Boolean).join(' · ')||'Voir les avis';
+  const status=!commentsOnly&&item.pending?(item.stream||item.streamPending?'Noter le stream':'Donner mon avis'):[reviewStats(item),item.comments?item.comments+' message'+(item.comments===1?'':'s'):''].filter(Boolean).join(' · ')||'Voir les avis';
   const message=item.preview;
   const src=message?reviewAvatarUrl(message,state.user):'';
   const preview=message&&Date.now()<item.opensAt+90*86400000
     ?'<span class="after-race-preview"><span class="review-avatar after-race-preview-avatar" aria-hidden="true"><span>'+esc(initials(message.author))+'</span>'+(src?'<img loading="lazy" decoding="async" src="'+esc(src)+'" alt="" referrerpolicy="no-referrer">':'')+'</span><span class="after-race-preview-text"><span class="review-preview-author"'+roleTextStyle(message)+'>'+esc(message.author)+' : </span>'+esc(message.text)+'</span></span>':'';
-  return '<a class="after-race-row review-sim-'+sim+'" href="'+href(item)+'"><strong class="review-race-name">'+(item.stream?'📺 ':'')+esc(item.name)+'</strong><small'+(item.pending?' class="after-race-pending"':'')+'>'+esc(status)+'</small>'+preview+
-    '<small>'+esc(item.archived?'Archivé':(item.replyClosed?'Lecture seule · ':'')+date(item.activity))+'</small></a>';
+  return '<a class="after-race-row review-sim-'+sim+'" href="'+href(item)+'"><strong class="review-race-name">'+(item.stream?'📺 ':'')+esc(item.name)+'</strong><small'+(!commentsOnly&&item.pending?' class="after-race-pending"':'')+'>'+esc(status)+'</small>'+preview+
+    '<small>'+esc(item.archived?'Archivé':(item.replyClosed?'Lecture seule · ':'')+date(commentsOnly?commentTime(item):item.activity))+'</small></a>';
 }
 const control=(action,label,pressed)=>'<button type="button" class="secondary-button" data-after-race="'+action+'"'+(pressed===undefined?'':' aria-pressed="'+pressed+'"')+'>'+label+'</button>';
-// The calendar's box: the 3 latest races with something to read or to give.
+// The calendar's box: the 3 events with the latest visible comments.
 export function afterRaceBox(){
   const m=model();if(!m)return '';
   const recent=pageFor(m,'recent'),items=recentRows(recent).slice(0,3);
   if(!recent.loaded||!items.length)return '';
-  return '<aside id="after-race" class="after-race-box" aria-label="Avis"><div class="after-race-head"><h2>Avis</h2><a class="link-button" href="#avis">Tout voir</a></div>'+items.map(row).join('')+'</aside>';
+  return '<aside id="after-race" class="after-race-box" aria-label="Avis"><div class="after-race-head"><h2>Avis</h2><a class="link-button" href="#avis">Tout voir</a></div>'+items.map(item=>row(item,true)).join('')+'</aside>';
 }
 // The list page (#avis): every race with reviews, three filters.
 export function renderReviewsPage(){
@@ -103,7 +105,7 @@ export function renderReviewsPage(){
   if(!p.loaded&&!p.pending&&!p.error)void read(m,m.mode);
   commitStaticHtml(app,'<div class="page-head reviews-page-head"><div><h1 class="page-title">AVIS</h1></div><div class="after-race-filters" role="group" aria-label="Filtrer les avis">'+
     [['recent','Récentes'],['mine','Mes courses'],['archived','Archivées']].map(([key,label])=>control(key,label,m.mode===key)).join('')+'</div></div>'+
-    '<div class="after-race-full-rows">'+(m.mode==='recent'?merged(p.items,p.streams).sort(recentOrder):p.items).map(row).join('')+'</div>'+
+    '<div class="after-race-full-rows">'+(m.mode==='recent'?merged(p.items,p.streams).sort(recentOrder):p.items).map(item=>row(item)).join('')+'</div>'+
     (p.loaded&&!p.items.length&&!(m.mode==='recent'&&p.streams?.length)?'<p class="empty">Aucun avis dans cette vue.</p>':'')+
     (p.more&&p.loaded?control('more','Voir plus'):'')+
     (p.pending&&!p.items.length?'<p role="status">Chargement…</p>':'')+

@@ -131,7 +131,7 @@ for(const width of [390,1440])test('direct review links hide the race banner at 
 });
 
 test('the Avis box links each race to its page and « Tout voir » opens the list page',async({page})=>{
-  await page.route('https://cdn.discordapp.com/avatars/**',route=>route.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a0uQAAAAASUVORK5CYII=','base64')}));
+  await page.route('https://cdn.discordapp.com/avatars/**',route=>route.fulfill({headers:{'access-control-allow-origin':'*','cross-origin-resource-policy':'cross-origin'},contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64')}));
   const item={id:'12345678-1234-4234-8234-123456789abc',name:'2H de Spa',game:'lmu',sim:'lmu',pending:false,canRead:true,average:4.5,count:4,comments:2,activity:Date.now(),opensAt:Date.now(),preview:{author:'Alice',text:'Une discussion visible',avatarUrl:'https://cdn.discordapp.com/avatars/123456789012345678/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png?size=128',roleColor:'#ffffff',mine:false}};
   await page.route('**/api/**',route=>{
     const path=new URL(route.request().url()).pathname;
