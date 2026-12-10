@@ -127,19 +127,21 @@ async function reviewFeed(env,request,actor,community,admin,offset) {
     FROM event_reviews r JOIN base b ON b.id=r.event_id AND b.visible=1
     WHERE r.community_id=? GROUP BY r.event_id
   ), messages AS (
-    SELECT r.event_id,r.comment AS message,${displayName} AS author,r.created_at AS activity,0 AS reply,r.review_key AS key
+    SELECT r.event_id,r.comment AS message,${displayName} AS author,r.created_at AS activity,0 AS reply,r.review_key AS key,r.user_id,m.discord_avatar,m.discord_role_color
     FROM event_reviews r JOIN base b ON b.id=r.event_id AND b.visible=1
     LEFT JOIN users u ON u.id=r.user_id LEFT JOIN memberships m ON m.user_id=u.id AND m.community_id=r.community_id AND m.status='member'
     WHERE r.community_id=? AND r.public=1 AND trim(r.comment)<>'' AND ${archived?'0=1':'1=1'}
     UNION ALL
-    SELECT r.event_id,p.comment,p.author_name,p.created_at,1,p.id
+    SELECT r.event_id,p.comment,p.author_name,p.created_at,1,p.id,p.user_id,m.discord_avatar,m.discord_role_color
     FROM event_review_replies p JOIN event_reviews r ON r.review_key=p.review_key
-    JOIN base b ON b.id=r.event_id AND b.visible=1 WHERE r.community_id=? AND r.public=1 AND ${archived?'0=1':'1=1'}
+    JOIN base b ON b.id=r.event_id AND b.visible=1
+    LEFT JOIN memberships m ON m.user_id=p.user_id AND m.community_id=r.community_id AND m.status='member'
+    WHERE r.community_id=? AND r.public=1 AND ${archived?'0=1':'1=1'}
   ), ranked AS (
     SELECT *,ROW_NUMBER() OVER(PARTITION BY event_id ORDER BY activity DESC,key DESC) AS position,
       SUM(reply) OVER(PARTITION BY event_id) AS replies FROM messages
   )
-  SELECT b.*,ratings.n,ratings.average,ratings.comments,ranked.replies,ranked.message,ranked.author,ranked.activity
+  SELECT b.*,ratings.n,ratings.average,ratings.comments,ranked.replies,ranked.message,ranked.author,ranked.activity,ranked.user_id,ranked.discord_avatar,ranked.discord_role_color
     FROM base b LEFT JOIN ratings ON ratings.event_id=b.id LEFT JOIN ranked ON ranked.event_id=b.id AND ranked.position=1
     ORDER BY CASE WHEN b.eligible IS NOT NULL AND b.own_rating IS NULL AND b.closes_at>? THEN 0 ELSE 1 END,
       COALESCE(ranked.activity,b.opens_at) DESC,b.id LIMIT ? OFFSET ?`,
@@ -158,7 +160,7 @@ async function reviewFeed(env,request,actor,community,admin,offset) {
       mine:!!row.eligible,pending,canRead:retained&&visible,replyClosed:at>=row.opens_at+REVIEW_REPLY_WINDOW,
       archived:!retained,...stats,comments:retained&&visible?Number(row.comments||0)+Number(row.replies||0):null,
       activity:retained&&visible?row.activity||row.opens_at:row.opens_at,
-      preview:retained&&visible&&row.message?{author:row.author,text:[...row.message].slice(0,140).join('')}:null});
+      preview:retained&&visible&&row.message?{author:row.author,text:[...row.message].slice(0,140).join(''),...publicIdentity(row),mine:row.user_id===actor.user.id}:null});
   }
   // The streams the member may rate or read (« Avis sur le stream »), with the first page of recent races only.
   const streams=mode==='recent'&&!offset?await streamFeed(env,actor,community,admin):[];
