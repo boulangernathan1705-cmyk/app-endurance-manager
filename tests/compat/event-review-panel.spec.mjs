@@ -131,7 +131,8 @@ for(const width of [390,1440])test('direct review links hide the race banner at 
 });
 
 test('the Avis box links each race to its page and « Tout voir » opens the list page',async({page})=>{
-  const item={id:'12345678-1234-4234-8234-123456789abc',name:'2H de Spa',game:'lmu',sim:'lmu',pending:false,canRead:true,average:4.5,count:4,comments:2,activity:Date.now(),opensAt:Date.now()};
+  await page.route('https://cdn.discordapp.com/avatars/**',route=>route.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a0uQAAAAASUVORK5CYII=','base64')}));
+  const item={id:'12345678-1234-4234-8234-123456789abc',name:'2H de Spa',game:'lmu',sim:'lmu',pending:false,canRead:true,average:4.5,count:4,comments:2,activity:Date.now(),opensAt:Date.now(),preview:{author:'Alice',text:'Une discussion visible',avatarUrl:'https://cdn.discordapp.com/avatars/123456789012345678/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png?size=128',roleColor:'#ffffff',mine:false}};
   await page.route('**/api/**',route=>{
     const path=new URL(route.request().url()).pathname;
     let data={ok:true};
@@ -145,6 +146,14 @@ test('the Avis box links each race to its page and « Tout voir » opens the lis
   await expect(page.getByRole('button',{name:'Récentes'})).toHaveAttribute('aria-pressed','true');
   const row=page.locator('.after-race-row');
   await expect(row).toContainText('★ 4,5/5 · 4 avis · 2 messages');
+  await expect(row.locator('.review-preview-author')).toHaveText('Alice :');
+  await expect(row.locator('.review-preview-author')).toHaveCSS('color','rgb(255, 255, 255)');
+  await expect(row.locator('.after-race-preview-avatar')).not.toHaveAttribute('style',/./);
+  await expect(row.locator('.after-race-preview-avatar img')).toHaveAttribute('src',item.preview.avatarUrl);
+  await expect(row.locator('.after-race-preview-avatar')).toHaveCSS('width','26px');
+  await expect(row.locator('.after-race-preview-avatar img')).toHaveCSS('width','22px');
+  await expect(row.locator('.after-race-preview-avatar img')).toHaveCSS('top','2px');
+  await expect(row.locator('.after-race-preview-avatar img')).toHaveCSS('object-fit','contain');
   await expect(row).toHaveAttribute('href','/lmu/#event='+item.id+'&view=reviews');
   await expect(page.getByRole('button',{name:/Actualiser/})).toHaveCount(0);
 });

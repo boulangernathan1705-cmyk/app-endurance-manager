@@ -2,6 +2,7 @@ import {api} from './api-client.mjs';
 import {app,state,esc,notifyRender} from './core.mjs';
 import {commitStaticHtml} from './static-render.mjs';
 import {eventHref} from '../event-links.mjs';
+import {initials,roleTextStyle,reviewAvatarUrl} from '../discord-display-identity.mjs';
 
 // One name everywhere: « Avis ». Every link opens the race's Avis page
 // (#event=…&view=reviews); « Tout voir » opens the list page (#avis).
@@ -39,6 +40,7 @@ export function loadAfterRace(rerender){
   if(!p.loaded&&!p.pending&&!p.error)void read(m,'recent');
 }
 if(typeof document!=='undefined'){
+  document.addEventListener('error',e=>{if(e.target.matches?.('.after-race-preview-avatar img'))e.target.remove();},true);
   document.addEventListener('endurance:render',e=>{
     if(!PAGES.includes(e.detail?.page)){current=null;renderAgain=null;}
   });
@@ -76,7 +78,10 @@ const recentRows=p=>merged(p.items,p.streams).filter(relevant).sort(recentOrder)
 function row(item){
   const sim=item.stream?'stream':['lmu','iracing','acrally','ams2'].includes(item.sim)?item.sim:item.game==='iracing'?'iracing':'lmu';
   const status=item.pending?(item.stream||item.streamPending?'Noter le stream':'Donner mon avis'):[reviewStats(item),item.comments?item.comments+' message'+(item.comments===1?'':'s'):''].filter(Boolean).join(' · ')||'Voir les avis';
-  const preview=item.preview&&Date.now()<item.opensAt+90*86400000?'<span class="after-race-preview"><span class="review-preview-author">'+esc(item.preview.author)+' : </span>'+esc(item.preview.text)+'</span>':'';
+  const message=item.preview;
+  const src=message?reviewAvatarUrl(message,state.user):'';
+  const preview=message&&Date.now()<item.opensAt+90*86400000
+    ?'<span class="after-race-preview"><span class="review-avatar after-race-preview-avatar" aria-hidden="true"><span>'+esc(initials(message.author))+'</span>'+(src?'<img loading="lazy" decoding="async" src="'+esc(src)+'" alt="" referrerpolicy="no-referrer">':'')+'</span><span class="after-race-preview-text"><span class="review-preview-author"'+roleTextStyle(message)+'>'+esc(message.author)+' : </span>'+esc(message.text)+'</span></span>':'';
   return '<a class="after-race-row review-sim-'+sim+'" href="'+href(item)+'"><strong class="review-race-name">'+(item.stream?'📺 ':'')+esc(item.name)+'</strong><small'+(item.pending?' class="after-race-pending"':'')+'>'+esc(status)+'</small>'+preview+
     '<small>'+esc(item.archived?'Archivé':(item.replyClosed?'Lecture seule · ':'')+date(item.activity))+'</small></a>';
 }
