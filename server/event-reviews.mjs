@@ -1,3 +1,4 @@
+import {publicIdentity} from './discord-display-identity.mjs';
 import {body, fail, json, id, communityName, rateLimit} from './core.mjs';
 import {eventById, eventVisible, can} from './api-shared.mjs';
 import {requirePermission} from './access.mjs';
@@ -102,7 +103,7 @@ export async function purgeEventDiscussions(env,at=Date.now()) {
 const publicStats=(stats,admin)=>({average:stats && (stats.count>=3 || admin) && stats.count?stats.average:null,count:stats && (stats.count>=3 || admin)?stats.count:null});
 const canReadThreads=(session,at,admin)=>admin || !session.eligible || session.rating!=null || at>=session.closes_at;
 function publicReview(row,actor,admin) {
-  return {key:row.review_key,author:row.author,rating:row.rating,comment:row.comment,createdAt:row.created_at,replyCount:row.reply_count,heartCount:Number(row.heart_count||0),hearted:!!row.hearted,mine:row.user_id===actor.user.id,canModerate:admin};
+  return {key:row.review_key,author:row.author,...publicIdentity(row),rating:row.rating,comment:row.comment,createdAt:row.created_at,replyCount:row.reply_count,heartCount:Number(row.heart_count||0),hearted:!!row.hearted,mine:row.user_id===actor.user.id,canModerate:admin};
 }
 // A single community-scoped grouped read. Never expose a participant's peers' ratings
 // or activity until they have voted (or the voting window closes).
@@ -224,7 +225,7 @@ export async function eventReviewsApi(path,method,request,env,actor,community) {
     const mode=new URL(request.url).searchParams.get('mode')||'all';
     if(!['all','comments','ratings'].includes(mode))fail(400,'Filtre indisponible.');
     const hasText="(trim(r.comment)<>'' OR EXISTS(SELECT 1 FROM event_review_replies p WHERE p.review_key=r.review_key))";
-    const rows=await all(env,`SELECT r.review_key,r.user_id,r.rating,r.comment,r.created_at,${displayName} AS author,
+    const rows=await all(env,`SELECT r.review_key,r.user_id,r.rating,r.comment,r.created_at,${displayName} AS author,m.discord_avatar,m.discord_role_color,
       (SELECT COUNT(*) FROM event_review_replies p WHERE p.review_key=r.review_key) AS reply_count,
       (SELECT COUNT(*) FROM event_review_hearts h WHERE h.review_key=r.review_key) AS heart_count,
       EXISTS(SELECT 1 FROM event_review_hearts h WHERE h.review_key=r.review_key AND h.user_id=?) AS hearted
@@ -266,11 +267,11 @@ export async function eventReviewsApi(path,method,request,env,actor,community) {
     }
     if(action!=='replies'||!visible)fail(403,'Action indisponible.');
     if(!replyId&&method==='GET'){
-      const rows=await all(env,`SELECT p.id,p.user_id,p.author_name,p.comment,p.created_at,p.updated_at,
+      const rows=await all(env,`SELECT p.id,p.user_id,p.author_name,p.comment,p.created_at,p.updated_at,m.discord_avatar,m.discord_role_color,
         (SELECT COUNT(*) FROM event_review_reply_hearts h WHERE h.reply_id=p.id) AS heart_count,
         EXISTS(SELECT 1 FROM event_review_reply_hearts h WHERE h.reply_id=p.id AND h.user_id=?) AS hearted
-        FROM event_review_replies p WHERE p.review_key=? ORDER BY p.created_at,p.id LIMIT ? OFFSET ?`,actor.user.id,part,PAGE_SIZE+1,offset);
-      return json({replies:rows.slice(0,PAGE_SIZE).map(r=>({id:r.id,author:r.author_name,comment:r.comment,createdAt:r.created_at,updatedAt:r.updated_at,heartCount:Number(r.heart_count||0),hearted:!!r.hearted,mine:r.user_id===actor.user.id,canModerate:admin})),more:rows.length>PAGE_SIZE});
+        FROM event_review_replies p LEFT JOIN memberships m ON m.user_id=p.user_id AND m.community_id=? AND m.status='member' WHERE p.review_key=? ORDER BY p.created_at,p.id LIMIT ? OFFSET ?`,actor.user.id,community.id,part,PAGE_SIZE+1,offset);
+      return json({replies:rows.slice(0,PAGE_SIZE).map(r=>({id:r.id,author:r.author_name,...publicIdentity(r),comment:r.comment,createdAt:r.created_at,updatedAt:r.updated_at,heartCount:Number(r.heart_count||0),hearted:!!r.hearted,mine:r.user_id===actor.user.id,canModerate:admin})),more:rows.length>PAGE_SIZE});
     }
     if(!replyId&&method==='POST'){
       if(!replyOpen)fail(403,'Les réponses sont closes.');

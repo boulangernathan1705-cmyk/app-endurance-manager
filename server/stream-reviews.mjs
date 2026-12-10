@@ -1,3 +1,4 @@
+import {publicIdentity} from './discord-display-identity.mjs';
 import {body, fail, json, id, rateLimit} from './core.mjs';
 import {eventById, eventVisible, can} from './api-shared.mjs';
 import {isStream} from '../shared/stream.mjs';
@@ -97,11 +98,11 @@ export async function streamReviewsApi(path,method,request,env,actor,community){
     // ?mode=comments or ?mode=ratings (the marks alone); without it, comments first then the marks.
     const mode=new URL(request.url).searchParams.get('mode');
     const filter=mode==='comments'?"AND trim(r.comment)<>''":mode==='ratings'?"AND trim(r.comment)=''":'';
-    const rows=await all(env,`SELECT r.review_key,r.user_id,r.rating,r.comment,r.created_at,${displayName} AS author,
+    const rows=await all(env,`SELECT r.review_key,r.user_id,r.rating,r.comment,r.created_at,${displayName} AS author,m.discord_avatar,m.discord_role_color,
       EXISTS(SELECT 1 FROM event_review_eligible x WHERE x.event_id=r.event_id AND x.community_id=r.community_id AND x.user_id=r.user_id) AS pilot
       FROM event_stream_reviews r JOIN users u ON u.id=r.user_id LEFT JOIN memberships m ON m.user_id=u.id AND m.community_id=r.community_id AND m.status='member'
       WHERE r.event_id=? AND r.community_id=? ${filter} ORDER BY trim(r.comment)='' ,r.created_at DESC,r.review_key LIMIT ? OFFSET ?`,...args,PAGE_SIZE+1,offset);
-    return json({reviews:rows.slice(0,PAGE_SIZE).map(row=>({key:row.review_key,author:row.author,rating:row.rating,comment:row.comment,createdAt:row.created_at,
+    return json({reviews:rows.slice(0,PAGE_SIZE).map(row=>({key:row.review_key,author:row.author,...publicIdentity(row),rating:row.rating,comment:row.comment,createdAt:row.created_at,
       pilot:!!row.pilot,mine:row.user_id===actor.user.id,canDelete:row.user_id===actor.user.id||admin})),more:rows.length>PAGE_SIZE});
   }
   if(match[2]){

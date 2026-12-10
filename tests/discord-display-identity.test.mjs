@@ -1,0 +1,19 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {discordRoleColor,publicIdentity} from '../server/discord-display-identity.mjs';
+import {roleStyle,roleTextStyle,initials} from '../front/discord-display-identity.mjs';
+test('highest colored role wins, including Discord snowflake tie-break',()=>{
+  const roles=[{id:'10',position:5,color:0},{id:'12',position:4,color:0x123456},{id:'11',position:4,color:0xff8800},{id:'9',position:3,color:0xabcdef}];
+  assert.equal(discordRoleColor(roles,['10','12','11','9']),'#ff8800');
+  assert.equal(discordRoleColor(roles,['10']),'');
+  assert.equal(discordRoleColor(roles,['9']),'#abcdef');
+});
+test('public fields omit unavailable values and validate markup',()=>{
+  const hash='a'.repeat(32),id='123456789012345678';
+  assert.deepEqual(publicIdentity({user_id:id,discord_avatar:hash,discord_role_color:'#123456'}),{avatarUrl:'https://cdn.discordapp.com/avatars/'+id+'/'+hash+'.png?size=128',roleColor:'#123456'});
+  assert.deepEqual(publicIdentity({user_id:id,discord_avatar:'https://bad.example',discord_role_color:'red;display:none'}),{});
+  assert.equal(roleStyle({roleColor:'red;display:none'}),'');
+  assert.equal(roleTextStyle({roleColor:'#ffffff'}),' style="color:#ffffff"');
+  assert.notEqual(roleTextStyle({roleColor:'#000001'}),' style="color:#000001"');
+  assert.equal(initials('Befa Rivet'),'BR');
+});
