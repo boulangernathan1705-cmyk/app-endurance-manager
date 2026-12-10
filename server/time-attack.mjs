@@ -1,3 +1,4 @@
+import {publicIdentity} from './discord-display-identity.mjs';
 import {body, fail, json, communityName} from './core.mjs';
 import {requirePermission} from './access.mjs';
 import {soloRacesEnabled} from './community.mjs';
@@ -18,8 +19,8 @@ const combo = (row,manager=false) => {
  return {month:row.month,sim:row.sim,car:row.car,circuit:row.circuit,layout:row.layout,dlc:Boolean(row.dlc),description:row.description,conditions:row.conditions,...(manager?{announcement:row.announcement}:{}),version:row.version,sportVersion:row.sport_version,worldRecordMs:row.world_record_ms??null,worldRecordTdzDriver:row.world_record_ms?row.world_record_tdz_driver||'':'',photos,photo:photos[0]||'',logo:row.has_logo?assetUrl(row,'logo'):''};
 };
 const monthRows = async (db,cid,month) => (await db.prepare('SELECT '+columns+' FROM time_attack_challenges WHERE community_id=? AND month=? ORDER BY sim').bind(cid,month).all()).results;
-const entry = (r,actor,own) => ({id:own&&r.user_id===actor.user.id?'self':r.entry_id,name:r.name,ms:r.ms,...(own&&r.user_id===actor.user.id&&r.last_gain_ms?{lastGainMs:r.last_gain_ms}:{}),...(manages(actor)&&own?{entryId:r.entry_id}:{})});
-const rows = async (db,cid,month,sim,actor,own) => (await db.prepare('SELECT user_id,entry_id,name,ms,last_gain_ms FROM time_attack_laps WHERE community_id=? AND month=? AND sim=? ORDER BY ms,entry_id').bind(cid,month,sim).all()).results.map(r=>entry(r,actor,own));
+const entry = (r,actor,own) => ({id:own&&r.user_id===actor.user.id?'self':r.entry_id,name:r.name,ms:r.ms,...publicIdentity(r),...(own&&r.user_id===actor.user.id&&r.last_gain_ms?{lastGainMs:r.last_gain_ms}:{}),...(manages(actor)&&own?{entryId:r.entry_id}:{})});
+const rows = async (db,cid,month,sim,actor,own) => (await db.prepare('SELECT l.user_id,l.entry_id,l.name,l.ms,l.last_gain_ms,m.discord_avatar,m.discord_role_color FROM time_attack_laps l LEFT JOIN memberships m ON m.community_id=l.community_id AND m.user_id=l.user_id AND m.status=\'member\' WHERE l.community_id=? AND l.month=? AND l.sim=? ORDER BY l.ms,l.entry_id').bind(cid,month,sim).all()).results.map(r=>entry(r,actor,own));
 
 async function activeChallenges(db,cid,month,active,actor,manager,pilots,participation) {
  const entriesBySim=new Map(active.map(r=>[r.sim,[]]));
@@ -27,7 +28,7 @@ async function activeChallenges(db,cid,month,active,actor,manager,pilots,partici
   // Read only the challenges already selected for this community and month.
   // The rank index has the same community/month/sim/ms/entry_id order.
   const placeholders=active.map(()=>'?').join(',');
-  const {results}=await db.prepare('SELECT sim,user_id,entry_id,name,ms,last_gain_ms FROM time_attack_laps WHERE community_id=? AND month=? AND sim IN ('+placeholders+') ORDER BY sim,ms,entry_id').bind(cid,month,...entriesBySim.keys()).all();
+  const {results}=await db.prepare('SELECT l.sim,l.user_id,l.entry_id,l.name,l.ms,l.last_gain_ms,m.discord_avatar,m.discord_role_color FROM time_attack_laps l LEFT JOIN memberships m ON m.community_id=l.community_id AND m.user_id=l.user_id AND m.status=\'member\' WHERE l.community_id=? AND l.month=? AND l.sim IN ('+placeholders+') ORDER BY l.sim,l.ms,l.entry_id').bind(cid,month,...entriesBySim.keys()).all();
   const rankBySim=new Map();
   for(const r of results){
    pilots.add(r.user_id);const entries=entriesBySim.get(r.sim),previous=rankBySim.get(r.sim);

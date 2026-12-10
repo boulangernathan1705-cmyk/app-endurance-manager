@@ -21,6 +21,7 @@ const setup=(seedLegacy=false)=>{
  sqlite.exec(readFileSync(new URL('../migrations/0113_time_attack_sport_version.sql',import.meta.url),'utf8'));
  sqlite.exec(readFileSync(new URL('../migrations/0114_time_attack_layout.sql',import.meta.url),'utf8'));
  sqlite.exec(readFileSync(new URL('../migrations/0115_time_attack_world_record.sql',import.meta.url),'utf8'));
+ sqlite.exec(readFileSync(new URL('../migrations/0118_discord_display_identity.sql',import.meta.url),'utf8'));
 
  const queries=[];
  const DB={prepare(sql){queries.push(sql);return {bind(...args){return {async first(){return sqlite.prepare(sql).get(...args)||null;},async all(){return {results:sqlite.prepare(sql).all(...args)};},async run(){return {meta:{changes:Number(sqlite.prepare(sql).run(...args).changes)}};}};}};}};

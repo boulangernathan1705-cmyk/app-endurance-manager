@@ -1,8 +1,10 @@
 import {test,expect} from '@playwright/test';
 import {weekStart} from '../../front/week-days.mjs';
 
-for(const width of [3440,2560,1920,1536,1440,1280,1024,768,430,390,375,360,320])test('TDZ Time Attack dev preview at '+width+'px',async({page})=>{
-  // The whole home, Time Attack and calendar tour: at 3440 px on the emulated iPhone it passes 30 s on a busy runner.
+// One width per layout the test checks: side by side (2560), the 1536 case, between 980 and 1280, just above the
+// phone limit (760), phone, smallest phone.
+for(const width of [2560,1536,1024,768,390,320])test('TDZ Time Attack dev preview at '+width+'px',async({page})=>{
+  // The whole home, Time Attack and calendar tour: at the widest screen on the emulated iPhone it passes 30 s on a busy runner.
   test.setTimeout(60000);
   await page.setViewportSize({width,height:900});
   const errors=[],writes=[];
