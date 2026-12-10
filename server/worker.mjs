@@ -20,7 +20,7 @@ import {
 } from './community.mjs';
 import {isDevelopment} from './dev-environment.mjs';
 import {STREAM_SIM} from '../shared/stream.mjs';
-import {communityAccess, requirePermission, displayRole, ALL_PERMISSIONS, memberPermissions} from './access.mjs';
+import {communityAccess, requirePermission, displayRole, ALL_PERMISSIONS, memberPermissions, refreshPrivateDisplayIdentity} from './access.mjs';
 // Solo races: a module each community turns on or off (settings of the members page).
 import {iracingSoloEnabled} from './iracing-visibility.mjs';
 import {communityApi} from './api-community.mjs';
@@ -184,6 +184,10 @@ async function api(request, env) {
   // The bell next to the account (server/notifications.mjs).
   const notifications = await notificationsApi(path, method, env, actor, community);
   if (notifications) return notifications;
+  // Private DEV access is not conditioned on Discord. Only these screens need the optional decoration.
+  if(method==='GET'&&(path==='/api/time-attack'||/^\/api\/events\/[^/]+\/(?:review\/(?:threads|[^/]+\/replies)|stream-review\/list)$/.test(path))) {
+    await refreshPrivateDisplayIdentity(env,community,actor.user?.id);
+  }
   const timeAttack = await timeAttackApi(path,method,request,env,actor,community);
   if (timeAttack) return timeAttack;
   const reviews = await eventReviewsApi(path,method,request,env,actor,community);

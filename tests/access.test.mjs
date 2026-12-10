@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync, readdirSync} from 'node:fs';
-import {communityAccess, refreshMemberships, discoverMemberships, refreshCommunityMembers, PERMISSIONS, ALL_PERMISSIONS, DEFAULT_EVERYONE} from '../server/access.mjs';
+import {communityAccess, refreshMemberships, discoverMemberships, refreshCommunityMembers, refreshPrivateDisplayIdentity, forgetGuild, PERMISSIONS, ALL_PERMISSIONS, DEFAULT_EVERYONE} from '../server/access.mjs';
 import worker from '../server/worker.mjs';
 import {appearanceOf} from '../server/community.mjs';
 import {GUILD, ORGA_ROLE, SAFE_ROLE, DEV_COMMUNITY, linkTestServer} from './fixtures/discord-server.mjs';
@@ -320,4 +320,30 @@ test('a connected Discord member without site access gets no protected API data 
   assert.equal((await change(['endurance'])).status,200);
   assert.equal((await call(PILOT,'/api/events')).status,403,'admin revokes access without deleting membership');
   assert.equal(DB.db.prepare('SELECT status FROM memberships WHERE user_id=?').get(PILOT).status,'member');
+});
+
+test('private dev refreshes decoration without changing allowlist or polling Discord repeatedly',async t=>{
+  const {DB,env,community}=setup();
+  Object.assign(env,{SITE_ENV:'development',DEV_PRIVATE:'on',DEV_ALLOWED_DISCORD_IDS:MANAGER+','+PILOT});
+  forgetGuild(GUILD);
+  const old=globalThis.fetch,calls=[];
+  t.after(()=>{globalThis.fetch=old;forgetGuild(GUILD);});
+  globalThis.fetch=async url=>{
+    const path=new URL(url).pathname;calls.push(path);
+    if(path.endsWith('/members/'+PILOT))return Response.json({user:{id:PILOT,avatar:'a'.repeat(32)},roles:[ORGA_ROLE],nick:'Pseudo'});
+    if(path.endsWith('/roles'))return Response.json([{id:ORGA_ROLE,position:2,color:0xff8800,permissions:'0'}]);
+    return Response.json({owner_id:OWNER,name:'Serveur'});
+  };
+  assert.equal((await accessOf(env,community,PILOT)).manager,true);
+  assert.equal(calls.length,0);
+  await refreshPrivateDisplayIdentity(env,community,PILOT);
+  const row=DB.db.prepare('SELECT discord_avatar,discord_role_color FROM memberships WHERE user_id=? AND community_id=?').get(PILOT,community.id);
+  assert.equal(row.discord_avatar,'a'.repeat(32));
+  assert.equal(row.discord_role_color,'#ff8800');
+  const count=calls.length;
+  await refreshPrivateDisplayIdentity(env,community,PILOT);
+  await refreshPrivateDisplayIdentity(env,community,BOSS);
+  assert.equal(calls.length,count);
+  assert.equal((await accessOf(env,community,BOSS)).status,'forbidden');
+  assert.equal((await accessOf(env,community,PILOT)).manager,true);
 });
