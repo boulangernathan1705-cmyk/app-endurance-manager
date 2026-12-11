@@ -302,9 +302,11 @@ function board(feed) {
 
 function carPanel(feed) {
   const snap = feed.snap, me = snap.me, ours = feed.ours, row = snap.field.find(car => car.id === me.id), info = feed.cars[me.id] || {};
-  const target = targetOf(feed), energy = known(me.ve);
+  const target = targetOf(feed), model = me.energyModel, energy = model ? model.hasVe : known(me.ve);
   const amount = energy ? me.ve : me.fuel, unit = energy ? '%' : 'L';
   const perLap = energy ? ours.ve5 ?? ours.stintVe : ours.fuel5 ?? ours.stintFuel;
+  const autonomy = model ? (energy ? model.veLaps : model.fuelLaps) : known(amount)&&known(perLap)&&perLap>0 ? amount/perLap : null;
+  const autonomySource = model ? (energy ? model.veLapsSource : model.fuelLapsSource) : null;
   const fill = energy ? me.ve : me.capacity > 0 ? me.fuel / me.capacity * 100 : 0;
   const ref = energy ? target?.ve : null;
   const stint = ours.stints.at(-1);
@@ -326,7 +328,7 @@ function carPanel(feed) {
       <div class="lw-row2"><div class="lw-big lw-num">${fr(amount, 1)}<small>${unit}</small></div><div class="lw-meter${energy ? '' : ' grey'}" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, fill || 0))}%"></i></div></div>
       <dl class="lw-kv"><div><dt>Dernier tour</dt><dd class="lw-num">${fr(energy ? ours.lastVe : ours.lastFuel, 2)} ${unit}${delta(energy ? ours.lastVe : ours.lastFuel, ref)}</dd></div>
         <div><dt>Moy. 5 tours</dt><dd class="lw-num">${fr(energy ? ours.ve5 : ours.fuel5, 2)} ${unit}${delta(energy ? ours.ve5 : ours.fuel5, ref)}</dd></div>
-        <div><dt>Moy. du relais</dt><dd class="lw-num">${fr(energy ? ours.stintVe : ours.stintFuel, 2)} ${unit}</dd></div><div><dt>Tours possibles</dt><dd class="lw-num">${known(perLap) && perLap > 0 ? fr(amount / perLap, 1) : '—'}</dd></div></dl>
+        <div><dt>Moy. du relais</dt><dd class="lw-num">${fr(energy ? ours.stintVe : ours.stintFuel, 2)} ${unit}</dd></div><div><dt>Tours possibles</dt><dd class="lw-num">${known(autonomy) ? (model && autonomySource!=='HUD'?'≈ ':'')+fr(autonomy, 1) : '—'}</dd></div></dl>
       ${ref ? `<p class="lw-target">Fiche combo, relais de ${target.laps} tours : <b>${fr(ref, 2)} % / tour à tenir</b></p>` : ''}
     </div>
     <div class="lw-sub"><h3>Rythme <span>tour ${row.laps + 1} en cours</span></h3>
@@ -487,14 +489,14 @@ function fairBlock(feed, left) {
 }
 
 function racePanel(feed) {
-  const snap = feed.snap, me = snap.me, ours = feed.ours, energy = known(me.ve);
+  const snap = feed.snap, me = snap.me, ours = feed.ours, model = me.energyModel, energy = model ? model.hasVe : known(me.ve);
   const lap = ours.avg5 || feed.cars[me.id]?.avg5;
   const leftTime = snap.end ? snap.end - snap.et - (isLive(feed) ? age(feed) : 0) : null;
   const left = lapsLeft(snap, lap);
   const perLap = energy ? ours.stintVe ?? ours.ve5 : ours.stintFuel ?? ours.fuel5;
-  const need = known(left) && known(perLap) ? left * perLap - (energy ? me.ve : me.fuel) : null;
+  const need = model ? (energy ? model.veNeeded : model.fuelNeeded) : known(left) && known(perLap) ? left * perLap - (energy ? me.ve : me.fuel) : null;
   const tank = energy ? 100 : me.capacity;
-  const stopsLeft = known(need) && tank > 0 ? Math.max(0, Math.ceil(need / tank)) : null;
+  const stopsLeft = model ? model.remainingStops : known(need) && tank > 0 ? Math.max(0, Math.ceil(need / tank)) : null;
   const stints = ours.stints.filter(stint => stint.laps > 0 || stint === ours.stints.at(-1));
   return `<h2>Course <small>${known(leftTime) && snap.end ? `${fr(leftTime / 3600, 1)} h restantes sur ${fr(snap.end / 3600, 1)}` : ''}</small></h2>
     <div class="lw-row2"><div class="lw-clock lw-num">${clock(leftTime)}</div><div class="lw-meter grey" aria-hidden="true"><i style="width:${snap.end ? Math.min(100, snap.et / snap.end * 100) : 0}%"></i></div></div>
