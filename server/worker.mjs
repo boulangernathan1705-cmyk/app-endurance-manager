@@ -36,6 +36,7 @@ const plainSoloInput = (env, community, input) => {
   return {...input, access:'open', details};
 };
 import {combosApi, combosPlugin, combosEnabled} from './combos.mjs';
+import {pitCatalogueDownload} from './pit-catalogue.mjs';
 
 
 import {botRecapSettings} from './recap-discord.mjs';
@@ -478,6 +479,10 @@ export default {
     // The buttons of the races' threads on Discord (server/discord-interactions.mjs).
     if (pathname === '/discord/interactions') return discordInteraction(request, env);
     if (!pathname.startsWith('/api/')) {
+      if (pathname.startsWith('/downloads/simhub/pits/v1/')) {
+        try { const answer=await pitCatalogueDownload(request,env); if(answer)return answer; }
+        catch { return json({error:'Catalogue momentanément indisponible.'},503); }
+      }
       const asset = await env.ASSETS.fetch(request);
       return asset.status === 404 && (request.headers.get('Accept') || '').includes('text/html') ? pageNotFound() : asset;
     }
