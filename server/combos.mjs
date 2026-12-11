@@ -457,12 +457,12 @@ async function pluginAccess(request, env) {
   const link = await env.DB.prepare('SELECT * FROM combo_links WHERE token_hash=?').bind(await hash(raw.slice(7))).first();
   if (!link) fail(401, 'Cette liaison a été retirée. Crée un nouveau code sur le site.');
   const community = await communityById(env, link.community_id);
-  if (!combosEnabled(community)) fail(403, 'Les fiches combo ne sont pas ouvertes dans cette communauté.');
+  if (!combosEnabled(community)) fail(403, 'La fiche mémo n’est pas ouverte dans cette communauté.');
   const user = await env.DB.prepare('SELECT id, name FROM users WHERE id=?').bind(link.user_id).first();
-  if (!user) fail(403, 'Les fiches combo ne sont pas ouvertes dans cette communauté.');
+  if (!user) fail(403, 'La fiche mémo n’est pas ouverte dans cette communauté.');
   // His rights now, not when the code was made: a pilot who left the team or lost the role sends nothing more.
   const access = await communityAccess(env, {user}, community);
-  if (access.status !== 'member' || !access.permissions.has('combos')) fail(403, 'Tu n’as plus accès aux fiches combo de cette communauté.');
+  if (access.status !== 'member' || !access.permissions.has('combos')) fail(403, 'Tu n’as plus accès à la fiche mémo de cette communauté.');
   const seenAt = now();
   if (!link.last_seen || seenAt - link.last_seen >= 60) await env.DB.prepare('UPDATE combo_links SET last_seen=? WHERE token_hash=?').bind(seenAt, link.token_hash).run();
   return {link, community, user};
@@ -572,8 +572,8 @@ async function relayPass(env, communityId, who) {
 
 export async function combosApi(path, method, request, env, actor, community) {
   if (path !== '/api/combos' && !path.startsWith('/api/combos/')) return null;
-  if (!combosEnabled(community)) fail(404, 'Les fiches combo ne sont pas ouvertes dans cette communauté.');
-  requirePermission(actor, 'combos', 'Les fiches combo sont réservées aux pilotes de l’équipe.');
+  if (!combosEnabled(community)) fail(404, 'La fiche mémo n’est pas ouverte dans cette communauté.');
+  requirePermission(actor, 'combos', 'La fiche mémo est réservée aux pilotes de l’équipe.');
   const url = new URL(request.url), userId = actor.user.id;
   if (path === '/api/combos' && method === 'GET') return json({combos:await combos(env, community), preferenceScope:community.id+':'+userId});
   if (path === '/api/combos/crew' && method === 'GET') {
