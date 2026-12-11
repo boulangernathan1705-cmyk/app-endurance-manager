@@ -5,7 +5,8 @@
 //
 // Private to the communities where a platform manager turned the module on, and there to the Discord roles given
 // the « combos » permission (server/access.mjs). The plugin's key is checked against those rights at every call.
-import {fail, json, now, id, token, hash, rateLimit, body, siteOrigin} from './core.mjs';
+import {fail, json, now, id, token, hash, rateLimit, body, siteOrigin, administrators} from './core.mjs';
+import {publishPitCatalogue} from './pit-catalogue.mjs';
 import {communityAccess, requirePermission} from './access.mjs';
 import {communityById} from './community.mjs';
 import {OFFICIAL} from './api-shared.mjs';
@@ -494,6 +495,12 @@ async function pluginSheet(env, community, userId, url) {
 
 export async function combosPlugin(path, request, env) {
   const method = request.method;
+  if (path === '/api/combos/plugin/pit-catalogue') {
+    if (method !== 'POST') fail(405, 'Méthode non prise en charge.');
+    const {user} = await pluginAccess(request, env);
+    if (!administrators(env).includes(user.id)) fail(403, 'Publication réservée aux administrateurs de la plateforme.');
+    return json(await publishPitCatalogue(request, env, user.id));
+  }
   if (path === '/api/combos/plugin/session') {
     if (method !== 'POST') fail(405, 'Méthode non prise en charge.');
     const {link} = await pluginAccess(request, env);
