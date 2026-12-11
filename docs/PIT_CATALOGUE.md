@@ -4,3 +4,6 @@ Catalogue public statique, sans D1, sans données personnelles et sans captures.
 
 ## Distribution du plugin
 À partir de 0.4.7, le manifeste de la DLL doit porter edition PUBLIC. Le build du site refuse une édition DEV ou une édition absente sur les versions postérieures à la séparation, et garde le contrôle existant taille/SHA-256. Le plugin CI vérifie aussi le marqueur de compilation directement dans la DLL. Les versions antérieures non marquées restent compatibles jusqu'à leur remplacement. Le ZIP DEV n'est pas servi par le site.
+
+## Publication depuis le plugin (DEV)
+Le catalogue statique reste l’amorce immuable. La migration 0119 conserve les versions complètes dans D1 ; les URL publiques et le contrôle SHA-256 sont inchangés. POST /api/combos/plugin/pit-catalogue utilise la liaison pilote existante et exige un administrateur de plateforme à chaque appel. Une publication identique est idempotente ; une géométrie différente déjà publiée est refusée. Aucun journal, observation brute ou identifiant utilisateur n’est exposé. DEV et production utilisent leurs bases respectives. Ne plus modifier l’amorce statique après activation de la publication dynamique.
