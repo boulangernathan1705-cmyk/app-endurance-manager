@@ -227,3 +227,48 @@ button.crews-lock:disabled { opacity: .6; cursor: progress; }
 .crews-page .crews-propose{margin:0 0 8px;max-width:100%;white-space:normal;}
 .crews-page [data-crews-proposals]:not([hidden]){margin-bottom:10px;}
 @media(max-width:760px){.crews-page .crews-start{overflow:clip;}}
+
+/* Workspace: one course and departure at a time; no nested scrolling lists. */
+.crews-page .crews-workspace{display:grid;grid-template-columns:minmax(190px,255px) minmax(0,1fr);gap:16px;align-items:start}
+.crews-page .crews-workspace-main,.crews-page .crews-course-nav{min-width:0}
+.crews-page [hidden]{display:none!important}
+.crews-page .crews-course-nav{display:grid;gap:8px}
+.crews-page .crews-course-nav h2{font-size:14px;margin:0;color:var(--em-muted)}
+.crews-page .crews-course-list{display:grid;gap:6px}
+.crews-page .crews-course-list button{display:grid;gap:4px;text-align:left;white-space:normal;overflow-wrap:anywhere;min-height:48px;padding:10px 12px;border:1px solid var(--em-border);border-radius:8px;background:var(--em-panel);color:var(--em-text)}
+.crews-page .crews-course-list button[aria-pressed=true]{border-color:var(--em-accent);background:var(--em-panel-2)}
+.crews-page .crews-course-list small{color:var(--em-muted)}
+.crews-page .crews-course-mobile{display:none}
+.crews-page .crews-departure-select{display:flex;align-items:center;gap:10px;margin:4px 0 10px;font-weight:700}
+.crews-page .crews-departure-select select,.crews-page .crews-course-mobile select{min-width:0;max-width:100%;min-height:44px}
+.crews-page .crews-work-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid var(--em-border)}
+.crews-page .crews-work-toolbar button{min-height:44px}
+.crews-page .crews-roster-summary{margin:8px 0;overflow-wrap:anywhere}
+.crews-page .crews-names{display:none!important}
+.crews-page .crews-roster-details,.crews-page .crews-secondary-actions{margin-top:8px;font-size:var(--em-text-sm)}
+.crews-page .crews-roster-details>summary,.crews-page .crews-secondary-actions>summary{cursor:pointer;min-height:36px;display:flex;align-items:center;color:var(--em-muted)}
+.crews-page .crews-secondary-actions .crews-roster-name{display:block}
+.crews-page .crews-crew.is-done .crews-roster-details .crews-line{display:grid}
+.crews-page .crews-departure-requests:empty{display:none}
+.crews-page .crews-departure-requests{padding:10px}
+.crews-page .crews-start>summary,.crews-page .crews-event>summary{pointer-events:none;list-style:none}
+@media(max-width:1000px){.crews-page .crews-workspace{grid-template-columns:minmax(0,1fr)}.crews-page .crews-course-list,.crews-page .crews-course-nav h2{display:none}.crews-page .crews-course-mobile{display:grid;gap:5px}}
+@media(max-width:760px){
+ .crews-page .crews-workspace{gap:8px}
+ .crews-page .crews-kpi{padding:8px;gap:2px}
+ .crews-page .crews-kpi strong{font-size:21px}
+ .crews-page .crews-work-tabs button,.crews-page .crews-add select{min-height:44px}
+ .crews-page .crews-work-toolbar{padding:8px}
+ .crews-page .crews-work-toolbar .crews-create{width:100%}
+ .crews-page .crews-cols[data-crews-mobile-view=pilots]>section:last-child,.crews-page .crews-cols[data-crews-mobile-view=teams]>section:first-child{display:none}
+ .crews-page .crews-start[data-crews-view=requests] .crews-cols{display:none}
+ .crews-page .crews-start:not([data-crews-view=requests]) .crews-departure-requests{display:none}
+ .crews-page .crews-mobile-actions:not([hidden]){position:static}
+ .crews-page .crews-lock,.crews-page .crews-manage,.crews-page .crews-more>summary{min-height:44px}
+ .crews-page .crews-line{grid-template-columns:minmax(0,1fr);gap:4px}
+ .crews-page .crews-line>span:first-child{white-space:normal}
+ .crews-page .crews-axis{display:none!important}
+ .crews-page .crews-coverage-text{margin-left:0}
+}
+
+.crews-page .crews-requests>summary{cursor:pointer;padding:8px 0;font-weight:700;min-height:44px}

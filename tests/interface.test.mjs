@@ -92,7 +92,7 @@ test('les actions du départ restent compactes et contextualisées',()=>{
   assert.match(eventView,/ux-summary-registration-actions/);
   assert.match(eventView,/ux-summary-registration-toggle/);
   assert.match(eventView,/ux-summary-registration-other/);
-  assert.match(eventView,/ux-summary-create-crew/);
+  assert.doesNotMatch(eventView,/ux-summary-create-crew/);
   assert.match(eventView,/data-crew-builder-open/);
   assert.match(css,/\.ux-summary-registration-actions/);
   assert.match(css,/\.ux-summary-create-crew/);
@@ -133,7 +133,7 @@ test('Équipages est intégré directement dans chaque départ avec actions pilo
   const crews=read('front/app/crews.mjs');
   const eventView=read('front/app/event-view.mjs');
   assert.doesNotMatch(eventView,/event-section','Équipages'/);
-  assert.match(eventView,/renderPilots\(event,departure,\{canCreateCrew:canCreateCrewOnDeparture/);
+  assert.match(eventView,/renderPilots\(event,departure,\{crewAction:crewButton/);
   assert.match(eventView,/Créer un équipage/);
   assert.match(eventView,/data-crew-builder-open/);
   assert.match(crews,/crew-unified-card/);

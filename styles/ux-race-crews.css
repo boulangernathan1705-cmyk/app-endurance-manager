@@ -519,3 +519,15 @@ html[data-game] #app .crew-event-menu-items { display:flex; flex-wrap:wrap; gap:
 
 html[data-game] #app .crew-event-pilot-control { display:block; grid-column:1 / -1; margin:4px 0; min-width:0; }
 html[data-game] #app .crew-event-pilot-control select { max-width:100%; min-width:0; font-size:12px; padding:4px 8px; }
+
+/* Event cards are for consultation; management stays in the action menu. */
+html[data-game] #app .crew-card-shell:has(> details[open]){grid-column:auto!important}
+html[data-game] #app .crew-event-menu-items{display:grid;justify-content:stretch;min-width:0}
+html[data-game] #app .crew-event-menu-items .slot-picker{width:100%;min-width:0}
+html[data-game] #app .crew-event-menu-items select{max-width:100%;min-height:44px}
+html[data-game] #app .crew-self-actions .crew-manage-button,html[data-game] #app .crew-event-menu>summary,html[data-game] #app .crew-section-create{min-height:44px!important}
+html[data-game] #app .crew-pilot-options{grid-column:1/-1;min-width:0}
+html[data-game] #app .crew-pilot-options>summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+@media(max-width:760px){html[data-game] #app .crew-card-shell:has(> details[open]){grid-column:1/-1!important}}
+
+html[data-game] #app .ux-course-crews-heading > .crew-section-create{display:inline-flex!important;align-items:center;justify-content:center;visibility:visible;min-height:44px!important;font-size:13px!important}

@@ -55,7 +55,7 @@ test('race page: thin hour bars and « Couverture », managers can manage crews 
   assert.match(crews,/if\(crew\.canManage\)/);
   assert.doesNotMatch(crews,/renderAvailabilityTimeline/);
   const view=read('front/app/event-view.mjs');
-  assert.match(view,/renderPilots\(event,departure,\{canCreateCrew:canCreateCrewOnDeparture/);
+  assert.match(view,/renderPilots\(event,departure,\{crewAction:crewButton/);
   const page=read('front/app/crews-page.mjs');
   assert.match(page,/data-action="crews-delete"/);
 });
