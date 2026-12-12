@@ -2,6 +2,10 @@
 
 La page `/charte` montre la référence visuelle. La charte s’applique à chaque communauté et à chaque simulateur.
 
+Le plugin SimHub partage la base de cette charte avec sa propre particularité (« le cockpit ») : voir `DESIGN.md`
+(« Le site et le plugin ») et `docs/direction-artistique.md` du dépôt `endurance-manager-plugin`. Une couleur commune
+qui change ici se reporte dans `tools/charte/palette.txt` du plugin.
+
 | Périmètre | Source de référence |
 | --- | --- |
 | Couleurs, espaces, arrondis, tailles de texte | `styles/tokens.css` |

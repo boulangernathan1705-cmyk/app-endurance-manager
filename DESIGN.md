@@ -143,6 +143,16 @@ pilote est servi avant l'organisateur.
 L'interface est la même pour toutes les communautés ; seules la couleur d'accent et la bannière changent. Gridfest est
 la seule exception autorisée à la charte.
 
+### Le site et le plugin
+
+Direction commune, avec la particularité de chacun (Nathan, 12/12/2026). Commun : thème sombre, une couleur = un sens,
+une couleur fixe par type de course, données brutes sans conseil, textes courts, même nom et même logo, grille de 4 px.
+Le site garde « le stand de nuit » (ce fichier) ; le plugin SimHub a sa particularité, « le cockpit » (palette du mur
+des stands, code performance, Chakra Petch et JetBrains Mono). Les couleurs communes partent de `styles/tokens.css` ;
+le plugin les copie et les contrôle. Référence : `docs/direction-artistique.md` du dépôt `endurance-manager-plugin`.
+Chartes lisibles dans Claude : Site https://claude.ai/artifact/5RsWTH6o2GyTR8rwVRHzpM · Plugin
+https://claude.ai/artifact/4tr5odXTWD9byq6AVNpGzg
+
 **Key Characteristics:**
 - Thème sombre unique, pas de mode clair.
 - Une couleur = un sens (communauté, état, type de course), jamais décorative.
