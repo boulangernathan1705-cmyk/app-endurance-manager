@@ -297,6 +297,8 @@ function crewsBox(){
 // The home view composes the optional TDZ month/list and advanced filters. Register those renderers
 // from home-view rather than importing it here: the weekly calendar remains an independent module.
 let tdzViews;
+const mobileWeek=typeof window!=='undefined'&&typeof window.matchMedia==='function'?window.matchMedia('(max-width:760px)'):null;
+mobileWeek?.addEventListener?.('change',()=>{if(state.page==='week'&&fusedTdzHome()&&homeView()==='week')renderWeek();});
 export function configureTdzViews(views){tdzViews=views;}
 
 export function renderWeek(message=''){
@@ -330,7 +332,7 @@ export function renderWeek(message=''){
   const shown=days.map(day=>({...day,shown:day.items,soon:day.day===today?soonOf(day.items,now):'',weight:day.items.length?1:.5}));
   const columns=shown.map(day=>`<section class="week-day${day.day===today?' is-today':''}${day.day<today?' is-past':''}${day.items.length?'':' is-empty'}${day.shown.length>2?' is-busy':''}" aria-labelledby="week-day-${day.day}">
       <h3 class="week-day-head" id="week-day-${day.day}"><span class="week-day-name">${esc(dayName.format(dateOf(day.day)))}</span><small>${esc(monthDay.format(dateOf(day.day)))}</small>${day.day===today?`<span class="week-today">Aujourd’hui${day.soon?`<span class="week-soon"> · ${esc(day.soon)}</span>`:''}</span>`:''}</h3>
-      <div class="week-day-list">${day.shown.map(item=>afterRaceCard(item.event,block(item,now))).join('')}${day.items.length?'':'<p class="week-empty">—</p>'}</div>
+      <div class="week-day-list">${day.shown.map(item=>afterRaceCard(item.event,tdz&&mobileWeek?.matches&&item.kind.key==='endurance'&&tdzViews?.renderEnduranceDay?tdzViews.renderEnduranceDay(item,now,streamLine(item.event,item.starts)):block(item,now))).join('')}${day.items.length?'':'<p class="week-empty">—</p>'}</div>
     </section>`).join('');
   const widths=shown.map(day=>`minmax(${day.items.length?0:72}px,${day.weight}fr)`).join(' ');
   const name=String(state.user?.name||'').trim().split(/\s+/)[0],side=nextBox(all,now)+timeAttackHomeCard()+crewsBox()+afterRaceBox(),box=side?`<div class="home-side">${side}</div>`:'';

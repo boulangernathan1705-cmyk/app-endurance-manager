@@ -616,3 +616,54 @@ main:not(.charte):has(.home-layout) { container: week-page / inline-size; }
     #app .week-grid .week-circuit-short { display: none; }
   }
 }
+
+/* Same compact agenda card in Week and List on mobile. Category widths must
+   not depend on whether the count reads "0 inscrit" or "3 inscrits". */
+@media (max-width:760px) {
+  html[data-game] #app .week-endurance-agenda {
+    min-width: 0;
+    width: 100%;
+    margin: 0;
+  }
+  html[data-game] #app .week-endurance-agenda button.race-card.agenda-endurance {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    margin: 0;
+  }
+  html[data-game] #app .week-endurance-agenda .race-date:not(.is-range,.is-unknown),
+  html[data-game] #app .week-endurance-agenda .race-starts:not(:has(.race-day ~ .race-day)) .race-day > em {
+    display: none !important;
+  }
+  html[data-game] #app .tdz-agenda button.race-card.agenda-endurance .race-day {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+  }
+  html[data-game] #app .tdz-agenda button.race-card.agenda-endurance .race-start {
+    flex: 0 0 auto;
+    min-width: 39px;
+    padding: 2px 3px;
+    gap: 2px;
+  }
+  html[data-game] #app .tdz-agenda button.race-card.agenda-endurance .race-fill .event-category-badges {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit,minmax(min(100%,70px),1fr));
+    gap: 3px;
+  }
+  html[data-game] #app .tdz-agenda button.race-card.agenda-endurance .event-category-badge {
+    width: 100%;
+    min-width: 0;
+    padding: 3px;
+    gap: 3px;
+  }
+  html[data-game] #app .tdz-agenda button.race-card.agenda-endurance .event-category-badge .category-logo {
+    flex-basis: 17px;
+    width: 17px;
+    height: 17px;
+  }
+  html[data-game] #app .tdz-agenda button.race-card.agenda-endurance .event-category-copy :is(strong,small) {
+    font-size: 10px;
+    line-height: 1.15;
+  }
+}
