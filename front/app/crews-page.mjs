@@ -34,9 +34,7 @@ const hourAt=(departure,offset)=>departure.tbd||departure.hideClock?`${offset} h
 function otherEndurances(){
   return otherGameEndurances('crews',()=>{
     if(state.page==='crews' && !state.busy && !app.querySelector('[data-crews-pick]:checked,[data-crew-builder-panel]')) {
-      const folds = new Map([...app.querySelectorAll('.crews-start')].map(fold=>[fold.id,fold.open]));
       renderCrewsPage(state.crewsFocus,{scroll:false});
-      for (const fold of app.querySelectorAll('.crews-start')) if (folds.has(fold.id)) fold.open=folds.get(fold.id);
     }
     document.dispatchEvent(new CustomEvent('endurance:crews-count'));
   });

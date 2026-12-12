@@ -24,20 +24,23 @@ async function setup(page) {
   });
   return {reads:()=>reads,add:()=>{entries++;}};
 }
-test('Équipages refreshes after a minute and retains collapsed departures',async({page})=>{
+test('Équipages refreshes after a minute and retains the selected departure',async({page})=>{
   const mock=await setup(page);
   await page.goto('/lmu/#equipages');
   await expect(page.getByRole('heading',{name:'ÉQUIPAGES',exact:true})).toBeVisible();
   await expect(page.getByText('1 sans équipage',{exact:true})).toBeVisible();
-  const departure=page.locator('.crews-start').first();
-  await departure.locator('summary').evaluate(summary=>summary.click());
-  await expect(departure).not.toHaveAttribute('open','');
+  const departure=page.locator('.crews-start:visible');
+  await expect(departure).toHaveCount(1);
+  await expect(departure).toHaveAttribute('id','crews-'+departureId);
+  await expect(departure).toHaveAttribute('open','');
   const initial=mock.reads();
   mock.add();
   await page.clock.fastForward(65000);
   await expect(page.getByText('2 sans équipage',{exact:true})).toBeVisible();
   expect(mock.reads()).toBe(initial+1);
-  await expect(departure).not.toHaveAttribute('open','');
+  await expect(departure).toHaveCount(1);
+  await expect(departure).toHaveAttribute('id','crews-'+departureId);
+  await expect(departure).toHaveAttribute('open','');
 });
 test('the error dialog keeps focus, closes on Escape and restores focus',async({page})=>{
   await setup(page);
@@ -111,7 +114,11 @@ test('event creation button stays visible across refresh and hidden registration
   await page.goto('/lmu/#event='+id);
   await expect(page.getByRole('heading',{name:title,exact:true})).toBeVisible();
   const startCard=page.locator('#departure-'+departureId);
-  const create=startCard.locator('summary [data-crew-builder-open]').first();
+  await expect(startCard).toBeVisible();
+  if(await startCard.getAttribute('open')===null)await startCard.locator(':scope > summary .planning-start-head, :scope > summary .fold-date').first().click();
+  await expect(startCard).toHaveAttribute('open','');
+  const create=startCard.locator('.crew-section-create');
+  await expect(startCard.locator('[data-crew-builder-open]')).toHaveCount(1);
   await expect(create).toBeVisible();
   await expect(page.locator('.fold-registration .registration-sheet')).toHaveCount(0);
   const initial=mock.reads();

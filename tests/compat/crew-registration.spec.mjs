@@ -26,7 +26,9 @@ for(const identity of ['member','external'])test(`crew registration: category ca
   await page.goto(`/lmu/#event=${EVENT}`);
   // Use the real creation action in the event, not an injected test button.
   const fold=page.locator('#departure-'+START);
-  if(!(await fold.locator('.crew-section-create').isVisible()))await fold.locator('summary').first().click();
+  await expect(fold).toBeVisible();
+  if(await fold.getAttribute('open')===null)await fold.locator(':scope > summary .planning-start-head, :scope > summary .fold-date').first().click();
+  await expect(fold).toHaveAttribute('open','');
   await expect(fold.locator('[data-crew-builder-open]')).toHaveCount(1);
   await expect(fold.locator('.crew-section-create')).toBeVisible();
   await fold.locator('.crew-section-create').click();

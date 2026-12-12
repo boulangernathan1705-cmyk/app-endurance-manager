@@ -529,3 +529,5 @@ html[data-game] #app .crew-self-actions .crew-manage-button,html[data-game] #app
 html[data-game] #app .crew-pilot-options{grid-column:1/-1;min-width:0}
 html[data-game] #app .crew-pilot-options>summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
 @media(max-width:760px){html[data-game] #app .crew-card-shell:has(> details[open]){grid-column:1/-1!important}}
+
+html[data-game] #app .ux-course-crews-heading > .crew-section-create{display:inline-flex!important;align-items:center;justify-content:center;visibility:visible;min-height:44px!important;font-size:13px!important}

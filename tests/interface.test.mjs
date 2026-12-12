@@ -92,7 +92,7 @@ test('les actions du départ restent compactes et contextualisées',()=>{
   assert.match(eventView,/ux-summary-registration-actions/);
   assert.match(eventView,/ux-summary-registration-toggle/);
   assert.match(eventView,/ux-summary-registration-other/);
-  assert.match(eventView,/ux-summary-create-crew/);
+  assert.doesNotMatch(eventView,/ux-summary-create-crew/);
   assert.match(eventView,/data-crew-builder-open/);
   assert.match(css,/\.ux-summary-registration-actions/);
   assert.match(css,/\.ux-summary-create-crew/);
