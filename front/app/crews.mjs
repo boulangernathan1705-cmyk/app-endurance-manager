@@ -88,7 +88,6 @@ function crewCard(event,departure,crew,index,unassigned,allCrews){
   const joinRegistration=ownMember||memberElsewhere?null:unassigned.find(reg=>reg.mine&&reg.category===crew.category&&sameCommunity(reg))||null;
   const open=state.crewManagementOpen.has(crew.id)||(ownMember&&!state.crewManuallyClosed?.has(crew.id));
   const ownerBadge=crew.ownedByMe?'<span class="crew-owner-badge" data-tip="Tu as créé cet équipage : tu gères ses pilotes, sa voiture et son verrouillage.">Responsable</span>':'';
-  const management=crew.canManage&&!startHasBegun(departure)&&!event.officialScheduleStatus?`<div class="crew-inline-management">${stateControl(crew,departure)}</div>`:'';
   const actions=crewActions(crew,departure,ownMember,joinRegistration,memberElsewhere,event,otherCommunity);
   return `<div class="crew-card-shell ${crewColorClass(crew.id,index)} ${crew.locked?'is-complete':'is-open'}${ownMember?' is-mine':''}">
     <details id="crew-card-${esc(crew.id)}" class="crew-pilot-group crew-pilot-accordion crew-unified-card ${crew.locked?'is-complete':'is-open'}" data-crew="${crew.id}" data-crew-id="${crew.id}" data-crew-locked="${Boolean(crew.locked)}" data-crew-mine="${Boolean(ownMember)}" data-crew-team="${esc(crew.name)}" ${open?'open':''}>
@@ -134,7 +133,7 @@ export function renderPilots(event,departure,options={}){
   const pilots=unassigned.length?`<section class="ux-unassigned-section">${groups.map(([category,regs])=>`<div class="crew-pilot-lines free-pilots-group"><h4 class="free-pilots-title">${logo(category)}<span>${esc(category)}</span><small>${regs.length}</small></h4>${pilotLines(event,departure,regs,{note:true,controls:reg=>{const assign=pilotCrewControl(event,departure,reg,crews),slot=picker(reg);return assign||slot?`<details class="crew-pilot-options"><summary>Actions · ${esc(reg.name)}</summary>${assign}${slot}</details>`:'';}})}</div>`).join('')}</section>`:`<section class="ux-unassigned-section"><p class="empty">${departure.availability.length?'Tous les pilotes disponibles ont déjà un équipage.':'Aucun pilote inscrit sur ce départ.'}</p></section>`;
   const unavailableHtml=unavailable.length?`<details class="ux-crew-bucket ux-unavailable-bucket"><summary><span>Pilotes indisponibles</span><strong>${unavailable.length}</strong></summary><div class="ux-crew-bucket-body">${unavailable.map(reg=>renderRegistration(reg,departure,event)).join('')}</div></details>`:'';
   const action=options.crewAction;
-  const createCrew=action?`<button type="button" class="primary-button crew-section-create" ${action.attrs}>${esc(action.label)}</button>`:'';
+  const createCrew=action?`<button type="button" class="primary-button crew-builder-open crew-section-create" ${action.attrs}>${esc(action.label)}</button>`:'';
   const tbdNotice=departure.tbd?`<p class="tbd-notice" role="note">${pickableSlots(event,departure).length
     ?'Horaires connus : le responsable de chaque équipage choisit son horaire, un pilote sans équipage choisit le sien.'
     :'Horaire pas encore connu : inscris-toi et forme ton équipage ici. Quand les horaires seront publiés, chaque équipage choisira son départ.'}</p>`:'';

@@ -15,7 +15,7 @@ export function crewReady(event,departure,crew){
   const ids=new Set(crew.registrationIds||[]);
   const regs=(departure.availability||[]).filter(reg=>ids.has(reg.id)&&!reg.foreign&&reg.status!=='unavailable');
   const total=eventMinutes(event);
-  return Boolean(crew.locked&&String(crew.car||'').trim()&&regs.length&&total>0&&Array.from({length:Math.ceil(total/60)},(_,i)=>regs.some(reg=>hourAvailable(reg,i))).every(Boolean));
+  return Boolean(String(crew.car||'').trim()&&regs.length&&total>0&&Array.from({length:Math.ceil(total/60)},(_,i)=>regs.some(reg=>hourAvailable(reg,i))).every(Boolean));
 }
 export function startStats(start){
   const ready=start.crews.filter(crew=>crewReady(start.event,start.departure,crew)).length;

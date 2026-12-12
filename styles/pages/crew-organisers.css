@@ -270,3 +270,5 @@ button.crews-lock:disabled { opacity: .6; cursor: progress; }
  .crews-page .crews-axis{display:none!important}
  .crews-page .crews-coverage-text{margin-left:0}
 }
+
+.crews-page .crews-requests>summary{cursor:pointer;padding:8px 0;font-weight:700;min-height:44px}

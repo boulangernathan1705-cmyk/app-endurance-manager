@@ -114,7 +114,7 @@ export function crewStarts(now=Date.now(),horizon=HORIZON,{includeEmpty=false,fo
 // The red number of the « Équipages » tab: pilots waiting for a crew, and the requests.
 export function crewsTodoCount(){
   if(!can('crews')||state.access!=='member')return 0;
-  return crewStarts().reduce((sum,start)=>sum+start.alone.length+start.requests.length,0);
+  return crewStarts(Date.now(),periodHorizon()).reduce((sum,start)=>sum+start.alone.length+start.requests.length,0);
 }
 
 // The days of a long race (an evening race that ends after midnight stays one block).
@@ -201,7 +201,7 @@ function crewCard(start,crew){
   const done=crewReady(event,departure,crew);
   const readiness=`<span class="crews-chip ${done?'is-ok':'is-warn'}">${done?'Prêt':'À compléter'}</span>`;
   const preview=compositionPreview(event,regs);
-  const reasons=[!regs.length?'Aucun pilote':null,!crew.car?'Voiture à choisir':null,!crew.locked?'Inscriptions ouvertes':null,preview.missing?formatMinutes(preview.missing)+' non couvertes':null].filter(Boolean);
+  const reasons=[!regs.length?'Aucun pilote':null,!crew.car?'Voiture à choisir':null,preview.missing?formatMinutes(preview.missing)+' non couvertes':null].filter(Boolean);
   const moveTargets=crew.canManage&&!event.officialScheduleStatus?(event.departures||[]).filter(d=>d.id!==departure.id&&!d.tbd&&Number(d.startsAt)>Date.now()):[];
   const move=moveTargets.length?`<label class="crews-add"><span class="sr-only">Changer le départ de ${esc(crew.name)}</span><select data-crews-move data-id="${esc(crew.id)}" data-version="${esc(crew.version)}"><option value="">Changer de départ…</option>${moveTargets.map(d=>`<option value="${esc(d.id)}">${esc(day(d.startsAt))} · ${esc(hour(d.startsAt))}</option>`).join('')}</select></label>`:'';
   const transferEnabled=typeof crew.selfJoinAllowed==='boolean'&&crew.canManage&&!event.officialScheduleStatus;
@@ -327,7 +327,7 @@ export function renderCrewsPage(focus=state.crewsFocus||'',{scroll=true}={}){
   const kpis=[['pilots','Pilotes à affecter'],['requests','Demandes en attente'],['incomplete','Équipages à compléter'],['ready','Équipages prêts']].map(([key,label])=>`<button type="button" class="crews-kpi ${view===key?'is-on':''}" data-action="crews-view" data-view="${view===key?'all':key}" aria-pressed="${view===key}"><strong>${stats[key]}</strong><span>${label}</span></button>`).join('');
   const requests=shownSims.flatMap(start=>start.requests.map(request=>({request,start})));
   const chip=(action,label,pressed,extra='')=>button(action,label,`${extra} aria-pressed="${pressed}"`,`event-filter-button crews-filter${pressed?' is-on':''}`);
-  const list=requests.length&&(view==='todo'||view==='all'||view==='requests')?`<section class="crews-requests" aria-label="Demandes d’équipage"><h2>Demandes d’équipage · ${requests.length}</h2>${requests.map(({request,start})=>`<div class="crews-request-row"><span><strong>${esc(request.requester)}</strong> demande l’équipage <strong>« ${esc(request.name)} »</strong> · ${esc(request.category)}${request.car?` · ${esc(request.car)}`:''}<small>${esc(start.event.name)} · ${esc(when(start))} · ${esc(ago(request.createdAt))}</small></span>${button('crews-see','Voir',`data-departure="${esc(start.departure.id)}" data-request="${esc(request.id)}"`,'primary-button')}</div>`).join('')}</section>`:'';
+  const list=requests.length&&(view==='todo'||view==='all'||view==='requests')?`<details class="crews-requests" aria-label="Demandes d’équipage" ${view==='requests'?'open':''}><summary>Demandes d’équipage · ${requests.length}</summary>${requests.map(({request,start})=>`<div class="crews-request-row"><span><strong>${esc(request.requester)}</strong> demande l’équipage <strong>« ${esc(request.name)} »</strong> · ${esc(request.category)}${request.car?` · ${esc(request.car)}`:''}<small>${esc(start.event.name)} · ${esc(when(start))} · ${esc(ago(request.createdAt))}</small></span>${button('crews-see','Voir',`data-departure="${esc(start.departure.id)}" data-request="${esc(request.id)}"`,'primary-button')}</div>`).join('')}</details>`:'';
   if(scroll||state.busy||app.querySelector('[data-crews-pick]:checked,[data-crew-builder-panel],form'))invalidateStaticHtml(app);
   commitStaticHtml(app,`<div class="crews-page" data-crews-page>
     <div class="crews-head"><h1 class="page-title">ÉQUIPAGES</h1><p class="crews-lead">Organiser les prochaines endurances de ta communauté.</p></div><div class="crews-kpis">${kpis}</div>
@@ -440,8 +440,8 @@ function updateDraftPreview(card,changedField,requestedCategory){
 if(typeof document!=='undefined'){
   document.addEventListener('change',async event=>{
     const field=event.target;
-    if(field.matches?.('[data-crews-course]')){selectWorkspace('',field.value);return;}
-    if(field.matches?.('[data-crews-departure]')){selectWorkspace(field.value);return;}
+    if(field.matches?.('[data-crews-course]')){state.crewsFocus='';selectWorkspace('',field.value);return;}
+    if(field.matches?.('[data-crews-departure]')){state.crewsFocus='';selectWorkspace(field.value);return;}
     if(field.matches?.('[data-crews-period]')){savePeriod(field.value);renderCrewsPage('');return;}
     if(field.matches?.('[data-crews-compare]')){
       state.crewsCompareCategories??={};state.crewsCompareCategories[field.dataset.game+':'+field.dataset.event]=field.value;
@@ -496,7 +496,8 @@ if(typeof document!=='undefined'){
     }
   });
   document.addEventListener('click',event=>{
-    const course=event.target.closest?.('[data-crews-course-button]');if(course){selectWorkspace('',course.dataset.crewsCourseButton);return;}
+    if(event.target.closest?.('.crews-start > summary,.crews-event > summary')){event.preventDefault();return;}
+    const course=event.target.closest?.('[data-crews-course-button]');if(course){state.crewsFocus='';selectWorkspace('',course.dataset.crewsCourseButton);return;}
     const control=event.target.closest?.('[data-crews-tab],[data-crews-suggest],[data-crews-clear],[data-crews-mobile-create],[data-crews-propose],[data-crews-apply-proposal]');
     const card=control?.closest('.crews-start');if(!card)return;
     if(control.hasAttribute('data-crews-tab')){setMobileView(card,control.dataset.crewsTab);return;}
