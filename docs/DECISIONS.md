@@ -45,3 +45,5 @@ Ne pas inventer de comportement à partir de ce résumé : pour les détails d'u
 - 07/12/2026 : Time Attack, World Record facultatif par défi (simulateur, mois, communauté), saisi manuellement par le gestionnaire, affiché dans l'entête et les archives. Référence informative, jamais incluse dans le classement ni dans les écarts au leader ; éditable après le premier chrono, sans changer la version sportive. Aucun service externe. À inclure dans la prochaine publication main après validation des optimisations et accord de publication.
 
 - 07/12/2026 : si le World Record est détenu par une Tondeuz, le gestionnaire peut renseigner son pseudo facultatif. Le nom est mis en évidence dans l’en-tête du défi et conservé en archive, indépendamment du classement. Aucun nom affiché sans chrono ; ne pas attribuer automatiquement un record à un pilote.
+
+- 12/12/2026 : le site et le plugin SimHub ont une direction artistique commune, avec la particularité de chacun : le site « le stand de nuit », le plugin « le cockpit » (écran du plugin compris). Voir DESIGN.md (« Le site et le plugin ») et docs/direction-artistique.md du plugin.
