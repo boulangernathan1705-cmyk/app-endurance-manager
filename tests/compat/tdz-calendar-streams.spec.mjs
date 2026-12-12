@@ -265,3 +265,46 @@ test('TDZ logo and endurance photo share compact geometry in the home on desktop
   await expect(page.locator('.race-header h1')).toContainText(endu.name);
   expect(errors).toEqual([]);
 });
+
+test('mobile week and list use the same endurance layout regardless of daily registration counts',async({page})=>{
+  test.skip((page.viewportSize()?.width||0)>760,'mobile agenda');
+  await page.setViewportSize({width:390,height:844});
+  await page.clock.setFixedTime(new Date('2026-12-14T08:00:00Z'));
+  const days=['2026-12-18','2026-12-19'];
+  const event={id:'watkins-multi-day',name:'6h de Watkins Glen',format:'endurance',circuit:'watkins-glen',eventType:'special',official:true,
+    categories:['Hypercar','LMP2','GT3'],durationMinutes:360,version:1,details:{},absences:[],
+    departures:days.flatMap((date,index)=>[4,10,14,18,23].map(h=>{
+      const time=String(h).padStart(2,'0')+':00',startsAt=Date.parse(date+'T'+time+':00+01:00');
+      return {id:date+'-'+h,date,time,startsAt,endsAt:startsAt+21600000,crews:[],availability:index===1&&h===14?[1,2,3].map(n=>({id:'reg-'+n,participantId:'pilot-'+n,category:'GT3',status:'whole'})):[]};
+    }))};
+  await page.route('**/api/**',route=>{
+    const url=new URL(route.request().url());let data={ok:true};
+    if(url.pathname==='/api/session')data={user:{id:'111111111111111111',name:'Nathan',communityIntroSeen:true},access:'member',permissions:['access','endurance','solo_safe'],soloRaces:true,eventTdz:true,eventTypes:['OPEN','SAFE'],community:{id:'tdz',slug:'tdz',name:'TDZ',appearance:{}},communities:[]};
+    else if(['/api/events','/api/races'].includes(url.pathname))data={events:url.searchParams.get('game')==='iracing'?[]:[event]};
+    else if(url.pathname==='/api/participants')data={participants:[]};
+    else if(url.pathname.includes('notifications'))data={notifications:[],unread:0};
+    return route.fulfill({json:data});
+  });
+  await page.addInitScript(()=>{localStorage.setItem('endurance_manager_locale','fr');document.cookie='em_sim=lmu; Path=/';});
+  await page.goto('/lmu/#accueil');
+  await page.getByRole('button',{name:'Semaine',exact:true}).click();
+  const inspect=async selector=>{
+    const cards=page.locator(selector).filter({hasText:event.name});
+    await expect(cards).toHaveCount(2);
+    for(let i=0;i<2;i++){
+      const card=cards.nth(i),times=card.locator('.race-start'),categories=card.locator('.event-category-badge');
+      await expect(times).toHaveCount(5);
+      await expect(categories).toHaveCount(3);
+      await expect(categories.last()).toContainText(i?'3 inscrits':'0 inscrit');
+      const rows=await categories.evaluateAll(els=>els.map(el=>Math.round(el.getBoundingClientRect().top)));
+      expect(new Set(rows).size).toBe(1);
+      const timeRows=await times.evaluateAll(els=>els.map(el=>Math.round(el.getBoundingClientRect().top)));
+      expect(new Set(timeRows).size).toBe(1);
+      expect(await card.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+    }
+    return cards.evaluateAll(els=>els.map(el=>el.querySelector('.race-card-content').innerHTML));
+  };
+  await inspect('.week-endurance-agenda .agenda-endurance');
+  await page.getByRole('button',{name:'Liste',exact:true}).click();
+  await inspect('.tdz-agenda .agenda-endurance');
+});
