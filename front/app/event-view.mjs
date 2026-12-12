@@ -113,7 +113,7 @@ function quickActions(event,departure){
     :`<span class="planning-quick-menu-wrap">${square(ICON_MORE,'Autres inscriptions','data-action="quick-menu" aria-haspopup="menu" aria-expanded="false"')}<span class="planning-quick-menu" role="menu" hidden>${more.map(item=>`<button type="button" role="menuitem" class="planning-quick-item" data-action="${item.action}" data-departure="${departure.id}" ${item.extra}>${esc(item.label)}</button>`).join('')}</span></span>`;
   const crewAction=solo?null:crewButton(event,departure);
   // « Demander un équipage » is always written out; « Gérer les équipages » on the opened start only (a race has many starts).
-  const crew=crewAction?square(ICON_CREW,crewAction.label,crewAction.attrs,crewAction.label,'',true):'';
+  const crew=''; // The single crew action lives in the opened departure’s crew section.
   const absence=absenceButton(event);
   return register||absence||menu||crew?`<span class="planning-quick">${register}${unregister}${absence}${menu}${crew}</span>`:'';
 }
@@ -176,11 +176,11 @@ function departureActions(event,departure){
   const createCrewAction=crewAction?`<button type="button" class="link-button ux-summary-create-crew" ${crewAction.attrs} data-tip="${esc(crewTips[crewAction.kind])}">${esc(crewAction.label)}${crewAction.kind==='organiser'?' →':''}</button>`:'';
   const mine=(departure.availability||[]).filter(reg=>reg.mine&&reg.status!=='unavailable');
   const leave=mine.length===1?button('delete-registration','Me désinscrire',`data-departure="${departure.id}" data-id="${mine[0].id}"`,'secondary-button is-leave'):'';
-  return `<span class="ux-summary-registration-actions${canCreateCrew?' is-three-actions':''}">${own||(can('endurance')&&!categoryEntryOn(event))?button('my-registration',own?'Modifier mon inscription':'S’inscrire',`data-departure="${departure.id}"`,'primary-button ux-summary-registration-toggle'):''}${leave}${can('manage_registrations')?button('new-registration','Inscrire un autre pilote',`data-departure="${departure.id}" data-mode="pilot"`,'link-button ux-summary-registration-other'):''}${createCrewAction}</span>`;
+  return `<span class="ux-summary-registration-actions${canCreateCrew?' is-three-actions':''}">${own||(can('endurance')&&!categoryEntryOn(event))?button('my-registration',own?'Modifier mon inscription':'S’inscrire',`data-departure="${departure.id}"`,'primary-button ux-summary-registration-toggle'):''}${leave}${can('manage_registrations')?button('new-registration','Inscrire un autre pilote',`data-departure="${departure.id}" data-mode="pilot"`,'link-button ux-summary-registration-other'):''}</span>`;
 }
 function departureFoldBody(event,departure){
   const locked=departure.startsAt<=Date.now(),editorOpen=state.registrationOpen.has(departure.id);
-  const participation=renderPilots(event,departure,{canCreateCrew:canCreateCrewOnDeparture(departure,event)});
+  const participation=renderPilots(event,departure,{crewAction:crewButton(event,departure)});
   return `<div class="departure-fold-body">${locked?'<p class="finished-history">Les inscriptions sont verrouillées. Les équipages restent consultables ci-dessous.</p>':`<section class="fold-section fold-registration" ${editorOpen?'':'hidden'}>${editorOpen?renderRegistrationWorkspace(event,departure):''}</section>`}<section class="fold-section departure-participation-section">${participation}</section></div>`;
 }
 

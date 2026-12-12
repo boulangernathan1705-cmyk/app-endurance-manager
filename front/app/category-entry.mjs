@@ -173,7 +173,7 @@ export function categoryEntryBoard(event){
   const dayOf=departure=>`${weekdayLong(departure.startsAt).slice(0,3)}. ${dayMonthShort(departure.startsAt)}`;
   const head=starts.map(departure=>{
     const counts=event.categories.filter(category=>!filter||category===filter).map(category=>[category,(departure.availability||[]).filter(reg=>reg.category===category&&reg.status!=='unavailable'&&!crewOf(departure,reg)).length]).filter(([,n])=>n);
-    return `<th class="${bestIds.has(departure.id)?'is-best':''}"><span class="ce-board-day">${esc(dayOf(departure))}</span><strong>${esc(timeLabel(departure.time))}</strong><span class="ce-board-counts">${counts.map(([category,n])=>`${logo(category)}<b>${n}</b>`).join('')||'<em>—</em>'}</span>${bestIds.has(departure.id)?'<span class="ce-board-best">Meilleur départ</span>':''}<button type="button" class="ce-board-create" data-crew-builder-open data-departure="${departure.id}">Former un équipage</button></th>`;
+    return `<th class="${bestIds.has(departure.id)?'is-best':''}"><span class="ce-board-day">${esc(dayOf(departure))}</span><strong>${esc(timeLabel(departure.time))}</strong><span class="ce-board-counts">${counts.map(([category,n])=>`${logo(category)}<b>${n}</b>`).join('')||'<em>—</em>'}</span>${bestIds.has(departure.id)?'<span class="ce-board-best">Meilleur départ</span>':''}</th>`;
   }).join('');
   const body=rows.map(pilot=>{
     const reg=pilot.reg,placedIn=[...pilot.cells.values()].find(cell=>cell.crew);
@@ -187,7 +187,7 @@ export function categoryEntryBoard(event){
     return `<tr class="${placedIn?'is-placed':''}"><th><span class="ce-board-name" ${pilotNameTip(reg)}>${communityTag(reg)}${esc(reg.name)}</span><span class="ce-board-cats">${[...pilot.cats].map(category=>logo(category)).join('')}</span><span class="ce-board-car">${esc(registrationCarLabel(reg))}</span>${reg.preferredPilot?`<span class="ce-board-wish">Avec ${esc(reg.preferredPilot)}</span>`:''}</th>${cells}</tr>`;
   }).join('');
   const chips=[['','Toutes'],...event.categories.map(category=>[category,category])].map(([value,label])=>button('category-entry-board',value?`${logo(value)}${esc(label)}`:esc(label),`data-value="${esc(value)}" aria-pressed="${filter===value}"`,`race-filter-chip${filter===value?' active':''}`)).join('');
-  return `<details class="ce-board" open><summary><span class="ce-board-title">Tableau des disponibilités</span><span class="ce-board-stat">${rows.length} pilote${rows.length>1?'s':''}</span>${waiting?`<span class="ce-board-stat is-waiting">${waiting} sans équipage</span>`:'<span class="ce-board-stat is-done">Tout le monde est placé</span>'}</summary>
+  return `<details class="ce-board"><summary><span class="ce-board-title">Tableau des disponibilités</span><span class="ce-board-stat">${rows.length} pilote${rows.length>1?'s':''}</span>${waiting?`<span class="ce-board-stat is-waiting">${waiting} sans équipage</span>`:'<span class="ce-board-stat is-done">Tout le monde est placé</span>'}</summary>
     <div class="ce-board-filters">${chips}</div>
     ${rows.length?`<div class="ce-board-scroll"><table><thead><tr><th class="ce-board-corner">Pilote</th>${head}</tr></thead><tbody>${body}</tbody></table></div>`:'<p class="empty">Aucun pilote inscrit pour l’instant.</p>'}
     <p class="ce-board-legend"><span class="is-whole">✓ Toute la course</span><span class="is-part">Une partie</span><span class="is-crew">Dans un équipage</span></p></details>`;

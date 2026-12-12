@@ -26,8 +26,10 @@ for(const identity of ['member','external'])test(`crew registration: category ca
   await page.goto(`/lmu/#event=${EVENT}`);
   // Use the real creation action in the event, not an injected test button.
   const fold=page.locator('#departure-'+START);
-  await expect(fold.locator('summary [data-crew-builder-open]').first()).toBeVisible();
-  await fold.locator('summary [data-crew-builder-open]').first().click();
+  if(!(await fold.locator('.crew-section-create').isVisible()))await fold.locator('summary').first().click();
+  await expect(fold.locator('[data-crew-builder-open]')).toHaveCount(1);
+  await expect(fold.locator('.crew-section-create')).toBeVisible();
+  await fold.locator('.crew-section-create').click();
   const crew=page.locator('[data-crew-builder-panel]');
   await crew.getByRole('textbox',{name:'Nom de l’équipage'}).fill('Team test');
   await crew.locator('[data-crew-builder-category="LMP2 ELMS"]').click();

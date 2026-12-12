@@ -38,6 +38,9 @@ test('organiser overview groups future starts and compares availability without 
   await compare.locator('select').selectOption('GT3');
   await expect(compare.locator('.crews-compare-table')).toBeVisible();
   const second=group.locator('.crews-start').nth(1);
+  await group.locator('[data-crews-departure]').selectOption({index:1});
+  await expect(group.locator('.crews-start:visible')).toHaveCount(1);
+  if(await second.locator('[data-crews-tab="pilots"]').isVisible())await second.locator('[data-crews-tab="pilots"]').click();
   await second.locator('[data-crews-pick]').nth(0).check();
   await expect(second.locator('.crews-suggestions')).toBeVisible();
   await second.locator('.crews-suggestions button').first().click();
