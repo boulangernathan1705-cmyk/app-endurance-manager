@@ -11,12 +11,12 @@ test('la création d’équipage est disponible dans la section Équipages du d�
   const mobile=read('styles/mobile-density-v2.css');
   const html=read('game.html');
 
-  assert.match(view,/ux-summary-registration-actions\$\{canCreateCrew\?' is-three-actions':''\}/);
+  assert.match(view,/ux-summary-registration-actions/);
   // The crew button of a start: « Former les équipages » (organisers), the crew window, or « Demander un équipage ».
-  assert.match(view,/ux-summary-create-crew" \$\{crewAction\.attrs\}/);
+  assert.doesNotMatch(view,/ux-summary-create-crew/);
   assert.match(view,/kind:'builder',label:'Créer un équipage',attrs:`data-crew-builder-open/);
-  assert.match(view,/const participation=renderPilots\(event,departure,\{canCreateCrew:canCreateCrewOnDeparture\(departure,event\)\}\);/);
-  assert.match(read('front/app/crews.mjs'),/crew-section-create.*data-crew-builder-open/);
+  assert.match(view,/const participation=renderPilots\(event,departure,\{crewAction:crewButton\(event,departure\)\}\);/);
+  assert.match(read('front/app/crews.mjs'),/crew-section-create.*\$\{action\.attrs\}/);
   assert.match(css,/grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
   assert.match(css,/grid-template-columns:34px minmax\(220px,1fr\) max-content minmax\(420px,520px\)!important/);
   assert.match(css,/summary>\.fold-meta[\s\S]*grid-column:3!important/);

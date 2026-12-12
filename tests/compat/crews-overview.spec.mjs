@@ -23,6 +23,8 @@ test('organiser overview groups future starts and compares availability without 
   await expect(page.locator('[data-crews-page]')).toBeVisible();
   const group=page.locator('#crews-event-'+event.id);
   await expect(group.locator('.crews-start')).toHaveCount(3);
+  await expect(page.locator('.crews-event:visible')).toHaveCount(1);
+  await expect(group.locator('.crews-start:visible')).toHaveCount(1);
   const compare=group.locator('.crews-comparison');
   await expect(compare).not.toHaveAttribute('open','');
   await compare.locator('summary').click();
