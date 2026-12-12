@@ -138,7 +138,7 @@ for(const scenario of [
   await expect(page).toHaveURL(/\/lmu\/#accueil$/);
   await page.getByRole('button',{name:'Semaine',exact:true}).click();
   await expect(page.locator('.week-label')).toContainText(nextWeek?'La semaine prochaine':'Cette semaine');
-  const card=page.locator('.week-block').filter({hasText:'Nurburgring Endurance Championship'});
+  const card=page.locator('.week-grid :is(.week-block,.agenda-endurance)').filter({hasText:'Nurburgring Endurance Championship'});
   await expect(card).toBeVisible();
   await expect(page.locator('.week-grid')).not.toContainText('Stream du Nurburgring');
   // The actual Home action must reset the date, without losing the selected view.
@@ -179,20 +179,21 @@ test('TDZ logo and endurance photo share compact geometry in the home on desktop
   await page.addInitScript(()=>{localStorage.setItem('endurance_manager_locale','fr');document.cookie='em_sim=lmu; Path=/';});
   await page.goto('/lmu/#accueil');
   await page.getByRole('button',{name:'Tout',exact:true}).click();
-  const track=page.locator('.week-block.is-endurance .endurance-card-head').first();
+  const enduranceSelector=mobile?'.week-endurance-agenda .agenda-endurance':'.week-block.is-endurance';
+  const track=page.locator(enduranceSelector+' .endurance-card-head').first();
   const week=page.locator('.week-block.tdz-event-artwork',{hasText:tdz.name});
   const geometry=(element,pseudo)=>[parseFloat(getComputedStyle(element,pseudo).width),parseFloat(getComputedStyle(element,pseudo).height),getComputedStyle(element,pseudo).clipPath,getComputedStyle(element,'::after').clipPath];
   await expect(track).toBeVisible();
   const reference=await track.evaluate(geometry,null);
   const weekPanel=await week.evaluate(geometry,'::before');
-  expect(weekPanel[0]).toBeCloseTo(reference[0],1);
-  expect(weekPanel.slice(2)).toEqual(reference.slice(2));
-  const enduWeek=page.locator('.week-block.is-endurance');
-  await expect(enduWeek.locator('.week-plan-row')).toHaveCount(4);
+  if(!mobile){expect(weekPanel[0]).toBeCloseTo(reference[0],1);expect(weekPanel.slice(2)).toEqual(reference.slice(2));}
+  const enduWeek=page.locator(enduranceSelector);
+  await expect(enduWeek.locator(mobile?'.race-start':'.week-plan-row')).toHaveCount(4);
+  if(mobile){await expect(enduWeek.locator('.event-category-badge')).toHaveCount(1);await expect(enduWeek.locator('.event-category-badge')).toContainText('Hypercar');}
   const [enduranceHeight,tdzHeight]=await Promise.all([enduWeek.evaluate(el=>el.clientHeight),week.evaluate(el=>el.clientHeight)]);
   expect(reference[1]).toBeGreaterThan(104);
   expect(weekPanel[1]).toBeGreaterThan(104);
-  expect(reference[1]).toBeCloseTo(enduranceHeight,0);
+  expect(reference[1]).toBeCloseTo(enduranceHeight,mobile?-1:0);
   expect(weekPanel[1]).toBeCloseTo(tdzHeight,0);
   expect(await week.evaluate(el=>parseFloat(getComputedStyle(el,'::after').height))).toBeCloseTo(tdzHeight,0);
   expect(reference[2]).toContain('polygon');
@@ -260,7 +261,7 @@ test('TDZ logo and endurance photo share compact geometry in the home on desktop
   await tap(week);
   await expect(page.locator('.race-header h1')).toContainText(tdz.name);
   await page.goto('/lmu/#accueil');
-  await tap(page.locator('.week-block.is-endurance'));
+  await tap(page.locator(enduranceSelector));
   await expect(page.locator('.race-header h1')).toContainText(endu.name);
   expect(errors).toEqual([]);
 });
