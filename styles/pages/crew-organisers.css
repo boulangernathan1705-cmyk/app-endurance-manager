@@ -311,3 +311,5 @@ button.crews-lock:disabled { opacity: .6; cursor: progress; }
 .cw-team details{display:grid;gap:8px}.cw-team details summary{cursor:pointer;padding:8px 0;color:var(--em-muted)}
 .cw-coverage{font-size:var(--em-text-sm)}
 @media(max-width:760px){.cw-board{grid-template-columns:minmax(0,1fr)}.cw-team-list{grid-template-columns:minmax(0,1fr)}.cw-pool-list{display:flex;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:6px;max-width:100%}.cw-pool-list>.cw-pilot{flex:0 0 min(78vw,260px);scroll-snap-align:start}.cw-selection{position:sticky;top:0;z-index:3}.cw-tools span{flex-basis:100%}.cw-races{grid-template-columns:minmax(0,1fr)}.cw button,.cw select,.cw input{font-size:14px}.cw-team select,.cw-team input{font-size:16px}}
+
+.cw [data-cw-handle]{touch-action:none;cursor:grab;padding:3px 4px}.cw .cw-hover{outline:2px solid var(--em-accent);outline-offset:-2px}.cw .cw-hover-bad{outline:2px solid var(--em-danger);outline-offset:-2px}.cw .cw-pilot-head:disabled{opacity:1}.cw .cw-pool-list:empty{display:none}

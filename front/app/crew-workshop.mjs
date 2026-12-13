@@ -11,7 +11,7 @@ const clone=t=>t.map(x=>({...x,members:[...x.members]}));
 const snapshot=m=>JSON.stringify([m.teams,[...m.people],[...m.departures].map(([k,d])=>[k,d.startsAt,d.tbd]),m.event.officialScheduleStatus,m.event.version,m.event.durationMinutes,m.event.durationHours]);
 const current=()=>drafts.get(active);
 function load(group){
-  const model=buildWorkshop(group),signature=snapshot(model),k=key(group);let draft=drafts.get(k);
+  const model=buildWorkshop(group,state.community?.id),signature=snapshot(model),k=key(group);let draft=drafts.get(k);
   if(!draft||(!draft.history.length&&draft.signature!==signature)){draft={model,teams:clone(model.teams),signature,history:[],stale:false};drafts.set(k,draft);}
   else draft.stale=draft.signature!==signature;
   return draft;
@@ -26,7 +26,7 @@ function pilotCard(p,model,game,compact=false,editable=true){
   const opts=p.options.map(o=>'<div class="cw-option"><span>'+esc(depLabel(model.departures.get(o.departureId)))+' · '+esc(o.category)+'</span><b>'+fmt(availableMinutes(model.event,o.reg))+'</b></div>'+bar(teamPreview(model,{members:[p.id],...o}).slots.map(s=>s.count))).join('');
   const cars=[...new Set(p.options.flatMap(o=>o.reg.carAny?['Toutes voitures']:o.reg.cars?.length?o.reg.cars:o.reg.car?[o.reg.car]:[]))];
   const wishes=[...new Set(p.options.map(o=>o.reg.preferredPilot).filter(Boolean))];
-  return '<article class="cw-pilot '+(pick?'selected':'')+(compact?' compact':'')+'" '+(editable?'draggable="true" data-cw-pilot="'+esc(p.id)+'"':'')+'><button type="button" class="cw-pilot-head" '+(editable?'data-cw-select="'+esc(p.id)+'" aria-pressed="'+pick+'"':'disabled')+'><span class="cw-grip" aria-hidden="true">⠿</span><strong>'+esc(p.name)+'</strong><span>'+ (pick?'✓':'')+'</span></button>'+(compact?'':opts+'<small>'+esc(cars.join(' / ')||'Voiture sans préférence')+'</small>'+(wishes.length?'<small class="cw-warn">Avec '+esc(wishes.join(' / '))+'</small>':''))+'</article>';
+  return '<article class="cw-pilot '+(pick?'selected':'')+(compact?' compact':'')+'" '+(editable?'draggable="true" data-cw-pilot="'+esc(p.id)+'"':'')+'><button type="button" class="cw-pilot-head" '+(editable?'data-cw-select="'+esc(p.id)+'" aria-pressed="'+pick+'"':'disabled')+'><span class="cw-grip" data-cw-handle aria-hidden="true">⠿</span><strong>'+esc(p.name)+'</strong><span>'+ (pick?'✓':'')+'</span></button>'+(compact?'':opts+'<small>'+esc(cars.join(' / ')||'Voiture sans préférence')+'</small>'+(wishes.length?'<small class="cw-warn">Avec '+esc(wishes.join(' / '))+'</small>':''))+'</article>';
 }
 function crewCard(team,d,game){
   const m=d.model,pairs=compatiblePairs(m,team.members).filter(p=>!team.category||p.category===team.category);
@@ -60,7 +60,7 @@ export function renderCrewWorkshop(input,{focus='',onClassic}={}){
   groups=input;classic=onClassic;
   if(focus){const g=groups.find(g=>g.starts.some(s=>s.departure.id===focus));if(g)active=key(g);}
   if(!groups.some(g=>key(g)===active)){active='';selected='';}
-  const signature=JSON.stringify(groups.map(g=>[key(g),g.event.version,g.stats,snapshot(buildWorkshop(g))]));
+  const signature=JSON.stringify(groups.map(g=>[key(g),g.event.version,g.stats,snapshot(buildWorkshop(g,state.community?.id))]));
   if(!app.querySelector('[data-cw-root]')){app.innerHTML='<div class="crews-page cw" data-cw-root></div>';lastSignature='';}
   if(signature!==lastSignature){lastSignature=signature;paint();notifyRender();}
   else if(!app.querySelector('[data-cw-root]')?.children.length)paint();
@@ -71,8 +71,8 @@ if(typeof document!=='undefined'){
     const el=e.target.closest?.('[data-cw-root] button');if(!el||el.disabled)return;
     const a=el.dataset,d=current();
     if('cwClassic'in a){classic?.();return;}
-    if('cwOpen'in a){active=a.cwOpen;selected='';notice='';paint();window.scrollTo(0,0);return;}
-    if('cwBack'in a){active='';selected='';notice='';paint();window.scrollTo(0,0);return;}
+    if('cwOpen'in a){state.crewsFocus='';active=a.cwOpen;selected='';notice='';paint();window.scrollTo(0,0);return;}
+    if('cwBack'in a){state.crewsFocus='';active='';selected='';notice='';paint();window.scrollTo(0,0);return;}
     if('cwFilter'in a){filter=a.cwFilter;paint();return;}
     if(!d)return;
     if('cwSelect'in a){selected=selected===a.cwSelect?'':a.cwSelect;notice='';paint();return;}
@@ -92,9 +92,18 @@ if(typeof document!=='undefined'){
     if('cwCar'in a)edit(a.cwCar,{car:el.value});
     if('cwName'in a)edit(a.cwName,{name:el.value.trim()||'Équipage'});
   });
-  let dragging='';
+  let dragging='',touch=null,suppressClick=false;
+  const targetAt=(x,y)=>document.elementFromPoint(x,y)?.closest('[data-cw-target],[data-cw-free],[data-cw-new]');
+  function clearTargets(){document.querySelectorAll('.cw-hover,.cw-hover-bad').forEach(el=>el.classList.remove('cw-hover','cw-hover-bad'));}
+  function highlight(t,p){clearTargets();if(!t||!current())return;const bad=t.hasAttribute('data-cw-target')&&movePilot(current().model,current().teams,p,t.dataset.cwTarget).error;t.classList.add(bad?'cw-hover-bad':'cw-hover');}
+  function applyDrop(t,p){clearTargets();if(!t)return;if(t.hasAttribute('data-cw-new'))add(p);else drop(p,t.dataset.cwTarget||'');}
+  document.addEventListener('pointerdown',e=>{const h=e.target.closest?.('[data-cw-handle]'),p=h?.closest('[data-cw-pilot]');if(!p||e.pointerType==='mouse')return;touch={pointer:e.pointerId,p:p.dataset.cwPilot,x:e.clientX,y:e.clientY,moved:false};h.setPointerCapture?.(e.pointerId);});
+  document.addEventListener('pointermove',e=>{if(!touch||touch.pointer!==e.pointerId)return;if(Math.hypot(e.clientX-touch.x,e.clientY-touch.y)>12)touch.moved=true;if(touch.moved){highlight(targetAt(e.clientX,e.clientY),touch.p);if(e.clientY>innerHeight-65)window.scrollBy(0,12);else if(e.clientY<65)window.scrollBy(0,-12);}});
+  document.addEventListener('pointerup',e=>{if(!touch||touch.pointer!==e.pointerId)return;const t=touch;touch=null;if(t.moved){suppressClick=true;setTimeout(()=>{suppressClick=false;},400);applyDrop(targetAt(e.clientX,e.clientY),t.p);}});
+  document.addEventListener('pointercancel',()=>{touch=null;clearTargets();});
+  document.addEventListener('click',e=>{if(suppressClick&&e.target.closest?.('[data-cw-root]')){e.preventDefault();e.stopImmediatePropagation();suppressClick=false;}},true);
   document.addEventListener('dragstart',e=>{const p=e.target.closest?.('[data-cw-pilot]');if(!p||!e.dataTransfer)return;dragging=p.dataset.cwPilot;e.dataTransfer.setData('text/plain',dragging);e.dataTransfer.effectAllowed='move';});
-  document.addEventListener('dragover',e=>{if(dragging&&e.target.closest?.('[data-cw-target],[data-cw-free],[data-cw-new]'))e.preventDefault();});
-  document.addEventListener('drop',e=>{if(!dragging)return;const t=e.target.closest?.('[data-cw-target],[data-cw-free],[data-cw-new]');if(!t)return;e.preventDefault();const p=dragging;dragging='';if(t.hasAttribute('data-cw-new'))add(p);else drop(p,t.dataset.cwTarget||'');});
-  document.addEventListener('dragend',()=>{dragging='';});
+  document.addEventListener('dragover',e=>{const t=e.target.closest?.('[data-cw-target],[data-cw-free],[data-cw-new]');if(dragging&&t){e.preventDefault();highlight(t,dragging);}});
+  document.addEventListener('drop',e=>{if(!dragging)return;const t=e.target.closest?.('[data-cw-target],[data-cw-free],[data-cw-new]');if(!t)return;e.preventDefault();const p=dragging;dragging='';applyDrop(t,p);});
+  document.addEventListener('dragend',()=>{dragging='';clearTargets();});
 }

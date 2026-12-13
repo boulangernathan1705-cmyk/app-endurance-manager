@@ -2,13 +2,13 @@ import {compositionPreview,availableMinutes} from './crews-overview.mjs';
 const id=x=>String(x??'');
 const person=r=>id(r.participantId||r.id);
 export const pairKey=(departureId,category)=>JSON.stringify([id(departureId),category]);
-export function buildWorkshop(group){
+export function buildWorkshop(group,communityId){
   const people=new Map(),teams=[],departures=new Map(),assignments=new Map(),blocked=new Set();
   for(const start of group.starts){
     const d=start.departure;departures.set(id(d.id),d);
     const regs=new Map((d.availability||[]).map(r=>[id(r.id),r]));
     for(const r of regs.values()){
-      if(r.foreign||r.status==='unavailable'||!availableMinutes(group.event,r))continue;
+      if(r.foreign||(communityId&&r.community?.id&&r.community.id!==communityId)||r.status==='unavailable'||!availableMinutes(group.event,r))continue;
       const key=person(r);if(!people.has(key))people.set(key,{id:key,name:r.name,options:[]});
       people.get(key).options.push({departureId:id(d.id),category:r.category,reg:r});
     }
@@ -17,7 +17,7 @@ export function buildWorkshop(group){
       const members=[],missing=[];
       for(const rid of c.registrationIds||[]){
         const reg=regs.get(id(rid));
-        if(!reg||reg.foreign||!people.has(person(reg))){missing.push(id(rid));continue;}
+        if(!reg||reg.foreign||(communityId&&reg.community?.id&&reg.community.id!==communityId)||!availableMinutes(group.event,reg)||!people.has(person(reg))){missing.push(id(rid));continue;}
         const key=person(reg);
         if(!ours.has(id(c.id))){blocked.add(key);continue;}
         members.push(key);

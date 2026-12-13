@@ -13,3 +13,5 @@ test('deduplicates across starts, matches category and departure, recalculates c
 test('existing crew can be rehearsed but unavailable or protected pilots cannot move',()=>{
  const m=buildWorkshop(group);const locked=m.teams.map(t=>({...t,editable:false}));assert.ok(movePilot(m,locked,'Nathan','').error);assert.ok(movePilot(m,locked,'Alex','t').error);
 });
+
+test('foreign registrations are excluded and ambiguous existing assignments protected',()=>{const m=buildWorkshop({event,starts:[{departure:{id:'a',availability:[{...reg('1','Nathan','Hypercar'),community:{id:'other'}},reg('2','Alex','Hypercar')],crews:[]},crews:[]}]},'ours');assert.deepEqual([...m.people.keys()],['Alex']);});
