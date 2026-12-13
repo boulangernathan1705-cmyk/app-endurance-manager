@@ -63,3 +63,21 @@ export function movePilot(model,teams,pilotId,targetId){
   const next=teams.map(t=>t.id===source?.id?{...t,members:t.members.filter(k=>k!==pilotId)}:t.id===targetId?{...t,members,departureId:keep?.departureId||(pairs.length===1?pairs[0].departureId:''),category:keep?.category||(pairs.length===1?pairs[0].category:t.category)}:t);
   return {teams:next};
 }
+
+export function assessPilot(model,teams,pilotId,targetId){
+ const target=teams.find(t=>t.id===targetId),moved=movePilot(model,teams,pilotId,targetId);
+ if(moved.error)return {error:moved.error};
+ if(!target||target.members.includes(pilotId))return {error:'Déjà dans cet équipage.'};
+ const next=moved.teams.find(t=>t.id===targetId);
+ const options=compatiblePairs(model,next.members).filter(p=>!target.category||p.category===target.category).map(pair=>{
+  const before=teamPreview(model,{...target,...pair}),after=teamPreview(model,{...next,...pair});
+  return {...pair,gain:after.covered-before.covered,relief:before.fragile-after.fragile,covered:after.covered,total:after.total,missing:after.missing,fragile:after.fragile};
+ }).sort((a,b)=>a.missing-b.missing||a.fragile-b.fragile||b.gain-a.gain);
+ const current=options.find(p=>p.departureId===target.departureId&&p.category===target.category);
+ return {options,preferred:current||options[0],changesDeparture:!!target.departureId&&!current,requiresChoice:!current&&options.length>1};
+}
+export function workshopProgress(model,teams){
+ const assigned=new Set(teams.flatMap(t=>t.members)),total=model.people.size,placed=[...assigned].filter(k=>model.people.has(k)).length,free=freePilots(model,teams).length;
+ const ready=teams.filter(t=>t.car&&t.members.length&&!t.missing&&compatiblePairs(model,t.members).some(p=>p.departureId===t.departureId&&p.category===t.category)&&teamPreview(model,t).missing===0).length;
+ return {total,placed,free,ready,teams:teams.length,incomplete:teams.length-ready,protected:Math.max(0,total-placed-free)};
+}

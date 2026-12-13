@@ -19,8 +19,15 @@ test('dev workshop shows prefilled examples when the real calendar is empty and 
  await expect(page.locator('.cw-team')).toHaveCount(3);
  await page.locator('[data-cw-select="cw-demo-spa-alex"]').click();
  const team=page.locator('[data-cw-target="cw-demo-spa-hc1"]');
- await team.locator('[data-cw-add]').click();
+ const quick=page.locator('.cw-quick [data-cw-add="cw-demo-spa-hc1"]');
+ await expect(quick).toContainText('+2h couvertes');
+ await quick.click();
  await expect(team.locator('.cw-coverage')).toContainText('6h / 6h');
+ await expect(page.locator('.cw-race-head .cw-progress strong')).toHaveText('5/9');
+ await page.locator('[data-cw-team-filter]').selectOption('incomplete');
+ await expect(page.locator('.cw-team')).toHaveCount(0);
+ await page.locator('[data-cw-team-filter]').selectOption('all');
+ await expect(page.locator('.cw-team')).toHaveCount(3);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
  expect(writes).toBe(0);
 });
