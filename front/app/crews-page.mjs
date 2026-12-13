@@ -314,7 +314,7 @@ export function renderCrewsPage(focus=state.crewsFocus||'',{scroll=true}={}){
   if(state.access!=='member'||!can('crews')){renderedStarts.clear();state.page='home';return false;}
   state.page='crews';state.currentEventId=null;state.crewsFocus=focus;
   // Dev rehearsal only: existing APIs and the classic workspace remain untouched.
-  const previewHost=globalThis.location?.hostname==='dev.endurance-manager.app';
+  const previewHost=globalThis.location?.hostname==='dev.endurance-manager.app'||(['localhost','127.0.0.1'].includes(globalThis.location?.hostname)&&new URLSearchParams(globalThis.location.search).get('crewWorkshop')==='1');
   if(previewHost&&state.crewsClassic!==true){
     const starts=crewStarts(Date.now(),Infinity,{includeEmpty:true,focus});
     return renderCrewWorkshop(groupStarts(starts),{focus,onClassic:()=>{state.crewsClassic=true;renderCrewsPage('');}});

@@ -38,3 +38,33 @@
 @media(max-width:760px){.cw-board{grid-template-columns:minmax(0,1fr)}.cw-team-list{grid-template-columns:minmax(0,1fr)}.cw-pool-list{display:flex;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:6px;max-width:100%}.cw-pool-list>.cw-pilot{flex:0 0 min(78vw,260px);scroll-snap-align:start}.cw-selection{position:sticky;top:0;z-index:3}.cw-tools span{flex-basis:100%}.cw-races{grid-template-columns:minmax(0,1fr)}.cw button,.cw select,.cw input{font-size:14px}.cw-team select,.cw-team input{font-size:16px}}
 
 .cw [data-cw-handle]{touch-action:none;cursor:grab;padding:3px 4px}.cw .cw-hover{outline:2px solid var(--em-accent);outline-offset:-2px}.cw .cw-hover-bad{outline:2px solid var(--em-danger);outline-offset:-2px}.cw .cw-pilot-head:disabled{opacity:1}.cw .cw-pool-list:empty{display:none}
+
+/* Reuse the site's compact visual language instead of a separate mockup theme. */
+html[data-game] #app .cw .cw-title{margin:4px 0 var(--em-space-3)}
+html[data-game] #app .cw .page-title{margin:0;font:inherit;font-weight:900;font-size:var(--em-text-xl)}
+html[data-game] #app .cw .cw-banner{border:0;background:transparent;padding:0;color:var(--em-muted);font-size:var(--em-text-xs)}
+html[data-game] #app .cw .cw-section-title{font-size:var(--em-text-sm);font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--em-muted);margin:var(--em-space-4) 0 var(--em-space-2)}
+html[data-game] #app .cw .cw-races{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:var(--em-space-2)}
+html[data-game] #app .cw .cw-race{position:relative;text-align:left;background:var(--em-panel);border:1px solid var(--em-border);border-left:4px solid var(--em-kind-lmu);border-radius:var(--em-radius-card);padding:12px;box-shadow:none;gap:4px;line-height:1.45}
+html[data-game] #app .cw .cw-race.is-iracing{border-left-color:var(--em-kind-iracing)}
+html[data-game] #app .cw .cw-race:hover{background:var(--em-panel-2)}
+html[data-game] #app .cw .cw-race-action{color:var(--em-accent);font-weight:800;font-size:var(--em-text-sm);padding-top:4px}
+html[data-game] #app .cw .cw-board>section{border:1px solid var(--em-border);background:var(--em-panel);border-radius:var(--em-radius-md);padding:var(--em-space-3);gap:var(--em-space-2)}
+html[data-game] #app .cw .cw-board>section>h3{color:var(--em-muted);font-size:var(--em-text-xs);margin:0 0 2px}
+html[data-game] #app .cw .cw-team,html[data-game] #app .cw .cw-pilot{background:var(--em-panel-2);border:1px solid var(--em-border);border-radius:var(--em-radius-sm);padding:9px 11px;margin:0;gap:6px;grid-template-columns:minmax(0,1fr)}
+html[data-game] #app .cw .cw-team.cw-target,html[data-game] #app .cw .cw-pilot.selected{border-color:var(--em-accent)}
+html[data-game] #app .cw .cw-member .cw-pilot{padding:0;border:0;background:transparent}
+html[data-game] #app .cw .cw-pilot-head{background:transparent;border:0;box-shadow:none;padding:0 2px;min-height:44px}
+html[data-game] #app .cw .cw-pilot-head:disabled{opacity:1}
+html[data-game] #app .cw .cw-team-head .crews-chip{margin-left:auto;font-size:var(--em-text-xs);border-radius:var(--em-radius-status)}
+html[data-game] #app .cw .cw-team label{font-size:var(--em-text-sm);color:var(--em-muted)}
+html[data-game] #app .cw .cw-team select,html[data-game] #app .cw .cw-team input{background:var(--em-bg);color:var(--em-text);border-color:var(--em-border);border-radius:var(--em-radius-filter);min-height:44px;max-width:100%}
+html[data-game] #app .cw button.secondary-button{border-radius:var(--em-radius-button);background:var(--em-panel-2);color:var(--em-text);border:1px solid var(--em-border)}
+html[data-game] #app .cw button.primary-button{border-radius:var(--em-radius-button);background:var(--em-accent);color:var(--em-bg);border:1px solid var(--em-accent);font-weight:800}
+html[data-game] #app .cw button.event-filter-button{border-radius:var(--em-radius-filter);background:transparent;color:var(--em-muted);border:1px solid var(--em-border);font-weight:800}
+html[data-game] #app .cw button.event-filter-button[aria-pressed=true]{background:color-mix(in srgb,var(--em-accent) 15%,var(--em-panel));color:var(--em-text-strong);border-color:var(--em-accent)}
+html[data-game] #app .cw .cw-drop{border-style:dashed;color:var(--em-accent);background:transparent}
+html[data-game] #app .cw .cw-tools{gap:6px}
+html[data-game] #app .cw .cw-tools>span{font-size:var(--em-text-xs);color:var(--em-muted)}
+html[data-game] #app .cw .cw-team details:not([open])>*:not(summary){display:none}
+@media(max-width:760px){html[data-game] #app .cw .cw-board>section{padding:8px}html[data-game] #app .cw .cw-pool-list>.cw-pilot{flex-basis:min(74vw,245px)}html[data-game] #app .cw .cw-races{grid-template-columns:minmax(0,1fr)}html[data-game] #app .cw .cw-team select,html[data-game] #app .cw .cw-team input{font-size:16px}html[data-game] #app .cw .cw-selection{top:0}}
