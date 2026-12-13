@@ -1,0 +1,100 @@
+import {app,state,esc,notifyRender,logo} from './core.mjs';
+import {catalogForGame} from '../../shared/catalog.mjs';
+import {buildWorkshop,compatiblePairs,teamPreview,freePilots,movePilot,pairKey} from '../crew-workshop-model.mjs';
+import {availableMinutes} from '../crews-overview.mjs';
+let groups=[],active='',scope='',drafts=new Map(),selected='',notice='',classic,seq=0,filter='todo',lastSignature='';
+const fmt=m=>m%60?Math.floor(m/60)+'h'+String(m%60).padStart(2,'0'):m/60+'h';
+const date=new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+const key=g=>g.game+':'+g.event.id;
+const depLabel=d=>d?.tbd||d?.hideClock?'Horaire à confirmer':d?date.format(Number(d.startsAt)):'Choisir un départ';
+const clone=t=>t.map(x=>({...x,members:[...x.members]}));
+const snapshot=m=>JSON.stringify([m.teams,[...m.people],[...m.departures].map(([k,d])=>[k,d.startsAt,d.tbd]),m.event.officialScheduleStatus,m.event.version,m.event.durationMinutes,m.event.durationHours]);
+const current=()=>drafts.get(active);
+function load(group){
+  const model=buildWorkshop(group),signature=snapshot(model),k=key(group);let draft=drafts.get(k);
+  if(!draft||(!draft.history.length&&draft.signature!==signature)){draft={model,teams:clone(model.teams),signature,history:[],stale:false};drafts.set(k,draft);}
+  else draft.stale=draft.signature!==signature;
+  return draft;
+}
+function save(next){const d=current();if(!d||d.stale)return;d.history.push(clone(d.teams));d.teams=next;selected='';notice='';paint();}
+function drop(pilot,target){const d=current();if(!d||d.stale)return;const result=movePilot(d.model,d.teams,pilot,target);if(result.error){notice=result.error;paint();return;}if(result.teams===d.teams){selected='';paint();return;}save(result.teams);}
+function add(pilot=''){const d=current();if(!d||d.stale||d.model.event.officialScheduleStatus)return;const t={id:'draft-'+(++seq),name:'Nouvel équipage '+seq,category:'',departureId:'',car:'',locked:false,editable:true,members:[],existing:false,missing:0};let next=[...d.teams,t];if(pilot){const result=movePilot(d.model,next,pilot,t.id);if(result.error){notice=result.error;paint();return;}next=result.teams;}save(next);}
+const bar=(slots,coverage=false)=>'<div class="cw-bar" style="--cells:'+Math.max(1,slots.length)+'" aria-label="'+esc(slots.map(x=>String(x)).join(', '))+'">'+slots.map(x=>'<i class="'+(coverage?(x===0?'hole':x===1?'fragile':'safe'):(x?'on':''))+'">'+(coverage?x:'')+'</i>').join('')+'</div>';
+function pilotCard(p,model,game,compact=false,editable=true){
+  if(!p)return '';
+  const pick=selected===p.id;
+  const opts=p.options.map(o=>'<div class="cw-option"><span>'+esc(depLabel(model.departures.get(o.departureId)))+' · '+esc(o.category)+'</span><b>'+fmt(availableMinutes(model.event,o.reg))+'</b></div>'+bar(teamPreview(model,{members:[p.id],...o}).slots.map(s=>s.count))).join('');
+  const cars=[...new Set(p.options.flatMap(o=>o.reg.carAny?['Toutes voitures']:o.reg.cars?.length?o.reg.cars:o.reg.car?[o.reg.car]:[]))];
+  const wishes=[...new Set(p.options.map(o=>o.reg.preferredPilot).filter(Boolean))];
+  return '<article class="cw-pilot '+(pick?'selected':'')+(compact?' compact':'')+'" '+(editable?'draggable="true" data-cw-pilot="'+esc(p.id)+'"':'')+'><button type="button" class="cw-pilot-head" '+(editable?'data-cw-select="'+esc(p.id)+'" aria-pressed="'+pick+'"':'disabled')+'><span class="cw-grip" aria-hidden="true">⠿</span><strong>'+esc(p.name)+'</strong><span>'+ (pick?'✓':'')+'</span></button>'+(compact?'':opts+'<small>'+esc(cars.join(' / ')||'Voiture sans préférence')+'</small>'+(wishes.length?'<small class="cw-warn">Avec '+esc(wishes.join(' / '))+'</small>':''))+'</article>';
+}
+function crewCard(team,d,game){
+  const m=d.model,pairs=compatiblePairs(m,team.members).filter(p=>!team.category||p.category===team.category);
+  const available=team.members.length?pairs:[...m.departures.keys()].flatMap(departureId=>(m.event.categories||[]).filter(c=>!team.category||c===team.category).map(category=>({departureId,category})));
+  const result=teamPreview(m,team);
+  const valid=team.members.length&&pairs.some(p=>p.departureId===team.departureId&&p.category===team.category);
+  const ready=valid&&team.car&&result.missing===0&&!team.missing;
+  const editable=team.editable&&!d.stale;
+  const possible=selected&&editable?movePilot(m,d.teams,selected,team.id):null;
+  const carList=[...new Set([team.car,...(catalogForGame(game).cars[team.category]||[])].filter(Boolean))];
+  return '<article class="cw-team '+(possible?(possible.error?'cw-blocked':'cw-target'):'')+'" data-cw-target="'+esc(team.id)+'"><div class="cw-team-head"><strong>'+esc(team.name)+'</strong><span class="'+(ready?'cw-ok':'cw-warn')+'">'+(ready?'Prêt':'À compléter')+'</span></div><div class="cw-team-meta">'+(team.category?logo(team.category,game)+' '+esc(team.category):'Catégorie à définir')+' · '+(team.locked?'Fermé':'Ouvert')+'</div><label>Départ / catégorie<select data-cw-pair="'+esc(team.id)+'" '+(!editable?'disabled':'')+'><option value="">Choisir…</option>'+available.map(p=>'<option value="'+esc(pairKey(p.departureId,p.category))+'" '+(p.departureId===team.departureId&&p.category===team.category?'selected':'')+'>'+esc(depLabel(m.departures.get(p.departureId))+' · '+p.category)+'</option>').join('')+'</select></label><label>Voiture<select data-cw-car="'+esc(team.id)+'" '+(!editable?'disabled':'')+'><option value="">À définir</option>'+carList.map(c=>'<option '+(c===team.car?'selected':'')+'>'+esc(c)+'</option>').join('')+'</select></label><div class="cw-members">'+team.members.map(k=>'<div class="cw-member">'+pilotCard(m.people.get(k),m,game,true,editable&&!m.blocked.has(k))+(editable?'<button type="button" data-cw-remove="'+esc(k)+'" aria-label="Retirer '+esc(m.people.get(k)?.name)+'">×</button>':'')+'</div>').join('')+(team.missing?'<small>'+team.missing+' inscription(s) non modifiable(s)</small>':'')+'</div>'+(editable?'<button type="button" class="cw-drop" data-cw-add="'+esc(team.id)+'" '+(!selected||possible?.error?'disabled':'')+'>'+(possible?.error?'Incompatible':'＋ Déposer / affecter le pilote')+'</button>':'<small>Équipage en lecture seule</small>')+'<div class="cw-coverage"><span>Couverture</span><b class="'+(valid&&result.missing===0?'cw-ok':'cw-warn')+'">'+(valid?fmt(result.covered)+' / '+fmt(result.total):'Départ à choisir')+'</b></div>'+(valid?bar(result.slots.map(s=>s.count),true)+'<small>'+fmt(result.missing)+' non couvertes · '+fmt(result.fragile)+' avec un seul pilote</small>':'')+(valid&&result.hasCarPreferences?'<small>'+esc(result.commonCars.length?'Voitures communes : '+result.commonCars.join(', '):'Préférences voiture différentes')+'</small>':'')+(editable?'<details><summary>Réglages</summary><label>Nom<input data-cw-name="'+esc(team.id)+'" maxlength="60" value="'+esc(team.name)+'"></label><button type="button" data-cw-lock="'+esc(team.id)+'">'+(team.locked?'Rouvrir':'Fermer')+' le recrutement</button>'+(!team.existing&&!team.members.length?'<button type="button" data-cw-delete="'+esc(team.id)+'">Supprimer le brouillon</button>':'')+'</details>':'')+'</article>';
+}
+function edit(id,patch){const d=current();if(!d||d.stale||!d.teams.find(t=>t.id===id)?.editable)return;save(d.teams.map(t=>t.id===id?{...t,...patch}:t));}
+function summary(g){const d=load(g),free=freePilots(d.model,d.teams),ready=d.teams.filter(t=>t.car&&t.members.length&&!t.missing&&compatiblePairs(d.model,t.members).some(p=>p.departureId===t.departureId&&p.category===t.category)&&!teamPreview(d.model,t).missing).length;return {free:free.length,ready,teams:d.teams.length,total:d.model.people.size,requests:g.stats.requests};}
+function paint(){
+  const root=app.querySelector('[data-cw-root]');if(!root)return;
+  const g=groups.find(g=>key(g)===active),d=g&&load(g);
+  let html='<div class="cw-title"><div><h1>ÉQUIPAGES</h1><p>Atelier de composition · aperçu dev</p></div><button type="button" data-cw-classic>Ancienne vue</button></div><div class="cw-banner">Mode simulation : les inscriptions et équipages réels ne sont jamais modifiés.</div>';
+  if(!g||!d){
+    const rows=groups.map(g=>({g,s:summary(g)})).filter(({s})=>filter==='all'||s.free||s.requests||s.ready<s.teams);
+    html+='<div class="cw-tabs"><button data-cw-filter="todo" aria-pressed="'+(filter==='todo')+'">À préparer</button><button data-cw-filter="all" aria-pressed="'+(filter==='all')+'">Toutes les courses</button></div><div class="cw-races">'+rows.map(({g,s})=>'<button class="cw-race" data-cw-open="'+esc(key(g))+'"><small>'+esc(depLabel(g.starts[0]?.departure))+' · '+esc(g.game==='lmu'?'LMU':'iRacing')+'</small><strong>'+esc(g.event.name)+'</strong><span>'+s.free+' pilotes libres · '+s.ready+'/'+s.teams+' équipages prêts'+(s.requests?' · '+s.requests+' demande(s)':'')+'</span><b>Ouvrir l’atelier →</b></button>').join('')+'</div>'+(rows.length?'':'<p>Aucune course dans cette vue.</p>');
+  }else{
+    const free=freePilots(d.model,d.teams),s=summary(g);
+    html+='<button type="button" data-cw-back>← Toutes les courses</button><div class="cw-race-head"><h2>'+esc(g.event.name)+'</h2><small>'+s.free+' pilotes libres · '+s.ready+'/'+s.teams+' équipages prêts · '+s.requests+' demande(s)</small></div><div class="cw-tools"><button data-cw-undo '+(!d.history.length||d.stale?'disabled':'')+'>↶ Annuler</button><button data-cw-reset>Reprendre les données du site</button><span>'+d.history.length+' modification(s) en brouillon</span></div>'+(d.stale?'<p class="cw-error">Les données du site ont changé. Recharge les données avant de poursuivre.</p>':'')+(notice?'<p class="cw-error" role="status">'+esc(notice)+'</p>':'')+(selected?'<div class="cw-selection" role="status">'+esc(d.model.people.get(selected)?.name)+' sélectionné · touche un équipage <button data-cw-clear>Annuler</button></div>':'')+'<div class="cw-board"><section class="cw-pool" data-cw-free><h3>Pilotes libres · '+free.length+'</h3><div class="cw-pool-list">'+free.map(p=>pilotCard(p,d.model,g.game,false,!d.stale&&!d.model.event.officialScheduleStatus)).join('')+(free.length?'':'<p>Aucun pilote libre.</p>')+'</div>'+(selected?'<button data-cw-release>Remettre le pilote en liste libre</button>':'')+'</section><section class="cw-teams"><h3>Équipages · '+d.teams.length+'</h3><div class="cw-team-list">'+d.teams.map(t=>crewCard(t,d,g.game)).join('')+'<button class="cw-new" data-cw-new '+(d.stale||d.model.event.officialScheduleStatus?'disabled':'')+'>＋ Nouvel équipage</button></div></section></div>'+(d.model.blocked.size?'<p class="cw-muted">Certaines inscriptions multiples ou hors communauté sont protégées et non modifiables dans cet aperçu.</p>':'')+(s.requests?'<p class="cw-muted">Les demandes réelles restent accessibles dans l’ancienne vue.</p>':'');
+  }
+  const pos=root.querySelector('.cw-pool-list')?.scrollLeft||0;
+  if(root.innerHTML!==html){root.innerHTML=html;const list=root.querySelector('.cw-pool-list');if(list)list.scrollLeft=pos;}
+}
+export function renderCrewWorkshop(input,{focus='',onClassic}={}){
+  const nextScope=JSON.stringify([state.user?.id,state.community?.id]);if(scope!==nextScope){scope=nextScope;drafts.clear();active='';selected='';notice='';}
+  groups=input;classic=onClassic;
+  if(focus){const g=groups.find(g=>g.starts.some(s=>s.departure.id===focus));if(g)active=key(g);}
+  if(!groups.some(g=>key(g)===active)){active='';selected='';}
+  const signature=JSON.stringify(groups.map(g=>[key(g),g.event.version,g.stats,snapshot(buildWorkshop(g))]));
+  if(!app.querySelector('[data-cw-root]')){app.innerHTML='<div class="crews-page cw" data-cw-root></div>';lastSignature='';}
+  if(signature!==lastSignature){lastSignature=signature;paint();notifyRender();}
+  else if(!app.querySelector('[data-cw-root]')?.children.length)paint();
+  return true;
+}
+if(typeof document!=='undefined'){
+  document.addEventListener('click',e=>{
+    const el=e.target.closest?.('[data-cw-root] button');if(!el||el.disabled)return;
+    const a=el.dataset,d=current();
+    if('cwClassic'in a){classic?.();return;}
+    if('cwOpen'in a){active=a.cwOpen;selected='';notice='';paint();window.scrollTo(0,0);return;}
+    if('cwBack'in a){active='';selected='';notice='';paint();window.scrollTo(0,0);return;}
+    if('cwFilter'in a){filter=a.cwFilter;paint();return;}
+    if(!d)return;
+    if('cwSelect'in a){selected=selected===a.cwSelect?'':a.cwSelect;notice='';paint();return;}
+    if('cwClear'in a){selected='';notice='';paint();return;}
+    if('cwReset'in a){if(d.history.length&&!confirm('Abandonner les modifications du brouillon ?'))return;drafts.delete(active);selected='';notice='';paint();return;}
+    if('cwUndo'in a){if(d.history.length&&!d.stale){d.teams=d.history.pop();selected='';notice='';paint();}return;}
+    if('cwNew'in a){add(selected);return;}
+    if('cwAdd'in a&&selected){drop(selected,a.cwAdd);return;}
+    if('cwRelease'in a&&selected){drop(selected,'');return;}
+    if('cwRemove'in a){drop(a.cwRemove,'');return;}
+    if('cwLock'in a){edit(a.cwLock,{locked:!d.teams.find(t=>t.id===a.cwLock)?.locked});return;}
+    if('cwDelete'in a){save(d.teams.filter(t=>t.id!==a.cwDelete));}
+  });
+  document.addEventListener('change',e=>{
+    const el=e.target;if(!el.closest?.('[data-cw-root]'))return;const a=el.dataset,d=current();if(!d)return;
+    if('cwPair'in a&&el.value){const [departureId,category]=JSON.parse(el.value),t=d.teams.find(t=>t.id===a.cwPair);if(t)edit(t.id,{departureId,category,car:category===t.category?t.car:''});}
+    if('cwCar'in a)edit(a.cwCar,{car:el.value});
+    if('cwName'in a)edit(a.cwName,{name:el.value.trim()||'Équipage'});
+  });
+  let dragging='';
+  document.addEventListener('dragstart',e=>{const p=e.target.closest?.('[data-cw-pilot]');if(!p||!e.dataTransfer)return;dragging=p.dataset.cwPilot;e.dataTransfer.setData('text/plain',dragging);e.dataTransfer.effectAllowed='move';});
+  document.addEventListener('dragover',e=>{if(dragging&&e.target.closest?.('[data-cw-target],[data-cw-free],[data-cw-new]'))e.preventDefault();});
+  document.addEventListener('drop',e=>{if(!dragging)return;const t=e.target.closest?.('[data-cw-target],[data-cw-free],[data-cw-new]');if(!t)return;e.preventDefault();const p=dragging;dragging='';if(t.hasAttribute('data-cw-new'))add(p);else drop(p,t.dataset.cwTarget||'');});
+  document.addEventListener('dragend',()=>{dragging='';});
+}

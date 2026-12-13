@@ -1,3 +1,4 @@
+import {renderCrewWorkshop} from './crew-workshop.mjs';
 import {commitStaticHtml,invalidateStaticHtml} from './static-render.mjs';
 // « Équipages » (#equipages): the organisers' page (permission « Équipages », Nathan 2026-11-01). Every endurance of
 // the next two weeks, LMU and iRacing together (a simulator filter kept in the browser), one card per start: its
@@ -312,6 +313,12 @@ function eventCard(group,focus){
 export function renderCrewsPage(focus=state.crewsFocus||'',{scroll=true}={}){
   if(state.access!=='member'||!can('crews')){renderedStarts.clear();state.page='home';return false;}
   state.page='crews';state.currentEventId=null;state.crewsFocus=focus;
+  // Dev rehearsal only: existing APIs and the classic workspace remain untouched.
+  const previewHost=globalThis.location?.hostname==='dev.endurance-manager.app';
+  if(previewHost&&state.crewsClassic!==true){
+    const starts=crewStarts(Date.now(),Infinity,{includeEmpty:true,focus});
+    return renderCrewWorkshop(groupStarts(starts),{focus,onClassic:()=>{state.crewsClassic=true;renderCrewsPage('');}});
+  }
   const savedFolds=new Map([...app.querySelectorAll('.crews-page details[id]')].map(fold=>[fold.id,fold.open]));
   const mobileViews=new Map([...app.querySelectorAll('.crews-start')].map(card=>[card.id,card.querySelector('.crews-cols')?.dataset.crewsMobileView]));
   const view=state.crewsView||'todo',sims=chosenSims(),all=crewStarts(Date.now(),periodHorizon(),{includeEmpty:true,focus});
@@ -328,7 +335,7 @@ export function renderCrewsPage(focus=state.crewsFocus||'',{scroll=true}={}){
   const list=requests.length&&(view==='todo'||view==='all'||view==='requests')?`<details class="crews-requests" aria-label="Demandes d’équipage" ${view==='requests'?'open':''}><summary>Demandes d’équipage · ${requests.length}</summary>${requests.map(({request,start})=>`<div class="crews-request-row"><span><strong>${esc(request.requester)}</strong> demande l’équipage <strong>« ${esc(request.name)} »</strong> · ${esc(request.category)}${request.car?` · ${esc(request.car)}`:''}<small>${esc(start.event.name)} · ${esc(when(start))} · ${esc(ago(request.createdAt))}</small></span>${button('crews-see','Voir',`data-departure="${esc(start.departure.id)}" data-request="${esc(request.id)}"`,'primary-button')}</div>`).join('')}</details>`:'';
   if(scroll||state.busy||app.querySelector('[data-crews-pick]:checked,[data-crew-builder-panel],form'))invalidateStaticHtml(app);
   commitStaticHtml(app,`<div class="crews-page" data-crews-page>
-    <div class="crews-head"><h1 class="page-title">ÉQUIPAGES</h1><p class="crews-lead">Organiser les prochaines endurances de ta communauté.</p></div><div class="crews-kpis">${kpis}</div>
+    <div class="crews-head"><h1 class="page-title">ÉQUIPAGES</h1><p class="crews-lead">Organiser les prochaines endurances de ta communauté.</p>${previewHost?'<button type="button" class="secondary-button" data-cw-reopen>Tester le nouvel atelier</button>':''}</div><div class="crews-kpis">${kpis}</div>
     <div class="event-filter crews-filters" role="group" aria-label="Filtrer les départs">${chip('crews-view',`À traiter · ${todo.length}`,view==='todo','data-view="todo"')}${chip('crews-view',`Toutes les courses · ${groups.length}`,view==='all','data-view="all"')}<label class="crews-period"><span class="sr-only">Période</span><select data-crews-period>${PERIODS.map(v=>`<option value="${v}" ${v===chosenPeriod()?'selected':''}>${v==='all'?'Toutes les dates':v+' jours'}</option>`).join('')}</select></label><span class="crews-sep" aria-hidden="true"></span>${['lmu','iracing'].map(sim=>chip('crews-sim',`<i aria-hidden="true"></i>${SIM_NAME[sim]}`,sims.includes(sim),`data-sim="${sim}" data-sim-color="${sim}"`)).join('')}${categoryList.length>1?`<span class="crews-sep" aria-hidden="true"></span>${chip('crews-category','Toutes catégories',!categories.length,'data-category=""')}${categoryList.map(category=>chip('crews-category',esc(category),categories.includes(category),`data-category="${esc(category)}"`)).join('')}`:''}<span class="crews-filters-hint">Tes filtres sont gardés pour la prochaine fois.</span></div>
     ${list}
     ${starts.length?`<div class="crews-workspace"><aside class="crews-course-nav" aria-label="Courses"><h2>Courses</h2><label class="crews-course-mobile">Course<select data-crews-course>${starts.map(group=>`<option value="${esc(group.event.id)}">${esc(group.event.name)} · ${esc(SIM_NAME[group.game])}</option>`).join('')}</select></label><div class="crews-course-list">${starts.map(group=>`<button type="button" data-crews-course-button="${esc(group.event.id)}"><strong>${esc(group.event.name)}</strong><small>${esc(day(group.starts[0].startsAt))} · ${esc(SIM_NAME[group.game])} · ${group.stats.pilots} libres</small></button>`).join('')}</div></aside><div class="crews-workspace-main">${starts.map(group=>eventCard(group,focus)).join('')}</div></div>`:'<p class="crews-done">Aucune course ne correspond à ces filtres.</p>'}
@@ -494,6 +501,7 @@ if(typeof document!=='undefined'){
     }
   });
   document.addEventListener('click',event=>{
+    if(event.target.closest?.('[data-cw-reopen]')){state.crewsClassic=false;renderCrewsPage('');return;}
     if(event.target.closest?.('.crews-start > summary,.crews-event > summary')){event.preventDefault();return;}
     const course=event.target.closest?.('[data-crews-course-button]');if(course){state.crewsFocus='';selectWorkspace('',course.dataset.crewsCourseButton);return;}
     const control=event.target.closest?.('[data-crews-tab],[data-crews-suggest],[data-crews-clear],[data-crews-mobile-create],[data-crews-propose],[data-crews-apply-proposal]');
