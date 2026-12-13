@@ -12,7 +12,7 @@ import {renderEventForm,departureFields,updateRemoveButtons,goToEventStep,formDu
 import {renderMyEntries} from './entries-view.mjs';
 import {renderReviewsPage} from './after-race.mjs';
 import {renderWeek,toggleWeekFilter,otherGameEvent} from './week-view.mjs';
-import {renderCrewsPage,crewsAction} from './crews-page.mjs';
+import {renderCrewsPage,crewsAction} from './crews-page.mjs?v=4-workshop';
 import {openCrewRequest,cancelCrewRequest} from './crew-request.mjs';
 import {submitSoloEvent} from './solo-form.mjs';
 import {readRaceInfo} from './race-info.mjs';
