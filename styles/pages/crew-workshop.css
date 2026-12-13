@@ -68,3 +68,24 @@ html[data-game] #app .cw .cw-tools{gap:6px}
 html[data-game] #app .cw .cw-tools>span{font-size:var(--em-text-xs);color:var(--em-muted)}
 html[data-game] #app .cw .cw-team details:not([open])>*:not(summary){display:none}
 @media(max-width:760px){html[data-game] #app .cw .cw-board>section{padding:8px}html[data-game] #app .cw .cw-pool-list>.cw-pilot{flex-basis:min(74vw,245px)}html[data-game] #app .cw .cw-races{grid-template-columns:minmax(0,1fr)}html[data-game] #app .cw .cw-team select,html[data-game] #app .cw .cw-team input{font-size:16px}html[data-game] #app .cw .cw-selection{top:0}}
+
+html[data-game] #app .cw .cw-progress{display:grid;gap:4px;padding:8px 0;color:var(--em-muted);font-size:var(--em-text-xs)}
+html[data-game] #app .cw .cw-progress>div:not(.cw-progress-track){display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+html[data-game] #app .cw .cw-progress strong{color:var(--em-text-strong);font-size:var(--em-text-sm)}
+html[data-game] #app .cw .cw-progress-track{height:6px;border-radius:var(--em-radius-pill);background:var(--em-border);overflow:hidden}
+html[data-game] #app .cw .cw-progress-track>i{display:block;height:100%;background:var(--em-ok)}
+html[data-game] #app .cw .cw-column-head{display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+html[data-game] #app .cw .cw-column-head select{min-height:36px;font-size:var(--em-text-xs);max-width:100%;background:var(--em-bg)}
+html[data-game] #app .cw .cw-pilot-summary{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap;font-size:var(--em-text-xs);color:var(--em-muted)}
+html[data-game] #app .cw .cw-pilot-summary img{max-width:32px;max-height:18px;vertical-align:middle;object-fit:contain}
+html[data-game] #app .cw .cw-pilot-details{min-width:0;font-size:var(--em-text-xs);color:var(--em-muted)}
+html[data-game] #app .cw .cw-pilot-details>summary{padding:6px 0;cursor:pointer}
+html[data-game] #app .cw .cw-pilot-details .cw-bar{margin:4px 0 8px}
+html[data-game] #app .cw .cw-quick{position:sticky;top:0;z-index:6;background:var(--em-panel);border:1px solid var(--em-accent);border-radius:var(--em-radius-sm);padding:8px;margin:0 0 12px;display:grid;gap:6px}
+html[data-game] #app .cw .cw-quick-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+html[data-game] #app .cw .cw-quick-list{display:flex;gap:6px;overflow-x:auto;max-width:100%;padding-bottom:3px}
+html[data-game] #app .cw .cw-quick-list button{flex:0 0 auto;max-width:min(100%,260px);text-align:left}
+html[data-game] #app .cw .cw-quick-target{display:grid;gap:3px}
+html[data-game] #app .cw .cw-impact{color:var(--em-accent);font-size:var(--em-text-xs);padding:6px 0;overflow-wrap:anywhere}
+html[data-game] #app .cw .cw-team[data-cw-hover-hint]::after{content:attr(data-cw-hover-hint);font-size:var(--em-text-xs);color:var(--em-accent);overflow-wrap:anywhere}
+@media(max-width:760px){html[data-game] #app .cw .cw-pool-list{align-items:flex-start}html[data-game] #app .cw .cw-pool-list>.cw-pilot{flex-basis:min(66vw,224px)}html[data-game] #app .cw .cw-pilot-summary{display:grid;gap:2px}html[data-game] #app .cw .cw-column-head select{font-size:16px;max-width:100%}html[data-game] #app .cw .cw-race-head{margin-bottom:6px}}
