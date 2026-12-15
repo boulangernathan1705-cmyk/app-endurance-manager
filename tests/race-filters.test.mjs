@@ -14,12 +14,16 @@ test('Indianapolis matches both official and special, while regular series stay 
   assert.equal(raceMatches(indy,filters({types:['official']}),options),true);
   assert.equal(raceMatches({...indy,eventType:'lmu'},filters({types:['special']}),options),false);
 });
-test('community filtering follows entries and empty crews, not ownership of the shared calendar',()=>{
+test('vision pilote: an official race is never hidden by the community chips; a race follows its community',()=>{
   assert.equal(raceMatches(indy,filters({communities:['tdz']}),options),true);
-  assert.equal(raceMatches(indy,filters({communities:['mrt']}),options),false);
-  const emptyCrew={...indy,departures:[departure('a',200,[],[{community:{id:'mrt'},registrationIds:[]}])]};
-  assert.equal(raceMatches(emptyCrew,filters({communities:['mrt']}),options),true);
+  assert.equal(raceMatches(indy,filters({communities:['mrt']}),options),true);
+  // Only its entries and crews are narrowed to the chosen communities.
+  assert.deepEqual(raceFilterView(indy,filters({communities:['mrt']}),options).departures[0].availability,[]);
   assert.equal(raceMatches({...indy,official:false},filters({communities:['mrt']}),options),true);
+  assert.equal(raceMatches({...indy,official:false},filters({communities:['tdz']}),options),false);
+  // In the pilot's calendar, a race carries its community (site), whatever the address.
+  assert.equal(raceMatches({...indy,official:false,site:{id:'tdz'}},filters({communities:['tdz']}),options),true);
+  assert.equal(raceMatches({...indy,official:false,site:{id:'tdz'}},filters({communities:['mrt']}),options),false);
 });
 test('a crew on a later start is found even with an earlier unassigned registration',()=>{
   const event={...indy,departures:[departure('a',200,[{id:'r1',mine:true,status:'whole'}]),departure('b',300,[{id:'r2',mine:true,status:'whole'}],[{registrationIds:['r2']}])]};

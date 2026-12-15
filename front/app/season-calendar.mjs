@@ -5,7 +5,7 @@ import {enduranceHeader, enduranceSim, enduranceArtwork, enduranceDuration} from
 // colour follows the simulator, except streams and Gridfest which retain their own identity. On a phone a day shows its logos and its
 // time; a touch opens the day under its week. Events without a date go to « Date à confirmer ». The organisers set the
 // season (first month, length); seasons then follow each other on their own (shared/season.mjs).
-import {state,esc,button} from './core.mjs';
+import {state,esc,button,siteBadge} from './core.mjs';
 import {mySituation} from '../race-filters.mjs';
 import {normalizeTdzEventType, simForEvent, SIMS} from '../../shared/catalog.mjs';
 import {isGrindfest} from '../../shared/grindfest.mjs';
@@ -84,7 +84,7 @@ function entryMarkup({event, departure, departures = []}) {
   const time = undated(event) ? 'Date à confirmer' : isStream(event) ? hourLabel(stream.streamTime || stream.raceTime || departure.time) : timeOf(departure);
   const live = !isStream(event) && event.details?.streamTime ? `<span class="cal-live">● Stream ${esc(streamSpan(event.details.streamTime, event.details.streamEnd))}</span>` : '';
   const logo = endurance ? enduranceHeader(event) : eventAccessLogo(event) || `<span class="cal-logo-text" aria-hidden="true">${isStream(event) ? '🎙️' : isGrindfest(event) ? '🎉' : '🏁'}</span>`;
-  return `<button type="button" class="cal-ev t-${type} ${colorClass(event)}${endurance?` is-endurance endurance-sim-${enduranceSim(event)}`:''}" data-action="open" data-id="${esc(event.id)}" data-departure="${esc(departure.id)}">${logo}<b><i class="cal-t">${esc(time)} </i>${esc(event.name)}</b><small>${starts || `<strong>${esc(time)}</strong>`}${esc(info)}${type && type !== 'stream' && type !== 'training' ? `<em class="cal-type">${starts ? '' : ' · '}${esc(typeLabel(type))}</em>` : ''}${!endurance && more ? ` · +${more}` : ''}${mySituation(event) ? ' <span class="cal-me" title="Tu es inscrit">✓</span>' : ''}</small>${live}<span class="cal-go" aria-hidden="true">›</span></button>`;
+  return `<button type="button" class="cal-ev t-${type} ${colorClass(event)}${endurance?` is-endurance endurance-sim-${enduranceSim(event)}`:''}" data-action="open" data-id="${esc(event.id)}" data-departure="${esc(departure.id)}">${logo}<b><i class="cal-t">${esc(time)} </i>${siteBadge(event)}${esc(event.name)}</b><small>${starts || `<strong>${esc(time)}</strong>`}${esc(info)}${type && type !== 'stream' && type !== 'training' ? `<em class="cal-type">${starts ? '' : ' · '}${esc(typeLabel(type))}</em>` : ''}${!endurance && more ? ` · +${more}` : ''}${mySituation(event) ? ' <span class="cal-me" title="Tu es inscrit">✓</span>' : ''}</small>${live}<span class="cal-go" aria-hidden="true">›</span></button>`;
 }
 // Monthly artwork reuses the same assets as the weekly cards.
 function monthArtwork(event,mobile=false,compact=false) {

@@ -10,7 +10,7 @@ import {enduranceArtwork, enduranceCardDuration, enduranceCardIdentity, enduranc
 // (the other simulator's races in its own space), nothing is entered here. On a phone the days follow each other in
 // a list.
 import {calendarType} from './season-calendar.mjs';
-import {app,state,esc,button,addMenu,notifyRender,activeGame,coversHour,can,otherGameEndurances,loadArchive} from './core.mjs';
+import {app,state,esc,button,addMenu,notifyRender,activeGame,coversHour,can,otherGameEndurances,loadArchive,siteBadge} from './core.mjs';
 import {gameForEvent} from '../../shared/catalog.mjs';
 import {isSolo,eventAccessLogo,soloCardMeta,streamedStarts,mergedStream,streamPanel} from './solo.mjs';
 import {isStream,streamDetails,streamSpan,streamPlatform,streamUrl} from '../../shared/stream.mjs';
@@ -189,7 +189,7 @@ function block(item,now){
     <span class="week-block-body">
     <span class="week-block-title">
     ${solo?`${liveStatus}<span class="week-block-kind">${esc(kindLine)}</span>`:`<span class="week-endurance-heading">${liveStatus}${enduranceCardIdentity(event,enduSim)}</span>`}
-    <span class="week-block-name" title="${esc(event.name)}">${esc(event.name)}</span>
+    <span class="week-block-name" title="${esc(event.name)}">${siteBadge(event)}${esc(event.name)}</span>
     ${circuit?`<span class="week-block-circuit" title="${circuit}"><span class="week-circuit-full">${circuit}</span><span class="week-circuit-short">${shortCircuit}</span></span>`:''}
     </span>
     ${solo&&isTraining(event)?`<span class="week-block-stream"><span>🏁 Entraînement ${esc(trainingSpan(startsAt,eventMinutes(event)))}</span></span>`:''}
@@ -303,7 +303,7 @@ export function renderWeek(message=''){
   if(state.access!=='member'){state.page='home';return;}
   state.page='week';state.currentEventId=null;
   if(fusedTdzHome()&&tdzViews&&homeView()!=='week'){tdzViews.renderCalendar(message);return;}
-  const offset=Number(state.weekOffset)||0,chosen=new Set([...weekFilters()].filter(key=>key!=='event'||state.soloRaces)),now=Date.now();
+  const offset=Number(state.weekOffset)||0,chosen=new Set([...weekFilters()].filter(key=>key!=='event'||state.soloVisible)),now=Date.now();
   const monday=weekStart(now,offset),today=parisDay(now);
   // The upcoming list keeps races until a day after their last start: a week reaching further back (its Monday,
   // or any earlier week) also needs the archive, loaded once as for the month, so its finished races stay listed.
@@ -324,7 +324,7 @@ export function renderWeek(message=''){
     return {...day,items};
   });
   const range=`du ${monthDay.format(dateOf(monday))} au ${monthDay.format(dateOf(monday+6))}`;
-  const filters=FILTERS.filter(([key])=>key!=='event'||state.soloRaces)
+  const filters=FILTERS.filter(([key])=>key!=='event'||state.soloVisible)
     .map(([key,label])=>button('week-filter',`${key==='all'?'':'<i aria-hidden="true"></i>'}${label}`,`data-filter="${key}" aria-pressed="${key==='all'?!chosen.size:chosen.has(key)}"`,`event-filter-button week-filter is-${key}`)).join('');
   // Finished races remain visible in their original day, just like upcoming races.
   const shown=days.map(day=>({...day,shown:day.items,soon:day.day===today?soonOf(day.items,now):'',weight:day.items.length?1:.5}));

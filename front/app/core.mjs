@@ -1,4 +1,5 @@
 import {helpContext} from '../context-help.mjs';
+import {eventHref} from '../event-links.mjs';
 import {api,reportClientError} from './api-client.mjs';
 import {readGameSession} from '../initial-session.mjs';
 import {createRaceService} from './race-service.mjs';
@@ -13,6 +14,9 @@ export {api,CATEGORIES, EVENT_TYPES, CIRCUITS, categories, CARS, countdown, date
 export const app = document.getElementById('app');
 export const nav = document.getElementById('navigation');
 export const activeGame = globalThis.__ENDURANCE_GAME__ === 'iracing' ? 'iracing' : 'lmu';
+// The race named by the address when the page opened (a link from a community's Discord, or shared): on an official
+// race, that address's community is ticked for him to confirm (registration.mjs).
+export const linkEventId = (() => { try { return new URLSearchParams(String(location.hash || '').replace(/^#/, '')).get('event') || ''; } catch { return ''; } })();
 
 export const state = {
   events:[], user:null, discordReady:false, currentEventId:null, page:'home', editingEvent:null,
@@ -49,6 +53,11 @@ export const communityTag = item => {
     ? `<span class="community-tag has-logo" ${tip}><img src="${esc(community.logoUrl)}" alt=""></span>`
     : `<span class="community-tag" style="--tag:${esc(community.accent || '#8e9996')}" ${tip}>${esc(String(community.shortName || community.name).slice(0, 4))}</span>`;
 };
+// Vision pilote: the community of a race in the pilot's calendar (several communities): its logo or short name.
+export const siteBadge = event => event?.site && !event.official && (state.communities || []).length > 1 ? communityTag({community:event.site}) : '';
+// A race of another of his communities opens on its own address (its rights, its crews, its administration there).
+export const foreignSite = event => event?.site && !event.official && event.site.id !== state.community?.id && /^https?:\/\//.test(event.site.url || '') ? event.site : null;
+export const siteEventHref = (event, game, focus = {}) => foreignSite(event).url.replace(/\/$/, '') + eventHref(game, event.id, focus);
 // Short label of a community in a text (tooltip): « [FMT] Leo ».
 export const communityPrefix = item => item?.community ? `[${String(item.community.shortName || item.community.name).slice(0, 4)}] ` : '';
 // Communities the player may enter an official race with (the site's first).
@@ -186,10 +195,16 @@ export async function load({background=false}={}) {
   // Account, community settings or permissions changed: discard both private representations.
   const {crewRequests,...accessSession}=session;
   const sessionKey=JSON.stringify(accessSession);
-  races.setSession(sessionKey);
+  races.setSession(sessionKey,{pilotCalendar:session.access==='member'&&Array.isArray(session.communities)&&session.communities.length>=2});
   const accessChanged = state.access !== session.access;
   state.access=session.access; state.permissions=session.permissions||[]; state.manager=session.manager===true; state.community=session.community||null; state.communities=Array.isArray(session.communities)?session.communities:[]; state.openSite=session.openSite===true; state.platformDiscordUrl=session.platformDiscordUrl||null; state.elsewhere=Array.isArray(session.elsewhere)?session.elsewhere:[];
   const member = session.access === 'member';
+  // Vision pilote: every address leads a signed-in pilot to his calendar. Not a member here: his main community's
+  // address (else his first one), with the same page and race.
+  if (session.user && ['not-member','forbidden'].includes(session.access) && /^https:\/\//.test(state.elsewhere[0]?.url || '')) {
+    location.replace(state.elsewhere[0].url.replace(/\/$/, '') + location.pathname + location.search + location.hash);
+    return {sessionChanged:false};
+  }
   const userChanged=(session.user?.id||null)!==(state.user?.id||null);
   const participantsNeeded=userChanged||accessChanged||!state.participantsLoaded;
   const sameTimeAttackScope=timeAttackSessionKey===sessionKey;
@@ -211,6 +226,8 @@ export async function load({background=false}={}) {
   state.discordReady=session.discordReady;
   // Solo races and SAFE drivers only where the site enables them (dev for now).
   state.soloRaces=session.soloRaces===true;state.iracingImport=session.iracingImport===true;
+  // Vision pilote: the events of any of his communities are in his calendar (creating one stays this address's module).
+  state.soloVisible=state.soloRaces||state.communities.some(item=>item.soloRaces===true);
   // « Inscription par catégorie » (module): one entry for the race, its categories and starts; the TM makes the crews.
   state.categoryEntry=session.categoryEntry===true; state.eventReviews=session.eventReviews===true;
   if (typeof session.soloLabel==='string' && session.soloLabel) state.soloLabel=session.soloLabel;
@@ -228,7 +245,7 @@ export async function load({background=false}={}) {
   state.communityStreamUrl=typeof session.communityStreamUrl==='string'?session.communityStreamUrl:'';
   state.combos=session.combos===true;
   state.safeGuideUrl=typeof session.safeGuideUrl==='string'?session.safeGuideUrl:'';
-  if (!state.soloRaces) state.listFormat='endurance';
+  if (!state.soloVisible) state.listFormat='endurance';
   state.events=markUndefinedStarts(mergeEvents(upcoming,archived));
   if (!member) { state.page='home'; state.currentEventId=null; state.drafts={}; state.registrationOpen.clear(); }
   // The members list rarely changes: fetch it once per session instead of on every refresh.

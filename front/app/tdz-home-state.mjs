@@ -13,10 +13,11 @@ const advancedGroups=()=>({communities:(state.communities||[]).length>1?(state.c
 const advancedSituation=[['registered','Inscrit'],['crew','Avec équipage'],['no-crew','Sans équipage'],['free','Pas inscrit']];
 export function homeAdvanced(){const scope=advancedKey(),groups=advancedGroups();if(state.homeAdvancedScope!==scope){state.homeAdvancedScope=scope;state.homeAdvancedPrefs=readFilterState(scope);state.homeAdvancedOpen=false;}const raw=state.homeAdvancedPrefs||{},out=emptyRaceFilters();for(const [group,values] of Object.entries(groups))out[group]=Array.isArray(raw[group])?[...new Set(raw[group].filter(v=>values.some(([id])=>id===v)))]:[];out.situation=advancedSituation.some(([id])=>id===raw.situation)?raw.situation:'';return out;}
 export function toggleHomeAdvanced(group,value){const f=homeAdvanced();if(group==='situation'){if(!advancedSituation.some(([id])=>id===value))return;f.situation=f.situation===value?'':value;}else{if(!advancedGroups()[group]?.some(([id])=>id===value))return;f[group]=f[group].includes(value)?f[group].filter(v=>v!==value):[...f[group],value];}state.homeAdvancedPrefs=f;writeFilterState(advancedKey(),f);}
-export function resetHomeAdvanced(){state.homeAdvancedPrefs=emptyRaceFilters();writeFilterState(advancedKey(),state.homeAdvancedPrefs);}
+export function resetHomeAdvanced(){state.homeAdvancedPrefs={...emptyRaceFilters(),communities:homeAdvanced().communities};writeFilterState(advancedKey(),state.homeAdvancedPrefs);}
 const advancedAvailable=()=>{const types=[...homeFilters()].filter(k=>k!=='mine');return !types.length||types.some(k=>k==='lmu'||k==='iracing');};
-const advancedCount=f=>f.categories.length+f.types.length+f.communities.length+(f.situation?1:0);
-export function homeAdvancedPanel(){if(!advancedAvailable()||!state.homeAdvancedOpen)return '';const f=homeAdvanced();const chip=(group,id,label)=>button('home-advanced-filter',esc(label),'data-group="'+esc(group)+'" data-value="'+esc(id)+'" aria-pressed="'+(group==='situation'?f.situation===id:f[group].includes(id))+'"','race-filter-chip');const group=(key,label,values)=>values.length?'<div class="race-filter-group"><span class="race-filter-title">'+label+'</span><div class="race-filter-chips">'+values.map(([id,name])=>chip(key,id,name)).join('')+'</div></div>':'';const groups=advancedGroups();return '<section class="race-filter-panel" aria-label="Filtres des endurances">'+group('communities','Communautés',groups.communities)+group('types','Type',groups.types)+group('categories','Catégorie',groups.categories)+group('situation','Ma situation',advancedSituation)+button('home-advanced-reset','Effacer les filtres','','link-button')+'</section>';}
+// The community chips are shown outside the panel (communityChips): not counted in « Filtres (n) ».
+const advancedCount=f=>f.categories.length+f.types.length+(f.situation?1:0);
+export function homeAdvancedPanel(){if(!advancedAvailable()||!state.homeAdvancedOpen)return '';const f=homeAdvanced();const chip=(group,id,label)=>button('home-advanced-filter',esc(label),'data-group="'+esc(group)+'" data-value="'+esc(id)+'" aria-pressed="'+(group==='situation'?f.situation===id:f[group].includes(id))+'"','race-filter-chip');const group=(key,label,values)=>values.length?'<div class="race-filter-group"><span class="race-filter-title">'+label+'</span><div class="race-filter-chips">'+values.map(([id,name])=>chip(key,id,name)).join('')+'</div></div>':'';const groups=advancedGroups();return '<section class="race-filter-panel" aria-label="Filtres des endurances">'+group('types','Type',groups.types)+group('categories','Catégorie',groups.categories)+group('situation','Ma situation',advancedSituation)+button('home-advanced-reset','Effacer les filtres','','link-button')+'</section>';}
 const views=['week','month','list'],kinds=['lmu','iracing','event','stream','mine'];
 export function homePrefs(){
   const scope=key();
@@ -82,11 +83,20 @@ export function selectHomeFilter(k){
   p.filters=[...chosen];save();
 }
 // No selection: the TDZ programme. Explicit 'Tout': all types. A selected simulator replaces the implicit default.
-export function homeFilters(){const filters=homePrefs().filters.filter(k=>state.soloRaces||!['event','stream'].includes(k));return new Set(filters.includes('all')?[]:filters.length?filters:state.eventTdz&&state.soloRaces?['event']:[]);}
+// A pilot of several communities sees everything by default (his calendar), never only the events of one of them.
+export function homeFilters(){const filters=homePrefs().filters.filter(k=>state.soloVisible||!['event','stream'].includes(k));return new Set(filters.includes('all')?[]:filters.length?filters:state.eventTdz&&state.soloRaces&&!(state.communities||[]).length?['event']:[]);}
 export function setHomeFilters(filters){homePrefs().filters=filters.length?[...filters]:['all'];save();}
 export function homeFilterBar(){
   const chosen=homeFilters(),count=advancedCount(homeAdvanced());
-  return '<div class="event-filter week-filters" role="group" aria-label="Filtrer les événements">'+[['all','Tout'],['lmu','Endurance LMU'],['iracing','Endurance iRacing'],['event',state.eventTdz?'Events TDZ':esc(state.soloLabel||'Événements')],['stream','📺 Streams'],['mine','Mes courses']].filter(([k])=>state.soloRaces||!['event','stream'].includes(k)).map(([k,label])=>button('week-filter',(k==='all'?'':'<i aria-hidden="true"></i>')+label,'data-filter="'+k+'" aria-pressed="'+(k==='all'?!chosen.size:chosen.has(k))+'"','event-filter-button week-filter is-'+k)).join('')+(advancedAvailable()?button('home-advanced-toggle','Filtres'+(count?' ('+count+')':''),'aria-expanded="'+Boolean(state.homeAdvancedOpen)+'"','event-filter-button race-filter-toggle'):'')+'</div>';
+  return '<div class="event-filter week-filters" role="group" aria-label="Filtrer les événements">'+[['all','Tout'],['lmu','Endurance LMU'],['iracing','Endurance iRacing'],['event',state.eventTdz?'Events TDZ':esc(state.soloLabel||'Événements')],['stream','📺 Streams'],['mine','Mes courses']].filter(([k])=>state.soloVisible||!['event','stream'].includes(k)).map(([k,label])=>button('week-filter',(k==='all'?'':'<i aria-hidden="true"></i>')+label,'data-filter="'+k+'" aria-pressed="'+(k==='all'?!chosen.size:chosen.has(k))+'"','event-filter-button week-filter is-'+k)).join('')+(advancedAvailable()?button('home-advanced-toggle','Filtres'+(count?' ('+count+')':''),'aria-expanded="'+Boolean(state.homeAdvancedOpen)+'"','event-filter-button race-filter-toggle'):'')+'</div>'+communityChips();
+}
+// Vision pilote: one chip per community of the pilot (his calendar mixes them); none pressed = all of them.
+// Official races stay whatever the chips.
+export function communityChips(){
+  const list=(state.communities||[]).filter(item=>item.id);
+  if(list.length<2)return '';
+  const chosen=homeAdvanced().communities;
+  return '<div class="event-filter community-chips" role="group" aria-label="Communautés">'+list.map(item=>button('home-advanced-filter','<i aria-hidden="true" style="--chip:'+esc(item.accent||'var(--em-muted)')+'"></i>'+esc(item.shortName||item.name),'data-group="communities" data-value="'+esc(item.id)+'" aria-pressed="'+chosen.includes(item.id)+'"','event-filter-button community-chip')).join('')+'</div>';
 }
 const monthDay=new Intl.DateTimeFormat('fr-FR',{timeZone:'UTC',day:'numeric',month:'long'});
 export function homeWeekNav(){
@@ -112,7 +122,8 @@ export function homeMatches(event,departure){
 }
 export function filterHomeEvents(events){
   const advanced=homeAdvanced(),useAdvanced=advancedAvailable()&&advancedCount(advanced)>0,communityId=state.community?.id||'';
-  return events.flatMap(event=>{const original=event.departures||[];const use=useAdvanced&&event.format!=='solo';const view=use?raceFilterView(event,advanced,{communityId}):event;const departures=(view.departures||[]).filter(d=>homeMatches(event,d)&&(!use||raceMatches({...view,departures:[d]},advanced,{communityId,archived:true})));return departures.length||(!original.length&&homeMatches(event,{})&&(!use||raceMatches(view,advanced,{communityId,archived:true})))?[{...view,departures}]:[];});
+  const chosenCommunities=advanced.communities;
+  return events.flatMap(event=>{if(chosenCommunities.length&&!event.official&&!chosenCommunities.includes(event.site?.id||communityId))return [];const original=event.departures||[];const use=useAdvanced&&event.format!=='solo';const view=use?raceFilterView(event,advanced,{communityId}):event;const departures=(view.departures||[]).filter(d=>homeMatches(event,d)&&(!use||raceMatches({...view,departures:[d]},advanced,{communityId,archived:true})));return departures.length||(!original.length&&homeMatches(event,{})&&(!use||raceMatches(view,advanced,{communityId,archived:true})))?[{...view,departures}]:[];});
 }
 
 // TDZ activities (including streamed endurance starts) come before plain endurances.

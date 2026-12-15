@@ -2,7 +2,7 @@
 // (/lmu/#event=<id>) and the browser Back button returns to the previous page.
 // The events calendar (every sim) has its own address, /events/, so a copied link never names a sim.
 import {fusedTdzHome,setHomeView,setHomeFilters,resetHomeDate,homeView,homeFilters} from './tdz-home-state.mjs';
-import {app,state,activeGame,loadArchive,showError,can,ensureTimeAttackFresh} from './core.mjs';
+import {app,state,activeGame,loadArchive,showError,can,ensureTimeAttackFresh,foreignSite,siteEventHref} from './core.mjs';
 
 import {eventTarget,eventHash} from '../event-links.mjs';
 const ENTRIES_HASH='#inscriptions';
@@ -64,6 +64,8 @@ export async function applyRoute(route,message=''){
     if(!state.events.some(event=>event.id===route.eventId)&&!state.archiveLoaded)await loadArchive();
     if(state.events.some(event=>event.id===route.eventId)){
       const event=state.events.find(item=>item.id===route.eventId);
+      // Vision pilote: a race of another of his communities is opened on its own address.
+      if(foreignSite(event)){location.replace(siteEventHref(event,activeGame,{departureId:route.departureId,crewId:route.crewId,registrationId:route.registrationId,view:route.view}));return;}
       const departure=(event.departures||[]).find(d=>route.crewId&&(d.crews||[]).some(c=>c.id===route.crewId))||(event.departures||[]).find(d=>d.id===route.departureId);
       state.currentEventId=route.eventId;state.selectedDepartureId=departure?.id||null;state.eventSection='race';state.planningDay=null;state.planningWindow=null;
       state.eventLinkFocus={departureId:departure?.id,crewId:route.crewId,registrationId:route.registrationId,view:route.view};
@@ -92,12 +94,12 @@ export async function applyRoute(route,message=''){
     let saved='';try{saved=localStorage.getItem('calendar-view:solo')||'';}catch{}
     setHomeView(saved==='list'?'list':'month');
     resetHomeDate();
-    setHomeFilters(state.soloRaces?['event']:[]);
+    setHomeFilters(state.soloVisible?['event']:[]);
     history.replaceState(null,'',`/${activeGame}/${location.search}${WEEK_HASH}`);
     views.renderWeek();return;
   }
   if(route.list==='endurance'&&fusedTdzHome()){setHomeView('list');resetHomeDate();setHomeFilters([activeGame]);history.replaceState(null,'',`/${activeGame}/${location.search}${WEEK_HASH}`);views.renderWeek(message);return;}
-  if(route.list)state.listFormat=route.list==='solo'&&!state.soloRaces?'endurance':route.list;
+  if(route.list)state.listFormat=route.list==='solo'&&!state.soloVisible?'endurance':route.list;
   views.renderHome(message);
 }
 
