@@ -20,14 +20,14 @@ import {
 } from './community.mjs';
 import {isDevelopment} from './dev-environment.mjs';
 import {STREAM_SIM} from '../shared/stream.mjs';
-import {communityAccess, requirePermission, displayRole, ALL_PERMISSIONS, memberPermissions, refreshPrivateDisplayIdentity} from './access.mjs';
+import {communityAccess, requirePermission, displayRole, ALL_PERMISSIONS, membershipsPermissions, refreshPrivateDisplayIdentity} from './access.mjs';
 // Solo races: a module each community turns on or off (settings of the members page).
 import {iracingSoloEnabled} from './iracing-visibility.mjs';
 import {communityApi} from './api-community.mjs';
 import {platformApi} from './api-platform.mjs';
 import {crewsApi, listCrewRequests} from './api-crews.mjs';
 import {OFFICIAL, eventById, actingCommunity, departureById, slotFor, can, canManageRegistration} from './api-shared.mjs';
-import {listEvents} from './event-list.mjs';
+import {listEvents, listPilotCalendar} from './event-list.mjs';
 // « EVENT SOLO » (every community but the TDZ): no type, no SAFE access.
 const plainSoloInput = (env, community, input) => {
   if (input?.format !== 'solo' || tdzOnly(community, isDevelopment(env))) return input;
@@ -48,29 +48,23 @@ import {notify, notificationsApi, departurePilots, eventPilots, crewPilots} from
 import {dropEmptyCommonStart, waitingMoves, askToChooseStart} from './event-departures.mjs';
 // "Mes communautés": the communities where the player is a member (managers: all of them), with the address of
 // each site. A feature of the platform (not a community module): empty unless the player has several communities.
-async function myCommunities(env, actor, community) {
+// His permissions in all of them are read at once (server/access.mjs, membershipsPermissions).
+async function myCommunities(env, actor, community, granted = null) {
   const domain = baseDomain(env);
   if (!domain || !actor.user) return [];
-  const rows = actor.manager ? [] : (await env.DB.prepare(`SELECT c.*,m.discord_roles,m.discord_admin FROM communities c JOIN memberships m ON m.community_id=c.id WHERE m.user_id=? AND m.status='member' ORDER BY c.id`)
-    .bind(actor.user.id).all()).results || [];
-  const memberships = new Map(rows.map(row => [row.id,row]));
-  const list = actor.manager ? await allCommunities(env) : rows.map(communityFromRow);
+  const permissionsOf = granted || await membershipsPermissions(env, actor.user.id, {manager:actor.manager});
+  const list = actor.manager ? await allCommunities(env) : [...permissionsOf.values()].map(item => item.community);
   // The showcase (community of the main address, when that address is the platform's domain) is never one of them.
   const showcase = (() => { try { return new URL(env.APP_ORIGIN).hostname === domain ? communitySlug(env, null) : ''; } catch { return ''; } })();
-  const mine = list.filter(item => item.slug !== showcase || item.discordGuildId).sort((x, y) => x.name.localeCompare(y.name, 'fr')).map(item => ({id:item.id, slug:item.slug, name:item.name, shortName:item.shortName,
-    logoUrl:appearanceOf(item).logoUrl, accent:appearanceOf(item).accent, url:`${communityUrl(env, item)}/`, current:item.slug === community.slug, item}));
-  // "Gérer tous les équipages" in each (a crew of an official race is created for any of them, whatever the site).
-  const allowed = [];
-  for (const entry of mine) {
-    const membership = memberships.get(entry.id);
-    const permissions = actor.manager ? new Set(ALL_PERMISSIONS) : membership ? await memberPermissions(env, entry.item, membership) : new Set();
-    if (!permissions.has('access')) continue;
-    entry.iracingSolo = iracingSoloEnabled(env,entry.item);
-    entry.manageCrews = permissions.has('crews');
-    delete entry.item;
-    allowed.push(entry);
-  }
-  return allowed;
+  return list.filter(item => item.slug !== showcase || item.discordGuildId).sort((x, y) => x.name.localeCompare(y.name, 'fr')).map(item => {
+    const permissions = actor.manager ? new Set(ALL_PERMISSIONS) : permissionsOf.get(item.id)?.permissions || new Set();
+    if (!permissions.has('access')) return null;
+    // What his calendar shows from this community, and where its own pages are (Time Attack, mur des stands).
+    return {id:item.id, slug:item.slug, name:item.name, shortName:item.shortName, logoUrl:appearanceOf(item).logoUrl, accent:appearanceOf(item).accent,
+      url:`${communityUrl(env, item)}/`, current:item.slug === community.slug, member:permissionsOf.has(item.id), home:item.id === actor.user.homeCommunityId,
+      bannerUrl:appearanceOf(item).bannerUrl?.replace('?', `?community=${item.slug}&`) || null,
+      iracingSolo:iracingSoloEnabled(env, item), manageCrews:permissions.has('crews'), soloRaces:soloRacesEnabled(env, item), timeAttack:timeAttackAvailable(env, item)};
+  }).filter(Boolean);
 }
 // « Je streame ce départ »: {stream:{start:'20:00', end:'23:00'}} or {stream:null}. An end before the start is the next
 // morning until 6h, otherwise a mistake.
@@ -108,7 +102,7 @@ async function api(request, env) {
   // Banner of the community: public (shown on the welcome screen too), cached for good (its address changes with it),
   // answered before the sign-in and access checks it does not need.
   if (path === '/api/community/banner' && method === 'GET') {
-    const row = await env.DB.prepare('SELECT b.image, b.content_type FROM community_banners b JOIN communities c ON c.id=b.community_id WHERE c.slug=?').bind(communitySlug(env, request)).first();
+    const row = await env.DB.prepare('SELECT b.image, b.content_type FROM community_banners b JOIN communities c ON c.id=b.community_id WHERE c.slug=?').bind(/^[a-z0-9-]{1,40}$/.test(url.searchParams.get('community') || '') ? url.searchParams.get('community') : communitySlug(env, request)).first();
     if (!row) fail(404, 'Aucune bannière.');
     return new Response(new Uint8Array(row.image), {headers:{'Content-Type':row.content_type, 'Cache-Control':'public, max-age=31536000, immutable', 'X-Content-Type-Options':'nosniff'}});
   }
@@ -134,6 +128,10 @@ async function api(request, env) {
   if (path === '/api/session' && method === 'GET') {
     // Both session lists derive from one freshly authorized community enumeration.
     const allowedCommunities = await myCommunities(env, actor, community);
+    // Vision pilote: his main community (account menu) gives the banner and the colour on every address.
+    const homeEntry = allowedCommunities.find(item => item.home && item.member);
+    const home = homeEntry && !homeEntry.current ? {slug:homeEntry.slug, name:homeEntry.name, accent:homeEntry.accent,
+      bannerUrl:homeEntry.bannerUrl} : null;
     // The session name has already been resolved in this community. Read the
     // stream settings at most once for the two display fields, not for writes.
     const member = access.status === 'member';
@@ -147,21 +145,24 @@ async function api(request, env) {
     combos:combosEnabled(community) && access.permissions.has('combos'),
     community:{id:community.id, slug:community.slug, name:community.name, shortName:community.shortName, discordInviteUrl:community.discordInviteUrl, appearance:appearanceOf(community)},
     ...(url.searchParams.has('crewRequests') && access.status === 'member' && actor.user ? {crewRequests:await listCrewRequests(env, actor, community).catch(() => null)} : {}),
-    access:access.status, permissions:[...access.permissions], manager:access.manager, communities:allowedCommunities.length >= 2 ? allowedCommunities : [],
+    access:access.status, permissions:[...access.permissions], manager:access.manager, communities:allowedCommunities.length >= 2 ? allowedCommunities : [], home,
     elsewhere:['not-member','forbidden'].includes(access.status) ? allowedCommunities.filter(item => !item.current).map(({name, url, logoUrl}) => ({name, url, logoUrl})) : [], openSite,
     platformDiscordUrl:/^https:\/\/(discord\.gg|discord\.com\/invite)\//.test(env.PLATFORM_DISCORD_URL || '') ? env.PLATFORM_DISCORD_URL : null}, 200, actor.user && actor.renew ? await actor.renew().catch(() => []) : []);
   }
   // « Nouveautés » page: the pilot's communities and whether he administers each one (front/changelog.mjs).
   if (path === '/api/changelog-audience' && method === 'GET') {
     if (!actor.user || actor.manager) return json({all:Boolean(actor.manager), communities:[]});
-    const memberships = (await env.DB.prepare("SELECT * FROM memberships WHERE user_id=? AND status='member'").bind(actor.user.id).all()).results || [];
-    const communities = [];
-    for (const membership of memberships) {
-      const item = await communityById(env, membership.community_id);
-      const permissions = item ? await memberPermissions(env, item, membership) : new Set();
-      if (permissions.has('access')) communities.push({names:[item.slug, item.shortName, item.name].filter(Boolean), admin:permissions.has('admin')});
-    }
+    const communities = [...(await membershipsPermissions(env, actor.user.id)).values()]
+      .map(({community:item, permissions}) => ({names:[item.slug, item.shortName, item.name].filter(Boolean), admin:permissions.has('admin')}));
     return json({all:false, communities});
+  }
+  // Vision pilote: his main community (its banner on every address), one of those where he has « Accès », or none.
+  if (path === '/api/me/home-community' && method === 'PUT') {
+    if (!actor.user) fail(401, 'Connecte-toi avec Discord.');
+    const wanted = String((await body(request)).communityId || '');
+    if (wanted && !(await membershipsPermissions(env, actor.user.id)).has(wanted)) fail(403, 'Tu n’es pas membre de cette communauté.');
+    await env.DB.prepare('UPDATE users SET home_community_id=? WHERE id=?').bind(wanted || null, actor.user.id).run();
+    return json({ok:true, communityId:wanted});
   }
   // The explanation of communities has been read: not shown again, on any device.
   if (path === '/api/me/community-intro' && method === 'POST') {
@@ -215,11 +216,18 @@ async function api(request, env) {
     const scope=requestedScope==='upcoming'||requestedScope==='archived'?requestedScope:'';
     // Authentication and community access above still run for every conditional request.
     const at=Date.now();
-    const tag=await eventListTag(env,actor,community,{game,scope,origin:url.origin,at});
+    // « everywhere »: the pilot's calendar (all his communities), asked by the site when he has several.
+    const granted=url.searchParams.get('everywhere')==='1'&&actor.user&&!openSite ? await membershipsPermissions(env,actor.user.id,{manager:actor.manager}) : null;
+    const everywhere=Boolean(granted&&[...granted.keys()].some(id=>id!==community.id));
+    // The tag covers every community read, with the permissions and modules used for each.
+    const tagActor=everywhere ? {...actor,permissions:new Set([...actor.permissions,...[...granted].flatMap(([id,item])=>[...item.permissions].map(permission=>`${id}:${permission}`))])} : actor;
+    const tagCommunity=everywhere ? {id:JSON.stringify([community.id,community.modules,...[...granted.values()].map(item=>[item.community.id,item.community.modules])])} : community;
+    const tag=await eventListTag(env,tagActor,tagCommunity,{game,scope,origin:url.origin,at});
     if (matchesEventTag(request.headers.get('If-None-Match'),tag)) {
       return new Response(null,{status:304,headers:{'ETag':tag,'Cache-Control':'no-store','Vary':'Cookie'}});
     }
-    const events=await listEvents(env,actor,game,scope,community,at);
+    const siteOf=item=>({id:item.id,slug:item.slug,name:item.name,shortName:item.shortName||item.name,accent:appearanceOf(item).accent,logoUrl:appearanceOf(item).logoUrl,url:`${communityUrl(env,item)}/`});
+    const events=everywhere ? await listPilotCalendar(env,actor,game,scope,community,at,granted,siteOf) : await listEvents(env,actor,game,scope,community,at,granted);
     const payload={events};
     const serialized=JSON.stringify(payload);
     const response=jsonText(serialized);

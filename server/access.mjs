@@ -11,6 +11,7 @@
 import {administrators, devAccountAllowed, privateDevelopment, fail, now} from './core.mjs';
 import {discordFetch, botToken} from './discord-api.mjs';
 import {discordAvatarHash, discordRoleColor} from './discord-display-identity.mjs';
+import {communityFromRow} from './community.mjs';
 
 export const PERMISSIONS = Object.freeze([
   'access',               // accéder à l’espace Endurance Manager de la communauté
@@ -115,8 +116,11 @@ export async function checkMembership(env, community, userId, {presentationOnly=
 }
 
 async function rolePermissions(env, community, roles, allowAdmin = true) {
-  const everyone = community.discordGuildId;
   const rows = (await env.DB.prepare('SELECT discord_role_id, permissions FROM community_role_permissions WHERE community_id=?').bind(community.id).all()).results || [];
+  return permissionsFromRows(community, roles, rows, allowAdmin);
+}
+function permissionsFromRows(community, roles, rows, allowAdmin = true) {
+  const everyone = community.discordGuildId;
   const byRole = new Map(rows.map(row => [row.discord_role_id, normalizePermissions(JSON.parse(row.permissions || '[]'))]));
   const granted = new Set(byRole.has(everyone) ? byRole.get(everyone) : DEFAULT_EVERYONE);
   for (const role of roles) for (const permission of byRole.get(role) || []) granted.add(permission);
@@ -150,6 +154,25 @@ export const communityAdmins = (env, community) => membersAllowed(env, community
 export async function memberPermissions(env, community, membership) {
   if (membership.discord_admin) return new Set(ALL_PERMISSIONS);
   return rolePermissions(env, community, JSON.parse(membership.discord_roles || '[]'));
+}
+
+// The pilot's permissions in each community where he is a member, read at once (two queries whatever the number
+// of communities): Map community id -> {row, permissions}. Only the communities that give him « Accès ».
+export async function membershipsPermissions(env, userId, {manager = false} = {}) {
+  const result = new Map();
+  if (!userId) return result;
+  const rows = (await env.DB.prepare(`SELECT c.*,m.discord_roles,m.discord_admin FROM communities c JOIN memberships m ON m.community_id=c.id WHERE m.user_id=? AND m.status='member' ORDER BY c.id`)
+    .bind(userId).all()).results || [];
+  if (!rows.length) return result;
+  const roleRows = manager ? [] : (await env.DB.prepare('SELECT community_id, discord_role_id, permissions FROM community_role_permissions WHERE community_id IN (SELECT value FROM json_each(?))')
+    .bind(JSON.stringify(rows.map(row => row.id))).all()).results || [];
+  for (const row of rows) {
+    const community = communityFromRow(row);
+    const permissions = manager || row.discord_admin ? new Set(ALL_PERMISSIONS)
+      : permissionsFromRows(community, JSON.parse(row.discord_roles || '[]'), roleRows.filter(item => item.community_id === row.id));
+    if (permissions.has('access')) result.set(row.id, {row, community, permissions});
+  }
+  return result;
 }
 
 const STALE_ROLES = 7 * 24 * 3600;
