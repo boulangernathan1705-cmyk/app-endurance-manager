@@ -480,3 +480,9 @@ a.notif-item:focus-visible {
 .account-home-toggle { flex: none; width: 32px; height: 32px; border: 0; border-radius: var(--em-radius-sm); color: var(--em-muted); background: transparent; font-size: 16px; cursor: pointer; }
 .account-home-toggle[aria-pressed="true"] { color: var(--em-warn); }
 .account-home-toggle:hover, .account-home-toggle:focus-visible { color: var(--em-warn); background: rgba(255, 255, 255, .06); }
+
+/* Première connexion avec plusieurs communautés : choix de la communauté principale. */
+.home-choice-list { display: grid; gap: var(--em-space-2); margin: var(--em-space-3) 0; }
+.home-choice-button { display: flex; align-items: center; gap: var(--em-space-3); width: 100%; min-height: 48px; padding: var(--em-space-2) var(--em-space-3); border: 1px solid rgba(255, 255, 255, .14); border-radius: var(--em-radius-md); color: inherit; background: rgba(255, 255, 255, .04); font: inherit; text-align: left; cursor: pointer; }
+.home-choice-button:hover, .home-choice-button:focus-visible { border-color: var(--em-warn); }
+.home-choice-button .account-community-logo { width: 28px; height: 28px; }

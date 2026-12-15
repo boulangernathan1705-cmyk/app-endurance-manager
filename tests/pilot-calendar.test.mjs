@@ -107,7 +107,10 @@ test('several communities never widen a right: an organiser here is a pilot ther
 test('the main community gives the banner on every address, only among his communities', async () => {
   const {req}=await setup();
   assert.equal((await req('/api/session','GET',null,'pilot')).data.home,null);
+  // First sign-in with several communities: he is asked to choose, once chosen never again.
+  assert.equal((await req('/api/session','GET',null,'pilot')).data.askHome,true);
   assert.equal((await req('/api/me/home-community','PUT',{communityId:TEST},'pilot')).status,200);
+  assert.equal((await req('/api/session','GET',null,'pilot')).data.askHome,false);
   const session=(await req('/api/session','GET',null,'pilot')).data;
   assert.equal(session.home.slug,'commu-test');
   assert.equal(session.communities.find(item=>item.slug==='commu-test').home,true);

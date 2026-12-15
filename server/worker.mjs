@@ -146,6 +146,8 @@ async function api(request, env) {
     community:{id:community.id, slug:community.slug, name:community.name, shortName:community.shortName, discordInviteUrl:community.discordInviteUrl, appearance:appearanceOf(community)},
     ...(url.searchParams.has('crewRequests') && access.status === 'member' && actor.user ? {crewRequests:await listCrewRequests(env, actor, community).catch(() => null)} : {}),
     access:access.status, permissions:[...access.permissions], manager:access.manager, communities:allowedCommunities.length >= 2 ? allowedCommunities : [], home,
+    // First sign-in with several communities: he chooses his main one (front/community-intro.mjs, askHomeCommunity).
+    askHome:access.status === 'member' && Boolean(actor.user) && !actor.user.homeCommunityId && allowedCommunities.filter(item => item.member).length >= 2,
     // His communities, his main one first: an address where he is not a member leads him to his calendar there.
     elsewhere:['not-member','forbidden'].includes(access.status) ? allowedCommunities.filter(item => !item.current && item.member !== false).sort((x, y) => Number(y.home) - Number(x.home)).map(({name, url, logoUrl}) => ({name, url, logoUrl})) : [], openSite,
     platformDiscordUrl:/^https:\/\/(discord\.gg|discord\.com\/invite)\//.test(env.PLATFORM_DISCORD_URL || '') ? env.PLATFORM_DISCORD_URL : null}, 200, actor.user && actor.renew ? await actor.renew().catch(() => []) : []);

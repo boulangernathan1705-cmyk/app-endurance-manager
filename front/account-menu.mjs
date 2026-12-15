@@ -2,7 +2,7 @@ import {avatarUrl} from './profile-avatar.mjs';
 import {installContextHelp} from './context-help.mjs';
 // Info bubbles on every page (data-tip).
 import './tooltip.mjs?v=2';
-import {showCommunityIntro} from './community-intro.mjs';
+import {showCommunityIntro, askHomeCommunity} from './community-intro.mjs';
 import {installNotifications} from './notifications.mjs?v=1';
 import {mainNavigation} from './main-navigation.mjs';
 // On a phone, the main sections go to a bar at the bottom of the screen.
@@ -58,7 +58,7 @@ function communitiesMarkup(communities) {
   if (sites.length < 2) return '';
   const mark = item => item.logoUrl ? `<img class="account-community-logo" src="${esc(item.logoUrl)}" alt="">` : `<span class="account-community-logo is-short">${esc(String(item.shortName || item.name).slice(0, 4))}</span>`;
   // How communities work (a pilot of several communities only), shown once on his first entry.
-  // Vision pilote: ★ marks his main community (its banner on every address); one click chooses it, again removes it.
+  // Vision pilote: ★ marks his main community (its banner on every address); one click on another moves it.
   const star = item => item.member === false ? '' : `<button type="button" class="account-home-toggle" data-home-community="${esc(item.id)}" aria-pressed="${item.home === true}" data-tip="${item.home ? 'Communauté principale' : 'Choisir comme communauté principale'}" aria-label="${esc(item.home ? `${item.name} : communauté principale` : `Choisir ${item.name} comme communauté principale`)}">${item.home ? '★' : '☆'}</button>`;
   return `<button type="button" class="account-menu-item" data-community-intro-open>Les communautés</button><span class="account-menu-separator" aria-hidden="true"></span><span class="account-menu-heading">Mes communautés</span>${sites.map(item => `<span class="account-community-row">${item.current
     ? `<span class="account-menu-item account-community is-current" aria-current="true">${mark(item)}<span>${esc(item.name)}</span><small>ici</small></span>`
@@ -202,6 +202,8 @@ async function loadSession() {
       renderConnected(session.user, Array.isArray(session.communities) ? session.communities : []);
       // The bell of the races the player is entered in, next to his account (members of the community only).
       if (session.access === 'member') installNotifications(root);
+      // Several communities and no main one yet: he chooses it (first sign-in).
+      if (session.askHome === true && Array.isArray(session.communities)) askHomeCommunity(session.communities);
     }
     else renderDisconnected(!!session.discordReady);
   } catch {
@@ -241,8 +243,10 @@ root?.addEventListener('click', async event => {
   }
   const homeToggle = event.target.closest('[data-home-community]');
   if (homeToggle) {
+    // Always one main community once chosen: ★ moves it, it is never left without one.
+    if (homeToggle.getAttribute('aria-pressed') === 'true') return;
     homeToggle.disabled = true;
-    const chosen = homeToggle.getAttribute('aria-pressed') === 'true' ? '' : homeToggle.dataset.homeCommunity;
+    const chosen = homeToggle.dataset.homeCommunity;
     try {
       const response = await fetch('/api/me/home-community', {method:'PUT', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body:JSON.stringify({communityId:chosen})});
       if (response.ok) location.reload(); else homeToggle.disabled = false;
