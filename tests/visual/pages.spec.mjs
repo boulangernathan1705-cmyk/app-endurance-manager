@@ -63,7 +63,8 @@ test('organisateurs',async({page})=>{
   await page.goto('/lmu/#equipages');
   await expect(page.locator('.crews-request')).toContainText('Les Tortues');
   await settle(page);
-  await expect(page.locator('#app')).toHaveScreenshot('organisateurs.png');
+  // The page is taller than a phone screen: the fixed tab bar would land at a different place in each capture.
+  await expect(page.locator('#app')).toHaveScreenshot('organisateurs.png',{style:'.tab-bar{display:none!important}'});
 });
 
 test('endurance-list',async({page})=>{
