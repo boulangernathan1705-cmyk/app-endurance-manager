@@ -14,8 +14,6 @@
 .event-name > .community-tag.has-logo,
 .cal-ev b > .community-tag.has-logo { width: 16px; padding: 0; }
 
-.event-filter.community-chips { display: flex; flex-wrap: wrap; gap: var(--em-space-1); }
-.event-filter.community-chips > .event-filter-button { flex: 0 0 auto; }
 .community-chip { display: inline-flex; align-items: center; gap: var(--em-space-2); }
 .community-chip > i { width: 8px; height: 8px; border-radius: 50%; background: var(--chip); }
 
@@ -23,3 +21,32 @@
 
 /* Course officielle (commune à toutes les communautés) : même couleur que le badge « Officielle » des fiches. */
 .community-tag.is-official { --tag: #53d8ff; letter-spacing: .04em; }
+
+/* Haut du calendrier compact (Nathan 2026-12-15) : les puces des communautés rejoignent la barre des filtres après
+   un trait ; au téléphone la semaine tient sur une ligne, « Ta prochaine course » devient une ligne et tous les
+   filtres défilent sur une seule ligne. */
+.event-filter.week-filters > .filter-sep { flex: 0 0 1px; align-self: stretch; margin: var(--em-space-1); background: var(--em-border); }
+.week-range-short, .home-next-compact { display: none; }
+.home-next-compact { align-items: center; justify-content: space-between; gap: var(--em-space-2); color: inherit; text-decoration: none; }
+.home-next-compact > span { display: grid; min-width: 0; }
+.home-next-compact small { font-size: var(--em-text-xs); font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--em-muted); }
+.home-next-compact strong { overflow: hidden; font-size: var(--em-text-md); color: var(--em-text-strong); text-overflow: ellipsis; white-space: nowrap; }
+.home-next-compact em { font-style: normal; font-weight: 750; color: var(--em-warn); }
+.home-next-compact b { font-size: var(--em-text-xl); color: var(--em-warn); }
+@media (max-width: 760px) {
+  html[data-game] #app .home-head > .page-title { display: none; }
+  html[data-game] #app .home-head > .week-nav { flex-wrap: nowrap; }
+  html[data-game] #app .home-head > .week-nav .week-label { display: flex; flex: 1 1 0; min-width: 0; align-items: baseline; justify-content: center; gap: var(--em-space-1); font-size: var(--em-text-md); white-space: nowrap; }
+  html[data-game] #app .home-head > .week-nav .week-label small { display: none; }
+  html[data-game] #app .home-head > .week-nav .week-label small.week-range-short { display: inline; font-size: var(--em-text-sm); white-space: nowrap; }
+  html[data-game] #app .home-head > .week-nav .week-label small.week-range-short::before { content: "· "; }
+  html[data-game] #app .event-filter.week-filters.week-filters,
+  html[data-game] #app .page-head:has(.cal-view) > .event-filter.week-filters.week-filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  html[data-game] #app .event-filter.week-filters.week-filters::-webkit-scrollbar { display: none; }
+  html[data-game] #app .event-filter.week-filters > .event-filter-button,
+  html[data-game] #app .page-head:has(.cal-view) > .event-filter.week-filters > .event-filter-button { flex: 0 0 auto; width: auto; white-space: nowrap; }
+  .home-next-box > :not(.home-next-compact) { display: none; }
+  .home-next-box { padding-block: var(--em-space-2); }
+  .home-next-box > .home-next-compact { display: flex; min-height: 44px; }
+  html[data-game] #app .home-crews-box { padding-block: 0; }
+}

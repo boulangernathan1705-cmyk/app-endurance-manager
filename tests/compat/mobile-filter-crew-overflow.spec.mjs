@@ -21,7 +21,7 @@ async function boot(page,tdz){
   await expect(page.locator('.cal-view')).toBeVisible();
 }
 
-for(const tdz of [false,true])test('mobile calendar filters fit without stretching: '+(tdz?'TDZ':'endurance'),async({page})=>{
+for(const tdz of [false,true])test('mobile calendar filters stay on one scrolling row: '+(tdz?'TDZ':'endurance'),async({page})=>{
   await boot(page,tdz);
   // TDZ defaults to events only: enable all kinds so the endurance-specific
   // advanced filters are actually present, as on the reported screenshots.
@@ -41,7 +41,9 @@ for(const tdz of [false,true])test('mobile calendar filters fit without stretchi
         if(!toggle)errors.push('missing filter toggle');
         else if(getComputedStyle(toggle).flexGrow!=='0')errors.push('toggle flex-grow='+getComputedStyle(toggle).flexGrow);
         if(r.right>innerWidth+1)errors.push('bar right '+r.right+' > '+innerWidth);
-        for(const b of buttons){const box=b.getBoundingClientRect();if(box.left<r.left-1||box.right>r.right+1)errors.push(b.textContent+' outside bar: '+box.left+'–'+box.right+' vs '+r.left+'–'+r.right);}
+        // One row that scrolls sideways (Nathan 2026-12-15): every chip on the same line, none squeezed.
+        const top=buttons[0]?.getBoundingClientRect().top;
+        for(const b of buttons){const box=b.getBoundingClientRect();if(Math.abs(box.top-top)>2)errors.push(b.textContent+' on another line');if(b.scrollWidth>b.clientWidth+1)errors.push(b.textContent+' squeezed');}
         return errors;
       }),{message:'calendar '+mode+' at '+width+'px'}).toEqual([]);
     }
