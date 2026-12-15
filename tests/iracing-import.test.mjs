@@ -54,6 +54,18 @@ test('names, tracks and classes of the schedule match the site catalog', () => {
   assert.equal(circuitFor('Nürburgring Grand-Prix-Strecke - BES/WEC'), 'iracing-nurburgring-gp');
   assert.equal(circuitFor('Autódromo José Carlos Pace - Grand Prix'), 'iracing-interlagos');
   assert.equal(circuitFor('Somewhere new'), 'iracing-tbd');
+  // Road tracks of the 2026 S4 and 2027 S1 schedules that were missing (2026-12-15).
+  for (const [name, id] of [
+    ['Barber Motorsports Park', 'iracing-barber'], ['Canadian Tire Motorsports Park', 'iracing-mosport'],
+    ['Chicago Street Course - 2023 Cup', 'iracing-chicago'], ['Circuit de Lédenon', 'iracing-ledenon'],
+    ['Circuit Paul Ricard - Grand Prix', 'iracing-paul-ricard'], ['Circuito de Jerez - Ángel Nieto - Grand Prix', 'iracing-jerez'],
+    ['Detroit Grand Prix at Belle Isle - Belle Isle', 'iracing-detroit'], ['Donington Park Racing Circuit - Grand Prix', 'iracing-donington'],
+    ['Miami International Autodrome - Grand Prix', 'iracing-miami'], ['Homestead Miami Speedway - Road Course B', 'iracing-tbd'],
+    ['Mid-Ohio Sports Car Course - Full Course', 'iracing-mid-ohio'], ['MotorLand Aragón - Grand Prix', 'iracing-aragon'],
+    ['Okayama International Circuit - Full Course', 'iracing-okayama'], ['Phillip Island Circuit', 'iracing-phillip-island'],
+    ['St. Petersburg Grand Prix - Grand Prix', 'iracing-st-petersburg'], ['Tsukuba Circuit - 2000 Full', 'iracing-tsukuba'],
+    ['Winton Motor Raceway - National Circuit', 'iracing-winton'], ['Willow Springs International Raceway - Big', 'iracing-willow-springs']
+  ]) assert.equal(circuitFor(name), id, name);
   assert.deepEqual(categoriesFor('Nürburgring 24h', 'GT3 // Porsche Cup // GT4 // TCR // BMW M2 CS Racing'), ['GT3','GT4','TCR','Porsche Cup','M2']);
   assert.deepEqual(weekStarts({date_start:'2026-10-17', date_end:'2026-10-18'}, {'5':['10:00']}), [Date.parse('2026-10-17T10:00:00Z')]);
 });
