@@ -33,7 +33,8 @@ const LMU_CIRCUITS = [
 
 const IRACING_CIRCUITS = [
   // Road and street circuits of iRacing, in alphabetical order (official schedules 2026 S4 and 2027 S1; no ovals,
-  // dirt or rallycross). A new one also needs its pattern in server/iracing-import.mjs and, if any, a free map.
+  // dirt or rallycross: Bark River and Firebird stay out). A new one also needs its pattern in
+  // server/iracing-import.mjs, a free map if any and its photo (docs/IRACING_ARTWORK.md).
   {id:'iracing-adelaide',name:'Adelaide Street Circuit',file:'track-placeholder.svg'},
   {id:'iracing-portimao',name:'Algarve International Circuit (Portimão)',file:'track-placeholder.svg'},
   {id:'iracing-mexico',name:'Autódromo Hermanos Rodríguez',file:'track-placeholder.svg'},
