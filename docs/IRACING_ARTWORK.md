@@ -1,6 +1,6 @@
 # Visuels des circuits iRacing — inventaire de référence
 
-Sélection issue de la recherche du 27 novembre 2026. 44 identifiants du catalogue Endurance Manager, hors circuit aléatoire et circuit à préciser. Les URL sont des références de travail, non des ressources à charger depuis le navigateur. Leur disponibilité, correspondance visuelle exacte et licence doivent être revérifiées avant import. Aucune des captures officielles du tableau n’est intégrée : leurs droits de republication restent non confirmés. L’essai séparé décrit en fin de document utilise trois photos de circuits réels sous licence libre.
+Sélection issue de la recherche du 27 novembre 2026. 44 identifiants du catalogue Endurance Manager, hors circuit aléatoire et circuit à préciser ; 27 circuits ajoutés le 15 décembre 2026 (photos Wikimedia Commons, voir la liste plus bas). Les URL sont des références de travail, non des ressources à charger depuis le navigateur. Leur disponibilité, correspondance visuelle exacte et licence doivent être revérifiées avant import. Aucune des captures officielles du tableau n’est intégrée : leurs droits de republication restent non confirmés. L’essai séparé décrit en fin de document utilise trois photos de circuits réels sous licence libre.
 
 Sources : [catalogue iRacing](https://www.iracing.com/tracks/), [catalogue communautaire Muntrume](https://muntru.me/tracks/), [conditions d'utilisation](https://iracingstudios.com/legal/conditions-of-use/), [note développeurs tiers](https://support.iracing.com/support/solutions/articles/31000179757-third-party-development-please-review-the-iracing-terms).
 
@@ -85,11 +85,11 @@ Sources : [catalogue iRacing](https://www.iracing.com/tracks/), [catalogue commu
 - Associer explicitement chaque identifiant iRacing à ses propres ressources et cadrages; ne jamais supprimer le préfixe pour retrouver un asset LMU.
 - Conserver le visuel générique iRacing existant pour tout circuit sans photo validée, inconnu, aléatoire ou à préciser.
 - Aucun chargement distant, aucune nouvelle requête D1. Conserver la géométrie, les badges et la navigation tactile/souris/clavier.
-- Contrôler les 44 circuits sur ordinateur et mobile et exécuter npm run check et les tests de compatibilité/visuels. Déploiement main uniquement avec accord explicite.
+- Contrôler tous les circuits sur ordinateur et mobile et exécuter npm run check et les tests de compatibilité/visuels. Déploiement main uniquement avec accord explicite.
 
 ## Procédure d'activation d'un circuit
 
-Le registre `IRACING_ARTWORK` dans `front/endurance-card.mjs` contient les photos réelles sous licence libre des 44 circuits nommés ; les captures officielles candidates du tableau restent non autorisées. Chaque entrée future utilise l'identifiant complet du circuit et une référence écrite de permission. Par exemple, pour `iracing-spa`, une fois les droits documentés :
+Le registre `IRACING_ARTWORK` dans `front/endurance-card.mjs` contient les photos réelles sous licence libre de tous les circuits nommés (71 au 15 décembre 2026) ; les captures officielles candidates du tableau restent non autorisées. Chaque entrée future utilise l'identifiant complet du circuit et une référence écrite de permission. Par exemple, pour `iracing-spa`, une fois les droits documentés :
 
 1. Ajouter les deux WebP locaux `images/endurance/iracing/iracing-spa.webp` et `images/endurance/iracing-pano/iracing-spa.webp`, issus de la même photographie réelle autorisée ou capture du jeu autorisée. Ne pas substituer une capture LMU. Le premier fichier doit mesurer au moins 250 × 250 px, le second au moins 400 × 120 px et être horizontal.
 2. Dans `styles/pages/endurance-cards.css`, ajouter la classe `.endurance-card-head.endurance-track-iracing-spa` avec `--endurance-photo` et les trois positions `--track-focus-compact`, `--track-focus-wide`, `--track-focus-detail`. Ajouter les classes `.endurance-pano.endurance-track-iracing-spa` et `.endurance-preview-track-iracing-spa` avec `--endurance-panorama` et `--panorama-focus`. Ajuster les valeurs par contrôle visuel, pas par estimation.
