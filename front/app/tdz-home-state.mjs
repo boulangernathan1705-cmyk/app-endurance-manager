@@ -15,7 +15,7 @@ export function homeAdvanced(){const scope=advancedKey(),groups=advancedGroups()
 export function toggleHomeAdvanced(group,value){const f=homeAdvanced();if(group==='situation'){if(!advancedSituation.some(([id])=>id===value))return;f.situation=f.situation===value?'':value;}else{if(!advancedGroups()[group]?.some(([id])=>id===value))return;f[group]=f[group].includes(value)?f[group].filter(v=>v!==value):[...f[group],value];}state.homeAdvancedPrefs=f;writeFilterState(advancedKey(),f);}
 export function resetHomeAdvanced(){state.homeAdvancedPrefs={...emptyRaceFilters(),communities:homeAdvanced().communities};writeFilterState(advancedKey(),state.homeAdvancedPrefs);}
 const advancedAvailable=()=>{const types=[...homeFilters()].filter(k=>k!=='mine');return !types.length||types.some(k=>k==='lmu'||k==='iracing');};
-// The community chips are shown outside the panel (communityChips): not counted in « Filtres (n) ».
+// The community chips sit in the filter bar, outside the panel (communityChips): not counted in « Filtres (n) ».
 const advancedCount=f=>f.categories.length+f.types.length+(f.situation?1:0);
 export function homeAdvancedPanel(){if(!advancedAvailable()||!state.homeAdvancedOpen)return '';const f=homeAdvanced();const chip=(group,id,label)=>button('home-advanced-filter',esc(label),'data-group="'+esc(group)+'" data-value="'+esc(id)+'" aria-pressed="'+(group==='situation'?f.situation===id:f[group].includes(id))+'"','race-filter-chip');const group=(key,label,values)=>values.length?'<div class="race-filter-group"><span class="race-filter-title">'+label+'</span><div class="race-filter-chips">'+values.map(([id,name])=>chip(key,id,name)).join('')+'</div></div>':'';const groups=advancedGroups();return '<section class="race-filter-panel" aria-label="Filtres des endurances">'+group('types','Type',groups.types)+group('categories','Catégorie',groups.categories)+group('situation','Ma situation',advancedSituation)+button('home-advanced-reset','Effacer les filtres','','link-button')+'</section>';}
 const views=['week','month','list'],kinds=['lmu','iracing','event','stream','mine'];
@@ -88,21 +88,28 @@ export function homeFilters(){const filters=homePrefs().filters.filter(k=>state.
 export function setHomeFilters(filters){homePrefs().filters=filters.length?[...filters]:['all'];save();}
 export function homeFilterBar(){
   const chosen=homeFilters(),count=advancedCount(homeAdvanced());
-  return '<div class="event-filter week-filters" role="group" aria-label="Filtrer les événements">'+[['all','Tout'],['lmu','Endurance LMU'],['iracing','Endurance iRacing'],['event',state.eventTdz?'Events TDZ':esc(state.soloLabel||'Événements')],['stream','📺 Streams'],['mine','Mes courses']].filter(([k])=>state.soloVisible||!['event','stream'].includes(k)).map(([k,label])=>button('week-filter',(k==='all'?'':'<i aria-hidden="true"></i>')+label,'data-filter="'+k+'" aria-pressed="'+(k==='all'?!chosen.size:chosen.has(k))+'"','event-filter-button week-filter is-'+k)).join('')+(advancedAvailable()?button('home-advanced-toggle','Filtres'+(count?' ('+count+')':''),'aria-expanded="'+Boolean(state.homeAdvancedOpen)+'"','event-filter-button race-filter-toggle'):'')+'</div>'+communityChips();
+  return '<div class="event-filter week-filters" role="group" aria-label="Filtrer les événements">'+[['all','Tout'],['lmu','Endurance LMU'],['iracing','Endurance iRacing'],['event',state.eventTdz?'Events TDZ':esc(state.soloLabel||'Événements')],['stream','📺 Streams'],['mine','Mes courses']].filter(([k])=>state.soloVisible||!['event','stream'].includes(k)).map(([k,label])=>button('week-filter',(k==='all'?'':'<i aria-hidden="true"></i>')+label,'data-filter="'+k+'" aria-pressed="'+(k==='all'?!chosen.size:chosen.has(k))+'"','event-filter-button week-filter is-'+k)).join('')+communityChips()+(advancedAvailable()?button('home-advanced-toggle','Filtres'+(count?' ('+count+')':''),'aria-expanded="'+Boolean(state.homeAdvancedOpen)+'"','event-filter-button race-filter-toggle'):'')+'</div>';
 }
 // Vision pilote: one chip per community of the pilot (his calendar mixes them); none pressed = all of them.
+// They sit in the filter bar, after a separator, so the top of the calendar keeps a single row (Nathan 2026-12-15).
 // Official races stay whatever the chips.
 export function communityChips(){
   const list=(state.communities||[]).filter(item=>item.id);
   if(list.length<2)return '';
   const chosen=homeAdvanced().communities;
-  return '<div class="event-filter community-chips" role="group" aria-label="Communautés">'+list.map(item=>button('home-advanced-filter','<i aria-hidden="true" style="--chip:'+esc(item.accent||'var(--em-muted)')+'"></i>'+esc(item.shortName||item.name),'data-group="communities" data-value="'+esc(item.id)+'" aria-pressed="'+chosen.includes(item.id)+'"','event-filter-button community-chip')).join('')+'</div>';
+  return '<span class="filter-sep" aria-hidden="true"></span>'+list.map(item=>button('home-advanced-filter','<i aria-hidden="true" style="--chip:'+esc(item.accent||'var(--em-muted)')+'"></i>'+esc(item.shortName||item.name),'data-group="communities" data-value="'+esc(item.id)+'" aria-pressed="'+chosen.includes(item.id)+'" title="'+esc(item.name||item.shortName)+'"','event-filter-button community-chip')).join('');
 }
 const monthDay=new Intl.DateTimeFormat('fr-FR',{timeZone:'UTC',day:'numeric',month:'long'});
+const shortDay=new Intl.DateTimeFormat('fr-FR',{timeZone:'UTC',day:'numeric',month:'short'});
+// Phone: « 14–20 déc. » on the same line as the week name (the long range stays for computers).
+export function shortWeekRange(monday){
+  const from=new Date(monday*86400000),to=new Date((monday+6)*86400000);
+  return (from.getUTCMonth()===to.getUTCMonth()?String(from.getUTCDate()):shortDay.format(from))+'–'+shortDay.format(to);
+}
 export function homeWeekNav(){
   const offset=Number(state.weekOffset)||0,monday=weekStart(Date.now(),offset),date=n=>monthDay.format(new Date(n*86400000)).replace(/^1 /,'1er ');
   const label=offset===0?'Cette semaine':offset===1?'La semaine prochaine':offset===-1?'La semaine dernière':'Semaine du '+date(monday);
-  return '<div class="week-nav" role="group" aria-label="Changer de semaine">'+button('week','‹','data-offset="-1" aria-label="Semaine précédente"','secondary-button week-step')+'<span class="week-label">'+esc(label)+'<small>du '+esc(date(monday))+' au '+esc(date(monday+6))+'</small></span>'+button('week','›','data-offset="1" aria-label="Semaine suivante"','secondary-button week-step')+(offset?button('week','Revenir à cette semaine','data-offset="0"','link-button week-back'):'')+'</div>';
+  return '<div class="week-nav" role="group" aria-label="Changer de semaine">'+button('week','‹','data-offset="-1" aria-label="Semaine précédente"','secondary-button week-step')+'<span class="week-label">'+esc(label)+'<small>du '+esc(date(monday))+' au '+esc(date(monday+6))+'</small><small class="week-range-short">'+esc(shortWeekRange(monday))+'</small></span>'+button('week','›','data-offset="1" aria-label="Semaine suivante"','secondary-button week-step')+(offset?button('week','Revenir à cette semaine','data-offset="0"','link-button week-back'):'')+'</div>';
 }
 export function weekContains(departure,monday){
   const at=Number(departure.startsAt);
