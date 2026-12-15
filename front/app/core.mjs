@@ -54,7 +54,10 @@ export const communityTag = item => {
     : `<span class="community-tag" style="--tag:${esc(community.accent || '#8e9996')}" ${tip}>${esc(String(community.shortName || community.name).slice(0, 4))}</span>`;
 };
 // Vision pilote: the community of a race in the pilot's calendar (several communities): its logo or short name.
-export const siteBadge = event => event?.site && !event.official && (state.communities || []).length > 1 ? communityTag({community:event.site}) : '';
+// An official race (common to every community, visible everywhere) gets its own frame where the card has no « Officielle » badge.
+export const siteBadge = (event, {official = false} = {}) => event?.official
+  ? (official ? '<span class="community-tag is-official" data-tip="Course officielle : elle dépend du jeu, pas d’une communauté. Visible partout." aria-label="Course officielle">Officielle</span>' : '')
+  : event?.site && (state.communities || []).length > 1 ? communityTag({community:event.site}) : '';
 // A race of another of his communities opens on its own address (its rights, its crews, its administration there).
 export const foreignSite = event => event?.site && !event.official && event.site.id !== state.community?.id && /^https?:\/\//.test(event.site.url || '') ? event.site : null;
 export const siteEventHref = (event, game, focus = {}) => foreignSite(event).url.replace(/\/$/, '') + eventHref(game, event.id, focus);

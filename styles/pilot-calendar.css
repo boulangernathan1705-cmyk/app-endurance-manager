@@ -20,3 +20,6 @@
 .community-chip > i { width: 8px; height: 8px; border-radius: 50%; background: var(--chip); }
 
 .registration-overlap { margin: var(--em-space-2) 0 0; color: var(--em-warn); font-weight: 700; }
+
+/* Course officielle (commune à toutes les communautés) : même couleur que le badge « Officielle » des fiches. */
+.community-tag.is-official { --tag: #53d8ff; letter-spacing: .04em; }
