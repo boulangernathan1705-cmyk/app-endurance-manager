@@ -63,7 +63,8 @@ test('organisateurs',async({page})=>{
   await page.goto('/lmu/#equipages');
   await expect(page.locator('.crews-request')).toContainText('Les Tortues');
   await settle(page);
-  // The page is taller than a phone screen: the fixed tab bar would land at a different place in each capture.
+  // The page is taller than a phone screen: the fixed tab bar would land at a different place in each capture
+  // (the `style` option of toHaveScreenshot did not hide it).
   await page.addStyleTag({content:'.tab-bar{display:none!important}'});
   await expect(page.locator('#app')).toHaveScreenshot('organisateurs.png');
 });
