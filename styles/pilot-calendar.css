@@ -1,0 +1,21 @@
+/* Vision pilote : le calendrier d'un pilote de plusieurs communautés (badge de la communauté sur chaque course,
+   puces pour n'en garder que certaines, alerte de chevauchement à l'inscription). */
+.week-block-name > .community-tag,
+.event-name > .community-tag,
+.cal-ev b > .community-tag {
+  height: 16px;
+  min-width: 16px;
+  margin-right: var(--em-space-1);
+  padding: 0 var(--em-space-1);
+  font-size: 9px;
+  vertical-align: 1px;
+}
+.week-block-name > .community-tag.has-logo,
+.event-name > .community-tag.has-logo,
+.cal-ev b > .community-tag.has-logo { width: 16px; padding: 0; }
+
+.event-filter.community-chips { display: flex; flex-wrap: wrap; gap: var(--em-space-1); }
+.community-chip { display: inline-flex; align-items: center; gap: var(--em-space-2); }
+.community-chip > i { width: 8px; height: 8px; border-radius: 50%; background: var(--chip); }
+
+.registration-overlap { margin: var(--em-space-2) 0 0; color: var(--em-warn); font-weight: 700; }

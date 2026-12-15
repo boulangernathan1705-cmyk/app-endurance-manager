@@ -20,6 +20,7 @@ import {renderHome,raceDateBlock} from './home-view.mjs';
 import {planningDays,renderPlanning,syncPlanning} from './planning.mjs';
 import {raceInfoChips} from './race-info.mjs';
 import {categoryEntryOn,categoryEntryBar,categoryEntryGate,categoryEntryBoard} from './category-entry.mjs';
+import {overlappingEntries} from './overlap.mjs';
 
 function canCreateCrewOnDeparture(departure,event=null){
   if(!state.user||isSolo(event)||event?.officialScheduleStatus||departure.startsAt<=Date.now())return false;
@@ -289,6 +290,9 @@ export function renderEvent(message=''){
   const game=enduranceSim(event,event.otherGame||activeGame);
   const badges=`<span class="race-badges">${officialBadge(event)}${isSolo(event)?accessBadge(event):eventTypeBadge(event.eventType,game)}${schedulePendingBadge(event)}</span>`;
   app.eventViewData={eventId:event.id,events:state.events,message};
+  // Already entered elsewhere at the same time (another of his communities included): told, never blocked.
+  const overlap=state.user?overlappingEntries(full,state.events).slice(0,3).map(item=>`« ${esc(item.event.name)} »${item.event.site&&!item.event.official?` (${esc(item.event.site.shortName)})`:''}`).join(', '):'';
+  const overlapNote=overlap?`<p class="registration-overlap" role="note">⚠ Même horaire que ${overlap}, où tu es inscrit.</p>`:'';
   const gate=categoryEntryGate(full);
   const solo=isSolo(event),sim=game;
   const tdzArtwork=state.eventTdz&&solo&&!isStream(event)&&!isGrindfest(event)?' tdz-event-artwork':'';
@@ -298,7 +302,7 @@ export function renderEvent(message=''){
   const header=solo?`<div class="race-card-top"><div class="race-side">${raceDateBlock(event,!next&&!undated.length)}${badges}</div><div class="race-head"><h1 class="event-title event-name">${esc(event.name)}</h1><span class="race-meta">${(event.rounds||[]).length>1?soloCardMeta(event):`<strong class="solo-header-circuit">${soloCardMeta(event)}</strong>`}${!isStream(event)?soloHeaderTime(event,next):''}</span>${soloHeaderChips(event,{icons:Boolean(tdzArtwork)})}</div>${eventTypePanel(event)}</div>${isSolo(event)&&soloEventDetails(event)?`<div class="race-header-footer">${soloEventDetails(event)}</div>`:''}`:`<div class="endurance-detail-hero">${enduranceHeader(event,sim)}${circuitVisual(event.circuit)}${panorama?detailContent:''}</div>${panorama?'':detailContent}`;
   const started=!event.schedulePending && !event.officialScheduleStatus && (event.departures||[]).some(d=>!d.tbd&&d.startsAt<=now);
   const hasReview=state.eventReviews && started && !isStream(event), hasStream=state.eventReviews && started && hadStream(full);
-  const markup=`<div class="event-header event-header-compact race-header event-type-${event.eventType||'private'}${solo?` is-solo-${event.access||'open'} sim-${simForEvent(event)}`:` is-endurance-detail endurance-sim-${sim}${panorama}`}${isGrindfest(event)?' is-gridfest':''}${tdzArtwork}"${solo?` data-race-kind="${calendarType(event)}"`:''} data-event-id="${event.id}">${header}</div><div id="crew-builder-root"></div>${message?`<p class="creation-success" role="status">${esc(message)}</p>`:''}<div class="race-controls">${communityFilter(present,chosen)}<span class="race-controls-actions">${helpContext(isGrindfest(event)?'grindfest':simForEvent(event)==='acrally'?'rally':isSolo(event)?'solo':'race')}${memo?`<a class="secondary-button" href="${esc(memo)}">Fiche mémo</a>`:''}${hasReview||hasStream?`<a class="secondary-button" data-review-link href="${esc(eventHash(event.id,{view:'reviews'}))}" hidden>Avis</a>`:''}${shareAction}${eventActions}</span></div>${gate||`${categoryEntryBar(full)}${categoryEntryBoard(event)}${soloPasswordBlock(full)}${starts}${isStream(event)?'':absencesSection(event,!!(next||undated.length))}`}`;
+  const markup=`<div class="event-header event-header-compact race-header event-type-${event.eventType||'private'}${solo?` is-solo-${event.access||'open'} sim-${simForEvent(event)}`:` is-endurance-detail endurance-sim-${sim}${panorama}`}${isGrindfest(event)?' is-gridfest':''}${tdzArtwork}"${solo?` data-race-kind="${calendarType(event)}"`:''} data-event-id="${event.id}">${header}</div><div id="crew-builder-root"></div>${message?`<p class="creation-success" role="status">${esc(message)}</p>`:''}<div class="race-controls">${communityFilter(present,chosen)}<span class="race-controls-actions">${helpContext(isGrindfest(event)?'grindfest':simForEvent(event)==='acrally'?'rally':isSolo(event)?'solo':'race')}${memo?`<a class="secondary-button" href="${esc(memo)}">Fiche mémo</a>`:''}${hasReview||hasStream?`<a class="secondary-button" data-review-link href="${esc(eventHash(event.id,{view:'reviews'}))}" hidden>Avis</a>`:''}${shareAction}${eventActions}</span></div>${overlapNote}${gate||`${categoryEntryBar(full)}${categoryEntryBoard(event)}${soloPasswordBlock(full)}${starts}${isStream(event)?'':absencesSection(event,!!(next||undated.length))}`}`;
   // User-driven actions and mounted forms keep their full render lifecycle. Reviews have independent data.
   const interactive=state.busy||message||state.registrationOpen.size||state.crewManagementOpen.size||state.pendingCrewJoin||app.querySelector('[data-crew-builder-panel]')||[...app.querySelectorAll('form')].some(form=>!form.closest('[hidden],details:not([open])'));
   if(interactive)invalidateStaticHtml(app);

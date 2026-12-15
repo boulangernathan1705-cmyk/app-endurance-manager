@@ -58,9 +58,11 @@ function communitiesMarkup(communities) {
   if (sites.length < 2) return '';
   const mark = item => item.logoUrl ? `<img class="account-community-logo" src="${esc(item.logoUrl)}" alt="">` : `<span class="account-community-logo is-short">${esc(String(item.shortName || item.name).slice(0, 4))}</span>`;
   // How communities work (a pilot of several communities only), shown once on his first entry.
-  return `<button type="button" class="account-menu-item" data-community-intro-open>Les communautés</button><span class="account-menu-separator" aria-hidden="true"></span><span class="account-menu-heading">Mes communautés</span>${sites.map(item => item.current
+  // Vision pilote: ★ marks his main community (its banner on every address); one click chooses it, again removes it.
+  const star = item => item.member === false ? '' : `<button type="button" class="account-home-toggle" data-home-community="${esc(item.id)}" aria-pressed="${item.home === true}" data-tip="${item.home ? 'Communauté principale' : 'Choisir comme communauté principale'}" aria-label="${esc(item.home ? `${item.name} : communauté principale` : `Choisir ${item.name} comme communauté principale`)}">${item.home ? '★' : '☆'}</button>`;
+  return `<button type="button" class="account-menu-item" data-community-intro-open>Les communautés</button><span class="account-menu-separator" aria-hidden="true"></span><span class="account-menu-heading">Mes communautés</span>${sites.map(item => `<span class="account-community-row">${item.current
     ? `<span class="account-menu-item account-community is-current" aria-current="true">${mark(item)}<span>${esc(item.name)}</span><small>ici</small></span>`
-    : `<a class="account-menu-item account-community" href="${esc(item.url)}">${mark(item)}<span>${esc(item.name)}</span></a>`).join('')}`;
+    : `<a class="account-menu-item account-community" href="${esc(item.url)}">${mark(item)}<span>${esc(item.name)}</span></a>`}${star(item)}</span>`).join('')}`;
 }
 
 function renderConnected(user, communities = []) {
@@ -84,11 +86,13 @@ function renderConnected(user, communities = []) {
 
 // Look of the community of this site (communities platform): its logo and short name next to the language flag, the
 // short name before the page title, the icon and banner of its Discord server, its accent color.
-function applyCommunity(community, communities = [], openSite = false) {
+function applyCommunity(community, communities = [], openSite = false, home = null) {
   if (!community) return;
   // The main address keeps the look of the site, without community name ("Mes communautés" is in the account menu).
   if (openSite) return;
-  const look = community.appearance || {};
+  // Vision pilote: his main community (account menu) gives the banner and the colour on every address; the logo and
+  // the short name stay this address's (its administration, its crews).
+  const look = home ? {...(community.appearance || {}), accent:home.accent || null, bannerUrl:home.bannerUrl || null} : community.appearance || {};
   document.documentElement.dataset.community = community.slug;
   if (look.accent) { document.documentElement.style.setProperty('--community-accent', look.accent); document.documentElement.dataset.communityAccent = 'true'; }
   if (community.shortName && !document.title.startsWith(`${community.shortName} · `)) document.title = `${community.shortName} · ${document.title}`;
@@ -179,7 +183,7 @@ async function loadSession() {
       ? await import('./initial-session.mjs').then(({readGameSession})=>readGameSession('account')).catch(standaloneSession)
       : await standaloneSession();
     installContextHelp(session);
-    applyCommunity(session.community, Array.isArray(session.communities) ? session.communities : [], session.openSite === true);
+    applyCommunity(session.community, Array.isArray(session.communities) ? session.communities : [], session.openSite === true, session.access === 'member' ? session.home : null);
     if (session.openSite) showcaseBanner(session.platformDiscordUrl);
     // EVENT TDZ on: the banner leads to the events (all sims).
     if (session.access === 'member' && !session.openSite) {
@@ -233,6 +237,16 @@ root?.addEventListener('click', async event => {
     menu.classList.toggle('is-open', open);
     trigger.setAttribute('aria-expanded', String(open));
     popover.hidden = !open;
+    return;
+  }
+  const homeToggle = event.target.closest('[data-home-community]');
+  if (homeToggle) {
+    homeToggle.disabled = true;
+    const chosen = homeToggle.getAttribute('aria-pressed') === 'true' ? '' : homeToggle.dataset.homeCommunity;
+    try {
+      const response = await fetch('/api/me/home-community', {method:'PUT', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body:JSON.stringify({communityId:chosen})});
+      if (response.ok) location.reload(); else homeToggle.disabled = false;
+    } catch { homeToggle.disabled = false; }
     return;
   }
   if (event.target.closest('[data-community-intro-open]')) {

@@ -1,7 +1,7 @@
 import {renderTimeAttack} from './time-attack-preview.mjs';
 import {fusedTdzHome,setHomeView,resetHomeDate,toggleHomeAdvanced,resetHomeAdvanced} from './tdz-home-state.mjs';
 import {renderTdzCalendar} from './home-view.mjs';
-import {entryCommunities,ensureTimeAttackFresh} from './core.mjs';
+import {entryCommunities,ensureTimeAttackFresh,foreignSite,siteEventHref} from './core.mjs';
 import {submitRallyEvent} from './rally-form.mjs';
 import {renderStreamForm,submitStreamEvent} from './stream-form.mjs';
 import {app,state,api,load,loadArchive,showError,countdown,CARS,inCommunity,can,activeGame} from './core.mjs';
@@ -187,7 +187,7 @@ async function perform(action,target){
     case 'race-filter-reset': if(fusedTdzHome()&&state.page==='week')break;resetRaceFilters();renderHome();break;
     case 'event-filter': state.eventFilter=target.dataset.filter||'upcoming'; if(state.eventFilter==='archived')await loadArchive(); renderHome(); break;
     case 'refresh': await refresh(); break;
-    case 'open': if(!state.events.some(event=>event.id===target.dataset.id)&&otherGameEvent(target.dataset.id)){location.href=eventHref(otherGameEvent(target.dataset.id).otherGame,target.dataset.id,{departureId:target.dataset.departure});break;} state.currentEventId=target.dataset.id; state.selectedDepartureId=target.dataset.departure||null;state.eventLinkFocus={departureId:target.dataset.departure};state.planningDay=null;state.planningWindow=null; state.eventSection='race'; state.drafts={}; state.pendingCrewJoin=null; state.registrationOpen.clear(); renderEvent(); break;
+    case 'open': if(foreignSite(state.events.find(event=>event.id===target.dataset.id))){location.href=siteEventHref(state.events.find(event=>event.id===target.dataset.id),activeGame,{departureId:target.dataset.departure});break;} if(!state.events.some(event=>event.id===target.dataset.id)&&otherGameEvent(target.dataset.id)){location.href=eventHref(otherGameEvent(target.dataset.id).otherGame,target.dataset.id,{departureId:target.dataset.departure});break;} state.currentEventId=target.dataset.id; state.selectedDepartureId=target.dataset.departure||null;state.eventLinkFocus={departureId:target.dataset.departure};state.planningDay=null;state.planningWindow=null; state.eventSection='race'; state.drafts={}; state.pendingCrewJoin=null; state.registrationOpen.clear(); renderEvent(); break;
     case 'event-section': state.eventSection='race'; renderEvent(); break;
     case 'choose-start': {const card=document.getElementById('departure-'+target.dataset.departure);if(card){card.open=true;const own=target.dataset.id&&card.querySelector(`[data-slot-picker][data-id="${target.dataset.id}"]`),pick=own||card.querySelector('[data-slot-picker][data-kind="crew"]')||card.querySelector('[data-slot-picker]');for(let fold=pick?.closest('details');fold&&card.contains(fold);fold=fold.parentElement?.closest('details'))fold.open=true;pick?.scrollIntoView({block:'center'});pick?.focus();}break;}
     case 'my-registration': { state.pendingCrewJoin=null; state.selectedDepartureId=target.dataset.departure; const oneClick=event?.departures.find(item=>item.id===target.dataset.departure); if(oneClick&&canEnterInOneClick(event,oneClick)){await enterInOneClick(event,oneClick,api); await refreshAfterSave(()=>enteredMessage(event.id,oneClick.id,null,'Tu es inscrit.')); break;} delete state.drafts[state.selectedDepartureId]; state.registrationOpen.add(state.selectedDepartureId); renderEvent(); revealRegistration(state.selectedDepartureId); break; }
