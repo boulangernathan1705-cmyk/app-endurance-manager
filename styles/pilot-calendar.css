@@ -15,6 +15,7 @@
 .cal-ev b > .community-tag.has-logo { width: 16px; padding: 0; }
 
 .event-filter.community-chips { display: flex; flex-wrap: wrap; gap: var(--em-space-1); }
+.event-filter.community-chips > .event-filter-button { flex: 0 0 auto; }
 .community-chip { display: inline-flex; align-items: center; gap: var(--em-space-2); }
 .community-chip > i { width: 8px; height: 8px; border-radius: 50%; background: var(--chip); }
 

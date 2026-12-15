@@ -7,10 +7,8 @@ import {raceMatches,raceFilterView,emptyRaceFilters} from '../race-filters.mjs';
 import {isStream} from '../../shared/stream.mjs';
 import {parisMonth,seasonMonths} from '../../shared/season.mjs';
 export const fusedTdzHome=()=>state.access==='member';
-// A pilot of several communities keeps one set of choices for his calendar, whatever the address.
-const scopeId=()=>(state.communities||[]).length>1?'pilote':state.community?.id;
-const key=()=>filterStorageKey('tdz-home',{communityId:scopeId(),userId:state.user?.id});
-const advancedKey=()=>filterStorageKey('unified-home-advanced',{communityId:scopeId(),userId:state.user?.id});
+const key=()=>filterStorageKey('tdz-home',{communityId:state.community?.id,userId:state.user?.id});
+const advancedKey=()=>filterStorageKey('unified-home-advanced',{communityId:state.community?.id,userId:state.user?.id});
 const advancedGroups=()=>({communities:(state.communities||[]).length>1?(state.communities||[]).map(c=>[c.id,c.shortName||c.name]):[],types:[['official','Officielles'],...EVENT_TYPE_IDS.map(t=>[t,t==='special'?'Spéciales':t==='private'?'Privées':t==='lmu'?'Championnat':t])],categories:[...new Set(Object.values(GAME_CATALOGS).flatMap(c=>Object.keys(c.categories||{})))].map(c=>[c,c])});
 const advancedSituation=[['registered','Inscrit'],['crew','Avec équipage'],['no-crew','Sans équipage'],['free','Pas inscrit']];
 export function homeAdvanced(){const scope=advancedKey(),groups=advancedGroups();if(state.homeAdvancedScope!==scope){state.homeAdvancedScope=scope;state.homeAdvancedPrefs=readFilterState(scope);state.homeAdvancedOpen=false;}const raw=state.homeAdvancedPrefs||{},out=emptyRaceFilters();for(const [group,values] of Object.entries(groups))out[group]=Array.isArray(raw[group])?[...new Set(raw[group].filter(v=>values.some(([id])=>id===v)))]:[];out.situation=advancedSituation.some(([id])=>id===raw.situation)?raw.situation:'';return out;}
@@ -90,7 +88,7 @@ export function homeFilters(){const filters=homePrefs().filters.filter(k=>state.
 export function setHomeFilters(filters){homePrefs().filters=filters.length?[...filters]:['all'];save();}
 export function homeFilterBar(){
   const chosen=homeFilters(),count=advancedCount(homeAdvanced());
-  return '<div class="event-filter week-filters" role="group" aria-label="Filtrer les événements">'+[['all','Tout'],['lmu','Endurance LMU'],['iracing','Endurance iRacing'],['event',state.eventTdz&&!(state.communities||[]).length?'Events TDZ':state.communities?.length?'Events':esc(state.soloLabel||'Événements')],['stream','📺 Streams'],['mine','Mes courses']].filter(([k])=>state.soloVisible||!['event','stream'].includes(k)).map(([k,label])=>button('week-filter',(k==='all'?'':'<i aria-hidden="true"></i>')+label,'data-filter="'+k+'" aria-pressed="'+(k==='all'?!chosen.size:chosen.has(k))+'"','event-filter-button week-filter is-'+k)).join('')+(advancedAvailable()?button('home-advanced-toggle','Filtres'+(count?' ('+count+')':''),'aria-expanded="'+Boolean(state.homeAdvancedOpen)+'"','event-filter-button race-filter-toggle'):'')+'</div>'+communityChips();
+  return '<div class="event-filter week-filters" role="group" aria-label="Filtrer les événements">'+[['all','Tout'],['lmu','Endurance LMU'],['iracing','Endurance iRacing'],['event',state.eventTdz?'Events TDZ':esc(state.soloLabel||'Événements')],['stream','📺 Streams'],['mine','Mes courses']].filter(([k])=>state.soloVisible||!['event','stream'].includes(k)).map(([k,label])=>button('week-filter',(k==='all'?'':'<i aria-hidden="true"></i>')+label,'data-filter="'+k+'" aria-pressed="'+(k==='all'?!chosen.size:chosen.has(k))+'"','event-filter-button week-filter is-'+k)).join('')+(advancedAvailable()?button('home-advanced-toggle','Filtres'+(count?' ('+count+')':''),'aria-expanded="'+Boolean(state.homeAdvancedOpen)+'"','event-filter-button race-filter-toggle'):'')+'</div>'+communityChips();
 }
 // Vision pilote: one chip per community of the pilot (his calendar mixes them); none pressed = all of them.
 // Official races stay whatever the chips.
@@ -98,7 +96,7 @@ export function communityChips(){
   const list=(state.communities||[]).filter(item=>item.id);
   if(list.length<2)return '';
   const chosen=homeAdvanced().communities;
-  return '<div class="event-filter community-chips" role="group" aria-label="Communautés">'+list.map(item=>button('home-advanced-filter','<i aria-hidden="true" style="--chip:'+esc(item.accent||'var(--em-text-muted)')+'"></i>'+esc(item.shortName||item.name),'data-group="communities" data-value="'+esc(item.id)+'" aria-pressed="'+chosen.includes(item.id)+'"','event-filter-button community-chip')).join('')+'</div>';
+  return '<div class="event-filter community-chips" role="group" aria-label="Communautés">'+list.map(item=>button('home-advanced-filter','<i aria-hidden="true" style="--chip:'+esc(item.accent||'var(--em-muted)')+'"></i>'+esc(item.shortName||item.name),'data-group="communities" data-value="'+esc(item.id)+'" aria-pressed="'+chosen.includes(item.id)+'"','event-filter-button community-chip')).join('')+'</div>';
 }
 const monthDay=new Intl.DateTimeFormat('fr-FR',{timeZone:'UTC',day:'numeric',month:'long'});
 export function homeWeekNav(){
