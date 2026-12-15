@@ -413,18 +413,15 @@ test('iRacing circuit photos load independently in compact cards, previews and d
   }
 });
 
-test('all photographed iRacing circuit images decode and stay separate from LMU',async({page})=>{
+test('all named iRacing circuit images decode and stay separate from LMU',async({page})=>{
   test.setTimeout(90000);
   await boot(page,'iracing',[race('iracing')]);
   const failures=await page.evaluate(async()=>{
     const {GAME_CATALOGS}=await import('/shared/catalog.mjs');
     const {IRACING_ARTWORK,enduranceArtworkClass,endurancePreviewClass}=await import('/front/endurance-card.mjs');
     const bad=[];
-    // A circuit still waiting for a licensed photo keeps the generic iRacing visual, never a missing image.
-    for(const {id} of GAME_CATALOGS.iracing.circuits.filter(c=>!Object.hasOwn(IRACING_ARTWORK,c.id)))
-      if(enduranceArtworkClass({circuit:id},'iracing'))bad.push(id+' artwork without photo');
-    for(const {id} of GAME_CATALOGS.iracing.circuits.filter(c=>Object.hasOwn(IRACING_ARTWORK,c.id))){
-      if(!enduranceArtworkClass({circuit:id},'iracing').includes(id)||!endurancePreviewClass({circuit:id},'iracing').includes(id)||enduranceArtworkClass({circuit:id},'lmu'))bad.push(id+' registry');
+    for(const {id} of GAME_CATALOGS.iracing.circuits.filter(c=>!c.random&&!c.id.endsWith('-tbd'))){
+      if(!Object.hasOwn(IRACING_ARTWORK,id)||!enduranceArtworkClass({circuit:id},'iracing').includes(id)||!endurancePreviewClass({circuit:id},'iracing').includes(id)||enduranceArtworkClass({circuit:id},'lmu'))bad.push(id+' registry');
       for(const dir of ['iracing','iracing-pano']){
         const img=new Image();img.src='/images/endurance/'+dir+'/'+id+'.webp';
         try{await img.decode();if(!img.naturalWidth||!img.naturalHeight)bad.push(img.src);}catch{bad.push(img.src);}
