@@ -45,15 +45,19 @@ test('preview artwork never crosses simulator boundaries',()=>{
  assert.equal(endurancePreviewClass({circuit:'unrecognized'},'iracing'),' endurance-preview endurance-preview-iracing');
 });
 
-test('iRacing candidate inventory covers exactly the named circuit catalogue',()=>{
+// Circuits added on 2026-12-15 (full iRacing road list): no licensed photo yet, they keep the generic iRacing visual.
+const IRACING_WITHOUT_PHOTO=['iracing-aragon','iracing-barber','iracing-bark-river','iracing-cadwell','iracing-chicago','iracing-coronado','iracing-detroit','iracing-donington','iracing-firebird','iracing-hungaroring','iracing-jerez','iracing-knockhill','iracing-ledenon','iracing-lime-rock','iracing-miami','iracing-mid-ohio','iracing-mosport','iracing-okayama','iracing-oran-park','iracing-paul-ricard','iracing-phillip-island','iracing-portland','iracing-rudskogen','iracing-sachsenring','iracing-sandown','iracing-st-petersburg','iracing-tsukuba','iracing-willow-springs','iracing-winton'];
+const photographed=()=>GAME_CATALOGS.iracing.circuits.filter(c=>!c.random&&!c.id.endsWith('-tbd')&&!IRACING_WITHOUT_PHOTO.includes(c.id)).map(c=>c.id).sort();
+
+test('iRacing candidate inventory covers exactly the photographed circuits',()=>{
  const source=readFileSync(new URL('../docs/IRACING_ARTWORK.md',import.meta.url),'utf8');
  const rows=[...source.matchAll(/^\| (iracing-[a-z0-9-]+) \| \[Capture\]\((https:\/\/[^)]+)\) \|/gm)];
- const expected=GAME_CATALOGS.iracing.circuits.filter(c=>!c.random&&!c.id.endsWith('-tbd')).map(c=>c.id).sort();
+ const expected=photographed();
  assert.deepEqual(rows.map(m=>m[1]).sort(),expected);
  assert.equal(new Set(rows.map(m=>m[2])).size,expected.length);
- for(const id of Object.keys(IRACING_ARTWORK))assert.ok(expected.includes(id));
+ for(const id of IRACING_WITHOUT_PHOTO)assert.ok(GAME_CATALOGS.iracing.circuits.some(c=>c.id===id),id);
 });
 
-test('all named iRacing circuits have independently licensed photos',()=>{
- assert.deepEqual(Object.keys(IRACING_ARTWORK).sort(),GAME_CATALOGS.iracing.circuits.filter(c=>!c.random&&!c.id.endsWith('-tbd')).map(c=>c.id).sort());
+test('named iRacing circuits have independently licensed photos, except the ones still waiting for one',()=>{
+ assert.deepEqual(Object.keys(IRACING_ARTWORK).sort(),photographed());
 });
