@@ -1,5 +1,15 @@
 # Nouveautés d'Endurance Manager
 
+## v3.0.7 — 15 décembre 2026
+
+### ✨ Nouveautés
+
+- **iRacing** : 27 circuits en plus (Barber, Mid-Ohio, Lime Rock, Donington, Hungaroring, Paul Ricard, Lédenon, Phillip Island, Sandown, Miami, Detroit, Tsukuba…), chacun avec sa photo et son tracé. La liste des circuits est rangée par ordre alphabétique et l'import des courses officielles les reconnaît.
+
+### ✨ Améliorations
+
+- **Équipages** : nouvel espace de travail sur ordinateur et téléphone. On choisit une course et un départ, on crée un équipage par départ, et les actions secondaires sont regroupées.
+
 ## v3.0.6 — 10 décembre 2026
 
 ### ✨ Nouveautés

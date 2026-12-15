@@ -224,11 +224,11 @@ function panelMarkup(event) {
   const categoryNote = memberCategoryLocked ? '<p class="crew-builder-help">Pour changer de catégorie, retire d’abord tous les pilotes de cet équipage.</p>' : '';
 
   const step = Math.min(3, Math.max(1, Number(builderState.step) || 1));
-  const pane = (n, content) => `<section class="crew-builder-step" data-builder-step="${n}" ${n === step ? '' : 'hidden'}>${content}</section>`;
+  const pane = (n, content) => `<section class="crew-builder-step" data-builder-step="${n}" ${editMode?n===3?'hidden':'':n === step ? '' : 'hidden'}>${content}</section>`;
   const selected = (builderState.registrationIds || []).map(id => departure.availability.find(reg => reg.id === id)).filter(Boolean);
   const coverage = coverageData(event, departure, builderState.registrationIds || []);
   const summaryRow = (n, label, value) => `<button type="button" class="registration-summary-row" data-crew-builder-step="${n}"><span>${label}</span><strong>${value}</strong><em>Modifier</em></button>`;
-  const nav = `<div class="registration-step-nav">${step > 1 ? `<button type="button" class="secondary-button registration-back" data-crew-builder-step="${step - 1}">Retour</button>` : ''}${step < 3 ? `<button type="button" class="primary-button registration-next" data-crew-builder-step="${step + 1}">Continuer</button>` : `<button type="submit" class="primary-button registration-next" data-crew-builder-submit>${submitLabel()}</button>`}</div>`;
+  const nav = editMode?`<div class="registration-step-nav"><button type="submit" class="primary-button registration-next" data-crew-builder-submit>Enregistrer les modifications</button></div>`:`<div class="registration-step-nav">${step > 1 ? `<button type="button" class="secondary-button registration-back" data-crew-builder-step="${step - 1}">Retour</button>` : ''}${step < 3 ? `<button type="button" class="primary-button registration-next" data-crew-builder-step="${step + 1}">Continuer</button>` : `<button type="submit" class="primary-button registration-next" data-crew-builder-submit>${submitLabel()}</button>`}</div>`;
   const steps = ['Équipage', 'Pilotes', 'Récapitulatif'];
   const foreign = Boolean(builderState.communityId && builderState.communityId !== (sessionCache?.community?.id || ''));
   const categoryCards=categories.map(category=>{
@@ -240,8 +240,7 @@ function panelMarkup(event) {
   return `<div class="crew-builder-overlay" data-crew-builder-overlay><section class="crew-builder-panel registration-sheet" data-crew-builder-panel data-crew-foreign="${foreign}" role="dialog" aria-modal="true" aria-labelledby="crew-builder-title">
     <div class="registration-workspace-head"><div class="registration-workspace-title"><h2 id="crew-builder-title" tabindex="-1">${title}</h2><p>${esc(event.name)} · ${esc(shortDateLabel(departure.startsAt))} · ${esc(timeLabel(departure.time))}</p></div><span class="registration-workspace-actions">${helpContext('crew')}<button type="button" class="secondary-button registration-close-button" data-crew-builder-cancel>Fermer</button></span></div>
     <form class="crew-builder-form registration-stepper" data-crew-builder-form data-step="${step}">
-      <div class="registration-progress" aria-hidden="true">${steps.map((_, index) => `<span class="${index < step ? 'done' : ''}"></span>`).join('')}</div>
-      <p class="registration-step-label">Étape ${step} sur 3 · ${steps[step - 1]}</p>
+      ${editMode?'':`<div class="registration-progress" aria-hidden="true">${steps.map((_, index) => `<span class="${index < step ? 'done' : ''}"></span>`).join('')}</div><p class="registration-step-label">Étape ${step} sur 3 · ${steps[step - 1]}</p>`}
       ${pane(1, `<p class="registration-step-help">${description}</p>
         <div class="crew-builder-fields">
           <div class="category-area"><span class="form-label">Catégorie</span><input type="hidden" name="builderCategory" value="${esc(builderState.category)}"><div class="categories registration-category-list">${categoryCards}</div></div>
@@ -589,7 +588,7 @@ document.addEventListener('submit', event => {
   const form = event.target.closest('[data-crew-builder-form]');
   if (!form) return;
   event.preventDefault();
-  if ((Number(builderState?.step) || 1) < 3) { form.querySelector('.registration-next')?.click(); return; }
+  if (builderState?.mode!=='edit' && (Number(builderState?.step) || 1) < 3) { form.querySelector('.registration-next')?.click(); return; }
   void submitBuilder(form);
 });
 

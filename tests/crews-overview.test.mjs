@@ -12,10 +12,10 @@ test('availability compares exact minutes, category, unknown and unavailable wit
  assert.deepEqual(result.rows.map(row=>[row.name,...row.cells.map(cell=>cell.kind)]),[['Alex','whole','partial'],['Bob','partial','unknown'],['Camille','unavailable','unavailable']]);
  assert.deepEqual(result.totals,[{pilots:2,minutes:240},{pilots:1,minutes:60}]);
 });
-test('readiness requires locked, a selected car, and full coverage',()=>{
+test('readiness requires a selected car and full coverage, independently of recruitment',()=>{
  const crew={locked:true,car:'Ferrari',registrationIds:['a']};
  assert.equal(crewReady(event,d1,crew),true);
- assert.equal(crewReady(event,d1,{...crew,locked:false}),false);
+ assert.equal(crewReady(event,d1,{...crew,locked:false}),true);
  assert.equal(crewReady(event,d1,{...crew,car:''}),false);
  assert.equal(crewReady(event,d1,{...crew,registrationIds:['b']}),false);
 });

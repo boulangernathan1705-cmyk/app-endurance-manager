@@ -55,7 +55,31 @@ export const CIRCUIT_MAPS = Object.freeze({
   'iracing-thruxton':{file:'Thuxton Motor Racing Circuit map.svg',scale:0.82,mobileScale:1.10},
   'iracing-vir':{file:'Virginia International Raceway - Full Course.svg',scale:0.8,mobileScale:1.12},
   'iracing-watkins-glen':{file:'Watkins Glen International Track Map.svg',scale:0.82,mobileScale:1.10},
-  'iracing-zandvoort':{file:'Zandvoort.svg',scale:0.86,mobileScale:1.08}
+  'iracing-zandvoort':{file:'Zandvoort.svg',scale:0.86,mobileScale:1.08},
+  'iracing-barber':{file:'Barber Motorsports Park.svg',scale:0.84,mobileScale:1.08},
+  'iracing-cadwell':{file:'Cadwell Park track map.svg',scale:0.84,mobileScale:1.08},
+  'iracing-mosport':{file:'Mosport-CTMP.svg',scale:0.84,mobileScale:1.08},
+  'iracing-chicago':{file:'Chicago Street Course.svg',scale:0.84,mobileScale:1.08},
+  'iracing-ledenon':{file:'Circuit Ledenon.svg',scale:0.84,mobileScale:1.08},
+  'iracing-jerez':{file:'Jerez.svg',scale:0.84,mobileScale:1.08},
+  'iracing-detroit':{file:'Detroit Grand Prix on Belle Isle route.svg',scale:0.84,mobileScale:1.08},
+  'iracing-donington':{file:'Donington as of 2010.svg',scale:0.84,mobileScale:1.08},
+  'iracing-hungaroring':{file:'Hungaroring.svg',scale:0.84,mobileScale:1.08},
+  'iracing-knockhill':{file:'Knockhill track map.svg',scale:0.84,mobileScale:1.08},
+  'iracing-lime-rock':{file:'Lime Rock Park.svg',scale:0.84,mobileScale:1.08},
+  'iracing-miami':{file:'Hard Rock Stadium Circuit 2022.svg',scale:0.84,mobileScale:1.08},
+  'iracing-mid-ohio':{file:'Mid-Ohio.svg',scale:0.84,mobileScale:1.08},
+  'iracing-aragon':{file:'Motorland Aragón FIA.svg',scale:0.84,mobileScale:1.08},
+  'iracing-oran-park':{file:'Track map for Oran Park--Grand Prix circuit.svg',scale:0.84,mobileScale:1.08},
+  'iracing-phillip-island':{file:'Phillip Island Grand Prix Circuit.svg',scale:0.84,mobileScale:1.08},
+  'iracing-portland':{file:'Portland international raceway.svg',scale:0.84,mobileScale:1.08},
+  'iracing-sachsenring':{file:'Sachsenring.svg',scale:0.84,mobileScale:1.08},
+  'iracing-sandown':{file:'Sandown (Australia) track map.svg',scale:0.84,mobileScale:1.08},
+  'iracing-st-petersburg':{file:'St. Petersburg street & airport racing circuit.svg',scale:0.84,mobileScale:1.08},
+  'iracing-tsukuba':{file:'Tsukuba-circuit.svg',scale:0.84,mobileScale:1.08},
+  'iracing-okayama':{file:'Circuit TI (Aida).png',scale:0.84,mobileScale:1.08},
+  'iracing-rudskogen':{file:'Banetegning-rudskogen.jpg',scale:0.84,mobileScale:1.08},
+  'iracing-winton':{file:'Winton Motor Raceway (Australia) track map -- with extension.svg',scale:0.84,mobileScale:1.08}
 });
 
 export const CIRCUIT_MAP_ALIASES = Object.freeze({
@@ -73,7 +97,8 @@ export const CIRCUIT_MAP_ALIASES = Object.freeze({
   'iracing-road-atlanta':'road-atlanta',
   'iracing-sebring':'sebring',
   'iracing-silverstone':'silverstone',
-  'iracing-spa':'spa'
+  'iracing-spa':'spa',
+  'iracing-paul-ricard':'paul-ricard'
 });
 
 export function circuitMapConfig(id) {
