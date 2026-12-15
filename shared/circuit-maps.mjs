@@ -77,6 +77,8 @@ export const CIRCUIT_MAPS = Object.freeze({
   'iracing-sandown':{file:'Sandown (Australia) track map.svg',scale:0.84,mobileScale:1.08},
   'iracing-st-petersburg':{file:'St. Petersburg street & airport racing circuit.svg',scale:0.84,mobileScale:1.08},
   'iracing-tsukuba':{file:'Tsukuba-circuit.svg',scale:0.84,mobileScale:1.08},
+  'iracing-okayama':{file:'Circuit TI (Aida).png',scale:0.84,mobileScale:1.08},
+  'iracing-rudskogen':{file:'Banetegning-rudskogen.jpg',scale:0.84,mobileScale:1.08},
   'iracing-winton':{file:'Winton Motor Raceway (Australia) track map -- with extension.svg',scale:0.84,mobileScale:1.08}
 });
 

@@ -46,7 +46,7 @@ test('preview artwork never crosses simulator boundaries',()=>{
 });
 
 // Circuits added on 2026-12-15 (full iRacing road list): no licensed photo yet, they keep the generic iRacing visual.
-const IRACING_WITHOUT_PHOTO=['iracing-aragon','iracing-barber','iracing-bark-river','iracing-cadwell','iracing-chicago','iracing-coronado','iracing-detroit','iracing-donington','iracing-firebird','iracing-hungaroring','iracing-jerez','iracing-knockhill','iracing-ledenon','iracing-lime-rock','iracing-miami','iracing-mid-ohio','iracing-mosport','iracing-okayama','iracing-oran-park','iracing-paul-ricard','iracing-phillip-island','iracing-portland','iracing-rudskogen','iracing-sachsenring','iracing-sandown','iracing-st-petersburg','iracing-tsukuba','iracing-willow-springs','iracing-winton'];
+const IRACING_WITHOUT_PHOTO=['iracing-aragon','iracing-barber','iracing-cadwell','iracing-chicago','iracing-coronado','iracing-detroit','iracing-donington','iracing-hungaroring','iracing-jerez','iracing-knockhill','iracing-ledenon','iracing-lime-rock','iracing-miami','iracing-mid-ohio','iracing-mosport','iracing-okayama','iracing-oran-park','iracing-paul-ricard','iracing-phillip-island','iracing-portland','iracing-rudskogen','iracing-sachsenring','iracing-sandown','iracing-st-petersburg','iracing-tsukuba','iracing-willow-springs','iracing-winton'];
 const photographed=()=>GAME_CATALOGS.iracing.circuits.filter(c=>!c.random&&!c.id.endsWith('-tbd')&&!IRACING_WITHOUT_PHOTO.includes(c.id)).map(c=>c.id).sort();
 
 test('iRacing candidate inventory covers exactly the photographed circuits',()=>{

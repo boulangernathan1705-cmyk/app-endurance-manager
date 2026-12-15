@@ -131,7 +131,7 @@ for(const game of ['lmu','iracing'])test('endurance-detail-'+game,async({page})=
 /* A visual contact sheet of every circuit in each simulator, using the real
    detailed-header map styles and original image sources (no mock drawings). */
 for(const game of ['lmu','iracing'])test('endurance-circuit-catalog-'+game,async({page},testInfo)=>{
-  test.setTimeout(120000);
+  test.setTimeout(240000);
   await mockSite(page);
   const race=game==='lmu'?SPA:SEBRING;
   await page.goto('/'+game+'/#event='+race.id);
@@ -142,6 +142,16 @@ for(const game of ['lmu','iracing'])test('endurance-circuit-catalog-'+game,async
     const {GAME_CATALOGS}=await import('/shared/catalog.mjs');
     const {circuitVisual}=await import('/front/app/core.mjs');
     const circuits=GAME_CATALOGS[game].circuits.filter(c=>!c.random&&!c.id.endsWith('-tbd'));
+    // The maps come from Wikimedia Commons, which refuses a burst of ~70 files (HTTP 429): put them in the browser
+    // cache one by one first, with two more tries for a refused one. A real page shows only one or a few maps.
+    const probe=document.createElement('div');probe.innerHTML=circuits.map(c=>circuitVisual(c.id)).join('');
+    for(const src of new Set([...probe.querySelectorAll('img')].map(img=>img.src))){
+      for(let attempt=0;attempt<3;attempt++){
+        if(attempt)await new Promise(resolve=>setTimeout(resolve,1500*attempt));
+        const img=new Image();img.src=src;
+        try{await img.decode();break;}catch{}
+      }
+    }
     const app=document.querySelector('#app'),sheet=document.createElement('div');
     sheet.id='circuit-audit-sheet';
     sheet.style.cssText='display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:#101619;padding:4px;box-sizing:border-box;width:100%';
