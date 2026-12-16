@@ -44,6 +44,7 @@
   // Secrets set in the dashboard (never here): DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET, DISCORD_BOT_TOKEN,
   // ADMIN_DISCORD_IDS (the platform managers).
   "vars": {
+    "IRACING_SECONDARY_SOURCES": "on",
     "REQUEST_METRICS": "on",
     "APP_ORIGIN": "https://dev.endurance-manager.app",
     "SITE_ENV": "development",
