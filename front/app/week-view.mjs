@@ -23,6 +23,7 @@ import {crewStarts} from './crews-page.mjs';
 import {eventHref} from '../event-links.mjs';
 import {communityTag,foreignSite,siteEventHref,badge as categoryBadge} from './core.mjs';
 import {soloCounts} from './solo.mjs';
+import {soloEventCounts} from '../solo-card-counts.mjs';
 import {streamersOf} from '../../shared/grindfest.mjs';
 import {streamerLogo} from './grindfest.mjs';
 
@@ -122,7 +123,7 @@ function planOf(item){
   const compact=raceRows.length>3?raceRows.slice(0,2):raceRows;
   const line=compact.map(row=>`<span class="week-plan-row" title="${esc([row.label,row.from,row.to].filter(Boolean).join(' '))}">${time(row)}</span>`).join('<i aria-hidden="true"> · </i>');
   const streamRow=streams[0],allStreams=streams.map(row=>[row.from,row.to].filter(Boolean).join(' – ')).join(' · ');
-  const plan=`<span class="week-block-plan"><span class="calendar-stream-line" title="${esc(allStreams)}">${streamRow?`<span class="week-plan-row is-stream"><span>📺 Stream</span>${time(streamRow)}${streams.length>1?`<span class="calendar-more">+${streams.length-1}</span>`:''}${streamRow.link||''}</span>`:''}</span><span class="calendar-race-line" title="${esc(full)}">${raceRows.length?`<span class="calendar-race-label">${isTraining(event)?'🏁 Entraînement':isSolo(event)?'🏁 Course':'🏁'}</span><span class="calendar-time-wide">${line}${raceRows.length>compact.length?`<span class="calendar-more">+${raceRows.length-compact.length}</span>`:''}</span><span class="calendar-time-narrow">${time(raceRows[0])}${raceRows.length>1?` <span class="calendar-more">+${raceRows.length-1}</span>`:''}</span>`:''}</span></span>`;
+  const plan=`<span class="week-block-plan"><span class="calendar-stream-line" title="${esc(allStreams)}">${streamRow?`<span class="week-plan-row is-stream"><span>📺 Stream</span><span class="week-plan-time"><b>${esc(streamRow.from&&streamRow.to?`${streamRow.from} – ${streamRow.to}`:streamRow.from||`jusqu’à ${streamRow.to}`)}</b></span>${streams.length>1?`<span class="calendar-more">+${streams.length-1}</span>`:''}${streamRow.link||''}</span>`:''}</span><span class="calendar-race-line" title="${esc(full)}">${raceRows.length?`<span class="calendar-race-label">${isTraining(event)?'🏁 Entraînement':isSolo(event)?'🏁 Course':'🏁'}</span><span class="calendar-time-wide">${line}${raceRows.length>compact.length?`<span class="calendar-more">+${raceRows.length-compact.length}</span>`:''}</span><span class="calendar-time-narrow">${time(raceRows[0])}${raceRows.length>1?` <span class="calendar-more">+${raceRows.length-1}</span>`:''}</span>`:''}</span></span>`;
   // On a computer (option P1): the race's times in the coloured band on top, the start big; the stream in its own
   // purple line with its link on the same line.
   const live=rows.find(row=>row.cls==='is-stream'),races=rows.filter(row=>row!==live),shown=races.length?races:[live];
@@ -165,7 +166,7 @@ export function block(item,now){
   const crews=solo?0:starts.reduce((sum,start)=>sum+(start.departure.crews||[]).length,0);
   const count=stream?'':crews?`${crews} équipage${crews>1?'s':''}`:pilots?`${pilots} pilote${pilots>1?'s':''}`:'';
   const weather=solo?'':weatherOf(event);
-  const left=solo&&!stream&&Number(event.capacity)>0?Math.max(0,Number(event.capacity)-starts.reduce((n,s)=>n+soloCounts(event,s.departure).confirmed,0)):null;
+  const left=solo&&!stream&&starts.length===1&&Number(event.capacity)>0?Math.max(0,Number(event.capacity)-soloCounts(event,departure).confirmed):null;
   const reg=mine?myReg(departure):null,crew=reg&&!solo?crewOf(departure,reg):null;
   const situation=!mine?'':solo?(reg?.waitlistPosition?`<span class="week-chip is-warn">Attente ${reg.waitlistPosition}</span>`:'<span class="week-chip is-ok">✓ Inscrit</span>')
     :crew?`<span class="week-chip is-ok">✓ ${esc(crew.name)}${reg?` · ${esc(hoursOf(departure,reg,event))}`:''}</span>`:'<span class="week-chip is-alert">Sans équipage</span>';
@@ -192,11 +193,11 @@ export function block(item,now){
   const plan=planOf(item);
   const community=event.official?siteBadge(event,{official:true}):communityTag({community:event.site||state.community});
   const cats=[...new Set(solo?(event.rounds||[]).flatMap(r=>r.randomCategory?['Aléatoire']:(r.categories?.length?r.categories:[r.category].filter(Boolean))):event.categories||[])];
-  const counts=solo&&!stream?starts.map(s=>soloCounts(event,s.departure)):[];
-  const waiting=counts.reduce((n,x)=>n+x.waiting,0),confirmed=counts.reduce((n,x)=>n+x.confirmed,0);
+  const dayDepartures=starts.map(s=>({...s.departure,startsAt:s.startsAt}));
+  const {waiting,confirmed,capacity}=solo&&!stream?soloEventCounts({...event,departures:dayDepartures},{archived:true,now}):{waiting:0,confirmed:0,capacity:null};
   const allStreamers=isGrindfest(event)?streamersOf(event):[];
   const categoryLine=allStreamers.length?`<span class="calendar-card-streamers" title="${esc(allStreamers.map(s=>s.name).join(' · '))}">${allStreamers.slice(0,3).map(s=>streamerLogo(s)).join('')}${allStreamers.length>3?` +${allStreamers.length-3}`:''}</span>`:cats.length?`<span class="calendar-card-categories" title="${esc(cats.join(' · '))}">${cats.slice(0,3).map(cat=>categoryBadge(cat,solo&&['lmu','iracing'].includes(simForEvent(event))?simForEvent(event):enduSim)).join('')}${cats.length>3?`<span>+${cats.length-3}</span>`:''}</span>`:'';
-  const facts=stream?'':solo?`${confirmed}${event.capacity?`/${event.capacity}`:''} pilote${confirmed!==1?'s':''}${waiting?` · ${waiting} en attente`:''}`:`${pilots} pilote${pilots!==1?'s':''}${crews?` · ${crews} équipage${crews!==1?'s':''}`:''}`;
+  const facts=stream?'':solo?`${confirmed}${capacity?`/${capacity}`:''} pilote${confirmed!==1?'s':''}${waiting?` · ${waiting} en attente`:''}`:`${pilots} pilote${pilots!==1?'s':''}${crews?` · ${crews} équipage${crews!==1?'s':''}`:''}`;
   const rally=simForEvent(event)==='acrally'&&event.details?.rallyEstimatedMinutes?`~${event.details.rallyEstimatedMinutes} min`:'';
   const extra=[roundsChip,rally,weather,past&&'Terminé'].filter(Boolean).join(' · ');
   const liveStatus=live?'<span class="week-chip is-live">● En cours</span>':'';
