@@ -75,7 +75,7 @@ function entryMarkup({event, departure, departures = []}) {
   const starts = endurance && more
     ? `<span class="cal-start-times">${departures.map(start => `<strong>${esc((!start.hideClock && timeOf(start)) || 'Horaire à définir')}</strong>`).join(' ')}</span>`
     : '';
-  if (event.streamedBy) return opener(event, departure, `cal-ev t-stream ${colorClass(event)} is-endurance endurance-sim-${enduranceSim(event)}`, `${enduranceHeader(event)}<b>${siteBadge(event,{official:true})}📺 ${esc(event.name)}</b><small><strong>Stream ${esc(streamed(event))}</strong> · départ ${esc(timeOf(departure))} · ${esc(streamCrew({event, departure}))}${mySituation(event) ? ' <span class="cal-me" title="Tu es inscrit">✓</span>' : ''}${starts}</small><span class="cal-go" aria-hidden="true">›</span>`);
+  if (event.streamedBy) {const streamedDeparture=departures.find(d=>d.id===event.streamedDepartureId)||departure; return opener(event, streamedDeparture, `cal-ev t-stream ${colorClass(event)} is-endurance endurance-sim-${enduranceSim(event)}`, `${enduranceHeader(event)}<b>${siteBadge(event,{official:true})}📺 ${esc(event.name)}</b><small><strong>Stream ${esc(streamed(event))}</strong> · départ ${esc(timeOf(streamedDeparture))} · ${esc(streamCrew({event, departure:streamedDeparture}))}${mySituation(event) ? ' <span class="cal-me" title="Tu es inscrit">✓</span>' : ''}${starts}</small><span class="cal-go" aria-hidden="true">›</span>`);}
   const type = calendarType(event), stream = streamDetails(event);
   const {confirmed} = isStream(event) ? {confirmed:0} : soloCounts(event, departure);
   const training = type === 'training';
