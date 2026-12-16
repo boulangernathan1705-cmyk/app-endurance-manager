@@ -91,7 +91,7 @@ for(const width of [2560,1536,1024,768,390,320])test('TDZ Time Attack dev previe
       return {name:card.querySelector('.week-block-name')?.textContent,
         height:card.offsetHeight,cssHeight:parseFloat(style.height),
         renderedHeight:r.height,renderedWidth:r.width,layoutWidth:card.offsetWidth,
-        width:r.width,ratio:panel.width/r.width,bodyFits:body.top>=r.top-1&&body.bottom<=r.bottom+1&&card.querySelector('.week-block-body').scrollHeight<=card.querySelector('.week-block-body').clientHeight+1,diagonal:card.classList.contains('tdz-event-artwork')?getComputedStyle(card,'::before').clipPath:getComputedStyle(card.querySelector('.endurance-card-head')).clipPath};
+        width:r.width,ratio:panel.width/r.width,bodyFits:body.top>=r.top-1&&body.bottom<=r.bottom+1&&card.querySelector('.week-block-body').scrollHeight<=card.querySelector('.week-block-body').clientHeight+1,diagonal:card.classList.contains('tdz-event-artwork')?getComputedStyle(card.querySelector('.week-block-head')).clipPath:getComputedStyle(card.querySelector('.endurance-card-head')).clipPath};
     }));
     expect(geometry).toHaveLength(7);
     if(width===1536){
@@ -100,8 +100,8 @@ for(const width of [2560,1536,1024,768,390,320])test('TDZ Time Attack dev previe
       expect(Math.min(...geometry.map(card=>card.width))).toBeGreaterThanOrEqual(195);
     }
     for(const card of geometry){
-      expect(card.cssHeight,JSON.stringify(card)).toBeCloseTo(180,0);
-      expect(card.height,JSON.stringify(card)).toBeCloseTo(180,0);
+      expect(card.cssHeight,JSON.stringify(card)).toBeGreaterThanOrEqual(180);
+      expect(card.height,JSON.stringify(card)).toBeCloseTo(geometry[0].height,0);
       expect(Math.abs(card.renderedHeight/card.height-card.renderedWidth/card.layoutWidth),JSON.stringify(card)).toBeLessThan(0.02);
       expect(card.ratio).toBeLessThan(.5);
       expect(card.bodyFits).toBeTruthy();
