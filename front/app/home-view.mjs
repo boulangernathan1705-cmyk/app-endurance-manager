@@ -22,6 +22,7 @@ import {isGrindfest,streamersOf} from '../../shared/grindfest.mjs';
 import {streamerLogo} from './grindfest.mjs';
 import {isStream,streamDetails,streamPlatform} from '../../shared/stream.mjs';
 import {streamedStarts,mergedStream} from './solo.mjs';
+import {calendarEventsWithStreams,departureCalendarStreams} from '../calendar-streams.mjs';
 import {otherEndurances,renderWeek,configureTdzViews,weekStarts,block,pendingCalendarCard,fitCalendarCards} from './week-view.mjs';
 import {isSolo,streamPanel,eventAccessLogo,accessBadge,soloCardMeta,soloCardInfo,streamTimes,soloFill,ANY_CATEGORY} from './solo.mjs';
 
@@ -287,18 +288,17 @@ export function renderTdzCalendar(message=''){
   }
   const rerender=()=>{if(state.page==='week'&&fusedTdzHome()&&homeView()!=='week')renderTdzCalendar();};
   const races=[...new Map([...state.events,...otherEndurances(rerender),...(needsArchive?otherGameEndurances('tdz-home-archive',rerender,'archived'):[])].map(event=>[event.id,event])).values()];
-  const streams=streamedStarts(races);
-  const visible=filterHomeEvents(races.filter(event=>!mergedStream(event,streams)));
+  const visible=filterHomeEvents(calendarEventsWithStreams(races));
   const head='<h1 class="page-title">CALENDRIER</h1>'+homeViewSwitch();
   const notice=message?'<p class="creation-success" role="status">'+esc(message)+'</p>':'';
   const menu=homeCreateMenu();
   const bar=homeFilterBar(),advanced=homeAdvancedPanel();
   const decorate=event=>{
     if(isSolo(event))return [event];
-    const streamed=event.departures.filter(d=>(d.availability||[]).some(reg=>reg.streamTime&&reg.status!=='unavailable'));
+    const streamed=event.departures.filter(d=>departureCalendarStreams(d).length);
     const groups=new Map();
     for(const d of event.departures){const key=d.date||String(d.startsAt);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(d);}
-    return [...groups.values()].map(departures=>{const streamedDeparture=departures.find(d=>streamed.includes(d));return {...event,departures,...(streamedDeparture?{streamedBy:streamedDeparture.availability.find(reg=>reg.streamTime&&reg.status!=='unavailable'),streamedDepartureId:streamedDeparture.id}:{})};});
+    return [...groups.values()].map(departures=>{const streamedDeparture=departures.find(d=>streamed.includes(d));return {...event,departures,...(streamedDeparture?{streamedBy:departureCalendarStreams(streamedDeparture)[0],streamedDepartureId:streamedDeparture.id}:{})};});
   };
   if(homeView()==='month'){
     const calendar=seasonCalendar(visible.flatMap(decorate),{setting:state.eventTdz?state.tdzSeason:null,canEdit:state.eventTdz&&Boolean(state.tdzSeason)&&can('create_race'),compactHeader:true});

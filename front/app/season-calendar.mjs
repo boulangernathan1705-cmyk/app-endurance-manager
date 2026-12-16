@@ -59,8 +59,10 @@ const TYPES = [['special', 'Événement spécial'], ['championnat', 'Championnat
 const typeLabel = type => TYPES.find(([key]) => key === type)?.[1] || '';
 // An endurance start the community streams (« Je streame ce départ », Nathan 2026-11-08): the stream's time, then the
 // start and the streamer's crew; it opens the endurance (on the other sim's site when it is there).
-const streamed = event => event.streamedBy ? streamSpan(event.streamedBy.streamTime,event.streamedBy.streamEnd) : '';
+const streamed = event => event.streamedBy ? (streamSpan(event.streamedBy.streamTime,event.streamedBy.streamEnd)||'à définir') : '';
 function streamCrew({event, departure}) {
+  const announced=event.streamedBy.calendarCrew;
+  if(announced)return [announced.crew,event.streamedBy.name,...(announced.pilots||[])].filter(Boolean).join(' · ');
   const crew = (departure.crews || []).find(item => (item.registrationIds || []).includes(event.streamedBy.id));
   const pilots = crew ? (crew.registrationIds || []).map(id => (departure.availability || []).find(reg => reg.id === id)?.name).filter(Boolean) : [event.streamedBy.name];
   return [crew && (/^\d{1,3}$/.test(crew.name) ? `Équipage ${crew.name}` : crew.name), ...pilots].filter(Boolean).join(' · ');

@@ -5,6 +5,7 @@ import {weekStart,parisDay} from '../week-days.mjs';
 import {simForEvent,GAME_CATALOGS,EVENT_TYPE_IDS} from '../../shared/catalog.mjs';
 import {raceMatches,raceFilterView,emptyRaceFilters} from '../race-filters.mjs';
 import {isStream} from '../../shared/stream.mjs';
+import {departureCalendarStreams} from '../calendar-streams.mjs';
 import {parisMonth,seasonMonths} from '../../shared/season.mjs';
 export const fusedTdzHome=()=>state.access==='member';
 const key=()=>filterStorageKey('tdz-home',{communityId:state.community?.id,userId:state.user?.id});
@@ -123,7 +124,7 @@ export function homeMatches(event,departure){
   const chosen=homeFilters(),types=[...chosen].filter(k=>k!=='mine');
   const solo=event.format==='solo',game=event.otherGame||simForEvent(event);
   const regs=(departure.availability||[]).filter(reg=>reg.status!=='unavailable');
-  const mine=regs.some(reg=>reg.mine),streamed=regs.some(reg=>reg.streamTime);
+  const mine=regs.some(reg=>reg.mine),streamed=departureCalendarStreams(departure).length>0;
   if(types.length&&!types.includes(solo?'event':game)&&!(types.includes('event')&&streamed)&&!(types.includes('stream')&&(isStream(event)||streamed||Boolean(event.details?.streamTime))))return false;
   if(chosen.has('mine')&&!mine)return false;
   return true;
@@ -136,7 +137,7 @@ export function filterHomeEvents(events){
 
 // TDZ activities (including streamed endurance starts) come before plain endurances.
 export function homePriority(event){
-  return event.format==='solo'||isStream(event)||(event.departures||[]).some(d=>(d.availability||[]).some(reg=>reg.status!=='unavailable'&&reg.streamTime))?0:1;
+  return event.format==='solo'||isStream(event)||(event.departures||[]).some(d=>departureCalendarStreams(d).length)?0:1;
 }
 
 // Group starts by Paris day, without changing the full event.
