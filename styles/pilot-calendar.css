@@ -313,3 +313,12 @@ html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .week-
   html[data-game] #app .page-head.page-head:has(> .cal-view > [data-action="tdz-home-view"]) > .cal-view > .event-filter-button {padding-inline:3px !important;font-size:10px !important;}
   html[data-game] #app .page-head.page-head:has(> .cal-view > [data-action="tdz-home-view"]) > .home-create :is(.add-menu-toggle,.add-menu-single) {width:32px;min-width:32px;}
 }
+
+/* All departures remain visible too; the same natural-height calculation handles extra rows. */
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calendar-race-line {
+  align-items:baseline; white-space:normal; overflow:visible;
+}
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calendar-time-wide {
+  display:flex; flex-wrap:wrap; gap:2px 6px; min-width:0; white-space:nowrap;
+}
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calendar-time-narrow {display:none;}
