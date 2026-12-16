@@ -1,5 +1,6 @@
 import {validateEvent, id, now} from './core.mjs';
 import {sourceSnapshot, synchronizeKnown} from './iracing-sync.mjs';
+import {GRID_SCHEDULE, IRJA_NEWS, corroboratedSlots} from './iracing-secondary.mjs';
 import {OFFICIAL_SPECIAL_SUPPLEMENTS} from './iracing-special-supplements.mjs';
 import {readIracingSource, runIracingSync, recordIracingConflict, conflictKey} from './iracing-supervision.mjs';
 
@@ -165,7 +166,7 @@ export function weekStarts(week, timesByDay) {
 const hasRealTimes = timesByDay => Object.values(timesByDay || {}).every(times => times.length <= MAX_TIMES_PER_DAY) && Object.values(timesByDay || {}).some(times => times.length);
 const isEnduranceClass = carClass => /gt3|gt4|gtp|hyp|lmp|tcr|touring|porsche|hpd|gt1|gt2|supercars|production car|audi 90/i.test(carClass || '');
 const EXCLUDED_SPECIALS = /roar|festival|runoffs|showdown|nascar/i;
-const compactName = value => normalize(value).replace(/\b(\d+)\s*(?:hours?|hrs?|h)\b/g, '$1 hour').replace(/[^a-z0-9]+/g, ' ').trim();
+const compactName = value => normalize(value).replace(/@/g,' at ').replace(/\b(\d+)\s*(?:hours?|hrs?|h)\b/g, '$1 hour').replace(/[^a-z0-9]+/g, ' ').trim();
 const includesName = (text, name) => Boolean(name) && ` ${compactName(text)} `.includes(` ${compactName(name)} `);
 const validDate = value => /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
 const validWindow = (first, last) => validDate(first) && validDate(last) && Date.parse(last) - Date.parse(first) >= 0 && Date.parse(last) - Date.parse(first) <= 30 * DAY_MS;
@@ -218,10 +219,16 @@ export function planIracingEvents(season, timestamp = Date.now(), {code = season
       Math.abs(Date.parse(onlyWeek.date_start) - Date.parse(event.date_start)) <= 7 * DAY_MS) : [];
     if (matchingSpecials.length === 1) {
       const special = matchingSpecials[0];
-      const info = {track:onlyWeek.track_name, duration:minutesFor(onlyWeek.duration_minutes) || duration};
+      const times=series.session_times_by_day;
+      // The public PDF placeholder has 48 slots/day; never treat it as a schedule.
+      const explicit=typeof series.cadence_text==='string' && /\b(?:gmt|utc)\b/i.test(series.cadence_text) &&
+        times && Object.entries(times).every(([day,hours])=>/^[0-6]$/.test(day)&&Array.isArray(hours)&&hours.every(isClock)) && hasRealTimes(times);
+      const end=Date.parse(special.date_end||special.date_start);
+      const starts=explicit ? weekStarts(onlyWeek,times).filter(start=>start>=Date.parse(special.date_start)&&start<=end+DAY_MS) : [];
+      const info = {track:onlyWeek.track_name, duration:minutesFor(onlyWeek.duration_minutes) || duration, starts};
       const previous = detailsFromSeries.get(special.slug);
       if (!previous) detailsFromSeries.set(special.slug, info);
-      else if (previous.track !== info.track || previous.duration !== info.duration) detailsFromSeries.set(special.slug, {});
+      else if (previous.track !== info.track || previous.duration !== info.duration || JSON.stringify(previous.starts)!==JSON.stringify(info.starts)) detailsFromSeries.set(special.slug, {});
       continue;
     }
     const minDrivers = Number(series.min_drivers), maxDrivers = Number(series.max_drivers);
@@ -267,13 +274,13 @@ export function planIracingEvents(season, timestamp = Date.now(), {code = season
 
   for (const event of specials) {
     const dateStart = event.date_start, dateEnd = event.date_end || dateStart;
-    if (Date.parse(dateEnd) + DAY_MS <= timestamp) continue;
+    if (Date.parse(dateEnd) + DAY_MS * 2 <= timestamp) continue;
     const details = detailsFromSeries.get(event.slug) || {};
     const hours = /\b(\d+)\s*(?:h\b|hr\b|hours?\b)/i.exec(event.name)?.[1];
     const eventSlug = slug(event.slug || cleanName(event.name));
     const thread = /^https:\/\/forums\.iracing\.com\/discussion\/(\d+)(?:\/|$)/i.exec(event.link_url || '')?.[1];
     const special = {name:event.name, slug:eventSlug, dateStart, dateEnd, thread};
-    plans.push({
+    const plan = {
       externalId:`special:${eventSlug}:${dateStart}`,
       identity:`special:${dateStart.slice(0, 4)}:${eventSlug}`,
       special, metadata:{...special, layout:details.track || event.track_name || null,
@@ -282,7 +289,9 @@ export function planIracingEvents(season, timestamp = Date.now(), {code = season
         durationMinutes:minutesFor(event.duration_minutes) || details.duration || minutesFor(Number(hours) * 60),
         eventType:'special', circuit:circuitFor(details.track, event.track_name, event.name),
         schedulePending:true, categories:knownCategories(event.name, event.car_class), departures:[{date:dateStart, time:PENDING_TIME, tbd:true}]}
-    });
+    };
+    if(details.starts?.length) applySpecialSlots(plan,details.starts,true,timestamp,['iRacing Planner (explicit UTC cadence)']);
+    plans.push(plan);
   }
   return plans;
 }
@@ -316,7 +325,7 @@ function seasonValidator(code) {
       const categories = knownCategories(name, series.car_class);
       return {
         name:series.name, category:series.category, series_id:id,
-        typical_session_duration_minutes:series.typical_session_duration_minutes, session_times_by_day:series.session_times_by_day,
+        typical_session_duration_minutes:series.typical_session_duration_minutes, session_times_by_day:series.session_times_by_day, cadence_text:series.cadence_text,
         team_racing:series.team_racing, min_drivers:series.min_drivers, max_drivers:series.max_drivers,
         driver_change_required:series.driver_change_required, car_class:series.car_class, cars:series.cars, status:series.status,
         previousFormat:inferred || old?.previousFormat,
@@ -329,7 +338,7 @@ function seasonValidator(code) {
   };
 }
 
-export const IRACING_NEWS = 'https://www.iracing.com/wp-json/wp/v2/posts?search=THIS%20WEEK&per_page=20&_fields=id,date,modified,title,content,link';
+export const IRACING_NEWS = 'https://www.iracing.com/wp-json/wp/v2/posts?per_page=50&_fields=id,date,modified,title,content,link';
 const WEEKDAYS = ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
 const decode = value => String(value || '').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
   .replace(/<[^>]+>/g, ' ').replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code))).replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&');
@@ -348,7 +357,9 @@ function articleSlots(text, dateStart, dateEnd) {
     const [, weekday, hour, minute] = match;
     if (Number(hour) > 23 || Number(minute) > 59) return;
     const dates = [];
-    for (let day = first; day <= last; day += DAY_MS) {
+    for (let day = first; day <= last + DAY_MS; day += DAY_MS) {
+      // Only midnight UTC immediately after the advertised event window is accepted.
+      if(day>last && (Number(hour)!==0 || Number(minute)!==0))continue;
       if (WEEKDAYS[new Date(day).getUTCDay()] === weekday.toLowerCase()) dates.push(day);
     }
     if (dates.length !== 1) return;
@@ -372,8 +383,9 @@ export function articleFor(posts, special) {
   const matches = posts.filter(post => {
     const title = decode(post?.title?.rendered);
     const published = Date.parse(post?.date + (post?.date?.endsWith('Z') ? '' : 'Z'));
-    if (!/\bspecial event\b/i.test(title) || published < first - 10 * DAY_MS || published >= last + DAY_MS || !Number.isFinite(published)) return false;
+    if (published < first - 10 * DAY_MS || published >= last + DAY_MS || !Number.isFinite(published)) return false;
     const content = post?.content?.rendered || '';
+    if (!/\bspecial event\b/i.test(title) && !/time\s*slot\s*#?\s*\d+\s*:/i.test(content)) return false;
     if (special.thread && new RegExp(`forums\\.iracing\\.com/discussion/${special.thread}(?:/|["'])`).test(content)) return true;
     return aliases.some(alias => compactName(alias).includes(' ') && includesName(title, alias));
   });
@@ -402,14 +414,20 @@ function addArticleToPlan(plan, article, timestamp, stale) {
     input.circuit = circuitFor(details.layout);
     metadata.layout = details.layout;
   }
-  const starts = details.starts.filter(start => start > timestamp);
-  if (!starts.length || starts.length > MAX_DEPARTURES) return;
-  plan.articleStarts = starts;
-  plan.articleComplete = details.complete;
-  plan.articleCount = details.starts.length;
-  input.schedulePending = !details.complete;
+  applySpecialSlots(plan,details.starts,details.complete,timestamp,[article.link||'iRacing official article']);
+}
+
+function applySpecialSlots(plan,allStarts,complete,timestamp,sources) {
+  const {input,metadata}=plan;
+  const starts=allStarts.filter(start=>start>timestamp);
+  if(!starts.length||starts.length>MAX_DEPARTURES||allStarts.length>MAX_DEPARTURES)return;
+  plan.articleStarts=starts;
+  plan.articleComplete=complete;
+  plan.articleCount=allStarts.length;
+  metadata.startSources=sources;
+  input.schedulePending=!complete;
   input.departures = starts.map(importDeparture);
-  if (!details.complete) {
+  if (!complete) {
     const {date,time,startsAt} = input.departures[0];
     input.departures.unshift({date,time,startsAt,tbd:true});
   }
@@ -418,7 +436,7 @@ function addArticleToPlan(plan, article, timestamp, stale) {
 function validateNews(data) {
   if (!Array.isArray(data) || data.some(post => typeof post?.date !== 'string' || typeof post.title?.rendered !== 'string'))
     throw new Error('liste d’articles invalide');
-  return data.filter(post => /special event/i.test(post.title.rendered)).map(post => ({
+  return data.filter(post => /special event/i.test(post.title.rendered) || /time\s*slot\s*#?\s*\d+\s*:/i.test(post.content?.rendered||'')).map(post => ({
     id:post.id, date:post.date, modified:post.modified, title:post.title,
     link:typeof post.link === 'string' && /^https:\/\/(?:www\.)?iracing\.com\//i.test(post.link) ? post.link : null,
     content:{rendered:(post.content?.rendered || '').slice(0, 65_000)}
@@ -544,7 +562,8 @@ export function syncIracingEvents(env, {timestamp = Date.now(), fetchImpl = fetc
     if (specialOnly) {
       const {results} = await env.DB.prepare(`SELECT name,payload FROM iracing_sync_sources WHERE name IN (
         'season:' || (SELECT json_extract(payload,'$.current') FROM iracing_sync_sources WHERE name='manifest'),
-        'season:' || (SELECT json_extract(payload,'$.next') FROM iracing_sync_sources WHERE name='manifest'))`).all();
+        'season:' || (SELECT json_extract(payload,'$.next') FROM iracing_sync_sources WHERE name='manifest'),
+        'season:' || (SELECT json_extract(payload,'$.previous') FROM iracing_sync_sources WHERE name='manifest'))`).all();
       for (const row of results) plans.push(...planIracingEvents(JSON.parse(row.payload), timestamp,{code:row.name.slice(7),supplement:true})
         .filter(plan => plan.special && Date.parse(plan.special.dateStart) <= specialCutoff));
       if (!plans.length) return {idle:true};
@@ -567,13 +586,40 @@ export function syncIracingEvents(env, {timestamp = Date.now(), fetchImpl = fetc
     }
     if (!specialOnly && !plans.length && Object.entries(sources).some(([key, state]) => key.startsWith('season:') && state.error))
       throw Object.assign(new Error(errors.join(' · ')), {sources});
+    // The same annual special can be present in two season files. Keep the richest
+    // plan, without allowing a duplicate placeholder to mask published slots.
+    const distinct=new Map();
+    for(const plan of plans){
+      const key=conflictKey(plan), old=distinct.get(key);
+      if(!old || (plan.special && (plan.metadata.status || (!old.metadata.status &&
+          ((plan.articleStarts?.length||0)>(old.articleStarts?.length||0)||(!old.input.durationMinutes&&plan.input.durationMinutes))))))distinct.set(key,plan);
+    }
+    plans.splice(0,plans.length,...distinct.values());
     const specials = plans.filter(plan => plan.special && (!scheduled || Date.parse(plan.special.dateStart) <= specialCutoff));
     if (specials.length || !specialOnly) {
       const news = await readIracingSource(env, 'articles', IRACING_NEWS, fetchImpl, validateNews, timestamp);
       const posts = observe('articles', news) || [];
       for (const plan of specials) addArticleToPlan(plan, articleFor(posts, plan.special), timestamp, Boolean(news.error));
       if (!news.error && !specialOnly) review.push(...unmatchedOfficialSpecials(posts,plans,timestamp));
-      if (specialOnly && news.error) return {sources, errors};
+      // Secondary sources are only used to fill missing hours, never override an
+      // official publication or an explicit cancellation/postponement.
+      const missing=specials.filter(plan=>!plan.articleStarts && !['cancelled','postponed'].includes(plan.metadata.status)
+        && Date.parse(plan.special.dateStart)<=specialCutoff);
+      if(missing.length && env.IRACING_SECONDARY_SOURCES==='on'){
+        const [grid,japan]=await Promise.all([
+          readIracingSource(env,'gridunion',GRID_SCHEDULE,fetchImpl,raw=>String(raw).slice(0,1500000),timestamp,{format:'text'}),
+          readIracingSource(env,'irja',IRJA_NEWS,fetchImpl,data=>{
+            if(!Array.isArray(data))throw new Error('liste iRJA invalide');
+            return data.filter(p=>/Timeslot/i.test(p.content?.rendered||'')).map(p=>({date:p.date,title:p.title,link:p.link,content:{rendered:String(p.content.rendered).slice(0,65000)}}));
+          },timestamp)
+        ]);
+        observe('gridunion',grid);observe('irja',japan);
+        if(!grid.error&&!japan.error) for(const plan of missing){
+          const matched=corroboratedSlots(grid.data,japan.data,plan.special);
+          if(matched)applySpecialSlots(plan,matched.starts,true,timestamp,matched.sources);
+        }
+      }
+      if (specialOnly && news.error && !specials.some(plan=>plan.articleStarts)) return {sources, errors};
     }
     const result = await importOfficial(env, plans, review, timestamp);
     if (!specialOnly && validSeasons.length) {
