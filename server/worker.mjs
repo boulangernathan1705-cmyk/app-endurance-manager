@@ -49,13 +49,26 @@ import {dropEmptyCommonStart, waitingMoves, askToChooseStart} from './event-depa
 // "Mes communautés": the communities where the player is a member (managers: all of them), with the address of
 // each site. A feature of the platform (not a community module): empty unless the player has several communities.
 // His permissions in all of them are read at once (server/access.mjs, membershipsPermissions).
+// The showcase (community of the main address, when that address is the platform's domain) is never one of them.
+function showcaseSlug(env) {
+  const domain = baseDomain(env);
+  try { return domain && new URL(env.APP_ORIGIN).hostname === domain ? communitySlug(env, null) : ''; } catch { return ''; }
+}
+// The communities his calendar reads, with his permissions in each: those where he has « Accès »; for a platform
+// manager (every permission everywhere), the same communities as his list (myCommunities), so that every address shows
+// him the same calendar (Nathan 2026-12-16: the TDZ events were missing from the FMT address).
+async function calendarGrants(env, actor) {
+  if (!actor.manager) return membershipsPermissions(env, actor.user.id);
+  const showcase = showcaseSlug(env);
+  return new Map((await allCommunities(env)).filter(item => item.slug !== showcase || item.discordGuildId)
+    .map(item => [item.id, {community:item, permissions:new Set(ALL_PERMISSIONS)}]));
+}
 async function myCommunities(env, actor, community, granted = null) {
   const domain = baseDomain(env);
   if (!domain || !actor.user) return [];
   const permissionsOf = granted || await membershipsPermissions(env, actor.user.id, {manager:actor.manager});
   const list = actor.manager ? await allCommunities(env) : [...permissionsOf.values()].map(item => item.community);
-  // The showcase (community of the main address, when that address is the platform's domain) is never one of them.
-  const showcase = (() => { try { return new URL(env.APP_ORIGIN).hostname === domain ? communitySlug(env, null) : ''; } catch { return ''; } })();
+  const showcase = showcaseSlug(env);
   return list.filter(item => item.slug !== showcase || item.discordGuildId).sort((x, y) => x.name.localeCompare(y.name, 'fr')).map(item => {
     const permissions = actor.manager ? new Set(ALL_PERMISSIONS) : permissionsOf.get(item.id)?.permissions || new Set();
     if (!permissions.has('access')) return null;
@@ -220,7 +233,7 @@ async function api(request, env) {
     // Authentication and community access above still run for every conditional request.
     const at=Date.now();
     // « everywhere »: the pilot's calendar (all his communities), asked by the site when he has several.
-    const granted=url.searchParams.get('everywhere')==='1'&&actor.user&&!openSite ? await membershipsPermissions(env,actor.user.id,{manager:actor.manager}) : null;
+    const granted=url.searchParams.get('everywhere')==='1'&&actor.user&&!openSite ? await calendarGrants(env,actor) : null;
     const everywhere=Boolean(granted&&[...granted.keys()].some(id=>id!==community.id));
     // The tag covers every community read, with the permissions and modules used for each.
     const tagActor=everywhere ? {...actor,permissions:new Set([...actor.permissions,...[...granted].flatMap(([id,item])=>[...item.permissions].map(permission=>`${id}:${permission}`))])} : actor;

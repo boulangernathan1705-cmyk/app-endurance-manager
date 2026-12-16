@@ -118,3 +118,15 @@ test('the main community gives the banner on every address, only among his commu
   assert.equal((await req('/api/me/home-community','PUT',{communityId:''},'pilot')).status,200);
   assert.equal((await req('/api/session','GET',null,'pilot')).data.home,null);
 });
+
+// A platform manager sees every community in his list: his calendar reads them all, on every address, even one
+// whose Discord server he is not on (Nathan 2026-12-16: the TDZ events were missing from the FMT address).
+test('the platform manager calendar reads every community of his list, on every address', async () => {
+  const {req,DB}=await setup();
+  DB.db.prepare("UPDATE memberships SET status='left' WHERE user_id=? AND community_id=?").run(ADMIN,TEST);
+  const names=(await calendar(req,'admin')).map(event=>event.name).sort();
+  assert.deepEqual(names,['Course DEV','Course TEST','Officielle']);
+  // A pilot who left that server still does not see it.
+  DB.db.prepare("UPDATE memberships SET status='left' WHERE user_id=? AND community_id=?").run(PILOT,TEST);
+  assert.deepEqual((await calendar(req,'pilot')).map(event=>event.name).sort(),['Course DEV','Officielle']);
+});
