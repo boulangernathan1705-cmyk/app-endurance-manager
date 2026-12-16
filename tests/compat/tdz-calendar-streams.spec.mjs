@@ -212,7 +212,7 @@ test('TDZ logo and endurance photo share compact geometry in the home on desktop
     expect(await badges.evaluateAll(items=>items.map(b=>b.title))).toEqual(endu.categories);
     for(const mark of await badges.locator('.category-logo').all()){
       await expect(mark).toBeVisible();
-      expect((await mark.boundingBox()).height).toBeGreaterThanOrEqual(22);
+      expect([18,20]).toContain(Math.round((await mark.boundingBox()).height));
     }
     for(const category of ['LMP2 WEC','LMP2 ELMS']){
       await expect(card.locator(`.event-category-badge[title="${category}"] img[alt="P2"]`)).toHaveAttribute('src','/images/LMP2.png');

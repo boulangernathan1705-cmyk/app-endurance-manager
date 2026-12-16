@@ -390,6 +390,8 @@ html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card.is-end
 @media(min-width:761px){
   html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card {
     --calendar-height:150px;
+    --calendar-art: min(33%, 132px);
+    --em-compact-race-panel-desktop: var(--calendar-art);
     box-sizing:border-box; height:auto !important; min-height:150px !important;
     max-height:none !important; aspect-ratio:auto; grid-template-rows:auto;
   }
@@ -406,3 +408,26 @@ html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card.is-end
   html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .week-block-facts {flex-wrap:wrap;}
   html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card > .endurance-card-head::before {z-index:0;transition:none;}
 }
+
+/* One compact header: the identity can wrap, but the duration stays top-right.
+   The weather belongs to the race schedule, not the vehicle classes. */
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calendar-card-top {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start;
+  gap:2px var(--em-space-1); white-space:normal;
+}
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calendar-card-identity {
+  display:flex; flex-wrap:wrap; align-items:center; gap:2px var(--em-space-1);
+  grid-column:1; min-width:0;
+}
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calendar-card-top .endurance-card-identity {
+  flex-wrap:wrap; white-space:normal; max-width:100%;
+}
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calendar-card-top .endurance-card-duration {
+  grid-column:2; grid-row:1; justify-self:end; margin:0; white-space:nowrap;
+}
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calendar-weather-icon {
+  width:16px; height:16px; flex:none; color:var(--em-muted);
+}
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calendar-weather-icon.is-sun { color:var(--em-record); }
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calendar-weather-icon.is-rain,
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calendar-weather-icon.is-mixed { color:var(--em-kind-iracing); }

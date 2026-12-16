@@ -556,7 +556,7 @@ main:not(.charte):has(.home-layout) { container: week-page / inline-size; }
    actual card, not the viewport. No 72px minimum on narrow desktop cards. */
 @media (min-width:761px) {
   html[data-game] #app .week-grid .week-block:is(.is-endurance,.tdz-event-artwork) {
-    --week-adaptive-panel: clamp(32px,calc(65% - 68px),140px);
+    --week-adaptive-panel: var(--calendar-art, clamp(32px,calc(65% - 68px),140px));
     --tdz-week-panel: var(--week-adaptive-panel);
     grid-template-columns: var(--week-adaptive-panel) minmax(0,1fr);
     min-height: 180px;
@@ -590,8 +590,6 @@ main:not(.charte):has(.home-layout) { container: week-page / inline-size; }
   #app .week-grid .week-block-circuit {
     display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
-  #app .week-grid .week-circuit-full { display: none; }
-  #app .week-grid .week-circuit-short { display: inline; }
   html[data-game] #app .week-grid .week-block .week-block-kind {
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
@@ -610,9 +608,5 @@ main:not(.charte):has(.home-layout) { container: week-page / inline-size; }
     #app .week-grid .week-block .week-plan-row b { font-size: 12px; }
     #app .week-grid .week-block.is-endurance .endurance-card-identity > b { font-size: 11px; }
     #app .week-grid .week-block.is-endurance .endurance-card-identity > span { font-size: 7px; letter-spacing: 0; }
-  }
-  @container (min-width: 260px) {
-    #app .week-grid .week-circuit-full { display: inline; }
-    #app .week-grid .week-circuit-short { display: none; }
   }
 }
