@@ -44,7 +44,12 @@ test('accueil',async({page})=>{
   await expect(page.locator('.home-next-box')).toContainText('6h de Spa');
   const crewLink=page.locator('.home-next-box a.home-next-go').first();
   await expect(crewLink).toHaveText('Mon équipage →');
-  if(page.viewportSize().width<=760)await expect.poll(()=>crewLink.evaluate(link=>link.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+  // Phone: the box is one line, the whole line is the link (Nathan 2026-12-15).
+  if(page.viewportSize().width<=760){
+    const line=page.locator('.home-next-box a.home-next-compact');
+    await expect(line).toHaveAttribute('href',await crewLink.getAttribute('href'));
+    await expect.poll(()=>line.evaluate(link=>link.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+  }
   await settle(page);
   await expect(page.locator('#app')).toHaveScreenshot('accueil.png');
 });

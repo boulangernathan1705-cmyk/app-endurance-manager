@@ -2,7 +2,7 @@ import {assignStreamerWaitlist, grindfestEnabled, isGrindfest, streamersOf} from
 import {normalizeTdzDetails, simForEvent} from '../shared/catalog.mjs';
 import {LEGACY_CAR_ALIASES, NAME_IN_COMMUNITY, owned, personal, registrationSelect} from './core.mjs';
 import {appearanceOf, communityFromRow, soloRacesEnabled} from './community.mjs';
-import {ALL_PERMISSIONS, memberPermissions} from './access.mjs';
+import {membershipsPermissions} from './access.mjs';
 import {OFFICIAL, canManageRegistration, isRegistrationManager} from './api-shared.mjs';
 import {canManageCrew, categoryCrewManaged} from './api-crews.mjs';
 import {isDevelopment} from './dev-environment.mjs';
@@ -72,7 +72,7 @@ function eventScopeFilter(scope, nowMs=Date.now()) {
   if (scope==='archived') return `e.last_start<=${cutoff}`;
   return '';
 }
-export async function listEvents(env, actor, game='', scope='', community, at=Date.now()) {
+export async function listEvents(env, actor, game='', scope='', community, at=Date.now(), granted=null) {
   // Bound in order: the site's community (filters), then the site's community and the player (mine). The races of the community and the official races (iRacing's ones
   // where the community shows the iRacing calendar); on an official race, the entries and crews of every
   // community the player is a member of, never of the others.
@@ -83,14 +83,9 @@ export async function listEvents(env, actor, game='', scope='', community, at=Da
   const rows = (await env.DB.prepare(`SELECT e.* FROM events e${where} ORDER BY e.created_at DESC, e.id DESC`).bind(community.id).all()).results;
   if (!rows.length) return [];
   // Discord membership alone must not expose another community's crews after site access is withdrawn.
+  // granted: the pilot's permissions per community, already read for his calendar (membershipsPermissions).
   const otherPermissions = new Map();
-  if (player) {
-    const memberships = (await env.DB.prepare(`SELECT c.*,m.discord_roles,m.discord_admin FROM communities c JOIN memberships m ON m.community_id=c.id WHERE m.user_id=? AND m.status='member'`).bind(player).all()).results || [];
-    for (const membership of memberships) {
-      const permissions = actor.manager ? new Set(ALL_PERMISSIONS) : await memberPermissions(env, communityFromRow(membership), membership);
-      if (permissions.has('access')) otherPermissions.set(membership.id, permissions);
-    }
-  }
+  if (player) for (const [communityId, item] of granted || await membershipsPermissions(env, player, {manager:actor.manager})) otherPermissions.set(communityId, item.permissions);
   const accessible = JSON.stringify([...otherPermissions.keys()]);
   const mine = column => `${column} IN (SELECT ? UNION SELECT value FROM json_each(?))`;
   // The entries, crews and names of these races only, by race id (the events index, not the history), all at once:
@@ -206,4 +201,26 @@ function hidePassword(event, actor) {
   if (entered) return event;
   const {password, ...details} = event.details;
   return {...event, details};
+}
+
+// Vision pilote: one calendar on every address, made of the races of every community where the pilot has « Accès »
+// (each read with his permissions there, never more), plus the official races once. Each race of a community carries
+// its site (badge, address); an official race keeps the copy of the open address. Nothing is read for the communities
+// he does not belong to. granted: membershipsPermissions of the pilot.
+export async function listPilotCalendar(env, actor, game, scope, community, at, granted, siteOf) {
+  const others = [...granted.values()].filter(item => item.community.id !== community.id);
+  const lists = await Promise.all([
+    listEvents(env, actor, game, scope, community, at, granted),
+    ...others.map(item => listEvents(env, {...actor, permissions:item.permissions}, game, scope, item.community, at, granted))
+  ]);
+  const sites = [community, ...others.map(item => item.community)].map(siteOf);
+  const seen = new Set(), events = [];
+  lists.forEach((list, index) => {
+    for (const event of list) {
+      if (seen.has(event.id)) continue;
+      seen.add(event.id);
+      events.push(event.official ? event : {...event, site:sites[index]});
+    }
+  });
+  return events;
 }

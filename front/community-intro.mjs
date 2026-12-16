@@ -43,3 +43,34 @@ export function introduceCommunitiesOnce(communityName = '', communityCount = 0,
   if (seen()) { markSeen(); return; }
   showCommunityIntro({forced:true, communityName});
 }
+
+// Vision pilote: the first time a pilot of several communities signs in, he chooses his main community (its banner and
+// its colour on every address). Asked until he chooses; he changes it later with ★ in his account menu.
+export function askHomeCommunity(communities = []) {
+  const list = communities.filter(item => item.id && item.member !== false);
+  if (list.length < 2 || document.querySelector('[data-home-choice]')) return;
+  const mark = item => item.logoUrl ? `<img class="account-community-logo" src="${esc(item.logoUrl)}" alt="">` : `<span class="account-community-logo is-short">${esc(String(item.shortName || item.name).slice(0, 4))}</span>`;
+  const overlay = document.createElement('div');
+  overlay.className = 'community-intro-overlay';
+  overlay.dataset.homeChoice = 'true';
+  overlay.innerHTML = `<section class="community-intro home-choice" role="dialog" aria-modal="true" aria-labelledby="home-choice-title">
+    <h2 id="home-choice-title">Ta communauté principale</h2>
+    <p>Sa bannière et sa couleur sur tout le site. Ton calendrier montre toujours toutes tes communautés.</p>
+    <div class="home-choice-list">${list.map(item => `<button type="button" class="home-choice-button" data-home-pick="${esc(item.id)}">${mark(item)}<strong>${esc(item.name)}</strong></button>`).join('')}</div>
+    <p class="community-intro-foot">Modifiable à tout moment : menu du compte, ★ à côté d’une communauté.</p>
+  </section>`;
+  overlay.addEventListener('click', async event => {
+    const pick = event.target.closest('[data-home-pick]');
+    if (!pick) return;
+    overlay.querySelectorAll('button').forEach(button => { button.disabled = true; });
+    try {
+      const response = await fetch('/api/me/home-community', {method:'PUT', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body:JSON.stringify({communityId:pick.dataset.homePick})});
+      if (response.ok) { location.reload(); return; }
+    } catch {}
+    overlay.querySelectorAll('button').forEach(button => { button.disabled = false; });
+  });
+  // A choice is needed: Escape does not close it.
+  overlay.addEventListener('keydown', event => { if (event.key === 'Escape') event.stopPropagation(); });
+  document.body.append(overlay);
+  overlay.querySelector('[data-home-pick]')?.focus();
+}

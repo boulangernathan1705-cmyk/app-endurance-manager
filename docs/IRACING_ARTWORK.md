@@ -68,6 +68,8 @@ Sources : [catalogue iRacing](https://www.iracing.com/tracks/), [catalogue commu
 | iracing-oran-park | [Capture](https://commons.wikimedia.org/wiki/File:Oran_Park_1992.jpg) | Photo libre Wikimedia Commons |
 | iracing-paul-ricard | [Capture](https://commons.wikimedia.org/wiki/File:Pescarolo_6h.jpg) | Photo libre Wikimedia Commons |
 | iracing-phillip-island | [Capture](https://commons.wikimedia.org/wiki/File:Phillip_Island_Aerial_View.jpg) | Photo libre Wikimedia Commons |
+| iracing-phoenix | [Capture](https://commons.wikimedia.org/wiki/File:Avondale-Phoenix_International_Raceway.jpg) | Photo libre Wikimedia Commons |
+| iracing-new-hampshire | [Capture](https://commons.wikimedia.org/wiki/File:New_Hampshire_Motor_Speedway_%2848600360277%29.jpg) | Photo libre Wikimedia Commons |
 | iracing-portland | [Capture](https://commons.wikimedia.org/wiki/File:Portland_International_Raceway_USGS.jpeg) | Photo libre Wikimedia Commons |
 | iracing-rudskogen | [Capture](https://commons.wikimedia.org/wiki/File:Rudskogen2018_pr_27.jpg) | Photo libre Wikimedia Commons |
 | iracing-sachsenring | [Capture](https://commons.wikimedia.org/wiki/File:Aerial_image_of_Sachsenring_%28view_from_the_southwest%29.jpg) | Photo libre Wikimedia Commons |
@@ -166,6 +168,8 @@ Les références officielles du tableau ne sont pas utilisées. Les photos réel
 - iracing-oran-park: [Oran Park 1992.jpg](https://commons.wikimedia.org/wiki/File:Oran_Park_1992.jpg) — Plasticyabby3, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0).
 - iracing-paul-ricard: [Pescarolo 6h.jpg](https://commons.wikimedia.org/wiki/File:Pescarolo_6h.jpg) — Aurélien Vialatte, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0).
 - iracing-phillip-island: [Phillip Island Aerial View.jpg](https://commons.wikimedia.org/wiki/File:Phillip_Island_Aerial_View.jpg) — Tom Reynolds from Melbourne, Australia, [CC BY 2.0](https://creativecommons.org/licenses/by/2.0).
+- iracing-phoenix: [Avondale-Phoenix International Raceway.jpg](https://commons.wikimedia.org/wiki/File:Avondale-Phoenix_International_Raceway.jpg) — Marine 69-71, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0).
+- iracing-new-hampshire: [New Hampshire Motor Speedway (48600360277).jpg](https://commons.wikimedia.org/wiki/File:New_Hampshire_Motor_Speedway_%2848600360277%29.jpg) — grassrootsgroundswell, [CC BY 2.0](https://creativecommons.org/licenses/by/2.0).
 - iracing-portland: [Portland International Raceway USGS.jpeg](https://commons.wikimedia.org/wiki/File:Portland_International_Raceway_USGS.jpeg) — USGS, [Public domain](https://creativecommons.org/publicdomain/mark/1.0/).
 - iracing-rudskogen: [Rudskogen2018 pr 27.jpg](https://commons.wikimedia.org/wiki/File:Rudskogen2018_pr_27.jpg) — Micke Fransson, Teambild, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0).
 - iracing-sachsenring: [Aerial image of Sachsenring (view from the southwest).jpg](https://commons.wikimedia.org/wiki/File:Aerial_image_of_Sachsenring_(view_from_the_southwest).jpg) — Carsten Steger, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0).

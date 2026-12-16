@@ -50,7 +50,7 @@ const race={name:'6h SPA',circuit:'spa',categories:['Hypercar','GT3'],departures
 const kinds=async (req,actor)=>(await req('/api/notifications','GET',null,actor)).data.notifications.map(item=>item.kind);
 
 test('the pilots of a start and of a crew are told what happens, never the one who does it', async () => {
-  const {req,login,env}=harness();
+  const {req,login,env,DB}=harness();
   await login(ADMIN,'admin','Orga');await login(PILOT,'pilot','Alice');await login(MATE,'mate','Bob');
   assert.equal((await req('/api/events','POST',race,'admin')).status,201);
   let event=(await req('/api/events','GET',null,'admin')).data.events[0];
@@ -103,8 +103,14 @@ test('the pilots of a start and of a crew are told what happens, never the one w
   event=(await req('/api/events','GET',null,'admin')).data.events[0];
   assert.equal((await req(`/api/events/${event.id}`,'DELETE',{version:event.version},'admin')).status,200);
   assert.equal((await kinds(req,'pilot'))[0],'race_deleted');
-  // Another community's site never shows them (its races are private).
+  // Vision pilote: one bell on every address. On another of his communities' sites, they are there too.
   env.COMMUNITY='commu-test';
+  assert.equal((await kinds(req,'pilot'))[0],'race_deleted');
+  // Seen from this other site, a notification of his first community leads to its address.
+  const there=(await req('/api/notifications','GET',null,'pilot')).data.notifications[0];
+  assert.ok(there.site?.url && there.site.shortName);
+  // Without « Accès » in a community, its notifications never show, whatever the address.
+  DB.db.prepare("UPDATE community_role_permissions SET permissions='[]' WHERE community_id=?").run(DEV);
   assert.deepEqual(await kinds(req,'pilot'),[]);
   assert.equal((await req('/api/notifications','GET',null,'guest')).status,401);
 });
@@ -138,7 +144,8 @@ test('unread count reuses complete visible lists but includes older unread notif
     return r.data.notifications;
   }
   await check(0,0,0);
-  // An unrelated private notification must not affect the count.
+  // A notification of a community where he has no « Accès » must not affect the count.
+  DB.db.prepare("UPDATE community_role_permissions SET permissions='[]' WHERE community_id=?").run(TEST);
   insert.run('hidden',PILOT,TEST,0,999,null);
   // An official notification from another community remains visible.
   insert.run('official',PILOT,TEST,1,1,null);

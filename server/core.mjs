@@ -90,6 +90,8 @@ async function identity(request, env) {
     user = publicUser(row);
     // The explanation of communities, already read by this account (migration 0041).
     if (user) user.communityIntroSeen = Boolean(row.community_intro_seen);
+    // His main community (migration 0120): its banner on every address.
+    if (user) user.homeCommunityId = row.home_community_id || '';
     if (row && row.session_expires_at < now() + (SESSION_DAYS - 1) * DAY) return {user, renew:() => renewSession(request, env, tokenHash, raw)};
   }
   return {user};

@@ -186,8 +186,9 @@ test('TDZ agenda groups Paris days, uses one filter bar and ignores obsolete adv
   await page.goto('/lmu/#accueil');
   const list=page.locator('.tdz-agenda'),days=list.locator('.tdz-agenda-day[data-day]');
   await expect(days).toHaveCount(2);
-  await expect(page.getByRole('button',{name:'Events TDZ',exact:true})).toHaveAttribute('aria-pressed','true');
-  await expect(page.getByRole('button',{name:'Tout',exact:true})).toHaveAttribute('aria-pressed','false');
+  // Vision pilote: a pilot of several communities sees his whole calendar by default (no implicit « Events TDZ »).
+  await expect(page.getByRole('button',{name:'Events TDZ',exact:true})).toHaveAttribute('aria-pressed','false');
+  await expect(page.getByRole('button',{name:'Tout',exact:true})).toHaveAttribute('aria-pressed','true');
   await expect(days.first()).toHaveAttribute('data-day','2090-10-13');
   await expect(days.last()).toHaveAttribute('data-day','2090-10-14');
   await expect(days.first().locator('.event-card')).toHaveCount(1);
@@ -207,7 +208,8 @@ test('TDZ agenda groups Paris days, uses one filter bar and ignores obsolete adv
     else {expect(card.y).toBeGreaterThan(heading.y);expect(card.width/row.width).toBeGreaterThan(.95);}
     expect(await list.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
   }
-  await expect(page.locator('[data-action="home-advanced-toggle"]')).toHaveCount(0);
+  // « Tout » by default (several communities): the endurance filters are offered.
+  await expect(page.locator('[data-action="home-advanced-toggle"]')).toHaveCount(1);
   await page.getByRole('button',{name:'Endurance LMU',exact:true}).click();
   await expect(list.locator('.event-card')).toHaveCount(0);
   await page.getByRole('button',{name:'Tout',exact:true}).click();

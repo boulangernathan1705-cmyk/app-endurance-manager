@@ -5,7 +5,7 @@ import {isSolo,ANY_CATEGORY,soloCounts,eventCircuitName} from './solo.mjs';
 import {raceHourLabel,raceEndLabel,raceDayGroups,LONG_RACE_HOURS} from '../timeline.mjs';
 import {shortDateLabel,timeLabel,weekdayLabel} from '../dates.mjs';
 import {durationLabel,eventMinutes,driverChangeRequired} from '../../shared/duration.mjs';
-import {isAdmin,state,esc,pilotNameTip,button,carPreferenceChoices,registrationCarLabel,renderAvailabilityTimeline,notifyRender,logo,categories,communityTag,entryCommunities,communityChoice} from './core.mjs';
+import {isAdmin,state,esc,pilotNameTip,button,carPreferenceChoices,registrationCarLabel,renderAvailabilityTimeline,notifyRender,logo,categories,communityTag,entryCommunities,communityChoice,linkEventId} from './core.mjs';
 import {getLocale} from '../i18n.mjs';
 import {timeInput,endBefore} from './solo-form-fields.mjs';
 import {streamSpan,streamUrl} from '../../shared/stream.mjs';
@@ -30,11 +30,15 @@ export async function enterInOneClick(event,departure,api){
 export function needsCommunityChoice(event,departure,stateDraft){
   return Boolean(event.official&&state.user&&!stateDraft.id&&!stateDraft.forOther&&stateDraft.mode!=='category'&&!stateDraft.communityId&&entryCommunities().length>1&&!ownRegistrations(departure).length);
 }
-function renderCommunityStep(departure){
-  return `<form class="form-section registration-form registration-stepper" data-kind="registration" data-departure="${departure.id}" data-step="0">
+// Vision pilote: nothing is chosen for him. Opened from a link of a community's Discord (the race's address), that
+// community is ticked and he confirms it.
+function renderCommunityStep(departure,stateDraft){
+  const suggested=entryCommunities().find(item=>item.id===stateDraft.suggestedCommunityId);
+  const help=suggested?`Tu viens du Discord ${suggested.shortName||suggested.name} : confirme ou change.`:'Course officielle : chaque pilote y court avec l’une de ses communautés, et rejoint les équipages de celle-ci.';
+  return `<form class="form-section registration-form registration-stepper" data-kind="registration" data-departure="${departure.id}" data-step="0"${suggested?` data-selected-community="${esc(suggested.id)}"`:''}>
 <p class="registration-step-label">Étape 1 · Communauté</p>
-${communityChoice(entryCommunities(),{action:'registration-community',attrs:`data-departure="${departure.id}"`,help:'Course officielle : chaque pilote y court avec l’une de ses communautés, et rejoint les équipages de celle-ci.'})}
-<div class="registration-step-nav">${button('registration-community-confirm','Continuer',`data-departure="${departure.id}" disabled`,'primary-button registration-next')}</div>
+${communityChoice(entryCommunities(),{action:'registration-community',attrs:`data-departure="${departure.id}"`,selected:suggested?.id||'',help})}
+<div class="registration-step-nav">${button('registration-community-confirm','Continuer',`data-departure="${departure.id}"${suggested?'':' disabled'}`,'primary-button registration-next')}</div>
 </form>`;
 }
 // Community of the entry, above its first step (changeable until it is saved).
@@ -49,7 +53,10 @@ export function draftFor(departure) {
   if (!state.drafts[departure.id]) {
     const mine=ownRegistration(departure);
     state.drafts[departure.id]=mine ? registrationDraft(mine) : {name:state.user?.name?.slice(0,32)||state.pilotName,category:'',cars:[],carAny:false,status:'',preferredPilot:'',soloDriver:false,id:null,version:null,forOther:false};
-    if(!mine&&state.user&&entryCommunities().some(community=>community.id===state.community?.id))state.drafts[departure.id].communityId=state.community.id;
+    // One community: it is his. Several: he chooses (the address's one ticked when he came from its Discord link).
+    const choices=entryCommunities(),here=choices.some(community=>community.id===state.community?.id);
+    if(!mine&&state.user&&here&&choices.length===1)state.drafts[departure.id].communityId=state.community.id;
+    else if(!mine&&state.user&&here&&linkEventId===state.currentEventId)state.drafts[departure.id].suggestedCommunityId=state.community.id;
   }
   return state.drafts[departure.id];
 }
@@ -265,7 +272,7 @@ if(typeof document!=='undefined')document.addEventListener('change',event=>{
   const box=event.target.closest?.('[data-registration-stream]');if(box)syncStreamDraft(box);
 });
 export function renderSteppedRegistration(event,departure,stateDraft=draftFor(departure)) {
-  if(needsCommunityChoice(event,departure,stateDraft))return renderCommunityStep(departure);
+  if(needsCommunityChoice(event,departure,stateDraft))return renderCommunityStep(departure,stateDraft);
   if(isSolo(event))return renderSoloStepper(event,departure,stateDraft);
   const last=lastRegistrationStep(event,departure,stateDraft);
   const duration=event.durationHours||6,step=registrationStep(stateDraft,last);

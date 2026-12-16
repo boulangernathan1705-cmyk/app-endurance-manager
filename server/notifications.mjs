@@ -2,6 +2,8 @@
 // he is entered in. Only players with a Discord account are told, never the one who did the action, and a
 // notification never stops the action itself (an error is only written to the logs).
 import {id, now, fail, json} from './core.mjs';
+import {membershipsPermissions} from './access.mjs';
+import {communityUrl} from './community.mjs';
 
 const KEEP_DAYS = 30;
 const LIST_SIZE = 30;
@@ -53,27 +55,38 @@ export async function notify(env, recipients, kind, event, {departure = null, sk
   }
 }
 
-// Seen on this community's site: its own notifications and those of the official races (common to every community).
-const VISIBLE = "user_id=? AND (community_id=? OR official=1) AND (kind NOT IN ('event_review','event_review_reply') OR EXISTS(SELECT 1 FROM communities c WHERE c.id=notifications.community_id AND json_extract(c.modules,'$.eventReviews')=1))";
+// One bell for the pilot, whatever the address: the notifications of every community where he has « Accès » (and
+// of the official races). Those of another community link to its address and carry its short name.
+const VISIBLE = "user_id=? AND (community_id IN (SELECT value FROM json_each(?)) OR official=1) AND (kind NOT IN ('event_review','event_review_reply') OR EXISTS(SELECT 1 FROM communities c WHERE c.id=notifications.community_id AND json_extract(c.modules,'$.eventReviews')=1))";
+
+async function pilotSites(env, actor, community) {
+  const sites = new Map([[community.id, null]]);
+  for (const [communityId, {community:item}] of await membershipsPermissions(env, actor.user.id, {manager:actor.manager})) {
+    if (communityId !== community.id) sites.set(communityId, {url:communityUrl(env, item), shortName:item.shortName || item.name});
+  }
+  return sites;
+}
 
 export async function notificationsApi(path, method, env, actor, community) {
   if (path !== '/api/notifications' && path !== '/api/notifications/read') return null;
   if (!actor.user) fail(401, 'Connecte-toi avec Discord pour voir tes notifications.');
+  const sites = await pilotSites(env, actor, community), ids = JSON.stringify([...sites.keys()]);
   if (path === '/api/notifications' && method === 'GET') {
-    const rows = await all(env, `SELECT id, kind, event_id, data, created_at, read_at FROM notifications WHERE ${VISIBLE} ORDER BY created_at DESC, rowid DESC LIMIT ${LIST_SIZE}`, actor.user.id, community.id);
+    const rows = await all(env, `SELECT id, community_id, official, kind, event_id, data, created_at, read_at FROM notifications WHERE ${VISIBLE} ORDER BY created_at DESC, rowid DESC LIMIT ${LIST_SIZE}`, actor.user.id, ids);
     const items = rows.map(row => {
         let data = {};
         try { data = JSON.parse(row.data || '{}'); } catch {}
-        return {id:row.id, kind:row.kind, eventId:row.event_id, createdAt:row.created_at, read:row.read_at != null, ...data};
+        const site = row.official ? null : sites.get(row.community_id);
+        return {id:row.id, kind:row.kind, eventId:row.event_id, createdAt:row.created_at, read:row.read_at != null, ...data, ...(site ? {site} : {})};
       });
     // A non-full page is the complete visible list. Only a full page may hide older unread items.
     const unread = rows.length < LIST_SIZE ? rows.filter(row => row.read_at == null).length
-      : (await env.DB.prepare(`SELECT COUNT(*) AS n FROM notifications WHERE ${VISIBLE} AND read_at IS NULL`).bind(actor.user.id, community.id).first())?.n || 0;
+      : (await env.DB.prepare(`SELECT COUNT(*) AS n FROM notifications WHERE ${VISIBLE} AND read_at IS NULL`).bind(actor.user.id, ids).first())?.n || 0;
     return json({unread:Number(unread), notifications:items});
   }
   if (path === '/api/notifications/read' && method === 'POST') {
     // Opening the bell: everything shown is read.
-    await env.DB.prepare(`UPDATE notifications SET read_at=? WHERE ${VISIBLE} AND read_at IS NULL`).bind(now(), actor.user.id, community.id).run();
+    await env.DB.prepare(`UPDATE notifications SET read_at=? WHERE ${VISIBLE} AND read_at IS NULL`).bind(now(), actor.user.id, ids).run();
     return json({ok:true});
   }
   fail(404, 'Action introuvable.');

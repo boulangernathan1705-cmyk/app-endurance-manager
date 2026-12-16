@@ -45,7 +45,8 @@ function conflictMarkup(item) {
     <button type="button" class="secondary-button" data-iracing-control="resolve" data-decision="keep" data-key="${esc(item.source_key)}"
       data-revision="${item.updated_at}">${item.event_id ? 'Conserver les valeurs actuelles' : 'Clore le signalement'}</button>
     <button type="button" class="secondary-button" data-iracing-control="later">Décider plus tard</button></div>
-    ${item.event_id && !item.canApply ? '<p class="members-help">Une vérification dans la fiche course est nécessaire avant d’appliquer ces changements.</p>' : ''}
+    ${item.event_id && !item.canApply ? `<p class="members-help">${entries.some(entry => entry.field === 'circuit' && entry.reason === 'unknown')
+      ? 'Ce circuit n’est pas encore dans le catalogue du site.' : 'Une vérification dans la fiche course est nécessaire avant d’appliquer ces changements.'}</p>` : ''}
     </details>`;
 }
 

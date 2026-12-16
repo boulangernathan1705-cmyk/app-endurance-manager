@@ -1,5 +1,18 @@
 # Nouveautés d'Endurance Manager
 
+## v3.0.8 — 16 décembre 2026
+
+### ✨ Nouveautés
+
+- **Calendrier** : si tu es dans plusieurs communautés, un seul calendrier les réunit toutes, avec un badge par communauté. Tu choisis ta communauté principale dans le menu du compte.
+- **Calendrier** : un cadre « Officielle » sur les courses officielles.
+
+### ✨ Améliorations
+
+- **Calendrier** : haut plus compact sur téléphone, filtres sur une seule ligne.
+- **iRacing** : New Hampshire et Phoenix ajoutés. La saison qui se termine reste suivie, et le suivi dit quand les courses de la nouvelle saison ne sont pas encore publiées.
+- **iRacing** : horaires des Special Events mieux récupérés depuis les annonces officielles.
+
 ## v3.0.7 — 15 décembre 2026
 
 ### ✨ Nouveautés

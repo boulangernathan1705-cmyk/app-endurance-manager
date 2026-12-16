@@ -33,10 +33,9 @@ export function raceMatches(event,filters,{communityId='',now=Date.now(),archive
   event=raceFilterView(event,filters,{communityId});
   const departures=(event.departures||[]).filter(d=>archived||!Number.isFinite(Number(d.startsAt))||Number(d.startsAt)>now);
   if(filters.communities.length){
-    // A race of the site's community, or an official race with an entry or a crew of a chosen community.
-    const chosen=new Set(filters.communities);
-    const ok=event.official?departures.some(departure=>(departure.availability||[]).some(reg=>reg.status!=='unavailable'&&chosen.has(entryCommunityId(reg,communityId)))||(departure.crews||[]).some(crew=>chosen.has(entryCommunityId(crew,communityId)))):chosen.has(communityId);
-    if(!ok)return false;
+    // Vision pilote: a race of a chosen community (its site in the pilot's calendar). An official race is common to
+    // every community: never hidden by this filter, only its entries and crews are narrowed (raceFilterView).
+    if(!event.official&&!filters.communities.includes(event.site?.id||communityId))return false;
   }
   if(filters.types.length&&!filters.types.some(type=>type==='official'?event.official:(event.eventType||'private')===type))return false;
   if(filters.categories.length&&!(event.categories||[]).some(category=>filters.categories.includes(category)))return false;
