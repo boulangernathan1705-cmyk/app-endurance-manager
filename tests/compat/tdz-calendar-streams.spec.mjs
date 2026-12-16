@@ -189,6 +189,7 @@ test('TDZ logo and endurance photo share compact geometry in the home on desktop
   const measure=async scope=>scope.locator('.calendar-universal-card').evaluateAll(cards=>cards.map(card=>({height:card.getBoundingClientRect().height,overflow:card.scrollWidth-card.clientWidth,art:card.querySelector('.endurance-card-head,.week-block-head').getBoundingClientRect().height,body:card.clientHeight})));
   const verify=measurements=>{expect(measurements.length).toBe(3);expect(new Set(measurements.map(m=>m.height)).size).toBe(1);for(const item of measurements){expect(item.overflow).toBeLessThanOrEqual(1);expect(item.art).toBeCloseTo(item.body,0);}};
   const weekMeasures=await measure(page.locator('.week-grid'));verify(weekMeasures);
+  expect(await enduWeek.locator('.week-block-facts').evaluate(el=>getComputedStyle(el).borderTopWidth)).toBe('0px');
   await expect(enduWeek.locator('.calendar-stream-line')).toBeHidden();
   const categoryClips=await enduWeek.locator('.calendar-card-categories .event-category-badge:visible').evaluateAll(badges=>badges.map(b=>b.scrollWidth-b.clientWidth));
   expect(categoryClips.every(n=>n<=1)).toBe(true);
@@ -203,6 +204,7 @@ test('TDZ logo and endurance photo share compact geometry in the home on desktop
   await expect(streamList.locator('.week-stream-link')).toBeVisible();
   await expect(list.locator('img.event-access-logo')).toHaveAttribute('src','/images/event-access/safe-lmu.png');
   const listMeasures=await measure(page.locator('.tdz-agenda'));verify(listMeasures);
+  expect(await page.locator('.tdz-agenda .calendar-universal-card.is-endurance .week-block-facts').evaluate(el=>getComputedStyle(el).borderTopWidth)).toBe('0px');
   if(mobile)expect(listMeasures[0].height).toBe(weekMeasures[0].height);
   if(info.project.name.startsWith('chromium')||info.project.name.startsWith('android'))await list.screenshot({path:info.outputPath('tdz-list.png')});
   const tap=async card=>{
@@ -219,4 +221,49 @@ test('TDZ logo and endurance photo share compact geometry in the home on desktop
   await tap(page.locator('.week-block.is-endurance'));
   await expect(page.locator('.race-header h1')).toContainText(endu.name);
   expect(errors).toEqual([]);
+});
+
+
+// The mobile unified header must not reserve a creation slot for ordinary pilots.
+for(const canCreate of [false,true])test(`compact calendar toolbar with creation=${canCreate}`,async({page})=>{
+  await page.clock.setFixedTime(new Date('2026-12-16T10:00:00Z'));
+  await page.route('**/api/**',route=>{
+    const url=new URL(route.request().url());let data={ok:true};
+    if(url.pathname==='/api/session')data={user:{id:'111111111111111111',name:'Nathan',communityIntroSeen:true},access:'member',permissions:['access','endurance','solo_open',...(canCreate?['create_race']:[])],soloRaces:true,eventTdz:true,eventTypes:['OPEN','SAFE'],tdzSeason:{start:'2026-11',months:12,version:1},community:{id:'tdz',slug:'tdz',name:'TDZ',appearance:{}},communities:[]};
+    else if(['/api/events','/api/races'].includes(url.pathname))data={events:[]};
+    else if(url.pathname.includes('notifications'))data={notifications:[],unread:0};
+    return route.fulfill({json:data});
+  });
+  await page.addInitScript(()=>{localStorage.setItem('endurance_manager_locale','fr');document.cookie='em_sim=lmu; Path=/';});
+  await page.setViewportSize({width:390,height:900});
+  await page.goto('/lmu/#accueil');
+  for(const width of [390,320]){
+    await page.setViewportSize({width,height:900});
+    for(const view of ['Semaine','Liste','Mois']){
+      await page.getByRole('button',{name:view,exact:true}).click();
+      const head=page.locator('.page-head').filter({has:page.locator('[data-action="tdz-home-view"]')});
+      const tabs=head.locator('.cal-view'),period=head.locator(view==='Mois'?'.cal-tabs':'.week-nav'),create=head.locator('.home-create');
+      await expect(tabs).toBeVisible();await expect(period).toBeVisible();
+      await expect(tabs.locator('button')).toHaveText(['Semaine','Mois','Liste']);
+      expect(await tabs.locator('button').evaluateAll(buttons=>buttons.every(b=>b.scrollWidth<=b.clientWidth+1))).toBe(true);
+      await expect(create).toHaveCount(canCreate?1:0);
+      const a=await tabs.boundingBox(),b=await period.boundingBox();
+      expect(Math.abs(a.y+a.height/2-b.y-b.height/2)).toBeLessThan(3);
+      expect(a.x+a.width).toBeLessThanOrEqual(b.x+1);
+      expect(b.x+b.width).toBeLessThanOrEqual(width+1);
+      if(canCreate){const c=await create.boundingBox();expect(b.x+b.width).toBeLessThanOrEqual(c.x+1);expect(Math.abs(c.y+c.height/2-b.y-b.height/2)).toBeLessThan(3);}
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+      if(view!=='Mois'){
+        await head.getByRole('button',{name:'Semaine suivante',exact:true}).click();
+        await expect(head.locator('.week-label')).toContainText('La semaine prochaine');
+        await head.getByRole('button',{name:'Revenir à cette semaine',exact:true}).click();
+        await expect(head.locator('.week-label')).toContainText('Cette semaine');
+      }else{
+        const selected=head.locator('.cal-month.on');await expect(selected).toBeVisible();
+        const previous=await selected.getAttribute('data-month');
+        await head.getByRole('button',{name:'Mois suivant',exact:true}).click();
+        await expect(selected).not.toHaveAttribute('data-month',previous);
+      }
+    }
+  }
 });

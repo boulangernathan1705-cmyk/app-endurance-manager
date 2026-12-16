@@ -178,7 +178,7 @@ function seasonPanel(months) {
 
 // The months for the page's head, and the body: grid, chosen day, undated events. events: the filtered events, upcoming and past.
 // setting: the season (EVENT TDZ); without it, the calendar quarter (endurances).
-export function seasonCalendar(events, {mineOnly = false, canEdit = false, setting = state.tdzSeason} = {}) {
+export function seasonCalendar(events, {mineOnly = false, canEdit = false, setting = state.tdzSeason, compactHeader = false} = {}) {
   const months = calendarMonths(setting), list = mineOnly ? events.filter(event => mySituation(event, {includePast:true})) : events;
   const byDay = entries(list), count = month => [...byDay.entries()].filter(([date]) => date.startsWith(month)).reduce((sum, [, items]) => sum + items.length, 0);
   const tabs = months.map(month => `<button type="button" class="cal-month${month === state.calendarMonth ? ' on' : ''}" data-action="cal-month" data-month="${month}" aria-pressed="${month === state.calendarMonth}"><span class="cal-long">${monthName(month).replace(/^./, letter => letter.toUpperCase())}</span><span class="cal-short">${monthName(month, true).replace(/^./, letter => letter.toUpperCase())}</span> <small>${count(month) || '–'}</small></button>`).join('');
@@ -190,8 +190,10 @@ export function seasonCalendar(events, {mineOnly = false, canEdit = false, setti
   const selected = chosenDay(state.calendarMonth, byDay), day = byDay.get(selected) || [];
   const side = `<aside class="cal-side" aria-label="${esc(dayTitle(selected))}"><h3 tabindex="-1">${esc(dayTitle(selected))}</h3>${day.length ? day.map(entryHtml).join('') : '<p class="cal-none">Rien ce jour-là.</p>'}${later.length ? `<h3 class="cal-later-title">Date à confirmer <small>${later.length}</small></h3>${later.map(event => entryHtml({event, departure:event.departures?.[0] || {id:'', time:''}})).join('')}` : ''}</aside>`;
   // The months go up in the page's head, on the line of the other choices (Nathan 2026-11-07: more room for the month).
-  const head = `<div class="cal-tabs" role="group" aria-label="Mois">${shift(-1, 'Mois précédent')}<div class="cal-months">${tabs}</div>${shift(1, 'Mois suivant')}${canEdit ? button('cal-season-edit', 'Saison', `aria-expanded="${Boolean(state.calendarSeasonOpen)}"`, 'link-button cal-season-button') : ''}</div>`;
+  const seasonButton=canEdit?button('cal-season-edit', 'Saison', `aria-expanded="${Boolean(state.calendarSeasonOpen)}"`, 'link-button cal-season-button'):'';
+  const head = `<div class="cal-tabs" role="group" aria-label="Mois">${shift(-1, 'Mois précédent')}<div class="cal-months">${tabs}</div>${shift(1, 'Mois suivant')}${seasonButton}</div>`;
   return {head, body:`<div class="cal">
+${compactHeader&&seasonButton?`<div class="cal-season-mobile">${seasonButton}</div>`:''}
 ${canEdit && state.calendarSeasonOpen ? seasonPanel(months) : ''}
 <div class="cal-body"><div class="cal-main">${grid(state.calendarMonth, byDay, selected)}
 ${legend || list.some(mySituation) ? `<div class="cal-legend">${legend}${list.some(event => mySituation(event)) ? '<span class="cal-legend-me"><b>✓</b> Tu es inscrit</span>' : ''}</div>` : ''}</div>${side}</div>
