@@ -202,7 +202,7 @@ export function supplementSpecialEvents(events, code) {
 }
 
 // Races to create from one season file of the schedule, from `now` on.
-export function planIracingEvents(season, timestamp = Date.now(), {code = season?.season?.code, review = [], supplement = false} = {}) {
+export function planIracingEvents(season, timestamp = Date.now(), {code = season?.season?.code, review = [], supplement = false, allowSeriesStarts = true} = {}) {
   const plans = [];
   const specials = (supplement ? supplementSpecialEvents(season?.special_events,code) : season?.special_events || []).filter(event =>
     isEnduranceClass(event.car_class) && !EXCLUDED_SPECIALS.test(`${event.name} ${event.car_class}`) &&
@@ -215,13 +215,15 @@ export function planIracingEvents(season, timestamp = Date.now(), {code = season
     const duration = minutesFor(series.typical_session_duration_minutes);
     const onlyWeek = series.weeks?.length === 1 ? series.weeks[0] : null;
     const matchingSpecials = onlyWeek ? specials.filter(event =>
-      (includesName(name, cleanName(event.name)) || includesName(name, event.slug)) &&
+      (includesName(name, cleanName(event.name)) || includesName(name, event.slug) ||
+       (compactName(name)===compactName(cleanName(event.name)).replace(/ at .+$/,'') &&
+        circuitFor(onlyWeek.track_name)!=='iracing-tbd' && circuitFor(onlyWeek.track_name)===circuitFor(event.track_name))) &&
       Math.abs(Date.parse(onlyWeek.date_start) - Date.parse(event.date_start)) <= 7 * DAY_MS) : [];
     if (matchingSpecials.length === 1) {
       const special = matchingSpecials[0];
       const times=series.session_times_by_day;
       // The public PDF placeholder has 48 slots/day; never treat it as a schedule.
-      const explicit=typeof series.cadence_text==='string' && /\b(?:gmt|utc)\b/i.test(series.cadence_text) &&
+      const explicit=allowSeriesStarts && typeof series.cadence_text==='string' && /\b(?:gmt|utc)\b/i.test(series.cadence_text) &&
         times && Object.entries(times).every(([day,hours])=>/^[0-6]$/.test(day)&&Array.isArray(hours)&&hours.every(isClock)) && hasRealTimes(times);
       const end=Date.parse(special.date_end||special.date_start);
       const starts=explicit ? weekStarts(onlyWeek,times).filter(start=>start>=Date.parse(special.date_start)&&start<=end+DAY_MS) : [];
@@ -290,7 +292,7 @@ export function planIracingEvents(season, timestamp = Date.now(), {code = season
         eventType:'special', circuit:circuitFor(details.track, event.track_name, event.name),
         schedulePending:true, categories:knownCategories(event.name, event.car_class), departures:[{date:dateStart, time:PENDING_TIME, tbd:true}]}
     };
-    if(details.starts?.length) applySpecialSlots(plan,details.starts,true,timestamp,['iRacing Planner (explicit UTC cadence)']);
+    if(details.starts?.length) applySpecialSlots(plan,details.starts,true,timestamp,['iRacing Planner (explicit UTC cadence)'],2);
     plans.push(plan);
   }
   return plans;
@@ -414,10 +416,10 @@ function addArticleToPlan(plan, article, timestamp, stale) {
     input.circuit = circuitFor(details.layout);
     metadata.layout = details.layout;
   }
-  applySpecialSlots(plan,details.starts,details.complete,timestamp,[article.link||'iRacing official article']);
+  applySpecialSlots(plan,details.starts,details.complete,timestamp,[article.link||'iRacing official article'],3);
 }
 
-function applySpecialSlots(plan,allStarts,complete,timestamp,sources) {
+function applySpecialSlots(plan,allStarts,complete,timestamp,sources,authority=1) {
   const {input,metadata}=plan;
   const starts=allStarts.filter(start=>start>timestamp);
   if(!starts.length||starts.length>MAX_DEPARTURES||allStarts.length>MAX_DEPARTURES)return;
@@ -425,6 +427,7 @@ function applySpecialSlots(plan,allStarts,complete,timestamp,sources) {
   plan.articleComplete=complete;
   plan.articleCount=allStarts.length;
   metadata.startSources=sources;
+  metadata.startAuthority=authority;
   input.schedulePending=!complete;
   input.departures = starts.map(importDeparture);
   if (!complete) {
@@ -564,7 +567,7 @@ export function syncIracingEvents(env, {timestamp = Date.now(), fetchImpl = fetc
         'season:' || (SELECT json_extract(payload,'$.current') FROM iracing_sync_sources WHERE name='manifest'),
         'season:' || (SELECT json_extract(payload,'$.next') FROM iracing_sync_sources WHERE name='manifest'),
         'season:' || (SELECT json_extract(payload,'$.previous') FROM iracing_sync_sources WHERE name='manifest'))`).all();
-      for (const row of results) plans.push(...planIracingEvents(JSON.parse(row.payload), timestamp,{code:row.name.slice(7),supplement:true})
+      for (const row of results) plans.push(...planIracingEvents(JSON.parse(row.payload), timestamp,{code:row.name.slice(7),supplement:true,allowSeriesStarts:false})
         .filter(plan => plan.special && Date.parse(plan.special.dateStart) <= specialCutoff));
       if (!plans.length) return {idle:true};
     } else {
@@ -607,7 +610,7 @@ export function syncIracingEvents(env, {timestamp = Date.now(), fetchImpl = fetc
         && Date.parse(plan.special.dateStart)<=specialCutoff);
       if(missing.length && env.IRACING_SECONDARY_SOURCES==='on'){
         const [grid,japan]=await Promise.all([
-          readIracingSource(env,'gridunion',GRID_SCHEDULE,fetchImpl,raw=>String(raw).slice(0,1500000),timestamp,{format:'text'}),
+          readIracingSource(env,'gridunion',GRID_SCHEDULE,fetchImpl,raw=>{if(typeof raw!=='string'||raw.length>1500000||!/<h3\b/i.test(raw))throw new Error('page calendrier invalide');return raw;},timestamp,{format:'text'}),
           readIracingSource(env,'irja',IRJA_NEWS,fetchImpl,data=>{
             if(!Array.isArray(data))throw new Error('liste iRJA invalide');
             return data.filter(p=>/Timeslot/i.test(p.content?.rendered||'')).map(p=>({date:p.date,title:p.title,link:p.link,content:{rendered:String(p.content.rendered).slice(0,65000)}}));
