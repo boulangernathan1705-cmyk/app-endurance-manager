@@ -172,3 +172,13 @@ html[data-game] #app .tdz-agenda .calendar-universal-card { --calendar-height:15
   html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calendar-card-top .endurance-card-duration { margin:0; }
   html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .week-plan-row b { font-size:10px; }
 }
+
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calendar-time-wide { display:inline-flex;align-items:center;gap:3px;white-space:nowrap; }
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calendar-time-narrow { display:none; }
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calendar-card-top .community-tag img { width:100%;height:100%;object-fit:contain; }
+@container(max-width:205px) {
+  html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calendar-time-wide { display:none; }
+  html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calendar-time-narrow { display:inline-flex;gap:3px; }
+  html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calendar-race-label { font-size:9px; }
+  html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calendar-card-top .endurance-card-identity { flex-wrap:wrap; }
+}
