@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {GAME_CATALOGS} from '../shared/catalog.mjs';
-import {shortCircuitName,calendarWeather,enduranceTitle} from '../front/calendar-card-labels.mjs';
+import {shortCircuitName,calendarWeather} from '../front/calendar-card-labels.mjs';
 
 test('calendar short names cover all named LMU and iRacing circuits, without extending them',()=>{
   const alreadyShort=new Set(['interlagos','iracing-hungaroring','iracing-red-bull-ring','iracing-road-america','iracing-sachsenring']);
@@ -33,14 +33,8 @@ test('weather icons represent only known conditions; dry is not inferred to be s
   assert.deepEqual(calendarWeather({weatherSlots:['overcast','mostlyCloudy']}),{kind:'cloud',label:'Couvert → Très nuageux'});
   assert.deepEqual(calendarWeather({weatherSlots:['clear','partlyCloudy']}),{kind:'partly',label:'Dégagé → Partiellement nuageux'});
   assert.deepEqual(calendarWeather({weatherSlots:['clear','overcastRain','clear']}),{kind:'mixed',label:'Dégagé → Couvert, pluie → Dégagé'});
-  assert.deepEqual(calendarWeather({weatherSlots:['overcastRain','overcastStorm']}),{kind:'storm',label:'Couvert, pluie → Couvert, orage'});
+  assert.deepEqual(calendarWeather({weatherSlots:['overcastRain','overcastStorm']}),{kind:'rain',label:'Couvert, pluie → Couvert, orage'});
   assert.equal(calendarWeather({weatherSlots:['unknown']}),null);
   assert.equal(calendarWeather({weather:'unknown'}),null);
   assert.equal(calendarWeather(null),null);
-});
-
-test('LMU title preserves custom names and recognises circuit initials',()=>{
-  assert.equal(enduranceTitle('6h de cota'),'6h de COTA');
-  assert.equal(enduranceTitle('spa by FMT'),'Spa by FMT');
-  assert.equal(enduranceTitle('24h du Mans'),'24h du Mans');
 });

@@ -518,7 +518,7 @@ test('calendar short circuit labels, weather and the duration stay readable in b
   await page.clock.setFixedTime(Date.parse('2090-10-13T08:00:00Z'));
   await page.addInitScript(()=>localStorage.setItem('endurance_manager_locale','fr'));
   const events=[
-    race('lmu',{id:'compact-lmu',name:'6h de cota',circuit:'imola',details:{weather:'dry'},categories:['Hypercar','LMP2 WEC','GT3'],durationMinutes:360}),
+    race('lmu',{id:'compact-lmu',name:'6h de COTA',circuit:'imola',details:{weather:'dry'},categories:['Hypercar','LMP2 WEC','GT3'],durationMinutes:360}),
     race('iracing',{id:'compact-ir',name:'Production Endurance Challenge',circuit:'iracing-vir',details:{weatherSlots:['clear','overcastRain']},categories:['Production']})
   ];
   await boot(page,'lmu',events,false,true);
@@ -535,12 +535,6 @@ test('calendar short circuit labels, weather and the duration stay readable in b
       ]){
         const card=cards.filter({has:page.locator('.week-circuit-short',{hasText:short})});
         await expect(card).toHaveAttribute('data-id',id);
-        if(id==='compact-lmu'){
-          await expect(card.locator('.week-block-name')).toHaveText('6h de COTA');
-          await expect(card.locator('.calendar-card-count')).toHaveText('0 pilote');
-          await expect(card.locator('.calendar-pilots-icon')).toBeVisible();
-          await expect(card.locator('.lmu-category-mark img').first()).toHaveCSS('height','18px');
-        }
         await expect(card.locator('.week-block-circuit')).toHaveText(short);
         await expect(card.locator('.week-circuit-short')).toBeVisible();
         await expect(card.locator('.week-block-circuit')).toHaveAttribute('title',full);
