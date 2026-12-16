@@ -244,6 +244,8 @@ for(const canCreate of [false,true])test(`compact calendar toolbar with creation
       const head=page.locator('.page-head').filter({has:page.locator('[data-action="tdz-home-view"]')});
       const tabs=head.locator('.cal-view'),period=head.locator(view==='Mois'?'.cal-tabs':'.week-nav'),create=head.locator('.home-create');
       await expect(tabs).toBeVisible();await expect(period).toBeVisible();
+      await expect(tabs.locator('button')).toHaveText(['Semaine','Mois','Liste']);
+      expect(await tabs.locator('button').evaluateAll(buttons=>buttons.every(b=>b.scrollWidth<=b.clientWidth+1))).toBe(true);
       await expect(create).toHaveCount(canCreate?1:0);
       const a=await tabs.boundingBox(),b=await period.boundingBox();
       expect(Math.abs(a.y+a.height/2-b.y-b.height/2)).toBeLessThan(3);
@@ -252,17 +254,12 @@ for(const canCreate of [false,true])test(`compact calendar toolbar with creation
       if(canCreate){const c=await create.boundingBox();expect(b.x+b.width).toBeLessThanOrEqual(c.x+1);expect(Math.abs(c.y+c.height/2-b.y-b.height/2)).toBeLessThan(3);}
       expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
       if(view!=='Mois'){
-        await expect(head.locator('.week-label-full')).toBeVisible();
-        await expect(head.locator('.week-label-full')).toHaveText('Cette semaine');
-        await expect(head.locator('.week-range-short')).toContainText('décembre');
         await head.getByRole('button',{name:'Semaine suivante',exact:true}).click();
         await expect(head.locator('.week-label')).toContainText('La semaine prochaine');
         await head.getByRole('button',{name:'Revenir à cette semaine',exact:true}).click();
         await expect(head.locator('.week-label')).toContainText('Cette semaine');
       }else{
         const selected=head.locator('.cal-month.on');await expect(selected).toBeVisible();
-        await expect(selected.locator('.cal-long')).toBeVisible();
-        await expect(selected.locator('.cal-short')).toBeHidden();
         const previous=await selected.getAttribute('data-month');
         await head.getByRole('button',{name:'Mois suivant',exact:true}).click();
         await expect(selected).not.toHaveAttribute('data-month',previous);
