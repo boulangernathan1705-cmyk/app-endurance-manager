@@ -165,7 +165,7 @@ test('TDZ logo and endurance photo share compact geometry in the home on desktop
     circuit:'cota',rounds:[{circuit:'cota',durationMinutes:30,practice:10,qualifying:5}],categories:[],version:1,absences:[],departures:[departure]};
   const streamCard={id:'stream-card-sample',name:'Stream test carte',format:'solo',sim:'stream',details:{streamTime:'21:00',streamUrl:'https://www.youtube.com/watch?v=test'},categories:[],version:1,absences:[],departures:[departure]};
   const endu={id:'endurance-sample',name:'Course endurance de test',format:'endurance',circuit:'cota',eventType:'lmu',
-    categories:['Hypercar'],durationMinutes:120,version:1,details:{},absences:[],departures:[12,14,16,20].map(h=>({...departure,id:'endurance-start-'+h,time:(h+1)+':00',startsAt:Date.parse(date+'T'+h+':00:00Z'),endsAt:Date.parse(date+'T'+h+':00:00Z')+120*60000}))};
+    categories:['Hypercar','LMP2 WEC','GT3'],durationMinutes:120,version:1,details:{},absences:[],departures:[12,14,16,20].map(h=>({...departure,id:'endurance-start-'+h,time:(h+1)+':00',startsAt:Date.parse(date+'T'+h+':00:00Z'),endsAt:Date.parse(date+'T'+h+':00:00Z')+120*60000}))};
   await page.route('**/api/**',route=>{
     const url=new URL(route.request().url());
     let data={ok:true};
@@ -189,6 +189,11 @@ test('TDZ logo and endurance photo share compact geometry in the home on desktop
   const measure=async scope=>scope.locator('.calendar-universal-card').evaluateAll(cards=>cards.map(card=>({height:card.getBoundingClientRect().height,overflow:card.scrollWidth-card.clientWidth,art:card.querySelector('.endurance-card-head,.week-block-head').getBoundingClientRect().height,body:card.clientHeight})));
   const verify=measurements=>{expect(measurements.length).toBe(3);expect(new Set(measurements.map(m=>m.height)).size).toBe(1);for(const item of measurements){expect(item.overflow).toBeLessThanOrEqual(1);expect(item.art).toBeCloseTo(item.body,0);}};
   const weekMeasures=await measure(page.locator('.week-grid'));verify(weekMeasures);
+  await expect(enduWeek.locator('.calendar-stream-line')).toBeHidden();
+  const categoryClips=await enduWeek.locator('.calendar-card-categories .event-category-badge:visible').evaluateAll(badges=>badges.map(b=>b.scrollWidth-b.clientWidth));
+  expect(categoryClips.every(n=>n<=1)).toBe(true);
+  const legacyDots=await enduWeek.locator('.calendar-race-line .week-plan-row').evaluateAll(rows=>rows.map(r=>getComputedStyle(r,'::after').content));
+  expect(legacyDots.every(v=>v==='none'||v==='normal')).toBe(true);
   await page.getByRole('button',{name:'Liste',exact:true}).click();
   const list=page.locator('.tdz-agenda .calendar-universal-card',{hasText:tdz.name});
   const streamList=page.locator('.tdz-agenda .calendar-universal-card.is-stream',{hasText:streamCard.name});
