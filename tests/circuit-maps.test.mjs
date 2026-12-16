@@ -22,7 +22,8 @@ test('LMU offers Long Beach and Road Atlanta; Road Atlanta shares its map with i
 
 
 // No free track map on Wikimedia Commons (checked 2026-12-15): these keep the neutral placeholder.
-const IRACING_WITHOUT_MAP=new Set(['iracing-tbd','iracing-coronado','iracing-willow-springs']);
+// New Hampshire: the free map draws the oval, not the road course raced in iRacing (checked 2026-12-16).
+const IRACING_WITHOUT_MAP=new Set(['iracing-tbd','iracing-coronado','iracing-willow-springs','iracing-new-hampshire']);
 
 test('every named iRacing circuit has a map and a source credit, including Gilles-Villeneuve',()=>{
   const credits=readFileSync(new URL('../circuit-credits.html',import.meta.url),'utf8');

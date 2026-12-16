@@ -83,10 +83,12 @@ const TRACKS = [
   [/lime rock/, 'iracing-lime-rock'],
   [/miami international/, 'iracing-miami'],
   [/mid[\s-]ohio/, 'iracing-mid-ohio'],
+  [/new hampshire/, 'iracing-new-hampshire'],
   [/aragon/, 'iracing-aragon'],
   [/okayama/, 'iracing-okayama'],
   [/oran park/, 'iracing-oran-park'],
   [/phillip island/, 'iracing-phillip-island'],
+  [/phoenix/, 'iracing-phoenix'],
   [/portland/, 'iracing-portland'],
   [/coronado|qualcomm/, 'iracing-coronado'],
   [/rudskogen/, 'iracing-rudskogen'],
@@ -187,11 +189,13 @@ export function supplementSpecialEvents(events, code) {
   if (!/^\d{4}S[1-4]$/.test(code || '')) return result;
   for (const extra of OFFICIAL_SPECIAL_SUPPLEMENTS) {
     const month = Number(extra.date_start.slice(5,7));
-    if (extra.date_start.slice(0,4) !== code.slice(0,4) || Math.ceil(month/3) !== Number(code.slice(-1))) continue;
+    const sameSeason = extra.date_start.slice(0,4) === code.slice(0,4) && Math.ceil(month/3) === Number(code.slice(-1));
     const match = result.find(event => event.date_start?.slice(0,4) === extra.date_start.slice(0,4) &&
       (slug(event.slug) === extra.slug || compactName(event.name) === compactName(extra.name) || includesName(event.name,extra.name)));
-    if (!match) result.push({...extra});
-    else if (match.date_start === extra.date_start) {
+    // A season file can list an event of the neighbouring quarter (13th week): it still gets its verified details.
+    if (!match) {
+      if (sameSeason) result.push({...extra});
+    } else if (match.date_start === extra.date_start) {
       for (const field of ['track_name','car_class','duration_minutes']) if (!match[field]) match[field] = extra[field];
       match.official_source = extra.official_source;
       match.verified_at = extra.verified_at;

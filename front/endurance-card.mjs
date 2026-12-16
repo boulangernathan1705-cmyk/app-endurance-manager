@@ -83,6 +83,8 @@ export const IRACING_ARTWORK = Object.freeze({
   "iracing-oran-park":"Wikimedia Commons — Plasticyabby3, CC BY-SA 4.0",
   "iracing-paul-ricard":"Wikimedia Commons — Aurélien Vialatte, CC BY-SA 3.0",
   "iracing-phillip-island":"Wikimedia Commons — Tom Reynolds from Melbourne, Australia, CC BY 2.0",
+  "iracing-phoenix":"Wikimedia Commons — Marine 69-71, CC BY-SA 4.0",
+  "iracing-new-hampshire":"Wikimedia Commons — grassrootsgroundswell, CC BY 2.0",
   "iracing-portland":"Wikimedia Commons — USGS, Public domain",
   "iracing-rudskogen":"Wikimedia Commons — Micke Fransson, Teambild, CC BY 3.0",
   "iracing-sachsenring":"Wikimedia Commons — Carsten Steger, CC BY-SA 4.0",

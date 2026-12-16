@@ -72,6 +72,7 @@ export const CIRCUIT_MAPS = Object.freeze({
   'iracing-aragon':{file:'Motorland Aragón FIA.svg',scale:0.84,mobileScale:1.08},
   'iracing-oran-park':{file:'Track map for Oran Park--Grand Prix circuit.svg',scale:0.84,mobileScale:1.08},
   'iracing-phillip-island':{file:'Phillip Island Grand Prix Circuit.svg',scale:0.84,mobileScale:1.08},
+  'iracing-phoenix':{file:'Phoenix International Raceway road course.svg',scale:0.84,mobileScale:1.08},
   'iracing-portland':{file:'Portland international raceway.svg',scale:0.84,mobileScale:1.08},
   'iracing-sachsenring':{file:'Sachsenring.svg',scale:0.84,mobileScale:1.08},
   'iracing-sandown':{file:'Sandown (Australia) track map.svg',scale:0.84,mobileScale:1.08},

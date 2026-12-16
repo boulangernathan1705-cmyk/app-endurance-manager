@@ -64,6 +64,7 @@ test('names, tracks and classes of the schedule match the site catalog', () => {
     ['Mid-Ohio Sports Car Course - Full Course', 'iracing-mid-ohio'], ['MotorLand Aragón - Grand Prix', 'iracing-aragon'],
     ['Okayama International Circuit - Full Course', 'iracing-okayama'], ['Phillip Island Circuit', 'iracing-phillip-island'],
     ['St. Petersburg Grand Prix - Grand Prix', 'iracing-st-petersburg'], ['Tsukuba Circuit - 2000 Full', 'iracing-tsukuba'],
+    ['New Hampshire Motor Speedway - Road Course', 'iracing-new-hampshire'], ['[Legacy] Phoenix Raceway - 2008 - Road', 'iracing-phoenix'],
     ['Winton Motor Raceway - National Circuit', 'iracing-winton'], ['Willow Springs International Raceway - Big', 'iracing-willow-springs']
   ]) assert.equal(circuitFor(name), id, name);
   assert.deepEqual(categoriesFor('Nürburgring 24h', 'GT3 // Porsche Cup // GT4 // TCR // BMW M2 CS Racing'), ['GT3','GT4','TCR','Porsche Cup','M2']);
@@ -230,6 +231,9 @@ test('verified official supplements fill omissions but respect a live report or 
   assert.deepEqual(supplementSpecialEvents([], '2027S4'),[]);
   const pcc=supplementSpecialEvents([{slug:'pcc-vir',name:'THE Production Car Challenge @ViR',date_start:'2026-12-18',date_end:'2026-12-19'}], '2026S4');
   assert.equal(pcc.find(item=>item.slug==='pcc-vir').duration_minutes,240);
+  // The next season's file lists the event too (13th week): it keeps the verified duration, without adding the others.
+  const next=supplementSpecialEvents([{slug:'pcc-vir',name:'THE Production Car Challenge @ViR',date_start:'2026-12-18',date_end:'2026-12-19'}], '2027S1');
+  assert.deepEqual(next.map(item=>[item.slug,item.duration_minutes]),[['pcc-vir',240]]);
 });
 
 
