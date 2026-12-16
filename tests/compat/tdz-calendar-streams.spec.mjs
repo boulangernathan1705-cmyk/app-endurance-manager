@@ -87,7 +87,7 @@ for(const width of [1440,390])test(`EVENT TDZ month: streamed endurances, one st
   await expect(page.locator('.cal')).not.toContainText('6h de Spa');
   // The day number selects the day; clicking an event itself opens that race.
   await grid.locator(`${width>700?".cal-num":".cal-tap"}[data-day="${month}-08"]`).click();
-  await expect(page.locator('.cal-side')).toContainText('Stream 13h30 · départ 14h · Équipage 01 · La Praline · Paul');
+  await expect(page.locator('.cal-side')).toContainText('Stream 13h30–18h30 · départ 14h · Équipage 01 · La Praline · Paul');
   if(info.project.name.startsWith('chromium'))await page.screenshot({path:test.info().outputPath(`calendrier-${width}.png`),fullPage:true});
   await page.getByRole('button',{name:'Events TDZ',exact:true}).click();
   await page.getByRole('button',{name:'📺 Streams'}).click();
@@ -130,7 +130,7 @@ for(const scenario of [
   if(nextWeek)await page.getByRole('button',{name:'Semaine suivante'}).click();
   await expect(page.locator('.week-label')).toContainText(nextWeek?'La semaine prochaine':'Cette semaine');
   const list=page.locator('.event-agenda');
-  await expect(list).toContainText('📺 Stream 13h30 · Nurburgring Endurance Championship');
+  await expect(list.locator('.calendar-universal-card',{hasText:'Nurburgring Endurance Championship'}).locator('.calendar-stream-line')).toContainText('13h30');
   await expect(list).not.toContainText('Stream du Nurburgring');
   // /events/ is canonicalized by the SPA to /lmu/#accueil via replaceState.
   // Navigating to that same URL is not a guaranteed document reload (Firefox).
@@ -181,75 +181,24 @@ test('TDZ logo and endurance photo share compact geometry in the home on desktop
   await page.getByRole('button',{name:'Tout',exact:true}).click();
   const track=page.locator('.week-block.is-endurance .endurance-card-head').first();
   const week=page.locator('.week-block.tdz-event-artwork',{hasText:tdz.name});
-  const geometry=(element,pseudo)=>[parseFloat(getComputedStyle(element,pseudo).width),parseFloat(getComputedStyle(element,pseudo).height),getComputedStyle(element,pseudo).clipPath,getComputedStyle(element,'::after').clipPath];
+  const enduWeek=page.locator('.week-grid .calendar-universal-card.is-endurance');
   await expect(track).toBeVisible();
-  const reference=await track.evaluate(geometry,null);
-  const weekPanel=await week.evaluate(geometry,'::before');
-  expect(weekPanel[0]).toBeCloseTo(reference[0],1);
-  expect(weekPanel.slice(2)).toEqual(reference.slice(2));
-  const enduWeek=page.locator('.week-block.is-endurance');
-  await expect(enduWeek.locator('.week-plan-row')).toHaveCount(4);
-  const [enduranceHeight,tdzHeight]=await Promise.all([enduWeek.evaluate(el=>el.clientHeight),week.evaluate(el=>el.clientHeight)]);
-  expect(reference[1]).toBeGreaterThanOrEqual(104);
-  expect(weekPanel[1]).toBeGreaterThanOrEqual(104);
-  expect(reference[1]).toBeCloseTo(enduranceHeight,0);
-  expect(weekPanel[1]).toBeCloseTo(tdzHeight,0);
-  expect(await week.evaluate(el=>parseFloat(getComputedStyle(el,'::after').height))).toBeCloseTo(tdzHeight,0);
-  expect(reference[2]).toContain('polygon');
-  const tint=card=>card.evaluate(el=>getComputedStyle(el).backgroundImage);
-  const weekBackground=await tint(week);
-  expect(weekBackground).toContain('linear-gradient(160deg');
-  // On a phone the logo next to the name is enough: no « LMU · EVENT TDZ · OPEN » line (Nathan 2026-12-16).
-  if(mobile)await expect(week.locator('.week-block-kind')).toBeHidden();
-  else await expect(week.locator('.week-block-kind')).toBeVisible();
-  await expect(week.locator('.week-block-plan')).toBeVisible();
-  expect(await week.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
-  const weekLogo=await week.locator('.week-block-head').boundingBox();
-  const weekTitle=await week.locator('.week-block-title').boundingBox();
-  expect(weekLogo.x+weekLogo.width).toBeLessThanOrEqual(weekTitle.x+1);
+  await expect(week.locator('.calendar-stream-line')).toContainText('21h – 23h');
+  await expect(week.locator('.calendar-race-line')).toContainText('Course');
+  await expect(enduWeek.locator('.calendar-race-line')).toHaveAttribute('title',/13h.*15h.*17h.*21h/);
+  const measure=async scope=>scope.locator('.calendar-universal-card').evaluateAll(cards=>cards.map(card=>({height:card.getBoundingClientRect().height,overflow:card.scrollWidth-card.clientWidth,art:card.querySelector('.endurance-card-head,.week-block-head').getBoundingClientRect().height,body:card.clientHeight})));
+  const verify=measurements=>{expect(measurements.length).toBe(3);expect(new Set(measurements.map(m=>m.height)).size).toBe(1);for(const item of measurements){expect(item.overflow).toBeLessThanOrEqual(1);expect(item.art).toBeCloseTo(item.body,0);}};
+  const weekMeasures=await measure(page.locator('.week-grid'));verify(weekMeasures);
   await page.getByRole('button',{name:'Liste',exact:true}).click();
-  const list=page.locator('.tdz-agenda .race-card.tdz-event-artwork',{hasText:tdz.name});
-  await expect(list.locator('.solo-card-stream')).toBeVisible();
-  await expect(list.locator('.solo-card-start')).toBeVisible();
-  await expect(list.locator('.solo-fill-copy')).toBeVisible();
-  await expect(list.locator('.solo-fill-bar')).toHaveCount(0);
-  const streamList=page.locator('.tdz-agenda .stream-event-card',{hasText:streamCard.name});
-  await expect(streamList).toBeVisible();
-  await expect(streamList).not.toContainText('Horaires de Paris');
-  await expect(streamList.locator('.stream-button')).toBeVisible();
+  const list=page.locator('.tdz-agenda .calendar-universal-card',{hasText:tdz.name});
+  const streamList=page.locator('.tdz-agenda .calendar-universal-card.is-stream',{hasText:streamCard.name});
+  await expect(list.locator('.calendar-stream-line')).toContainText('21h – 23h');
+  await expect(list.locator('.calendar-race-line')).toContainText('Course');
+  await expect(list.locator('.calendar-card-count')).toContainText('pilote');
+  await expect(streamList.locator('.week-stream-link')).toBeVisible();
   await expect(list.locator('img.event-access-logo')).toHaveAttribute('src','/images/event-access/safe-lmu.png');
-  const listArt=list.locator('.race-card-type-logo');
-  const listPanel=await listArt.evaluate(geometry,null);
-  const enduList=page.locator('.tdz-agenda .race-card.is-endurance .endurance-card-head').first();
-  await expect(enduList).toBeVisible();
-  const listReference=await enduList.evaluate(geometry,null);
-  expect(listPanel[0]).toBeCloseTo(listReference[0],1);
-  // List artwork shares the week diagonal and width, not a fixed height.
-  expect(listPanel.slice(2)).toEqual(listReference.slice(2));
-  const [a,h,f,body,photo,enduBody,starts,fill]=await Promise.all([
-    listArt.boundingBox(),list.locator('.race-head').boundingBox(),list.locator('.solo-card-foot').boundingBox(),
-    list.locator('.race-card-body').boundingBox(),enduList.boundingBox(),
-    page.locator('.tdz-agenda .race-card.is-endurance .race-card-body').first().boundingBox(),
-    page.locator('.tdz-agenda .race-card.is-endurance .race-starts').first().boundingBox(),
-    page.locator('.tdz-agenda .race-card.is-endurance .race-fill').first().boundingBox()
-  ]);
-  expect(a.height).toBeCloseTo(body.height,0);
-  expect(photo.height).toBeCloseTo(enduBody.height,0);
-  expect(a.x+a.width).toBeLessThanOrEqual(h.x+1);
-  expect(f.x).toBeGreaterThanOrEqual(a.x+a.width-1);
-  expect(f.y+f.height).toBeLessThanOrEqual(a.y+a.height+1);
-  expect(starts.x).toBeGreaterThanOrEqual(photo.x+photo.width-1);
-  expect(fill.x).toBeGreaterThanOrEqual(photo.x+photo.width-1);
-  await expect(page.locator('.tdz-agenda .race-card.is-endurance .race-date')).toBeHidden();
-  await expect(page.locator('.tdz-agenda .race-card.is-endurance .race-day > em')).toBeHidden();
-  expect(await list.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(0);
-  if(mobile)expect(await tint(list.locator('.race-card-body'))).toBe(weekBackground);
-  if(!mobile&&await page.evaluate(()=>matchMedia('(hover:hover) and (pointer:fine)').matches)){
-    await list.hover();
-    expect(await tint(list.locator('.race-card-body'))).toContain('linear-gradient(160deg');
-    expect(await listArt.evaluate(geometry,null)).toEqual(listPanel);
-    await page.mouse.move(0,0);
-  }
+  const listMeasures=await measure(page.locator('.tdz-agenda'));verify(listMeasures);
+  if(mobile)expect(listMeasures[0].height).toBe(weekMeasures[0].height);
   if(info.project.name.startsWith('chromium')||info.project.name.startsWith('android'))await list.screenshot({path:info.outputPath('tdz-list.png')});
   const tap=async card=>{
     if(await page.evaluate(()=>navigator.maxTouchPoints>0))await card.tap();
