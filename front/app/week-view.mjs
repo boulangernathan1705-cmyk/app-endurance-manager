@@ -202,7 +202,7 @@ export function block(item,now){
       .replace('<span class="event-category-badge ',`<span title="${esc(cat)}" class="event-category-badge `)
       .replace(`<span>${esc(cat)}</span></span>`,`<span class="calendar-category-name">${esc(short)}</span></span>`);
   };
-  const categoryLine=allStreamers.length?`<span class="calendar-card-streamers" title="${esc(allStreamers.map(s=>s.name).join(' · '))}">${allStreamers.slice(0,3).map(s=>streamerLogo(s)).join('')}${allStreamers.length>3?` +${allStreamers.length-3}`:''}</span>`:cats.length?`<span class="calendar-card-categories" data-narrow-more="${Math.max(0,cats.length-2)}" title="${esc(cats.join(' · '))}">${cats.slice(0,3).map(compactCategory).join('')}${cats.length>3?`<span>+${cats.length-3}</span>`:''}</span>`:'';
+  const categoryLine=allStreamers.length?`<span class="calendar-card-streamers" title="${esc(allStreamers.map(s=>s.name).join(' · '))}">${allStreamers.slice(0,3).map(s=>streamerLogo(s)).join('')}${allStreamers.length>3?` +${allStreamers.length-3}`:''}</span>`:cats.length?`<span class="calendar-card-categories" title="${esc(cats.join(' · '))}">${cats.map(compactCategory).join('')}</span>`:'';
   const facts=stream?'':solo?`${confirmed}${capacity?`/${capacity}`:''} pilote${confirmed!==1?'s':''}${waiting?` · ${waiting} en attente`:''}`:`${pilots} pilote${pilots!==1?'s':''}${crews?` · ${crews} équipage${crews!==1?'s':''}`:''}`;
   const rally=simForEvent(event)==='acrally'&&event.details?.rallyEstimatedMinutes?`~${event.details.rallyEstimatedMinutes} min`:'';
   const extra=[roundsChip,rally,weather,past&&'Terminé'].filter(Boolean).join(' · ');
@@ -222,6 +222,30 @@ export function block(item,now){
       <span class="week-block-facts" title="${esc(facts)}"><span class="calendar-card-count">${esc(facts)}</span>${situation}${places}</span>
     </span>
   ${foreign||event.otherGame?'</a>':'</button>'}`;
+}
+
+// Match the tallest natural card in the visible view; only increase the shared minimum
+// when wrapped categories or other details need more room. No observers on individual cards.
+export function fitCalendarCards(root=app){
+  if(!root?.querySelectorAll)return;
+  for(const scope of root.querySelectorAll('.home-week,.event-agenda.tdz-agenda')){
+    const cards=[...scope.querySelectorAll('.calendar-universal-card')];
+    scope.style.removeProperty('--calendar-equal-height');
+    if(!cards.length)continue;
+    const tallest=Math.ceil(Math.max(...cards.map(card=>card.getBoundingClientRect().height)));
+    if(tallest>0)scope.style.setProperty('--calendar-equal-height',tallest+'px');
+    // Equalising can introduce a scrollbar in a busy day and trigger another badge wrap.
+    const adjusted=Math.ceil(Math.max(...cards.map(card=>card.getBoundingClientRect().height)));
+    if(adjusted>tallest)scope.style.setProperty('--calendar-equal-height',adjusted+'px');
+  }
+}
+if(typeof window!=='undefined'){
+  let cardResizeFrame=0;
+  window.addEventListener('resize',()=>{
+    if(!app?.querySelector('.calendar-universal-card'))return;
+    if(cardResizeFrame)window.cancelAnimationFrame(cardResizeFrame);
+    cardResizeFrame=window.requestAnimationFrame(()=>{cardResizeFrame=0;fitCalendarCards();});
+  },{passive:true});
 }
 
 export function pendingCalendarCard(event,now){
@@ -379,6 +403,7 @@ export function renderWeek(message=''){
       ${pendingBlock}</section>
       ${box}
     </div>`,JSON.stringify([state.access,state.user?.id,state.community?.id]),{regions:'.week-day,.home-side > *,.tdz-agenda-pending',shell:'.week-grid',rebuildOnShellChange:true});
+  fitCalendarCards();
   notifyRender();
   loadAfterRace(()=>{if(state.page==='week')renderWeek();});
 }
