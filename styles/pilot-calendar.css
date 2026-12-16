@@ -426,8 +426,32 @@ html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calen
   grid-column:2; grid-row:1; justify-self:end; margin:0; white-space:nowrap;
 }
 html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calendar-weather-icon {
-  width:16px; height:16px; flex:none; color:var(--em-muted);
+  display:block; width:16px; height:16px; flex:none; align-self:center; color:var(--em-text);
 }
 html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calendar-weather-icon.is-sun { color:var(--em-record); }
 html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calendar-weather-icon.is-rain,
-html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calendar-weather-icon.is-mixed { color:var(--em-kind-iracing); }
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calendar-weather-icon.is-storm,
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calendar-weather-icon.is-mixed { color:color-mix(in srgb,var(--em-kind-iracing) 48%,var(--em-text)); }
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calendar-weather-icon .weather-accent { stroke:var(--em-record); }
+
+/* Give spare space to the title row, keeping the header and the footer anchored. */
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card.is-endurance .week-block-body {
+  grid-template-rows:auto minmax(max-content,1fr) auto auto auto; gap:3px;
+  --em-lmu-category-mark:var(--em-lmu-category-mark-narrow);
+}
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card.is-endurance .calendar-card-top { align-items:center; min-height:22px; }
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card.is-endurance .calendar-card-top .community-tag.has-logo { width:22px; height:22px; }
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card.is-endurance .calendar-card-detail:not(:empty) { min-height:20px; }
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card.is-endurance .calendar-card-count {
+  color:color-mix(in srgb,var(--em-text) 72%,var(--em-muted)); font-size:11px;
+  line-height:1.25; white-space:normal; overflow-wrap:anywhere;
+}
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card.is-endurance .calendar-pilots-icon { vertical-align:middle; margin-right:var(--em-space-1); }
+@container (min-width:320px) {
+  html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card.is-endurance .week-block-name { font-size:17px; }
+  html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card.is-endurance .week-block-circuit { font-size:14px; }
+  html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card.is-endurance .calendar-race-line b { font-size:15px; }
+  html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card.is-endurance .calendar-card-count { font-size:13px; }
+  html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card.is-endurance .endurance-card-identity > b { font-size:15px; }
+  html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card.is-endurance .endurance-card-identity > span { font-size:10px; }
+}
