@@ -116,8 +116,8 @@ html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card {
   --tdz-week-panel: var(--calendar-art);
   --em-compact-race-panel: var(--calendar-art);
   box-sizing:border-box; display:grid; grid-template-columns:var(--calendar-art) minmax(0,1fr);
-  grid-template-rows:auto; align-items:stretch; align-self:start;
-  width:100%; min-width:0; height:auto; min-height:max(var(--calendar-height),var(--calendar-equal-height,0px)); max-height:none;
+  grid-template-rows:minmax(0,1fr); align-items:stretch; align-self:start;
+  width:100%; min-width:0; height:var(--calendar-equal-height,auto); min-height:var(--calendar-height); max-height:none;
   padding:0; gap:0; border-radius:12px; overflow:hidden; position:relative; flex-shrink:0;
 }
 @media(min-width:761px){
