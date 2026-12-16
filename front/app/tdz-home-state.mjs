@@ -102,15 +102,15 @@ export function communityChips(){
 const monthDay=new Intl.DateTimeFormat('fr-FR',{timeZone:'UTC',day:'numeric',month:'long'});
 const shortDay=new Intl.DateTimeFormat('fr-FR',{timeZone:'UTC',day:'numeric',month:'short'});
 // Phone: « 14–20 déc. » on the same line as the week name (the long range stays for computers).
-export function shortWeekRange(monday){
+export function shortWeekRange(monday,fullMonth=false){
   const from=new Date(monday*86400000),to=new Date((monday+6)*86400000);
-  return (from.getUTCMonth()===to.getUTCMonth()?String(from.getUTCDate()):shortDay.format(from))+'–'+shortDay.format(to);
+  const formatter=fullMonth?monthDay:shortDay;
+  return (from.getUTCMonth()===to.getUTCMonth()?String(from.getUTCDate()):formatter.format(from))+'–'+formatter.format(to);
 }
 export function homeWeekNav(){
   const offset=Number(state.weekOffset)||0,monday=weekStart(Date.now(),offset),date=n=>monthDay.format(new Date(n*86400000)).replace(/^1 /,'1er ');
   const label=offset===0?'Cette semaine':offset===1?'La semaine prochaine':offset===-1?'La semaine dernière':'Semaine du '+date(monday);
-  const compact=offset===0?'Cette sem.':offset===1?'Sem. suiv.':offset===-1?'Sem. préc.':'Semaine';
-  return '<div class="week-nav" role="group" aria-label="Changer de semaine">'+button('week','‹','data-offset="-1" aria-label="Semaine précédente"','secondary-button week-step')+'<span class="week-label" title="'+esc(label)+'"><span class="week-label-full">'+esc(label)+'</span><span class="week-label-compact" aria-hidden="true">'+esc(compact)+'</span><small>du '+esc(date(monday))+' au '+esc(date(monday+6))+'</small><small class="week-range-short">'+esc(shortWeekRange(monday))+'</small></span>'+button('week','›','data-offset="1" aria-label="Semaine suivante"','secondary-button week-step')+(offset?button('week','Revenir à cette semaine','data-offset="0" aria-label="Revenir à cette semaine" title="Revenir à cette semaine"','link-button week-back'):'')+'</div>';
+  return '<div class="week-nav" role="group" aria-label="Changer de semaine">'+button('week','‹','data-offset="-1" aria-label="Semaine précédente"','secondary-button week-step')+'<span class="week-label" title="'+esc(label)+'"><span class="week-label-full">'+esc(label)+'</span><small>du '+esc(date(monday))+' au '+esc(date(monday+6))+'</small><small class="week-range-short">'+esc(shortWeekRange(monday,true))+'</small></span>'+button('week','›','data-offset="1" aria-label="Semaine suivante"','secondary-button week-step')+(offset?button('week','Revenir à cette semaine','data-offset="0" aria-label="Revenir à cette semaine" title="Revenir à cette semaine"','link-button week-back'):'')+'</div>';
 }
 export function weekContains(departure,monday){
   const at=Number(departure.startsAt);
