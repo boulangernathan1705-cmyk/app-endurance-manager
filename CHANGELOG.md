@@ -1,5 +1,15 @@
 # Nouveautés d'Endurance Manager
 
+## v3.0.9 — 16 décembre 2026
+
+### ✨ Nouveautés
+
+- **Courses officielles** : quand une communauté crée une course qui ressemble à une officielle, son admin est prévenu à la création et les gestionnaires de la plateforme reçoivent une notification. Un gestionnaire peut alors la fusionner avec l'officielle : les inscrits et les équipages passent dessus. Il peut aussi la rendre officielle après une vérification avec le calendrier iRacing, qui corrige par exemple une mauvaise durée.
+
+### 🐛 Corrections
+
+- **Calendrier** : les gestionnaires de la plateforme voient les courses de toutes leurs communautés, sur chaque adresse.
+
 ## v3.0.8 — 16 décembre 2026
 
 ### ✨ Nouveautés
