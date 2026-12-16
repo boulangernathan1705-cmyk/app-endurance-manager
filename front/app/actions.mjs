@@ -197,7 +197,7 @@ async function perform(action,target){
     case 'round-skip': { const departure=event.departures.find(item=>item.id===target.dataset.departure); if(await skipRound(event,departure,Number(target.dataset.round),api))await refreshAfterSave('Tu es désinscrit de cette manche.'); break; }
     case 'event-absence': await api(`/api/events/${target.dataset.id}/absence`,'PUT'); await refreshAfterSave('C’est noté : tu seras absent.'); break;
     case 'event-absence-cancel': await api(`/api/events/${target.dataset.id}/absence`,'DELETE'); await refreshAfterSave('Tu n’es plus noté absent.'); break;
-    case 'make-official': { if(!event||!state.manager)break; if(!await confirmMakeOfficial(event))return; await refreshAfterSave('Course rendue officielle.'); break; }
+    case 'make-official': { if(!event||!state.manager)break; const made=await confirmMakeOfficial(event); if(!made)return; if(made.mergedInto)state.currentEventId=made.mergedInto; await refreshAfterSave(made.mergedInto?'Course fusionnée avec l’officielle.':'Course rendue officielle.'); break; }
     case 'registration-community': {
       const departure=event.departures.find(item=>item.id===target.dataset.departure),draft=draftFor(departure),communityId=target.dataset.community||'';
       if(!communityId){draft.communityId='';state.registrationOpen.add(departure.id);rerenderRegistrationSection(event,departure,'',renderEvent);break;}

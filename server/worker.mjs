@@ -300,8 +300,8 @@ async function api(request, env) {
     if (owner !== OFFICIAL) await tellManagersOfficialLookalike(env, community, eventId, actor.user.id).catch(() => {});
     return json({id:eventId}, 201);
   }
-  // « Rendre officielle »: a race of the community becomes common to every community (managers); its entries and
-  // crews stay in their community.
+  // « Rendre officielle »: a race of the community becomes common to every community (managers), or merges into the
+  // official copy already on the site; its entries and crews stay in their community.
   const officialMatch = path.match(/^\/api\/events\/([a-f0-9-]{36})\/official$/);
   if (officialMatch && ['GET','POST'].includes(method)) {
     if (!actor.manager) fail(403, 'Seuls les gestionnaires de la plateforme rendent une course officielle.');
@@ -309,8 +309,11 @@ async function api(request, env) {
     // GET: the check shown before confirming (the official race it looks like, what differs).
     if (method === 'GET') return json(await officialCheck(env, event));
     const input = await body(request);
+    const told = event.community_id === OFFICIAL ? [] : await eventPilots(env, event.id);
     const result = await makeOfficial(env, event, {version:input.version, apply:input.apply});
-    if (event.community_id !== OFFICIAL) await notify(env, await eventPilots(env, event.id), 'race_official', {...event, name:result.name || event.name, community_id:OFFICIAL}, {skip:[actor.user?.id]});
+    // Merged: the pilots of the community race are now on the official one, which their notification opens.
+    const raceId = result.mergedInto || event.id;
+    if (told.length) await notify(env, told, 'race_official', {...event, id:raceId, name:result.name || event.name, community_id:OFFICIAL}, {skip:[actor.user?.id]});
     return json(result);
   }
   const editDetails = path.match(/^\/api\/events\/([a-f0-9-]{36})\/edit-details$/);

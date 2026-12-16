@@ -55,8 +55,8 @@
 .official-check { max-width: 460px; }
 .official-check-source { margin: 0 0 var(--em-space-2); }
 .official-check-table { display: grid; border-top: 1px solid var(--em-border); }
-.official-check-row { display: grid; grid-template-columns: auto 6em 1fr; align-items: center; gap: var(--em-space-2); padding: var(--em-space-2) 0; border-bottom: 1px solid var(--em-border); font-size: var(--em-text-sm); }
-.official-check-row:not(.is-diff) { grid-template-columns: 6em 1fr; }
+.official-check-row { display: grid; grid-template-columns: 6em 1fr; align-items: center; gap: var(--em-space-2); padding: var(--em-space-2) 0; border-bottom: 1px solid var(--em-border); font-size: var(--em-text-sm); }
+.official-check-row:has(> input) { grid-template-columns: auto 6em 1fr; }
 .official-check-row > span:first-of-type { color: var(--em-muted); }
 .official-check-row s { color: var(--em-muted); }
 .official-check-row strong { color: var(--em-warn); }
