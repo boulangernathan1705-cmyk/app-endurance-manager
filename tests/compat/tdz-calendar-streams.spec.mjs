@@ -218,8 +218,9 @@ test('TDZ logo and endurance photo share compact geometry in the home on desktop
   await verifyCategories(page.locator('.tdz-agenda .calendar-universal-card.is-endurance'));
   expect(await page.locator('.tdz-agenda .calendar-universal-card.is-endurance .week-block-facts').evaluate(el=>getComputedStyle(el).borderTopWidth)).toBe('0px');
   if(mobile){
-    expect(listMeasures.every(m=>m.height>=136)).toBe(true);
-    expect(weekMeasures.every(m=>m.height>=136)).toBe(true);
+    expect(listMeasures.map(m=>m.height),'List card heights').not.toContain(0);
+    for(const m of listMeasures)expect(m.height,'List card minimum height').toBeGreaterThanOrEqual(136);
+    for(const m of weekMeasures)expect(m.height,'Week card minimum height').toBeGreaterThanOrEqual(136);
     expect(await page.locator('.tdz-agenda').evaluate(el=>el.style.getPropertyValue('--calendar-equal-height'))).toBe('');
     const gaps=await streamList.locator('.week-block-body').evaluate(el=>getComputedStyle(el).alignContent);
     expect(gaps).toBe('center');

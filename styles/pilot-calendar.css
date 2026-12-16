@@ -334,9 +334,15 @@ html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card.is-end
 /* Phones: keep the common design, but let each card grow only for its own content.
    Safari's changing browser toolbar must not resize the entire scrolling list. */
 @media(max-width:760px){
-  html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card {
+  html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card {
     --calendar-height:136px;
-    height:auto; grid-template-rows:auto;
+    /* Override legacy compact/stream card dimensions in both views. */
+    box-sizing:border-box;
+    height:auto !important;
+    min-height:136px !important;
+    max-height:none !important;
+    aspect-ratio:auto;
+    grid-template-rows:auto;
   }
   html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .week-block-body {
     grid-template-rows:none; grid-auto-rows:auto;
