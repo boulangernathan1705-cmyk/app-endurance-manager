@@ -134,42 +134,77 @@ test('the platform manager calendar reads every community of his list, on every 
 // « Rendre officielle » (Nathan 2026-12-16): only a platform manager, after a check against the official race.
 const officialRace=(name,date,minutes,type='special')=>({name,circuit:'spa',categories:['Hypercar','GT3'],eventType:type,durationMinutes:minutes,departures:[{date,time:'20:00'}],official:true});
 
-test('make official: checked against the official copy on the site, which it replaces when empty', async () => {
-  const {req,DB}=await setup();
+// A community race and the official copy on the site merge: the official race stays (it follows the iRacing import),
+// the entries and crews of the community race move onto it, same ids (a crew keeps its Discord channels).
+async function mergeSetup(){
+  const h=await setup(),{req,DB}=h;
   assert.equal((await req('/api/events','POST',officialRace('6 Hours of Spa','2090-10-15',240),'admin')).status,201);
-  const copy=DB.db.prepare("SELECT id FROM events WHERE name='6 Hours of Spa'").get().id;
-  DB.db.prepare("INSERT INTO iracing_imports(community_id,external_id,event_id,created_at) VALUES('official','special:spa-6:2090-10-15',?,0)").run(copy);
-  const race=DB.db.prepare("SELECT id,version FROM events WHERE name='Course DEV'").get();
+  const copy=DB.db.prepare("SELECT id,departures FROM events WHERE name='6 Hours of Spa'").get();
+  DB.db.prepare("INSERT INTO iracing_imports(community_id,external_id,event_id,created_at) VALUES('official','special:spa-6:2090-10-15',?,0)").run(copy.id);
+  const race=DB.db.prepare("SELECT id,version,departures FROM events WHERE name='Course DEV'").get();
+  const departure=JSON.parse(race.departures)[0].id;
+  const entry=await req(`/api/events/${race.id}/departures/${departure}/registrations`,'POST',{name:'Alice',category:'GT3',status:'whole'},'pilot');
+  assert.equal(entry.status,201);
+  const crew=await req(`/api/events/${race.id}/departures/${departure}/crews`,'POST',{name:'Crew DEV',category:'GT3',car:''},'admin');
+  assert.equal(crew.status,201);
+  const version=DB.db.prepare('SELECT version FROM crews WHERE id=?').get(crew.data.id).version;
+  assert.equal((await req(`/api/crews/${crew.data.id}/members`,'POST',{registrationId:entry.data.id,version},'admin')).status,200);
+  return {...h,copy:{id:copy.id,departure:JSON.parse(copy.departures)[0].id},race:{id:race.id,version:race.version},entry:entry.data.id,crew:crew.data.id};
+}
+
+test('make official: merged into the official copy on the site, with its entries and crews', async () => {
+  const {req,DB,copy,race,entry,crew}=await mergeSetup();
   assert.equal((await req(`/api/events/${race.id}/official`,'GET',null,'pilot')).status,403);
   const check=(await req(`/api/events/${race.id}/official`,'GET',null,'admin')).data;
   assert.equal(check.match.source,'site');
   assert.equal(check.match.name,'6 Hours of Spa');
   assert.deepEqual(check.diffs.map(diff=>[diff.field,diff.expected]),[['name','6 Hours of Spa'],['durationMinutes',240]]);
   assert.equal(check.blocked,'');
-  // Only the duration is corrected; the name is kept.
-  assert.equal((await req(`/api/events/${race.id}/official`,'POST',{version:race.version,apply:['durationMinutes']},'admin')).status,200);
-  const row=DB.db.prepare('SELECT community_id,name,duration_minutes,duration_hours FROM events WHERE id=?').get(race.id);
-  assert.deepEqual({...row},{community_id:'official',name:'Course DEV',duration_minutes:240,duration_hours:4});
-  assert.equal(DB.db.prepare('SELECT COUNT(*) AS n FROM events WHERE id=?').get(copy).n,0);
-  assert.equal(DB.db.prepare("SELECT event_id FROM iracing_imports WHERE external_id='special:spa-6:2090-10-15'").get().event_id,race.id);
+  const made=await req(`/api/events/${race.id}/official`,'POST',{version:race.version},'admin');
+  assert.equal(made.status,200);
+  assert.equal(made.data.mergedInto,copy.id);
+  // The community race is gone; the official one keeps its name and duration, and gets the entries and the crew.
+  assert.equal(DB.db.prepare('SELECT COUNT(*) AS n FROM events WHERE id=?').get(race.id).n,0);
+  assert.deepEqual({...DB.db.prepare('SELECT name,duration_minutes FROM events WHERE id=?').get(copy.id)},{name:'6 Hours of Spa',duration_minutes:240});
+  assert.deepEqual({...DB.db.prepare('SELECT event_id,departure_id,community_id FROM registrations WHERE id=?').get(entry)},{event_id:copy.id,departure_id:copy.departure,community_id:DEV});
+  assert.deepEqual({...DB.db.prepare('SELECT event_id,departure_id,community_id FROM crews WHERE id=?').get(crew)},{event_id:copy.id,departure_id:copy.departure,community_id:DEV});
+  assert.equal(DB.db.prepare('SELECT crew_id FROM crew_members WHERE registration_id=?').get(entry).crew_id,crew);
+  assert.equal(DB.db.prepare("SELECT event_id FROM iracing_imports WHERE external_id='special:spa-6:2090-10-15'").get().event_id,copy.id);
+  // The pilot is told, on the official race.
+  assert.equal(DB.db.prepare("SELECT event_id FROM notifications WHERE kind='race_official'").get().event_id,copy.id);
 });
 
-test('make official: an official copy with entries stops it; a race that looks like nothing is only made official', async () => {
-  const {req,DB}=await setup();
-  assert.equal((await req('/api/events','POST',officialRace('6 Hours of Spa','2090-10-15',240),'admin')).status,201);
-  const copy=DB.db.prepare("SELECT id,departures FROM events WHERE name='6 Hours of Spa'").get();
-  const departure=JSON.parse(copy.departures)[0].id;
-  assert.equal((await req(`/api/events/${copy.id}/departures/${departure}/registrations`,'POST',{name:'x',category:'GT3',status:'whole',communityId:DEV},'mate')).status,201);
-  const race=DB.db.prepare("SELECT id,version FROM events WHERE name='Course DEV'").get();
-  assert.match((await req(`/api/events/${race.id}/official`,'GET',null,'admin')).data.blocked,/déjà avec des inscrits/);
+test('make official: a pilot already on the official race keeps that entry; a missing category stops the merge', async () => {
+  const {req,DB,copy,race}=await mergeSetup();
+  // Bob is entered on both (with his community): he keeps his entry on the official race.
+  const dev=JSON.parse(DB.db.prepare('SELECT departures FROM events WHERE id=?').get(race.id).departures)[0].id;
+  assert.equal((await req(`/api/events/${race.id}/departures/${dev}/registrations`,'POST',{name:'Bob',category:'GT3',status:'whole'},'mate')).status,201);
+  const official=await req(`/api/events/${copy.id}/departures/${copy.departure}/registrations`,'POST',{name:'Bob',category:'Hypercar',status:'whole',communityId:DEV},'mate');
+  assert.equal(official.status,201);
+  // A category the official race does not have: blocked, nothing moves.
+  DB.db.prepare(`UPDATE events SET categories='["Hypercar"]' WHERE id=?`).run(copy.id);
+  assert.match((await req(`/api/events/${race.id}/official`,'GET',null,'admin')).data.blocked,/catégorie GT3/);
   assert.equal((await req(`/api/events/${race.id}/official`,'POST',{version:race.version},'admin')).status,409);
   assert.equal(DB.db.prepare('SELECT community_id FROM events WHERE id=?').get(race.id).community_id,DEV);
-  // Another day: nothing alike, the race is only made official.
+  DB.db.prepare(`UPDATE events SET categories='["Hypercar","GT3"]' WHERE id=?`).run(copy.id);
+  const version=DB.db.prepare('SELECT version FROM events WHERE id=?').get(race.id).version;
+  assert.equal((await req(`/api/events/${race.id}/official`,'POST',{version},'admin')).status,200);
+  const bob=DB.db.prepare("SELECT category FROM registrations WHERE event_id=? AND name='Bob'").all(copy.id).map(row=>row.category);
+  assert.deepEqual(bob,['Hypercar']);
+  assert.equal(DB.db.prepare("SELECT COUNT(*) AS n FROM registrations WHERE event_id=? AND name='Alice'").get(copy.id).n,1);
+});
+
+test('make official: a race that looks like nothing is only made official', async () => {
+  const {req,DB}=await setup();
+  assert.equal((await req('/api/events','POST',officialRace('6 Hours of Spa','2090-10-15',240),'admin')).status,201);
+  const race=DB.db.prepare("SELECT id,version FROM events WHERE name='Course DEV'").get();
   DB.db.prepare("UPDATE events SET departures=json_set(departures,'$[0].startsAt',?) WHERE id=?").run(Date.parse('2090-10-25T18:00:00Z'),race.id);
   const check=(await req(`/api/events/${race.id}/official`,'GET',null,'admin')).data;
   assert.equal(check.match,null);
   assert.equal((await req(`/api/events/${race.id}/official`,'POST',{version:race.version},'admin')).status,200);
-  assert.equal(DB.db.prepare('SELECT community_id FROM events WHERE id=?').get(race.id).community_id,'official');
+  const row=DB.db.prepare('SELECT community_id,created_by FROM events WHERE id=?').get(race.id);
+  assert.equal(row.community_id,'official');
+  assert.notEqual(row.created_by,'system:iracing');
 });
 
 test('make official: checked against a special event of the saved iRacing calendar, linked to the import', async () => {
@@ -184,6 +219,7 @@ test('make official: checked against a special event of the saved iRacing calend
   assert.equal((await req(`/api/events/${race.id}/official`,'POST',{version:race.version,apply:['name','durationMinutes']},'admin')).status,200);
   const row=DB.db.prepare('SELECT community_id,name,duration_minutes FROM events WHERE id=?').get(race.id);
   assert.deepEqual({...row},{community_id:'official',name:'THE Production Car Challenge @ViR',duration_minutes:240});
-  // The import now knows this race: it never creates a copy.
+  // The import now knows and follows this race: it never creates a copy.
   assert.equal(DB.db.prepare("SELECT event_id FROM iracing_imports WHERE external_id LIKE 'special:pcc-vir:%'").get().event_id,race.id);
+  assert.equal(DB.db.prepare('SELECT created_by FROM events WHERE id=?').get(race.id).created_by,'system:iracing');
 });
