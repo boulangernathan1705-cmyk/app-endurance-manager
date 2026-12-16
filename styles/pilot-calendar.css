@@ -238,7 +238,7 @@ html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .week-
 }
 
 /* Unified mobile calendar toolbar: view | active period | optional creation. No empty creation slot. */
-.cal-season-mobile { display:none; }
+.week-label-compact,.cal-season-mobile { display:none; }
 html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .week-block-facts::before,
 html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .week-block-facts::after { content:none; display:none; }
 @media(max-width:760px) {
@@ -255,7 +255,7 @@ html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .week-
   }
   html[data-game] #app .page-head.page-head:has(> .cal-view > [data-action="tdz-home-view"]) > .cal-view > .event-filter-button {
     padding:0 clamp(4px,1.35vw,10px) !important; font-size:clamp(10px,2.8vw,13px) !important;
-    min-width:0; min-height:40px; white-space:nowrap; flex:0 0 auto;
+    min-width:max-content; min-height:40px; white-space:nowrap; flex:0 0 auto; text-overflow:clip; overflow:visible;
   }
   html[data-game] #app .page-head.page-head:has(> .cal-view > [data-action="tdz-home-view"]) > :is(.week-nav,.cal-tabs) {
     grid-area:1 / 2; display:grid; grid-template-columns:26px minmax(0,1fr) 26px; align-items:center;
@@ -278,11 +278,14 @@ html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .week-
     width:100%; font-size:11px; line-height:1.05; text-align:center; white-space:normal;
   }
   html[data-game] #app .page-head.page-head:has(> .cal-view > [data-action="tdz-home-view"]) > .week-nav .week-label-full {
-    display:block; max-width:100%; min-width:0; font-size:clamp(10px,2.8vw,13px); font-weight:800; line-height:1.08; white-space:normal; overflow-wrap:normal;
+    position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden; white-space:nowrap;
+  }
+  html[data-game] #app .page-head.page-head:has(> .cal-view > [data-action="tdz-home-view"]) > .week-nav .week-label-compact {
+    display:block; font-size:clamp(9px,2.5vw,12px); font-weight:800; white-space:nowrap;
   }
   html[data-game] #app .page-head.page-head:has(> .cal-view > [data-action="tdz-home-view"]) > .week-nav .week-label small {display:none;}
   html[data-game] #app .page-head.page-head:has(> .cal-view > [data-action="tdz-home-view"]) > .week-nav .week-label .week-range-short {
-    display:block; font-size:clamp(10px,2.5vw,12px); line-height:1.1; white-space:normal; overflow-wrap:normal;
+    display:block; font-size:clamp(9px,2.4vw,11px); line-height:1.1; white-space:normal; overflow-wrap:normal;
   }
   html[data-game] #app .page-head.page-head:has(> .cal-view > [data-action="tdz-home-view"]) > .week-nav .week-range-short::before {content:none;}
   /* The existing reset action occupies the period itself when away from the current week. */
@@ -299,8 +302,8 @@ html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .week-
     display:grid; justify-items:center; align-content:center; gap:2px; width:100%; min-width:0; min-height:42px; padding:2px 0;
     font-size:12px; line-height:1.05; background:none; border:0;
   }
-  html[data-game] #app .page-head.page-head:has(> .cal-view > [data-action="tdz-home-view"]) > .cal-tabs .cal-long {display:inline;white-space:normal;text-align:center;line-height:1.1;}
-  html[data-game] #app .page-head.page-head:has(> .cal-view > [data-action="tdz-home-view"]) > .cal-tabs .cal-short {display:none;}
+  html[data-game] #app .page-head.page-head:has(> .cal-view > [data-action="tdz-home-view"]) > .cal-tabs .cal-long {display:none;}
+  html[data-game] #app .page-head.page-head:has(> .cal-view > [data-action="tdz-home-view"]) > .cal-tabs .cal-short {display:inline;}
   html[data-game] #app .page-head.page-head:has(> .cal-view > [data-action="tdz-home-view"]) > .cal-tabs .cal-month small {margin:0;font-size:10px;}
   html[data-game] #app .page-head.page-head:has(> .cal-view > [data-action="tdz-home-view"]) > .cal-tabs .cal-season-button {display:none;}
   .cal-season-mobile {display:flex;justify-content:flex-end;margin-bottom:4px;}
