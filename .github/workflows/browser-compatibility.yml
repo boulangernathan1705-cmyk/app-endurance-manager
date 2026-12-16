@@ -67,7 +67,23 @@ jobs:
       - name: Ubuntu mirror for WebKit dependencies
         if: matrix.install == 'webkit'
         run: echo 'http://archive.ubuntu.com/ubuntu/' | sudo tee /etc/apt/apt-mirrors.txt > /dev/null
-      - run: npx playwright install --with-deps ${{ matrix.install }}
+      # A mirror may briefly publish inconsistent package indexes while syncing.
+      # Retry only provisioning, never the browser test suite or visual assertions.
+      - name: Install browser and system dependencies
+        env:
+          PLAYWRIGHT_BROWSER: ${{ matrix.install }}
+        run: |
+          for attempt in 1 2 3; do
+            if npx playwright install --with-deps "$PLAYWRIGHT_BROWSER"; then
+              exit 0
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              exit 1
+            fi
+            delay=$((attempt * 30))
+            echo "::warning::Browser provisioning failed, retrying in ${delay}s (attempt ${attempt}/3)."
+            sleep "$delay"
+          done
       # The local site is served over http: Safari (unlike Chrome) applies upgrade-insecure-requests to localhost too.
       - run: npm run build:workers
         env:
