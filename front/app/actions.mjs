@@ -17,6 +17,7 @@ import {openCrewRequest,cancelCrewRequest} from './crew-request.mjs';
 import {submitSoloEvent} from './solo-form.mjs';
 import {readRaceInfo} from './race-info.mjs';
 import {refresh,refreshAfterSave} from './refresh.mjs';
+import {confirmMakeOfficial} from './make-official.mjs';
 import {draftFor,registrationDraft,ownRegistrations,rerenderRegistrationSection,submitRegistration,registrationStep,lastRegistrationStep,canEnterInOneClick,enterInOneClick,enterRound,editRound,skipRound} from './registration.mjs';
 import {updateCrewState,pickSlot} from './crews.mjs';
 import {openCategoryEntry,categoryEntryAction,saveCategoryEntry,withdrawCategoryEntry,categoryEntryBoardFilter} from './category-entry.mjs';
@@ -196,7 +197,7 @@ async function perform(action,target){
     case 'round-skip': { const departure=event.departures.find(item=>item.id===target.dataset.departure); if(await skipRound(event,departure,Number(target.dataset.round),api))await refreshAfterSave('Tu es désinscrit de cette manche.'); break; }
     case 'event-absence': await api(`/api/events/${target.dataset.id}/absence`,'PUT'); await refreshAfterSave('C’est noté : tu seras absent.'); break;
     case 'event-absence-cancel': await api(`/api/events/${target.dataset.id}/absence`,'DELETE'); await refreshAfterSave('Tu n’es plus noté absent.'); break;
-    case 'make-official': { if(!event||!state.manager)break; if(!confirm(`Rendre « ${event.name} » officielle ?\n\nElle sera commune à toutes les communautés : chacune pourra s’y inscrire. Ses inscriptions et équipages restent dans ta communauté. Impossible de revenir en arrière.`))return; await api(`/api/races/${event.id}/official`,'POST',{version:event.version}); await refreshAfterSave('Course rendue officielle.'); break; }
+    case 'make-official': { if(!event||!state.manager)break; if(!await confirmMakeOfficial(event))return; await refreshAfterSave('Course rendue officielle.'); break; }
     case 'registration-community': {
       const departure=event.departures.find(item=>item.id===target.dataset.departure),draft=draftFor(departure),communityId=target.dataset.community||'';
       if(!communityId){draft.communityId='';state.registrationOpen.add(departure.id);rerenderRegistrationSection(event,departure,'',renderEvent);break;}

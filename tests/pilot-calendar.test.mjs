@@ -130,3 +130,60 @@ test('the platform manager calendar reads every community of his list, on every 
   DB.db.prepare("UPDATE memberships SET status='left' WHERE user_id=? AND community_id=?").run(PILOT,TEST);
   assert.deepEqual((await calendar(req,'pilot')).map(event=>event.name).sort(),['Course DEV','Officielle']);
 });
+
+// « Rendre officielle » (Nathan 2026-12-16): only a platform manager, after a check against the official race.
+const officialRace=(name,date,minutes,type='special')=>({name,circuit:'spa',categories:['Hypercar','GT3'],eventType:type,durationMinutes:minutes,departures:[{date,time:'20:00'}],official:true});
+
+test('make official: checked against the official copy on the site, which it replaces when empty', async () => {
+  const {req,DB}=await setup();
+  assert.equal((await req('/api/events','POST',officialRace('6 Hours of Spa','2090-10-15',240),'admin')).status,201);
+  const copy=DB.db.prepare("SELECT id FROM events WHERE name='6 Hours of Spa'").get().id;
+  DB.db.prepare("INSERT INTO iracing_imports(community_id,external_id,event_id,created_at) VALUES('official','special:spa-6:2090-10-15',?,0)").run(copy);
+  const race=DB.db.prepare("SELECT id,version FROM events WHERE name='Course DEV'").get();
+  assert.equal((await req(`/api/events/${race.id}/official`,'GET',null,'pilot')).status,403);
+  const check=(await req(`/api/events/${race.id}/official`,'GET',null,'admin')).data;
+  assert.equal(check.match.source,'site');
+  assert.equal(check.match.name,'6 Hours of Spa');
+  assert.deepEqual(check.diffs.map(diff=>[diff.field,diff.expected]),[['name','6 Hours of Spa'],['durationMinutes',240]]);
+  assert.equal(check.blocked,'');
+  // Only the duration is corrected; the name is kept.
+  assert.equal((await req(`/api/events/${race.id}/official`,'POST',{version:race.version,apply:['durationMinutes']},'admin')).status,200);
+  const row=DB.db.prepare('SELECT community_id,name,duration_minutes,duration_hours FROM events WHERE id=?').get(race.id);
+  assert.deepEqual({...row},{community_id:'official',name:'Course DEV',duration_minutes:240,duration_hours:4});
+  assert.equal(DB.db.prepare('SELECT COUNT(*) AS n FROM events WHERE id=?').get(copy).n,0);
+  assert.equal(DB.db.prepare("SELECT event_id FROM iracing_imports WHERE external_id='special:spa-6:2090-10-15'").get().event_id,race.id);
+});
+
+test('make official: an official copy with entries stops it; a race that looks like nothing is only made official', async () => {
+  const {req,DB}=await setup();
+  assert.equal((await req('/api/events','POST',officialRace('6 Hours of Spa','2090-10-15',240),'admin')).status,201);
+  const copy=DB.db.prepare("SELECT id,departures FROM events WHERE name='6 Hours of Spa'").get();
+  const departure=JSON.parse(copy.departures)[0].id;
+  assert.equal((await req(`/api/events/${copy.id}/departures/${departure}/registrations`,'POST',{name:'x',category:'GT3',status:'whole',communityId:DEV},'mate')).status,201);
+  const race=DB.db.prepare("SELECT id,version FROM events WHERE name='Course DEV'").get();
+  assert.match((await req(`/api/events/${race.id}/official`,'GET',null,'admin')).data.blocked,/déjà avec des inscrits/);
+  assert.equal((await req(`/api/events/${race.id}/official`,'POST',{version:race.version},'admin')).status,409);
+  assert.equal(DB.db.prepare('SELECT community_id FROM events WHERE id=?').get(race.id).community_id,DEV);
+  // Another day: nothing alike, the race is only made official.
+  DB.db.prepare("UPDATE events SET departures=json_set(departures,'$[0].startsAt',?) WHERE id=?").run(Date.parse('2090-10-25T18:00:00Z'),race.id);
+  const check=(await req(`/api/events/${race.id}/official`,'GET',null,'admin')).data;
+  assert.equal(check.match,null);
+  assert.equal((await req(`/api/events/${race.id}/official`,'POST',{version:race.version},'admin')).status,200);
+  assert.equal(DB.db.prepare('SELECT community_id FROM events WHERE id=?').get(race.id).community_id,'official');
+});
+
+test('make official: checked against a special event of the saved iRacing calendar, linked to the import', async () => {
+  const {req,DB}=await setup();
+  const season={season:{code:'2090S4'},championships:[],special_events:[{slug:'pcc-vir',name:'THE Production Car Challenge @ViR',date_start:'2090-10-15',date_end:'2090-10-16',track_name:'ViR Grand Course',car_class:'Production Car Challenge Cars',duration_minutes:240}]};
+  DB.db.prepare("INSERT INTO iracing_sync_sources(name,payload,saved_at) VALUES('manifest',?,0),('season:2090S4',?,0)").run(JSON.stringify({current:'2090S4'}),JSON.stringify(season));
+  DB.db.prepare("UPDATE events SET circuit='iracing-vir' WHERE name='Course DEV'").run();
+  const race=DB.db.prepare("SELECT id,version FROM events WHERE name='Course DEV'").get();
+  const check=(await req(`/api/events/${race.id}/official`,'GET',null,'admin')).data;
+  assert.equal(check.match.source,'iracing');
+  assert.deepEqual(check.diffs.map(diff=>[diff.field,diff.expected]),[['name','THE Production Car Challenge @ViR'],['durationMinutes',240]]);
+  assert.equal((await req(`/api/events/${race.id}/official`,'POST',{version:race.version,apply:['name','durationMinutes']},'admin')).status,200);
+  const row=DB.db.prepare('SELECT community_id,name,duration_minutes FROM events WHERE id=?').get(race.id);
+  assert.deepEqual({...row},{community_id:'official',name:'THE Production Car Challenge @ViR',duration_minutes:240});
+  // The import now knows this race: it never creates a copy.
+  assert.equal(DB.db.prepare("SELECT event_id FROM iracing_imports WHERE external_id LIKE 'special:pcc-vir:%'").get().event_id,race.id);
+});

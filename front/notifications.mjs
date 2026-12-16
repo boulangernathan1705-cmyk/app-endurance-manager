@@ -41,6 +41,8 @@ function sentence(item) {
     case 'discord_error': return item.rights ? `Il manque un droit au bot Discord : ${esc(item.message || '')}` : `Le bot Discord ne peut plus publier${item.message ? ` : ${esc(item.message)}` : ''}`;
     case 'event_review_reply': return `${b(item.by)} a répondu dans ta discussion.`;
     case 'event_review': return 'L’événement est terminé ! Donne-nous ton avis.';
+    case 'race_official': return 'La course est devenue officielle : toutes les communautés peuvent s’y inscrire';
+    case 'official_lookalike': return `${b(item.by)} a créé une course qui ressemble à l’officielle ${b(item.official)} : vérifie-la et rends-la officielle si besoin`;
     case 'race_reminder': return `Rappel : ta course commence dans moins de 24 h${item.crewName ? ` avec ton équipage ${crew}` : ''}${discordChannel(item) ? ' · ouvre le salon de l’équipage sur Discord' : ''}`;
     default: return 'Du nouveau sur une de tes courses';
   }
@@ -72,7 +74,9 @@ function link(item) {
   if (discordChannel(item)) return discordChannel(item);
   // A crew request opens the organisers' « Équipages » page on its start.
   if (item.kind === 'crew_request') return `/${item.game === 'iracing' ? 'iracing' : 'lmu'}/#equipages${item.departureId ? `=${item.departureId}` : ''}`;
-  return `/${item.game === 'iracing' ? 'iracing' : 'lmu'}/#event=${item.eventId}${['event_review','event_review_reply'].includes(item.kind)?'&view=reviews':''}`;
+  // A race of another community opens on its address.
+  const site = /^https:\/\/[a-z0-9.-]+$/i.test(String(item.site?.url || '').replace(/\/$/, '')) ? String(item.site.url).replace(/\/$/, '') : '';
+  return `${site}/${item.game === 'iracing' ? 'iracing' : 'lmu'}/#event=${item.eventId}${['event_review','event_review_reply'].includes(item.kind)?'&view=reviews':''}`;
 }
 
 function itemMarkup(item) {

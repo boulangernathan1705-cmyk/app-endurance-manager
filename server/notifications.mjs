@@ -8,7 +8,7 @@ import {communityUrl} from './community.mjs';
 const KEEP_DAYS = 30;
 const LIST_SIZE = 30;
 const MAX_RECIPIENTS = 200;
-export const NOTIFICATION_KINDS = ['entry', 'entered_by', 'crew_join', 'crew_added', 'crew_leave', 'crew_removed', 'crew_deleted', 'crew_start', 'crew_car', 'withdrawn', 'removed_by', 'race_changed', 'choose_departure', 'race_deleted', 'race_reminder', 'event_review', 'event_review_reply', 'crew_request', 'crew_request_accepted', 'crew_request_refused', 'discord_error'];
+export const NOTIFICATION_KINDS = ['entry', 'entered_by', 'crew_join', 'crew_added', 'crew_leave', 'crew_removed', 'crew_deleted', 'crew_start', 'crew_car', 'withdrawn', 'removed_by', 'race_changed', 'choose_departure', 'race_deleted', 'race_reminder', 'event_review', 'event_review_reply', 'crew_request', 'crew_request_accepted', 'crew_request_refused', 'discord_error', 'race_official', 'official_lookalike'];
 
 const all = async (env, sql, ...params) => (await env.DB.prepare(sql).bind(...params).all()).results || [];
 const game = event => String(event?.circuit || '').startsWith('iracing-') ? 'iracing' : 'lmu';
@@ -57,7 +57,8 @@ export async function notify(env, recipients, kind, event, {departure = null, sk
 
 // One bell for the pilot, whatever the address: the notifications of every community where he has « Accès » (and
 // of the official races). Those of another community link to its address and carry its short name.
-const VISIBLE = "user_id=? AND (community_id IN (SELECT value FROM json_each(?)) OR official=1) AND (kind NOT IN ('event_review','event_review_reply') OR EXISTS(SELECT 1 FROM communities c WHERE c.id=notifications.community_id AND json_extract(c.modules,'$.eventReviews')=1))";
+// « official_lookalike » goes to the platform managers only, about any community (« Rendre officielle »).
+const VISIBLE = "user_id=? AND (community_id IN (SELECT value FROM json_each(?)) OR official=1 OR kind='official_lookalike') AND (kind NOT IN ('event_review','event_review_reply') OR EXISTS(SELECT 1 FROM communities c WHERE c.id=notifications.community_id AND json_extract(c.modules,'$.eventReviews')=1))";
 
 async function pilotSites(env, actor, community) {
   const sites = new Map([[community.id, null]]);
