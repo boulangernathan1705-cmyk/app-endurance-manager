@@ -189,6 +189,7 @@ test('TDZ logo and endurance photo share compact geometry in the home on desktop
   const measure=async scope=>scope.locator('.calendar-universal-card').evaluateAll(cards=>cards.map(card=>({height:card.getBoundingClientRect().height,overflow:card.scrollWidth-card.clientWidth,art:card.querySelector('.endurance-card-head,.week-block-head').getBoundingClientRect().height,body:card.clientHeight})));
   const verify=measurements=>{expect(measurements.length).toBe(3);expect(new Set(measurements.map(m=>m.height)).size).toBe(1);for(const item of measurements){expect(item.overflow).toBeLessThanOrEqual(1);expect(item.art).toBeCloseTo(item.body,0);}};
   const weekMeasures=await measure(page.locator('.week-grid'));verify(weekMeasures);
+  expect(await enduWeek.locator('.week-block-facts').evaluate(el=>getComputedStyle(el).borderTopWidth)).toBe('0px');
   await expect(enduWeek.locator('.calendar-stream-line')).toBeHidden();
   const categoryClips=await enduWeek.locator('.calendar-card-categories .event-category-badge:visible').evaluateAll(badges=>badges.map(b=>b.scrollWidth-b.clientWidth));
   expect(categoryClips.every(n=>n<=1)).toBe(true);
@@ -203,6 +204,7 @@ test('TDZ logo and endurance photo share compact geometry in the home on desktop
   await expect(streamList.locator('.week-stream-link')).toBeVisible();
   await expect(list.locator('img.event-access-logo')).toHaveAttribute('src','/images/event-access/safe-lmu.png');
   const listMeasures=await measure(page.locator('.tdz-agenda'));verify(listMeasures);
+  expect(await page.locator('.tdz-agenda .calendar-universal-card.is-endurance .week-block-facts').evaluate(el=>getComputedStyle(el).borderTopWidth)).toBe('0px');
   if(mobile)expect(listMeasures[0].height).toBe(weekMeasures[0].height);
   if(info.project.name.startsWith('chromium')||info.project.name.startsWith('android'))await list.screenshot({path:info.outputPath('tdz-list.png')});
   const tap=async card=>{
