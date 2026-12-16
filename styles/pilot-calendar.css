@@ -330,3 +330,31 @@ html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card.is-end
 }
 html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card.is-endurance.is-iracing {--calendar-sim-color:var(--em-kind-iracing);}
 html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card.is-endurance::before {background:var(--calendar-sim-color);}
+
+/* Phones: keep the common design, but let each card grow only for its own content.
+   Safari's changing browser toolbar must not resize the entire scrolling list. */
+@media(max-width:760px){
+  html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card {
+    --calendar-height:136px;
+    height:auto; grid-template-rows:auto;
+  }
+  html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .week-block-body {
+    grid-template-rows:none; grid-auto-rows:auto;
+    align-content:center; align-items:start; gap:4px;
+    padding:6px 6px 6px 3px; min-height:0;
+  }
+  html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .week-block-title {
+    padding-top:0;
+  }
+  html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calendar-card-top {
+    min-height:18px; flex-wrap:wrap; white-space:normal;
+  }
+  html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calendar-card-detail:empty,
+  html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .week-block-facts:has(.calendar-card-count:empty):not(:has(.week-chip)) {
+    display:none;
+  }
+  /* Keep the same photo and diagonal divider, without a negative-z photo layer. */
+  html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card > .endurance-card-head::before {
+    z-index:0; transition:none;
+  }
+}

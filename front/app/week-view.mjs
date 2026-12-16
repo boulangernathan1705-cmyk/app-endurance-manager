@@ -225,21 +225,24 @@ export function block(item,now){
   ${foreign||event.otherGame?'</a>':'</button>'}`;
 }
 
-// Match the tallest natural card in the visible view; only increase the shared minimum
-// when wrapped categories or other details need more room. No observers on individual cards.
+// Desktop columns share a height. Mobile lists use natural card heights and
+// never reflow every card when the browser toolbar changes the viewport height.
 export function fitCalendarCards(root=app){
   if(!root?.querySelectorAll)return;
   for(const scope of root.querySelectorAll('.home-week,.event-agenda.tdz-agenda')){
     const cards=[...scope.querySelectorAll('.calendar-universal-card')];
     scope.style.removeProperty('--calendar-equal-height');
-    if(!cards.length)continue;
+    if(!cards.length || (typeof window!=='undefined' && window.matchMedia('(max-width:760px)').matches))continue;
     const tallest=Math.max(...cards.map(card=>Math.max(card.offsetHeight,Math.ceil(parseFloat(getComputedStyle(card).height)||0))));
     if(tallest>0)scope.style.setProperty('--calendar-equal-height',tallest+'px');
   }
 }
 if(typeof window!=='undefined'){
-  let cardResizeFrame=0;
+  let cardResizeFrame=0, cardViewportWidth=document.documentElement.clientWidth;
   window.addEventListener('resize',()=>{
+    const width=document.documentElement.clientWidth;
+    if(width===cardViewportWidth)return;
+    cardViewportWidth=width;
     if(!app?.querySelector('.calendar-universal-card'))return;
     if(cardResizeFrame)window.cancelAnimationFrame(cardResizeFrame);
     cardResizeFrame=window.requestAnimationFrame(()=>{cardResizeFrame=0;fitCalendarCards();});
