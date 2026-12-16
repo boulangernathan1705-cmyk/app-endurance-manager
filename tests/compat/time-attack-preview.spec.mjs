@@ -94,14 +94,15 @@ for(const width of [2560,1536,1024,768,390,320])test('TDZ Time Attack dev previe
         width:r.width,ratio:panel.width/r.width,bodyFits:body.top>=r.top-1&&body.bottom<=r.bottom+1&&card.querySelector('.week-block-body').scrollHeight<=card.querySelector('.week-block-body').clientHeight+1,diagonal:card.classList.contains('tdz-event-artwork')?getComputedStyle(card.querySelector('.week-block-head')).clipPath:getComputedStyle(card.querySelector('.endurance-card-head')).clipPath};
     }));
     expect(geometry).toHaveLength(7);
+    expect(await page.locator('.home-week').evaluate(el=>el.style.getPropertyValue('--calendar-equal-height'))).toBe('');
     if(width===1536){
       const dayRects=await page.locator('.week-grid .week-day').evaluateAll(days=>days.map(day=>({y:day.getBoundingClientRect().y,width:day.getBoundingClientRect().width})));
       expect(dayRects.every(d=>Math.abs(d.y-dayRects[0].y)<1)).toBeTruthy();
       expect(Math.min(...geometry.map(card=>card.width))).toBeGreaterThanOrEqual(195);
     }
     for(const card of geometry){
-      expect(card.cssHeight,JSON.stringify(card)).toBeGreaterThanOrEqual(180);
-      expect(card.height,JSON.stringify(card)).toBeCloseTo(geometry[0].height,0);
+      expect(card.cssHeight,JSON.stringify(card)).toBeGreaterThanOrEqual(150);
+      expect(card.height,JSON.stringify(card)).toBeCloseTo(card.cssHeight,0);
       expect(Math.abs(card.renderedHeight/card.height-card.renderedWidth/card.layoutWidth),JSON.stringify(card)).toBeLessThan(0.02);
       expect(card.ratio).toBeLessThan(.5);
       expect(card.bodyFits).toBeTruthy();

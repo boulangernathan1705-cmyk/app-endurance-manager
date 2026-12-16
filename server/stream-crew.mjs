@@ -65,7 +65,7 @@ export async function streamCrews(env, communityId, rows) {
     const match=matches.get(row.id);
     if(!match)continue;
     const {best,userId}=match;
-    result.set(row.id,{eventId:best.event_id,eventName:best.event_name,crew:best.crew_name,
+    result.set(row.id,{eventId:best.event_id,departureId:best.departure_id,eventName:best.event_name,crew:best.crew_name,
       pilots:(byCrew.get(best.crew_id)||[]).filter(mate=>mate.user_id!==userId).map(mate=>String(mate.name)).filter(Boolean)});
   }
   return result;

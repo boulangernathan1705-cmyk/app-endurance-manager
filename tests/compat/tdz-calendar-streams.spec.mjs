@@ -104,7 +104,8 @@ for(const width of [1440,390])test(`EVENT TDZ month: streamed endurances, one st
 // from the home's « Events » filter, with a stream announced too. Both show the stream once, through the endurance.
 for(const scenario of [
   {name:'same week',now:'2026-11-25T11:00:00Z',start:'2026-11-25T13:00:00Z',date:'2026-11-25',nextWeek:false},
-  {name:'Sunday to Monday',now:'2026-11-29T22:00:00Z',start:'2026-11-30T13:00:00Z',date:'2026-11-30',nextWeek:true}
+  {name:'Sunday to Monday',now:'2026-11-29T22:00:00Z',start:'2026-11-30T13:00:00Z',date:'2026-11-30',nextWeek:true},
+  {name:'announced stream linked by crew without streaming registration',now:'2026-11-25T11:00:00Z',start:'2026-11-25T13:00:00Z',date:'2026-11-25',nextWeek:false,linked:true}
 ])test(`a streamed iRacing endurance shows in the events list and under the home « Events » filter (${scenario.name})`,async({page})=>{
   await page.setViewportSize({width:1440,height:1000});
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
@@ -116,6 +117,11 @@ for(const scenario of [
     departures:[{id:'n1',date,time:'14:00',startsAt:start,endsAt:start+4*3600000,availability:[{id:'r1',name:'La Praline',status:'whole',category:'GT3',streamTime:'13:30'}],crews:[]}]};
   const live={id:'stream-ir',name:'Stream du Nurburgring',format:'solo',sim:'stream',details:{streamTime:'13:30',activity:'iRacing'},categories:[],version:1,absences:[],
     departures:[{id:'x1',date,time:'13:30',startsAt:start-30*60000,availability:[],crews:[]}]};
+  if(scenario.linked){
+    delete endu.departures[0].availability[0].streamTime;
+    live.details={...live.details,isRace:true,raceTime:'14:00',streamEnd:'18:30',streamUrl:'https://www.twitch.tv/tondeuz'};
+    live.streamCrew={eventId:endu.id,departureId:'n1',eventName:endu.name,crew:'01',pilots:[]};
+  }
   await page.route('**/api/**',route=>{
     const url=new URL(route.request().url());let data={ok:true};
     if(url.pathname==='/api/session')data={user:{id:'111111111111111111',name:'Nathan',communityIntroSeen:true},access:'member',permissions:['access','endurance','solo_open'],
@@ -132,6 +138,10 @@ for(const scenario of [
   const list=page.locator('.event-agenda');
   await expect(list.locator('.calendar-universal-card',{hasText:'Nurburgring Endurance Championship'}).locator('.calendar-stream-line')).toContainText('13h30');
   await expect(list).not.toContainText('Stream du Nurburgring');
+  if(scenario.linked){
+    await expect(list.locator('.calendar-universal-card.is-endurance .calendar-stream-line')).toContainText('18h30');
+    await expect(list.locator('.calendar-universal-card.is-endurance .week-stream-link')).toHaveAttribute('data-stream-url','https://www.twitch.tv/tondeuz');
+  }
   // /events/ is canonicalized by the SPA to /lmu/#accueil via replaceState.
   // Navigating to that same URL is not a guaranteed document reload (Firefox).
   // Switch the actual view in place and verify that the chosen week stays selected.
@@ -187,7 +197,7 @@ test('TDZ logo and endurance photo share compact geometry in the home on desktop
   await expect(week.locator('.calendar-race-line')).toContainText('Course');
   await expect(enduWeek.locator('.calendar-race-line')).toHaveAttribute('title',/13h.*15h.*17h.*21h/);
   const measure=async scope=>scope.locator('.calendar-universal-card').evaluateAll(cards=>cards.map(card=>({height:card.offsetHeight,overflow:card.scrollWidth-card.clientWidth,art:card.querySelector('.endurance-card-head,.week-block-head').offsetHeight,body:card.clientHeight})));
-  const verify=measurements=>{expect(measurements.length).toBe(3);if(!mobile)expect(new Set(measurements.map(m=>m.height)).size).toBe(1);for(const item of measurements){expect(item.overflow).toBeLessThanOrEqual(1);expect(item.art).toBeCloseTo(item.body,0);}};
+  const verify=measurements=>{expect(measurements.length).toBe(3);if(!mobile)for(const m of measurements)expect(m.height).toBeGreaterThanOrEqual(150);for(const item of measurements){expect(item.overflow).toBeLessThanOrEqual(1);expect(item.art).toBeCloseTo(item.body,0);}};
   const weekMeasures=await measure(page.locator('.week-grid'));verify(weekMeasures);
   expect(await enduWeek.locator('.week-block-facts').evaluate(el=>getComputedStyle(el).borderTopWidth)).toBe('0px');
   await expect(enduWeek.locator('.calendar-stream-line')).toBeHidden();
@@ -217,6 +227,11 @@ test('TDZ logo and endurance photo share compact geometry in the home on desktop
   const listMeasures=await measure(page.locator('.tdz-agenda'));verify(listMeasures);
   await verifyCategories(page.locator('.tdz-agenda .calendar-universal-card.is-endurance'));
   expect(await page.locator('.tdz-agenda .calendar-universal-card.is-endurance .week-block-facts').evaluate(el=>getComputedStyle(el).borderTopWidth)).toBe('0px');
+  if(!mobile){
+    expect(await page.locator('.tdz-agenda').evaluate(el=>el.style.getPropertyValue('--calendar-equal-height'))).toBe('');
+    expect(await streamList.locator('.week-block-body').evaluate(el=>getComputedStyle(el).alignContent)).toBe('center');
+    expect((await streamList.boundingBox()).height).toBeLessThan(180);
+  }
   if(mobile){
     expect(listMeasures.map(m=>m.height),'List card heights').not.toContain(0);
     for(const m of listMeasures)expect(m.height,'List card minimum height').toBeGreaterThanOrEqual(136);

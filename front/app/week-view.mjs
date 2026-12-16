@@ -12,7 +12,8 @@ import {enduranceArtwork, enduranceCardDuration, enduranceCardIdentity, enduranc
 import {calendarType} from './season-calendar.mjs';
 import {app,state,esc,button,addMenu,notifyRender,activeGame,coversHour,can,otherGameEndurances,loadArchive,siteBadge,tdzEvent} from './core.mjs';
 import {gameForEvent} from '../../shared/catalog.mjs';
-import {isSolo,eventAccessLogo,soloCardMeta,streamedStarts,mergedStream,streamPanel} from './solo.mjs';
+import {isSolo,eventAccessLogo,soloCardMeta,streamPanel} from './solo.mjs';
+import {calendarEventsWithStreams,departureCalendarStreams} from '../calendar-streams.mjs';
 import {isStream,streamDetails,streamSpan,streamPlatform,streamUrl} from '../../shared/stream.mjs';
 import {isGrindfest} from '../../shared/grindfest.mjs';
 import {simForEvent,SIMS,simCatalog,isTraining,trainingSpan} from '../../shared/catalog.mjs';
@@ -97,11 +98,11 @@ const shortClock=time=>String(time||'').replace(':','h').replace(/h00$/,'h').rep
 function planOf(item){
   const {event,starts,kind}=item,stream=isStream(event),rows=[];
   // An endurance start a member streams (« Je streame ce départ »): its times come with that registration.
-  const streamed=stream?[]:starts.flatMap(start=>start.departure.availability||[]).filter(reg=>reg.streamTime&&reg.status!=='unavailable');
+  const streamed=stream?[]:starts.flatMap(start=>departureCalendarStreams(start.departure));
   const info=stream?streamDetails(event):event.details||{};
-  const streamInfos=[info,...streamed].filter(item=>item.streamTime||item.streamEnd).filter((item,index,all)=>all.findIndex(other=>other.streamTime===item.streamTime&&other.streamEnd===item.streamEnd&&other.name===item.name)===index);
+  const streamInfos=[info,...streamed].filter(item=>item.streamTime||item.streamEnd||item.calendarAnnounced).filter((item,index,all)=>all.findIndex(other=>other.streamTime===item.streamTime&&other.streamEnd===item.streamEnd&&other.name===item.name)===index);
   for(const entry of streamInfos){
-    const url=streamUrl(stream?info.streamUrl:(event.site&&event.site.id!==state.community?.id?'':state.communityStreamUrl))||'';
+    const url=streamUrl(entry.streamUrl||(stream?info.streamUrl:(event.site&&event.site.id!==state.community?.id?'':state.communityStreamUrl)))||'';
     rows.push({key:clockMinutes(entry.streamTime||entry.streamEnd),cls:'is-stream',icon:'📺',label:'Stream',from:shortClock(entry.streamTime),to:shortClock(entry.streamEnd),
       link:url?`<span class="week-stream-link" role="link" tabindex="0" data-stream-url="${esc(url)}">▶ ${esc(streamPlatform(url))}</span>`:''});
   }
@@ -122,8 +123,9 @@ function planOf(item){
   const full=raceRows.map(row=>[row.label,row.from,row.to?'– '+row.to:''].filter(Boolean).join(' ')).join(' · ');
   const compact=raceRows;
   const line=compact.map(row=>`<span class="week-plan-row" title="${esc([row.label,row.from,row.to].filter(Boolean).join(' '))}">${time(row)}</span>`).join('');
-  const streamRow=streams[0],allStreams=streams.map(row=>[row.from,row.to].filter(Boolean).join(' – ')).join(' · ');
-  const plan=`<span class="week-block-plan${streamRow?' has-stream':''}"><span class="calendar-stream-line" title="${esc(allStreams)}">${streamRow?`<span class="week-plan-row is-stream"><span>📺 Stream</span><span class="week-plan-time"><b>${esc(streamRow.from&&streamRow.to?`${streamRow.from} – ${streamRow.to}`:streamRow.from||`jusqu’à ${streamRow.to}`)}</b></span>${streams.length>1?`<span class="calendar-more">+${streams.length-1}</span>`:''}${streamRow.link||''}</span>`:''}</span><span class="calendar-race-line" title="${esc(full)}">${raceRows.length?`<span class="calendar-race-label">${isTraining(event)?'🏁 Entraînement':isSolo(event)?'🏁 Course':'🏁'}</span><span class="calendar-time-wide">${line}${raceRows.length>compact.length?`<span class="calendar-more">+${raceRows.length-compact.length}</span>`:''}</span><span class="calendar-time-narrow">${time(raceRows[0])}${raceRows.length>1?` <span class="calendar-more">+${raceRows.length-1}</span>`:''}</span>`:''}</span></span>`;
+  const streamRow=streams[0];
+  const streamMarkup=streams.length?streams.map(row=>`<span class="calendar-stream-line" title="${esc([row.from,row.to].filter(Boolean).join(' – ')||'Horaire à définir')}"><span class="week-plan-row is-stream"><span>📺 Stream</span><span class="week-plan-time"><b>${esc(row.from&&row.to?`${row.from} – ${row.to}`:row.from||(row.to?`jusqu’à ${row.to}`:'Horaire à définir'))}</b></span>${row.link||''}</span></span>`).join(''):'<span class="calendar-stream-line"></span>';
+  const plan=`<span class="week-block-plan${streamRow?' has-stream':''}">${streamMarkup}<span class="calendar-race-line" title="${esc(full)}">${raceRows.length?`<span class="calendar-race-label">${isTraining(event)?'🏁 Entraînement':isSolo(event)?'🏁 Course':'🏁'}</span><span class="calendar-time-wide">${line}${raceRows.length>compact.length?`<span class="calendar-more">+${raceRows.length-compact.length}</span>`:''}</span><span class="calendar-time-narrow">${time(raceRows[0])}${raceRows.length>1?` <span class="calendar-more">+${raceRows.length-1}</span>`:''}</span>`:''}</span></span>`;
   // On a computer (option P1): the race's times in the coloured band on top, the start big; the stream in its own
   // purple line with its link on the same line.
   const live=rows.find(row=>row.cls==='is-stream'),races=rows.filter(row=>row!==live),shown=races.length?races:[live];
@@ -183,7 +185,7 @@ export function block(item,now){
   const panorama=solo?'':endurancePreviewClass(event,enduSim);
   const cls=`week-block calendar-universal-card is-${kind.key}${sim2}${panorama}${tdzArtwork}${type?` t-${type}`:''}${mine?' is-mine':''}${past?' is-past':''}${live?' is-live':''}`;
   // Multi-start cards and special details may grow: never hide an actual start.
-  const simple=starts.length===1&&!stream&&!isTraining(event)&&!event.details?.streamTime&&!starts.some(s=>(s.departure.availability||[]).some(r=>r.streamTime))&&!mine&&left===null;
+  const simple=starts.length===1&&!stream&&!isTraining(event)&&!event.details?.streamTime&&!starts.some(s=>departureCalendarStreams(s.departure).length)&&!mine&&left===null;
   const foreign=foreignSite(event);
   const open=foreign?`<a class="${cls}" data-id="${esc(event.id)}" href="${esc(siteEventHref(event,event.otherGame||gameForEvent(event)))}" aria-label="${esc(label)}" data-week-simple="${simple}">`:event.otherGame?`<a class="${cls}" data-id="${esc(event.id)}" href="/${event.otherGame}/#event=${event.id}" aria-label="${esc(label)}" data-week-simple="${simple}">`
     :`<button type="button" class="${cls}" data-action="open" data-id="${event.id}" aria-label="${esc(label)}" data-week-simple="${simple}">`;
@@ -225,28 +227,11 @@ export function block(item,now){
   ${foreign||event.otherGame?'</a>':'</button>'}`;
 }
 
-// Desktop columns share a height. Mobile lists use natural card heights and
-// never reflow every card when the browser toolbar changes the viewport height.
+// Both layouts use CSS natural heights. Clear any old inherited measurement
+// after an in-place render; no viewport resize measurement is needed.
 export function fitCalendarCards(root=app){
   if(!root?.querySelectorAll)return;
-  for(const scope of root.querySelectorAll('.home-week,.event-agenda.tdz-agenda')){
-    const cards=[...scope.querySelectorAll('.calendar-universal-card')];
-    scope.style.removeProperty('--calendar-equal-height');
-    if(!cards.length || (typeof window!=='undefined' && window.matchMedia('(max-width:760px)').matches))continue;
-    const tallest=Math.max(...cards.map(card=>Math.max(card.offsetHeight,Math.ceil(parseFloat(getComputedStyle(card).height)||0))));
-    if(tallest>0)scope.style.setProperty('--calendar-equal-height',tallest+'px');
-  }
-}
-if(typeof window!=='undefined'){
-  let cardResizeFrame=0, cardViewportWidth=document.documentElement.clientWidth;
-  window.addEventListener('resize',()=>{
-    const width=document.documentElement.clientWidth;
-    if(width===cardViewportWidth)return;
-    cardViewportWidth=width;
-    if(!app?.querySelector('.calendar-universal-card'))return;
-    if(cardResizeFrame)window.cancelAnimationFrame(cardResizeFrame);
-    cardResizeFrame=window.requestAnimationFrame(()=>{cardResizeFrame=0;fitCalendarCards();});
-  },{passive:true});
+  for(const scope of root.querySelectorAll('.home-week,.event-agenda.tdz-agenda'))scope.style.removeProperty('--calendar-equal-height');
 }
 
 export function pendingCalendarCard(event,now){
@@ -273,7 +258,7 @@ const simOf=event=>event.otherGame||activeGame;
 const FILTERS_KEY='em_week_filters';
 const kindKey=item=>item.kind.key==='endurance'?simOf(item.event):'event';
 // A streamed endurance (« Je streame ce départ ») is also a stream: « Events » keeps it (Nathan, 2026-11-08).
-const streamedItem=item=>item.kind.key==='endurance'&&item.starts.some(start=>(start.departure.availability||[]).some(reg=>reg.streamTime&&reg.status!=='unavailable'));
+const streamedItem=item=>item.kind.key==='endurance'&&item.starts.some(start=>departureCalendarStreams(start.departure).length);
 const keep=(item,chosen)=>(!chosen.has('mine')||item.mine)&&(![...chosen].some(key=>key!=='mine')||chosen.has(kindKey(item))||(chosen.has('event')&&streamedItem(item))||(chosen.has('stream')&&(item.kind.key==='stream'||streamedItem(item)||Boolean(item.event.details?.streamTime))));
 export function weekFilters(){
   if(fusedTdzHome())return homeFilters();
@@ -370,7 +355,7 @@ export function renderWeek(message=''){
     loadArchive().then(()=>{state.archiveLoading=false;rerender();}).catch(()=>{state.archiveLoading=false;});
   }
   const races=[...new Map([...state.events,...otherEndurances(),...(past?otherGameEndurances('week-archive',rerender,'archived'):[])].map(event=>[event.id,event])).values()];
-  const starts=streamedStarts(races),all=races.filter(event=>!mergedStream(event,starts));
+  const all=calendarEventsWithStreams(races);
   const tdz=fusedTdzHome();
   const priority=item=>homePriority({...item.event,departures:item.starts.map(start=>start.departure)});
   const days=weekStarts(tdz?filterHomeEvents(all):all,monday).map(day=>{

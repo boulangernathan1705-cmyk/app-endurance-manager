@@ -364,3 +364,25 @@ html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card.is-end
     z-index:0; transition:none;
   }
 }
+
+/* Desktop: the common visual grammar also applies to every calendar type.
+   Each card has the same minimum, but only its own contents may make it taller. */
+@media(min-width:761px){
+  html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card {
+    --calendar-height:150px;
+    box-sizing:border-box; height:auto !important; min-height:150px !important;
+    max-height:none !important; aspect-ratio:auto; grid-template-rows:auto;
+  }
+  html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .week-block-body {
+    grid-template-rows:none; grid-auto-rows:auto; align-content:center; align-items:start;
+    gap:4px; padding:6px 6px 6px 3px; min-height:0; max-height:none;
+  }
+  html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .week-block-title {padding-top:0;}
+  html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calendar-card-top {
+    min-height:18px; flex-wrap:wrap; white-space:normal;
+  }
+  html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calendar-card-detail:empty,
+  html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .week-block-facts:has(.calendar-card-count:empty):not(:has(.week-chip)) {display:none;}
+  html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .week-block-facts {flex-wrap:wrap;}
+  html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card > .endurance-card-head::before {z-index:0;transition:none;}
+}

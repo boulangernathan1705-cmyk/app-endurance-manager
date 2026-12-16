@@ -31,7 +31,7 @@ test('bulk stream lookup preserves community, simulator, nearest start and teamm
     const bulk=await streamCrews(env,'a',rows);
     assert.equal(reads.length,3);
     assert.deepEqual([...bulk.keys()],['one','two','three']);
-    assert.deepEqual(bulk.get('one'),{eventId:'lmu',eventName:'lmu',crew:'Crew lmu',pilots:['u2','Guest']});
+    assert.deepEqual(bulk.get('one'),{eventId:'lmu',departureId:'dep',eventName:'lmu',crew:'Crew lmu',pilots:['u2','Guest']});
     assert.deepEqual(bulk.get('two').pilots,['u1','Guest']);
     assert.deepEqual(bulk.get('three').pilots,['iRacing mate']);
     assert.deepEqual(await streamCrew(env,'a',rows[0]),bulk.get('one'));
