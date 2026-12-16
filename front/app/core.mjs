@@ -100,21 +100,25 @@ export function carLabel(car, fallback) {
   const short = carShortName(car);
   return `${carLogo(car)}${short === car ? esc(car) : `<span title="${esc(car)}">${esc(short)}</span>`}`;
 }
-// The LMU LMP2 artwork already reads P2: only show the championship beside it.
+// LMU class artwork already identifies the category; only the distinctions it
+// cannot express on its own (ELMS/WEC, Innovative) need a visible label.
 function categoryBadgePresentation(category,game,compact=false) {
-  if(game==='lmu'){
-    if(category==='LMP2 ELMS')return {label:'ELMS',alt:'P2'};
-    if(category==='LMP2 WEC')return {label:'WEC',alt:'P2'};
+  if(game==='lmu'&&catalogForGame(game).categories[category]?.image){
+    if(category==='LMP2 ELMS')return {label:'ELMS',alt:'P2',mark:true};
+    if(category==='LMP2 WEC')return {label:'WEC',alt:'P2',mark:true};
+    if(['Hypercar','LMP3','GT3','GTE'].includes(category))return {label:'',alt:category,mark:true};
+    if(category==='Innovative')return {label:category,alt:'',mark:true};
   }
-  return {label:compact?({'LMP2 P217':'LMP2','LMP3 P320':'LMP3'})[category]||category:category,alt:''};
+  return {label:compact?({'LMP2 P217':'LMP2','LMP3 P320':'LMP3'})[category]||category:category,alt:'',mark:false};
 }
 export function badge(category,game=activeGame,{compact=false}={}) {
   if(game!=='lmu'&&game!=='iracing')game=activeGame;
   const config=catalogForGame(game).categories[category];
-  const {label,alt}=categoryBadgePresentation(category,game,compact);
-  const title=compact||alt?` title="${esc(category)}"`:'';
+  const {label,alt,mark}=categoryBadgePresentation(category,game,compact);
+  const title=compact||mark?` title="${esc(category)}"`:'';
   const picture=!compact||config?.image?logo(category,game,alt):'';
-  return `<span${title} class="event-category-badge ${config?.css || ''}">${picture}<span${compact?' class="calendar-category-name"':''}>${esc(label)}</span></span>`;
+  const markClass=mark?` lmu-category-mark${label?'':' is-logo-only'}`:'';
+  return `<span${title} class="event-category-badge ${config?.css || ''}${markClass}">${picture}${label?`<span${compact?' class="calendar-category-name"':''}>${esc(label)}</span>`:''}</span>`;
 }
 // Info bubbles (data-tip, see front/tooltip.mjs) of the race badges.
 const EVENT_TYPE_TIPS = {special:'Course officielle ponctuelle, souvent sur un week-end, avec ses propres créneaux de départ.', private:'Course organisée par ta communauté.'};
@@ -124,7 +128,11 @@ export function schedulePendingBadge(event) {
   return event?.schedulePending ? '<span class="event-schedule-badge" data-tip="Les horaires officiels ne sont pas encore connus : inscris-toi et forme ton équipage, chacun choisira son départ quand ils seront publiés.">Horaires à confirmer</span>' : ''; }
 // Pilots of a category on the whole race: a pilot entered on several starts counts once.
 export function eventCategoryCount(event, category) { return pilotCount(event.departures.flatMap(departure => departure.availability.filter(reg => reg.category === category))); }
-export function eventBadge(category,count,game=activeGame) { const config=catalogForGame(game).categories[category]; const {label,alt}=categoryBadgePresentation(category,game); return `<span class="event-category-badge ${config?.css || ''}" data-tip="${count} pilote${count > 1 ? 's' : ''} inscrit${count > 1 ? 's' : ''} en ${esc(category)}, tous départs confondus.">${config?.image?logo(category,game,alt):''}<span class="event-category-copy"><strong>${esc(label)}</strong><small>${count} inscrit${count > 1 ? 's' : ''}</small></span></span>`; }
+export function eventBadge(category,count,game=activeGame) {
+  const config=catalogForGame(game).categories[category];
+  const {label,alt,mark}=categoryBadgePresentation(category,game);
+  return `<span class="event-category-badge ${config?.css || ''}${mark?' lmu-category-mark':''}" data-tip="${count} pilote${count > 1 ? 's' : ''} inscrit${count > 1 ? 's' : ''} en ${esc(category)}, tous départs confondus.">${config?.image?logo(category,game,alt):''}<span class="event-category-copy">${label?`<strong>${esc(label)}</strong>`:''}<small>${count} inscrit${count > 1 ? 's' : ''}</small></span></span>`;
+}
 export function pilotCount(registrations) { return new Set(registrations.filter(reg => reg.status !== 'unavailable').map(reg => reg.participantId || reg.id)).size; }
 export function circuitInfo(id,game=activeGame) { return catalogForGame(game).circuits.find(circuit => circuit.id === id) || null; }
 export function circuitLabel(id,game=activeGame) { return circuitInfo(id,game)?.name || 'Circuit à préciser'; }

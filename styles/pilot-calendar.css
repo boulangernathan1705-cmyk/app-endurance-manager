@@ -223,7 +223,7 @@ html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .week-
   align-self:center; border-top:0 !important; padding-top:0; color:var(--em-muted); line-height:1.15;
 }
 @container(max-width:300px){
-  html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calendar-card-categories .event-category-badge .category-logo {display:none;}
+  html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calendar-card-categories .event-category-badge:not(.lmu-category-mark) .category-logo {display:none;}
 }
 @container(max-width:205px){
   html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .week-block-body {
@@ -231,6 +231,26 @@ html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .week-
   }
   html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calendar-card-categories .event-category-badge {
     font-size:9px; padding:0 3px;
+  }
+}
+
+/* The official-style LMU class marks contain their own lettering and border.
+   Keep the actual images visible at every container width, including narrow PC days. */
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calendar-card-categories .lmu-category-mark {
+  gap: var(--em-space-1);
+  padding-block: 0;
+  white-space: nowrap;
+}
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calendar-card-categories .lmu-category-mark .category-logo {
+  display:block; width:auto; height:var(--em-lmu-category-mark); min-width:0;
+  max-width:none; flex:none; margin:0; object-fit:contain;
+}
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calendar-card-categories .lmu-category-mark.is-logo-only {
+  background:transparent; border-color:transparent; padding-inline:0;
+}
+@container(max-width:205px) {
+  html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calendar-card-categories .lmu-category-mark .category-logo {
+    height:var(--em-lmu-category-mark-narrow);
   }
 }
 

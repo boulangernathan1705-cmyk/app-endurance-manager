@@ -566,3 +566,14 @@ body:has(.community-gate.welcome.is-visitor) .site-nav-shell { display: none !im
 .bulk-departures-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 .bulk-departures-actions strong { color: #f4f6f5; font-size: 14px; }
 @media (max-width: 760px) { .bulk-hours { grid-template-columns: repeat(6, minmax(0, 1fr)); } .bulk-day span { min-height: 52px; } }
+
+/* The same LMU marks in the pilot's registration summaries. */
+html[data-game] #app .my-entry-race .race-badges .lmu-category-mark {
+  min-width:0;
+}
+html[data-game] #app .my-entry-race .race-badges .lmu-category-mark .category-logo {
+  width:auto; height:var(--em-lmu-category-mark); flex:none;
+}
+html[data-game] #app .my-entry-race .race-badges .lmu-category-mark.is-logo-only {
+  background:transparent; border-color:transparent;
+}

@@ -24,36 +24,36 @@ test('category badges use compact LMU assets without changing the original catal
   expect(iracing).toContain('/images/iracing-gt3.svg');
 });
 
-test('LMU P2 badges show the championship beside the P2 logo without renaming the category',async({page})=>{
+test('LMU class marks omit redundant text, retain distinctions and accessible category names',async({page})=>{
   await page.goto('/lmu/');
   const result=await page.evaluate(async()=>{
     const {badge,eventBadge}=await import('/front/app/core.mjs');
     const {GAME_CATALOGS}=await import('/shared/catalog.mjs');
     const read=html=>{
       const template=document.createElement('template');template.innerHTML=html;
-      const root=template.content.firstElementChild;
-      return {text:(root.querySelector('.calendar-category-name,.event-category-copy strong')||root.querySelector(':scope > span:last-child'))?.textContent?.trim(),alt:root.querySelector('img')?.alt,src:root.querySelector('img')?.getAttribute('src'),tip:root.title||root.dataset.tip||''};
+      const root=template.content.firstElementChild, copy=root.querySelector('.event-category-copy');
+      return {text:(copy?copy.querySelector('strong'):root.querySelector(':scope > span:last-child'))?.textContent?.trim()||'',count:copy?.querySelector('small')?.textContent||'',alt:root.querySelector('img')?.alt,src:root.querySelector('img')?.getAttribute('src'),tip:root.title||root.dataset.tip||'',mark:root.classList.contains('lmu-category-mark')};
     };
     return {
-      lmu:['LMP2 ELMS','LMP2 WEC'].map(category=>({
+      lmu:Object.keys(GAME_CATALOGS.lmu.categories).map(category=>({
         category,original:GAME_CATALOGS.lmu.categories[category].image,
         normal:read(badge(category,'lmu')),compact:read(badge(category,'lmu',{compact:true})),count:read(eventBadge(category,2,'lmu'))
       })),
       ir:read(badge('LMP2 P217','iracing',{compact:true})),
-      hyper:read(badge('Hypercar','lmu'))
+      unknown:read(badge('Custom class','lmu',{compact:true}))
     };
   });
-  for (const [index,item] of result.lmu.entries()){
-    const label=index===0?'ELMS':'WEC';
-    expect(item.original).toBe('LMP2.png');
-    for (const variant of [item.normal,item.compact,item.count]){
-      expect(variant).toMatchObject({alt:'P2',src:'/images/LMP2.png'});
+  const expected={Hypercar:['','Hypercar','HC.png'],'LMP2 ELMS':['ELMS','P2','LMP2.png'],'LMP2 WEC':['WEC','P2','LMP2.png'],LMP3:['','LMP3','category-small/P3.webp'],GT3:['','GT3','category-small/GT3.webp'],GTE:['','GTE','category-small/GTE.webp'],Innovative:['Innovative','','category-small/innovative.webp']};
+  expect(result.lmu).toHaveLength(Object.keys(expected).length);
+  for(const item of result.lmu){
+    const [label,alt,file]=expected[item.category];
+    expect(item.original).toBe(file.split('/').pop());
+    for(const variant of [item.normal,item.compact,item.count]){
+      expect(variant).toMatchObject({text:label,alt,src:'/images/'+file,mark:true});
       expect(variant.tip).toContain(item.category);
     }
-    expect(item.normal.text).toBe(label);
-    expect(item.compact.text).toBe(label);
-    expect(item.count.text).toBe(label);
+    expect(item.count.count).toBe('2 inscrits');
   }
-  expect(result.ir.text).toBe('LMP2');
-  expect(result.hyper.text).toBe('Hypercar');
+  expect(result.ir).toMatchObject({text:'LMP2',mark:false});
+  expect(result.unknown).toMatchObject({text:'Custom class',mark:false});
 });

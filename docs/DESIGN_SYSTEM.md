@@ -71,4 +71,4 @@ Validation ciblée : `tests/compat/time-attack-ergonomics.spec.mjs` couvre les l
 
 ### Libellés des badges LMU
 
-Les badges illustrés LMP2 affichent le pictogramme P2 puis uniquement ELMS ou WEC. Ce libellé est commun aux cartes et inscriptions, compactes ou non ; les noms de catégorie complets restent utilisés dans les données, filtres et infobulles. Les autres catégories gardent leurs libellés.
+Dans les cartes Semaine/Liste, les catégories Hypercar, LMP3, GT3 et GTE sont identifiées par leur visuel seul. Les catégories LMP2 gardent le marquage P2 suivi de ELMS ou WEC ; Innovative conserve IC et son nom. Les logos ont une hauteur commune de 26 px (22 px dans les cartes les plus étroites), conservent leurs proportions et restent visibles même lorsque les colonnes PC se resserrent. Les autres cartes et résumés d'inscription reprennent les mêmes libellés, et les compteurs d'inscrits sont conservés. Les noms complets restent dans les données, filtres, formulaires, textes alternatifs et infobulles. Les visuels LMU existants sont conservés sans nouvelle recoloration ni substitution ; la provenance fichier par fichier n'a pas été confirmée.
