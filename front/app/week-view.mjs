@@ -191,7 +191,7 @@ function block(item,now){
     <span class="week-block-body">
     <span class="week-block-title">
     ${solo?`${liveStatus}<span class="week-block-kind">${esc(kindLine)}</span>`:`<span class="week-endurance-heading">${liveStatus}${event.official?siteBadge(event,{official:true}):''}${enduranceCardIdentity(event,enduSim)}${enduranceCardDuration(event)}</span>`}
-    <span class="week-block-name" title="${esc(event.name)}">${solo?siteBadge(event,{official:true}):siteBadge(event)}${esc(event.name)}</span>
+    <span class="week-block-name" title="${esc(event.name)}">${siteBadge(event,{official:true})}${esc(event.name)}</span>
     ${circuit?`<span class="week-block-circuit" title="${circuit}"><span class="week-circuit-full">${circuit}</span><span class="week-circuit-short">${shortCircuit}</span></span>`:''}
     </span>
     ${solo&&isTraining(event)?`<span class="week-block-stream"><span>🏁 Entraînement ${esc(trainingSpan(startsAt,eventMinutes(event)))}</span></span>`:''}
