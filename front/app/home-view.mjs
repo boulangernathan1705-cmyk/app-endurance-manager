@@ -22,7 +22,7 @@ import {isGrindfest,streamersOf} from '../../shared/grindfest.mjs';
 import {streamerLogo} from './grindfest.mjs';
 import {isStream,streamDetails,streamPlatform} from '../../shared/stream.mjs';
 import {streamedStarts,mergedStream} from './solo.mjs';
-import {otherEndurances,renderWeek,configureTdzViews,weekStarts,block,pendingCalendarCard} from './week-view.mjs';
+import {otherEndurances,renderWeek,configureTdzViews,weekStarts,block,pendingCalendarCard,fitCalendarCards} from './week-view.mjs';
 import {isSolo,streamPanel,eventAccessLogo,accessBadge,soloCardMeta,soloCardInfo,streamTimes,soloFill,ANY_CATEGORY} from './solo.mjs';
 
 const dayKeyFormatter=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -317,6 +317,7 @@ export function renderTdzCalendar(message=''){
     const pendingList=pending.map(event=>pendingCalendarCard(event,now)).join('');
     commitStaticHtml(app,'<div class="page-head home-head">'+head+homeWeekNav()+menu+helpContext('calendar')+'</div>'+bar+advanced+notice+'<div class="event-agenda tdz-agenda">'+(list||'<div class="empty">Aucun événement cette semaine.</div>')+(pendingList?'<section class="tdz-agenda-day tdz-agenda-pending"><h2 class="tdz-agenda-date">Dates à confirmer</h2><div class="event-list tdz-agenda-cards">'+pendingList+'</div></section>':'')+'</div>'+afterRaceBox(),renderScope(),{regions:'.tdz-agenda-day,.after-race-box'});
   }
+  fitCalendarCards();
   notifyRender();
   loadAfterRace(()=>{if(state.page==='week')renderTdzCalendar();});
 }
