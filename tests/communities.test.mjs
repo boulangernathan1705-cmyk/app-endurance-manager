@@ -240,7 +240,8 @@ test('official races: every community enters them; a player sees the entries of 
   assert.equal((await req(base+'/crews','POST',{name:'Forbidden',category:'Hypercar',communityId:TEST},'pilot')).status,403,'a direct cross-community action cannot bypass the gate');
   // An official race is changed by the managers only; « Rendre officielle » too.
   assert.equal((await req('/api/events/'+official.id,'DELETE',{version:official.version},'pilot')).status,403);
-  const own=await req('/api/events','POST',{...race,name:'Privée'},'admin');
+  // Another day than the official race: it is not a copy of it (a copy with entries cannot be made official).
+  const own=await req('/api/events','POST',{...race,name:'Privée',departures:[{date:'2090-11-20',time:'20:00'}]},'admin');
   assert.equal((await req(`/api/events/${own.data.id}/official`,'POST',{},'pilot')).status,403);
   assert.equal((await req(`/api/events/${own.data.id}/official`,'POST',{},'admin')).status,200);
   assert.equal(DB.db.prepare('SELECT community_id FROM events WHERE id=?').get(own.data.id).community_id,'official');
