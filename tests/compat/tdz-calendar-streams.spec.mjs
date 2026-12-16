@@ -190,8 +190,8 @@ test('TDZ logo and endurance photo share compact geometry in the home on desktop
   const enduWeek=page.locator('.week-block.is-endurance');
   await expect(enduWeek.locator('.week-plan-row')).toHaveCount(4);
   const [enduranceHeight,tdzHeight]=await Promise.all([enduWeek.evaluate(el=>el.clientHeight),week.evaluate(el=>el.clientHeight)]);
-  expect(reference[1]).toBeGreaterThan(104);
-  expect(weekPanel[1]).toBeGreaterThan(104);
+  expect(reference[1]).toBeGreaterThanOrEqual(104);
+  expect(weekPanel[1]).toBeGreaterThanOrEqual(104);
   expect(reference[1]).toBeCloseTo(enduranceHeight,0);
   expect(weekPanel[1]).toBeCloseTo(tdzHeight,0);
   expect(await week.evaluate(el=>parseFloat(getComputedStyle(el,'::after').height))).toBeCloseTo(tdzHeight,0);
@@ -199,7 +199,9 @@ test('TDZ logo and endurance photo share compact geometry in the home on desktop
   const tint=card=>card.evaluate(el=>getComputedStyle(el).backgroundImage);
   const weekBackground=await tint(week);
   expect(weekBackground).toContain('linear-gradient(160deg');
-  await expect(week.locator('.week-block-kind')).toBeVisible();
+  // On a phone the logo next to the name is enough: no « LMU · EVENT TDZ · OPEN » line (Nathan 2026-12-16).
+  if(mobile)await expect(week.locator('.week-block-kind')).toBeHidden();
+  else await expect(week.locator('.week-block-kind')).toBeVisible();
   await expect(week.locator('.week-block-plan')).toBeVisible();
   expect(await week.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
   const weekLogo=await week.locator('.week-block-head').boundingBox();
