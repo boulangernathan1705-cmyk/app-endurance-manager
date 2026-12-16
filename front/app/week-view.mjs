@@ -142,7 +142,9 @@ function block(item,now){
   const times=several?starts.map(start=>`<span>${esc(start.departure.hideClock?'à définir':hour(start.startsAt))}</span>`).join('<i> · </i>'):'';
   // Simulator on top, then the start time(s), the name and its circuit: no end time, the circuit tells the weekend's
   // many endurances apart (Nathan 2026-11-01).
-  const circuit=stream?'':solo?soloCardMeta(event).replace('Circuit à préciser',''):esc(simCatalog(event.otherGame||activeGame)?.circuits.find(item=>item.id===event.circuit)?.name||'');
+  // An event with several rounds says so in its chips, with the pilots (« 2 manches · 11 pilotes »).
+  const roundsChip=solo&&!stream&&simForEvent(event)!=='acrally'&&(event.rounds||[]).length>1?`${event.rounds.length} manches`:'';
+  const circuit=stream||roundsChip?'':solo?soloCardMeta(event).replace('Circuit à préciser',''):esc(simCatalog(event.otherGame||activeGame)?.circuits.find(item=>item.id===event.circuit)?.name||'');
   const trackKey=String(event.circuit||'').replace(/^iracing-/,'');
   const shortCircuit=(event.rounds||[]).length>1?circuit:esc(SHORT_CIRCUITS[trackKey]||'')||circuit;
   const sim=solo?(stream?'':SIMS.find(item=>item.id===simForEvent(event))?.short||''):SIM_NAME[event.otherGame||activeGame];
@@ -178,7 +180,7 @@ function block(item,now){
   const kindLine=[sim,solo?kind.label:'Endurance',access].filter(Boolean).filter((text,index,list)=>list.findIndex(other=>String(other).toLowerCase()===String(text).toLowerCase())===index).join(' · ');
   const plan=planOf(item);
   const liveStatus=live?'<span class="week-chip is-live">● En cours</span>':'';
-  const meta=[count,weather&&`${weather==='Pluie'?'🌧':'☀️'} ${weather}`,past&&'Terminé'].filter(Boolean);
+  const meta=[roundsChip,count,weather&&`${weather==='Pluie'?'🌧':'☀️'} ${weather}`,past&&'Terminé'].filter(Boolean);
   const mark=logo?`<span class="week-block-logo">${logo}</span>`:badge?`<span class="week-badge">${esc(badge)}</span>`:'';
   // On a phone the card is an agenda row: the time on the left, the logo (or length) on the right, the rest between
   // them (Nathan 2026-11-01, option B); on a computer the body's lines follow the head as before.
@@ -188,13 +190,13 @@ function block(item,now){
     ${solo?plan.band:''}
     <span class="week-block-body">
     <span class="week-block-title">
-    ${solo?`${liveStatus}<span class="week-block-kind">${esc(kindLine)}</span>`:`<span class="week-endurance-heading">${liveStatus}${enduranceCardIdentity(event,enduSim)}</span>`}
-    <span class="week-block-name" title="${esc(event.name)}">${siteBadge(event,{official:true})}${esc(event.name)}</span>
+    ${solo?`${liveStatus}<span class="week-block-kind">${esc(kindLine)}</span>`:`<span class="week-endurance-heading">${liveStatus}${event.official?siteBadge(event,{official:true}):''}${enduranceCardIdentity(event,enduSim)}${enduranceCardDuration(event)}</span>`}
+    <span class="week-block-name" title="${esc(event.name)}">${solo?siteBadge(event,{official:true}):siteBadge(event)}${esc(event.name)}</span>
     ${circuit?`<span class="week-block-circuit" title="${circuit}"><span class="week-circuit-full">${circuit}</span><span class="week-circuit-short">${shortCircuit}</span></span>`:''}
     </span>
     ${solo&&isTraining(event)?`<span class="week-block-stream"><span>🏁 Entraînement ${esc(trainingSpan(startsAt,eventMinutes(event)))}</span></span>`:''}
     ${solo?streamLine(event,starts):''}
-    ${solo?plan.plan+plan.live:`<span class="week-endurance-schedule">${plan.plan}${enduranceCardDuration(event)}</span>`}
+    ${solo?plan.plan+plan.live:`<span class="week-endurance-schedule">${plan.plan}${enduranceCardDuration(event).replace('endurance-card-duration ','endurance-card-duration week-duration-line ')}</span>`}
     ${meta.length||situation||places?`<span class="week-block-facts">${meta.length?`<span class="week-block-meta">${meta.map(text=>`<span>${esc(text)}</span>`).join('')}</span>`:''}${situation}${places}</span>`:''}
     ${gauge}
     </span>
