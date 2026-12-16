@@ -22,7 +22,7 @@ import {isGrindfest,streamersOf} from '../../shared/grindfest.mjs';
 import {streamerLogo} from './grindfest.mjs';
 import {isStream,streamDetails,streamPlatform} from '../../shared/stream.mjs';
 import {streamedStarts,mergedStream} from './solo.mjs';
-import {otherEndurances,renderWeek,configureTdzViews,weekStarts,block} from './week-view.mjs';
+import {otherEndurances,renderWeek,configureTdzViews,weekStarts,block,pendingCalendarCard} from './week-view.mjs';
 import {isSolo,streamPanel,eventAccessLogo,accessBadge,soloCardMeta,soloCardInfo,streamTimes,soloFill,ANY_CATEGORY} from './solo.mjs';
 
 const dayKeyFormatter=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -305,7 +305,7 @@ export function renderTdzCalendar(message=''){
     commitStaticHtml(app,'<div class="page-head cal-head">'+head+bar+calendar.head+menu+helpContext('events-calendar')+'</div>'+advanced+notice+calendar.body+afterRaceBox(),renderScope(),{regions:'.cal-day,.cal-side,.cal-tabs',shell:'.cal-grid',rebuildOnShellChange:true});
   }else{
     const monday=weekStart(Date.now(),Number(state.weekOffset)||0);
-    const days=weekStarts(visible,monday).filter(day=>day.items.length),now=Date.now(),today=parisDay(now);
+    const days=weekStarts(visible.filter(event=>!event.schedulePending).map(event=>({...event,archived:false,departures:event.departures.filter(d=>!d.tbd&&d.startsAt!=null)})),monday).filter(day=>day.items.length),now=Date.now(),today=parisDay(now);
     const weekday=new Intl.DateTimeFormat('fr-FR',{timeZone:'UTC',weekday:'long'});
     const date=new Intl.DateTimeFormat('fr-FR',{timeZone:'UTC',day:'numeric',month:'long'});
     const list=days.map(({day,items})=>{
@@ -314,7 +314,7 @@ export function renderTdzCalendar(message=''){
       return '<section class="tdz-agenda-day'+(day===today?' is-today':'')+'" aria-labelledby="tdz-day-'+day+'" data-day="'+label.toISOString().slice(0,10)+'"><h2 class="tdz-agenda-date" id="tdz-day-'+day+'"><span>'+esc(weekday.format(label))+'</span><small>'+esc(date.format(label))+'</small>'+(day===today?'<small class="tdz-agenda-today">Aujourd’hui</small>':'')+'</h2><div class="event-list tdz-agenda-cards">'+items.map(item=>afterRaceCard(item.event,block(item,now))).join('')+'</div></section>';
     }).join('');
     const pending=Number(state.weekOffset||0)===0?visible.filter(event=>event.schedulePending||!event.departures.some(d=>!d.tbd&&d.date)):[];
-    const pendingList=pending.map(event=>eventCard(eventSchedule(event,now),{agenda:true})).join('');
+    const pendingList=pending.map(event=>pendingCalendarCard(event,now)).join('');
     commitStaticHtml(app,'<div class="page-head home-head">'+head+homeWeekNav()+menu+helpContext('calendar')+'</div>'+bar+advanced+notice+'<div class="event-agenda tdz-agenda">'+(list||'<div class="empty">Aucun événement cette semaine.</div>')+(pendingList?'<section class="tdz-agenda-day tdz-agenda-pending"><h2 class="tdz-agenda-date">Dates à confirmer</h2><div class="event-list tdz-agenda-cards">'+pendingList+'</div></section>':'')+'</div>'+afterRaceBox(),renderScope(),{regions:'.tdz-agenda-day,.after-race-box'});
   }
   notifyRender();
