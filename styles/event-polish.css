@@ -369,7 +369,6 @@
   #app .home-layout > .home-side:has(> .after-race-box) > .after-race-box{order:2}
 }
 
-.week-circuit-short { display: none; }
 
 
 /* Direct discussion links: compact title and navigation only. */

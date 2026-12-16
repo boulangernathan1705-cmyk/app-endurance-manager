@@ -79,7 +79,9 @@ for(const width of [1440,390])test(`the home shows the week and the next race at
  await expect(page.locator('.week-block.is-endurance .week-block-logo')).toHaveCount(0);
  await expect(page.locator('.week-block.is-endurance .week-block-plan:visible')).toHaveCount(2);
  await expect(page.locator('.week-block.is-mine')).toContainText('Apex Racing');
- await expect(page.locator('.week-block').filter({hasText:'Production Endurance Challenge'})).toContainText(/iRacing[\s\S]*Sebring International Raceway/);
+ const sebring=page.locator('.week-block').filter({hasText:'Production Endurance Challenge'}).locator('.week-block-circuit');
+ await expect(sebring).toHaveText('Sebring');
+ await expect(sebring).toHaveAttribute('title','Sebring International Raceway');
  // No end time on the cards (Nathan 2026-11-01): the circuit instead.
  await expect(page.locator('.week-grid')).not.toContainText('fin ');
  await expect(page.locator('.week-block.is-endurance .week-plan-row em')).toHaveCount(0);
