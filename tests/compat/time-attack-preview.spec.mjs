@@ -137,7 +137,7 @@ for(const width of [2560,1536,1024,768,390,320])test('TDZ Time Attack dev previe
   await expect(finished).toBeVisible();
   await expect(finished.locator('.week-block-name')).toBeVisible();
   await expect(finished.locator('.week-block-circuit')).toBeVisible();
-  await expect(finished.locator('.week-block-meta')).toContainText('Terminé');
+  await expect(finished.locator('.calendar-card-extra')).toContainText('Terminé');
   await expect(finished).toHaveCSS('filter','grayscale(0.85)');
   await expect(page.locator('.week-done')).toHaveCount(0);
   await page.locator('.ta-home-card').click();
