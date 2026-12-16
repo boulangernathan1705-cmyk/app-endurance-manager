@@ -1,7 +1,7 @@
 // Solo races: one entry per driver, limited places with a waiting list, one or two rounds and an
 // OPEN / SAFE access. They reuse the race cards, the race page and the registration window; this module
 // only holds what differs from endurance events.
-import {state,esc,pilotNameTip,button,can,logo,badge,categories} from './core.mjs';
+import {state,tdzEvent,esc,pilotNameTip,button,can,logo,badge,categories} from './core.mjs';
 import {SIMS,simCatalog,simForEvent,eventLogoName,isTraining,trainingSpan} from '../../shared/catalog.mjs';
 import {isGrindfest} from '../../shared/grindfest.mjs';
 import {isStream,streamDetails,hourLabel,streamPlatform,streamSpan,streamDuringEndurance} from '../../shared/stream.mjs';
@@ -18,7 +18,7 @@ export const mergedStream = (event, starts) => isStream(event) && streamDuringEn
 
 // Supplied OPEN/SAFE artwork, shared by the calendar, event and personal entries.
 export function eventAccessLogo(event,{header=false}={}) {
-  if ((!state.eventTdz&&!header) || !isSolo(event) || isGrindfest(event) || isStream(event)) return '';
+  if ((!tdzEvent(event)&&!header) || !isSolo(event) || isGrindfest(event) || isStream(event)) return '';
   const sim = SIMS.find(item => item.id === simForEvent(event));
   const access = event.access === 'safe' ? 'safe' : 'open';
   const name = eventLogoName({sim:sim.id, access, type:event.details?.type});
@@ -33,7 +33,7 @@ export function simBadge(event) {
 export function accessBadge(event) {
   // A stream: its violet badge, then the freely chosen activity.
   if (isStream(event)) { const {activity} = streamDetails(event); return `<span class="event-badge-row">${simBadge(event)}${activity ? `<span class="event-type-badge stream-activity">${esc(activity)}</span>` : ''}</span>`; }
-  if (!state.eventTdz) return `<span class="event-badge-row">${simBadge(event)}</span>`;
+  if (!tdzEvent(event)) return `<span class="event-badge-row">${simBadge(event)}</span>`;
   const safe = event.access === 'safe', type = isGrindfest(event) ? 'Gridfest' : event.details?.type || '';
   const typeBadge = type ? `<span class="event-type-badge">${esc(type)}</span>` : '';
   if (type.toLowerCase() === (safe ? 'safe' : 'open')) return `<span class="event-badge-row">${simBadge(event)}<span class="event-access-badge ${safe ? 'is-safe' : 'is-open'}">${esc(type)}</span></span>`;

@@ -15,7 +15,7 @@ import {simForEvent,SIMS} from '../../shared/catalog.mjs';
 import {app,nav,state,activeGame,esc,button,addMenu,isAdmin,can,circuitLabel,EVENT_TYPES,CATEGORIES,eventTypeBadge,officialBadge,schedulePendingBadge,eventBadge,logo,dateLabel,countdown,groupEvents,notifyRender,notifyNav,otherGameEndurances} from './core.mjs';
 import {raceRangeBlock} from './planning.mjs';
 import {calendarType,seasonCalendar,calendarMonths} from './season-calendar.mjs';
-import {loadArchive,siteBadge} from './core.mjs';
+import {loadArchive,siteBadge,tdzEvent} from './core.mjs';
 import {crewsTodoCount} from './crews-page.mjs';
 import {dateBlock,dayLabel,timeLabel} from '../dates.mjs';
 import {isGrindfest,streamersOf} from '../../shared/grindfest.mjs';
@@ -110,7 +110,7 @@ function eventCardMarkup({event,next,running,archived,end},{agenda=false}={}){
   const status=archived?(running?'En cours':`Terminé · ${esc(dateLabel({startsAt:end}))}`):displayNext?`Prochain départ avec pilotes : ${esc(dateLabel(displayNext))} à ${esc(timeLabel(displayNext.time))} · <span data-countdown="${displayNext.startsAt}">${countdown(displayNext.startsAt)}</span>`:next?'Aucun départ à venir avec pilote inscrit':'Dates à confirmer';
   const situation=`${schedulePendingBadge(event)}${situationBadge(event,archived)}`;
   const solo=isSolo(event);
-  const tdzArtwork=agenda&&state.eventTdz&&solo&&!isGrindfest(event)?' tdz-event-artwork':'';
+  const tdzArtwork=agenda&&tdzEvent(event)&&solo&&!isGrindfest(event)?' tdz-event-artwork':'';
   const calendarDate=raceDateBlock(event,archived);
   const game=enduranceSim(event);
   const categoryCounts=solo?null:eventCategoryCounts(event);
