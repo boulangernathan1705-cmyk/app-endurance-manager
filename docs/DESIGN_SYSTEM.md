@@ -68,3 +68,7 @@ La refonte ergonomique demandée remplace l’alignement forcé des cartes et le
 Les avatars réutilisent uniquement les données de profil disponibles et le cookie Discord du pilote connecté ; les initiales remplacent une image absente ou inaccessible. L’API Time Attack actuelle ne transmet pas les avatars des autres pilotes et la table `users` ne les stocke pas : aucun appel Discord, champ D1 ni chargement de profil supplémentaire n’est introduit. Un helper commun conserve aussi le comportement du menu de compte. Les classements restent sans pagination, accordéon ou défilement interne ; l’accès rapide à la saisie apparaît à partir de dix pilotes. Le tri, les écarts, les permissions, la saisie, la galerie et les annonces conservent leurs contrats.
 
 Validation ciblée : `tests/compat/time-attack-ergonomics.spec.mjs` couvre les listes vides, un à trois défis, zéro à cinquante pilotes, textes longs, avatars et initiales, ligne personnelle, raccourcis, saisie/amélioration et archives, de 320 à 1440 px. Les parcours existants couvrent la gestion et les images ; les tests API couvrent notamment les permissions et le changement de mois.
+
+### Libellés des badges LMU
+
+Les badges illustrés LMP2 affichent le pictogramme P2 puis uniquement ELMS ou WEC. Ce libellé est commun aux cartes et inscriptions, compactes ou non ; les noms de catégorie complets restent utilisés dans les données, filtres et infobulles. Les autres catégories gardent leurs libellés.

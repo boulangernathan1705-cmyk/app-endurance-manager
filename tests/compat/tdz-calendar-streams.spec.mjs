@@ -172,7 +172,7 @@ test('TDZ logo and endurance photo share compact geometry in the home on desktop
   const date='2026-11-25', startsAt=Date.parse(date+'T20:00:00Z');
   const departure={id:'start',date,time:'21:00',startsAt,endsAt:startsAt+3600000,availability:[],crews:[]};
   const tdz={id:'tdz-sample',name:'Course TDZ de test avec un titre particulièrement long pour vérifier le panneau du logo lorsque les informations occupent plusieurs lignes',format:'solo',sim:'lmu',access:'safe',details:{type:'SAFE',streamTime:'21:00',streamEnd:'23:00'},
-    circuit:'cota',rounds:[{circuit:'cota',durationMinutes:30,practice:10,qualifying:5}],categories:[],version:1,absences:[],departures:[departure]};
+    circuit:'cota',rounds:[{circuit:'cota',durationMinutes:30,practice:10,qualifying:5,categories:['Hypercar','LMP2 ELMS','LMP2 WEC','GTE']}],categories:[],version:1,absences:[],departures:[departure]};
   const streamCard={id:'stream-card-sample',name:'Stream test carte',format:'solo',sim:'stream',details:{streamTime:'21:00',streamUrl:'https://www.youtube.com/watch?v=test'},categories:[],version:1,absences:[],departures:[departure]};
   const endu={id:'endurance-sample',name:'Course endurance de test',format:'endurance',circuit:'cota',eventType:'lmu',
     categories:['Hypercar','LMP2 WEC','LMP2 ELMS','LMP3','GT3','GTE'],durationMinutes:120,version:1,details:{},absences:[],departures:[12,14,16,20].map(h=>({...departure,id:'endurance-start-'+h,time:(h+1)+':00',startsAt:Date.parse(date+'T'+h+':00:00Z'),endsAt:Date.parse(date+'T'+h+':00:00Z')+120*60000}))};
@@ -195,6 +195,7 @@ test('TDZ logo and endurance photo share compact geometry in the home on desktop
   await expect(track).toBeVisible();
   await expect(week.locator('.calendar-stream-line')).toContainText('21h – 23h');
   await expect(week.locator('.calendar-race-line')).toContainText('Course');
+  await expect(week.locator('.calendar-category-name')).toHaveText(['Hypercar','ELMS','WEC','GTE']);
   await expect(enduWeek.locator('.calendar-race-line')).toHaveAttribute('title',/13h.*15h.*17h.*21h/);
   const measure=async scope=>scope.locator('.calendar-universal-card').evaluateAll(cards=>cards.map(card=>({height:card.offsetHeight,overflow:card.scrollWidth-card.clientWidth,art:card.querySelector('.endurance-card-head,.week-block-head').offsetHeight,body:card.clientHeight})));
   const verify=measurements=>{expect(measurements.length).toBe(3);if(!mobile)for(const m of measurements)expect(m.height).toBeGreaterThanOrEqual(150);for(const item of measurements){expect(item.overflow).toBeLessThanOrEqual(1);expect(item.art).toBeCloseTo(item.body,0);}};
@@ -204,7 +205,10 @@ test('TDZ logo and endurance photo share compact geometry in the home on desktop
   const verifyCategories=async card=>{
     const badges=card.locator('.calendar-card-categories .event-category-badge');
     await expect(badges).toHaveCount(endu.categories.length);
-    await expect(card.locator('.calendar-card-categories .calendar-category-name')).toHaveText(endu.categories);
+    await expect(card.locator('.calendar-card-categories .calendar-category-name')).toHaveText(['Hypercar','WEC','ELMS','LMP3','GT3','GTE']);
+    for(const category of ['LMP2 WEC','LMP2 ELMS']){
+      await expect(card.locator(`.event-category-badge[title="${category}"] img[alt="P2"]`)).toHaveAttribute('src','/images/LMP2.png');
+    }
     for(const badge of await badges.all())await expect(badge).toBeVisible();
     const fits=await badges.evaluateAll(items=>items.every(b=>{
       const r=b.getBoundingClientRect(),body=b.closest('.week-block-body').getBoundingClientRect();
@@ -221,6 +225,7 @@ test('TDZ logo and endurance photo share compact geometry in the home on desktop
   const streamList=page.locator('.tdz-agenda .calendar-universal-card.is-stream',{hasText:streamCard.name});
   await expect(list.locator('.calendar-stream-line')).toContainText('21h – 23h');
   await expect(list.locator('.calendar-race-line')).toContainText('Course');
+  await expect(list.locator('.calendar-category-name')).toHaveText(['Hypercar','ELMS','WEC','GTE']);
   await expect(list.locator('.calendar-card-count')).toContainText('pilote');
   await expect(streamList.locator('.week-stream-link')).toBeVisible();
   await expect(list.locator('img.event-access-logo')).toHaveAttribute('src','/images/event-access/safe-lmu.png');
