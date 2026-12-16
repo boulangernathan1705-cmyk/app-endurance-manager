@@ -10,7 +10,7 @@ import {enduranceArtwork, enduranceCardDuration, enduranceCardIdentity, enduranc
 // (the other simulator's races in its own space), nothing is entered here. On a phone the days follow each other in
 // a list.
 import {calendarType} from './season-calendar.mjs';
-import {app,state,esc,button,addMenu,notifyRender,activeGame,coversHour,can,otherGameEndurances,loadArchive,siteBadge} from './core.mjs';
+import {app,state,esc,button,addMenu,notifyRender,activeGame,coversHour,can,otherGameEndurances,loadArchive,siteBadge,tdzEvent} from './core.mjs';
 import {gameForEvent} from '../../shared/catalog.mjs';
 import {isSolo,eventAccessLogo,soloCardMeta,streamedStarts,mergedStream,streamPanel} from './solo.mjs';
 import {isStream,streamDetails,streamSpan,streamPlatform,streamUrl} from '../../shared/stream.mjs';
@@ -41,7 +41,7 @@ const hour=timestamp=>clock.format(timestamp).replace(':','h').replace(/h00$/,'h
 function kindOf(event){
   if(isStream(event))return {key:'stream',label:'Stream'};
   if(isGrindfest(event))return {key:'gridfest',label:'Gridfest'};
-  if(isSolo(event))return {key:'event',label:event.details?.type||state.soloLabel||'Event'};
+  if(isSolo(event))return {key:'event',label:event.details?.type||(event.site&&!event.official?(event.site.eventTdz?'EVENT TDZ':'EVENT SOLO'):state.soloLabel)||'Event'};
   return {key:'endurance',label:'Endurance'};
 }
 // Every start of the week, by day, each with the kind of its race.
@@ -165,8 +165,8 @@ function block(item,now){
   const sim2=!solo?` is-${event.otherGame||activeGame}`:kind.key==='event'?` sim-${simForEvent(event)}`:stream?' sim-stream':'';
   // Keep the kind for format-specific details. TDZ race artwork follows the simulator; a stream takes the same card,
   // in the streams' colour (Nathan 2026-11-29).
-  const tdzArtwork=state.eventTdz&&kind.key==='event'||stream?' tdz-event-artwork':'';
-  const type=solo?(state.eventTdz||isGrindfest(event)||stream?calendarType(event):''):event.eventType==='special'?'special':event.eventType==='lmu'?'championnat':'';
+  const tdzArtwork=tdzEvent(event)&&kind.key==='event'||stream?' tdz-event-artwork':'';
+  const type=solo?(tdzEvent(event)||isGrindfest(event)||stream?calendarType(event):''):event.eventType==='special'?'special':event.eventType==='lmu'?'championnat':'';
   const panorama=solo?'':endurancePreviewClass(event,enduSim);
   const cls=`week-block is-${kind.key}${sim2}${panorama}${tdzArtwork}${type?` t-${type}`:''}${mine?' is-mine':''}${past?' is-past':''}${live?' is-live':''}`;
   // Multi-start cards and special details may grow: never hide an actual start.
@@ -174,7 +174,7 @@ function block(item,now){
   const open=event.otherGame?`<a class="${cls}" href="/${event.otherGame}/#event=${event.id}" aria-label="${esc(label)}" data-week-simple="${simple}">`
     :`<button type="button" class="${cls}" data-action="open" data-id="${event.id}" aria-label="${esc(label)}" data-week-simple="${simple}">`;
   // « LMU · Training », « iRacing · Endurance », « Stream »: above the name on a phone.
-  const access=state.eventTdz&&solo&&!stream?(event.access==='safe'?'SAFE':'OPEN'):'';
+  const access=tdzEvent(event)&&solo&&!stream?(event.access==='safe'?'SAFE':'OPEN'):'';
   const kindLine=[sim,solo?kind.label:'Endurance',access].filter(Boolean).filter((text,index,list)=>list.findIndex(other=>String(other).toLowerCase()===String(text).toLowerCase())===index).join(' · ');
   const plan=planOf(item);
   const liveStatus=live?'<span class="week-chip is-live">● En cours</span>':'';
