@@ -81,8 +81,9 @@ test('endurance-list',async({page})=>{
     return route.fulfill({contentType:'application/json',body:JSON.stringify({events:[event]})});
   });
   await page.goto('/iracing/');
-  await expect(page.locator('button.race-card.is-endurance')).toHaveCount(2);
-  await expect(page.locator('button.race-card.is-endurance').first()).toContainText('Production Endurance Challenge');
+  await page.getByRole('button',{name:'Liste',exact:true}).click();
+  await expect(page.locator('.tdz-agenda .calendar-universal-card.is-endurance')).toHaveCount(2);
+  await expect(page.locator('.tdz-agenda .calendar-universal-card.is-endurance').first()).toContainText('Production Endurance Challenge');
   await expect(page.locator('.tdz-agenda-day[data-day]')).toHaveCount(2);
   await expect(page.locator('.week-label')).toContainText('4 novembre');
   await settle(page);
@@ -96,7 +97,8 @@ test('endurance-list-lmu',async({page})=>{
     return route.fulfill({contentType:'application/json',body:JSON.stringify({events:[event]})});
   });
   await page.goto('/lmu/');
-  await expect(page.locator('button.race-card.is-endurance')).toContainText('Chdf');
+  await page.getByRole('button',{name:'Liste',exact:true}).click();
+  await expect(page.locator('.tdz-agenda .calendar-universal-card.is-endurance')).toContainText('Chdf');
   await settle(page);
   await expect(page.locator('#app')).toHaveScreenshot('endurance-list-lmu.png');
 });
@@ -216,7 +218,8 @@ test('endurance-lmu-artwork-catalog',async({page},testInfo)=>{
   await expect(home).toBeVisible();
   const homeSize=await measure(home);
   await page.goto('/lmu/');
-  const list=page.locator('button.race-card.is-endurance .endurance-card-head').first();
+  await page.getByRole('button',{name:'Liste',exact:true}).click();
+  const list=page.locator('.tdz-agenda .calendar-universal-card.is-endurance .endurance-card-head').first();
   await expect(list).toBeVisible();
   const listSize=await measure(list);
   await page.goto('/lmu/#event='+SPA.id);
@@ -242,11 +245,10 @@ test('endurance-lmu-artwork-catalog',async({page},testInfo)=>{
         const frame=document.createElement('div');frame.style.cssText='display:block;margin:auto;width:max-content';
         const render=context==='detail'?enduranceHeader:enduranceArtwork;
         const html=render({circuit:circuit.id,name:'Test',durationMinutes:360},'lmu');
-        if(context==='home')frame.innerHTML='<div class="week-block is-endurance is-lmu">'+html+'</div>';
-        else if(context==='list')frame.innerHTML='<button class="race-card is-endurance" type="button"><span class="race-card-top">'+html+'</span></button>';
+        if(context==='home'||context==='list')frame.innerHTML='<div class="'+(context==='home'?'week-grid':'tdz-agenda')+'"><div class="week-block calendar-universal-card is-endurance is-lmu">'+html+'</div></div>';
         else frame.innerHTML='<div class="endurance-detail-hero">'+html+'<span class="circuit-visual" style="display:none"></span></div>';
         const art=frame.querySelector('.endurance-card-head'),size=sizes[index];
-        for(const wrapper of frame.querySelectorAll('.week-block,.race-card,.race-card-top,.endurance-detail-hero')){
+        for(const wrapper of frame.querySelectorAll('.week-block,.endurance-detail-hero')){
           wrapper.style.setProperty('display','block','important');wrapper.style.setProperty('padding','0','important');wrapper.style.setProperty('margin','0','important');wrapper.style.setProperty('border','0','important');wrapper.style.setProperty('width',size.width+'px','important');wrapper.style.setProperty('height',size.height+'px','important');wrapper.style.setProperty('min-width','0','important');
         }
         for(const [key,value] of Object.entries({width:size.width+'px',height:size.height+'px','min-height':size.height+'px','max-height':size.height+'px',margin:'0'}))art.style.setProperty(key,value,'important');
@@ -299,7 +301,8 @@ test('endurance-lmu-panoramas',async({page},testInfo)=>{
   const events=circuits.map((c,i)=>({...SPA,id:'aaaaaaa'+(i%10)+'-aaaa-4aaa-8aaa-aaaaaaaa'+String(i).padStart(4,'0'),name:c.name,circuit:c.id,departures:[{...SPA.departures[0],availability:[],crews:[]}]}));
   await page.route('**/api/races?**',route=>route.fulfill({contentType:'application/json',body:JSON.stringify({events})}));
   await page.goto('/lmu/');
-  const cards=page.locator('button.race-card.is-endurance.endurance-preview');
+  await page.getByRole('button',{name:'Liste',exact:true}).click();
+  const cards=page.locator('.tdz-agenda .calendar-universal-card.is-endurance.endurance-preview');
   await expect(cards).toHaveCount(circuits.length);
   test.skip(!await page.evaluate(()=>matchMedia('(hover:hover) and (pointer:fine)').matches),'Panoramas use mouse hover');
   await page.evaluate(()=>document.fonts.ready);
@@ -309,10 +312,10 @@ test('endurance-lmu-panoramas',async({page},testInfo)=>{
     await card.hover();
     const result=await card.evaluate(async el=>{
       const id=[...el.classList].find(c=>c.startsWith('endurance-preview-track-')).slice('endurance-preview-track-'.length);
-      const body=el.querySelector('.race-card-body'),img=new Image();
+      const body=el.querySelector('.week-block-body'),img=new Image();
       img.src='/images/endurance/lmu-pano/'+id+'.webp';
       await img.decode();
-      return {id,ok:img.naturalWidth>img.naturalHeight&&getComputedStyle(body).backgroundImage.includes(img.getAttribute('src'))&&body.scrollWidth<=body.clientWidth+1};
+      return {id,ok:img.naturalWidth>img.naturalHeight&&getComputedStyle(el).backgroundImage.includes(img.getAttribute('src'))&&body.scrollWidth<=body.clientWidth+1};
     });
     expect(result.ok).toBe(true);
     await expect(card).toHaveScreenshot('endurance-pano-'+result.id+'.png',{timeout:20000});

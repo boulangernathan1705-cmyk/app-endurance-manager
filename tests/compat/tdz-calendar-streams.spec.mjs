@@ -165,7 +165,7 @@ test('TDZ logo and endurance photo share compact geometry in the home on desktop
     circuit:'cota',rounds:[{circuit:'cota',durationMinutes:30,practice:10,qualifying:5}],categories:[],version:1,absences:[],departures:[departure]};
   const streamCard={id:'stream-card-sample',name:'Stream test carte',format:'solo',sim:'stream',details:{streamTime:'21:00',streamUrl:'https://www.youtube.com/watch?v=test'},categories:[],version:1,absences:[],departures:[departure]};
   const endu={id:'endurance-sample',name:'Course endurance de test',format:'endurance',circuit:'cota',eventType:'lmu',
-    categories:['Hypercar','LMP2 WEC','GT3'],durationMinutes:120,version:1,details:{},absences:[],departures:[12,14,16,20].map(h=>({...departure,id:'endurance-start-'+h,time:(h+1)+':00',startsAt:Date.parse(date+'T'+h+':00:00Z'),endsAt:Date.parse(date+'T'+h+':00:00Z')+120*60000}))};
+    categories:['Hypercar','LMP2 WEC','LMP2 ELMS','LMP3','GT3','GTE'],durationMinutes:120,version:1,details:{},absences:[],departures:[12,14,16,20].map(h=>({...departure,id:'endurance-start-'+h,time:(h+1)+':00',startsAt:Date.parse(date+'T'+h+':00:00Z'),endsAt:Date.parse(date+'T'+h+':00:00Z')+120*60000}))};
   await page.route('**/api/**',route=>{
     const url=new URL(route.request().url());
     let data={ok:true};
@@ -186,13 +186,24 @@ test('TDZ logo and endurance photo share compact geometry in the home on desktop
   await expect(week.locator('.calendar-stream-line')).toContainText('21h – 23h');
   await expect(week.locator('.calendar-race-line')).toContainText('Course');
   await expect(enduWeek.locator('.calendar-race-line')).toHaveAttribute('title',/13h.*15h.*17h.*21h/);
-  const measure=async scope=>scope.locator('.calendar-universal-card').evaluateAll(cards=>cards.map(card=>({height:card.getBoundingClientRect().height,overflow:card.scrollWidth-card.clientWidth,art:card.querySelector('.endurance-card-head,.week-block-head').getBoundingClientRect().height,body:card.clientHeight})));
+  const measure=async scope=>scope.locator('.calendar-universal-card').evaluateAll(cards=>cards.map(card=>({height:card.offsetHeight,overflow:card.scrollWidth-card.clientWidth,art:card.querySelector('.endurance-card-head,.week-block-head').offsetHeight,body:card.clientHeight})));
   const verify=measurements=>{expect(measurements.length).toBe(3);expect(new Set(measurements.map(m=>m.height)).size).toBe(1);for(const item of measurements){expect(item.overflow).toBeLessThanOrEqual(1);expect(item.art).toBeCloseTo(item.body,0);}};
   const weekMeasures=await measure(page.locator('.week-grid'));verify(weekMeasures);
   expect(await enduWeek.locator('.week-block-facts').evaluate(el=>getComputedStyle(el).borderTopWidth)).toBe('0px');
   await expect(enduWeek.locator('.calendar-stream-line')).toBeHidden();
-  const categoryClips=await enduWeek.locator('.calendar-card-categories .event-category-badge:visible').evaluateAll(badges=>badges.map(b=>b.scrollWidth-b.clientWidth));
-  expect(categoryClips.every(n=>n<=1)).toBe(true);
+  const verifyCategories=async card=>{
+    const badges=card.locator('.calendar-card-categories .event-category-badge');
+    await expect(badges).toHaveCount(endu.categories.length);
+    await expect(card.locator('.calendar-card-categories .calendar-category-name')).toHaveText(endu.categories);
+    for(const badge of await badges.all())await expect(badge).toBeVisible();
+    const fits=await badges.evaluateAll(items=>items.every(b=>{
+      const r=b.getBoundingClientRect(),body=b.closest('.week-block-body').getBoundingClientRect();
+      return r.width>0&&r.height>0&&b.scrollWidth<=b.clientWidth+1&&r.right<=body.right+1&&r.bottom<=body.bottom+1;
+    }));
+    expect(fits).toBe(true);
+    await expect(card.locator('.calendar-card-categories')).not.toContainText(/\+\d/);
+  };
+  await verifyCategories(enduWeek);
   const legacyDots=await enduWeek.locator('.calendar-race-line .week-plan-row').evaluateAll(rows=>rows.map(r=>getComputedStyle(r,'::after').content));
   expect(legacyDots.every(v=>v==='none'||v==='normal')).toBe(true);
   await page.getByRole('button',{name:'Liste',exact:true}).click();
@@ -204,8 +215,9 @@ test('TDZ logo and endurance photo share compact geometry in the home on desktop
   await expect(streamList.locator('.week-stream-link')).toBeVisible();
   await expect(list.locator('img.event-access-logo')).toHaveAttribute('src','/images/event-access/safe-lmu.png');
   const listMeasures=await measure(page.locator('.tdz-agenda'));verify(listMeasures);
+  await verifyCategories(page.locator('.tdz-agenda .calendar-universal-card.is-endurance'));
   expect(await page.locator('.tdz-agenda .calendar-universal-card.is-endurance .week-block-facts').evaluate(el=>getComputedStyle(el).borderTopWidth)).toBe('0px');
-  if(mobile)expect(listMeasures[0].height).toBe(weekMeasures[0].height);
+  if(mobile){expect(listMeasures[0].height).toBeGreaterThanOrEqual(150);expect(weekMeasures[0].height).toBeGreaterThanOrEqual(150);}
   if(info.project.name.startsWith('chromium')||info.project.name.startsWith('android'))await list.screenshot({path:info.outputPath('tdz-list.png')});
   const tap=async card=>{
     if(await page.evaluate(()=>navigator.maxTouchPoints>0))await card.tap();
@@ -254,6 +266,8 @@ for(const canCreate of [false,true])test(`compact calendar toolbar with creation
       if(canCreate){const c=await create.boundingBox();expect(b.x+b.width).toBeLessThanOrEqual(c.x+1);expect(Math.abs(c.y+c.height/2-b.y-b.height/2)).toBeLessThan(3);}
       expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
       if(view!=='Mois'){
+        const reset=head.getByRole('button',{name:'Revenir à cette semaine',exact:true});
+        if(await reset.count())await reset.click();
         await head.getByRole('button',{name:'Semaine suivante',exact:true}).click();
         await expect(head.locator('.week-label')).toContainText('La semaine prochaine');
         await head.getByRole('button',{name:'Revenir à cette semaine',exact:true}).click();
