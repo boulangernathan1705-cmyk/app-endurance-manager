@@ -80,9 +80,10 @@ test('a week card shows its simulator on top, its start time(s), the name and it
   assert.doesNotMatch(view, /Arrivée \$\{hour/);
   assert.match(view, /class="week-block-circuit" title="\$\{circuit\}"/);
   assert.match(view, /class="week-circuit-short">\$\{shortCircuit\}/);
-  assert.match(view, /simCatalog\(event\.otherGame\|\|activeGame\)/);
-  // Several starts on one card: every start time.
-  assert.match(view, /join\('<i> · <\/i>'\)/);
+  assert.match(view, /simCatalog\(event\.otherGame\|\|gameForEvent\(event\)\|\|activeGame\)/);
+  // Every departure is rendered in the wrapping schedule.
+  assert.match(view, /const compact=raceRows;/);
+  assert.match(view, /const line=compact\.map\(row=>/);
 });
 
 test('community cards retain logos while endurances share a compact header', () => {

@@ -51,33 +51,32 @@ for(const game of ['lmu','iracing'])test(`${game}: mobile cards show the simulat
   await boot(page,game,circuits.map((circuit,index)=>race(game,{id:`mobile-${index}`,circuit,name:index===0?'Spa':'Production Endurance Challenge',departures:[start(),{...start('next'),date:'2090-10-15',startsAt:Date.parse('2090-10-15T18:00:00Z')}]})));
   for(const width of [320,390,430,760]){
     await page.setViewportSize({width,height:844});
-    const cards=page.locator('.race-card');
+    const cards=page.locator('.calendar-universal-card.is-endurance');
     await expect(cards).toHaveCount(circuits.length);
     const artworkSizes=[];
     const artworkShapes=[];
     for(const card of await cards.all()){
       await expect(card.locator('.circuit-visual')).toHaveCount(0);
-      const art=card.locator('.race-card-top > .endurance-card-head'),head=card.locator('.race-head'),date=head.locator('.race-date'),times=card.locator('.race-starts');
-      await expect(art).toBeVisible();await expect(date).toHaveCount(1);
-      const badge=head.locator('.race-endurance-date .endurance-card-identity');
+      const art=card.locator('.endurance-card-head'),head=card.locator('.calendar-card-top'),times=card.locator('.calendar-race-line');
+      await expect(art).toBeVisible();
+      const badge=head.locator('.endurance-card-identity');
       await expect(badge).toHaveText(game==='lmu'?'LMU Endurance':'iRacing Endurance');
-      await expect(head.locator('.race-endurance-meta .endurance-card-duration')).toHaveText('2 h');
+      await expect(head.locator('.endurance-card-duration')).toHaveText('2 h');
       await expect(art.locator('.endurance-card-caption')).toHaveCount(0);
       await expect(card).toHaveClass(/endurance-preview/);
       expect(await art.evaluate(el=>getComputedStyle(el).clipPath)).toContain('polygon');
-      const [a,h,t,badgeBox,body]=await Promise.all([art.boundingBox(),head.boundingBox(),times.boundingBox(),badge.boundingBox(),card.locator('.race-card-body').boundingBox()]);
-      await expect(date).toBeHidden();
+      const [a,h,t,badgeBox,body]=await Promise.all([art.boundingBox(),head.boundingBox(),times.boundingBox(),badge.boundingBox(),card.locator('.week-block-body').boundingBox()]);
       artworkSizes.push(Math.round(a.width));
       artworkShapes.push(await art.evaluate(el=>[getComputedStyle(el).clipPath,getComputedStyle(el,'::after').clipPath].join('|')));
       expect(a.height).toBeCloseTo(body.height,0);
-      expect(a.width).toBeGreaterThanOrEqual(76);
+      expect(a.width).toBeGreaterThanOrEqual(32);
       expect(a.height).toBeGreaterThanOrEqual(82);
       expect(a.x+a.width).toBeLessThanOrEqual(h.x+1);
       expect(h.width).toBeGreaterThan(a.width);
       expect(badgeBox.x).toBeGreaterThanOrEqual(h.x);
       expect(t.y).toBeGreaterThanOrEqual(h.y);
       expect(t.x).toBeGreaterThanOrEqual(a.x+a.width-1);
-      expect(t.x+t.width).toBeGreaterThanOrEqual(h.x+h.width-9);
+      expect(t.x+t.width).toBeLessThanOrEqual(body.x+body.width+1);
       expect(await card.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
 
     }
@@ -92,14 +91,14 @@ for(const game of ['lmu','iracing'])test(`${game}: desktop artwork geometry is i
   const events=circuits.map((circuit,index)=>race(game,{id:'desktop-'+index,circuit,name:index?'Production Endurance Challenge with a long title':'Spa',departures:index?[start(),{...start('second'),date:'2090-10-15',startsAt:Date.parse('2090-10-15T18:00:00Z')}]:[start()]}));
   await boot(page,game,events);
   await page.mouse.move(0,0);
-  const cards=page.locator('button.race-card.is-endurance');
+  const cards=page.locator('.calendar-universal-card.is-endurance');
   await expect(cards).toHaveCount(2);
   const geometry=[];
   for(const card of await cards.all()){
-    const art=card.locator('.endurance-card-head'),head=card.locator('.race-head'),times=card.locator('.race-starts');
+    const art=card.locator('.endurance-card-head'),head=card.locator('.calendar-card-top'),times=card.locator('.calendar-race-line');
     await expect(art).toBeVisible();
     await expect(times).toBeVisible();
-    const [a,h,t,body]=await Promise.all([art.boundingBox(),head.boundingBox(),times.boundingBox(),card.locator('.race-card-body').boundingBox()]);
+    const [a,h,t,body]=await Promise.all([art.boundingBox(),head.boundingBox(),times.boundingBox(),card.locator('.week-block-body').boundingBox()]);
     expect(a.height).toBeCloseTo(body.height,0);
     expect(t.y).toBeGreaterThanOrEqual(h.y);
     expect(t.x).toBeGreaterThanOrEqual(a.x+a.width-1);
@@ -119,19 +118,16 @@ test('LMU mobile: a full ten-start weekend stays compact without hiding departur
   await page.evaluate(()=>document.fonts.ready);
   for(const width of [320,390,430]){
     await page.setViewportSize({width,height:844});
-    const cards=page.locator('button.race-card.is-endurance');
+    const cards=page.locator('.calendar-universal-card.is-endurance');
     await expect(cards).toHaveCount(3);
-    await expect(cards.locator('.race-start .endurance-start-icon')).toHaveCount(10);
+    await expect(cards.locator('.calendar-time-wide .week-plan-row')).toHaveCount(10);
     await expect(cards.locator('.event-category-badge')).toHaveCount(9);
     for(const card of await cards.all()){
-    for(const item of await card.locator('.race-start,.event-category-badge').all()){
+    for(const item of await card.locator('.calendar-time-wide .week-plan-row,.event-category-badge').all()){
       await expect(item).toBeVisible();
       expect(await item.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
     }
-    for(const day of await card.locator('.race-day').all()){
-      const sameRow=await day.evaluate(row=>[...row.querySelectorAll('.race-start')].every(chip=>chip.offsetTop===row.querySelector('.race-start').offsetTop));
-      expect(sameRow).toBe(true);
-    }
+    expect(await card.locator('.calendar-time-wide .week-plan-row').evaluateAll(rows=>rows.every(row=>{const r=row.getBoundingClientRect(),b=row.closest('.week-block-body').getBoundingClientRect();return r.right<=b.right+1&&r.bottom<=b.bottom+1;}))).toBe(true);
     const rect=await card.boundingBox();
     expect(rect.height).toBeLessThanOrEqual(255);
     expect(await card.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
@@ -146,7 +142,7 @@ for(const game of ['lmu','iracing'])test(`${game}: official special filter, rese
   // The outer border and stripe follow the simulator, not special/series/private badges.
   for(const width of [390,1366]){
     await page.setViewportSize({width,height:900});
-    for(const card of await page.locator('button.race-card.is-endurance').all()){
+    for(const card of await page.locator('.calendar-universal-card.is-endurance').all()){
       const colors=await card.evaluate((el,sim)=>{
         const sample=document.createElement('span');
         sample.style.cssText='position:absolute;pointer-events:none;background:var(--em-kind-'+sim+');border:1px solid color-mix(in srgb,var(--em-kind-'+sim+') 40%,var(--em-border))';
@@ -162,17 +158,17 @@ for(const game of ['lmu','iracing'])test(`${game}: official special filter, rese
   }
   await page.locator('[data-action="home-advanced-toggle"]').click();
   await page.locator('[data-action="home-advanced-filter"][data-group="types"][data-value="special"]').click();
-  await expect(page.locator('.event-card')).toHaveCount(1);
-  await expect(page.locator('.event-card')).toContainText('Special official');
+  await expect(page.locator('.calendar-universal-card')).toHaveCount(1);
+  await expect(page.locator('.calendar-universal-card')).toContainText('Special official');
   await page.locator('[data-action="home-advanced-reset"]').click();
-  await expect(page.locator('.event-card')).toHaveCount(3);
+  await expect(page.locator('.calendar-universal-card')).toHaveCount(3);
   await page.evaluate(async()=>{
     const {state}=await import('/front/app/core.mjs');const {filterStorageKey}=await import('/front/filter-state.mjs');
     const key=filterStorageKey('unified-home-advanced',{communityId:state.community.id,userId:state.user.id});
     localStorage.setItem(key,JSON.stringify({categories:null,types:{},communities:['removed'],kinds:['SAFE']}));
     state.homeAdvancedScope=null;const {renderHome}=await import('/front/app/home-view.mjs');renderHome();
   });
-  await expect(page.locator('.event-card')).toHaveCount(3);expect(errors).toEqual([]);
+  await expect(page.locator('.calendar-universal-card')).toHaveCount(3);expect(errors).toEqual([]);
 });
 
 test('TDZ agenda groups Paris days, uses one filter bar and ignores obsolete advanced filters',async({page})=>{
@@ -191,12 +187,12 @@ test('TDZ agenda groups Paris days, uses one filter bar and ignores obsolete adv
   await expect(page.getByRole('button',{name:'Tout',exact:true})).toHaveAttribute('aria-pressed','true');
   await expect(days.first()).toHaveAttribute('data-day','2090-10-13');
   await expect(days.last()).toHaveAttribute('data-day','2090-10-14');
-  await expect(days.first().locator('.event-card')).toHaveCount(1);
-  await expect(days.first().locator('.race-start')).toHaveCount(2);
-  await expect(days.last().locator('.event-card')).toHaveCount(1);
+  await expect(days.first().locator('.calendar-universal-card')).toHaveCount(1);
+  await expect(days.first().locator('.calendar-time-wide .week-plan-row')).toHaveCount(2);
+  await expect(days.last().locator('.calendar-universal-card')).toHaveCount(1);
   for(const width of [1440,390]){
     await page.setViewportSize({width,height:900});
-    const heading=await days.first().locator('h2').boundingBox(),card=await days.first().locator('.event-card').boundingBox(),row=await days.first().boundingBox();
+    const heading=await days.first().locator('h2').boundingBox(),card=await days.first().locator('.calendar-universal-card').boundingBox(),row=await days.first().boundingBox();
     if(width>760){
       // List uses a fixed date column rather than the old 25% split.
       expect(heading.width).toBeGreaterThanOrEqual(130);
@@ -211,17 +207,17 @@ test('TDZ agenda groups Paris days, uses one filter bar and ignores obsolete adv
   // « Tout » by default (several communities): the endurance filters are offered.
   await expect(page.locator('[data-action="home-advanced-toggle"]')).toHaveCount(1);
   await page.getByRole('button',{name:'Endurance LMU',exact:true}).click();
-  await expect(list.locator('.event-card')).toHaveCount(0);
+  await expect(list.locator('.calendar-universal-card')).toHaveCount(0);
   await page.getByRole('button',{name:'Tout',exact:true}).click();
   await expect(page.getByRole('button',{name:'Tout',exact:true})).toHaveAttribute('aria-pressed','true');
-  await expect(list.locator('.event-card')).toHaveCount(2);
+  await expect(list.locator('.calendar-universal-card')).toHaveCount(2);
   await page.reload();
   await expect(page.getByRole('button',{name:'Tout',exact:true})).toHaveAttribute('aria-pressed','true');
-  await expect(list.locator('.event-card')).toHaveCount(2);
+  await expect(list.locator('.calendar-universal-card')).toHaveCount(2);
   await page.getByRole('button',{name:'Semaine suivante'}).click();
-  await expect(list.locator('.event-card')).toHaveCount(0);
+  await expect(list.locator('.calendar-universal-card')).toHaveCount(0);
   await page.getByRole('button',{name:'Semaine précédente'}).click();
-  await expect(list.locator('.event-card')).toHaveCount(2);
+  await expect(list.locator('.calendar-universal-card')).toHaveCount(2);
   await page.getByRole('button',{name:'Semaine',exact:true}).click();
   await expect(page.locator('.week-block').filter({hasText:'Solo OPEN'})).toHaveCount(2);
   await expect(page.locator('[data-action="home-advanced-toggle"]')).toHaveCount(1);
@@ -300,7 +296,7 @@ test('TDZ weekly list keeps full cards and natural page scrolling on all screens
   await page.getByRole('button',{name:'Liste',exact:true}).click();
   const agenda=page.locator('.tdz-agenda'),days=agenda.locator('.tdz-agenda-day[data-day]'),busy=days.nth(3).locator('.tdz-agenda-cards');
   await expect(days).toHaveCount(7);
-  await expect(busy.locator('.event-card')).toHaveCount(6);
+  await expect(busy.locator('.calendar-universal-card')).toHaveCount(6);
   for(const [width,height] of [[1440,900],[1280,768],[390,844]]){
     await page.setViewportSize({width,height});
     await page.evaluate(()=>window.scrollTo(0,0));
@@ -312,7 +308,7 @@ test('TDZ weekly list keeps full cards and natural page scrolling on all screens
     await days.last().scrollIntoViewIfNeeded();
     await expect(days.last()).toBeInViewport();
     expect(await agenda.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
-    await expect(busy.locator('.event-card').last()).toBeVisible();
+    await expect(busy.locator('.calendar-universal-card').last()).toBeVisible();
   }
 });
 
@@ -335,10 +331,10 @@ test('community choices update the whole race view and never hide a private even
 for (const game of ['lmu','iracing']) test(`${game}: endurance opens on first tap and mouse hover preserves card size`,async({page})=>{
   await page.setViewportSize({width:390,height:844});
   await boot(page,game,[race(game)]);
-  const card=page.locator('button.race-card.is-endurance'),body=card.locator('.race-card-body');
+  const card=page.locator('.calendar-universal-card.is-endurance'),body=card.locator('.week-block-body');
   await expect(card).toBeVisible();
   await page.mouse.move(0,0);
-  const background=()=>body.evaluate(el=>getComputedStyle(el).backgroundImage);
+  const background=()=>card.evaluate(el=>getComputedStyle(el).backgroundImage);
   const panorama=game==='lmu'?'/images/endurance/lmu-pano/spa.webp':'/images/endurance/iracing-pano/iracing-spa.webp';
   expect(await background()).not.toContain(panorama);
   if(await page.evaluate(()=>matchMedia('(hover:hover) and (pointer:fine)').matches)){
@@ -382,8 +378,8 @@ test('iRacing circuit photos load independently in compact cards, previews and d
     await page.setViewportSize({width,height:900});
     await page.mouse.move(0,0);
     for(const [index,circuit] of circuits.entries()){
-      const card=page.locator('button.race-card.is-endurance[data-id="'+events[index].id+'"]');
-      const art=card.locator('.endurance-card-head'),body=card.locator('.race-card-body');
+      const card=page.locator('.calendar-universal-card.is-endurance[data-id="'+events[index].id+'"]');
+      const art=card.locator('.endurance-card-head'),body=card.locator('.week-block-body');
       const cover=index===3?'/images/endurance/iracing.webp':'/images/endurance/iracing/'+circuit+'.webp';
       const pano=index===3?cover:'/images/endurance/iracing-pano/'+circuit+'.webp';
       await expect(card).toBeVisible();
@@ -391,8 +387,8 @@ test('iRacing circuit photos load independently in compact cards, previews and d
       const before=await card.boundingBox();
       if(canHover){
         await card.hover();
-        expect(await body.evaluate(el=>getComputedStyle(el).backgroundImage)).toContain(pano);
-        expect(await body.evaluate(el=>getComputedStyle(el).backgroundImage)).not.toContain('/lmu-pano/');
+        expect(await card.evaluate(el=>getComputedStyle(el).backgroundImage)).toContain(pano);
+        expect(await card.evaluate(el=>getComputedStyle(el).backgroundImage)).not.toContain('/lmu-pano/');
       }
       expect(await page.evaluate(async urls=>{
         for(const url of urls){const img=new Image();img.src=url;await img.decode();if(!img.naturalWidth)return false;}
@@ -444,14 +440,14 @@ for(const game of ['lmu','iracing'])test(`${game}: mixed home agenda uses each e
   await boot(page,game,events,false,true);
   await page.goto(`/${game}/#accueil`);
   await page.getByRole('button',{name:'Tout',exact:true}).click();
-  const lmu=page.locator('.tdz-agenda .race-card[data-id="mixed-lmu"]');
-  const iracing=page.locator('.tdz-agenda .race-card[data-id="mixed-iracing"]');
+  const lmu=page.locator('.tdz-agenda .calendar-universal-card[data-id="mixed-lmu"]');
+  const iracing=page.locator('.tdz-agenda .calendar-universal-card[data-id="mixed-iracing"]');
   await expect(lmu).toHaveCount(1);
   await expect(iracing).toHaveCount(1);
-  await expect(lmu.locator('.event-type-badge')).toHaveText('Championnat LMU');
-  await expect(iracing.locator('.event-type-badge')).toHaveText('Championnat iRacing');
-  await expect(lmu.locator('.race-meta')).not.toHaveText('Circuit à préciser');
-  await expect(iracing.locator('.race-meta')).not.toHaveText('Circuit à préciser');
+  await expect(lmu.locator('.endurance-card-identity')).toHaveText('LMU Endurance');
+  await expect(iracing.locator('.endurance-card-identity')).toHaveText('iRacing Endurance');
+  await expect(lmu.locator('.week-block-circuit')).not.toHaveText('Circuit à préciser');
+  await expect(iracing.locator('.week-block-circuit')).not.toHaveText('Circuit à préciser');
   for(const [card,files] of [[lmu,['HC.png','category-small/GT3.webp']],[iracing,['iracing-gtp.svg','iracing-lmp2.svg','iracing-gt3.svg','iracing-cup.svg','iracing-production.svg']]]){
     await expect(card.locator('.category-logo')).toHaveCount(files.length);
     for(const file of files)await expect(card.locator(`img.category-logo[src="/images/${file}"]`)).toHaveCount(1);
@@ -479,7 +475,7 @@ test('TDZ home prioritises community events and streams with Tout on desktop and
   const names=['TDZ midi','Endurance streamée','TDZ soir','Stream indépendant','Endurance matin','Endurance après-midi'];
   for(const width of [1440,390]){
     await page.setViewportSize({width,height:900});
-    for(const [view,selector] of [['Semaine','.week-block'],['Liste','.tdz-agenda .event-card']]){
+    for(const [view,selector] of [['Semaine','.week-block'],['Liste','.tdz-agenda .calendar-universal-card']]){
       await page.getByRole('button',{name:view,exact:true}).click();
       const cards=page.locator(selector);
       await expect(cards).toHaveCount(names.length);

@@ -59,7 +59,7 @@ const TYPES = [['special', 'Événement spécial'], ['championnat', 'Championnat
 const typeLabel = type => TYPES.find(([key]) => key === type)?.[1] || '';
 // An endurance start the community streams (« Je streame ce départ », Nathan 2026-11-08): the stream's time, then the
 // start and the streamer's crew; it opens the endurance (on the other sim's site when it is there).
-const streamed = event => event.streamedBy ? hourLabel(event.streamedBy.streamTime) : '';
+const streamed = event => event.streamedBy ? streamSpan(event.streamedBy.streamTime,event.streamedBy.streamEnd) : '';
 function streamCrew({event, departure}) {
   const crew = (departure.crews || []).find(item => (item.registrationIds || []).includes(event.streamedBy.id));
   const pilots = crew ? (crew.registrationIds || []).map(id => (departure.availability || []).find(reg => reg.id === id)?.name).filter(Boolean) : [event.streamedBy.name];
@@ -75,7 +75,7 @@ function entryMarkup({event, departure, departures = []}) {
   const starts = endurance && more
     ? `<span class="cal-start-times">${departures.map(start => `<strong>${esc((!start.hideClock && timeOf(start)) || 'Horaire à définir')}</strong>`).join(' ')}</span>`
     : '';
-  if (event.streamedBy) return opener(event, departure, `cal-ev t-stream ${colorClass(event)} is-endurance endurance-sim-${enduranceSim(event)}`, `${enduranceHeader(event)}<b>📺 ${esc(event.name)}</b><small><strong>Stream ${esc(streamed(event))}</strong> · départ ${esc(timeOf(departure))} · ${esc(streamCrew({event, departure}))}${mySituation(event) ? ' <span class="cal-me" title="Tu es inscrit">✓</span>' : ''}${starts}</small><span class="cal-go" aria-hidden="true">›</span>`);
+  if (event.streamedBy) {const streamedDeparture=departures.find(d=>d.id===event.streamedDepartureId)||departure; return opener(event, streamedDeparture, `cal-ev t-stream ${colorClass(event)} is-endurance endurance-sim-${enduranceSim(event)}`, `${enduranceHeader(event)}<b>${siteBadge(event,{official:true})}📺 ${esc(event.name)}</b><small><strong>Stream ${esc(streamed(event))}</strong> · départ ${esc(timeOf(streamedDeparture))} · ${esc(streamCrew({event, departure:streamedDeparture}))}${mySituation(event) ? ' <span class="cal-me" title="Tu es inscrit">✓</span>' : ''}${starts}</small><span class="cal-go" aria-hidden="true">›</span>`);}
   const type = calendarType(event), stream = streamDetails(event);
   const {confirmed} = isStream(event) ? {confirmed:0} : soloCounts(event, departure);
   const training = type === 'training';
@@ -110,7 +110,7 @@ function cellHtml({event, departure, departures=[]}, featured=false) {
   const confirmed=endurance || isStream(event) || type==="training" ? null : soloCounts(event,departure).confirmed;
   const info=confirmed===null ? "" : `${confirmed} inscrit${confirmed>1?"s":""}`;
   const more=Math.max(0,departures.length-1);
-  return opener(event,departure,`cal-cell t-${type} ${colorClass(event)}${featured?" cal-feature":""}${endurance?` is-endurance endurance-sim-${enduranceSim(event)}`:""}`,`<span class="cal-art" aria-hidden="true">${monthArtwork(event,false,!featured)}</span><span class="cal-copy"><b>${event.streamedBy?"📺 ":""}${esc(event.name)}</b><small><strong${monthShowsDuration(event)?' class="cal-duration" title="Durée de la course"':""}>${esc(time)}</strong>${info?`<span class="cal-count">${esc(info)}</span>`:""}${more?`<span class="cal-count">+${more} départ${more>1?"s":""}</span>`:""}</small></span>${mySituation(event)?'<span class="cal-me" title="Tu es inscrit" aria-label="Tu es inscrit">✓</span>':""}`);
+  return opener(event,departure,`cal-cell t-${type} ${colorClass(event)}${featured?" cal-feature":""}${endurance?` is-endurance endurance-sim-${enduranceSim(event)}`:""}`,`<span class="cal-art" aria-hidden="true">${monthArtwork(event,false,!featured)}</span><span class="cal-copy"><b>${siteBadge(event,{official:true})}${event.streamedBy?"📺 ":""}${esc(event.name)}</b><small><strong${monthShowsDuration(event)?' class="cal-duration" title="Durée de la course"':""}>${esc(time)}</strong>${info?`<span class="cal-count">${esc(info)}</span>`:""}${more?`<span class="cal-count">+${more} départ${more>1?"s":""}</span>`:""}</small></span>${mySituation(event)?'<span class="cal-me" title="Tu es inscrit" aria-label="Tu es inscrit">✓</span>':""}`);
 }
 const shortName = name => String(name || '').replace(/^(OPEN|SAFE|BOULOULES|Training|Stream)\s+/i, '');
 function dots(list) {
@@ -178,7 +178,7 @@ function seasonPanel(months) {
 
 // The months for the page's head, and the body: grid, chosen day, undated events. events: the filtered events, upcoming and past.
 // setting: the season (EVENT TDZ); without it, the calendar quarter (endurances).
-export function seasonCalendar(events, {mineOnly = false, canEdit = false, setting = state.tdzSeason} = {}) {
+export function seasonCalendar(events, {mineOnly = false, canEdit = false, setting = state.tdzSeason, compactHeader = false} = {}) {
   const months = calendarMonths(setting), list = mineOnly ? events.filter(event => mySituation(event, {includePast:true})) : events;
   const byDay = entries(list), count = month => [...byDay.entries()].filter(([date]) => date.startsWith(month)).reduce((sum, [, items]) => sum + items.length, 0);
   const tabs = months.map(month => `<button type="button" class="cal-month${month === state.calendarMonth ? ' on' : ''}" data-action="cal-month" data-month="${month}" aria-pressed="${month === state.calendarMonth}"><span class="cal-long">${monthName(month).replace(/^./, letter => letter.toUpperCase())}</span><span class="cal-short">${monthName(month, true).replace(/^./, letter => letter.toUpperCase())}</span> <small>${count(month) || '–'}</small></button>`).join('');
@@ -190,8 +190,10 @@ export function seasonCalendar(events, {mineOnly = false, canEdit = false, setti
   const selected = chosenDay(state.calendarMonth, byDay), day = byDay.get(selected) || [];
   const side = `<aside class="cal-side" aria-label="${esc(dayTitle(selected))}"><h3 tabindex="-1">${esc(dayTitle(selected))}</h3>${day.length ? day.map(entryHtml).join('') : '<p class="cal-none">Rien ce jour-là.</p>'}${later.length ? `<h3 class="cal-later-title">Date à confirmer <small>${later.length}</small></h3>${later.map(event => entryHtml({event, departure:event.departures?.[0] || {id:'', time:''}})).join('')}` : ''}</aside>`;
   // The months go up in the page's head, on the line of the other choices (Nathan 2026-11-07: more room for the month).
-  const head = `<div class="cal-tabs" role="group" aria-label="Mois">${shift(-1, 'Mois précédent')}<div class="cal-months">${tabs}</div>${shift(1, 'Mois suivant')}${canEdit ? button('cal-season-edit', 'Saison', `aria-expanded="${Boolean(state.calendarSeasonOpen)}"`, 'link-button cal-season-button') : ''}</div>`;
+  const seasonButton=canEdit?button('cal-season-edit', 'Saison', `aria-expanded="${Boolean(state.calendarSeasonOpen)}"`, 'link-button cal-season-button'):'';
+  const head = `<div class="cal-tabs" role="group" aria-label="Mois">${shift(-1, 'Mois précédent')}<div class="cal-months">${tabs}</div>${shift(1, 'Mois suivant')}${seasonButton}</div>`;
   return {head, body:`<div class="cal">
+${compactHeader&&seasonButton?`<div class="cal-season-mobile">${seasonButton}</div>`:''}
 ${canEdit && state.calendarSeasonOpen ? seasonPanel(months) : ''}
 <div class="cal-body"><div class="cal-main">${grid(state.calendarMonth, byDay, selected)}
 ${legend || list.some(mySituation) ? `<div class="cal-legend">${legend}${list.some(event => mySituation(event)) ? '<span class="cal-legend-me"><b>✓</b> Tu es inscrit</span>' : ''}</div>` : ''}</div>${side}</div>

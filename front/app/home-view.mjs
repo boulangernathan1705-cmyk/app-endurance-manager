@@ -15,14 +15,14 @@ import {simForEvent,SIMS} from '../../shared/catalog.mjs';
 import {app,nav,state,activeGame,esc,button,addMenu,isAdmin,can,circuitLabel,EVENT_TYPES,CATEGORIES,eventTypeBadge,officialBadge,schedulePendingBadge,eventBadge,logo,dateLabel,countdown,groupEvents,notifyRender,notifyNav,otherGameEndurances} from './core.mjs';
 import {raceRangeBlock} from './planning.mjs';
 import {calendarType,seasonCalendar,calendarMonths} from './season-calendar.mjs';
-import {loadArchive,siteBadge} from './core.mjs';
+import {loadArchive,siteBadge,tdzEvent} from './core.mjs';
 import {crewsTodoCount} from './crews-page.mjs';
 import {dateBlock,dayLabel,timeLabel} from '../dates.mjs';
 import {isGrindfest,streamersOf} from '../../shared/grindfest.mjs';
 import {streamerLogo} from './grindfest.mjs';
 import {isStream,streamDetails,streamPlatform} from '../../shared/stream.mjs';
 import {streamedStarts,mergedStream} from './solo.mjs';
-import {otherEndurances,renderWeek,configureTdzViews} from './week-view.mjs';
+import {otherEndurances,renderWeek,configureTdzViews,weekStarts,block,pendingCalendarCard,fitCalendarCards} from './week-view.mjs';
 import {isSolo,streamPanel,eventAccessLogo,accessBadge,soloCardMeta,soloCardInfo,streamTimes,soloFill,ANY_CATEGORY} from './solo.mjs';
 
 const dayKeyFormatter=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -110,7 +110,7 @@ function eventCardMarkup({event,next,running,archived,end},{agenda=false}={}){
   const status=archived?(running?'En cours':`Terminé · ${esc(dateLabel({startsAt:end}))}`):displayNext?`Prochain départ avec pilotes : ${esc(dateLabel(displayNext))} à ${esc(timeLabel(displayNext.time))} · <span data-countdown="${displayNext.startsAt}">${countdown(displayNext.startsAt)}</span>`:next?'Aucun départ à venir avec pilote inscrit':'Dates à confirmer';
   const situation=`${schedulePendingBadge(event)}${situationBadge(event,archived)}`;
   const solo=isSolo(event);
-  const tdzArtwork=agenda&&state.eventTdz&&solo&&!isGrindfest(event)?' tdz-event-artwork':'';
+  const tdzArtwork=agenda&&tdzEvent(event)&&solo&&!isGrindfest(event)?' tdz-event-artwork':'';
   const calendarDate=raceDateBlock(event,archived);
   const game=enduranceSim(event);
   const categoryCounts=solo?null:eventCategoryCounts(event);
@@ -296,27 +296,29 @@ export function renderTdzCalendar(message=''){
   const decorate=event=>{
     if(isSolo(event))return [event];
     const streamed=event.departures.filter(d=>(d.availability||[]).some(reg=>reg.streamTime&&reg.status!=='unavailable'));
-    const plain=event.departures.filter(d=>!streamed.includes(d));
-    return [...(plain.length?[{...event,departures:plain}]:[]),...streamed.map(d=>({...event,departures:[d],streamedBy:d.availability.find(reg=>reg.streamTime&&reg.status!=='unavailable')}))];
+    const groups=new Map();
+    for(const d of event.departures){const key=d.date||String(d.startsAt);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(d);}
+    return [...groups.values()].map(departures=>{const streamedDeparture=departures.find(d=>streamed.includes(d));return {...event,departures,...(streamedDeparture?{streamedBy:streamedDeparture.availability.find(reg=>reg.streamTime&&reg.status!=='unavailable'),streamedDepartureId:streamedDeparture.id}:{})};});
   };
   if(homeView()==='month'){
-    const calendar=seasonCalendar(visible.flatMap(decorate),{setting:state.eventTdz?state.tdzSeason:null,canEdit:state.eventTdz&&Boolean(state.tdzSeason)&&can('create_race')});
+    const calendar=seasonCalendar(visible.flatMap(decorate),{setting:state.eventTdz?state.tdzSeason:null,canEdit:state.eventTdz&&Boolean(state.tdzSeason)&&can('create_race'),compactHeader:true});
     commitStaticHtml(app,'<div class="page-head cal-head">'+head+bar+calendar.head+menu+helpContext('events-calendar')+'</div>'+advanced+notice+calendar.body+afterRaceBox(),renderScope(),{regions:'.cal-day,.cal-side,.cal-tabs',shell:'.cal-grid',rebuildOnShellChange:true});
   }else{
     const monday=weekStart(Date.now(),Number(state.weekOffset)||0);
-    const days=agendaDays(visible,monday),now=Date.now(),today=parisDay(now);
+    const days=weekStarts(visible.filter(event=>!event.schedulePending).map(event=>({...event,archived:false,departures:event.departures.filter(d=>!d.tbd&&d.startsAt!=null)})),monday).filter(day=>day.items.length),now=Date.now(),today=parisDay(now);
     const weekday=new Intl.DateTimeFormat('fr-FR',{timeZone:'UTC',weekday:'long'});
     const date=new Intl.DateTimeFormat('fr-FR',{timeZone:'UTC',day:'numeric',month:'long'});
-    const list=days.map(({day,events})=>{
-      const label=new Date(day*86400000),items=events.flatMap(decorate).map(event=>eventSchedule(event,now))
-        .sort((a,b)=>(state.eventTdz?homePriority(a.event)-homePriority(b.event):0)||Number(a.event.departures[0].startsAt)-Number(b.event.departures[0].startsAt));
-      return '<section class="tdz-agenda-day'+(day===today?' is-today':'')+'" aria-labelledby="tdz-day-'+day+'" data-day="'+label.toISOString().slice(0,10)+'"><h2 class="tdz-agenda-date" id="tdz-day-'+day+'"><span>'+esc(weekday.format(label))+'</span><small>'+esc(date.format(label))+'</small>'+(day===today?'<small class="tdz-agenda-today">Aujourd’hui</small>':'')+'</h2><div class="event-list tdz-agenda-cards">'+items.map(item=>eventCard(item,{agenda:true})).join('')+'</div></section>';
+    const list=days.map(({day,items})=>{
+      const label=new Date(day*86400000);
+      items.sort((a,b)=>(state.eventTdz?homePriority({...a.event,departures:a.starts.map(s=>s.departure)})-homePriority({...b.event,departures:b.starts.map(s=>s.departure)}):0)||a.startsAt-b.startsAt);
+      return '<section class="tdz-agenda-day'+(day===today?' is-today':'')+'" aria-labelledby="tdz-day-'+day+'" data-day="'+label.toISOString().slice(0,10)+'"><h2 class="tdz-agenda-date" id="tdz-day-'+day+'"><span>'+esc(weekday.format(label))+'</span><small>'+esc(date.format(label))+'</small>'+(day===today?'<small class="tdz-agenda-today">Aujourd’hui</small>':'')+'</h2><div class="event-list tdz-agenda-cards">'+items.map(item=>afterRaceCard(item.event,block(item,now))).join('')+'</div></section>';
     }).join('');
     const pending=Number(state.weekOffset||0)===0?visible.filter(event=>event.schedulePending||!event.departures.some(d=>!d.tbd&&d.date)):[];
-    const pendingList=pending.map(event=>eventCard(eventSchedule(event,now),{agenda:true})).join('');
+    const pendingList=pending.map(event=>pendingCalendarCard(event,now)).join('');
     commitStaticHtml(app,'<div class="page-head home-head">'+head+homeWeekNav()+menu+helpContext('calendar')+'</div>'+bar+advanced+notice+'<div class="event-agenda tdz-agenda">'+(list||'<div class="empty">Aucun événement cette semaine.</div>')+(pendingList?'<section class="tdz-agenda-day tdz-agenda-pending"><h2 class="tdz-agenda-date">Dates à confirmer</h2><div class="event-list tdz-agenda-cards">'+pendingList+'</div></section>':'')+'</div>'+afterRaceBox(),renderScope(),{regions:'.tdz-agenda-day,.after-race-box'});
   }
   notifyRender();
+  fitCalendarCards();
   loadAfterRace(()=>{if(state.page==='week')renderTdzCalendar();});
 }
 

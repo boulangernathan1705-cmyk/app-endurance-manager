@@ -65,8 +65,8 @@ for(const width of [1440,390])test(`stream creation, live card and edit preserve
   await form.locator('[type="submit"]').click();
   await expect.poll(()=>saved?.details.activity).toBe('Euro Truck Simulator 2');expect(saved.details.isRace).toBe(false);expect(saved.details.raceTime).toBe('');expect(saved.details.logoUrl).toBe(logo);
   await expect(page.locator('.week-label')).toContainText('octobre');
-  await expect(page.locator('.tdz-agenda .stream-event-card')).toContainText('On découvre ensemble.');
-  await page.getByRole('button',{name:'Découverte avec le chat',exact:true}).click();
+  await expect(page.locator('.tdz-agenda .calendar-universal-card.is-stream')).toContainText('On découvre ensemble.');
+  await page.locator('.tdz-agenda .calendar-universal-card.is-stream',{hasText:'Découverte avec le chat'}).click();
   await expect(page.locator('.race-header .stream-logo')).toHaveCount(1);
   await expect(page.locator('.race-header .stream-description')).toContainText('Tous les jeux sont bienvenus.');
   // Reopen via the same production form used by the edit action.

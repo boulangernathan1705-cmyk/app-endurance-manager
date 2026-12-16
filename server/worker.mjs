@@ -252,7 +252,7 @@ async function api(request, env) {
     if (matchesEventTag(request.headers.get('If-None-Match'),tag)) {
       return new Response(null,{status:304,headers:{'ETag':tag,'Cache-Control':'no-store','Vary':'Cookie'}});
     }
-    const siteOf=item=>({id:item.id,slug:item.slug,name:item.name,shortName:item.shortName||item.name,accent:appearanceOf(item).accent,logoUrl:appearanceOf(item).logoUrl,url:`${communityUrl(env,item)}/`});
+    const siteOf=item=>({id:item.id,slug:item.slug,name:item.name,shortName:item.shortName||item.name,accent:appearanceOf(item).accent,logoUrl:appearanceOf(item).logoUrl,url:`${communityUrl(env,item)}/`,eventTdz:tdzOnly(item,isDevelopment(env))});
     const events=everywhere ? await listPilotCalendar(env,actor,game,scope,community,at,granted,siteOf) : await listEvents(env,actor,game,scope,community,at,granted);
     const payload={events};
     const serialized=JSON.stringify(payload);

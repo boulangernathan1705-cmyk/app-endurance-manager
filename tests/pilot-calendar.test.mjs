@@ -223,3 +223,12 @@ test('make official: checked against a special event of the saved iRacing calend
   assert.equal(DB.db.prepare("SELECT event_id FROM iracing_imports WHERE external_id LIKE 'special:pcc-vir:%'").get().event_id,race.id);
   assert.equal(DB.db.prepare('SELECT created_by FROM events WHERE id=?').get(race.id).created_by,'system:iracing');
 });
+
+// A TDZ event keeps its artwork on another address of the pilot (Nathan 2026-12-16): the race says if its community is TDZ.
+test('the pilot calendar tells which races come from TDZ', async () => {
+  const {req,DB}=await setup();
+  DB.db.prepare('UPDATE communities SET event_tdz=1 WHERE id=?').run(TEST);
+  const events=await calendar(req,'admin');
+  assert.equal(events.find(event=>event.name==='Course TEST').site.eventTdz,true);
+  assert.equal(events.find(event=>event.name==='Course DEV').site.eventTdz,false);
+});

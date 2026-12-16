@@ -9,7 +9,7 @@ import {streamerColumns, gridfestPasswordPanel} from './grindfest.mjs';
 import {simForEvent} from '../../shared/catalog.mjs';
 import {dateBlock,timeLabel} from '../dates.mjs';
 import {enduranceHeader,enduranceSim,endurancePanoramaClass} from '../endurance-card.mjs';
-import {app,state,activeGame,esc,button,canManage,can,canEditRace,officialBadge,communityTag,circuitLabel,eventTypeBadge,schedulePendingBadge,circuitVisual,pilotCount,notifyRender,pickableSlots} from './core.mjs';
+import {app,state,tdzEvent,activeGame,esc,button,canManage,can,canEditRace,officialBadge,communityTag,circuitLabel,eventTypeBadge,schedulePendingBadge,circuitVisual,pilotCount,notifyRender,pickableSlots} from './core.mjs';
 import {filterStorageKey,filterSelection,readFilterState,writeFilterState} from '../filter-state.mjs';
 import {eventCommunities,filterEventCommunities} from '../community-filters.mjs';
 import {ownRegistration,renderRegistrationWorkspace,soloRounds} from './registration.mjs';
@@ -295,7 +295,7 @@ export function renderEvent(message=''){
   const overlapNote=overlap?`<p class="registration-overlap" role="note">⚠ Même horaire que ${overlap}, où tu es inscrit.</p>`:'';
   const gate=categoryEntryGate(full);
   const solo=isSolo(event),sim=game;
-  const tdzArtwork=state.eventTdz&&solo&&!isStream(event)&&!isGrindfest(event)?' tdz-event-artwork':'';
+  const tdzArtwork=tdzEvent(event)&&solo&&!isStream(event)&&!isGrindfest(event)?' tdz-event-artwork':'';
   const raceDate=raceDateBlock(event,!next&&!undated.length);
   const panorama=solo?'':endurancePanoramaClass(event,sim);
   const detailContent=`<div class="race-card-top endurance-detail-content"><div class="race-head"><div class="endurance-detail-meta">${raceDate}${badges}</div><h1 class="event-title event-name">${esc(event.name)}</h1><span class="race-meta">${esc(circuitLabel(event.circuit,game))}</span>${raceInfoChips(event)}</div></div>`;

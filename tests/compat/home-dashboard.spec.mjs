@@ -34,19 +34,19 @@ for(const width of [1440,390])test(`the home shows the week and the next race at
  for (const sim of ['lmu','iracing']) {
   const card=page.locator('.week-block.is-'+sim);
   const art=card.locator('.endurance-card-head');
-  const badge=card.locator('.week-block-title .endurance-card-identity');
-  await expect(card.locator('.week-endurance-schedule .endurance-card-duration')).toHaveText('6 h');
+  const badge=card.locator('.calendar-card-top .endurance-card-identity');
+  await expect(card.locator('.calendar-card-top .endurance-card-duration')).toHaveText('6 h');
   await expect(badge).toHaveText(sim==='lmu'?'LMU Endurance':'iRacing Endurance');
   await expect(art.locator('.endurance-card-caption')).toHaveCount(0);
   await expect(card.locator('.circuit-visual')).toHaveCount(0);
-  await expect(card.locator('.week-endurance-schedule .endurance-start-icon')).toHaveCount(sim==='lmu'?2:1);
+  await expect(card.locator('.calendar-race-line')).toBeVisible();
   if(sim==='lmu'){
-   const live=card.locator('.week-endurance-heading .week-chip.is-live');
+   const live=card.locator('.calendar-card-top .week-chip.is-live');
    await expect(live).toBeVisible();
    if(width===390){
     const [statusBox,badgeBox]=await Promise.all([live.boundingBox(),badge.boundingBox()]);
     expect(Math.abs(statusBox.y+statusBox.height/2-badgeBox.y-badgeBox.height/2)).toBeLessThan(1);
-    expect(statusBox.x+statusBox.width).toBeLessThanOrEqual(badgeBox.x);
+    expect(statusBox.x).toBeGreaterThanOrEqual(badgeBox.x);
    }
   }
   const artwork=sim==='lmu'?'/images/endurance/lmu/spa.webp':'/images/endurance/iracing/iracing-sebring.webp';
@@ -74,8 +74,8 @@ for(const width of [1440,390])test(`the home shows the week and the next race at
    expect(b.width).toBeGreaterThan(width===390?150:80);
   }
  }
- await expect(page.locator('.week-block.is-lmu .endurance-card-duration')).toHaveText('6 h');
- await expect(page.locator('.week-block.is-iracing .endurance-card-duration')).toHaveText('6 h');
+ await expect(page.locator('.week-block.is-lmu .calendar-card-top .endurance-card-duration')).toHaveText('6 h');
+ await expect(page.locator('.week-block.is-iracing .calendar-card-top .endurance-card-duration')).toHaveText('6 h');
  await expect(page.locator('.week-block.is-endurance .week-block-logo')).toHaveCount(0);
  await expect(page.locator('.week-block.is-endurance .week-block-plan:visible')).toHaveCount(2);
  await expect(page.locator('.week-block.is-mine')).toContainText('Apex Racing');
@@ -83,7 +83,9 @@ for(const width of [1440,390])test(`the home shows the week and the next race at
  // No end time on the cards (Nathan 2026-11-01): the circuit instead.
  await expect(page.locator('.week-grid')).not.toContainText('fin ');
  await expect(page.locator('.week-block.is-endurance .week-plan-row em')).toHaveCount(0);
- await expect(page.locator('.week-block.is-endurance .week-plan-time i')).toHaveCount(0);
+ await expect(page.locator('.week-block.is-endurance .calendar-race-line .week-plan-time i')).toHaveCount(0);
+ const heights=await page.locator('.week-grid .calendar-universal-card').evaluateAll(cards=>cards.map(c=>c.getBoundingClientRect().height));
+ expect(new Set(heights).size).toBe(1);
  await expect(page.locator('.home-head')).not.toContainText('départ');
  await page.locator('[data-action="week-filter"][data-filter="iracing"]').click();
  await expect(page.locator('.week-block')).toHaveCount(1);

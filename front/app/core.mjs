@@ -59,6 +59,8 @@ export const siteBadge = (event, {official = false} = {}) => event?.official
   ? (official ? '<span class="community-tag is-official" data-tip="Course officielle : elle dépend du jeu, pas d’une communauté. Visible partout." aria-label="Course officielle">Officielle</span>' : '')
   : event?.site && (state.communities || []).length > 1 ? communityTag({community:event.site}) : '';
 // A race of another of his communities opens on its own address (its rights, its crews, its administration there).
+// TDZ events (artwork, OPEN/SAFE, types) follow the race's own community, not the address it is seen on.
+export const tdzEvent = event => event?.site && !event.official ? event.site.eventTdz === true : state.eventTdz;
 export const foreignSite = event => event?.site && !event.official && event.site.id !== state.community?.id && /^https?:\/\//.test(event.site.url || '') ? event.site : null;
 export const siteEventHref = (event, game, focus = {}) => foreignSite(event).url.replace(/\/$/, '') + eventHref(game, event.id, focus);
 // Short label of a community in a text (tooltip): « [FMT] Leo ».
