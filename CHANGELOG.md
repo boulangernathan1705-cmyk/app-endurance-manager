@@ -1,5 +1,15 @@
 # Nouveautés d'Endurance Manager
 
+## v3.0.10 — 16 décembre 2026
+
+### ✨ Améliorations
+
+- **Calendrier** : cartes plus compactes sur téléphone. « Officielle · LMU Endurance » et la durée sont en haut, les départs tiennent sur une ligne, les events affichent « 2 manches » et le nombre de pilotes.
+
+### 🐛 Corrections
+
+- **Calendrier** : un event TDZ garde ses images et son accès OPEN/SAFE quand on le voit depuis une autre adresse (FMT par exemple).
+
 ## v3.0.9 — 16 décembre 2026
 
 ### ✨ Nouveautés
