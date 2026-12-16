@@ -74,8 +74,8 @@ for(const width of [1440,390])test(`the home shows the week and the next race at
    expect(b.width).toBeGreaterThan(width===390?150:80);
   }
  }
- await expect(page.locator('.week-block.is-lmu .endurance-card-duration')).toHaveText('6 h');
- await expect(page.locator('.week-block.is-iracing .endurance-card-duration')).toHaveText('6 h');
+ await expect(page.locator('.week-block.is-lmu .week-endurance-schedule .endurance-card-duration')).toHaveText('6 h');
+ await expect(page.locator('.week-block.is-iracing .week-endurance-schedule .endurance-card-duration')).toHaveText('6 h');
  await expect(page.locator('.week-block.is-endurance .week-block-logo')).toHaveCount(0);
  await expect(page.locator('.week-block.is-endurance .week-block-plan:visible')).toHaveCount(2);
  await expect(page.locator('.week-block.is-mine')).toContainText('Apex Racing');
