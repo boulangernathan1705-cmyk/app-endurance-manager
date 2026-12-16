@@ -317,8 +317,8 @@ export function renderTdzCalendar(message=''){
     const pendingList=pending.map(event=>pendingCalendarCard(event,now)).join('');
     commitStaticHtml(app,'<div class="page-head home-head">'+head+homeWeekNav()+menu+helpContext('calendar')+'</div>'+bar+advanced+notice+'<div class="event-agenda tdz-agenda">'+(list||'<div class="empty">Aucun événement cette semaine.</div>')+(pendingList?'<section class="tdz-agenda-day tdz-agenda-pending"><h2 class="tdz-agenda-date">Dates à confirmer</h2><div class="event-list tdz-agenda-cards">'+pendingList+'</div></section>':'')+'</div>'+afterRaceBox(),renderScope(),{regions:'.tdz-agenda-day,.after-race-box'});
   }
-  fitCalendarCards();
   notifyRender();
+  fitCalendarCards();
   loadAfterRace(()=>{if(state.page==='week')renderTdzCalendar();});
 }
 
