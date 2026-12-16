@@ -84,8 +84,10 @@ for(const width of [1440,390])test(`the home shows the week and the next race at
  await expect(page.locator('.week-grid')).not.toContainText('fin ');
  await expect(page.locator('.week-block.is-endurance .week-plan-row em')).toHaveCount(0);
  await expect(page.locator('.week-block.is-endurance .calendar-race-line .week-plan-time i')).toHaveCount(0);
- const heights=await page.locator('.week-grid .calendar-universal-card').evaluateAll(cards=>cards.map(c=>c.getBoundingClientRect().height));
- expect(new Set(heights).size).toBe(1);
+ const geometry=await page.locator('.week-grid .calendar-universal-card').evaluateAll(cards=>cards.map(c=>{const b=c.querySelector('.week-block-body');return {height:c.offsetHeight,overflow:b.scrollHeight-b.clientHeight,align:getComputedStyle(b).alignContent};}));
+ expect(geometry).toHaveLength(2);
+ for(const card of geometry){expect(card.height).toBeGreaterThanOrEqual(width<=760?136:150);expect(card.overflow).toBeLessThanOrEqual(1);expect(card.align).toBe('center');}
+ expect(await page.locator('.home-week').evaluate(el=>el.style.getPropertyValue('--calendar-equal-height'))).toBe('');
  await expect(page.locator('.home-head')).not.toContainText('départ');
  await page.locator('[data-action="week-filter"][data-filter="iracing"]').click();
  await expect(page.locator('.week-block')).toHaveCount(1);
