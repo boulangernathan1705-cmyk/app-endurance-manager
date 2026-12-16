@@ -439,7 +439,7 @@ html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card.is-end
   grid-template-rows:auto minmax(max-content,1fr) auto auto auto; gap:3px;
   --em-lmu-category-mark:var(--em-lmu-category-mark-narrow);
 }
-html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card.is-endurance .calendar-card-top { align-items:center; min-height:22px; }
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card.is-endurance .calendar-card-top { min-height:22px; }
 html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card.is-endurance .calendar-card-top .community-tag.has-logo { width:22px; height:22px; }
 html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card.is-endurance .calendar-card-detail:not(:empty) { min-height:20px; }
 html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card.is-endurance .calendar-card-count {
