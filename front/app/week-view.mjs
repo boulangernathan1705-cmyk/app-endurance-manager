@@ -232,11 +232,8 @@ export function fitCalendarCards(root=app){
     const cards=[...scope.querySelectorAll('.calendar-universal-card')];
     scope.style.removeProperty('--calendar-equal-height');
     if(!cards.length)continue;
-    const tallest=Math.ceil(Math.max(...cards.map(card=>card.getBoundingClientRect().height)));
+    const tallest=Math.max(...cards.map(card=>Math.max(card.offsetHeight,Math.ceil(parseFloat(getComputedStyle(card).height)||0))));
     if(tallest>0)scope.style.setProperty('--calendar-equal-height',tallest+'px');
-    // Equalising can introduce a scrollbar in a busy day and trigger another badge wrap.
-    const adjusted=Math.ceil(Math.max(...cards.map(card=>card.getBoundingClientRect().height)));
-    if(adjusted>tallest)scope.style.setProperty('--calendar-equal-height',adjusted+'px');
   }
 }
 if(typeof window!=='undefined'){
@@ -403,7 +400,7 @@ export function renderWeek(message=''){
       ${pendingBlock}</section>
       ${box}
     </div>`,JSON.stringify([state.access,state.user?.id,state.community?.id]),{regions:'.week-day,.home-side > *,.tdz-agenda-pending',shell:'.week-grid',rebuildOnShellChange:true});
-  fitCalendarCards();
   notifyRender();
+  fitCalendarCards();
   loadAfterRace(()=>{if(state.page==='week')renderWeek();});
 }
