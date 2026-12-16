@@ -220,7 +220,7 @@ html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calen
   display:inline; width:auto; min-width:0; max-width:none; overflow:visible; text-overflow:clip; white-space:nowrap;
 }
 html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .week-block-facts {
-  align-self:center; border-top:0; padding-top:0; color:var(--em-muted); line-height:1.15;
+  align-self:center; border-top:0 !important; padding-top:0; color:var(--em-muted); line-height:1.15;
 }
 @container(max-width:300px){
   html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calendar-card-categories .event-category-badge .category-logo {display:none;}
@@ -235,4 +235,84 @@ html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .week-
   html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calendar-card-categories .event-category-badge:nth-of-type(3) {display:none;}
   html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calendar-card-categories:has(.event-category-badge:nth-of-type(3)) > span:not(.event-category-badge) {display:none;}
   html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calendar-card-categories:has(.event-category-badge:nth-of-type(3))::after {content:"+" attr(data-narrow-more);white-space:nowrap;font-size:9px;}
+}
+
+/* Unified mobile calendar toolbar: view | active period | optional creation. No empty creation slot. */
+.week-label-compact,.cal-season-mobile { display:none; }
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .week-block-facts::before,
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .week-block-facts::after { content:none; display:none; }
+@media(max-width:760px) {
+  html[data-game] #app .page-head.page-head:has(> .cal-view > [data-action="tdz-home-view"]) {
+    display:grid; grid-template-columns:max-content minmax(0,1fr) max-content; grid-template-rows:auto;
+    align-items:center; justify-content:stretch; gap:5px; min-width:0;
+  }
+  html[data-game] #app .page-head.page-head:has(> .cal-view > [data-action="tdz-home-view"]):not(:has(> .home-create)) {
+    grid-template-columns:max-content minmax(0,1fr);
+  }
+  html[data-game] #app .page-head.page-head:has(> .cal-view > [data-action="tdz-home-view"]) > .page-title {display:none;}
+  html[data-game] #app .page-head.page-head:has(> .cal-view > [data-action="tdz-home-view"]) > .cal-view {
+    grid-area:1 / 1; align-self:center; justify-self:start; max-width:100%;
+  }
+  html[data-game] #app .page-head.page-head:has(> .cal-view > [data-action="tdz-home-view"]) > .cal-view > .event-filter-button {
+    padding:0 clamp(4px,1.35vw,10px) !important; font-size:clamp(10px,2.8vw,13px) !important;
+    min-width:0; min-height:40px; white-space:nowrap; flex:0 0 auto;
+  }
+  html[data-game] #app .page-head.page-head:has(> .cal-view > [data-action="tdz-home-view"]) > :is(.week-nav,.cal-tabs) {
+    grid-area:1 / 2; display:grid; grid-template-columns:26px minmax(0,1fr) 26px; align-items:center;
+    position:relative; gap:2px; min-width:0; width:100%; margin:0; padding:0;
+  }
+  html[data-game] #app .page-head.page-head:has(> .cal-view > [data-action="tdz-home-view"]) > .home-create {
+    grid-area:1 / 3; width:auto; min-width:0; max-width:none; justify-self:end; margin:0 !important; padding:0;
+  }
+  html[data-game] #app .page-head.page-head:has(> .cal-view > [data-action="tdz-home-view"]) > .home-create > * { flex:none; padding:0; }
+  html[data-game] #app .page-head.page-head:has(> .cal-view > [data-action="tdz-home-view"]) > .home-create :is(.add-menu-toggle,.add-menu-single) {
+    box-sizing:border-box; width:36px; min-width:36px; min-height:42px; padding:0 !important; justify-content:center;
+  }
+  html[data-game] #app .page-head.page-head:has(> .cal-view > [data-action="tdz-home-view"]) > .home-create :is(.add-menu-toggle,.add-menu-single) span {display:none;}
+  html[data-game] #app .page-head.page-head:has(> .cal-view > [data-action="tdz-home-view"]) :is(.week-step,.cal-shift) {
+    box-sizing:border-box; display:grid; place-items:center; width:26px; min-width:26px; max-width:26px; height:42px;
+    min-height:42px; padding:0 !important; margin:0; font-size:17px; line-height:1;
+  }
+  html[data-game] #app .page-head.page-head:has(> .cal-view > [data-action="tdz-home-view"]) > .week-nav .week-label {
+    display:grid; grid-template-columns:minmax(0,1fr); align-content:center; justify-items:center; gap:2px; min-width:0;
+    width:100%; font-size:11px; line-height:1.05; text-align:center; white-space:normal;
+  }
+  html[data-game] #app .page-head.page-head:has(> .cal-view > [data-action="tdz-home-view"]) > .week-nav .week-label-full {
+    position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden; white-space:nowrap;
+  }
+  html[data-game] #app .page-head.page-head:has(> .cal-view > [data-action="tdz-home-view"]) > .week-nav .week-label-compact {
+    display:block; font-size:clamp(9px,2.5vw,12px); font-weight:800; white-space:nowrap;
+  }
+  html[data-game] #app .page-head.page-head:has(> .cal-view > [data-action="tdz-home-view"]) > .week-nav .week-label small {display:none;}
+  html[data-game] #app .page-head.page-head:has(> .cal-view > [data-action="tdz-home-view"]) > .week-nav .week-label .week-range-short {
+    display:block; font-size:clamp(9px,2.4vw,11px); line-height:1.1; white-space:normal; overflow-wrap:normal;
+  }
+  html[data-game] #app .page-head.page-head:has(> .cal-view > [data-action="tdz-home-view"]) > .week-nav .week-range-short::before {content:none;}
+  /* The existing reset action occupies the period itself when away from the current week. */
+  html[data-game] #app .page-head.page-head:has(> .cal-view > [data-action="tdz-home-view"]) > .week-nav .week-back {
+    position:absolute; inset:0 28px; min-width:0; width:auto; min-height:0; height:auto; z-index:1; margin:0; padding:0;
+    font-size:0; color:transparent; background:transparent; border:0; text-decoration:none;
+  }
+  html[data-game] #app .page-head.page-head:has(> .cal-view > [data-action="tdz-home-view"]) > .week-nav .week-back:focus-visible {outline:2px solid var(--em-accent);outline-offset:-2px;border-radius:4px;}
+  html[data-game] #app .page-head.page-head:has(> .cal-view > [data-action="tdz-home-view"]) > .cal-tabs .cal-months {
+    display:flex; justify-content:center; align-items:center; gap:0; min-width:0; overflow:hidden;
+  }
+  html[data-game] #app .page-head.page-head:has(> .cal-view > [data-action="tdz-home-view"]) > .cal-tabs .cal-month:not(.on) {display:none;}
+  html[data-game] #app .page-head.page-head:has(> .cal-view > [data-action="tdz-home-view"]) > .cal-tabs .cal-month.on {
+    display:grid; justify-items:center; align-content:center; gap:2px; width:100%; min-width:0; min-height:42px; padding:2px 0;
+    font-size:12px; line-height:1.05; background:none; border:0;
+  }
+  html[data-game] #app .page-head.page-head:has(> .cal-view > [data-action="tdz-home-view"]) > .cal-tabs .cal-long {display:none;}
+  html[data-game] #app .page-head.page-head:has(> .cal-view > [data-action="tdz-home-view"]) > .cal-tabs .cal-short {display:inline;}
+  html[data-game] #app .page-head.page-head:has(> .cal-view > [data-action="tdz-home-view"]) > .cal-tabs .cal-month small {margin:0;font-size:10px;}
+  html[data-game] #app .page-head.page-head:has(> .cal-view > [data-action="tdz-home-view"]) > .cal-tabs .cal-season-button {display:none;}
+  .cal-season-mobile {display:flex;justify-content:flex-end;margin-bottom:4px;}
+  html[data-game] #app .page-head.page-head:has(> .cal-view > [data-action="tdz-home-view"]) > .event-filter {
+    grid-area:2 / 1 / 3 / -1; min-width:0; max-width:100%;
+  }
+}
+@media(max-width:350px) {
+  html[data-game] #app .page-head.page-head:has(> .cal-view > [data-action="tdz-home-view"]) {gap:3px;}
+  html[data-game] #app .page-head.page-head:has(> .cal-view > [data-action="tdz-home-view"]) > .cal-view > .event-filter-button {padding-inline:3px !important;font-size:10px !important;}
+  html[data-game] #app .page-head.page-head:has(> .cal-view > [data-action="tdz-home-view"]) > .home-create :is(.add-menu-toggle,.add-menu-single) {width:32px;min-width:32px;}
 }
