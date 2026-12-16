@@ -41,18 +41,13 @@ export function shortCircuitName(id, fullName) {
   return VARIANTS[track.id]||SHORT_NAMES[track.id.replace(/^iracing-/,'')]||fullName;
 }
 
-// Preserve proper names and sponsors, normalise only known circuit initials.
-export function enduranceTitle(name){
-  return String(name||'').replace(/\bcota\b/gi,'COTA').replace(/^\p{Ll}/u,c=>c.toLocaleUpperCase('fr-FR'));
-}
-
 // Dry conditions do not establish that the sky is sunny.
 const skyKind=sky=>/Rain|Drizzle|Storm/.test(sky)?'rain':sky==='clear'?'sun':sky==='lightClouds'||sky==='partlyCloudy'?'partly':'cloud';
 export function calendarWeather(details={}) {
   const slots=(Array.isArray(details?.weatherSlots)?details.weatherSlots:[]).filter(sky=>Object.hasOwn(RACE_SKIES,sky));
   if(slots.length){
     const kinds=slots.map(skyKind), distinct=new Set(kinds);
-    return {kind:slots.includes('overcastStorm')?'storm':distinct.size>1?(distinct.has('rain')?'mixed':'partly'):kinds[0],label:slots.map(sky=>RACE_SKIES[sky]).filter((label,index,all)=>index===0||label!==all[index-1]).join(' → ')};
+    return {kind:distinct.size>1?(distinct.has('rain')?'mixed':'partly'):kinds[0],label:slots.map(sky=>RACE_SKIES[sky]).filter((label,index,all)=>index===0||label!==all[index-1]).join(' → ')};
   }
   const label=Object.hasOwn(RACE_WEATHERS,details?.weather)?RACE_WEATHERS[details.weather]:'';
   return label?{kind:details.weather,label}:null;

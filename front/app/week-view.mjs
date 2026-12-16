@@ -1,4 +1,4 @@
-import {shortCircuitName,calendarWeather,enduranceTitle} from '../calendar-card-labels.mjs';
+import {shortCircuitName,calendarWeather} from '../calendar-card-labels.mjs';
 import {afterRaceBox,afterRaceCard,loadAfterRace} from './after-race.mjs';
 import {commitStaticHtml} from './static-render.mjs';
 import {fusedTdzHome,homeView,homeViewSwitch,homeWeekNav,homeFilters,homeFilterBar,selectHomeFilter,filterHomeEvents,homePriority,homeCreateMenu,homeAdvancedPanel,shortWeekRange} from './tdz-home-state.mjs';
@@ -67,9 +67,8 @@ const WEATHER_ICONS={
   dry:'<path d="M12 3C9 7 6 10 6 14a6 6 0 0 0 10 4.5M18 14c0-3-2-6-4-9M3 3l18 18"/>',
   cloud:'<path d="M6 17a4 4 0 1 1 1-7.9 6 6 0 0 1 11 .9 3.5 3.5 0 1 1 0 7H6Z"/>',
   rain:'<path d="M6 14a4 4 0 1 1 1-7.9 6 6 0 0 1 11 .9 3.5 3.5 0 1 1 0 7H6Zm3 3-2 4m7-4-2 4m7-4-2 4"/>',
-  storm:'<path d="M6 14a4 4 0 1 1 1-7.9 6 6 0 0 1 11 .9 3.5 3.5 0 1 1 0 7h-1"/><path class="weather-accent" d="M13 10l-4 6h5l-4 6"/>',
-  partly:'<path class="weather-accent" d="M3 9a4 4 0 0 1 7-3M6 1v2M1 4l2 2"/><path d="M5 18a4 4 0 1 1 1-7.9A6 6 0 0 1 17 11a3.5 3.5 0 1 1 0 7H5Z"/>',
-  mixed:'<path class="weather-accent" d="M3 9a4 4 0 0 1 7-3M6 1v2M1 4l2 2"/><path d="M5 17a4 4 0 1 1 1-7.9A6 6 0 0 1 17 10a3.5 3.5 0 1 1 0 7H5Zm5 3-1 2m6-2-1 2"/>'
+  partly:'<path d="M3 9a4 4 0 0 1 7-3M6 1v2M1 4l2 2M5 18a4 4 0 1 1 1-7.9A6 6 0 0 1 17 11a3.5 3.5 0 1 1 0 7H5Z"/>',
+  mixed:'<path d="M3 9a4 4 0 0 1 7-3M6 1v2M1 4l2 2M5 17a4 4 0 1 1 1-7.9A6 6 0 0 1 17 10a3.5 3.5 0 1 1 0 7H5Zm5 3-1 2m6-2-1 2"/>'
 };
 function weatherIcon(event){
   const weather=isSolo(event)?null:calendarWeather(event.details);
@@ -213,12 +212,10 @@ export function block(item,now){
   const allStreamers=isGrindfest(event)?streamersOf(event):[];
   const compactCategory=cat=>categoryBadge(cat,solo&&['lmu','iracing'].includes(simForEvent(event))?simForEvent(event):enduSim,{compact:true});
   const categoryLine=allStreamers.length?`<span class="calendar-card-streamers" title="${esc(allStreamers.map(s=>s.name).join(' · '))}">${allStreamers.slice(0,3).map(s=>streamerLogo(s)).join('')}${allStreamers.length>3?` +${allStreamers.length-3}`:''}</span>`:cats.length?`<span class="calendar-card-categories" title="${esc(cats.join(' · '))}">${cats.map(compactCategory).join('')}</span>`:'';
-  const facts=stream?'':solo?`${confirmed}${capacity?`/${capacity}`:''} pilote${confirmed>1?'s':''}${waiting?` · ${waiting} en attente`:''}`:`${pilots} pilote${pilots>1?'s':''}${crews?` · ${crews} équipage${crews!==1?'s':''}`:''}`;
+  const facts=stream?'':solo?`${confirmed}${capacity?`/${capacity}`:''} pilote${confirmed!==1?'s':''}${waiting?` · ${waiting} en attente`:''}`:`${pilots} pilote${pilots!==1?'s':''}${crews?` · ${crews} équipage${crews!==1?'s':''}`:''}`;
   const rally=simForEvent(event)==='acrally'&&event.details?.rallyEstimatedMinutes?`~${event.details.rallyEstimatedMinutes} min`:'';
   const extra=[roundsChip,rally,past&&'Terminé',stream&&streamDetails(event).description].filter(Boolean).join(' · ');
   const liveStatus=live?'<span class="week-chip is-live">● En cours</span>':'';
-  const title=!solo&&enduSim==='lmu'?enduranceTitle(event.name):event.name;
-  const groupIcon=solo?'':'<svg class="calendar-pilots-icon" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a7 6 0 0 1 14 0v1M16 5a3 3 0 0 1 0 6m2 3q4 1 4 6"/></svg>';
   const mark=logo?`<span class="week-block-logo">${logo}</span>`:badge?`<span class="week-badge">${esc(badge)}</span>`:'';
   // On a phone the card is an agenda row: the time on the left, the logo (or length) on the right, the rest between
   // them (Nathan 2026-11-01, option B); on a computer the body's lines follow the head as before.
@@ -226,11 +223,11 @@ export function block(item,now){
     ${!solo?enduranceArtwork(event,enduSim):`<span class="week-block-head"><span class="week-block-sim">${esc(sim)}</span>${mark||'<span class="week-badge">🏁</span>'}</span>`}
     <span class="week-block-body">
       <span class="calendar-card-top"><span class="calendar-card-identity">${community}<span class="calendar-card-type">${solo?esc(kindLine):enduranceCardIdentity(event,enduSim)}</span>${liveStatus}</span>${!solo?enduranceCardDuration(event):''}</span>
-      <span class="week-block-title"><span class="week-block-name" title="${esc(event.name)}">${esc(title)}</span>
+      <span class="week-block-title"><span class="week-block-name" title="${esc(event.name)}">${esc(event.name)}</span>
       ${circuit?`<span class="week-block-circuit" title="${circuit}"><span class="week-circuit-short">${shortCircuit}</span></span>`:stream?`<span class="week-block-circuit">${esc([streamDetails(event).streamerName,streamDetails(event).activity].filter(Boolean).join(' · '))}</span>`:''}</span>
       <span class="week-endurance-schedule">${plan.plan}</span>
       <span class="calendar-card-detail">${categoryLine}${extra?`<span class="calendar-card-extra" title="${esc(extra)}">${esc(extra)}</span>`:''}</span>
-      <span class="week-block-facts" title="${esc(facts)}"><span class="calendar-card-count">${groupIcon}${esc(facts)}</span>${situation}${places}</span>
+      <span class="week-block-facts" title="${esc(facts)}"><span class="calendar-card-count">${esc(facts)}</span>${situation}${places}</span>
     </span>
   ${foreign||event.otherGame?'</a>':'</button>'}`;
 }
