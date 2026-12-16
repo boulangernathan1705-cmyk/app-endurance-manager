@@ -298,7 +298,7 @@ export function renderTdzCalendar(message=''){
     const streamed=event.departures.filter(d=>(d.availability||[]).some(reg=>reg.streamTime&&reg.status!=='unavailable'));
     const groups=new Map();
     for(const d of event.departures){const key=d.date||String(d.startsAt);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(d);}
-    return [...groups.values()].map(departures=>{const streamedDeparture=departures.find(d=>streamed.includes(d));return {...event,departures,...(streamedDeparture?{streamedBy:streamedDeparture.availability.find(reg=>reg.streamTime&&reg.status!=='unavailable')}:{})};});
+    return [...groups.values()].map(departures=>{const streamedDeparture=departures.find(d=>streamed.includes(d));return {...event,departures,...(streamedDeparture?{streamedBy:streamedDeparture.availability.find(reg=>reg.streamTime&&reg.status!=='unavailable'),streamedDepartureId:streamedDeparture.id}:{})};});
   };
   if(homeView()==='month'){
     const calendar=seasonCalendar(visible.flatMap(decorate),{setting:state.eventTdz?state.tdzSeason:null,canEdit:state.eventTdz&&Boolean(state.tdzSeason)&&can('create_race')});
