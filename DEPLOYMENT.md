@@ -41,6 +41,17 @@ machine à l'autre) :
 2. le workflow refait les captures et les ajoute à la branche (commit « Références visuelles mises à jour ») ;
 3. pousser ensuite un commit sur la branche pour relancer les contrôles de la PR (un commit du bot ne les relance pas).
 
+Si une CI de la PR a déjà produit des écarts sur un changement visuel intentionnel, on peut éviter ce double aller-retour :
+examiner chaque triplet `-expected.png` / `-actual.png` / `-diff.png` de son rapport GitHub, vérifier que les captures
+`expected` correspondent exactement aux références de la branche et que le rapport couvre le SHA de la modification.
+Reprendre, sans les réencoder, uniquement les fichiers `actual` des écarts voulus dans `tests/visual/__screenshots__`.
+Ne jamais accepter un écart inexpliqué ni modifier les seuils pour faire passer la CI. Conserver les références des
+scénarios qui n'ont pas changé ; vérifier de nouveau tous les contrôles après le commit.
+
+Pour un échec d'installation de navigateur causé par la synchronisation d'un miroir Ubuntu, la CI réessaie uniquement
+la préparation du navigateur (au maximum trois tentatives, avec attente progressive). Les scénarios et les comparaisons
+visuelles ne sont ni ignorés ni assouplis.
+
 ### Comparaison locale de la cascade
 
 Le script `scripts/css-compare.mjs` utilise la base de démonstration locale (voir `CLAUDE.md`).

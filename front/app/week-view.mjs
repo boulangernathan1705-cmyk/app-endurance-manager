@@ -198,13 +198,7 @@ export function block(item,now){
   const dayDepartures=starts.map(s=>({...s.departure,startsAt:s.startsAt}));
   const {waiting,confirmed,capacity}=solo&&!stream?soloEventCounts({...event,departures:dayDepartures},{archived:true,now}):{waiting:0,confirmed:0,capacity:null};
   const allStreamers=isGrindfest(event)?streamersOf(event):[];
-  const compactCategory=cat=>{
-    const short=({'LMP2 P217':'LMP2','LMP3 P320':'LMP3'})[cat]||cat;
-    return categoryBadge(cat,solo&&['lmu','iracing'].includes(simForEvent(event))?simForEvent(event):enduSim)
-      .replace(/<span class="category-text-logo" aria-hidden="true">[^<]*<\/span>/,'')
-      .replace('<span class="event-category-badge ',`<span title="${esc(cat)}" class="event-category-badge `)
-      .replace(`<span>${esc(cat)}</span></span>`,`<span class="calendar-category-name">${esc(short)}</span></span>`);
-  };
+  const compactCategory=cat=>categoryBadge(cat,solo&&['lmu','iracing'].includes(simForEvent(event))?simForEvent(event):enduSim,{compact:true});
   const categoryLine=allStreamers.length?`<span class="calendar-card-streamers" title="${esc(allStreamers.map(s=>s.name).join(' · '))}">${allStreamers.slice(0,3).map(s=>streamerLogo(s)).join('')}${allStreamers.length>3?` +${allStreamers.length-3}`:''}</span>`:cats.length?`<span class="calendar-card-categories" title="${esc(cats.join(' · '))}">${cats.map(compactCategory).join('')}</span>`:'';
   const facts=stream?'':solo?`${confirmed}${capacity?`/${capacity}`:''} pilote${confirmed!==1?'s':''}${waiting?` · ${waiting} en attente`:''}`:`${pilots} pilote${pilots!==1?'s':''}${crews?` · ${crews} équipage${crews!==1?'s':''}`:''}`;
   const rally=simForEvent(event)==='acrally'&&event.details?.rallyEstimatedMinutes?`~${event.details.rallyEstimatedMinutes} min`:'';
