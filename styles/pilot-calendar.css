@@ -185,8 +185,8 @@ html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calen
 
 /* Universal cards: isolate legacy race-badge sizes and mobile separators. Keep the approved outer height. */
 html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .week-block-body {
-  grid-template-rows:18px minmax(0,1fr) auto auto 18px;
-  align-content:stretch; align-items:center; gap:4px; padding:5px 6px 6px 3px;
+  grid-template-rows:18px minmax(0,auto) auto auto 18px;
+  align-content:space-between; align-items:center; gap:4px; padding:5px 6px 6px 3px;
 }
 html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .week-block-title {
   align-self:start; align-content:start; padding-top:2px;
@@ -227,7 +227,7 @@ html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .week-
 }
 @container(max-width:205px){
   html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .week-block-body {
-    grid-template-rows:30px minmax(0,1fr) auto auto 18px; gap:3px;
+    grid-template-rows:30px minmax(0,auto) auto auto 18px; gap:3px;
   }
   html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calendar-card-categories .event-category-badge {
     font-size:9px; padding:0 3px;
