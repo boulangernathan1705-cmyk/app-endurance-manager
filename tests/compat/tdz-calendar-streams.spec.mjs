@@ -186,7 +186,7 @@ test('TDZ logo and endurance photo share compact geometry in the home on desktop
   await expect(week.locator('.calendar-stream-line')).toContainText('21h – 23h');
   await expect(week.locator('.calendar-race-line')).toContainText('Course');
   await expect(enduWeek.locator('.calendar-race-line')).toHaveAttribute('title',/13h.*15h.*17h.*21h/);
-  const measure=async scope=>scope.locator('.calendar-universal-card').evaluateAll(cards=>cards.map(card=>({height:card.getBoundingClientRect().height,overflow:card.scrollWidth-card.clientWidth,art:card.querySelector('.endurance-card-head,.week-block-head').getBoundingClientRect().height,body:card.clientHeight})));
+  const measure=async scope=>scope.locator('.calendar-universal-card').evaluateAll(cards=>cards.map(card=>({height:card.offsetHeight,overflow:card.scrollWidth-card.clientWidth,art:card.querySelector('.endurance-card-head,.week-block-head').offsetHeight,body:card.clientHeight})));
   const verify=measurements=>{expect(measurements.length).toBe(3);expect(new Set(measurements.map(m=>m.height)).size).toBe(1);for(const item of measurements){expect(item.overflow).toBeLessThanOrEqual(1);expect(item.art).toBeCloseTo(item.body,0);}};
   const weekMeasures=await measure(page.locator('.week-grid'));verify(weekMeasures);
   expect(await enduWeek.locator('.week-block-facts').evaluate(el=>getComputedStyle(el).borderTopWidth)).toBe('0px');
@@ -266,6 +266,8 @@ for(const canCreate of [false,true])test(`compact calendar toolbar with creation
       if(canCreate){const c=await create.boundingBox();expect(b.x+b.width).toBeLessThanOrEqual(c.x+1);expect(Math.abs(c.y+c.height/2-b.y-b.height/2)).toBeLessThan(3);}
       expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
       if(view!=='Mois'){
+        const reset=head.getByRole('button',{name:'Revenir à cette semaine',exact:true});
+        if(await reset.count())await reset.click();
         await head.getByRole('button',{name:'Semaine suivante',exact:true}).click();
         await expect(head.locator('.week-label')).toContainText('La semaine prochaine');
         await head.getByRole('button',{name:'Revenir à cette semaine',exact:true}).click();
