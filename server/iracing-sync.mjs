@@ -43,6 +43,12 @@ export async function synchronizeKnown(env, row, data, plan, at) {
   const old = JSON.parse(row.departures), current = savedSnapshot(row, old);
   const baseline = row.source_snapshot ? JSON.parse(row.source_snapshot) : null;
   const previousMeta = row.source_metadata ? JSON.parse(row.source_metadata) : {};
+  // A fallback must never displace a previously confirmed higher-authority source.
+  const priorAuthority=previousMeta.startAuthority || (previousMeta.articleCount ? 3 : 0);
+  if(plan.special && plan.articleStarts && (plan.metadata.startAuthority||3)<priorAuthority){
+    const {startSources,startAuthority,...metadata}=plan.metadata;
+    plan={...plan,metadata,articleStarts:undefined,articleComplete:false,articleCount:undefined};
+  }
   const metadata = {...previousMeta, ...plan.metadata};
   const completeArticle = plan.articleComplete && (!previousMeta.articleCount || plan.articleCount >= previousMeta.articleCount);
   if (plan.articleCount) metadata.articleCount = Math.max(plan.articleCount,previousMeta.articleCount || 0);

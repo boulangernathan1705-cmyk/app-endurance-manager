@@ -19,11 +19,11 @@ export async function withIracingLock(env, work) {
   }
 }
 
-export async function readIracingSource(env, key, url, fetchImpl, validate, timestamp) {
+export async function readIracingSource(env, key, url, fetchImpl, validate, timestamp, {format='json'}={}) {
   const cached = await env.DB.prepare('SELECT payload,etag,saved_at FROM iracing_sync_sources WHERE name=?').bind(key).first();
   const previous = cached ? JSON.parse(cached.payload) : null;
   try {
-    const headers = {Accept:'application/json', ...(cached?.etag ? {'If-None-Match':cached.etag} : {})};
+    const headers = {Accept:format==='text'?'text/html':'application/json', ...(cached?.etag ? {'If-None-Match':cached.etag} : {})};
     const response = await fetchImpl(url, {headers, signal:AbortSignal.timeout(10_000)});
     if (response.status === 304 && previous != null) return {data:previous, status:'unchanged', savedAt:cached.saved_at};
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -43,7 +43,8 @@ export async function readIracingSource(env, key, url, fetchImpl, validate, time
       }
       raw += decoder.decode(value, {stream:true});
     }
-    const data = validate(JSON.parse(raw + decoder.decode()), previous);
+    const body=raw+decoder.decode();
+    const data = validate(format==='text'?body:JSON.parse(body), previous);
     const payload = JSON.stringify(data), etag = response.headers.get('ETag')?.slice(0, 512) ?? null;
     if (new TextEncoder().encode(payload).length > 1_900_000) throw new Error('calendrier validé trop volumineux');
     const changed = payload !== cached?.payload;
