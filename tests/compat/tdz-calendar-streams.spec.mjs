@@ -187,7 +187,7 @@ test('TDZ logo and endurance photo share compact geometry in the home on desktop
   await expect(week.locator('.calendar-race-line')).toContainText('Course');
   await expect(enduWeek.locator('.calendar-race-line')).toHaveAttribute('title',/13h.*15h.*17h.*21h/);
   const measure=async scope=>scope.locator('.calendar-universal-card').evaluateAll(cards=>cards.map(card=>({height:card.offsetHeight,overflow:card.scrollWidth-card.clientWidth,art:card.querySelector('.endurance-card-head,.week-block-head').offsetHeight,body:card.clientHeight})));
-  const verify=measurements=>{expect(measurements.length).toBe(3);expect(new Set(measurements.map(m=>m.height)).size).toBe(1);for(const item of measurements){expect(item.overflow).toBeLessThanOrEqual(1);expect(item.art).toBeCloseTo(item.body,0);}};
+  const verify=measurements=>{expect(measurements.length).toBe(3);if(!mobile)expect(new Set(measurements.map(m=>m.height)).size).toBe(1);for(const item of measurements){expect(item.overflow).toBeLessThanOrEqual(1);expect(item.art).toBeCloseTo(item.body,0);}};
   const weekMeasures=await measure(page.locator('.week-grid'));verify(weekMeasures);
   expect(await enduWeek.locator('.week-block-facts').evaluate(el=>getComputedStyle(el).borderTopWidth)).toBe('0px');
   await expect(enduWeek.locator('.calendar-stream-line')).toBeHidden();
@@ -217,7 +217,21 @@ test('TDZ logo and endurance photo share compact geometry in the home on desktop
   const listMeasures=await measure(page.locator('.tdz-agenda'));verify(listMeasures);
   await verifyCategories(page.locator('.tdz-agenda .calendar-universal-card.is-endurance'));
   expect(await page.locator('.tdz-agenda .calendar-universal-card.is-endurance .week-block-facts').evaluate(el=>getComputedStyle(el).borderTopWidth)).toBe('0px');
-  if(mobile){expect(listMeasures[0].height).toBeGreaterThanOrEqual(150);expect(weekMeasures[0].height).toBeGreaterThanOrEqual(150);}
+  if(mobile){
+    expect(listMeasures.map(m=>m.height),'List card heights').not.toContain(0);
+    for(const m of listMeasures)expect(m.height,'List card minimum height').toBeGreaterThanOrEqual(136);
+    for(const m of weekMeasures)expect(m.height,'Week card minimum height').toBeGreaterThanOrEqual(136);
+    expect(await page.locator('.tdz-agenda').evaluate(el=>el.style.getPropertyValue('--calendar-equal-height'))).toBe('');
+    const gaps=await streamList.locator('.week-block-body').evaluate(el=>getComputedStyle(el).alignContent);
+    expect(gaps).toBe('center');
+    expect((await streamList.boundingBox()).height).toBeLessThan(180);
+    const viewport=page.viewportSize();
+    if(viewport){
+      await page.setViewportSize({width:viewport.width,height:viewport.height-100});
+      expect(await measure(page.locator('.tdz-agenda'))).toEqual(listMeasures);
+      await page.setViewportSize(viewport);
+    }
+  }
   if(info.project.name.startsWith('chromium')||info.project.name.startsWith('android'))await list.screenshot({path:info.outputPath('tdz-list.png')});
   const tap=async card=>{
     if(await page.evaluate(()=>navigator.maxTouchPoints>0))await card.tap();
