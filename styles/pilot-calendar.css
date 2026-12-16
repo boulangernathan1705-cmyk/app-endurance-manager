@@ -107,3 +107,68 @@
   #app .week-block.is-endurance .week-endurance-heading > .endurance-card-duration { display: none; }
   #app .week-block.is-endurance .week-endurance-schedule > .week-duration-line { display: inline-block; margin-inline-start: auto; }
 }
+
+/* Universal calendar cards. One renderer and fixed geometry in week/list, independently of format or registration. */
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card {
+  --calendar-height: 150px;
+  --calendar-art: clamp(32px,25%,140px);
+  --week-adaptive-panel: var(--calendar-art);
+  --tdz-week-panel: var(--calendar-art);
+  --em-compact-race-panel: var(--calendar-art);
+  box-sizing:border-box; display:grid; grid-template-columns:var(--calendar-art) minmax(0,1fr);
+  grid-template-rows:minmax(0,1fr); align-items:stretch; align-self:start;
+  width:100%; min-width:0; height:var(--calendar-height); min-height:var(--calendar-height); max-height:var(--calendar-height);
+  padding:0; gap:0; border-radius:12px; overflow:hidden; position:relative; flex-shrink:0;
+}
+@media(min-width:761px){
+  html[data-game] #app .week-grid .week-day-list .calendar-universal-card { --calendar-height:180px; }
+}
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card > :is(.endurance-card-head,.week-block-head){
+  grid-column:1; grid-row:1; position:relative; inset:auto; align-self:stretch; width:100%; height:100%;
+  min-width:0; min-height:0; max-height:none; margin:0; padding:4px 9px 4px 2px; box-sizing:border-box;
+  display:flex; align-items:center; justify-content:center;
+}
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card > .endurance-card-head { padding:0; }
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card:not(.is-endurance) > .week-block-head {
+  background:linear-gradient(145deg,color-mix(in srgb,var(--kind) 25%,var(--em-panel)),var(--em-panel));
+  clip-path:polygon(0 0,100% 0,85% 100%,0 100%);
+}
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card:not(.is-endurance)::before,
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card:not(.is-endurance)::after { display:none; }
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .week-block-logo { width:100%;height:auto;max-height:80px;aspect-ratio:1;display:grid;place-items:center; }
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .week-block-logo img { width:100%;height:100%;object-fit:contain; }
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .week-block-body {
+  grid-column:2;grid-row:1;position:relative;display:grid;grid-template-rows:18px 43px 34px 16px 16px;
+  align-content:center;align-items:center;gap:2px;min-width:0;min-height:0;overflow:hidden;padding:4px 5px 4px 2px;
+}
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calendar-card-top { display:flex; align-items:center; gap:4px; min-width:0; white-space:nowrap; overflow:hidden; }
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calendar-card-top .community-tag { flex:none; height:16px; max-width:76px; font-size:9px; margin:0; padding:0 4px; }
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calendar-card-top .community-tag.has-logo { width:16px; padding:0; }
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calendar-card-type { font-size:10px;font-weight:800; min-width:0; overflow:hidden;text-overflow:ellipsis; }
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calendar-card-top .endurance-card-identity { display:inline-flex;align-items:center;gap:3px;margin:0;padding:0;border:0;background:none;white-space:nowrap; }
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calendar-card-top .endurance-card-duration { margin:0 0 0 auto; flex:none; font-size:10px; }
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .week-block-title { display:grid; grid-column:auto;grid-row:auto;gap:1px; min-width:0; align-content:center; overflow:hidden; }
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .week-block-name { display:-webkit-box; -webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;line-height:1.13;font-size:13px;font-weight:850; }
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .week-block-circuit { display:block; min-width:0; overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;line-height:1.1; }
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .week-endurance-schedule { display:block;min-width:0;margin:0;padding:0; }
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .week-block-plan { display:grid;grid-template-rows:16px 16px;grid-column:auto;gap:2px;margin:0;padding:0;border:0;background:none;min-width:0; }
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card :is(.calendar-stream-line,.calendar-race-line) { display:flex;align-items:center;gap:3px;white-space:nowrap;min-width:0;overflow:hidden;font-size:11px;line-height:16px; }
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .week-plan-row { display:inline-flex;align-items:center;gap:3px;min-width:0;flex-wrap:nowrap; }
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .week-plan-row b { font-size:11px; }
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calendar-stream-line { color:var(--em-kind-stream); }
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calendar-card-detail { display:flex;align-items:center;gap:4px;white-space:nowrap;min-width:0;overflow:hidden;font-size:10px; }
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calendar-card-categories { display:flex;align-items:center;gap:3px;min-width:0;overflow:hidden; }
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .event-category-badge { font-size:9px; height:14px; padding:0 3px; flex:none; }
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .event-category-badge img { width:12px;height:12px;object-fit:contain; }
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calendar-card-streamers { display:flex;align-items:center;gap:3px; }
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calendar-card-streamers img { height:14px;width:14px;object-fit:contain;border-radius:50%; }
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card :is(.calendar-card-extra,.calendar-card-count) { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .week-block-facts { display:flex; flex-wrap:nowrap;grid-column:auto;gap:4px;min-width:0;overflow:hidden;font-size:10px; }
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .week-chip { flex:none;min-width:0;max-width:60%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:1px 3px;font-size:9px; }
+html[data-game] #app .tdz-agenda .calendar-universal-card { --calendar-height:150px; }
+@container(max-width:205px) {
+  html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .week-block-body { grid-template-rows:30px 43px 34px 16px 16px; }
+  html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calendar-card-top { flex-wrap:wrap;gap:2px; }
+  html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calendar-card-top .endurance-card-duration { margin:0; }
+  html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .week-plan-row b { font-size:10px; }
+}
