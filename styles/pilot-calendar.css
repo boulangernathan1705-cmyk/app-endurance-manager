@@ -322,3 +322,11 @@ html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calen
   display:flex; flex-wrap:wrap; gap:2px 6px; min-width:0; white-space:nowrap;
 }
 html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card .calendar-time-narrow {display:none;}
+
+/* Keep simulator colours in both calendar views, including official/special races. */
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card.is-endurance {
+  --calendar-sim-color:var(--em-kind-lmu);
+  border-color:color-mix(in srgb,var(--calendar-sim-color) 40%,var(--em-border));
+}
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card.is-endurance.is-iracing {--calendar-sim-color:var(--em-kind-iracing);}
+html[data-game] #app :is(.week-grid,.tdz-agenda) .calendar-universal-card.is-endurance::before {background:var(--calendar-sim-color);}
