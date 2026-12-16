@@ -45,17 +45,40 @@ import {eventReviewsApi} from './event-reviews.mjs';
 import {streamReviewsApi} from './stream-reviews.mjs';
 import {timeAttackApi,timeAttackAvailable} from './time-attack.mjs';
 import {notify, notificationsApi, departurePilots, eventPilots, crewPilots} from './notifications.mjs';
+import {officialCheck, officialMatch, makeOfficial} from './official-match.mjs';
 import {dropEmptyCommonStart, waitingMoves, askToChooseStart} from './event-departures.mjs';
 // "Mes communautés": the communities where the player is a member (managers: all of them), with the address of
 // each site. A feature of the platform (not a community module): empty unless the player has several communities.
 // His permissions in all of them are read at once (server/access.mjs, membershipsPermissions).
+// A community made a race that looks like an official one: the platform managers get it in their bell, on any address.
+async function tellManagersOfficialLookalike(env, community, eventId, by) {
+  const row = await env.DB.prepare('SELECT * FROM events WHERE id=?').bind(eventId).first();
+  const match = await officialMatch(env, row);
+  if (!match) return;
+  const managers = administrators(env).map(user_id => ({user_id, community_id:community.id}));
+  await notify(env, managers, 'official_lookalike', row, {skip:[by], official:match.name, by:community.shortName || community.name,
+    site:{url:communityUrl(env, community), shortName:community.shortName || community.name}});
+}
+// The showcase (community of the main address, when that address is the platform's domain) is never one of them.
+function showcaseSlug(env) {
+  const domain = baseDomain(env);
+  try { return domain && new URL(env.APP_ORIGIN).hostname === domain ? communitySlug(env, null) : ''; } catch { return ''; }
+}
+// The communities his calendar reads, with his permissions in each: those where he has « Accès »; for a platform
+// manager (every permission everywhere), the same communities as his list (myCommunities), so that every address shows
+// him the same calendar (Nathan 2026-12-16: the TDZ events were missing from the FMT address).
+async function calendarGrants(env, actor) {
+  if (!actor.manager) return membershipsPermissions(env, actor.user.id);
+  const showcase = showcaseSlug(env);
+  return new Map((await allCommunities(env)).filter(item => item.slug !== showcase || item.discordGuildId)
+    .map(item => [item.id, {community:item, permissions:new Set(ALL_PERMISSIONS)}]));
+}
 async function myCommunities(env, actor, community, granted = null) {
   const domain = baseDomain(env);
   if (!domain || !actor.user) return [];
   const permissionsOf = granted || await membershipsPermissions(env, actor.user.id, {manager:actor.manager});
   const list = actor.manager ? await allCommunities(env) : [...permissionsOf.values()].map(item => item.community);
-  // The showcase (community of the main address, when that address is the platform's domain) is never one of them.
-  const showcase = (() => { try { return new URL(env.APP_ORIGIN).hostname === domain ? communitySlug(env, null) : ''; } catch { return ''; } })();
+  const showcase = showcaseSlug(env);
   return list.filter(item => item.slug !== showcase || item.discordGuildId).sort((x, y) => x.name.localeCompare(y.name, 'fr')).map(item => {
     const permissions = actor.manager ? new Set(ALL_PERMISSIONS) : permissionsOf.get(item.id)?.permissions || new Set();
     if (!permissions.has('access')) return null;
@@ -220,7 +243,7 @@ async function api(request, env) {
     // Authentication and community access above still run for every conditional request.
     const at=Date.now();
     // « everywhere »: the pilot's calendar (all his communities), asked by the site when he has several.
-    const granted=url.searchParams.get('everywhere')==='1'&&actor.user&&!openSite ? await membershipsPermissions(env,actor.user.id,{manager:actor.manager}) : null;
+    const granted=url.searchParams.get('everywhere')==='1'&&actor.user&&!openSite ? await calendarGrants(env,actor) : null;
     const everywhere=Boolean(granted&&[...granted.keys()].some(id=>id!==community.id));
     // The tag covers every community read, with the permissions and modules used for each.
     const tagActor=everywhere ? {...actor,permissions:new Set([...actor.permissions,...[...granted].flatMap(([id,item])=>[...item.permissions].map(permission=>`${id}:${permission}`))])} : actor;
@@ -273,18 +296,25 @@ async function api(request, env) {
     const owner = input.official === true ? OFFICIAL : community.id;
     await dropEmptyCommonStart(env, null, data);
     await env.DB.prepare('INSERT INTO events(id,name,duration_hours,duration_minutes,event_type,circuit,schedule_pending,driver_change_required,format,access,capacity,rounds,categories,departures,created_by,created_at,community_id,sim,details) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(eventId, data.name, data.durationHours, data.durationMinutes, data.eventType, data.circuit, data.schedulePending?1:0, data.driverChangeRequired==null?null:(data.driverChangeRequired?1:0), data.format, data.access, data.capacity, JSON.stringify(data.rounds), JSON.stringify(data.categories), JSON.stringify(data.departures), actor.user.id, now(), owner, data.sim, JSON.stringify(data.details)).run();
+    // Looks like an official race: the platform managers are told, and decide (« Rendre officielle »).
+    if (owner !== OFFICIAL) await tellManagersOfficialLookalike(env, community, eventId, actor.user.id).catch(() => {});
     return json({id:eventId}, 201);
   }
-  // « Rendre officielle »: a race of the community becomes common to every community (managers); its entries and
-  // crews stay in their community.
+  // « Rendre officielle »: a race of the community becomes common to every community (managers), or merges into the
+  // official copy already on the site; its entries and crews stay in their community.
   const officialMatch = path.match(/^\/api\/events\/([a-f0-9-]{36})\/official$/);
-  if (officialMatch && method === 'POST') {
+  if (officialMatch && ['GET','POST'].includes(method)) {
     if (!actor.manager) fail(403, 'Seuls les gestionnaires de la plateforme rendent une course officielle.');
     const event = await eventById(env, officialMatch[1], community);
-    if (event.community_id === OFFICIAL) return json({ok:true});
-    if ((event.format || 'endurance') === 'solo') fail(400, 'Un événement reste dans sa communauté.');
-    await env.DB.prepare('UPDATE events SET community_id=?,version=version+1 WHERE id=? AND community_id=?').bind(OFFICIAL, event.id, community.id).run();
-    return json({ok:true});
+    // GET: the check shown before confirming (the official race it looks like, what differs).
+    if (method === 'GET') return json(await officialCheck(env, event));
+    const input = await body(request);
+    const told = event.community_id === OFFICIAL ? [] : await eventPilots(env, event.id);
+    const result = await makeOfficial(env, event, {version:input.version, apply:input.apply});
+    // Merged: the pilots of the community race are now on the official one, which their notification opens.
+    const raceId = result.mergedInto || event.id;
+    if (told.length) await notify(env, told, 'race_official', {...event, id:raceId, name:result.name || event.name, community_id:OFFICIAL}, {skip:[actor.user?.id]});
+    return json(result);
   }
   const editDetails = path.match(/^\/api\/events\/([a-f0-9-]{36})\/edit-details$/);
   if (editDetails && method === 'GET') {
