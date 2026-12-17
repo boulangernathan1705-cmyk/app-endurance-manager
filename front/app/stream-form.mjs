@@ -1,7 +1,7 @@
 // A stream is a free-form community event. The native card also serves as its live preview.
 import {formSheet} from './event-form-shell.mjs';
 import {parisToday} from './event-departure-fields.mjs';
-import {state,esc,api,notifyRender} from './core.mjs';
+import {state,esc,api,notifyRender,foreignSite} from './core.mjs';
 import {refreshAfterSave} from './refresh.mjs';
 import {streamEventCard} from './home-view.mjs';
 import {streamDetails,isStream,isStreamLogo,STREAM_LOGO_MAX_LENGTH,STREAM_LOGO_MAX_FILE_SIZE} from '../../shared/stream.mjs';
@@ -11,7 +11,7 @@ const STEPS=['Le stream','Le rendez-vous','Aperçu'],LAST=STEPS.length;
 export function renderStreamForm(event=null){
   state.editingEvent=event?structuredClone(event):null;
   const details=streamDetails(event),departure=event?.departures?.[0]||{};
-  const lastUrl=details.streamUrl||state.events.filter(isStream).map(item=>streamDetails(item).streamUrl).find(Boolean)||'';
+  const lastUrl=details.streamUrl||(event?'':state.events.filter(item=>isStream(item)&&item.createdByMe&&!foreignSite(item)).map(item=>streamDetails(item).streamUrl).find(Boolean)||state.communityStreamUrl||'');
   const body=formSheet(event,event?'Modifier le stream':'Annoncer un stream','create-event');
   // Same window as every creation (Nathan 2026-11-01): one step at a time, Retour / Continuer, the card's preview to finish.
   const first=event?LAST:1,step=(n,content)=>`<section class="creation-card stream-form-step" data-stream-step-pane="${n}" ${n===first?'':'hidden'}>${content}</section>`;
