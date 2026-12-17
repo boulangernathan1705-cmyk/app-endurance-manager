@@ -124,7 +124,7 @@ test('finished races remain visible, busy days are wider, the home takes the wid
   assert.match(css, /\.week-day-list \{ max-height: none; overflow-y: visible; \}/);
   assert.match(css, /\.week-nav \.week-back \{ order: -1; \}/);
   assert.match(pilotCss, /:not\(\.is-endurance\) > \.week-block-head::after/);
-  assert.match(pilotCss, /--calendar-art:clamp\(52px,24%,112px\)/);
+  assert.match(pilotCss, /--calendar-art:clamp\(60px,28%,116px\)/);
   assert.match(pilotCss, /\.calendar-list-meta/);
   assert.match(pilotCss, /\.calendar-list-crew-hint/);
   assert.match(view, /export function homeSideBox\(/);
@@ -182,5 +182,8 @@ test('multi-community calendar: official solo races stay distinct from community
   assert.match(state, /\['stream','Streams'\]/);
   assert.match(read('styles/pages/weekly-calendar.css'), /\.week-filters \.is-stream \{ --kind: var\(--em-kind-stream\); \}/);
   assert.match(read('styles/pilot-calendar.css'), /\.calendar-race-label \{flex:none;white-space:nowrap;\}/);
+  assert.match(read('styles/pilot-calendar.css'), /\.week-block-logo \{width:100%;max-width:var\(--calendar-logo-max,96px\)/);
+  assert.match(read('front/community-filters.mjs'), /calendarStreams:departure\.calendarStreams\.filter\(keep\)/);
+  assert.match(state, /\(use\|\|chosenCommunities\.length\)&&!isCommunitySolo\(event\)\?raceFilterView/);
   assert.match(read('styles/application.css'), /border: 1px solid var\(--category-color, var\(--em-border\)\);/);
 });

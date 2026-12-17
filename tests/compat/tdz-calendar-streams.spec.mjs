@@ -249,6 +249,15 @@ test('TDZ logo and endurance photo share compact geometry in the home on desktop
   await verifyCategories(page.locator('.tdz-agenda .calendar-universal-card.is-endurance'));
   expect(await page.locator('.tdz-agenda .calendar-universal-card.is-endurance .week-block-facts').evaluate(el=>getComputedStyle(el).borderTopWidth)).toBe('0px');
   if(!mobile){
+    const logoBounds=await list.evaluate(card=>{
+      const head=card.querySelector('.week-block-head').getBoundingClientRect(),img=card.querySelector('img.event-access-logo').getBoundingClientRect();
+      return {head:{top:head.top,bottom:head.bottom,left:head.left,right:head.right},img:{top:img.top,bottom:img.bottom,left:img.left,right:img.right,width:img.width,height:img.height}};
+    });
+    expect(logoBounds.img.height).toBeGreaterThanOrEqual(70);
+    expect(logoBounds.img.top).toBeGreaterThanOrEqual(logoBounds.head.top-1);
+    expect(logoBounds.img.bottom).toBeLessThanOrEqual(logoBounds.head.bottom+1);
+    expect(logoBounds.img.left).toBeGreaterThanOrEqual(logoBounds.head.left-1);
+    expect(logoBounds.img.right).toBeLessThanOrEqual(logoBounds.head.right+1);
     expect(await page.locator('.tdz-agenda').evaluate(el=>el.style.getPropertyValue('--calendar-equal-height'))).toBe('');
     expect(await streamList.locator('.week-block-body').evaluate(el=>getComputedStyle(el).alignContent)).toBe('center');
     expect((await streamList.boundingBox()).height).toBeLessThan(180);

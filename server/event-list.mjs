@@ -34,7 +34,7 @@ function publicRegistration(reg, actor, userNames = new Map(), community = null,
   const displayName = primary?.name || reg.participant_global_name || reg.participant_name || reg.name;
   const otherNames = knownNames.filter(item => item.name !== displayName);
   const canSeeCreator = canSeeRegistrationCreator(reg, actor);
-  const showStream = Boolean(reg.stream_time && ((!foreign && (!community || reg.community_id === community.id)) || (foreign && streamUrls instanceof Map)));
+  const showStream = Boolean(reg.stream_time && ((!foreign && (!community || reg.community_id === community.id)) || (foreign && streamUrls instanceof Map && streamUrls.has(reg.community_id))));
   const foreignStreamUrl = foreign && streamUrls instanceof Map ? (streamUrls.get(reg.community_id) || '') : '';
   return {
     id:reg.id,
