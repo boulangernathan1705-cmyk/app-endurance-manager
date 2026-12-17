@@ -27,3 +27,22 @@ test('the endurances get a month view too, with a Liste / Mois switch (Nathan 20
   assert.match(actions, /case 'cal-view': setCalendarView\(/);
   assert.match(calendar, /if \(!isSolo\(event\)\) return event\.eventType === 'special' \? 'special' : event\.eventType === 'lmu' \? 'championnat' : 'prive';/);
 });
+
+test('month view keeps 760/761px breakpoints, partial-stream endurances, past checkmarks, logos and Ce mois-ci shortcut', async () => {
+  const {readFileSync} = await import('node:fs');
+  const css = readFileSync(new URL('../styles/season-calendar.css', import.meta.url), 'utf8');
+  const pilotCss = readFileSync(new URL('../styles/pilot-calendar.css', import.meta.url), 'utf8');
+  const calendar = readFileSync(new URL('../front/app/season-calendar.mjs', import.meta.url), 'utf8');
+  const home = readFileSync(new URL('../front/app/home-view.mjs', import.meta.url), 'utf8');
+  const actions = readFileSync(new URL('../front/app/actions.mjs', import.meta.url), 'utf8');
+  assert.doesNotMatch(css, /max-width:\s*700px|min-width:\s*701px/);
+  assert.match(pilotCss, /\.cal-cell b > \.community-tag/);
+  assert.match(calendar, /isStreamedCard/);
+  assert.match(calendar, /hasPartialStream/);
+  assert.match(calendar, /includePast:\s*true/);
+  assert.match(calendar, /gridfest-stacked\.png[\s\S]*streamPanel\(event\)/);
+  assert.match(calendar, /data-action="cal-today"|button\('cal-today'/);
+  assert.match(home, /if\(isSolo\(event\)\|\|!\(event\.departures\|\|\[\]\)\.length\)return \[event\];/);
+  assert.match(actions, /case 'cal-today':/);
+  assert.match(actions, /max-width:\s*1100px/);
+});

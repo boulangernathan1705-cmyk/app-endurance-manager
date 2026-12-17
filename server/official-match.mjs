@@ -87,13 +87,14 @@ function departureMap(row, official) {
 // members, crew requests, absences and sent reminders. A category the official race does not have stops it.
 async function mergePlan(env, row, official) {
   const all = (sql, ...values) => env.DB.prepare(sql).bind(...values).all().then(result => result.results || []);
-  const [crews, registrations, members, requests, absences, reminders, present] = await Promise.all([
+  const [crews, registrations, members, requests, absences, reminders, bellReminders, present] = await Promise.all([
     all('SELECT * FROM crews WHERE event_id=?', row.id),
     all('SELECT * FROM registrations WHERE event_id=?', row.id),
     all('SELECT m.* FROM crew_members m JOIN crews c ON c.id=m.crew_id WHERE c.event_id=?', row.id),
     all("SELECT * FROM crew_requests WHERE event_id=? AND status='pending'", row.id),
     all('SELECT * FROM event_absences WHERE event_id=?', row.id),
     all('SELECT * FROM race_reminders WHERE event_id=?', row.id),
+    all('SELECT * FROM race_bell_reminders WHERE event_id=?', row.id),
     all('SELECT departure_id,participant_id FROM registrations WHERE event_id=?', official.id)
   ]);
   const map = departureMap(row, official), categories = new Set(JSON.parse(official.categories || '[]'));
@@ -117,7 +118,7 @@ async function mergePlan(env, row, official) {
     placed.add(key);
     return true;
   });
-  return {blocked, map, crews, kept, keptIds, members:keptMembers, requests, absences, reminders};
+  return {blocked, map, crews, kept, keptIds, members:keptMembers, requests, absences, reminders, bellReminders};
 }
 
 // The community race merges into the official copy: everything moves (same ids, so the crews keep their Discord
@@ -137,6 +138,7 @@ async function mergeIntoOfficial(env, row, officialId) {
       registration_ids:JSON.stringify(JSON.parse(request.registration_ids || '[]').filter(id => plan.keptIds.has(id)))}), {ignore:true}),
     ...inserts(env, 'event_absences', plan.absences, () => ({event_id:official.id}), {ignore:true}),
     ...inserts(env, 'race_reminders', plan.reminders, reminder => ({event_id:official.id, departure_id:to(reminder.departure_id)}), {ignore:true}),
+    ...inserts(env, 'race_bell_reminders', plan.bellReminders, reminder => ({event_id:official.id, departure_id:to(reminder.departure_id)}), {ignore:true}),
     env.DB.prepare('UPDATE combo_notes SET event_id=? WHERE event_id=?').bind(official.id, row.id),
     env.DB.prepare('UPDATE events SET version=version+1 WHERE id=?').bind(official.id)
   ];

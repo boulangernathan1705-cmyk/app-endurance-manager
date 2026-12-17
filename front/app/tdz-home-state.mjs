@@ -5,6 +5,7 @@ import {weekStart,parisDay} from '../week-days.mjs';
 import {simForEvent,GAME_CATALOGS,EVENT_TYPE_IDS} from '../../shared/catalog.mjs';
 import {raceMatches,raceFilterView,emptyRaceFilters} from '../race-filters.mjs';
 import {isStream} from '../../shared/stream.mjs';
+import {departureCalendarStreams} from '../calendar-streams.mjs';
 import {parisMonth,seasonMonths} from '../../shared/season.mjs';
 export const fusedTdzHome=()=>state.access==='member';
 const key=()=>filterStorageKey('tdz-home',{communityId:state.community?.id,userId:state.user?.id});
@@ -14,6 +15,8 @@ const advancedSituation=[['registered','Inscrit'],['crew','Avec équipage'],['no
 export function homeAdvanced(){const scope=advancedKey(),groups=advancedGroups();if(state.homeAdvancedScope!==scope){state.homeAdvancedScope=scope;state.homeAdvancedPrefs=readFilterState(scope);state.homeAdvancedOpen=false;}const raw=state.homeAdvancedPrefs||{},out=emptyRaceFilters();for(const [group,values] of Object.entries(groups))out[group]=Array.isArray(raw[group])?[...new Set(raw[group].filter(v=>values.some(([id])=>id===v)))]:[];out.situation=advancedSituation.some(([id])=>id===raw.situation)?raw.situation:'';return out;}
 export function toggleHomeAdvanced(group,value){const f=homeAdvanced();if(group==='situation'){if(!advancedSituation.some(([id])=>id===value))return;f.situation=f.situation===value?'':value;}else{if(!advancedGroups()[group]?.some(([id])=>id===value))return;f[group]=f[group].includes(value)?f[group].filter(v=>v!==value):[...f[group],value];}state.homeAdvancedPrefs=f;writeFilterState(advancedKey(),f);}
 export function resetHomeAdvanced(){state.homeAdvancedPrefs={...emptyRaceFilters(),communities:homeAdvanced().communities};writeFilterState(advancedKey(),state.homeAdvancedPrefs);}
+export function clearAllHomeFilters(){state.homeAdvancedPrefs=emptyRaceFilters();writeFilterState(advancedKey(),state.homeAdvancedPrefs);setHomeFilters([]);}
+export function hasActiveHomeFilters(){const f=homeAdvanced();return homeFilters().size>0||advancedCount(f)>0||f.communities.length>0;}
 const advancedAvailable=()=>{const types=[...homeFilters()].filter(k=>k!=='mine');return !types.length||types.some(k=>k==='lmu'||k==='iracing');};
 // The community chips sit in the filter bar, outside the panel (communityChips): not counted in « Filtres (n) ».
 const advancedCount=f=>f.categories.length+f.types.length+(f.situation?1:0);
@@ -123,7 +126,7 @@ export function homeMatches(event,departure){
   const chosen=homeFilters(),types=[...chosen].filter(k=>k!=='mine');
   const solo=event.format==='solo',game=event.otherGame||simForEvent(event);
   const regs=(departure.availability||[]).filter(reg=>reg.status!=='unavailable');
-  const mine=regs.some(reg=>reg.mine),streamed=regs.some(reg=>reg.streamTime);
+  const mine=regs.some(reg=>reg.mine),streamed=departureCalendarStreams(departure).length>0;
   if(types.length&&!types.includes(solo?'event':game)&&!(types.includes('event')&&streamed)&&!(types.includes('stream')&&(isStream(event)||streamed||Boolean(event.details?.streamTime))))return false;
   if(chosen.has('mine')&&!mine)return false;
   return true;
@@ -136,7 +139,7 @@ export function filterHomeEvents(events){
 
 // TDZ activities (including streamed endurance starts) come before plain endurances.
 export function homePriority(event){
-  return event.format==='solo'||isStream(event)||(event.departures||[]).some(d=>(d.availability||[]).some(reg=>reg.status!=='unavailable'&&reg.streamTime))?0:1;
+  return event.format==='solo'||isStream(event)||(event.departures||[]).some(d=>departureCalendarStreams(d).length)?0:1;
 }
 
 // Group starts by Paris day, without changing the full event.

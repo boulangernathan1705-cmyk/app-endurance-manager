@@ -3,7 +3,7 @@ import {commitStaticHtml, invalidateStaticHtml} from './static-render.mjs';
 import {eventCategoryCounts} from '../event-category-counts.mjs';
 import {mainNavigation} from '../main-navigation.mjs';
 import {soloEventCounts} from '../solo-card-counts.mjs';
-import {fusedTdzHome,homeView,homeViewSwitch,homeFilterBar,homeWeekNav,agendaDays,filterHomeEvents,homePriority,homeCreateMenu,homeAdvancedPanel} from './tdz-home-state.mjs';
+import {fusedTdzHome,homeView,homeViewSwitch,homeFilterBar,homeWeekNav,agendaDays,filterHomeEvents,homePriority,homeCreateMenu,homeAdvancedPanel,hasActiveHomeFilters} from './tdz-home-state.mjs';
 import {weekStart,parisDay} from '../week-days.mjs';
 import {parisMonth} from '../../shared/season.mjs';
 import {eventSchedule} from '../schedule.mjs';
@@ -22,7 +22,8 @@ import {isGrindfest,streamersOf} from '../../shared/grindfest.mjs';
 import {streamerLogo} from './grindfest.mjs';
 import {isStream,streamDetails,streamPlatform} from '../../shared/stream.mjs';
 import {streamedStarts,mergedStream} from './solo.mjs';
-import {otherEndurances,renderWeek,configureTdzViews,weekStarts,block,pendingCalendarCard,fitCalendarCards} from './week-view.mjs';
+import {calendarEventsWithStreams,departureCalendarStreams} from '../calendar-streams.mjs';
+import {otherEndurances,renderWeek,configureTdzViews,weekStarts,block,pendingCalendarCard,fitCalendarCards,soonOf,homeSideBox,weekQuietBanner} from './week-view.mjs';
 import {isSolo,streamPanel,eventAccessLogo,accessBadge,soloCardMeta,soloCardInfo,streamTimes,soloFill,ANY_CATEGORY} from './solo.mjs';
 
 const dayKeyFormatter=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -279,43 +280,50 @@ export {mySituation} from '../race-filters.mjs';
 // Unified month and list reuse the existing TDZ calendar and native event cards.
 export function renderTdzCalendar(message=''){
   state.page='week';state.currentEventId=null;
-  if(homeView()==='month')calendarMonths(state.eventTdz?state.tdzSeason:null);
-  const needsArchive=homeView()==='month'?(!state.calendarMonth||state.calendarMonth<=parisMonth()):weekStart(Date.now(),Number(state.weekOffset)||0)*86400000<Date.now()-86400000;
+  const seasonSetting=state.eventTdz?state.tdzSeason:null;
+  const visibleMonths=homeView()==='month'?calendarMonths(seasonSetting):[];
+  const needsArchive=homeView()==='month'?(!state.calendarMonth||state.calendarMonth<=parisMonth()||visibleMonths.some(m=>m<=parisMonth())):weekStart(Date.now(),Number(state.weekOffset)||0)*86400000<Date.now()-86400000;
   if(needsArchive&&!state.archiveLoaded&&!state.archiveLoading){
     state.archiveLoading=true;
     loadArchive().then(()=>{state.archiveLoading=false;if(state.page==='week'&&fusedTdzHome()&&homeView()!=='week')renderTdzCalendar();}).catch(()=>{state.archiveLoading=false;});
   }
   const rerender=()=>{if(state.page==='week'&&fusedTdzHome()&&homeView()!=='week')renderTdzCalendar();};
   const races=[...new Map([...state.events,...otherEndurances(rerender),...(needsArchive?otherGameEndurances('tdz-home-archive',rerender,'archived'):[])].map(event=>[event.id,event])).values()];
-  const streams=streamedStarts(races);
-  const visible=filterHomeEvents(races.filter(event=>!mergedStream(event,streams)));
+  const visible=filterHomeEvents(calendarEventsWithStreams(races));
   const head='<h1 class="page-title">CALENDRIER</h1>'+homeViewSwitch();
   const notice=message?'<p class="creation-success" role="status">'+esc(message)+'</p>':'';
   const menu=homeCreateMenu();
   const bar=homeFilterBar(),advanced=homeAdvancedPanel();
   const decorate=event=>{
-    if(isSolo(event))return [event];
-    const streamed=event.departures.filter(d=>(d.availability||[]).some(reg=>reg.streamTime&&reg.status!=='unavailable'));
+    if(isSolo(event)||!(event.departures||[]).length)return [event];
+    const streamed=event.departures.filter(d=>departureCalendarStreams(d).length);
     const groups=new Map();
     for(const d of event.departures){const key=d.date||String(d.startsAt);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(d);}
-    return [...groups.values()].map(departures=>{const streamedDeparture=departures.find(d=>streamed.includes(d));return {...event,departures,...(streamedDeparture?{streamedBy:streamedDeparture.availability.find(reg=>reg.streamTime&&reg.status!=='unavailable'),streamedDepartureId:streamedDeparture.id}:{})};});
+    return [...groups.values()].map(departures=>{const streamedDeparture=departures.find(d=>streamed.includes(d));return {...event,departures,...(streamedDeparture?{streamedBy:departureCalendarStreams(streamedDeparture)[0],streamedDepartureId:streamedDeparture.id}:{})};});
   };
   if(homeView()==='month'){
-    const calendar=seasonCalendar(visible.flatMap(decorate),{setting:state.eventTdz?state.tdzSeason:null,canEdit:state.eventTdz&&Boolean(state.tdzSeason)&&can('create_race'),compactHeader:true});
-    commitStaticHtml(app,'<div class="page-head cal-head">'+head+bar+calendar.head+menu+helpContext('events-calendar')+'</div>'+advanced+notice+calendar.body+afterRaceBox(),renderScope(),{regions:'.cal-day,.cal-side,.cal-tabs',shell:'.cal-grid',rebuildOnShellChange:true});
+    const calendar=seasonCalendar(visible.flatMap(decorate),{setting:seasonSetting,canEdit:state.eventTdz&&Boolean(state.tdzSeason)&&can('create_race'),compactHeader:true});
+    commitStaticHtml(app,'<div class="page-head home-head cal-head">'+head+calendar.head+menu+helpContext('events-calendar')+'</div>'+bar+advanced+notice+calendar.body+afterRaceBox(),renderScope(),{regions:'.cal-day,.cal-side,.cal-tabs',shell:'.cal-grid',rebuildOnShellChange:true});
   }else{
+    const all=calendarEventsWithStreams(races);
     const monday=weekStart(Date.now(),Number(state.weekOffset)||0);
     const days=weekStarts(visible.filter(event=>!event.schedulePending).map(event=>({...event,archived:false,departures:event.departures.filter(d=>!d.tbd&&d.startsAt!=null)})),monday).filter(day=>day.items.length),now=Date.now(),today=parisDay(now);
     const weekday=new Intl.DateTimeFormat('fr-FR',{timeZone:'UTC',weekday:'long'});
     const date=new Intl.DateTimeFormat('fr-FR',{timeZone:'UTC',day:'numeric',month:'long'});
+    const formatDay=label=>date.format(label).replace(/^1 /,'1er ');
     const list=days.map(({day,items})=>{
       const label=new Date(day*86400000);
-      items.sort((a,b)=>(state.eventTdz?homePriority({...a.event,departures:a.starts.map(s=>s.departure)})-homePriority({...b.event,departures:b.starts.map(s=>s.departure)}):0)||a.startsAt-b.startsAt);
-      return '<section class="tdz-agenda-day'+(day===today?' is-today':'')+'" aria-labelledby="tdz-day-'+day+'" data-day="'+label.toISOString().slice(0,10)+'"><h2 class="tdz-agenda-date" id="tdz-day-'+day+'"><span>'+esc(weekday.format(label))+'</span><small>'+esc(date.format(label))+'</small>'+(day===today?'<small class="tdz-agenda-today">Aujourd’hui</small>':'')+'</h2><div class="event-list tdz-agenda-cards">'+items.map(item=>afterRaceCard(item.event,block(item,now))).join('')+'</div></section>';
+      items.sort((a,b)=>(state.eventTdz&&state.soloRaces?homePriority({...a.event,departures:a.starts.map(s=>s.departure)})-homePriority({...b.event,departures:b.starts.map(s=>s.departure)}):0)||a.startsAt-b.startsAt);
+      const soon=day===today?soonOf(items,now):'';
+      const count=items.length>1?`<small class="tdz-agenda-count">${items.length} courses</small>`:'';
+      return '<section class="tdz-agenda-day'+(day===today?' is-today':'')+(day<today?' is-past':'')+'" aria-labelledby="tdz-day-'+day+'" data-day="'+label.toISOString().slice(0,10)+'"><h2 class="tdz-agenda-date" id="tdz-day-'+day+'"><span>'+esc(weekday.format(label))+'</span><small>'+esc(formatDay(label))+'</small>'+count+(day===today?'<small class="tdz-agenda-today">Aujourd’hui'+(soon?' · '+esc(soon):'')+'</small>':'')+'</h2><div class="event-list tdz-agenda-cards">'+items.map(item=>afterRaceCard(item.event,block(item,now,{rich:true}))).join('')+'</div></section>';
     }).join('');
     const pending=Number(state.weekOffset||0)===0?visible.filter(event=>event.schedulePending||!event.departures.some(d=>!d.tbd&&d.date)):[];
-    const pendingList=pending.map(event=>pendingCalendarCard(event,now)).join('');
-    commitStaticHtml(app,'<div class="page-head home-head">'+head+homeWeekNav()+menu+helpContext('calendar')+'</div>'+bar+advanced+notice+'<div class="event-agenda tdz-agenda">'+(list||'<div class="empty">Aucun événement cette semaine.</div>')+(pendingList?'<section class="tdz-agenda-day tdz-agenda-pending"><h2 class="tdz-agenda-date">Dates à confirmer</h2><div class="event-list tdz-agenda-cards">'+pendingList+'</div></section>':'')+'</div>'+afterRaceBox(),renderScope(),{regions:'.tdz-agenda-day,.after-race-box'});
+    const pendingList=pending.map(event=>pendingCalendarCard(event,now,{rich:true})).join('');
+    const box=homeSideBox(all,now);
+    const body=list?list:'';
+    const empty=list||pendingList?'':weekQuietBanner(hasActiveHomeFilters());
+    commitStaticHtml(app,'<div class="page-head home-head">'+head+homeWeekNav()+menu+helpContext('calendar')+'</div>'+notice+'<div class="home-layout home-layout-list'+(box?'':' is-full')+'"><section class="home-week home-list-pane" aria-label="Liste de la semaine">'+bar+advanced+'<div class="event-agenda tdz-agenda">'+body+(pendingList?'<section class="tdz-agenda-day tdz-agenda-pending"><h2 class="tdz-agenda-date">Dates à confirmer</h2><div class="event-list tdz-agenda-cards">'+pendingList+'</div></section>':'')+'</div>'+empty+'</section>'+box+'</div>',renderScope(),{regions:'.tdz-agenda-day,.home-side > *'});
   }
   notifyRender();
   fitCalendarCards();

@@ -710,20 +710,37 @@ async function syncRow(env, budget, timestamp, community, setting, row, pilots, 
     Object.assign(row, {starts_at:start.startsAt, reminded:0});
     await env.DB.prepare('UPDATE crew_discord SET starts_at=?, reminded=0 WHERE crew_id=?').bind(start.startsAt, row.row_id).run();
   }
+  async function postVoiceNotice(nextBits, payload) {
+    if (budget.left <= 0) throw new Stop('budget');
+    const previous = Number(row.reminded) || 0;
+    const next = previous | nextBits;
+    if (next === previous) return;
+    // Reserve the bits before POSTing so a lost response or subsequent D1 failure never repeats the message.
+    const claim = await env.DB.prepare('UPDATE crew_discord SET reminded=? WHERE crew_id=? AND reminded=?').bind(next, row.row_id, previous).run();
+    if (!claim.meta?.changes) return;
+    row.reminded = next;
+    try {
+      await sendInChannel(env, budget, row, 'POST', `/channels/${row.voice_id}/messages`, {...payload, allowed_mentions:{parse:[]}, flags:4096});
+    } catch (error) {
+      // Only release when Discord explicitly rejected or did not deliver (rate limit, missing permissions, deleted channel).
+      const definitelyNotSent = (error instanceof Stop && (error.message === 'rate-limited' || error.message === 'gone')) || error?.status === 403 || error?.status === 404;
+      if (definitelyNotSent) {
+        await env.DB.prepare('UPDATE crew_discord SET reminded=? WHERE crew_id=? AND reminded=?').bind(previous, row.row_id, next).run();
+        row.reminded = previous;
+      }
+      throw error;
+    }
+  }
   const due = dueReminders(community, row, start, timestamp);
   if (due.length) {
-    let reminded = Number(row.reminded) || 0;
+    let bits = 0;
+    for (const item of due) bits |= item.bit;
     // Only the closest one is sent (a crew opened 30 min before its start gets the « 1 h » one alone).
     const last = due[due.length - 1];
-    await sendInChannel(env, budget, row, 'POST', `/channels/${row.voice_id}/messages`, {...reminderPayload(env, community, row, start, pilots, last.before <= HOUR), allowed_mentions:{parse:[]}, flags:4096});
-    for (const item of due) reminded |= item.bit;
-    await env.DB.prepare('UPDATE crew_discord SET reminded=? WHERE crew_id=?').bind(reminded, row.row_id).run();
-    row.reminded = reminded;
+    await postVoiceNotice(bits, reminderPayload(env, community, row, start, pilots, last.before <= HOUR));
   }
   if (endDue(row, start, timestamp)) {
-    await sendInChannel(env, budget, row, 'POST', `/channels/${row.voice_id}/messages`, {...endPayload(env, community, row, start, pilots), allowed_mentions:{parse:[]}, flags:4096});
-    row.reminded = (Number(row.reminded) || 0) | END_BIT;
-    await env.DB.prepare('UPDATE crew_discord SET reminded=? WHERE crew_id=?').bind(row.reminded, row.row_id).run();
+    await postVoiceNotice(END_BIT, endPayload(env, community, row, start, pilots));
   }
   return opened ? 'opened' : 'updated';
 }

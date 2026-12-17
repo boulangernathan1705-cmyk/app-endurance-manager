@@ -513,3 +513,46 @@ test('unified home for endurance-only communities, seven-day list and standalone
   await expect(page.locator('#navigation .nav-week-button')).toHaveCount(1);
   await expect(page.locator('#navigation .nav-events-button,#navigation .nav-endurance-button')).toHaveCount(0);
 });
+
+test('calendar short circuit labels, weather and the duration stay readable in both views',async({page},testInfo)=>{
+  await page.clock.setFixedTime(Date.parse('2090-10-13T08:00:00Z'));
+  await page.addInitScript(()=>localStorage.setItem('endurance_manager_locale','fr'));
+  const events=[
+    race('lmu',{id:'compact-lmu',name:'6h de COTA',circuit:'imola',details:{weather:'dry'},categories:['Hypercar','LMP2 WEC','GT3'],durationMinutes:360}),
+    race('iracing',{id:'compact-ir',name:'Production Endurance Challenge',circuit:'iracing-vir',details:{weatherSlots:['clear','overcastRain']},categories:['Production']})
+  ];
+  await boot(page,'lmu',events,false,true);
+  await page.getByRole('button',{name:'Tout',exact:true}).click();
+  for(const [view,scope] of [['Semaine','.week-grid'],['Liste','.tdz-agenda']]){
+    await page.getByRole('button',{name:view,exact:true}).click();
+    for(const width of [320,390,1440,1920]){
+      await page.setViewportSize({width,height:900});
+      const cards=page.locator(scope+' .calendar-universal-card.is-endurance');
+      await expect(cards).toHaveCount(2);
+      for(const [id,short,full,weather] of [
+        ['compact-lmu','Imola WEC','Autodromo Enzo e Dino Ferrari (WEC)','Sec'],
+        ['compact-ir','Virginia International','Virginia International Raceway','Dégagé → Couvert, pluie']
+      ]){
+        const card=cards.filter({has:page.locator('.week-circuit-short',{hasText:short})});
+        await expect(card).toHaveAttribute('data-id',id);
+        await expect(card.locator('.week-block-circuit')).toHaveText(short);
+        await expect(card.locator('.week-circuit-short')).toBeVisible();
+        await expect(card.locator('.week-block-circuit')).toHaveAttribute('title',full);
+        const icon=card.locator('.calendar-race-line .calendar-weather-icon');
+        await expect(icon).toBeVisible();
+        await expect(icon).toHaveAttribute('aria-label','Météo : '+weather);
+        await expect(card.locator('.calendar-card-detail')).not.toContainText(weather);
+        const boxes=await card.evaluate(el=>{
+          const rect=selector=>el.querySelector(selector).getBoundingClientRect().toJSON();
+          return {card:el.getBoundingClientRect().toJSON(),top:rect('.calendar-card-top'),identity:rect('.calendar-card-identity'),duration:rect('.endurance-card-duration'),weather:rect('.calendar-weather-icon'),body:rect('.week-block-body'),art:rect('.endurance-card-head')};
+        });
+        expect(boxes.duration.y).toBeCloseTo(boxes.top.y,0);
+        expect(boxes.duration.right).toBeCloseTo(boxes.top.right,0);
+        expect(boxes.identity.right).toBeLessThanOrEqual(boxes.duration.left+1);
+        expect(boxes.weather.right).toBeLessThanOrEqual(boxes.body.right+1);
+        if(width>=761)expect(boxes.art.width/boxes.card.width).toBeLessThanOrEqual(.34);
+        if(width===1440||width===390)await testInfo.attach(id+'-'+view+'-'+width,{body:await card.screenshot(),contentType:'image/png'});
+      }
+    }
+  }
+});

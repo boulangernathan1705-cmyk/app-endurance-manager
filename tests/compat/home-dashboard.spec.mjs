@@ -66,7 +66,7 @@ for(const width of [1440,390])test(`the home shows the week and the next race at
    expect(await art.evaluate(el=>getComputedStyle(el).clipPath)).toContain('polygon');
    expect(await art.evaluate(el=>getComputedStyle(el,'::after').clipPath)).toContain('polygon');
    const a=await art.boundingBox(),b=await card.locator('.week-block-body').boundingBox();
-   expect(a.height).toBeCloseTo(await card.evaluate(el=>el.clientHeight),0);
+   expect(Math.abs(a.height-await card.evaluate(el=>el.clientHeight))).toBeLessThanOrEqual(0.5);
    expect(a.height).toBeGreaterThanOrEqual(104);
    expect(await art.evaluate(el=>getComputedStyle(el,'::before').backgroundSize.split(',').map(size=>size.trim()).every(size=>size==='cover'))).toBe(true);
    expect(a.x+a.width).toBeLessThanOrEqual(b.x+1);
@@ -79,13 +79,17 @@ for(const width of [1440,390])test(`the home shows the week and the next race at
  await expect(page.locator('.week-block.is-endurance .week-block-logo')).toHaveCount(0);
  await expect(page.locator('.week-block.is-endurance .week-block-plan:visible')).toHaveCount(2);
  await expect(page.locator('.week-block.is-mine')).toContainText('Apex Racing');
- await expect(page.locator('.week-block').filter({hasText:'Production Endurance Challenge'})).toContainText(/iRacing[\s\S]*Sebring International Raceway/);
+ const sebring=page.locator('.week-block').filter({hasText:'Production Endurance Challenge'}).locator('.week-block-circuit');
+ await expect(sebring).toHaveText('Sebring International');
+ await expect(sebring).toHaveAttribute('title','Sebring International Raceway');
  // No end time on the cards (Nathan 2026-11-01): the circuit instead.
  await expect(page.locator('.week-grid')).not.toContainText('fin ');
  await expect(page.locator('.week-block.is-endurance .week-plan-row em')).toHaveCount(0);
  await expect(page.locator('.week-block.is-endurance .calendar-race-line .week-plan-time i')).toHaveCount(0);
- const heights=await page.locator('.week-grid .calendar-universal-card').evaluateAll(cards=>cards.map(c=>c.getBoundingClientRect().height));
- expect(new Set(heights).size).toBe(1);
+ const geometry=await page.locator('.week-grid .calendar-universal-card').evaluateAll(cards=>cards.map(c=>{const b=c.querySelector('.week-block-body');return {height:c.offsetHeight,overflow:b.scrollHeight-b.clientHeight,align:getComputedStyle(b).alignContent};}));
+ expect(geometry).toHaveLength(2);
+ for(const card of geometry){expect(card.height).toBeGreaterThanOrEqual(width<=760?136:150);expect(card.overflow).toBeLessThanOrEqual(1);expect(card.align).toBe('center');}
+ expect(await page.locator('.home-week').evaluate(el=>el.style.getPropertyValue('--calendar-equal-height'))).toBe('');
  await expect(page.locator('.home-head')).not.toContainText('départ');
  await page.locator('[data-action="week-filter"][data-filter="iracing"]').click();
  await expect(page.locator('.week-block')).toHaveCount(1);
@@ -132,3 +136,112 @@ test('the home of an organiser signed up nowhere',async({page})=>{
  await page.locator('.home-create [data-action="create"]').click();
  await expect(page.locator('form.event-creation')).toBeVisible();
 });
+
+test('desktop weekly calendar aligns day headers, keeps arrows stable, handles empty weeks and balances home-side actions',async({page})=>{
+ await page.setViewportSize({width:1440,height:1000});
+ const now=Date.parse('2030-11-06T09:00:00Z'),sat=Date.parse('2030-11-09T14:00:00Z');
+ await page.clock.setFixedTime(now);
+ const reg={id:'reg-1',participantId:'pilot',name:'Nathan',mine:true,category:'Hypercar',status:'whole',cars:[],carAny:true};
+ const spa={id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',name:'6h de Spa',format:'endurance',eventType:'private',categories:['Hypercar','GT3'],circuit:'spa',durationMinutes:360,durationHours:6,version:1,
+  departures:[{id:'spa-d',date:'2030-11-09',time:'15:00',startsAt:sat,availability:[reg],crews:[{id:'crew',name:'Apex Racing',category:'Hypercar',registrationIds:['reg-1']}]}]};
+ const req={id:'cccccccc-cccc-4ccc-8ccc-cccccccccccc',eventId:spa.id,departureId:'spa-d',game:'lmu',name:'Les Tortues',category:'GT3',car:'',registrationIds:['reg-1'],requester:'Jules',mine:false,createdAt:now/1000-600};
+ await page.route('**/api/**',route=>{
+  const url=new URL(route.request().url()),path=url.pathname;let data={ok:true};
+  if(path==='/api/session')data={user:{id:'111111111111111111',name:'Nathan',communityIntroSeen:true},access:'member',permissions:['access','endurance','crews'],community:{id:'test',slug:'test',name:'Test',appearance:{}},communities:[]};
+  else if(['/api/races','/api/events'].includes(path))data={events:url.searchParams.get('game')==='iracing'?[]:[spa]};
+  else if(path==='/api/participants')data={participants:[]};
+  else if(path==='/api/crew-requests')data={requests:[req]};
+  else if(path.includes('/notifications'))data={notifications:[],unread:0};
+  return route.fulfill({contentType:'application/json',body:JSON.stringify(data)});
+ });
+ await page.addInitScript(()=>localStorage.setItem('endurance_manager_locale','fr'));
+ await page.goto('/lmu/#accueil');
+ await expect(page.locator('.week-block')).toHaveCount(1);
+ // All seven day headings stay aligned at the exact same height (no Today float wrap).
+ const headHeights=await page.locator('.week-day-head').evaluateAll(els=>els.map(el=>el.getBoundingClientRect().height));
+ expect(Math.max(...headHeights)-Math.min(...headHeights)).toBeLessThanOrEqual(1);
+ // Busy day lists expand naturally without the legacy 452px scroll cap.
+ expect(await page.locator('.week-day-list').first().evaluate(el=>getComputedStyle(el).maxHeight)).toBe('none');
+ // Below 1815px, side cards share the same height and keep natural-width action buttons.
+ const [nextBox,crewsBox,crewsBtn]=await Promise.all([page.locator('.home-next-box').boundingBox(),page.locator('.home-crews-box').boundingBox(),page.locator('.home-crews-box .home-next-go').boundingBox()]);
+ expect(Math.abs(nextBox.height-crewsBox.height)).toBeLessThanOrEqual(1);
+ expect(crewsBtn.width).toBeLessThan(crewsBox.width*0.6);
+ // Stepping to the next week must not shift the next-week arrow horizontally.
+ const nextStep=page.locator('.week-nav').getByRole('button',{name:'Semaine suivante'});
+ const beforeStep=await nextStep.boundingBox();
+ await nextStep.click();
+ await expect(page.locator('.week-back')).toBeVisible();
+ const afterStep=await nextStep.boundingBox();
+ expect(Math.abs(afterStep.x-beforeStep.x)).toBeLessThanOrEqual(1);
+ // Empty week shows the desktop quiet banner with a direct action.
+ await expect(page.locator('.week-quiet-banner')).toContainText('Aucune course prévue cette semaine.');
+ await page.locator('.week-back').click();
+ // Filtering out all races shows the reset-filters banner and restores the week on click.
+ await page.locator('[data-action="week-filter"][data-filter="iracing"]').click();
+ await expect(page.locator('.week-block')).toHaveCount(0);
+ await expect(page.locator('.week-quiet-banner')).toContainText('Aucune course ne correspond aux filtres');
+ await page.locator('.week-quiet-banner [data-action="week-reset-filters"]').click();
+ await expect(page.locator('.week-block')).toHaveCount(1);
+});
+
+test('desktop List view enriches cards with pilot data, keeps home-side panels and formats 1er dates',async({page})=>{
+ await page.setViewportSize({width:1440,height:1000});
+ // Friday 1 November 2030 (tests "1er novembre" and today countdown).
+ const now=Date.parse('2030-11-01T09:00:00Z'),start1=Date.parse('2030-11-01T14:00:00Z'),start2=Date.parse('2030-11-01T18:00:00Z');
+ await page.clock.setFixedTime(now);
+ const reg1={id:'r1',participantId:'p1',name:'Nathan',mine:true,category:'Hypercar',status:'whole',cars:[],carAny:true};
+ const reg2={id:'r2',participantId:'p2',name:'Alex',category:'GT3',status:'whole',cars:[],carAny:true};
+ const reg3={id:'r3',participantId:'p3',name:'Tom',category:'Hypercar',status:'whole',cars:[],carAny:true};
+ const spa={id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',name:'6h de Spa',format:'endurance',eventType:'special',categories:['Hypercar','GT3'],circuit:'spa',durationMinutes:360,durationHours:6,version:1,
+  details:{trackLimits:'strict',tyres:40,grid:38,fairShare:true,weatherSlots:['clear','overcastRain'],weatherNote:'pluie le soir'},
+  departures:[
+   {id:'spa-1',date:'2030-11-01',time:'15:00',startsAt:start1,availability:[reg1,reg2],crews:[{id:'c1',name:'Apex Racing #7',car:'Porsche 963',category:'Hypercar',locked:false,registrationIds:['r1']}]},
+   {id:'spa-2',date:'2030-11-01',time:'19:00',startsAt:start2,availability:[reg3],crews:[]}
+  ]};
+ const solo={id:'dddddddd-dddd-4ddd-8ddd-dddddddddddd',name:'Soirée Sprint',format:'solo',sim:'lmu',access:'open',details:{type:'OPEN'},circuit:'monza',
+  rounds:[{circuit:'monza',practice:15,qualifying:10,durationMinutes:45,categories:['GT3']}],categories:[],version:1,
+  departures:[{id:'solo-1',date:'2030-11-01',time:'21:00',startsAt:Date.parse('2030-11-01T20:00:00Z'),endsAt:Date.parse('2030-11-01T20:45:00Z'),availability:[],crews:[]}]};
+ await page.route('**/api/**',route=>{
+  const url=new URL(route.request().url()),path=url.pathname;let data={ok:true};
+  if(path==='/api/session')data={user:{id:'111111111111111111',name:'Nathan',communityIntroSeen:true},access:'member',permissions:['access','endurance'],soloRaces:true,eventTdz:true,eventTypes:['OPEN'],community:{id:'test',slug:'test',name:'Test',appearance:{}},communities:[]};
+  else if(['/api/races','/api/events'].includes(path))data={events:url.searchParams.get('game')==='iracing'?[]:[spa,solo]};
+  else if(path==='/api/participants')data={participants:[]};
+  else if(path.includes('/notifications'))data={notifications:[],unread:0};
+  return route.fulfill({contentType:'application/json',body:JSON.stringify(data)});
+ });
+ await page.addInitScript(()=>localStorage.setItem('endurance_manager_locale','fr'));
+ await page.goto('/lmu/#accueil');
+ await page.getByRole('button',{name:'Tout',exact:true}).click();
+ await page.getByRole('button',{name:'Liste',exact:true}).click();
+ // Date formatting ("1er novembre"), race count, today countdown and sticky header on PC.
+ const dayHead=page.locator('.tdz-agenda-date').first();
+ await expect(dayHead).toContainText('1er novembre');
+ await expect(dayHead).toContainText('2 courses');
+ await expect(dayHead).toContainText('Aujourd’hui');
+ expect(await dayHead.evaluate(el=>getComputedStyle(el).position)).toBe('sticky');
+ // Pilot next-race panel remains available in List view alongside the agenda on 1440px.
+ await expect(page.locator('.home-layout-list .home-next-box')).toContainText('6h de Spa');
+ // Enriched endurance card details visible on PC List (>680px).
+ const endu=page.locator('.tdz-agenda .calendar-universal-card.is-endurance');
+ await expect(endu.locator('.calendar-list-event-type')).toHaveText('Spéciale');
+ await expect(endu.locator('.calendar-category-count')).toHaveText(['2','1']);
+ await expect(endu.locator('.calendar-slot-count')).toHaveText(['2','1']);
+ await expect(endu.locator('.calendar-weather-label')).toContainText('Dégagé → Couvert, pluie');
+ await expect(endu.locator('.calendar-list-meta')).toContainText('Limites strictes');
+ await expect(endu.locator('.calendar-list-meta')).toContainText('40 pneus');
+ await expect(endu.locator('.calendar-list-crew-hint')).toContainText('1 équipage ouvert');
+ await expect(endu.locator('.calendar-list-crew-hint')).toContainText('2 pilotes seuls');
+ await expect(endu.locator('.week-chip.is-ok')).toContainText('Porsche 963');
+ // Enriched solo card session summary visible on PC List.
+ const soloCard=page.locator('.tdz-agenda .calendar-universal-card.is-event');
+ await expect(soloCard.locator('.calendar-list-meta')).toContainText('Essais 15 min');
+ await expect(soloCard.locator('.calendar-list-meta')).toContainText('Course 45 min');
+ // Filtering out all races shows the actionable empty banner and restores the list.
+ await page.locator('[data-action="week-filter"][data-filter="iracing"]').click();
+ await expect(page.locator('.tdz-agenda .calendar-universal-card')).toHaveCount(0);
+ await expect(page.locator('.home-list-pane .week-quiet-banner')).toContainText('Aucune course ne correspond aux filtres');
+ await page.locator('.home-list-pane [data-action="week-reset-filters"]').click();
+ await expect(page.locator('.tdz-agenda .calendar-universal-card')).toHaveCount(2);
+});
+
+

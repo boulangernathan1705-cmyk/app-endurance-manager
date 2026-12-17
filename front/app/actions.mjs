@@ -1,5 +1,6 @@
 import {renderTimeAttack} from './time-attack-preview.mjs';
-import {fusedTdzHome,setHomeView,resetHomeDate,toggleHomeAdvanced,resetHomeAdvanced} from './tdz-home-state.mjs';
+import {parisMonth} from '../../shared/season.mjs';
+import {fusedTdzHome,setHomeView,resetHomeDate,toggleHomeAdvanced,resetHomeAdvanced,clearAllHomeFilters} from './tdz-home-state.mjs';
 import {renderTdzCalendar} from './home-view.mjs';
 import {entryCommunities,ensureTimeAttackFresh,foreignSite,siteEventHref} from './core.mjs';
 import {submitRallyEvent} from './rally-form.mjs';
@@ -166,20 +167,22 @@ async function perform(action,target){
     case 'cal-day': {
       state.calendarDay = target.dataset.day;
       if(fusedTdzHome()&&state.page==='week')renderTdzCalendar();else renderHome();
-      if (matchMedia('(max-width: 700px)').matches) {
-        const dayHeading = app.querySelector('.cal-side h3');
+      if (matchMedia('(max-width: 1100px)').matches) {
+        const side = app.querySelector('.cal-side');
+        const dayHeading = side?.querySelector('h3');
         dayHeading?.focus({preventScroll:true});
-        dayHeading?.scrollIntoView({block:'nearest'});
+        (side || dayHeading)?.scrollIntoView({block:'nearest', behavior:scrollBehavior()});
       } else {
         app.querySelector('.cal-num[aria-pressed="true"]')?.focus({preventScroll:true});
       }
       break;
     }
+    case 'cal-today': state.calendarShift=0; state.calendarMonth=parisMonth(); state.calendarDay=null; state.calendarStep=0; if(fusedTdzHome()&&state.page==='week')renderTdzCalendar();else renderHome(); break;
     case 'cal-step': state.calendarStep=Number(target.dataset.step)||0; state.calendarDay=null; if(fusedTdzHome()&&state.page==='week')renderTdzCalendar();else renderHome(); break;
     case 'cal-view': setCalendarView(state.listFormat==='solo',target.dataset.view); renderHome(); break;
     case 'cal-mine': state.calendarMine=!state.calendarMine; renderHome(); break;
     case 'cal-kind': state.calendarKind=target.dataset.kind; state.calendarMine=false; renderHome(); break;
-    case 'cal-season-edit': state.calendarSeasonOpen=!state.calendarSeasonOpen; if(fusedTdzHome()&&state.page==='week')renderTdzCalendar();else renderHome(); break;
+    case 'cal-season-edit': state.calendarSeasonOpen=!state.calendarSeasonOpen; if(fusedTdzHome()&&state.page==='week')renderTdzCalendar();else renderHome(); if(state.calendarSeasonOpen)app.querySelector('.cal-season-panel')?.scrollIntoView({block:'nearest', behavior:scrollBehavior()}); break;
     case 'home-advanced-toggle': state.homeAdvancedOpen=!state.homeAdvancedOpen;renderWeek();break;
     case 'home-advanced-filter': toggleHomeAdvanced(target.dataset.group,target.dataset.value);renderWeek();break;
     case 'home-advanced-reset': resetHomeAdvanced();renderWeek();break;
@@ -305,6 +308,7 @@ async function perform(action,target){
     // « Semaine »: from the bar, this week; its arrows move a week back or forward.
     case 'week': if(target.dataset.offset===undefined){resetHomeDate();renderWeek();break;} state.weekOffset=target.dataset.offset==='0'?0:(Number(state.weekOffset)||0)+Number(target.dataset.offset);renderWeek();break;
     case 'week-filter': toggleWeekFilter(target.dataset.filter||'all');renderWeek();break;
+    case 'week-reset-filters': if(fusedTdzHome())clearAllHomeFilters();else toggleWeekFilter('all');renderWeek();break;
     // « Équipages » (organisers): the page, on a start when the race page's « Former les équipages » leads there.
     case 'crews-page': await load();renderNav();if(target.dataset.departure&&target.dataset.game&&target.dataset.game!==activeGame){location.href=`/${target.dataset.game}/#equipages=${target.dataset.departure}`;break;}renderCrewsPage(target.dataset.departure||'');break;
     case 'crews-view': case 'crews-sim': case 'crews-category': case 'crews-see': case 'crew-request-refuse': if(await crewsAction(action,target)==='refresh')await refreshAfterSave('Demande refusée. Le pilote est prévenu.');break;
