@@ -453,3 +453,60 @@ html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-
 .linked-stream-item {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--em-space-2);padding:var(--em-space-2) var(--em-space-3);border:1px solid color-mix(in srgb,var(--em-kind-stream) 40%,var(--em-border));border-radius:var(--em-radius-md);background:color-mix(in srgb,var(--em-kind-stream) 8%,var(--em-panel));font-size:var(--em-text-sm);}
 .linked-stream-item > span:first-child {display:inline-flex;flex-wrap:wrap;align-items:center;gap:var(--em-space-1);color:var(--em-text);}
 .linked-stream-actions {display:inline-flex;align-items:center;gap:var(--em-space-2);}
+
+
+/* Dense weeks: retain the existing artwork and card grid, but keep the compact
+   header and departure groups together. At the readable floor, allow an
+   intact token to wrap instead of clipping it or replacing starts with +N. */
+html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card.is-endurance .calendar-card-top .endurance-card-identity {
+  flex-wrap:nowrap;white-space:nowrap;gap:2px;
+}
+html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card.is-endurance .calendar-card-type {flex:none;white-space:nowrap;overflow-wrap:normal;}
+html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card.is-endurance .calendar-card-top .community-tag {white-space:nowrap;}
+html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card.is-endurance .calendar-card-top .calendar-card-identity {column-gap:3px;}
+html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card.is-endurance .week-plan-row.has-platform-mark {
+  display:flex;flex-wrap:wrap;align-items:center;gap:3px 4px;
+}
+html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card.is-endurance .calendar-platform-link {
+  display:inline-flex;align-items:center;justify-content:center;flex:none;
+  width:18px;height:18px;text-decoration:none;
+}
+html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card.is-endurance .calendar-platform-link svg {display:block;width:100%;height:100%;}
+html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card.is-endurance .calendar-platform-link:focus-visible {outline:2px solid currentColor;outline-offset:1px;}
+html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card.is-endurance .calendar-race-line {
+  display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;
+  column-gap:3px;row-gap:2px;
+}
+html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card.is-endurance .calendar-race-label {grid-column:1;grid-row:1;line-height:1.35;}
+html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card.is-endurance .calendar-time-wide {
+  grid-column:2;grid-row:1;flex-wrap:wrap;align-items:baseline;gap:2px 4px;
+}
+html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card.is-endurance .calendar-time-wide .week-plan-row {flex:none;max-width:none;flex-wrap:nowrap;}
+html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card.is-endurance .calendar-time-wide .week-plan-time {white-space:nowrap;}
+html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card.is-endurance .calendar-race-line > .calendar-weather-icon {grid-column:1;grid-row:2;}
+html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card.is-endurance .calendar-race-line > .calendar-weather-label {grid-column:2;grid-row:2;}
+@container(max-width:255px) {
+  html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card.is-endurance .calendar-card-top {column-gap:2px;}
+  html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card.is-endurance .calendar-card-top .calendar-card-identity {column-gap:2px;}
+  html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card.is-endurance .calendar-card-top .community-tag {font-size:clamp(8px,3.8cqi,9px);padding-inline:2px;letter-spacing:0;}
+  html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card.is-endurance .calendar-card-top .community-tag.has-logo {padding:0;}
+  html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card.is-endurance .calendar-card-type {font-size:clamp(9px,4.2cqi,10px);}
+  html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card.is-endurance .calendar-card-top .endurance-card-duration {font-size:clamp(9px,4.2cqi,10px);padding-inline:2px;}
+  html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card.is-endurance .week-block-name {font-size:clamp(12px,5.6cqi,13px);}
+  html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card.is-endurance .week-block-name.is-long-title {font-size:12px;}
+  html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card.is-endurance .week-block-circuit {font-size:clamp(10px,4.6cqi,11px);}
+  html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card.is-endurance .calendar-time-wide {gap:2px 3px;}
+  html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card.is-endurance .calendar-time-wide:has(> .week-plan-row:nth-child(4)) .week-plan-row b {
+    font-size:clamp(11px,5cqi,12px);
+  }
+  html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card.is-endurance .calendar-race-label {font-size:11px;}
+  html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card.is-endurance .calendar-platform-link {width:15px;height:15px;}
+}
+@container(max-width:180px) {
+  /* A very narrow card cannot always hold the full identity and duration.
+     Permit the complete identity to flow below the badge, never crop words. */
+  html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card.is-endurance .calendar-card-top {grid-template-columns:minmax(0,1fr) auto;}
+  html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card.is-endurance .calendar-card-type {flex:0 1 auto;min-width:0;white-space:normal;}
+  html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card.is-endurance .calendar-card-top .endurance-card-identity {white-space:normal;flex-wrap:wrap;}
+  html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card.is-endurance .calendar-time-wide {column-gap:2px;}
+}
