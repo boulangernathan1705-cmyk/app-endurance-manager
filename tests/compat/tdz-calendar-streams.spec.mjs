@@ -90,10 +90,10 @@ for(const width of [1440,390])test(`EVENT TDZ month: streamed endurances, one st
   await expect(page.locator('.cal-side')).toContainText('Stream 13h30–18h30 · départ 14h · Équipage 01 · La Praline · Paul');
   if(info.project.name.startsWith('chromium'))await page.screenshot({path:test.info().outputPath(`calendrier-${width}.png`),fullPage:true});
   await page.getByRole('button',{name:'Events TDZ',exact:true}).click();
-  await page.getByRole('button',{name:'📺 Streams'}).click();
+  await page.getByRole('button',{name:'Streams',exact:true}).click();
   await expect(page.locator('.cal')).not.toContainText('OPEN LMU Monza');
   await expect(page.locator('.cal')).toContainText('Soirée setups');
-  await page.getByRole('button',{name:'📺 Streams'}).click();
+  await page.getByRole('button',{name:'Streams',exact:true}).click();
   await page.getByRole('button',{name:'Events TDZ',exact:true}).click();
   await expect(page.locator('.cal')).toContainText('OPEN LMU Monza');
   await expect(page.locator('.cal')).toContainText('Soirée setups');

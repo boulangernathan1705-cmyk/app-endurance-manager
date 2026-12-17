@@ -245,15 +245,27 @@ async function api(request, env) {
     // « everywhere »: the pilot's calendar (all his communities), asked by the site when he has several.
     const granted=url.searchParams.get('everywhere')==='1'&&actor.user&&!openSite ? await calendarGrants(env,actor) : null;
     const everywhere=Boolean(granted&&[...granted.keys()].some(id=>id!==community.id));
-    // The tag covers every community read, with the permissions and modules used for each.
+    const streamUrls=new Map();
+    if (everywhere) {
+      const ids=[...new Set([community.id,...granted.keys()])];
+      const rows=(await env.DB.prepare('SELECT community_id, layout FROM community_recap_settings WHERE community_id IN (SELECT value FROM json_each(?))').bind(JSON.stringify(ids)).all().catch(()=>null))?.results||[];
+      for (const row of rows) {
+        const link=announceStream(row);
+        if (link) streamUrls.set(row.community_id,link);
+      }
+    }
+    // The tag covers every community read, with the permissions, modules and stream links used for each.
     const tagActor=everywhere ? {...actor,permissions:new Set([...actor.permissions,...[...granted].flatMap(([id,item])=>[...item.permissions].map(permission=>`${id}:${permission}`))])} : actor;
-    const tagCommunity=everywhere ? {id:JSON.stringify([community.id,community.modules,...[...granted.values()].map(item=>[item.community.id,item.community.modules])])} : community;
+    const tagCommunity=everywhere ? {id:JSON.stringify([community.id,community.modules,[...streamUrls.entries()].sort(),...[...granted.values()].map(item=>[item.community.id,item.community.modules])])} : community;
     const tag=await eventListTag(env,tagActor,tagCommunity,{game,scope,origin:url.origin,at});
     if (matchesEventTag(request.headers.get('If-None-Match'),tag)) {
       return new Response(null,{status:304,headers:{'ETag':tag,'Cache-Control':'no-store','Vary':'Cookie'}});
     }
-    const siteOf=item=>({id:item.id,slug:item.slug,name:item.name,shortName:item.shortName||item.name,accent:appearanceOf(item).accent,logoUrl:appearanceOf(item).logoUrl,url:`${communityUrl(env,item)}/`,eventTdz:tdzOnly(item,isDevelopment(env))});
-    const events=everywhere ? await listPilotCalendar(env,actor,game,scope,community,at,granted,siteOf) : await listEvents(env,actor,game,scope,community,at,granted);
+    const siteOf=item=>{
+      const link=soloRacesEnabled(env,item)?(streamUrls.get(item.id)||''):'';
+      return {id:item.id,slug:item.slug,name:item.name,shortName:item.shortName||item.name,accent:appearanceOf(item).accent,logoUrl:appearanceOf(item).logoUrl,url:`${communityUrl(env,item)}/`,eventTdz:tdzOnly(item,isDevelopment(env)),...(link?{streamUrl:link}:{})};
+    };
+    const events=everywhere ? await listPilotCalendar(env,actor,game,scope,community,at,granted,siteOf,streamUrls) : await listEvents(env,actor,game,scope,community,at,granted);
     const payload={events};
     const serialized=JSON.stringify(payload);
     const response=jsonText(serialized);

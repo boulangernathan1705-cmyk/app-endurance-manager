@@ -154,3 +154,31 @@ test('on a phone a week card shows its schedule, start → end, the stream first
   assert.match(css, /\.week-block \.week-block-time, \.week-block \.week-block-stream, \.week-block-sim \{ display: none; \}/);
   assert.match(css, /\.week-block-plan \{ grid-column: 2;/);
 });
+
+test('multi-community calendar: official solo races stay distinct from community events, solo/streams sort first everywhere, and visual polish holds', () => {
+  const core = read('front/app/core.mjs'), solo = read('front/app/solo.mjs'), state = read('front/app/tdz-home-state.mjs');
+  const view = read('front/app/week-view.mjs'), home = read('front/app/home-view.mjs'), month = read('front/app/season-calendar.mjs');
+  const crews = read('front/app/crews-page.mjs'), entries = read('front/app/entries-view.mjs'), eventView = read('front/app/event-view.mjs');
+  // Official races never take TDZ branding or OPEN/SAFE logos.
+  assert.match(core, /export const tdzEvent = event => event\?\.official \? false : event\?\.site \? event\.site\.eventTdz === true : state\.eventTdz;/);
+  assert.match(solo, /export const isOfficialSolo = event => Boolean\(event\?\.official && isSolo\(event\)\);/);
+  assert.match(solo, /if \(!tdzEvent\(event\) \|\| !isSolo\(event\)/);
+  assert.match(eventView, /if\(isOfficialSolo\(event\)\)return circuitVisual\(event\.circuit\);/);
+  // Official solo iRacing races filter under their simulator, not community Events, and use track artwork.
+  assert.match(state, /const isCommunitySolo=event=>event\?\.format==='solo'&&!event\?\.official;/);
+  assert.match(view, /if\(isOfficialSolo\(event\)\)return \{key:'endurance',label:'Solo'\};/);
+  assert.match(month, /const usesTrackArtwork = event => !isSolo\(event\) \|\| isOfficialSolo\(event\);/);
+  // Community events and streams prioritize at the top of days on every community with soloVisible.
+  assert.match(view, /if\(state\.soloVisible\)items\.sort\(\(a,b\)=>priority\(a\)-priority\(b\)\);/);
+  assert.match(home, /state\.soloVisible\?homePriority/);
+  // Cross-community streams, links and crews isolation.
+  assert.match(view, /event\.site&&event\.site\.id!==state\.community\?\.id\?\(event\.site\.streamUrl\|\|''\):state\.communityStreamUrl/);
+  assert.match(crews, /event\.format!=='solo'&&!foreignSite\(event\)/);
+  assert.match(month, /foreignSite\(event\)[\s\S]*siteEventHref/);
+  assert.match(entries, /foreignSite\(event\)\?siteEventHref/);
+  // Visual polish: stream filter violet dot without double icon, nowrap race label, fallback category pill colour.
+  assert.match(state, /\['stream','Streams'\]/);
+  assert.match(read('styles/pages/weekly-calendar.css'), /\.week-filters \.is-stream \{ --kind: var\(--em-kind-stream\); \}/);
+  assert.match(read('styles/pilot-calendar.css'), /\.calendar-race-label \{flex:none;white-space:nowrap;\}/);
+  assert.match(read('styles/application.css'), /border: 1px solid var\(--category-color, var\(--em-border\)\);/);
+});

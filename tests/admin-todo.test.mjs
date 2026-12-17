@@ -18,11 +18,13 @@ test('« À traiter » lists, start by start, the pilots without a crew, the emp
   assert.deepEqual(todoItems([{...spa, departures:[{...spa.departures[0], startsAt:NOW - DAY}]}], 'lmu', NOW), []);
 });
 
-test('the administration excludes foreign registrations and foreign empty crews', () => {
-  const event = {id:'race',name:'Course officielle',departures:[{id:'start',startsAt:NOW+DAY,
+test('the administration excludes foreign registrations, foreign empty crews, and private races of other communities', () => {
+  const official = {id:'race',name:'Course officielle',official:true,departures:[{id:'start',startsAt:NOW+DAY,
     availability:[{id:'visitor',foreign:true,status:'whole'}],
     crews:[{id:'foreign-crew',community:{id:'other'},registrationIds:[]}]}]};
-  assert.deepEqual(todoItems([event],'lmu',NOW,undefined,'current'),[]);
+  const otherCommunityPrivate = {id:'other-race',name:'Course autre commu',official:false,site:{id:'other',slug:'other'},
+    departures:[{id:'other-start',startsAt:NOW+DAY,availability:[{id:'p1',status:'whole'}],crews:[{id:'c1',registrationIds:[]}]}]};
+  assert.deepEqual(todoItems([official, otherCommunityPrivate],'lmu',NOW,undefined,'current'),[]);
 });
 
 test('a line says the day and the time as on the rest of the site', async () => {

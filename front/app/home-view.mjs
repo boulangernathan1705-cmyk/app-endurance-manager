@@ -313,7 +313,7 @@ export function renderTdzCalendar(message=''){
     const formatDay=label=>date.format(label).replace(/^1 /,'1er ');
     const list=days.map(({day,items})=>{
       const label=new Date(day*86400000);
-      items.sort((a,b)=>(state.eventTdz&&state.soloRaces?homePriority({...a.event,departures:a.starts.map(s=>s.departure)})-homePriority({...b.event,departures:b.starts.map(s=>s.departure)}):0)||a.startsAt-b.startsAt);
+      items.sort((a,b)=>(state.soloVisible?homePriority({...a.event,departures:a.starts.map(s=>s.departure)})-homePriority({...b.event,departures:b.starts.map(s=>s.departure)}):0)||a.startsAt-b.startsAt);
       const soon=day===today?soonOf(items,now):'';
       const count=items.length>1?`<small class="tdz-agenda-count">${items.length} courses</small>`:'';
       return '<section class="tdz-agenda-day'+(day===today?' is-today':'')+(day<today?' is-past':'')+'" aria-labelledby="tdz-day-'+day+'" data-day="'+label.toISOString().slice(0,10)+'"><h2 class="tdz-agenda-date" id="tdz-day-'+day+'"><span>'+esc(weekday.format(label))+'</span><small>'+esc(formatDay(label))+'</small>'+count+(day===today?'<small class="tdz-agenda-today">Aujourd’hui'+(soon?' · '+esc(soon):'')+'</small>':'')+'</h2><div class="event-list tdz-agenda-cards">'+items.map(item=>afterRaceCard(item.event,block(item,now,{rich:true}))).join('')+'</div></section>';

@@ -18,7 +18,7 @@ function canSeeRegistrationCreator(reg, actor) {
   ));
 }
 
-function publicRegistration(reg, actor, userNames = new Map(), community = null, names = new Map(), perms = new Map(), official = new Set(), pilotNames = new Map()) {
+function publicRegistration(reg, actor, userNames = new Map(), community = null, names = new Map(), perms = new Map(), official = new Set(), pilotNames = new Map(), streamUrls = null) {
   let cars = [];
   try { cars = JSON.parse(reg.car_preferences || '[]'); } catch {}
   if (!Array.isArray(cars) || !cars.length) cars = reg.car ? [reg.car] : [];
@@ -34,6 +34,8 @@ function publicRegistration(reg, actor, userNames = new Map(), community = null,
   const displayName = primary?.name || reg.participant_global_name || reg.participant_name || reg.name;
   const otherNames = knownNames.filter(item => item.name !== displayName);
   const canSeeCreator = canSeeRegistrationCreator(reg, actor);
+  const showStream = Boolean(reg.stream_time && ((!foreign && (!community || reg.community_id === community.id)) || (foreign && streamUrls instanceof Map)));
+  const foreignStreamUrl = foreign && streamUrls instanceof Map ? (streamUrls.get(reg.community_id) || '') : '';
   return {
     id:reg.id,
     participantId:reg.participant_id,
@@ -49,8 +51,8 @@ function publicRegistration(reg, actor, userNames = new Map(), community = null,
     status:reg.status,
     preferredPilot:reg.preferred_pilot || '',
     comment:reg.comment || '',
-    // A stream is told on its community's site only (its link is that community's).
-    ...(reg.stream_time && !foreign && (!community || reg.community_id === community.id) ? {streamTime:reg.stream_time, streamEnd:reg.stream_end || ''} : {}),
+    // A stream is told on its community's site, and in the pilot's shared calendar for his other communities (with their own link).
+    ...(showStream ? {streamTime:reg.stream_time, streamEnd:reg.stream_end || '', ...(foreignStreamUrl ? {streamUrl:foreignStreamUrl} : {})} : {}),
     soloDriver:Boolean(reg.solo_driver),
     version:reg.version,
     discordLinked:Boolean(reg.participant_user_id),
@@ -72,7 +74,7 @@ function eventScopeFilter(scope, nowMs=Date.now()) {
   if (scope==='archived') return `e.last_start<=${cutoff}`;
   return '';
 }
-export async function listEvents(env, actor, game='', scope='', community, at=Date.now(), granted=null) {
+export async function listEvents(env, actor, game='', scope='', community, at=Date.now(), granted=null, streamUrls=null) {
   // Bound in order: the site's community (filters), then the site's community and the player (mine). The races of the community and the official races (iRacing's ones
   // where the community shows the iRacing calendar); on an official race, the entries and crews of every
   // community the player is a member of, never of the others.
@@ -146,7 +148,7 @@ export async function listEvents(env, actor, game='', scope='', community, at=Da
     absences.get(item.event_id).push({name:item.name, mine:item.user_id === player});
   }
   const grouped = new Map();
-  for (const reg of registrations) { const key = `${reg.event_id}:${reg.departure_id}`; if (!grouped.has(key)) grouped.set(key, []); grouped.get(key).push(publicRegistration(reg, actor, userNames, community, names, perms, official, pilotNames)); }
+  for (const reg of registrations) { const key = `${reg.event_id}:${reg.departure_id}`; if (!grouped.has(key)) grouped.set(key, []); grouped.get(key).push(publicRegistration(reg, actor, userNames, community, names, perms, official, pilotNames, streamUrls)); }
   const membersByCrew = new Map();
   for (const member of memberships) {
     if (!membersByCrew.has(member.crew_id)) membersByCrew.set(member.crew_id, []);
@@ -207,11 +209,11 @@ function hidePassword(event, actor) {
 // (each read with his permissions there, never more), plus the official races once. Each race of a community carries
 // its site (badge, address); an official race keeps the copy of the open address. Nothing is read for the communities
 // he does not belong to. granted: membershipsPermissions of the pilot.
-export async function listPilotCalendar(env, actor, game, scope, community, at, granted, siteOf) {
+export async function listPilotCalendar(env, actor, game, scope, community, at, granted, siteOf, streamUrls = null) {
   const others = [...granted.values()].filter(item => item.community.id !== community.id);
   const lists = await Promise.all([
-    listEvents(env, actor, game, scope, community, at, granted),
-    ...others.map(item => listEvents(env, {...actor, permissions:item.permissions}, game, scope, item.community, at, granted))
+    listEvents(env, actor, game, scope, community, at, granted, streamUrls),
+    ...others.map(item => listEvents(env, {...actor, permissions:item.permissions}, game, scope, item.community, at, granted, streamUrls))
   ]);
   const sites = [community, ...others.map(item => item.community)].map(siteOf);
   const seen = new Set(), events = [];

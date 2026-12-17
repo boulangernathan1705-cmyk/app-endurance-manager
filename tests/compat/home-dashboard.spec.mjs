@@ -244,4 +244,61 @@ test('desktop List view enriches cards with pilot data, keeps home-side panels a
  await expect(page.locator('.tdz-agenda .calendar-universal-card')).toHaveCount(2);
 });
 
+test('multi-community FMT view separates official iRacing solo from TDZ events, keeps TDZ logos/streams and sorts solo first',async({page})=>{
+ await page.setViewportSize({width:1440,height:1000});
+ const now=Date.parse('2030-11-06T09:00:00Z'),sat=Date.parse('2030-11-09T04:00:00Z');
+ await page.clock.setFixedTime(now);
+ const fmtSite={id:'fmt',slug:'fmt',name:'FMT',shortName:'FMT',url:'https://fmt.example/',accent:'#28c76f',eventTdz:false,soloRaces:true,iracingSolo:true};
+ const tdzSite={id:'tdz',slug:'tdz',name:'TDZ',shortName:'TDZ',url:'https://tdz.example/',accent:'#ff9f43',eventTdz:true,soloRaces:true,iracingSolo:false,streamUrl:'https://www.twitch.tv/tdz_live'};
+ const imsa={id:'11111111-1111-4111-8111-111111111111',name:'IMSA Sportscar Endurance Challenge',official:true,format:'solo',sim:'iracing',access:'open',circuit:'iracing-hockenheim',durationMinutes:120,durationHours:2,eventType:'lmu',categories:['LMP3','GT4'],rounds:[{circuit:'iracing-hockenheim',durationMinutes:120,categories:['LMP3','GT4']}],version:1,
+  departures:[
+   {id:'imsa-1',date:'2030-11-09',time:'05:00',startsAt:sat,endsAt:sat+7200000,availability:[],crews:[]},
+   {id:'imsa-2',date:'2030-11-09',time:'16:00',startsAt:sat+11*3600000,endsAt:sat+13*3600000,availability:[],crews:[]}
+  ]};
+ const pcc={id:'22222222-2222-4222-8222-222222222222',name:'THE Production Car Challenge @ViR',official:true,format:'endurance',circuit:'iracing-vir',durationMinutes:240,durationHours:4,eventType:'special',categories:['Production'],version:1,
+  departures:[{id:'pcc-1',date:'2030-11-09',time:'08:00',startsAt:sat+3*3600000,endsAt:sat+7*3600000,availability:[{id:'r-tdz',participantId:'p-tdz',name:'La Praline',category:'Production',status:'whole',foreign:true,streamTime:'07:50',streamEnd:'14:00',streamUrl:'https://www.twitch.tv/tdz_live'}],crews:[]}]};
+ const openTdz={id:'33333333-3333-4333-8333-333333333333',name:'OPEN iRACING',official:false,format:'solo',sim:'iracing',access:'open',site:tdzSite,details:{type:'OPEN',streamTime:'20:00',streamEnd:'23:30'},circuit:'',durationMinutes:120,rounds:[{circuit:'iracing-hockenheim',durationMinutes:60,categories:['FF1600']}],categories:[],version:1,
+  departures:[{id:'open-1',date:'2030-11-09',time:'21:00',startsAt:sat+16*3600000,endsAt:sat+18*3600000,availability:[],crews:[]}]};
+ await page.route('**/api/**',route=>{
+  const url=new URL(route.request().url()),path=url.pathname;let data={ok:true};
+  if(path==='/api/session')data={user:{id:'111111111111111111',name:'Nathan',communityIntroSeen:true},access:'member',permissions:['access','endurance'],soloRaces:true,iracingImport:true,soloLabel:'EVENT SOLO',eventTdz:false,community:fmtSite,communities:[fmtSite,tdzSite]};
+  else if(['/api/races','/api/events'].includes(path))data={events:url.searchParams.get('game')==='iracing'?[imsa,pcc,openTdz]:[openTdz]};
+  else if(path==='/api/participants')data={participants:[]};
+  else if(path.includes('/notifications'))data={notifications:[],unread:0};
+  return route.fulfill({contentType:'application/json',body:JSON.stringify(data)});
+ });
+ await page.addInitScript(()=>localStorage.setItem('endurance_manager_locale','fr'));
+ await page.goto('/iracing/#accueil');
+ const saturdayCards=page.locator('.week-day').nth(5).locator('.week-block');
+ await expect(saturdayCards).toHaveCount(3);
+ // Community events & streamed races sort above plain official solo / endurance even on FMT (non-TDZ).
+ await expect(saturdayCards.nth(2)).toContainText('IMSA Sportscar Endurance Challenge');
+ // Official solo iRacing uses track artwork, Solo identity and duration pill — never TDZ OPEN logo.
+ const imsaCard=page.locator('.week-block',{hasText:'IMSA Sportscar Endurance Challenge'});
+ await expect(imsaCard).toHaveClass(/is-endurance/);
+ await expect(imsaCard.locator('.endurance-card-head.endurance-track-iracing-hockenheim')).toBeVisible();
+ await expect(imsaCard.locator('.endurance-card-identity')).toContainText('iRacing Solo');
+ await expect(imsaCard.locator('.endurance-card-duration')).toHaveText('2 h');
+ await expect(imsaCard.locator('.event-access-logo')).toHaveCount(0);
+ // TDZ event viewed on FMT keeps its OPEN logo, links to TDZ Twitch, and renders a real pill on uncatalogued category FF1600.
+ const tdzCard=page.locator('.week-block',{hasText:'OPEN iRACING'});
+ await expect(tdzCard.locator('img.event-access-logo')).toHaveAttribute('src',/open-iracing\.png$/);
+ await expect(tdzCard.locator('[data-stream-url="https://www.twitch.tv/tdz_live"]')).toContainText('Twitch');
+ const ffBadge=tdzCard.locator('.event-category-badge',{hasText:'FF1600'});
+ expect(await ffBadge.evaluate(el=>getComputedStyle(el).borderTopWidth)).toBe('1px');
+ // Official endurance streamed by TDZ keeps its Twitch link on FMT.
+ const pccCard=page.locator('.week-block',{hasText:'THE Production Car Challenge @ViR'});
+ await expect(pccCard.locator('[data-stream-url="https://www.twitch.tv/tdz_live"]')).toContainText('Twitch');
+ // Filter separation: Events solo hides IMSA; Endurance iRacing shows IMSA and hides OPEN iRACING; Streams chip has clean label.
+ await expect(page.getByRole('button',{name:'Streams',exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Events solo',exact:true}).click();
+ await expect(page.locator('.week-block',{hasText:'OPEN iRACING'})).toBeVisible();
+ await expect(page.locator('.week-block',{hasText:'IMSA Sportscar Endurance Challenge'})).toHaveCount(0);
+ await page.getByRole('button',{name:'Events solo',exact:true}).click();
+ await page.getByRole('button',{name:'Endurance iRacing',exact:true}).click();
+ await expect(page.locator('.week-block',{hasText:'IMSA Sportscar Endurance Challenge'})).toBeVisible();
+ await expect(page.locator('.week-block',{hasText:'OPEN iRACING'})).toHaveCount(0);
+});
+
+
 
