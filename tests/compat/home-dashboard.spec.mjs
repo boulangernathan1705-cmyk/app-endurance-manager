@@ -167,7 +167,7 @@ test('desktop weekly calendar aligns day headers, keeps arrows stable, handles e
  expect(Math.abs(nextBox.height-crewsBox.height)).toBeLessThanOrEqual(1);
  expect(crewsBtn.width).toBeLessThan(crewsBox.width*0.6);
  // Stepping to the next week must not shift the next-week arrow horizontally.
- const nextStep=page.getByRole('button',{name:'Semaine suivante'});
+ const nextStep=page.locator('.week-nav').getByRole('button',{name:'Semaine suivante'});
  const beforeStep=await nextStep.boundingBox();
  await nextStep.click();
  await expect(page.locator('.week-back')).toBeVisible();
