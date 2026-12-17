@@ -117,8 +117,20 @@ function streamLine(event,starts=[]){
 const parisMinutes=timestamp=>{const [h,m]=clock.format(timestamp).split(':').map(Number);return h*60+m;};
 const clockMinutes=time=>{const [h,m]=String(time||'').split(':').map(Number);return Number.isFinite(h)?h*60+(m||0):0;};
 const shortClock=time=>String(time||'').replace(':','h').replace(/h00$/,'h').replace(/^0(?=\d)/,'');
+// Brand marks for the compact endurance schedule. The existing delegated link
+// handler still opens the validated URL, including by keyboard.
+const calendarPlatformMarks={
+  Twitch:'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor"><path d="M11.571 4.714h1.715v5.143h-1.715zm4.715 0H18v5.143h-1.714zM6 0 1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg>',
+  YouTube:'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor"><path fill-rule="evenodd" d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.376.505A3.016 3.016 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.376-.505a3.016 3.016 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814ZM9.545 15.568V8.432L15.818 12l-6.273 3.568Z"/></svg>'
+};
+function calendarStreamLink(url,compact){
+  if(!url)return '';
+  const platform=streamPlatform(url),mark=compact?calendarPlatformMarks[platform]:'';
+  return mark?`<span class="week-stream-link calendar-platform-link" role="link" tabindex="0" aria-label="Ouvrir ${esc(platform)}" title="${esc(platform)}" data-stream-url="${esc(url)}">${mark}</span>`
+    :`<span class="week-stream-link" role="link" tabindex="0" data-stream-url="${esc(url)}">▶ ${esc(platform)}</span>`;
+}
 function planOf(item,{rich=false}={}){
-  const {event,starts,kind}=item,stream=isStream(event),officialSolo=isOfficialSolo(event),rows=[];
+  const {event,starts,kind}=item,stream=isStream(event),officialSolo=isOfficialSolo(event),rows=[],compactStream=kind.key==='endurance';
   // An endurance start a member streams (« Je streame ce départ »): its times come with that registration.
   const streamed=stream?[]:starts.flatMap(start=>departureCalendarStreams(start.departure));
   const info=stream?streamDetails(event):event.details||{};
@@ -129,7 +141,7 @@ function planOf(item,{rich=false}={}){
     const community=showCommunityTag&&entry.community?communityTag({community:entry.community}):'';
     rows.push({key:clockMinutes(entry.streamTime||entry.streamEnd),cls:'is-stream',icon:'📺',label:'Stream',from:shortClock(entry.streamTime),to:shortClock(entry.streamEnd),
       community,name:entry.name||'',
-      link:url?`<span class="week-stream-link" role="link" tabindex="0" data-stream-url="${esc(url)}">▶ ${esc(streamPlatform(url))}</span>`:''});
+      link:calendarStreamLink(url,compactStream),platformMark:compactStream&&url&&Boolean(calendarPlatformMarks[streamPlatform(url)])});
   }
   if(stream){if(info.raceTime)rows.push({key:clockMinutes(info.raceTime),icon:'🏁',label:'Course',from:shortClock(info.raceTime),to:''});}
   else{
@@ -150,8 +162,8 @@ function planOf(item,{rich=false}={}){
   const compact=raceRows;
   const line=compact.map(row=>`<span class="week-plan-row" title="${esc([row.label,row.from,row.to].filter(Boolean).join(' '))}">${time(row,true)}</span>`).join('');
   const streamRow=streams[0];
-  const streamMarkup=streams.length?streams.map(row=>`<span class="calendar-stream-line" title="${esc([row.name&&`Stream de ${row.name}`,[row.from,row.to].filter(Boolean).join(' – ')||'Horaire à définir'].filter(Boolean).join(' · '))}"><span class="week-plan-row is-stream"><span>📺 Stream</span>${row.community||''}<span class="week-plan-time"><b>${esc(row.from&&row.to?`${row.from} – ${row.to}`:row.from||(row.to?`jusqu’à ${row.to}`:'Horaire à définir'))}</b></span>${row.link||''}</span></span>`).join(''):'<span class="calendar-stream-line"></span>';
-  const plan=`<span class="week-block-plan${streamRow?' has-stream':''}">${streamMarkup}<span class="calendar-race-line" title="${esc(full)}">${raceRows.length?`<span class="calendar-race-label">${isTraining(event)?'🏁 Entraînement':isSolo(event)&&!officialSolo?'🏁 Course':'🏁'}</span><span class="calendar-time-wide">${line}${raceRows.length>compact.length?`<span class="calendar-more">+${raceRows.length-compact.length}</span>`:''}</span><span class="calendar-time-narrow">${time(raceRows[0],false)}${raceRows.length>1?` <span class="calendar-more">+${raceRows.length-1}</span>`:''}</span>${weatherIcon(event,{rich})}`:''}</span></span>`;
+  const streamMarkup=streams.length?streams.map(row=>`<span class="calendar-stream-line" title="${esc([row.name&&`Stream de ${row.name}`,[row.from,row.to].filter(Boolean).join(' – ')||'Horaire à définir'].filter(Boolean).join(' · '))}"><span class="week-plan-row is-stream${row.platformMark?' has-platform-mark':''}">${row.platformMark?row.link:'<span>📺 Stream</span>'}${row.community||''}<span class="week-plan-time"><b>${esc(row.from&&row.to?`${row.from} – ${row.to}`:row.from||(row.to?`jusqu’à ${row.to}`:'Horaire à définir'))}</b></span>${row.platformMark?'':row.link||''}</span></span>`).join(''):'<span class="calendar-stream-line"></span>';
+  const plan=`<span class="week-block-plan${streamRow?' has-stream':''}">${streamMarkup}<span class="calendar-race-line" title="${esc(full)}">${raceRows.length?`<span class="calendar-race-label">${isTraining(event)?'🏁 Entraînement':isSolo(event)&&!officialSolo?'🏁 Course':'🏁'}</span><span class="calendar-time-wide" data-departure-count="${raceRows.length}">${line}${raceRows.length>compact.length?`<span class="calendar-more">+${raceRows.length-compact.length}</span>`:''}</span><span class="calendar-time-narrow">${time(raceRows[0],false)}${raceRows.length>1?` <span class="calendar-more">+${raceRows.length-1}</span>`:''}</span>${weatherIcon(event,{rich})}`:''}</span></span>`;
   // On a computer (option P1): the race's times in the coloured band on top, the start big; the stream in its own
   // purple line with its link on the same line.
   const live=rows.find(row=>row.cls==='is-stream'),races=rows.filter(row=>row!==live),shown=races.length?races:[live];
@@ -295,7 +307,7 @@ export function block(item,now,{rich=false}={}){
     ${trackCard?enduranceArtwork(event,enduSim):`<span class="week-block-head"><span class="week-block-sim">${esc(sim)}</span>${mark||'<span class="week-badge">🏁</span>'}</span>`}
     <span class="week-block-body">
       <span class="calendar-card-top"><span class="calendar-card-identity">${community}<span class="calendar-card-type">${trackCard?enduranceCardIdentity(event,enduSim):esc(kindLine)}</span>${listEventType}${liveStatus}</span>${trackCard?enduranceCardDuration(event):''}</span>
-      <span class="calendar-card-main"><span class="week-block-title"><span class="week-block-name" title="${esc(event.name)}">${esc(event.name)}</span>
+      <span class="calendar-card-main"><span class="week-block-title"><span class="week-block-name${event.name.length>30?' is-long-title':''}" title="${esc(event.name)}">${esc(event.name)}</span>
       ${circuit?`<span class="week-block-circuit" title="${circuit}"><span class="week-circuit-short">${shortCircuit}</span></span>`:stream?`<span class="week-block-circuit">${esc([streamDetails(event).streamerName,streamDetails(event).activity].filter(Boolean).join(' · '))}</span>`:''}</span>
       <span class="calendar-card-detail">${categoryLine}${extra?`<span class="calendar-card-extra" title="${esc(extra)}">${esc(extra)}</span>`:''}</span>${richMeta}</span>
       <span class="week-endurance-schedule">${plan.plan}</span>
