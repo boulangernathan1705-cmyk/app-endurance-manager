@@ -1,3 +1,5 @@
+import {catalogForGame} from './catalog.mjs';
+
 const COMMONS = 'https://commons.wikimedia.org/wiki/Special:Redirect/file/';
 
 // Registre unique des cartes utilisées par Endurance Manager.
@@ -84,6 +86,7 @@ export const CIRCUIT_MAPS = Object.freeze({
 });
 
 export const CIRCUIT_MAP_ALIASES = Object.freeze({
+  ...Object.fromEntries(catalogForGame('lmu').circuits.filter(circuit=>circuit.assetId).map(circuit=>[circuit.id,circuit.assetId])),
   'iracing-barcelona':'barcelona',
   'iracing-long-beach':'long-beach',
   'iracing-cota':'cota',
