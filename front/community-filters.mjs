@@ -5,7 +5,8 @@ export function filterEventCommunities(event,chosen=[],communityId=''){
   if(!event?.official||!chosen.length)return event;
   const keep=item=>chosen.includes(entryCommunityId(item,communityId));
   return {...event,absences:(event.absences||[]).filter(keep),departures:(event.departures||[]).map(departure=>({...departure,
-    availability:(departure.availability||[]).filter(keep),crews:(departure.crews||[]).filter(keep)}))};
+    availability:(departure.availability||[]).filter(keep),crews:(departure.crews||[]).filter(keep),
+    ...(departure.calendarStreams?{calendarStreams:departure.calendarStreams.filter(keep)}:{})}))};
 }
 export function eventCommunities(event,communities=[],current=null){
   const present=new Map();
