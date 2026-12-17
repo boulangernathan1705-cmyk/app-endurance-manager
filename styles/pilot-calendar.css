@@ -313,7 +313,7 @@ html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-
   min-width:0;overflow:visible;font-size:12px;line-height:1.25;
 }
 html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card .calendar-race-label {flex:none;white-space:nowrap;}
-html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card .week-plan-row {display:inline-flex;align-items:baseline;gap:3px;min-width:0;max-width:100%;flex-wrap:wrap;}
+html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card .week-plan-row {display:inline-flex;justify-content:flex-start;align-items:center;gap:2px 5px;min-width:0;max-width:100%;flex-wrap:wrap;}
 html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card .week-plan-row b {font-size:12px;white-space:nowrap;}
 html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card .week-endurance-schedule .week-plan-row:not(.is-stream)::after {content:none;display:none;}
 html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card .week-stream-link {max-width:100%;white-space:normal;overflow-wrap:anywhere;}
@@ -360,9 +360,8 @@ html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-
 html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card :is(.calendar-category-count,.calendar-slot-count,.calendar-weather-label,.calendar-list-event-type,.calendar-list-meta,.calendar-list-crew-hint,.calendar-own-car) {display:none;}
 @media(min-width:761px) {
   html[data-game] #app .week-grid .week-block.calendar-universal-card {
-    --calendar-height:150px;--calendar-art:clamp(60px,28%,116px);
+    --calendar-height:150px;--calendar-art:clamp(52px,24%,112px);
   }
-  html[data-game] #app .week-grid .week-block.calendar-universal-card > .week-block-head {padding:4px 6px 4px 2px;}
   html[data-game] #app .week-grid .week-block.calendar-universal-card .week-plan-row b {
     font-size:14px;font-weight:850;font-variant-numeric:tabular-nums;color:var(--em-text-strong);
   }
@@ -370,7 +369,7 @@ html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-
     font-size:12px;color:inherit;
   }
   html[data-game] #app .tdz-agenda .week-block.calendar-universal-card {
-    --calendar-height:124px;--calendar-art:clamp(76px,20%,170px);--calendar-logo-max:104px;
+    --calendar-height:124px;--calendar-art:clamp(72px,19%,170px);--calendar-logo-max:104px;
     transition:border-color var(--em-motion-fast) var(--em-ease);
   }
   html[data-game] #app .tdz-agenda .week-block.calendar-universal-card:hover {
@@ -449,3 +448,8 @@ html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-
   html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card .calendar-card-categories .lmu-category-mark.is-logo-only {padding-inline:0;}
   html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card .week-block-facts {font-size:10px;}
 }
+
+.linked-streams-bar {display:grid;gap:var(--em-space-2);margin:0 0 var(--em-space-3);}
+.linked-stream-item {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--em-space-2);padding:var(--em-space-2) var(--em-space-3);border:1px solid color-mix(in srgb,var(--em-kind-stream) 40%,var(--em-border));border-radius:var(--em-radius-md);background:color-mix(in srgb,var(--em-kind-stream) 8%,var(--em-panel));font-size:var(--em-text-sm);}
+.linked-stream-item > span:first-child {display:inline-flex;flex-wrap:wrap;align-items:center;gap:var(--em-space-1);color:var(--em-text);}
+.linked-stream-actions {display:inline-flex;align-items:center;gap:var(--em-space-2);}
