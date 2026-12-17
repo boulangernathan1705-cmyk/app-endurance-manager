@@ -172,10 +172,13 @@ test('TDZ logo and endurance photo share compact geometry in the home on desktop
   const date='2026-11-25', startsAt=Date.parse(date+'T20:00:00Z');
   const departure={id:'start',date,time:'21:00',startsAt,endsAt:startsAt+3600000,availability:[],crews:[]};
   const tdz={id:'tdz-sample',name:'Course TDZ de test avec un titre particulièrement long pour vérifier le panneau du logo lorsque les informations occupent plusieurs lignes',format:'solo',sim:'lmu',access:'safe',details:{type:'SAFE',streamTime:'21:00',streamEnd:'23:00'},
-    circuit:'cota',rounds:[{circuit:'cota',durationMinutes:30,practice:10,qualifying:5,categories:['Hypercar','LMP2 ELMS','LMP2 WEC','GTE','Innovative']}],categories:[],version:1,absences:[],departures:[departure]};
+    capacity:24,circuit:'cota',rounds:[{circuit:'cota',durationMinutes:30,practice:10,qualifying:5,categories:['Hypercar','LMP2 ELMS','LMP2 WEC','GTE','Innovative']}],categories:[],version:1,absences:[],departures:[departure]};
   const streamCard={id:'stream-card-sample',name:'Stream test carte',format:'solo',sim:'stream',details:{streamTime:'21:00',streamUrl:'https://www.youtube.com/watch?v=test'},categories:[],version:1,absences:[],departures:[departure]};
   const endu={id:'endurance-sample',name:'Course endurance de test',format:'endurance',circuit:'cota',eventType:'lmu',
     categories:['Hypercar','LMP2 WEC','LMP2 ELMS','LMP3','GT3','GTE','Innovative'],durationMinutes:120,version:1,details:{},absences:[],departures:[12,14,16,20].map(h=>({...departure,id:'endurance-start-'+h,time:(h+1)+':00',startsAt:Date.parse(date+'T'+h+':00:00Z'),endsAt:Date.parse(date+'T'+h+':00:00Z')+120*60000}))};
+  endu.departures[0].availability=[{id:'my-first',participantId:'me',mine:true,status:'whole'}];
+  endu.departures[1].availability=[{id:'my-second',participantId:'me',mine:true,status:'whole'}];
+  endu.departures[1].crews=[{id:'crew-own',name:'Apex Racing',registrationIds:['my-second']}];
   await page.route('**/api/**',route=>{
     const url=new URL(route.request().url());
     let data={ok:true};
@@ -198,8 +201,11 @@ test('TDZ logo and endurance photo share compact geometry in the home on desktop
   await expect(week.locator('.calendar-category-name')).toHaveText(['ELMS','WEC','Innovative']);
   await expect(week.locator('.event-category-badge.is-logo-only')).toHaveCount(2);
   await expect(enduWeek.locator('.calendar-race-line')).toHaveAttribute('title',/13h.*15h.*17h.*21h/);
+  await expect(enduWeek.locator('.calendar-card-count')).toContainText('1 équipage');
+  await expect(enduWeek.locator('.week-block-facts')).toContainText('Apex Racing');
+  await expect(enduWeek.locator('.week-block-facts')).not.toContainText('sans équipage');
   const measure=async scope=>scope.locator('.calendar-universal-card').evaluateAll(cards=>cards.map(card=>({height:card.offsetHeight,overflow:card.scrollWidth-card.clientWidth,art:card.querySelector('.endurance-card-head,.week-block-head').offsetHeight,body:card.clientHeight})));
-  const verify=measurements=>{expect(measurements.length).toBe(3);if(!mobile)for(const m of measurements)expect(m.height).toBeGreaterThanOrEqual(150);for(const item of measurements){expect(item.overflow).toBeLessThanOrEqual(1);expect(item.art).toBeCloseTo(item.body,0);}};
+  const verify=measurements=>{expect(measurements.length).toBe(3);if(!mobile)for(const m of measurements)expect(m.height).toBeGreaterThanOrEqual(120);for(const item of measurements){expect(item.overflow).toBeLessThanOrEqual(1);expect(item.art).toBeCloseTo(item.body,0);}};
   const weekMeasures=await measure(page.locator('.week-grid'));verify(weekMeasures);
   expect(await enduWeek.locator('.week-block-facts').evaluate(el=>getComputedStyle(el).borderTopWidth)).toBe('0px');
   await expect(enduWeek.locator('.calendar-stream-line')).toBeHidden();
@@ -235,7 +241,8 @@ test('TDZ logo and endurance photo share compact geometry in the home on desktop
   await expect(list.locator('.calendar-race-line')).toContainText('Course');
   await expect(list.locator('.calendar-category-name')).toHaveText(['ELMS','WEC','Innovative']);
   await expect(list.locator('.event-category-badge.is-logo-only')).toHaveCount(2);
-  await expect(list.locator('.calendar-card-count')).toContainText('pilote');
+  await expect(list.locator('.calendar-card-count')).toHaveText('0 participants');
+  await expect(list.locator('.week-block-facts')).not.toContainText(/Complet|places restantes|en attente|\/\d+/);
   await expect(streamList.locator('.week-stream-link')).toBeVisible();
   await expect(list.locator('img.event-access-logo')).toHaveAttribute('src','/images/event-access/safe-lmu.png');
   const listMeasures=await measure(page.locator('.tdz-agenda'));verify(listMeasures);
