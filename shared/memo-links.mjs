@@ -33,7 +33,7 @@ const imageAliases = {
 };
 const trackImages = new Map(catalogForGame('lmu').circuits.filter(item => !item.random).flatMap(item =>
   [item.id,item.name,...(aliases[item.id] || []),...(imageAliases[item.id] || [])]
-    .map(name => [normal(name),'/images/endurance/lmu-pano/'+item.id+'.webp'])
+    .map(name => [normal(name),'/images/endurance/lmu-pano/'+(item.assetId||item.id)+'.webp'])
 ));
 export function memoTrackImage(track, game = 'lmu') {
   return game === 'lmu' ? trackImages.get(normal(track)) || '' : '';
