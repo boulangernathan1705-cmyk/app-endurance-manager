@@ -1,7 +1,7 @@
 import {shortCircuitName,calendarWeather,calendarOwnEntry} from '../calendar-card-labels.mjs';
 import {afterRaceBox,afterRaceCard,loadAfterRace} from './after-race.mjs';
 import {commitStaticHtml} from './static-render.mjs';
-import {fusedTdzHome,homeView,homeViewSwitch,homeWeekNav,homeFilters,homeFilterBar,selectHomeFilter,filterHomeEvents,homePriority,homeCreateMenu,homeAdvancedPanel,shortWeekRange} from './tdz-home-state.mjs';
+import {fusedTdzHome,homeView,homeViewSwitch,homeWeekNav,homeFilters,homeFilterBar,selectHomeFilter,filterHomeEvents,homePriority,homeCreateMenu,homeAdvancedPanel,shortWeekRange,hasActiveHomeFilters} from './tdz-home-state.mjs';
 import {timeAttackHomeCard} from './time-attack-preview.mjs';
 import {memoHref} from '../../shared/memo-links.mjs';
 import {enduranceArtwork, enduranceCardDuration, enduranceCardIdentity, enduranceSim, endurancePreviewClass, enduranceStartIcon} from '../endurance-card.mjs';
@@ -226,7 +226,7 @@ export function block(item,now){
       ${circuit?`<span class="week-block-circuit" title="${circuit}"><span class="week-circuit-short">${shortCircuit}</span></span>`:stream?`<span class="week-block-circuit">${esc([streamDetails(event).streamerName,streamDetails(event).activity].filter(Boolean).join(' · '))}</span>`:''}</span>
       <span class="calendar-card-detail">${categoryLine}${extra?`<span class="calendar-card-extra" title="${esc(extra)}">${esc(extra)}</span>`:''}</span></span>
       <span class="week-endurance-schedule">${plan.plan}</span>
-      ${facts||situation?`<span class="week-block-facts" title="${esc(facts)}"><span class="calendar-card-count"><svg class="calendar-count-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-3.87M15 3.13a4 4 0 0 1 0 7.75"/><circle cx="9" cy="7" r="4"/></svg>${esc(facts)}</span>${situation}</span>`:''}
+      ${facts||situation?`<span class="week-block-facts"${facts?` title="${esc(facts)}"`:''}>${facts?`<span class="calendar-card-count"><svg class="calendar-count-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-3.87M15 3.13a4 4 0 0 1 0 7.75"/><circle cx="9" cy="7" r="4"/></svg>${esc(facts)}</span>`:''}${situation}</span>`:''}
     </span>
   ${foreign||event.otherGame?'</a>':'</button>'}`;
 }
@@ -320,10 +320,11 @@ function nextBox(all,now){
   const go=`<a class="home-next-go" href="${esc(eventHref(event.otherGame||gameForEvent(event),event.id,{departureId:departure.id,crewId:crew?.id}))}">${crew?'Mon équipage':'Voir la course'} →</a>`;
   // Phone: one line (label, name, date, ›); the details open with the race (Nathan 2026-12-15).
   const compact=`<a class="home-next-compact" href="${esc(eventHref(event.otherGame||gameForEvent(event),event.id,{departureId:departure.id,crewId:crew?.id}))}"><span><small>${live?'En course':'Ta prochaine course'}</small><strong>${esc(event.name)}</strong><em>${esc(when(startsAt))} · ${esc(hour(startsAt))}</em></span><b aria-hidden="true">›</b></a>`;
+  const memo=state.combos && memoHref(event,crew?.car,crew?.id) ? `<a class="home-next-go" href="${esc(memoHref(event,crew?.car,crew?.id))}">Fiche mémo →</a>` : '';
   return `<aside class="home-next-box">${compact}<h2 class="home-next-label">${live?'En course':'Ta prochaine course'}</h2>
     <p class="home-next-name">${esc(event.name)}</p><p class="home-next-when">${esc(when(startsAt))} · ${esc(hour(startsAt))}</p>
     ${rows.length?`<dl class="home-next-rows">${rows.map(([key,value])=>`<div><dt>${esc(key)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>`:''}
-    ${go}${state.combos && memoHref(event,crew?.car,crew?.id) ? `<a class="home-next-go" href="${esc(memoHref(event,crew?.car,crew?.id))}">Fiche mémo →</a>` : ''}</aside>`;
+    <div class="home-next-actions">${go}${memo}</div></aside>`;
 }
 
 // « Équipages à former » (organisers): the starts where pilots wait for a crew or ask for one, and the way to the
@@ -372,12 +373,15 @@ export function renderWeek(message=''){
   const filters=FILTERS.filter(([key])=>key!=='event'||state.soloVisible)
     .map(([key,label])=>button('week-filter',`${key==='all'?'':'<i aria-hidden="true"></i>'}${label}`,`data-filter="${key}" aria-pressed="${key==='all'?!chosen.size:chosen.has(key)}"`,`event-filter-button week-filter is-${key}`)).join('');
   // Finished races remain visible in their original day, just like upcoming races.
-  const shown=days.map(day=>({...day,shown:day.items,soon:day.day===today?soonOf(day.items,now):'',weight:day.items.length?1:.5}));
+  const hasItems=days.some(day=>day.items.length);
+  const shown=days.map(day=>({...day,shown:day.items,soon:day.day===today?soonOf(day.items,now):'',weight:day.items.length?1:.3}));
   const columns=shown.map(day=>`<section class="week-day${day.day===today?' is-today':''}${day.day<today?' is-past':''}${day.items.length?'':' is-empty'}${day.shown.length>2?' is-busy':''}" aria-labelledby="week-day-${day.day}">
-      <h3 class="week-day-head" id="week-day-${day.day}"><span class="week-day-name">${esc(dayName.format(dateOf(day.day)))}</span><small>${esc(monthDay.format(dateOf(day.day)))}</small>${day.day===today?`<span class="week-today">Aujourd’hui${day.soon?`<span class="week-soon"> · ${esc(day.soon)}</span>`:''}</span>`:''}</h3>
+      <h3 class="week-day-head" id="week-day-${day.day}"><span class="week-day-top"><span class="week-day-name">${esc(dayName.format(dateOf(day.day)))}</span>${day.shown.length>1?`<span class="week-day-count" aria-label="${day.shown.length} courses">${day.shown.length}</span>`:''}</span><span class="week-day-sub"><small>${esc(monthDay.format(dateOf(day.day)))}</small>${day.day===today?`<span class="week-today">Aujourd’hui${day.soon?`<span class="week-soon"> · ${esc(day.soon)}</span>`:''}</span>`:''}</span></h3>
       <div class="week-day-list">${day.shown.map(item=>afterRaceCard(item.event,block(item,now))).join('')}${day.items.length?'':'<p class="week-empty">—</p>'}</div>
     </section>`).join('');
-  const widths=shown.map(day=>`minmax(${day.items.length?0:72}px,${day.weight}fr)`).join(' ');
+  const widths=shown.map(day=>`minmax(${day.items.length?0:76}px,${hasItems?day.weight:1}fr)`).join(' ');
+  const filteredQuiet=!hasItems&&(tdz?hasActiveHomeFilters():chosen.size>0);
+  const quietBanner=hasItems?'':`<p class="week-quiet-banner" role="status"><span>${filteredQuiet?'Aucune course ne correspond aux filtres cette semaine.':'Aucune course prévue cette semaine.'}</span>${filteredQuiet?button('week-reset-filters','Effacer les filtres','','secondary-button'):button('week','Semaine suivante →','data-offset="1"','secondary-button')}</p>`;
   const name=String(state.user?.name||'').trim().split(/\s+/)[0],side=nextBox(all,now)+timeAttackHomeCard()+crewsBox()+afterRaceBox(),box=side?`<div class="home-side">${side}</div>`:'';
   // Admins create an event or announce a stream from here too (Nathan 2026-11-01), as on the events page.
   const create=homeCreateMenu();
@@ -389,7 +393,8 @@ export function renderWeek(message=''){
     ${message?`<p class="creation-success" role="status">${esc(message)}</p>`:''}<div class="home-layout${box?'':' is-full'}">
       <section class="home-week" aria-label="${esc(weekLabel)}">
         ${fusedTdzHome()?homeFilterBar()+homeAdvancedPanel():`<div class="event-filter week-filters" role="group" aria-label="Filtrer la semaine">${filters}</div>`}
-        <div class="week-grid${days.some(day=>day.items.length)?'':' is-quiet'}" style="--week-columns:${widths}">${columns}</div>
+        <div class="week-grid${hasItems?'':' is-quiet'}" style="--week-columns:${widths}">${columns}</div>
+        ${quietBanner}
       ${pendingBlock}</section>
       ${box}
     </div>`,JSON.stringify([state.access,state.user?.id,state.community?.id]),{regions:'.week-day,.home-side > *,.tdz-agenda-pending',shell:'.week-grid',rebuildOnShellChange:true});

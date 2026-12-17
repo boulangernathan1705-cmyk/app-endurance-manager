@@ -1,5 +1,5 @@
 import {renderTimeAttack} from './time-attack-preview.mjs';
-import {fusedTdzHome,setHomeView,resetHomeDate,toggleHomeAdvanced,resetHomeAdvanced} from './tdz-home-state.mjs';
+import {fusedTdzHome,setHomeView,resetHomeDate,toggleHomeAdvanced,resetHomeAdvanced,clearAllHomeFilters} from './tdz-home-state.mjs';
 import {renderTdzCalendar} from './home-view.mjs';
 import {entryCommunities,ensureTimeAttackFresh,foreignSite,siteEventHref} from './core.mjs';
 import {submitRallyEvent} from './rally-form.mjs';
@@ -305,6 +305,7 @@ async function perform(action,target){
     // « Semaine »: from the bar, this week; its arrows move a week back or forward.
     case 'week': if(target.dataset.offset===undefined){resetHomeDate();renderWeek();break;} state.weekOffset=target.dataset.offset==='0'?0:(Number(state.weekOffset)||0)+Number(target.dataset.offset);renderWeek();break;
     case 'week-filter': toggleWeekFilter(target.dataset.filter||'all');renderWeek();break;
+    case 'week-reset-filters': if(fusedTdzHome())clearAllHomeFilters();else toggleWeekFilter('all');renderWeek();break;
     // « Équipages » (organisers): the page, on a start when the race page's « Former les équipages » leads there.
     case 'crews-page': await load();renderNav();if(target.dataset.departure&&target.dataset.game&&target.dataset.game!==activeGame){location.href=`/${target.dataset.game}/#equipages=${target.dataset.departure}`;break;}renderCrewsPage(target.dataset.departure||'');break;
     case 'crews-view': case 'crews-sim': case 'crews-category': case 'crews-see': case 'crew-request-refuse': if(await crewsAction(action,target)==='refresh')await refreshAfterSave('Demande refusée. Le pilote est prévenu.');break;

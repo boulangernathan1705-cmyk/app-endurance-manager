@@ -217,6 +217,10 @@ html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-
   background:linear-gradient(145deg,color-mix(in srgb,var(--kind) 25%,var(--em-panel)),var(--em-panel));
   clip-path:var(--em-compact-race-shape);
 }
+html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card:not(.is-endurance) > .week-block-head::after {
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:var(--kind);clip-path:var(--em-compact-race-divider);
+}
 html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card:not(.is-endurance)::before,
 html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card:not(.is-endurance)::after {display:none;}
 html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card .week-block-logo {width:100%;height:auto;max-height:80px;aspect-ratio:1;display:grid;place-items:center;}
@@ -326,7 +330,13 @@ html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-
 
 @media(min-width:761px) {
   html[data-game] #app .week-grid .week-block.calendar-universal-card {
-    --calendar-height:150px;--calendar-art:clamp(32px,24%,112px);
+    --calendar-height:150px;--calendar-art:clamp(52px,24%,112px);
+  }
+  html[data-game] #app .week-grid .week-block.calendar-universal-card .week-plan-row b {
+    font-size:13.5px;font-weight:850;font-variant-numeric:tabular-nums;color:var(--em-text-strong);
+  }
+  html[data-game] #app .week-grid .week-block.calendar-universal-card .week-plan-row.is-stream b {
+    font-size:12px;color:inherit;
   }
   html[data-game] #app .tdz-agenda .week-block.calendar-universal-card {
     --calendar-height:120px;--calendar-art:clamp(72px,19%,170px);
@@ -356,6 +366,7 @@ html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-
   html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card .week-block-body {gap:5px;padding:7px 5px 7px 4px;}
   html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card .week-block-name {font-size:13px;}
   html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card .week-block-circuit {font-size:11px;}
+  html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card .week-plan-row b {font-size:12.5px;}
   html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card .calendar-card-top .community-tag {font-size:9px;}
   html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card .calendar-card-top .community-tag.has-logo {width:16px;height:16px;}
   html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card .calendar-card-type {font-size:10px;}
