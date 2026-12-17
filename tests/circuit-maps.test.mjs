@@ -4,10 +4,17 @@ import {readFileSync} from 'node:fs';
 import {GAME_CATALOGS} from '../shared/catalog.mjs';
 import {circuitMapConfig} from '../shared/circuit-maps.mjs';
 
-test('every LMU circuit has a map and a credit line', () => {
+// Alternate geometries without a verified dedicated map must show the neutral placeholder.
+const LMU_WITHOUT_MAP = new Set(['bahrain-endurance','bahrain-outer','bahrain-paddock','cota-national','fuji-classic','le-mans-mulsanne','monza-curva-grande','paul-ricard-1a','paul-ricard-1a-v2-short','paul-ricard-3a','sebring-school','silverstone-national','silverstone-international']);
+
+test('every mapped LMU circuit has a map and a credit line; unverified layouts have no misleading map', () => {
   const credits = readFileSync(new URL('../circuit-credits.html', import.meta.url), 'utf8');
   for (const circuit of GAME_CATALOGS.lmu.circuits.filter(item => !item.random)) {
     const map = circuitMapConfig(circuit.id);
+    if (LMU_WITHOUT_MAP.has(circuit.id)) {
+      assert.equal(map,null,`${circuit.id} must not use a different racing route`);
+      continue;
+    }
     assert.ok(map, `${circuit.id} has no map`);
     assert.ok(credits.includes(`File:${map.file.replaceAll(' ', '_')}`.replace(/[^\x00-\x7F]/g, c => encodeURIComponent(c))), `${map.file} is not credited`);
   }

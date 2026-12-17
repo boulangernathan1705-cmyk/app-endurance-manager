@@ -1,5 +1,3 @@
-import {catalogForGame} from './catalog.mjs';
-
 const COMMONS = 'https://commons.wikimedia.org/wiki/Special:Redirect/file/';
 
 // Registre unique des cartes utilisées par Endurance Manager.
@@ -86,7 +84,12 @@ export const CIRCUIT_MAPS = Object.freeze({
 });
 
 export const CIRCUIT_MAP_ALIASES = Object.freeze({
-  ...Object.fromEntries(catalogForGame('lmu').circuits.filter(circuit=>circuit.assetId).map(circuit=>[circuit.id,circuit.assetId])),
+  // Share a map only for configurations that keep the same racing route.
+  'imola-elms':'imola',
+  'portimao-elms':'portimao',
+  'spa-endurance':'spa',
+  'spa-elms':'spa',
+  'silverstone-wec':'silverstone',
   'iracing-barcelona':'barcelona',
   'iracing-long-beach':'long-beach',
   'iracing-cota':'cota',
