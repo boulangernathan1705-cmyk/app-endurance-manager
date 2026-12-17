@@ -136,3 +136,51 @@ test('the home of an organiser signed up nowhere',async({page})=>{
  await page.locator('.home-create [data-action="create"]').click();
  await expect(page.locator('form.event-creation')).toBeVisible();
 });
+
+test('desktop weekly calendar aligns day headers, keeps arrows stable, handles empty weeks and balances home-side actions',async({page})=>{
+ await page.setViewportSize({width:1440,height:1000});
+ const now=Date.parse('2030-11-06T09:00:00Z'),sat=Date.parse('2030-11-09T14:00:00Z');
+ await page.clock.setFixedTime(now);
+ const reg={id:'reg-1',participantId:'pilot',name:'Nathan',mine:true,category:'Hypercar',status:'whole',cars:[],carAny:true};
+ const spa={id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',name:'6h de Spa',format:'endurance',eventType:'private',categories:['Hypercar','GT3'],circuit:'spa',durationMinutes:360,durationHours:6,version:1,
+  departures:[{id:'spa-d',date:'2030-11-09',time:'15:00',startsAt:sat,availability:[reg],crews:[{id:'crew',name:'Apex Racing',category:'Hypercar',registrationIds:['reg-1']}]}]};
+ const req={id:'cccccccc-cccc-4ccc-8ccc-cccccccccccc',eventId:spa.id,departureId:'spa-d',game:'lmu',name:'Les Tortues',category:'GT3',car:'',registrationIds:['reg-1'],requester:'Jules',mine:false,createdAt:now/1000-600};
+ await page.route('**/api/**',route=>{
+  const url=new URL(route.request().url()),path=url.pathname;let data={ok:true};
+  if(path==='/api/session')data={user:{id:'111111111111111111',name:'Nathan',communityIntroSeen:true},access:'member',permissions:['access','endurance','crews'],community:{id:'test',slug:'test',name:'Test',appearance:{}},communities:[]};
+  else if(['/api/races','/api/events'].includes(path))data={events:url.searchParams.get('game')==='iracing'?[]:[spa]};
+  else if(path==='/api/participants')data={participants:[]};
+  else if(path==='/api/crew-requests')data={requests:[req]};
+  else if(path.includes('/notifications'))data={notifications:[],unread:0};
+  return route.fulfill({contentType:'application/json',body:JSON.stringify(data)});
+ });
+ await page.addInitScript(()=>localStorage.setItem('endurance_manager_locale','fr'));
+ await page.goto('/lmu/#accueil');
+ await expect(page.locator('.week-block')).toHaveCount(1);
+ // All seven day headings stay aligned at the exact same height (no Today float wrap).
+ const headHeights=await page.locator('.week-day-head').evaluateAll(els=>els.map(el=>el.getBoundingClientRect().height));
+ expect(Math.max(...headHeights)-Math.min(...headHeights)).toBeLessThanOrEqual(1);
+ // Busy day lists expand naturally without the legacy 452px scroll cap.
+ expect(await page.locator('.week-day-list').first().evaluate(el=>getComputedStyle(el).maxHeight)).toBe('none');
+ // Below 1815px, side cards share the same height and keep natural-width action buttons.
+ const [nextBox,crewsBox,crewsBtn]=await Promise.all([page.locator('.home-next-box').boundingBox(),page.locator('.home-crews-box').boundingBox(),page.locator('.home-crews-box .home-next-go').boundingBox()]);
+ expect(Math.abs(nextBox.height-crewsBox.height)).toBeLessThanOrEqual(1);
+ expect(crewsBtn.width).toBeLessThan(crewsBox.width*0.6);
+ // Stepping to the next week must not shift the next-week arrow horizontally.
+ const nextStep=page.getByRole('button',{name:'Semaine suivante'});
+ const beforeStep=await nextStep.boundingBox();
+ await nextStep.click();
+ await expect(page.locator('.week-back')).toBeVisible();
+ const afterStep=await nextStep.boundingBox();
+ expect(Math.abs(afterStep.x-beforeStep.x)).toBeLessThanOrEqual(1);
+ // Empty week shows the desktop quiet banner with a direct action.
+ await expect(page.locator('.week-quiet-banner')).toContainText('Aucune course prévue cette semaine.');
+ await page.locator('.week-back').click();
+ // Filtering out all races shows the reset-filters banner and restores the week on click.
+ await page.locator('[data-action="week-filter"][data-filter="iracing"]').click();
+ await expect(page.locator('.week-block')).toHaveCount(0);
+ await expect(page.locator('.week-quiet-banner')).toContainText('Aucune course ne correspond aux filtres');
+ await page.locator('.week-quiet-banner [data-action="week-reset-filters"]').click();
+ await expect(page.locator('.week-block')).toHaveCount(1);
+});
+
