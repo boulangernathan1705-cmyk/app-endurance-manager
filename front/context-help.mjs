@@ -1,5 +1,4 @@
 import {getLocale} from './i18n.mjs';
-import {contextHelp} from './context-help-content.mjs';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 
@@ -7,7 +6,11 @@ export function helpContext(topic, permissions = []) {
   return `<span hidden data-help-topic="${esc(topic)}" data-help-permissions="${esc(JSON.stringify(permissions))}"></span>`;
 }
 
-let launcher = null, observer = null, scheduled = false, sessionPermissions = [];
+let launcher = null, observer = null, scheduled = false, opening = false, sessionPermissions = [], contentModule = null;
+
+function loadContextHelp() {
+  return contentModule || (contentModule = import('./context-help-content.mjs').catch(error => { contentModule = null; throw error; }));
+}
 
 function currentContext() {
   const markers = [...document.querySelectorAll('[data-help-topic]')].filter(marker =>
@@ -39,10 +42,9 @@ function syncLauncher() {
   if (!launcher || document.querySelector('dialog.context-help-dialog')) return;
   const {topic, permissions, workspace} = currentContext();
   const label = getLocale() === 'en' ? 'Help' : 'Aide';
-  const help = contextHelp(topic, permissions, getLocale()) || contextHelp('general', permissions, getLocale());
   launcher.dataset.contextHelp = topic;
   launcher.dataset.helpPermissions = JSON.stringify(permissions);
-  launcher.setAttribute('aria-label', `${label} : ${help[0]}`);
+  launcher.setAttribute('aria-label', label);
   launcher.title = label;
   // One DOM button, next to the bell on every page. In a full-screen workspace it
   // moves into its header, so it remains reachable without closing the form.
@@ -76,12 +78,23 @@ export function installContextHelp(session = null) {
 }
 
 // Native modal: isolates keyboard/focus from the registration form underneath, which stays untouched.
-export function openContextHelp(trigger) {
+export async function openContextHelp(trigger) {
+  if (opening || document.querySelector('dialog.context-help-dialog')) return;
+  opening = true;
+  let contextHelp;
+  try {
+    ({contextHelp} = await loadContextHelp());
+  } catch (error) {
+    console.warn('Context help unavailable', error);
+    return;
+  } finally {
+    opening = false;
+  }
   if (document.querySelector('dialog.context-help-dialog')) return;
   let permissions = [];
   try { permissions = JSON.parse(trigger.dataset.helpPermissions || '[]'); } catch {}
   if (!Array.isArray(permissions)) permissions = [];
-  const help = contextHelp(trigger.dataset.contextHelp, permissions, getLocale());
+  const help = contextHelp(trigger.dataset.contextHelp, permissions, getLocale()) || contextHelp('general', permissions, getLocale());
   if (!help) return;
   const closeLabel = getLocale() === 'en' ? 'Close help' : 'Fermer l’aide';
   const dialog = document.createElement('dialog');

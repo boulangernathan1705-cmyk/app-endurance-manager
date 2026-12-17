@@ -81,7 +81,7 @@ export async function applyRoute(route,message=''){
     await ensureTimeAttackFresh();views.renderHome(message||'Cette course n’est plus disponible.');
     return;
   }
-  if(route.page==='new-endurance'&&state.access==='member'&&can('create_race')){history.replaceState(null,'',`/${activeGame}/${location.search}${WEEK_HASH}`);state.listFormat='endurance';views.renderEventForm();return;}
+  if(route.page==='new-endurance'&&state.access==='member'&&can('create_race')){history.replaceState(null,'',`/${activeGame}/${location.search}${WEEK_HASH}`);state.listFormat='endurance';await views.renderEventForm();return;}
   if(route.page==='time-attack'){if(state.timeAttackPreview){views.renderTimeAttack();return;}views.renderHome(message);return;}
   if(route.page==='my-entries'){views.renderMyEntries();return;}
   if(route.page==='reviews'&&state.access==='member'&&state.eventReviews){views.renderReviewsPage();return;}

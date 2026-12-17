@@ -3,20 +3,24 @@ import {parisMonth} from '../../shared/season.mjs';
 import {fusedTdzHome,setHomeView,resetHomeDate,toggleHomeAdvanced,resetHomeAdvanced,clearAllHomeFilters} from './tdz-home-state.mjs';
 import {renderTdzCalendar} from './home-view.mjs';
 import {entryCommunities,ensureTimeAttackFresh,foreignSite,siteEventHref} from './core.mjs';
-import {submitRallyEvent} from './rally-form.mjs';
-import {renderStreamForm,submitStreamEvent} from './stream-form.mjs';
 import {app,state,api,load,loadArchive,showError,countdown,CARS,inCommunity,can,activeGame} from './core.mjs';
 import {renderNav,renderHome,setCalendarView,toggleRaceFilter,resetRaceFilters,simChosen,openSimChooser} from './home-view.mjs';
 import {renderEvent,togglePlanningCommunity} from './event-view.mjs';
 import {showPlanningDay,scrollPlanning,goToDeparture,setPlanningSpan,toggleQuickMenu} from './planning.mjs';
-import {renderEventForm,departureFields,updateRemoveButtons,goToEventStep,formDurationMinutes,bulkPreview,shiftBulkWeek} from './event-form.mjs';
 import {renderMyEntries} from './entries-view.mjs';
 import {renderReviewsPage} from './after-race.mjs';
 import {renderWeek,toggleWeekFilter,otherGameEvent} from './week-view.mjs';
 import {renderCrewsPage,crewsAction} from './crews-page.mjs';
 import {openCrewRequest,cancelCrewRequest} from './crew-request.mjs';
-import {submitSoloEvent} from './solo-form.mjs';
 import {readRaceInfo} from './race-info.mjs';
+
+// Organiser forms are loaded on demand so regular pilots do not download them on calendar load.
+let eventFormMod=null,soloFormMod=null,streamFormMod=null,rallyFormMod=null;
+const loadEventForm=()=>eventFormMod||(eventFormMod=import('./event-form.mjs').catch(error=>{eventFormMod=null;throw error;}));
+const loadSoloForm=()=>soloFormMod||(soloFormMod=import('./solo-form.mjs').catch(error=>{soloFormMod=null;throw error;}));
+const loadStreamForm=()=>streamFormMod||(streamFormMod=import('./stream-form.mjs').catch(error=>{streamFormMod=null;throw error;}));
+const loadRallyForm=()=>rallyFormMod||(rallyFormMod=import('./rally-form.mjs').catch(error=>{rallyFormMod=null;throw error;}));
+const renderEventFormLazy=async(...args)=>(await loadEventForm()).renderEventForm(...args);
 import {refresh,refreshAfterSave} from './refresh.mjs';
 import {confirmMakeOfficial} from './make-official.mjs';
 import {draftFor,registrationDraft,ownRegistrations,rerenderRegistrationSection,submitRegistration,registrationStep,lastRegistrationStep,canEnterInOneClick,enterInOneClick,enterRound,editRound,skipRound} from './registration.mjs';
@@ -103,6 +107,7 @@ function advanceRegistration(event,departure,from,to=from+1){
 }
 
 async function submitEvent(form){
+  const {formDurationMinutes}=await loadEventForm();
   const data={name:form.elements.eventName.value.trim(),durationMinutes:formDurationMinutes(form),...(form.elements.eventDriverChange?{driverChangeRequired:form.elements.eventDriverChange.checked}:{}),eventType:form.elements.eventType.value,circuit:form.elements.eventCircuit.value,schedulePending:form.elements.eventSchedulePending.checked,details:readRaceInfo(form),categories:[...form.querySelectorAll('[name="eventCategory"]:checked')].map(input=>input.value),departures:[...form.querySelectorAll('.departure-field')].map(row=>({id:row.dataset.id||undefined,date:row.querySelector('[name="date"]').value,time:row.querySelector('[name="time"]').value,tbd:row.dataset.tbd==='true'})),version:state.editingEvent?.version,...(!state.editingEvent&&form.elements.eventOfficial?.checked?{official:true}:{})};
   if(!data.categories.length)throw Error('Sélectionne au moins une catégorie.'); if(!data.circuit)throw Error('Sélectionne le circuit de la course.');
   const editing=!!state.editingEvent; const result=await api(editing?`/api/races/${state.editingEvent.id}`:'/api/races',editing?'PATCH':'POST',data);
@@ -217,7 +222,7 @@ async function perform(action,target){
       state.registrationOpen.add(departure.id);rerenderRegistrationSection(event,departure,'',renderEvent);break;
     }
     case 'registration-step': { const departure=event.departures.find(item=>item.id===target.dataset.departure); goToRegistrationStep(event,departure,target); break; }
-    case 'event-step': goToEventStep(target.closest('form'),target.dataset.step); break;
+    case 'event-step': (await loadEventForm()).goToEventStep(target.closest('form'),target.dataset.step); break;
     case 'close-registration': if(state.pendingCrewJoin?.departureId===target.dataset.departure)state.pendingCrewJoin=null;state.registrationOpen.delete(target.dataset.departure); renderEvent(); break;
     case 'new-registration': {
       state.pendingCrewJoin=null;state.selectedDepartureId=target.dataset.departure; const departure=event.departures.find(item=>item.id===target.dataset.departure); const categoryMode=target.dataset.mode==='category'; const existing=departure.availability.find(reg=>reg.id===target.dataset.registration)||ownRegistrations(departure)[0];
@@ -278,13 +283,14 @@ async function perform(action,target){
       await refreshAfterSave(result.disabled?'La synchronisation iRacing est désactivée.':result.partial?'Calendrier iRacing partiellement mis à jour.':parts.length?`Calendrier iRacing mis à jour : ${parts.join(', ')}.`:'Calendrier iRacing déjà à jour.');
       break;
     }
-    case 'create-endurance': {const game=target.dataset.game;if(!can('create_race')||!['lmu','iracing'].includes(game))break;if(game!==activeGame){location.href=`/${game}/#nouvelle-endurance`;break;}state.listFormat='endurance';renderEventForm();break;}
-    case 'create': if(target.dataset.format)state.listFormat=target.dataset.format; renderEventForm(); break;
-    case 'create-stream': if(!can('create_race'))throw Error('Tu n’as pas l’autorisation d’annoncer un stream.'); state.listFormat='solo'; renderStreamForm(); break;
-    case 'edit-event': { const {details}=await api(`/api/events/${event.id}/edit-details`);renderEventForm({...event,details},{focusPassword:target.hasAttribute('data-focus-password')});break; }
+    case 'create-endurance': {const game=target.dataset.game;if(!can('create_race')||!['lmu','iracing'].includes(game))break;if(game!==activeGame){location.href=`/${game}/#nouvelle-endurance`;break;}state.listFormat='endurance';await renderEventFormLazy();break;}
+    case 'create': if(target.dataset.format)state.listFormat=target.dataset.format; await renderEventFormLazy(); break;
+    case 'create-stream': if(!can('create_race'))throw Error('Tu n’as pas l’autorisation d’annoncer un stream.'); state.listFormat='solo'; (await loadStreamForm()).renderStreamForm(); break;
+    case 'edit-event': { const {details}=await api(`/api/events/${event.id}/edit-details`);await renderEventFormLazy({...event,details},{focusPassword:target.hasAttribute('data-focus-password')});break; }
     case 'close-form': { const edited=state.events.find(item=>item.id===target.dataset.id); if(edited){state.currentEventId=edited.id;renderEvent();}else renderHome(); break; }
-    case 'add-departure': if(app.querySelectorAll('.departure-field').length>=30)throw Error('Maximum 30 départs par événement.');{const rows=document.querySelectorAll('#departureFields .departure-field'),last=rows[rows.length-1];/* A new start copies the previous start's date and time: several starts often share a day. */document.getElementById('departureFields').insertAdjacentHTML('beforeend',departureFields(last?{date:last.querySelector('[name="date"]').value,time:last.querySelector('[name="time"]').value}:{}));/* Real times added next to the common start: they are no longer "à confirmer". */const pending=target.closest('form')?.elements.eventSchedulePending;if(pending?.checked&&document.querySelector('#departureFields [data-tbd="true"]'))pending.checked=false;}updateRemoveButtons();break;
+    case 'add-departure': {const {departureFields,updateRemoveButtons}=await loadEventForm();if(app.querySelectorAll('.departure-field').length>=30)throw Error('Maximum 30 départs par événement.');{const rows=document.querySelectorAll('#departureFields .departure-field'),last=rows[rows.length-1];/* A new start copies the previous start's date and time: several starts often share a day. */document.getElementById('departureFields').insertAdjacentHTML('beforeend',departureFields(last?{date:last.querySelector('[name="date"]').value,time:last.querySelector('[name="time"]').value}:{}));/* Real times added next to the common start: they are no longer "à confirmer". */const pending=target.closest('form')?.elements.eventSchedulePending;if(pending?.checked&&document.querySelector('#departureFields [data-tbd="true"]'))pending.checked=false;}updateRemoveButtons();break;}
     case 'bulk-departures': {
+      const {bulkPreview,departureFields,updateRemoveButtons}=await loadEventForm();
       const form=target.closest('form'),starts=bulkPreview(form),list=document.getElementById('departureFields');
       if(!starts.length)throw Error('Coche au moins un jour et une heure de départ.');
       // Empty starts (no date yet) are replaced; the others are kept.
@@ -301,8 +307,8 @@ async function perform(action,target){
     case 'planning-span': setPlanningSpan(target);break;
     case 'quick-menu': toggleQuickMenu(target);break;
     case 'goto-departure': goToDeparture(target.dataset.departure);break;
-    case 'bulk-week': shiftBulkWeek(target.closest('[data-bulk-departures]'),Number(target.dataset.shift));break;
-    case 'remove-departure': if(app.querySelectorAll('.departure-field').length>1)target.closest('.departure-field').remove();updateRemoveButtons();break;
+    case 'bulk-week': (await loadEventForm()).shiftBulkWeek(target.closest('[data-bulk-departures]'),Number(target.dataset.shift));break;
+    case 'remove-departure': if(app.querySelectorAll('.departure-field').length>1)target.closest('.departure-field').remove();(await loadEventForm()).updateRemoveButtons();break;
     case 'delete-event': if(!confirm(`Supprimer « ${event.name} » et toutes ses inscriptions ? Cette suppression est définitive.${inCommunity()}`))return;await api(`/api/races/${event.id}`,'DELETE',{version:event.version});state.page='home';await refreshAfterSave('Événement supprimé.');break;
     case 'my-entries': await load();renderNav();renderMyEntries();break;
     // « Semaine »: from the bar, this week; its arrows move a week back or forward.
@@ -367,12 +373,12 @@ const CLOSERS=new Set(['close-registration','close-form','dismiss-error']);
 let opener=null;
 const locate=target=>['action','departure','id','round','mode'].map(key=>target.dataset[key]!==undefined?`[data-${key}="${CSS.escape(target.dataset[key])}"]`:'').join('');
 function restoreFocus(){const selector=opener;opener=null;if(!selector)return;requestAnimationFrame(()=>{const back=document.querySelector(selector);if(back&&!back.closest('[hidden]'))back.focus({preventScroll:false});});}
-document.addEventListener('click',async event=>{const target=event.target.closest?.('[data-action]');if(!target||target.disabled)return;if(target.dataset.action==='edit-crew')return;event.preventDefault();if(state.busy&&target.dataset.action!=='dismiss-error')return;const action=target.dataset.action;if(!CLOSERS.has(action)&&!target.closest('[role="dialog"],[role="alertdialog"],.form-sheet'))opener=locate(target);state.busy=true;target.disabled=true;try{await perform(action,target);if(CLOSERS.has(action))restoreFocus();}catch(error){showError(error);}finally{state.busy=false;if(target.isConnected)target.disabled=false;updateRemoveButtons();}});
+document.addEventListener('click',async event=>{const target=event.target.closest?.('[data-action]');if(!target||target.disabled)return;if(target.dataset.action==='edit-crew')return;event.preventDefault();if(state.busy&&target.dataset.action!=='dismiss-error')return;const action=target.dataset.action;if(!CLOSERS.has(action)&&!target.closest('[role="dialog"],[role="alertdialog"],.form-sheet'))opener=locate(target);state.busy=true;target.disabled=true;try{await perform(action,target);if(CLOSERS.has(action))restoreFocus();}catch(error){showError(error);}finally{state.busy=false;if(target.isConnected)target.disabled=false;if(document.getElementById('departureFields'))void loadEventForm().then(mod=>mod.updateRemoveButtons());}});
 // The organisers' season (EVENT TDZ calendar): its first month and length.
 document.addEventListener('submit',async event=>{const form=event.target;if(!form.matches?.('[data-season-form]'))return;event.preventDefault();if(state.busy)return;state.busy=true;
   try{state.tdzSeason=await api('/api/community/season','PUT',{start:form.elements.seasonStart.value,months:Number(form.elements.seasonMonths.value),version:state.tdzSeason?.version||0});state.calendarSeasonOpen=false;state.calendarShift=0;state.calendarMonth=null;if(fusedTdzHome()&&state.page==='week')renderTdzCalendar('Saison enregistrée.');else renderHome('Saison enregistrée.');}
   catch(error){showError(error);}finally{state.busy=false;}});
-document.addEventListener('submit',async event=>{const form=event.target;if(!form.dataset.kind)return;event.preventDefault();if(state.busy)return;state.busy=true;const submit=form.querySelector('[type="submit"]');if(submit)submit.disabled=true;try{if(form.dataset.kind==='event')await submitEvent(form);else if(form.dataset.kind==='rally-event')await submitRallyEvent(form);else if(form.dataset.kind==='stream-event')await submitStreamEvent(form);else if(form.dataset.kind==='solo-event')await submitSoloEvent(form);else if(form.dataset.kind==='registration'){const departureId=form.dataset.departure;const result=await submitRegistration(form,api);if(!(await finishPendingCrewJoin(departureId,result.id)))await refreshAfterSave(result.notice||'Inscription enregistrée.');}}catch(error){showError(error);}finally{state.busy=false;if(submit?.isConnected)submit.disabled=false;}});
+document.addEventListener('submit',async event=>{const form=event.target;if(!form.dataset.kind)return;event.preventDefault();if(state.busy)return;state.busy=true;const submit=form.querySelector('[type="submit"]');if(submit)submit.disabled=true;try{if(form.dataset.kind==='event')await submitEvent(form);else if(form.dataset.kind==='rally-event')await (await loadRallyForm()).submitRallyEvent(form);else if(form.dataset.kind==='stream-event')await (await loadStreamForm()).submitStreamEvent(form);else if(form.dataset.kind==='solo-event')await (await loadSoloForm()).submitSoloEvent(form);else if(form.dataset.kind==='registration'){const departureId=form.dataset.departure;const result=await submitRegistration(form,api);if(!(await finishPendingCrewJoin(departureId,result.id)))await refreshAfterSave(result.notice||'Inscription enregistrée.');}}catch(error){showError(error);}finally{state.busy=false;if(submit?.isConnected)submit.disabled=false;}});
 document.addEventListener('error',event=>{const image=event.target;if(image instanceof HTMLImageElement&&image.matches('.circuit-visual img'))image.remove();},true);
 setInterval(()=>document.querySelectorAll('[data-countdown]').forEach(element=>{element.textContent=countdown(Number(element.dataset.countdown));}),1000);
 
@@ -398,7 +404,7 @@ async function focusEventTarget(event,departure,route){
 }
 
 async function start(){
-  try{const authError=new URLSearchParams(location.search).get('auth');if(authError){history.replaceState(null,'',location.pathname);state.flash='La connexion Discord n’a pas abouti. Tu peux réessayer.';}await load();renderNav();installRouter({renderReviewsPage,renderHome,renderEvent,renderMyEntries,renderWeek,renderCrewsPage,renderTimeAttack,renderEventForm,focusEventTarget});await applyRoute(routeFromLocation(),state.flash);installAutoRefresh(refresh);}catch(error){app.innerHTML='<h1 class="page-title">ENDURANCE MANAGER</h1>';showError(error);}
+  try{const authError=new URLSearchParams(location.search).get('auth');if(authError){history.replaceState(null,'',location.pathname);state.flash='La connexion Discord n’a pas abouti. Tu peux réessayer.';}await load();renderNav();installRouter({renderReviewsPage,renderHome,renderEvent,renderMyEntries,renderWeek,renderCrewsPage,renderTimeAttack,renderEventForm:renderEventFormLazy,focusEventTarget});await applyRoute(routeFromLocation(),state.flash);installAutoRefresh(refresh);}catch(error){app.innerHTML='<h1 class="page-title">ENDURANCE MANAGER</h1>';showError(error);}
 }
 start();
 

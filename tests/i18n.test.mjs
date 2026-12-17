@@ -53,11 +53,15 @@ test('la locale anglaise utilise un format britannique cohérent avec les heures
   assert.equal(localeTag('fr'),'fr-FR');
 });
 
-test('le build injecte le socle de traduction et réserve le dictionnaire étendu à la locale anglaise',()=>{
+test('le build injecte le socle de traduction et réserve les dictionnaires anglais à la locale anglaise',()=>{
   const build=read('scripts/build.mjs');
   assert.match(build,/front\/i18n\.mjs/);
   assert.doesNotMatch(build,/src="\/front\/i18n-content\.mjs"/);
+  assert.doesNotMatch(build,/src="\/front\/i18n-en\.mjs"/);
   assert.match(read('front/i18n.mjs'),/if\(locale==='en'\)void import\('\.\/i18n-content\.mjs'\)/);
+  assert.match(read('front/i18n.mjs'),/import\('\.\/i18n-en\.mjs'\)/);
+  assert.doesNotMatch(read('front/context-help.mjs'),/^import\s+.*context-help-content\.mjs/m);
+  assert.match(read('front/context-help.mjs'),/import\('\.\/context-help-content\.mjs'\)/);
   assert.match(build,/privacy\.html/);
   assert.match(build,/circuit-credits\.html/);
 });
