@@ -181,22 +181,32 @@ for(const width of [390,1440])test('one mark and independent discussion for a st
  await page.goto('/lmu/#event='+id+'&view=reviews');
  const panel=page.locator('#event-reviews');
  await expect(panel.locator('.review-mark')).toHaveCount(1);
- await expect(panel.locator('.review-mark')).toContainText('★ 4,2/5 · 5 avis');
+ await expect(panel.locator('.review-rating-score strong')).toHaveText('4,2');
+ await expect(panel.locator('.review-mark')).toContainText('5 notes');
+ await expect(panel.locator('.review-average-stars .event-review-star')).toHaveCount(5);
+ const bounds=await panel.boundingBox();expect(bounds.width).toBeLessThanOrEqual(980);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
+ await expect(panel.locator('[data-discussion-count]')).toHaveText('2 commentaires');
+ await expect(panel.locator('.review-composer-form textarea')).toBeVisible();
+ await expect(panel.getByRole('button',{name:'Publier',exact:true})).toBeDisabled();
+ await expect(panel.getByRole('button',{name:'Écrire un commentaire'})).toHaveCount(0);
  await expect(panel.locator('.event-review-thread')).toHaveCount(2);
  await expect(panel.locator('.event-review-thread').first().locator('.review-kind-tag')).toHaveText('Pilote');
  await expect(panel.locator('.event-review-thread').last().locator('.review-kind-tag')).toHaveCount(0);
  await expect(panel.locator('[data-review-filter]')).toHaveCount(0);
  for(const comment of ['Premier commentaire','Deuxième commentaire']){
-  await panel.getByRole('button',{name:'Écrire un commentaire'}).click();
-  await panel.locator('textarea').fill(comment);
-  await panel.getByRole('button',{name:'Envoyer'}).click();
+  await panel.locator('.review-composer-form textarea').fill(comment);
+  await panel.getByRole('button',{name:'Publier',exact:true}).click();
   await expect(panel.getByText(comment,{exact:true})).toBeVisible();
  }
  expect(rating).toBeNull();
+ await expect(panel.locator('[data-discussion-count]')).toHaveText('4 commentaires');
+ await panel.locator('.review-composer-form textarea').fill('Brouillon à conserver');
  await panel.getByRole('button',{name:'Donner une note'}).click();
  await panel.locator('[data-star="5"]').click();
  await panel.getByRole('button',{name:'Publier ma note'}).click();
  await expect(panel.getByRole('button',{name:'Modifier ma note'})).toBeVisible();
  await expect(panel.getByText('Deuxième commentaire',{exact:true})).toBeVisible();
+ await expect(panel.locator('.review-composer-form textarea')).toHaveValue('Brouillon à conserver');
  expect(streamReads).toBe(0);
 });
