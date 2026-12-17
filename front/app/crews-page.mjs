@@ -5,7 +5,7 @@ import {commitStaticHtml,invalidateStaticHtml} from './static-render.mjs';
 // crews on one side, its pilots without a crew on the other, each with the bar of their hours. The organiser ticks
 // pilots and creates a crew (the usual crew window, filled in), puts a pilot in an open crew (« Ajouter à… »), or
 // checks a pilot's request (« Demander un équipage ») before creating it. Pilots only see their race pages.
-import {app,state,esc,button,api,coversHour,can,logo,notifyRender,showError,registrationCarLabel,communityTag,carLabel,otherGameEndurances,invalidateOtherEndurances} from './core.mjs';
+import {app,state,esc,button,api,coversHour,can,logo,notifyRender,showError,registrationCarLabel,communityTag,carLabel,otherGameEndurances,invalidateOtherEndurances,foreignSite} from './core.mjs';
 import {gameForEvent} from '../../shared/catalog.mjs';
 import {eventHref} from '../event-links.mjs';
 import {eventMinutes,raceFinishAt} from '../../shared/duration.mjs';
@@ -95,7 +95,7 @@ function pilotsAlone(departure){
 // Every start of the next two weeks with pilots or a request, the soonest first.
 export function crewStarts(now=Date.now(),horizon=HORIZON,{includeEmpty=false,focus=''}={}){
   const requests=state.crewRequests||[];
-  const events=[...state.events.filter(event=>!event.archived),...otherEndurances()].filter(event=>event.format!=='solo');
+  const events=[...state.events.filter(event=>!event.archived),...otherEndurances()].filter(event=>event.format!=='solo'&&!foreignSite(event));
   const starts=[];
   for(const event of events){
     const game=gameForEvent(event);

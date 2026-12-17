@@ -1,5 +1,14 @@
 # Nouveautés d'Endurance Manager
 
+## v3.0.12 — 17 décembre 2026
+
+### 🐛 Corrections
+
+- **Calendrier multi-communauté** : les courses officielles solo iRacing ne sont plus confondues avec les événements communautaires TDZ : elles gardent leur visuel circuit, leur durée et le filtre « Endurance iRacing », tandis que les événements solo communautaires conservent leurs logos OPEN / SAFE sur toutes les adresses.
+- **Priorité et streams** : les événements solo et les streams remontent en haut de chaque journée (vues Semaine et Liste) sur toutes les communautés dès qu'ils sont visibles, et les liens Twitch des événements TDZ ainsi que les départs streamés restent affichés depuis une autre communauté.
+- **Équipages et liens multi-communauté** : les courses privées d'une autre communauté n'apparaissent plus dans « Équipages » ni dans « À traiter », et les liens de la vue Mois, « Ta prochaine course », « Mes inscriptions » et la vue Liste ouvrent directement la bonne communauté.
+- **Lisibilité** : pastille violette propre sur le filtre « Streams », libellé « Events solo » hors TDZ, badges de catégories non cataloguées encadrés et libellé « Course » sans coupure de ligne.
+
 ## v3.0.11 — 17 décembre 2026
 
 ### ✨ Améliorations

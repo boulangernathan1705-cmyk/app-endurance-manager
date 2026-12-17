@@ -67,13 +67,14 @@ export function setHomeView(view){
   homePrefs().view=view;save();
 }
 // After creating an event, reveal its actual date without expanding the seven-day list.
+const isCommunitySolo=event=>event?.format==='solo'&&!event?.official;
 export function revealCreatedEvent(event){
   if(!event||!fusedTdzHome())return;
   const start=(event.departures||[]).filter(d=>!d.tbd&&d.startsAt!=null&&Number.isFinite(Number(d.startsAt))).sort((a,b)=>Number(a.startsAt)-Number(b.startsAt))[0];
-  const kind=event.format==='solo'?'event':event.otherGame||simForEvent(event);
+  const kind=isCommunitySolo(event)?'event':event.otherGame||simForEvent(event);
   const filters=homeFilters();
   if(filters.size&&(!filters.has(kind)||filters.has('mine')))setHomeFilters([kind]);
-  if(event.format!=='solo'&&advancedCount(homeAdvanced()))resetHomeAdvanced();
+  if(!isCommunitySolo(event)&&advancedCount(homeAdvanced()))resetHomeAdvanced();
   const date=start?Number(start.startsAt):Date.now(),wanted=homeView();
   if(wanted==='month')setHomeView('week');
   state.weekOffset=(weekStart(date)-weekStart())/7;
@@ -91,7 +92,8 @@ export function homeFilters(){const filters=homePrefs().filters.filter(k=>state.
 export function setHomeFilters(filters){homePrefs().filters=filters.length?[...filters]:['all'];save();}
 export function homeFilterBar(){
   const chosen=homeFilters(),count=advancedCount(homeAdvanced());
-  return '<div class="event-filter week-filters" role="group" aria-label="Filtrer les événements">'+[['all','Tout'],['lmu','Endurance LMU'],['iracing','Endurance iRacing'],['event',state.eventTdz?'Events TDZ':esc(state.soloLabel||'Événements')],['stream','📺 Streams'],['mine','Mes courses']].filter(([k])=>state.soloVisible||!['event','stream'].includes(k)).map(([k,label])=>button('week-filter',(k==='all'?'':'<i aria-hidden="true"></i>')+label,'data-filter="'+k+'" aria-pressed="'+(k==='all'?!chosen.size:chosen.has(k))+'"','event-filter-button week-filter is-'+k)).join('')+communityChips()+(advancedAvailable()?button('home-advanced-toggle','Filtres'+(count?' ('+count+')':''),'aria-expanded="'+Boolean(state.homeAdvancedOpen)+'"','event-filter-button race-filter-toggle'):'')+'</div>';
+  const eventLabel=state.eventTdz?'Events TDZ':state.soloLabel==='EVENT SOLO'?'Events solo':esc(state.soloLabel||'Événements');
+  return '<div class="event-filter week-filters" role="group" aria-label="Filtrer les événements">'+[['all','Tout'],['lmu','Endurance LMU'],['iracing','Endurance iRacing'],['event',eventLabel],['stream','Streams'],['mine','Mes courses']].filter(([k])=>state.soloVisible||!['event','stream'].includes(k)).map(([k,label])=>button('week-filter',(k==='all'?'':'<i aria-hidden="true"></i>')+label,'data-filter="'+k+'" aria-pressed="'+(k==='all'?!chosen.size:chosen.has(k))+'"','event-filter-button week-filter is-'+k)).join('')+communityChips()+(advancedAvailable()?button('home-advanced-toggle','Filtres'+(count?' ('+count+')':''),'aria-expanded="'+Boolean(state.homeAdvancedOpen)+'"','event-filter-button race-filter-toggle'):'')+'</div>';
 }
 // Vision pilote: one chip per community of the pilot (his calendar mixes them); none pressed = all of them.
 // They sit in the filter bar, after a separator, so the top of the calendar keeps a single row (Nathan 2026-12-15).
@@ -124,22 +126,22 @@ export function weekContains(departure,monday){
 // Shared filtering by departure: a registration or stream on another day must not leak into the selected week.
 export function homeMatches(event,departure){
   const chosen=homeFilters(),types=[...chosen].filter(k=>k!=='mine');
-  const solo=event.format==='solo',game=event.otherGame||simForEvent(event);
+  const communitySolo=isCommunitySolo(event),game=event.otherGame||simForEvent(event);
   const regs=(departure.availability||[]).filter(reg=>reg.status!=='unavailable');
   const mine=regs.some(reg=>reg.mine),streamed=departureCalendarStreams(departure).length>0;
-  if(types.length&&!types.includes(solo?'event':game)&&!(types.includes('event')&&streamed)&&!(types.includes('stream')&&(isStream(event)||streamed||Boolean(event.details?.streamTime))))return false;
+  if(types.length&&!types.includes(communitySolo?'event':game)&&!(types.includes('event')&&streamed)&&!(types.includes('stream')&&(isStream(event)||streamed||Boolean(event.details?.streamTime))))return false;
   if(chosen.has('mine')&&!mine)return false;
   return true;
 }
 export function filterHomeEvents(events){
   const advanced=homeAdvanced(),useAdvanced=advancedAvailable()&&advancedCount(advanced)>0,communityId=state.community?.id||'';
   const chosenCommunities=advanced.communities;
-  return events.flatMap(event=>{if(chosenCommunities.length&&!event.official&&!chosenCommunities.includes(event.site?.id||communityId))return [];const original=event.departures||[];const use=useAdvanced&&event.format!=='solo';const view=use?raceFilterView(event,advanced,{communityId}):event;const departures=(view.departures||[]).filter(d=>homeMatches(event,d)&&(!use||raceMatches({...view,departures:[d]},advanced,{communityId,archived:true})));return departures.length||(!original.length&&homeMatches(event,{})&&(!use||raceMatches(view,advanced,{communityId,archived:true})))?[{...view,departures}]:[];});
+  return events.flatMap(event=>{if(chosenCommunities.length&&!event.official&&!chosenCommunities.includes(event.site?.id||communityId))return [];const original=event.departures||[];const use=useAdvanced&&!isCommunitySolo(event);const view=use?raceFilterView(event,advanced,{communityId}):event;const departures=(view.departures||[]).filter(d=>homeMatches(event,d)&&(!use||raceMatches({...view,departures:[d]},advanced,{communityId,archived:true})));return departures.length||(!original.length&&homeMatches(event,{})&&(!use||raceMatches(view,advanced,{communityId,archived:true})))?[{...view,departures}]:[];});
 }
 
-// TDZ activities (including streamed endurance starts) come before plain endurances.
+// Community events and streams (including streamed endurance starts) come before plain endurances.
 export function homePriority(event){
-  return event.format==='solo'||isStream(event)||(event.departures||[]).some(d=>departureCalendarStreams(d).length)?0:1;
+  return isCommunitySolo(event)||isStream(event)||(event.departures||[]).some(d=>departureCalendarStreams(d).length)?0:1;
 }
 
 // Group starts by Paris day, without changing the full event.

@@ -16,6 +16,7 @@
 .week-filters .is-lmu { --kind: var(--em-kind-lmu); }
 .week-filters .is-iracing { --kind: var(--em-kind-iracing); }
 .week-filters .is-event { --kind: var(--em-kind-event); }
+.week-filters .is-stream { --kind: var(--em-kind-stream); }
 .week-filters .is-mine { --kind: var(--em-ok); }
 .week-grid { display: grid; grid-template-columns: var(--week-columns, repeat(7, minmax(0, 1fr))); gap: 6px; align-items: stretch; }
 /* The home takes the screen's width (Nathan 2026-11-01): the week needs it more than the other pages. */
