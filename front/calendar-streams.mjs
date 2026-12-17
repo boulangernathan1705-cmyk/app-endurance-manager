@@ -6,13 +6,22 @@ import {parisDay} from './week-days.mjs';
 
 export const departureCalendarStreams=departure=>{
   const registered=(departure?.availability||[]).filter(reg=>reg.status!=='unavailable'&&reg.streamTime);
-  const items=new Map();
+  const items=[];
+  const sameTime=(a,b)=>a.streamTime===b.streamTime&&(a.streamEnd||'')===(b.streamEnd||'');
+  // Merge an announcement with a unique matching registration, but never
+  // collapse two identified broadcasters solely because their hours agree.
   for(const entry of [...registered,...(departure?.calendarStreams||[])]){
-    const key=JSON.stringify([entry.streamTime||'',entry.streamEnd||'']);
-    const previous=items.get(key);
-    items.set(key,previous?{...previous,...entry,streamUrl:entry.streamUrl||previous.streamUrl||'',name:entry.name||previous.name}:entry);
+    const matches=items.map((other,index)=>({other,index})).filter(({other})=>sameTime(other,entry)&&
+      !(other.name&&entry.name&&other.name!==entry.name)&&
+      !(other.streamUrl&&entry.streamUrl&&other.streamUrl!==entry.streamUrl)&&
+      !(other.participantId&&entry.participantId&&other.participantId!==entry.participantId)&&
+      !(other.calendarStreamId&&entry.calendarStreamId&&other.calendarStreamId!==entry.calendarStreamId));
+    if(matches.length===1){
+      const {other,index}=matches[0];
+      items[index]={...other,...entry,streamUrl:entry.streamUrl||other.streamUrl||'',name:entry.name||other.name};
+    }else items.push({...entry});
   }
-  return [...items.values()];
+  return items;
 };
 const sameScope=(stream,race)=>race.official||!stream.site?.id||!race.site?.id||stream.site.id===race.site.id;
 const validStart=d=>d?.startsAt!=null&&Number.isFinite(Number(d.startsAt))&&!d.tbd&&!d.hideClock;
