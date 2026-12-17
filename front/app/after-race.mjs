@@ -85,7 +85,7 @@ export function renderReviewsPage(){
   if(!p.loaded&&!p.pending&&!p.error)void read(m,m.mode);
   commitStaticHtml(app,'<div class="page-head reviews-page-head"><div><h1 class="page-title">COMMENTAIRES ET AVIS</h1></div><div class="after-race-filters" role="group" aria-label="Filtrer les avis">'+
     [['recent','Récentes'],['mine','Mes courses'],['archived','Archivées']].map(([key,label])=>control(key,label,m.mode===key)).join('')+'</div></div>'+
-    '<div class="after-race-full-rows">'+(m.mode==='recent'?merged(p.items,p.streams).sort(recentOrder):p.items).map(item=>row(item)).join('')+'</div>'+
+    '<div class="after-race-full-rows">'+(m.mode==='recent'?p.items.slice().sort(recentOrder):p.items).map(item=>row(item)).join('')+'</div>'+
     (p.loaded&&!p.items.length?'<p class="empty">Aucun avis dans cette vue.</p>':'')+
     (p.more&&p.loaded?control('more','Voir plus'):'')+
     (p.pending&&!p.items.length?'<p role="status">Chargement…</p>':'')+
@@ -97,9 +97,8 @@ export function afterRaceCard(event,markup){
   const m=model();if(!m)return markup;
   const pages=[...m.pages.values()];
   const item=pages.flatMap(p=>p.items).find(row=>row.id===event.id);
-  const started=!event.schedulePending&&!event.officialScheduleStatus&&(event.departures||[]).some(d=>!d.tbd&&Number(d.startsAt)>0&&d.startsAt<=Date.now());
-  const label=item?(item.pending?'Donner une note':reviewStats(item)||'Commentaires et avis'):started?'Commentaires et avis':'';
+  const label=item?(item.pending?'Donner une note':reviewStats(item)||'Commentaires et avis'):'';
   if(!label)return markup;
-  const target=item?href(item):esc(eventHref(event.sim==='iracing'?'iracing':'lmu',event.id,{view:'reviews'}));
+  const target=href(item);
   return '<div class="after-race-card">'+markup+'<a class="after-race-card-link" href="'+target+'">'+esc(label)+'</a></div>';
 }

@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync, readdirSync} from 'node:fs';
 import app from '../server/worker-with-migrations.mjs';
-import {solicitEventReviews, REVIEW_GRACE, REVIEW_WINDOW, REVIEW_RETENTION} from '../server/event-reviews.mjs';
-import {purgeStreamReviews, streamEventEnd} from '../server/stream-reviews.mjs';
+import {solicitEventReviews, REVIEW_GRACE, REVIEW_RETENTION} from '../server/event-reviews.mjs';
+import {purgeUnifiedFeedback} from '../server/event-feedback.mjs';
+import {streamEventEnd} from '../server/stream-reviews.mjs';
 
 // « Avis sur le stream » end to end through the Worker: viewers, pilots and the streamer rate,
 // another community sees nothing, nothing is kept after 90 days.
@@ -74,65 +75,39 @@ test('the end of a stream event is its given end time, or two hours after its st
   assert.equal(streamEventEnd({departures:JSON.stringify([{startsAt:T}]),details:'{}'}),T+120*60000);
 });
 
-test('every member, the streamer too, rates a stream, apart from the pilots, then nothing is kept after 90 days',async()=>{
-  const T=Date.UTC(2026,10,20,19);
-  const {db,env,call}=await setup(T);
-  stream(db,{id:'live',community:C1,startsAt:T,createdBy:BOB,details:{streamTime:'20:00',streamEnd:'22:00'}});
-  const opens=T+120*60000, view=user=>call(DEV,user,'/api/events/live/stream-review');
-  at(opens-1);
-  assert.deepEqual((await view(ALICE)).data,{available:false},'not before the end of the stream');
-  at(opens);
-  const feed=async user=>(await call(DEV,user,'/api/event-reviews/feed?mode=recent')).data.streams;
-  assert.equal((await feed(ALICE))[0].pending,true);
-  assert.equal((await feed(BOB))[0].pending,true,'the streamer rates their own stream too (Nathan, 2026-12-09)');
-  assert.equal((await view(BOB)).data.canVote,true);
-  assert.equal((await call(DEV,ALICE,'/api/events/live/stream-review','PUT',{rating:4.5,comment:'Top'})).status,200);
-  assert.equal((await call(DEV,CHLOE,'/api/events/live/stream-review','PUT',{rating:4})).status,200);
-  assert.equal((await call(DEV,DAN,'/api/events/live/stream-review','PUT',{rating:3.7})).status,400,'half stars only');
-  assert.equal((await call(DEV,DAN,'/api/events/live/stream-review','PUT',{rating:3})).status,200);
-  assert.equal((await view(ALICE)).data.own.rating,4.5);
-  assert.equal((await view(ALICE)).data.count,3);
-  assert.equal((await view(ALICE)).data.average.toFixed(2),'3.83');
-  assert.equal((await feed(ALICE))[0].pending,false);
-  const list=(await call(DEV,BOB,'/api/events/live/stream-review/list')).data.reviews;
-  assert.equal(list.length,3);
-  assert.equal(list[0].comment,'Top','comments first');
-  assert.equal(list.every(r=>!r.canDelete),true,'the streamer cannot delete the others');
-  assert.deepEqual((await call(DEV,BOB,'/api/events/live/stream-review/list?mode=comments')).data.reviews.map(r=>r.comment),['Top']);
-  assert.equal((await call(DEV,BOB,'/api/events/live/stream-review/list?mode=ratings')).data.reviews.length,2);
-  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM event_review_sessions').get().n,0,'no pilots session for a stream');
-  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM notifications").get().n,0,'no bell');
-  // Admin moderation, then the author withdraws.
-  const key=list.find(r=>r.author==='Dan').key;
-  assert.equal((await call(DEV,ALICE,'/api/events/live/stream-review/'+key,'DELETE')).status,403);
-  assert.equal((await call(DEV,ADMIN,'/api/events/live/stream-review/'+key,'DELETE')).status,200);
-  assert.equal((await call(DEV,CHLOE,'/api/events/live/stream-review','DELETE')).status,200);
-  assert.equal((await view(ADMIN)).data.count,1);
-  // Another community sees nothing.
-  assert.equal((await call(OTHER,EVE,'/api/events/live/stream-review')).status,404);
-  at(opens+REVIEW_WINDOW);
-  assert.equal((await view(ALICE)).data.canVote,false);
-  assert.equal((await call(DEV,DAN,'/api/events/live/stream-review','PUT',{rating:3})).status,403);
-  assert.equal(await purgeStreamReviews(env,opens+REVIEW_RETENTION-1),0);
-  assert.equal(await purgeStreamReviews(env,opens+REVIEW_RETENTION),1);
-  at(opens+REVIEW_RETENTION);
-  assert.deepEqual((await view(ALICE)).data,{available:false});
+test('standalone streams share the event endpoint from the start, without a pilot bell',async()=>{
+ const T=Date.UTC(2026,10,20,19),{db,env,call}=await setup(T);
+ stream(db,{id:'live',community:C1,startsAt:T,createdBy:BOB,details:{streamTime:'20:00',streamEnd:'22:00'}});
+ const path='/api/events/live/review';
+ at(T-1);assert.deepEqual((await call(DEV,ALICE,path)).data,{available:false});
+ at(T);
+ for(const user of [ALICE,BOB,DAN])assert.equal((await call(DEV,user,path)).data.canVote,true);
+ assert.equal((await call(DEV,BOB,path,'PUT',{rating:4.5,public:true})).status,200);
+ assert.equal((await call(DEV,DAN,path+'/messages','POST',{comment:'Top'})).status,200);
+ assert.equal((await call(DEV,ALICE,path)).data.average,4.5);
+ assert.equal((await call(DEV,ALICE,path+'/threads')).data.reviews[0].pilot,false);
+ const feed=(await call(DEV,ALICE,'/api/event-reviews/feed')).data;
+ assert.equal(feed.items.length,1);assert.equal(feed.items[0].stream,true);assert.deepEqual(feed.streams,[]);
+ assert.equal((await call(DEV,ALICE,'/api/events/live/stream-review','PUT',{rating:5})).status,410);
+ assert.equal((await call(OTHER,EVE,path)).status,404);
+ at(T+120*60000);assert.equal(await solicitEventReviews(env,T+120*60000),0);
+ assert.equal(db.prepare("SELECT COUNT(*) n FROM notifications WHERE kind='event_review'").get().n,0);
+ at(T+120*60000+REVIEW_RETENTION);assert.equal(await purgeUnifiedFeedback(env,Date.now()),1);
+ assert.equal((await call(DEV,ALICE,path)).data.archived,true);
+ assert.equal((await call(DEV,ALICE,path+'/threads')).status,403);
 });
 
-test('a race a crew streamed has a stream tab: pilots, the streaming one too, and members rate it',async()=>{
-  const T=Date.UTC(2026,10,20,19);
-  const {db,env,call}=await setup(T);
-  const {opens}=race(db,{id:'spa',community:C1,starts:[T],entries:[[ALICE,C1],[BOB,C1]]});
-  db.prepare("UPDATE registrations SET stream_time='20:45' WHERE event_id='spa' AND user_id=?").run(BOB);
-  race(db,{id:'plain',community:C1,starts:[T],entries:[[CHLOE,C1]]});
-  at(opens);
-  await solicitEventReviews(env,opens);
-  assert.equal((await call(DEV,DAN,'/api/events/plain/stream-review')).data.available,false,'no stream, no stream reviews');
-  assert.equal((await call(DEV,BOB,'/api/events/spa/stream-review')).data.canVote,true,'the streaming pilot too');
-  assert.equal((await call(DEV,ALICE,'/api/events/spa/stream-review','PUT',{rating:5})).status,200);
-  assert.equal((await call(DEV,DAN,'/api/events/spa/stream-review','PUT',{rating:4,comment:'Bien'})).status,200);
-  const list=(await call(DEV,DAN,'/api/events/spa/stream-review/list')).data.reviews;
-  assert.equal(list.find(r=>r.author==='Alice').pilot,true);
-  assert.equal(list.find(r=>r.author==='Dan').pilot,false);
-  assert.equal((await call(DEV,ALICE,'/api/events/spa/review')).data.count,null,'the pilots average stays apart');
+test('a streamed race does not create a second rating or feed row',async()=>{
+ const T=Date.UTC(2026,10,20,19),{db,call}=await setup(T);
+ race(db,{id:'spa',community:C1,starts:[T],entries:[[ALICE,C1]]});
+ db.prepare("UPDATE registrations SET stream_time='18:30' WHERE event_id='spa'").run();
+ at(T);
+ const path='/api/events/spa/review';
+ for(const rating of [3,5])assert.equal((await call(DEV,ALICE,path,'PUT',{rating,public:true})).status,200);
+ assert.equal((await call(DEV,DAN,path,'PUT',{rating:4,public:true})).status,200);
+ assert.equal((await call(DEV,ALICE,path+'/messages','POST',{comment:'Pilote'})).status,200);
+ assert.equal((await call(DEV,DAN,path+'/messages','POST',{comment:'Spectateur'})).status,200);
+ const view=(await call(DEV,ALICE,path)).data;assert.equal(view.count,2);assert.equal(view.average,4.5);
+ const threads=(await call(DEV,DAN,path+'/threads')).data.reviews;assert.equal(threads.find(r=>r.author==='Alice').pilot,true);assert.equal(threads.find(r=>r.author==='Dan').pilot,false);
+ assert.equal((await call(DEV,DAN,'/api/event-reviews/feed')).data.items.length,1);
 });

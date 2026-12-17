@@ -250,14 +250,13 @@ function eventTypePanel(event){
   return type?`<span class="event-type-panel" data-type="${esc(type)}"><span>${esc(type)}</span></span>`:'';
 }
 // A « stream » event, or a race a crew streamed (« Je streame ce départ »): its stream can be rated.
-const hadStream=event=>isStream(event)||(event.departures||[]).some(d=>(d.availability||[]).some(reg=>reg.streamTime&&reg.status!=='unavailable'));
 export function renderEvent(message=''){
   state.page='event';state.eventSection='race';const full=state.events.find(item=>item.id===state.currentEventId);if(!full){renderHome('Cet événement n’est plus disponible.');return;}
   // A direct review link is a discussion-only view. Keep the ordinary race
   // detail (and its artwork) unchanged when the pilot opens the race itself.
   if(state.eventLinkFocus?.view==='reviews'){
     app.eventViewData={eventId:full.id,events:state.events,message};
-    const started=!full.schedulePending&&!full.officialScheduleStatus&&(full.departures||[]).some(d=>!d.tbd&&d.startsAt<=Date.now());
+    const started=!full.schedulePending&&!full.officialScheduleStatus&&(full.departures||[]).some(d=>!d.tbd&&Number(d.startsAt)>0&&d.startsAt<=Date.now());
     const hasReview=state.eventReviews&&started, hasStream=false;
     invalidateStaticHtml(app);
     commitStaticHtml(app,`<div class="page-head review-page-head review-sim-${esc(simForEvent(full))}"><div><p class="home-next-label">Commentaires et avis</p><h1 class="page-title review-race-name">${esc(full.name)}</h1></div><div class="review-page-actions">${button('open',isStream(full)?'Voir le stream':'Voir la course',`data-id="${esc(full.id)}"`,'secondary-button')}</div></div><section id="event-reviews" class="event-review-panel" aria-label="Commentaires et avis"><p role="status">${hasReview||hasStream?'Chargement des avis…':'Les avis ne sont pas disponibles pour cet événement.'}</p></section>`,JSON.stringify([state.access,state.user?.id,state.community?.id,full.id,'reviews']));
@@ -301,7 +300,7 @@ export function renderEvent(message=''){
   const panorama=solo?'':endurancePanoramaClass(event,sim);
   const detailContent=`<div class="race-card-top endurance-detail-content"><div class="race-head"><div class="endurance-detail-meta">${raceDate}${badges}</div><h1 class="event-title event-name">${esc(event.name)}</h1><span class="race-meta">${esc(circuitLabel(event.circuit,game))}</span>${raceInfoChips(event)}</div></div>`;
   const header=solo?`<div class="race-card-top"><div class="race-side">${raceDateBlock(event,!next&&!undated.length)}${badges}</div><div class="race-head"><h1 class="event-title event-name">${esc(event.name)}</h1><span class="race-meta">${(event.rounds||[]).length>1?soloCardMeta(event):`<strong class="solo-header-circuit">${soloCardMeta(event)}</strong>`}${!isStream(event)?soloHeaderTime(event,next):''}</span>${soloHeaderChips(event,{icons:Boolean(tdzArtwork)})}</div>${eventTypePanel(event)}</div>${isSolo(event)&&soloEventDetails(event)?`<div class="race-header-footer">${soloEventDetails(event)}</div>`:''}`:`<div class="endurance-detail-hero">${enduranceHeader(event,sim)}${circuitVisual(event.circuit)}${panorama?detailContent:''}</div>${panorama?'':detailContent}`;
-  const started=!event.schedulePending && !event.officialScheduleStatus && (event.departures||[]).some(d=>!d.tbd&&d.startsAt<=now);
+  const started=!event.schedulePending && !event.officialScheduleStatus && (event.departures||[]).some(d=>!d.tbd&&Number(d.startsAt)>0&&d.startsAt<=now);
   const hasReview=state.eventReviews && started, hasStream=false;
   const linkedStreams=!solo?state.events.filter(item=>isStream(item)&&item.streamCrew?.eventId===full.id&&(!chosen.length||chosen.includes(item.site?.id||state.community?.id||''))):[];
   const linkedStreamsNote=linkedStreams.length?`<section class="linked-streams-bar" aria-label="Streams annoncés">${linkedStreams.map(item=>{const info=streamDetails(item),span=streamSpan(info.streamTime,info.streamEnd),who=info.streamerName||item.name,open=foreignSite(item)?`<a class="secondary-button" href="${esc(siteEventHref(item,activeGame))}">Ouvrir</a>`:button('open','Ouvrir',`data-id="${esc(item.id)}"`,'secondary-button'),watch=info.streamUrl?`<a class="link-button" href="${esc(info.streamUrl)}" target="_blank" rel="noopener noreferrer">▶ ${esc(streamPlatform(info.streamUrl))}</a>`:'';return `<div class="linked-stream-item"><span>📺 ${siteBadge(item)}<strong>${esc(who)}</strong>${span?` · ${esc(span)}`:''}${item.name&&item.name!==who?` · ${esc(item.name)}`:''}</span><span class="linked-stream-actions">${watch}${open}</span></div>`;}).join('')}</section>`:'';
