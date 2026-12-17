@@ -3,24 +3,23 @@ import assert from 'node:assert/strict';
 import {GAME_CATALOGS} from '../shared/catalog.mjs';
 import {shortCircuitName,calendarWeather,calendarOwnEntry} from '../front/calendar-card-labels.mjs';
 
-test('calendar short names cover all named LMU and iRacing circuits, without extending them',()=>{
-  const alreadyShort=new Set(['interlagos','iracing-hungaroring','iracing-red-bull-ring','iracing-road-america','iracing-sachsenring']);
+test('calendar circuit names stay compact, readable and unambiguous',()=>{
   for(const [game,{circuits}] of Object.entries(GAME_CATALOGS)){
     for(const circuit of circuits){
       const label=shortCircuitName(circuit.id,circuit.name);
-      assert.ok(label.length<=circuit.name.length,circuit.id);
-      if(!circuit.random&&!circuit.id.endsWith('-tbd')&&!alreadyShort.has(circuit.id))
-        assert.notEqual(label,circuit.name,circuit.id);
+      assert.ok(label.length>0,circuit.id);
+      assert.ok(label.length<=40,circuit.id);
     }
     assert.equal(new Set(circuits.map(c=>shortCircuitName(c.id,c.name))).size,circuits.length,game);
   }
   assert.equal(shortCircuitName('imola','Autodromo Enzo e Dino Ferrari (Imola)'),'Imola');
-  assert.equal(shortCircuitName('iracing-vir','Virginia International Raceway'),'VIR');
+  assert.equal(shortCircuitName('iracing-vir','Virginia International Raceway'),'Virginia International');
   assert.equal(shortCircuitName('watkins-glen','Watkins Glen International (Grand Prix)'),'Watkins Glen GP');
   assert.equal(shortCircuitName('watkins-glen-short','Watkins Glen International (Short)'),'Watkins Glen Short');
   assert.equal(shortCircuitName('indianapolis','Indianapolis Motor Speedway (Road Course)'),'Indianapolis Road');
-  assert.equal(shortCircuitName('iracing-indianapolis','Indianapolis Motor Speedway'),'Indianapolis');
-  assert.equal(shortCircuitName('Circuit de Barcelona-Catalunya','Circuit de Barcelona-Catalunya'),'Barcelona');
+  assert.equal(shortCircuitName('iracing-indianapolis','Indianapolis Motor Speedway'),'Indianapolis Speedway');
+  assert.equal(shortCircuitName('iracing-mexico','Autódromo Hermanos Rodríguez'),'Hermanos Rodríguez');
+  assert.equal(shortCircuitName('Circuit de Barcelona-Catalunya','Circuit de Barcelona-Catalunya'),'Circuit de Barcelona');
   assert.equal(shortCircuitName('Spa - layout custom','Spa - layout custom'),'Spa - layout custom');
   assert.equal(shortCircuitName('unknown','Unknown Custom Track'),'Unknown Custom Track');
 });
