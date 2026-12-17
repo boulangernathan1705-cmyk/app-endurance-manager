@@ -12,7 +12,7 @@ for(const width of [2560,1536,1024,768,390,320])test('TDZ Time Attack dev previe
   const oldRace={id:'review-demo',name:'Sprint test terminé',format:'solo',eventType:'private',sim:'lmu',circuit:'monza',access:'open',durationMinutes:45,durationHours:1,categories:['GT3'],details:{type:'OPEN'},communityId:'test',departures:[{id:'review-start',date:new Date(oldStart).toISOString().slice(0,10),time:'19:00',startsAt:oldStart,availability:[],crews:[]}]};
   const currentWeek=weekStart(Date.now());
   const busyRaces=Array.from({length:7},(_,i)=>{
-    const start=(currentWeek+i)*86400000+18*3600000;
+    const start=i===0?Math.min((currentWeek+i)*86400000+18*3600000,Date.now()-1000):(currentWeek+i)*86400000+18*3600000;
     const solo=i%2===0;
     const track=['monza','spa','fuji','iracing-daytona','imola','le-mans','portimao'][i];
     return {...oldRace,id:'busy-'+i,name:i%2===0?'Événement de démonstration particulièrement long '+i:'Endurance '+i,format:solo?'solo':'endurance',sim:track.startsWith('iracing-')?'iracing':'lmu',circuit:track,details:solo?{type:'OPEN'}:{},durationHours:2,durationMinutes:solo?45:120,departures:[{...oldRace.departures[0],id:'busy-start-'+i,date:new Date(start).toISOString().slice(0,10),startsAt:start}]};
@@ -24,7 +24,13 @@ for(const width of [2560,1536,1024,768,390,320])test('TDZ Time Attack dev previe
     let data={ok:true};
     if(url.pathname==='/api/session')data={user:{id:'111111111111111111',name:'Pilote test',communityIntroSeen:true},access:'member',permissions:['access','admin','crews'],eventReviews:true,soloRaces:true,eventTdz:true,timeAttackPreview:true,combos:true,community:{id:'test',slug:'test',name:'Test',appearance:{logoUrl:'/not-tdz-logo.png'}},communities:[{id:'test',slug:'test',logoUrl:'/not-tdz-logo.png'},{id:'tdz',slug:'tdz',logoUrl:'/tdz-test-logo.png'}]};
     else if(['/api/events','/api/races'].includes(url.pathname))data={events:url.searchParams.get('scope')==='archived'?(url.searchParams.get('game')==='lmu'?[oldRace]:[]):busyRaces.filter(r=>(r.circuit.startsWith('iracing-')?'iracing':'lmu')===(url.searchParams.get('game')||'lmu'))};
-    else if(url.pathname==='/api/event-reviews/feed')data={items:[{id:'review-demo',name:'Sprint test',game:'lmu',opensAt:Date.now()-86400000,activity:Date.now()-3600000,average:4.5,count:4,comments:3,canRead:true,preview:{author:'Pilote test',text:'Belle course !'}},{id:'busy-0',name:busyRaces[0].name,game:'lmu',opensAt:Date.now()-86400000,activity:Date.now()-3600000,average:4.6,count:5,comments:7,canRead:true}],more:false,nextOffset:0};
+    else if(['/api/event-reviews/feed','/api/event-reviews/summaries'].includes(url.pathname)){
+      const items=[{id:'review-demo',name:'Sprint test',game:'lmu',opensAt:oldStart,activity:Date.now()-3600000,average:4.5,count:4,comments:3,canRead:true,preview:{author:'Pilote test',text:'Belle course !'}},{id:'busy-0',name:busyRaces[0].name,game:'lmu',opensAt:busyRaces[0].departures[0].startsAt,activity:Date.now()-3600000,average:4.6,count:5,comments:7,canRead:true}];
+      if(url.pathname.endsWith('/summaries')){
+        const ids=(url.searchParams.get('ids')||'').split(',');
+        data={items:items.filter(item=>ids.includes(item.id)&&item.opensAt<=Date.now()),more:false};
+      }else data={items:items.filter(item=>url.searchParams.get('mode')!=='comments'||item.preview),more:false,nextOffset:0};
+    }
     else if(url.pathname==='/api/participants')data={participants:[]};
     else if(url.pathname.includes('notifications'))data={notifications:[],unread:0};
     return route.fulfill({contentType:'application/json',body:JSON.stringify(data)});
@@ -80,7 +86,13 @@ for(const width of [2560,1536,1024,768,390,320])test('TDZ Time Attack dev previe
   await page.locator('[data-action="week-filter"][data-filter="all"]').click();
   await expect(page.locator('.week-grid .week-block')).toHaveCount(7);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBeTruthy();
-  await expect(page.locator('.week-grid .after-race-card-link')).toHaveText('★ 4,6/5 · 5 avis');
+  const social=page.locator('.week-grid [data-review-card-id="busy-0"] .after-race-card-link');
+  await expect(social).toBeVisible();
+  await expect(social.locator('.review-social-score')).toContainText('4,6');
+  await expect(social.locator('.review-social-count')).toHaveText('(5)');
+  await expect(social.locator('.review-social-comments')).toContainText('7');
+  await expect(social).toHaveAttribute('href','/lmu/#event=busy-0&view=reviews');
+  await expect(page.locator('.week-grid .after-race-card-link')).toHaveCount(1);
   if(width>760){
     const geometry=await page.locator('.week-grid .week-block[data-week-simple="true"]').evaluateAll(cards=>cards.map(card=>{
       const r=card.getBoundingClientRect(),body=card.querySelector('.week-block-body').getBoundingClientRect(),panel=card.querySelector('.endurance-card-head,.week-block-head').getBoundingClientRect();
@@ -139,6 +151,7 @@ for(const width of [2560,1536,1024,768,390,320])test('TDZ Time Attack dev previe
   const finished=page.locator('.week-block.is-past').filter({hasText:'Sprint test terminé'});
   await expect(finished).toBeVisible();
   await expect(finished.locator('.week-block-name')).toBeVisible();
+  await expect(page.locator('[data-review-card-id="review-demo"] .review-social-score')).toContainText('4,5');
   await expect(finished.locator('.week-block-circuit')).toBeVisible();
   await expect(finished.locator('.calendar-card-extra')).toContainText('Terminé');
   await expect(finished).toHaveCSS('filter','grayscale(0.85)');
