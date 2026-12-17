@@ -38,6 +38,38 @@ function rewriteCssUrls(source, fromPath) {
   });
 }
 
+// Safe CSS minifier: strips comments and redundant whitespace while keeping strings, url(), calc() and selectors intact.
+function minifyCss(source) {
+  let out = '', i = 0, quote = '';
+  while (i < source.length) {
+    const ch = source[i];
+    if (quote) {
+      out += ch;
+      if (ch === '\\' && i + 1 < source.length) out += source[++i];
+      else if (ch === quote) quote = '';
+      i++;
+      continue;
+    }
+    if (ch === '"' || ch === "'") { quote = ch; out += ch; i++; continue; }
+    if (ch === '/' && source[i + 1] === '*') {
+      const end = source.indexOf('*/', i + 2);
+      i = end === -1 ? source.length : end + 2;
+      continue;
+    }
+    if (/\s/.test(ch)) {
+      while (i + 1 < source.length && /\s/.test(source[i + 1])) i++;
+      const prev = out[out.length - 1] || '', next = source[i + 1] || '';
+      if (prev && next && !/[{}:;,]/.test(prev) && !/[{};,]/.test(next)) out += ' ';
+      i++;
+      continue;
+    }
+    if (ch === '}' && out[out.length - 1] === ';') out = out.slice(0, -1);
+    out += ch;
+    i++;
+  }
+  return out.trim();
+}
+
 async function inlineCss(path, stack = []) {
   if (stack.includes(path)) throw new Error(`Import CSS circulaire : ${[...stack, path].join(' -> ')}`);
   const source = await readFile(root + path, 'utf8');
@@ -45,13 +77,13 @@ async function inlineCss(path, stack = []) {
   let output = '';
   let cursor = 0;
   for (const match of source.matchAll(pattern)) {
-    output += rewriteCssUrls(source.slice(cursor, match.index), path);
+    output += minifyCss(rewriteCssUrls(source.slice(cursor, match.index), path));
     const importedPath = localAssetPath(match[2], path);
     if (!importedPath) throw new Error(`Import CSS externe non pris en charge dans ${path} : ${match[2]}`);
     output += `\n/* ${importedPath} */\n${await inlineCss(importedPath, [...stack, path])}\n`;
     cursor = match.index + match[0].length;
   }
-  output += rewriteCssUrls(source.slice(cursor), path);
+  output += minifyCss(rewriteCssUrls(source.slice(cursor), path));
   return output;
 }
 
@@ -116,14 +148,14 @@ const PAGES = [
   ['mur-des-stands.html', sourceLive], ['mur.html', sourceWall], ['charte.html', sourceCharte]];
 const PAGE_ONLY = {'styles/combos.css':'combos', 'styles/simhub.css':'combos', 'styles/live.css':'live', 'styles/pit-wall.css':'wall',
   'styles/charte.css':'charte', 'styles/diagnostics.css':'diagnostics', 'help.css':'help',
-  'styles/admin.css':'admin'};
+  'styles/admin.css':'admin', 'styles/community-request.css':'community-request'};
 const FINAL_LAYER = 'styles/ux-refresh.css';
 const pagePaths = PAGES.map(([name, source]) => stylesheetPaths(source, name));
 const order = [...new Set(pagePaths.flat())].sort((a, b) => (a === FINAL_LAYER) - (b === FINAL_LAYER));
 async function writeBundle(name, list) {
   const parts = [];
   for (const path of list) parts.push(`/* ${path} */\n${await inlineCss(path)}`);
-  const css = parts.join('\n\n') + '\n';
+  const css = parts.join('\n') + '\n';
   if (/^\s*@import\s+url\(/mi.test(css)) throw new Error('Le bundle CSS contient encore un @import après compilation.');
   await writeFile(new URL(name, out), css);
 }
@@ -258,6 +290,10 @@ await writeFile(new URL('_headers', out), `/*
 /images/endurance/*
   ! Cache-Control
   Cache-Control: public, max-age=2592000
+
+/images/fonts/*
+  ! Cache-Control
+  Cache-Control: public, max-age=2592000, immutable
 
 /assets/css/*
   ! Cache-Control
