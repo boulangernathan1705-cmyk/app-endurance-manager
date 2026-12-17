@@ -1,4 +1,5 @@
 import {renderTimeAttack} from './time-attack-preview.mjs';
+import {parisMonth} from '../../shared/season.mjs';
 import {fusedTdzHome,setHomeView,resetHomeDate,toggleHomeAdvanced,resetHomeAdvanced,clearAllHomeFilters} from './tdz-home-state.mjs';
 import {renderTdzCalendar} from './home-view.mjs';
 import {entryCommunities,ensureTimeAttackFresh,foreignSite,siteEventHref} from './core.mjs';
@@ -166,20 +167,22 @@ async function perform(action,target){
     case 'cal-day': {
       state.calendarDay = target.dataset.day;
       if(fusedTdzHome()&&state.page==='week')renderTdzCalendar();else renderHome();
-      if (matchMedia('(max-width: 700px)').matches) {
-        const dayHeading = app.querySelector('.cal-side h3');
+      if (matchMedia('(max-width: 1100px)').matches) {
+        const side = app.querySelector('.cal-side');
+        const dayHeading = side?.querySelector('h3');
         dayHeading?.focus({preventScroll:true});
-        dayHeading?.scrollIntoView({block:'nearest'});
+        (side || dayHeading)?.scrollIntoView({block:'nearest', behavior:scrollBehavior()});
       } else {
         app.querySelector('.cal-num[aria-pressed="true"]')?.focus({preventScroll:true});
       }
       break;
     }
+    case 'cal-today': state.calendarShift=0; state.calendarMonth=parisMonth(); state.calendarDay=null; state.calendarStep=0; if(fusedTdzHome()&&state.page==='week')renderTdzCalendar();else renderHome(); break;
     case 'cal-step': state.calendarStep=Number(target.dataset.step)||0; state.calendarDay=null; if(fusedTdzHome()&&state.page==='week')renderTdzCalendar();else renderHome(); break;
     case 'cal-view': setCalendarView(state.listFormat==='solo',target.dataset.view); renderHome(); break;
     case 'cal-mine': state.calendarMine=!state.calendarMine; renderHome(); break;
     case 'cal-kind': state.calendarKind=target.dataset.kind; state.calendarMine=false; renderHome(); break;
-    case 'cal-season-edit': state.calendarSeasonOpen=!state.calendarSeasonOpen; if(fusedTdzHome()&&state.page==='week')renderTdzCalendar();else renderHome(); break;
+    case 'cal-season-edit': state.calendarSeasonOpen=!state.calendarSeasonOpen; if(fusedTdzHome()&&state.page==='week')renderTdzCalendar();else renderHome(); if(state.calendarSeasonOpen)app.querySelector('.cal-season-panel')?.scrollIntoView({block:'nearest', behavior:scrollBehavior()}); break;
     case 'home-advanced-toggle': state.homeAdvancedOpen=!state.homeAdvancedOpen;renderWeek();break;
     case 'home-advanced-filter': toggleHomeAdvanced(target.dataset.group,target.dataset.value);renderWeek();break;
     case 'home-advanced-reset': resetHomeAdvanced();renderWeek();break;
