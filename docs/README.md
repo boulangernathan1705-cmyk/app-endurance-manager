@@ -5,7 +5,9 @@ Point d'entrée après [AGENTS.md](../AGENTS.md). Lire seulement les documents u
 | Sujet | Référence |
 | --- | --- |
 | Manière de travailler, reprise et validation | [AI_WORKFLOW.md](AI_WORKFLOW.md) |
-| Choix validés et invariants produit | [DECISIONS.md](DECISIONS.md) |
+| État actuel, versions et chantiers en cours | [CURRENT_STATE.md](CURRENT_STATE.md) |
+| Priorités et direction produit | [ROADMAP.md](ROADMAP.md) |
+| Choix validés, statuts et invariants produit | [DECISIONS.md](DECISIONS.md) |
 | Produit, accès et démarrage | [README du dépôt](../README.md) |
 | Cartographie technique, contrats et tests | [ARCHITECTURE.md](ARCHITECTURE.md), [guide technique existant](../CLAUDE.md) |
 | Identité graphique et responsive | [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md), [charte](../charte.html) |
@@ -18,4 +20,4 @@ Point d'entrée après [AGENTS.md](../AGENTS.md). Lire seulement les documents u
 | Confidentialité et sécurité | [PRIVACY.md](PRIVACY.md), [SECURITY_AUDIT.md](SECURITY_AUDIT.md) |
 | Plugin SimHub (source distincte) | [Dépôt du plugin](https://github.com/boulangernathan1705-cmyk/endurance-manager-plugin), voir son AGENTS.md et docs/README.md |
 
-Les fichiers d'audit et d'archives donnent un contexte historique : vérifier les PR, le code et la CI avant de considérer un problème encore ouvert. Les PR et Issues GitHub sont le suivi des chantiers ; aucun tableau supplémentaire n'est nécessaire.
+Les fichiers d'audit et d'archives donnent un contexte historique : vérifier les PR, le code et la CI avant de considérer un problème encore ouvert. Les PR et Issues GitHub restent le suivi détaillé ; `CURRENT_STATE.md`, `ROADMAP.md` et `DECISIONS.md` forment la mémoire synthétique de reprise.

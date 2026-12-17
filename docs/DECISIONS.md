@@ -1,6 +1,8 @@
 # Décisions et invariants produit
 
-Répertoire concis des choix validés ; les règles détaillées restent dans leurs documents d'origine. Ajouter les nouvelles décisions réellement validées avec date, contexte et conséquences ; indiquer lorsqu'une décision en remplace une autre.
+Répertoire concis des choix validés et des orientations en cours ; les règles détaillées restent dans leurs documents d'origine. Chaque nouvelle entrée précise la date, le contexte, la décision, les modules concernés, le statut et la référence PR/commit si elle existe. Conserver l'historique lorsqu'une décision en remplace une autre.
+
+**Statuts explicites :** `Proposé` · `À approfondir` · `Validé` · `En développement` · `En test` · `Fusionné` · `En production` · `Abandonné` · `Remplacé`. Ne jamais présenter une proposition ou une piste comme livrée.
 
 ## Organisation (26 novembre 2026)
 
@@ -13,7 +15,7 @@ Répertoire concis des choix validés ; les règles détaillées restent dans le
 - Communautés distinctes : permissions vérifiées côté serveur, rôles Discord et séparation des données. Les modules optionnels restent soumis aux réglages et droits de la communauté ; une fiche mémo désactivée ne doit pas apparaître aux pilotes. Voir [README](../README.md) et [DISCORD_ROLES.md](DISCORD_ROLES.md).
 - LMU et iRacing : préserver les spécificités de chaque simulateur, les inscriptions et les équipages existants. Voir [MULTI_GAME.md](MULTI_GAME.md) et [IRACING_SYNC.md](IRACING_SYNC.md).
 - Interface : simplicité, textes courts, cohérence avec la charte ; conserver l'identité de la communauté et distinguer les simulateurs et les types d'événements. Vérifier mobile et ordinateur. Voir [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
-- Site, plugin et relais : préserver leurs contrats partagés ; le relais est isolé sur un autre compte Cloudflare et le plugin a son propre dépôt. Voir [ARCHITECTURE.md](ARCHITECTURE.md) et [DEPLOYMENT.md](../DEPLOYMENT.md).
+- Site, plugin et relais : préserver leurs contrats partagés ; le relais est isolé sur un autre compte Cloudflare et le plugin a son propre dépôt. Le plugin SimHub reste facultatif pour utiliser le site communautaire. Voir [ARCHITECTURE.md](ARCHITECTURE.md) et [DEPLOYMENT.md](../DEPLOYMENT.md).
 
 Ne pas inventer de comportement à partir de ce résumé : pour les détails d'un module, consulter sa documentation et le code actuel.
 
@@ -47,3 +49,38 @@ Ne pas inventer de comportement à partir de ce résumé : pour les détails d'u
 - 07/12/2026 : si le World Record est détenu par une Tondeuz, le gestionnaire peut renseigner son pseudo facultatif. Le nom est mis en évidence dans l’en-tête du défi et conservé en archive, indépendamment du classement. Aucun nom affiché sans chrono ; ne pas attribuer automatiquement un record à un pilote.
 
 - 12/12/2026 : le site et le plugin SimHub ont une direction artistique commune, avec la particularité de chacun : le site « le stand de nuit », le plugin « le cockpit » (écran du plugin compris). Voir DESIGN.md (« Le site et le plugin ») et docs/direction-artistique.md du plugin.
+
+## Consolidation produit et calendrier — décembre 2026
+
+- **15–17/12/2026 · Calendrier unifié, cartes responsives, streams et multi-communauté** — *Statut : En production (`v3.0.10`–`v3.0.12`, PR #1104 à #1127) ; ajustements d’isolation streams et visuels PC en cours de publication (`v3.0.13`, PR #1128, #1130).*
+  - Modules : `front/app/week-view.mjs`, `front/app/season-calendar.mjs`, `front/endurance-card.mjs`, `front/calendar-streams.mjs`, `styles/pilot-calendar.css`, `server/event-list.mjs`, `server/worker.mjs`.
+  - Décisions : pas de limite artificielle de places ; compteurs réels d’inscrits et d’équipages distincts du statut personnel (« Tu es sans équipage » jamais contradictoire) ; toutes les catégories visibles sans `+N` ; badges LMU compacts (`P2 WEC` / `P2 ELMS`, visuels seuls pour Hypercar/LMP3/GT3/GTE) ; pictogrammes météo explicites ; streams liés intégrés dans leur endurance avec horaires stream/course distincts et isolation inter-communautés ; séparation des courses officielles solo iRacing et des Events communautaires ; conservation 90 jours des événements/avis avec cœurs sur commentaires (`v3.0.5`) ; événements terminés non repliés automatiquement.
+  - Direction : après finalisation des derniers réglages en cours, **stabiliser et geler le calendrier** hors anomalies avérées. Voir [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
+
+- **17/12/2026 · Noms précis des circuits et variantes officielles** — *Statut : En production (`v3.0.11`, PR #1116). Remplace la décision antérieure de raccourcissement agressif des noms de circuits.*
+  - Modules : `shared/catalog.mjs`, `front/app/week-view.mjs`, `front/endurance-card.mjs`.
+  - Justification : les sigles courts (ex. « VIR ») nuisaient à l’identification immédiate du tracé. Les libellés restent explicites et distinguent chaque variante officielle du jeu (LMU et iRacing) sans modifier les identifiants techniques de synchronisation.
+
+- **17/12/2026 · Time Attack : pas de couleurs de rôles Discord dans les classements** — *Statut : En production (piste testée puis abandonnée).*
+  - Modules : `front/app/time-attack-preview.mjs`, `styles/pages/time-attack.css`.
+  - Décision : préserver l’alternance visuelle des fonds entre pilotes, la cohérence graphique entre simulateurs et les logos Discord centrés. Ne pas réintroduire automatiquement les couleurs de rôles Discord dans les classements.
+
+- **17/12/2026 · Accès testeurs DEV / DEV2 sans droits d’administration** — *Statut : En production (`v3.0.11`, PR #1120).*
+  - Modules : `server/access.mjs`, `server/worker.mjs`, `docs/DISCORD_ROLES.md`.
+  - Décision : séparation du secret `DEV_TESTER_DISCORD_IDS` de `DEV_ALLOWED_DISCORD_IDS` sur `endurance-manager-dev`. Les testeurs disposent des permissions fonctionnelles sur `dev` et `dev2` sans aucun droit administrateur ni élévation en production.
+
+- **17/12/2026 · Fiabilisation rappels 24 h / vocaux Discord et cliquet anti-régression CSS** — *Statut : En production (`v3.0.11`, PR #1121).*
+  - Modules : `migrations/0121_race_bell_reminder_pilots.sql`, `server/race-bell-reminders.mjs`, `server/crew-discord.mjs`, `tests/design-token-guard.test.mjs`.
+  - Décision : suivi par pilote et horaire (`race_bell_reminders`), réservation atomique des rappels vocaux avant l’appel Discord, et plafonds anti-régression (`hex`, `rgba/hsla`, `!important`) sur l’ensemble des feuilles de `styles/` avec plafond `0` par défaut pour toute nouvelle feuille.
+
+## Orientations enregistrées à approfondir (non livrées)
+
+- **17/12/2026 · Pages communautaires facultatives : accueil personnalisé, partenaires et boutique (TDZ en pilote)** — *Statut : À approfondir (planifié après la fin des optimisations du site).*
+  - Contexte : permettre aux communautés qui le souhaitent d’avoir un accueil personnalisé, une page partenaires et une page boutique sans développer un site indépendant par communauté.
+  - Repères retenus pour le pilote TDZ : conserver les repères graphiques EM, garder la photo de la Praline au fil de la page (éventuellement réduite après présentation), présenter la communauté aux nouveaux arrivants, conserver le lien boutique selon l’approche B validée précédemment. Maquettes PC + mobile obligatoires avant réalisation.
+
+- **17/12/2026 · Récupération automatique des endurances officielles LMU** — *Statut : À approfondir.*
+  - Cadre validé : fréquence volontairement faible (1 vérification/jour max en temps normal ; le mardi, 2 vérifications envisagées à 7 h et 19 h heure de Paris), récupération incrémentale, déduplication, tolérance aux pannes et traçabilité. Sources officielles et autorisées en lecture seule uniquement (RaceControl à étudier sans présumer d’autorisation) ; **ne pas utiliser RaceOS via Steam**, pas de contournement ni de scraping agressif, aucun identifiant exposé.
+
+- **17/12/2026 · Réduction de l’encombrement des messages Discord** — *Statut : À approfondir.*
+  - Objectif : réduire la taille visuelle des messages générés par EM sans perdre d’informations utiles ni augmenter les notifications. Comparer les formats (messages classiques, embeds, messages actualisés) avant tout changement de code.

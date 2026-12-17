@@ -19,7 +19,7 @@ Droits du bot : tant qu'il ne les a pas, l'interrupteur est grisé et le bouton 
 
 - 24 h avant le départ : une notification dans la cloche pour les pilotes inscrits au passage du rappel (avec leur équipage, et le lien de leur vocal s'il existe), et un message silencieux dans le chat du vocal qui nomme les pilotes sans mention `@`.
 - 1 h avant : un message dans le chat du vocal.
-- Si le départ change d'horaire, les rappels du vocal sont recomptés. La cloche garde actuellement un seul envoi par départ ; les limites concernant les inscriptions tardives sont détaillées dans [l'audit du bot](DISCORD_BOT_AUDIT_2026-10-31.md).
+- Si le départ change d'horaire, les rappels du vocal et de la cloche sont recomptés. La cloche suit désormais chaque envoi par pilote et par horaire de départ (table `race_bell_reminders`, migration 0121) : un pilote inscrit dans les dernières 24 h ou sur un départ déplacé reçoit bien son rappel sans doublon. Voir [l'audit du bot](DISCORD_BOT_AUDIT_2026-10-31.md).
 
 ## Fonctionnement
 
