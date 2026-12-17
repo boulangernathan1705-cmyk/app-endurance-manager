@@ -355,7 +355,7 @@ test('le calendrier du salon : une ligne par jour comme dans le fil, puis le nom
   const payload=buildWeeklyDiscordPayload({currentDepartures:[],futureDepartures:[...departures,empty],periodLabel:'semaine'},{url:'https://a.endurance-manager.app'},Date.now(),'lmu',{},{threads:{monza:'11',ricard:'12'},head:false});
   const card=payload.embeds.find(embed=>embed.title?.includes('LMU'));
   const [monza,ricard]=card.description.split('\n\n');
-  assert.equal(monza,['<#11>','📍 Autodromo Nazionale Monza · ⏱️ 6 h · 🏷️ Événement spécial','📅 **ven. 20 nov.** · 3h, 10h','📅 **sam. 21 nov.** · 13h','📅 **dim. 22 nov.** · 18h','👤 3 pilotes inscrits'].join('\n'));
+  assert.equal(monza,['<#11>','📍 Autodromo Nazionale Monza (WEC) · ⏱️ 6 h · 🏷️ Événement spécial','📅 **ven. 20 nov.** · 3h, 10h','📅 **sam. 21 nov.** · 13h','📅 **dim. 22 nov.** · 18h','👤 3 pilotes inscrits'].join('\n'));
   assert.equal(ricard.split('\n').length,3,'personne d’inscrit : pas de ligne de pilotes');
 });
 

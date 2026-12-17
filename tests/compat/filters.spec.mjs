@@ -530,8 +530,8 @@ test('calendar short circuit labels, weather and the duration stay readable in b
       const cards=page.locator(scope+' .calendar-universal-card.is-endurance');
       await expect(cards).toHaveCount(2);
       for(const [id,short,full,weather] of [
-        ['compact-lmu','Imola','Autodromo Enzo e Dino Ferrari (Imola)','Sec'],
-        ['compact-ir','VIR','Virginia International Raceway','Dégagé → Couvert, pluie']
+        ['compact-lmu','Imola WEC','Autodromo Enzo e Dino Ferrari (WEC)','Sec'],
+        ['compact-ir','Virginia International','Virginia International Raceway','Dégagé → Couvert, pluie']
       ]){
         const card=cards.filter({has:page.locator('.week-circuit-short',{hasText:short})});
         await expect(card).toHaveAttribute('data-id',id);
