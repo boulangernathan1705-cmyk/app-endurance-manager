@@ -1,18 +1,19 @@
 import {test,expect} from '@playwright/test';
 
-test('French pages do not request the English-only dictionary, English pages still translate',async({page})=>{
-  const extended=[];
-  page.on('request',request=>{if(new URL(request.url()).pathname==='/front/i18n-content.mjs')extended.push(request.url());});
+test('French pages do not request the English-only dictionaries, English pages still translate',async({page})=>{
+  const english=[];
+  page.on('request',request=>{const p=new URL(request.url()).pathname;if(p==='/front/i18n-content.mjs'||p==='/front/i18n-en.mjs')english.push(p);});
   await page.goto('/privacy.html');
   await page.evaluate(()=>localStorage.setItem('endurance_manager_locale','fr'));
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('lang','fr');
   await expect(page.getByText('2. Données traitées',{exact:true})).toBeVisible();
-  expect(extended).toHaveLength(0);
+  expect(english).toHaveLength(0);
   await page.locator('[data-language-toggle]').click();
   await expect(page.locator('html')).toHaveAttribute('lang','en');
   await expect(page.getByText('2. Data processed',{exact:true})).toBeVisible();
-  expect(extended.length).toBeGreaterThan(0);
+  expect(english).toContain('/front/i18n-en.mjs');
+  expect(english).toContain('/front/i18n-content.mjs');
   await page.evaluate(()=>{
     const p=document.createElement('p');
     p.id='dynamic-translation-test';

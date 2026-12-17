@@ -204,11 +204,13 @@ if (residualImports.length) warnings.push(`public/app.css contient encore de vra
 if (await exists(resolve(publicDir, 'styles'))) warnings.push('Le dossier CSS source ne doit pas être publié séparément dans public/.');
 if (await exists(resolve(publicDir, 'styles.css'))) warnings.push('styles.css est une source de build et ne doit pas être publié séparément.');
 if (await exists(resolve(publicDir, 'shared/relay-pass.mjs'))) warnings.push('Le module de signature du relais doit rester côté serveur.');
-// Only content-versioned circuit artwork and fingerprinted CSS may override the native static cache.
+// Only content-versioned circuit artwork, immutable fonts and fingerprinted CSS may override the native static cache.
 const circuitCacheBlock = /^\/images\/endurance\/\*\r?\n  ! Cache-Control\r?\n  Cache-Control: public, max-age=2592000\r?\n(?=\r?\n|$)/m;
+const fontCacheBlock = /^\/images\/fonts\/\*\r?\n  ! Cache-Control\r?\n  Cache-Control: public, max-age=2592000, immutable\r?\n(?=\r?\n|$)/m;
 const cssCacheBlock = /^\/assets\/css\/\*\r?\n  ! Cache-Control\r?\n  Cache-Control: public, max-age=2592000, immutable\r?\n(?=\r?\n|$)/m;
+if (!fontCacheBlock.test(publicHeaders)) warnings.push('Cache polices statiques manquant ou invalide.');
 if (!cssCacheBlock.test(publicHeaders)) warnings.push('Cache CSS versionné manquant ou invalide.');
-if (/^\s*!?\s*Cache-Control:/mi.test(publicHeaders.replace(circuitCacheBlock, '').replace(cssCacheBlock,''))) warnings.push('Le cache statique hors ressources versionnées doit rester géré par Workers Static Assets et ses ETag natifs.');
+if (/^\s*!?\s*Cache-Control:/mi.test(publicHeaders.replace(circuitCacheBlock, '').replace(fontCacheBlock, '').replace(cssCacheBlock,''))) warnings.push('Le cache statique hors ressources versionnées doit rester géré par Workers Static Assets et ses ETag natifs.');
 if (await exists(resolve(publicDir,'assets/css'))) {
   const files=await readdir(resolve(publicDir,'assets/css'));
   if(files.length!==1||files[0]!==versionedCssPath.split('/').at(-1)) warnings.push('Le dossier de cache CSS ne doit contenir que le bundle identifié par son contenu.');
