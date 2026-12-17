@@ -41,7 +41,7 @@ export function memoTrackImage(track, game = 'lmu') {
 
 // Representative LMU liveries, keyed by model only (not the pilot's selected skin).
 // Exact catalogue/telemetry aliases; provenance: images/memo-cars/sources.json.
-const carImages = new Map([
+const MEMO_CAR_IMAGE_ROWS = [
   ["alpine-a424", "Alpine A424"],
   ["aston-valkyrie", "Aston Martin Valkyrie AMR LMH", "Aston Martin Valkyrie LMH"],
   ["bmw-hybrid", "BMW M Hybrid V8"],
@@ -77,7 +77,9 @@ const carImages = new Map([
   ["ferrari-488", "Ferrari 488 GTE", "Ferrari 488 GTE EVO"],
   ["porsche-gte", "Porsche 911 RSR-19"],
   ["camaro-zl1", "Chevrolet Camaro ZL1"],
-].flatMap(([id,...names]) => names.map(name => [normal(name),'/images/memo-cars/'+id+'.webp'])));
+];
+export const MEMO_CAR_IMAGE_IDS = MEMO_CAR_IMAGE_ROWS.map(([id]) => id);
+const carImages = new Map(MEMO_CAR_IMAGE_ROWS.flatMap(([id,...names]) => names.map(name => [normal(name),'/images/memo-cars/'+id+'.webp'])));
 export function memoCarImage(car, game = 'lmu') {
   return game === 'lmu' ? carImages.get(normal(car)) || '' : '';
 }

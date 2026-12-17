@@ -31,6 +31,9 @@ export function crewPilots(env, crewId) {
     UNION SELECT owner_user_id, community_id FROM crews WHERE id=? AND owner_user_id IS NOT NULL`, crewId, crewId);
 }
 
+export const notificationPayload = (event, {departure = null, ...data} = {}) =>
+  JSON.stringify({eventName:event.name, game:game(event), ...(departure ? {startsAt:departure.startsAt, tbd:Boolean(departure.tbd)} : {}), ...data});
+
 // `recipients`: [{user_id, community_id}]; `skip`: players not told (the one who did it, the pilot concerned…).
 // `data`: what the message shows (names of the pilot, the crew, the one who did it), with the race and its start.
 export async function notify(env, recipients, kind, event, {departure = null, skip = [], ...data} = {}) {
@@ -43,7 +46,7 @@ export async function notify(env, recipients, kind, event, {departure = null, sk
       if (rows.length >= MAX_RECIPIENTS) break;
     }
     if (!rows.length) return 0;
-    const payload = JSON.stringify({eventName:event.name, game:game(event), ...(departure ? {startsAt:departure.startsAt, tbd:Boolean(departure.tbd)} : {}), ...data});
+    const payload = notificationPayload(event, {departure, ...data});
     const official = event.community_id === 'official' ? 1 : 0, time = now();
     const statements = rows.map(row => env.DB.prepare('INSERT INTO notifications(id,user_id,community_id,official,kind,event_id,data,created_at) VALUES(?,?,?,?,?,?,?,?)')
       .bind(id(), row.user_id, row.community_id, official, kind, event.id, payload, time));
@@ -93,7 +96,8 @@ export async function notificationsApi(path, method, env, actor, community) {
   fail(404, 'Action introuvable.');
 }
 
-// Notifications older than 30 days go (scheduled task).
+// Notifications and per-pilot bell reminder marks older than 30 days go (scheduled task).
 export async function purgeNotifications(env) {
   await env.DB.prepare('DELETE FROM notifications WHERE id IN (SELECT id FROM notifications WHERE created_at<? LIMIT 500)').bind(now() - KEEP_DAYS * 86400).run();
+  await env.DB.prepare('DELETE FROM race_bell_reminders WHERE rowid IN (SELECT rowid FROM race_bell_reminders WHERE sent_at<? LIMIT 500)').bind(Date.now() - KEEP_DAYS * 86400_000).run();
 }

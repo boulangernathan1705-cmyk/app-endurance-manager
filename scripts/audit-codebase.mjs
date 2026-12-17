@@ -1,5 +1,6 @@
 import {CAR_BRAND_LOGOS} from '../shared/car-brands.mjs';
 import {CATEGORY_EMOJI_NAMES} from '../server/discord-weekly-format.mjs';
+import {MEMO_CAR_IMAGE_IDS} from '../shared/memo-links.mjs';
 import {access, readdir, readFile, stat} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {extname, relative, resolve} from 'node:path';
@@ -45,20 +46,34 @@ const textRows = rows.filter(item => textExtensions.has(item.ext));
 const searchable = await Promise.all(textRows.map(async item => ({...item, content: await readFile(item.file, 'utf8')})));
 const allText = searchable.map(item => item.content).join('\n');
 const assets = rows.filter(item => assetExtensions.has(item.ext));
+
+const warnings = [];
+const catalogPath = resolve(root, 'shared/catalog.mjs');
+const {CATEGORIES, EVENT_TYPES, CIRCUITS, CIRCUIT_IDS, categories, CARS, GAME_CATALOGS, GAME_IDS, EVENT_SIMS, eventLogoName} = await import(pathToFileURL(catalogPath).href + `?audit=${Date.now()}`);
+
+const helpSource = searchable.find(item => item.path === 'help.js')?.content || '';
+const helpShots = [...helpSource.matchAll(/\bhelpScreenshot\(\s*['"]([^'"]+)['"]/g)].map(match => `images/help/${match[1]}.jpg`);
+const eventAccessLogos = [
+  ...EVENT_SIMS.flatMap(sim => ['open', 'safe'].map(access => `images/event-access/${eventLogoName({sim:sim.id, access})}.png`)),
+  ...GAME_IDS.flatMap(sim => [`images/event-access/${eventLogoName({sim, type:'TONDEUZ TRAINING'})}.png`, `images/event-access/endurance-${sim}.png`])
+];
 const dynamicAssets = new Set([
   ...CAR_BRAND_LOGOS.map(logo => `images/brands/${logo}.webp`),
-  ...CATEGORY_EMOJI_NAMES.map(name => `images/discord-emojis/${name.slice(3)}.png`)
+  ...CATEGORY_EMOJI_NAMES.map(name => `images/discord-emojis/${name.slice(3)}.png`),
+  ...MEMO_CAR_IMAGE_IDS.map(id => `images/memo-cars/${id}.webp`),
+  ...eventAccessLogos,
+  ...helpShots,
+  ...[180, 192, 512].map(size => `images/app-icon-${size}.png`)
 ]);
+for (const asset of dynamicAssets) {
+  if (!(await exists(resolve(root, asset)))) warnings.push(`Asset dynamique manquant : ${asset}`);
+}
 const unusedAssets = assets.filter(item => {
   if (dynamicAssets.has(item.path) || item.path.startsWith('tests/visual/__screenshots__/')) return false;
   const relativeAsset = item.path.replace(/^images\//, '');
   const basename = relativeAsset.split('/').at(-1);
   return !allText.includes(relativeAsset) && !allText.includes(basename);
 });
-
-const warnings = [];
-const catalogPath = resolve(root, 'shared/catalog.mjs');
-const {CATEGORIES, EVENT_TYPES, CIRCUITS, CIRCUIT_IDS, categories, CARS, GAME_CATALOGS} = await import(pathToFileURL(catalogPath).href + `?audit=${Date.now()}`);
 
 if (!CATEGORIES.length || new Set(CATEGORIES).size !== CATEGORIES.length) warnings.push('Le catalogue contient des catégories absentes ou dupliquées.');
 if (CATEGORIES.some(category => !categories[category] || !Array.isArray(CARS[category]))) warnings.push('Chaque catégorie doit avoir un style et une liste de voitures.');
