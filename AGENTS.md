@@ -10,8 +10,8 @@ Endurances LMU et iRacing. Répondre à Nathan en français.
 ## Travailler avec Nathan et les autres IA
 
 - Nathan pilote le produit sans coder : échanger en français clair, proposer les changements importants et les maquettes avant de les réaliser ; prendre en charge le code, les commandes et les tests. Ne lui demander que les choix et les validations concrètes qui nécessitent son intervention.
-- Lire [l'index documentaire](docs/README.md), la [méthode commune](docs/AI_WORKFLOW.md) et les documents utiles au chantier. Les [décisions validées](docs/DECISIONS.md) et la [charte](docs/DESIGN_SYSTEM.md) ne doivent pas être contournées.
-- Pour reprendre un chantier, consulter les PR ouvertes, leur diff et la CI ; ne pas recommencer ni écraser le travail existant. Documenter les changements durables dans la même PR et les limites de validation dans sa description.
+- Lire [l'index documentaire](docs/README.md), la [méthode commune](docs/AI_WORKFLOW.md), [l'état actuel](docs/CURRENT_STATE.md), la [feuille de route](docs/ROADMAP.md) et les documents utiles au chantier. Les [décisions validées](docs/DECISIONS.md) et la [charte](docs/DESIGN_SYSTEM.md) ne doivent pas être contournées.
+- Pour reprendre un chantier, consulter les PR ouvertes, leur diff et la CI ; ne pas recommencer ni écraser le travail existant. Documenter les changements durables dans la même PR (`docs/DECISIONS.md`, `docs/CURRENT_STATE.md`, `docs/ROADMAP.md` selon le cas) et les limites de validation dans sa description.
 - Ne pas automatiser de dialogue, d'attribution ou de relance entre IA. Aucun secret ni accès de production supplémentaire pour un agent.
 
 ## Point de départ par domaine

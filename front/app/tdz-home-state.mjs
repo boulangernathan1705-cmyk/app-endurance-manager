@@ -136,7 +136,7 @@ export function homeMatches(event,departure){
 export function filterHomeEvents(events){
   const advanced=homeAdvanced(),useAdvanced=advancedAvailable()&&advancedCount(advanced)>0,communityId=state.community?.id||'';
   const chosenCommunities=advanced.communities;
-  return events.flatMap(event=>{if(chosenCommunities.length&&!event.official&&!chosenCommunities.includes(event.site?.id||communityId))return [];const original=event.departures||[];const use=useAdvanced&&!isCommunitySolo(event);const view=use?raceFilterView(event,advanced,{communityId}):event;const departures=(view.departures||[]).filter(d=>homeMatches(event,d)&&(!use||raceMatches({...view,departures:[d]},advanced,{communityId,archived:true})));return departures.length||(!original.length&&homeMatches(event,{})&&(!use||raceMatches(view,advanced,{communityId,archived:true})))?[{...view,departures}]:[];});
+  return events.flatMap(event=>{if(chosenCommunities.length&&!event.official&&!chosenCommunities.includes(event.site?.id||communityId))return [];const original=event.departures||[];const use=useAdvanced&&!isCommunitySolo(event);const view=(use||chosenCommunities.length)&&!isCommunitySolo(event)?raceFilterView(event,advanced,{communityId}):event;const departures=(view.departures||[]).filter(d=>homeMatches(event,d)&&(!use||raceMatches({...view,departures:[d]},advanced,{communityId,archived:true})));return departures.length||(!original.length&&homeMatches(event,{})&&(!use||raceMatches(view,advanced,{communityId,archived:true})))?[{...view,departures}]:[];});
 }
 
 // Community events and streams (including streamed endurance starts) come before plain endurances.

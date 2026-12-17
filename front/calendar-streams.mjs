@@ -42,7 +42,7 @@ export function calendarEventsWithStreams(events){
       if(Math.abs(Number(departure.startsAt)-Number(start.startsAt))>86400000)continue;
       const key=JSON.stringify([race.id,departure.id]);
       if(!links.has(key))links.set(key,[]);
-      links.get(key).push({...info,name:info.streamerName||stream.name,calendarAnnounced:true,calendarStreamId:stream.id,calendarCrew:crew});
+      links.get(key).push({...info,name:info.streamerName||stream.name,calendarAnnounced:true,calendarStreamId:stream.id,calendarCrew:crew,...(stream.site?{community:stream.site}:{})});
       hidden.add(stream.id);
       continue;
     }

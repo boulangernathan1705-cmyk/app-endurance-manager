@@ -254,4 +254,20 @@ test('the pilot calendar keeps community stream links and cross-community stream
   assert.equal(foreignReg.streamTime,'19:30');
   assert.equal(foreignReg.streamEnd,'23:00');
   assert.equal(foreignReg.streamUrl,'https://www.twitch.tv/tdz_live');
+  // With soloRaces enabled but no stream URL configured, foreign stream times stay visible without a link.
+  DB.db.prepare('UPDATE community_recap_settings SET layout=? WHERE community_id=?').run(JSON.stringify({}),TEST);
+  const sharedNoUrl=await calendar(req,'pilot',true);
+  assert.equal(sharedNoUrl.find(event=>event.name==='Course TEST').site.streamUrl,undefined);
+  const foreignNoUrl=sharedNoUrl.find(event=>event.name==='Officielle').departures[0].availability.find(reg=>reg.foreign);
+  assert.equal(foreignNoUrl.streamTime,'19:30');
+  assert.equal(foreignNoUrl.streamEnd,'23:00');
+  assert.equal(foreignNoUrl.streamUrl,undefined);
+  // If TEST disables soloRaces (even with a stream URL left in settings), its foreign stream is not exposed on DEV.
+  DB.db.prepare('UPDATE communities SET modules=?, event_tdz=0 WHERE id=?').run(JSON.stringify({soloRaces:false}),TEST);
+  DB.db.prepare('UPDATE community_recap_settings SET layout=? WHERE community_id=?').run(JSON.stringify({stream:'https://www.youtube.com/@other'}),TEST);
+  const sharedAfter=await calendar(req,'pilot',true);
+  assert.equal(sharedAfter.find(event=>event.name==='Course TEST').site.streamUrl,undefined);
+  const foreignAfter=sharedAfter.find(event=>event.name==='Officielle').departures[0].availability.find(reg=>reg.foreign);
+  assert.equal(foreignAfter.streamTime,undefined);
+  assert.equal(foreignAfter.streamUrl,undefined);
 });
