@@ -93,7 +93,14 @@ test('community cards retain logos while endurances share a compact header', () 
   assert.match(view, /enduranceArtwork\(event,enduSim\)/);
   assert.doesNotMatch(view, /\/images\/event-access\/endurance-/);
   assert.match(css, /\.week-block\.is-endurance::before \{ display: none; \}/);
-  assert.match(view, /équipage\$\{crews>1\?'s':''\}/);
+  assert.match(view, /équipage\$\{crews!==1\?'s':''\}/);
+  assert.match(view, /Tu es sans équipage/);
+  assert.match(view, /calendarOwnEntry\(starts,solo\)/);
+  assert.match(view, /participant\$\{confirmed!==1\?'s':''\}/);
+  assert.doesNotMatch(view, /places?\$\{|Complet/);
+  const universal=read('styles/pilot-calendar.css');
+  assert.match(universal, /grid-template-areas:"head head head" "main schedule facts"/);
+  assert.match(universal, /grid-template-areas:"head" "main" "schedule" "facts"/);
   assert.match(css, /\.week-block-body \{ display: contents; \}/);
   assert.match(css, /\.week-block \{ --week-logo-panel: 76px; display: grid; grid-template-columns: var\(--week-logo-panel\) minmax\(0, 1fr\);/);
   assert.match(css, /\.week-block-logo \{ width: 60px; height: 60px;/);
