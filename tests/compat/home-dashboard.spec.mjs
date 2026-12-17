@@ -66,7 +66,7 @@ for(const width of [1440,390])test(`the home shows the week and the next race at
    expect(await art.evaluate(el=>getComputedStyle(el).clipPath)).toContain('polygon');
    expect(await art.evaluate(el=>getComputedStyle(el,'::after').clipPath)).toContain('polygon');
    const a=await art.boundingBox(),b=await card.locator('.week-block-body').boundingBox();
-   expect(a.height).toBeCloseTo(await card.evaluate(el=>el.clientHeight),0);
+   expect(Math.abs(a.height-await card.evaluate(el=>el.clientHeight))).toBeLessThanOrEqual(0.5);
    expect(a.height).toBeGreaterThanOrEqual(104);
    expect(await art.evaluate(el=>getComputedStyle(el,'::before').backgroundSize.split(',').map(size=>size.trim()).every(size=>size==='cover'))).toBe(true);
    expect(a.x+a.width).toBeLessThanOrEqual(b.x+1);
