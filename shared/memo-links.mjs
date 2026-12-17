@@ -8,7 +8,7 @@ const aliases = {
   monza:['Monza'], imola:['Imola','Autodromo Internazionale Enzo e Dino Ferrari'],
   portimao:['Portimao','Algarve International Circuit'], bahrain:['Bahrain'],
   barcelona:['Barcelona','Barcelona Catalunya'], cota:['COTA','Circuit of the Americas'],
-  daytona:['Daytona'], fuji:['Fuji'], interlagos:['Interlagos','Autodromo Jose Carlos Pace'],
+  daytona:['Daytona'], fuji:['Fuji','Fuji Speedway'], interlagos:['Interlagos','Autodromo Jose Carlos Pace'],
   'laguna-seca':['Laguna Seca'], 'long-beach':['Long Beach'], lusail:['Lusail','Losail International Circuit'],
   'paul-ricard':['Paul Ricard'], 'road-atlanta':['Road Atlanta'], sebring:['Sebring'], silverstone:['Silverstone'],
   indianapolis:['Indianapolis Road Course','Indianapolis (RC)'],
