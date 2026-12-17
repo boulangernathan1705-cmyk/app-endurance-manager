@@ -563,23 +563,6 @@ main:not(.charte):has(.home-layout) { container: week-page / inline-size; }
     box-sizing: border-box;
     align-items: stretch;
   }
-  /* A simple week card has a fixed block size independently of its
-     column's width and of the intrinsic size of its artwork. The extra
-     day-list scope beats the general artwork rules without !important. */
-  html[data-game] #app .week-grid .week-day-list .week-block[data-week-simple="true"]:is(.is-endurance,.tdz-event-artwork) {
-    --week-card-height: 180px;
-    height: var(--week-card-height);
-    min-height: var(--week-card-height);
-    max-height: var(--week-card-height);
-    aspect-ratio: auto;
-    align-self: start;
-    flex-shrink: 0;
-    grid-template-rows: minmax(0,1fr);
-  }
-  html[data-game] #app .week-grid .week-day-list .week-block[data-week-simple="true"] > :is(.endurance-card-head,.week-block-head,.week-block-body) {
-    min-height: 0;
-    max-height: 100%;
-  }
   html[data-game] #app .week-grid .week-block:is(.is-endurance,.tdz-event-artwork) .week-block-body {
     min-width: 0; padding: 5px 5px 5px 3px; gap: 3px; align-content: center;
   }
