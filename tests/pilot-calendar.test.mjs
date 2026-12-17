@@ -232,3 +232,26 @@ test('the pilot calendar tells which races come from TDZ', async () => {
   assert.equal(events.find(event=>event.name==='Course TEST').site.eventTdz,true);
   assert.equal(events.find(event=>event.name==='Course DEV').site.eventTdz,false);
 });
+
+test('the pilot calendar keeps community stream links and cross-community streams on official races', async () => {
+  const {req,env,DB}=await setup();
+  DB.db.prepare('UPDATE communities SET modules=?, event_tdz=1 WHERE id=?').run(JSON.stringify({soloRaces:true}),TEST);
+  DB.db.prepare("INSERT INTO community_recap_settings(community_id,enabled,mode,scope,guild_id,destination_id,destination_name,layout) VALUES(?,1,'events','all','900000000000000009','dest-1','recap',?)")
+    .run(TEST,JSON.stringify({stream:'https://www.twitch.tv/tdz_live'}));
+  DB.db.prepare("UPDATE community_role_permissions SET permissions=? WHERE community_id=?").run(JSON.stringify(['access','endurance']),TEST);
+  // Admin registers on the official race with TEST and announces a stream on that start.
+  env.COMMUNITY='commu-test';
+  const official=(await calendar(req,'admin',false)).find(event=>event.name==='Officielle');
+  const dep=official.departures[0];
+  assert.equal((await req(`/api/events/${official.id}/departures/${dep.id}/registrations`,'POST',{name:'Orga',category:'GT3',status:'whole',stream:{start:'19:30',end:'23:00'}},'admin')).status,201);
+  // Back on DEV: without everywhere, foreign stream stays hidden; with everywhere=1, both site.streamUrl and the official race's foreign stream appear with TEST's Twitch URL.
+  env.COMMUNITY='commu-dev';
+  const localOfficial=(await calendar(req,'pilot',false)).find(event=>event.name==='Officielle');
+  assert.equal(localOfficial.departures[0].availability.find(reg=>reg.foreign)?.streamTime,undefined);
+  const shared=await calendar(req,'pilot',true);
+  assert.equal(shared.find(event=>event.name==='Course TEST').site.streamUrl,'https://www.twitch.tv/tdz_live');
+  const foreignReg=shared.find(event=>event.name==='Officielle').departures[0].availability.find(reg=>reg.foreign);
+  assert.equal(foreignReg.streamTime,'19:30');
+  assert.equal(foreignReg.streamEnd,'23:00');
+  assert.equal(foreignReg.streamUrl,'https://www.twitch.tv/tdz_live');
+});

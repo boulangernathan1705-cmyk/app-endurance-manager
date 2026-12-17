@@ -15,7 +15,7 @@ export const belongsToCommunity = (crew, communityId) => !crew.foreign && (!crew
 export function todoItems(events, game, now = Date.now(), horizon = 14 * DAY, communityId) {
   const items = [];
   for (const event of events || []) {
-    if (event.format === 'solo' || event.archived) continue;
+    if (event.format === 'solo' || event.archived || (communityId && event.site && !event.official && event.site.id !== communityId)) continue;
     const starts = (event.departures || []).filter(item => Number(item.startsAt) > now && Number(item.startsAt) <= now + horizon);
     if (!starts.length) continue;
     if (event.schedulePending) items.push({eventId:event.id, game, name:event.name, startsAt:Number(starts[0].startsAt), tone:'warn', text:'Horaires à confirmer'});

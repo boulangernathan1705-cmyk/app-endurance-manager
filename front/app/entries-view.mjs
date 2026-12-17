@@ -22,7 +22,10 @@ import {
   logo,
   categories,
   circuitVisual,
-  otherGameEndurances
+  otherGameEndurances,
+  siteBadge,
+  foreignSite,
+  siteEventHref
 } from './core.mjs';
 import {crewAvailability,pilotLines,groupByPilot} from './crews.mjs';
 import {localeTag} from '../i18n.mjs';
@@ -31,7 +34,10 @@ import {localeTag} from '../i18n.mjs';
 // Same date block as the race cards, for this entry's own start.
 const departureDateBlock = departure => dateBlock(departure.startsAt);
 
-const href=(event,focus={})=>esc(eventHref(event.otherGame||(!isSolo(event)?enduranceSim(event):activeGame),event.id,focus));
+const href=(event,focus={})=>{
+  const game=event.otherGame||(!isSolo(event)?enduranceSim(event):activeGame);
+  return esc(foreignSite(event)?siteEventHref(event,game,focus):eventHref(game,event.id,focus));
+};
 const live=(event,departure)=>!departure.tbd&&Number(departure.startsAt)<=Date.now()&&Number(departure.endsAt||raceFinishAt(departure.startsAt,eventMinutes(event)))>Date.now();
 const link=(event,focus,label,primary=false)=>`<a class="${primary?'primary-button':'secondary-button'}" href="${href(event,focus)}">${label}</a>`;
 const manageLink=(event,departure,reg)=>reg.canEdit&&Number(departure.startsAt)>Date.now()?link(event,{departureId:departure.id,registrationId:reg.id},reg.mine?'Mon inscription':'Modifier l’inscription'):'';
@@ -49,7 +55,7 @@ function soloCard({event,departure,reg}, grouped=false) {
       
       <span class="race-card-top"><span class="endurance-card-aside">${departureDateBlock(departure)}${enduranceHeader(event)}</span><span class="race-head">
         ${reg.managed?`<strong class="ux-managed-entry-name">${esc(reg.name)}</strong>`:''}
-        <h2 class="event-name">${esc(event.name)}</h2>
+        <h2 class="event-name">${siteBadge(event)}${esc(event.name)}</h2>
         <span class="race-meta">${soloCardMeta(event)}</span>
         <span class="race-badges">${accessBadge(event)}${category}<span class="race-start">${esc(departureLabel(departure))}</span>${situation}</span>
       </span>${eventAccessLogo(event)||circuitVisual(event.circuit,true)}</span>
@@ -71,7 +77,7 @@ function card({event,departure,reg}, grouped=false) {
   const requested=(state.crewRequests||[]).some(request=>request.departureId===departure.id&&(request.registrationIds||[]).includes(reg.id));
   const status=crew?(ready?'Équipage prêt':'Équipage à compléter'):'En attente d’équipage';
   const next=crew?link(event,{departureId:departure.id,crewId:crew.id},reg.mine?'Mon équipage':'Voir l’équipage',true):categoryMode?link(event,{departureId:departure.id,view:'availability'},'Mes disponibilités',true):link(event,{departureId:departure.id,view:'crews'},requested?'Voir ma demande':'Voir les équipages',true);
-  const actions=`<div class="my-entry-personal-actions">${next}${!categoryMode||crew?manageLink(event,departure,reg):''}${crew&&state.combos&&memoHref(event,crew.car,crew.id)?`<a class="secondary-button" href="${esc(memoHref(event,crew.car,crew.id))}">Fiche mémo</a>`:''}</div>`;
+  const actions=`<div class="my-entry-personal-actions">${next}${!categoryMode||crew?manageLink(event,departure,reg):''}${crew&&state.combos&&!foreignSite(event)&&memoHref(event,crew.car,crew.id)?`<a class="secondary-button" href="${esc(memoHref(event,crew.car,crew.id))}">Fiche mémo</a>`:''}</div>`;
   const ownCrewBody=crew?`<article class="ux-my-own-crew ${catalogForGame(game).categories[crew.category]?.css||''}">
     <div class="ux-my-own-crew-head"><div class="ux-my-own-crew-identity">${logo(crew.category,game)}<div><strong>${esc(crew.name)}</strong><span>${carLabel(crew.car,'Voiture à définir')}</span></div></div><span class="ux-my-crew-state">${crew.locked?'Fermé':'Ouvert'}</span></div>
     <p class="my-entry-members">${esc(members.map(member=>member.name).join(' · '))||'Aucun pilote'}</p><p class="my-entry-coverage ${covered===duration?'is-ok':'is-warn'}">${covered===duration?'Course couverte':durationLabel(duration-covered)+' non couvertes'}</p>
@@ -85,7 +91,7 @@ function card({event,departure,reg}, grouped=false) {
       
       <span class="race-card-top"><span class="endurance-card-aside">${departureDateBlock(departure)}${enduranceHeader(event)}</span><span class="race-head">
         ${reg.managed?`<strong class="ux-managed-entry-name">${esc(reg.name)}</strong>`:''}
-        <h2 class="event-name">${esc(event.name)}</h2>
+        <h2 class="event-name">${siteBadge(event)}${esc(event.name)}</h2>
         <span class="race-meta">${esc(circuitLabel(event.circuit,enduranceSim(event)))}</span>
         <span class="race-badges">${eventTypeBadge(event.eventType,game)}${(reg.groupCategories||[reg.category]).map(category=>badge(category,game)).join('')}<span class="race-start">${esc(departureLabel(departure))}</span>${situation}</span>
       </span>${circuitVisual(event.circuit,true)}</span>
@@ -123,7 +129,7 @@ function raceCards(list){
       <div class="native-my-entry-header">
         <span class="race-card-top">${solo?departureDateBlock(departure):`<span class="endurance-card-aside">${departureDateBlock(departure)}${enduranceHeader(event)}</span>`}<span class="race-head">
           ${reg.managed?`<strong class="ux-managed-entry-name">${esc(reg.name)}</strong>`:''}
-          <h2 class="event-name">${esc(event.name)}</h2>
+          <h2 class="event-name">${siteBadge(event)}${esc(event.name)}</h2>
           <span class="race-meta">${solo?soloCardMeta(event):esc(circuitLabel(event.circuit,enduranceSim(event)))}</span>
           <span class="race-badges">${solo?accessBadge(event):eventTypeBadge(event.eventType,enduranceSim(event))}${[...new Set(items.flatMap(item=>item.reg.groupCategories||[item.reg.category]))].filter(Boolean).map(category=>badge(category,enduranceSim(event))).join('')}<span class="race-start">${starts.length} créneau${starts.length>1?'x':''}</span>${starts.map(start=>`<span class="race-start">${esc(new Date(start.startsAt).toLocaleDateString(localeTag(),{timeZone:'Europe/Paris',day:'numeric',month:'short'}))} · ${esc(departureLabel(start))}</span>`).join('')}</span>
         </span>${solo?eventAccessLogo(event)||circuitVisual(event.circuit,true):circuitVisual(event.circuit,true)}</span>

@@ -161,7 +161,8 @@ export function enduranceArtwork(event, game, caption = '') {
 
 export function enduranceCardIdentity(event, game) {
   const label = enduranceSim(event, game) === 'iracing' ? 'iRacing' : 'LMU';
-  return `<span class="endurance-card-identity"><b>${label}</b> <span>Endurance</span></span>`;
+  const kind = event?.official && event?.format === 'solo' ? 'Solo' : 'Endurance';
+  return `<span class="endurance-card-identity"><b>${label}</b> <span>${kind}</span></span>`;
 }
 
 export function enduranceCardDuration(event) {
@@ -174,7 +175,8 @@ export const enduranceStartIcon = '<svg class="endurance-start-icon" viewBox="0 
 
 export function enduranceHeader(event, game) {
   const label = enduranceSim(event, game) === 'iracing' ? 'iRacing' : 'LMU';
+  const kind = event?.official && event?.format === 'solo' ? 'Solo' : 'Endurance';
   const duration = enduranceDuration(event);
-  const caption = `<span class="endurance-card-caption"><span class="endurance-card-label"><span class="endurance-card-kind">Endurance</span><span class="endurance-card-brand">${label}</span></span>${duration ? `<span class="endurance-card-duration">${duration}</span>` : ''}</span>`;
+  const caption = `<span class="endurance-card-caption"><span class="endurance-card-label"><span class="endurance-card-kind">${kind}</span><span class="endurance-card-brand">${label}</span></span>${duration ? `<span class="endurance-card-duration">${duration}</span>` : ''}</span>`;
   return enduranceArtwork(event, game, caption);
 }

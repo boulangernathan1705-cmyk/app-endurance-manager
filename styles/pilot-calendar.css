@@ -2,6 +2,8 @@
    puces pour n'en garder que certaines, alerte de chevauchement à l'inscription). */
 .week-block-name > .community-tag,
 .event-name > .community-tag,
+.home-next-name > .community-tag,
+.home-next-compact strong > .community-tag,
 .cal-ev b > .community-tag,
 .cal-cell b > .community-tag {
   height: 16px;
@@ -13,6 +15,8 @@
 }
 .week-block-name > .community-tag.has-logo,
 .event-name > .community-tag.has-logo,
+.home-next-name > .community-tag.has-logo,
+.home-next-compact strong > .community-tag.has-logo,
 .cal-ev b > .community-tag.has-logo,
 .cal-cell b > .community-tag.has-logo { width: 16px; padding: 0; }
 
@@ -306,6 +310,7 @@ html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-
   display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 5px;white-space:normal;
   min-width:0;overflow:visible;font-size:12px;line-height:1.25;
 }
+html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card .calendar-race-label {flex:none;white-space:nowrap;}
 html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card .week-plan-row {display:inline-flex;align-items:baseline;gap:3px;min-width:0;max-width:100%;flex-wrap:wrap;}
 html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card .week-plan-row b {font-size:12px;white-space:nowrap;}
 html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card .week-endurance-schedule .week-plan-row:not(.is-stream)::after {content:none;display:none;}
