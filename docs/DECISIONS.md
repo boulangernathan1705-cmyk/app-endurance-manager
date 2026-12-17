@@ -84,3 +84,7 @@ Ne pas inventer de comportement à partir de ce résumé : pour les détails d'u
 
 - **17/12/2026 · Réduction de l’encombrement des messages Discord** — *Statut : À approfondir.*
   - Objectif : réduire la taille visuelle des messages générés par EM sans perdre d’informations utiles ni augmenter les notifications. Comparer les formats (messages classiques, embeds, messages actualisés) avant tout changement de code.
+
+
+## Commentaires et avis — 17 décembre 2026
+- **Statut : En développement** — PR #1136. Un espace par événement et communauté dès le premier départ daté, une note par membre et des commentaires multiples indépendants. Lecture sans vote, réponses et cœurs, badge Pilote, suppression/édition et modération. Les anciennes notes sont dédoublonnées par date de modification ; les textes sont conservés. La cloche reste distincte et ne sollicite que les pilotes non notants en fin de course. Délais historiques préservés depuis la fin. Voir [EVENT_REVIEWS.md](EVENT_REVIEWS.md).

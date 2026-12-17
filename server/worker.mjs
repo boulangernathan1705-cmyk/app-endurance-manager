@@ -42,7 +42,7 @@ import {pitCatalogueDownload} from './pit-catalogue.mjs';
 import {botRecapSettings} from './recap-discord.mjs';
 import {parseLayout} from './discord-layout.mjs';
 import {eventReviewsApi} from './event-reviews.mjs';
-import {streamReviewsApi} from './stream-reviews.mjs';
+import {unifiedFeedbackApi} from './event-feedback.mjs';
 import {timeAttackApi,timeAttackAvailable} from './time-attack.mjs';
 import {notify, notificationsApi, departurePilots, eventPilots, crewPilots} from './notifications.mjs';
 import {officialCheck, officialMatch, makeOfficial} from './official-match.mjs';
@@ -213,15 +213,15 @@ async function api(request, env) {
   const notifications = await notificationsApi(path, method, env, actor, community);
   if (notifications) return notifications;
   // Private DEV access is not conditioned on Discord. Only these screens need the optional decoration.
-  if(method==='GET'&&(path==='/api/time-attack'||/^\/api\/events\/[^/]+\/(?:review\/(?:threads|[^/]+\/replies)|stream-review\/list)$/.test(path))) {
+  if(method==='GET'&&(path==='/api/time-attack'||/^\/api\/events\/[^/]+\/(?:review\/(?:threads|messages\/[^/]+\/replies))$/.test(path))) {
     await refreshPrivateDisplayIdentity(env,community,actor.user?.id);
   }
   const timeAttack = await timeAttackApi(path,method,request,env,actor,community);
   if (timeAttack) return timeAttack;
+  const feedback = await unifiedFeedbackApi(path,method,request,env,actor,community);
+  if (feedback) return feedback;
   const reviews = await eventReviewsApi(path,method,request,env,actor,community);
   if (reviews) return reviews;
-  const streamReviews = await streamReviewsApi(path,method,request,env,actor,community);
-  if (streamReviews) return streamReviews;
   // Fiches combo (server/combos.mjs).
   const combos = await combosApi(path, method, request, env, actor, community);
   if (combos) return combos;
