@@ -18,8 +18,8 @@ export const streamedStarts = events => events.filter(event => !isSolo(event)).f
 export const mergedStream = (event, starts) => isStream(event) && streamDuringEndurance(event.departures?.[0]?.startsAt, starts);
 
 // Supplied OPEN/SAFE artwork, shared by the calendar, event and personal entries.
-export function eventAccessLogo(event) {
-  if (!tdzEvent(event) || !isSolo(event) || isGrindfest(event) || isStream(event)) return '';
+export function eventAccessLogo(event, {header = false} = {}) {
+  if ((!header && !tdzEvent(event)) || !isSolo(event) || isOfficialSolo(event) || isGrindfest(event) || isStream(event)) return '';
   const sim = SIMS.find(item => item.id === simForEvent(event));
   const access = event.access === 'safe' ? 'safe' : 'open';
   const name = eventLogoName({sim:sim.id, access, type:event.details?.type});

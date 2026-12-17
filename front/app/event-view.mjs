@@ -243,9 +243,9 @@ function soloHeaderTime(event,next){
 function eventTypePanel(event){
   if(isStream(event))return `<span class="event-type-panel has-access-logo">${streamPanel(event)}</span>`;
   if(isGrindfest(event))return `<span class="event-type-panel has-gridfest-logo"><img class="gridfest-header-logo" src="/images/event-access/gridfest-horizontal.png" alt="Gridfest" width="640" height="360"></span>`;
-  const logo=eventAccessLogo(event);
-  if(logo)return `<span class="event-type-panel has-access-logo">${logo}</span>`;
   if(isOfficialSolo(event))return circuitVisual(event.circuit);
+  const logo=eventAccessLogo(event,{header:true});
+  if(logo)return `<span class="event-type-panel has-access-logo">${logo}</span>`;
   const type=event.details?.type;
   return type?`<span class="event-type-panel" data-type="${esc(type)}"><span>${esc(type)}</span></span>`:'';
 }
