@@ -11,7 +11,7 @@
 import {administrators, devAccountAllowed, privateDevelopment, fail, now} from './core.mjs';
 import {discordFetch, botToken} from './discord-api.mjs';
 import {discordAvatarHash, discordRoleColor} from './discord-display-identity.mjs';
-import {communityFromRow} from './community.mjs';
+import {communityFromRow, allCommunities} from './community.mjs';
 
 export const PERMISSIONS = Object.freeze([
   'access',               // accéder à l’espace Endurance Manager de la communauté
@@ -26,6 +26,7 @@ export const PERMISSIONS = Object.freeze([
 // What « admin » brings besides the administration (never ticked on their own): enter any pilot, create races
 // and events, change and delete every race.
 const ADMIN_ALSO = ['manage_registrations', 'create_race', 'manage_races'];
+const DEV_TESTER_PERMISSIONS = Object.freeze(PERMISSIONS.filter(permission => permission !== 'admin'));
 export const ALL_PERMISSIONS = Object.freeze([...PERMISSIONS, ...ADMIN_ALSO]);
 export const withImplied = permissions => permissions.has('admin') ? new Set(ALL_PERMISSIONS) : permissions;
 export const DEFAULT_EVERYONE = Object.freeze(['endurance', 'solo_open']);
@@ -152,6 +153,9 @@ export const communityAdmins = (env, community) => membersAllowed(env, community
 
 // Permissions of a stored membership (members page).
 export async function memberPermissions(env, community, membership) {
+  if (privateDevelopment(env) && membership.user_id && devAccountAllowed(env, membership.user_id)) {
+    return new Set(administrators(env).includes(membership.user_id) ? ALL_PERMISSIONS : DEV_TESTER_PERMISSIONS);
+  }
   if (membership.discord_admin) return new Set(ALL_PERMISSIONS);
   return rolePermissions(env, community, JSON.parse(membership.discord_roles || '[]'));
 }
@@ -161,6 +165,15 @@ export async function memberPermissions(env, community, membership) {
 export async function membershipsPermissions(env, userId, {manager = false} = {}) {
   const result = new Map();
   if (!userId) return result;
+  // Private DEV testers can see both test communities without Discord membership or roles.
+  // Never reuse a Discord administrator flag for their effective permissions.
+  if (privateDevelopment(env) && !administrators(env).includes(userId)) {
+    if (!devAccountAllowed(env, userId)) return result;
+    for (const community of await allCommunities(env)) {
+      result.set(community.id, {community, permissions:new Set(DEV_TESTER_PERMISSIONS)});
+    }
+    return result;
+  }
   const rows = (await env.DB.prepare(`SELECT c.*,m.discord_roles,m.discord_admin FROM communities c JOIN memberships m ON m.community_id=c.id WHERE m.user_id=? AND m.status='member' ORDER BY c.id`)
     .bind(userId).all()).results || [];
   if (!rows.length) return result;
@@ -205,7 +218,8 @@ export async function communityAccess(env, actor, community, {open = false, writ
   if (privateDevelopment(env)) {
     if (!actor.user) return none('anonymous');
     if (!devAccountAllowed(env, actor.user.id)) return none('forbidden');
-    return {status:'member', permissions:new Set(ALL_PERMISSIONS), manager:true};
+    const manager = administrators(env).includes(actor.user.id);
+    return {status:'member', permissions:new Set(manager ? ALL_PERMISSIONS : DEV_TESTER_PERMISSIONS), manager};
   }
   const manager = Boolean(actor.user) && administrators(env).includes(actor.user.id);
   // Showcase (main address): everyone looks, signed in or not; only the platform managers change it.
