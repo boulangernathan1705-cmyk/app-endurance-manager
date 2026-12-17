@@ -12,7 +12,7 @@ const budgets={
   "styles/pages/weekly-calendar.css": {
     "hex": 18,
     "functions": 11,
-    "important": 65
+    "important": 0
   }
 };
 
