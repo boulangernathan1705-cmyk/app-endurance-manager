@@ -25,8 +25,8 @@ function loadEnglish(){
     return null;
   }));
 }
-// Node tests call translateTextForLocale(..., 'en') synchronously; browsers only fetch i18n-en.mjs when locale === 'en'.
-if(typeof document==='undefined')await loadEnglish();
+// Keep this module strictly synchronous (no top-level await: WebKit stalls shared async ES module graphs).
+export function ensureEnglishLoaded(){return loadEnglish();}
 
 export function getLocale(){try{const value=globalThis.localStorage?.getItem(STORAGE_KEY);return SUPPORTED.has(value)?value:'fr';}catch{return'fr';}}
 export function setLocale(locale){const value=SUPPORTED.has(locale)?locale:'fr';try{globalThis.localStorage?.setItem(STORAGE_KEY,value);}catch{}return value;}
