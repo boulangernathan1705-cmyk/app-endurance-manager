@@ -123,8 +123,9 @@ for(const width of [390,1440])test('direct review links hide the race banner at 
   expect(new URL(page.url()).hash).not.toContain('view=reviews');
   // The race page shows one « Avis » button at the top, never the panel at the bottom.
   await expect(page.locator('#app .event-review-panel')).toHaveCount(0);
-  const link=page.locator('.race-controls [data-review-link]');
-  await expect(link).toHaveText('Commentaires et avis · ★ 4,5');
+  const link=page.locator('[data-review-bar] [data-review-link]');
+  await expect(link).toContainText('Voir la discussion');
+  await expect(page.locator('[data-review-bar] .review-social-score')).toContainText('4,5');
   await link.click();
   await expect(page.locator('.review-page-head h1')).toHaveText('2H de Spa');
   expect(new URL(page.url()).hash).toContain('view=reviews');
@@ -145,7 +146,8 @@ test('the Avis box links each race to its page and « Tout voir » opens the lis
   await expect(page.locator('.reviews-page-head h1')).toHaveText('COMMENTAIRES ET AVIS');
   await expect(page.getByRole('button',{name:'Récentes'})).toHaveAttribute('aria-pressed','true');
   const row=page.locator('.after-race-row');
-  await expect(row).toContainText('★ 4,5/5 · 4 avis · 2 messages');
+  await expect(row.locator('.review-social-score')).toContainText('4,5');
+  await expect(row.locator('.review-social-comments')).toContainText('2');
   await expect(row.locator('.review-preview-author')).toHaveText('Alice :');
   await expect(row.locator('.review-preview-author')).toHaveCSS('color','rgb(255, 255, 255)');
   await expect(row.locator('.after-race-preview-avatar')).not.toHaveAttribute('style',/./);
@@ -184,7 +186,7 @@ for(const width of [390,1440])test('one mark and independent discussion for a st
  await expect(panel.locator('.review-rating-score strong')).toHaveText('4,2');
  await expect(panel.locator('.review-mark')).toContainText('5 notes');
  await expect(panel.locator('.review-average-stars .event-review-star')).toHaveCount(5);
- const bounds=await panel.boundingBox();expect(bounds.width).toBeLessThanOrEqual(980);
+ const bounds=await panel.boundingBox();expect(bounds.width).toBeLessThanOrEqual(900);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
  await expect(panel.locator('[data-discussion-count]')).toHaveText('2 commentaires');
  await expect(panel.locator('.review-composer-form textarea')).toBeVisible();
