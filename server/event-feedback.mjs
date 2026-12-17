@@ -33,6 +33,7 @@ function publicMessage(row,actor,admin){
 }
 async function messagePage(env,args,actor,admin,parent,offset){
  const rows=await all(env,`SELECT f.*,${author} AS author,m.discord_avatar,m.discord_role_color,
+  SUM(CASE WHEN f.deleted_at IS NULL AND trim(f.comment)<>'' THEN 1 ELSE 0 END) OVER() AS visible_total,
   ${pilotSQL('f.event_id','f.community_id','f.user_id')} AS pilot,
   (SELECT COUNT(*) FROM event_feedback_messages p WHERE p.event_id=f.event_id AND p.community_id=f.community_id AND p.parent_id=f.id AND p.public=1) AS reply_count,
   (SELECT COUNT(*) FROM event_feedback_hearts h WHERE h.event_id=f.event_id AND h.community_id=f.community_id AND h.message_id=f.id) AS heart_count,
@@ -40,7 +41,7 @@ async function messagePage(env,args,actor,admin,parent,offset){
   FROM event_feedback_messages f LEFT JOIN users u ON u.id=f.user_id LEFT JOIN memberships m ON m.user_id=u.id AND m.community_id=f.community_id AND m.status='member'
   WHERE f.event_id=? AND f.community_id=? AND f.parent_id IS ? AND f.public=1
   ORDER BY f.created_at ${parent?'ASC':'DESC'},f.id LIMIT 21 OFFSET ?`,actor.user.id,...args,parent,offset);
- return {reviews:rows.slice(0,20).map(row=>publicMessage(row,actor,admin)),more:rows.length>20};
+ return {reviews:rows.slice(0,20).map(row=>publicMessage(row,actor,admin)),more:rows.length>20,total:Number(rows[0]?.visible_total||0)};
 }
 async function feed(env,request,actor,community){
  const at=Date.now(),offset=offsetOf(request),mode=new URL(request.url).searchParams.get('mode')||'recent';

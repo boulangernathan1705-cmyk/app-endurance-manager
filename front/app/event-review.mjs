@@ -140,37 +140,63 @@ export async function syncReviewLink(root,eventId){
  lastLink={key,label};link.textContent=label;link.hidden=!label;
 }
 
+// The community score is a separate card. Updating a rating never replaces the discussion
+// or an in-progress comment/reply. Only the score is refreshed after a rating mutation.
+function communityStars(value){
+ const fill=Number(value)||0;
+ return '<span class="event-review-stars review-average-stars" aria-hidden="true">'+[1,2,3,4,5].map(n=>starMarkup(n).replace('data-star="'+n+'"','style="--star-fill:'+Math.max(0,Math.min(1,fill-n+1))*100+'%"')).join('')+'</span>';
+}
+
 export async function mountReviewPage(root,eventId,{focus=false,message=''}={}){
  const panel=root.querySelector('#event-reviews');
  const token={};if(panel)renders.set(panel,token);
- const data=await api(coursePath(eventId)).catch(()=>null);
+ const path=coursePath(eventId);
+ const data=await api(path).catch(()=>null);
  if(!panel?.isConnected||renders.get(panel)!==token)return;
- if(!readable(data)){panel.innerHTML='<p>Les commentaires et avis ne sont pas disponibles pour cet événement.</p>';return;}
- panel.innerHTML='<div class="review-marks"><div class="review-mark"><span>Note de la communauté</span><p>'
-   +(data.average!=null?'<strong><span aria-hidden="true">★</span> '+formatRating(data.average)+'/5</strong> · '+data.count+' avis':'Pas encore de note')
-   +'</p></div></div>'
-   +(data.archived?'<p>Discussion archivée. Seules les statistiques anonymes sont conservées.</p>':'')
-   +(data.canVote||data.canDelete?'<div class="event-review-actions review-buttons"><button type="button" class="secondary-button" data-review-form="course" aria-expanded="false">'+(data.own?'Modifier ma note':'Donner une note')+'</button></div>':'')
-   +'<div class="review-form-host"></div>';
- const host=panel.querySelector('.review-form-host'),button=panel.querySelector('[data-review-form]');
- if(message){const note=document.createElement('p');note.setAttribute('role','status');note.textContent=message;host.before(note);}
- const reload=method=>{threadCache=null;return mountReviewPage(root,eventId,{message:done[method]});};
- if(button)button.onclick=()=>{
-  const shut=button.getAttribute('aria-expanded')==='true';
-  button.setAttribute('aria-expanded',String(!shut));host.replaceChildren();
-  if(!shut)void mountEventReview(host,eventId,{onDone:reload});
- };
- mountThreads(panel,coursePath(eventId),data);
+ if(!readable(data)){panel.innerHTML='<p class="review-empty">Les commentaires et avis ne sont pas disponibles pour cet événement.</p>';return;}
+ panel.innerHTML='<div class="review-rating-card"></div>';
+ const ratingCard=panel.firstElementChild;
+ const valid=()=>panel.isConnected&&renders.get(panel)===token;
+ function renderRating(summary,notice=''){
+  const count=Number(summary.count)||0;
+  const score=summary.average==null?'—':formatRating(summary.average);
+  ratingCard.innerHTML='<div class="review-marks"><div class="review-mark"><span class="review-rating-label">Note de la communauté</span>'
+   +'<div class="review-rating-score"><strong aria-label="'+esc(summary.average==null?'Aucune note':score+' sur 5')+'">'+esc(score)+'</strong><span class="review-rating-denominator">/ 5</span>'+communityStars(summary.average)+'</div>'
+   +'<p>'+(count?count+' note'+(count===1?'':'s'):'Pas encore de note')+'</p></div>'
+   +(summary.canVote||summary.canDelete?'<div class="event-review-actions review-buttons"><button type="button" class="secondary-button" data-review-form="course" aria-expanded="false">'+(summary.own?(summary.canVote?'Modifier ma note':'Ma note'):'Donner une note')+'</button></div>':'')
+   +'</div><div class="review-form-host" hidden></div>';
+  if(summary.archived)ratingCard.insertAdjacentHTML('beforeend','<p class="review-archived">Discussion archivée. Seules les statistiques anonymes sont conservées.</p>');
+  const host=ratingCard.querySelector('.review-form-host'),button=ratingCard.querySelector('[data-review-form]');
+  if(notice){const note=document.createElement('p');note.className='review-rating-status';note.setAttribute('role','status');note.textContent=notice;ratingCard.append(note);}
+  const reload=async method=>{
+   threadCache=null;
+   const fresh=await api(path).catch(()=>null);
+   if(!valid())return;
+   if(!readable(fresh)){
+    // Do not display stale ratings if access or the refresh failed.
+    ratingCard.replaceChildren();
+    const status=document.createElement('p');status.setAttribute('role','status');status.textContent=done[method]+' Actualise la page pour voir la mise à jour.';ratingCard.append(status);return;
+   }
+   renderRating(fresh,done[method]);
+  };
+  if(button)button.onclick=()=>{
+   const shut=button.getAttribute('aria-expanded')==='true';
+   button.setAttribute('aria-expanded',String(!shut));host.hidden=shut;host.replaceChildren();
+   if(!shut)void mountEventReview(host,eventId,{onDone:reload});
+  };
+ }
+ renderRating(data,message);
+ mountThreads(panel,path,data,{direct:true});
  if(focus){panel.tabIndex=-1;panel.focus({preventScroll:true});}
 }
 
-function mountThreads(panel,path,data){
+function mountThreads(panel,path,data,{direct=false}={}){
  if(!data.canReadThreads)return;
  const scope=threadScope(path,data);
  if(threadCache?.scope!==scope)threadCache={scope,path,pages:new Map()};
  const cache=threadCache;
  const section=document.createElement('section');section.className='event-review-threads';
- section.innerHTML='<h3>Commentaires</h3>'+(data.replyClosed?'<p>Les commentaires sont clos.</p>':'')+'<div class="review-comment-host"></div><div class="event-review-thread-list"></div>';
+ section.innerHTML=(direct?'<div class="review-discussion-head"><h3>Discussion</h3><span data-discussion-count></span></div>':'<h3>Commentaires</h3>')+(data.replyClosed?'<p class="review-closed">Les commentaires sont clos.</p>':'')+'<div class="review-comment-host"></div><div class="event-review-thread-list"></div>';
  panel.append(section);
  const list=section.lastElementChild, composer=section.querySelector('.review-comment-host');
  const date=value=>new Intl.DateTimeFormat('fr-FR',{dateStyle:'short',timeStyle:'short'}).format(new Date(value));
@@ -231,7 +257,7 @@ function mountThreads(panel,path,data){
  function article(row,depth=0){
   const element=document.createElement('article');
   element.className=depth?'event-review-reply':'event-review-thread';
-  element.innerHTML='<div class="event-review-thread-head">'+(row.deleted?'<strong>Message supprimé</strong>':reviewIdentity(row,pilotTag(row)))+'</div><small>'+esc(date(row.createdAt))+'</small>'
+  element.innerHTML='<div class="event-review-thread-head">'+(row.deleted?'<strong>Message supprimé</strong>':reviewIdentity(row,pilotTag(row)))+'<small class="review-message-date">'+esc(date(row.createdAt))+'</small></div>'
     +(row.deleted?'':'<p>'+esc(row.comment)+'</p>');
   const buttons=document.createElement('div');buttons.className='event-review-actions';element.append(buttons);
   const url=messageUrl(row);
@@ -242,7 +268,7 @@ function mountThreads(panel,path,data){
   }
   if(row.replyCount||data.canReply&&!row.deleted){
    const replies=document.createElement('details');replies.className='event-review-replies';
-   replies.innerHTML='<summary>'+(row.replyCount?row.replyCount+' réponse'+(row.replyCount===1?'':'s'):'Répondre')+'</summary><div></div>';
+   replies.innerHTML='<summary>'+(row.replyCount?row.replyCount+' réponse'+(row.replyCount===1?'':'s')+(data.canReply&&!row.deleted?' · Répondre':''):'Répondre')+'</summary><div></div>';
    element.append(replies);
    replies.addEventListener('toggle',()=>{if(replies.open)void showReplies(replies.lastElementChild,row,0,depth+1);});
   }
@@ -261,7 +287,28 @@ function mountThreads(panel,path,data){
  }
  function composerButton(){
   composer.replaceChildren();
-  if(data.canReply)composer.append(action('Écrire un commentaire',()=>editor(composer,path+'/messages','POST',async()=>{composerButton();await load();}),'primary-button'));
+  if(!data.canReply){composer.hidden=true;return;}
+  if(!direct){
+   composer.append(action('Écrire un commentaire',()=>editor(composer,path+'/messages','POST',async()=>{composerButton();await load();}),'primary-button'));return;
+  }
+  const viewer=state.user||{};
+  const form=document.createElement('form');form.className='event-review-reply-form review-composer-form';
+  form.innerHTML=reviewIdentity({author:viewer.name||'Membre',mine:true})
+   +'<label class="review-composer-field"><span class="review-visually-hidden">Ton commentaire</span><textarea name="comment" maxlength="1000" rows="3" required placeholder="Partage ton expérience de cet événement…"></textarea></label>'
+   +'<div class="review-composer-footer"><small>Ton pseudo est visible par la communauté.</small><button type="submit" class="primary-button" disabled>Publier</button></div><p class="review-composer-error" role="alert" hidden></p>';
+  composer.append(form);
+  const input=form.elements.comment,button=form.querySelector('button'),error=form.querySelector('[role=alert]');
+  const sync=()=>{const hasText=!!input.value.trim();if(hasText)form.dataset.reviewDirty='true';else delete form.dataset.reviewDirty;button.disabled=!hasText||!!form.dataset.reviewPending;};
+  input.addEventListener('input',sync);
+  form.onsubmit=async e=>{
+   e.preventDefault();
+   const comment=input.value.trim();if(!comment||form.dataset.reviewPending)return;
+   form.dataset.reviewPending='true';input.readOnly=true;error.hidden=true;sync();
+   try{await api(path+'/messages','POST',{comment});input.value='';cache.pages.clear();await load();}
+   catch(err){error.textContent=err.message;error.hidden=false;}
+   finally{delete form.dataset.reviewPending;input.readOnly=false;sync();}
+  };
+  sync();
  }
  let offset=0,token=0;
  async function load(more=false){
@@ -273,7 +320,9 @@ function mountThreads(panel,path,data){
    if(!more)list.replaceChildren();else list.querySelector('[data-more]')?.remove();
    for(const row of page.reviews)list.append(article(row));
    offset+=page.reviews.length;
-   if(!offset)list.textContent='Aucun commentaire pour le moment.';
+   if(!offset){const empty=document.createElement('p');empty.className='review-empty';empty.textContent='Aucun commentaire pour le moment.';list.append(empty);}
+   const counter=section.querySelector('[data-discussion-count]');
+   if(counter){const total=Number.isFinite(page.total)?page.total:offset;counter.textContent=total+(page.total==null&&page.more?'+':'')+' commentaire'+(total===1?'':'s');}
    if(page.more){const next=action('Voir plus',()=>{next.disabled=true;void load(true);});next.dataset.more='';list.append(next);}
   }catch(error){if(read===token)list.textContent=error.message;}
  }

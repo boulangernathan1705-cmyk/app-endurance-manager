@@ -16,3 +16,7 @@ Lien « Commentaires et avis » dans la course, sous les cartes calendrier et pa
 ## Migration et vérification
 
 Les anciens avis sont copiés avec leurs commentaires, réponses et cœurs. En cas de doublon de note, la plus récente compte (course à égalité). Les tables historiques sont conservées pour la transition ; les suppressions explicites et la purge doivent couvrir les deux copies. Les anciennes routes d'écriture stream sont fermées. Ne pas fusionner tant que les tests API, migration et PC/mobile ne sont pas validés. Voir [EVENT_FEEDBACK_CUTOVER.md](EVENT_FEEDBACK_CUTOVER.md).
+
+## Présentation du fil (17 décembre 2026)
+
+Largeur de lecture plafonnée à 980 px sur PC, fluide sur téléphone. Carte de note indépendante du fil ; le champ de commentaire est visible directement, avec l’identité du membre. Les commentaires et les réponses conservent leurs avatars, cœurs et droits. Le compteur affiche les commentaires publics non supprimés de premier niveau, sans compter les réponses. Modifier une note ne remonte pas le fil et ne supprime pas un brouillon en cours.
