@@ -1,5 +1,20 @@
 # Nouveautés d'Endurance Manager
 
+## v3.0.11 — 17 décembre 2026
+
+### ✨ Améliorations
+
+- **Calendrier** : cartes unifiées et responsives sur ordinateur et téléphone — toutes les catégories affichées sans « +N », badges LMU plus compacts, noms précis et variantes officielles des circuits, pictogrammes météo, et streams liés directement dans leur endurance.
+- **Vue Semaine (PC)** : colonnes en hauteur naturelle sans défilement interne, 7 jours alignés et encadrés pilote équilibrés.
+- **Vue Liste (PC)** : colonne de date fixe, détail des inscrits par catégorie et par créneau, et réglages clés visibles directement depuis la liste.
+- **Vue Mois** : meilleure lisibilité sur ordinateur et téléphone, année affichée et raccourci « Ce mois-ci ».
+
+### 🐛 Corrections
+
+- **Calendrier** : le bandeau « Tu es sans équipage » n'apparaît plus si tu as déjà un équipage sur un autre départ de la course.
+- **Rappels 24 h (cloche)** : un pilote inscrit dans les dernières 24 h ou sur un départ dont l'horaire change reçoit bien son rappel.
+- **Vocaux Discord** : protection contre les doublons de rappels 24 h / 1 h et de fin de course en cas de coupure réseau.
+
 ## v3.0.10 — 16 décembre 2026
 
 ### ✨ Améliorations
