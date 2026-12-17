@@ -39,7 +39,7 @@ test('preview artwork never crosses simulator boundaries',()=>{
   }
  }
  for(const c of GAME_CATALOGS.lmu.circuits.filter(c=>!c.random)){
-  assert.equal(endurancePreviewClass({circuit:c.id},'lmu'),' endurance-preview endurance-preview-track-'+c.id+' endurance-preview-lmu');
+  assert.equal(endurancePreviewClass({circuit:c.id},'lmu'),' endurance-preview endurance-preview-track-'+(c.assetId||c.id)+' endurance-preview-lmu');
   assert.equal(endurancePreviewClass({circuit:c.id},'iracing'),' endurance-preview endurance-preview-iracing');
  }
  assert.equal(endurancePreviewClass({circuit:'iracing-spa'},'lmu'),' endurance-preview endurance-preview-lmu');
