@@ -32,7 +32,7 @@ qui change ici se reporte dans `tools/charte/palette.txt` du plugin.
 
 - Les dimensions sémantiques des boutons, filtres, puces et cartes sont maintenant définies dans `styles/tokens.css` ; les filtres de la semaine gardent leur rayon en pilule. Les hauteurs de 38 px (action compacte) et 40 px (action tactile) sont des références, pas une modification globale des anciens contrôles.
 - Premier lot à rendu constant : menu Ajouter, rayon des boutons danger, cartes et puces de la semaine. Ne pas modifier le rendu, l'ordre de la cascade ni les exceptions communautaires pour réduire les compteurs CSS.
-- Le test `design-token-guard.test.mjs` plafonne les valeurs couleur brutes et les surcharges `!important` sur les deux feuilles pilotes. Ces plafonds sont locaux, pas une mesure de la dette globale ; les abaisser lors d'une réduction vérifiée et étendre le périmètre au fil des composants migrés. Les tests visuels et comparaisons de styles restent indispensables.
+- Le test `design-token-guard.test.mjs` plafonne désormais les valeurs couleur brutes et les surcharges `!important` sur l'ensemble des feuilles de `styles/` (hors `tokens.css`), avec un plafond strict à `0` pour toute nouvelle feuille. Abaisser les plafonds au fil des nettoyages vérifiés ; les tests visuels et comparaisons de styles restent indispensables.
 
 ## Habillage des Events TDZ
 

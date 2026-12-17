@@ -135,7 +135,7 @@ test('race reminders use the last start only as a lower bound and drain eligible
   addRace('Pending', [at+HOUR], {pending:true});
   addRace('Provisional', [at+HOUR], {provisional:true});
   assert.equal(eligible.length,4);
-  const reminders=()=>DB.db.prepare('SELECT departure_id FROM race_reminders').all().map(row=>row.departure_id);
+  const reminders=()=>DB.db.prepare('SELECT departure_id FROM race_bell_reminders').all().map(row=>row.departure_id);
   await sync(at);
   assert.equal(reminders().length,3);
   await sync(at);
@@ -1106,4 +1106,106 @@ for(const oldName of [false,true]) test(`a vocal with application logos keeps it
       assert.ok(discord.calls.some(call=>call.method==='DELETE'&&call.path===`/channels/${orphan}`));
     }finally{globalThis.fetch=original;}
   }finally{rememberDisplayEmojis(env,{});}
+});
+
+test('bell reminders notify late registrations, rescheduled starts, respect legacy marks and roll back cleanly on failure', async () => {
+  const {DB,env,login,sync,req}=harness();
+  await login(PILOT,'pilot','Alice');
+  await login(MATE,'mate','Bob');
+  DB.db.prepare("UPDATE communities SET modules=json_set(modules,'$.raceReminders',json('true')) WHERE id=?").run(DEV);
+  const pAlice=crypto.randomUUID(), pBob=crypto.randomUUID();
+  DB.db.prepare('INSERT INTO participants(id,name,user_id,created_by,created_at,community_id) VALUES (?,?,?,?,?,?)').run(pAlice,'Alice',PILOT,PILOT,0,DEV);
+  DB.db.prepare('INSERT INTO participants(id,name,user_id,created_by,created_at,community_id) VALUES (?,?,?,?,?,?)').run(pBob,'Bob',MATE,MATE,0,DEV);
+
+  const at=RACE_MONDAY;
+  const eventId=crypto.randomUUID(), depId=crypto.randomUUID();
+  const startsAt=at+12*HOUR;
+  DB.db.prepare(`INSERT INTO events(id,name,categories,departures,created_by,created_at,community_id,circuit,schedule_pending)
+    VALUES (?,'6h Spa','["GT3"]',?,?,0,?,'spa',0)`).run(eventId,JSON.stringify([{id:depId,startsAt,tbd:false}]),PILOT,DEV);
+  const enter=(userId,name,participant,createdSec)=>DB.db.prepare(`INSERT INTO registrations(id,event_id,departure_id,user_id,name,name_key,category,status,created_at,participant_id,community_id)
+    VALUES (?,?,?,?,?,?,'GT3','whole',?,?,?)`).run(crypto.randomUUID(),eventId,depId,userId,name,name.toLowerCase(),createdSec,participant,DEV);
+
+  // 1. First pass: Alice is entered -> reminded once.
+  enter(PILOT,'Alice',pAlice,Math.floor((at-2*HOUR)/1000));
+  await sync(at);
+  assert.equal((await notifications(req,'pilot')).filter(i=>i.kind==='race_reminder').length,1);
+  assert.equal((await notifications(req,'mate')).filter(i=>i.kind==='race_reminder').length,0);
+
+  // 2. Late entry inside the 24 h window: Bob joins later -> Bob receives his reminder, Alice is not duplicated.
+  enter(MATE,'Bob',pBob,Math.floor((at+HOUR)/1000));
+  await sync(at+HOUR);
+  assert.equal((await notifications(req,'pilot')).filter(i=>i.kind==='race_reminder').length,1);
+  assert.equal((await notifications(req,'mate')).filter(i=>i.kind==='race_reminder').length,1);
+
+  // 3. Departure rescheduled to a new start time -> both pilots get reminded for the new start time.
+  const movedStart=at+18*HOUR;
+  DB.db.prepare('UPDATE events SET departures=? WHERE id=?').run(JSON.stringify([{id:depId,startsAt:movedStart,tbd:false}]),eventId);
+  // Simulate a transient batch failure first: neither mark nor notification must be committed.
+  const origBatch=DB.batch.bind(DB);
+  DB.batch=async ()=>{throw new Error('simulated D1 outage');};
+  await sync(at+2*HOUR);
+  DB.batch=origBatch;
+  assert.equal((await notifications(req,'pilot')).filter(i=>i.kind==='race_reminder').length,1,'failed batch must not lose or partially commit');
+  assert.equal(DB.db.prepare('SELECT COUNT(*) AS n FROM race_bell_reminders WHERE starts_at=?').get(movedStart).n,0);
+  // Next pass succeeds cleanly for both pilots.
+  await sync(at+2*HOUR+60_000);
+  assert.equal((await notifications(req,'pilot')).filter(i=>i.kind==='race_reminder').length,2);
+  assert.equal((await notifications(req,'mate')).filter(i=>i.kind==='race_reminder').length,2);
+
+  // 4. Legacy bridge: a departure already marked in historical race_reminders does not duplicate pre-existing pilots,
+  //    but still notifies a late pilot registered after legacy.sent_at.
+  const legacyEvent=crypto.randomUUID(), legacyDep=crypto.randomUUID();
+  const legacyStart=at+20*HOUR, legacySentAt=at-HOUR;
+  DB.db.prepare(`INSERT INTO events(id,name,categories,departures,created_by,created_at,community_id,circuit,schedule_pending)
+    VALUES (?,'Legacy 6h','["GT3"]',?,?,0,?,'spa',0)`).run(legacyEvent,JSON.stringify([{id:legacyDep,startsAt:legacyStart,tbd:false}]),PILOT,DEV);
+  DB.db.prepare('INSERT INTO race_reminders(event_id,departure_id,community_id,sent_at) VALUES(?,?,?,?)').run(legacyEvent,legacyDep,DEV,legacySentAt);
+  // Alice registered BEFORE legacySentAt -> skipped; Bob registered AFTER legacySentAt -> notified.
+  DB.db.prepare(`INSERT INTO registrations(id,event_id,departure_id,user_id,name,name_key,category,status,created_at,participant_id,community_id)
+    VALUES (?,?,?,?,'Alice','alice','GT3','whole',?,?,?)`).run(crypto.randomUUID(),legacyEvent,legacyDep,PILOT,Math.floor((legacySentAt-60_000)/1000),pAlice,DEV);
+  DB.db.prepare(`INSERT INTO registrations(id,event_id,departure_id,user_id,name,name_key,category,status,created_at,participant_id,community_id)
+    VALUES (?,?,?,?,'Bob','bob','GT3','whole',?,?,?)`).run(crypto.randomUUID(),legacyEvent,legacyDep,MATE,Math.floor((legacySentAt+60_000)/1000),pBob,DEV);
+  await sync(at+3*HOUR);
+  assert.equal((await notifications(req,'pilot')).filter(i=>i.eventId===legacyEvent&&i.kind==='race_reminder').length,0,'legacy pilot not duplicated');
+  assert.equal((await notifications(req,'mate')).filter(i=>i.eventId===legacyEvent&&i.kind==='race_reminder').length,1,'late pilot after legacy mark is notified');
+});
+
+test('voice reminders reserve bits before POST: ambiguous 500 avoids duplicates while explicit 429 retries cleanly', async () => {
+  const {DB,env,req,login,sync,discord}=harness();
+  await login(ADMIN,'admin','Orga');await login(PILOT,'pilot','Alice');
+  await req('/api/community/modules','PATCH',{crewChannels:true,raceReminders:true},'admin');
+  await req('/api/events','POST',race,'admin');
+  const event=(await req('/api/events','GET',null,'admin')).data.events[0], departure=event.departures[0];
+  const base=`/api/events/${event.id}/departures/${departure.id}`;
+  await req(base+'/registrations','POST',{name:'x',category:'GT3',status:'whole'},'pilot');
+  const crew=await req(base+'/crews','POST',{name:'Safe Voice',category:'GT3'},'pilot');
+  assert.equal((await sync(RACE_MONDAY)).opened,1);
+  const row=DB.db.prepare('SELECT * FROM crew_discord WHERE crew_id=?').get(crew.data.id);
+
+  // Explicit 429 on 24 h reminder: bit must be released so the next pass delivers the message.
+  let failMode='429';
+  const baseHandler=discord.handler;
+  discord.handler=async(url,init={})=>{
+    const path=String(url).replace('https://discord.com/api/v10','');
+    if((init.method||'GET')==='POST'&&path===`/channels/${row.voice_id}/messages`&&failMode){
+      const mode=failMode;failMode='';
+      discord.calls.push({method:'POST',path,body:JSON.parse(init.body)});
+      return new Response(JSON.stringify({message:mode, ...(mode==='429'?{retry_after:30}:{})}),{status:Number(mode),headers:{'Content-Type':'application/json'}});
+    }
+    return baseHandler(url,init);
+  };
+  await sync(departure.startsAt-23*HOUR);
+  assert.equal(DB.db.prepare('SELECT reminded FROM crew_discord WHERE crew_id=?').get(crew.data.id).reminded,0,'429 releases reserved bit');
+  await sync(departure.startsAt-22*HOUR);
+  assert.equal(DB.db.prepare('SELECT reminded FROM crew_discord WHERE crew_id=?').get(crew.data.id).reminded,1,'next pass delivers 24 h reminder');
+
+  // Ambiguous 500 on 1 h reminder: bit stays reserved so a lost response never repeats the message.
+  failMode='500';
+  const before=discord.calls.length;
+  await sync(departure.startsAt-30*60_000);
+  assert.equal(DB.db.prepare('SELECT reminded FROM crew_discord WHERE crew_id=?').get(crew.data.id).reminded,3,'ambiguous 500 keeps bit reserved');
+  const afterFail=discord.calls.length;
+  await sync(departure.startsAt-20*60_000);
+  const repeated=discord.calls.slice(afterFail).filter(call=>call.method==='POST'&&call.path===`/channels/${row.voice_id}/messages`);
+  assert.equal(repeated.length,0,'no duplicate voice reminder after ambiguous 500');
+  assert.ok(afterFail>before);
 });
