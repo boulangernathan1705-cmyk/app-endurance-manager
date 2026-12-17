@@ -248,6 +248,7 @@ async function api(request, env) {
     const streamUrls=new Map();
     if (everywhere) {
       const ids=[...new Set([community,...[...granted.values()].map(item=>item.community)].filter(item=>soloRacesEnabled(env,item)).map(item=>item.id))];
+      for (const id of ids) streamUrls.set(id,'');
       const rows=ids.length ? (await env.DB.prepare('SELECT community_id, layout FROM community_recap_settings WHERE community_id IN (SELECT value FROM json_each(?))').bind(JSON.stringify(ids)).all().catch(()=>null))?.results||[] : [];
       for (const row of rows) {
         const link=announceStream(row);
