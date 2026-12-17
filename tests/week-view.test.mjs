@@ -125,12 +125,22 @@ test('finished races remain visible, busy days are wider, the home takes the wid
   assert.match(css, /\.week-nav \.week-back \{ order: -1; \}/);
   assert.match(pilotCss, /:not\(\.is-endurance\) > \.week-block-head::after/);
   assert.match(pilotCss, /--calendar-art:clamp\(52px,24%,112px\)/);
+  assert.match(pilotCss, /\.calendar-list-meta/);
+  assert.match(pilotCss, /\.calendar-list-crew-hint/);
+  assert.match(view, /export function homeSideBox\(/);
+  assert.match(view, /export function weekQuietBanner\(/);
+  assert.match(view, /function listRaceMeta\(/);
+  assert.match(view, /function enduranceCrewHint\(/);
+  const homeView = read('front/app/home-view.mjs');
+  assert.match(homeView, /block\(item,now,\{rich:true\}\)/);
+  assert.match(homeView, /homeSideBox\(all,now\)/);
+  assert.match(homeView, /replace\(\/\^1 \/,'1er '\)/);
 });
 
 test('on a phone a week card shows its schedule, start → end, the stream first when it starts first (Nathan 2026-11-02, option G)', () => {
   const view = read('front/app/week-view.mjs'), css = read('styles/pages/weekly-calendar.css');
   // One line per moment: the stream with its link, then the race, each start of an endurance without its end.
-  assert.match(view, /function planOf\(item\)/);
+  assert.match(view, /function planOf\(item/);
   assert.match(view, /icon:'📺',label:'Stream'/);
   assert.match(view, /label:solo\?\(starts\.length>1\?`Course \$\{index\+1\}`:name\):''/);
   assert.match(view, /to:!solo\|\|pending\|\|!start\.endsAt\?'':hour\(start\.endsAt\)/);

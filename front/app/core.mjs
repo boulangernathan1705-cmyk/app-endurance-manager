@@ -111,14 +111,15 @@ function categoryBadgePresentation(category,game,compact=false) {
   }
   return {label:compact?({'LMP2 P217':'LMP2','LMP3 P320':'LMP3'})[category]||category:category,alt:'',mark:false};
 }
-export function badge(category,game=activeGame,{compact=false}={}) {
+export function badge(category,game=activeGame,{compact=false,count=null}={}) {
   if(game!=='lmu'&&game!=='iracing')game=activeGame;
   const config=catalogForGame(game).categories[category];
   const {label,alt,mark}=categoryBadgePresentation(category,game,compact);
   const title=compact||mark?` title="${esc(category)}"`:'';
   const picture=!compact||config?.image?logo(category,game,alt):'';
   const markClass=mark?` lmu-category-mark${label?'':' is-logo-only'}`:'';
-  return `<span${title} class="event-category-badge ${config?.css || ''}${markClass}">${picture}${label?`<span${compact?' class="calendar-category-name"':''}>${esc(label)}</span>`:''}</span>`;
+  const countMarkup=compact&&Number(count)>0?`<em class="calendar-category-count" aria-label="${count} inscrit${count>1?'s':''}">${count}</em>`:'';
+  return `<span${title} class="event-category-badge ${config?.css || ''}${markClass}">${picture}${label?`<span${compact?' class="calendar-category-name"':''}>${esc(label)}</span>`:''}${countMarkup}</span>`;
 }
 // Info bubbles (data-tip, see front/tooltip.mjs) of the race badges.
 const EVENT_TYPE_TIPS = {special:'Course officielle ponctuelle, souvent sur un week-end, avec ses propres créneaux de départ.', private:'Course organisée par ta communauté.'};

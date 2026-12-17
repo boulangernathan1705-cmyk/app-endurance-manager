@@ -249,273 +249,26 @@ main:not(.charte):has(.home-layout) { max-width: 2400px; }
 /* Counter of the « Équipages » tab. */
 .nav-count { display: inline-block; min-width: 18px; margin-left: 6px; padding: 1px 5px; border-radius: var(--em-radius-pill); background: var(--em-danger); color: var(--em-text-strong); font-size: 11px; font-weight: 800; line-height: 1.4; text-align: center; }
 
-/* TDZ Accueil — agenda de la semaine uniquement. */
+/* TDZ Accueil — agenda de la semaine (vue Liste). */
 #app .tdz-agenda { display: grid; gap: var(--em-space-3); }
-#app .tdz-agenda-day { display: grid; grid-template-columns: minmax(116px,1fr) minmax(0,3fr); gap: var(--em-space-3); align-items: start; padding: var(--em-space-3) 0; border-bottom: 1px solid var(--em-border); min-width: 0; }
+#app .tdz-agenda-day { display: grid; grid-template-columns: minmax(130px, 160px) minmax(0, 1fr); gap: var(--em-space-3); align-items: start; padding: var(--em-space-3) 0; border-bottom: 1px solid var(--em-border); min-width: 0; }
 #app .tdz-agenda-day:last-child { border-bottom: 0; }
 #app .tdz-agenda-date { display: grid; gap: 4px; margin: 0; padding: var(--em-space-2) 0; font-size: var(--em-text-lg); font-weight: 800; color: var(--em-text); text-transform: none; }
 #app .tdz-agenda-date > span { text-transform: capitalize; }
 #app .tdz-agenda-date small { color: var(--em-muted); font-size: var(--em-text-sm); font-weight: 600; }
-#app .tdz-agenda-date .tdz-agenda-today { color: var(--em-accent); }
+#app .tdz-agenda-date .tdz-agenda-count { font-size: var(--em-text-xs); font-weight: 750; color: var(--em-faint); }
+#app .tdz-agenda-date .tdz-agenda-today { color: var(--em-accent); font-size: var(--em-text-xs); font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+#app .tdz-agenda-day.is-today .tdz-agenda-date > span { color: var(--em-accent); }
+#app .tdz-agenda-day.is-past .tdz-agenda-date { opacity: .65; }
 html[data-game] #app .tdz-agenda .tdz-agenda-cards { display: grid; grid-template-columns: minmax(0,1fr); gap: var(--em-space-2); min-width: 0; }
 html[data-game] #app .tdz-agenda .tdz-agenda-cards > .event-card { width: 100%; max-width: none; min-width: 0; margin: 0; }
+@media (min-width: 761px) {
+  #app .tdz-agenda-date { position: sticky; top: var(--em-space-3); align-self: start; }
+}
 @media (max-width: 760px) {
   #app .tdz-agenda-day { grid-template-columns: minmax(0,1fr); gap: var(--em-space-2); }
   #app .tdz-agenda-date { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--em-space-2); padding: 0; }
-}
-
-/* Home > Liste only: reuse the compact artwork and diagonal from the week,
-   but let the content determine the height of the entire panel. */
-html[data-game] #app .tdz-agenda {
-  --agenda-art-width: clamp(160px, 23%, 220px);
-  /* Absolute panels resolve percentages against the padding box, while the
-     grid uses the content box. Deduct the shared 10px right padding. */
-  --agenda-art-width-positioned: clamp(160px, calc(23% - 2.3px), 220px);
-}
-html[data-game] #app .tdz-agenda .tdz-agenda-day {
-  grid-template-columns: minmax(130px, 160px) minmax(0, 1fr);
-}
-html[data-game] #app .tdz-agenda .race-card.archived {
-  opacity: .86;
-}
-html[data-game] #app .tdz-agenda button.race-card:is(.is-endurance, .tdz-event-artwork) > .race-card-body {
-  grid-template-columns: var(--agenda-art-width) minmax(0, 1fr) !important;
-  grid-template-rows: repeat(5, auto) !important;
-  align-items: start;
-  gap: 4px 10px !important;
-  min-height: 145px;
-  padding: 0 10px 0 0 !important;
-}
-/* Spanning the explicit tracks keeps artwork full height even when a row is
-   absent or the schedule, categories or pilot status wrap. */
-html[data-game] #app .tdz-agenda button.race-card.is-endurance .race-card-top > .endurance-card-head,
-html[data-game] #app .tdz-agenda button.race-card.tdz-event-artwork .race-card-type-logo {
-  grid-area: 1 / 1 / -1 / 2 !important;
-  align-self: stretch !important;
-  height: auto !important;
-  min-height: var(--em-compact-race-height) !important;
-  max-height: none !important;
-  border-radius: 0;
-}
-html[data-game] #app .tdz-agenda button.race-card:is(.is-endurance, .tdz-event-artwork) .race-head {
-  align-self: start;
-  padding: 8px 0 0 !important;
-  min-width: 0;
-}
-html[data-game] #app .tdz-agenda button.race-card.is-endurance :is(.race-starts, .race-situation, .race-fill, .event-card-status),
-html[data-game] #app .tdz-agenda button.race-card.tdz-event-artwork :is(.solo-card-info, .solo-card-foot, .event-card-status) {
-  grid-column: 2 / -1 !important;
-  margin-inline: 0 !important;
-  width: auto;
-  max-width: 100%;
-  min-width: 0;
-}
-html[data-game] #app .tdz-agenda button.race-card.is-endurance .race-endurance-meta {
-  flex-wrap: wrap;
-}
-html[data-game] #app .tdz-agenda button.race-card.is-endurance .race-endurance-date {
-  justify-content: flex-end;
-}
-html[data-game] #app .tdz-agenda .tdz-agenda-day[data-day] .race-date:not(.is-range, .is-unknown),
-html[data-game] #app .tdz-agenda .tdz-agenda-day[data-day] .race-starts:not(:has(.race-day ~ .race-day)) .race-day > em {
-  display: none !important;
-}
-/* Keep the standalone stream action and Gridfest avatars in the existing
-   content container; their artwork uses the very same panel geometry. */
-html[data-game] #app .tdz-agenda .race-card:is(.is-gridfest, .stream-event-card) > .race-card-body {
-  display: grid !important;
-  grid-template: auto / var(--agenda-art-width) minmax(0, 1fr) !important;
-  align-items: stretch;
-  gap: 0 10px !important;
-  padding: 0 10px 0 0 !important;
-  min-height: 145px;
-  min-width: 0;
-}
-html[data-game] #app .tdz-agenda .race-card:is(.is-gridfest, .stream-event-card) .race-card-content {
-  grid-area: 1 / 2 !important;
-  display: grid !important;
-  align-content: center;
-  gap: 5px;
-  min-width: 0;
-  padding: 8px 0 !important;
-  overflow-wrap: anywhere;
-}
-html[data-game] #app .tdz-agenda .race-card:is(.is-gridfest, .stream-event-card) .race-card-top {
-  display: block !important;
-  min-width: 0;
-}
-html[data-game] #app .tdz-agenda .race-card:is(.is-gridfest, .stream-event-card) .race-head {
-  width: auto !important;
-  min-width: 0;
-}
-html[data-game] #app .tdz-agenda .race-card:is(.is-gridfest, .stream-event-card) .race-card-type-logo {
-  grid-area: 1 / 1 !important;
-  position: relative !important;
-  inset: auto !important;
-  align-self: stretch;
-  display: grid !important;
-  place-items: center;
-  width: 100% !important;
-  height: auto !important;
-  min-height: var(--em-compact-race-height);
-  max-width: none !important;
-  max-height: none !important;
-  padding: 8px 12% 8px 4px;
-  margin: 0 !important;
-  transform: none !important;
-  box-sizing: border-box;
-  clip-path: var(--em-compact-race-shape);
-  background: color-mix(in srgb, var(--agenda-art-color) 14%, var(--em-panel));
-}
-html[data-game] #app .tdz-agenda .race-card.is-gridfest { --agenda-art-color: var(--em-kind-gridfest); }
-html[data-game] #app .tdz-agenda .race-card.stream-event-card { --agenda-art-color: var(--sim, var(--em-kind-stream)); }
-html[data-game] #app .tdz-agenda .race-card:is(.is-gridfest, .stream-event-card) .race-card-type-logo::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: var(--agenda-art-color);
-  clip-path: var(--em-compact-race-divider);
-  pointer-events: none;
-}
-html[data-game] #app .tdz-agenda .race-card.is-gridfest > .race-card-body {
-  grid-template-rows: auto auto !important;
-}
-html[data-game] #app .tdz-agenda .race-card.is-gridfest .race-card-type-logo {
-  grid-area: 1 / 1 / -1 / 2 !important;
-}
-html[data-game] #app .tdz-agenda .race-card.is-gridfest .event-card-status {
-  grid-column: 2 !important;
-  grid-row: 2 !important;
-  align-self: end;
-}
-html[data-game] #app .tdz-agenda .race-card:is(.is-gridfest, .stream-event-card) .gridfest-avatars {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-start;
-  gap: 6px;
-}
-html[data-game] #app .tdz-agenda .stream-panel :is(svg, .stream-logo, .stream-initials) {
-  max-width: 100%;
-  object-fit: contain;
-}
-html[data-game] #app .tdz-agenda .stream-card-actions > * {
-  max-width: 100%;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-@media (max-width: 760px) {
-  html[data-game] #app .tdz-agenda {
-    --agenda-art-width: clamp(76px, 27%, 116px);
-    /* 27% of the mobile 6px right padding is 1.62px. */
-    --agenda-art-width-positioned: clamp(76px, calc(27% - 1.62px), 116px);
-  }
-  html[data-game] #app .tdz-agenda .tdz-agenda-day {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  html[data-game] #app .tdz-agenda .race-card > .race-card-body {
-    min-width: 0;
-  }
-  html[data-game] #app .tdz-agenda button.race-card:is(.is-endurance, .tdz-event-artwork) > .race-card-body,
-  html[data-game] #app .tdz-agenda .race-card:is(.is-gridfest, .stream-event-card) > .race-card-body {
-    gap: 3px 6px !important;
-    padding-right: 6px !important;
-    min-height: var(--em-compact-race-height);
-  }
-  html[data-game] #app .tdz-agenda .race-card .race-head :is(.event-name, .race-meta),
-  html[data-game] #app .tdz-agenda .race-card .solo-info-chip {
-    min-width: 0;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-  html[data-game] #app .tdz-agenda .race-card .race-endurance-types > :is(.event-type-badge, .official-badge) {
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-}
-
-/* Agenda endurance: a normal-flow content column determines the button height.
-   Position only the decorative image, avoiding WebKit's intrinsic grid sizing
-   inside native buttons. No fixed card height or hidden schedule content. */
-html[data-game] #app .tdz-agenda button.race-card.agenda-endurance {
-  display: block !important;
-  appearance: none;
-  -webkit-appearance: none;
-  height: auto !important;
-  max-height: none !important;
-  box-sizing: border-box;
-}
-html[data-game] #app .tdz-agenda button.race-card.agenda-endurance > .race-card-body {
-  display: block !important;
-  position: relative;
-  height: auto !important;
-  max-height: none !important;
-  min-height: 145px;
-  box-sizing: border-box;
-  padding: 0 10px 0 0 !important;
-  -webkit-text-size-adjust: 100%;
-  text-size-adjust: 100%;
-}
-html[data-game] #app .tdz-agenda button.race-card.agenda-endurance .race-card-top {
-  display: block !important;
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: var(--agenda-art-width-positioned) !important;
-  height: auto !important;
-  min-height: 0;
-  max-height: none !important;
-  padding: 0 !important;
-  margin: 0 !important;
-}
-html[data-game] #app .tdz-agenda button.race-card.agenda-endurance .race-card-top > .endurance-card-head {
-  position: absolute;
-  inset: 0;
-  width: 100% !important;
-  height: 100% !important;
-  min-height: 0 !important;
-  max-height: none !important;
-  margin: 0 !important;
-  box-sizing: border-box;
-}
-html[data-game] #app .tdz-agenda button.race-card.agenda-endurance .race-card-content {
-  display: flex !important;
-  flex-direction: column;
-  min-width: 0;
-  width: auto !important;
-  height: auto !important;
-  max-height: none !important;
-  gap: 4px;
-  padding: 0 !important;
-  margin: 0 0 0 calc(var(--agenda-art-width) + 10px) !important;
-}
-html[data-game] #app .tdz-agenda button.race-card.agenda-endurance .race-head {
-  width: 100% !important;
-  box-sizing: border-box;
-}
-html[data-game] #app .tdz-agenda button.race-card.agenda-endurance :is(.race-starts,.race-fill,.race-situation,.event-card-status) {
-  box-sizing: border-box;
-  max-width: 100%;
-  min-width: 0;
-  flex-shrink: 0;
-}
-@media(max-width:760px) {
-  html[data-game] #app .tdz-agenda button.race-card.agenda-endurance > .race-card-body {
-    min-height: var(--em-compact-race-height);
-    padding-right: 6px !important;
-  }
-  html[data-game] #app .tdz-agenda button.race-card.agenda-endurance .race-card-content {
-    gap: 2px;
-    margin-left: calc(var(--agenda-art-width) + 6px) !important;
-  }
-}
-
-/* Desktop list only: give the community and stream logos more presence without
-   changing the panel or card geometry. Keep the existing mobile artwork. */
-@media (min-width: 761px) {
-  html[data-game] #app .tdz-agenda button.race-card.tdz-event-artwork .race-card-type-logo .event-access-logo,
-  html[data-game] #app .tdz-agenda .race-card.stream-event-card .race-card-type-logo .stream-logo {
-    scale: 1.24;
-    transform-origin: center;
-  }
+  #app .home-list-pane .week-quiet-banner { display: flex; }
 }
 
 /* Mobile: the advanced filter is a chip, not a growing spacer. All chips
@@ -569,6 +322,14 @@ main:not(.charte):has(.home-layout) { container: week-page / inline-size; }
 @media (min-width:761px) {
   #app .week-grid { gap: 4px; }
   #app .week-day-list { padding: 5px; }
+  #app .home-layout-list { max-width: 1520px; margin-inline: auto; }
+  #app .home-layout-list.is-full { max-width: 1180px; }
+  @container week-page (min-width:1320px) {
+    #app .home-layout-list:not(.is-full) { grid-template-columns: minmax(0,1fr) 260px; gap: 16px; }
+    #app .home-layout-list:not(.is-full) > .home-side { grid-template-columns: minmax(0,1fr); align-items: start; position: sticky; top: var(--em-space-3); }
+    #app .home-layout-list:not(.is-full) > .home-side .home-next-actions { flex-direction: column; }
+    #app .home-layout-list:not(.is-full) > .home-side .home-next-go { display: block; width: 100%; align-self: stretch; }
+  }
   @container week-page (min-width:1815px) {
     #app .home-layout:not(.is-full) { grid-template-columns: minmax(0,1fr) 260px; gap: 12px; }
     #app .home-layout > .home-side { grid-template-columns: minmax(0,1fr); align-items: start; }
