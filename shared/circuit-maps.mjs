@@ -84,6 +84,12 @@ export const CIRCUIT_MAPS = Object.freeze({
 });
 
 export const CIRCUIT_MAP_ALIASES = Object.freeze({
+  // Share a map only for configurations that keep the same racing route.
+  'imola-elms':'imola',
+  'portimao-elms':'portimao',
+  'spa-endurance':'spa',
+  'spa-elms':'spa',
+  'silverstone-wec':'silverstone',
   'iracing-barcelona':'barcelona',
   'iracing-long-beach':'long-beach',
   'iracing-cota':'cota',

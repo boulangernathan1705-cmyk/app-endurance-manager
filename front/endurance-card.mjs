@@ -17,7 +17,7 @@ export function enduranceDuration(event, always = false) {
 }
 
 export const enduranceSim = (event, game = event?.otherGame || gameForEvent(event)) => game === 'iracing' ? 'iracing' : 'lmu';
-const LMU_ARTWORK = new Set(catalogForGame('lmu').circuits.filter(circuit=>!circuit.random).map(circuit=>circuit.id));
+const LMU_ARTWORK = new Map(catalogForGame('lmu').circuits.filter(circuit=>!circuit.random).map(circuit=>[circuit.id,circuit.assetId||circuit.id]));
 // Only add local iRacing assets with documented permission (see docs/IRACING_ARTWORK.md).
 // The keys are complete iRacing circuit IDs; values identify the permission record.
 export const IRACING_ARTWORK = Object.freeze({
@@ -100,7 +100,7 @@ function artworkTrack(event, game) {
   if (enduranceSim(event, game) === 'iracing') {
     return typeof id === 'string' && /^iracing-[a-z0-9-]+$/.test(id) && Object.hasOwn(IRACING_ARTWORK,id) ? id : '';
   }
-  return LMU_ARTWORK.has(id) ? id : '';
+  return LMU_ARTWORK.get(id) || '';
 }
 export function enduranceArtworkClass(event, game) {
   const track = artworkTrack(event, game);

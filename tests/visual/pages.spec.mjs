@@ -254,7 +254,7 @@ test('endurance-lmu-artwork-catalog',async({page},testInfo)=>{
         for(const [key,value] of Object.entries({width:size.width+'px',height:size.height+'px','min-height':size.height+'px','max-height':size.height+'px',margin:'0'}))art.style.setProperty(key,value,'important');
         frame.style.zoom=String(Math.min(1,cellWidth/size.width));
         cell.append(frame);sheet.append(cell);
-        checks.push({art,id:circuit.id,context});
+        checks.push({art,id:circuit.id,assetId:circuit.assetId||circuit.id,context});
       }
     }
     app.replaceChildren(sheet);
@@ -273,12 +273,12 @@ test('endurance-lmu-artwork-catalog',async({page},testInfo)=>{
       if(art.classList.contains('endurance-photo-pending'))throw new Error('Circuit photo did not load in viewport');
     }
     sheet.scrollIntoView({block:'start',inline:'nearest'});
-    const audit=await Promise.all(checks.map(async({art,id,context})=>{
+    const audit=await Promise.all(checks.map(async({art,id,assetId,context})=>{
       const style=getComputedStyle(art,'::before'),mobile=innerWidth<=760;
       const prop=(context==='list'||context==='home')?'--track-focus-compact':context==='detail'&&mobile?'--track-focus-detail':'--track-focus-wide';
-      const image=new Image();image.src='/images/endurance/lmu/'+id+'.webp';
+      const image=new Image(),src='/images/endurance/lmu/'+assetId+'.webp';image.src=src;
       let loaded=true;try{await image.decode();}catch{loaded=false;}
-      return {id,context,loaded,position:style.backgroundPosition,expected:style.getPropertyValue(prop).trim(),size:style.backgroundSize,correct:style.backgroundPosition.split(',').every(p=>p.trim()===style.getPropertyValue(prop).trim())&&style.backgroundImage.includes('/images/endurance/lmu/'+id+'.webp')&&style.backgroundSize.split(',').every(s=>s.trim()==='cover')};
+      return {id,context,loaded,position:style.backgroundPosition,expected:style.getPropertyValue(prop).trim(),size:style.backgroundSize,correct:style.backgroundPosition.split(',').every(p=>p.trim()===style.getPropertyValue(prop).trim())&&style.backgroundImage.includes(src)&&style.backgroundSize.split(',').every(s=>s.trim()==='cover')};
     }));
     return {count:circuits.length,audit};
   },{sizes:[homeSize,listSize,detailSize]});
@@ -308,7 +308,9 @@ test('endurance-lmu-panoramas',async({page},testInfo)=>{
   await page.evaluate(()=>document.fonts.ready);
   await cards.locator('img').evaluateAll(async imgs=>Promise.all(imgs.map(async img=>{img.loading='eager';await img.decode().catch(()=>{}); })));
   for(let i=0;i<circuits.length;i++){
-    const card=cards.nth(i);
+    const circuit=circuits[i];
+    const card=cards.and(page.locator('[data-id="'+events[i].id+'"]'));
+    await expect(card).toHaveCount(1);
     await card.hover();
     const result=await card.evaluate(async el=>{
       const id=[...el.classList].find(c=>c.startsWith('endurance-preview-track-')).slice('endurance-preview-track-'.length);
@@ -318,6 +320,7 @@ test('endurance-lmu-panoramas',async({page},testInfo)=>{
       return {id,ok:img.naturalWidth>img.naturalHeight&&getComputedStyle(el).backgroundImage.includes(img.getAttribute('src'))&&body.scrollWidth<=body.clientWidth+1};
     });
     expect(result.ok).toBe(true);
-    await expect(card).toHaveScreenshot('endurance-pano-'+result.id+'.png',{timeout:20000});
+    expect(result.id).toBe(circuit.assetId||circuit.id);
+    await expect(card).toHaveScreenshot('endurance-pano-'+circuit.id+'.png',{timeout:20000});
   }
 });

@@ -50,9 +50,10 @@ for(const sim of ['ams2','acrally']) await validateWebp(`images/time-attack/${si
 
 for (const sim of ['lmu','iracing']) await validateWebp(`images/endurance/${sim}.webp`,{minWidth:400,minHeight:250,maxBytes:100000});
 
-for (const circuit of catalogForGame('lmu').circuits.filter(c=>!c.random).map(c=>c.id)) await validateWebp(`images/endurance/lmu/${circuit}.webp`,{minWidth:250,minHeight:250,maxBytes:180000});
+const lmuAssetIds=new Set(catalogForGame('lmu').circuits.filter(c=>!c.random).map(c=>c.assetId||c.id));
+for (const circuit of lmuAssetIds) await validateWebp(`images/endurance/lmu/${circuit}.webp`,{minWidth:250,minHeight:250,maxBytes:180000});
 
-for (const circuit of catalogForGame('lmu').circuits.filter(c=>!c.random).map(c=>c.id)) await validateWebp(`images/endurance/lmu-pano/${circuit}.webp`,{minWidth:400,minHeight:120,maxBytes:180000});
+for (const circuit of lmuAssetIds) await validateWebp(`images/endurance/lmu-pano/${circuit}.webp`,{minWidth:400,minHeight:120,maxBytes:180000});
 
 const validIracingIds=new Set(GAME_CATALOGS.iracing.circuits.filter(c=>!c.random&&!c.id.endsWith('-tbd')).map(c=>c.id));
 const css=await readFile(root+'styles/pages/endurance-cards.css','utf8');

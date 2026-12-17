@@ -8,7 +8,7 @@ const aliases = {
   monza:['Monza'], imola:['Imola','Autodromo Internazionale Enzo e Dino Ferrari'],
   portimao:['Portimao','Algarve International Circuit'], bahrain:['Bahrain'],
   barcelona:['Barcelona','Barcelona Catalunya'], cota:['COTA','Circuit of the Americas'],
-  daytona:['Daytona'], fuji:['Fuji'], interlagos:['Interlagos','Autodromo Jose Carlos Pace'],
+  daytona:['Daytona'], fuji:['Fuji','Fuji Speedway'], interlagos:['Interlagos','Autodromo Jose Carlos Pace'],
   'laguna-seca':['Laguna Seca'], 'long-beach':['Long Beach'], lusail:['Lusail','Losail International Circuit'],
   'paul-ricard':['Paul Ricard'], 'road-atlanta':['Road Atlanta'], sebring:['Sebring'], silverstone:['Silverstone'],
   indianapolis:['Indianapolis Road Course','Indianapolis (RC)'],
@@ -33,7 +33,7 @@ const imageAliases = {
 };
 const trackImages = new Map(catalogForGame('lmu').circuits.filter(item => !item.random).flatMap(item =>
   [item.id,item.name,...(aliases[item.id] || []),...(imageAliases[item.id] || [])]
-    .map(name => [normal(name),'/images/endurance/lmu-pano/'+item.id+'.webp'])
+    .map(name => [normal(name),'/images/endurance/lmu-pano/'+(item.assetId||item.id)+'.webp'])
 ));
 export function memoTrackImage(track, game = 'lmu') {
   return game === 'lmu' ? trackImages.get(normal(track)) || '' : '';
