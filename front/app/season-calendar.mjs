@@ -6,6 +6,7 @@ import {enduranceHeader, enduranceSim, enduranceArtwork, enduranceDuration} from
 // time; a touch opens the day under its week. Events without a date go to « Date à confirmer ». The organisers set the
 // season (first month, length); seasons then follow each other on their own (shared/season.mjs).
 import {state,esc,button,siteBadge,foreignSite,siteEventHref} from './core.mjs';
+import {eventHref} from '../event-links.mjs';
 import {mySituation} from '../race-filters.mjs';
 import {gameForEvent, normalizeTdzEventType, simForEvent, SIMS} from '../../shared/catalog.mjs';
 import {isGrindfest} from '../../shared/grindfest.mjs';
@@ -76,7 +77,7 @@ function streamCrew({event, departure}) {
 const opener = (event, departure, cls, inner) => foreignSite(event)
   ? `<a class="${cls}" href="${esc(siteEventHref(event, event.otherGame || gameForEvent(event), departure?.id ? {departureId:departure.id} : {}))}">${inner}</a>`
   : event.otherGame
-    ? `<a class="${cls}" href="/${esc(event.otherGame)}/#event=${esc(event.id)}">${inner}</a>`
+    ? `<a class="${cls}" href="${esc(eventHref(event.otherGame, event.id, departure?.id ? {departureId:departure.id} : {}))}">${inner}</a>`
     : `<button type="button" class="${cls}" data-action="open" data-id="${esc(event.id)}" data-departure="${esc(departure.id)}">${inner}</button>`;
 function entryHtml(item){return afterRaceCard(item.event,entryMarkup(item));}
 function entryMarkup({event, departure, departures = []}) {

@@ -176,6 +176,7 @@ test('multi-community calendar: official solo races stay distinct from community
   assert.match(view, /event\.site&&event\.site\.id!==state\.community\?\.id\?\(event\.site\.streamUrl\|\|''\):state\.communityStreamUrl/);
   assert.match(crews, /event\.format!=='solo'&&!foreignSite\(event\)/);
   assert.match(month, /foreignSite\(event\)[\s\S]*siteEventHref/);
+  assert.match(month, /eventHref\(event\.otherGame, event\.id, departure\?\.id \? \{departureId:departure\.id\} : \{\}\)/);
   assert.match(entries, /foreignSite\(event\)\?siteEventHref/);
   // Visual polish: stream filter violet dot without double icon, nowrap race label, fallback category pill colour.
   assert.match(state, /\['stream','Streams'\]/);
