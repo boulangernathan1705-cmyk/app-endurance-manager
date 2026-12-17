@@ -6,6 +6,7 @@ import {isGrindfest, streamersOf, assignStreamerWaitlist} from '../shared/grindf
 import {simForEvent} from '../shared/catalog.mjs';
 import {isDevelopment} from './dev-environment.mjs';
 import {streamFeed} from './stream-reviews.mjs';
+import {purgeUnifiedFeedback} from './event-feedback.mjs';
 
 export {REVIEW_WINDOW, REVIEW_GRACE, REVIEW_REPLY_WINDOW, REVIEW_RETENTION, reviewOpensAt, validateReview} from './review-rules.mjs';
 import {REVIEW_WINDOW, REVIEW_GRACE, REVIEW_REPLY_WINDOW, REVIEW_RETENTION, reviewOpensAt, validateReview} from './review-rules.mjs';
@@ -80,7 +81,7 @@ export async function solicitEventReviews(env, at=Date.now()) {
       env.DB.prepare(`INSERT OR IGNORE INTO event_review_eligible(event_id,community_id,user_id) SELECT ?,?,value FROM json_each(?)`).bind(event.id,community,users),
       env.DB.prepare(`INSERT OR IGNORE INTO notifications(id,user_id,community_id,official,kind,event_id,data,created_at)
         SELECT 'review:'||json_array(event_id,community_id,user_id),user_id,community_id,0,'event_review',event_id,?,?
-        FROM event_review_eligible WHERE event_id=? AND community_id=?`).bind(payload,Math.floor(at/1000),event.id,community)
+        FROM event_review_eligible x WHERE event_id=? AND community_id=? AND NOT EXISTS(SELECT 1 FROM event_feedback_ratings f WHERE f.event_id=x.event_id AND f.community_id=x.community_id AND f.user_id=x.user_id)`).bind(payload,Math.floor(at/1000),event.id,community)
     ]);
   }
   return opened;
@@ -179,7 +180,7 @@ export async function eventReviewsApi(path,method,request,env,actor,community) {
     if (method!=='POST') fail(405,'Action indisponible.');
     await rateLimit(request,env,'event-review-dev-run',10);
     const at=Date.now();
-    return json({opened:await solicitEventReviews(env,at),archived:await purgeEventDiscussions(env,at)});
+    return json({opened:await solicitEventReviews(env,at),archived:await purgeUnifiedFeedback(env,at)+await purgeEventDiscussions(env,at)});
   }
   const admin=can(actor,'admin'), offset=pageOffset(request);
   if(feedPath){if(method!=='GET')fail(405,'Action indisponible.');return reviewFeed(env,request,actor,community,admin,offset);}

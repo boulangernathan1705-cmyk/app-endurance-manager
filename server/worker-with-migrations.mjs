@@ -8,6 +8,7 @@ import {refreshShowcaseIfDue} from './demo.mjs';
 import {refreshMemberships} from './access.mjs';
 import {solicitEventReviews, purgeEventDiscussions} from './event-reviews.mjs';
 import {purgeStreamReviews} from './stream-reviews.mjs';
+import {purgeUnifiedFeedback} from './event-feedback.mjs';
 import {purgeNotifications} from './notifications.mjs';
 import {cleanupEventRecaps,addThreadMembers} from './recap-discord.mjs';
 import {syncCrewDiscord, cleanupOrphanCrewDiscord} from './crew-discord.mjs';
@@ -282,6 +283,7 @@ export default {
     // Notifications of the bell older than 30 days.
     run('Notifications cleanup failed', () => purgeNotifications(env));
     run('Event review solicitations failed', () => solicitEventReviews(env, at.getTime()));
+    run('Unified feedback expiry failed', () => purgeUnifiedFeedback(env, at.getTime()));
     run('Event review expiry failed', () => purgeEventDiscussions(env, at.getTime()));
     run('Stream review expiry failed', () => purgeStreamReviews(env, at.getTime()));
     // Races changed in a community whose Discord does not follow the site (no recap set): forgotten after a day.

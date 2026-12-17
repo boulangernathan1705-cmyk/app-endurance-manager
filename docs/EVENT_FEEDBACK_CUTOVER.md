@@ -1,6 +1,6 @@
 # Refonte Commentaires et avis — préparation du basculement (17/12/2026)
 
-Cette branche prépare la migration non destructive ; **ne pas fusionner seule**. Le module actif et la politique de confidentialité restent inchangés tant que le serveur, le front et la purge ne sont pas basculés ensemble.
+Le serveur et le front sont raccordés dans la branche. **Ne pas fusionner avant validation de la CI et des scénarios PC/mobile.**
 
 ## Périmètre validé
 - Un espace par événement et communauté, dès le premier départ daté même sans inscrit, sans attendre le Cron.
