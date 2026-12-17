@@ -186,7 +186,7 @@ export function privateDevDenied(request, user) {
   const url = new URL(request.url);
   const denied = Boolean(user) || url.searchParams.get('auth') === 'denied';
   const status = denied ? 403 : 401;
-  const message = denied ? 'Ce compte Discord ne dispose pas d’un accès à cet environnement.' : 'Cet environnement est réservé aux administrateurs autorisés.';
+  const message = denied ? 'Ce compte Discord ne dispose pas d’un accès à cet environnement.' : 'Cet environnement est réservé aux administrateurs et testeurs autorisés.';
   const headers = {'Cache-Control':'private, no-store', 'X-Robots-Tag':'noindex, nofollow', 'X-Content-Type-Options':'nosniff'};
   if (request.method === 'GET' && (url.pathname === '/' || (request.headers.get('Accept') || '').includes('text/html'))) {
     return new Response(`<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Accès privé · Endurance Manager</title><body style="background:#0b0d0f;color:#e6ecea;font:16px system-ui;padding:32px"><main><h1>Endurance Manager — DEV privé</h1><p>${message}</p><p><a style="color:#5fd3dc" href="/api/auth/discord?return=%2F">Se connecter avec Discord</a></p></main></body></html>`, {status, headers:{...headers,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'"}});

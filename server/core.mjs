@@ -78,7 +78,13 @@ function privateDevIds(env) {
   return ids.length === 2 && new Set(ids).size === 2 && ids.every(x => /^\d{15,22}$/.test(x)) ? ids : [];
 }
 const administrators = env => privateDevelopment(env) ? privateDevIds(env) : String(env.ADMIN_DISCORD_IDS || '').split(',').map(x => x.trim()).filter(x => /^\d{15,22}$/.test(x));
-const devAccountAllowed = (env, id) => !privateDevelopment(env) || privateDevIds(env).includes(id);
+// Testers are separate from the two managers. A malformed manager configuration still closes private DEV.
+function privateDevTesterIds(env) {
+  if (!privateDevIds(env).length) return [];
+  const ids = String(env.DEV_TESTER_DISCORD_IDS || '').split(',').map(x => x.trim());
+  return ids.every(x => /^\d{15,22}$/.test(x)) && new Set(ids).size === ids.length ? ids : [];
+}
+const devAccountAllowed = (env, id) => !privateDevelopment(env) || privateDevIds(env).includes(id) || privateDevTesterIds(env).includes(id);
 // The signed-in player (their role in the community is given by server/access.mjs).
 function publicUser(row) { return row ? {id: row.id, name: row.name} : null; }
 async function identity(request, env) {

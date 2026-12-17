@@ -104,3 +104,37 @@ test('private DEV blocks anonymous HTML, APIs and assets on both hosts before da
   const config=JSON.parse(readFileSync(new URL('../wrangler.dev.jsonc',import.meta.url),'utf8').replace(/^\s*\/\/.*$/gm,''));
   assert.deepEqual(config.assets.run_worker_first,['/*']);
 });
+
+test('private DEV testers have all non-admin permissions on both communities, without Discord membership', async () => {
+  const {devAccountAllowed, administrators} = await import('../server/core.mjs');
+  const {communityAccess, membershipsPermissions, memberPermissions, requirePermission, PERMISSIONS, displayRole} = await import('../server/access.mjs');
+  const a='111111111111111111', b='222222222222222222', tester='333333333333333333', outsider='444444444444444444';
+  const rows=[{id:'dev',slug:'test',name:'Dev'},{id:'dev2',slug:'dev2',name:'Dev 2'}];
+  const env={SITE_ENV:'development',DEV_PRIVATE:'on',DEV_ALLOWED_DISCORD_IDS:a+','+b,DEV_TESTER_DISCORD_IDS:tester,ADMIN_DISCORD_IDS:tester,
+    DB:{prepare(sql){assert.match(sql,/SELECT \* FROM communities/);return {async all(){return {results:rows};}};}}};
+  const allowed=PERMISSIONS.filter(p=>p!=='admin');
+  assert.deepEqual(administrators(env),[a,b]);
+  assert.equal(devAccountAllowed(env,tester),true);
+  assert.equal(devAccountAllowed(env,outsider),false);
+  for(const community of rows) {
+    for(const write of [false,true]) {
+      const result=await communityAccess(env,{user:{id:tester}},community,{write});
+      assert.equal(result.status,'member');
+      assert.equal(result.manager,false);
+      assert.equal(displayRole(result),'pilot');
+      assert.deepEqual([...result.permissions],allowed);
+      for(const permission of ['admin','manage_registrations','create_race','manage_races']) {
+        assert.throws(()=>requirePermission({user:{id:tester},permissions:result.permissions},permission),{status:403});
+      }
+    }
+    assert.deepEqual([...await memberPermissions(env,community,{user_id:tester,discord_admin:1})],allowed);
+  }
+  const grants=await membershipsPermissions(env,tester);
+  assert.deepEqual([...grants.keys()],['dev','dev2']);
+  for(const {permissions} of grants.values()) assert.deepEqual([...permissions],allowed);
+  assert.equal((await membershipsPermissions(env,outsider)).size,0);
+  assert.equal(devAccountAllowed({...env,DEV_ALLOWED_DISCORD_IDS:a},tester),false);
+  assert.equal(devAccountAllowed({...env,DEV_TESTER_DISCORD_IDS:tester+',invalid'},tester),false);
+  assert.equal(devAccountAllowed({...env,DEV_TESTER_DISCORD_IDS:''},tester),false);
+  assert.deepEqual(administrators({SITE_ENV:'production',ADMIN_DISCORD_IDS:a,DEV_TESTER_DISCORD_IDS:tester}),[a]);
+});
