@@ -452,8 +452,13 @@ html[data-game] #app .race-header.endurance-pano .endurance-detail-hero > .endur
 .week-block.is-endurance.endurance-preview:hover > .endurance-card-head::before, .week-block.is-endurance.endurance-preview:hover > .endurance-card-head::after,
 html[data-game] #app button.race-card.is-endurance.endurance-preview:hover .race-card-top > .endurance-card-head::before, html[data-game] #app button.race-card.is-endurance.endurance-preview:hover .race-card-top > .endurance-card-head::after { opacity: 0; }
 .week-block.is-endurance.endurance-preview:hover .week-block-name, .week-block.is-endurance.endurance-preview:hover .week-block-circuit, .week-block.is-endurance.endurance-preview:hover .week-plan-row,
+.week-block.is-endurance.endurance-preview:hover .week-block-facts, .week-block.is-endurance.endurance-preview:hover .calendar-card-type, .week-block.is-endurance.endurance-preview:hover .calendar-card-extra,
+.week-block.is-endurance.endurance-preview:hover :is(.calendar-weather-label, .calendar-list-meta),
 html[data-game] #app button.race-card.is-endurance.endurance-preview:hover .race-head .event-name, html[data-game] #app button.race-card.is-endurance.endurance-preview:hover .race-head .race-meta {
   color: #fff; text-shadow: 0 1px 3px #000;
+}
+.week-block.is-endurance.endurance-preview:hover :is(.calendar-count-icon, .calendar-weather-icon) {
+  filter: drop-shadow(0 1px 2px #000);
 }
 }
 

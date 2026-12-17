@@ -107,22 +107,40 @@ test('community cards retain logos while endurances share a compact header', () 
 });
 
 test('finished races remain visible, busy days are wider, the home takes the width', () => {
-  const view = read('front/app/week-view.mjs'), css = read('styles/pages/weekly-calendar.css'), actions = read('front/app/actions.mjs');
+  const view = read('front/app/week-view.mjs'), css = read('styles/pages/weekly-calendar.css'), pilotCss = read('styles/pilot-calendar.css'), actions = read('front/app/actions.mjs');
   assert.doesNotMatch(view, /week-done/);
   assert.doesNotMatch(actions, /case 'week-done':/);
-  assert.match(view, /weight:day\.items\.length\?1:\.5/);
+  assert.match(view, /weight:day\.items\.length\?1:\.3/);
   assert.match(view, /shown:day\.items/);
   assert.match(view, /past&&'Terminé'/);
   assert.match(view, /style="--week-columns:\$\{widths\}"/);
+  assert.match(view, /class="week-day-count"/);
+  assert.match(view, /class="week-quiet-banner"/);
+  assert.match(view, /class="home-next-actions"/);
+  assert.match(view, /\$\{facts\?`<span class="calendar-card-count">/);
+  assert.match(actions, /case 'week-reset-filters':/);
   assert.match(css, /grid-template-columns: var\(--week-columns, repeat\(7, minmax\(0, 1fr\)\)\)/);
   assert.match(css, /main:not\(\.charte\):has\(\.home-layout\) \{ max-width: 2400px; \}/);
-  assert.match(css, /\.week-day-list \{ max-height: 452px; overflow-y: auto; overscroll-behavior: contain;/);
+  assert.match(css, /\.week-day-list \{ max-height: none; overflow-y: visible; \}/);
+  assert.match(css, /\.week-nav \.week-back \{ order: -1; \}/);
+  assert.match(pilotCss, /:not\(\.is-endurance\) > \.week-block-head::after/);
+  assert.match(pilotCss, /--calendar-art:clamp\(52px,24%,112px\)/);
+  assert.match(pilotCss, /\.calendar-list-meta/);
+  assert.match(pilotCss, /\.calendar-list-crew-hint/);
+  assert.match(view, /export function homeSideBox\(/);
+  assert.match(view, /export function weekQuietBanner\(/);
+  assert.match(view, /function listRaceMeta\(/);
+  assert.match(view, /function enduranceCrewHint\(/);
+  const homeView = read('front/app/home-view.mjs');
+  assert.match(homeView, /block\(item,now,\{rich:true\}\)/);
+  assert.match(homeView, /homeSideBox\(all,now\)/);
+  assert.match(homeView, /replace\(\/\^1 \/,'1er '\)/);
 });
 
 test('on a phone a week card shows its schedule, start → end, the stream first when it starts first (Nathan 2026-11-02, option G)', () => {
   const view = read('front/app/week-view.mjs'), css = read('styles/pages/weekly-calendar.css');
   // One line per moment: the stream with its link, then the race, each start of an endurance without its end.
-  assert.match(view, /function planOf\(item\)/);
+  assert.match(view, /function planOf\(item/);
   assert.match(view, /icon:'📺',label:'Stream'/);
   assert.match(view, /label:solo\?\(starts\.length>1\?`Course \$\{index\+1\}`:name\):''/);
   assert.match(view, /to:!solo\|\|pending\|\|!start\.endsAt\?'':hour\(start\.endsAt\)/);
