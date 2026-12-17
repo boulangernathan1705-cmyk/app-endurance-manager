@@ -43,7 +43,30 @@ const SHORT_NAMES = Object.freeze({
   winton:'Winton Motor Raceway', zandvoort:'Circuit Zandvoort',
   zolder:'Circuit Zolder'
 });
-const VARIANTS = Object.freeze({indianapolis:'Indianapolis Road', 'watkins-glen':'Watkins Glen GP'});
+const VARIANTS = Object.freeze({
+  bahrain:'Bahreïn GP', 'bahrain-endurance':'Bahreïn Endurance',
+  'bahrain-outer':'Bahreïn Outer', 'bahrain-paddock':'Bahreïn Paddock',
+  barcelona:'Barcelona ELMS', cota:'COTA WEC', 'cota-national':'COTA National',
+  daytona:'Daytona Road Course', fuji:'Fuji GP',
+  'fuji-classic':'Fuji Classic – sans chicane',
+  imola:'Imola WEC', 'imola-elms':'Imola ELMS',
+  indianapolis:'Indianapolis Road', interlagos:'Interlagos WEC',
+  'laguna-seca':'Laguna Seca Road Course', 'le-mans':'Le Mans 24 Heures',
+  'le-mans-mulsanne':'Le Mans Mulsanne – sans chicanes',
+  lusail:'Lusail WEC', monza:'Monza WEC',
+  'monza-curva-grande':'Monza Curva Grande',
+  'paul-ricard':'Paul Ricard 1A-V2', 'paul-ricard-1a':'Paul Ricard 1A',
+  'paul-ricard-1a-v2-short':'Paul Ricard 1A-V2 Short',
+  'paul-ricard-3a':'Paul Ricard 3A',
+  portimao:'Portimão WEC', 'portimao-elms':'Portimão ELMS',
+  sebring:'Sebring Full', 'sebring-school':'Sebring School',
+  silverstone:'Silverstone ELMS', 'silverstone-wec':'Silverstone WEC',
+  'silverstone-national':'Silverstone National',
+  'silverstone-international':'Silverstone International',
+  spa:'Spa-Francorchamps WEC', 'spa-endurance':'Spa-Francorchamps Endurance',
+  'spa-elms':'Spa-Francorchamps ELMS',
+  'watkins-glen':'Watkins Glen GP'
+});
 const normalize = value => String(value||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').trim().toLowerCase();
 const catalog = Object.values(GAME_CATALOGS).flatMap(game=>game.circuits);
 const byId = new Map(catalog.map(track=>[track.id,track]));
