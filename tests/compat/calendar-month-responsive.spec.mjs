@@ -69,6 +69,7 @@ test('month view aligns 760/761px breakpoints, shows year and Ce mois-ci, keeps 
   await page.setViewportSize({width: 1440, height: 900});
   await page.goto('/lmu/#accueil');
   await page.getByRole('button', {name: 'Mois', exact: true}).click();
+  await page.getByRole('button', {name: 'Tout', exact: true}).click();
   await expect(page.locator('.cal-grid')).toBeVisible();
 
   // Desktop: year visible, past registration checkmark visible, partial-stream endurance keeps LMU color + 12H + 📺.
