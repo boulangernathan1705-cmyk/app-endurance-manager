@@ -1,5 +1,16 @@
 # Nouveautés d'Endurance Manager
 
+## v3.0.13 — 17 décembre 2026
+
+### ✨ Améliorations
+
+- **Calendrier (PC)** : visuels et logos des cartes agrandis en vues Semaine et Liste sur ordinateur, et affichage du badge communauté sur les lignes de stream des courses officielles en vue multi-communauté.
+
+### 🐛 Corrections
+
+- **Streams multi-communauté** : les communautés sans module événements/streams activé n'exposent plus de stream étranger sur les courses officielles, et les puces communauté filtrent aussi les inscriptions et les streams des courses officielles.
+- **Vue Liste** : les logos des événements solo ne sont plus rognés en haut et en bas dans la carte.
+
 ## v3.0.12 — 17 décembre 2026
 
 ### 🐛 Corrections
