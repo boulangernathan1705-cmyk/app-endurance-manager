@@ -102,7 +102,9 @@ for(const width of [2560,1536,1024,768,390,320])test('TDZ Time Attack dev previe
     }
     for(const card of geometry){
       expect(card.cssHeight,JSON.stringify(card)).toBeGreaterThanOrEqual(150);
-      expect(card.height,JSON.stringify(card)).toBeCloseTo(card.cssHeight,0);
+      // offsetHeight is rounded to an integer, CSS height may be fractional.
+      // Chromium returns 161 for 160.5: that is not overflow or a layout shift.
+      expect(Math.abs(card.height-card.cssHeight),JSON.stringify(card)).toBeLessThanOrEqual(0.5);
       expect(Math.abs(card.renderedHeight/card.height-card.renderedWidth/card.layoutWidth),JSON.stringify(card)).toBeLessThan(0.02);
       expect(card.ratio).toBeLessThan(.5);
       expect(card.bodyFits).toBeTruthy();
