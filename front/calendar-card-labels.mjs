@@ -42,13 +42,23 @@ export function shortCircuitName(id, fullName) {
 }
 
 // Dry conditions do not establish that the sky is sunny.
-const skyKind=sky=>/Rain|Drizzle|Storm/.test(sky)?'rain':sky==='clear'?'sun':sky==='lightClouds'||sky==='partlyCloudy'?'partly':'cloud';
+const skyKind=sky=>/Storm/.test(sky)?'storm':/Rain|Drizzle/.test(sky)?'rain':sky==='clear'?'sun':sky==='lightClouds'||sky==='partlyCloudy'?'partly':'cloud';
 export function calendarWeather(details={}) {
   const slots=(Array.isArray(details?.weatherSlots)?details.weatherSlots:[]).filter(sky=>Object.hasOwn(RACE_SKIES,sky));
   if(slots.length){
     const kinds=slots.map(skyKind), distinct=new Set(kinds);
-    return {kind:distinct.size>1?(distinct.has('rain')?'mixed':'partly'):kinds[0],label:slots.map(sky=>RACE_SKIES[sky]).filter((label,index,all)=>index===0||label!==all[index-1]).join(' → ')};
+    return {kind:distinct.has('storm')?'storm':distinct.size>1?(distinct.has('rain')?'mixed':'partly'):kinds[0],label:slots.map(sky=>RACE_SKIES[sky]).filter((label,index,all)=>index===0||label!==all[index-1]).join(' → ')};
   }
   const label=Object.hasOwn(RACE_WEATHERS,details?.weather)?RACE_WEATHERS[details.weather]:'';
   return label?{kind:details.weather,label}:null;
+}
+
+/** A personal status is never the global crew count. Prefer a real assignment
+ * on any of the selected day's starts, not just the first own registration. */
+export function calendarOwnEntry(starts,solo=false) {
+  const entries=(starts||[]).flatMap(({departure})=>(departure.availability||[])
+    .filter(reg=>reg.mine&&reg.status!=='unavailable')
+    .map(reg=>({reg,departure,crew:solo?null:(departure.crews||[]).find(crew=>
+      (crew.registrationIds||[]).some(id=>String(id)===String(reg.id)))||null})));
+  return entries.find(entry=>entry.crew)||entries.find(entry=>!entry.reg.waitlistPosition)||entries[0]||null;
 }
