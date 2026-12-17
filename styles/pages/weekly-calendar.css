@@ -251,7 +251,7 @@ main:not(.charte):has(.home-layout) { max-width: 2400px; }
 
 /* TDZ Accueil — agenda de la semaine (vue Liste). */
 #app .tdz-agenda { display: grid; gap: var(--em-space-3); }
-#app .tdz-agenda-day { display: grid; grid-template-columns: minmax(130px, 160px) minmax(0, 1fr); gap: var(--em-space-3); align-items: start; padding: var(--em-space-3) 0; border-bottom: 1px solid var(--em-border); min-width: 0; }
+#app .tdz-agenda-day { display: grid; grid-template-columns: minmax(132px, 144px) minmax(0, 1fr); gap: var(--em-space-3); align-items: start; padding: var(--em-space-3) 0; border-bottom: 1px solid var(--em-border); min-width: 0; }
 #app .tdz-agenda-day:last-child { border-bottom: 0; }
 #app .tdz-agenda-date { display: grid; gap: 4px; margin: 0; padding: var(--em-space-2) 0; font-size: var(--em-text-lg); font-weight: 800; color: var(--em-text); text-transform: none; }
 #app .tdz-agenda-date > span { text-transform: capitalize; }
