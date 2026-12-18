@@ -445,3 +445,36 @@ test('Changing seasonForumUrl ignores stale cache/ETag from previous URL and rep
   assert.equal(second.sources.season.soloCount, 2);
 });
 
+test('Permanent community.lemansultimate.com forum URL auto-discovers online-discussion and picks the highest Season thread', async () => {
+  const DB = new D1();
+  const env = {DB};
+  const forumRootHtml = `<html><body>
+    <a href="/index.php?forums/general-discussion.6/">General Discussion</a>
+    <a href="/index.php?forums/online-discussion.8/">Online Discussion</a>
+  </body></html>`;
+  const onlineDiscussionHtml = `<html><body>
+    <a href="/index.php?threads/online-championships.19680/">Online Championships</a>
+    <a href="/index.php?threads/le-mans-ultimate-online-championships-season-13.19175/">Le Mans Ultimate Online Championships: Season 13</a>
+    <a href="/index.php?threads/le-mans-ultimate-online-championships-season-14.19788/latest">Dec 9, 2026</a>
+    <a href="/index.php?threads/le-mans-ultimate-online-championships-season-14.19788/">Le Mans Ultimate Online Championships: Season 14</a>
+  </body></html>`;
+  const fetchImpl = async url => {
+    if (url.includes('wp-json')) return new Response('[]', {status:200});
+    if (url === 'https://community.lemansultimate.com/') return new Response(forumRootHtml, {status:200});
+    if (url === 'https://community.lemansultimate.com/index.php?forums/online-discussion.8/') return new Response(onlineDiscussionHtml, {status:200});
+    if (url === 'https://community.lemansultimate.com/index.php?threads/le-mans-ultimate-online-championships-season-14.19788/') {
+      return new Response(`<article>${SEASON_14_FORUM}</article>`, {status:200});
+    }
+    return new Response('', {status:404});
+  };
+
+  await saveLmuConfig(env, {seasonForumUrl:'https://community.lemansultimate.com/'}, NOW);
+  const res = await syncLmuEvents(env, {fetchImpl, timestamp:NOW});
+  assert.equal(res.status, 'ok');
+  assert.equal(res.created, 4);
+  assert.equal(res.weeklyWeeks, 2);
+  assert.equal(res.sources.season.season, 14);
+  assert.equal(res.sources.season.url, 'https://community.lemansultimate.com/index.php?threads/le-mans-ultimate-online-championships-season-14.19788/');
+});
+
+

@@ -442,46 +442,47 @@ export async function syncLmuEvents(env, {fetchImpl = fetch, discordFetch = null
       else if (specRes.error) errors.push(`Special Events : ${specRes.error}`);
     }
 
-    // 3. Official Season Online Championships (configured forum URL takes priority over discovered link).
-    const seasonUrl = config.seasonForumUrl || links.forumSeasonUrl || links.seasonArticleUrl;
-    if (seasonUrl) {
-      const seasonRes = await readCachedSource(env, 'season-championships', seasonUrl, fetchImpl,
-        html => {
-          const parsed = parseChampionshipSeason(html, {url:seasonUrl, publishedAt:timestamp});
-          if (parsed) return parsed;
-          // Season article on lemansultimate.com may link out to the full schedule forum thread.
-          const nested = discoverOfficialLmuLinks(html);
-          return {kind:'redirect', forumSeasonUrl:nested.forumSeasonUrl || ''};
-        }, timestamp, {format:'text'});
-      if (seasonRes.data?.kind === 'redirect' && seasonRes.data.forumSeasonUrl && seasonRes.data.forumSeasonUrl !== seasonUrl) {
-        const forumUrl = seasonRes.data.forumSeasonUrl;
-        const forumRes = await readCachedSource(env, 'season-forum', forumUrl, fetchImpl,
-          html => parseChampionshipSeason(html, {url:forumUrl, publishedAt:timestamp}), timestamp, {format:'text'});
-        if (forumRes.data && forumRes.data.kind === 'season-championships') {
-          seasonData = forumRes.data;
-          sources.season = {
-            status:forumRes.status, savedAt:forumRes.savedAt, url:forumUrl,
-            teamCount:seasonData.teamEvents?.length || 0,
-            soloCount:seasonData.soloChampionships?.length || 0
-          };
-        } else {
-          const err = forumRes.error || 'Aucun championnat LMU détecté sur le fil officiel (utilise le copier-coller si besoin).';
-          sources.season = {status:'unavailable', savedAt:forumRes.savedAt, url:forumUrl, error:err};
-          errors.push(`Championnats saison : ${err}`);
+    // 3. Official Season Online Championships (accepts forum root, Online Discussion category, news article, or direct Season thread).
+    const initialSeasonUrl = config.seasonForumUrl || links.forumSeasonUrl || links.seasonArticleUrl;
+    if (initialSeasonUrl) {
+      const hopKeys = ['season-championships', 'season-forum', 'season-thread'];
+      const visited = new Set();
+      let currentUrl = initialSeasonUrl;
+      let lastRes = null;
+      for (let hop = 0; hop < hopKeys.length && currentUrl && !visited.has(currentUrl); hop++) {
+        visited.add(currentUrl);
+        const targetUrl = currentUrl;
+        lastRes = await readCachedSource(env, hopKeys[hop], targetUrl, fetchImpl,
+          html => {
+            const parsed = parseChampionshipSeason(html, {url:targetUrl, publishedAt:timestamp});
+            if (parsed) return parsed;
+            const nested = discoverOfficialLmuLinks(html, targetUrl);
+            const nextUrl = nested.forumSeasonUrl || nested.forumCategoryUrl || '';
+            return {kind:'redirect', forumSeasonUrl:nested.forumSeasonUrl || '', nextUrl};
+          }, timestamp, {format:'text'});
+        if (lastRes.data?.kind === 'season-championships') {
+          seasonData = lastRes.data;
+          break;
         }
-      } else if (seasonRes.data && seasonRes.data.kind === 'season-championships') {
-        seasonData = seasonRes.data;
+        const nextUrl = lastRes.data?.kind === 'redirect' ? (lastRes.data.nextUrl || lastRes.data.forumSeasonUrl || '') : '';
+        if (!nextUrl || visited.has(nextUrl)) break;
+        currentUrl = nextUrl;
+      }
+      if (seasonData) {
         sources.season = {
-          status:seasonRes.status, savedAt:seasonRes.savedAt, url:seasonUrl,
+          status:lastRes?.status || 'available',
+          savedAt:lastRes?.savedAt ?? timestamp,
+          url:seasonData.url || currentUrl,
+          season:seasonData.season || null,
           teamCount:seasonData.teamEvents?.length || 0,
           soloCount:seasonData.soloChampionships?.length || 0
         };
+        if (seasonData.teamEvents?.length) teamPlans.push(...seasonData.teamEvents);
       } else {
-        const err = seasonRes.error || 'Aucun championnat LMU détecté sur cette page (utilise le copier-coller si le forum bloque).';
-        sources.season = {status:'unavailable', savedAt:seasonRes.savedAt, url:seasonUrl, error:err};
+        const err = lastRes?.error || 'Aucun championnat LMU détecté sur cette page (utilise le copier-coller si le forum bloque).';
+        sources.season = {status:'unavailable', savedAt:lastRes?.savedAt ?? null, url:currentUrl, error:err};
         errors.push(`Championnats saison : ${err}`);
       }
-      if (seasonData?.teamEvents?.length) teamPlans.push(...seasonData.teamEvents);
     }
 
     // 4. Followed official LMU Discord channel (manual click only, read-only via bot API).
@@ -620,7 +621,7 @@ export async function importPastedLmu(env, rawText, {preview = false, timestamp 
     // Retrieve cached season data if pasting a weekly Discord message so solo championships stay attached.
     let seasonData = parsed.soloChampionships || null;
     if (!seasonData) {
-      const cachedSeason = await env.DB.prepare("SELECT payload FROM lmu_sync_sources WHERE name IN ('season-forum','season-championships') ORDER BY saved_at DESC LIMIT 1").first();
+      const cachedSeason = await env.DB.prepare("SELECT payload FROM lmu_sync_sources WHERE name IN ('season-thread','season-forum','season-championships') ORDER BY saved_at DESC LIMIT 1").first();
       if (cachedSeason) {
         const {data:decoded} = decodeCachedSource(cachedSeason.payload);
         if (decoded?.kind === 'season-championships') seasonData = decoded;

@@ -7,7 +7,8 @@ La synchronisation LMU est **entièrement manuelle** (un gestionnaire de platefo
 1. **Actualités officielles `lemansultimate.com`** (API publique WordPress ou page `/news/`) :
    - **Calendrier trimestriel des Special Events** : pré-crée à l’avance les endurances connues en *« Départ à préciser »* (`schedulePending: true`), en ignorant les circuits `TBA`.
    - **Annonce de saison Online Championships** : détecte automatiquement le lien vers le fil officiel de la saison.
-2. **Fil officiel des Championnats de saison** (`community.lemansultimate.com`, lien auto-détecté ou saisi manuellement dans la configuration LMU) :
+2. **Forum officiel des Championnats de saison** (`community.lemansultimate.com`, lien permanent du forum `https://community.lemansultimate.com/` ou `.../index.php?forums/online-discussion.8/`, ou lien auto-détecté) :
+   - Détecte automatiquement le fil de la **dernière saison en cours** (Season 14, puis Season 15, etc.) sans avoir à changer l’URL à chaque saison.
    - Importe chaque manche du **Championnat Équipe (`TEAM CHAMPIONSHIP`)** dans le calendrier LMU (`event_type = 'lmu'`, `driver_change_required = 1`, durées, catégories, pneus par durée, limites de piste et créneaux UTC exacts).
    - Extrait les **Championnats Online Solo** uniquement pour la page d’information `Courses de la semaine Solo` (jamais dans le calendrier `events`).
 3. **Salon Discord suivi** (ID numérique configuré côté plateforme, lu au clic par le bot via `GET /channels/{id}/messages?limit=50`, y compris les messages transférés `message_snapshots` et embeds) :

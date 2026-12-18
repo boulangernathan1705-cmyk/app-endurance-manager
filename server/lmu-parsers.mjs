@@ -692,9 +692,9 @@ export function parseChampionshipSeason(htmlOrText, {url = '', publishedAt = Dat
   };
 }
 
-// Extracts official Special Events and Season Championship links from lemansultimate.com/news/ HTML or WP JSON.
-export function discoverOfficialLmuLinks(htmlOrPosts) {
-  const links = {specialCalendarUrl:'', seasonArticleUrl:'', forumSeasonUrl:''};
+// Extracts official Special Events and Season Championship links from lemansultimate.com or community.lemansultimate.com HTML / WP JSON.
+export function discoverOfficialLmuLinks(htmlOrPosts, baseUrl = 'https://lemansultimate.com/') {
+  const links = {specialCalendarUrl:'', seasonArticleUrl:'', forumSeasonUrl:'', forumCategoryUrl:''};
   if (Array.isArray(htmlOrPosts)) {
     for (const post of htmlOrPosts) {
       const link = String(post?.link || '');
@@ -712,20 +712,49 @@ export function discoverOfficialLmuLinks(htmlOrPosts) {
     return links;
   }
   const html = String(htmlOrPosts || '');
-  const anchors = [...html.matchAll(/<a\b[^>]*href=["'](https:\/\/(?:lemansultimate\.com|community\.lemansultimate\.com)\/[^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)];
-  for (const [, href, inner] of anchors) {
+  const anchors = [...html.matchAll(/<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)];
+  let bestSeasonNum = -1;
+  let fallbackForumSeason = '';
+  for (const [, rawHref, inner] of anchors) {
+    if (!rawHref || rawHref.startsWith('#') || rawHref.startsWith('javascript:')) continue;
+    let resolved;
+    try {
+      resolved = new URL(rawHref.replace(/&amp;/g, '&'), baseUrl);
+    } catch {
+      continue;
+    }
+    if (resolved.protocol !== 'https:' || !['lemansultimate.com', 'community.lemansultimate.com'].includes(resolved.hostname)) continue;
+    const href = resolved.toString();
     const label = normalize(stripTags(inner));
     const urlNorm = href.toLowerCase();
-    if (!links.specialCalendarUrl && (urlNorm.includes('special-events-calendar') || /special\s+events?\s+calendar/.test(label)) && urlNorm.startsWith('https://lemansultimate.com/')) {
-      links.specialCalendarUrl = href;
+    if (resolved.hostname === 'lemansultimate.com') {
+      if (!links.specialCalendarUrl && (urlNorm.includes('special-events-calendar') || /special\s+events?\s+calendar/.test(label))) {
+        links.specialCalendarUrl = href;
+      }
+      if (!links.seasonArticleUrl && (urlNorm.includes('online-championships') || /season\s+\d+\s+online\s+championships/.test(label))) {
+        links.seasonArticleUrl = href;
+      }
+      continue;
     }
-    if (!links.seasonArticleUrl && (urlNorm.includes('online-championships') || /season\s+\d+\s+online\s+championships/.test(label)) && urlNorm.startsWith('https://lemansultimate.com/')) {
-      links.seasonArticleUrl = href;
+    // community.lemansultimate.com (XenForo forum root, category listing, or direct thread link)
+    if (!links.forumCategoryUrl && /\/index\.php\?forums\/online-discussion\.\d+\/?$/i.test(resolved.pathname + resolved.search)) {
+      links.forumCategoryUrl = href;
     }
-    if (!links.forumSeasonUrl && urlNorm.startsWith('https://community.lemansultimate.com/index.php?threads/') && urlNorm.includes('online-championships')) {
-      links.forumSeasonUrl = href;
+    if (/\/index\.php\?threads\//i.test(resolved.pathname + resolved.search)) {
+      const canonical = href.replace(/\/(?:latest|unread|post-\d+|page-\d+)\/?$/i, '/');
+      const canonicalNorm = canonical.toLowerCase();
+      const seasonFromUrl = canonicalNorm.match(/online-championships[^/]*season-(\d+)/i)?.[1];
+      const seasonFromLabel = label.match(/(?:le\s+mans\s+ultimate\s+)?online\s+championships[^a-z0-9]*season\s+(\d+)/i)?.[1];
+      const seasonNum = Number(seasonFromUrl || seasonFromLabel || 0);
+      if (seasonNum > bestSeasonNum && (canonicalNorm.includes('online-championships') || /online\s+championships/.test(label))) {
+        bestSeasonNum = seasonNum;
+        links.forumSeasonUrl = canonical;
+      } else if (!fallbackForumSeason && canonicalNorm.includes('le-mans-ultimate-online-championships')) {
+        fallbackForumSeason = canonical;
+      }
     }
   }
+  if (!links.forumSeasonUrl && fallbackForumSeason) links.forumSeasonUrl = fallbackForumSeason;
   return links;
 }
 

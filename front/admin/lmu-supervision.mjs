@@ -17,6 +17,7 @@ const sourceLabels = {
   season:'Championnats de saison',
   'season-championships':'Championnats de saison',
   'season-forum':'Fil officiel Championnats',
+  'season-thread':'Fil officiel Championnats',
   discord:'Salon Discord suivi'
 };
 const fieldLabels = {name:'Nom', circuit:'Circuit', durationMinutes:'Durée', categories:'Catégories', starts:'Départs'};
@@ -88,7 +89,14 @@ function renderPreview(preview) {
 function sourceDetail(name, src) {
   const parts = [states[src.status] || 'Copie disponible', when(src.savedAt)];
   if (name === 'discord' && typeof src.scanned === 'number') parts.push(`${src.matched ?? 0} planning(s) sur ${src.scanned} message(s)`);
-  if (name === 'season' && (src.teamCount || src.soloCount)) parts.push(`${src.teamCount ?? 0} endurance(s) équipe · ${src.soloCount ?? 0} championnat(s) solo`);
+  if (name === 'season' && (src.season || src.teamCount || src.soloCount)) {
+    const label = [
+      src.season ? `Saison ${src.season}` : '',
+      `${src.teamCount ?? 0} endurance(s) équipe`,
+      `${src.soloCount ?? 0} championnat(s) solo`
+    ].filter(Boolean).join(' · ');
+    parts.push(label);
+  }
   if (src.error) parts.push(src.error);
   return parts.join(' · ');
 }
@@ -119,8 +127,8 @@ function render(result, pasteText = '', preview = null) {
       <label class="form-label">Salon Discord suivi (ID numérique du salon qui reçoit les annonces officielles LMU)
         <input name="discordChannelId" value="${esc(result.config?.discordChannelId || '')}" placeholder="Ex. 1329485710293847561" maxlength="25" inputmode="numeric">
       </label>
-      <label class="form-label">Fil officiel Championnats de la saison <small>(facultatif · community.lemansultimate.com)</small>
-        <input name="seasonForumUrl" type="url" value="${esc(result.config?.seasonForumUrl || '')}" placeholder="https://community.lemansultimate.com/index.php?threads/..." maxlength="260">
+      <label class="form-label">Forum officiel Championnats <small>(facultatif · le lien du forum détecte automatiquement la dernière saison)</small>
+        <input name="seasonForumUrl" type="url" value="${esc(result.config?.seasonForumUrl || '')}" placeholder="https://community.lemansultimate.com/index.php?forums/online-discussion.8/" maxlength="260">
       </label>
       <div class="setup-actions">
         <button type="submit" class="secondary-button">Enregistrer les sources</button>
