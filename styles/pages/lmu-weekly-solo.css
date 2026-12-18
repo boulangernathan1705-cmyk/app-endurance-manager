@@ -1,0 +1,366 @@
+/* Courses de la semaine Solo (LMU) : page d'information en lecture seule.
+   Respecte strictement la charte (tokens.css) : 0 hex brut, 0 rgba/hsla, 0 !important. */
+
+.lmu-solo-page {
+  display: grid;
+  gap: var(--em-space-4);
+  max-width: 1180px;
+  margin: 0 auto;
+}
+
+.lmu-solo-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--em-space-3);
+  padding-bottom: var(--em-space-3);
+  border-bottom: 1px solid var(--em-border);
+}
+
+.lmu-solo-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--em-space-2);
+  font-size: var(--em-text-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--em-muted);
+}
+
+.lmu-solo-sim-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--em-radius-button);
+  background: color-mix(in srgb, var(--em-kind-lmu) 20%, transparent);
+  border: 1px solid color-mix(in srgb, var(--em-kind-lmu) 48%, transparent);
+  color: var(--em-text-strong);
+  font-size: var(--em-text-xs);
+  font-weight: 700;
+}
+
+.lmu-solo-title {
+  margin: var(--em-space-1) 0 0;
+  font-size: clamp(20px, 2.4vw, 26px);
+  line-height: 1.2;
+  color: var(--em-text-strong);
+}
+
+.lmu-solo-sub {
+  margin: var(--em-space-1) 0 0;
+  font-size: var(--em-text-sm);
+  color: var(--em-muted);
+}
+
+.lmu-solo-weeks,
+.lmu-solo-filters,
+.lmu-solo-tiers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--em-space-2);
+}
+
+.lmu-solo-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--em-space-3);
+}
+
+.lmu-solo-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--em-control-height);
+  padding: 0 12px;
+  border-radius: var(--em-radius-pill);
+  border: 1px solid var(--em-border);
+  background: var(--em-panel);
+  color: var(--em-text);
+  font-size: var(--em-text-sm);
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--em-motion-fast) var(--em-ease), background-color var(--em-motion-fast) var(--em-ease);
+}
+
+.lmu-solo-chip:hover {
+  border-color: var(--em-accent);
+}
+
+.lmu-solo-chip[aria-pressed="true"] {
+  border-color: var(--em-accent);
+  background: color-mix(in srgb, var(--em-accent) 16%, var(--em-panel));
+  color: var(--em-text-strong);
+}
+
+.lmu-solo-chip small {
+  font-size: var(--em-text-xs);
+  color: var(--em-muted);
+  font-weight: 500;
+}
+
+.lmu-solo-section {
+  display: grid;
+  gap: var(--em-space-3);
+}
+
+.lmu-solo-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--em-space-2);
+}
+
+.lmu-solo-section-head h2 {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--em-space-2);
+  font-size: var(--em-text-lg);
+  color: var(--em-text-strong);
+}
+
+.lmu-solo-tier-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--em-radius-pill);
+  flex: none;
+}
+
+.lmu-solo-tier-dot.is-bronze { background: var(--em-kind-gridfest); }
+.lmu-solo-tier-dot.is-silver { background: var(--em-muted); }
+.lmu-solo-tier-dot.is-gold { background: var(--em-warn); }
+
+.lmu-solo-cadence {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: var(--em-radius-pill);
+  border: 1px solid var(--em-border);
+  background: var(--em-panel-2);
+  color: var(--em-text);
+  font-size: var(--em-text-xs);
+  font-weight: 600;
+}
+
+.lmu-solo-rules {
+  margin: 0;
+  font-size: var(--em-text-xs);
+  color: var(--em-muted);
+}
+
+.lmu-solo-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--em-space-3);
+}
+
+.lmu-solo-card {
+  display: flex;
+  background: var(--em-panel);
+  border: 1px solid var(--em-border);
+  border-radius: var(--em-radius-card);
+  overflow: hidden;
+  min-width: 0;
+}
+
+.lmu-solo-card.is-bronze { border-left: 3px solid var(--em-kind-gridfest); }
+.lmu-solo-card.is-silver { border-left: 3px solid var(--em-muted); }
+.lmu-solo-card.is-gold { border-left: 3px solid var(--em-warn); }
+.lmu-solo-card.is-weekly { border-left: 3px solid var(--em-accent); }
+.lmu-solo-card.is-champ { border-left: 3px solid var(--em-kind-lmu); }
+
+.lmu-solo-side {
+  width: 104px;
+  flex: none;
+  padding: var(--em-space-3);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--em-space-2);
+  background: linear-gradient(140deg, color-mix(in srgb, var(--em-panel-2) 92%, var(--em-text) 8%), var(--em-bg));
+  clip-path: var(--em-compact-race-shape);
+}
+
+.lmu-solo-card.is-bronze .lmu-solo-side {
+  background: linear-gradient(140deg, color-mix(in srgb, var(--em-kind-gridfest) 24%, var(--em-panel)), var(--em-bg));
+}
+
+.lmu-solo-card.is-silver .lmu-solo-side {
+  background: linear-gradient(140deg, color-mix(in srgb, var(--em-muted) 20%, var(--em-panel)), var(--em-bg));
+}
+
+.lmu-solo-card.is-gold .lmu-solo-side {
+  background: linear-gradient(140deg, color-mix(in srgb, var(--em-warn) 22%, var(--em-panel)), var(--em-bg));
+}
+
+.lmu-solo-card.is-weekly .lmu-solo-side {
+  background: linear-gradient(140deg, color-mix(in srgb, var(--em-accent) 20%, var(--em-panel)), var(--em-bg));
+}
+
+.lmu-solo-card.is-champ .lmu-solo-side {
+  background: linear-gradient(140deg, color-mix(in srgb, var(--em-kind-lmu) 22%, var(--em-panel)), var(--em-bg));
+}
+
+.lmu-solo-duration {
+  font-family: var(--em-font-condensed);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--em-text-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.lmu-solo-side-sub {
+  font-size: var(--em-text-xs);
+  color: var(--em-muted);
+  font-weight: 600;
+}
+
+.lmu-solo-body {
+  flex: 1;
+  min-width: 0;
+  padding: var(--em-space-3);
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+
+.lmu-solo-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--em-space-2);
+}
+
+.lmu-solo-name {
+  margin: 0;
+  font-size: var(--em-text-md);
+  font-weight: 700;
+  color: var(--em-text-strong);
+  line-height: 1.25;
+}
+
+.lmu-solo-badge {
+  flex: none;
+  padding: 2px 7px;
+  border-radius: var(--em-radius-button);
+  border: 1px solid var(--em-border);
+  background: var(--em-bg);
+  color: var(--em-text);
+  font-size: var(--em-text-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.lmu-solo-track {
+  margin: 0;
+  font-size: var(--em-text-sm);
+  color: var(--em-text);
+}
+
+.lmu-solo-cats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.lmu-solo-cats .category-logo {
+  height: var(--em-lmu-category-mark);
+  width: auto;
+}
+
+.lmu-solo-cat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: var(--em-radius-button);
+  border: 1px solid var(--em-border);
+  background: var(--em-panel-2);
+  color: var(--em-text);
+  font-size: var(--em-text-xs);
+  font-weight: 600;
+}
+
+.lmu-solo-meta {
+  margin: 0;
+  font-size: var(--em-text-xs);
+  color: var(--em-muted);
+}
+
+.lmu-solo-schedule {
+  margin: 0;
+  font-size: var(--em-text-xs);
+  font-weight: 600;
+  color: var(--em-accent);
+}
+
+.lmu-solo-note {
+  margin: 0;
+  font-size: var(--em-text-xs);
+  color: var(--em-warn);
+}
+
+.lmu-solo-empty {
+  padding: var(--em-space-4);
+  border-radius: var(--em-radius-card);
+  border: 1px solid var(--em-border);
+  background: var(--em-panel);
+  color: var(--em-muted);
+  font-size: var(--em-text-sm);
+}
+
+.lmu-solo-home-card {
+  display: grid;
+  gap: 6px;
+  padding: var(--em-space-3);
+  border-radius: var(--em-radius-card);
+  border: 1px solid var(--em-border);
+  border-left: 3px solid var(--em-kind-lmu);
+  background: var(--em-panel);
+  color: var(--em-text);
+  text-decoration: none;
+}
+
+.lmu-solo-home-card:hover {
+  border-color: var(--em-accent);
+}
+
+.lmu-solo-home-card strong {
+  color: var(--em-text-strong);
+  font-size: var(--em-text-md);
+}
+
+.lmu-solo-home-card span {
+  font-size: var(--em-text-xs);
+  color: var(--em-muted);
+}
+
+.lmu-solo-home-card em {
+  font-style: normal;
+  font-size: var(--em-text-xs);
+  font-weight: 700;
+  color: var(--em-accent);
+}
+
+@media (max-width: 760px) {
+  .lmu-solo-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .lmu-solo-side {
+    width: 82px;
+    padding: var(--em-space-2);
+  }
+
+  .lmu-solo-chip {
+    min-height: var(--em-control-height-touch);
+  }
+}

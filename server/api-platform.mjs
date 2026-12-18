@@ -9,6 +9,7 @@ import {setupOfficialServer} from './official-discord.mjs';
 import {botInvite} from './api-community.mjs';
 import {syncIracingEvents} from './iracing-import.mjs';
 import {iracingSupervision, resolveIracingConflict} from './iracing-supervision.mjs';
+import {lmuSupervision, saveLmuConfig, syncLmuEvents, importPastedLmu, resolveLmuConflict} from './lmu-sync.mjs';
 import {checkClosedDiscordThread, discordSupervision} from './discord-supervision.mjs';
 import {discordPreviewAvailable,diagnoseDiscordPreview} from './discord-test-preview.mjs';
 import {realDiscordPreview} from './discord-real-preview.mjs';
@@ -28,6 +29,32 @@ export async function platformApi({path, method, request, env, actor, community,
       return json(result, result.busy ? 409 : 200);
     } catch {
       fail(502, 'Le calendrier iRacing est momentanément indisponible. Consulte le suivi des sources.');
+    }
+  }
+  if (path === '/api/platform/lmu/config' && method === 'PUT') {
+    if (!actor.manager) fail(403, 'Réservé aux gestionnaires de la plateforme.');
+    const input = await body(request, 2048);
+    return json(await saveLmuConfig(env, input));
+  }
+  if (path === '/api/platform/lmu' && ['GET','POST','PATCH'].includes(method)) {
+    if (!actor.manager) fail(403, 'Réservé aux gestionnaires de la plateforme.');
+    if (method === 'GET') return json(await lmuSupervision(env));
+    if (method === 'PATCH') {
+      const input = await body(request);
+      if (typeof input.key !== 'string' || input.key.length > 180 || !Number.isSafeInteger(input.revision))
+        fail(400, 'Signalement invalide.');
+      return json(await resolveLmuConflict(env, input.key, input.revision, input.action));
+    }
+    const input = await body(request, 65_536).catch(() => ({}));
+    if (typeof input?.paste === 'string') {
+      const result = await importPastedLmu(env, input.paste, {preview:input.preview === true});
+      return json(result, result.busy ? 409 : 200);
+    }
+    try {
+      const result = await syncLmuEvents(env);
+      return json(result, result.busy ? 409 : 200);
+    } catch {
+      fail(502, 'La synchronisation LMU a échoué. Consulte le suivi des sources.');
     }
   }
   if (path === '/api/platform/discord/test-preview') {

@@ -43,6 +43,7 @@ import {botRecapSettings} from './recap-discord.mjs';
 import {parseLayout} from './discord-layout.mjs';
 import {eventReviewsApi} from './event-reviews.mjs';
 import {unifiedFeedbackApi} from './event-feedback.mjs';
+import {hasLmuWeeklySolo, getLmuWeeklySolo} from './lmu-sync.mjs';
 import {timeAttackApi,timeAttackAvailable} from './time-attack.mjs';
 import {notify, notificationsApi, departurePilots, eventPilots, crewPilots} from './notifications.mjs';
 import {officialCheck, officialMatch, makeOfficial} from './official-match.mjs';
@@ -166,6 +167,7 @@ async function api(request, env) {
     mayStream:member && (adminStream || Boolean(actor.user && sameStreamer(actor.user.name, streamName(streamSettings)))),
     communityStreamUrl:member && soloRacesEnabled(env, community) ? announceStream(streamSettings) : '',
     combos:combosEnabled(community) && access.permissions.has('combos'),
+    lmuWeeklySolo:member && await hasLmuWeeklySolo(env),
     community:{id:community.id, slug:community.slug, name:community.name, shortName:community.shortName, discordInviteUrl:community.discordInviteUrl, appearance:appearanceOf(community)},
     ...(url.searchParams.has('crewRequests') && access.status === 'member' && actor.user ? {crewRequests:await listCrewRequests(env, actor, community).catch(() => null)} : {}),
     access:access.status, permissions:[...access.permissions], manager:access.manager, communities:allowedCommunities.length >= 2 ? allowedCommunities : [], home,
@@ -225,6 +227,9 @@ async function api(request, env) {
   // Fiches combo (server/combos.mjs).
   const combos = await combosApi(path, method, request, env, actor, community);
   if (combos) return combos;
+  if (path === '/api/lmu/weekly-solo' && method === 'GET') {
+    return json(await getLmuWeeklySolo(env));
+  }
   const gridfestPasswords = path.match(/^\/api\/events\/([a-f0-9-]{36})\/gridfest\/passwords$/);
   if (gridfestPasswords && ['GET','POST'].includes(method)) {
     requirePermission(actor,'admin');

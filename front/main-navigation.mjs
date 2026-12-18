@@ -3,6 +3,7 @@ export function mainNavigation(session,game='lmu'){
   const sim=game==='iracing'?'iracing':'lmu',base='/'+sim+'/';
   if(session.access!=='member')return [];
   const items=[{href:base+'#accueil',label:'Calendrier',css:'nav-week-button',action:'week'}];
+  if(sim==='lmu'&&session.lmuWeeklySolo===true)items.push({href:base+'#courses-solo',label:'Courses Solo',css:'nav-lmu-solo-button',action:'lmu-solo'});
   // Vision pilote: a module of one of his communities is in his menu on every address (its page opens on its address).
   const timeAttackSite=session.timeAttackPreview===true?null:(session.communities||[]).find(item=>item.timeAttack===true&&/^https:\/\//.test(item.url||''));
   if(session.timeAttackPreview===true)items.push({href:base+'#time-attack',label:'Time Attack',css:'nav-time-attack-button',action:'time-attack'});
