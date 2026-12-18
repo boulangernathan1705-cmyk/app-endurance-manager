@@ -84,11 +84,15 @@ test('month view aligns 760/761px breakpoints, shows year and Ce mois-ci, keeps 
   await expect(fujiCell.locator('.cal-stream-mark')).toBeVisible();
   await expect(fujiCell.locator('.cal-me')).toBeVisible();
 
-  // Unknown dates live outside the selected day. The detail uses complete shared cards.
+  // The published grid stays untouched; only the cards in the neighbouring panel change.
   await page.locator('.cal-num[data-day="2026-12-19"]').click();
-  const pending=page.locator('.cal-pending'), day=page.locator('.cal-side');
+  const panel=page.locator('.cal-side'),pending=panel.locator('.cal-pending'),day=panel.locator('#cal-selected-day');
+  const grid=page.locator('.cal-grid');
+  await expect(grid.locator('.cal-side')).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'Mois V4',exact:true})).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'Mois',exact:true})).toHaveAttribute('aria-pressed','true');
   await expect(pending).toBeVisible();
-  await expect(pending.locator('h3')).toContainText('Dates à confirmer');
+  await expect(pending.locator('h3')).toContainText('Date à confirmer');
   await expect(pending.locator('.calendar-universal-card')).toContainText('24h à confirmer');
   await expect(day).not.toContainText('24h à confirmer');
   await expect(day.locator('.calendar-universal-card')).toHaveCount(2);
@@ -97,39 +101,23 @@ test('month view aligns 760/761px breakpoints, shows year and Ce mois-ci, keeps 
   await expect(day.locator('.calendar-stream-line').filter({hasText:'12h45 – 18h'})).toBeVisible();
   await expect(day.locator('.calendar-stream-crew')).toContainText('StreamerMax');
 
-  // V4 is a separate development-only comparison. It retains the selected day and shared detail.
-  const current=page.getByRole('button',{name:'Mois',exact:true});
-  const preview=page.getByRole('button',{name:'Mois V4',exact:true});
-  await expect(preview).toBeVisible();
-  await preview.click();
-  await expect(preview).toHaveAttribute('aria-pressed','true');
-  await expect(current).toHaveAttribute('aria-pressed','false');
-  await expect(page.locator('.cal-v4')).toBeVisible();
-  await expect(page.locator('.cal-num[data-day="2026-12-19"]')).toHaveAttribute('aria-pressed','true');
-  const richer=page.locator('.cal-v4-card',{hasText:'12h de Fuji'});
-  await expect(richer.locator('.cal-v4-title')).toHaveText('12h de Fuji');
-  await expect(richer.locator('.cal-v4-circuit')).toBeVisible();
-  await expect(richer.locator('.cal-v4-categories')).toBeVisible();
-  await expect(richer.locator('.cal-duration')).toHaveText('12H');
-  await expect(richer).toContainText('2 départs');
-  await expect(richer.locator('.cal-stream-mark')).toBeVisible();
-  await expect(day.locator('.calendar-universal-card')).toHaveCount(2);
-  await expect(day.locator('.calendar-stream-line').filter({hasText:'12h45 – 18h'})).toBeVisible();
-  for(const width of [1024,760,390,320]){
+  // This is the original mini-card, not the experimental larger grid.
+  await expect(fujiCell.locator('.cal-count')).toHaveText('+1 départ');
+  await expect(day.locator('.calendar-universal-card').first().locator('.calendar-card-categories')).toBeVisible();
+  expect(await grid.evaluate(el=>el.style.getPropertyValue('--mobile-rows').trim().split(/\s+/).every(v=>['44px','84px','98px'].includes(v)))).toBe(true);
+  for(const width of [1440,1024,760,390,320]){
     await page.setViewportSize({width,height:844});
-    const lastDate=page.locator('.cal-num[data-day="2026-12-31"]');
-    expect((await day.boundingBox()).y).toBeGreaterThan((await lastDate.boundingBox()).y);
-    if(width<=760){
-      const mobile=page.locator('.cal-v4-mobile-card',{hasText:'12h de Fuji'});
-      await expect(mobile.locator('.cal-v4-mobile-title')).toBeVisible();
-      await expect(mobile.locator('.cal-mobile-art')).toBeVisible();
-      await expect(mobile.locator('.cal-mobile-count')).toHaveText('×2');
+    const gb=await grid.boundingBox(),pb=await panel.boundingBox();
+    if(width>1100){
+      expect(pb.x).toBeGreaterThanOrEqual(gb.x+gb.width-1);
+      expect(pb.width).toBeCloseTo(280,0);
+    }else{
+      expect(pb.y).toBeGreaterThanOrEqual(gb.y+gb.height-1);
     }
+    await expect(day.locator('.calendar-universal-card')).toHaveCount(2);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+    expect(await panel.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
   }
-  await current.click();
-  await expect(page.locator('.cal-v4')).toHaveCount(0);
-  await expect(page.locator('.cal-num[data-day="2026-12-19"]')).toHaveAttribute('aria-pressed','true');
   await page.setViewportSize({width:1440,height:900});
 
   // Navigate to next month (Jan 2027) and return with « Ce mois-ci ».

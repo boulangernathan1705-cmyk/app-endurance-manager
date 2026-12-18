@@ -108,3 +108,7 @@ La grille conserve deux gabarits (photo/logo illustré si un événement, compac
 
 ### Comparaison temporaire Mois V4 — dev uniquement (18 décembre 2026)
 Un bouton de comparaison « Mois V4 » apparaît sous les filtres du Mois sur dev/dev2 (et localhost pour les tests), sans ajouter un quatrième onglet à la barre compacte, sans modifier la vue initiale ni persister le choix expérimental. Même événements, ordre streams, photos et cartes complètes. Cases PC : titre, circuit connu, catégories, durée distincte du nombre de départs, effectifs et repère stream. Téléphone : photo/logo, titre lisible, durée/heure et nombre de départs, repère catégorie ; le détail reste complet. Le panneau reste latéral sur grand écran, mais suit le mois entier sous le seuil de largeur utile. L'expérience est à valider avant toute décision de production.
+
+
+### Vue Mois — décision du 18 décembre 2026 (après comparaison)
+La grille de production (main) est la référence retenue : gabarits et dimensions d’origine, ordre chronologique dans les cases, colonne de 280 px dès 1101 px et panneau sous le mois entier en dessous. Les variantes V4 et « détail sous la semaine » sont abandonnées. Seules les cartes du panneau détaillé sont modernisées : composant Semaine/Liste, priorité des streams, tous les départs du jour et inscriptions réelles ; les dates à confirmer restent dans une section séparée de ce même panneau. Les règles communes de regroupement et d’association des streams sont préservées. Validation sur dev avant toute mise en production.
