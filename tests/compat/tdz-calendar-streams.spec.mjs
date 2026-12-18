@@ -243,7 +243,14 @@ test('TDZ logo and endurance photo share compact geometry in the home on desktop
   await expect(list.locator('.event-category-badge.is-logo-only')).toHaveCount(2);
   await expect(list.locator('.calendar-card-count')).toHaveText('0 participants');
   await expect(list.locator('.week-block-facts')).not.toContainText(/Complet|places restantes|en attente|\/\d+/);
-  await expect(streamList.locator('.week-stream-link')).toBeVisible();
+  await expect(streamList.locator('.week-stream-link')).toHaveAttribute('aria-label','Ouvrir YouTube');
+  for(const card of [list,streamList]){
+    const live=card.locator('.calendar-stream-line');
+    await expect(live.locator('.calendar-platform-link svg')).toBeVisible();
+    await expect(live).not.toContainText(/Twitch|YouTube|Stream/);
+    const color=await live.locator('.week-plan-time b').evaluate(el=>getComputedStyle(el).color);
+    expect(await live.locator('.calendar-platform-link').evaluate(el=>getComputedStyle(el).color)).toBe(color);
+  }
   await expect(list.locator('img.event-access-logo')).toHaveAttribute('src','/images/event-access/safe-lmu.png');
   const listMeasures=await measure(page.locator('.tdz-agenda'));verify(listMeasures);
   await verifyCategories(page.locator('.tdz-agenda .calendar-universal-card.is-endurance'));
