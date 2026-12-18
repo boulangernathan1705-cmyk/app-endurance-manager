@@ -97,6 +97,41 @@ test('month view aligns 760/761px breakpoints, shows year and Ce mois-ci, keeps 
   await expect(day.locator('.calendar-stream-line').filter({hasText:'12h45 – 18h'})).toBeVisible();
   await expect(day.locator('.calendar-stream-crew')).toContainText('StreamerMax');
 
+  // V4 is a separate development-only comparison. It retains the selected day and shared detail.
+  const current=page.getByRole('button',{name:'Mois',exact:true});
+  const preview=page.getByRole('button',{name:'Mois V4',exact:true});
+  await expect(preview).toBeVisible();
+  await preview.click();
+  await expect(preview).toHaveAttribute('aria-pressed','true');
+  await expect(current).toHaveAttribute('aria-pressed','false');
+  await expect(page.locator('.cal-v4')).toBeVisible();
+  await expect(page.locator('.cal-num[data-day="2026-12-19"]')).toHaveAttribute('aria-pressed','true');
+  const richer=page.locator('.cal-v4-card',{hasText:'12h de Fuji'});
+  await expect(richer.locator('.cal-v4-title')).toHaveText('12h de Fuji');
+  await expect(richer.locator('.cal-v4-circuit')).toBeVisible();
+  await expect(richer.locator('.cal-v4-categories')).toBeVisible();
+  await expect(richer.locator('.cal-duration')).toHaveText('12H');
+  await expect(richer).toContainText('2 départs');
+  await expect(richer.locator('.cal-stream-mark')).toBeVisible();
+  await expect(day.locator('.calendar-universal-card')).toHaveCount(2);
+  await expect(day.locator('.calendar-stream-line').filter({hasText:'12h45 – 18h'})).toBeVisible();
+  for(const width of [1024,760,390,320]){
+    await page.setViewportSize({width,height:844});
+    const lastDate=page.locator('.cal-num[data-day="2026-12-31"]');
+    expect((await day.boundingBox()).y).toBeGreaterThan((await lastDate.boundingBox()).y);
+    if(width<=760){
+      const mobile=page.locator('.cal-v4-mobile-card',{hasText:'12h de Fuji'});
+      await expect(mobile.locator('.cal-v4-mobile-title')).toBeVisible();
+      await expect(mobile.locator('.cal-mobile-art')).toBeVisible();
+      await expect(mobile.locator('.cal-mobile-count')).toHaveText('×2');
+    }
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+  }
+  await current.click();
+  await expect(page.locator('.cal-v4')).toHaveCount(0);
+  await expect(page.locator('.cal-num[data-day="2026-12-19"]')).toHaveAttribute('aria-pressed','true');
+  await page.setViewportSize({width:1440,height:900});
+
   // Navigate to next month (Jan 2027) and return with « Ce mois-ci ».
   await page.getByRole('button', {name: 'Mois suivant'}).click();
   await expect(page.locator('.cal-year')).toHaveText('2027');
