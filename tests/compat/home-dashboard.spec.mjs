@@ -355,3 +355,63 @@ for(const width of [1920,1536,1280,1024,390])test(`dense endurance week at ${wid
   await page.getByRole('button',{name:'Liste',exact:true}).click();
   await verify(page.locator('.tdz-agenda'));
 });
+
+
+// An official endurance has one feedback session across the weekend, but
+// each dated calendar card exposes it only after that day's first start.
+for(const width of [1440,390])test(`shared endurance feedback appears on started days only at ${width}px`,async({page})=>{
+ await page.setViewportSize({width,height:1000});
+ const friday=Date.parse('2030-11-01T08:00:00Z');
+ // Saturday 00:30 in Paris is still Friday in UTC.
+ const saturday=Date.parse('2030-11-01T23:30:00Z'),sunday=Date.parse('2030-11-03T04:00:00Z');
+ const id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+ const event={id,name:'6h de Watkins Glen',official:true,communityId:'official',format:'endurance',eventType:'lmu',circuit:'watkins-glen',durationMinutes:360,categories:['Hypercar','GT3'],version:1,
+  departures:[[friday,'2030-11-01','09:00'],[saturday,'2030-11-02','00:30'],[saturday+36000000,'2030-11-02','10:30'],[sunday,'2030-11-03','05:00']].map(([startsAt,date,time],i)=>({id:'day-start-'+i,startsAt,date,time,availability:[],crews:[]}))};
+ const summary={id,name:event.name,game:'lmu',opensAt:friday,activity:friday,average:4.5,count:2,comments:3,canRead:true};
+ await page.route('**/api/**',route=>{
+  const url=new URL(route.request().url()),path=url.pathname;let data={ok:true};
+  if(path==='/api/session')data={user:{id:'111111111111111111',name:'Nathan',communityIntroSeen:true},access:'member',permissions:['access','endurance'],eventReviews:true,soloRaces:true,eventTdz:true,community:{id:'test',slug:'test',name:'Test',appearance:{}},communities:[]};
+  else if(['/api/races','/api/events'].includes(path))data={events:url.searchParams.get('game')==='iracing'?[]:[event]};
+  else if(path==='/api/event-reviews/summaries')data={items:(url.searchParams.get('ids')||'').split(',').includes(id)?[summary]:[],more:false};
+  else if(path==='/api/event-reviews/feed')data={items:[],more:false};
+  else if(path==='/api/participants')data={participants:[]};
+  else if(path.includes('/notifications'))data={notifications:[],unread:0};
+  return route.fulfill({json:data});
+ });
+ await page.addInitScript(()=>{localStorage.setItem('endurance_manager_locale','fr');document.cookie='em_sim=lmu; Path=/';});
+ const links=scope=>scope.locator('.after-race-card-link');
+ async function checkView(scope,expected){
+  await expect(scope.locator('.week-block.is-endurance')).toHaveCount(3);
+  const started=scope.locator('[data-review-card-id="'+id+'"]');
+  await expect(started).toHaveCount(expected);
+  await expect(links(scope)).toHaveCount(expected);
+  for(const link of await links(scope).all())await expect(link).toHaveAttribute('href','/lmu/#event='+id+'&view=reviews');
+  const cards=scope.locator('.week-block.is-endurance');
+  for(let i=0;i<3;i++)expect(await cards.nth(i).evaluate(el=>el.parentElement.classList.contains('after-race-card'))).toBe(i<expected);
+ }
+ await page.clock.setFixedTime(friday+60000);
+ await page.goto('/lmu/#accueil');
+ await page.getByRole('button',{name:'Tout',exact:true}).click();
+ await checkView(page.locator('.week-grid'),1);
+ await page.getByRole('button',{name:'Liste',exact:true}).click();
+ await checkView(page.locator('.tdz-agenda'),1);
+ // Before Saturday's first start (already Saturday in Paris), still hidden.
+ await page.clock.setFixedTime(saturday-60000);
+ await page.getByRole('button',{name:'Semaine',exact:true}).click();
+ await checkView(page.locator('.week-grid'),1);
+ // From the first Saturday start, both cards link to the same discussion.
+ await page.clock.setFixedTime(saturday);
+ await page.getByRole('button',{name:'Liste',exact:true}).click();
+ await checkView(page.locator('.tdz-agenda'),2);
+ if(width>760){
+  await page.getByRole('button',{name:'Mois',exact:true}).click();
+  await page.locator('.cal-num[data-day="2030-11-03"]').click();
+  await expect(page.locator('.cal-side .cal-ev')).toHaveCount(1);
+  await expect(links(page.locator('.cal-side'))).toHaveCount(0);
+  await page.locator('.cal-num[data-day="2030-11-02"]').click();
+  await expect(links(page.locator('.cal-side'))).toHaveCount(1);
+ }
+ await page.clock.setFixedTime(sunday);
+ await page.getByRole('button',{name:'Semaine',exact:true}).click();
+ await checkView(page.locator('.week-grid'),3);
+});
