@@ -129,7 +129,7 @@ export function homeMatches(event,departure){
   const communitySolo=isCommunitySolo(event),game=event.otherGame||simForEvent(event);
   const regs=(departure.availability||[]).filter(reg=>reg.status!=='unavailable');
   const mine=regs.some(reg=>reg.mine),streamed=departureCalendarStreams(departure).length>0;
-  if(types.length&&!types.includes(communitySolo?'event':game)&&!(types.includes('event')&&streamed)&&!(types.includes('stream')&&(isStream(event)||streamed||Boolean(event.details?.streamTime))))return false;
+  if(types.length&&!types.includes(communitySolo?'event':game)&&!(types.includes('event')&&streamed)&&!(types.includes('stream')&&(isStream(event)||streamed||Boolean(event.details?.streamTime||event.details?.streamEnd))))return false;
   if(chosen.has('mine')&&!mine)return false;
   return true;
 }
@@ -139,9 +139,10 @@ export function filterHomeEvents(events){
   return events.flatMap(event=>{if(chosenCommunities.length&&!event.official&&!chosenCommunities.includes(event.site?.id||communityId))return [];const original=event.departures||[];const use=useAdvanced&&!isCommunitySolo(event);const view=(use||chosenCommunities.length)&&!isCommunitySolo(event)?raceFilterView(event,advanced,{communityId}):event;const departures=(view.departures||[]).filter(d=>homeMatches(event,d)&&(!use||raceMatches({...view,departures:[d]},advanced,{communityId,archived:true})));return departures.length||(!original.length&&homeMatches(event,{})&&(!use||raceMatches(view,advanced,{communityId,archived:true})))?[{...view,departures}]:[];});
 }
 
-// Community events and streams (including streamed endurance starts) come before plain endurances.
+// Streams first, then community events, then plain endurances; chronology inside each group.
 export function homePriority(event){
-  return isCommunitySolo(event)||isStream(event)||(event.departures||[]).some(d=>departureCalendarStreams(d).length)?0:1;
+  if(isStream(event)||event.details?.streamTime||event.details?.streamEnd||(event.departures||[]).some(d=>departureCalendarStreams(d).length))return 0;
+  return isCommunitySolo(event)?1:2;
 }
 
 // Group starts by Paris day, without changing the full event.
