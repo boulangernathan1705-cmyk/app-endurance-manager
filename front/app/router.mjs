@@ -34,7 +34,7 @@ export function routeFromLocation(){
   if(hash===WEEK_HASH){const back=globalThis.performance?.getEntriesByType('navigation')?.[0]?.type==='back_forward';return {page:'week',restore:back?history.state?.emHome:null};}
   if(hash==='#nouvelle-endurance')return {page:'new-endurance'};
   if(hash==='#time-attack')return {page:'time-attack'};
-  if(hash==='#courses-solo')return {page:'lmu-solo'};
+  if(hash==='#courses-solo'||hash.startsWith('#courses-solo='))return {page:'lmu-solo',tab:hash.split('=')[1]||''};
   if(hash==='#avis')return {page:'reviews'};
   const crews=location.hash.match(CREWS_HASH);
   if(crews)return {page:'crews',departureId:crews[1]||''};
@@ -48,7 +48,7 @@ function addressFor(detail){
   if(detail.page==='my-entries')return `${here}${ENTRIES_HASH}`;
   if(detail.page==='week')return `${here}${WEEK_HASH}`;
   if(detail.page==='time-attack')return `${here}#time-attack`;
-  if(detail.page==='lmu-solo')return `${here}#courses-solo`;
+  if(detail.page==='lmu-solo')return `${here}#courses-solo${state.lmuSoloTab==='championships'?'=championnats':''}`;
   if(detail.page==='reviews')return `${here}#avis`;
   if(detail.page==='crews')return `${here}#equipages${state.crewsFocus?`=${state.crewsFocus}`:''}`;
   if(detail.page==='home')return detail.list==='solo'?EVENTS_PATH+location.search:onEvents()?`/${activeGame}/${location.search}`:here;
@@ -85,7 +85,7 @@ export async function applyRoute(route,message=''){
   }
   if(route.page==='new-endurance'&&state.access==='member'&&can('create_race')){history.replaceState(null,'',`/${activeGame}/${location.search}${WEEK_HASH}`);state.listFormat='endurance';await views.renderEventForm();return;}
   if(route.page==='time-attack'){if(state.timeAttackPreview){views.renderTimeAttack();return;}views.renderHome(message);return;}
-  if(route.page==='lmu-solo'&&state.access==='member'&&activeGame==='lmu'){await views.renderLmuWeeklySolo();return;}
+  if(route.page==='lmu-solo'&&state.access==='member'&&activeGame==='lmu'&&(state.lmuWeeklySolo===true||state.manager===true)){await views.renderLmuWeeklySolo({tab:route.tab==='championnats'?'championships':''});return;}
   if(route.page==='my-entries'){views.renderMyEntries();return;}
   if(route.page==='reviews'&&state.access==='member'&&state.eventReviews){views.renderReviewsPage();return;}
   // A visitor (no access yet) sees the list of races.

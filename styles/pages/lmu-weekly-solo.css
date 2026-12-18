@@ -1,74 +1,117 @@
-/* Courses de la semaine Solo (LMU) : page d'information en lecture seule.
-   Respecte strictement la charte (tokens.css) : 0 hex brut, 0 rgba/hsla, 0 !important. */
+/* Module « Courses Solo LMU » (lecture seule) — 100 % tokens Endurance Manager (0 hex, 0 rgba, 0 !important). */
+/* Couleurs de rang : Bronze, Argent, Or et Platine (Championnats) + circuits en fond façon Endurance. */
 
 .lmu-solo-page {
   display: grid;
   gap: var(--em-space-4);
-  max-width: 1180px;
+  width: 100%;
+  max-width: 1120px;
   margin: 0 auto;
+  padding: var(--em-space-2) 0 var(--em-space-5);
 }
 
 .lmu-solo-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
+  align-items: flex-end;
   justify-content: space-between;
   gap: var(--em-space-3);
-  padding-bottom: var(--em-space-3);
-  border-bottom: 1px solid var(--em-border);
+  padding: var(--em-space-4);
+  border: 1px solid color-mix(in srgb, var(--em-kind-lmu) 34%, var(--em-border));
+  border-radius: var(--em-radius-lg);
+  background:
+    linear-gradient(120deg, color-mix(in srgb, var(--em-kind-lmu) 14%, var(--em-panel)), var(--em-panel) 60%, color-mix(in srgb, var(--em-rank-platinum) 10%, var(--em-panel)));
 }
 
 .lmu-solo-kicker {
   display: inline-flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: var(--em-space-2);
+  margin-bottom: var(--em-space-2);
+  color: var(--em-muted);
   font-size: var(--em-text-xs);
   font-weight: 700;
-  letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--em-muted);
+  letter-spacing: 0.06em;
 }
 
 .lmu-solo-sim-tag {
   display: inline-flex;
   align-items: center;
-  padding: 2px 8px;
+  padding: 2px var(--em-space-2);
   border-radius: var(--em-radius-button);
-  background: color-mix(in srgb, var(--em-kind-lmu) 20%, transparent);
-  border: 1px solid color-mix(in srgb, var(--em-kind-lmu) 48%, transparent);
+  background: var(--em-kind-lmu);
   color: var(--em-text-strong);
-  font-size: var(--em-text-xs);
-  font-weight: 700;
+  font-weight: 800;
+  letter-spacing: 0.05em;
 }
 
 .lmu-solo-title {
-  margin: var(--em-space-1) 0 0;
-  font-size: clamp(20px, 2.4vw, 26px);
-  line-height: 1.2;
+  margin: 0;
   color: var(--em-text-strong);
+  font-size: clamp(22px, 3vw, 28px);
+  line-height: 1.15;
 }
 
 .lmu-solo-sub {
   margin: var(--em-space-1) 0 0;
-  font-size: var(--em-text-sm);
   color: var(--em-muted);
+  font-size: var(--em-text-sm);
 }
 
-.lmu-solo-weeks,
-.lmu-solo-filters,
-.lmu-solo-tiers {
+/* Deux onglets principaux du module */
+.lmu-solo-tabs {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
   gap: var(--em-space-2);
+  padding-bottom: var(--em-space-3);
+  border-bottom: 1px solid var(--em-border);
 }
 
-.lmu-solo-controls {
+.lmu-solo-tab {
+  min-height: var(--em-control-height);
+  padding: 0 var(--em-space-4);
+  border: 1px solid var(--em-border);
+  border-radius: var(--em-radius-sm);
+  background: var(--em-panel);
+  color: var(--em-text);
+  font-size: var(--em-text-sm);
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color var(--em-motion-fast) var(--em-ease), background-color var(--em-motion-fast) var(--em-ease), color var(--em-motion-fast) var(--em-ease);
+}
+
+.lmu-solo-tab:hover {
+  border-color: var(--em-accent);
+}
+
+.lmu-solo-tab[aria-selected="true"] {
+  border-color: var(--em-accent);
+  background: color-mix(in srgb, var(--em-accent) 18%, var(--em-panel-2));
+  color: var(--em-text-strong);
+}
+
+.lmu-solo-tab.is-platinum[aria-selected="true"] {
+  border-color: var(--em-rank-platinum);
+  background: color-mix(in srgb, var(--em-rank-platinum) 18%, var(--em-panel-2));
+  color: var(--em-text-strong);
+}
+
+/* Barre de filtres semaine + niveaux SR */
+.lmu-solo-toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--em-space-3);
+}
+
+.lmu-solo-weeks,
+.lmu-solo-tiers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--em-space-2);
 }
 
 .lmu-solo-chip {
@@ -76,9 +119,9 @@
   align-items: center;
   gap: 6px;
   min-height: var(--em-control-height);
-  padding: 0 12px;
-  border-radius: var(--em-radius-pill);
+  padding: 0 var(--em-space-3);
   border: 1px solid var(--em-border);
+  border-radius: var(--em-radius-pill);
   background: var(--em-panel);
   color: var(--em-text);
   font-size: var(--em-text-sm);
@@ -87,20 +130,40 @@
   transition: border-color var(--em-motion-fast) var(--em-ease), background-color var(--em-motion-fast) var(--em-ease);
 }
 
+.lmu-solo-chip small {
+  color: var(--em-muted);
+  font-size: var(--em-text-xs);
+  font-weight: 600;
+}
+
 .lmu-solo-chip:hover {
   border-color: var(--em-accent);
 }
 
 .lmu-solo-chip[aria-pressed="true"] {
   border-color: var(--em-accent);
-  background: color-mix(in srgb, var(--em-accent) 16%, var(--em-panel));
+  background: color-mix(in srgb, var(--em-accent) 16%, var(--em-panel-2));
   color: var(--em-text-strong);
 }
 
-.lmu-solo-chip small {
-  font-size: var(--em-text-xs);
-  color: var(--em-muted);
-  font-weight: 500;
+.lmu-solo-chip.is-tier-bronze[aria-pressed="true"] {
+  border-color: var(--em-rank-bronze);
+  background: color-mix(in srgb, var(--em-rank-bronze) 22%, var(--em-panel-2));
+}
+
+.lmu-solo-chip.is-tier-silver[aria-pressed="true"] {
+  border-color: var(--em-rank-silver);
+  background: color-mix(in srgb, var(--em-rank-silver) 20%, var(--em-panel-2));
+}
+
+.lmu-solo-chip.is-tier-gold[aria-pressed="true"] {
+  border-color: var(--em-rank-gold);
+  background: color-mix(in srgb, var(--em-rank-gold) 22%, var(--em-panel-2));
+}
+
+.lmu-solo-content {
+  display: grid;
+  gap: var(--em-space-5);
 }
 
 .lmu-solo-section {
@@ -117,12 +180,13 @@
 }
 
 .lmu-solo-section-head h2 {
-  margin: 0;
   display: inline-flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: var(--em-space-2);
-  font-size: var(--em-text-lg);
+  margin: 0;
   color: var(--em-text-strong);
+  font-size: var(--em-text-lg);
 }
 
 .lmu-solo-tier-dot {
@@ -130,105 +194,89 @@
   height: 10px;
   border-radius: var(--em-radius-pill);
   flex: none;
+  background: var(--em-accent);
 }
 
-.lmu-solo-tier-dot.is-bronze { background: var(--em-kind-gridfest); }
-.lmu-solo-tier-dot.is-silver { background: var(--em-muted); }
-.lmu-solo-tier-dot.is-gold { background: var(--em-warn); }
+.lmu-solo-tier-dot.is-bronze { background: var(--em-rank-bronze); }
+.lmu-solo-tier-dot.is-silver { background: var(--em-rank-silver); }
+.lmu-solo-tier-dot.is-gold { background: var(--em-rank-gold); }
+.lmu-solo-tier-dot.is-platinum { background: var(--em-rank-platinum); }
 
 .lmu-solo-cadence {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 9px;
-  border-radius: var(--em-radius-pill);
+  padding: 2px var(--em-space-2);
   border: 1px solid var(--em-border);
+  border-radius: var(--em-radius-pill);
   background: var(--em-panel-2);
-  color: var(--em-text);
+  color: var(--em-accent);
   font-size: var(--em-text-xs);
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .lmu-solo-rules {
   margin: 0;
-  font-size: var(--em-text-xs);
   color: var(--em-muted);
+  font-size: var(--em-text-xs);
 }
 
+/* Grilles de cartes */
 .lmu-solo-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
   gap: var(--em-space-3);
 }
 
+.lmu-solo-grid.is-champs {
+  grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+}
+
+/* Palette par rang sur les cartes et fiches */
+.is-bronze { --solo-accent: var(--em-rank-bronze); }
+.is-silver { --solo-accent: var(--em-rank-silver); }
+.is-gold { --solo-accent: var(--em-rank-gold); }
+.is-platinum { --solo-accent: var(--em-rank-platinum); }
+
+/* Carte visuelle avec circuit en fond façon Endurance */
 .lmu-solo-card {
+  position: relative;
   display: flex;
-  background: var(--em-panel);
-  border: 1px solid var(--em-border);
+  width: 100%;
+  padding: 0;
+  text-align: left;
+  font: inherit;
+  color: var(--em-text);
+  border: 1px solid color-mix(in srgb, var(--solo-accent, var(--em-border)) 46%, var(--em-border));
   border-radius: var(--em-radius-card);
+  background-color: var(--em-panel);
+  background-image:
+    linear-gradient(100deg,
+      color-mix(in srgb, var(--em-bg) 93%, transparent) 0%,
+      color-mix(in srgb, var(--em-bg) 82%, transparent) 48%,
+      color-mix(in srgb, var(--em-bg) 56%, transparent) 100%),
+    linear-gradient(135deg,
+      color-mix(in srgb, var(--solo-accent, var(--em-accent)) 20%, transparent) 0%,
+      transparent 55%),
+    var(--endurance-panorama, none);
+  background-size: cover;
+  background-position: var(--panorama-focus, center);
+  background-repeat: no-repeat;
+  box-shadow: inset 4px 0 0 var(--solo-accent, var(--em-accent));
   overflow: hidden;
-  min-width: 0;
+  cursor: pointer;
+  transition: transform var(--em-motion-moderate) var(--em-ease), border-color var(--em-motion-fast) var(--em-ease);
 }
 
-.lmu-solo-card.is-bronze { border-left: 3px solid var(--em-kind-gridfest); }
-.lmu-solo-card.is-silver { border-left: 3px solid var(--em-muted); }
-.lmu-solo-card.is-gold { border-left: 3px solid var(--em-warn); }
-.lmu-solo-card.is-weekly { border-left: 3px solid var(--em-accent); }
-.lmu-solo-card.is-champ { border-left: 3px solid var(--em-kind-lmu); }
-
-.lmu-solo-side {
-  width: 104px;
-  flex: none;
-  padding: var(--em-space-3);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: var(--em-space-2);
-  background: linear-gradient(140deg, color-mix(in srgb, var(--em-panel-2) 92%, var(--em-text) 8%), var(--em-bg));
-  clip-path: var(--em-compact-race-shape);
+.lmu-solo-card:hover,
+.lmu-solo-card:focus-visible {
+  transform: translateY(-1px);
+  border-color: var(--solo-accent, var(--em-accent));
 }
 
-.lmu-solo-card.is-bronze .lmu-solo-side {
-  background: linear-gradient(140deg, color-mix(in srgb, var(--em-kind-gridfest) 24%, var(--em-panel)), var(--em-bg));
-}
-
-.lmu-solo-card.is-silver .lmu-solo-side {
-  background: linear-gradient(140deg, color-mix(in srgb, var(--em-muted) 20%, var(--em-panel)), var(--em-bg));
-}
-
-.lmu-solo-card.is-gold .lmu-solo-side {
-  background: linear-gradient(140deg, color-mix(in srgb, var(--em-warn) 22%, var(--em-panel)), var(--em-bg));
-}
-
-.lmu-solo-card.is-weekly .lmu-solo-side {
-  background: linear-gradient(140deg, color-mix(in srgb, var(--em-accent) 20%, var(--em-panel)), var(--em-bg));
-}
-
-.lmu-solo-card.is-champ .lmu-solo-side {
-  background: linear-gradient(140deg, color-mix(in srgb, var(--em-kind-lmu) 22%, var(--em-panel)), var(--em-bg));
-}
-
-.lmu-solo-duration {
-  font-family: var(--em-font-condensed);
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 1;
-  color: var(--em-text-strong);
-  font-variant-numeric: tabular-nums;
-}
-
-.lmu-solo-side-sub {
-  font-size: var(--em-text-xs);
-  color: var(--em-muted);
-  font-weight: 600;
-}
-
-.lmu-solo-body {
-  flex: 1;
-  min-width: 0;
-  padding: var(--em-space-3);
+.lmu-solo-card-inner {
   display: grid;
-  gap: 6px;
-  align-content: start;
+  gap: var(--em-space-2);
+  width: 100%;
+  min-width: 0;
+  padding: var(--em-space-3) var(--em-space-4) var(--em-space-3) calc(var(--em-space-4) + 2px);
 }
 
 .lmu-solo-card-top {
@@ -238,129 +286,542 @@
   gap: var(--em-space-2);
 }
 
-.lmu-solo-name {
-  margin: 0;
-  font-size: var(--em-text-md);
-  font-weight: 700;
-  color: var(--em-text-strong);
-  line-height: 1.25;
-}
-
-.lmu-solo-badge {
-  flex: none;
-  padding: 2px 7px;
-  border-radius: var(--em-radius-button);
-  border: 1px solid var(--em-border);
-  background: var(--em-bg);
-  color: var(--em-text);
-  font-size: var(--em-text-xs);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.lmu-solo-track {
-  margin: 0;
-  font-size: var(--em-text-sm);
-  color: var(--em-text);
-}
-
-.lmu-solo-cats {
+.lmu-solo-card-tags {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
 }
 
-.lmu-solo-cats .category-logo {
-  height: var(--em-lmu-category-mark);
-  width: auto;
-}
-
-.lmu-solo-cat-pill {
+.lmu-solo-rank-pill {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 2px 7px;
+  padding: 2px var(--em-space-2);
+  border: 1px solid color-mix(in srgb, var(--solo-accent, var(--em-accent)) 55%, var(--em-border));
   border-radius: var(--em-radius-button);
-  border: 1px solid var(--em-border);
-  background: var(--em-panel-2);
+  background: color-mix(in srgb, var(--solo-accent, var(--em-accent)) 22%, var(--em-bg));
+  color: color-mix(in srgb, var(--solo-accent, var(--em-text-strong)) 45%, var(--em-text-strong));
+  font-size: var(--em-text-xs);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.lmu-solo-sr-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px var(--em-space-2);
+  border: 1px solid color-mix(in srgb, var(--solo-accent, var(--em-border)) 35%, var(--em-border));
+  border-radius: var(--em-radius-pill);
+  background: color-mix(in srgb, var(--em-bg) 74%, transparent);
   color: var(--em-text);
+  font-size: var(--em-text-xs);
+  font-weight: 700;
+}
+
+.lmu-solo-live-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px var(--em-space-2);
+  border: 1px solid color-mix(in srgb, var(--em-ok) 50%, var(--em-border));
+  border-radius: var(--em-radius-pill);
+  background: color-mix(in srgb, var(--em-ok) 18%, var(--em-bg));
+  color: var(--em-ok);
+  font-size: var(--em-text-xs);
+  font-weight: 700;
+}
+
+.lmu-solo-past-pill,
+.lmu-solo-readonly-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px var(--em-space-2);
+  border: 1px solid var(--em-border);
+  border-radius: var(--em-radius-pill);
+  background: color-mix(in srgb, var(--em-bg) 72%, transparent);
+  color: var(--em-muted);
   font-size: var(--em-text-xs);
   font-weight: 600;
 }
 
-.lmu-solo-meta {
-  margin: 0;
+.lmu-solo-duration-pill {
+  flex: none;
+  padding: 3px var(--em-space-2);
+  border: 1px solid color-mix(in srgb, var(--solo-accent, var(--em-border)) 42%, var(--em-border));
+  border-radius: var(--em-radius-sm);
+  background: color-mix(in srgb, var(--em-bg) 82%, transparent);
+  color: var(--em-text-strong);
+  font-family: var(--em-font-condensed);
+  font-size: var(--em-text-lg);
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.lmu-solo-card-head {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.lmu-solo-name {
+  color: var(--em-text-strong);
+  font-size: var(--em-text-lg);
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.lmu-solo-track {
+  color: var(--em-text);
+  font-size: var(--em-text-sm);
+  font-weight: 600;
+}
+
+.lmu-solo-cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.lmu-solo-cadence-line {
+  color: color-mix(in srgb, var(--solo-accent, var(--em-accent)) 60%, var(--em-text-strong));
   font-size: var(--em-text-xs);
+  font-weight: 700;
+}
+
+/* Horaires Paris groupés par jour */
+.lmu-solo-slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.lmu-solo-slot-pill {
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 4px var(--em-space-2);
+  border: 1px solid color-mix(in srgb, var(--solo-accent, var(--em-border)) 30%, var(--em-border));
+  border-radius: var(--em-radius-filter);
+  background: color-mix(in srgb, var(--em-bg) 78%, transparent);
+  font-size: var(--em-text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.lmu-solo-slot-pill strong {
+  color: var(--em-text-strong);
+  font-weight: 800;
+}
+
+.lmu-solo-slot-pill span {
+  color: color-mix(in srgb, var(--solo-accent, var(--em-accent)) 65%, var(--em-text-strong));
+  font-weight: 700;
+}
+
+/* Mini puces infos course (icônes race-info) */
+.lmu-solo-mini-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.lmu-solo-mini-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px var(--em-space-2);
+  border: 1px solid var(--em-border);
+  border-radius: var(--em-radius-filter);
+  background: color-mix(in srgb, var(--em-bg) 76%, transparent);
+  color: var(--em-text);
+  font-size: var(--em-text-xs);
+}
+
+.lmu-solo-mini-chip svg {
+  width: 14px;
+  height: 14px;
+  color: var(--solo-accent, var(--em-accent));
+  flex: none;
+}
+
+.lmu-solo-mini-chip b {
+  font-weight: 700;
+}
+
+.lmu-solo-card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--em-space-2);
+  padding-top: var(--em-space-2);
+  border-top: 1px solid color-mix(in srgb, var(--em-border) 75%, transparent);
+  color: var(--em-muted);
+  font-size: var(--em-text-xs);
+}
+
+.lmu-solo-card-cta {
+  color: color-mix(in srgb, var(--solo-accent, var(--em-accent)) 75%, var(--em-text-strong));
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Bandeau Saison Championnats */
+.lmu-solo-season-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--em-space-3);
+  padding: var(--em-space-4);
+  border: 1px solid color-mix(in srgb, var(--em-rank-platinum) 45%, var(--em-border));
+  border-radius: var(--em-radius-md);
+  background: linear-gradient(120deg, color-mix(in srgb, var(--em-rank-platinum) 16%, var(--em-panel)), var(--em-panel));
+}
+
+.lmu-solo-season-banner h2 {
+  margin: 0 0 4px;
+  color: var(--em-text-strong);
+  font-size: var(--em-text-lg);
+}
+
+/* Bloc Championnat Équipe dans l'onglet Championnats */
+.lmu-solo-team-box {
+  display: grid;
+  gap: var(--em-space-3);
+  padding: var(--em-space-4);
+  border: 1px solid color-mix(in srgb, var(--em-rank-platinum) 48%, var(--em-border));
+  border-radius: var(--em-radius-lg);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--em-rank-platinum) 10%, var(--em-panel)), var(--em-panel));
+}
+
+.lmu-solo-team-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--em-space-3);
+}
+
+.lmu-solo-team-head h3 {
+  margin: var(--em-space-2) 0 4px;
+  color: var(--em-text-strong);
+  font-size: var(--em-text-lg);
+}
+
+.lmu-solo-team-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--em-space-3);
+}
+
+.lmu-solo-team-round {
+  display: flex;
+  text-decoration: none;
+  color: var(--em-text);
+  border: 1px solid color-mix(in srgb, var(--em-rank-platinum) 42%, var(--em-border));
+  border-radius: var(--em-radius-card);
+  background-color: var(--em-panel-2);
+  background-image:
+    linear-gradient(105deg,
+      color-mix(in srgb, var(--em-bg) 92%, transparent) 0%,
+      color-mix(in srgb, var(--em-bg) 76%, transparent) 60%,
+      color-mix(in srgb, var(--em-bg) 52%, transparent) 100%),
+    var(--endurance-panorama, none);
+  background-size: cover;
+  background-position: var(--panorama-focus, center);
+  box-shadow: inset 3px 0 0 var(--em-rank-platinum);
+  overflow: hidden;
+  transition: transform var(--em-motion-moderate) var(--em-ease), border-color var(--em-motion-fast) var(--em-ease);
+}
+
+.lmu-solo-team-round:hover {
+  transform: translateY(-1px);
+  border-color: var(--em-rank-platinum);
+}
+
+.lmu-solo-team-round-inner {
+  display: grid;
+  gap: 4px;
+  padding: var(--em-space-3);
+  width: 100%;
+}
+
+.lmu-solo-team-round-inner strong {
+  color: var(--em-text-strong);
+  font-size: var(--em-text-md);
+}
+
+.lmu-solo-round-kicker {
+  color: var(--em-muted);
+  font-size: var(--em-text-xs);
+  font-weight: 700;
+}
+
+.lmu-solo-round-track {
+  color: var(--em-text);
+  font-size: var(--em-text-xs);
+}
+
+/* Fiche détaillée en lecture seule (façon fiche Endurance avec bannière panoramique + tracé circuit) */
+.lmu-solo-detail-wrap {
+  display: grid;
+  gap: var(--em-space-3);
+}
+
+.lmu-solo-back {
+  justify-self: start;
+}
+
+.lmu-solo-detail {
+  border: 1px solid color-mix(in srgb, var(--solo-accent, var(--em-border)) 50%, var(--em-border));
+  border-radius: var(--em-radius-lg);
+  background: var(--em-panel);
+  overflow: hidden;
+}
+
+.lmu-solo-detail-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);
+  gap: var(--em-space-4);
+  align-items: center;
+  min-height: 210px;
+  padding: var(--em-space-5);
+  border-bottom: 2px solid var(--solo-accent, var(--em-accent));
+  background-color: var(--em-panel-2);
+  background-image:
+    linear-gradient(95deg,
+      color-mix(in srgb, var(--em-bg) 94%, transparent) 0%,
+      color-mix(in srgb, var(--em-bg) 78%, transparent) 52%,
+      color-mix(in srgb, var(--em-bg) 42%, transparent) 100%),
+    linear-gradient(135deg,
+      color-mix(in srgb, var(--solo-accent, var(--em-accent)) 22%, transparent) 0%,
+      transparent 60%),
+    var(--endurance-panorama, none);
+  background-size: cover;
+  background-position: var(--panorama-focus, center);
+}
+
+.lmu-solo-detail-copy {
+  display: grid;
+  gap: var(--em-space-2);
+  min-width: 0;
+}
+
+.lmu-solo-detail-title {
+  margin: 0;
+  color: var(--em-text-strong);
+  font-size: clamp(22px, 3vw, 30px);
+  line-height: 1.12;
+}
+
+.lmu-solo-detail-track {
+  margin: 0;
+  color: var(--em-text);
+  font-size: var(--em-text-md);
+}
+
+.lmu-solo-detail-map {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 120px;
+}
+
+.lmu-solo-detail-map .circuit-visual {
+  background: none;
+  border: 0;
+  min-height: 0;
+  height: 140px;
+}
+
+.lmu-solo-detail-map .circuit-visual img {
+  filter: grayscale(1) invert(1) brightness(1.12) contrast(1.14);
+}
+
+.lmu-solo-detail-body {
+  display: grid;
+  gap: var(--em-space-5);
+  padding: var(--em-space-5);
+}
+
+.lmu-solo-detail-section {
+  display: grid;
+  gap: var(--em-space-3);
+}
+
+.lmu-solo-detail-section h3 {
+  margin: 0;
+  color: var(--em-muted);
+  font-size: var(--em-text-xs);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.lmu-solo-spec-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--em-space-2);
+}
+
+.lmu-solo-spec {
+  display: grid;
+  gap: 4px;
+  padding: var(--em-space-3);
+  border: 1px solid var(--em-border);
+  border-radius: var(--em-radius-sm);
+  background: var(--em-panel-2);
+}
+
+.lmu-solo-spec-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--em-muted);
+  font-size: var(--em-text-xs);
+  font-weight: 600;
+}
+
+.lmu-solo-spec-label svg {
+  width: 15px;
+  height: 15px;
+  color: var(--solo-accent, var(--em-accent));
+  flex: none;
+}
+
+.lmu-solo-spec-value {
+  color: var(--em-text-strong);
+  font-size: var(--em-text-sm);
+  font-weight: 700;
+}
+
+.lmu-solo-fuel-box {
+  margin: 0;
+  padding: var(--em-space-3);
+  border: 1px solid color-mix(in srgb, var(--em-warn) 40%, var(--em-border));
+  border-radius: var(--em-radius-sm);
+  background: color-mix(in srgb, var(--em-warn) 10%, var(--em-panel-2));
+  color: var(--em-text);
+  font-size: var(--em-text-sm);
+}
+
+/* Calendrier complet des 8 manches dans la fiche Championnat */
+.lmu-solo-rounds-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--em-space-2);
+}
+
+.lmu-solo-round-row {
+  border: 1px solid var(--em-border);
+  border-radius: var(--em-radius-sm);
+  background-color: var(--em-panel-2);
+  background-image:
+    linear-gradient(100deg,
+      color-mix(in srgb, var(--em-bg) 93%, transparent) 0%,
+      color-mix(in srgb, var(--em-bg) 78%, transparent) 62%,
+      color-mix(in srgb, var(--em-bg) 56%, transparent) 100%),
+    var(--endurance-panorama, none);
+  background-size: cover;
+  background-position: var(--panorama-focus, center);
+  overflow: hidden;
+}
+
+.lmu-solo-round-row.is-current {
+  border-color: var(--em-rank-platinum);
+  box-shadow: inset 3px 0 0 var(--em-rank-platinum);
+}
+
+.lmu-solo-round-row.is-past {
+  opacity: 0.68;
+}
+
+.lmu-solo-round-row-inner {
+  display: grid;
+  gap: 4px;
+  padding: var(--em-space-3);
+}
+
+.lmu-solo-round-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--em-text-xs);
+}
+
+.lmu-solo-round-num {
+  color: var(--em-rank-platinum);
+  font-weight: 800;
+}
+
+.lmu-solo-round-dates {
   color: var(--em-muted);
 }
 
-.lmu-solo-schedule {
-  margin: 0;
-  font-size: var(--em-text-xs);
-  font-weight: 600;
-  color: var(--em-accent);
+.lmu-solo-round-circuit {
+  color: var(--em-text-strong);
+  font-size: var(--em-text-sm);
+  font-weight: 700;
 }
 
-.lmu-solo-note {
-  margin: 0;
+.lmu-solo-round-dur {
+  color: var(--em-muted);
   font-size: var(--em-text-xs);
-  color: var(--em-warn);
+  font-weight: 700;
 }
 
-.lmu-solo-empty {
+.lmu-solo-empty,
+.lmu-solo-empty-card {
+  margin: 0;
   padding: var(--em-space-4);
-  border-radius: var(--em-radius-card);
-  border: 1px solid var(--em-border);
+  border: 1px dashed var(--em-border);
+  border-radius: var(--em-radius-md);
   background: var(--em-panel);
   color: var(--em-muted);
   font-size: var(--em-text-sm);
 }
 
-.lmu-solo-home-card {
-  display: grid;
-  gap: 6px;
-  padding: var(--em-space-3);
-  border-radius: var(--em-radius-card);
-  border: 1px solid var(--em-border);
-  border-left: 3px solid var(--em-kind-lmu);
-  background: var(--em-panel);
-  color: var(--em-text);
-  text-decoration: none;
+.lmu-solo-empty-card p {
+  margin: 0;
 }
 
-.lmu-solo-home-card:hover {
-  border-color: var(--em-accent);
+.lmu-solo-empty-card p + p {
+  margin-top: var(--em-space-2);
 }
 
-.lmu-solo-home-card strong {
-  color: var(--em-text-strong);
-  font-size: var(--em-text-md);
-}
-
-.lmu-solo-home-card span {
-  font-size: var(--em-text-xs);
-  color: var(--em-muted);
-}
-
-.lmu-solo-home-card em {
-  font-style: normal;
-  font-size: var(--em-text-xs);
-  font-weight: 700;
-  color: var(--em-accent);
+/* Adaptation desktop quand l'onglet Courses Solo est présent dans la barre de navigation */
+@media (min-width: 761px) {
+  .site-nav-shell:has(.nav-lmu-solo-button) #navigation > .nav-sections {
+    flex-wrap: nowrap;
+  }
 }
 
 @media (max-width: 760px) {
-  .lmu-solo-grid {
+  .lmu-solo-head,
+  .lmu-solo-season-banner,
+  .lmu-solo-team-box,
+  .lmu-solo-detail-body {
+    padding: var(--em-space-3);
+  }
+  .lmu-solo-grid,
+  .lmu-solo-grid.is-champs,
+  .lmu-solo-team-grid,
+  .lmu-solo-rounds-grid {
     grid-template-columns: 1fr;
   }
-
-  .lmu-solo-side {
-    width: 82px;
-    padding: var(--em-space-2);
+  .lmu-solo-detail-hero {
+    grid-template-columns: 1fr;
+    padding: var(--em-space-4);
+    min-height: 0;
   }
-
-  .lmu-solo-chip {
-    min-height: var(--em-control-height-touch);
+  .lmu-solo-detail-map .circuit-visual {
+    height: 110px;
+  }
+  .lmu-solo-spec-grid {
+    grid-template-columns: 1fr 1fr;
   }
 }

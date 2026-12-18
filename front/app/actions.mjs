@@ -164,7 +164,7 @@ async function perform(action,target){
       break;
     }
     case 'time-attack': if(state.timeAttackPreview)renderTimeAttack();break;
-    case 'lmu-solo': if(state.access==='member'&&activeGame==='lmu')await renderLmuWeeklySolo();break;
+    case 'lmu-solo': if(state.access==='member'&&activeGame==='lmu'&&(state.lmuWeeklySolo===true||state.manager===true))await renderLmuWeeklySolo();break;
     case 'home': if(target.dataset.list==='solo'&&fusedTdzHome()){resetHomeDate();renderWeek();break;} if(target.dataset.list==='endurance'&&state.soloRaces&&!simChosen()){openSimChooser();break;} if(target.dataset.list)state.listFormat=target.dataset.list; renderHome(); break;
     case 'planning-community': togglePlanningCommunity(target.dataset.community||''); renderEvent(); break;
     // EVENT TDZ calendar (season-calendar.mjs): a month of the season, another season, a day on the phone, my entries.

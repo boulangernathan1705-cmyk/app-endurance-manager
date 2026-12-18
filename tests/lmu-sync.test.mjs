@@ -475,6 +475,19 @@ test('Permanent community.lemansultimate.com forum URL auto-discovers online-dis
   assert.equal(res.weeklyWeeks, 2);
   assert.equal(res.sources.season.season, 14);
   assert.equal(res.sources.season.url, 'https://community.lemansultimate.com/index.php?threads/le-mans-ultimate-online-championships-season-14.19788/');
+
+  // getLmuWeeklySolo returns the complete season (all 8 solo rounds + Team Championship linked to live eventId).
+  const soloPayload = await getLmuWeeklySolo(env);
+  assert.ok(soloPayload.season);
+  assert.equal(soloPayload.season.season, 14);
+  assert.equal(soloPayload.season.soloChampionships.length, 2);
+  assert.equal(soloPayload.season.soloChampionships[0].rounds.length, 8);
+  assert.ok(soloPayload.season.soloChampionships[0].scheduleRules.length >= 2);
+  assert.equal(soloPayload.season.teamChampionships.length, 1);
+  assert.equal(soloPayload.season.teamChampionships[0].name, 'ELMS US Tour');
+  assert.equal(soloPayload.season.teamChampionships[0].rounds.length, 4);
+  assert.ok(soloPayload.season.teamChampionships[0].rounds.every(r => typeof r.eventId === 'string' && r.eventId.length > 10));
 });
+
 
 

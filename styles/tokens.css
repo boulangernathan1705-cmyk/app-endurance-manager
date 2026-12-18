@@ -34,6 +34,11 @@
   --em-kind-acrally: #c45ad6;
   --em-kind-ams2: #f0892a;
   --em-record: #e9c46a;
+  /* Safety Rating & Championship tiers (LMU Solo module) */
+  --em-rank-bronze: #cd7f32;
+  --em-rank-silver: #c2ced6;
+  --em-rank-gold: #e7b653;
+  --em-rank-platinum: #8be0ec;
   /* Compact artwork: one fixed height and diagonal; text may grow independently. */
   --em-compact-race-panel: clamp(82px, 29%, 132px);
   --em-compact-race-panel-desktop: clamp(86px, 28%, 132px);

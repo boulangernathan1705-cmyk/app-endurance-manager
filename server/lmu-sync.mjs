@@ -620,8 +620,12 @@ export async function importPastedLmu(env, rawText, {preview = false, timestamp 
 
     // Retrieve cached season data if pasting a weekly Discord message so solo championships stay attached.
     let seasonData = parsed.soloChampionships || null;
-    if (!seasonData) {
-      const cachedSeason = await env.DB.prepare("SELECT payload FROM lmu_sync_sources WHERE name IN ('season-thread','season-forum','season-championships') ORDER BY saved_at DESC LIMIT 1").first();
+    if (seasonData) {
+      await env.DB.prepare(`INSERT INTO lmu_sync_sources(name, payload, etag, saved_at) VALUES(?,?,?,?)
+        ON CONFLICT(name) DO UPDATE SET payload=excluded.payload, etag=excluded.etag, saved_at=excluded.saved_at`)
+        .bind('season-paste', JSON.stringify({__lmuSourceUrl:'paste', data:seasonData}), null, timestamp).run();
+    } else {
+      const cachedSeason = await env.DB.prepare("SELECT payload FROM lmu_sync_sources WHERE name IN ('season-thread','season-forum','season-championships','season-paste') ORDER BY saved_at DESC LIMIT 1").first();
       if (cachedSeason) {
         const {data:decoded} = decodeCachedSource(cachedSeason.payload);
         if (decoded?.kind === 'season-championships') seasonData = decoded;
@@ -745,17 +749,76 @@ export async function hasLmuWeeklySolo(env) {
   }
 }
 
+function buildFallbackTeamChampionships(teamEvents) {
+  if (!Array.isArray(teamEvents) || !teamEvents.length) return [];
+  const byChamp = new Map();
+  for (const ev of teamEvents) {
+    const name = ev.metadata?.championship || String(ev.input?.name || '').split('—')[0].trim();
+    if (!name) continue;
+    if (!byChamp.has(name)) {
+      byChamp.set(name, {
+        name,
+        categories:ev.input?.categories || [],
+        requirement:ev.metadata?.requirement || '',
+        trackLimits:ev.input?.details?.trackLimits || '',
+        rounds:[]
+      });
+    }
+    byChamp.get(name).rounds.push({
+      externalId:ev.externalId,
+      weekNumber:ev.metadata?.weekNumber || null,
+      weekStart:ev.weekStart || '',
+      title:String(ev.input?.name || '').replace(`${name} — `, '').trim(),
+      circuit:ev.input?.circuit || '',
+      durationMinutes:ev.input?.durationMinutes || null,
+      tyres:ev.input?.details?.tyres || null,
+      starts:(ev.input?.departures || []).filter(d => !d.tbd).map(d => d.startsAt)
+    });
+  }
+  return [...byChamp.values()].map(c => ({...c, totalRounds:c.rounds.length}));
+}
+
 export async function getLmuWeeklySolo(env) {
   try {
-    const rows = await all(env, 'SELECT week_start, payload, updated_at FROM lmu_weekly_solo ORDER BY week_start ASC LIMIT 6');
+    const [rows, seasonSources, importRows] = await Promise.all([
+      all(env, 'SELECT week_start, payload, updated_at FROM lmu_weekly_solo ORDER BY week_start ASC LIMIT 6'),
+      all(env, "SELECT name, payload, saved_at FROM lmu_sync_sources WHERE name IN ('season-thread','season-forum','season-championships','season-paste') ORDER BY saved_at DESC LIMIT 6"),
+      all(env, 'SELECT external_id, event_id FROM lmu_imports WHERE community_id=?', OFFICIAL)
+    ]);
     const weeks = rows.map(row => ({
       ...JSON.parse(row.payload),
       weekStart:row.week_start,
       updatedAt:row.updated_at
     }));
-    const updatedAt = rows.reduce((max, r) => Math.max(max, Number(r.updated_at) || 0), 0);
-    return {weeks, updatedAt};
+    const eventByExternalId = new Map(importRows.map(r => [r.external_id, r.event_id]));
+    let season = null;
+    let seasonSavedAt = 0;
+    for (const src of seasonSources) {
+      const {data:decoded} = decodeCachedSource(src.payload);
+      if (decoded?.kind !== 'season-championships') continue;
+      seasonSavedAt = Number(src.saved_at) || 0;
+      const rawTeams = Array.isArray(decoded.teamChampionships) && decoded.teamChampionships.length
+        ? decoded.teamChampionships
+        : buildFallbackTeamChampionships(decoded.teamEvents);
+      season = {
+        season:decoded.season || null,
+        startDate:decoded.startDate || null,
+        endDate:decoded.endDate || null,
+        url:decoded.url || '',
+        soloChampionships:Array.isArray(decoded.soloChampionships) ? decoded.soloChampionships : [],
+        teamChampionships:rawTeams.map(champ => ({
+          ...champ,
+          rounds:(champ.rounds || []).map(r => ({
+            ...r,
+            eventId:eventByExternalId.get(r.externalId) || null
+          }))
+        }))
+      };
+      break;
+    }
+    const updatedAt = Math.max(seasonSavedAt, rows.reduce((max, r) => Math.max(max, Number(r.updated_at) || 0), 0));
+    return {weeks, season, updatedAt};
   } catch {
-    return {weeks:[], updatedAt:0};
+    return {weeks:[], season:null, updatedAt:0};
   }
 }
