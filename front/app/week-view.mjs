@@ -472,7 +472,7 @@ export function renderWeek(message=''){
   const shown=days.map(day=>({...day,shown:day.items,soon:day.day===today?soonOf(day.items,now):'',weight:day.items.length?1:.3}));
   const columns=shown.map(day=>`<section class="week-day${day.day===today?' is-today':''}${day.day<today?' is-past':''}${day.items.length?'':' is-empty'}${day.shown.length>2?' is-busy':''}" aria-labelledby="week-day-${day.day}">
       <h3 class="week-day-head" id="week-day-${day.day}"><span class="week-day-top"><span class="week-day-name">${esc(dayName.format(dateOf(day.day)))}</span>${day.shown.length>1?`<span class="week-day-count" aria-label="${day.shown.length} courses">${day.shown.length}</span>`:''}</span><span class="week-day-sub"><small>${esc(monthDay.format(dateOf(day.day)))}</small>${day.day===today?`<span class="week-today">Aujourd’hui${day.soon?`<span class="week-soon"> · ${esc(day.soon)}</span>`:''}</span>`:''}</span></h3>
-      <div class="week-day-list">${day.shown.map(item=>afterRaceCard(item.event,block(item,now))).join('')}${day.items.length?'':'<p class="week-empty">—</p>'}</div>
+      <div class="week-day-list">${day.shown.map(item=>afterRaceCard(item.event,block(item,now),{departures:item.starts.map(start=>start.departure),now})).join('')}${day.items.length?'':'<p class="week-empty">—</p>'}</div>
     </section>`).join('');
   const widths=shown.map(day=>`minmax(${day.items.length?0:76}px,${hasItems?day.weight:1}fr)`).join(' ');
   const filteredQuiet=!hasItems&&(tdz?hasActiveHomeFilters():chosen.size>0);
