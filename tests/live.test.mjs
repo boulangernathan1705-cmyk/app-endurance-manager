@@ -567,3 +567,20 @@ test('connection cap applies to the same user and role only in guarded rooms', a
   assert.equal(response.status,429);
   assert.equal(response.headers.get('Retry-After'),'10');
 });
+
+
+test('DEV energy model: same averages and autonomy as the plugin, null and zero preserved, legacy fallback', () => {
+  const model={version:1,hasVe:true,fuelAvg:3.1,veAvg:4.2,fuelLast:3.2,veLast:4.1,ratio:.75,ratioSamples:5,fuelSamples:5,veSamples:5,
+    fuelLaps:12.3,veLaps:0,fuelLapsSource:'EM',veLapsSource:'HUD',safeLaps:0,pacePerformance:120,paceStrategic:124,raceLapsLeft:0,fuelNeeded:0,veNeeded:0,remainingStops:0};
+  const clean=cleanSnapshot(snap({me:{energyModel:model}}));
+  assert.deepEqual(clean.me.energyModel,model);
+  assert.equal(lapsLeft(clean,120),0);
+  const feeds={};const feed=ingest(feeds,clean,100000);
+  const out=publicFeed(feed);
+  assert.equal(out.ours.fuel5,3.1);assert.equal(out.ours.ve5,4.2);assert.equal(out.ours.ratioPaired,.75);assert.equal(out.ours.avg5,120);
+  const missing=cleanSnapshot(snap({me:{energyModel:{...model,veAvg:null,veLaps:null,safeLaps:null,raceLapsLeft:null,remainingStops:null}}}));
+  assert.equal(missing.me.energyModel.veLaps,null);assert.equal(lapsLeft(missing,120),null);
+  const legacy=cleanSnapshot(snap());assert.equal(legacy.me.energyModel,undefined);
+  const invalid=cleanSnapshot(snap({me:{energyModel:{...model,fuelLaps:-2,ratioSamples:50,veLapsSource:'untrusted'}}}));
+  assert.equal(invalid.me.energyModel.fuelLaps,null);assert.equal(invalid.me.energyModel.ratioSamples,null);assert.equal(invalid.me.energyModel.veLapsSource,null);
+});
