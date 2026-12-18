@@ -204,3 +204,34 @@ test('batched feedback statistics are independent of feed pagination and communi
  const feed=(await call(DEV,DAN,'/api/event-reviews/feed?mode=comments')).data.items;assert.equal(feed[0].id,'batch-visible');
  assert.equal((await call(DEV,DAN,'/api/event-reviews/summaries?ids='+Array.from({length:51},(_,i)=>'id'+i).join(','))).status,400);
 });
+
+
+test('admin can remove public and legacy anonymous comments without exposing anonymous messages or deleting ratings',async()=>{
+ const T=Date.UTC(2026,10,20,12),{db,call}=await setup(T);at(T);
+ race(db,{id:'moderation',community:C1,starts:[T]});
+ const path='/api/events/moderation/review',adminPath='/api/event-reviews/admin?event=moderation';
+ assert.equal((await call(DEV,ALICE,path,'PUT',{rating:4.5,public:true})).status,200);
+ const post=await call(DEV,ALICE,path+'/messages','POST',{comment:'Public'});assert.equal(post.status,200);
+ const reply=await call(DEV,BOB,path+'/messages/'+post.data.id+'/replies','POST',{comment:'Keep reply'});assert.equal(reply.status,200);
+ db.prepare('INSERT INTO event_review_sessions(event_id,community_id,opens_at,closes_at) VALUES(?,?,?,?)').run('moderation',C1,T,T+REVIEW_WINDOW);
+ db.prepare('INSERT INTO event_review_eligible(event_id,community_id,user_id) VALUES(?,?,?)').run('moderation',C1,ALICE);
+ db.prepare('INSERT INTO event_reviews(event_id,community_id,user_id,rating,comment,created_at,updated_at,public,review_key) VALUES(?,?,?,?,?,?,?,?,?)').run('moderation',C1,ALICE,4.5,'Legacy private',T,T,0,'legacy-private');
+ db.prepare('INSERT INTO event_feedback_messages(event_id,community_id,id,user_id,comment,public,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)').run('moderation',C1,'course:legacy-private',ALICE,'Legacy private',0,T,T);
+ const hidden=path+'/messages/course:legacy-private';
+ assert.equal((await call(DEV,BOB,adminPath)).status,403);
+ const listed=(await call(DEV,ADMIN,adminPath)).data.reviews;
+ assert.equal(listed.find(r=>r.key==='course:legacy-private').author,'Membre anonyme');
+ assert.equal((await call(DEV,BOB,path+'/threads')).data.reviews.some(r=>r.key==='course:legacy-private'),false);
+ for(const user of [ALICE,BOB,ADMIN]){
+  assert.equal((await call(DEV,user,hidden+'/replies')).status,404);
+  assert.equal((await call(DEV,user,hidden+'/heart')).status,404);
+ }
+ assert.equal((await call(DEV,ALICE,hidden,'DELETE')).status,404);
+ assert.equal((await call(DEV,ADMIN,hidden,'DELETE')).status,200);
+ assert.equal((await call(DEV,ADMIN,path+'/messages/'+post.data.id,'DELETE')).status,200);
+ assert.equal((await call(DEV,ADMIN,adminPath)).data.reviews.some(r=>r.key==='course:legacy-private'||r.key===post.data.id),false);
+ assert.equal(db.prepare("SELECT comment FROM event_reviews WHERE review_key='legacy-private'").get().comment,'');
+ assert.equal(db.prepare("SELECT user_id FROM event_feedback_messages WHERE id='course:legacy-private'").get().user_id,null);
+ assert.equal((await call(DEV,BOB,path+'/messages/'+post.data.id+'/replies')).data.replies.length,1);
+ assert.equal((await call(DEV,ALICE,path)).data.average,4.5);
+});
