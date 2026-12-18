@@ -69,7 +69,7 @@ function registeredRaceStatus(event,now=Date.now()){
   const departures=[...(event.departures||[])].filter(d=>Number.isFinite(Number(d.startsAt))&&hasRegisteredPilot(d)).sort((a,b)=>Number(a.startsAt)-Number(b.startsAt));
   return {next:departures.find(d=>Number(d.startsAt)>now)||null};
 }
-function renderScope(){return JSON.stringify([state.access,state.user?.id,state.community?.id]);}
+function renderScope(){return JSON.stringify([state.access,state.user?.id,state.community?.id,state.lmuWeeklySolo===true]);}
 function syncNavSection(page){for(const item of nav.querySelectorAll('.nav-section-button')){const action=item.dataset.action;const current=action==='week'?['week','event','home','form'].includes(page):action==='crews-page'?page==='crews':action===page;const value=current?'page':'false';if(item.getAttribute('aria-current')!==value)item.setAttribute('aria-current',value);}}
 export function renderNav(){commitStaticHtml(nav,'<div class="nav-sections" role="group" aria-label="Sections">'+mainNavigation(state,activeGame).map(({href,label,css,action})=>action==='crews-page'?crewsTab():action?button(action,esc(label),'','nav-section-button '+css):`<a class="nav-section-button ${css}" href="${href}">${esc(label)}</a>`).join('')+'</div>',renderScope());syncNavSection(state.page);notifyNav();}
 document.addEventListener('endurance:render',event=>syncNavSection(event.detail?.page));

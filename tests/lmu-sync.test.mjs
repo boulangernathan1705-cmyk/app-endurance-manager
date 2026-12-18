@@ -345,3 +345,136 @@ test('mainNavigation exposes Courses Solo only on LMU when lmuWeeklySolo is true
   const lmuOff = mainNavigation({access:'member', permissions:[], lmuWeeklySolo:false}, 'lmu');
   assert.deepEqual(lmuOff.map(i => i.label), ['Calendrier', 'Mes inscriptions']);
 });
+
+test('Discord Markdown headings (###), emojis, forwarded snapshots, and 2-step TBA->exact upgrade work cleanly', async () => {
+  const rawDiscordHeadings = `## 🎅Daily Race Schedule from: 15th December 2026 🎄
+
+### Beginner [Bronze SR]
+starts every 12min, 20 car splits, high assists allowed, tyre warmers enabled, tyres: 8
+- __LMGT3 Fixed__: Spa (WEC), LMGT3 Class, fixed setup, 20m races
+
+### Special Events (Team)
+> __6 Hours of Watkins Glen [Player SR B2, No <:rookie:123> badges]__: Watkins Glen (GP), Hypercar LMP2 (WEC) & LMGT3 Classes, 54 car splits, 360m races, open setup, no tyre warmers, tyres: 20
+UTC Days & Times: Fri, Sat, Sun @ 0300 0900 1300 1700 2200
+Race start time in-game: 1210pm, temp low: 26c | temp high: 29c, mostly clear skies throughout
+
+### Weekly Races (Solo)
+🇺🇸__NASCAR NO LIMITS__🦅 [SR S2]: Qatar (Short), Garage 56 NASCAR, 38 car splits, 25m races, open setup, no tyre warmers, tyres: 10, !!track limits disabled!!
+UTC Days & Times: Thu, Sat, Mon @ every hour`;
+
+  const parsed = parseDiscordWeeklyMessage(rawDiscordHeadings, {publishedAt:NOW});
+  assert.ok(parsed);
+  assert.equal(parsed.weeklySolo.daily.bronze.races.length, 1);
+  assert.equal(parsed.weeklySolo.weekly.length, 1);
+  assert.equal(parsed.weeklySolo.weekly[0].name, 'NASCAR NO LIMITS');
+  assert.equal(parsed.teamEvents.length, 1);
+  assert.equal(parsed.teamEvents[0].input.departures.length, 15);
+  assert.equal(parsed.teamEvents[0].input.schedulePending, false);
+
+  // Step 1 on Friday evening (18:00 UTC): lemansultimate.com creates 6 Hours Watkins Glen as schedulePending (Sunday TBA horizon).
+  const fridayEvening = Date.parse('2026-12-18T18:00:00Z');
+  const DB = new D1();
+  const env = {DB};
+  await saveLmuConfig(env, {discordChannelId:'1329485710293847561'}, fridayEvening);
+  const fetchStep1 = async url => {
+    if (url.includes('wp-json')) return new Response(JSON.stringify([{
+      link:'https://lemansultimate.com/special-events-calendar-q3-4-2026/',
+      title:{rendered:'Special Events Calendar Q3/4 2026'},
+      content:{rendered:''}
+    }]), {status:200});
+    if (url.includes('special-events-calendar')) return new Response(SPECIAL_CALENDAR_HTML, {status:200});
+    return new Response('', {status:404});
+  };
+  const step1 = await syncLmuEvents(env, {
+    fetchImpl:fetchStep1,
+    discordFetch:async () => [{id:'other', timestamp:'2026-12-18T10:00:00Z', content:'Hotfix v1.5.1 live!'}],
+    timestamp:fridayEvening
+  });
+  assert.equal(step1.created, 1);
+  assert.match(step1.sources.discord.error, /Aucun planning hebdomadaire/i);
+  const stubRow = DB.db.prepare('SELECT name, schedule_pending, departures FROM events').get();
+  assert.equal(stubRow.schedule_pending, 1);
+  assert.equal(JSON.parse(stubRow.departures).length, 1);
+
+  // Step 2: Forwarded Discord message (message_snapshots) with ### headings upgrades Watkins Glen to exact starts & fills weekly solo.
+  const step2 = await syncLmuEvents(env, {
+    fetchImpl:fetchStep1,
+    discordFetch:async () => [{
+      id:'fwd1',
+      timestamp:'2026-12-18T18:05:00Z',
+      content:'',
+      message_snapshots:[{message:{content:rawDiscordHeadings}}]
+    }],
+    timestamp:fridayEvening + 60_000
+  });
+  assert.equal(step2.updated, 1);
+  assert.equal(step2.weeklyWeeks, 1);
+  const upgraded = DB.db.prepare('SELECT name, schedule_pending, departures FROM events').get();
+  assert.equal(upgraded.schedule_pending, 0);
+  assert.equal(JSON.parse(upgraded.departures).length, 15);
+  const sup = await lmuSupervision(env);
+  assert.equal(sup.weeklySoloWeeks[0].dailyCount, 1);
+  assert.equal(sup.weeklySoloWeeks[0].weeklyCount, 1);
+});
+
+test('Changing seasonForumUrl ignores stale cache/ETag from previous URL and reports unparseable season pages', async () => {
+  const DB = new D1();
+  const env = {DB};
+  const seenHeaders = [];
+  const fetchImpl = async (url, opts) => {
+    seenHeaders.push({url, ifNoneMatch:opts?.headers?.['If-None-Match'] || ''});
+    if (url.includes('wp-json')) return new Response('[]', {status:200});
+    if (url.includes('empty-article')) return new Response('<html><body>No schedule yet</body></html>', {status:200, headers:{ETag:'"etag-old"'}});
+    if (url.includes('season-14')) return new Response(`<html><body><p>Online Championships Season 14 starts: 15<sup>th</sup> Dec 2026 1400 UTC, ends: 9th February 2027</p>${SEASON_14_FORUM.slice(95)}</body></html>`, {status:200, headers:{ETag:'"etag-new"'}});
+    return new Response('', {status:404});
+  };
+
+  await saveLmuConfig(env, {seasonForumUrl:'https://lemansultimate.com/empty-article/'}, NOW);
+  const first = await syncLmuEvents(env, {fetchImpl, timestamp:NOW});
+  assert.equal(first.sources.season.status, 'unavailable');
+  assert.match(first.sources.season.error, /Aucun championnat LMU/i);
+
+  // Switching to the real Season 14 forum URL must NOT reuse "etag-old" and must import all 4 ELMS US Tour rounds.
+  await saveLmuConfig(env, {seasonForumUrl:'https://community.lemansultimate.com/index.php?threads/season-14.19788/'}, NOW + 1000);
+  const second = await syncLmuEvents(env, {fetchImpl, timestamp:NOW + 2000});
+  const s14Call = seenHeaders.find(h => h.url.includes('season-14'));
+  assert.equal(s14Call.ifNoneMatch, '');
+  assert.equal(second.status, 'ok');
+  assert.equal(second.created, 4);
+  assert.equal(second.sources.season.teamCount, 4);
+  assert.equal(second.sources.season.soloCount, 2);
+});
+
+test('Permanent community.lemansultimate.com forum URL auto-discovers online-discussion and picks the highest Season thread', async () => {
+  const DB = new D1();
+  const env = {DB};
+  const forumRootHtml = `<html><body>
+    <a href="/index.php?forums/general-discussion.6/">General Discussion</a>
+    <a href="/index.php?forums/online-discussion.8/">Online Discussion</a>
+  </body></html>`;
+  const onlineDiscussionHtml = `<html><body>
+    <a href="/index.php?threads/online-championships.19680/">Online Championships</a>
+    <a href="/index.php?threads/le-mans-ultimate-online-championships-season-13.19175/">Le Mans Ultimate Online Championships: Season 13</a>
+    <a href="/index.php?threads/le-mans-ultimate-online-championships-season-14.19788/latest">Dec 9, 2026</a>
+    <a href="/index.php?threads/le-mans-ultimate-online-championships-season-14.19788/">Le Mans Ultimate Online Championships: Season 14</a>
+  </body></html>`;
+  const fetchImpl = async url => {
+    if (url.includes('wp-json')) return new Response('[]', {status:200});
+    if (url === 'https://community.lemansultimate.com/') return new Response(forumRootHtml, {status:200});
+    if (url === 'https://community.lemansultimate.com/index.php?forums/online-discussion.8/') return new Response(onlineDiscussionHtml, {status:200});
+    if (url === 'https://community.lemansultimate.com/index.php?threads/le-mans-ultimate-online-championships-season-14.19788/') {
+      return new Response(`<article>${SEASON_14_FORUM}</article>`, {status:200});
+    }
+    return new Response('', {status:404});
+  };
+
+  await saveLmuConfig(env, {seasonForumUrl:'https://community.lemansultimate.com/'}, NOW);
+  const res = await syncLmuEvents(env, {fetchImpl, timestamp:NOW});
+  assert.equal(res.status, 'ok');
+  assert.equal(res.created, 4);
+  assert.equal(res.weeklyWeeks, 2);
+  assert.equal(res.sources.season.season, 14);
+  assert.equal(res.sources.season.url, 'https://community.lemansultimate.com/index.php?threads/le-mans-ultimate-online-championships-season-14.19788/');
+});
+
+

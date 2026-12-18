@@ -17,6 +17,7 @@ const sourceLabels = {
   season:'Championnats de saison',
   'season-championships':'Championnats de saison',
   'season-forum':'Fil officiel Championnats',
+  'season-thread':'Fil officiel Championnats',
   discord:'Salon Discord suivi'
 };
 const fieldLabels = {name:'Nom', circuit:'Circuit', durationMinutes:'Durée', categories:'Catégories', starts:'Départs'};
@@ -85,19 +86,39 @@ function renderPreview(preview) {
   </div>`;
 }
 
+function sourceDetail(name, src) {
+  const parts = [states[src.status] || 'Copie disponible', when(src.savedAt)];
+  if (name === 'discord' && typeof src.scanned === 'number') parts.push(`${src.matched ?? 0} planning(s) sur ${src.scanned} message(s)`);
+  if (name === 'season' && (src.season || src.teamCount || src.soloCount)) {
+    const label = [
+      src.season ? `Saison ${src.season}` : '',
+      `${src.teamCount ?? 0} endurance(s) équipe`,
+      `${src.soloCount ?? 0} championnat(s) solo`
+    ].filter(Boolean).join(' · ');
+    parts.push(label);
+  }
+  if (src.error) parts.push(src.error);
+  return parts.join(' · ');
+}
+
 function render(result, pasteText = '', preview = null) {
   const sourceStates = {};
   for (const run of [...(result.history || [])].reverse()) Object.assign(sourceStates, run.summary?.sources || {});
   for (const entry of result.sources || []) sourceStates[entry.name] ||= {savedAt:entry.saved_at};
   const sources = Object.entries(sourceStates).map(([name, src]) =>
-    `<li><strong>${esc(sourceLabels[name] || name)}</strong> · ${esc(states[src.status] || 'Copie disponible')} · ${esc(when(src.savedAt))}${src.error ? ` · ${esc(src.error)}` : ''}</li>`
+    `<li><strong>${esc(sourceLabels[name] || name)}</strong> · ${esc(sourceDetail(name, src))}</li>`
   ).join('');
   const teamEvents = (result.upcomingTeamEvents || []).map(ev =>
     `<li><a href="/lmu/#event=${encodeURIComponent(ev.id)}"><strong>${esc(ev.name)}</strong></a> · ${esc(ev.event_type === 'special' ? 'Special Event' : 'Championnat LMU')} · ${ev.duration_minutes} min${ev.schedule_pending ? ' · horaires à préciser' : ''}</li>`
   ).join('');
-  const soloWeeks = (result.weeklySoloWeeks || []).map(w =>
-    `<li>Semaine du <strong>${esc(w.week_start)}</strong> · mis à jour le ${esc(when(w.updated_at))}</li>`
-  ).join('');
+  const soloWeeks = (result.weeklySoloWeeks || []).map(w => {
+    const counts = [];
+    if (w.dailyCount) counts.push(`${w.dailyCount} Daily`);
+    if (w.weeklyCount) counts.push(`${w.weeklyCount} Weekly`);
+    if (w.championshipsCount) counts.push(`${w.championshipsCount} Championnat(s) Solo`);
+    const summary = counts.length ? ` · ${counts.join(' · ')}` : '';
+    return `<li>Semaine du <strong>${esc(w.week_start)}</strong>${esc(summary)} · mis à jour le ${esc(when(w.updated_at))}</li>`;
+  }).join('');
   const history = (result.history || []).map(run =>
     `<li>${esc(when(run.started_at))} · ${run.mode === 'paste' ? 'Copier-coller' : 'Synchro sources'} · ${esc(states[run.status] || run.status)} · ${run.summary.created ?? 0} ajout(s) · ${run.summary.updated ?? 0} mise(s) à jour · ${run.summary.weeklyWeeks ?? 0} semaine(s) solo${run.summary.errors?.length ? `<small> · ${esc(run.summary.errors.join(' · '))}</small>` : ''}</li>`
   ).join('');
@@ -106,8 +127,8 @@ function render(result, pasteText = '', preview = null) {
       <label class="form-label">Salon Discord suivi (ID numérique du salon qui reçoit les annonces officielles LMU)
         <input name="discordChannelId" value="${esc(result.config?.discordChannelId || '')}" placeholder="Ex. 1329485710293847561" maxlength="25" inputmode="numeric">
       </label>
-      <label class="form-label">Fil officiel Championnats de la saison <small>(facultatif · community.lemansultimate.com)</small>
-        <input name="seasonForumUrl" type="url" value="${esc(result.config?.seasonForumUrl || '')}" placeholder="https://community.lemansultimate.com/index.php?threads/..." maxlength="260">
+      <label class="form-label">Forum officiel Championnats <small>(facultatif · le lien du forum détecte automatiquement la dernière saison)</small>
+        <input name="seasonForumUrl" type="url" value="${esc(result.config?.seasonForumUrl || '')}" placeholder="https://community.lemansultimate.com/index.php?forums/online-discussion.8/" maxlength="260">
       </label>
       <div class="setup-actions">
         <button type="submit" class="secondary-button">Enregistrer les sources</button>
@@ -119,7 +140,7 @@ function render(result, pasteText = '', preview = null) {
     <ul class="members-help">${teamEvents || '<li>Aucune endurance équipe LMU synchronisée.</li>'}</ul>
     <h3>Courses de la semaine Solo (${(result.weeklySoloWeeks || []).length})</h3>
     <ul class="members-help">${soloWeeks || '<li>Aucune semaine solo enregistrée.</li>'}</ul>
-    ${soloWeeks ? '<p class="members-help"><a href="/lmu/#courses-solo">Ouvrir la page Courses de la semaine Solo →</a></p>' : ''}
+    <p class="members-help"><a href="/lmu/#courses-solo">Ouvrir la page Courses de la semaine Solo →</a></p>
     <details class="discord-diagnostic" ${pasteText ? 'open' : ''}><summary>Importer manuellement par copier-coller (secours Discord / Forum)</summary>
       <p class="members-help">Colle ici un message du salon Discord officiel LMU, le texte du fil Championnats (forum officiel) ou le calendrier Special Events de lemansultimate.com.</p>
       <textarea data-lmu-paste rows="5" maxlength="60000" placeholder="Daily Race Schedule from: 15th December 2026...">${esc(pasteText)}</textarea>
@@ -151,10 +172,19 @@ export function installLmuSupervision(app, api) {
     let outcome = '';
     try {
       if (action === 'sync') {
+        const form = panel.querySelector('[data-lmu-config-form]');
+        if (form) {
+          const data = new FormData(form);
+          await api(configEndpoint, 'PUT', {
+            discordChannelId:String(data.get('discordChannelId') || '').trim(),
+            seasonForumUrl:String(data.get('seasonForumUrl') || '').trim()
+          });
+        }
         const res = await api(endpoint, 'POST', {});
+        const base = `${res.created ?? 0} ajout, ${res.updated ?? 0} mise à jour, ${res.weeklyWeeks ?? 0} semaine(s) solo`;
         outcome = res.errors?.length
-          ? `Synchronisation partielle (${res.created ?? 0} ajout, ${res.updated ?? 0} mise à jour).`
-          : `Synchronisation terminée (${res.created ?? 0} ajout, ${res.updated ?? 0} mise à jour, ${res.weeklyWeeks ?? 0} semaine(s) solo).`;
+          ? `Synchronisation partielle (${base}) — ${res.errors.join(' · ')}`
+          : `Synchronisation terminée (${base}).`;
       }
       if (action === 'preview' || action === 'import-paste') {
         const text = String(lastPaste || '').trim();

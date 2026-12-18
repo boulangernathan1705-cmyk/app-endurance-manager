@@ -100,16 +100,32 @@ async function withLmuLock(env, work) {
   }
 }
 
+function decodeCachedSource(raw) {
+  if (!raw) return {url:'', data:null};
+  try {
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object' && '__lmuSourceUrl' in parsed && 'data' in parsed) {
+      return {url:String(parsed.__lmuSourceUrl || ''), data:parsed.data};
+    }
+    return {url:'', data:parsed};
+  } catch {
+    return {url:'', data:null};
+  }
+}
+
 async function readCachedSource(env, key, url, fetchImpl, parseFn, timestamp, {format = 'text'} = {}) {
   const cached = await env.DB.prepare('SELECT payload, etag, saved_at FROM lmu_sync_sources WHERE name=?').bind(key).first();
-  const previous = cached ? JSON.parse(cached.payload) : null;
+  const decoded = decodeCachedSource(cached?.payload);
+  const sameUrl = Boolean(cached && decoded.url === url);
+  const previous = sameUrl ? decoded.data : null;
   try {
     const headers = {
-      Accept:format === 'json' ? 'application/json' : 'text/html,application/xhtml+xml',
+      Accept:format === 'json' ? 'application/json' : 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+      'Accept-Language':'en-US,en;q=0.9',
       'User-Agent':'EnduranceManager/1.0 (+https://endurance-manager.app)',
-      ...(cached?.etag ? {'If-None-Match':cached.etag} : {})
+      ...(sameUrl && cached?.etag ? {'If-None-Match':cached.etag} : {})
     };
-    const response = await fetchImpl(url, {headers, signal:AbortSignal.timeout(10_000)});
+    const response = await fetchImpl(url, {headers, signal:AbortSignal.timeout(15_000)});
     if (response.status === 304 && previous != null) return {data:previous, status:'unchanged', savedAt:cached.saved_at};
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const contentLength = Number(response.headers.get('Content-Length'));
@@ -117,7 +133,7 @@ async function readCachedSource(env, key, url, fetchImpl, parseFn, timestamp, {f
     const raw = await response.text();
     if (new TextEncoder().encode(raw).length > MAX_SOURCE_BYTES) throw new Error('réponse trop volumineuse');
     const data = parseFn(format === 'json' ? JSON.parse(raw) : raw, previous);
-    const payload = JSON.stringify(data);
+    const payload = JSON.stringify({__lmuSourceUrl:url, data});
     const etag = response.headers.get('ETag')?.slice(0, 512) ?? null;
     const changed = payload !== cached?.payload;
     if (changed || etag !== cached?.etag) {
@@ -130,7 +146,7 @@ async function readCachedSource(env, key, url, fetchImpl, parseFn, timestamp, {f
     return {
       data:previous,
       status:previous == null ? 'unavailable' : 'stale',
-      savedAt:cached?.saved_at ?? null,
+      savedAt:sameUrl ? (cached?.saved_at ?? null) : null,
       error:String(error?.message || 'source indisponible').slice(0, 140)
     };
   }
@@ -154,7 +170,12 @@ async function clearConflict(env, plan) {
 function reconcileStarts(existing, incoming, at) {
   const byTime = new Map(existing.filter(d => !d.tbd).map(d => [d.startsAt, d]));
   const kept = existing.filter(d => d.tbd || d.startsAt <= at);
-  const next = incoming.filter(d => !d.tbd && d.startsAt > at).map(d => byTime.get(d.startsAt) || {...d, id:id()});
+  const next = incoming.filter(d => !d.tbd && d.startsAt > at).map(d => {
+    const match = byTime.get(d.startsAt);
+    if (match) return match;
+    const {id: _drop, ...rest} = d;
+    return rest;
+  });
   return [...kept, ...next].sort((a, b) => a.startsAt - b.startsAt || Number(Boolean(b.tbd)) - Number(Boolean(a.tbd)));
 }
 
@@ -251,7 +272,9 @@ async function syncSingleTeamEvent(env, plan, at) {
     ? reconcileStarts(oldDeps, data.departures, at)
     : data.departures.map(d => {
       const existingMatch = oldDeps.find(old => !old.tbd && !d.tbd && old.startsAt === d.startsAt);
-      return existingMatch ? existingMatch : d;
+      if (existingMatch) return existingMatch;
+      const {id: _drop, ...rest} = d;
+      return rest;
     });
   const validated = validateEvent({
     ...data,
@@ -368,6 +391,28 @@ function mergeTeamPlans(plans) {
   return [...byIdentity.values()];
 }
 
+function extractDiscordMessageText(msg) {
+  const parts = [];
+  const pushEmbeds = embeds => {
+    for (const embed of Array.isArray(embeds) ? embeds : []) {
+      if (embed?.title) parts.push(String(embed.title));
+      if (embed?.description) parts.push(String(embed.description));
+      for (const field of Array.isArray(embed?.fields) ? embed.fields : []) {
+        if (field?.name) parts.push(String(field.name));
+        if (field?.value) parts.push(String(field.value));
+      }
+    }
+  };
+  if (msg?.content) parts.push(String(msg.content));
+  pushEmbeds(msg?.embeds);
+  for (const snap of Array.isArray(msg?.message_snapshots) ? msg.message_snapshots : []) {
+    const inner = snap?.message;
+    if (inner?.content) parts.push(String(inner.content));
+    pushEmbeds(inner?.embeds);
+  }
+  return parts.map(p => p.trim()).filter(Boolean).join('\n');
+}
+
 export async function syncLmuEvents(env, {fetchImpl = fetch, discordFetch = null, timestamp = Date.now()} = {}) {
   return withLmuLock(env, async token => {
     const started = Date.now();
@@ -397,30 +442,47 @@ export async function syncLmuEvents(env, {fetchImpl = fetch, discordFetch = null
       else if (specRes.error) errors.push(`Special Events : ${specRes.error}`);
     }
 
-    // 3. Official Season Online Championships (configured forum URL takes priority over discovered link).
-    const seasonUrl = config.seasonForumUrl || links.forumSeasonUrl || links.seasonArticleUrl;
-    if (seasonUrl) {
-      const seasonRes = await readCachedSource(env, 'season-championships', seasonUrl, fetchImpl,
-        html => {
-          const parsed = parseChampionshipSeason(html, {url:seasonUrl, publishedAt:timestamp});
-          if (parsed) return parsed;
-          // Season article on lemansultimate.com may link out to the full schedule forum thread.
-          const nested = discoverOfficialLmuLinks(html);
-          return {kind:'redirect', forumSeasonUrl:nested.forumSeasonUrl || ''};
-        }, timestamp, {format:'text'});
-      if (seasonRes.data?.kind === 'redirect' && seasonRes.data.forumSeasonUrl && seasonRes.data.forumSeasonUrl !== seasonUrl) {
-        const forumUrl = seasonRes.data.forumSeasonUrl;
-        const forumRes = await readCachedSource(env, 'season-forum', forumUrl, fetchImpl,
-          html => parseChampionshipSeason(html, {url:forumUrl, publishedAt:timestamp}), timestamp, {format:'text'});
-        sources.season = {status:forumRes.status, savedAt:forumRes.savedAt, ...(forumRes.error ? {error:forumRes.error} : {})};
-        if (forumRes.data) seasonData = forumRes.data;
-        else if (forumRes.error) errors.push(`Championnats saison : ${forumRes.error}`);
-      } else {
-        sources.season = {status:seasonRes.status, savedAt:seasonRes.savedAt, ...(seasonRes.error ? {error:seasonRes.error} : {})};
-        if (seasonRes.data && seasonRes.data.kind === 'season-championships') seasonData = seasonRes.data;
-        else if (seasonRes.error) errors.push(`Championnats saison : ${seasonRes.error}`);
+    // 3. Official Season Online Championships (accepts forum root, Online Discussion category, news article, or direct Season thread).
+    const initialSeasonUrl = config.seasonForumUrl || links.forumSeasonUrl || links.seasonArticleUrl;
+    if (initialSeasonUrl) {
+      const hopKeys = ['season-championships', 'season-forum', 'season-thread'];
+      const visited = new Set();
+      let currentUrl = initialSeasonUrl;
+      let lastRes = null;
+      for (let hop = 0; hop < hopKeys.length && currentUrl && !visited.has(currentUrl); hop++) {
+        visited.add(currentUrl);
+        const targetUrl = currentUrl;
+        lastRes = await readCachedSource(env, hopKeys[hop], targetUrl, fetchImpl,
+          html => {
+            const parsed = parseChampionshipSeason(html, {url:targetUrl, publishedAt:timestamp});
+            if (parsed) return parsed;
+            const nested = discoverOfficialLmuLinks(html, targetUrl);
+            const nextUrl = nested.forumSeasonUrl || nested.forumCategoryUrl || '';
+            return {kind:'redirect', forumSeasonUrl:nested.forumSeasonUrl || '', nextUrl};
+          }, timestamp, {format:'text'});
+        if (lastRes.data?.kind === 'season-championships') {
+          seasonData = lastRes.data;
+          break;
+        }
+        const nextUrl = lastRes.data?.kind === 'redirect' ? (lastRes.data.nextUrl || lastRes.data.forumSeasonUrl || '') : '';
+        if (!nextUrl || visited.has(nextUrl)) break;
+        currentUrl = nextUrl;
       }
-      if (seasonData?.teamEvents?.length) teamPlans.push(...seasonData.teamEvents);
+      if (seasonData) {
+        sources.season = {
+          status:lastRes?.status || 'available',
+          savedAt:lastRes?.savedAt ?? timestamp,
+          url:seasonData.url || currentUrl,
+          season:seasonData.season || null,
+          teamCount:seasonData.teamEvents?.length || 0,
+          soloCount:seasonData.soloChampionships?.length || 0
+        };
+        if (seasonData.teamEvents?.length) teamPlans.push(...seasonData.teamEvents);
+      } else {
+        const err = lastRes?.error || 'Aucun championnat LMU détecté sur cette page (utilise le copier-coller si le forum bloque).';
+        sources.season = {status:'unavailable', savedAt:lastRes?.savedAt ?? null, url:currentUrl, error:err};
+        errors.push(`Championnats saison : ${err}`);
+      }
     }
 
     // 4. Followed official LMU Discord channel (manual click only, read-only via bot API).
@@ -434,23 +496,30 @@ export async function syncLmuEvents(env, {fetchImpl = fetch, discordFetch = null
           if (discordFetch) {
             messages = await discordFetch(config.discordChannelId);
           } else {
-            const res = await botDiscordFetch(env, 'GET', `/channels/${config.discordChannelId}/messages?limit=15`);
-            if (!res.ok) throw new Error(res.status === 403 ? 'Le bot n’a pas le droit de lire ce salon Discord.' : res.status === 404 ? 'Salon Discord introuvable.' : `Discord HTTP ${res.status}`);
+            const res = await botDiscordFetch(env, 'GET', `/channels/${config.discordChannelId}/messages?limit=50`);
+            if (!res.ok) throw new Error(res.status === 403 ? 'Le bot n’a pas le droit de lire ce salon Discord.' : res.status === 404 ? 'Salon Discord introuvable (le bot doit être sur le serveur qui suit le salon).' : `Discord HTTP ${res.status}`);
             messages = res.data;
           }
           const list = Array.isArray(messages) ? messages : [];
-          const hasNonEmptyText = list.some(m => String(m?.content || '').trim().length > 0);
-          if (list.length && !hasNonEmptyText) {
+          const texts = list.map(m => ({msg:m, text:extractDiscordMessageText(m)}));
+          const hasNonEmptyText = texts.some(item => item.text.length > 0);
+          if (!list.length) {
+            sources.discord = {status:'unchanged', savedAt:timestamp, scanned:0, matched:0, error:'Aucun message trouvé dans ce salon Discord.'};
+            errors.push('Salon Discord suivi : aucun message trouvé dans ce salon.');
+          } else if (!hasNonEmptyText) {
             sources.discord = {
               status:'unavailable',
               savedAt:null,
+              scanned:list.length,
+              matched:0,
               error:'Messages reçus vides : active « Message Content Intent » sur le portail Discord du bot, ou utilise le copier-coller.'
             };
             errors.push('Discord : Message Content Intent requis pour lire le texte du salon suivi.');
           } else {
             let matched = 0;
-            for (const msg of list) {
-              const parsed = parseDiscordWeeklyMessage(msg.content || '', {
+            for (const {msg, text} of texts) {
+              if (!text) continue;
+              const parsed = parseDiscordWeeklyMessage(text, {
                 publishedAt:Date.parse(msg.edited_timestamp || msg.timestamp) || timestamp,
                 messageId:String(msg.id || ''),
                 source:'discord'
@@ -460,7 +529,13 @@ export async function syncLmuEvents(env, {fetchImpl = fetch, discordFetch = null
               if (parsed.teamEvents?.length) teamPlans.push(...parsed.teamEvents);
               if (parsed.weeklySolo) weeklySoloList.push(parsed.weeklySolo);
             }
-            sources.discord = {status:matched ? 'available' : 'unchanged', savedAt:timestamp, matched};
+            if (!matched) {
+              const err = `Aucun planning hebdomadaire LMU reconnu sur ${list.length} message(s) lu(s).`;
+              sources.discord = {status:'unchanged', savedAt:timestamp, scanned:list.length, matched:0, error:err};
+              errors.push(`Salon Discord suivi : ${err}`);
+            } else {
+              sources.discord = {status:'available', savedAt:timestamp, scanned:list.length, matched};
+            }
           }
         } catch (error) {
           const msg = String(error?.message || 'lecture Discord impossible').slice(0, 140);
@@ -546,12 +621,10 @@ export async function importPastedLmu(env, rawText, {preview = false, timestamp 
     // Retrieve cached season data if pasting a weekly Discord message so solo championships stay attached.
     let seasonData = parsed.soloChampionships || null;
     if (!seasonData) {
-      const cachedSeason = await env.DB.prepare("SELECT payload FROM lmu_sync_sources WHERE name IN ('season-forum','season-championships') ORDER BY saved_at DESC LIMIT 1").first();
+      const cachedSeason = await env.DB.prepare("SELECT payload FROM lmu_sync_sources WHERE name IN ('season-thread','season-forum','season-championships') ORDER BY saved_at DESC LIMIT 1").first();
       if (cachedSeason) {
-        try {
-          const decoded = JSON.parse(cachedSeason.payload);
-          if (decoded?.kind === 'season-championships') seasonData = decoded;
-        } catch {}
+        const {data:decoded} = decodeCachedSource(cachedSeason.payload);
+        if (decoded?.kind === 'season-championships') seasonData = decoded;
       }
     }
     const weeklyWeeks = await saveWeeklySoloWeeks(env, parsed.weeklySolo ? [parsed.weeklySolo] : [], seasonData, timestamp);
@@ -636,7 +709,7 @@ export async function lmuSupervision(env) {
     all(env, `SELECT e.id, e.name, e.event_type, e.circuit, e.duration_minutes, e.schedule_pending, e.last_start
       FROM lmu_imports i JOIN events e ON e.id=i.event_id
       WHERE i.community_id=? AND e.last_start>? ORDER BY e.last_start ASC LIMIT 20`, OFFICIAL, Date.now() - DAY),
-    all(env, 'SELECT week_start, updated_at FROM lmu_weekly_solo ORDER BY week_start ASC')
+    all(env, 'SELECT week_start, payload, updated_at FROM lmu_weekly_solo ORDER BY week_start ASC')
   ]);
   return {
     config,
@@ -650,7 +723,16 @@ export async function lmuSupervision(env) {
       return {...c, details, canApply};
     }),
     upcomingTeamEvents:imports,
-    weeklySoloWeeks:weeks
+    weeklySoloWeeks:weeks.map(w => {
+      let dailyCount = 0, weeklyCount = 0, championshipsCount = 0;
+      try {
+        const parsed = JSON.parse(w.payload || '{}');
+        dailyCount = ['bronze', 'silver', 'gold'].reduce((n, k) => n + (parsed.daily?.[k]?.races?.length || 0), 0);
+        weeklyCount = parsed.weekly?.length || 0;
+        championshipsCount = parsed.championships?.series?.length || 0;
+      } catch {}
+      return {week_start:w.week_start, updated_at:w.updated_at, dailyCount, weeklyCount, championshipsCount};
+    })
   };
 }
 

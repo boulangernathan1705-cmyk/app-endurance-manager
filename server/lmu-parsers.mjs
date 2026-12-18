@@ -24,9 +24,18 @@ const stripTags = html => String(html || '')
 
 const cleanMarkdown = text => String(text || '')
   .replace(/<a?:[a-zA-Z0-9_]+:\d+>/g, ' ')
+  .replace(/(?<!\d):[a-zA-Z0-9_+-]{2,}:(?!\d)/g, ' ')
   .replace(/[*_`~]/g, '')
-  .replace(/\u200b/g, '')
+  .replace(/[\u200b\ufeff]/g, '')
   .replace(/\r\n?/g, '\n');
+
+const stripLinePrefix = line => String(line || '')
+  .replace(/^\s*(?:>+\s*)?(?:#+\s*|[-•*]\s+)?/, '')
+  .trim();
+
+const stripLeadingDecor = line => stripLinePrefix(line)
+  .replace(/^[^\p{L}\p{N}]+/u, '')
+  .trim();
 
 const normalize = value => String(value || '')
   .normalize('NFD')
@@ -124,12 +133,12 @@ function parseMonthIndex(token) {
 
 export function parseDateUtc(raw, fallbackYear = null) {
   const s = String(raw || '').trim();
-  let m = s.match(/(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]+)(?:\s+(20\d{2}))?/i);
+  let m = s.match(/(\d{1,2})(?:\s*(?:st|nd|rd|th))?\s+([A-Za-z]+)(?:\s+(20\d{2}))?/i);
   if (m) {
     const day = Number(m[1]), month = parseMonthIndex(m[2]), year = m[3] ? Number(m[3]) : fallbackYear;
     if (month >= 0 && year && day >= 1 && day <= 31) return Date.UTC(year, month, day);
   }
-  m = s.match(/([A-Za-z]+)\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(20\d{2})/i);
+  m = s.match(/([A-Za-z]+)\s+(\d{1,2})(?:\s*(?:st|nd|rd|th))?,?\s+(20\d{2})/i);
   if (m) {
     const day = Number(m[2]), month = parseMonthIndex(m[1]), year = Number(m[3]);
     if (month >= 0 && day >= 1 && day <= 31) return Date.UTC(year, month, day);
@@ -223,14 +232,20 @@ function parseWeatherInfo(lines) {
 }
 
 function parseRaceEntryLine(line, defaults = {}) {
-  const colon = line.indexOf(':');
+  const cleanLine = stripLinePrefix(line);
+  const colon = cleanLine.indexOf(':');
   if (colon < 1) return null;
-  let rawTitle = line.slice(0, colon).trim();
-  const rest = line.slice(colon + 1).trim();
+  let rawTitle = cleanLine.slice(0, colon).trim();
+  const rest = cleanLine.slice(colon + 1).trim();
   if (!rest || /^starts\s+every/i.test(rawTitle) || /^utc\s+days/i.test(rawTitle) || /^(?:qualifying|race)\s+start\s+time/i.test(rawTitle)) return null;
   const bracket = rawTitle.match(/\[([^\]]+)\]/);
   const requirement = bracket ? bracket[1].replace(/\s+/g, ' ').trim() : '';
-  const name = rawTitle.replace(/\[[^\]]*\]/g, '').replace(/^[^\p{L}\p{N}]+/u, '').replace(/\s+/g, ' ').trim();
+  const name = rawTitle
+    .replace(/\[[^\]]*\]/g, '')
+    .replace(/^[^\p{L}\p{N}]+/u, '')
+    .replace(/[^\p{L}\p{N})]+$/u, '')
+    .replace(/\s+/g, ' ')
+    .trim();
   if (!name) return null;
   const parts = rest.split(',').map(p => p.trim()).filter(Boolean);
   const trackRaw = parts[0] || '';
@@ -254,7 +269,7 @@ function parseRaceEntryLine(line, defaults = {}) {
 
 export function parseDiscordWeeklyMessage(rawText, {publishedAt = Date.now(), messageId = '', source = 'discord'} = {}) {
   const cleaned = cleanMarkdown(rawText);
-  const lines = cleaned.split('\n').map(l => l.trim()).filter(Boolean);
+  const lines = cleaned.split('\n').map(stripLinePrefix).filter(Boolean);
   const headerLine = lines.find(l => /(?:daily\s+)?race\s+schedule\s+from\s*:/i.test(l) || /race\s*control\s+events?\s+schedule/i.test(l));
   if (!headerLine) return null;
   const fallbackYear = new Date(publishedAt).getUTCFullYear();
@@ -292,28 +307,29 @@ export function parseDiscordWeeklyMessage(rawText, {publishedAt = Date.now(), me
 
   for (const line of lines) {
     if (line === headerLine) continue;
-    if (/^beginner\b/i.test(line)) { flushPending(); section = 'bronze'; defaults = {}; continue; }
-    if (/^intermediate\b/i.test(line)) { flushPending(); section = 'silver'; defaults = {}; continue; }
-    if (/^advanced\b/i.test(line)) { flushPending(); section = 'gold'; defaults = {}; continue; }
-    if (/^weekly\s+races?\b/i.test(line)) { flushPending(); section = 'weekly'; defaults = {}; continue; }
-    if (/^special\s+events?\b/i.test(line)) {
+    const heading = stripLeadingDecor(line);
+    if (/^beginner\b/i.test(heading)) { flushPending(); section = 'bronze'; defaults = {}; continue; }
+    if (/^intermediate\b/i.test(heading)) { flushPending(); section = 'silver'; defaults = {}; continue; }
+    if (/^advanced\b/i.test(heading)) { flushPending(); section = 'gold'; defaults = {}; continue; }
+    if (/^weekly\s+races?\b/i.test(heading)) { flushPending(); section = 'weekly'; defaults = {}; continue; }
+    if (/^special\s+events?\b/i.test(heading)) {
       flushPending();
-      section = /\bsolo\b/i.test(line) ? 'special-solo' : 'special';
+      section = /\bsolo\b/i.test(heading) ? 'special-solo' : 'special';
       defaults = {};
       continue;
     }
 
     if (section === 'bronze' || section === 'silver' || section === 'gold') {
-      if (/^starts\s+every\b/i.test(line)) {
-        const every = line.match(/starts\s+every\s+([0-9]+\s*(?:min|m|h|hr))/i)?.[1] || '';
-        const grid = Number(line.match(/\b(\d{1,3})\s*car\s*splits?\b/i)?.[1]) || defaults.grid || null;
-        const durationMinutes = parseDurationMinutes(line) || defaults.durationMinutes || null;
-        const tyres = Number(line.match(/\btyres?\s*:\s*(\d{1,2})\b/i)?.[1]) || defaults.tyres || null;
-        const tyreWarmers = /\bno\s*tyre\s*warmers?\b/i.test(line) ? false : /\btyre\s*warmers?\s*enabled\b/i.test(line) ? true : defaults.tyreWarmers ?? null;
+      if (/^starts\s+every\b/i.test(heading)) {
+        const every = heading.match(/starts\s+every\s+([0-9]+\s*(?:min|m|h|hr))/i)?.[1] || '';
+        const grid = Number(heading.match(/\b(\d{1,3})\s*car\s*splits?\b/i)?.[1]) || defaults.grid || null;
+        const durationMinutes = parseDurationMinutes(heading) || defaults.durationMinutes || null;
+        const tyres = Number(heading.match(/\btyres?\s*:\s*(\d{1,2})\b/i)?.[1]) || defaults.tyres || null;
+        const tyreWarmers = /\bno\s*tyre\s*warmers?\b/i.test(heading) ? false : /\btyre\s*warmers?\s*enabled\b/i.test(heading) ? true : defaults.tyreWarmers ?? null;
         defaults = {...defaults, every, grid, durationMinutes, tyres, tyreWarmers};
-        if (!daily[section].cadence) daily[section].cadence = every ? `Toutes les ${every}` : line;
+        if (!daily[section].cadence) daily[section].cadence = every ? `Toutes les ${every}` : heading;
         else if (every && !daily[section].cadence.includes(every)) daily[section].cadence += ` / ${every}`;
-        if (!daily[section].rules) daily[section].rules = line;
+        if (!daily[section].rules) daily[section].rules = heading;
         continue;
       }
       const parsed = parseRaceEntryLine(line, defaults);
@@ -322,20 +338,20 @@ export function parseDiscordWeeklyMessage(rawText, {publishedAt = Date.now(), me
     }
 
     if (section === 'weekly' || section === 'special' || section === 'special-solo') {
-      if (/^utc\s+days\s*&?\s*times\s*:/i.test(line)) {
+      if (/^utc\s+days\s*&?\s*times\s*:/i.test(heading)) {
         if (pendingEntry) {
-          const schedule = parseUtcDaysAndTimes(line, weekStartMs);
+          const schedule = parseUtcDaysAndTimes(heading, weekStartMs);
           pendingEntry.starts = schedule.starts;
           pendingEntry.scheduleSummary = schedule.summary;
           pendingEntry.cadence = schedule.cadence;
         }
         continue;
       }
-      if (/^(?:qualifying|race)\s+start\s+time/i.test(line)) {
-        if (pendingEntry) pendingWeather.push(line);
+      if (/^(?:qualifying|race)\s+start\s+time/i.test(heading)) {
+        if (pendingEntry) pendingWeather.push(heading);
         continue;
       }
-      if (/^none\s+this\s+week/i.test(line)) continue;
+      if (/^none\s+this\s+week/i.test(heading)) continue;
       // Continuation line of a wrapped Discord race description (e.g. "Classes, 54 car splits, 360m races...")
       if (pendingEntry && !line.includes(':') && /\b(?:car\s*splits?|races?|setup|tyres?|classes)\b/i.test(line)) {
         const merged = parseRaceEntryLine(`${pendingEntry._rawHead}: ${pendingEntry._rawRest} ${line}`, defaults);
@@ -368,7 +384,7 @@ export function parseDiscordWeeklyMessage(rawText, {publishedAt = Date.now(), me
       if (ev.weather) details.weather = ev.weather;
       if (ev.weatherNote) details.weatherNote = ev.weatherNote;
       const hasTimes = ev.starts.length > 0 && ev.starts.length <= 30;
-      const fallbackStart = resolveDayInWeek(weekStartMs, 5) + 17 * 3_600_000;
+      const fallbackStart = resolveDayInWeek(weekStartMs, 0) + 22 * 3_600_000;
       return {
         externalId:`lmu:special:${weekStart}:${ev.circuit}`,
         identity:`lmu:special:${weekStart}:${ev.circuit}`,
@@ -399,6 +415,9 @@ export function parseDiscordWeeklyMessage(rawText, {publishedAt = Date.now(), me
       };
     });
 
+  const totalSolo = daily.bronze.races.length + daily.silver.races.length + daily.gold.races.length + weekly.length;
+  if (!totalSolo && !teamEvents.length) return null;
+
   const stripInternal = list => list.map(({_rawHead, _rawRest, ...item}) => item);
   return {
     kind:'discord-weekly',
@@ -420,8 +439,8 @@ export function parseDiscordWeeklyMessage(rawText, {publishedAt = Date.now(), me
 
 // Parses lemansultimate.com quarterly Special Events calendar articles ("w/c 15/12 – 6 Hours Watkins Glen – Hypercar, WEC LMP2, LMGT3").
 export function parseSpecialEventsArticle(htmlOrText, {url = '', publishedAt = Date.now()} = {}) {
-  const text = /<[a-z]/i.test(htmlOrText) ? stripTags(htmlOrText) : String(htmlOrText || '');
-  const lines = text.split('\n').map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const text = /<[a-z]/i.test(htmlOrText) ? stripTags(htmlOrText) : cleanMarkdown(htmlOrText);
+  const lines = text.split('\n').map(l => stripLinePrefix(l).replace(/\s+/g, ' ').trim()).filter(Boolean);
   const titleYear = Number(text.match(/special\s+events?\s+calendar[^\n]{0,40}\b(20\d{2})\b/i)?.[1]) || new Date(publishedAt).getUTCFullYear();
   const events = [];
   const skipped = [];
@@ -451,7 +470,8 @@ export function parseSpecialEventsArticle(htmlOrText, {url = '', publishedAt = D
       skipped.push({line, reason:!circuit ? 'circuit' : !durationMinutes ? 'duration' : 'categories'});
       continue;
     }
-    const fridayUtc = resolveDayInWeek(tuesdayMs, 5) + 17 * 3_600_000;
+    // Use Sunday 22:00 UTC as the TBA horizon so the weekend event stays upcoming until Discord publishes exact times.
+    const sundayUtc = resolveDayInWeek(tuesdayMs, 0) + 22 * 3_600_000;
     events.push({
       externalId:`lmu:special:${weekStart}:${circuit}`,
       identity:`lmu:special:${weekStart}:${circuit}`,
@@ -468,7 +488,7 @@ export function parseSpecialEventsArticle(htmlOrText, {url = '', publishedAt = D
         driverChangeRequired:true,
         schedulePending:true,
         details:{},
-        departures:[parisDeparture(fridayUtc, true)]
+        departures:[parisDeparture(sundayUtc, true)]
       },
       metadata:{
         source:'lemansultimate',
@@ -517,8 +537,8 @@ function parseSeasonStartSessions(line) {
 
 // Parses official Season Online Championships (forum thread on community.lemansultimate.com or lemansultimate.com article).
 export function parseChampionshipSeason(htmlOrText, {url = '', publishedAt = Date.now()} = {}) {
-  const text = /<[a-z]/i.test(htmlOrText) ? stripTags(htmlOrText) : String(htmlOrText || '');
-  const lines = text.split('\n').map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const text = /<[a-z]/i.test(htmlOrText) ? stripTags(htmlOrText) : cleanMarkdown(htmlOrText);
+  const lines = text.split('\n').map(l => stripLinePrefix(l).replace(/\s+/g, ' ').trim()).filter(Boolean);
   const full = lines.join('\n');
 
   const seasonNum = Number(full.match(/Online\s+Championships?\s*(?::\s*)?Season\s+(\d+)/i)?.[1]
@@ -672,9 +692,9 @@ export function parseChampionshipSeason(htmlOrText, {url = '', publishedAt = Dat
   };
 }
 
-// Extracts official Special Events and Season Championship links from lemansultimate.com/news/ HTML or WP JSON.
-export function discoverOfficialLmuLinks(htmlOrPosts) {
-  const links = {specialCalendarUrl:'', seasonArticleUrl:'', forumSeasonUrl:''};
+// Extracts official Special Events and Season Championship links from lemansultimate.com or community.lemansultimate.com HTML / WP JSON.
+export function discoverOfficialLmuLinks(htmlOrPosts, baseUrl = 'https://lemansultimate.com/') {
+  const links = {specialCalendarUrl:'', seasonArticleUrl:'', forumSeasonUrl:'', forumCategoryUrl:''};
   if (Array.isArray(htmlOrPosts)) {
     for (const post of htmlOrPosts) {
       const link = String(post?.link || '');
@@ -692,20 +712,49 @@ export function discoverOfficialLmuLinks(htmlOrPosts) {
     return links;
   }
   const html = String(htmlOrPosts || '');
-  const anchors = [...html.matchAll(/<a\b[^>]*href=["'](https:\/\/(?:lemansultimate\.com|community\.lemansultimate\.com)\/[^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)];
-  for (const [, href, inner] of anchors) {
+  const anchors = [...html.matchAll(/<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)];
+  let bestSeasonNum = -1;
+  let fallbackForumSeason = '';
+  for (const [, rawHref, inner] of anchors) {
+    if (!rawHref || rawHref.startsWith('#') || rawHref.startsWith('javascript:')) continue;
+    let resolved;
+    try {
+      resolved = new URL(rawHref.replace(/&amp;/g, '&'), baseUrl);
+    } catch {
+      continue;
+    }
+    if (resolved.protocol !== 'https:' || !['lemansultimate.com', 'community.lemansultimate.com'].includes(resolved.hostname)) continue;
+    const href = resolved.toString();
     const label = normalize(stripTags(inner));
     const urlNorm = href.toLowerCase();
-    if (!links.specialCalendarUrl && (urlNorm.includes('special-events-calendar') || /special\s+events?\s+calendar/.test(label)) && urlNorm.startsWith('https://lemansultimate.com/')) {
-      links.specialCalendarUrl = href;
+    if (resolved.hostname === 'lemansultimate.com') {
+      if (!links.specialCalendarUrl && (urlNorm.includes('special-events-calendar') || /special\s+events?\s+calendar/.test(label))) {
+        links.specialCalendarUrl = href;
+      }
+      if (!links.seasonArticleUrl && (urlNorm.includes('online-championships') || /season\s+\d+\s+online\s+championships/.test(label))) {
+        links.seasonArticleUrl = href;
+      }
+      continue;
     }
-    if (!links.seasonArticleUrl && (urlNorm.includes('online-championships') || /season\s+\d+\s+online\s+championships/.test(label)) && urlNorm.startsWith('https://lemansultimate.com/')) {
-      links.seasonArticleUrl = href;
+    // community.lemansultimate.com (XenForo forum root, category listing, or direct thread link)
+    if (!links.forumCategoryUrl && /\/index\.php\?forums\/online-discussion\.\d+\/?$/i.test(resolved.pathname + resolved.search)) {
+      links.forumCategoryUrl = href;
     }
-    if (!links.forumSeasonUrl && urlNorm.startsWith('https://community.lemansultimate.com/index.php?threads/') && urlNorm.includes('online-championships')) {
-      links.forumSeasonUrl = href;
+    if (/\/index\.php\?threads\//i.test(resolved.pathname + resolved.search)) {
+      const canonical = href.replace(/\/(?:latest|unread|post-\d+|page-\d+)\/?$/i, '/');
+      const canonicalNorm = canonical.toLowerCase();
+      const seasonFromUrl = canonicalNorm.match(/online-championships[^/]*season-(\d+)/i)?.[1];
+      const seasonFromLabel = label.match(/(?:le\s+mans\s+ultimate\s+)?online\s+championships[^a-z0-9]*season\s+(\d+)/i)?.[1];
+      const seasonNum = Number(seasonFromUrl || seasonFromLabel || 0);
+      if (seasonNum > bestSeasonNum && (canonicalNorm.includes('online-championships') || /online\s+championships/.test(label))) {
+        bestSeasonNum = seasonNum;
+        links.forumSeasonUrl = canonical;
+      } else if (!fallbackForumSeason && canonicalNorm.includes('le-mans-ultimate-online-championships')) {
+        fallbackForumSeason = canonical;
+      }
     }
   }
+  if (!links.forumSeasonUrl && fallbackForumSeason) links.forumSeasonUrl = fallbackForumSeason;
   return links;
 }
 
