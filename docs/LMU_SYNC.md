@@ -10,7 +10,7 @@ La synchronisation LMU est **entièrement manuelle** (un gestionnaire de platefo
 2. **Fil officiel des Championnats de saison** (`community.lemansultimate.com`, lien auto-détecté ou saisi manuellement dans la configuration LMU) :
    - Importe chaque manche du **Championnat Équipe (`TEAM CHAMPIONSHIP`)** dans le calendrier LMU (`event_type = 'lmu'`, `driver_change_required = 1`, durées, catégories, pneus par durée, limites de piste et créneaux UTC exacts).
    - Extrait les **Championnats Online Solo** uniquement pour la page d’information `Courses de la semaine Solo` (jamais dans le calendrier `events`).
-3. **Salon Discord suivi** (ID numérique configuré côté plateforme, lu au clic par le bot via `GET /channels/{id}/messages?limit=15`) :
+3. **Salon Discord suivi** (ID numérique configuré côté plateforme, lu au clic par le bot via `GET /channels/{id}/messages?limit=50`, y compris les messages transférés `message_snapshots` et embeds) :
    - Importe les **Special Events (Team)** dans le calendrier LMU avec les créneaux UTC exacts, la taille de grille, les pneus et la météo ; remplace sans doublon l’événement éventuellement pré-créé depuis `lemansultimate.com`.
    - Alimente la page **Courses de la semaine Solo** avec les **Daily** (Bronze / Silver / Gold) et les **Weekly Races (Solo)**.
    - Prérequis côté portail développeur Discord : l’option **Message Content Intent** doit être activée sur le bot pour lire le texte des messages suivis. En cas d’absence, le suivi affiche un diagnostic explicite.
