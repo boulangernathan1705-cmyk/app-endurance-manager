@@ -89,9 +89,16 @@ export function revealCreatedEvent(event){
   if(wanted==='month'){setHomeView('month');const month=parisMonth(date),setting=state.eventTdz?state.tdzSeason:null,current=seasonMonths(setting,parisMonth()),target=seasonMonths(setting,month);const index=value=>{const [year,m]=value.split('-').map(Number);return year*12+m;};state.calendarShift=(index(target[0])-index(current[0]))/current.length;state.calendarMonth=month;state.calendarDay=start?.date||null;}
 }
 export function homeViewSwitch(){
-  const view=homeView(),showPreview=view==='month'&&monthPreviewAvailable(),active=monthPreviewActive()?'month-v4':view;
-  const tabs=[['week','Semaine'],['month','Mois'],...(showPreview?[['month-v4','Mois V4']]:[]),['list','Liste']];
-  return '<div class="cal-view'+(showPreview?' has-month-preview':'')+'" role="group" aria-label="Affichage">'+tabs.map(([k,label])=>button('tdz-home-view',label,'data-view="'+k+'" aria-pressed="'+(active===k)+'"','event-filter-button')).join('')+'</div>';
+  const active=monthPreviewActive()?'month-v4':homeView();
+  const tabs=[['week','Semaine'],['month','Mois'],['list','Liste']];
+  return '<div class="cal-view" role="group" aria-label="Affichage">'+tabs.map(([k,label])=>button('tdz-home-view',label,'data-view="'+k+'" aria-pressed="'+(active===k)+'"','event-filter-button')).join('')+'</div>';
+}
+// Keep the compact main toolbar entirely unchanged: the experimental toggle
+// has its own row by the month, not a fourth tab fighting with month navigation.
+export function monthPreviewSwitch(){
+  if(!monthPreviewAvailable()||homeView()!=='month')return '';
+  const active=monthPreviewActive();
+  return '<div class="cal-preview-switch">'+button('tdz-home-view','Mois V4','data-view="'+(active?'month':'month-v4')+'" aria-pressed="'+active+'"','event-filter-button')+'</div>';
 }
 export function selectHomeFilter(k){
   const p=homePrefs(),chosen=new Set(p.filters);

@@ -353,6 +353,7 @@ main:not(.charte):has(.cal){max-width:2400px}
 
 /* Temporary dev-only Mois V4. The full grid stays intact; the existing shared
    day panel is placed below the last week when there is no side column. */
+.cal-preview-switch{display:flex;justify-content:flex-end;align-items:center;margin-block:var(--em-space-2)}
 .cal.cal-v4 .cal-v4-card{display:flex;flex-direction:column;align-items:stretch;gap:0;padding:0;min-height:0}
 .cal.cal-v4 .cal-v4-art{height:42px}
 .cal.cal-v4 .cal-v4-feature .cal-v4-art{height:clamp(64px,6vw,92px)}
@@ -379,11 +380,8 @@ main:not(.charte):has(.cal){max-width:2400px}
   .cal.cal-v4 .cal-v4-mobile-card .cal-mobile-foot{display:flex;flex-wrap:wrap;justify-content:center;gap:1px 2px;line-height:1.1}
   .cal.cal-v4 .cal-v4-mobile-card .cal-mobile-foot b{font-size:12px;white-space:nowrap;line-height:1.1}
   .cal.cal-v4 .cal-v4-mobile-cats{max-width:100%;font-size:9px;color:var(--em-muted);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  html[data-game] #app .page-head:has(> .cal-view.has-month-preview) > .cal-view.has-month-preview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));min-width:0;max-width:100%;width:100%;box-sizing:border-box}
-  html[data-game] #app .page-head:has(> .cal-view.has-month-preview) > .cal-view.has-month-preview .event-filter-button{min-width:0;white-space:normal;overflow-wrap:anywhere}
 }
 @media(max-width:390px){
-  html[data-game] #app .page-head:has(> .cal-view.has-month-preview) > .cal-view.has-month-preview{grid-template-columns:repeat(2,minmax(0,1fr))}
   .cal.cal-v4 .cal-main .cal-day{padding-inline:1px}
   .cal.cal-v4 .cal-v4-mobile-title{font-size:10.5px}
 }

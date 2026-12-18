@@ -347,6 +347,9 @@ for(const canCreate of [false,true])test(`compact calendar toolbar with creation
       const tabs=head.locator('.cal-view'),period=head.locator(view==='Mois'?'.cal-tabs':'.week-nav'),create=head.locator('.home-create');
       await expect(tabs).toBeVisible();await expect(period).toBeVisible();
       await expect(tabs.locator('button')).toHaveText(['Semaine','Mois','Liste']);
+      const preview=page.getByRole('button',{name:'Mois V4',exact:true});
+      await expect(preview).toHaveCount(view==='Mois'?1:0);
+      if(view==='Mois')await expect(preview).toBeVisible();
       expect(await tabs.locator('button').evaluateAll(buttons=>buttons.every(b=>b.scrollWidth<=b.clientWidth+1))).toBe(true);
       await expect(create).toHaveCount(canCreate?1:0);
       const a=await tabs.boundingBox(),b=await period.boundingBox();
@@ -367,6 +370,17 @@ for(const canCreate of [false,true])test(`compact calendar toolbar with creation
         const previous=await selected.getAttribute('data-month');
         await head.getByRole('button',{name:'Mois suivant',exact:true}).click();
         await expect(selected).not.toHaveAttribute('data-month',previous);
+        const month=await selected.getAttribute('data-month');
+        await preview.click();
+        await expect(preview).toHaveAttribute('aria-pressed','true');
+        await expect(tabs.locator('button')).toHaveText(['Semaine','Mois','Liste']);
+        const previewTabs=await tabs.boundingBox(),previewPeriod=await period.boundingBox();
+        expect(Math.abs(previewTabs.y+previewTabs.height/2-previewPeriod.y-previewPeriod.height/2)).toBeLessThan(3);
+        expect(previewTabs.x+previewTabs.width).toBeLessThanOrEqual(previewPeriod.x+1);
+        expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+        await preview.click();
+        await expect(preview).toHaveAttribute('aria-pressed','false');
+        await expect(selected).toHaveAttribute('data-month',month);
       }
     }
   }
