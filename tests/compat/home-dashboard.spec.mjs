@@ -283,7 +283,14 @@ test('multi-community FMT view separates official iRacing solo from TDZ events, 
  // TDZ event viewed on FMT keeps its OPEN logo, links to TDZ Twitch, and renders a real pill on uncatalogued category FF1600.
  const tdzCard=page.locator('.week-block',{hasText:'OPEN iRACING'});
  await expect(tdzCard.locator('img.event-access-logo')).toHaveAttribute('src',/open-iracing\.png$/);
- await expect(tdzCard.locator('[data-stream-url="https://www.twitch.tv/tdz_live"]')).toContainText('Twitch');
+ await expect(tdzCard.locator('[data-stream-url="https://www.twitch.tv/tdz_live"]')).toHaveAttribute('aria-label','Ouvrir Twitch');
+ for(const card of [tdzCard,page.locator('.week-block',{hasText:'THE Production Car Challenge @ViR'})]){
+   const live=card.locator('.calendar-stream-line');
+   await expect(live.locator('.calendar-platform-link svg')).toBeVisible();
+   await expect(live).not.toContainText(/Twitch|Stream/);
+   expect(await live.locator('.week-plan-time b').evaluate(el=>getComputedStyle(el).color)).toBe(await live.locator('.calendar-platform-link').evaluate(el=>getComputedStyle(el).color));
+   expect(await live.locator('.week-plan-time b').evaluate(el=>{const probe=document.createElement('span');probe.style.color='var(--em-kind-stream)';el.append(probe);const color=getComputedStyle(probe).color;probe.remove();return getComputedStyle(el).color===color;})).toBe(true);
+ }
  const ffBadge=tdzCard.locator('.event-category-badge',{hasText:'FF1600'});
  expect(await ffBadge.evaluate(el=>getComputedStyle(el).borderTopWidth)).toBe('1px');
  // Official endurance streamed by TDZ keeps its Twitch link on FMT.
