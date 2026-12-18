@@ -15,7 +15,7 @@ export async function confirmMakeOfficial(event){
   const check=await api(`/api/races/${event.id}/official`);
   const {match,diffs=[],blocked=''}=check||{};
   const merge=match?.source==='site';
-  const source=merge?'l’officielle déjà sur le site':'le calendrier iRacing';
+  const source=merge?'l’officielle déjà sur le site':match?.source==='lmu'?'le calendrier LMU':'le calendrier iRacing';
   const diffRow=diff=>merge
     ?`<div class="official-check-row is-diff"><span>${esc(LABELS[diff.field]||diff.field)}</span><span><s>${esc(shown(diff.field,diff.current))}</s> → <strong>${esc(shown(diff.field,diff.expected))}</strong></span></div>`
     :`<label class="official-check-row is-diff"><input type="checkbox" name="apply" value="${esc(diff.field)}" checked><span>${esc(LABELS[diff.field]||diff.field)}</span><span><s>${esc(shown(diff.field,diff.current))}</s> → <strong>${esc(shown(diff.field,diff.expected))}</strong></span></label>`;

@@ -21,6 +21,7 @@ import {
   LMU_IMPORT_AUTHOR
 } from '../server/lmu-sync.mjs';
 import {mainNavigation} from '../front/main-navigation.mjs';
+import {officialMatch, makeOfficial} from '../server/official-match.mjs';
 
 const MIGRATIONS = readdirSync(new URL('../migrations/', import.meta.url)).filter(n => n.endsWith('.sql')).sort();
 const NOW = Date.parse('2026-12-16T10:00:00Z');
@@ -181,7 +182,9 @@ test('Discord weekly parser separates Team Special Events from Daily and Weekly 
   assert.equal(glen.input.schedulePending, false);
   assert.equal(glen.input.details.grid, 54);
   assert.equal(glen.input.details.tyres, 20);
-  assert.equal(glen.input.details.weather, 'dry');
+  assert.equal(glen.input.details.fairShare, true);
+  assert.equal(glen.input.details.trackLimits, 'normal');
+  assert.deepEqual(glen.input.details.weatherSlots, ['clear', 'clear', 'clear', 'clear', 'clear']);
   assert.match(glen.input.details.weatherNote, /26–29 °C/);
 
   const dec22 = parseDiscordWeeklyMessage(DISCORD_DEC_22, {publishedAt:NOW, messageId:'m22'});
@@ -301,7 +304,7 @@ test('end-to-end D1 sync imports ONLY team endurances into events, populates wee
   assert.equal(DB.db.prepare('SELECT duration_minutes FROM events WHERE id=?').get(glen.id).duration_minutes, 360);
   const sup = await lmuSupervision(env);
   assert.equal(sup.conflicts.length, 1);
-  assert.equal(sup.conflicts[0].canApply, false);
+  assert.equal(sup.conflicts[0].canApply, true);
 
   // Keeping current values closes the conflict without touching registrations.
   await resolveLmuConflict(env, sup.conflicts[0].source_key, sup.conflicts[0].updated_at, 'keep');
@@ -488,6 +491,115 @@ test('Permanent community.lemansultimate.com forum URL auto-discovers online-dis
   assert.equal(soloPayload.season.teamChampionships[0].rounds.length, 4);
   assert.ok(soloPayload.season.teamChampionships[0].rounds.every(r => typeof r.eventId === 'string' && r.eventId.length > 10));
 });
+
+test('Manual 5-slot weather edits survive subsequent LMU syncs and occupied lookalike events merge with zero registration or crew loss', async () => {
+  const DB = new D1();
+  const env = {DB};
+  const commId = 'e0a1c0de-0000-4000-8000-000000000001';
+  const manualDepId = 'dep-manual-1';
+  const manualStartMs = Date.parse('2026-12-19T12:15:00Z'); // 15 min off official 12:00 UTC start
+  const customWeather = ['clear', 'lightClouds', 'overcastRain', 'overcastRain', 'clear'];
+
+  // Nathan created the official Watkins Glen endurance manually with a wrong duration (4h instead of 6h),
+  // a 15-min shifted start, and his own 5 in-game weather slots — plus 1 registered pilot in a crew.
+  DB.db.prepare(`INSERT INTO events(id, community_id, name, format, sim, details, access, capacity, rounds, duration_hours, duration_minutes, event_type, circuit, schedule_pending, driver_change_required, categories, departures, created_by, created_at)
+    VALUES('ev-manual-glen','official','6h Watkins Glen (manuel)','endurance',NULL,?,'open',NULL,'[]',4,240,'special','watkins-glen',0,1,?,?, 'u1', 1)`)
+    .run(
+      JSON.stringify({weatherSlots:customWeather}),
+      JSON.stringify(['Hypercar', 'GT3']),
+      JSON.stringify([{id:manualDepId, date:'2026-12-19', time:'13:15', startsAt:manualStartMs}])
+    );
+  DB.db.prepare("INSERT INTO users(id,name,created_at) VALUES('u1','Nathan',0)").run();
+  DB.db.prepare('INSERT INTO participants(id,name,user_id,created_by,created_at,community_id) VALUES(\'p1\',\'Nathan\',\'u1\',\'u1\',0,?)').run(commId);
+  DB.db.prepare(`INSERT INTO registrations(id,event_id,departure_id,user_id,owner_user_id,name,name_key,category,car,car_preferences,car_any,status,created_at,participant_id,community_id)
+    VALUES('reg-glen','ev-manual-glen',?,'u1','u1','Nathan','nathan','GT3','Porsche','[]',1,'whole',1,'p1',?)`).run(manualDepId, commId);
+  DB.db.prepare(`INSERT INTO crews(id,event_id,departure_id,name,category,car,created_at,community_id)
+    VALUES('crew-glen','ev-manual-glen',?,'FMT #1','GT3','Porsche',1,?)`).run(manualDepId, commId);
+  DB.db.prepare("INSERT INTO crew_members(registration_id,crew_id) VALUES('reg-glen','crew-glen')").run();
+
+  // LMU sync runs with Discord official Watkins Glen (6h, 15 starts including 2026-12-19T12:00:00Z, 54 cars, 20 tyres).
+  const res = await importPastedLmu(env, DISCORD_DEC_15, {preview:false, timestamp:NOW});
+  assert.equal(res.created, 0); // ZERO duplicate created!
+  assert.equal(res.conflicts, 1);
+  assert.equal(DB.db.prepare('SELECT COUNT(*) AS n FROM events WHERE community_id=\'official\'').get().n, 1);
+
+  // Non-destructive details were completed (fairShare, trackLimits, grid, tyres) while Nathan's 5 custom weatherSlots were PRESERVED!
+  const beforeMerge = DB.db.prepare('SELECT name, duration_minutes, details FROM events WHERE id=\'ev-manual-glen\'').get();
+  assert.equal(beforeMerge.duration_minutes, 240); // Protected until manager confirms merge
+  const det = JSON.parse(beforeMerge.details);
+  assert.equal(det.fairShare, true);
+  assert.equal(det.trackLimits, 'normal');
+  assert.equal(det.grid, 54);
+  assert.equal(det.tyres, 20);
+  assert.deepEqual(det.weatherSlots, customWeather);
+
+  // Manager clicks « Fusionner et corriger (sans perdre les inscrits) ».
+  const sup = await lmuSupervision(env);
+  assert.equal(sup.conflicts.length, 1);
+  assert.equal(sup.conflicts[0].canApply, true);
+  const applied = await resolveLmuConflict(env, sup.conflicts[0].source_key, sup.conflicts[0].updated_at, 'apply');
+  assert.equal(applied.ok, true);
+  assert.equal(applied.remapped, true);
+
+  // Event now has the official 6h duration, official name, all 15 official starts, AND Nathan's custom weatherSlots intact!
+  const afterMerge = DB.db.prepare('SELECT name, duration_minutes, categories, details, departures FROM events WHERE id=\'ev-manual-glen\'').get();
+  assert.equal(afterMerge.name, '6 Hours of Watkins Glen');
+  assert.equal(afterMerge.duration_minutes, 360);
+  assert.deepEqual(JSON.parse(afterMerge.details).weatherSlots, customWeather);
+  const finalDeps = JSON.parse(afterMerge.departures);
+  assert.equal(finalDeps.length, 15);
+  const expectedClosest = finalDeps.find(d => d.startsAt === Date.parse('2026-12-19T12:00:00Z'));
+  assert.ok(expectedClosest);
+
+  // Pilot registration, crew, and crew membership survived intact and moved onto the closest official departure!
+  const reg = DB.db.prepare('SELECT departure_id, category FROM registrations WHERE id=\'reg-glen\'').get();
+  const crew = DB.db.prepare('SELECT departure_id, name FROM crews WHERE id=\'crew-glen\'').get();
+  const member = DB.db.prepare('SELECT crew_id FROM crew_members WHERE registration_id=\'reg-glen\'').get();
+  assert.equal(reg.departure_id, expectedClosest.id);
+  assert.equal(crew.departure_id, expectedClosest.id);
+  assert.equal(member.crew_id, 'crew-glen');
+
+  // Re-running LMU sync afterwards creates zero duplicates and keeps Nathan's 5 custom weatherSlots!
+  const replay = await importPastedLmu(env, DISCORD_DEC_15, {preview:false, timestamp:NOW + 60_000});
+  assert.equal(replay.created, 0);
+  assert.equal(replay.conflicts, 0);
+  assert.deepEqual(JSON.parse(DB.db.prepare('SELECT details FROM events WHERE id=\'ev-manual-glen\'').get().details).weatherSlots, customWeather);
+});
+
+test('officialMatch recognizes cached LMU official races and makeOfficial links them in lmu_imports', async () => {
+  const DB = new D1();
+  const env = {DB};
+  const commId = 'e0a1c0de-0000-4000-8000-000000000001';
+  // Populate cached LMU Special Events article in lmu_sync_sources (without creating the official event yet).
+  const parsed = parseSpecialEventsArticle(SPECIAL_CALENDAR_HTML, {publishedAt:NOW});
+  DB.db.prepare('INSERT INTO lmu_sync_sources(name, payload, etag, saved_at) VALUES(?,?,?,?)')
+    .run('special-calendar', JSON.stringify({__lmuSourceUrl:'https://lemansultimate.com/special/', data:parsed}), null, NOW);
+
+  // Community creates its own Watkins Glen endurance (with wrong duration 240 min instead of 360 min).
+  DB.db.prepare(`INSERT INTO events(id, community_id, name, format, sim, details, access, capacity, rounds, duration_hours, duration_minutes, event_type, circuit, schedule_pending, driver_change_required, categories, departures, created_by, created_at)
+    VALUES('ev-comm-glen',?,'Watkins Glen FMT','endurance',NULL,'{}','open',NULL,'[]',4,240,'special','watkins-glen',0,1,?,?, 'u1', 1)`)
+    .run(
+      commId,
+      JSON.stringify(['Hypercar', 'LMP2 WEC', 'GT3']),
+      JSON.stringify([{id:'d1', date:'2026-12-19', time:'14:00', startsAt:Date.parse('2026-12-19T13:00:00Z')}])
+    );
+
+  const row = DB.db.prepare("SELECT * FROM events WHERE id='ev-comm-glen'").get();
+  const match = await officialMatch(env, row, NOW);
+  assert.ok(match);
+  assert.equal(match.source, 'lmu');
+  assert.equal(match.durationMinutes, 360);
+
+  // Manager promotes it to official and applies the official duration & name.
+  const promoted = await makeOfficial(env, row, {version:row.version, apply:['name', 'durationMinutes']});
+  assert.equal(promoted.ok, true);
+  assert.equal(promoted.durationMinutes, 360);
+
+  // It is now linked in lmu_imports so a subsequent LMU sync does NOT duplicate it!
+  const linked = DB.db.prepare("SELECT event_id FROM lmu_imports WHERE community_id='official' AND event_id='ev-comm-glen'").get();
+  assert.ok(linked);
+});
+
 
 
 

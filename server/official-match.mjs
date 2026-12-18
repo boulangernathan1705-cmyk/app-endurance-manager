@@ -11,8 +11,10 @@ const minutesOf = row => Number(row.duration_minutes) || Number(row.duration_hou
 const asRace = row => ({id:row.id, name:row.name, circuit:row.circuit || '', eventType:row.event_type || '', schedulePending:Boolean(row.schedule_pending),
   departures:JSON.parse(row.departures || '[]'), durationMinutes:minutesOf(row), createdBy:row.created_by});
 
+const LMU_IMPORT_AUTHOR = 'system:lmu';
+
 // The official race it looks like: one already on the site (imported or made by a manager), else an iRacing special
-// event of the saved calendar (the hourly import may not have created it yet). Null when none.
+// event of the saved calendar, or a cached LMU official team endurance. Null when none.
 export async function officialMatch(env, row, at = Date.now()) {
   if (!row || row.community_id === OFFICIAL || (row.format || 'endurance') === 'solo') return null;
   const race = asRace(row);
@@ -22,8 +24,28 @@ export async function officialMatch(env, row, at = Date.now()) {
   const found = rows.map(asRace).find(official => sameRace(race, official));
   if (found) return {source:'site', eventId:found.id, name:found.name, circuit:found.circuit, durationMinutes:found.durationMinutes || null,
     starts:found.departures.filter(departure => !departure.tbd && departure.startsAt).map(departure => Number(departure.startsAt)).sort((a, b) => a - b).slice(0, 8),
-    imported:found.createdBy === IMPORT_AUTHOR};
-  if (!race.circuit.startsWith('iracing-')) return null;
+    imported:found.createdBy === IMPORT_AUTHOR || found.createdBy === LMU_IMPORT_AUTHOR};
+  if (!race.circuit.startsWith('iracing-')) {
+    const lmuSources = (await env.DB.prepare("SELECT payload FROM lmu_sync_sources WHERE name IN ('special-calendar','season-thread','season-forum','season-championships','season-paste') ORDER BY saved_at DESC LIMIT 8").all()).results || [];
+    for (const src of lmuSources) {
+      let decoded;
+      try {
+        const parsed = JSON.parse(src.payload || '{}');
+        decoded = parsed && typeof parsed === 'object' && 'data' in parsed ? parsed.data : parsed;
+      } catch { continue; }
+      const plans = [...(decoded?.events || []), ...(decoded?.teamEvents || [])];
+      for (const plan of plans) {
+        if (!plan?.input?.circuit || plan.input.circuit !== race.circuit) continue;
+        const official = {circuit:plan.input.circuit, eventType:plan.input.eventType || 'special', schedulePending:Boolean(plan.input.schedulePending), departures:plan.input.departures || []};
+        if (sameRace(race, official)) {
+          const starts = official.departures.filter(d => !d.tbd && d.startsAt).map(d => Number(d.startsAt)).sort((a, b) => a - b);
+          return {source:'lmu', name:plan.input.name, circuit:plan.input.circuit, durationMinutes:plan.input.durationMinutes || null,
+            starts:starts.slice(0, 8), dateStart:plan.weekStart || null, externalId:plan.externalId, identity:plan.identity || plan.externalId, metadata:plan.metadata || {}};
+        }
+      }
+    }
+    return null;
+  }
   const seasons = (await env.DB.prepare(`SELECT name,payload FROM iracing_sync_sources WHERE name IN (
     'season:' || (SELECT json_extract(payload,'$.current') FROM iracing_sync_sources WHERE name='manifest'),
     'season:' || (SELECT json_extract(payload,'$.next') FROM iracing_sync_sources WHERE name='manifest'),
@@ -162,8 +184,9 @@ export async function makeOfficial(env, row, {version, apply = []} = {}) {
   const name = String(value('name') ?? row.name).slice(0, 100);
   const minutes = Number(value('durationMinutes') ?? minutesOf(row));
   const isOfficial = 'EXISTS (SELECT 1 FROM events WHERE id=? AND community_id=?)';
+  const author = match?.source === 'lmu' ? LMU_IMPORT_AUTHOR : match ? IMPORT_AUTHOR : row.created_by;
   const statements = [env.DB.prepare('UPDATE events SET community_id=?,name=?,duration_minutes=?,duration_hours=?,created_by=?,version=version+1 WHERE id=? AND community_id=? AND version=?')
-    .bind(OFFICIAL, name, minutes, Math.max(1, Math.ceil(minutes / 60)), match ? IMPORT_AUTHOR : row.created_by, row.id, row.community_id, row.version)];
+    .bind(OFFICIAL, name, minutes, Math.max(1, Math.ceil(minutes / 60)), author, row.id, row.community_id, row.version)];
   if (match?.source === 'iracing') {
     // A row may already exist (an imported copy deleted by a manager is remembered): it now points to this race.
     statements.push(
@@ -172,6 +195,13 @@ export async function makeOfficial(env, row, {version, apply = []} = {}) {
       env.DB.prepare(`INSERT INTO iracing_imports(community_id,external_id,event_id,created_at,source_identity,source_metadata) SELECT ?,?,?,?,?,?
         WHERE NOT EXISTS (SELECT 1 FROM iracing_imports WHERE community_id=? AND (external_id=? OR source_identity=?)) AND ${isOfficial}`)
         .bind(OFFICIAL, match.externalId, row.id, now(), match.identity, JSON.stringify(match.metadata || {}), OFFICIAL, match.externalId, match.identity, row.id, OFFICIAL));
+  } else if (match?.source === 'lmu') {
+    statements.push(
+      env.DB.prepare(`UPDATE lmu_imports SET event_id=? WHERE community_id=? AND (external_id=? OR source_identity=?) AND ${isOfficial}`)
+        .bind(row.id, OFFICIAL, match.externalId, match.identity, row.id, OFFICIAL),
+      env.DB.prepare(`INSERT INTO lmu_imports(community_id,external_id,event_id,source_identity,source_metadata) SELECT ?,?,?,?,?
+        WHERE NOT EXISTS (SELECT 1 FROM lmu_imports WHERE community_id=? AND (external_id=? OR source_identity=?)) AND ${isOfficial}`)
+        .bind(OFFICIAL, match.externalId, row.id, match.identity, JSON.stringify(match.metadata || {}), OFFICIAL, match.externalId, match.identity, row.id, OFFICIAL));
   }
   const [updated] = await env.DB.batch(statements);
   if (!updated.meta.changes) fail(409, 'Cet événement a changé. Actualise avant de réessayer.');

@@ -45,6 +45,7 @@ export const LMU_PANEL = `<section class="settings-card"><h2>Synchronisation Le 
 
 function conflictMarkup(item) {
   const entries = item.details.fields || [{reason:item.details.reason, previous:item.details.previous, incoming:item.details.incoming}];
+  const occupied = Boolean(item.registrations || item.crews);
   const changes = entries.map(entry => `<li><strong>${esc(fieldLabels[entry.field] || reasonLabels[entry.reason] || 'Vérification')}</strong>
     ${entry.field ? ` · ${esc(reasonLabels[entry.reason] || entry.reason)}` : ''}
     <dl>${entry.local !== undefined ? `<dt>Sur le site</dt><dd>${esc(formatValue(entry.field, entry.local))}</dd>` : ''}
@@ -52,10 +53,12 @@ function conflictMarkup(item) {
     <dt>Officiel</dt><dd>${esc(formatValue(entry.field, entry.incoming))}</dd></dl>
   </li>`).join('');
   return `<details class="discord-diagnostic"><summary>${esc(item.name)} · ${item.registrations} inscription(s) · ${item.crews} équipage(s)</summary>
-    <ul class="members-help">${changes}</ul><div class="setup-actions">
+    <ul class="members-help">${changes}</ul>
+    ${occupied && item.canApply ? '<p class="members-help">La fusion corrige les infos officielles sans supprimer la course : chaque inscrit et équipage reste conservé et est replacé sur le départ officiel le plus proche.</p>' : ''}
+    <div class="setup-actions">
     ${item.event_id ? `<a class="secondary-button" href="/lmu/#event=${encodeURIComponent(item.event_id)}">Ouvrir la course</a>` : ''}
     ${item.canApply ? `<button type="button" class="primary-button" data-lmu-control="resolve" data-decision="apply" data-key="${esc(item.source_key)}"
-      data-revision="${item.updated_at}">Appliquer les valeurs officielles</button>` : ''}
+      data-revision="${item.updated_at}">${occupied ? 'Fusionner et corriger (sans perdre les inscrits)' : 'Appliquer les valeurs officielles'}</button>` : ''}
     <button type="button" class="secondary-button" data-lmu-control="resolve" data-decision="keep" data-key="${esc(item.source_key)}"
       data-revision="${item.updated_at}">${item.event_id ? 'Conserver les valeurs actuelles' : 'Clore le signalement'}</button>
     <button type="button" class="secondary-button" data-lmu-control="later">Décider plus tard</button></div>
