@@ -464,15 +464,15 @@ html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-
 html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card.is-endurance .calendar-card-type {flex:none;white-space:nowrap;overflow-wrap:normal;}
 html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card.is-endurance .calendar-card-top .community-tag {white-space:nowrap;}
 html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card.is-endurance .calendar-card-top .calendar-card-identity {column-gap:3px;}
-html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card.is-endurance .week-plan-row.has-platform-mark {
+html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card .week-plan-row.is-stream {
   display:flex;flex-wrap:wrap;align-items:center;gap:3px 4px;
 }
-html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card.is-endurance .calendar-platform-link {
+html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card .calendar-platform-link {
   display:inline-flex;align-items:center;justify-content:center;flex:none;
   width:18px;height:18px;text-decoration:none;
 }
-html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card.is-endurance .calendar-platform-link svg {display:block;width:100%;height:100%;}
-html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card.is-endurance .calendar-platform-link:focus-visible {outline:2px solid currentColor;outline-offset:1px;}
+html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card .calendar-platform-link svg {display:block;width:100%;height:100%;}
+html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card .calendar-platform-link:focus-visible {outline:2px solid currentColor;outline-offset:1px;}
 @container(max-width:350px) {
 html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card.is-endurance .calendar-race-line:has(.calendar-time-wide > .week-plan-row:nth-child(4)) {
   display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;
@@ -502,7 +502,7 @@ html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-
     font-size:clamp(11px,5cqi,12px);
   }
   html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card.is-endurance .calendar-race-label {font-size:11px;}
-  html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card.is-endurance .calendar-platform-link {width:15px;height:15px;}
+  html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card .calendar-platform-link {width:15px;height:15px;}
 }
 @container(max-width:180px) {
   /* A very narrow card cannot always hold the full identity and duration.
@@ -511,4 +511,9 @@ html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-
   html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card.is-endurance .calendar-card-type {flex:0 1 auto;min-width:0;white-space:normal;}
   html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card.is-endurance .calendar-card-top .endurance-card-identity {white-space:normal;flex-wrap:wrap;}
   html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card.is-endurance .calendar-time-wide {column-gap:2px;}
+}
+
+/* Same violet text and platform mark on every calendar live, independent of simulator. */
+html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card .calendar-stream-line :is(.week-plan-row.is-stream,.week-plan-time,.week-plan-time b,.calendar-platform-link) {
+  color:var(--em-kind-stream);
 }
