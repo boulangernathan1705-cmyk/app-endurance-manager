@@ -217,7 +217,7 @@ test('admin can remove public and legacy anonymous comments without exposing ano
  db.prepare('INSERT INTO event_review_eligible(event_id,community_id,user_id) VALUES(?,?,?)').run('moderation',C1,ALICE);
  db.prepare('INSERT INTO event_reviews(event_id,community_id,user_id,rating,comment,created_at,updated_at,public,review_key) VALUES(?,?,?,?,?,?,?,?,?)').run('moderation',C1,ALICE,4.5,'Legacy private',T,T,0,'legacy-private');
  db.prepare('INSERT INTO event_feedback_messages(event_id,community_id,id,user_id,comment,public,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)').run('moderation',C1,'course:legacy-private',ALICE,'Legacy private',0,T,T);
- const hidden=path+'/messages/course:legacy-private';
+ const hidden=path+'/messages/'+encodeURIComponent('course:legacy-private');
  assert.equal((await call(DEV,BOB,adminPath)).status,403);
  const listed=(await call(DEV,ADMIN,adminPath)).data.reviews;
  assert.equal(listed.find(r=>r.key==='course:legacy-private').author,'Membre anonyme');
