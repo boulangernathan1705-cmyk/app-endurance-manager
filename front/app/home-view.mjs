@@ -22,8 +22,8 @@ import {isGrindfest,streamersOf} from '../../shared/grindfest.mjs';
 import {streamerLogo} from './grindfest.mjs';
 import {isStream,streamDetails,streamPlatform} from '../../shared/stream.mjs';
 import {streamedStarts,mergedStream} from './solo.mjs';
-import {calendarEventsWithStreams,departureCalendarStreams} from '../calendar-streams.mjs';
-import {otherEndurances,renderWeek,configureTdzViews,weekStarts,block,pendingCalendarCard,fitCalendarCards,soonOf,homeSideBox,weekQuietBanner} from './week-view.mjs';
+import {calendarEventsWithStreams} from '../calendar-streams.mjs';
+import {otherEndurances,renderWeek,configureTdzViews,weekStarts,block,kindOf,pendingCalendarCard,fitCalendarCards,soonOf,homeSideBox,weekQuietBanner} from './week-view.mjs';
 import {isSolo,isOfficialSolo,streamPanel,eventAccessLogo,accessBadge,soloCardMeta,soloCardInfo,streamTimes,soloFill,ANY_CATEGORY} from './solo.mjs';
 
 const dayKeyFormatter=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -248,6 +248,13 @@ function withStreamedEndurances(events,{upcoming=false}={}){
   return [...events.filter(event=>!mergedStream(event,starts)),...shown.map(({event,departure,reg})=>({...event,departures:[departure],streamedBy:reg}))];
 }
 // The month view (season-calendar.mjs). Past events of the season come from the archive, loaded once.
+function monthCardRenderers(){
+  const now=Date.now();
+  return {
+    renderEntry:item=>afterRaceCard(item.event,block({...item,kind:kindOf(item.event),pending:item.starts.every(start=>start.departure.hideClock===true)},now,{rich:true,selectedDeparture:true}),{departures:item.departures,now}),
+    renderPending:event=>pendingCalendarCard(event,now,{rich:true})
+  };
+}
 function renderSeasonCalendar(formatEvents,raceFilter,filtered,message,solo){
   if(!state.archiveLoaded&&!state.archiveLoading){state.archiveLoading=true;loadArchive().then(()=>{state.archiveLoading=false;if(state.page==='home')renderHome();}).catch(()=>{state.archiveLoading=false;});}
   const options={communityId:state.community?.id};
@@ -264,7 +271,7 @@ function renderSeasonCalendar(formatEvents,raceFilter,filtered,message,solo){
     kinds=[['all','Tout'],['event','Events'],['stream','📺 Streams']].map(([key,label])=>button('cal-kind',label,`data-kind="${key}" aria-pressed="${!mine&&kind===key}"`,'event-filter-button')).join('');
   }
   const filters=`<div class="event-filter" role="group" aria-label="Filtrer les événements">${kinds}${button('cal-mine',solo?'Mes courses':'Mes inscriptions',`aria-pressed="${mine}"`,'event-filter-button')}${filterButton(filtered)}</div>`;
-  const calendar=seasonCalendar(shown,{mineOnly:mine,canEdit:Boolean(season)&&can('create_race'),setting:season});
+  const calendar=seasonCalendar(shown,{...monthCardRenderers(),mineOnly:mine,canEdit:Boolean(season)&&can('create_race'),setting:season});
   commitStaticHtml(app,`<div class="page-head cal-head"><h1 class="page-title">${solo?esc(state.soloLabel).toUpperCase():'ENDURANCE'}</h1>${viewSwitch(solo)}${filters}${calendar.head}${createMenu(solo)}${helpContext(solo?'events-calendar':'calendar')}</div>${state.raceFilterOpen?filterPanel(formatEvents,raceFilter):''}${message?`<p class="creation-success" role="status">${esc(message)}</p>`:''}${calendar.body}${afterRaceBox()}`,renderScope());
   notifyRender();
   loadAfterRace(()=>{if(state.page==='home')renderHome();});
@@ -294,20 +301,13 @@ export function renderTdzCalendar(message=''){
   const notice=message?'<p class="creation-success" role="status">'+esc(message)+'</p>':'';
   const menu=homeCreateMenu();
   const bar=homeFilterBar(),advanced=homeAdvancedPanel();
-  const decorate=event=>{
-    if(isSolo(event)||!(event.departures||[]).length)return [event];
-    const streamed=event.departures.filter(d=>departureCalendarStreams(d).length);
-    const groups=new Map();
-    for(const d of event.departures){const key=d.date||String(d.startsAt);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(d);}
-    return [...groups.values()].map(departures=>{const streamedDeparture=departures.find(d=>streamed.includes(d));return {...event,departures,...(streamedDeparture?{streamedBy:departureCalendarStreams(streamedDeparture)[0],streamedDepartureId:streamedDeparture.id}:{})};});
-  };
   if(homeView()==='month'){
-    const calendar=seasonCalendar(visible.flatMap(decorate),{setting:seasonSetting,canEdit:state.eventTdz&&Boolean(state.tdzSeason)&&can('create_race'),compactHeader:true});
+    const calendar=seasonCalendar(visible,{...monthCardRenderers(),setting:seasonSetting,canEdit:state.eventTdz&&Boolean(state.tdzSeason)&&can('create_race'),compactHeader:true});
     commitStaticHtml(app,'<div class="page-head home-head cal-head">'+head+calendar.head+menu+helpContext('events-calendar')+'</div>'+bar+advanced+notice+calendar.body+afterRaceBox(),renderScope(),{regions:'.cal-day,.cal-side,.cal-tabs',shell:'.cal-grid',rebuildOnShellChange:true});
   }else{
     const all=calendarEventsWithStreams(races);
     const monday=weekStart(Date.now(),Number(state.weekOffset)||0);
-    const days=weekStarts(visible.filter(event=>!event.schedulePending).map(event=>({...event,archived:false,departures:event.departures.filter(d=>!d.tbd&&d.startsAt!=null)})),monday).filter(day=>day.items.length),now=Date.now(),today=parisDay(now);
+    const days=weekStarts(visible,monday).filter(day=>day.items.length),now=Date.now(),today=parisDay(now);
     const weekday=new Intl.DateTimeFormat('fr-FR',{timeZone:'UTC',weekday:'long'});
     const date=new Intl.DateTimeFormat('fr-FR',{timeZone:'UTC',day:'numeric',month:'long'});
     const formatDay=label=>date.format(label).replace(/^1 /,'1er ');
