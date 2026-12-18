@@ -429,14 +429,14 @@ for(const width of [1440,390])test(`shared endurance feedback appears on started
  await page.clock.setFixedTime(saturday);
  await page.getByRole('button',{name:'Liste',exact:true}).click();
  await checkView(page.locator('.tdz-agenda'),2);
- if(width>760){
-  await page.getByRole('button',{name:'Mois',exact:true}).click();
-  await page.locator('.cal-num[data-day="2030-11-03"]').click();
-  await expect(page.locator('.cal-side .cal-ev')).toHaveCount(1);
-  await expect(links(page.locator('.cal-side'))).toHaveCount(0);
-  await page.locator('.cal-num[data-day="2030-11-02"]').click();
-  await expect(links(page.locator('.cal-side'))).toHaveCount(1);
- }
+ await page.getByRole('button',{name:'Mois',exact:true}).click();
+ const monthDay=width>760?'.cal-num':'.cal-tap';
+ await page.locator(`${monthDay}[data-day="2030-11-03"]`).click();
+ await expect(page.locator('.cal-side .calendar-universal-card')).toHaveCount(1);
+ await expect(links(page.locator('.cal-side'))).toHaveCount(0);
+ await page.locator(`${monthDay}[data-day="2030-11-02"]`).click();
+ await expect(page.locator('.cal-side .calendar-universal-card')).toHaveCount(1);
+ await expect(links(page.locator('.cal-side'))).toHaveCount(1);
  await page.clock.setFixedTime(sunday);
  await page.getByRole('button',{name:'Semaine',exact:true}).click();
  await checkView(page.locator('.week-grid'),3);
