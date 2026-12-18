@@ -121,8 +121,9 @@ for(const width of [390,1440])test('direct review links hide the race banner at 
   await expect(page.locator('header.site-hero')).toBeVisible();
   await expect(page.locator('#app .review-page-head')).toHaveCount(0);
   expect(new URL(page.url()).hash).not.toContain('view=reviews');
-  // The race page shows one « Avis » button at the top, never the panel at the bottom.
+  // The race page keeps the summary link at the bottom, not the full discussion panel.
   await expect(page.locator('#app .event-review-panel')).toHaveCount(0);
+  await expect(page.locator('#app > [data-review-bar]:last-child')).toBeVisible();
   const link=page.locator('[data-review-bar] [data-review-link]');
   await expect(link).toContainText('Voir la discussion');
   await expect(page.locator('[data-review-bar] .review-social-score')).toContainText('4,5');
@@ -211,4 +212,48 @@ for(const width of [390,1440])test('one mark and independent discussion for a st
  await expect(panel.getByText('Deuxième commentaire',{exact:true})).toBeVisible();
  await expect(panel.locator('.review-composer-form textarea')).toHaveValue('Brouillon à conserver');
  expect(streamReads).toBe(0);
+});
+
+for(const width of [390,1440])test('review summary follows all event content at '+width+'px',async({page})=>{
+  const id='12345678-1234-4234-8234-123456789abc',start=Date.now()-60000;
+  const departure={id:'12345678-1234-4234-8234-123456789abd',date:new Date(start).toISOString().slice(0,10),time:'19:00',startsAt:start,availability:[],crews:[]};
+  const base={id,name:'Événement test',format:'endurance',eventType:'private',sim:'lmu',circuit:'spa',access:'open',durationHours:2,durationMinutes:120,categories:['GT3'],communityId:'alpha',details:{},departures:[departure]};
+  const round={circuit:'spa',durationMinutes:40,practice:5,qualifying:10,categories:['GT3']};
+  const variants=[
+    base,
+    {...base,sim:'iracing',circuit:'iracing-sebring'},
+    {...base,format:'solo',rounds:[round],details:{type:'OPEN'}},
+    {...base,format:'solo',rounds:[round],details:{type:'Gridfest',streamers:[{id:'one',name:'Alpha',capacity:15},{id:'two',name:'Bravo',capacity:15}]}},
+    {...base,format:'solo',sim:'stream',details:{streamTime:'19:00',streamerName:'Nathan',activity:'Discussion'}}
+  ];
+  await page.setViewportSize({width,height:844});
+  await page.route('**/api/**',route=>{
+    const path=new URL(route.request().url()).pathname;
+    let data={ok:true};
+    if(path==='/api/session')data={...session,soloRaces:true,eventTdz:true,grindfest:true};
+    else if(['/api/events','/api/races'].includes(path))data={events:[]};
+    else if(path==='/api/events/'+id+'/review')data={...voted,average:4.5,count:4};
+    else if(path.includes('notifications'))data={notifications:[],unread:0};
+    return route.fulfill({json:data});
+  });
+  await page.goto('/lmu/');
+  await page.waitForFunction(async()=>{const {state}=await import('/front/app/core.mjs');return Boolean(state.user)&&state.participantsLoaded;});
+  await page.waitForLoadState('networkidle');
+  for(const event of variants){
+    await page.evaluate(async event=>{
+      const {state}=await import('/front/app/core.mjs');
+      state.events=[event];state.currentEventId=event.id;state.eventLinkFocus=null;
+      const {renderEvent}=await import('/front/app/event-view.mjs');
+      renderEvent();
+    },event);
+    const bar=page.locator('#app > [data-review-bar]');
+    await expect(bar).toHaveCount(1);
+    await expect(bar).toBeVisible();
+    await expect(bar).toHaveCSS('display','flex');
+    expect(await bar.evaluate(el=>{
+      const siblings=[...el.parentElement.children];
+      return siblings.at(-1)===el && siblings.slice(0,-1).filter(node=>node.getClientRects().length).every(node=>node.getBoundingClientRect().bottom<=el.getBoundingClientRect().top+1);
+    })).toBe(true);
+    await expect(bar.locator('[data-review-link]')).toHaveAttribute('href', '#event='+id+'&view=reviews');
+  }
 });
