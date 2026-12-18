@@ -1,13 +1,13 @@
 import {test,expect} from '@playwright/test';
 // EVENT TDZ month (Nathan 2026-11-08): the endurance starts the community streams (« Je streame ce départ ») sit in the
-// calendar in violet with the stream's time and the streamer's crew; a stream announced during one of them is shown once;
+// calendar with their simulator, duration, and stream marker; a stream announced during one of them is shown once;
 // the other endurances stay in Endurance. Filters: Tout, Events, Streams, Mes courses.
 const pad=value=>String(value).padStart(2,'0');
 // Keep fixtures and browser on the same Paris month, even when CI crosses midnight.
 const now=new Date('2026-11-25T10:00:00Z'),next=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth()+1,1));
 const month=`${next.getUTCFullYear()}-${pad(next.getUTCMonth()+1)}`,season=`${now.getUTCFullYear()}-${pad(now.getUTCMonth()+1)}`;
 // Paris winter or summer time does not matter here: times are given as the site stores them.
-const at=(day,time)=>({date:`${month}-${pad(day)}`,time,startsAt:Date.parse(`${month}-${pad(day)}T${time}:00Z`)});
+const at=(day,time)=>({date:`${month}-${pad(day)}`,time,startsAt:Date.parse(`${month}-${pad(day)}T${time}:00+01:00`)});
 const reg=(id,name,more={})=>({id,name,status:'whole',category:'GT3',...more});
 const events=[
   {id:'open-1',name:'OPEN LMU Monza',format:'solo',sim:'lmu',access:'open',details:{type:'OPEN'},rounds:[{circuit:'monza'}],categories:[],version:1,absences:[],
@@ -17,8 +17,8 @@ const events=[
   {id:'safe-ace',name:'SAFE ACE',format:'solo',sim:'ace',access:'safe',details:{type:'SAFE'},categories:[],version:1,absences:[],
     departures:[{id:'ace1',...at(5,'21:00'),availability:[],crews:[]}]},
   {id:'endu-1',name:'Nurburgring Endurance Championship',format:'endurance',circuit:'spa',eventType:'lmu',official:true,categories:['GT3'],durationHours:4,durationMinutes:240,version:1,absences:[],
-    departures:[{id:'n1',...at(8,'14:00'),endsAt:at(8,'14:00').startsAt+4*3600000,availability:[reg('r1','La Praline',{streamTime:'13:30',streamEnd:'18:30'}),reg('r2','Paul')],
-      crews:[{id:'c1',name:'01',registrationIds:['r1','r2']}]}]},
+    departures:[{id:'n1',...at(8,'14:00'),endsAt:at(8,'14:00').startsAt+4*3600000,availability:[reg('r1','La Praline',{streamTime:'13:30',streamEnd:'18:30',streamUrl:'https://www.twitch.tv/tondeuz'}),reg('r2','Paul')],
+      crews:[{id:'c1',name:'01',registrationIds:['r1','r2']}]},{id:'n2',...at(8,'18:00'),availability:[reg('r1','La Praline',{streamTime:'17:30',streamEnd:'22:30',streamUrl:'https://www.youtube.com/@tondeuz'})],crews:[]}]},
   {id:'endu-2',name:'6h de Spa',format:'endurance',circuit:'spa',eventType:'special',official:true,categories:['GT3'],durationHours:6,durationMinutes:360,version:1,absences:[],
     departures:[{id:'s1',...at(15,'15:00'),endsAt:at(15,'15:00').startsAt+6*3600000,availability:[reg('r3','Pilote C')],crews:[]}]},
   {id:'stream-same',name:'Stream du Nurburgring',format:'solo',sim:'stream',details:{streamTime:'13:00',activity:'LMU'},categories:[],version:1,absences:[],
@@ -26,7 +26,9 @@ const events=[
   {id:'stream-free',name:'Soirée setups',format:'solo',sim:'stream',details:{streamTime:'20:30',activity:'Discussion'},categories:[],version:1,absences:[],
     departures:[{id:'x2',...at(19,'20:30'),availability:[],crews:[]}]}
 ];
-for(const width of [1440,390])test(`EVENT TDZ month: streamed endurances, one stream, filters at ${width}px`,async({page},info)=>{
+// A crowded day with a streamed endurance and four other events.
+for(let i=0;i<4;i++)events.push({id:'extra-'+i,name:'OPEN Essai '+i,format:'solo',sim:'lmu',access:'open',details:{type:'OPEN'},categories:[],rounds:[],version:1,absences:[],departures:[{id:'e'+i,...at(8,'09:00'),availability:[],crews:[]}]});
+for(const width of [1440,1024,430,390,360,320])test(`EVENT TDZ month: streamed endurances, one stream, filters at ${width}px`,async({page},info)=>{
   await page.setViewportSize({width,height:1000});
   await page.clock.setFixedTime(now);
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
@@ -44,16 +46,18 @@ for(const width of [1440,390])test(`EVENT TDZ month: streamed endurances, one st
   await expect(page.locator('.cal-month.on')).toHaveAttribute('data-month',month);
   const grid=page.locator('.cal-grid');
   await expect(grid).toBeVisible();
-  const logo = grid.locator(width>700?'.cal-cell.t-open .cal-art .event-access-logo':'.cal-line.t-open .cal-mobile-art .event-access-logo').first();
+  const logo = grid.locator(width>760?'.cal-cell.t-open .cal-art .event-access-logo':'.cal-line.t-open .cal-mobile-art .event-access-logo').first();
   await expect(logo).toBeVisible();
   expect((await logo.boundingBox()).height).toBeGreaterThanOrEqual(width>700?40:15);
   expect(await grid.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
   if(width>700){
-    const streamed=grid.locator('.cal-cell.t-stream',{hasText:'Nurburgring'});
-    await expect(streamed).toContainText('📺');await expect(streamed).toContainText('Stream 13h30');
+    const streamed=grid.locator('.cal-cell.is-endurance.sim-lmu',{hasText:'Nurburgring'});
+    await expect(streamed.locator('.cal-stream-mark')).toBeVisible();await expect(streamed.locator('.cal-duration')).toHaveText('4H');
+    await expect(streamed).toContainText('2 départs');
     await expect(grid.locator('.cal-cell',{hasText:'Soirée setups'})).toBeVisible();
   }else{
-    await expect(grid.locator('.cal-line.t-stream',{hasText:'Nurburgring'})).toContainText('13h30');
+    const streamed=grid.locator('.cal-line.is-endurance.sim-lmu.has-stream',{hasText:'Nurburgring'});
+    await expect(streamed.locator('.cal-duration')).toHaveText('4H');await expect(streamed.locator('.cal-mobile-count')).toHaveText('×2');
   }
   // Type classes remain for semantics, but the colour follows the simulator on both screen sizes.
   const cellClass=width>700?'.cal-cell':'.cal-line';
@@ -87,7 +91,27 @@ for(const width of [1440,390])test(`EVENT TDZ month: streamed endurances, one st
   await expect(page.locator('.cal')).not.toContainText('6h de Spa');
   // The day number selects the day; clicking an event itself opens that race.
   await grid.locator(`${width>700?".cal-num":".cal-tap"}[data-day="${month}-08"]`).click();
-  await expect(page.locator('.cal-side')).toContainText('Stream 13h30–18h30 · départ 14h · Équipage 01 · La Praline · Paul');
+  const detail=page.locator('.cal-side');
+  const dayCell=grid.locator('.cal-day').filter({has:page.locator(`.cal-num[data-day="${month}-08"]`)});
+  const dayCards=detail.locator('.calendar-universal-card');
+  await expect(dayCards).toHaveCount(5);
+  await expect(dayCards.first()).toContainText('Nurburgring Endurance Championship');
+  const race=dayCards.first();
+  await expect(race.locator('.calendar-stream-line')).toHaveCount(2);
+  await expect(race.locator('.calendar-stream-line').first()).toContainText('13h30');
+  await expect(race.locator('.calendar-stream-line').last()).toContainText('17h30');
+  await expect(race.locator('.calendar-stream-line').first()).toHaveAttribute('data-stream-url','https://www.twitch.tv/tondeuz');
+  await expect(race.locator('.calendar-stream-line').last()).toHaveAttribute('data-stream-url','https://www.youtube.com/@tondeuz');
+  await expect(race.locator('.calendar-time-wide')).toContainText('14h');
+  await expect(race.locator('.calendar-time-wide')).toContainText('18h');
+  await expect(race.locator('.calendar-card-count')).toContainText('2 pilotes');
+  await expect(dayCell.locator(width>760?'.cal-more':'.cal-dots > em')).toHaveText(width>760?'+3 de plus':'+3');
+  if(await detail.evaluate(el=>getComputedStyle(el).gridColumnStart!=='8')){
+    const selectedBox=await dayCell.boundingBox(),panelBox=await detail.boundingBox();
+    expect(panelBox.y).toBeGreaterThanOrEqual(selectedBox.y+selectedBox.height-1);
+    const nextWeek=await grid.locator(`.cal-num[data-day="${month}-15"]`).boundingBox();
+    expect(nextWeek.y).toBeGreaterThanOrEqual(panelBox.y+panelBox.height-1);
+  }
   if(info.project.name.startsWith('chromium'))await page.screenshot({path:test.info().outputPath(`calendrier-${width}.png`),fullPage:true});
   await page.getByRole('button',{name:'Events TDZ',exact:true}).click();
   await page.getByRole('button',{name:'Streams',exact:true}).click();

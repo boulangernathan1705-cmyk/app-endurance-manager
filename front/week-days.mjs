@@ -13,31 +13,50 @@ export function weekStart(timestamp=Date.now(),offset=0){
 }
 const mineOn=departure=>(departure.availability||[]).some(reg=>reg.mine&&reg.status!=='unavailable');
 const pilotsOn=departure=>new Set((departure.availability||[]).filter(reg=>reg.status!=='unavailable').map(reg=>reg.participantId||reg.id)).size;
-// Every race of the week, by day (the day of its start in Paris), in time order: a race of several starts that day is
-// ONE item with all its starts (Nathan 2026-11-01), a race over several days on the day it starts (with its end).
-export function weekDays(events,monday){
-  const days=Array.from({length:7},(_,index)=>({day:monday+index,items:[]}));
+// Shared calendar grouping (week, list and month). One race per Paris day, including
+// all its starts. A dated departure with no clock is kept, without inventing a visible time.
+export function calendarDepartureDay(departure){
+  if(departure?.tbd)return null;
+  if(departure.startsAt!=null&&Number.isFinite(Number(departure.startsAt)))return parisDay(Number(departure.startsAt));
+  const date=String(departure.date||'');
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return null;
+  const day=Date.parse(date+'T00:00:00Z')/DAY;
+  return Number.isFinite(day)&&new Date(day*DAY).toISOString().slice(0,10)===date?day:null;
+}
+export function calendarDayItems(events,{includeArchived=false,from=-Infinity,to=Infinity}={}){
+  const days=new Map();
   for(const event of events){
-    if(event.archived)continue;
-    const byDay=new Map();
-    for(const departure of event.departures||[]){
-      const startsAt=Number(departure.startsAt);
-      if(!Number.isFinite(startsAt))continue;
-      const index=parisDay(startsAt)-monday;
-      if(index<0||index>6)continue;
+    if((event.archived&&!includeArchived)||event.schedulePending)continue;
+    for(const original of event.departures||[]){
+      const day=calendarDepartureDay(original);
+      if(day===null||day<from||day>to)continue;
+      const known=original.startsAt!=null&&Number.isFinite(Number(original.startsAt));
+      const departure=known?original:{...original,hideClock:true};
+      const startsAt=known?Number(departure.startsAt):day*DAY+12*3600000;
       const minutes=eventMinutes(event);
-      // An endurance finishes 30 min (practice and qualifying) after its race time, as everywhere on the site.
-      const endsAt=minutes>0?(event.format==='solo'?startsAt+minutes*60000:raceFinishAt(startsAt,minutes)):null;
-      if(!byDay.has(index))byDay.set(index,[]);
-      byDay.get(index).push({departure,startsAt,endsAt,mine:mineOn(departure),pilots:pilotsOn(departure)});
-    }
-    for(const [index,starts] of byDay){
-      starts.sort((a,b)=>a.startsAt-b.startsAt);
-      const first=starts[0],own=starts.find(start=>start.mine);
-      days[index].items.push({event,starts,departure:(own||first).departure,startsAt:first.startsAt,endsAt:starts.at(-1).endsAt,
-        mine:Boolean(own),pilots:starts.reduce((sum,start)=>sum+start.pilots,0)});
+      const endsAt=!departure.hideClock&&minutes>0?(event.format==='solo'?startsAt+minutes*60000:raceFinishAt(startsAt,minutes)):null;
+      if(!days.has(day))days.set(day,new Map());
+      const groups=days.get(day),key=event.id??event;
+      if(!groups.has(key))groups.set(key,{event,starts:[]});
+      const item=groups.get(key);
+      if(departure.id&&item.starts.some(start=>start.departure.id===departure.id))continue;
+      item.starts.push({departure,startsAt,endsAt,mine:mineOn(departure),pilots:pilotsOn(departure)});
     }
   }
-  for(const day of days)day.items.sort((a,b)=>a.startsAt-b.startsAt||String(a.event.name).localeCompare(String(b.event.name),'fr'));
+  for(const [day,groups] of days){
+    const items=[...groups.values()].map(item=>{
+      item.starts.sort((a,b)=>Number(Boolean(a.departure.hideClock))-Number(Boolean(b.departure.hideClock))||a.startsAt-b.startsAt);
+      const first=item.starts[0],own=item.starts.find(start=>start.mine);
+      const pilots=new Set(item.starts.flatMap(start=>(start.departure.availability||[]).filter(reg=>reg.status!=='unavailable').map(reg=>reg.participantId||reg.id)));
+      const ends=item.starts.map(start=>start.endsAt).filter(Number.isFinite);
+      return {...item,departure:(own||first).departure,startsAt:first.startsAt,endsAt:ends.length?Math.max(...ends):null,mine:Boolean(own),pilots:pilots.size};
+    });
+    items.sort((a,b)=>a.startsAt-b.startsAt||String(a.event.name).localeCompare(String(b.event.name),'fr'));
+    days.set(day,items);
+  }
   return days;
+}
+export function weekDays(events,monday,{includeArchived=false}={}){
+  const grouped=calendarDayItems(events,{includeArchived,from:monday,to:monday+6});
+  return Array.from({length:7},(_,index)=>({day:monday+index,items:grouped.get(monday+index)||[]}));
 }

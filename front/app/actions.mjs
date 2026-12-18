@@ -172,11 +172,11 @@ async function perform(action,target){
     case 'cal-day': {
       state.calendarDay = target.dataset.day;
       if(fusedTdzHome()&&state.page==='week')renderTdzCalendar();else renderHome();
-      if (matchMedia('(max-width: 1100px)').matches) {
-        const side = app.querySelector('.cal-side');
+      const side = app.querySelector('.cal-side');
+      if (side && getComputedStyle(side).gridColumnStart !== '8') {
         const dayHeading = side?.querySelector('h3');
         dayHeading?.focus({preventScroll:true});
-        (side || dayHeading)?.scrollIntoView({block:'nearest', behavior:scrollBehavior()});
+        (dayHeading || side)?.scrollIntoView({block:'nearest', behavior:scrollBehavior()});
       } else {
         app.querySelector('.cal-num[aria-pressed="true"]')?.focus({preventScroll:true});
       }

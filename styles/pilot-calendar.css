@@ -528,3 +528,17 @@ html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-
 html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card .calendar-stream-line[data-stream-url]:is(:hover,:focus-visible) .week-plan-time {
   text-decoration:underline;text-underline-offset:2px;
 }
+
+/* Full calendar cards in the month's selected day use the same List rules;
+   its narrower side column wraps the header, never drops categories or starts. */
+html[data-game] #app .cal-side.tdz-agenda .week-block.calendar-universal-card{
+  --calendar-art:clamp(52px,22%,112px);
+  --calendar-height:124px;
+}
+html[data-game] #app .cal-side.tdz-agenda .week-block.calendar-universal-card .calendar-card-top .calendar-card-identity{
+  min-width:0;flex-wrap:wrap;white-space:normal;
+}
+html[data-game] #app .cal-side.tdz-agenda .week-block.calendar-universal-card .calendar-card-type{white-space:normal;flex:0 1 auto}
+html[data-game] #app .cal-side.tdz-agenda .week-block.calendar-universal-card .calendar-time-wide{display:flex;flex-wrap:wrap}
+html[data-game] #app .cal-side.tdz-agenda .week-block.calendar-universal-card .calendar-time-narrow{display:none}
+html[data-game] #app .cal-side.tdz-agenda .calendar-stream-crew{display:block;flex-basis:100%;font-size:var(--em-text-xs);font-weight:600;white-space:normal;overflow-wrap:anywhere;color:var(--em-muted)}

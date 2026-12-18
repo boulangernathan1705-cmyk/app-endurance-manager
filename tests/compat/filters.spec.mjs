@@ -30,19 +30,21 @@ test('Endurance month shows all starts for the selected day', async ({page}) => 
   departures.push(slot('2030-11-16', '08:45'));
   await boot(page, 'lmu', [race('lmu', {name:'6h de COTA', circuit:'cota', departures})]);
   await page.locator('[data-action="tdz-home-view"][data-view="month"]').click();
-  const card = page.locator('.cal-side .cal-ev.is-endurance');
+  const card = page.locator('.cal-side .calendar-universal-card.is-endurance');
   for (const [width, dayButton] of [[1440, '.cal-num'], [390, '.cal-tap']]) {
     await page.setViewportSize({width, height:900});
     await page.locator(`${dayButton}[data-day="2030-11-15"]`).click();
     await expect(card).toHaveCount(1);
-    await expect(card.locator('.cal-start-times strong')).toHaveText(['0h', '3h', '6h', '12h', '15h30', '18h', '21h']);
-    await expect(card.locator('.cal-type')).toHaveText('Événement spécial');
+    await expect(card.locator('.calendar-time-wide .week-plan-time > b')).toHaveText(['0h', '3h', '6h', '12h', '15h30', '18h', '21h']);
+    await expect(card.locator('.calendar-list-event-type')).toHaveText('Spéciale');
     await expect(card).not.toContainText('+6');
+    await expect(card.locator('.calendar-time-narrow')).toHaveCount(0);
+    for(const time of await card.locator('.calendar-time-wide .week-plan-time > b').all())await expect(time).toBeVisible();
 
     await page.locator(`${dayButton}[data-day="2030-11-16"]`).click();
     await expect(card).toHaveCount(1);
     await expect(card).toContainText('8h45');
-    await expect(card.locator('.cal-start-times')).toHaveCount(0);
+    await expect(card.locator('.calendar-time-wide .week-plan-row')).toHaveCount(1);
   }
 });
 
@@ -472,11 +474,12 @@ test('TDZ home prioritises community events and streams with Tout on desktop and
   await boot(page,'lmu',events,false,true);
   await page.goto('/lmu/#accueil');
   await page.getByRole('button',{name:'Tout',exact:true}).click();
-  const names=['TDZ midi','Endurance streamée','TDZ soir','Stream indépendant','Endurance matin','Endurance après-midi'];
+  const names=['Endurance streamée','Stream indépendant','TDZ midi','TDZ soir','Endurance matin','Endurance après-midi'];
   for(const width of [1440,390]){
     await page.setViewportSize({width,height:900});
-    for(const [view,selector] of [['Semaine','.week-block'],['Liste','.tdz-agenda .calendar-universal-card']]){
+    for(const [view,selector] of [['Semaine','.week-block'],['Liste','.tdz-agenda .calendar-universal-card'],['Mois','.cal-side .calendar-universal-card']]){
       await page.getByRole('button',{name:view,exact:true}).click();
+      if(view==='Mois')await page.locator(`${width>760?'.cal-num':'.cal-tap'}[data-day="2090-10-13"]`).click();
       const cards=page.locator(selector);
       await expect(cards).toHaveCount(names.length);
       for(const [index,name] of names.entries())await expect(cards.nth(index)).toContainText(name);

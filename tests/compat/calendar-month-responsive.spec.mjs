@@ -84,11 +84,18 @@ test('month view aligns 760/761px breakpoints, shows year and Ce mois-ci, keeps 
   await expect(fujiCell.locator('.cal-stream-mark')).toBeVisible();
   await expect(fujiCell.locator('.cal-me')).toBeVisible();
 
-  // Undated endurance with departures:[] stays visible in « Date à confirmer », Gridfest uses real logo in .cal-side.
+  // Unknown dates live outside the selected day. The detail uses complete shared cards.
   await page.locator('.cal-num[data-day="2026-12-19"]').click();
-  await expect(page.locator('.cal-side')).toContainText('24h à confirmer');
-  await expect(page.locator('.cal-side img[src*="gridfest-stacked.png"]')).toBeVisible();
-  await expect(page.locator('.cal-side .cal-live')).toContainText('Stream 12h45–18h');
+  const pending=page.locator('.cal-pending'), day=page.locator('.cal-side');
+  await expect(pending).toBeVisible();
+  await expect(pending.locator('h3')).toContainText('Dates à confirmer');
+  await expect(pending.locator('.calendar-universal-card')).toContainText('24h à confirmer');
+  await expect(day).not.toContainText('24h à confirmer');
+  await expect(day.locator('.calendar-universal-card')).toHaveCount(2);
+  await expect(day.locator('.calendar-universal-card').first()).toContainText('12h de Fuji');
+  await expect(day.locator('img[src*="gridfest-stacked.png"]')).toBeVisible();
+  await expect(day.locator('.calendar-stream-line').filter({hasText:'12h45 – 18h'})).toBeVisible();
+  await expect(day.locator('.calendar-stream-crew')).toContainText('StreamerMax');
 
   // Navigate to next month (Jan 2027) and return with « Ce mois-ci ».
   await page.getByRole('button', {name: 'Mois suivant'}).click();
