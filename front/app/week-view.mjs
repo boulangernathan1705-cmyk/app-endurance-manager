@@ -123,10 +123,16 @@ const calendarPlatformMarks={
   Twitch:'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor"><path d="M11.571 4.714h1.715v5.143h-1.715zm4.715 0H18v5.143h-1.714zM6 0 1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg>',
   YouTube:'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor"><path fill-rule="evenodd" d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.376.505A3.016 3.016 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.376-.505a3.016 3.016 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814ZM9.545 15.568V8.432L15.818 12l-6.273 3.568Z"/></svg>'
 };
+const genericStreamMark='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="m10 8 5 3-5 3zM8 21h8"/></svg>';
+function calendarStreamIcon(url){
+  const mark=calendarPlatformMarks[streamPlatform(url)]||genericStreamMark;
+  return `<span class="calendar-platform-link" aria-hidden="true">${mark}</span>`;
+}
+function calendarStreamAttrs(url){
+  return url?` role="link" tabindex="0" aria-label="Ouvrir ${esc(streamPlatform(url))}" data-stream-url="${esc(url)}"`:'';
+}
 function calendarStreamLink(url){
-  if(!url)return '';
-  const platform=streamPlatform(url),mark=calendarPlatformMarks[platform]||'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="m10 8 5 3-5 3zM8 21h8"/></svg>';
-  return `<span class="week-stream-link calendar-platform-link" role="link" tabindex="0" aria-label="Ouvrir ${esc(platform)}" title="${esc(platform)}" data-stream-url="${esc(url)}">${mark}</span>`;
+  return url?`<span class="week-stream-link"${calendarStreamAttrs(url)}>${calendarStreamIcon(url)}</span>`:'';
 }
 function planOf(item,{rich=false}={}){
   const {event,starts,kind}=item,stream=isStream(event),officialSolo=isOfficialSolo(event),rows=[];
@@ -140,7 +146,7 @@ function planOf(item,{rich=false}={}){
     const community=showCommunityTag&&entry.community?communityTag({community:entry.community}):'';
     rows.push({key:clockMinutes(entry.streamTime||entry.streamEnd),cls:'is-stream',icon:'📺',label:'Stream',from:shortClock(entry.streamTime),to:shortClock(entry.streamEnd),
       community,name:entry.name||'',
-      link:calendarStreamLink(url),platformMark:Boolean(url)});
+      link:calendarStreamLink(url),url});
   }
   if(stream){if(info.raceTime)rows.push({key:clockMinutes(info.raceTime),icon:'🏁',label:'Course',from:shortClock(info.raceTime),to:''});}
   else{
@@ -161,7 +167,7 @@ function planOf(item,{rich=false}={}){
   const compact=raceRows;
   const line=compact.map(row=>`<span class="week-plan-row" title="${esc([row.label,row.from,row.to].filter(Boolean).join(' '))}">${time(row,true)}</span>`).join('');
   const streamRow=streams[0];
-  const streamMarkup=streams.length?streams.map(row=>`<span class="calendar-stream-line" title="${esc([row.name&&`Stream de ${row.name}`,[row.from,row.to].filter(Boolean).join(' – ')||'Horaire à définir'].filter(Boolean).join(' · '))}"><span class="week-plan-row is-stream${row.platformMark?' has-platform-mark':''}">${row.platformMark?row.link:'<span class="calendar-platform-link" role="img" aria-label="Diffusion en direct" title="Diffusion en direct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="m10 8 5 3-5 3zM8 21h8"/></svg></span>'}${row.community||''}<span class="week-plan-time"><b>${esc(row.from&&row.to?`${row.from} – ${row.to}`:row.from||(row.to?`jusqu’à ${row.to}`:'Horaire à définir'))}</b></span>${row.platformMark?'':row.link||''}</span></span>`).join(''):'<span class="calendar-stream-line"></span>';
+  const streamMarkup=streams.length?streams.map(row=>`<span class="calendar-stream-line${row.url?' week-stream-link':''}"${calendarStreamAttrs(row.url)} title="${esc([row.url&&'Ouvrir '+streamPlatform(row.url),row.name&&`Stream de ${row.name}`,[row.from,row.to].filter(Boolean).join(' – ')||'Horaire à définir'].filter(Boolean).join(' · '))}"><span class="week-plan-row is-stream">${calendarStreamIcon(row.url)}${row.community||''}<span class="week-plan-time"><b>${esc(row.from&&row.to?`${row.from} – ${row.to}`:row.from||(row.to?`jusqu’à ${row.to}`:'Horaire à définir'))}</b></span></span></span>`).join(''):'<span class="calendar-stream-line"></span>';
   const plan=`<span class="week-block-plan${streamRow?' has-stream':''}">${streamMarkup}<span class="calendar-race-line" title="${esc(full)}">${raceRows.length?`<span class="calendar-race-label">${isTraining(event)?'🏁 Entraînement':isSolo(event)&&!officialSolo?'🏁 Course':'🏁'}</span><span class="calendar-time-wide" data-departure-count="${raceRows.length}">${line}${raceRows.length>compact.length?`<span class="calendar-more">+${raceRows.length-compact.length}</span>`:''}</span><span class="calendar-time-narrow">${time(raceRows[0],false)}${raceRows.length>1?` <span class="calendar-more">+${raceRows.length-1}</span>`:''}</span>${weatherIcon(event,{rich})}`:''}</span></span>`;
   // On a computer (option P1): the race's times in the coloured band on top, the start big; the stream in its own
   // purple line with its link on the same line.
