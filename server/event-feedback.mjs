@@ -167,7 +167,9 @@ export async function unifiedFeedbackApi(path,method,request,env,actor,community
  const active=!!timing&&at>=timing.opensAt;
  const discussing=active&&session?.archived_count==null&&at<timing.discussionEndsAt;
  const canVote=discussing&&at<timing.ratingEndsAt,canReply=discussing&&at<timing.replyEndsAt;
- const [part,key,action]=match.slice(2);
+ const [part,encodedKey,action]=match.slice(2);
+ let key=encodedKey;
+ if(encodedKey){try{key=decodeURIComponent(encodedKey);}catch{fail(400,'Identifiant de commentaire invalide.');}}
  if(!part&&method==='GET'){
   if(!active)return json({available:false});
   const own=discussing?await first(env,'SELECT rating,public FROM event_feedback_ratings WHERE event_id=? AND community_id=? AND user_id=?',...args,user):null;
@@ -205,7 +207,10 @@ export async function unifiedFeedbackApi(path,method,request,env,actor,community
   return json({ok:true,id:messageId});
  }
  if(!key)fail(405,'Action indisponible.');
- const message=await first(env,'SELECT * FROM event_feedback_messages WHERE event_id=? AND community_id=? AND id=? AND public=1',...args,key);
+ // Anonymous legacy messages stay invisible on every public route. Only a scoped admin
+ // may remove one directly, using the key from the administration list.
+ const moderatePrivate=admin&&method==='DELETE'&&!action;
+ const message=await first(env,'SELECT * FROM event_feedback_messages WHERE event_id=? AND community_id=? AND id=? AND (public=1 OR ?=1)',...args,key,moderatePrivate?1:0);
  if(!message)fail(404,'Commentaire introuvable.');
  if(action==='replies'){
   if(method==='GET'){const page=await messagePage(env,args,actor,admin,key,offsetOf(request));return json({replies:page.reviews,more:page.more});}
