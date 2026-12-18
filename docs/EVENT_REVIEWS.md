@@ -20,3 +20,7 @@ Les anciens avis sont copiés avec leurs commentaires, réponses et cœurs. En c
 ## Présentation du fil (17 décembre 2026)
 
 Largeur de lecture plafonnée à 980 px sur PC, fluide sur téléphone. Carte de note indépendante du fil ; le champ de commentaire est visible directement, avec l’identité du membre. Les commentaires et les réponses conservent leurs avatars, cœurs et droits. Le compteur affiche les commentaires publics non supprimés de premier niveau, sans compter les réponses. Modifier une note ne remonte pas le fil et ne supprime pas un brouillon en cours.
+
+## DA communautaire V3 (17 décembre 2026)
+
+Fil continu centré à 900 px, carte de note compacte, compositeur avec avatar latéral. Les cartes calendrier (liste/semaine/mois) utilisent une ligne sociale compacte liée à la discussion ; la fiche événement dispose d’une barre distincte. Les trois dernières conversations et #avis partagent les mêmes statistiques. Le compteur public inclut les commentaires et réponses non supprimés. Les résumés sont récupérés par lots de 50 identifiants visibles, indépendamment de la pagination du fil, et conservés uniquement pendant la visite du calendrier. Aucun polling supplémentaire. Les événements futurs et non visibles ne reçoivent pas de statistiques ; les archives ne divulguent pas les messages. Les actions de modération restent accessibles dans un menu discret.

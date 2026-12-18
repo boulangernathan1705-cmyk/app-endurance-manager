@@ -184,3 +184,23 @@ test('dev only: a platform manager runs the two review passes by hand; productio
   assert.equal((await prod.call(DEV,MANAGER,'/api/event-reviews/dev-run','POST')).status,404);
   assert.equal((await prod.call(DEV,MANAGER,'/api/event-reviews/admin')).data.devRun,false);
 });
+
+
+test('batched feedback statistics are independent of feed pagination and community scoped',async()=>{
+ const T=Date.UTC(2026,10,20,12),{db,call}=await setup(T);at(T);
+ race(db,{id:'batch-visible',community:C1,starts:[T]});
+ race(db,{id:'batch-future',community:C1,starts:[T+3600000]});
+ race(db,{id:'batch-private',community:C2,starts:[T]});
+ const path='/api/events/batch-visible/review';
+ assert.equal((await call(DEV,ALICE,path,'PUT',{rating:4.5,public:true})).status,200);
+ const root=await call(DEV,DAN,path+'/messages','POST',{comment:'Message'});assert.equal(root.status,200);
+ assert.equal((await call(DEV,ALICE,path+'/messages/'+root.data.id+'/replies','POST',{comment:'Réponse'})).status,200);
+ const response=await call(DEV,DAN,'/api/event-reviews/summaries?ids=batch-visible,batch-future,batch-private');
+ assert.equal(response.status,200);assert.deepEqual(response.data.items.map(x=>x.id),['batch-visible']);
+ const item=response.data.items[0];assert.equal(item.comments,2);assert.equal(item.average,4.5);assert.equal(item.pending,false);
+ assert.equal((await call(DEV,DAN,path)).data.comments,2);
+ assert.equal((await call(DEV,DAN,path+'/threads')).data.total,2);
+ assert.equal((await call(OTHER,EVE,'/api/event-reviews/summaries?ids=batch-visible')).data.items.length,0);
+ const feed=(await call(DEV,DAN,'/api/event-reviews/feed?mode=comments')).data.items;assert.equal(feed[0].id,'batch-visible');
+ assert.equal((await call(DEV,DAN,'/api/event-reviews/summaries?ids='+Array.from({length:51},(_,i)=>'id'+i).join(','))).status,400);
+});

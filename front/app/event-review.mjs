@@ -1,6 +1,7 @@
 import {api} from './api-client.mjs';
 import {esc,state} from './core.mjs';
 import {initials,roleTextStyle,reviewAvatarUrl} from '../discord-display-identity.mjs';
+import {reviewMetrics,discussionIcon,chevronIcon,starIcon} from './review-summary.mjs';
 function reviewIdentity(row,tag='') {
   const src=reviewAvatarUrl(row,state.user);
   return '<span class="review-identity"><span class="review-avatar" aria-hidden="true"><span>'+esc(initials(row.author))+'</span>'+(src?'<img loading="lazy" decoding="async" src="'+esc(src)+'" alt="" referrerpolicy="no-referrer">':'')+'</span><strong'+roleTextStyle(row)+'>'+esc(row.author)+'</strong>'+tag+'</span>';
@@ -130,14 +131,19 @@ const coursePath=eventId=>'/api/events/'+encodeURIComponent(eventId)+'/review';
 const readable=data=>!!data?.available;
 const pilotTag=row=>row.pilot?' <span class="review-kind-tag review-kind-course">Pilote</span>':'';
 export async function syncReviewLink(root,eventId){
- const link=root.querySelector('[data-review-link]');
- if(!link)return;
+ const link=root.querySelector('[data-review-link]'),bar=root.querySelector('[data-review-bar]');
+ if(!link||!bar)return;
  const key=JSON.stringify([state.community?.id,state.user?.id,eventId]);
- if(lastLink?.key===key){link.textContent=lastLink.label;link.hidden=!lastLink.label;}
+ function render(data){
+  bar.hidden=!readable(data);
+  if(!readable(data))return;
+  bar.querySelector('[data-review-metrics]').innerHTML=reviewMetrics(data);
+  link.innerHTML=esc(data.archived?'Voir les avis':'Voir la discussion')+chevronIcon;
+ }
+ if(lastLink?.key===key)render(lastLink.data);
  const data=await api(coursePath(eventId)).catch(()=>null);
  if(!link.isConnected||key!==JSON.stringify([state.community?.id,state.user?.id,eventId]))return;
- const label=!readable(data)?'':data.average!=null?'Commentaires et avis · ★ '+formatRating(data.average):'Commentaires et avis';
- lastLink={key,label};link.textContent=label;link.hidden=!label;
+ lastLink={key,data};render(data);
 }
 
 // The community score is a separate card. Updating a rating never replaces the discussion
@@ -161,9 +167,8 @@ export async function mountReviewPage(root,eventId,{focus=false,message=''}={}){
   const count=Number(summary.count)||0;
   const score=summary.average==null?'—':formatRating(summary.average);
   ratingCard.innerHTML='<div class="review-marks"><div class="review-mark"><span class="review-rating-label">Note de la communauté</span>'
-   +'<div class="review-rating-score"><strong aria-label="'+esc(summary.average==null?'Aucune note':score+' sur 5')+'">'+esc(score)+'</strong><span class="review-rating-denominator">/ 5</span>'+communityStars(summary.average)+'</div>'
-   +'<p>'+(count?count+' note'+(count===1?'':'s'):'Pas encore de note')+'</p></div>'
-   +(summary.canVote||summary.canDelete?'<div class="event-review-actions review-buttons"><button type="button" class="secondary-button" data-review-form="course" aria-expanded="false">'+(summary.own?(summary.canVote?'Modifier ma note':'Ma note'):'Donner une note')+'</button></div>':'')
+   +'<div class="review-rating-score"><strong aria-label="'+esc(summary.average==null?'Aucune note':score+' sur 5')+'">'+esc(score)+'</strong><span class="review-rating-denominator">/ 5</span><span class="review-rating-detail">'+communityStars(summary.average)+'<small>'+(count?count+' note'+(count===1?'':'s'):'Pas encore de note')+'</small></span></div></div>'
+   +(summary.canVote||summary.canDelete?'<div class="event-review-actions review-buttons"><button type="button" class="secondary-button" data-review-form="course" aria-expanded="false">'+'<span aria-hidden="true">'+starIcon+'</span> '+(summary.own?(summary.canVote?'Modifier ma note':'Ma note'):'Donner une note')+'</button></div>':'')
    +'</div><div class="review-form-host" hidden></div>';
   if(summary.archived)ratingCard.insertAdjacentHTML('beforeend','<p class="review-archived">Discussion archivée. Seules les statistiques anonymes sont conservées.</p>');
   const host=ratingCard.querySelector('.review-form-host'),button=ratingCard.querySelector('[data-review-form]');
@@ -263,13 +268,18 @@ function mountThreads(panel,path,data,{direct=false}={}){
   const url=messageUrl(row);
   if(!row.deleted){
    heart(buttons,url+'/heart',row);
-   if(row.mine&&data.canReply)buttons.append(action('Modifier',()=>editor(element,url,'PUT',()=>load(),{comment:row.comment})));
-   if(row.mine||row.canModerate)buttons.append(action('Supprimer',e=>{if(confirm('Supprimer ce message ? Les réponses sont conservées.'))void mutate(url,'DELETE',undefined,()=>load(),e.currentTarget);}));
+   if(row.mine||row.canModerate){
+    const menu=document.createElement('details');menu.className='review-message-menu';menu.innerHTML='<summary aria-label="Actions du message">•••</summary><div></div>';
+    const choices=menu.lastElementChild;
+    if(row.mine&&data.canReply)choices.append(action('Modifier',()=>{menu.open=false;editor(element,url,'PUT',()=>load(),{comment:row.comment});}));
+    choices.append(action('Supprimer',e=>{if(confirm('Supprimer ce message ? Les réponses sont conservées.'))void mutate(url,'DELETE',undefined,()=>load(),e.currentTarget);}));
+    element.querySelector('.event-review-thread-head').append(menu);
+   }
   }
   if(row.replyCount||data.canReply&&!row.deleted){
    const replies=document.createElement('details');replies.className='event-review-replies';
-   replies.innerHTML='<summary>'+(row.replyCount?row.replyCount+' réponse'+(row.replyCount===1?'':'s')+(data.canReply&&!row.deleted?' · Répondre':''):'Répondre')+'</summary><div></div>';
-   element.append(replies);
+   replies.innerHTML='<summary>'+discussionIcon+' '+(row.replyCount?row.replyCount+' réponse'+(row.replyCount===1?'':'s')+(data.canReply&&!row.deleted?' · Répondre':''):'Répondre')+'</summary><div></div>';
+   buttons.append(replies);
    replies.addEventListener('toggle',()=>{if(replies.open)void showReplies(replies.lastElementChild,row,0,depth+1);});
   }
   return element;
@@ -295,7 +305,7 @@ function mountThreads(panel,path,data,{direct=false}={}){
   const form=document.createElement('form');form.className='event-review-reply-form review-composer-form';
   form.innerHTML=reviewIdentity({author:viewer.name||'Membre',mine:true})
    +'<label class="review-composer-field"><span class="review-visually-hidden">Ton commentaire</span><textarea name="comment" maxlength="1000" rows="3" required placeholder="Partage ton expérience de cet événement…"></textarea></label>'
-   +'<div class="review-composer-footer"><small>Ton pseudo est visible par la communauté.</small><button type="submit" class="primary-button" disabled>Publier</button></div><p class="review-composer-error" role="alert" hidden></p>';
+   +'<div class="review-composer-footer"><small>Visible par la communauté.</small><button type="submit" class="primary-button" disabled>Publier</button></div><p class="review-composer-error" role="alert" hidden></p>';
   composer.append(form);
   const input=form.elements.comment,button=form.querySelector('button'),error=form.querySelector('[role=alert]');
   const sync=()=>{const hasText=!!input.value.trim();if(hasText)form.dataset.reviewDirty='true';else delete form.dataset.reviewDirty;button.disabled=!hasText||!!form.dataset.reviewPending;};
