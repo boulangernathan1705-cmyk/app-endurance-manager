@@ -174,8 +174,8 @@ async function perform(action,target){
     case 'cal-day': {
       state.calendarDay = target.dataset.day;
       if(fusedTdzHome()&&state.page==='week')renderTdzCalendar();else renderHome();
-      const side = app.querySelector('.cal-side');
-      if (side && getComputedStyle(side).gridColumnStart !== '8') {
+      if (matchMedia('(max-width: 1100px)').matches) {
+        const side = app.querySelector('.cal-side');
         const dayHeading = side?.querySelector('h3');
         dayHeading?.focus({preventScroll:true});
         (dayHeading || side)?.scrollIntoView({block:'nearest', behavior:scrollBehavior()});

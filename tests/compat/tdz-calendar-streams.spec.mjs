@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';
 // EVENT TDZ month (Nathan 2026-11-08): the endurance starts the community streams (« Je streame ce départ ») sit in the
-// calendar with their simulator, duration, and stream marker; a stream announced during one of them is shown once;
+// calendar with the published mini-card presentation; the detailed panel retains every stream; an announcement is shown once;
 // the other endurances stay in Endurance. Filters: Tout, Events, Streams, Mes courses.
 const pad=value=>String(value).padStart(2,'0');
 // Keep fixtures and browser on the same Paris month, even when CI crosses midnight.
@@ -50,15 +50,11 @@ for(const width of [1440,1024,430,390,360,320])test(`EVENT TDZ month: streamed e
   await expect(logo).toBeVisible();
   expect((await logo.boundingBox()).height).toBeGreaterThanOrEqual(width>700?40:15);
   expect(await grid.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
-  if(width>700){
-    const streamed=grid.locator('.cal-cell.is-endurance.sim-lmu',{hasText:'Nurburgring'});
-    await expect(streamed.locator('.cal-stream-mark')).toBeVisible();await expect(streamed.locator('.cal-duration')).toHaveText('4H');
-    await expect(streamed).toContainText('2 départs');
-    await expect(grid.locator('.cal-cell',{hasText:'Soirée setups'})).toBeVisible();
-  }else{
-    const streamed=grid.locator('.cal-line.is-endurance.sim-lmu.has-stream',{hasText:'Nurburgring'});
-    await expect(streamed.locator('.cal-duration')).toHaveText('4H');await expect(streamed.locator('.cal-mobile-count')).toHaveText('×2');
-  }
+  // The month grid keeps main's chronological ordering even on a crowded day.
+  const dayCell=grid.locator('.cal-day').filter({has:page.locator(`.cal-num[data-day="${month}-08"]`)});
+  const firstMini=dayCell.locator(width>760?'.cal-cell':'.cal-line').first();
+  await expect(firstMini).toContainText('Essai 0');
+  await expect(dayCell.locator(width>760?'.cal-more':'.cal-dots > em')).toHaveText(width>760?'+3 de plus':'+3');
   // Type classes remain for semantics, but the colour follows the simulator on both screen sizes.
   const cellClass=width>700?'.cal-cell':'.cal-line';
   for(const [name,sim,type] of [['OPEN LMU Monza','lmu','open'],['SAFE iRacing','iracing','safe'],['SAFE ACE','ace','safe'],['Soirée setups','stream','stream']]){
@@ -92,8 +88,7 @@ for(const width of [1440,1024,430,390,360,320])test(`EVENT TDZ month: streamed e
   // The day number selects the day; clicking an event itself opens that race.
   await grid.locator(`${width>700?".cal-num":".cal-tap"}[data-day="${month}-08"]`).click();
   const detail=page.locator('.cal-side');
-  const dayCell=grid.locator('.cal-day').filter({has:page.locator(`.cal-num[data-day="${month}-08"]`)});
-  const dayCards=detail.locator('.calendar-universal-card');
+  const dayCards=detail.locator('#cal-selected-day .calendar-universal-card');
   await expect(dayCards).toHaveCount(5);
   await expect(dayCards.first()).toContainText('Nurburgring Endurance Championship');
   const race=dayCards.first();
@@ -106,17 +101,20 @@ for(const width of [1440,1024,430,390,360,320])test(`EVENT TDZ month: streamed e
   await expect(race.locator('.calendar-time-wide')).toContainText('18h');
   await expect(race.locator('.calendar-card-count')).toContainText('2 pilotes');
   await expect(dayCell.locator(width>760?'.cal-more':'.cal-dots > em')).toHaveText(width>760?'+3 de plus':'+3');
-  if(await detail.evaluate(el=>getComputedStyle(el).gridColumnStart!=='8')){
-    const selectedBox=await dayCell.boundingBox(),panelBox=await detail.boundingBox();
-    expect(panelBox.y).toBeGreaterThanOrEqual(selectedBox.y+selectedBox.height-1);
-    const nextWeek=await grid.locator(`.cal-num[data-day="${month}-15"]`).boundingBox();
-    expect(nextWeek.y).toBeGreaterThanOrEqual(panelBox.y+panelBox.height-1);
-  }
+  // The side panel is a sibling of the complete grid, never inserted into a week.
+  await expect(grid.locator('.cal-side')).toHaveCount(0);
+  const gridBox=await grid.boundingBox(),panelBox=await detail.boundingBox();
+  if(width<=1100)expect(panelBox.y).toBeGreaterThanOrEqual(gridBox.y+gridBox.height-1);
+  else expect(panelBox.x).toBeGreaterThanOrEqual(gridBox.x+gridBox.width-1);
   if(info.project.name.startsWith('chromium'))await page.screenshot({path:test.info().outputPath(`calendrier-${width}.png`),fullPage:true});
   await page.getByRole('button',{name:'Events TDZ',exact:true}).click();
   await page.getByRole('button',{name:'Streams',exact:true}).click();
   await expect(page.locator('.cal')).not.toContainText('OPEN LMU Monza');
   await expect(page.locator('.cal')).toContainText('Soirée setups');
+  // With the stream filter the multi-departure race is visible in the original compact cell.
+  const streamed=grid.locator(width>760?'.cal-cell.is-endurance.sim-lmu':'.cal-line.is-endurance.sim-lmu.has-stream',{hasText:'Nurburgring'});
+  await expect(streamed.locator('.cal-duration')).toHaveText('4H');
+  if(width>760){await expect(streamed.locator('.cal-stream-mark')).toBeVisible();await expect(streamed).toContainText('+1 départ');}
   await page.getByRole('button',{name:'Streams',exact:true}).click();
   await page.getByRole('button',{name:'Events TDZ',exact:true}).click();
   await expect(page.locator('.cal')).toContainText('OPEN LMU Monza');
@@ -347,9 +345,7 @@ for(const canCreate of [false,true])test(`compact calendar toolbar with creation
       const tabs=head.locator('.cal-view'),period=head.locator(view==='Mois'?'.cal-tabs':'.week-nav'),create=head.locator('.home-create');
       await expect(tabs).toBeVisible();await expect(period).toBeVisible();
       await expect(tabs.locator('button')).toHaveText(['Semaine','Mois','Liste']);
-      const preview=page.getByRole('button',{name:'Mois V4',exact:true});
-      await expect(preview).toHaveCount(view==='Mois'?1:0);
-      if(view==='Mois')await expect(preview).toBeVisible();
+      await expect(page.getByRole('button',{name:'Mois V4',exact:true})).toHaveCount(0);
       expect(await tabs.locator('button').evaluateAll(buttons=>buttons.every(b=>b.scrollWidth<=b.clientWidth+1))).toBe(true);
       await expect(create).toHaveCount(canCreate?1:0);
       const a=await tabs.boundingBox(),b=await period.boundingBox();
@@ -370,17 +366,6 @@ for(const canCreate of [false,true])test(`compact calendar toolbar with creation
         const previous=await selected.getAttribute('data-month');
         await head.getByRole('button',{name:'Mois suivant',exact:true}).click();
         await expect(selected).not.toHaveAttribute('data-month',previous);
-        const month=await selected.getAttribute('data-month');
-        await preview.click();
-        await expect(preview).toHaveAttribute('aria-pressed','true');
-        await expect(tabs.locator('button')).toHaveText(['Semaine','Mois','Liste']);
-        const previewTabs=await tabs.boundingBox(),previewPeriod=await period.boundingBox();
-        expect(Math.abs(previewTabs.y+previewTabs.height/2-previewPeriod.y-previewPeriod.height/2)).toBeLessThan(3);
-        expect(previewTabs.x+previewTabs.width).toBeLessThanOrEqual(previewPeriod.x+1);
-        expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
-        await preview.click();
-        await expect(preview).toHaveAttribute('aria-pressed','false');
-        await expect(selected).toHaveAttribute('data-month',month);
       }
     }
   }
