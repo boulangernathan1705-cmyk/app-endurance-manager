@@ -288,7 +288,7 @@ test('multi-community FMT view separates official iRacing solo from TDZ events, 
  expect(await ffBadge.evaluate(el=>getComputedStyle(el).borderTopWidth)).toBe('1px');
  // Official endurance streamed by TDZ keeps its Twitch link on FMT.
  const pccCard=page.locator('.week-block',{hasText:'THE Production Car Challenge @ViR'});
- await expect(pccCard.locator('[data-stream-url="https://www.twitch.tv/tdz_live"]')).toContainText('Twitch');
+ await expect(pccCard.locator('[data-stream-url="https://www.twitch.tv/tdz_live"]')).toHaveAttribute('aria-label','Ouvrir Twitch');
  // Filter separation: Events solo hides IMSA; Endurance iRacing shows IMSA and hides OPEN iRACING; Streams chip has clean label.
  await expect(page.getByRole('button',{name:'Streams',exact:true})).toBeVisible();
  await page.getByRole('button',{name:'Events solo',exact:true}).click();
@@ -302,3 +302,56 @@ test('multi-community FMT view separates official iRacing solo from TDZ events, 
 
 
 
+
+
+// A deliberately busy week: each day has a race, with long titles and five or
+// eight starts. Preserve every start, the brand marks and the natural artwork.
+for(const width of [1920,1536,1280,1024,390])test(`dense endurance week at ${width}px`,async({page})=>{
+  await page.setViewportSize({width,height:1000});
+  const monday=Date.parse('2030-11-04T00:00:00Z');
+  await page.clock.setFixedTime(monday+3600000);
+  const events=Array.from({length:7},(_,day)=>{
+    const id='dense-'+day, date=new Date(monday+day*86400000).toISOString().slice(0,10);
+    const hours=day===6?[3,5,7,9,11,13,17,21]:[3,9,13,17,22];
+    return {id,name:day===0?'6h de Watkins Glen':'Endurance internationale du championnat de Watkins Glen',official:true,
+      format:'endurance',eventType:'lmu',circuit:'watkins-glen',categories:['Hypercar','LMP2 WEC','GT3'],durationMinutes:360,version:1,
+      details:{streamTime:'13:00',streamEnd:'22:00',streamUrl:day%2?'https://www.youtube.com/watch?v=test':'https://www.twitch.tv/tondeuz'},
+      departures:hours.map((h,i)=>({id:id+'-'+i,date,time:String(h+1).padStart(2,'0')+':00',startsAt:monday+day*86400000+h*3600000,availability:[],crews:[]}))};
+  });
+  await page.route('**/api/**',route=>{
+    const url=new URL(route.request().url()),path=url.pathname;let data={ok:true};
+    if(path==='/api/session')data={user:{id:'111111111111111111',name:'Nathan',communityIntroSeen:true},access:'member',permissions:['access','endurance'],community:{id:'test',slug:'test',name:'Test',appearance:{}},communities:[]};
+    else if(['/api/races','/api/events'].includes(path))data={events:url.searchParams.get('game')==='iracing'?[]:events};
+    else if(path==='/api/participants')data={participants:[]};
+    else if(path.includes('/notifications'))data={notifications:[],unread:0};
+    return route.fulfill({json:data});
+  });
+  await page.addInitScript(()=>localStorage.setItem('endurance_manager_locale','fr'));
+  await page.goto('/lmu/#accueil');
+  await page.getByRole('button',{name:'Tout',exact:true}).click();
+  const verify=async(scope)=>{
+    const cards=scope.locator('.calendar-universal-card.is-endurance');
+    await expect(cards).toHaveCount(7);
+    for(let i=0;i<7;i++){
+      const card=cards.nth(i),starts=card.locator('.calendar-time-wide .week-plan-row'),link=card.locator('.calendar-platform-link');
+      await expect(starts).toHaveCount(i===6?8:5);
+      await expect(card.locator('.week-block-name')).toHaveText(events[i].name);
+      await expect(link).toHaveAttribute('aria-label',i%2?'Ouvrir YouTube':'Ouvrir Twitch');
+      await expect(link.locator('svg')).toBeVisible();
+      await expect(card.locator('.calendar-stream-line')).not.toContainText('Stream');
+      await expect(card.locator('.calendar-stream-line')).toContainText('13h – 22h');
+      const geometry=await card.evaluate(el=>{
+        const body=el.querySelector('.week-block-body'),rect=body.getBoundingClientRect();
+        const tokens=[...el.querySelectorAll('.calendar-time-wide .week-plan-row,.calendar-card-type,.calendar-card-top .community-tag,.calendar-card-top .endurance-card-duration')];
+        return {overflow:body.scrollWidth-body.clientWidth,visible:tokens.every(t=>{
+          const r=t.getBoundingClientRect();return r.width>0&&r.right<=rect.right+1&&r.bottom<=rect.bottom+1;
+        })};
+      });
+      expect(geometry.overflow).toBeLessThanOrEqual(1);
+      expect(geometry.visible).toBe(true);
+    }
+  };
+  await verify(page.locator('.week-grid'));
+  await page.getByRole('button',{name:'Liste',exact:true}).click();
+  await verify(page.locator('.tdz-agenda'));
+});
