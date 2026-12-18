@@ -4,7 +4,7 @@ import {enduranceSim, enduranceArtwork, enduranceDuration} from '../endurance-ca
 // colour follows the simulator, except streams and Gridfest which retain their own identity. On a phone a day shows its logos and its
 // time; a touch opens the day under its week. Events without a date go to « Date à confirmer ». The organisers set the
 // season (first month, length); seasons then follow each other on their own (shared/season.mjs).
-import {state,esc,button,siteBadge,foreignSite,siteEventHref} from './core.mjs';
+import {state,esc,button,siteBadge,foreignSite,siteEventHref,circuitLabel,badge as categoryBadge,communityTag} from './core.mjs';
 import {eventHref} from '../event-links.mjs';
 import {mySituation} from '../race-filters.mjs';
 import {gameForEvent, normalizeTdzEventType, simForEvent, SIMS} from '../../shared/catalog.mjs';
@@ -103,6 +103,49 @@ function dots(list) {
   return `<span class="cal-dots${list.length>1?" is-multiple":""}" aria-hidden="true">${list.slice(0,limit).map(line).join("")}${list.length>limit?`<em>+${list.length-limit}</em>`:""}</span>`;
 }
 
+
+/* Dev-only V4: richer cells, same day data, artwork, simulator colors and event links.
+   Keep the existing monthly cell renderer untouched for direct comparisons. */
+function previewCategories(event){
+  const rounds=isSolo(event)?(event.rounds||[]).flatMap(r=>r.randomCategory?['Aléatoire']:(r.categories?.length?r.categories:[r.category].filter(Boolean))):[];
+  return [...new Set(rounds.length?rounds:event.categories||[])];
+}
+function previewCellHtml({event,departure,departures,pilots},featured=false){
+  const type=calendarType(event),track=usesTrackArtwork(event),stream=isStream(event),associated=!stream&&hasMonthStream(event);
+  const sim=track?enduranceSim(event):simForEvent(event),simLabel=SIMS.find(s=>s.id===sim)?.short||'';
+  const categories=previewCategories(event);
+  const circuit=event.circuit||event.rounds?.[0]?.circuit;
+  const circuitName=track&&circuit?circuitLabel(circuit,gameForEvent(event)):'';
+  const identity=siteBadge(event,{official:true})||(!event.official?communityTag({community:event.site||state.community}):'');
+  const label=stream?'Stream':track?(event.eventType==='special'?'Spéciale':event.eventType==='lmu'?'Championnat':event.official?'Endurance':'Privée'):type==='gridfest'?'Gridfest':type==='training'?'Training':type.toUpperCase();
+  const count=stream||type==='training'?null:!isSolo(event)?pilots:soloEventCounts(event,{archived:true}).confirmed;
+  const info=count===null?'':count+' '+(!isSolo(event)?'pilote':'participant')+(count!==1?'s':'');
+  const mark=associated?'<span class="cal-stream-mark" title="Stream associé" aria-label="Stream associé">📺</span>':'';
+  const mine=daySituation(event,departures)?'<span class="cal-me" title="Tu es inscrit" aria-label="Tu es inscrit">✓</span>':'';
+  return opener(event,departure,'cal-cell cal-v4-card t-'+type+' '+colorClass(event)+(featured?' cal-v4-feature':'')+(track?' is-endurance endurance-sim-'+sim:''),
+    '<span class="cal-art cal-v4-art" aria-hidden="true">'+monthArtwork(event,false,false)+'</span><span class="cal-v4-copy">'+
+    '<span class="cal-v4-id">'+identity+'<span>'+esc((!track&&!stream&&simLabel?simLabel+' · ':'')+label)+'</span>'+mark+'</span>'+
+    '<span class="cal-v4-title" title="'+esc(event.name)+'">'+esc(event.name)+'</span>'+
+    (circuitName?'<span class="cal-v4-circuit" title="'+esc(circuitName)+'">'+esc(circuitName)+'</span>':'')+
+    (categories.length&&!stream?'<span class="cal-v4-categories">'+categories.map(c=>categoryBadge(c,sim,{compact:true})).join('')+'</span>':'')+
+    '<span class="cal-v4-timing"><strong'+(track?' class="cal-duration" title="Durée de la course"':'')+'>'+esc(monthTime(event,departure))+'</strong>'+
+    (track||departures.length>1?'<span class="cal-count">'+departures.length+' départ'+(departures.length!==1?'s':'')+'</span>':'')+'</span>'+
+    (info||mine?'<span class="cal-v4-count">'+esc(info)+mine+'</span>':'')+'</span>');
+}
+function previewDots(list){
+  const line=({event,departure,departures})=>{
+    const track=usesTrackArtwork(event),categories=previewCategories(event),associated=!isStream(event)&&hasMonthStream(event);
+    return '<span class="cal-line cal-v4-mobile-card t-'+calendarType(event)+' '+colorClass(event)+(track?' is-endurance endurance-sim-'+enduranceSim(event):'')+(associated?' has-stream':'')+'">'+
+      '<span class="cal-mobile-art">'+monthArtwork(event,true,false)+'</span>'+
+      '<span class="cal-v4-mobile-title">'+esc(shortName(event.name))+'</span>'+
+      '<span class="cal-mobile-foot"><b'+(track?' class="cal-duration" title="Durée de la course"':'')+'>'+esc(monthTime(event,departure,true))+'</b>'+
+      (departures.length>1?'<span class="cal-mobile-count" title="'+departures.length+' départs">×'+departures.length+'</span>':'')+
+      (daySituation(event,departures)?'<span class="cal-mobile-me">✓</span>':'')+'</span>'+
+      (categories.length&&!isStream(event)?'<span class="cal-v4-mobile-cats">'+esc(categories.length===1?categories[0]:categories.length+' cat.')+'</span>':'')+'</span>';
+  };
+  return '<span class="cal-dots cal-v4-dots" aria-hidden="true">'+list.slice(0,2).map(line).join('')+(list.length>2?'<em>+'+(list.length-2)+'</em>':'')+'</span>';
+}
+
 // The season shown (state.calendarShift: 0 the current one) and the month chosen in it. The arrows step one month
 // (state.calendarStep), into the next or previous season when needed.
 const stepMonth = (month, step) => { const value = Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7)) - 1 + step; return `${Math.floor(value / 12)}-${pad(value % 12 + 1)}`; };
@@ -129,12 +172,12 @@ function chosenDay(month, byDay) {
 }
 // The month: each day shows two events, or one and « +N » when it has more (the day opens beside the month). On a phone, the times
 // as small chips coloured by simulator.
-function grid(month, byDay, selected, renderSide) {
+function grid(month, byDay, selected, renderSide, preview=false) {
   const [year, number] = month.split('-').map(Number);
   const first = new Date(Date.UTC(year, number - 1, 1)), lead = (first.getUTCDay() + 6) % 7;
   const days = new Date(Date.UTC(year, number, 0)).getUTCDate(), weeks = Math.ceil((lead + days) / 7), today = parisToday();
   let cells = DAYS.map(day => `<div class="cal-dow">${day}</div>`).join(''), rows = '';
-  const detailRow=Math.floor((lead+Number(selected.slice(-2))-1)/7)+3;
+  const detailRow=preview?weeks+2:Math.floor((lead+Number(selected.slice(-2))-1)/7)+3;
   for (let week = 0; week < weeks; week++) {
     // A week without a race stays short, so the month needs less scrolling (Nathan 2026-11-07).
     const busy = Array.from({length:7}, (_, column) => week * 7 + column - lead + 1).some(day => day >= 1 && day <= days && byDay.get(`${month}-${pad(day)}`)?.length);
@@ -147,7 +190,7 @@ function grid(month, byDay, selected, renderSide) {
       const date = `${month}-${pad(day)}`, list = byDay.get(date) || [];
       const css = ['cal-day'+crowdedHeight, date < today && 'past', date === today && 'today', list.length && 'has', date === selected && 'sel'].filter(Boolean).join(' ');
       const label = `${LONG_DAYS[column]} ${day} ${monthName(month)}${list.length ? ` · ${list.length} événement${list.length > 1 ? 's' : ''} · ${list.map(item=>item.event.name).join(' ; ')}` : ''}`;
-      cells += `<div class="${css}"><button type="button" class="cal-num" data-action="cal-day" data-day="${date}" aria-label="${esc(label)}" aria-pressed="${date === selected}" aria-controls="cal-selected-day"><span>${day}</span></button>${list.slice(0, 2).map(entry => cellHtml(entry, list.length === 1)).join('')}${list.length > 2 ? `<button type="button" class="cal-more" data-action="cal-day" data-day="${date}">+${list.length - 2} de plus</button>` : ''}<button type="button" class="cal-tap" data-action="cal-day" data-day="${date}" aria-label="${esc(label)}" aria-controls="cal-selected-day" tabindex="-1">${list.length ? dots(list) : ''}</button></div>`;
+      cells += `<div class="${css}"><button type="button" class="cal-num" data-action="cal-day" data-day="${date}" aria-label="${esc(label)}" aria-pressed="${date === selected}" aria-controls="cal-selected-day"><span>${day}</span></button>${list.slice(0, 2).map(entry => (preview?previewCellHtml:cellHtml)(entry, list.length === 1)).join('')}${list.length > 2 ? `<button type="button" class="cal-more" data-action="cal-day" data-day="${date}">+${list.length - 2} de plus</button>` : ''}<button type="button" class="cal-tap" data-action="cal-day" data-day="${date}" aria-label="${esc(label)}" aria-controls="cal-selected-day" tabindex="-1">${list.length ? (preview?previewDots(list):dots(list)) : ''}</button></div>`;
     }
   }
   return `<div class="cal-grid" role="group" style="--weeks:${weeks};--rows:${rows.trim()}" aria-label="${esc(`${monthName(month)} ${year}`)}">${cells}${renderSide(detailRow)}</div>`;
@@ -163,7 +206,7 @@ function seasonPanel(months) {
 
 // The months for the page's head, and the body: grid, chosen day, undated events. events: the filtered events, upcoming and past.
 // setting: the season (EVENT TDZ); without it, the calendar quarter (endurances).
-export function seasonCalendar(events, {mineOnly = false, canEdit = false, setting = state.tdzSeason, compactHeader = false, renderEntry, renderPending} = {}) {
+export function seasonCalendar(events, {mineOnly = false, canEdit = false, setting = state.tdzSeason, compactHeader = false, renderEntry, renderPending, preview=false} = {}) {
   const months = calendarMonths(setting), currentMonth = parisMonth(), list = mineOnly ? events.filter(event => mySituation(event, {includePast:true})) : events;
   const byDay = entries(list), count = month => [...byDay.entries()].filter(([date]) => date.startsWith(month)).reduce((sum, [, items]) => sum + items.length, 0);
   const away = state.calendarMonth !== currentMonth;
@@ -187,9 +230,9 @@ export function seasonCalendar(events, {mineOnly = false, canEdit = false, setti
   const todayButton = away ? button('cal-today', 'Ce mois-ci', 'aria-label="Revenir à ce mois-ci" title="Revenir à ce mois-ci"', 'link-button cal-today') : '';
   const head = `<div class="cal-tabs" role="group" aria-label="Mois">${shift(-1, 'Mois précédent')}<div class="cal-months">${tabs}</div>${shift(1, 'Mois suivant')}${yearBadge}${todayButton}${seasonButton}</div>`;
   const footItems = `${legend}${hasMine ? '<span class="cal-legend-me"><b>✓</b> Tu es inscrit</span>' : ''}${compactHeader && seasonButton ? `<span class="cal-season-mobile">${seasonButton}</span>` : ''}`;
-  return {head, body:`<div class="cal">
+  return {head, body:`<div class="cal${preview?' cal-v4':''}">
 ${canEdit && state.calendarSeasonOpen ? seasonPanel(months) : ''}
-<div class="cal-body"><div class="cal-main">${grid(state.calendarMonth, byDay, selected, side)}
+<div class="cal-body"><div class="cal-main">${grid(state.calendarMonth, byDay, selected, side, preview)}
 ${footItems ? `<div class="cal-legend">${footItems}</div>` : ''}</div></div>${pending}
 </div>`};
 }
