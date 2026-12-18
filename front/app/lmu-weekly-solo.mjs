@@ -50,7 +50,7 @@ function formatClockParis(ms) {
 
 function weekLabel(weekStart) {
   const ms = Date.parse(`${weekStart}T12:00:00Z`);
-  return Number.isFinite(ms) ? `Semaine du ${dayFmt.format(ms)}` : weekStart;
+  return Number.isFinite(ms) ? `Sem. ${dayFmt.format(ms)}` : weekStart;
 }
 
 function roundDateRange(weekStart) {
@@ -525,7 +525,7 @@ function renderRaceDetail(race, rankKey, badgeLabel, weekStart) {
           <p class="lmu-solo-detail-track">${esc(trackTitle(race))} · <strong>${esc(formatDuration(race.durationMinutes))}</strong></p>
           ${renderCategories(race.categories)}
         </div>
-        ${race.circuit ? `<div class="lmu-solo-detail-map">${circuitVisual(race.circuit, 'lmu')}</div>` : ''}
+        ${race.circuit ? `<div class="lmu-solo-detail-map">${circuitVisual(race.circuit, false)}</div>` : ''}
       </header>
       <div class="lmu-solo-detail-body">
         <section class="lmu-solo-detail-section">
@@ -594,7 +594,7 @@ function renderChampDetail(series, season) {
           <p class="lmu-solo-detail-track">Course de <strong>${esc(formatDuration(series.durationMinutes))}</strong> · ${series.totalRounds || rounds.length} manches${rangeStr ? ` ${esc(rangeStr)}` : ''}</p>
           ${renderCategories(series.categories)}
         </div>
-        ${cur.circuit ? `<div class="lmu-solo-detail-map">${circuitVisual(cur.circuit, 'lmu')}</div>` : ''}
+        ${cur.circuit ? `<div class="lmu-solo-detail-map">${circuitVisual(cur.circuit, false)}</div>` : ''}
       </header>
       <div class="lmu-solo-detail-body">
         <section class="lmu-solo-detail-section">
