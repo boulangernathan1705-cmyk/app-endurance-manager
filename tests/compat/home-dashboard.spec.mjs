@@ -296,6 +296,25 @@ test('multi-community FMT view separates official iRacing solo from TDZ events, 
  // Official endurance streamed by TDZ keeps its Twitch link on FMT.
  const pccCard=page.locator('.week-block',{hasText:'THE Production Car Challenge @ViR'});
  await expect(pccCard.locator('[data-stream-url="https://www.twitch.tv/tdz_live"]')).toHaveAttribute('aria-label','Ouvrir Twitch');
+ // Click either part of the one link without navigating to the race itself.
+ const streamRow=pccCard.locator('.calendar-stream-line[data-stream-url]');
+ await expect(streamRow).toHaveAttribute('role','link');
+ await expect(streamRow).toHaveAttribute('tabindex','0');
+ await page.mouse.move(0,0);
+ const idleColor=await streamRow.locator('.week-plan-time b').evaluate(el=>getComputedStyle(el).color);
+ await streamRow.locator('.week-plan-time b').hover();
+ expect(await streamRow.locator('.week-plan-time b').evaluate(el=>getComputedStyle(el).color)).not.toBe(idleColor);
+ await expect(streamRow).toHaveCSS('cursor','pointer');
+ await page.evaluate(()=>{window.__streamOpens=[];window.open=(...args)=>{window.__streamOpens.push(args);return null;};});
+ const before=page.url();
+ await streamRow.locator('.week-plan-time b').click();
+ await streamRow.locator('.calendar-platform-link').click();
+ await streamRow.focus();
+ await streamRow.press('Enter');
+ expect(await page.evaluate(()=>window.__streamOpens.map(args=>args[0]))).toEqual(Array(3).fill('https://www.twitch.tv/tdz_live'));
+ expect(page.url()).toBe(before);
+ await page.mouse.move(0,0);
+
  // Filter separation: Events solo hides IMSA; Endurance iRacing shows IMSA and hides OPEN iRACING; Streams chip has clean label.
  await expect(page.getByRole('button',{name:'Streams',exact:true})).toBeVisible();
  await page.getByRole('button',{name:'Events solo',exact:true}).click();
@@ -340,7 +359,7 @@ for(const width of [1920,1536,1280,1024,390])test(`dense endurance week at ${wid
     const cards=scope.locator('.calendar-universal-card.is-endurance');
     await expect(cards).toHaveCount(7);
     for(let i=0;i<7;i++){
-      const card=cards.nth(i),starts=card.locator('.calendar-time-wide .week-plan-row'),link=card.locator('.calendar-platform-link');
+      const card=cards.nth(i),starts=card.locator('.calendar-time-wide .week-plan-row'),link=card.locator('.calendar-stream-line[data-stream-url]');
       await expect(starts).toHaveCount(i===6?8:5);
       await expect(card.locator('.week-block-name')).toHaveText(events[i].name);
       await expect(link).toHaveAttribute('aria-label',i%2?'Ouvrir YouTube':'Ouvrir Twitch');
