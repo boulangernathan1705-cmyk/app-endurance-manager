@@ -21,6 +21,9 @@ const advancedAvailable=()=>{const types=[...homeFilters()].filter(k=>k!=='mine'
 // The community chips sit in the filter bar, outside the panel (communityChips): not counted in « Filtres (n) ».
 const advancedCount=f=>f.categories.length+f.types.length+(f.situation?1:0);
 export function homeAdvancedPanel(){if(!advancedAvailable()||!state.homeAdvancedOpen)return '';const f=homeAdvanced();const chip=(group,id,label)=>button('home-advanced-filter',esc(label),'data-group="'+esc(group)+'" data-value="'+esc(id)+'" aria-pressed="'+(group==='situation'?f.situation===id:f[group].includes(id))+'"','race-filter-chip');const group=(key,label,values)=>values.length?'<div class="race-filter-group"><span class="race-filter-title">'+label+'</span><div class="race-filter-chips">'+values.map(([id,name])=>chip(key,id,name)).join('')+'</div></div>':'';const groups=advancedGroups();return '<section class="race-filter-panel" aria-label="Filtres des endurances">'+group('types','Type',groups.types)+group('categories','Catégorie',groups.categories)+group('situation','Ma situation',advancedSituation)+button('home-advanced-reset','Effacer les filtres','','link-button')+'</section>';}
+// Temporary side-by-side comparison: never expose the prototype on a production host.
+export function monthPreviewAvailable(hostname=globalThis.location?.hostname){return ['dev.endurance-manager.app','dev2.endurance-manager.app','localhost','127.0.0.1'].includes(hostname);}
+export function monthPreviewActive(){return homeView()==='month'&&monthPreviewAvailable()&&Boolean(state.calendarMonthPreview);}
 const views=['week','month','list'],kinds=['lmu','iracing','event','stream','mine'];
 export function homePrefs(){
   const scope=key();
@@ -29,6 +32,7 @@ export function homePrefs(){
     state.tdzHomeScope=scope;
     state.tdzHomePrefs={view:views.includes(saved.view)?saved.view:'week',filters:Array.isArray(saved.filters)?saved.filters.includes('all')?['all']:saved.filters.filter(k=>kinds.includes(k)):[]};
     state.weekOffset=0;
+    state.calendarMonthPreview=false;
   }
   return state.tdzHomePrefs;
 }
@@ -43,8 +47,12 @@ export function resetHomeDate(){
 }
 const weekMonth=()=>parisMonth(Date.now()+(Number(state.weekOffset)||0)*7*86400000);
 export function setHomeView(view){
+  const preview=view==='month-v4';
+  if(preview&&!monthPreviewAvailable())return;
+  if(preview)view='month';
   if(!views.includes(view))return;
   const prior=homeView();
+  state.calendarMonthPreview=preview;
   if(view==='month'&&prior!=='month'){
     const month=weekMonth(),setting=state.eventTdz?state.tdzSeason:null;
     const current=seasonMonths(setting,parisMonth()),target=seasonMonths(setting,month);
@@ -80,7 +88,11 @@ export function revealCreatedEvent(event){
   state.weekOffset=(weekStart(date)-weekStart())/7;
   if(wanted==='month'){setHomeView('month');const month=parisMonth(date),setting=state.eventTdz?state.tdzSeason:null,current=seasonMonths(setting,parisMonth()),target=seasonMonths(setting,month);const index=value=>{const [year,m]=value.split('-').map(Number);return year*12+m;};state.calendarShift=(index(target[0])-index(current[0]))/current.length;state.calendarMonth=month;state.calendarDay=start?.date||null;}
 }
-export function homeViewSwitch(){return '<div class="cal-view" role="group" aria-label="Affichage">'+[['week','Semaine'],['month','Mois'],['list','Liste']].map(([k,label])=>button('tdz-home-view',label,'data-view="'+k+'" aria-pressed="'+(homeView()===k)+'"','event-filter-button')).join('')+'</div>';}
+export function homeViewSwitch(){
+  const view=homeView(),showPreview=view==='month'&&monthPreviewAvailable(),active=monthPreviewActive()?'month-v4':view;
+  const tabs=[['week','Semaine'],['month','Mois'],...(showPreview?[['month-v4','Mois V4']]:[]),['list','Liste']];
+  return '<div class="cal-view'+(showPreview?' has-month-preview':'')+'" role="group" aria-label="Affichage">'+tabs.map(([k,label])=>button('tdz-home-view',label,'data-view="'+k+'" aria-pressed="'+(active===k)+'"','event-filter-button')).join('')+'</div>';
+}
 export function selectHomeFilter(k){
   const p=homePrefs(),chosen=new Set(p.filters);
   if(k==='all'){chosen.clear();chosen.add('all');}else if(kinds.includes(k)){chosen.delete('all');if(k==='mine'){const effective=homeFilters();if(!chosen.size)for(const id of effective)chosen.add(id);}if(chosen.has(k))chosen.delete(k);else chosen.add(k);if(!chosen.size)chosen.add('all');}
