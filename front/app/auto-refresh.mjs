@@ -18,7 +18,7 @@ export function pilotIsBusy(){
   if(active?.matches?.('input,select,textarea,[contenteditable="true"]'))return true;
   // Registration sheets are pre-rendered even when hidden; only visible dialogs block polling.
   if([...document.querySelectorAll('[aria-modal="true"],dialog[open],[data-ux-error-modal]')].some(node=>!node.closest('[hidden]')&&node.getClientRects().length>0&&getComputedStyle(node).visibility!=='hidden'))return true;
-  if(document.querySelector('[data-crew-builder-panel],.event-review-reply-form,[data-review-dirty],[data-review-pending],.crew-event-menu[open],.crews-more[open],.planning-quick-menu:not([hidden]),.crews-page .is-drop-target'))return true;
+  if(document.querySelector('[data-crew-builder-panel],.event-review-reply-form:not(.review-composer-form),[data-review-dirty],[data-review-pending],.crew-event-menu[open],.crews-more[open],.planning-quick-menu:not([hidden]),.crews-page .is-drop-target'))return true;
   return false;
 }
 

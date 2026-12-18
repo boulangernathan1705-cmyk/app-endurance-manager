@@ -79,7 +79,7 @@ const opener = (event, departure, cls, inner) => foreignSite(event)
   : event.otherGame
     ? `<a class="${cls}" href="${esc(eventHref(event.otherGame, event.id, departure?.id ? {departureId:departure.id} : {}))}">${inner}</a>`
     : `<button type="button" class="${cls}" data-action="open" data-id="${esc(event.id)}" data-departure="${esc(departure.id)}">${inner}</button>`;
-function entryHtml(item){return afterRaceCard(item.event,entryMarkup(item));}
+function entryHtml(item){return afterRaceCard(item.event,entryMarkup(item),{compact:true});}
 function entryMarkup({event, departure, departures = []}) {
   const endurance = !isSolo(event), trackCard = usesTrackArtwork(event);
   const mine = daySituation(event, departures);

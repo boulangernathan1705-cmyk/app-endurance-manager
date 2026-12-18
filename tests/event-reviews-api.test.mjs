@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync, readdirSync} from 'node:fs';
 import app from '../server/worker-with-migrations.mjs';
+import {purgeUnifiedFeedback} from '../server/event-feedback.mjs';
 import {solicitEventReviews, purgeEventDiscussions, REVIEW_GRACE, REVIEW_WINDOW, REVIEW_REPLY_WINDOW, REVIEW_RETENTION} from '../server/event-reviews.mjs';
 
 // « Avis et discussions » end to end through the Worker, with every kind of account: entered pilot, absent pilot,
@@ -60,111 +61,92 @@ function race(db,{id,community,starts,capacity=null,format='endurance',entries=[
   return {opens:Math.max(...starts)+60*60000+REVIEW_GRACE};
 }
 
-test('only confirmed, present pilots are asked and may vote; the others read without voting; another community sees nothing',async()=>{
-  const T=Date.UTC(2026,10,20,20);
-  const {db,env,call}=await setup(T);
-  const {opens}=race(db,{id:'solo',community:C1,starts:[T],capacity:2,format:'solo',entries:[[ALICE,C1],[BOB,C1],[CHLOE,C1]],absent:[[BOB,C1]]});
-  at(opens-1);
-  assert.equal(await solicitEventReviews(env,opens-1),0,'not before the end + 30 min');
-  assert.deepEqual((await call(DEV,ALICE,'/api/events/solo/review')).data,{available:false});
-  at(opens);
-  assert.equal(await solicitEventReviews(env,opens),1);
-  assert.equal(await solicitEventReviews(env,opens+60000),0,'a second pass adds nothing');
-  assert.deepEqual(db.prepare("SELECT user_id FROM notifications WHERE kind='event_review'").all().map(r=>r.user_id),[ALICE],'absent (Bob) and waiting (Chloé) are not asked');
-  const view=user=>call(DEV,user,'/api/events/solo/review');
-  const feed=(user,site=DEV,mode='recent')=>call(site,user,'/api/event-reviews/feed?mode='+mode);
-  assert.equal((await feed(ALICE)).data.items[0].pending,true);
-  assert.equal((await feed(ALICE)).data.items[0].comments,null);
-  assert.equal((await feed(EVE,OTHER)).data.items.length,0);
-  assert.equal((await view(ALICE)).data.canVote,true);
-  for(const user of [BOB,CHLOE,DAN]){const {data}=await view(user);assert.equal(data.canVote,false);assert.equal(data.canReply,false);}
-  assert.equal((await view(ADMIN)).data.canReply,true);
-  for(const user of [BOB,CHLOE,DAN]) assert.equal((await call(DEV,user,'/api/events/solo/review','PUT',{rating:4,public:true})).status,403);
-  assert.equal((await call(DEV,EVE,'/api/events/solo/review')).status,403,'not a member of this community');
-  assert.equal((await call(OTHER,EVE,'/api/events/solo/review')).status,404,'a private race of another community does not exist there');
-  // Alice: half stars, Unicode, then edits, then the community reads it with her nickname.
-  assert.equal((await call(DEV,ALICE,'/api/events/solo/review','PUT',{rating:3.5,comment:'Très bien 🏁 <b>gras</b>',public:true})).status,200);
-  assert.equal((await call(DEV,ALICE,'/api/events/solo/review','PUT',{rating:4.5,comment:'Très bien 🏁 <b>gras</b>',public:true})).status,200);
-  const threads=(await call(DEV,DAN,'/api/events/solo/review/threads')).data;
-  assert.equal(threads.reviews.length,1);assert.equal(threads.reviews[0].author,'Alice');assert.equal(threads.reviews[0].rating,4.5);
-  assert.equal(threads.reviews[0].comment,'Très bien 🏁 <b>gras</b>','stored as text; the page escapes it');
-  assert.equal((await call(DEV,DAN,'/api/events/solo/review/threads?mode=comments')).data.reviews.length,1);
-  assert.equal((await call(DEV,DAN,'/api/events/solo/review/threads?mode=ratings')).data.reviews.length,0);
-  const key=threads.reviews[0].key;
-  db.prepare('UPDATE memberships SET discord_avatar=?,discord_role_color=? WHERE user_id=? AND community_id=?').run('a'.repeat(32),'#33aaee',ALICE,C1);
-  const summary=(await feed(DAN)).data.items[0];
-  assert.equal(summary.comments,1);assert.equal(summary.preview.author,'Alice');assert.equal(summary.average,null);
-  assert.equal(summary.preview.avatarUrl,'https://cdn.discordapp.com/avatars/'+ALICE+'/'+ 'a'.repeat(32)+'.png?size=128');
-  assert.equal(summary.preview.roleColor,'#33aaee');assert.equal(summary.preview.mine,false);
-  assert.equal((await feed(ALICE)).data.items[0].preview.mine,true);
-  assert.equal((await feed(ALICE,DEV,'mine')).data.items[0].id,'solo');
-  assert.equal((await call(DEV,DAN,`/api/events/solo/review/${key}/replies`,'POST',{comment:'moi aussi'})).status,403,'not entered: reads only');
-  at(opens+1000);
-  assert.equal((await call(DEV,ADMIN,`/api/events/solo/review/${key}/replies`,'POST',{comment:'Merci !'})).status,200);
-  db.prepare('UPDATE memberships SET discord_avatar=?,discord_role_color=? WHERE user_id=? AND community_id=?').run('b'.repeat(32),'#ff9900',ADMIN,C1);
-  const latest=(await feed(DAN)).data.items[0].preview;
-  assert.equal(latest.author,'Max');assert.equal(latest.roleColor,'#ff9900');assert.equal(latest.avatarUrl,'https://cdn.discordapp.com/avatars/'+ADMIN+'/'+ 'b'.repeat(32)+'.png?size=128');
-  assert.equal((await call(DEV,ALICE,`/api/events/solo/review/${key}/replies`,'POST',{comment:'x',replyTo:['bad']})).status,400);
-  assert.equal(db.prepare("SELECT COUNT(*) n FROM notifications WHERE kind='event_review_reply' AND user_id=?").get(ALICE).n,1);
-  const heart='/api/events/solo/review/'+key+'/heart';
-  const reply=(await call(DEV,DAN,'/api/events/solo/review/'+key+'/replies')).data.replies[0];
-  const replyHeart='/api/events/solo/review/'+key+'/replies/'+reply.id+'/heart';
-  const notifications=db.prepare('SELECT COUNT(*) n FROM notifications').get().n;
-  assert.deepEqual((await call(DEV,DAN,heart,'PUT')).data,{heartCount:1,hearted:true});
-  assert.deepEqual((await call(DEV,DAN,heart,'PUT')).data,{heartCount:1,hearted:true},'idempotent');
-  assert.deepEqual((await call(DEV,BOB,heart,'GET')).data,{authors:['Dan'],more:false});
-  assert.deepEqual((await call(DEV,DAN,heart,'DELETE')).data,{heartCount:0,hearted:false});
-  assert.deepEqual((await call(DEV,BOB,heart,'PUT')).data,{heartCount:1,hearted:true});
-  assert.deepEqual((await call(DEV,DAN,replyHeart,'PUT')).data,{heartCount:1,hearted:true});
-  assert.equal((await call(DEV,DAN,'/api/events/solo/review/threads')).data.reviews[0].hearted,false);
-  assert.equal((await call(DEV,DAN,'/api/events/solo/review/threads')).data.reviews[0].heartCount,1);
-  assert.equal((await call(DEV,DAN,'/api/events/solo/review/'+key+'/replies')).data.replies[0].hearted,true);
-  assert.equal(db.prepare('SELECT COUNT(*) n FROM notifications').get().n,notifications);
-  // Votes close after 7 days; replies close at 30 days, reading closes at 90 days, even before the purge.
-  at(opens+REVIEW_WINDOW);
-  assert.equal((await call(DEV,ALICE,'/api/events/solo/review','PUT',{rating:5,public:true})).status,403);
-  assert.equal((await call(DEV,BOB,'/api/events/solo/review/threads')).status,200);
-  at(opens+REVIEW_REPLY_WINDOW);
-  assert.equal((await view(ALICE)).data.canReply,false);
-  assert.equal((await view(ALICE)).data.replyClosed,true);
-  assert.equal((await call(DEV,DAN,heart,'PUT')).status,403);
-  assert.equal((await call(DEV,DAN,replyHeart,'GET')).status,200);
-  assert.equal((await feed(DAN)).data.items[0].replyClosed,true);
-  assert.equal((await feed(DAN)).data.items[0].comments,2);
-  assert.equal((await call(DEV,DAN,'/api/events/solo/review/threads')).status,200);
-  assert.equal((await call(DEV,ADMIN,`/api/events/solo/review/${key}/replies`,'POST',{comment:'Trop tard'})).status,403);
-  assert.equal(await purgeEventDiscussions(env,opens+REVIEW_REPLY_WINDOW),0);
-  at(opens+REVIEW_RETENTION);
-  assert.equal((await call(DEV,DAN,'/api/events/solo/review/threads')).status,403);
-  assert.equal((await call(DEV,ADMIN,`/api/events/solo/review/${key}/replies`)).status,403);
-  assert.deepEqual((await call(DEV,ADMIN,'/api/event-reviews/admin?event=solo')).data.reviews,[]);
-  assert.equal(await purgeEventDiscussions(env,opens+REVIEW_RETENTION),1);
-  for(const table of ['event_reviews','event_review_eligible','event_review_replies','event_review_hearts','event_review_reply_hearts']) assert.equal(db.prepare(`SELECT COUNT(*) n FROM ${table}`).get().n,0,table);
-  assert.equal(db.prepare("SELECT COUNT(*) n FROM notifications WHERE kind LIKE 'event_review%'").get().n,0);
-  const archived=(await feed(ADMIN,DEV,'archived')).data.items[0];
-  assert.equal(archived.preview,null);assert.equal(archived.comments,null);assert.equal(archived.average,4.5);
-  const listed=(await call(DEV,ADMIN,'/api/event-reviews/admin')).data.events[0];
-  assert.deepEqual([listed.count,listed.average],[1,4.5],'the aggregate stays, without identities');
+test('all members can rate and comment from the first start; reminder only for eligible pilots without a rating',async()=>{
+ const T=Date.UTC(2026,10,20,20);
+ const {db,env,call}=await setup(T);
+ const {opens}=race(db,{id:'solo',community:C1,starts:[T],capacity:2,format:'solo',entries:[[ALICE,C1],[BOB,C1],[CHLOE,C1]],absent:[[BOB,C1]]});
+ const path='/api/events/solo/review',view=user=>call(DEV,user,path),feed=user=>call(DEV,user,'/api/event-reviews/feed?mode=recent');
+ at(T-1);assert.deepEqual((await view(ALICE)).data,{available:false});
+ assert.equal((await call(DEV,DAN,path+'/messages','POST',{comment:'Too early'})).status,403);
+ at(T);assert.equal(await solicitEventReviews(env,T),0);
+ for(const user of [ALICE,BOB,CHLOE,DAN,ADMIN]){const data=(await view(user)).data;assert.equal(data.canVote,true);assert.equal(data.canReply,true);assert.equal(data.canReadThreads,true);}
+ assert.equal((await call(DEV,EVE,path)).status,403);
+ assert.equal((await call(OTHER,EVE,path)).status,404);
+ assert.equal((await call(DEV,DAN,path,'PUT',{rating:3.7,public:true})).status,400);
+ assert.equal((await call(DEV,ALICE,path,'PUT',{rating:3.5,public:true})).status,200);
+ assert.equal((await call(DEV,ALICE,path,'PUT',{rating:4.5,public:true})).status,200);
+ assert.equal((await view(DAN)).data.count,1);assert.equal((await view(DAN)).data.average,4.5);
+ assert.equal((await call(DEV,DAN,path+'/messages','POST',{comment:'Fan 🏁'})).status,200);
+ at(T+1000);
+ const posted=await call(DEV,ALICE,path+'/messages','POST',{comment:'Très bien <b>gras</b>'});assert.equal(posted.status,200);
+ const key=posted.data.id, message=path+'/messages/'+key;
+ const threads=(await call(DEV,BOB,path+'/threads')).data.reviews;
+ assert.equal(threads.length,2);assert.equal(threads[0].author,'Alice');assert.equal(threads[0].pilot,true);assert.equal(threads[0].comment,'Très bien <b>gras</b>');
+ assert.equal(threads[1].pilot,false);
+ assert.equal((await view(DAN)).data.own,null);
+ db.prepare('UPDATE memberships SET discord_avatar=?,discord_role_color=? WHERE user_id=? AND community_id=?').run('a'.repeat(32),'#33aaee',ALICE,C1);
+ const current=(await feed(DAN)).data.items.find(r=>r.id==='solo');
+ assert.equal(current.comments,2);assert.equal(current.preview.author,'Alice');assert.equal(current.average,4.5);
+ assert.equal(current.preview.roleColor,'#33aaee');assert.equal(current.preview.avatarUrl,'https://cdn.discordapp.com/avatars/'+ALICE+'/'+ 'a'.repeat(32)+'.png?size=128');
+ assert.equal((await call(OTHER,EVE,'/api/event-reviews/feed')).data.items.length,0);
+ assert.equal((await call(DEV,BOB,message,'PUT',{comment:'No'})).status,403);
+ assert.equal((await call(DEV,ALICE,message,'PUT',{comment:'Modifié'})).status,200);
+ at(T+2000);
+ const reply=await call(DEV,BOB,message+'/replies','POST',{comment:'Merci'});assert.equal(reply.status,200);
+ const replies=(await call(DEV,DAN,message+'/replies')).data.replies;
+ assert.equal(replies[0].pilot,false);assert.equal(replies[0].comment,'Merci');
+ assert.equal((await feed(DAN)).data.items[0].preview.author,'Bob');
+ const heart=message+'/heart',replyHeart=path+'/messages/'+reply.data.id+'/heart';
+ assert.deepEqual((await call(DEV,DAN,heart,'PUT')).data,{heartCount:1,hearted:true});
+ assert.deepEqual((await call(DEV,DAN,heart,'PUT')).data,{heartCount:1,hearted:true});
+ assert.deepEqual((await call(DEV,BOB,heart)).data,{authors:['Dan'],more:false});
+ assert.deepEqual((await call(DEV,DAN,heart,'DELETE')).data,{heartCount:0,hearted:false});
+ assert.deepEqual((await call(DEV,DAN,replyHeart,'PUT')).data,{heartCount:1,hearted:true});
+ assert.equal((await call(DEV,DAN,message,'DELETE')).status,403);
+ assert.equal((await call(DEV,ALICE,path,'DELETE')).status,200);
+ assert.equal((await view(ALICE)).data.count,0);
+ assert.equal((await call(DEV,DAN,message+'/replies')).data.replies.length,1);
+ // Alice rates again before the end: she must not receive the reminder.
+ assert.equal((await call(DEV,ALICE,path,'PUT',{rating:4.5,public:true})).status,200);
+ at(opens);assert.equal(await solicitEventReviews(env,opens),1);assert.equal(await solicitEventReviews(env,opens+60000),0);
+ assert.equal(db.prepare("SELECT COUNT(*) n FROM notifications WHERE kind='event_review'").get().n,0);
+ assert.equal((await call(DEV,ADMIN,message,'DELETE')).status,200);
+ assert.equal((await call(DEV,DAN,path+'/threads')).data.reviews.find(r=>r.key===key).deleted,true);
+ assert.equal((await call(DEV,DAN,message+'/replies')).data.replies.length,1);
+ at(opens+REVIEW_WINDOW);assert.equal((await call(DEV,DAN,path,'PUT',{rating:5,public:true})).status,403);
+ assert.equal((await view(DAN)).data.canReply,true);
+ at(opens+REVIEW_REPLY_WINDOW);assert.equal((await view(DAN)).data.canReply,false);
+ assert.equal((await call(DEV,DAN,path+'/messages','POST',{comment:'Late'})).status,403);
+ assert.equal((await call(DEV,DAN,path+'/threads')).status,200);
+ at(opens+REVIEW_RETENTION);assert.equal((await call(DEV,DAN,path+'/threads')).status,403);
+ assert.equal(await purgeUnifiedFeedback(env,opens+REVIEW_RETENTION),1);
+ for(const table of ['event_feedback_ratings','event_feedback_messages','event_feedback_hearts'])assert.equal(db.prepare('SELECT COUNT(*) n FROM '+table).get().n,0);
+ const archived=(await call(DEV,DAN,'/api/event-reviews/feed?mode=archived')).data.items[0];assert.equal(archived.average,4.5);assert.equal(archived.preview,null);
+ const admin=(await call(DEV,ADMIN,'/api/event-reviews/admin')).data.events[0];assert.deepEqual([admin.count,admin.average],[1,4.5]);
 });
 
-test('an official race with several starts: each community has its own reviews and keys',async()=>{
-  const T=Date.UTC(2026,10,20,12);
-  const {db,env,call}=await setup(T);
-  const {opens}=race(db,{id:'official1',community:'official',starts:[T,T+3*3600000],entries:[[ALICE,C1,0],[EVE,C2,1]]});
-  at(opens);
-  assert.equal(await solicitEventReviews(env,opens),2,'one session per community');
-  assert.equal(db.prepare("SELECT COUNT(*) n FROM notifications WHERE kind='event_review'").get().n,2);
-  assert.equal((await call(DEV,ALICE,'/api/events/official1/review','PUT',{rating:2,comment:'Alice',public:true})).status,200);
-  assert.equal((await call(OTHER,EVE,'/api/events/official1/review','PUT',{rating:5,comment:'Eve',public:true})).status,200);
-  const dev=(await call(DEV,DAN,'/api/events/official1/review/threads')).data.reviews;
-  assert.deepEqual(dev.map(r=>r.author),['Alice']);
-  const eveKey=db.prepare('SELECT review_key FROM event_reviews WHERE user_id=?').get(EVE).review_key;
-  assert.equal((await call(DEV,ADMIN,`/api/events/official1/review/${eveKey}/heart`,'PUT')).status,404);
-  assert.equal((await call(DEV,ADMIN,`/api/events/official1/review/${eveKey}/replies`)).status,404,'a key of another community is unknown here');
-  assert.equal((await call(DEV,ADMIN,`/api/events/official1/review/${eveKey}/comment`,'DELETE')).status,404,'an admin moderates only his community');
-  assert.equal(db.prepare('SELECT comment FROM event_reviews WHERE user_id=?').get(EVE).comment,'Eve');
-  assert.equal((await call(OTHER,EVE,'/api/events/official1/review','DELETE')).status,200);
-  assert.equal(db.prepare('SELECT COUNT(*) n FROM event_reviews').get().n,1);
+test('zero entries: opens without Cron; multiple starts and official races remain isolated per community',async()=>{
+ const T=Date.UTC(2026,10,20,12),{db,env,call}=await setup(T);
+ race(db,{id:'empty',community:C1,starts:[T]});
+ const {opens}=race(db,{id:'official1',community:'official',starts:[T,T+3*3600000],entries:[[ALICE,C1,0],[EVE,C2,1]]});
+ at(T);
+ assert.equal((await call(DEV,DAN,'/api/events/empty/review')).data.canVote,true);
+ assert.equal((await call(DEV,DAN,'/api/events/empty/review/messages','POST',{comment:'No entries'})).status,200);
+ const path='/api/events/official1/review';
+ assert.equal((await call(DEV,ALICE,path,'PUT',{rating:2,public:true})).status,200);
+ assert.equal((await call(OTHER,EVE,path,'PUT',{rating:5,public:true})).status,200);
+ assert.equal((await call(DEV,ALICE,path+'/messages','POST',{comment:'Alice'})).status,200);
+ const eve=await call(OTHER,EVE,path+'/messages','POST',{comment:'Eve'});assert.equal(eve.status,200);
+ assert.deepEqual((await call(DEV,DAN,path+'/threads')).data.reviews.map(r=>r.author),['Alice']);
+ assert.equal((await call(DEV,ADMIN,path+'/messages/'+eve.data.id+'/heart','PUT')).status,404);
+ assert.equal((await call(DEV,ADMIN,path+'/messages/'+eve.data.id+'/replies')).status,404);
+ assert.equal((await call(DEV,ADMIN,path+'/messages/'+eve.data.id,'DELETE')).status,404);
+ assert.equal((await call(OTHER,EVE,path)).data.average,5);
+ assert.equal((await call(DEV,ALICE,path)).data.average,2);
+ assert.equal((await call(OTHER,EVE,path,'DELETE')).status,200);
+ assert.equal((await call(OTHER,EVE,path+'/threads')).data.reviews.length,1);
+ at(opens);assert.equal(await solicitEventReviews(env,opens),2);
+ assert.deepEqual(db.prepare("SELECT user_id FROM notifications WHERE kind='event_review' AND event_id='official1'").all().map(r=>r.user_id),[EVE]);
 });
 
 test('races that cannot open never hold back the next ones, and a late purge catches up in bounded passes',async()=>{
@@ -201,4 +183,55 @@ test('dev only: a platform manager runs the two review passes by hand; productio
   const prod=await setup(T,{SITE_ENV:'production'});
   assert.equal((await prod.call(DEV,MANAGER,'/api/event-reviews/dev-run','POST')).status,404);
   assert.equal((await prod.call(DEV,MANAGER,'/api/event-reviews/admin')).data.devRun,false);
+});
+
+
+test('batched feedback statistics are independent of feed pagination and community scoped',async()=>{
+ const T=Date.UTC(2026,10,20,12),{db,call}=await setup(T);at(T);
+ race(db,{id:'batch-visible',community:C1,starts:[T]});
+ race(db,{id:'batch-future',community:C1,starts:[T+3600000]});
+ race(db,{id:'batch-private',community:C2,starts:[T]});
+ const path='/api/events/batch-visible/review';
+ assert.equal((await call(DEV,ALICE,path,'PUT',{rating:4.5,public:true})).status,200);
+ const root=await call(DEV,DAN,path+'/messages','POST',{comment:'Message'});assert.equal(root.status,200);
+ assert.equal((await call(DEV,ALICE,path+'/messages/'+root.data.id+'/replies','POST',{comment:'Réponse'})).status,200);
+ const response=await call(DEV,DAN,'/api/event-reviews/summaries?ids=batch-visible,batch-future,batch-private');
+ assert.equal(response.status,200);assert.deepEqual(response.data.items.map(x=>x.id),['batch-visible']);
+ const item=response.data.items[0];assert.equal(item.comments,2);assert.equal(item.average,4.5);assert.equal(item.pending,false);
+ assert.equal((await call(DEV,DAN,path)).data.comments,2);
+ assert.equal((await call(DEV,DAN,path+'/threads')).data.total,2);
+ assert.equal((await call(OTHER,EVE,'/api/event-reviews/summaries?ids=batch-visible')).data.items.length,0);
+ const feed=(await call(DEV,DAN,'/api/event-reviews/feed?mode=comments')).data.items;assert.equal(feed[0].id,'batch-visible');
+ assert.equal((await call(DEV,DAN,'/api/event-reviews/summaries?ids='+Array.from({length:51},(_,i)=>'id'+i).join(','))).status,400);
+});
+
+
+test('admin can remove public and legacy anonymous comments without exposing anonymous messages or deleting ratings',async()=>{
+ const T=Date.UTC(2026,10,20,12),{db,call}=await setup(T);at(T);
+ race(db,{id:'moderation',community:C1,starts:[T]});
+ const path='/api/events/moderation/review',adminPath='/api/event-reviews/admin?event=moderation';
+ assert.equal((await call(DEV,ALICE,path,'PUT',{rating:4.5,public:true})).status,200);
+ const post=await call(DEV,ALICE,path+'/messages','POST',{comment:'Public'});assert.equal(post.status,200);
+ const reply=await call(DEV,BOB,path+'/messages/'+post.data.id+'/replies','POST',{comment:'Keep reply'});assert.equal(reply.status,200);
+ db.prepare('INSERT INTO event_review_sessions(event_id,community_id,opens_at,closes_at) VALUES(?,?,?,?)').run('moderation',C1,T,T+REVIEW_WINDOW);
+ db.prepare('INSERT INTO event_review_eligible(event_id,community_id,user_id) VALUES(?,?,?)').run('moderation',C1,ALICE);
+ db.prepare('INSERT INTO event_reviews(event_id,community_id,user_id,rating,comment,created_at,updated_at,public,review_key) VALUES(?,?,?,?,?,?,?,?,?)').run('moderation',C1,ALICE,4.5,'Legacy private',T,T,0,'legacy-private');
+ db.prepare('INSERT INTO event_feedback_messages(event_id,community_id,id,user_id,comment,public,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)').run('moderation',C1,'course:legacy-private',ALICE,'Legacy private',0,T,T);
+ const hidden=path+'/messages/'+encodeURIComponent('course:legacy-private');
+ assert.equal((await call(DEV,BOB,adminPath)).status,403);
+ const listed=(await call(DEV,ADMIN,adminPath)).data.reviews;
+ assert.equal(listed.find(r=>r.key==='course:legacy-private').author,'Membre anonyme');
+ assert.equal((await call(DEV,BOB,path+'/threads')).data.reviews.some(r=>r.key==='course:legacy-private'),false);
+ for(const user of [ALICE,BOB,ADMIN]){
+  assert.equal((await call(DEV,user,hidden+'/replies')).status,404);
+  assert.equal((await call(DEV,user,hidden+'/heart')).status,404);
+ }
+ assert.equal((await call(DEV,ALICE,hidden,'DELETE')).status,404);
+ assert.equal((await call(DEV,ADMIN,hidden,'DELETE')).status,200);
+ assert.equal((await call(DEV,ADMIN,path+'/messages/'+post.data.id,'DELETE')).status,200);
+ assert.equal((await call(DEV,ADMIN,adminPath)).data.reviews.some(r=>r.key==='course:legacy-private'||r.key===post.data.id),false);
+ assert.equal(db.prepare("SELECT comment FROM event_reviews WHERE review_key='legacy-private'").get().comment,'');
+ assert.equal(db.prepare("SELECT user_id FROM event_feedback_messages WHERE id='course:legacy-private'").get().user_id,null);
+ assert.equal((await call(DEV,BOB,path+'/messages/'+post.data.id+'/replies')).data.replies.length,1);
+ assert.equal((await call(DEV,ALICE,path)).data.average,4.5);
 });

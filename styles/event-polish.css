@@ -415,3 +415,142 @@
 .review-identity strong{overflow-wrap:anywhere;min-width:0}
 .review-avatar{position:relative;display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;border-radius:50%;overflow:hidden;background:var(--em-panel-2);color:var(--em-muted);font-size:12px;font-weight:800}
 .review-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+
+/* Unified discussion page: a centered, readable community feed; no full-width form frame. */
+#app .review-page-head,#app #event-reviews{width:100%;max-width:980px;margin-inline:auto;box-sizing:border-box}
+#app .review-page-head{gap:var(--em-space-3);margin-bottom:var(--em-space-4)}
+#app .review-event-meta{margin:var(--em-space-1) 0 0;color:var(--em-muted);font-size:var(--em-text-sm)}
+#app #event-reviews{padding:0;border:0;background:none;display:grid;gap:var(--em-space-4);min-width:0}
+#app #event-reviews :is(.review-rating-card,.review-composer-form,.event-review-thread){
+ border:1px solid var(--em-border);border-radius:var(--em-radius-md);background-color:var(--em-bg);
+ background-image:linear-gradient(var(--em-panel-2),var(--em-panel-2));padding:var(--em-space-4);min-width:0;box-sizing:border-box;
+}
+#app #event-reviews .review-marks{display:flex;align-items:center;justify-content:space-between;gap:var(--em-space-3);margin:0}
+#app #event-reviews .review-mark{display:grid;gap:var(--em-space-1);padding:0;border:0;background:none;min-width:0}
+#app #event-reviews .review-rating-label{font-size:var(--em-text-xs);text-transform:uppercase;letter-spacing:.045em;font-weight:700;color:var(--em-muted)}
+#app #event-reviews .review-rating-score{display:flex;align-items:baseline;flex-wrap:wrap;gap:var(--em-space-2);min-width:0}
+#app #event-reviews .review-rating-score strong{font-size:32px;line-height:1.1;font-weight:750;color:var(--em-text-strong)}
+#app #event-reviews .review-rating-denominator{font-size:var(--em-text-sm);color:var(--em-muted)}
+#app #event-reviews .review-average-stars{align-self:center;gap:3px;width:100px;flex:none}
+#app #event-reviews .review-average-stars .event-review-star{cursor:default}
+#app #event-reviews .review-buttons{margin:0;flex:none}
+#app #event-reviews .review-buttons button{color:var(--em-accent)}
+#app #event-reviews .review-form-host:not([hidden]){margin-top:var(--em-space-4);padding-top:var(--em-space-4);border-top:1px solid var(--em-border)}
+#app #event-reviews .review-form-host[hidden]{display:none}
+#app #event-reviews .review-rating-status,#app #event-reviews .review-archived{margin:var(--em-space-3) 0 0;color:var(--em-muted);font-size:var(--em-text-sm)}
+#app #event-reviews .event-review-threads{display:grid;gap:var(--em-space-3);margin:0;min-width:0}
+#app #event-reviews .review-discussion-head{display:flex;align-items:center;justify-content:space-between;gap:var(--em-space-2)}
+#app #event-reviews .review-discussion-head h3{margin:0;font-size:var(--em-text-lg)}
+#app #event-reviews [data-discussion-count]{font-size:var(--em-text-sm);color:var(--em-muted)}
+#app #event-reviews .review-comment-host[hidden]{display:none}
+#app #event-reviews .review-composer-form{margin:0;gap:var(--em-space-3)}
+#app #event-reviews .review-composer-form .review-identity{font-size:var(--em-text-md)}
+#app #event-reviews .review-composer-field{display:block;min-width:0;margin:0}
+#app #event-reviews .review-composer-form textarea{min-height:84px;max-width:100%;margin:0;padding:var(--em-space-3);border:1px solid var(--em-border);border-radius:var(--em-radius-sm);background-color:var(--em-bg);color:var(--em-text-strong);font:inherit;line-height:1.5}
+#app #event-reviews .review-composer-form textarea:focus-visible{outline:2px solid var(--em-accent);outline-offset:1px}
+#app #event-reviews .review-composer-footer{display:flex;align-items:center;justify-content:space-between;gap:var(--em-space-3)}
+#app #event-reviews .review-composer-footer small{color:var(--em-muted);font-size:var(--em-text-xs);line-height:1.4}
+#app #event-reviews .review-composer-footer button{flex:none}
+#app #event-reviews .review-composer-error{margin:0;color:var(--em-danger-text);font-size:var(--em-text-sm)}
+#app #event-reviews .review-visually-hidden{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+#app #event-reviews .event-review-thread-list{display:grid;gap:var(--em-space-2);min-width:0}
+#app #event-reviews .event-review-thread-head{align-items:center;gap:var(--em-space-2)}
+#app #event-reviews .review-identity{flex-wrap:wrap}
+#app #event-reviews .review-avatar{width:36px;height:36px;flex-basis:36px}
+#app #event-reviews .review-message-date{color:var(--em-muted);opacity:1;font-size:var(--em-text-xs);white-space:nowrap;text-align:right;flex:none}
+#app #event-reviews :is(.event-review-thread,.event-review-reply)>p{margin:var(--em-space-2) 0;line-height:1.55}
+#app #event-reviews .event-review-thread .event-review-actions{margin-top:var(--em-space-2);gap:var(--em-space-2)}
+#app #event-reviews .event-review-replies{margin-top:var(--em-space-1)}
+#app #event-reviews .event-review-replies>summary{color:var(--em-muted);font-size:var(--em-text-sm);padding:var(--em-space-2) 0}
+#app #event-reviews .event-review-replies>div{padding-left:var(--em-space-2)}
+#app #event-reviews .event-review-reply{min-width:0;padding:var(--em-space-2) 0;border-bottom:1px solid var(--em-border)}
+#app #event-reviews .review-kind-tag{margin:0;padding:2px 6px;border-color:var(--em-border);background:var(--em-bg)}
+#app #event-reviews .review-empty,#app #event-reviews .review-closed{margin:0;padding:var(--em-space-3);text-align:center;color:var(--em-muted);font-size:var(--em-text-sm)}
+@media(min-width:761px){
+ #app #event-reviews .review-composer-field,#app #event-reviews .review-composer-footer,#app #event-reviews .review-composer-error{margin-left:44px}
+ #app #event-reviews .event-review-thread>p,#app #event-reviews .event-review-thread>.event-review-actions,#app #event-reviews .event-review-thread>.event-review-replies{margin-left:44px}
+}
+@media(max-width:760px){
+ #app .review-page-head{flex-wrap:nowrap;align-items:flex-start;gap:var(--em-space-2)}
+ #app .review-page-actions{width:auto;flex:none}
+ #app .review-page-actions button{font-size:var(--em-text-xs);padding-inline:var(--em-space-2)}
+ #app #event-reviews{gap:var(--em-space-3)}
+ #app #event-reviews :is(.review-rating-card,.review-composer-form,.event-review-thread){padding:var(--em-space-3)}
+ #app #event-reviews .review-marks{align-items:flex-start;flex-wrap:wrap}
+ #app #event-reviews .review-rating-score strong{font-size:28px}
+ #app #event-reviews .review-buttons{width:100%}
+ #app #event-reviews .review-buttons button{width:100%}
+ #app #event-reviews .review-message-date{white-space:normal;max-width:40%;line-height:1.35}
+ #app #event-reviews .review-composer-footer{gap:var(--em-space-2)}
+ #app #event-reviews .review-avatar{width:32px;height:32px;flex-basis:32px}
+}
+
+/* Feedback V3 — one quiet social language across the calendar, detail and activity feed. */
+#app .review-page-head,#app #event-reviews,#app .reviews-page-head,#app .after-race-full-rows{max-width:900px;margin-inline:auto;box-sizing:border-box}
+#app .review-event-context:empty{display:none}
+#app #event-reviews .review-rating-card{padding:var(--em-space-3)}
+#app #event-reviews .review-rating-label{font-size:var(--em-text-xs)}
+#app #event-reviews .review-rating-score{align-items:center}
+#app #event-reviews .review-rating-detail{display:grid;gap:2px;margin-left:var(--em-space-2);color:var(--em-muted);font-size:var(--em-text-xs)}
+#app #event-reviews .review-rating-score strong{font-size:30px}
+#app #event-reviews .event-review-threads{gap:0;background-color:var(--em-bg);background-image:linear-gradient(var(--em-panel-2),var(--em-panel-2));border:1px solid var(--em-border);border-radius:var(--em-radius-md);padding:0 var(--em-space-4)}
+#app #event-reviews .review-discussion-head{padding:var(--em-space-3) 0;border-bottom:1px solid var(--em-border)}
+#app #event-reviews .review-composer-form{display:grid;grid-template-columns:36px minmax(0,1fr);gap:var(--em-space-2) var(--em-space-3);padding:var(--em-space-3) 0;border:0;border-bottom:1px solid var(--em-border);border-radius:0;background:none}
+#app #event-reviews .review-composer-form .review-identity{grid-column:1;grid-row:1;align-self:start}
+#app #event-reviews .review-composer-form .review-identity strong{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#app #event-reviews .review-composer-field,#app #event-reviews .review-composer-footer,#app #event-reviews .review-composer-error{grid-column:2;margin:0}
+#app #event-reviews .review-composer-form textarea{min-height:60px;height:70px}
+#app #event-reviews .event-review-thread-list{gap:0}
+#app #event-reviews .event-review-thread{border:0;border-bottom:1px solid var(--em-border);border-radius:0;background:none;padding:var(--em-space-3) 0}
+#app #event-reviews .event-review-thread:last-child{border-bottom:0}
+#app #event-reviews .event-review-thread-head{justify-content:flex-start}
+#app #event-reviews .review-message-date{margin-left:auto}
+#app #event-reviews .event-review-thread .event-review-actions{align-items:flex-start}
+#app #event-reviews .event-review-replies{margin:0;min-width:0}
+#app #event-reviews .event-review-replies[open]{flex:1 1 100%;width:100%}
+#app #event-reviews .event-review-replies>summary{display:flex;align-items:center;gap:4px;list-style:none;padding:6px 0}
+#app #event-reviews .event-review-replies>summary::-webkit-details-marker{display:none}
+#app #event-reviews .event-review-replies>div{margin-top:var(--em-space-2)}
+#app #event-reviews .review-heart-toggle{border:0;padding:5px 2px;min-width:34px}
+#app #event-reviews .review-heart-controls .link-button{font-size:var(--em-text-xs)}
+#app #event-reviews .review-message-menu{position:relative;flex:none}
+#app #event-reviews .review-message-menu summary{cursor:pointer;list-style:none;color:var(--em-muted);font-weight:700;letter-spacing:1px;padding:4px 6px}
+#app #event-reviews .review-message-menu summary::-webkit-details-marker{display:none}
+#app #event-reviews .review-message-menu>div{position:absolute;z-index:5;right:0;top:100%;display:grid;min-width:110px;padding:var(--em-space-2);background:var(--em-bg);border:1px solid var(--em-border);border-radius:var(--em-radius-sm);box-shadow:var(--em-shadow-menu-compact)}
+#app #event-reviews .review-message-menu button{text-align:left;padding:6px}
+.review-social-icon{display:inline-block;width:15px;height:15px;flex:none;vertical-align:middle}
+.review-social-star{color:var(--em-warn)}
+.review-social-metrics,.review-social-score,.review-social-comments,.review-social-cta{display:inline-flex;align-items:center;gap:4px;min-width:0}
+.review-social-metrics{gap:var(--em-space-3);flex-wrap:wrap}
+.review-social-score{color:var(--em-warn);font-variant-numeric:tabular-nums}
+.review-social-count,.review-social-comments{color:var(--em-muted);font-size:var(--em-text-xs)}
+.review-social-cta{color:var(--em-accent);font-size:var(--em-text-xs);font-weight:650}
+#app .after-race-card{gap:0}
+#app .review-card-social[hidden],#app .review-event-bar[hidden]{display:none}
+#app .review-card-social .after-race-card-link{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;flex-wrap:wrap;padding:6px 9px;border:1px solid var(--em-border);border-radius:0 0 var(--em-radius-card) var(--em-radius-card);background:var(--em-bg);font-size:var(--em-text-xs);text-decoration:none}
+#app .after-race-card:has(>.review-card-social:not([hidden]))>:first-child{border-bottom-left-radius:0;border-bottom-right-radius:0}
+#app .review-card-compact .review-card-social .after-race-card-link{padding:3px 5px}
+#app .review-card-compact .review-social-cta{display:none}
+#app .review-card-compact .review-social-metrics{gap:6px}
+#app .review-event-bar{display:flex;align-items:center;justify-content:space-between;gap:var(--em-space-3);flex-wrap:wrap;margin-block:var(--em-space-3);padding:var(--em-space-3);border:1px solid var(--em-border);border-radius:var(--em-radius-md);background:var(--em-panel-2)}
+#app .review-event-bar>div{display:grid;gap:4px}
+#app .review-event-bar a{display:inline-flex;align-items:center;gap:5px;color:var(--em-accent)}
+#app .after-race-box{background-color:var(--em-bg);background-image:linear-gradient(var(--em-panel-2),var(--em-panel-2))}
+#app .after-race-head h2{display:flex;align-items:center;gap:6px}
+#app .after-race-head h2 svg{color:var(--em-accent)}
+#app .review-activity-head,#app .review-activity-foot{display:flex;align-items:center;justify-content:space-between;gap:var(--em-space-2);flex-wrap:wrap}
+#app .review-activity-head strong{min-width:0;overflow-wrap:anywhere}
+#app .after-race-row{gap:var(--em-space-2);padding-block:var(--em-space-3)}
+#app .after-race-full-rows{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--em-space-2)}
+#app .after-race-full-rows>.after-race-row{background-color:var(--em-bg);background-image:linear-gradient(var(--em-panel-2),var(--em-panel-2));padding:var(--em-space-3)}
+@media(max-width:760px){
+ #app #event-reviews .event-review-threads{padding-inline:var(--em-space-3)}
+ #app #event-reviews .review-composer-form{grid-template-columns:32px minmax(0,1fr);gap:var(--em-space-2)}
+ #app #event-reviews .review-rating-detail{margin-left:0}
+ #app #event-reviews .review-marks{align-items:center}
+ #app #event-reviews .review-buttons{width:auto;max-width:100%}
+ #app #event-reviews .review-composer-footer{flex-wrap:wrap}
+ #app #event-reviews .review-composer-footer button{margin-left:auto}
+ #app .review-event-bar a{max-width:100%}
+ #app .review-message-date{font-size:11px}
+}

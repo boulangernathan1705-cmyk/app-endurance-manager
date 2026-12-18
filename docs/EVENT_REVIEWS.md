@@ -1,46 +1,26 @@
-# Avis et discussions
+# Commentaires et avis
 
-Module optionnel par communauté (`modules.eventReviews`, Administration → Modules). Code : `server/event-reviews.mjs`,
-`front/app/event-review.mjs`, migrations 0107 à 0109. Tests : `tests/event-reviews.test.mjs`, `tests/event-reviews-api.test.mjs`,
-`tests/compat/event-review-panel.spec.mjs`.
+Module optionnel par communauté (`modules.eventReviews`, Administration → Modules). API : `server/event-feedback.mjs`, stockage : `server/event-feedback-store.mjs`, interface : `front/app/event-review.mjs`. Migrations 0122 et 0123 (additives).
 
-- Ouverture : 30 min après la fin du dernier départ (fin = départ + durée). Une activation n'est jamais rétroactive.
-- Participants sollicités : pilotes confirmés et présents de la communauté (ni absents, ni liste d'attente, ni comptes système),
-  figés au moment de l'ouverture, une notification de cloche chacun. Une course officielle a une session par communauté.
-- Votes : 0,5 à 5 étoiles par demi-étoile, commentaire facultatif, pendant 7 jours. Les nouveaux avis sont nominatifs ;
-  les anciens avis anonymes restent anonymes.
-- Discussion : réponses pendant 30 jours après l'ouverture ; lecture pendant 90 jours. Lecture par les membres (un participant lit après avoir voté ou après la clôture
-  des votes), réponses par les participants et les admins. L’auteur modifie ses réponses pendant 30 jours et peut supprimer ses messages jusqu’à la purge ; un admin modère jusqu’à la purge.
-- Expiration : l'API refuse tout accès au-delà de 90 jours, même avant la purge. La purge garde seulement le nombre et la
-  somme des notes, puis supprime éligibilités, avis, réponses (clés étrangères) et notifications du module.
-- Charge : chaque passage de maintenance (4 par heure en production) ouvre au plus 5 sessions et en archive au plus 5.
+- Un espace par événement (endurance, solo, Gridfest, course streamée ou stream seul) et communauté, ouvert au premier départ daté, sans inscrit et sans Cron ; les dates à définir ne déclenchent pas l’ouverture.
+- Une note de 0,5 à 5 étoiles par demi-étoile et par membre, modifiable et supprimable, indépendante des commentaires. Les anciennes notes anonymes ne sont pas republiées nominativement.
+- Commentaires multiples, réponses, cœurs ; édition/suppression de ses messages et modération par les admins. Le retrait d’une note ne supprime pas les commentaires. Le retrait d’un commentaire efface son texte et son auteur, en conservant les réponses.
+- Lecture sans vote préalable. Badge Pilote sur les auteurs inscrits dans la communauté, hors absents/indisponibles.
+- La fenêtre de note reste ouverte jusqu’à 7 jours après la fin, les commentaires/réponses jusqu’à 30 jours après la fin ; les données personnelles sont purgées à 90 jours (échéances historiques conservées). Les agrégats anonymes restent archivés.
+- La sollicitation de fin de course reste séparée et ne notifie que les pilotes éligibles sans note.
 
 ## Navigation
 
-Un seul nom partout : « Avis ». Chaque course terminée a une page Avis (`#event=<id>&view=reviews`), ouverte par :
-le lien court sous la carte du calendrier (« Donner mon avis » ou « ★ 4,2/5 · 5 avis »), le bouton « Avis » en haut de
-la page de course, le cadre « Avis » du calendrier (3 dernières courses) et la cloche. « Tout voir » ouvre la page `#avis`
-(Récentes, Mes courses, Archivées). La page de course ne recopie plus les avis en bas. Dans la page Avis : les
-commentaires d'abord, les notes sans commentaire à la demande ; pas de bouton « Actualiser » (lecture à l'ouverture).
+Lien « Commentaires et avis » dans la course, sous les cartes calendrier et page `#event=<id>&view=reviews`. Encart calendrier : les trois événements ayant les messages les plus récents, y compris les événements en cours. `#avis` : Récentes, Mes courses, Archivées. Feed communautaire paginé, sans polling. Une seule moyenne ; plus de séparation Course/Stream.
 
-La synthèse `GET /api/event-reviews/feed` est paginée (50 par réponse), limitée à la communauté et aux droits de lecture du membre. Les notes et aperçus ne sont pas transmis aux participants avant leur vote ou la clôture du vote. Pas de polling.
+## Migration et vérification
 
-La conservation à 90 jours ne peut pas restaurer des discussions déjà purgées.
+Les anciens avis sont copiés avec leurs commentaires, réponses et cœurs. En cas de doublon de note, la plus récente compte (course à égalité). Les tables historiques sont conservées pour la transition ; les suppressions explicites et la purge doivent couvrir les deux copies. Les anciennes routes d'écriture stream sont fermées. Ne pas fusionner tant que les tests API, migration et PC/mobile ne sont pas validés. Voir [EVENT_FEEDBACK_CUTOVER.md](EVENT_FEEDBACK_CUTOVER.md).
 
-## Avis sur le stream
+## Présentation du fil (17 décembre 2026)
 
-Code : `server/stream-reviews.mjs` (règles communes dans `server/review-rules.mjs`), migration 0117, test
-`tests/stream-reviews-api.test.mjs`. Un stream (événement `stream`, ou course dont un équipage a « Je streame ce départ »)
-se note par tous les membres de la communauté, pilotes et streamer compris. Page Avis : les deux notes
-séparées en haut, un bouton par formulaire (« Donner mon avis », « Noter le stream »), puis tous les commentaires dans une
-seule liste, du plus récent au plus ancien, filtres Tous / Pilotes / Stream et étiquette « pilote » ou « stream »
-(`/list?mode=comments|ratings`). Les cartes du calendrier et le cadre Avis montrent une note mélangée.
-Pas de cloche ni de réponses. Ouverture à la fin du stream (heure de fin donnée, sinon 2 h après le début ; fin de course
-+ 30 min pour une course streamée), 7 jours pour noter, lecture 90 jours puis suppression (passage de maintenance).
-La synthèse renvoie `streams` (première page des récentes) : « Noter le stream » sous la carte et dans le cadre Avis.
+Largeur de lecture plafonnée à 980 px sur PC, fluide sur téléphone. Carte de note indépendante du fil ; le champ de commentaire est visible directement, avec l’identité du membre. Les commentaires et les réponses conservent leurs avatars, cœurs et droits. Le compteur affiche les commentaires publics non supprimés de premier niveau, sans compter les réponses. Modifier une note ne remonte pas le fil et ne supprime pas un brouillon en cours.
 
-## Tester sur dev
+## DA communautaire V3 (17 décembre 2026)
 
-Dev n'a pas de Cron Trigger. Un gestionnaire de plateforme lance les deux passages à la main : Administration →
-Avis et discussions → « Lancer le passage des avis (dev) » (`POST /api/event-reviews/dev-run`, refusé hors `SITE_ENV=development`).
-Ce bouton ne touche que les sessions d'avis et la cloche, jamais Discord. L'expiration à 90 jours se vérifie par les tests.
+Fil continu centré à 900 px, carte de note compacte, compositeur avec avatar latéral. Les cartes calendrier (liste/semaine/mois) utilisent une ligne sociale compacte liée à la discussion ; la fiche événement dispose d’une barre distincte. Les trois dernières conversations et #avis partagent les mêmes statistiques. Le compteur public inclut les commentaires et réponses non supprimés. Les résumés sont récupérés par lots de 50 identifiants visibles, indépendamment de la pagination du fil, et conservés uniquement pendant la visite du calendrier. Aucun polling supplémentaire. Les événements futurs et non visibles ne reçoivent pas de statistiques ; les archives ne divulguent pas les messages. Les actions de modération restent accessibles dans un menu discret.
