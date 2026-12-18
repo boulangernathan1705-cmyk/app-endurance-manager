@@ -326,14 +326,15 @@ export function parseDiscordWeeklyMessage(rawText, {publishedAt = Date.now(), me
         const durationMinutes = parseDurationMinutes(heading) || defaults.durationMinutes || null;
         const tyres = Number(heading.match(/\btyres?\s*:\s*(\d{1,2})\b/i)?.[1]) || defaults.tyres || null;
         const tyreWarmers = /\bno\s*tyre\s*warmers?\b/i.test(heading) ? false : /\btyre\s*warmers?\s*enabled\b/i.test(heading) ? true : defaults.tyreWarmers ?? null;
-        defaults = {...defaults, every, grid, durationMinutes, tyres, tyreWarmers};
+        const assists = /\bhigh\s+assists?\b/i.test(heading) ? 'high' : /\blow\s+assists?\b/i.test(heading) ? 'low' : /\bno\s+assists?\b/i.test(heading) ? 'none' : (defaults.assists || '');
+        defaults = {...defaults, every, grid, durationMinutes, tyres, tyreWarmers, assists};
         if (!daily[section].cadence) daily[section].cadence = every ? `Toutes les ${every}` : heading;
         else if (every && !daily[section].cadence.includes(every)) daily[section].cadence += ` / ${every}`;
         if (!daily[section].rules) daily[section].rules = heading;
         continue;
       }
       const parsed = parseRaceEntryLine(line, defaults);
-      if (parsed) daily[section].races.push(parsed);
+      if (parsed) daily[section].races.push({...parsed, assists:defaults.assists || ''});
       continue;
     }
 
@@ -343,6 +344,7 @@ export function parseDiscordWeeklyMessage(rawText, {publishedAt = Date.now(), me
           const schedule = parseUtcDaysAndTimes(heading, weekStartMs);
           pendingEntry.starts = schedule.starts;
           pendingEntry.scheduleSummary = schedule.summary;
+          pendingEntry.scheduleDays = schedule.days;
           pendingEntry.cadence = schedule.cadence;
         }
         continue;
@@ -580,6 +582,7 @@ export function parseChampionshipSeason(htmlOrText, {url = '', publishedAt = Dat
   if (!blocks.length) return null;
 
   const teamEvents = [];
+  const teamChampionships = [];
   const soloChampionships = [];
 
   for (const block of blocks) {
@@ -593,10 +596,13 @@ export function parseChampionshipSeason(htmlOrText, {url = '', publishedAt = Dat
     const setup = field(/^Setups?\s*:/i);
     const requirement = field(/^Entry\s+Requirement\s*:/i);
     const sessionLengths = field(/^Session\s+Lengths?\s*:/i);
-    const tyresInfo = parseTyresByDuration(field(/^Tyres?\s+Available(?:\s*\([^)]*\))?\s*:/i));
+    const splitSize = field(/^Split\s+Size\s*:/i);
+    const tyresRaw = field(/^Tyres?\s+Available(?:\s*\([^)]*\))?\s*:/i);
+    const tyresInfo = parseTyresByDuration(tyresRaw);
     const trackLimitsRaw = field(/^Track\s+Limits?\s*:/i);
     const trackLimits = /strict/i.test(trackLimitsRaw) ? 'strict' : /default|normal/i.test(trackLimitsRaw) ? 'normal' : '';
     const attempts = Number(field(/^Attempts?\s*:/i).match(/\d+/)?.[0]) || null;
+    const dropRounds = Number(field(/^Drop\s+Rounds?\s*:/i).match(/\d+/)?.[0]) || null;
     const fuel = field(/^Fuel\s+Use\s*&?\s*Tyre\s+Wear\s+Scalers?\s*:/i);
     const sessions = parseSeasonStartSessions(field(/^Sessions?\s+start(?:\s*\(UTC\))?\s*:/i));
     const weeksLine = block.lines.find(l => /^Week\s+1\s*:/i.test(l)) || '';
@@ -613,6 +619,8 @@ export function parseChampionshipSeason(htmlOrText, {url = '', publishedAt = Dat
     }
 
     if (isTeam) {
+      const seasonKey = seasonNum ? `s${seasonNum}` : isoDateUtc(seasonStartMs);
+      const teamRounds = [];
       for (const round of rounds) {
         if (!round.circuit || !round.durationMinutes || !categories.length) continue;
         const starts = [];
@@ -627,10 +635,19 @@ export function parseChampionshipSeason(htmlOrText, {url = '', publishedAt = Dat
         const details = {};
         if (tyres) details.tyres = tyres;
         if (trackLimits) details.trackLimits = trackLimits;
-        const seasonKey = seasonNum ? `s${seasonNum}` : isoDateUtc(seasonStartMs);
         const eventIdKey = `lmu:team-champ:${seasonKey}:w${round.weekNumber}:${slug(cleanTitle)}:${round.circuit}`;
         const hasTimes = uniqueStarts.length > 0 && uniqueStarts.length <= 30;
         const fallbackStart = resolveDayInWeek(round.weekStartMs, 6) + 12 * 3_600_000;
+        teamRounds.push({
+          externalId:eventIdKey,
+          weekNumber:round.weekNumber,
+          weekStart:round.weekStart,
+          title:round.label,
+          circuit:round.circuit,
+          durationMinutes:Math.min(1440, Math.max(60, Math.round(round.durationMinutes / 5) * 5)),
+          tyres,
+          starts:uniqueStarts
+        });
         teamEvents.push({
           externalId:eventIdKey,
           identity:eventIdKey,
@@ -661,18 +678,45 @@ export function parseChampionshipSeason(htmlOrText, {url = '', publishedAt = Dat
           }
         });
       }
+      if (teamRounds.length) {
+        teamChampionships.push({
+          name:cleanTitle,
+          categories,
+          setup,
+          requirement,
+          sessionLengths,
+          splitSize,
+          tyresRaw,
+          trackLimitsRaw,
+          trackLimits,
+          attempts,
+          dropRounds,
+          fuelRaw:fuel,
+          scheduleRaw:sessions.raw,
+          scheduleRules:sessions.rules,
+          totalRounds:teamRounds.length,
+          rounds:teamRounds
+        });
+      }
     } else {
       soloChampionships.push({
         name:cleanTitle,
         categories,
         setup,
         requirement,
+        sessionLengths,
+        splitSize,
         durationMinutes:parseDurationMinutes(sessionLengths.split(',').at(-1) || sessionLengths),
         tyres:tyresInfo.defaultTyres,
+        tyresRaw,
         trackLimitsRaw,
+        trackLimits,
         attempts,
-        fuelNote:/70%|ve\s*limit|fuel\s*tank/i.test(fuel) ? fuel.slice(0, 70) : '',
+        dropRounds,
+        fuelRaw:fuel,
+        fuelNote:/70%|ve\s*limit|fuel\s*tank/i.test(fuel) ? fuel : '',
         scheduleRaw:sessions.raw,
+        scheduleRules:sessions.rules,
         totalRounds:rounds.length,
         rounds:rounds.map(({weekNumber, weekStart, label, circuit, durationMinutes}) => ({
           weekNumber, weekStart, track:label, circuit, durationMinutes
@@ -688,6 +732,7 @@ export function parseChampionshipSeason(htmlOrText, {url = '', publishedAt = Dat
     endDate:Number.isFinite(seasonEndMs) ? isoDateUtc(seasonEndMs) : null,
     url,
     teamEvents,
+    teamChampionships,
     soloChampionships
   };
 }

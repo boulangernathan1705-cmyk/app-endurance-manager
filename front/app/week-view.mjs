@@ -3,7 +3,6 @@ import {afterRaceBox,afterRaceCard,loadAfterRace} from './after-race.mjs';
 import {commitStaticHtml} from './static-render.mjs';
 import {fusedTdzHome,homeView,homeViewSwitch,homeWeekNav,homeFilters,homeFilterBar,selectHomeFilter,filterHomeEvents,homePriority,homeCreateMenu,homeAdvanced,homeAdvancedPanel,shortWeekRange,hasActiveHomeFilters} from './tdz-home-state.mjs';
 import {timeAttackHomeCard} from './time-attack-preview.mjs';
-import {lmuSoloHomeCard} from './lmu-weekly-solo.mjs';
 import {memoHref} from '../../shared/memo-links.mjs';
 import {enduranceArtwork, enduranceCardDuration, enduranceCardIdentity, enduranceSim, endurancePreviewClass, enduranceStartIcon} from '../endurance-card.mjs';
 // « Accueil » (audit R25 + R26): the week at a glance, the pilot's next race beside it (none if signed up nowhere), and
@@ -440,7 +439,7 @@ function crewsBox(){
 }
 
 export function homeSideBox(all,now){
-  const side=nextBox(all,now)+timeAttackHomeCard()+lmuSoloHomeCard()+crewsBox()+afterRaceBox();
+  const side=nextBox(all,now)+timeAttackHomeCard()+crewsBox()+afterRaceBox();
   return side?`<div class="home-side">${side}</div>`:'';
 }
 export function weekQuietBanner(filteredQuiet){

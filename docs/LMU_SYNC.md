@@ -18,10 +18,16 @@ La synchronisation LMU est **entièrement manuelle** (un gestionnaire de platefo
 4. **Secours par copier-coller** :
    - Permet au gestionnaire de coller un message Discord LMU, le texte du fil officiel Championnats ou le calendrier Special Events, avec **aperçu avant validation**.
 
-## Séparation stricte Calendrier / Information Solo
+## Module activable par communauté : « Courses Solo LMU »
 
 - **Calendrier Endurance (`events`, `community_id = 'official'`, `created_by = 'system:lmu'`)** : reçoit **uniquement** les endurances équipe (**Special Events Team**) et le **Championnat Équipe** (`TEAM CHAMPIONSHIP`).
-- **Page « Courses de la semaine Solo » (`/lmu/#courses-solo`, table `lmu_weekly_solo`, `GET /api/lmu/weekly-solo`)** : page d’information en lecture seule (aucune inscription, aucun équipage, aucun mélange avec les endurances équipe). L’entrée `Courses Solo` et le raccourci sur `/lmu/` apparaissent uniquement lorsqu’au moins une semaine solo a été synchronisée.
+- **Module « Courses Solo LMU » (`modules.lmuWeeklySolo`, désactivé par défaut)** : activable librement par chaque administrateur de communauté dans **Administration → Modules**.
+  - En Vision pilote (multi-communautés), le pilote accède au module dès qu’au moins une de ses communautés l’active.
+  - Accessible via un onglet dédié dans le menu principal (**Courses Solo** sur PC, **Solo LMU** dans la barre mobile), **sans encart supplémentaire dans le calendrier**.
+  - **2 onglets distincts** (`/lmu/#courses-solo` et `/lmu/#courses-solo=championnats`, API `GET /api/lmu/weekly-solo`) :
+    1. **Courses de la semaine** : Daily (**Bronze / Argent / Or**) et Hebdomadaires Solo.
+    2. **Championnats (saison complète)** : toutes les manches des championnats Solo (manches 1 à 8) + le Championnat Équipe avec liens directs vers les fiches Endurance du calendrier pour s’inscrire.
+  - **Présentation alignée Endurance** : circuit en fond façon Endurance, palette par rang (**Bronze**, **Argent**, **Or**, **Platine** pour les championnats), 100 % en français avec horaires convertis à l’heure de Paris et fiche complète en lecture seule au clic sur chaque carte.
 
 ## Protections et exploitations
 
