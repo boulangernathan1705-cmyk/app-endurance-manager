@@ -3,7 +3,7 @@ import {commitStaticHtml, invalidateStaticHtml} from './static-render.mjs';
 import {eventCategoryCounts} from '../event-category-counts.mjs';
 import {mainNavigation} from '../main-navigation.mjs';
 import {soloEventCounts} from '../solo-card-counts.mjs';
-import {fusedTdzHome,homeView,homeViewSwitch,homeFilterBar,homeWeekNav,agendaDays,filterHomeEvents,homePriority,homeCreateMenu,homeAdvancedPanel,hasActiveHomeFilters} from './tdz-home-state.mjs';
+import {fusedTdzHome,homeView,homeViewSwitch,monthPreviewActive,homeFilterBar,homeWeekNav,agendaDays,filterHomeEvents,homePriority,homeCreateMenu,homeAdvancedPanel,hasActiveHomeFilters} from './tdz-home-state.mjs';
 import {weekStart,parisDay} from '../week-days.mjs';
 import {parisMonth} from '../../shared/season.mjs';
 import {eventSchedule} from '../schedule.mjs';
@@ -302,7 +302,7 @@ export function renderTdzCalendar(message=''){
   const menu=homeCreateMenu();
   const bar=homeFilterBar(),advanced=homeAdvancedPanel();
   if(homeView()==='month'){
-    const calendar=seasonCalendar(visible,{...monthCardRenderers(),setting:seasonSetting,canEdit:state.eventTdz&&Boolean(state.tdzSeason)&&can('create_race'),compactHeader:true});
+    const calendar=seasonCalendar(visible,{...monthCardRenderers(),setting:seasonSetting,canEdit:state.eventTdz&&Boolean(state.tdzSeason)&&can('create_race'),compactHeader:true,preview:monthPreviewActive()});
     commitStaticHtml(app,'<div class="page-head home-head cal-head">'+head+calendar.head+menu+helpContext('events-calendar')+'</div>'+bar+advanced+notice+calendar.body+afterRaceBox(),renderScope(),{regions:'.cal-day,.cal-side,.cal-tabs',shell:'.cal-grid',rebuildOnShellChange:true});
   }else{
     const all=calendarEventsWithStreams(races);
