@@ -265,6 +265,7 @@ export async function load({background=false}={}) {
   state.eventTdz=session.eventTdz===true;
   state.timeAttackPreview=session.timeAttackPreview===true;
   state.timeAttackLive=session.timeAttackLive===true;
+  state.lmuWeeklySolo=session.lmuWeeklySolo===true;
   if(!skipTimeAttack){state.timeAttackData=timeAttackData;timeAttackDeferred=false;}
   state.grindfest=session.grindfest===true;
   // EVENT TDZ: the season chosen by the organisers (first month, length), for the calendar.

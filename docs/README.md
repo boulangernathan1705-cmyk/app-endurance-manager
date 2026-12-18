@@ -12,7 +12,7 @@ Point d'entrée après [AGENTS.md](../AGENTS.md). Lire seulement les documents u
 | Cartographie technique, contrats et tests | [ARCHITECTURE.md](ARCHITECTURE.md), [guide technique existant](../CLAUDE.md) |
 | Identité graphique et responsive | [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md), [charte](../charte.html) |
 | Environnements, CI, relais et publication | [DEPLOYMENT.md](../DEPLOYMENT.md) |
-| LMU / iRacing | [MULTI_GAME.md](MULTI_GAME.md), [IRACING_SYNC.md](IRACING_SYNC.md) |
+| LMU / iRacing | [MULTI_GAME.md](MULTI_GAME.md), [IRACING_SYNC.md](IRACING_SYNC.md), [LMU_SYNC.md](LMU_SYNC.md) |
 | Discord | [DISCORD_ROLES.md](DISCORD_ROLES.md), [CREW_DISCORD.md](CREW_DISCORD.md), [DISCORD_WEEKLY.md](DISCORD_WEEKLY.md) |
 | Gridfest | [GRIDFEST.md](GRIDFEST.md) |
 | Avis et discussions | [EVENT_REVIEWS.md](EVENT_REVIEWS.md) |

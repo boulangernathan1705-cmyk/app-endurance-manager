@@ -1,4 +1,5 @@
 import {renderTimeAttack} from './time-attack-preview.mjs';
+import {renderLmuWeeklySolo} from './lmu-weekly-solo.mjs';
 import {parisMonth} from '../../shared/season.mjs';
 import {fusedTdzHome,setHomeView,resetHomeDate,toggleHomeAdvanced,resetHomeAdvanced,clearAllHomeFilters} from './tdz-home-state.mjs';
 import {renderTdzCalendar} from './home-view.mjs';
@@ -163,6 +164,7 @@ async function perform(action,target){
       break;
     }
     case 'time-attack': if(state.timeAttackPreview)renderTimeAttack();break;
+    case 'lmu-solo': if(state.access==='member'&&activeGame==='lmu')await renderLmuWeeklySolo();break;
     case 'home': if(target.dataset.list==='solo'&&fusedTdzHome()){resetHomeDate();renderWeek();break;} if(target.dataset.list==='endurance'&&state.soloRaces&&!simChosen()){openSimChooser();break;} if(target.dataset.list)state.listFormat=target.dataset.list; renderHome(); break;
     case 'planning-community': togglePlanningCommunity(target.dataset.community||''); renderEvent(); break;
     // EVENT TDZ calendar (season-calendar.mjs): a month of the season, another season, a day on the phone, my entries.
@@ -404,7 +406,7 @@ async function focusEventTarget(event,departure,route){
 }
 
 async function start(){
-  try{const authError=new URLSearchParams(location.search).get('auth');if(authError){history.replaceState(null,'',location.pathname);state.flash='La connexion Discord n’a pas abouti. Tu peux réessayer.';}await load();renderNav();installRouter({renderReviewsPage,renderHome,renderEvent,renderMyEntries,renderWeek,renderCrewsPage,renderTimeAttack,renderEventForm:renderEventFormLazy,focusEventTarget});await applyRoute(routeFromLocation(),state.flash);installAutoRefresh(refresh);}catch(error){app.innerHTML='<h1 class="page-title">ENDURANCE MANAGER</h1>';showError(error);}
+  try{const authError=new URLSearchParams(location.search).get('auth');if(authError){history.replaceState(null,'',location.pathname);state.flash='La connexion Discord n’a pas abouti. Tu peux réessayer.';}await load();renderNav();installRouter({renderReviewsPage,renderHome,renderEvent,renderMyEntries,renderWeek,renderCrewsPage,renderTimeAttack,renderLmuWeeklySolo,renderEventForm:renderEventFormLazy,focusEventTarget});await applyRoute(routeFromLocation(),state.flash);installAutoRefresh(refresh);}catch(error){app.innerHTML='<h1 class="page-title">ENDURANCE MANAGER</h1>';showError(error);}
 }
 start();
 

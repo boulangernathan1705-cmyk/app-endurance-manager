@@ -1,0 +1,679 @@
+// Manual official Le Mans Ultimate sync (platform managers only):
+// - Imports ONLY Team Special Events and Team Championships into the endurance calendar (community_id='official').
+// - Stores Daily, Weekly Solo, and Solo Championships separately in lmu_weekly_solo (read-only info page, never in events).
+// - Zero RaceControl scraping, zero user credentials, zero aggressive Cron.
+
+import {fail, id, validateEvent} from './core.mjs';
+import {discordFetch as botDiscordFetch, botToken} from './discord-api.mjs';
+import {
+  discoverOfficialLmuLinks,
+  parseChampionshipSeason,
+  parseDiscordWeeklyMessage,
+  parsePastedLmuText,
+  parseSpecialEventsArticle,
+  parisDeparture,
+  isoDateUtc
+} from './lmu-parsers.mjs';
+
+export const LMU_IMPORT_AUTHOR = 'system:lmu';
+const OFFICIAL = 'official';
+const MINUTE = 60_000;
+const DAY = 86_400_000;
+const LEASE = 4 * MINUTE;
+const MAX_SOURCE_BYTES = 3_500_000;
+
+export const LMU_NEWS_API = 'https://lemansultimate.com/wp-json/wp/v2/posts?per_page=15&_fields=date,link,title,content';
+export const LMU_NEWS_HTML = 'https://lemansultimate.com/news/';
+
+const all = async (env, sql, ...args) => (await env.DB.prepare(sql).bind(...args).all()).results || [];
+const equal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const startsOf = departures => (departures || []).filter(d => !d.tbd).map(d => d.startsAt).sort((a, b) => a - b);
+const futureStarts = (starts, at) => (starts || []).filter(t => t > at);
+
+function sourceSnapshot(data) {
+  return {
+    name:data.name,
+    circuit:data.circuit,
+    durationMinutes:data.durationMinutes,
+    categories:data.categories,
+    driverChangeRequired:data.driverChangeRequired ?? true,
+    details:data.details || {},
+    starts:startsOf(data.departures)
+  };
+}
+
+function savedSnapshot(row, departures) {
+  return sourceSnapshot({
+    name:row.name,
+    circuit:row.circuit,
+    durationMinutes:Number(row.duration_minutes) || Number(row.duration_hours) * 60,
+    categories:JSON.parse(row.categories || '[]'),
+    driverChangeRequired:row.driver_change_required == null ? true : Boolean(row.driver_change_required),
+    details:JSON.parse(row.details || '{}'),
+    departures
+  });
+}
+
+export function validateLmuConfigInput(input) {
+  const channel = String(input?.discordChannelId || '').trim();
+  if (channel && !/^\d{17,21}$/.test(channel)) fail(400, 'Identifiant de salon Discord invalide (17 à 21 chiffres).');
+  const rawUrl = String(input?.seasonForumUrl || '').trim();
+  let seasonForumUrl = '';
+  if (rawUrl) {
+    if (rawUrl.length > 260) fail(400, 'Lien trop long.');
+    let parsed;
+    try { parsed = new URL(rawUrl); } catch { fail(400, 'Adresse du fil officiel invalide.'); }
+    if (parsed.protocol !== 'https:' || !['community.lemansultimate.com', 'lemansultimate.com'].includes(parsed.hostname)) {
+      fail(400, 'Utilise uniquement un lien officiel community.lemansultimate.com ou lemansultimate.com.');
+    }
+    seasonForumUrl = parsed.toString();
+  }
+  return {discordChannelId:channel, seasonForumUrl};
+}
+
+export async function readLmuConfig(env) {
+  const row = await env.DB.prepare('SELECT discord_channel_id, season_forum_url, updated_at FROM lmu_sync_config WHERE id=1').first();
+  return {
+    discordChannelId:row?.discord_channel_id || '',
+    seasonForumUrl:row?.season_forum_url || '',
+    updatedAt:row?.updated_at || 0
+  };
+}
+
+export async function saveLmuConfig(env, input, at = Date.now()) {
+  const clean = validateLmuConfigInput(input);
+  await env.DB.prepare(`INSERT INTO lmu_sync_config(id, discord_channel_id, season_forum_url, updated_at) VALUES(1,?,?,?)
+    ON CONFLICT(id) DO UPDATE SET discord_channel_id=excluded.discord_channel_id, season_forum_url=excluded.season_forum_url, updated_at=excluded.updated_at`)
+    .bind(clean.discordChannelId, clean.seasonForumUrl, at).run();
+  return {...clean, updatedAt:at};
+}
+
+async function withLmuLock(env, work) {
+  const token = id(), at = Date.now();
+  const acquired = await env.DB.prepare('UPDATE lmu_sync_lock SET token=?, expires_at=? WHERE id=1 AND expires_at<=?')
+    .bind(token, at + LEASE, at).run();
+  if (!acquired.meta.changes) return {busy:true};
+  try {
+    return await work(token);
+  } finally {
+    await env.DB.prepare("UPDATE lmu_sync_lock SET token='', expires_at=0 WHERE id=1 AND token=?").bind(token).run();
+  }
+}
+
+async function readCachedSource(env, key, url, fetchImpl, parseFn, timestamp, {format = 'text'} = {}) {
+  const cached = await env.DB.prepare('SELECT payload, etag, saved_at FROM lmu_sync_sources WHERE name=?').bind(key).first();
+  const previous = cached ? JSON.parse(cached.payload) : null;
+  try {
+    const headers = {
+      Accept:format === 'json' ? 'application/json' : 'text/html,application/xhtml+xml',
+      'User-Agent':'EnduranceManager/1.0 (+https://endurance-manager.app)',
+      ...(cached?.etag ? {'If-None-Match':cached.etag} : {})
+    };
+    const response = await fetchImpl(url, {headers, signal:AbortSignal.timeout(10_000)});
+    if (response.status === 304 && previous != null) return {data:previous, status:'unchanged', savedAt:cached.saved_at};
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const contentLength = Number(response.headers.get('Content-Length'));
+    if (contentLength > MAX_SOURCE_BYTES) throw new Error('réponse trop volumineuse');
+    const raw = await response.text();
+    if (new TextEncoder().encode(raw).length > MAX_SOURCE_BYTES) throw new Error('réponse trop volumineuse');
+    const data = parseFn(format === 'json' ? JSON.parse(raw) : raw, previous);
+    const payload = JSON.stringify(data);
+    const etag = response.headers.get('ETag')?.slice(0, 512) ?? null;
+    const changed = payload !== cached?.payload;
+    if (changed || etag !== cached?.etag) {
+      await env.DB.prepare(`INSERT INTO lmu_sync_sources(name, payload, etag, saved_at) VALUES(?,?,?,?)
+        ON CONFLICT(name) DO UPDATE SET payload=excluded.payload, etag=excluded.etag, saved_at=excluded.saved_at`)
+        .bind(key, payload, etag, changed ? timestamp : cached.saved_at).run();
+    }
+    return {data, status:changed ? 'available' : 'unchanged', savedAt:changed ? timestamp : cached.saved_at};
+  } catch (error) {
+    return {
+      data:previous,
+      status:previous == null ? 'unavailable' : 'stale',
+      savedAt:cached?.saved_at ?? null,
+      error:String(error?.message || 'source indisponible').slice(0, 140)
+    };
+  }
+}
+
+async function recordConflict(env, plan, row, details, at) {
+  const key = plan.identity || plan.externalId;
+  const payload = JSON.stringify(details);
+  const res = await env.DB.prepare(`INSERT INTO lmu_sync_conflicts(source_key, event_id, name, details, updated_at) VALUES(?,?,?,?,?)
+    ON CONFLICT(source_key) DO UPDATE SET event_id=excluded.event_id, name=excluded.name, details=excluded.details, updated_at=excluded.updated_at, resolved_at=NULL
+    WHERE details<>excluded.details OR event_id IS NOT excluded.event_id`)
+    .bind(key, row?.id ?? null, plan.input?.name || key, payload, at).run();
+  return Boolean(res.meta.changes);
+}
+
+async function clearConflict(env, plan) {
+  const key = plan.identity || plan.externalId;
+  await env.DB.prepare('DELETE FROM lmu_sync_conflicts WHERE source_key=? AND resolved_at IS NULL').bind(key).run();
+}
+
+function reconcileStarts(existing, incoming, at) {
+  const byTime = new Map(existing.filter(d => !d.tbd).map(d => [d.startsAt, d]));
+  const kept = existing.filter(d => d.tbd || d.startsAt <= at);
+  const next = incoming.filter(d => !d.tbd && d.startsAt > at).map(d => byTime.get(d.startsAt) || {...d, id:id()});
+  return [...kept, ...next].sort((a, b) => a.startsAt - b.startsAt || Number(Boolean(b.tbd)) - Number(Boolean(a.tbd)));
+}
+
+async function syncSingleTeamEvent(env, plan, at) {
+  const data = validateEvent(plan.input, null, {officialImport:true});
+  const lastStart = Math.max(...data.departures.map(d => d.startsAt));
+  if (lastStart <= at) return {skippedPast:true};
+
+  const row = await env.DB.prepare(`SELECT e.*, i.external_id, i.source_snapshot, i.source_identity, i.source_metadata,
+      EXISTS(SELECT 1 FROM registrations WHERE event_id=e.id UNION ALL SELECT 1 FROM crews WHERE event_id=e.id) AS occupied
+    FROM lmu_imports i JOIN events e ON e.id=i.event_id
+    WHERE i.community_id=? AND (i.external_id=? OR i.source_identity=?) LIMIT 1`)
+    .bind(OFFICIAL, plan.externalId, plan.identity).first();
+
+  if (!row) {
+    // Avoid duplicating an official event already created manually on the same circuit + duration + week.
+    const firstStart = Math.min(...data.departures.map(d => d.startsAt));
+    const lookalike = await env.DB.prepare(`SELECT id, name FROM events
+      WHERE community_id=? AND format='endurance' AND circuit=? AND duration_minutes=?
+        AND last_start>=? AND last_start<=? LIMIT 1`)
+      .bind(OFFICIAL, data.circuit, data.durationMinutes, firstStart - 4 * DAY, lastStart + 4 * DAY).first();
+    if (lookalike) {
+      await recordConflict(env, plan, lookalike, {
+        reason:'lookalike',
+        previous:lookalike.name,
+        incoming:data.name
+      }, at);
+      return {conflict:true};
+    }
+
+    const eventId = id();
+    const snap = JSON.stringify(sourceSnapshot(data));
+    const meta = JSON.stringify(plan.metadata || {});
+    await env.DB.batch([
+      env.DB.prepare(`INSERT INTO events(id, community_id, name, format, sim, details, access, capacity, rounds, duration_hours, duration_minutes, event_type, circuit, schedule_pending, driver_change_required, categories, departures, created_by, created_at)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+        .bind(eventId, OFFICIAL, data.name, 'endurance', null, JSON.stringify(data.details || {}), 'open', null, '[]',
+          data.durationHours, data.durationMinutes, data.eventType, data.circuit, data.schedulePending ? 1 : 0,
+          1, JSON.stringify(data.categories), JSON.stringify(data.departures), LMU_IMPORT_AUTHOR, Math.floor(at / 1000)),
+      env.DB.prepare(`INSERT INTO lmu_imports(community_id, external_id, event_id, source_snapshot, source_identity, source_metadata, reconcile_token)
+        VALUES(?,?,?,?,?,?,?)`)
+        .bind(OFFICIAL, plan.externalId, eventId, snap, plan.identity, meta, null)
+    ]);
+    await clearConflict(env, plan);
+    return {created:true};
+  }
+
+  // Known imported event: never downgrade exact times back to a TBA/pending stub.
+  const prevMeta = row.source_metadata ? JSON.parse(row.source_metadata) : {};
+  const priorAuthority = prevMeta.startAuthority || (prevMeta.hasExactTimes ? 3 : 1);
+  const nextAuthority = plan.metadata?.startAuthority || 1;
+  if (nextAuthority < priorAuthority) return {unchanged:true};
+
+  const oldDeps = JSON.parse(row.departures || '[]');
+  const current = savedSnapshot(row, oldDeps);
+  const baseline = row.source_snapshot ? JSON.parse(row.source_snapshot) : current;
+  const incomingSnap = sourceSnapshot(data);
+  const mergedMeta = {...prevMeta, ...(plan.metadata || {})};
+
+  const fields = [];
+  for (const field of ['name', 'circuit', 'durationMinutes', 'categories']) {
+    if (equal(current[field], incomingSnap[field])) continue;
+    const manuallyChanged = !equal(current[field], baseline[field]);
+    if (row.occupied || manuallyChanged) {
+      fields.push({field, reason:manuallyChanged ? 'manual' : 'occupied', local:current[field], previous:baseline[field], incoming:incomingSnap[field]});
+    }
+  }
+
+  const incomingFuture = futureStarts(incomingSnap.starts, at);
+  const currentFuture = futureStarts(current.starts, at);
+  const startsChanged = !equal(currentFuture, incomingFuture);
+  const missingOldOccupied = row.occupied && currentFuture.some(t => !incomingFuture.includes(t));
+  if (missingOldOccupied) {
+    fields.push({field:'starts', reason:'occupied', local:currentFuture, previous:futureStarts(baseline.starts, at), incoming:incomingFuture});
+  }
+
+  if (fields.length) {
+    await recordConflict(env, plan, row, {fields}, at);
+    return {conflict:true};
+  }
+
+  const detailsChanged = !equal(current.details || {}, incomingSnap.details || {});
+  const pendingChanged = Boolean(row.schedule_pending) !== Boolean(data.schedulePending);
+  const anythingChanged = !equal(current.name, data.name) || !equal(current.circuit, data.circuit) ||
+    current.durationMinutes !== data.durationMinutes || !equal(current.categories, data.categories) ||
+    startsChanged || detailsChanged || pendingChanged;
+
+  if (!anythingChanged) {
+    await clearConflict(env, plan);
+    return {unchanged:true};
+  }
+
+  const nextDepartures = row.occupied
+    ? reconcileStarts(oldDeps, data.departures, at)
+    : data.departures.map(d => {
+      const existingMatch = oldDeps.find(old => !old.tbd && !d.tbd && old.startsAt === d.startsAt);
+      return existingMatch ? existingMatch : d;
+    });
+  const validated = validateEvent({
+    ...data,
+    details:{...(current.details || {}), ...(data.details || {})},
+    departures:nextDepartures
+  }, row, {officialImport:true});
+
+  await env.DB.batch([
+    env.DB.prepare(`UPDATE events SET name=?, circuit=?, duration_hours=?, duration_minutes=?, event_type=?, schedule_pending=?,
+      categories=?, details=?, departures=?, version=version+1 WHERE id=?`)
+      .bind(validated.name, validated.circuit, validated.durationHours, validated.durationMinutes, validated.eventType,
+        validated.schedulePending ? 1 : 0, JSON.stringify(validated.categories), JSON.stringify(validated.details || {}),
+        JSON.stringify(validated.departures), row.id),
+    env.DB.prepare('UPDATE lmu_imports SET source_snapshot=?, source_metadata=? WHERE community_id=? AND external_id=?')
+      .bind(JSON.stringify(sourceSnapshot(validated)), JSON.stringify(mergedMeta), OFFICIAL, row.external_id)
+  ]);
+  await clearConflict(env, plan);
+  return {updated:true};
+}
+
+function attachSeasonChampionships(weeklySolo, seasonData) {
+  if (!seasonData?.soloChampionships?.length) return weeklySolo;
+  const weekStart = weeklySolo.weekStart;
+  const activeRounds = [];
+  for (const series of seasonData.soloChampionships) {
+    const round = series.rounds.find(r => r.weekStart === weekStart);
+    if (!round) continue;
+    activeRounds.push({
+      name:series.name,
+      roundNumber:round.weekNumber,
+      totalRounds:series.totalRounds,
+      track:round.track,
+      circuit:round.circuit,
+      categories:series.categories,
+      durationMinutes:round.durationMinutes || series.durationMinutes,
+      requirement:series.requirement,
+      setup:series.setup,
+      tyres:series.tyres,
+      trackLimitsRaw:series.trackLimitsRaw,
+      attempts:series.attempts,
+      fuelNote:series.fuelNote,
+      scheduleRaw:series.scheduleRaw
+    });
+  }
+  return {
+    ...weeklySolo,
+    championships:activeRounds.length ? {
+      season:seasonData.season,
+      startDate:seasonData.startDate,
+      endDate:seasonData.endDate,
+      series:activeRounds
+    } : weeklySolo.championships || null
+  };
+}
+
+async function saveWeeklySoloWeeks(env, weeklyList, seasonData, at) {
+  const existingRows = await all(env, 'SELECT week_start, payload FROM lmu_weekly_solo');
+  const byWeek = new Map(existingRows.map(r => [r.week_start, JSON.parse(r.payload)]));
+
+  for (const item of weeklyList) {
+    const prev = byWeek.get(item.weekStart) || {};
+    byWeek.set(item.weekStart, {
+      ...prev,
+      ...item,
+      daily:item.daily || prev.daily || null,
+      weekly:item.weekly || prev.weekly || []
+    });
+  }
+
+  // Also ensure current & next week of an active season exist even if Discord weekly hasn't been synced yet.
+  if (seasonData?.soloChampionships?.length) {
+    const horizonMin = at - 7 * DAY, horizonMax = at + 10 * DAY;
+    const seasonWeeks = new Set();
+    for (const series of seasonData.soloChampionships) {
+      for (const round of series.rounds) {
+        const ms = Date.parse(`${round.weekStart}T00:00:00Z`);
+        if (ms >= horizonMin && ms <= horizonMax) seasonWeeks.add(round.weekStart);
+      }
+    }
+    for (const wk of seasonWeeks) {
+      if (!byWeek.has(wk)) byWeek.set(wk, {weekStart:wk, source:'lemansultimate-season', publishedAt:at, daily:null, weekly:[]});
+    }
+  }
+
+  const cutoff = isoDateUtc(at - 14 * DAY);
+  const statements = [];
+  let savedCount = 0;
+  for (const [weekStart, raw] of byWeek.entries()) {
+    if (weekStart < cutoff) {
+      statements.push(env.DB.prepare('DELETE FROM lmu_weekly_solo WHERE week_start=?').bind(weekStart));
+      continue;
+    }
+    const merged = attachSeasonChampionships(raw, seasonData);
+    statements.push(env.DB.prepare(`INSERT INTO lmu_weekly_solo(week_start, payload, updated_at) VALUES(?,?,?)
+      ON CONFLICT(week_start) DO UPDATE SET payload=excluded.payload, updated_at=excluded.updated_at`)
+      .bind(weekStart, JSON.stringify(merged), at));
+    savedCount++;
+  }
+  if (statements.length) await env.DB.batch(statements);
+  return savedCount;
+}
+
+function mergeTeamPlans(plans) {
+  const byIdentity = new Map();
+  for (const plan of plans) {
+    const key = plan.identity || plan.externalId;
+    const prev = byIdentity.get(key);
+    const prevAuth = prev?.metadata?.startAuthority || 0;
+    const nextAuth = plan.metadata?.startAuthority || 0;
+    if (!prev || nextAuth >= prevAuth) {
+      byIdentity.set(key, plan);
+    }
+  }
+  return [...byIdentity.values()];
+}
+
+export async function syncLmuEvents(env, {fetchImpl = fetch, discordFetch = null, timestamp = Date.now()} = {}) {
+  return withLmuLock(env, async token => {
+    const started = Date.now();
+    const config = await readLmuConfig(env);
+    const sources = {};
+    const errors = [];
+    const teamPlans = [];
+    const weeklySoloList = [];
+    let seasonData = null;
+
+    // 1. Official lemansultimate.com news discovery (WP REST API with HTML fallback).
+    let links = {specialCalendarUrl:'', seasonArticleUrl:'', forumSeasonUrl:''};
+    let newsRes = await readCachedSource(env, 'news-api', LMU_NEWS_API, fetchImpl, posts => discoverOfficialLmuLinks(posts), timestamp, {format:'json'});
+    if (newsRes.status === 'unavailable') {
+      newsRes = await readCachedSource(env, 'news-html', LMU_NEWS_HTML, fetchImpl, html => discoverOfficialLmuLinks(html), timestamp, {format:'text'});
+    }
+    sources.news = {status:newsRes.status, savedAt:newsRes.savedAt, ...(newsRes.error ? {error:newsRes.error} : {})};
+    if (newsRes.data) links = {...links, ...newsRes.data};
+    else if (newsRes.error) errors.push(`lemansultimate.com : ${newsRes.error}`);
+
+    // 2. Quarterly Special Events calendar (creates advance TBA stubs if not yet covered by Discord).
+    if (links.specialCalendarUrl) {
+      const specRes = await readCachedSource(env, 'special-calendar', links.specialCalendarUrl, fetchImpl,
+        html => parseSpecialEventsArticle(html, {url:links.specialCalendarUrl, publishedAt:timestamp}), timestamp, {format:'text'});
+      sources.specialCalendar = {status:specRes.status, savedAt:specRes.savedAt, ...(specRes.error ? {error:specRes.error} : {})};
+      if (specRes.data?.events?.length) teamPlans.push(...specRes.data.events);
+      else if (specRes.error) errors.push(`Special Events : ${specRes.error}`);
+    }
+
+    // 3. Official Season Online Championships (configured forum URL takes priority over discovered link).
+    const seasonUrl = config.seasonForumUrl || links.forumSeasonUrl || links.seasonArticleUrl;
+    if (seasonUrl) {
+      const seasonRes = await readCachedSource(env, 'season-championships', seasonUrl, fetchImpl,
+        html => {
+          const parsed = parseChampionshipSeason(html, {url:seasonUrl, publishedAt:timestamp});
+          if (parsed) return parsed;
+          // Season article on lemansultimate.com may link out to the full schedule forum thread.
+          const nested = discoverOfficialLmuLinks(html);
+          return {kind:'redirect', forumSeasonUrl:nested.forumSeasonUrl || ''};
+        }, timestamp, {format:'text'});
+      if (seasonRes.data?.kind === 'redirect' && seasonRes.data.forumSeasonUrl && seasonRes.data.forumSeasonUrl !== seasonUrl) {
+        const forumUrl = seasonRes.data.forumSeasonUrl;
+        const forumRes = await readCachedSource(env, 'season-forum', forumUrl, fetchImpl,
+          html => parseChampionshipSeason(html, {url:forumUrl, publishedAt:timestamp}), timestamp, {format:'text'});
+        sources.season = {status:forumRes.status, savedAt:forumRes.savedAt, ...(forumRes.error ? {error:forumRes.error} : {})};
+        if (forumRes.data) seasonData = forumRes.data;
+        else if (forumRes.error) errors.push(`Championnats saison : ${forumRes.error}`);
+      } else {
+        sources.season = {status:seasonRes.status, savedAt:seasonRes.savedAt, ...(seasonRes.error ? {error:seasonRes.error} : {})};
+        if (seasonRes.data && seasonRes.data.kind === 'season-championships') seasonData = seasonRes.data;
+        else if (seasonRes.error) errors.push(`Championnats saison : ${seasonRes.error}`);
+      }
+      if (seasonData?.teamEvents?.length) teamPlans.push(...seasonData.teamEvents);
+    }
+
+    // 4. Followed official LMU Discord channel (manual click only, read-only via bot API).
+    if (config.discordChannelId) {
+      if (!botToken(env) && !discordFetch) {
+        sources.discord = {status:'unavailable', savedAt:null, error:'Bot Discord non configuré sur cet environnement.'};
+        errors.push('Salon Discord suivi : bot non configuré.');
+      } else {
+        try {
+          let messages;
+          if (discordFetch) {
+            messages = await discordFetch(config.discordChannelId);
+          } else {
+            const res = await botDiscordFetch(env, 'GET', `/channels/${config.discordChannelId}/messages?limit=15`);
+            if (!res.ok) throw new Error(res.status === 403 ? 'Le bot n’a pas le droit de lire ce salon Discord.' : res.status === 404 ? 'Salon Discord introuvable.' : `Discord HTTP ${res.status}`);
+            messages = res.data;
+          }
+          const list = Array.isArray(messages) ? messages : [];
+          const hasNonEmptyText = list.some(m => String(m?.content || '').trim().length > 0);
+          if (list.length && !hasNonEmptyText) {
+            sources.discord = {
+              status:'unavailable',
+              savedAt:null,
+              error:'Messages reçus vides : active « Message Content Intent » sur le portail Discord du bot, ou utilise le copier-coller.'
+            };
+            errors.push('Discord : Message Content Intent requis pour lire le texte du salon suivi.');
+          } else {
+            let matched = 0;
+            for (const msg of list) {
+              const parsed = parseDiscordWeeklyMessage(msg.content || '', {
+                publishedAt:Date.parse(msg.edited_timestamp || msg.timestamp) || timestamp,
+                messageId:String(msg.id || ''),
+                source:'discord'
+              });
+              if (!parsed) continue;
+              matched++;
+              if (parsed.teamEvents?.length) teamPlans.push(...parsed.teamEvents);
+              if (parsed.weeklySolo) weeklySoloList.push(parsed.weeklySolo);
+            }
+            sources.discord = {status:matched ? 'available' : 'unchanged', savedAt:timestamp, matched};
+          }
+        } catch (error) {
+          const msg = String(error?.message || 'lecture Discord impossible').slice(0, 140);
+          sources.discord = {status:'unavailable', savedAt:null, error:msg};
+          errors.push(`Salon Discord suivi : ${msg}`);
+        }
+      }
+    } else {
+      sources.discord = {status:'unconfigured', savedAt:null};
+    }
+
+    const mergedPlans = mergeTeamPlans(teamPlans);
+    let created = 0, updated = 0, conflicts = 0, unchanged = 0;
+    for (const plan of mergedPlans) {
+      try {
+        const outcome = await syncSingleTeamEvent(env, plan, timestamp);
+        if (outcome.created) created++;
+        else if (outcome.updated) updated++;
+        else if (outcome.conflict) conflicts++;
+        else unchanged++;
+      } catch (error) {
+        errors.push(`${plan.input?.name || plan.externalId} : ${String(error?.message || 'invalide').slice(0, 120)}`);
+      }
+    }
+
+    const weeklyWeeks = await saveWeeklySoloWeeks(env, weeklySoloList, seasonData, timestamp);
+    const summary = {created, updated, conflicts, unchanged, weeklyWeeks, sources, errors};
+    const status = errors.length ? (created || updated || weeklyWeeks ? 'partial' : 'failed') : 'ok';
+
+    await env.DB.batch([
+      env.DB.prepare('INSERT INTO lmu_sync_runs(id, mode, started_at, finished_at, status, summary) VALUES(?,?,?,?,?,?)')
+        .bind(token, 'manual', timestamp, timestamp + Math.max(0, Date.now() - started), status, JSON.stringify(summary)),
+      env.DB.prepare('DELETE FROM lmu_sync_runs WHERE started_at < ?').bind(timestamp - 14 * DAY)
+    ]);
+    return {status, ...summary};
+  });
+}
+
+export async function importPastedLmu(env, rawText, {preview = false, timestamp = Date.now()} = {}) {
+  const parsed = parsePastedLmuText(rawText, {now:timestamp});
+  const previewPayload = {
+    preview:true,
+    detected:parsed.detected,
+    weekStart:parsed.weekStart || null,
+    season:parsed.season || null,
+    teamEvents:parsed.teamEvents.map(plan => ({
+      externalId:plan.externalId,
+      kind:plan.kind,
+      name:plan.input.name,
+      circuit:plan.input.circuit,
+      durationMinutes:plan.input.durationMinutes,
+      categories:plan.input.categories,
+      departuresCount:plan.input.departures.length,
+      schedulePending:Boolean(plan.input.schedulePending),
+      details:plan.input.details || {}
+    })),
+    weeklySolo:parsed.weeklySolo ? {
+      weekStart:parsed.weeklySolo.weekStart,
+      dailyCount:['bronze', 'silver', 'gold'].reduce((n, k) => n + (parsed.weeklySolo.daily?.[k]?.races?.length || 0), 0),
+      weeklyCount:parsed.weeklySolo.weekly?.length || 0
+    } : null,
+    soloChampionshipsCount:parsed.soloChampionships?.soloChampionships?.length || 0,
+    warnings:parsed.warnings
+  };
+  if (preview || parsed.detected === 'empty' || parsed.detected === 'unknown') return previewPayload;
+
+  return withLmuLock(env, async token => {
+    const started = Date.now();
+    const errors = [...parsed.warnings];
+    let created = 0, updated = 0, conflicts = 0, unchanged = 0;
+    for (const plan of mergeTeamPlans(parsed.teamEvents)) {
+      try {
+        const outcome = await syncSingleTeamEvent(env, plan, timestamp);
+        if (outcome.created) created++;
+        else if (outcome.updated) updated++;
+        else if (outcome.conflict) conflicts++;
+        else unchanged++;
+      } catch (error) {
+        errors.push(`${plan.input?.name || plan.externalId} : ${String(error?.message || 'invalide').slice(0, 120)}`);
+      }
+    }
+
+    // Retrieve cached season data if pasting a weekly Discord message so solo championships stay attached.
+    let seasonData = parsed.soloChampionships || null;
+    if (!seasonData) {
+      const cachedSeason = await env.DB.prepare("SELECT payload FROM lmu_sync_sources WHERE name IN ('season-forum','season-championships') ORDER BY saved_at DESC LIMIT 1").first();
+      if (cachedSeason) {
+        try {
+          const decoded = JSON.parse(cachedSeason.payload);
+          if (decoded?.kind === 'season-championships') seasonData = decoded;
+        } catch {}
+      }
+    }
+    const weeklyWeeks = await saveWeeklySoloWeeks(env, parsed.weeklySolo ? [parsed.weeklySolo] : [], seasonData, timestamp);
+    const summary = {detected:parsed.detected, created, updated, conflicts, unchanged, weeklyWeeks, errors};
+    const status = errors.length && !created && !updated && !weeklyWeeks ? 'failed' : errors.length ? 'partial' : 'ok';
+
+    await env.DB.batch([
+      env.DB.prepare('INSERT INTO lmu_sync_runs(id, mode, started_at, finished_at, status, summary) VALUES(?,?,?,?,?,?)')
+        .bind(token, 'paste', timestamp, timestamp + Math.max(0, Date.now() - started), status, JSON.stringify(summary)),
+      env.DB.prepare('DELETE FROM lmu_sync_runs WHERE started_at < ?').bind(timestamp - 14 * DAY)
+    ]);
+    return {preview:false, status, ...summary};
+  });
+}
+
+export async function resolveLmuConflict(env, key, revision, action) {
+  if (!['apply', 'keep'].includes(action)) fail(400, 'Action inconnue.');
+  return withLmuLock(env, async () => {
+    const db = env.DB, at = Date.now();
+    const conflict = await db.prepare('SELECT * FROM lmu_sync_conflicts WHERE source_key=? AND updated_at=? AND resolved_at IS NULL')
+      .bind(key, revision).first();
+    if (!conflict) fail(409, 'Ce signalement a changé. Actualise le suivi.');
+    if (action === 'keep') {
+      await db.prepare('UPDATE lmu_sync_conflicts SET resolved_at=? WHERE source_key=? AND updated_at=? AND resolved_at IS NULL')
+        .bind(at, key, revision).run();
+      return {ok:true};
+    }
+    const details = JSON.parse(conflict.details || '{}');
+    const fields = Array.isArray(details.fields) ? details.fields : [];
+    if (!conflict.event_id || !fields.length || fields.some(f => f.reason !== 'manual')) {
+      fail(409, 'Ce signalement nécessite une vérification directe dans la fiche course.');
+    }
+    const row = await db.prepare(`SELECT e.*, i.external_id,
+      EXISTS(SELECT 1 FROM registrations WHERE event_id=e.id UNION ALL SELECT 1 FROM crews WHERE event_id=e.id) AS occupied
+      FROM events e JOIN lmu_imports i ON i.event_id=e.id AND i.community_id=?
+      WHERE e.id=? AND e.community_id=? AND e.created_by=?`).bind(OFFICIAL, conflict.event_id, OFFICIAL, LMU_IMPORT_AUTHOR).first();
+    if (!row || row.occupied) fail(409, 'Ouvre la course pour arbitrer sans toucher aux inscriptions.');
+    const oldDeps = JSON.parse(row.departures || '[]');
+    const selected = {
+      name:row.name,
+      circuit:row.circuit,
+      durationMinutes:Number(row.duration_minutes) || Number(row.duration_hours) * 60,
+      categories:JSON.parse(row.categories || '[]'),
+      departures:oldDeps
+    };
+    for (const issue of fields) {
+      if (issue.field === 'starts' && Array.isArray(issue.incoming)) {
+        selected.departures = issue.incoming.filter(t => t > at).map(t => parisDeparture(t));
+      } else if (['name', 'circuit', 'durationMinutes', 'categories'].includes(issue.field)) {
+        selected[issue.field] = issue.incoming;
+      }
+    }
+    const data = validateEvent({
+      ...selected,
+      format:'endurance',
+      eventType:row.event_type,
+      details:JSON.parse(row.details || '{}'),
+      driverChangeRequired:true,
+      schedulePending:Boolean(row.schedule_pending)
+    }, row, {officialImport:true});
+    await db.batch([
+      db.prepare(`UPDATE events SET name=?, circuit=?, duration_hours=?, duration_minutes=?, categories=?, departures=?, version=version+1 WHERE id=?`)
+        .bind(data.name, data.circuit, data.durationHours, data.durationMinutes, JSON.stringify(data.categories), JSON.stringify(data.departures), row.id),
+      db.prepare('UPDATE lmu_imports SET source_snapshot=? WHERE community_id=? AND external_id=?')
+        .bind(JSON.stringify(sourceSnapshot(data)), OFFICIAL, row.external_id),
+      db.prepare('UPDATE lmu_sync_conflicts SET resolved_at=? WHERE source_key=? AND updated_at=?')
+        .bind(at, key, revision)
+    ]);
+    return {ok:true};
+  });
+}
+
+export async function lmuSupervision(env) {
+  const [config, sources, runs, conflicts, imports, weeks] = await Promise.all([
+    readLmuConfig(env),
+    all(env, 'SELECT name, saved_at FROM lmu_sync_sources ORDER BY name'),
+    all(env, 'SELECT id, mode, started_at, finished_at, status, summary FROM lmu_sync_runs ORDER BY started_at DESC LIMIT 12'),
+    all(env, `SELECT c.source_key, c.event_id, c.name, c.details, c.updated_at,
+        (SELECT COUNT(*) FROM registrations r WHERE r.event_id=c.event_id) AS registrations,
+        (SELECT COUNT(*) FROM crews cr WHERE cr.event_id=c.event_id) AS crews
+      FROM lmu_sync_conflicts c WHERE c.resolved_at IS NULL ORDER BY c.updated_at DESC`),
+    all(env, `SELECT e.id, e.name, e.event_type, e.circuit, e.duration_minutes, e.schedule_pending, e.last_start
+      FROM lmu_imports i JOIN events e ON e.id=i.event_id
+      WHERE i.community_id=? AND e.last_start>? ORDER BY e.last_start ASC LIMIT 20`, OFFICIAL, Date.now() - DAY),
+    all(env, 'SELECT week_start, updated_at FROM lmu_weekly_solo ORDER BY week_start ASC')
+  ]);
+  return {
+    config,
+    botConfigured:Boolean(botToken(env)),
+    sources,
+    history:runs.map(r => ({...r, summary:JSON.parse(r.summary || '{}')})),
+    conflicts:conflicts.map(c => {
+      const details = JSON.parse(c.details || '{}');
+      const canApply = Boolean(c.event_id) && !c.registrations && !c.crews && Array.isArray(details.fields) &&
+        details.fields.length > 0 && details.fields.every(f => f.reason === 'manual');
+      return {...c, details, canApply};
+    }),
+    upcomingTeamEvents:imports,
+    weeklySoloWeeks:weeks
+  };
+}
+
+export async function hasLmuWeeklySolo(env) {
+  try {
+    const row = await env.DB.prepare('SELECT 1 AS ok FROM lmu_weekly_solo LIMIT 1').first();
+    return Boolean(row?.ok);
+  } catch {
+    return false;
+  }
+}
+
+export async function getLmuWeeklySolo(env) {
+  try {
+    const rows = await all(env, 'SELECT week_start, payload, updated_at FROM lmu_weekly_solo ORDER BY week_start ASC LIMIT 6');
+    const weeks = rows.map(row => ({
+      ...JSON.parse(row.payload),
+      weekStart:row.week_start,
+      updatedAt:row.updated_at
+    }));
+    const updatedAt = rows.reduce((max, r) => Math.max(max, Number(r.updated_at) || 0), 0);
+    return {weeks, updatedAt};
+  } catch {
+    return {weeks:[], updatedAt:0};
+  }
+}
