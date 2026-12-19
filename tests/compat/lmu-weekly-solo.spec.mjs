@@ -9,6 +9,8 @@ for (const width of [320, 390, 1440]) test('LMU Solo shares calendar cards and s
   const rounds = [{weekNumber:1,weekStart:'2026-12-15',circuit:'watkins-glen',durationMinutes:60},{weekNumber:2,weekStart:'2026-12-22',circuit:'watkins-glen-short',durationMinutes:90}];
   const season={season:14,startDate:'2026-12-15',endDate:'2026-12-28',soloChampionships:[{name:'Golden Hour GTs',requirement:'Bronze 2 SR',categories:['GT3'],durationMinutes:60,totalRounds:2,rounds,setup:'open',tyres:8,trackLimitsRaw:'strict (5 pts)',attempts:3,dropRounds:0,fuelRaw:'70% VE, 1x',scheduleRules:[{days:[2,6],times:[{h:15,min:0},{h:17,min:0}]}]}]};
   const weekly={weeks:[{weekStart:'2026-12-22',daily:{gold:{cadence:'Toutes les 30min / 45min',races:gold}},weekly:[]},{weekStart:'2026-12-15',daily:{bronze:{cadence:'every 12min',races:[race]}},weekly:[]}],season,updatedAt:now};
+  // Les cartes de circuits sont externes : ne pas dépendre de la disponibilité de Commons en CI.
+  await page.route('https://commons.wikimedia.org/wiki/Special:Redirect/file/**', route=>route.fulfill({contentType:'image/svg+xml',path:'images/circuits/track-placeholder.svg'}));
   await page.route('**/api/**',route=>{
     const path=new URL(route.request().url()).pathname;
     let data={ok:true};
@@ -39,7 +41,7 @@ for (const width of [320, 390, 1440]) test('LMU Solo shares calendar cards and s
   await expect(page.locator('#app .lmu-solo-detail-header')).toHaveCount(1);
   await expect(page.locator('#app .lmu-solo-detail-header')).toBeVisible();
   await expect(page.locator('.lmu-solo-detail-header .race-info-chips')).toHaveCount(0);
-  await expect(page.locator('.lmu-solo-detail-header img[data-circuit=spa]')).toHaveCount(1);
+  await expect(page.locator('.lmu-solo-detail-header img[data-circuit=spa]')).toHaveAttribute('src', /Spa-Francorchamps%20of%20Belgium\.svg$/);
   await expect(page.locator('.lmu-solo-detail-panel')).toContainText('8 pneus');
   await expect(page.locator('.lmu-solo-detail-panel')).toContainText('20 voitures');
   await expect(page.locator('.lmu-solo-detail-panel')).toContainText('70% VE');
@@ -66,7 +68,7 @@ for (const width of [320, 390, 1440]) test('LMU Solo shares calendar cards and s
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
   await champ.click();
   await expect(page.locator('.lmu-solo-progress-track > span')).toHaveCount(2);
-  await expect(page.locator('.lmu-solo-detail-header img[data-circuit=watkins-glen]')).toHaveCount(1);
+  await expect(page.locator('.lmu-solo-detail-header img[data-circuit=watkins-glen]')).toHaveAttribute('src', /Watkins%20Glen%20International%20Long%20Circuit%202024\.svg$/);
   await expect(page.locator('.lmu-solo-progress-track > .is-active')).toHaveCount(1);
   await expect(page.locator('.lmu-solo-round-card')).toHaveCount(2);
   await expect(page.locator('.lmu-solo-round-card').nth(1)).toContainText('Watkins Glen International (Short)');
