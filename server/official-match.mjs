@@ -172,11 +172,11 @@ async function mergeIntoOfficial(env, row, officialId) {
 // « Rendre officielle »: merged into the official copy already on the site, otherwise the race itself becomes
 // official, with the corrections the manager kept (and linked to the iRacing special event it matches, which the
 // hourly import then follows and never creates again).
-export async function makeOfficial(env, row, {version, apply = []} = {}) {
+export async function makeOfficial(env, row, {version, apply = [], at = Date.now()} = {}) {
   if (row.community_id === OFFICIAL) return {ok:true};
   if ((row.format || 'endurance') === 'solo') fail(400, 'Un événement reste dans sa communauté.');
   if (version != null && version !== row.version) fail(409, 'Cet événement a changé. Actualise avant de réessayer.');
-  const match = await officialMatch(env, row);
+  const match = await officialMatch(env, row, at);
   if (match?.source === 'site') return mergeIntoOfficial(env, row, match.eventId);
   const diffs = officialDiffs(row, match);
   const wanted = new Set(Array.isArray(apply) ? apply : []);
