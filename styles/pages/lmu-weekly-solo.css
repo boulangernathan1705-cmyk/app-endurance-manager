@@ -90,7 +90,8 @@
 .lmu-solo-page .solo-round-row { width: 100%; min-height: 65px; display: grid; grid-template-columns: 38px 92px minmax(0,1fr) minmax(76px,15%) 12px; align-items: center; gap: var(--em-space-2); padding: 0 var(--em-space-2) 0 0; border: 1px solid var(--em-border); border-radius: var(--em-radius-status); overflow: hidden; text-align: left; background: var(--em-panel-2); color: var(--em-text); }
 .lmu-solo-page .solo-round-row.is-selected { border-color: var(--em-accent); background: color-mix(in srgb,var(--em-accent) 9%,var(--em-panel)); }
 .lmu-solo-page .solo-round-number { color: var(--em-muted); font-size: var(--em-text-xs); text-align: center; font-weight: 750; }
-.lmu-solo-page .solo-round-name { display: grid; gap: 3px; min-width: 0; padding: var(--em-space-2) 0; overflow-wrap: anywhere; }
+.lmu-solo-page .solo-round-name { display: flex; flex-direction: column; gap: 3px; min-width: 0; max-width: 100%; padding: var(--em-space-2) 0; white-space: normal; overflow-wrap: anywhere; }
+.lmu-solo-page .solo-round-name > :is(b,small) { display: block; min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; word-break: break-word; }
 .lmu-solo-page .solo-round-name b { font-size: var(--em-text-sm); }
 .lmu-solo-page .solo-chevron { color: var(--em-accent); font-size: var(--em-text-lg); }
 .lmu-solo-page .lmu-solo-empty { padding: var(--em-space-4); border: 1px dashed var(--em-border); border-radius: var(--em-radius-md); background: var(--em-panel); color: var(--em-muted); font-size: var(--em-text-sm); }
@@ -111,6 +112,9 @@
   .lmu-solo-page .solo-hero-copy { padding: var(--em-space-3); }
   .lmu-solo-page .solo-hero-map .circuit-visual, .lmu-solo-page .solo-hero-map .circuit-visual img { max-height: 90px; }
   .lmu-solo-page :is(.solo-panel,.solo-champ-banner) { padding: var(--em-space-3); }
-  .lmu-solo-page .solo-round-row { grid-template-columns: 28px 54px minmax(0,1fr) minmax(52px,20%); gap: var(--em-space-1); }
+  .lmu-solo-page .solo-round-row { grid-template-columns: 26px 52px minmax(0,1fr); grid-template-rows: auto auto; gap: 0 var(--em-space-1); }
+  .lmu-solo-page .solo-round-row > :is(.solo-round-number,.solo-art) { grid-row: 1 / span 2; }
+  .lmu-solo-page .solo-round-row > .solo-round-name { grid-column: 3; grid-row: 1; padding-bottom: 0; }
+  .lmu-solo-page .solo-round-row > .solo-status { grid-column: 3; grid-row: 2; padding-bottom: var(--em-space-2); white-space: normal; }
   .lmu-solo-page .solo-chevron { display: none; }
 }

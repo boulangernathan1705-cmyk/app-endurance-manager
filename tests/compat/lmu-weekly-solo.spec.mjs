@@ -14,7 +14,7 @@ const rounds = [
 ];
 const solo = {name:'Golden Hour GTs',requirement:'Bronze 2 SR',categories:['GT3'],durationMinutes:60,totalRounds:3,rounds,setup:'open',tyres:8,trackLimitsRaw:'strict (5 pts)',attempts:3,dropRounds:0,splitSize:'Max supported at layout',fuelRaw:'70% VE, 1x (default), exception Le Mans',sessionLengths:'3min Practice, 12min Private Quali, 60min Races',scheduleRules:[{days:[2,6],times:[{h:15,min:0},{h:17,min:0}]}]};
 const team = {name:'ELMS US Tour',requirement:'Lineup Bronze 2 SR',categories:['LMP2 ELMS','LMP3','GT3'],setup:'open',tyresRaw:'4h race: 10, 6h race: 16',rounds:[
-  {weekNumber:2,weekStart:'2026-12-22',circuit:'road-atlanta',durationMinutes:240,tyres:10,starts:[Date.parse('2026-12-26T01:00:00Z'),Date.parse('2026-12-27T15:00:00Z')],eventId:'team-real-event'},
+  {weekNumber:2,weekStart:'2026-12-22',circuit:'road-atlanta',durationMinutes:240,tyres:10,starts:[Date.parse('2026-12-26T01:00:00Z'),Date.parse('2026-12-27T15:00:00Z')],eventId:'11111111-2222-4333-8444-555555555555'},
   {weekNumber:4,weekStart:'2027-01-05',circuit:'daytona',durationMinutes:360,tyres:16,starts:[]}
 ]};
 const season = {season:14,startDate:'2026-12-08',endDate:'2027-01-12',soloChampionships:[solo,{...solo,name:'Deuxième série',rounds:[rounds[2]]}],teamChampionships:[team]};
@@ -42,7 +42,7 @@ async function setup(page,width,data=weekly,clock=now) {
 }
 async function noOverflow(page,width) {
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
-  const clipped = await page.locator('.lmu-solo-page :is(.solo-race-body,.solo-hero-copy,.solo-rule,.solo-round-name,.solo-peek,.solo-slot)').evaluateAll(nodes=>nodes.filter(n=>n.scrollWidth>n.clientWidth+2).map(n=>n.textContent));
+  const clipped = await page.locator('.lmu-solo-page :is(.solo-race-body,.solo-hero-copy,.solo-rule,.solo-round-name,.solo-peek,.solo-slot)').evaluateAll(nodes=>nodes.filter(n=>n.scrollWidth>n.clientWidth+2).map(n=>({text:n.textContent,width:n.clientWidth,scroll:n.scrollWidth})));
   expect(clipped).toEqual([]);
 }
 for (const width of [320,390,768,1024,1440,3440]) test('Solo LMU V5: quatre écrans, départs, filtres et manches à '+width+'px', async ({page}) => {
@@ -132,7 +132,7 @@ for (const width of [320,390,768,1024,1440,3440]) test('Solo LMU V5: quatre écr
   await champs.first().locator('[data-lmu-round="2"]').first().click();
   await expect(root.locator('.solo-slots')).toContainText('02h');
   await expect(root.locator('.solo-slots')).toContainText('16h');
-  await expect(root.getByRole('link',{name:'Ouvrir la fiche Endurance →'})).toHaveAttribute('href',/team-real-event/);
+  await expect(root.getByRole('link',{name:'Ouvrir la fiche Endurance →'})).toHaveAttribute('href',/11111111-2222-4333-8444-555555555555/);
   await root.locator('.solo-round-row[data-lmu-round="4"]').click();
   await expect(root.locator('.solo-slots')).toHaveCount(0);
   await expect(root.locator('.solo-panel').first()).toContainText('Horaires non renseignés');
