@@ -497,8 +497,10 @@ test('Manual 5-slot weather edits survive subsequent LMU syncs and occupied look
   const env = {DB};
   const commId = 'e0a1c0de-0000-4000-8000-000000000001';
   const manualDepId = 'dep-manual-1';
-  const manualStartMs = Date.parse('2026-12-19T12:15:00Z'); // 15 min off official 12:00 UTC start
+  const manualStartMs = Date.parse('2026-12-19T13:15:00Z'); // 15 min off official 13:00 UTC start
   const customWeather = ['clear', 'lightClouds', 'overcastRain', 'overcastRain', 'clear'];
+
+  DB.db.prepare("INSERT INTO users(id,name,created_at) VALUES('u1','Nathan',0)").run();
 
   // Nathan created the official Watkins Glen endurance manually with a wrong duration (4h instead of 6h),
   // a 15-min shifted start, and his own 5 in-game weather slots — plus 1 registered pilot in a crew.
@@ -507,9 +509,8 @@ test('Manual 5-slot weather edits survive subsequent LMU syncs and occupied look
     .run(
       JSON.stringify({weatherSlots:customWeather}),
       JSON.stringify(['Hypercar', 'GT3']),
-      JSON.stringify([{id:manualDepId, date:'2026-12-19', time:'13:15', startsAt:manualStartMs}])
+      JSON.stringify([{id:manualDepId, date:'2026-12-19', time:'14:15', startsAt:manualStartMs}])
     );
-  DB.db.prepare("INSERT INTO users(id,name,created_at) VALUES('u1','Nathan',0)").run();
   DB.db.prepare('INSERT INTO participants(id,name,user_id,created_by,created_at,community_id) VALUES(\'p1\',\'Nathan\',\'u1\',\'u1\',0,?)').run(commId);
   DB.db.prepare(`INSERT INTO registrations(id,event_id,departure_id,user_id,owner_user_id,name,name_key,category,car,car_preferences,car_any,status,created_at,participant_id,community_id)
     VALUES('reg-glen','ev-manual-glen',?,'u1','u1','Nathan','nathan','GT3','Porsche','[]',1,'whole',1,'p1',?)`).run(manualDepId, commId);
@@ -517,7 +518,7 @@ test('Manual 5-slot weather edits survive subsequent LMU syncs and occupied look
     VALUES('crew-glen','ev-manual-glen',?,'FMT #1','GT3','Porsche',1,?)`).run(manualDepId, commId);
   DB.db.prepare("INSERT INTO crew_members(registration_id,crew_id) VALUES('reg-glen','crew-glen')").run();
 
-  // LMU sync runs with Discord official Watkins Glen (6h, 15 starts including 2026-12-19T12:00:00Z, 54 cars, 20 tyres).
+  // LMU sync runs with Discord official Watkins Glen (6h, 15 starts including 2026-12-19T13:00:00Z, 54 cars, 20 tyres).
   const res = await importPastedLmu(env, DISCORD_DEC_15, {preview:false, timestamp:NOW});
   assert.equal(res.created, 0); // ZERO duplicate created!
   assert.equal(res.conflicts, 1);
@@ -537,7 +538,18 @@ test('Manual 5-slot weather edits survive subsequent LMU syncs and occupied look
   const sup = await lmuSupervision(env);
   assert.equal(sup.conflicts.length, 1);
   assert.equal(sup.conflicts[0].canApply, true);
-  const applied = await resolveLmuConflict(env, sup.conflicts[0].source_key, sup.conflicts[0].updated_at, 'apply');
+  // A second registration for the same pilot and category on a nearby departure must never be deleted.
+  const originalDeps = DB.db.prepare("SELECT departures FROM events WHERE id='ev-manual-glen'").get().departures;
+  const secondDep = {id:'dep-manual-2', date:'2026-12-19', time:'14:30', startsAt:Date.parse('2026-12-19T13:30:00Z')};
+  DB.db.prepare("UPDATE events SET departures=? WHERE id='ev-manual-glen'").run(JSON.stringify([...JSON.parse(originalDeps), secondDep]));
+  DB.db.prepare(`INSERT INTO registrations(id,event_id,departure_id,user_id,owner_user_id,name,name_key,category,car,car_preferences,car_any,status,created_at,participant_id,community_id)
+    VALUES('reg-second','ev-manual-glen',?,'u1','u1','Nathan','nathan','GT3','Porsche','[]',1,'whole',1,'p1',?)`).run(secondDep.id, commId);
+  await assert.rejects(resolveLmuConflict(env, sup.conflicts[0].source_key, sup.conflicts[0].updated_at, 'apply', {at:NOW}), /Deux inscriptions/);
+  assert.equal(DB.db.prepare("SELECT COUNT(*) AS n FROM registrations WHERE event_id='ev-manual-glen'").get().n, 2);
+  assert.equal(DB.db.prepare("SELECT duration_minutes FROM events WHERE id='ev-manual-glen'").get().duration_minutes, 240);
+  DB.db.prepare("DELETE FROM registrations WHERE id='reg-second'").run();
+  DB.db.prepare("UPDATE events SET departures=? WHERE id='ev-manual-glen'").run(originalDeps);
+  const applied = await resolveLmuConflict(env, sup.conflicts[0].source_key, sup.conflicts[0].updated_at, 'apply', {at:NOW});
   assert.equal(applied.ok, true);
   assert.equal(applied.remapped, true);
 
@@ -548,7 +560,7 @@ test('Manual 5-slot weather edits survive subsequent LMU syncs and occupied look
   assert.deepEqual(JSON.parse(afterMerge.details).weatherSlots, customWeather);
   const finalDeps = JSON.parse(afterMerge.departures);
   assert.equal(finalDeps.length, 15);
-  const expectedClosest = finalDeps.find(d => d.startsAt === Date.parse('2026-12-19T12:00:00Z'));
+  const expectedClosest = finalDeps.find(d => d.startsAt === Date.parse('2026-12-19T13:00:00Z'));
   assert.ok(expectedClosest);
 
   // Pilot registration, crew, and crew membership survived intact and moved onto the closest official departure!
@@ -570,6 +582,7 @@ test('officialMatch recognizes cached LMU official races and makeOfficial links 
   const DB = new D1();
   const env = {DB};
   const commId = 'e0a1c0de-0000-4000-8000-000000000001';
+  DB.db.prepare("INSERT INTO users(id,name,created_at) VALUES('u1','Nathan',0)").run();
   // Populate cached LMU Special Events article in lmu_sync_sources (without creating the official event yet).
   const parsed = parseSpecialEventsArticle(SPECIAL_CALENDAR_HTML, {publishedAt:NOW});
   DB.db.prepare('INSERT INTO lmu_sync_sources(name, payload, etag, saved_at) VALUES(?,?,?,?)')
@@ -591,7 +604,7 @@ test('officialMatch recognizes cached LMU official races and makeOfficial links 
   assert.equal(match.durationMinutes, 360);
 
   // Manager promotes it to official and applies the official duration & name.
-  const promoted = await makeOfficial(env, row, {version:row.version, apply:['name', 'durationMinutes']});
+  const promoted = await makeOfficial(env, row, {version:row.version, apply:['name', 'durationMinutes'], at:NOW});
   assert.equal(promoted.ok, true);
   assert.equal(promoted.durationMinutes, 360);
 
