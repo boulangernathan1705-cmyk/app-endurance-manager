@@ -35,3 +35,7 @@ La synchronisation LMU est **entièrement manuelle** (un gestionnaire de platefo
 - Une course déjà occupée par des inscrits ou des équipages n’est jamais écrasée de façon incompatible : un signalement est ouvert dans **Administration → Plateforme → Synchronisation LMU** pour arbitrage (`Appliquer` si libre, `Conserver`, ou ouvrir la fiche course).
 - Les URL configurées sont strictement limitées à `https://community.lemansultimate.com/` et `https://lemansultimate.com/`.
 - Tests unitaires et d’intégration D1 : `node --test tests/lmu-sync.test.mjs`.
+
+### Présentation Solo — décisions validées le 19 décembre 2026
+
+Navigation par flèches (composants `week-nav` / `week-step` du calendrier), bornée aux semaines synchronisées disponibles ; retour à la semaine de référence. La date de synchronisation reste en administration. Les cartes conservent les photos, le trait oblique rouge LMU, les logos officiels et le gabarit natif. Les cadences, aides et couvertures ne sont mutualisées dans un niveau SR que si communes à toutes les courses ; les exceptions restent visibles. Le règlement se lit dans la fiche (une colonne sur téléphone, deux sur PC), sans répétition des badges du bandeau. Les championnats gardent leurs créneaux Paris, les variantes précises des circuits, les liens Endurance et la progression des manches réelles. Aucun changement de source, données, permissions ou API. Le catalogue associe déjà Watkins Glen Grand Prix au plan Long Circuit et le tracé Short à son plan distinct : aucune substitution de visuel.

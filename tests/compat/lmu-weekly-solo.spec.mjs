@@ -1,11 +1,16 @@
 import {test, expect} from '@playwright/test';
 
-for (const width of [390, 1440]) test('LMU Solo shares calendar cards and shows one site banner at '+width+'px', async ({page}) => {
+for (const width of [320, 390, 1440]) test('LMU Solo shares calendar cards and shows one site banner at '+width+'px', async ({page}) => {
   await page.setViewportSize({width,height:900});
   const now=Date.parse('2026-12-16T10:00:00Z');
   await page.clock.setFixedTime(now);
-  const race={name:'LMGT3 Fixed',circuit:'spa',track:'Spa (WEC)',categories:['GT3'],durationMinutes:20,grid:20,tyres:8,setup:'fixed'};
-  const weekly={weeks:[{weekStart:'2026-12-15',daily:{bronze:{cadence:'every 12min',races:[race]}},weekly:[]}],updatedAt:now};
+  const race={name:'LMGT3 Fixed',circuit:'spa',track:'Spa (WEC)',categories:['GT3'],durationMinutes:20,grid:20,tyres:8,setup:'fixed',every:'12min',assists:'high',tyreWarmers:true,trackLimits:'strict',fuelNote:'70% VE'};
+  const gold = [{...race,name:'Hypercar rapide',every:'30min',categories:['Hypercar'],assists:'none'}, {...race,name:'Endurance sprint',every:'45min',categories:['Hypercar','GT3'],assists:'low'}];
+  const rounds = [{weekNumber:1,weekStart:'2026-12-15',circuit:'watkins-glen',durationMinutes:60},{weekNumber:2,weekStart:'2026-12-22',circuit:'watkins-glen-short',durationMinutes:90}];
+  const season={season:14,startDate:'2026-12-15',endDate:'2026-12-28',soloChampionships:[{name:'Golden Hour GTs',requirement:'Bronze 2 SR',categories:['GT3'],durationMinutes:60,totalRounds:2,rounds,setup:'open',tyres:8,trackLimitsRaw:'strict (5 pts)',attempts:3,dropRounds:0,fuelRaw:'70% VE, 1x',scheduleRules:[{days:[2,6],times:[{h:15,min:0},{h:17,min:0}]}]}]};
+  const weekly={weeks:[{weekStart:'2026-12-22',daily:{gold:{cadence:'Toutes les 30min / 45min',races:gold}},weekly:[]},{weekStart:'2026-12-15',daily:{bronze:{cadence:'every 12min',races:[race]}},weekly:[]}],season,updatedAt:now};
+  // Les cartes de circuits sont externes : ne pas dépendre de la disponibilité de Commons en CI.
+  await page.route('https://commons.wikimedia.org/wiki/Special:Redirect/file/**', route=>route.fulfill({contentType:'image/svg+xml',path:'images/circuits/track-placeholder.svg'}));
   await page.route('**/api/**',route=>{
     const path=new URL(route.request().url()).pathname;
     let data={ok:true};
@@ -21,15 +26,53 @@ for (const width of [390, 1440]) test('LMU Solo shares calendar cards and shows 
   const card=page.locator('#app .lmu-solo-card.calendar-universal-card[data-lmu-open-race]');
   await expect(card).toHaveCount(1);
   await expect(card).toBeVisible();
+  await expect(page.locator('.lmu-solo-page')).not.toContainText('MàJ');
+  await expect(page.locator('.lmu-solo-group.is-bronze .lmu-solo-cadence')).toHaveText('Toutes les 12 min');
+  await expect(card).not.toContainText('Toutes les 12 min');
+  await expect(card).not.toContainText('SR Bronze');
+  await expect(card.locator('.endurance-card-head')).toHaveCount(1);
+  expect(await card.evaluate(el=>{const style=getComputedStyle(el);return style.getPropertyValue('--calendar-sim-color').trim() === style.getPropertyValue('--em-kind-lmu').trim();})).toBe(true);
+  await expect(page.getByRole('button',{name:'Semaine précédente'})).toBeDisabled();
+  await expect(page.getByRole('button',{name:'Semaine suivante'})).toBeEnabled();
   await expect(page.locator('header.site-hero')).toHaveCount(1);
   await expect(page.locator('#app header')).toHaveCount(0);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
   await card.click();
   await expect(page.locator('#app .lmu-solo-detail-header')).toHaveCount(1);
   await expect(page.locator('#app .lmu-solo-detail-header')).toBeVisible();
+  await expect(page.locator('.lmu-solo-detail-header .race-info-chips')).toHaveCount(0);
+  await expect(page.locator('.lmu-solo-detail-header img[data-circuit=spa]')).toHaveAttribute('src', /Spa-Francorchamps%20of%20Belgium\.svg$/);
+  await expect(page.locator('.lmu-solo-detail-panel')).toContainText('8 pneus');
+  await expect(page.locator('.lmu-solo-detail-panel')).toContainText('20 voitures');
+  await expect(page.locator('.lmu-solo-detail-panel')).toContainText('70% VE');
+  await expect(page.locator('.lmu-solo-detail-panel')).toContainText('Toutes les 12 min');
+  await expect(page.locator('.lmu-solo-detail-header .endurance-card-duration')).toHaveCount(1);
   await expect(page.locator('header.site-hero')).toHaveCount(1);
   await expect(page.locator('#app header')).toHaveCount(0);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
   await page.locator('[data-lmu-back]').click();
   await expect(card).toBeVisible();
+  await page.getByRole('button',{name:'Semaine suivante'}).click();
+  await expect(card).toHaveCount(2);
+  await expect(card.nth(0)).toContainText('Toutes les 30 min');
+  await expect(card.nth(1)).toContainText('Toutes les 45 min');
+  await expect(page.getByRole('button',{name:'Semaine suivante'})).toBeDisabled();
+  await page.getByRole('button',{name:'Aujourd’hui'}).click();
+  await expect(card).toHaveCount(1);
+  await page.getByRole('tab',{name:'Championnats S14'}).click();
+  const champ = page.locator('[data-lmu-open-champ]');
+  await expect(champ).toContainText('Manche 1/2');
+  await expect(champ).toContainText('16h · 18h');
+  await expect(champ).toContainText('Voir le championnat');
+  await expect(champ).not.toContainText('Saison complète');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
+  await champ.click();
+  await expect(page.locator('.lmu-solo-progress-track > span')).toHaveCount(2);
+  await expect(page.locator('.lmu-solo-detail-header img[data-circuit=watkins-glen]')).toHaveAttribute('src', /Watkins%20Glen%20International%20Long%20Circuit%202024\.svg$/);
+  await expect(page.locator('.lmu-solo-progress-track > .is-active')).toHaveCount(1);
+  await expect(page.locator('.lmu-solo-round-card')).toHaveCount(2);
+  await expect(page.locator('.lmu-solo-round-card').nth(1)).toContainText('Watkins Glen International (Short)');
+  await expect(page.locator('.lmu-solo-detail-panel')).toContainText('5 pts');
+  await expect(page.locator('.lmu-solo-detail-panel')).toContainText('8 pneus');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
 });
