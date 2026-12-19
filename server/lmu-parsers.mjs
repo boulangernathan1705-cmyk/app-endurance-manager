@@ -625,7 +625,8 @@ export function parseChampionshipSeason(htmlOrText, {url = '', publishedAt = Dat
     const trackLimitsRaw = field(/^Track\s+Limits?\s*:/i);
     const trackLimits = /strict/i.test(trackLimitsRaw) ? 'strict' : /default|normal/i.test(trackLimitsRaw) ? 'normal' : '';
     const attempts = Number(field(/^Attempts?\s*:/i).match(/\d+/)?.[0]) || null;
-    const dropRounds = Number(field(/^Drop\s+Rounds?\s*:/i).match(/\d+/)?.[0]) || null;
+    const dropMatch = field(/^Drop\s+Rounds?\s*:/i).match(/\d+/);
+    const dropRounds = dropMatch ? Number(dropMatch[0]) : null;
     const fuel = field(/^Fuel\s+Use\s*&?\s*Tyre\s+Wear\s+Scalers?\s*:/i);
     const sessions = parseSeasonStartSessions(field(/^Sessions?\s+start(?:\s*\(UTC\))?\s*:/i));
     const weeksLine = block.lines.find(l => /^Week\s+1\s*:/i.test(l)) || '';
@@ -877,3 +878,4 @@ export function parsePastedLmuText(rawText, {now = Date.now()} = {}) {
     warnings:['Format non reconnu. Colle un message du salon Discord LMU, le texte du fil Championnats (forum officiel) ou le calendrier Special Events de lemansultimate.com.']
   };
 }
+
