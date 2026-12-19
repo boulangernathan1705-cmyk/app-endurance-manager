@@ -39,7 +39,7 @@ function mergeRaceDetails(currentDetails, baselineDetails, incomingDetails) {
   const cur = currentDetails && typeof currentDetails === 'object' ? currentDetails : {};
   const base = baselineDetails && typeof baselineDetails === 'object' ? baselineDetails : {};
   const inc = incomingDetails && typeof incomingDetails === 'object' ? incomingDetails : {};
-  const merged = {};
+  const merged = {...cur};
   for (const key of RACE_DETAIL_KEYS) {
     const hasCur = cur[key] !== undefined && cur[key] !== '' && !(Array.isArray(cur[key]) && !cur[key].some(Boolean));
     const hasInc = inc[key] !== undefined && inc[key] !== '' && !(Array.isArray(inc[key]) && !inc[key].some(Boolean));
@@ -260,7 +260,7 @@ async function syncSingleTeamEvent(env, plan, at) {
         const batch = [
           env.DB.prepare(`INSERT OR IGNORE INTO lmu_imports(community_id, external_id, event_id, source_snapshot, source_identity, source_metadata, reconcile_token)
             VALUES(?,?,?,?,?,?,?)`)
-            .bind(OFFICIAL, plan.externalId, lookalike.id, JSON.stringify({...current, details:mergedDetails}), plan.identity, meta, null)
+            .bind(OFFICIAL, plan.externalId, lookalike.id, JSON.stringify({...current, details:incomingSnap.details}), plan.identity, meta, null)
         ];
         if (detailsChanged) {
           batch.push(env.DB.prepare('UPDATE events SET details=?, version=version+1 WHERE id=?')
@@ -271,7 +271,8 @@ async function syncSingleTeamEvent(env, plan, at) {
           reason:'lookalike',
           fields,
           incomingDepartures:data.departures,
-          incomingSchedulePending:data.schedulePending
+          incomingSchedulePending:data.schedulePending,
+          incomingDetails:incomingSnap.details
         }, at);
         return {conflict:true};
       }
@@ -299,7 +300,7 @@ async function syncSingleTeamEvent(env, plan, at) {
             JSON.stringify(validated.departures), lookalike.id),
         env.DB.prepare(`INSERT OR IGNORE INTO lmu_imports(community_id, external_id, event_id, source_snapshot, source_identity, source_metadata, reconcile_token)
           VALUES(?,?,?,?,?,?,?)`)
-          .bind(OFFICIAL, plan.externalId, lookalike.id, JSON.stringify(sourceSnapshot(validated)), plan.identity, meta, null)
+          .bind(OFFICIAL, plan.externalId, lookalike.id, JSON.stringify({...sourceSnapshot(validated), details:incomingSnap.details}), plan.identity, meta, null)
       ]);
       await clearConflict(env, plan);
       return {updated:true};
@@ -330,7 +331,7 @@ async function syncSingleTeamEvent(env, plan, at) {
 
   const oldDeps = JSON.parse(row.departures || '[]');
   const current = savedSnapshot(row, oldDeps);
-  const baseline = row.source_snapshot ? JSON.parse(row.source_snapshot) : current;
+  const baseline = row.source_snapshot ? JSON.parse(row.source_snapshot) : {...current, details:{}};
   const incomingSnap = sourceSnapshot(data);
   const mergedMeta = {...prevMeta, ...(plan.metadata || {})};
   const mergedDetails = mergeRaceDetails(current.details, baseline.details, data.details);
@@ -361,7 +362,8 @@ async function syncSingleTeamEvent(env, plan, at) {
     await recordConflict(env, plan, row, {
       fields,
       incomingDepartures:data.departures,
-      incomingSchedulePending:data.schedulePending
+      incomingSchedulePending:data.schedulePending,
+          incomingDetails:incomingSnap.details
     }, at);
     return {conflict:true};
   }
@@ -398,7 +400,7 @@ async function syncSingleTeamEvent(env, plan, at) {
         validated.schedulePending ? 1 : 0, JSON.stringify(validated.categories), JSON.stringify(validated.details || {}),
         JSON.stringify(validated.departures), row.id),
     env.DB.prepare('UPDATE lmu_imports SET source_snapshot=?, source_metadata=? WHERE community_id=? AND external_id=?')
-      .bind(JSON.stringify(sourceSnapshot(validated)), JSON.stringify(mergedMeta), OFFICIAL, row.external_id)
+      .bind(JSON.stringify({...sourceSnapshot(validated), details:incomingSnap.details}), JSON.stringify(mergedMeta), OFFICIAL, row.external_id)
   ]);
   await clearConflict(env, plan);
   return {updated:true};
@@ -763,10 +765,10 @@ function closestDepartureId(oldDep, targetDeps) {
   return fallback?.id || null;
 }
 
-export async function resolveLmuConflict(env, key, revision, action) {
+export async function resolveLmuConflict(env, key, revision, action, {at = Date.now()} = {}) {
   if (!['apply', 'keep'].includes(action)) fail(400, 'Action inconnue.');
   return withLmuLock(env, async () => {
-    const db = env.DB, at = Date.now();
+    const db = env.DB;
     const conflict = await db.prepare('SELECT * FROM lmu_sync_conflicts WHERE source_key=? AND updated_at=? AND resolved_at IS NULL')
       .bind(key, revision).first();
     if (!conflict) fail(409, 'Ce signalement a changé. Actualise le suivi.');
@@ -780,13 +782,13 @@ export async function resolveLmuConflict(env, key, revision, action) {
     if (!conflict.event_id || !fields.length) {
       fail(409, 'Ce signalement nécessite une vérification directe dans la fiche course.');
     }
-    const row = await db.prepare(`SELECT e.*, i.external_id
+    const row = await db.prepare(`SELECT e.*, i.external_id, i.source_snapshot
       FROM events e LEFT JOIN lmu_imports i ON i.event_id=e.id AND i.community_id=?
       WHERE e.id=? AND e.community_id=?`).bind(OFFICIAL, conflict.event_id, OFFICIAL).first();
     if (!row) fail(409, 'La course officielle n’existe plus. Actualise le suivi.');
 
     const [regs, crews, members, requests, reminders, bellReminders] = await Promise.all([
-      all(env, 'SELECT id, departure_id, participant_id, category FROM registrations WHERE event_id=?', row.id),
+      all(env, 'SELECT id, departure_id, participant_id, user_id, name_key, community_id, category FROM registrations WHERE event_id=?', row.id),
       all(env, 'SELECT id, departure_id, category FROM crews WHERE event_id=?', row.id),
       all(env, 'SELECT m.registration_id, m.crew_id FROM crew_members m JOIN crews c ON c.id=m.crew_id WHERE c.event_id=?', row.id),
       all(env, "SELECT id, departure_id, registration_ids FROM crew_requests WHERE event_id=? AND status='pending'", row.id),
@@ -853,24 +855,21 @@ export async function resolveLmuConflict(env, key, revision, action) {
           .bind(JSON.stringify(data.categories), JSON.stringify(unionDeps), row.id)
       );
 
-      // Step 2: move registrations first (crew members prioritized so duplicates on collapsed starts never drop a crew pilot).
+      // Never discard an entry or crew member when two departures collapse onto one.
+      // Abort before writing and let the manager arbitrate the affected pilots.
       const inCrew = new Set(members.map(m => m.registration_id));
-      const sortedRegs = [...regs].sort((a, b) => Number(inCrew.has(b.id)) - Number(inCrew.has(a.id)));
-      const seenAssigned = new Set();
-      const seenCat = new Set();
-      const droppedRegIds = new Set();
-      for (const reg of sortedRegs) {
+      const seen = new Map();
+      for (const reg of regs) {
         const target = depMap.get(reg.departure_id) || reg.departure_id;
-        const pKey = `${target}|${reg.participant_id}`;
-        const cKey = `${pKey}|${reg.category}`;
-        const duplicate = seenCat.has(cKey) || seenAssigned.has(pKey);
-        if (duplicate) {
-          droppedRegIds.add(reg.id);
-          statements.push(db.prepare('DELETE FROM registrations WHERE id=?').bind(reg.id));
-          continue;
+        const identity = reg.participant_id || reg.user_id || reg.name_key || reg.id;
+        const key = JSON.stringify([target, reg.community_id, identity]);
+        const previous = seen.get(key) || [];
+        if (previous.some(other => other.departure_id !== reg.departure_id &&
+          (other.category === reg.category || inCrew.has(other.id) || inCrew.has(reg.id)))) {
+          fail(409, 'Deux inscriptions seraient regroupées sur le même départ. Vérifie les pilotes concernés avant de fusionner ; aucune inscription n’a été supprimée.');
         }
-        seenCat.add(cKey);
-        if (inCrew.has(reg.id)) seenAssigned.add(pKey);
+        previous.push(reg);
+        seen.set(key, previous);
         if (target !== reg.departure_id) {
           statements.push(db.prepare('UPDATE registrations SET departure_id=? WHERE id=?').bind(target, reg.id));
         }
@@ -885,10 +884,9 @@ export async function resolveLmuConflict(env, key, revision, action) {
       }
       for (const req of requests) {
         const target = depMap.get(req.departure_id) || req.departure_id;
-        const cleanedIds = JSON.parse(req.registration_ids || '[]').filter(rid => !droppedRegIds.has(rid));
-        if (target !== req.departure_id || droppedRegIds.size) {
-          statements.push(db.prepare('UPDATE crew_requests SET departure_id=?, registration_ids=? WHERE id=?')
-            .bind(target, JSON.stringify(cleanedIds), req.id));
+        if (target !== req.departure_id) {
+          statements.push(db.prepare('UPDATE crew_requests SET departure_id=? WHERE id=?')
+            .bind(target, req.id));
         }
       }
       for (const rem of reminders) {
@@ -921,16 +919,18 @@ export async function resolveLmuConflict(env, key, revision, action) {
         .bind(data.name, data.circuit, data.durationHours, data.durationMinutes, data.schedulePending ? 1 : 0,
           JSON.stringify(data.categories), JSON.stringify(data.departures), row.id)
     );
+    const baselineDetails = details.incomingDetails || (row.source_snapshot ? JSON.parse(row.source_snapshot).details : {}) || {};
+    const resolvedSnapshot = {...sourceSnapshot(data), details:baselineDetails};
     if (row.external_id) {
       statements.push(
         db.prepare('UPDATE lmu_imports SET source_snapshot=? WHERE community_id=? AND external_id=?')
-          .bind(JSON.stringify(sourceSnapshot(data)), OFFICIAL, row.external_id)
+          .bind(JSON.stringify(resolvedSnapshot), OFFICIAL, row.external_id)
       );
     } else {
       statements.push(
         db.prepare(`INSERT OR IGNORE INTO lmu_imports(community_id, external_id, event_id, source_snapshot, source_identity, source_metadata, reconcile_token)
           VALUES(?,?,?,?,?,?,?)`)
-          .bind(OFFICIAL, key, row.id, JSON.stringify(sourceSnapshot(data)), key, '{}', null)
+          .bind(OFFICIAL, key, row.id, JSON.stringify(resolvedSnapshot), key, '{}', null)
       );
     }
     statements.push(
