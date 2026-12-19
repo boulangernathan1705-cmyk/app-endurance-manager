@@ -251,3 +251,12 @@ test('an official sports-car endurance missing from the feed is flagged for revi
   assert.deepEqual(unmatchedOfficialSpecials([post],[{special:{name:'992 Endurance Cup',slug:'992-endurance-cup',dateStart:'2026-11-27',dateEnd:'2026-11-29'}}],at),[]);
   assert.deepEqual(unmatchedOfficialSpecials([post],[],Date.parse('2026-12-01T12:00:00Z')),[]);
 });
+
+test('the « Timeslot #N – Friday 22:00 GMT » wording of the PCC @ViR article gives its five starts',async()=>{
+  const {specialStarts}=await import('../server/iracing-import.mjs');
+  const text='<p>Timeslot #1 &#8211; Friday 22:00 GMT (5:00 PM ET)<br>Timeslot #2 &#8211; Saturday 07:00 GMT (2:00 AM ET)<br>'+
+    'Timeslot #3 &#8211; Saturday 12:00 GMT (7:00 AM ET)<br>Timeslot #4 &#8211; Saturday 16:00 GMT (11:00 AM ET)<br>'+
+    'Timeslot #5 &#8211; Sunday 00:00 GMT (7:00 PM ET Saturday)</p>';
+  assert.deepEqual(specialStarts(text,'2026-12-18','2026-12-19').map(t=>new Date(t).toISOString()),
+    ['2026-12-18T22:00:00.000Z','2026-12-19T07:00:00.000Z','2026-12-19T12:00:00.000Z','2026-12-19T16:00:00.000Z','2026-12-20T00:00:00.000Z']);
+});
