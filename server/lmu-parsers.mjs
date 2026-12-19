@@ -210,6 +210,25 @@ function parseUtcDaysAndTimes(line, weekStartMs) {
   return {starts:[...new Set(starts)].sort((a, b) => a - b), cadence:'', days, summary:raw};
 }
 
+function skyFromWeatherText(weather, raw = '') {
+  const norm = normalize(`${weather || ''} ${raw || ''}`);
+  if (/storm|thunder|orage/.test(norm)) return 'overcastStorm';
+  if (/heavy\s*rain|forte\s*pluie/.test(norm)) return 'overcastHeavyRain';
+  if (/light\s*rain|pluie\s*legere/.test(norm)) return 'overcastLightRain';
+  if (/\brain\b|wet|pluie/.test(norm)) return 'overcastRain';
+  if (/drizzle|shower|bruine/.test(norm)) return 'cloudyDrizzle';
+  if (/changeable|mixed|variable|partly\s*cloud|chance\s+of\s+rain/.test(norm)) return 'partlyCloudy';
+  if (/mostly\s*cloud/.test(norm)) return 'mostlyCloudy';
+  if (/overcast|couvert/.test(norm)) return 'overcast';
+  if (/light\s*cloud|cloud|nuage/.test(norm)) return 'lightClouds';
+  return 'clear';
+}
+
+export function uniformWeatherSlots(weather, raw = '') {
+  const sky = skyFromWeatherText(weather, raw);
+  return [sky, sky, sky, sky, sky];
+}
+
 function parseWeatherInfo(lines) {
   const joined = lines.join(' · ');
   const norm = normalize(joined);
@@ -218,6 +237,7 @@ function parseWeatherInfo(lines) {
   if (/storm|heavy\s*rain|\brain\b|wet/.test(norm)) weather = 'rain';
   else if (/drizzle|shower|changeable|mixed|variable|chance of rain/.test(norm)) weather = 'mixed';
   else if (/clear|sunny|dry|overcast|cloud/.test(norm)) weather = 'dry';
+  const sky = skyFromWeatherText(weather, joined);
   const raceLine = lines.find(l => /race\s+start\s+time/i.test(l)) || lines[0] || '';
   const startTime = raceLine.match(/in-game:\s*([0-9:]{1,5}\s*(?:am|pm)?)/i)?.[1]?.trim() || '';
   const tempLow = raceLine.match(/temp\s*low:\s*(\d+)\s*c/i)?.[1];
@@ -228,7 +248,7 @@ function parseWeatherInfo(lines) {
   else if (tempSingle) bits.push(`${tempSingle} °C`);
   if (startTime) bits.push(`départ ${startTime} jeu`);
   const weatherNote = bits.join(' · ').slice(0, 60);
-  return {...(weather ? {weather} : {}), ...(weatherNote ? {weatherNote} : {})};
+  return {...(weather ? {weather} : {}), ...(sky ? {sky} : {}), ...(weatherNote ? {weatherNote} : {})};
 }
 
 function parseRaceEntryLine(line, defaults = {}) {
@@ -380,10 +400,13 @@ export function parseDiscordWeeklyMessage(rawText, {publishedAt = Date.now(), me
     .filter(ev => ev.circuit && ev.categories.length && ev.durationMinutes >= 60)
     .map(ev => {
       const cleanName = ev.name;
-      const details = {};
+      const details = {
+        fairShare:true,
+        trackLimits:ev.trackLimits === 'strict' || ev.trackLimits === 'normal' ? ev.trackLimits : 'normal',
+        weatherSlots:ev.sky ? [ev.sky, ev.sky, ev.sky, ev.sky, ev.sky] : uniformWeatherSlots(ev.weather, ev.weatherNote)
+      };
       if (ev.grid) details.grid = ev.grid;
       if (ev.tyres) details.tyres = ev.tyres;
-      if (ev.weather) details.weather = ev.weather;
       if (ev.weatherNote) details.weatherNote = ev.weatherNote;
       const hasTimes = ev.starts.length > 0 && ev.starts.length <= 30;
       const fallbackStart = resolveDayInWeek(weekStartMs, 0) + 22 * 3_600_000;
@@ -489,7 +512,7 @@ export function parseSpecialEventsArticle(htmlOrText, {url = '', publishedAt = D
         categories,
         driverChangeRequired:true,
         schedulePending:true,
-        details:{},
+        details:{fairShare:true, trackLimits:'normal', weatherSlots:uniformWeatherSlots('')},
         departures:[parisDeparture(sundayUtc, true)]
       },
       metadata:{
@@ -632,9 +655,14 @@ export function parseChampionshipSeason(htmlOrText, {url = '', publishedAt = Dat
         }
         const uniqueStarts = [...new Set(starts)].sort((a, b) => a - b);
         const tyres = tyresInfo.byMinutes[round.durationMinutes] || tyresInfo.defaultTyres || null;
-        const details = {};
+        const gridNum = Number(String(splitSize || '').match(/\b(\d{1,3})\b/)?.[1]) || null;
+        const details = {
+          fairShare:true,
+          trackLimits:trackLimits === 'strict' || trackLimits === 'normal' ? trackLimits : 'normal',
+          weatherSlots:uniformWeatherSlots('')
+        };
         if (tyres) details.tyres = tyres;
-        if (trackLimits) details.trackLimits = trackLimits;
+        if (gridNum && gridNum >= 1 && gridNum <= 120) details.grid = gridNum;
         const eventIdKey = `lmu:team-champ:${seasonKey}:w${round.weekNumber}:${slug(cleanTitle)}:${round.circuit}`;
         const hasTimes = uniqueStarts.length > 0 && uniqueStarts.length <= 30;
         const fallbackStart = resolveDayInWeek(round.weekStartMs, 6) + 12 * 3_600_000;

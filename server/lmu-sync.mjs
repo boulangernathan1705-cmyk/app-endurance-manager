@@ -5,6 +5,7 @@
 
 import {fail, id, validateEvent} from './core.mjs';
 import {discordFetch as botDiscordFetch, botToken} from './discord-api.mjs';
+import {sameRace} from '../shared/official-match.mjs';
 import {
   discoverOfficialLmuLinks,
   parseChampionshipSeason,
@@ -29,6 +30,29 @@ const all = async (env, sql, ...args) => (await env.DB.prepare(sql).bind(...args
 const equal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const startsOf = departures => (departures || []).filter(d => !d.tbd).map(d => d.startsAt).sort((a, b) => a - b);
 const futureStarts = (starts, at) => (starts || []).filter(t => t > at);
+
+const RACE_DETAIL_KEYS = ['trackLimits', 'tyres', 'grid', 'fairShare', 'weatherSlots', 'weatherNote', 'weather'];
+
+// 3-way merge on race details: preserves every manual edit (e.g. Nathan's 5 in-game weather slots)
+// while still filling missing keys and updating untouched imported fields.
+function mergeRaceDetails(currentDetails, baselineDetails, incomingDetails) {
+  const cur = currentDetails && typeof currentDetails === 'object' ? currentDetails : {};
+  const base = baselineDetails && typeof baselineDetails === 'object' ? baselineDetails : {};
+  const inc = incomingDetails && typeof incomingDetails === 'object' ? incomingDetails : {};
+  const merged = {...cur};
+  for (const key of RACE_DETAIL_KEYS) {
+    const hasCur = cur[key] !== undefined && cur[key] !== '' && !(Array.isArray(cur[key]) && !cur[key].some(Boolean));
+    const hasInc = inc[key] !== undefined && inc[key] !== '' && !(Array.isArray(inc[key]) && !inc[key].some(Boolean));
+    const manuallyChanged = hasCur && !equal(cur[key], base[key]);
+    if (manuallyChanged) merged[key] = cur[key];
+    else if (hasInc) merged[key] = inc[key];
+    else if (hasCur) merged[key] = cur[key];
+  }
+  if (Array.isArray(merged.weatherSlots) && merged.weatherSlots.some(Boolean)) {
+    delete merged.weather;
+  }
+  return merged;
+}
 
 function sourceSnapshot(data) {
   return {
@@ -179,6 +203,21 @@ function reconcileStarts(existing, incoming, at) {
   return [...kept, ...next].sort((a, b) => a.startsAt - b.startsAt || Number(Boolean(b.tbd)) - Number(Boolean(a.tbd)));
 }
 
+async function findOfficialLookalike(env, data, at) {
+  const candidates = await all(env, `SELECT e.*,
+      EXISTS(SELECT 1 FROM registrations WHERE event_id=e.id UNION ALL SELECT 1 FROM crews WHERE event_id=e.id) AS occupied
+    FROM events e
+    WHERE e.community_id=? AND e.format='endurance' AND e.circuit=? AND e.last_start>?
+      AND NOT EXISTS (SELECT 1 FROM lmu_imports i WHERE i.community_id=? AND i.event_id=e.id)
+    ORDER BY e.last_start ASC LIMIT 40`, OFFICIAL, data.circuit, at - 2 * DAY, OFFICIAL);
+  return candidates.find(cand => sameRace(data, {
+    circuit:cand.circuit,
+    eventType:cand.event_type,
+    schedulePending:Boolean(cand.schedule_pending),
+    departures:JSON.parse(cand.departures || '[]')
+  })) || null;
+}
+
 async function syncSingleTeamEvent(env, plan, at) {
   const data = validateEvent(plan.input, null, {officialImport:true});
   const lastStart = Math.max(...data.departures.map(d => d.startsAt));
@@ -191,19 +230,79 @@ async function syncSingleTeamEvent(env, plan, at) {
     .bind(OFFICIAL, plan.externalId, plan.identity).first();
 
   if (!row) {
-    // Avoid duplicating an official event already created manually on the same circuit + duration + week.
-    const firstStart = Math.min(...data.departures.map(d => d.startsAt));
-    const lookalike = await env.DB.prepare(`SELECT id, name FROM events
-      WHERE community_id=? AND format='endurance' AND circuit=? AND duration_minutes=?
-        AND last_start>=? AND last_start<=? LIMIT 1`)
-      .bind(OFFICIAL, data.circuit, data.durationMinutes, firstStart - 4 * DAY, lastStart + 4 * DAY).first();
+    // Check if an official endurance already exists on the same circuit & days (even if duration/name/times differ).
+    const lookalike = await findOfficialLookalike(env, data, at);
     if (lookalike) {
-      await recordConflict(env, plan, lookalike, {
-        reason:'lookalike',
-        previous:lookalike.name,
-        incoming:data.name
-      }, at);
-      return {conflict:true};
+      const oldDeps = JSON.parse(lookalike.departures || '[]');
+      const current = savedSnapshot(lookalike, oldDeps);
+      const incomingSnap = sourceSnapshot(data);
+      const mergedDetails = mergeRaceDetails(current.details, {}, data.details);
+      const meta = JSON.stringify(plan.metadata || {});
+
+      const incomingFuture = futureStarts(incomingSnap.starts, at);
+      const currentFuture = futureStarts(current.starts, at);
+      const startsMissing = Boolean(lookalike.occupied) && currentFuture.some(t => !incomingFuture.includes(t));
+      const fields = [];
+      for (const field of ['name', 'durationMinutes', 'categories']) {
+        if (equal(current[field], incomingSnap[field])) continue;
+        if (lookalike.occupied) {
+          fields.push({field, reason:'lookalike', local:current[field], previous:current[field], incoming:incomingSnap[field]});
+        }
+      }
+      if (startsMissing) {
+        fields.push({field:'starts', reason:'lookalike', local:currentFuture, previous:currentFuture, incoming:incomingFuture});
+      }
+
+      if (fields.length) {
+        // Attach the existing official race to lmu_imports and fill missing details without overwriting manual entries or losing pilots.
+        const detailsChanged = !equal(current.details || {}, mergedDetails);
+        const batch = [
+          env.DB.prepare(`INSERT OR IGNORE INTO lmu_imports(community_id, external_id, event_id, source_snapshot, source_identity, source_metadata, reconcile_token)
+            VALUES(?,?,?,?,?,?,?)`)
+            .bind(OFFICIAL, plan.externalId, lookalike.id, JSON.stringify({...current, details:incomingSnap.details}), plan.identity, meta, null)
+        ];
+        if (detailsChanged) {
+          batch.push(env.DB.prepare('UPDATE events SET details=?, version=version+1 WHERE id=?')
+            .bind(JSON.stringify(mergedDetails), lookalike.id));
+        }
+        await env.DB.batch(batch);
+        await recordConflict(env, plan, lookalike, {
+          reason:'lookalike',
+          fields,
+          incomingDepartures:data.departures,
+          incomingSchedulePending:data.schedulePending,
+          incomingDetails:incomingSnap.details
+        }, at);
+        return {conflict:true};
+      }
+
+      // Safe automatic completion: no pilots/crews at risk (or only adding exact starts & missing details).
+      const nextDepartures = lookalike.occupied
+        ? reconcileStarts(oldDeps, data.departures, at)
+        : data.departures.map(d => {
+          const match = oldDeps.find(old => !old.tbd && !d.tbd && old.startsAt === d.startsAt);
+          if (match) return match;
+          const {id: _drop, ...rest} = d;
+          return rest;
+        });
+      const validated = validateEvent({
+        ...data,
+        categories:[...new Set([...(current.categories || []), ...data.categories])],
+        details:mergedDetails,
+        departures:nextDepartures
+      }, lookalike, {officialImport:true});
+      await env.DB.batch([
+        env.DB.prepare(`UPDATE events SET name=?, circuit=?, duration_hours=?, duration_minutes=?, event_type=?, schedule_pending=?,
+          driver_change_required=1, categories=?, details=?, departures=?, version=version+1 WHERE id=?`)
+          .bind(validated.name, validated.circuit, validated.durationHours, validated.durationMinutes, validated.eventType,
+            validated.schedulePending ? 1 : 0, JSON.stringify(validated.categories), JSON.stringify(validated.details || {}),
+            JSON.stringify(validated.departures), lookalike.id),
+        env.DB.prepare(`INSERT OR IGNORE INTO lmu_imports(community_id, external_id, event_id, source_snapshot, source_identity, source_metadata, reconcile_token)
+          VALUES(?,?,?,?,?,?,?)`)
+          .bind(OFFICIAL, plan.externalId, lookalike.id, JSON.stringify({...sourceSnapshot(validated), details:incomingSnap.details}), plan.identity, meta, null)
+      ]);
+      await clearConflict(env, plan);
+      return {updated:true};
     }
 
     const eventId = id();
@@ -231,9 +330,10 @@ async function syncSingleTeamEvent(env, plan, at) {
 
   const oldDeps = JSON.parse(row.departures || '[]');
   const current = savedSnapshot(row, oldDeps);
-  const baseline = row.source_snapshot ? JSON.parse(row.source_snapshot) : current;
+  const baseline = row.source_snapshot ? JSON.parse(row.source_snapshot) : {...current, details:{}};
   const incomingSnap = sourceSnapshot(data);
   const mergedMeta = {...prevMeta, ...(plan.metadata || {})};
+  const mergedDetails = mergeRaceDetails(current.details, baseline.details, data.details);
 
   const fields = [];
   for (const field of ['name', 'circuit', 'durationMinutes', 'categories']) {
@@ -253,11 +353,21 @@ async function syncSingleTeamEvent(env, plan, at) {
   }
 
   if (fields.length) {
-    await recordConflict(env, plan, row, {fields}, at);
+    // Still complete any non-destructive missing details even while waiting for conflict arbitration.
+    if (!equal(current.details || {}, mergedDetails)) {
+      await env.DB.prepare('UPDATE events SET details=?, version=version+1 WHERE id=?')
+        .bind(JSON.stringify(mergedDetails), row.id).run();
+    }
+    await recordConflict(env, plan, row, {
+      fields,
+      incomingDepartures:data.departures,
+      incomingSchedulePending:data.schedulePending,
+          incomingDetails:incomingSnap.details
+    }, at);
     return {conflict:true};
   }
 
-  const detailsChanged = !equal(current.details || {}, incomingSnap.details || {});
+  const detailsChanged = !equal(current.details || {}, mergedDetails);
   const pendingChanged = Boolean(row.schedule_pending) !== Boolean(data.schedulePending);
   const anythingChanged = !equal(current.name, data.name) || !equal(current.circuit, data.circuit) ||
     current.durationMinutes !== data.durationMinutes || !equal(current.categories, data.categories) ||
@@ -278,7 +388,7 @@ async function syncSingleTeamEvent(env, plan, at) {
     });
   const validated = validateEvent({
     ...data,
-    details:{...(current.details || {}), ...(data.details || {})},
+    details:mergedDetails,
     departures:nextDepartures
   }, row, {officialImport:true});
 
@@ -289,7 +399,7 @@ async function syncSingleTeamEvent(env, plan, at) {
         validated.schedulePending ? 1 : 0, JSON.stringify(validated.categories), JSON.stringify(validated.details || {}),
         JSON.stringify(validated.departures), row.id),
     env.DB.prepare('UPDATE lmu_imports SET source_snapshot=?, source_metadata=? WHERE community_id=? AND external_id=?')
-      .bind(JSON.stringify(sourceSnapshot(validated)), JSON.stringify(mergedMeta), OFFICIAL, row.external_id)
+      .bind(JSON.stringify({...sourceSnapshot(validated), details:incomingSnap.details}), JSON.stringify(mergedMeta), OFFICIAL, row.external_id)
   ]);
   await clearConflict(env, plan);
   return {updated:true};
@@ -644,10 +754,20 @@ export async function importPastedLmu(env, rawText, {preview = false, timestamp 
   });
 }
 
-export async function resolveLmuConflict(env, key, revision, action) {
+function closestDepartureId(oldDep, targetDeps) {
+  const timed = targetDeps.filter(d => !d.tbd && Number.isFinite(d.startsAt));
+  const fallback = targetDeps.find(d => d.tbd) || targetDeps[0];
+  const at = Number(oldDep?.startsAt) || 0;
+  if (at && timed.length) {
+    return timed.reduce((best, item) => Math.abs(item.startsAt - at) < Math.abs(best.startsAt - at) ? item : best).id;
+  }
+  return fallback?.id || null;
+}
+
+export async function resolveLmuConflict(env, key, revision, action, {at = Date.now()} = {}) {
   if (!['apply', 'keep'].includes(action)) fail(400, 'Action inconnue.');
   return withLmuLock(env, async () => {
-    const db = env.DB, at = Date.now();
+    const db = env.DB;
     const conflict = await db.prepare('SELECT * FROM lmu_sync_conflicts WHERE source_key=? AND updated_at=? AND resolved_at IS NULL')
       .bind(key, revision).first();
     if (!conflict) fail(409, 'Ce signalement a changé. Actualise le suivi.');
@@ -658,46 +778,174 @@ export async function resolveLmuConflict(env, key, revision, action) {
     }
     const details = JSON.parse(conflict.details || '{}');
     const fields = Array.isArray(details.fields) ? details.fields : [];
-    if (!conflict.event_id || !fields.length || fields.some(f => f.reason !== 'manual')) {
+    if (!conflict.event_id || !fields.length) {
       fail(409, 'Ce signalement nécessite une vérification directe dans la fiche course.');
     }
-    const row = await db.prepare(`SELECT e.*, i.external_id,
-      EXISTS(SELECT 1 FROM registrations WHERE event_id=e.id UNION ALL SELECT 1 FROM crews WHERE event_id=e.id) AS occupied
-      FROM events e JOIN lmu_imports i ON i.event_id=e.id AND i.community_id=?
-      WHERE e.id=? AND e.community_id=? AND e.created_by=?`).bind(OFFICIAL, conflict.event_id, OFFICIAL, LMU_IMPORT_AUTHOR).first();
-    if (!row || row.occupied) fail(409, 'Ouvre la course pour arbitrer sans toucher aux inscriptions.');
+    const row = await db.prepare(`SELECT e.*, i.external_id, i.source_snapshot
+      FROM events e LEFT JOIN lmu_imports i ON i.event_id=e.id AND i.community_id=?
+      WHERE e.id=? AND e.community_id=?`).bind(OFFICIAL, conflict.event_id, OFFICIAL).first();
+    if (!row) fail(409, 'La course officielle n’existe plus. Actualise le suivi.');
+
+    const [regs, crews, members, requests, reminders, bellReminders] = await Promise.all([
+      all(env, 'SELECT id, departure_id, participant_id, user_id, name_key, community_id, category FROM registrations WHERE event_id=?', row.id),
+      all(env, 'SELECT id, departure_id, category FROM crews WHERE event_id=?', row.id),
+      all(env, 'SELECT m.* FROM crew_members m JOIN crews c ON c.id=m.crew_id WHERE c.event_id=?', row.id),
+      all(env, "SELECT id, departure_id, registration_ids FROM crew_requests WHERE event_id=? AND status='pending'", row.id),
+      all(env, 'SELECT departure_id, community_id, sent_at FROM race_reminders WHERE event_id=?', row.id),
+      all(env, 'SELECT departure_id, community_id, user_id, starts_at, sent_at FROM race_bell_reminders WHERE event_id=?', row.id)
+    ]);
+
     const oldDeps = JSON.parse(row.departures || '[]');
     const selected = {
       name:row.name,
       circuit:row.circuit,
       durationMinutes:Number(row.duration_minutes) || Number(row.duration_hours) * 60,
       categories:JSON.parse(row.categories || '[]'),
-      departures:oldDeps
+      departures:oldDeps,
+      schedulePending:typeof details.incomingSchedulePending === 'boolean' ? details.incomingSchedulePending : Boolean(row.schedule_pending)
     };
+    let startsReplaced = false;
     for (const issue of fields) {
-      if (issue.field === 'starts' && Array.isArray(issue.incoming)) {
-        selected.departures = issue.incoming.filter(t => t > at).map(t => parisDeparture(t));
+      if (issue.field === 'starts') {
+        startsReplaced = true;
+        const incomingRaw = Array.isArray(details.incomingDepartures) && details.incomingDepartures.length
+          ? details.incomingDepartures
+          : (Array.isArray(issue.incoming) ? issue.incoming.map(t => parisDeparture(t)) : []);
+        const pastKept = oldDeps.filter(d => !d.tbd && d.startsAt <= at);
+        const byTime = new Map(oldDeps.filter(d => !d.tbd).map(d => [d.startsAt, d]));
+        const nextFuture = incomingRaw.filter(d => d.tbd || d.startsAt > at).map(d => {
+          const match = !d.tbd ? byTime.get(d.startsAt) : null;
+          if (match) return match;
+          const {id: _drop, ...rest} = d;
+          return rest;
+        });
+        if (nextFuture.length) selected.departures = [...pastKept, ...nextFuture];
       } else if (['name', 'circuit', 'durationMinutes', 'categories'].includes(issue.field)) {
         selected[issue.field] = issue.incoming;
       }
     }
+
+    // Never drop a category that already has pilots or crews registered on it.
+    const usedCategories = new Set([...regs, ...crews].map(item => item.category).filter(c => c && c !== '*'));
+    selected.categories = [...new Set([...selected.categories, ...usedCategories])];
+
     const data = validateEvent({
       ...selected,
       format:'endurance',
       eventType:row.event_type,
       details:JSON.parse(row.details || '{}'),
       driverChangeRequired:true,
-      schedulePending:Boolean(row.schedule_pending)
+      schedulePending:selected.schedulePending
     }, row, {officialImport:true});
-    await db.batch([
-      db.prepare(`UPDATE events SET name=?, circuit=?, duration_hours=?, duration_minutes=?, categories=?, departures=?, version=version+1 WHERE id=?`)
-        .bind(data.name, data.circuit, data.durationHours, data.durationMinutes, JSON.stringify(data.categories), JSON.stringify(data.departures), row.id),
-      db.prepare('UPDATE lmu_imports SET source_snapshot=? WHERE community_id=? AND external_id=?')
-        .bind(JSON.stringify(sourceSnapshot(data)), OFFICIAL, row.external_id),
+
+    const newDepIds = new Set(data.departures.map(d => d.id));
+    const depMap = new Map();
+    for (const oldDep of oldDeps) {
+      depMap.set(oldDep.id, newDepIds.has(oldDep.id) ? oldDep.id : closestDepartureId(oldDep, data.departures));
+    }
+    const needsRemap = startsReplaced && [...depMap.entries()].some(([from, to]) => to && from !== to);
+
+    const statements = [];
+    if (needsRemap) {
+      // Step 1: temporarily include both old and new departures on the event so SQLite crew triggers allow moving rows.
+      const unionDeps = [...data.departures, ...oldDeps.filter(d => !newDepIds.has(d.id))];
+      statements.push(
+        db.prepare('UPDATE events SET categories=?, departures=? WHERE id=?')
+          .bind(JSON.stringify(data.categories), JSON.stringify(unionDeps), row.id)
+      );
+
+      // Never discard an entry or crew member when two departures collapse onto one.
+      // Abort before writing and let the manager arbitrate the affected pilots.
+      const movedCrewIds = new Set(crews.filter(crew => depMap.get(crew.departure_id) && depMap.get(crew.departure_id) !== crew.departure_id).map(crew => crew.id));
+      const movedMembers = members.filter(member => movedCrewIds.has(member.crew_id));
+      for (const member of movedMembers) statements.push(db.prepare('DELETE FROM crew_members WHERE registration_id=? AND crew_id=?').bind(member.registration_id, member.crew_id));
+      const inCrew = new Set(members.map(m => m.registration_id));
+      const seen = new Map();
+      for (const reg of regs) {
+        const target = depMap.get(reg.departure_id) || reg.departure_id;
+        const identity = reg.participant_id || reg.user_id || reg.name_key || reg.id;
+        const key = JSON.stringify([target, reg.community_id, identity]);
+        const previous = seen.get(key) || [];
+        if (previous.some(other => other.departure_id !== reg.departure_id &&
+          (other.category === reg.category || inCrew.has(other.id) || inCrew.has(reg.id)))) {
+          fail(409, 'Deux inscriptions seraient regroupées sur le même départ. Vérifie les pilotes concernés avant de fusionner ; aucune inscription n’a été supprimée.');
+        }
+        previous.push(reg);
+        seen.set(key, previous);
+        if (target !== reg.departure_id) {
+          statements.push(db.prepare('UPDATE registrations SET departure_id=? WHERE id=?').bind(target, reg.id));
+        }
+      }
+
+      // Step 3: move crews, pending crew requests, and sent reminders to their mapped official departure.
+      for (const crew of crews) {
+        const target = depMap.get(crew.departure_id) || crew.departure_id;
+        if (target !== crew.departure_id) {
+          statements.push(db.prepare('UPDATE crews SET departure_id=? WHERE id=?').bind(target, crew.id));
+        }
+      }
+      // Restore all original membership columns after both registrations and crews have moved.
+      for (const member of movedMembers) {
+        const keys = Object.keys(member);
+        statements.push(db.prepare(`INSERT INTO crew_members(${keys.join(',')}) VALUES(${keys.map(() => '?').join(',')})`).bind(...keys.map(k => member[k])));
+      }
+      for (const req of requests) {
+        const target = depMap.get(req.departure_id) || req.departure_id;
+        if (target !== req.departure_id) {
+          statements.push(db.prepare('UPDATE crew_requests SET departure_id=? WHERE id=?')
+            .bind(target, req.id));
+        }
+      }
+      for (const rem of reminders) {
+        const target = depMap.get(rem.departure_id) || rem.departure_id;
+        if (target !== rem.departure_id) {
+          statements.push(
+            db.prepare('DELETE FROM race_reminders WHERE event_id=? AND departure_id=? AND community_id=?')
+              .bind(row.id, rem.departure_id, rem.community_id),
+            db.prepare('INSERT OR IGNORE INTO race_reminders(event_id, departure_id, community_id, sent_at) VALUES(?,?,?,?)')
+              .bind(row.id, target, rem.community_id, rem.sent_at)
+          );
+        }
+      }
+      for (const rem of bellReminders) {
+        const target = depMap.get(rem.departure_id) || rem.departure_id;
+        if (target !== rem.departure_id) {
+          statements.push(
+            db.prepare('DELETE FROM race_bell_reminders WHERE event_id=? AND departure_id=? AND community_id=? AND user_id=? AND starts_at=?')
+              .bind(row.id, rem.departure_id, rem.community_id, rem.user_id, rem.starts_at),
+            db.prepare('INSERT OR IGNORE INTO race_bell_reminders(event_id, departure_id, community_id, user_id, starts_at, sent_at) VALUES(?,?,?,?,?,?)')
+              .bind(row.id, target, rem.community_id, rem.user_id, rem.starts_at, rem.sent_at)
+          );
+        }
+      }
+    }
+
+    // Final step: save clean official values and mark conflict resolved.
+    statements.push(
+      db.prepare(`UPDATE events SET name=?, circuit=?, duration_hours=?, duration_minutes=?, schedule_pending=?, categories=?, departures=?, version=version+1 WHERE id=?`)
+        .bind(data.name, data.circuit, data.durationHours, data.durationMinutes, data.schedulePending ? 1 : 0,
+          JSON.stringify(data.categories), JSON.stringify(data.departures), row.id)
+    );
+    const baselineDetails = details.incomingDetails || (row.source_snapshot ? JSON.parse(row.source_snapshot).details : {}) || {};
+    const resolvedSnapshot = {...sourceSnapshot(data), details:baselineDetails};
+    if (row.external_id) {
+      statements.push(
+        db.prepare('UPDATE lmu_imports SET source_snapshot=? WHERE community_id=? AND external_id=?')
+          .bind(JSON.stringify(resolvedSnapshot), OFFICIAL, row.external_id)
+      );
+    } else {
+      statements.push(
+        db.prepare(`INSERT OR IGNORE INTO lmu_imports(community_id, external_id, event_id, source_snapshot, source_identity, source_metadata, reconcile_token)
+          VALUES(?,?,?,?,?,?,?)`)
+          .bind(OFFICIAL, key, row.id, JSON.stringify(resolvedSnapshot), key, '{}', null)
+      );
+    }
+    statements.push(
       db.prepare('UPDATE lmu_sync_conflicts SET resolved_at=? WHERE source_key=? AND updated_at=?')
         .bind(at, key, revision)
-    ]);
-    return {ok:true};
+    );
+    await db.batch(statements);
+    return {ok:true, remapped:needsRemap};
   });
 }
 
@@ -722,8 +970,7 @@ export async function lmuSupervision(env) {
     history:runs.map(r => ({...r, summary:JSON.parse(r.summary || '{}')})),
     conflicts:conflicts.map(c => {
       const details = JSON.parse(c.details || '{}');
-      const canApply = Boolean(c.event_id) && !c.registrations && !c.crews && Array.isArray(details.fields) &&
-        details.fields.length > 0 && details.fields.every(f => f.reason === 'manual');
+      const canApply = Boolean(c.event_id) && Array.isArray(details.fields) && details.fields.length > 0;
       return {...c, details, canApply};
     }),
     upcomingTeamEvents:imports,
