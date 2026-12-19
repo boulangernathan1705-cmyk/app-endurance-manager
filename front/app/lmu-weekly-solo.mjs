@@ -2,9 +2,8 @@
 // Réutilise la DA et les composants natifs de la liste du Calendrier (.tdz-agenda, .week-block.calendar-universal-card)
 // et du bandeau de fiche Endurance (.endurance-detail-hero), avec accents Bronze / Argent / Or / Platine.
 
-import {app, state, activeGame, api, esc, badge, circuitLabel, circuitVisual, notifyRender} from './core.mjs';
-import {enduranceArtwork, enduranceCardDuration, enduranceCardIdentity, enduranceStartIcon, endurancePanoramaClass, endurancePreviewClass} from '../endurance-card.mjs';
-import {RACE_INFO_ICONS} from './race-info.mjs';
+import {app, state, activeGame, api, esc, badge, logo, circuitLabel, circuitVisual, notifyRender} from './core.mjs';
+import {enduranceArtworkClass, enduranceArtwork, enduranceCardDuration, enduranceCardIdentity, endurancePanoramaClass, endurancePreviewClass} from '../endurance-card.mjs';
 import {eventHref} from '../event-links.mjs';
 
 const DAY_MS = 86_400_000;
@@ -227,23 +226,11 @@ function translateRaceName(raw) {
     .trim();
 }
 
-function commonValue(races, read) {
-  const values = races.map(read);
-  return values.length && values.every(value => value === values[0]) ? values[0] : '';
-}
 
 function dailyCadence(race, group) {
   return translateCadence('', race.every) || (!/\//.test(group?.cadence || '') ? translateCadence(group?.cadence) : '');
 }
 
-function tierCommon(group) {
-  const races = group.races || [];
-  return {
-    cadence:commonValue(races, race => dailyCadence(race, group)),
-    assists:commonValue(races, race => translateAssists(race.assists)),
-    warmers:commonValue(races, race => race.tyreWarmers === true ? 'Couvertures chauffantes activées' : race.tyreWarmers === false ? 'Sans couvertures chauffantes' : '')
-  };
-}
 
 function parseFallbackScheduleRules(raw) {
   const s = String(raw || '').trim();
@@ -345,23 +332,7 @@ function weeklyScheduleRows(race, weekStart) {
   return [{dayLabel:days || 'Créneaux', times:[cadenceFr]}];
 }
 
-function renderCalendarScheduleLine(groups, fallbackText = '') {
-  const rows = groups?.length ? groups : fallbackText ? [{dayLabel:'', times:[fallbackText]}] : [];
-  if (!rows.length) return '';
-  return `<span class="week-endurance-schedule lmu-solo-schedule"><span class="week-block-plan">${rows.map(g =>
-    `<span class="lmu-solo-schedule-row">${g.dayLabel ? `<strong>${esc(g.dayLabel)}</strong>` : ''}<span>${esc(g.times.join(' · '))}</span></span>`
-  ).join('')}</span></span>`;
-}
 
-function renderSlotPills(groups, fallbackText = '') {
-  if (Array.isArray(groups) && groups.length) {
-    return groups.map(g =>
-      `<span class="lmu-solo-slot-pill"><strong>${esc(g.dayLabel)}</strong><span>${esc(g.times.join(' · '))}</span></span>`
-    ).join('');
-  }
-  if (!fallbackText) return '<p class="lmu-solo-rules">Horaires non renseignés</p>';
-  return `<span class="lmu-solo-slot-pill is-cadence"><strong>Cadence des départs</strong><span>${esc(fallbackText)}</span></span>`;
-}
 
 function renderCalendarCategories(categories) {
   const list = Array.isArray(categories) ? categories : [];
@@ -369,51 +340,8 @@ function renderCalendarCategories(categories) {
   return `<span class="calendar-card-detail"><span class="calendar-card-categories" title="${esc(list.join(' · '))}">${list.map(cat => badge(cat, 'lmu', {compact:true})).join('')}</span></span>`;
 }
 
-function renderGroupHeading(rank, title, caption = '', common = {}, note = '') {
-  const values = [
-    ['clock', 'Cadence', common.cadence],
-    ['fairShare', 'Aides au pilotage', common.assists ? cap(common.assists.replace(/^Aides\s+/i, '')) : ''],
-    ['tyres', 'Couvertures', common.warmers ? (common.warmers.startsWith('Sans') ? 'Désactivées' : 'Activées') : '']
-  ].filter(([, , value]) => value);
-  return `<div class="lmu-solo-group-head">
-    <div class="lmu-solo-group-heading">
-      <h2 class="lmu-solo-group-title"><span class="lmu-solo-tier-dot is-${rank}" aria-hidden="true"></span>${esc(title)}</h2>
-      ${caption ? `<span class="lmu-solo-group-caption">${esc(caption)}</span>` : ''}
-    </div>
-    ${note ? `<p class="lmu-solo-rules">${esc(note)}</p>` : ''}
-    ${values.length ? `<p class="lmu-solo-common-caption">Commun aux courses ci-dessous</p>
-      <div class="lmu-solo-common">${values.map(([icon, label, value]) => `<div class="lmu-solo-common-item">
-        ${icon === 'clock' ? enduranceStartIcon : RACE_INFO_ICONS[icon]}
-        <span><small>${esc(label)}</small><strong${icon === 'clock' ? ' class="lmu-solo-cadence"' : ''}>${esc(value)}</strong></span>
-      </div>`).join('')}</div>` : ''}
-  </div>`;
-}
 
-function renderSoloHero(ev, rank, kind, requirement, requirementRank, title, track, categories, note = '') {
-  return `<div class="lmu-solo-detail-header endurance-sim-lmu${endurancePanoramaClass(ev, 'lmu')} is-${rank}">
-    <div class="lmu-solo-hero-info">
-      <div class="lmu-solo-hero-brand"><span>LMU</span> SOLO <small>· ${esc(kind)}</small></div>
-      <div class="lmu-solo-hero-tags">
-        <span class="lmu-solo-sr-tag is-${requirementRank}">${esc(requirement)}</span>
-        ${enduranceCardDuration(ev)}
-        ${renderCalendarCategories(categories)}
-      </div>
-      <h1 class="lmu-solo-hero-title">${esc(title)}</h1>
-      ${track ? `<p class="lmu-solo-hero-track">${esc(track)}</p>` : ''}
-      ${note ? `<p class="lmu-solo-hero-note">${esc(note)}</p>` : ''}
-    </div>
-    <div class="lmu-solo-hero-art">${ev.circuit ? circuitVisual(ev.circuit, false) : ''}</div>
-  </div>`;
-}
 
-function infoChip(iconKey, label, value) {
-  if (!value) return '';
-  const iconSvg = RACE_INFO_ICONS[iconKey] || '';
-  return `<div class="lmu-solo-spec${label === 'Carburant / Énergie' ? ' is-wide' : ''}">
-    <span class="lmu-solo-spec-label">${iconSvg}<span>${esc(label)}</span></span>
-    <strong class="lmu-solo-spec-value">${esc(value)}</strong>
-  </div>`;
-}
 
 function buildEventLike(item, fallbackDuration = null) {
   const trackLimits = canonicalTrackLimits(item.trackLimits || item.trackLimitsRaw);
@@ -435,43 +363,6 @@ function buildEventLike(item, fallbackDuration = null) {
 }
 
 // Carte course Daily / Hebdo : exactement le même gabarit .week-block.calendar-universal-card que le Calendrier.
-function renderRaceCard(race, rankKey, badgeLabel, weekStart, indexKey, group = null, common = {}) {
-  const ev = buildEventLike(race);
-  const previewCls = endurancePreviewClass(ev, 'lmu');
-  const srText = translateRequirement(race.requirement, rankKey === 'bronze' ? 'SR Bronze' : rankKey === 'silver' ? 'SR Argent' : rankKey === 'gold' ? 'SR Or' : 'Solo');
-  const daily = badgeLabel === 'Daily';
-  const baseSr = {bronze:'SR Bronze', silver:'SR Argent', gold:'SR Or'}[rankKey];
-  const cadenceText = dailyCadence(race, group);
-  const weeklyGroups = daily ? [] : weeklyScheduleRows(race, weekStart);
-  const individualRules = daily ? [
-    translateAssists(race.assists) !== common.assists ? translateAssists(race.assists) : '',
-    (race.tyreWarmers === true ? 'Couvertures chauffantes activées' : race.tyreWarmers === false ? 'Sans couvertures chauffantes' : '') !== common.warmers
-      ? (race.tyreWarmers === true ? 'Couvertures chauffantes activées' : race.tyreWarmers === false ? 'Sans couvertures chauffantes' : '') : ''
-  ].filter(Boolean) : [];
-  const rankTag = !daily || srText !== baseSr ? `<span class="lmu-solo-sr-tag is-${rankKey}">${esc(srText)}</span>` : '';
-
-  return `<button type="button" class="week-block calendar-universal-card is-endurance is-lmu${previewCls} lmu-solo-card is-${rankKey}" data-lmu-open-race="${esc(indexKey)}">
-    ${enduranceArtwork(ev, 'lmu')}
-    <span class="week-block-body">
-      <span class="calendar-card-top">
-        <span class="calendar-card-identity">
-          ${rankTag}
-        </span>
-        ${enduranceCardDuration(ev)}
-      </span>
-      <span class="calendar-card-main">
-        <span class="week-block-title">
-          <span class="week-block-name">${esc(ev.name)}</span>
-          <span class="week-block-circuit">${esc(trackTitle(race))}</span>
-        </span>
-        ${renderCalendarCategories(race.categories)}
-        ${individualRules.length ? `<span class="lmu-solo-fact-note">${esc(individualRules.join(' · '))}</span>` : ''}
-      </span>
-      ${renderCalendarScheduleLine(weeklyGroups, cadenceText !== common.cadence ? cadenceText : '')}
-      <span class="lmu-solo-race-chevron" aria-hidden="true">›</span>
-    </span>
-  </button>`;
-}
 
 function pickCurrentRound(rounds, now = Date.now()) {
   if (!Array.isArray(rounds) || !rounds.length) return null;
@@ -481,207 +372,11 @@ function pickCurrentRound(rounds, now = Date.now()) {
 }
 
 // Carte Championnat Solo : même gabarit .week-block.calendar-universal-card (accent Platine).
-function renderSoloChampCard(series, season, idx) {
-  const rounds = Array.isArray(series.rounds) ? series.rounds : [];
-  const cur = pickCurrentRound(rounds) || rounds[0] || {};
-  const status = cur.weekStart ? weekStatus(cur.weekStart) : '';
-  const ev = buildEventLike({...series, circuit:cur.circuit, durationMinutes:cur.durationMinutes || series.durationMinutes});
-  const previewCls = endurancePreviewClass(ev, 'lmu');
-  const srText = translateRequirement(series.requirement, 'SR requis');
-  const srRank = rankFromRequirement(series.requirement, 'platinum');
-  const groups = parisScheduleGroups(series, cur.weekStart || season?.startDate);
-  const total = series.totalRounds || rounds.length;
-  return `<button type="button" class="week-block calendar-universal-card is-endurance is-lmu${previewCls} lmu-solo-card is-platinum" data-lmu-open-champ="${idx}">
-    ${enduranceArtwork(ev, 'lmu')}
-    <span class="week-block-body">
-      <span class="calendar-card-top">
-        <span class="calendar-card-identity">
-          <span class="lmu-solo-rank-pill is-platinum">${status === 'En cours' ? '<i class="lmu-solo-live-dot" aria-hidden="true"></i>' : ''}${cur.weekNumber && total ? `Manche ${cur.weekNumber}/${total}` : 'Championnat'}</span>
-          <span class="lmu-solo-sr-tag is-${srRank}">${esc(srText)}</span>
-        </span>
-        ${enduranceCardDuration(ev)}
-      </span>
-      <span class="calendar-card-main">
-        <span class="week-block-title">
-          <span class="week-block-name">${esc(series.name)}</span>
-          <span class="week-block-circuit">${esc(trackTitle(cur))}</span>
-          ${cur.weekStart ? `<span class="lmu-solo-round-date">${esc(roundDateRange(cur.weekStart))}</span>` : ''}
-        </span>
-        ${renderCalendarCategories(series.categories)}
-      </span>
-      ${renderCalendarScheduleLine(groups)}
-      <span class="week-block-facts">
-        <span class="lmu-solo-card-cta">Voir le championnat →</span>
-      </span>
-    </span>
-  </button>`;
-}
 
 // Section Championnat Équipe dans l'onglet Championnats : cartes natives liant directement vers la fiche Endurance.
-function renderTeamChampSection(teamList, season) {
-  if (!Array.isArray(teamList) || !teamList.length) return '';
-  return teamList.map(team => {
-    const groups = parisScheduleGroups(team, team.rounds?.[0]?.weekStart || season?.startDate);
-    const sessions = translateSessionLengths(team.sessionLengths);
-    const srText = translateRequirement(team.requirement);
-    const tyresText = translateTyresRaw(team.tyresRaw);
-    const roundsMarkup = (team.rounds || []).map((r, i) => {
-      const ev = {name:r.title || trackTitle(r), circuit:r.circuit, durationMinutes:r.durationMinutes || 0, official:true, format:'endurance'};
-      const previewCls = endurancePreviewClass(ev, 'lmu');
-      const st = r.weekStart ? weekStatus(r.weekStart) : '';
-      const firstStart = Array.isArray(r.starts) && r.starts.length ? r.starts[0] : null;
-      const dateStr = firstStart ? cap(parisShortDayDateFmt.format(new Date(firstStart))) : roundDateRange(r.weekStart);
-      const href = r.eventId ? eventHref('lmu', r.eventId) : '/lmu/#accueil';
-      const roundStarts = parisStartsByDay(r.starts);
-      return `<a class="week-block calendar-universal-card is-endurance is-lmu${previewCls} lmu-solo-card is-platinum" href="${esc(href)}">
-        ${enduranceArtwork(ev, 'lmu')}
-        <span class="week-block-body">
-          <span class="calendar-card-top">
-            <span class="calendar-card-identity">
-              <span class="lmu-solo-rank-pill is-platinum">${st === 'En cours' ? '<i class="lmu-solo-live-dot" aria-hidden="true"></i>' : ''}Manche ${i + 1}/${team.rounds.length}</span>
-              <span class="calendar-card-type">${enduranceCardIdentity(ev, 'lmu')}</span>
-              <span class="lmu-solo-sr-tag is-platinum">${esc(dateStr)}</span>
-            </span>
-            ${enduranceCardDuration(ev)}
-          </span>
-          <span class="calendar-card-main">
-            <span class="week-block-title">
-              <span class="week-block-name">${esc(ev.name)}</span>
-              <span class="week-block-circuit">${esc(trackTitle(r))}</span>
-            </span>
-            ${renderCalendarCategories(team.categories)}
-          </span>
-          ${renderCalendarScheduleLine(roundStarts.length ? roundStarts : groups)}
-          <span class="week-block-facts">
-            <span class="lmu-solo-fact-note">Inscriptions sur le calendrier Endurance</span>
-            <span class="lmu-solo-card-cta">${r.eventId ? 'Fiche Endurance →' : 'Calendrier →'}</span>
-          </span>
-        </span>
-      </a>`;
-    }).join('');
-
-    return `<section class="tdz-agenda-day lmu-solo-group is-platinum">
-      ${renderGroupHeading('platinum', `${team.name} · Équipe`, `${team.rounds?.length || 0} manches`, {}, [srText, sessions, tyresText].filter(Boolean).join(' · '))}
-      <div class="event-list tdz-agenda-cards">${roundsMarkup}</div>
-    </section>`;
-  }).join('');
-}
 
 // Fiche détaillée en lecture seule : bandeau natif Endurance (.endurance-detail-hero + circuitVisual).
-function renderRaceDetail(race, rankKey, badgeLabel, weekStart, group = null) {
-  const ev = buildEventLike(race);
-  const srText = translateRequirement(race.requirement, rankKey === 'bronze' ? 'SR Bronze' : rankKey === 'silver' ? 'SR Argent' : rankKey === 'gold' ? 'SR Or' : 'Solo');
-  const setupText = translateSetup(race.setup);
-  const assistsText = translateAssists(race.assists);
-  const limitsText = translateTrackLimits(race.trackLimits || race.trackLimitsRaw);
-  const fuelText = translateFuel(race.fuelNote || race.fuelRaw);
-  const warmersText = race.tyreWarmers === true ? 'Activées' : race.tyreWarmers === false ? 'Désactivées' : '';
-  const weatherLabel = race.weather === 'rain' ? 'Pluie' : race.weather === 'mixed' ? 'Variable' : race.weather === 'dry' ? 'Sec' : '';
-  const weatherFull = [weatherLabel, race.weatherNote].filter(Boolean).join(' · ');
-  const weeklyGroups = badgeLabel === 'Hebdo' ? weeklyScheduleRows(race, weekStart) : [];
-  const cadenceFallback = dailyCadence(race, group) || 'Horaires non renseignés';
-  return `<div class="lmu-solo-detail-wrap">
-    <button type="button" class="secondary-button lmu-solo-back" data-lmu-back>← Retour aux courses</button>
-    ${renderSoloHero(ev, rankKey, badgeLabel, srText, rankKey, ev.name, trackTitle(race), race.categories)}
-    <section class="lmu-solo-detail-panel is-${rankKey}">
-      <div class="lmu-solo-detail-section">
-        <h3>${enduranceStartIcon} Horaires de départ</h3>
-        <div class="lmu-solo-slots">${renderSlotPills(weeklyGroups, cadenceFallback)}</div>
-        <p class="lmu-solo-rules">Heure de Paris</p>
-      </div>
-      <div class="lmu-solo-detail-section">
-        <h3>${RACE_INFO_ICONS.fairShare} Paramètres & règlement</h3>
-        <div class="lmu-solo-spec-grid">
-          ${infoChip('fairShare', 'Réglages', setupText)}
-          ${infoChip('grid', 'Grille par split', translateSplitSize(race.splitSize, race.grid))}
-          ${infoChip('tyres', 'Pneus disponibles', race.tyres ? `${race.tyres} pneus` : '')}
-          ${infoChip('trackLimits', 'Limites de piste', limitsText)}
-          ${warmersText ? infoChip('tyres', 'Couvertures chauffantes', warmersText) : ''}
-          ${assistsText ? infoChip('fairShare', 'Aides au pilotage', assistsText) : ''}
-          ${weatherFull ? infoChip(race.weather || 'weather', 'Météo prévue', weatherFull) : ''}
-          ${infoChip('fairShare', 'Carburant / Énergie', fuelText)}
-        </div>
-      </div>
-    </section>
-  </div>`;
-}
 
-function renderChampDetail(series, season) {
-  const rounds = Array.isArray(series.rounds) ? series.rounds : [];
-  const cur = pickCurrentRound(rounds) || rounds[0] || {};
-  const ev = buildEventLike({...series, circuit:cur.circuit, durationMinutes:cur.durationMinutes || series.durationMinutes});
-  const srText = translateRequirement(series.requirement, 'SR requis');
-  const srRank = rankFromRequirement(series.requirement, 'platinum');
-  const groups = parisScheduleGroups(series, cur.weekStart || season?.startDate);
-  const sessionsFr = translateSessionLengths(series.sessionLengths);
-  const fuelFr = translateFuel(series.fuelRaw || series.fuelNote);
-  const limitsFr = translateTrackLimits(series.trackLimitsRaw || series.trackLimits);
-  const rangeStr = seasonRangeText(season);
-  const total = series.totalRounds || rounds.length;
-
-  const roundsHtml = rounds.map(r => {
-    const st = r.weekStart ? weekStatus(r.weekStart) : '';
-    const isCurrent = st === 'En cours';
-    const isPast = st === 'Passée';
-    const roundEv = {name:`Manche ${r.weekNumber || '?'} · ${trackTitle(r)}`, circuit:r.circuit, durationMinutes:r.durationMinutes || series.durationMinutes, official:true, format:'solo'};
-    const previewCls = endurancePreviewClass(roundEv, 'lmu');
-    return `<div class="week-block calendar-universal-card is-endurance is-lmu${previewCls} lmu-solo-card is-platinum lmu-solo-round-card${isCurrent ? ' is-current' : isPast ? ' is-past' : ''}">
-      ${enduranceArtwork(roundEv, 'lmu')}
-      <span class="week-block-body">
-        <span class="calendar-card-top">
-          <span class="calendar-card-identity">
-            <span class="lmu-solo-rank-pill is-platinum">${isCurrent ? '<i class="lmu-solo-live-dot" aria-hidden="true"></i>' : ''}Manche ${r.weekNumber || '?'}/${total}</span>
-            <span class="lmu-solo-sr-tag is-platinum">${esc(roundDateRange(r.weekStart))}</span>
-            ${isPast ? '<span class="lmu-solo-past-pill">Terminée</span>' : ''}
-          </span>
-          ${enduranceCardDuration(roundEv)}
-        </span>
-        <span class="calendar-card-main">
-          <span class="week-block-title">
-            <span class="week-block-name">${esc(trackTitle(r))}</span>
-          </span>
-        </span>
-      </span>
-    </div>`;
-  }).join('');
-
-  return `<div class="lmu-solo-detail-wrap">
-    <button type="button" class="secondary-button lmu-solo-back" data-lmu-back>← Retour aux championnats${season?.season ? ` · S${season.season}` : ''}</button>
-    ${renderSoloHero(ev, 'platinum', 'Championnat', srText, srRank, series.name, cur.circuit || cur.trackRaw ? trackTitle(cur) : '', series.categories, [season?.season ? `Saison ${season.season}` : '', rangeStr, 'Pro / Pro+'].filter(Boolean).join(' · '))}
-    <section class="lmu-solo-detail-panel is-platinum">
-      <div class="lmu-solo-detail-section">
-        <h3>${enduranceStartIcon} Créneaux hebdomadaires</h3>
-        <div class="lmu-solo-slots">${renderSlotPills(groups)}</div>
-        <p class="lmu-solo-rules">${esc(['Heure de Paris', sessionsFr].filter(Boolean).join(' · '))}</p>
-      </div>
-      <div class="lmu-solo-detail-section">
-        <h3>${RACE_INFO_ICONS.fairShare} Paramètres & règlement</h3>
-        <div class="lmu-solo-spec-grid">
-          ${infoChip('fairShare', 'Réglages', translateSetup(series.setup))}
-          ${infoChip('tyres', 'Pneus (qualifs + course)', translateTyresRaw(series.tyresRaw, series.tyres))}
-          ${infoChip('trackLimits', 'Limites de piste', limitsFr)}
-          ${infoChip('grid', 'Taille de grille', translateSplitSize(series.splitSize))}
-          ${series.attempts != null ? infoChip('fairShare', 'Tentatives par manche', String(series.attempts)) : ''}
-          ${series.dropRounds != null ? infoChip('fairShare', 'Manches joker', String(series.dropRounds)) : ''}
-          ${infoChip('fairShare', 'Carburant / Énergie', fuelFr)}
-        </div>
-      </div>
-    </section>
-    <div class="event-agenda tdz-agenda lmu-solo-agenda">
-      <section class="tdz-agenda-day lmu-solo-group is-platinum">
-        <div class="lmu-solo-group-head lmu-solo-season-head">
-          <h2 class="lmu-solo-group-title"><span class="lmu-solo-tier-dot is-platinum" aria-hidden="true"></span>Calendrier de la saison</h2>
-${''}      ${rounds.length ? `<div class="lmu-solo-progress">
-        <strong>${cur.weekNumber ? `Manche ${cur.weekNumber}/${total || rounds.length} · ${esc(weekStatus(cur.weekStart))}` : 'Calendrier de la saison'}</strong>
-        <div class="lmu-solo-progress-track" aria-hidden="true">${rounds.map(r => `<span class="is-${weekStatus(r.weekStart) === 'Passée' ? 'completed' : weekStatus(r.weekStart) === 'En cours' ? 'active' : 'future'}"></span>`).join('')}</div>
-      </div>` : ''}
-
-        </div>
-        <div class="event-list tdz-agenda-cards">${roundsHtml}</div>
-      </section>
-    </div>
-  </div>`;
-}
 
 function buildWeeklyRaceIndex(week) {
   const index = new Map();
@@ -697,90 +392,228 @@ function buildWeeklyRaceIndex(week) {
   return index;
 }
 
-function renderWeeklyTab(weeks) {
-  const populatedWeeks = weeks.filter(hasWeeklyContent);
-  const availableWeeks = [...(populatedWeeks.length ? populatedWeeks : weeks)].sort((a,b) => a.weekStart.localeCompare(b.weekStart));
-  if (!selectedWeek || !availableWeeks.some(w => w.weekStart === selectedWeek)) {
-    selectedWeek = pickDefaultWeek(availableWeeks);
+
+
+
+// ===== Rendu : pièces du Calendrier (vue Liste) et de la fiche Endurance =====
+const COUNT_ICON = '<svg class="calendar-count-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>';
+const RANK_TOKEN = {bronze:'var(--em-rank-bronze)', silver:'var(--em-rank-silver)', gold:'var(--em-rank-gold)', platinum:'var(--em-rank-platinum)', weekly:'var(--em-accent)'};
+const parisMonthDay = new Intl.DateTimeFormat('fr-FR', {day:'numeric', month:'long', timeZone:'Europe/Paris'});
+function siteShortTrack(item) {
+  return trackTitle(item)
+    .replace(/^Circuit de la Sarthe/i, 'Le Mans').replace(/^Circuit de (la |l’)?/i, '').replace(/^Autodromo Nazionale /i, '')
+    .replace(/^(Michelin|WeatherTech) Raceway /i, '').replace(/ International( Circuit| Raceway)?/i, '')
+    .replace(/ Motor Speedway| Speedway/i, '').replace(/ Circuit\b/i, '').replace(/Barcelona-Catalunya/i, 'Barcelone')
+    .replace(/\s*\(.*\)$/, '').trim();
+}
+function siteCard({ev, attrs, tag, schedule, facts = '', hint = '', href = '', sub = '', extraCls = '', status = ''}) {
+  const cls = `week-block calendar-universal-card is-endurance is-lmu lmu-solo-card${endurancePreviewClass(ev, 'lmu')}${extraCls}`;
+  const inner = `${enduranceArtwork(ev, 'lmu')}
+    <span class="week-block-body">
+      <span class="calendar-card-top"><span class="calendar-card-identity"><span class="calendar-card-type">${enduranceCardIdentity(ev, 'lmu')}</span>${tag ? `<span class="calendar-list-event-type">${esc(tag)}</span>` : ''}${status}</span>${enduranceCardDuration(ev)}</span>
+      <span class="calendar-card-main"><span class="week-block-title"><span class="week-block-name" title="${esc(ev.name)}">${esc(ev.name)}</span><span class="week-block-circuit" title="${esc(trackTitle(ev))}"><span class="week-circuit-short">${esc(sub || siteShortTrack(ev))}</span></span></span>${renderCalendarCategories(ev.categories)}</span>
+      ${schedule ? `<span class="week-endurance-schedule"><span class="week-block-plan"><span class="calendar-race-line" title="${esc(schedule)}"><span class="calendar-race-label">🏁</span><span class="calendar-time-wide"><span class="week-plan-row"><span class="week-plan-time"><b>${esc(schedule)}</b></span></span></span><span class="calendar-time-narrow"><span class="week-plan-time"><b>${esc(schedule)}</b></span></span></span></span></span>` : ''}
+      ${facts || hint ? `<span class="week-block-facts">${facts ? `<span class="calendar-card-count">${COUNT_ICON}${esc(facts)}</span>` : ''}${hint ? `<span class="calendar-list-crew-hint">${esc(hint)}</span>` : ''}</span>` : ''}
+    </span>`;
+  return href ? `<a class="${cls}" href="${esc(href)}" ${attrs || ''}>${inner}</a>` : `<button type="button" class="${cls}" ${attrs || ''}>${inner}</button>`;
+}
+function siteHead(extra = '') {
+  const season = data?.season;
+  return `<div class="page-head home-head"><h1 class="page-title">COURSES SOLO</h1>
+    <div class="cal-view" role="group" aria-label="Affichage">
+      <button type="button" class="event-filter-button" data-lmu-tab="weekly" aria-pressed="${activeTab === 'weekly'}">Semaine</button>
+      <button type="button" class="event-filter-button" data-lmu-tab="championships" aria-pressed="${activeTab === 'championships'}">Championnats${season?.season ? ` S${esc(season.season)}` : ''}</button>
+    </div>${extra}</div>`;
+}
+function siteWeekNav(weeks, active) {
+  const idx = weeks.indexOf(active);
+  const st = weekStatus(active.weekStart);
+  const label = st === 'En cours' ? 'Cette semaine' : st === 'À venir' && idx > 0 && weekStatus(weeks[idx - 1].weekStart) === 'En cours' ? 'La semaine prochaine' : `Semaine du ${dayFmt.format(Date.parse(`${active.weekStart}T12:00:00Z`))}`;
+  const start = Date.parse(`${active.weekStart}T12:00:00Z`);
+  const step = (dir, target, aria) => `<button type="button" class="secondary-button week-step" data-lmu-week="${esc(target?.weekStart || '')}" aria-label="${aria}" ${target ? '' : 'disabled'}>${dir}</button>`;
+  const current = pickDefaultWeek(weeks);
+  return `<div class="week-nav" role="group" aria-label="Changer de semaine">${step('‹', weeks[idx - 1], 'Semaine précédente')}<span class="week-label"><span class="week-label-full">${esc(label)}</span><small>du ${esc(parisMonthDay.format(start))} au ${esc(parisMonthDay.format(start + 6 * DAY_MS))}</small><small class="week-range-short">${esc(roundDateRange(active.weekStart))}</small></span>${step('›', weeks[idx + 1], 'Semaine suivante')}${active.weekStart !== current ? `<button type="button" class="link-button week-back" data-lmu-week="${esc(current)}">Revenir à cette semaine</button>` : ''}</div>`;
+}
+function siteSideChamps() {
+  const list = data?.season?.soloChampionships || [];
+  if (!list.length) return '';
+  return `<div class="home-side"><aside class="home-crews-box"><h2 class="home-next-label">Championnats en cours</h2><ul>${list.map((series, idx) => {
+    const rounds = series.rounds || [];
+    const cur = pickCurrentRound(rounds) || rounds[0] || {};
+    return `<li><button type="button" class="home-crews-row" data-lmu-open-champ="${idx}"><span><strong>${esc(series.name)}</strong><small>Manche ${esc(cur.weekNumber || 1)}/${esc(series.totalRounds || rounds.length)} · ${esc(siteShortTrack(cur))}</small></span><span class="week-chip" style="color:${RANK_TOKEN[rankFromRequirement(series.requirement, 'platinum')]}">${esc(translateRequirement(series.requirement, 'SR'))}</span></button></li>`;
+  }).join('')}</ul><button type="button" class="home-next-go" data-lmu-tab="championships">Voir les championnats →</button></aside></div>`;
+}
+function siteDailyCard(race, key, group, tag) {
+  const ev = {...buildEventLike(race), categories:race.categories};
+  const cadence = dailyCadence(race, group) || 'Horaires fixes';
+  const grid = translateSplitSize(race.splitSize, race.grid);
+  const hint = [race.tyres ? `${race.tyres} pneus` : '', translateSetup(race.setup)].filter(Boolean).join(' · ');
+  return siteCard({ev, attrs:`data-lmu-open-race="${esc(key)}"`, tag, schedule:cadence, facts:grid, hint});
+}
+function renderWeeklySite(weeks) {
+  const available = weeks.filter(hasWeeklyContent).sort((a, b) => a.weekStart.localeCompare(b.weekStart));
+  if (!selectedWeek || !available.some(w => w.weekStart === selectedWeek)) selectedWeek = pickDefaultWeek(available);
+  const active = available.find(w => w.weekStart === selectedWeek) || available[0];
+  if (!active) return siteHead() + '<p class="lmu-solo-empty">Aucune course Solo cette semaine.</p>';
+  const filters = [['all', 'Tout'], ['bronze', 'Bronze'], ['silver', 'Argent'], ['gold', 'Or'], ['weekly', 'Hebdo']]
+    .map(([k, label]) => `<button type="button" class="event-filter-button week-filter is-${k}" data-lmu-tier="${k}" aria-pressed="${tierFilter === k}"${k === 'all' ? '' : ` style="--kind:${RANK_TOKEN[k]}"`}>${k === 'all' ? '' : '<i aria-hidden="true"></i>'}${label}</button>`).join('');
+  const sections = [];
+  for (const [key, level, sr] of [['bronze', 'Débutant', 'SR Bronze'], ['silver', 'Intermédiaire', 'SR Argent'], ['gold', 'Avancé', 'SR Or']]) {
+    const group = active.daily?.[key];
+    if (!group?.races?.length || (tierFilter !== 'all' && tierFilter !== key)) continue;
+    sections.push(`<section class="tdz-agenda-day"><h2 class="tdz-agenda-date"><span>${esc(level)}</span><small style="color:${RANK_TOKEN[key]}">${esc(sr)}</small></h2><div class="event-list tdz-agenda-cards">${group.races.map((race, i) => siteDailyCard(race, `${key}:${i}`, group, 'Daily')).join('')}</div></section>`);
   }
-  const active = availableWeeks.find(w => w.weekStart === selectedWeek) || availableWeeks[0];
-  if (!active || !hasWeeklyContent(active)) {
-    return `<div class="lmu-solo-empty-card">
-      <p><strong>Aucune course Daily ou Hebdomadaire Solo synchronisée pour l’instant.</strong></p>
-      <p>Les championnats sont disponibles dans l’onglet <strong>Championnats</strong> ci-dessus.</p>
-    </div>`;
+  const weekly = active.weekly || [];
+  if (weekly.length && (tierFilter === 'all' || tierFilter === 'weekly')) {
+    sections.push(`<section class="tdz-agenda-day"><h2 class="tdz-agenda-date"><span>Hebdo</span><small>Créneaux fixes</small></h2><div class="event-list tdz-agenda-cards">${weekly.map((race, i) => {
+      const ev = {...buildEventLike(race), categories:race.categories};
+      const rows = weeklyScheduleRows(race, active.weekStart);
+      const schedule = rows.length ? rows.map(r => `${r.dayLabel} ${r.times?.length ? r.times.join(' · ') : r.text || ''}`.trim()).join(' · ') : (translateCadence(race.cadence, race.every) || 'Horaires fixes');
+      return siteCard({ev, attrs:`data-lmu-open-race="weekly:${i}"`, tag:translateRequirement(race.requirement, 'Hebdo'), schedule, facts:translateSplitSize(race.splitSize, race.grid), hint:[race.tyres ? `${race.tyres} pneus` : '', translateSetup(race.setup)].filter(Boolean).join(' · ')});
+    }).join('')}</div></section>`);
   }
-
-  const idx = availableWeeks.indexOf(active);
-  const arrow = (direction, target, label) => `<button type="button" class="secondary-button week-step" data-lmu-week="${esc(target?.weekStart || '')}" aria-label="${label}" ${target ? '' : 'disabled'}>${direction}</button>`;
-  const defaultWeek = pickDefaultWeek(availableWeeks);
-  const currentLabel = weekStatus(defaultWeek) === 'En cours' ? 'Aujourd’hui' : 'Semaine de référence';
-  const weekButtons = `<div class="week-nav lmu-solo-weeks" role="group" aria-label="Semaines disponibles">
-    ${arrow('‹', availableWeeks[idx-1], 'Semaine précédente')}
-    <span class="week-label" aria-live="polite">${esc(roundDateRange(active.weekStart))}<small>${esc(weekStatus(active.weekStart))}</small></span>
-    ${arrow('›', availableWeeks[idx+1], 'Semaine suivante')}
-    <button type="button" class="secondary-button lmu-solo-today" data-lmu-week="${esc(defaultWeek)}" ${selectedWeek === defaultWeek ? 'disabled' : ''}>${currentLabel}</button>
-  </div>`;
-
-  const tierButtons = [
-    ['all', 'Toutes'],
-    ['bronze', 'Bronze'],
-    ['silver', 'Argent'],
-    ['gold', 'Or'],
-    ['weekly', 'Hebdo']
-  ].map(([k, label]) =>
-    `<button type="button" class="event-filter-button lmu-solo-chip is-tier-${k}" data-lmu-tier="${k}" aria-pressed="${tierFilter === k}">${esc(label)}</button>`
-  ).join('');
-
-  const blocks = [];
-  const tiers = [
-    ['bronze', 'Débutant · SR Bronze', active.daily?.bronze],
-    ['silver', 'Intermédiaire · SR Argent', active.daily?.silver],
-    ['gold', 'Avancé · SR Or', active.daily?.gold]
-  ];
-  for (const [key, title, group] of tiers) {
-    if (!group?.races?.length) continue;
-    if (tierFilter !== 'all' && tierFilter !== key) continue;
-    const common = tierCommon(group);
-    blocks.push(`<section class="tdz-agenda-day lmu-solo-group is-${key}">
-      ${renderGroupHeading(key, title, 'Courses quotidiennes', common)}
-      <div class="event-list tdz-agenda-cards">${group.races.map((race, i) => renderRaceCard(race, key, 'Daily', active.weekStart, `${key}:${i}`, group, common)).join('')}</div>
-    </section>`);
-  }
-
-  if (tierFilter === 'all' || tierFilter === 'weekly') {
-    const list = active.weekly || [];
-    blocks.push(`<section class="tdz-agenda-day lmu-solo-group is-silver">
-      ${renderGroupHeading('silver', 'Courses hebdomadaires')}
-      ${list.length
-        ? `<div class="event-list tdz-agenda-cards">${list.map((race, i) => renderRaceCard(race, rankFromRequirement(race.requirement, 'silver'), 'Hebdo', active.weekStart, `weekly:${i}`)).join('')}</div>`
-        : '<p class="lmu-solo-empty">Aucune course hebdomadaire Solo cette semaine.</p>'}
-    </section>`);
-  }
-
-  return `<div class="lmu-solo-toolbar">
-      ${weekButtons}
-      <div class="lmu-solo-tiers" role="group" aria-label="Niveau Safety Rating">${tierButtons}</div>
-    </div>
-    <p class="lmu-solo-meta-strip">Heure de Paris</p>
-    <div class="event-agenda tdz-agenda lmu-solo-agenda">${blocks.join('') || '<p class="lmu-solo-empty">Aucune course pour ce filtre.</p>'}</div>`;
+  const side = siteSideChamps();
+  return siteHead(siteWeekNav(available, active)) + `<div class="home-layout home-layout-list${side ? '' : ' is-full'}">
+    <section class="home-week home-list-pane"><div class="event-filter week-filters" role="group" aria-label="Filtrer par niveau">${filters}</div>
+      <div class="event-agenda tdz-agenda">${sections.join('') || '<p class="lmu-solo-empty">Aucune course pour ce filtre.</p>'}</div></section>
+    ${side}</div>`;
+}
+function siteHero(ev, kindLabel, chips, title, track) {
+  return `<div class="event-header event-header-compact race-header event-type-lmu is-endurance-detail endurance-sim-lmu${endurancePanoramaClass(ev, 'lmu')}">
+    <div class="endurance-detail-hero">
+      <span class="endurance-card-head endurance-sim-lmu${enduranceArtworkClass(ev, 'lmu')}"><span class="endurance-card-caption"><span class="endurance-card-label"><span class="endurance-card-kind">${esc(kindLabel)}</span><span class="endurance-card-brand">LMU</span></span></span></span>
+      ${ev.circuit ? circuitVisual(ev.circuit, false) : ''}
+      <div class="race-card-top endurance-detail-content"><div class="race-head">
+        <div class="endurance-detail-meta"><span class="race-badges">${chips}</span></div>
+        <h1 class="event-title event-name">${esc(title)}</h1>
+        <span class="race-meta">${esc(track)}</span>
+      </div></div>
+    </div></div>`;
+}
+function sitePlanning(dayTop, dayBottom, small, starts) {
+  return `<section class="departure-planning" style="--days:1;--rows:${starts.length}" aria-label="${esc(dayBottom)}"><div class="planning-scroll"><div class="planning-days" style="--cols: minmax(210px,1fr);">
+    <section class="planning-day is-active"><div class="planning-day-head"><span class="planning-day-name"><strong>${esc(dayTop)}</strong><span>${esc(dayBottom)}</span></span><small>${esc(small)}</small></div>
+    ${starts.join('')}
+    </section></div></div></section>`;
+}
+function siteStart(head, sub, rows) {
+  return `<details class="planning-start"><summary><span class="planning-start-head"><strong>${head}</strong>${sub ? `<span class="planning-start-end">${esc(sub)}</span>` : ''}</span>${rows.map(r => r.includes('planning-free-group') ? `<span class="planning-row">${r}</span>` : `<span class="planning-row"><span class="planning-pilot-names">${r}</span></span>`).join('')}</summary></details>`;
+}
+function siteChip(text, tone = '') {
+  return `<span class="event-type-badge lmu"${tone ? ` style="color:${tone};border-color:${tone}"` : ''}>${esc(text)}</span>`;
+}
+function siteRaceDetail(race, rank, badgeLabel, group) {
+  const ev = {...buildEventLike(race), categories:race.categories};
+  const sr = translateRequirement(race.requirement, {bronze:'SR Bronze', silver:'SR Argent', gold:'SR Or'}[rank] || 'Solo');
+  const cadence = dailyCadence(race, group) || 'Horaires fixes';
+  const lines = [
+    [translateSetup(race.setup), translateSplitSize(race.splitSize, race.grid), race.tyres ? `${race.tyres} pneus` : ''].filter(Boolean).map(esc).join(' · '),
+    [translateAssists(race.assists), race.tyreWarmers === true ? 'Couvertures chauffantes' : race.tyreWarmers === false ? 'Sans couvertures chauffantes' : '', translateTrackLimits(race.trackLimits)].filter(Boolean).map(esc).join(' · '),
+    translateFuel(race.fuelNote) ? esc(translateFuel(race.fuelNote)) : ''
+  ].filter(Boolean);
+  const cats = (race.categories || []).map(c => `<span class="planning-free-group">${logo(c, 'lmu')}<span class="planning-pilot-names">${esc(c)}</span></span>`).join('');
+  return `${siteHero(ev, 'Solo', siteChip(badgeLabel === 'Daily' ? 'Course quotidienne' : 'Course hebdo') + siteChip(sr, RANK_TOKEN[rank]), ev.name, trackTitle(race))}
+    <div class="race-controls"><span class="race-controls-actions"><button type="button" class="link-button" data-lmu-back>← Retour aux courses</button></span></div>
+    ${sitePlanning('Tous les jours', roundDateRange(selectedWeek), 'Heure de Paris', [siteStart(`<span class="planning-start-word">Départ </span>${esc(cadence.replace(/^Toutes/, 'toutes'))}`, `course ${formatDuration(race.durationMinutes)}`, [cats, ...lines])])}`;
 }
 
-function renderChampionshipsTab(season) {
-  const soloSeries = season?.soloChampionships || [];
-  const teamSeries = season?.teamChampionships || [];
-  if (!soloSeries.length && !teamSeries.length) {
-    return `<div class="lmu-solo-empty-card">
-      <p><strong>Aucun championnat de saison synchronisé pour l’instant.</strong></p>
-    </div>`;
-  }
-  return `<p class="lmu-solo-meta-strip">Heure de Paris</p><div class="event-agenda tdz-agenda lmu-solo-agenda">
-    ${soloSeries.length ? `<section class="tdz-agenda-day lmu-solo-group is-platinum">
-      ${renderGroupHeading('platinum', 'Championnats Solo', 'RaceControl Pro / Pro+')}
-      <div class="event-list tdz-agenda-cards">${soloSeries.map((s, idx) => renderSoloChampCard(s, season, idx)).join('')}</div>
-    </section>` : ''}
-    ${renderTeamChampSection(teamSeries, season)}
-  </div>`;
+function soloRoundCards(series, season) {
+  const rounds = series.rounds || [];
+  const total = series.totalRounds || rounds.length;
+  const order = ['Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.', 'Dim.'];
+  return rounds.map(r => {
+    const groups = parisScheduleGroups(series, r.weekStart || season?.startDate);
+    const days = [...new Set(groups.flatMap(g => g.dayLabel.split(' & ')))].sort((a, b) => order.indexOf(a) - order.indexOf(b));
+    const slots = groups.reduce((n, g) => n + g.times.length * g.dayLabel.split(' & ').length, 0);
+    const st = weekStatus(r.weekStart);
+    const ev = {name:trackTitle(r), circuit:r.circuit, durationMinutes:r.durationMinutes || series.durationMinutes, official:true, format:'solo', categories:series.categories};
+    return siteCard({ev, tag:`Manche ${r.weekNumber || '?'}/${total}`, sub:roundDateRange(r.weekStart), schedule:days.join(' ') || 'Créneaux fixes', facts:slots ? `${slots} départs dans la semaine` : '', hint:translateRequirement(series.requirement, ''),
+      extraCls:st === 'Passée' ? ' is-past' : st === 'En cours' ? ' is-live' : '', status:st === 'En cours' ? '<span class="week-chip is-live">● En cours</span>' : ''});
+  }).join('');
+}
+const shortDay = new Intl.DateTimeFormat('fr-FR', {weekday:'short', day:'numeric', month:'short', timeZone:'Europe/Paris'});
+function champRoundState(rounds, statusOf) {
+  const cur = rounds.find(r => statusOf(r) === 'En cours');
+  const next = rounds.find(r => statusOf(r) === 'À venir');
+  return {cur, next, focus:cur || next || rounds.at(-1) || {}};
+}
+function champTiles(items) {
+  return `<div class="lmu-champ-rounds">${items.join('')}</div>`;
+}
+function champBlock({kind, name, idx, hero, tiles, actions}) {
+  return `<section class="lmu-champ" data-kind="${kind}">${hero}
+    <div class="race-controls"><span class="race-controls-actions">${actions}</span></div>
+    ${tiles}</section>`;
+}
+function soloChampBlock(series, season, idx) {
+  const rounds = series.rounds || [];
+  const total = series.totalRounds || rounds.length;
+  const {cur, next, focus} = champRoundState(rounds, r => weekStatus(r.weekStart));
+  const rank = rankFromRequirement(series.requirement, 'platinum');
+  const ev = {...buildEventLike({...series, circuit:focus.circuit, durationMinutes:focus.durationMinutes || series.durationMinutes}), name:series.name};
+  const end = Date.parse(`${focus.weekStart}T12:00:00Z`) + 6 * DAY_MS;
+  const state = cur ? `Manche ${cur.weekNumber}/${total} · en cours` : next ? `Manche ${next.weekNumber}/${total} · bientôt` : 'Saison terminée';
+  const meta = cur ? `${trackTitle(cur)} · jusqu’au ${shortDay.format(end)}` : next ? `${trackTitle(next)} · dès le ${shortDay.format(Date.parse(`${next.weekStart}T12:00:00Z`))}` : '';
+  const hero = siteHero(ev, 'Solo', siteChip(state, cur ? 'var(--em-danger-text)' : '') + siteChip(translateRequirement(series.requirement, 'SR'), RANK_TOKEN[rank]) + siteChip(formatDuration(series.durationMinutes)), series.name, meta);
+  const tiles = rounds.map(r => {
+    const st = weekStatus(r.weekStart);
+    const rev = {name:siteShortTrack(r), circuit:r.circuit, durationMinutes:r.durationMinutes || series.durationMinutes, official:true, format:'solo'};
+    return siteCard({ev:rev, attrs:`data-lmu-open-champ="${idx}"`, tag:`Manche ${r.weekNumber}`, sub:roundDateRange(r.weekStart),
+      extraCls:st === 'Passée' ? ' is-past' : st === 'En cours' ? ' is-live' : '', status:st === 'En cours' ? '<span class="week-chip is-live">● En cours</span>' : r === next ? '<span class="week-chip">Prochaine</span>' : ''});
+  });
+  return champBlock({kind:'solo', name:series.name, idx, hero, tiles:champTiles(tiles), actions:`<button type="button" class="link-button" data-lmu-open-champ="${idx}">Créneaux et règlement →</button>`});
+}
+function teamChampBlock(t) {
+  const rounds = t.rounds || [];
+  const statusOf = r => { const last = Math.max(...(r.starts || [0])); const first = Math.min(...(r.starts || [Infinity])); const now = Date.now(); return now > last + (r.durationMinutes || 0) * 60000 ? 'Passée' : now >= first ? 'En cours' : 'À venir'; };
+  const {cur, next, focus} = champRoundState(rounds, statusOf);
+  const n = rounds.indexOf(focus) + 1;
+  const ev = {name:t.name, circuit:focus.circuit, durationMinutes:focus.durationMinutes || 0, official:true, format:'endurance', categories:t.categories};
+  const first = focus.starts?.length ? Math.min(...focus.starts) : null;
+  const days = first ? Math.ceil((first - Date.now()) / DAY_MS) : null;
+  const state = cur ? `Manche ${n}/${rounds.length} · en cours` : next ? `Manche ${n}/${rounds.length} · ${days > 1 ? `dans ${days} j` : 'demain'}` : 'Saison terminée';
+  const times = parisStartsByDay(focus.starts)[0];
+  const meta = [focus.title, first ? `${cap(parisShortDayDateFmt.format(new Date(first)))}${times?.times.length ? ` · ${times.times.join(' · ')}` : ''}` : ''].filter(Boolean).join(' · ');
+  const hero = siteHero(ev, 'Équipe', siteChip(state, cur ? 'var(--em-danger-text)' : '') + siteChip(translateRequirement(t.requirement, 'SR'), RANK_TOKEN.bronze), t.name, meta);
+  const tiles = rounds.map((r, i) => {
+    const st = statusOf(r);
+    const f = r.starts?.length ? Math.min(...r.starts) : null;
+    const rev = {name:siteShortTrack(r), circuit:r.circuit, durationMinutes:r.durationMinutes || 0, official:true, format:'endurance'};
+    return siteCard({ev:rev, href:r.eventId ? eventHref('lmu', r.eventId) : '', tag:`Manche ${i + 1}`, sub:f ? cap(parisShortDayDateFmt.format(new Date(f))) : roundDateRange(r.weekStart),
+      extraCls:st === 'Passée' ? ' is-past' : st === 'En cours' ? ' is-live' : '', status:st === 'En cours' ? '<span class="week-chip is-live">● En cours</span>' : r === next ? '<span class="week-chip">Prochaine</span>' : ''});
+  });
+  const href = focus.eventId ? eventHref('lmu', focus.eventId) : '';
+  return champBlock({kind:'team', name:t.name, hero, tiles:champTiles(tiles), actions:href ? `<a class="link-button" href="${esc(href)}">S’inscrire à la manche ${n} →</a>` : ''});
+}
+function renderChampsSite(season) {
+  const filters = [['all', 'Tout'], ['solo', 'Solo'], ['team', 'Équipe']]
+    .map(([k, label]) => `<button type="button" class="event-filter-button week-filter" data-lmu-champ-filter="${k}" aria-pressed="${k === 'all'}">${label}</button>`).join('');
+  const blocks = [...(season?.soloChampionships || []).map((s, i) => soloChampBlock(s, season, i)), ...(season?.teamChampionships || []).map(teamChampBlock)];
+  const nav = `<div class="week-nav"><span class="week-label"><span class="week-label-full">Saison ${esc(season?.season || '')}</span><small>${esc(seasonRangeText(season))}</small></span></div>`;
+  return siteHead(nav) + `<div class="home-layout home-layout-list is-full"><section class="home-week home-list-pane"><div class="event-filter week-filters" role="group" aria-label="Filtrer">${filters}</div>
+    <div class="event-agenda tdz-agenda">${blocks.join('')}</div></section></div>`;
+}
+function siteChampDetail(series, season) {
+  const rounds = series.rounds || [];
+  const cur = pickCurrentRound(rounds) || rounds[0] || {};
+  const ev = {...buildEventLike({...series, circuit:cur.circuit, durationMinutes:cur.durationMinutes || series.durationMinutes}), name:series.name};
+  const rank = rankFromRequirement(series.requirement, 'platinum');
+  const groups = parisScheduleGroups(series, cur.weekStart || season?.startDate);
+  const cats = (series.categories || []).map(c => `<span class="planning-free-group">${logo(c, 'lmu')}<span class="planning-pilot-names">${esc(c)}</span></span>`).join('');
+  const rules = [
+    [translateSetup(series.setup), translateTyresRaw(series.tyresRaw, series.tyres), translateTrackLimits(series.trackLimitsRaw || series.trackLimits)].filter(Boolean).map(esc).join(' · '),
+    [series.attempts != null ? `${series.attempts} tentatives par manche` : '', translateSessionLengths(series.sessionLengths)].filter(Boolean).map(esc).join(' · '),
+    translateFuel(series.fuelRaw || series.fuelNote) ? esc(translateFuel(series.fuelRaw || series.fuelNote)) : ''
+  ].filter(Boolean);
+  const slotStarts = groups.map(g => siteStart(`${esc(g.dayLabel)}`, '', [g.times.map(esc).join(' · ')]));
+  const roundStarts = rounds.map(r => {
+    const st = weekStatus(r.weekStart);
+    return siteStart(`<span class="planning-start-word">Manche </span>${esc(r.weekNumber || '?')}`, roundDateRange(r.weekStart) + (st === 'En cours' ? ' · en cours' : st === 'Passée' ? ' · terminée' : ''), [esc(trackTitle(r))]);
+  });
+  return `${siteHero(ev, 'Solo', siteChip('Championnat') + siteChip(translateRequirement(series.requirement, 'SR'), RANK_TOKEN[rank]), series.name, `Saison ${season?.season || ''} · ${seasonRangeText(season)}`)}
+    <div class="race-controls"><span class="race-controls-actions"><button type="button" class="link-button" data-lmu-back>← Retour aux championnats</button></span></div>
+    ${sitePlanning('Cette semaine', `Manche ${cur.weekNumber || 1} · ${siteShortTrack(cur)}`, 'Heure de Paris', [...slotStarts, siteStart('Règlement', formatDuration(ev.durationMinutes), [cats, ...rules])])}
+    <div class="home-layout home-layout-list is-full"><section class="home-week home-list-pane"><div class="event-agenda tdz-agenda"><section class="tdz-agenda-day"><h2 class="tdz-agenda-date"><span>Saison ${esc(season?.season || '')}</span><small>${esc(rounds.length)} manches</small></h2><div class="event-list tdz-agenda-cards">${soloRoundCards(series, season)}</div></section></div></section></div>`;
 }
 
 function draw() {
@@ -790,42 +623,14 @@ function draw() {
   state.lmuSoloTab = activeTab;
 
   let body = '';
-  if (loading && !data) {
-    body = '<p class="lmu-solo-empty" role="status">Chargement des courses Solo LMU…</p>';
-  } else if (loadError) {
-    body = `<p class="lmu-solo-empty" role="alert">${esc(loadError)}</p>`;
-  } else if (detailView) {
-    if (detailView.kind === 'race') {
-      body = renderRaceDetail(detailView.race, detailView.rank, detailView.badgeLabel, selectedWeek, detailView.group);
-    } else if (detailView.kind === 'champ') {
-      body = renderChampDetail(detailView.series, season);
-    }
-  } else if (activeTab === 'championships') {
-    body = renderChampionshipsTab(season);
-  } else {
-    body = renderWeeklyTab(weeks);
-  }
-
-  const metaParts = [];
-  if (activeTab === 'championships' && season) {
-    const rangeStr = seasonRangeText(season);
-    if (rangeStr) metaParts.push(`Saison ${season.season || ''} ${rangeStr}`.trim());
-  }
-
-  // Jamais de balise <header> dans #app (le CSS global associe <header> à la bannière principale du site).
-  const topBar = detailView ? '' : `<div class="page-head home-head lmu-solo-head">
-      <h1 class="page-title">SOLO LMU</h1>
-      <div class="cal-view lmu-solo-tabs" role="tablist" aria-label="Courses Solo LMU">
-        <button type="button" role="tab" class="event-filter-button lmu-solo-tab" data-lmu-tab="weekly" aria-selected="${activeTab === 'weekly'}" aria-pressed="${activeTab === 'weekly'}">Semaine</button>
-        <button type="button" role="tab" class="event-filter-button lmu-solo-tab is-platinum" data-lmu-tab="championships" aria-selected="${activeTab === 'championships'}" aria-pressed="${activeTab === 'championships'}">Championnats${season?.season ? ` S${esc(season.season)}` : ''}</button>
-      </div>
-      ${metaParts.length ? `<p class="lmu-solo-meta-strip">${esc(metaParts.join(' · '))}</p>` : ''}
-    </div>`;
-
-  app.innerHTML = `<section class="lmu-solo-page">
-    ${topBar}
-    ${body}
-  </section>`;
+  if (loading && !data) body = '<p class="lmu-solo-empty" role="status">Chargement des courses Solo LMU…</p>';
+  else if (loadError) body = `<p class="lmu-solo-empty" role="alert">${esc(loadError)}</p>`;
+  else if (detailView?.kind === 'race') body = siteRaceDetail(detailView.race, detailView.rank, detailView.badgeLabel, detailView.group);
+  else if (detailView?.kind === 'champ') body = siteChampDetail(detailView.series, season);
+  else if (activeTab === 'championships') body = renderChampsSite(season);
+  else body = renderWeeklySite(weeks);
+  app.innerHTML = body;
+  app.querySelectorAll('.lmu-champ-rounds').forEach(row => { const cur = row.querySelector('.week-block.is-live') || row.querySelector('.week-block:not(.is-past)'); if (cur) row.scrollLeft = cur.offsetLeft - row.offsetLeft; });
   notifyRender('lmu-solo');
 }
 
@@ -857,6 +662,13 @@ export async function renderLmuWeeklySolo({tab = ''} = {}) {
 if (typeof document !== 'undefined') {
   document.addEventListener('click', event => {
     if (state.page !== 'lmu-solo') return;
+    const champFilter = event.target.closest?.('[data-lmu-champ-filter]');
+    if (champFilter) {
+      const k = champFilter.dataset.lmuChampFilter;
+      document.querySelectorAll('[data-lmu-champ-filter]').forEach(b => b.setAttribute('aria-pressed', String(b === champFilter)));
+      document.querySelectorAll('.lmu-champ').forEach(el => { el.hidden = k !== 'all' && el.dataset.kind !== k; });
+      return;
+    }
     const tabBtn = event.target.closest?.('[data-lmu-tab]');
     if (tabBtn) {
       activeTab = tabBtn.dataset.lmuTab === 'championships' ? 'championships' : 'weekly';
