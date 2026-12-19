@@ -479,3 +479,136 @@ html[data-game] #app .lmu-solo-agenda .week-block.calendar-universal-card.lmu-so
   }
   .lmu-solo-spec-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* V2 validée : sections horizontales et fiches Solo autonomes.
+   Le calendrier conserve ses propres règles et son découpage de photo. */
+html[data-game] #app .lmu-solo-agenda .lmu-solo-group {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--em-space-2);
+  padding: 0 0 var(--em-space-4);
+  border: 0;
+}
+.lmu-solo-group-head {
+  min-width: 0;
+  display: grid;
+  gap: var(--em-space-2);
+  padding: var(--em-space-3);
+  border: 1px solid color-mix(in srgb, var(--solo-accent, var(--em-accent)) 43%, var(--em-border));
+  border-radius: var(--em-radius-lg);
+  background: linear-gradient(100deg, color-mix(in srgb, var(--solo-accent, var(--em-accent)) 10%, var(--em-panel)), var(--em-panel));
+}
+.lmu-solo-group-heading { display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between; gap: var(--em-space-2); }
+.lmu-solo-group-head .lmu-solo-group-title { margin: 0; font-size: var(--em-text-lg); font-weight: 800; min-width: 0; overflow-wrap: anywhere; }
+.lmu-solo-group-caption { color: var(--em-muted); font-size: var(--em-text-xs); }
+.lmu-solo-common-caption { margin: var(--em-space-1) 0 0; color: var(--em-muted); font-size: var(--em-text-xs); letter-spacing: .05em; text-transform: uppercase; }
+.lmu-solo-common {
+  display: grid; grid-auto-columns: minmax(0, 1fr); gap: var(--em-space-2);
+  grid-auto-flow: column;
+  min-width: 0;
+}
+.lmu-solo-common-item {
+  display: flex; align-items: center; gap: var(--em-space-2);
+  min-width: 0; padding: var(--em-space-2);
+  background: var(--em-panel-2); border: 1px solid var(--em-border); border-radius: var(--em-radius-md);
+}
+.lmu-solo-common-item > svg { flex: none; width: 20px; height: 20px; color: var(--solo-accent, var(--em-accent)); }
+.lmu-solo-common-item .endurance-start-icon { fill: none; stroke: currentColor; stroke-width: 1.8; }
+.lmu-solo-common-item > span { min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }
+.lmu-solo-common-item small { color: var(--em-muted); font-size: var(--em-text-xs); }
+.lmu-solo-common-item strong { font-size: var(--em-text-sm); color: var(--em-text-strong); font-weight: 750; line-height: 1.25; }
+.lmu-solo-common-item .lmu-solo-cadence { padding: 0; border: 0; background: none; border-radius: 0; }
+html[data-game] #app .lmu-solo-agenda .week-block.calendar-universal-card.lmu-solo-card {
+  --calendar-art: clamp(100px, 19%, 180px);
+  width: 100%; max-width: none; min-height: 108px; height: auto;
+}
+html[data-game] #app .lmu-solo-agenda .week-block.calendar-universal-card.lmu-solo-card .week-block-body,
+html[data-game] #app .lmu-solo-agenda .week-block.calendar-universal-card.lmu-solo-card .week-block-body:not(:has(.week-block-facts)) {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "head head" "main main" "schedule schedule" "facts facts";
+  align-content: center; gap: 4px var(--em-space-2); padding: var(--em-space-3);
+}
+html[data-game] #app .lmu-solo-agenda .lmu-solo-card[data-lmu-open-race] .week-block-body:not(:has(.calendar-card-identity > *)) {
+  grid-template-areas: "main head" "schedule schedule" "facts facts";
+}
+html[data-game] #app .lmu-solo-agenda .lmu-solo-card .calendar-card-top { min-width: 0; align-self: start; }
+html[data-game] #app .lmu-solo-agenda .lmu-solo-card .calendar-card-main { min-width: 0; }
+html[data-game] #app .lmu-solo-agenda .lmu-solo-card .week-block-name { font-size: var(--em-text-lg); }
+html[data-game] #app .lmu-solo-agenda .lmu-solo-card .week-endurance-schedule { border-inline-start: 0; padding-inline-start: 0; }
+.lmu-solo-race-chevron { position: absolute; right: var(--em-space-3); bottom: var(--em-space-2); color: var(--em-accent); font-size: var(--em-text-lg); pointer-events: none; }
+html[data-game] #app .lmu-solo-agenda .lmu-solo-card[data-lmu-open-race] .week-block-body { padding-inline-end: calc(var(--em-space-3) + 12px); }
+.lmu-solo-detail-header {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 37%);
+  min-width: 0; min-height: 210px; overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--em-kind-lmu) 45%, var(--em-border));
+  border-radius: var(--em-radius-lg); background: var(--em-panel);
+}
+.lmu-solo-hero-info { display: flex; flex-direction: column; justify-content: center; gap: var(--em-space-2); min-width: 0; padding: var(--em-space-4); }
+.lmu-solo-hero-brand { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: var(--em-text-sm); font-weight: 850; text-transform: uppercase; }
+.lmu-solo-hero-brand > span { background: var(--em-kind-lmu); color: var(--em-text-strong); padding: 3px 6px; border-radius: var(--em-radius-sm); }
+.lmu-solo-hero-brand > small { color: var(--em-muted); }
+.lmu-solo-hero-tags { display: flex; flex-wrap: wrap; align-items: center; gap: var(--em-space-2); min-width: 0; }
+.lmu-solo-hero-tags .calendar-card-detail { margin: 0; min-width: 0; }
+.lmu-solo-hero-title { margin: 0; font-size: clamp(24px, 3vw, 34px); line-height: 1.15; overflow-wrap: anywhere; }
+.lmu-solo-hero-track, .lmu-solo-hero-note { margin: 0; color: var(--em-muted); overflow-wrap: anywhere; }
+.lmu-solo-hero-note { font-size: var(--em-text-xs); }
+.lmu-solo-hero-art {
+  position: relative; isolation: isolate; overflow: hidden; min-width: 0; min-height: 180px;
+  background-image: linear-gradient(90deg, color-mix(in srgb, var(--em-bg) 75%, transparent), color-mix(in srgb, var(--em-bg) 32%, transparent)), var(--endurance-panorama, var(--endurance-photo));
+  background-size: cover; background-position: var(--panorama-focus, center);
+}
+html[data-game] #app .lmu-solo-hero-art > .circuit-visual {
+  position: absolute; inset: 0; transform: none; margin: 0; padding: var(--em-space-3);
+  width: 100%; height: 100%; min-width: 0; min-height: 0; max-width: none; max-height: none;
+  background: none; border: 0; display: flex; justify-content: center; align-items: center;
+}
+html[data-game] #app .lmu-solo-hero-art > .circuit-visual img {
+  position: static; inset: auto; width: 78%; height: 100%; max-width: 100%; max-height: 100%;
+  object-fit: contain; margin: 0; filter: grayscale(1) invert(1) brightness(1.12) contrast(1.14) drop-shadow(0 1px 3px var(--em-bg));
+  transform: translate(var(--circuit-x,0%),var(--circuit-y,0%)) scale(var(--circuit-scale,.9));
+}
+.lmu-solo-detail-panel {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  align-items: start; gap: var(--em-space-3); padding: 0; border: 0; background: none;
+}
+.lmu-solo-detail-section {
+  padding: var(--em-space-3); gap: var(--em-space-3);
+  border: 1px solid var(--em-border); border-radius: var(--em-radius-lg); background: var(--em-panel);
+}
+.lmu-solo-detail-section h3 { display: flex; align-items: center; gap: var(--em-space-2); color: var(--em-text-strong); text-transform: none; letter-spacing: 0; font-size: var(--em-text-sm); }
+.lmu-solo-detail-section h3 svg { width: 18px; height: 18px; flex: none; color: var(--em-accent); }
+.lmu-solo-detail-section .endurance-start-icon { fill: none; stroke: currentColor; stroke-width: 1.8; }
+.lmu-solo-detail-section .lmu-solo-rules { margin: 0; }
+.lmu-solo-slots { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--em-space-2); }
+.lmu-solo-slot-pill { display: grid; gap: var(--em-space-1); border: 0; background: none; padding: var(--em-space-2) 0; border-bottom: 1px solid var(--em-border); border-radius: 0; }
+.lmu-solo-slot-pill span { color: var(--em-accent); font-size: var(--em-text-sm); overflow-wrap: anywhere; }
+.lmu-solo-slot-pill.is-cadence { border: 0; border-inline-start: 3px solid var(--em-accent); padding: var(--em-space-3); border-radius: var(--em-radius-md); background: var(--em-panel-2); }
+.lmu-solo-slot-pill.is-cadence strong { color: var(--em-muted); }
+.lmu-solo-slot-pill.is-cadence span { font-size: var(--em-text-lg); }
+.lmu-solo-spec-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--em-space-2); }
+.lmu-solo-spec {
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; align-items: start; gap: var(--em-space-1);
+  min-height: 65px; padding: var(--em-space-2);
+  background: var(--em-panel-2); border: 1px solid var(--em-border); border-radius: var(--em-radius-md);
+}
+.lmu-solo-spec.is-wide { grid-column: 1/-1; min-height: 0; }
+.lmu-solo-spec-label { align-items: flex-start; min-width: 0; overflow-wrap: anywhere; }
+.lmu-solo-spec-label svg { color: var(--em-accent); }
+.lmu-solo-spec-value { text-align: left; }
+.lmu-solo-season-head .lmu-solo-progress { margin: var(--em-space-1) 0 0; }
+@media (max-width: 760px) {
+  .lmu-solo-group-head { padding: var(--em-space-2); }
+  .lmu-solo-common { gap: var(--em-space-1); }
+  .lmu-solo-common-item { display: grid; align-content: start; gap: var(--em-space-1); padding: 6px; }
+  .lmu-solo-common-item > svg { width: 17px; height: 17px; }
+  .lmu-solo-common-item strong { font-size: var(--em-text-xs); }
+  html[data-game] #app .lmu-solo-agenda .week-block.calendar-universal-card.lmu-solo-card { --calendar-art: 27%; }
+  html[data-game] #app .lmu-solo-agenda .week-block.calendar-universal-card.lmu-solo-card .week-block-body,
+  html[data-game] #app .lmu-solo-agenda .week-block.calendar-universal-card.lmu-solo-card .week-block-body:not(:has(.week-block-facts)) { padding: var(--em-space-2); gap: 4px; }
+  html[data-game] #app .lmu-solo-agenda .lmu-solo-card .week-block-name { font-size: var(--em-text-sm); }
+  .lmu-solo-detail-header { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .lmu-solo-hero-info { padding: var(--em-space-3); }
+  .lmu-solo-hero-art { min-height: 115px; height: 115px; }
+  html[data-game] #app .lmu-solo-hero-art > .circuit-visual img { width: 50%; }
+  .lmu-solo-detail-panel { grid-template-columns: minmax(0, 1fr); padding: 0; }
+  .lmu-solo-spec-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
