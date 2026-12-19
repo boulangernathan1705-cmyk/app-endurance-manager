@@ -28,6 +28,14 @@ for (const width of [320, 390, 1440]) test('LMU Solo shares calendar cards and s
   await expect(card).toBeVisible();
   await expect(page.locator('.lmu-solo-page')).not.toContainText('MàJ');
   await expect(page.locator('.lmu-solo-group.is-bronze .lmu-solo-cadence')).toHaveText('Toutes les 12 min');
+  const commonHead = page.locator('.lmu-solo-group.is-bronze .lmu-solo-group-head');
+  await expect(commonHead).toContainText('Commun aux courses ci-dessous');
+  await expect(commonHead.locator('.lmu-solo-common-item')).toHaveCount(3);
+  const headBox = await commonHead.boundingBox();
+  const cardBox = await card.boundingBox();
+  expect(headBox.y + headBox.height).toBeLessThanOrEqual(cardBox.y + 1);
+  expect(Math.abs(headBox.x - cardBox.x)).toBeLessThanOrEqual(2);
+  expect(Math.abs(headBox.width - cardBox.width)).toBeLessThanOrEqual(2);
   await expect(card).not.toContainText('Toutes les 12 min');
   await expect(card).not.toContainText('SR Bronze');
   await expect(card.locator('.endurance-card-head')).toHaveCount(1);
@@ -42,6 +50,20 @@ for (const width of [320, 390, 1440]) test('LMU Solo shares calendar cards and s
   await expect(page.locator('#app .lmu-solo-detail-header')).toBeVisible();
   await expect(page.locator('.lmu-solo-detail-header .race-info-chips')).toHaveCount(0);
   await expect(page.locator('.lmu-solo-detail-header img[data-circuit=spa]')).toHaveAttribute('src', /Spa-Francorchamps%20of%20Belgium\.svg$/);
+  const heroInfo = await page.locator('.lmu-solo-hero-info').boundingBox();
+  const heroArt = await page.locator('.lmu-solo-hero-art').boundingBox();
+  const panels = page.locator('.lmu-solo-detail-section');
+  await expect(panels).toHaveCount(2);
+  const firstPanel = await panels.nth(0).boundingBox();
+  const secondPanel = await panels.nth(1).boundingBox();
+  if (width > 760) {
+    expect(heroArt.x).toBeGreaterThan(heroInfo.x);
+    expect(secondPanel.x).toBeGreaterThan(firstPanel.x);
+  } else {
+    expect(heroArt.y).toBeGreaterThanOrEqual(heroInfo.y + heroInfo.height - 1);
+    expect(secondPanel.y).toBeGreaterThanOrEqual(firstPanel.y + firstPanel.height - 1);
+  }
+  expect(await page.locator('.lmu-solo-spec-grid').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(2);
   await expect(page.locator('.lmu-solo-detail-panel')).toContainText('8 pneus');
   await expect(page.locator('.lmu-solo-detail-panel')).toContainText('20 voitures');
   await expect(page.locator('.lmu-solo-detail-panel')).toContainText('70% VE');
@@ -54,6 +76,8 @@ for (const width of [320, 390, 1440]) test('LMU Solo shares calendar cards and s
   await expect(card).toBeVisible();
   await page.getByRole('button',{name:'Semaine suivante'}).click();
   await expect(card).toHaveCount(2);
+  await expect(page.locator('.lmu-solo-group.is-gold .lmu-solo-common')).toHaveCount(1);
+  await expect(page.locator('.lmu-solo-group.is-gold .lmu-solo-common-item')).toHaveCount(1);
   await expect(card.nth(0)).toContainText('Toutes les 30 min');
   await expect(card.nth(1)).toContainText('Toutes les 45 min');
   await expect(page.getByRole('button',{name:'Semaine suivante'})).toBeDisabled();
@@ -67,7 +91,7 @@ for (const width of [320, 390, 1440]) test('LMU Solo shares calendar cards and s
   await expect(champ).not.toContainText('Saison complète');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
   await champ.click();
-  await expect(page.locator('.lmu-solo-progress-track > span')).toHaveCount(2);
+  await expect(page.locator('.lmu-solo-season-head .lmu-solo-progress-track > span')).toHaveCount(2);
   await expect(page.locator('.lmu-solo-detail-header img[data-circuit=watkins-glen]')).toHaveAttribute('src', /Watkins%20Glen%20International%20Long%20Circuit%202024\.svg$/);
   await expect(page.locator('.lmu-solo-progress-track > .is-active')).toHaveCount(1);
   await expect(page.locator('.lmu-solo-round-card')).toHaveCount(2);
