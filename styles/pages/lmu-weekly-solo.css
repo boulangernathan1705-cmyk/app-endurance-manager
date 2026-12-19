@@ -28,17 +28,11 @@
   margin: 0;
 }
 
-.lmu-solo-tab.is-platinum[aria-pressed="true"] {
-  border-color: color-mix(in srgb, var(--em-rank-platinum) 60%, var(--em-border));
-  background: color-mix(in srgb, var(--em-rank-platinum) 18%, var(--em-panel-2));
-  color: var(--em-text-strong);
-}
-
 .lmu-solo-meta-strip {
   margin: 0 0 0 auto;
   color: var(--em-muted);
   font-size: var(--em-text-xs);
-  white-space: nowrap;
+  white-space: normal;
 }
 
 /* Barre de filtres semaine + niveaux SR */
@@ -149,8 +143,9 @@
 
 /* Cartes natives .week-block.calendar-universal-card teintées par rang SR */
 html[data-game] #app .lmu-solo-agenda .week-block.calendar-universal-card.lmu-solo-card {
-  --calendar-sim-color: var(--solo-accent, var(--em-kind-lmu));
-  --endurance-color: var(--solo-accent, var(--em-kind-lmu));
+  --calendar-sim-color: var(--em-kind-lmu);
+  --endurance-color: var(--em-kind-lmu);
+  --calendar-height: 110px;
   border-color: color-mix(in srgb, var(--solo-accent, var(--em-kind-lmu)) 44%, var(--em-border));
 }
 
@@ -238,7 +233,7 @@ html[data-game] #app .lmu-solo-agenda .week-block.calendar-universal-card.lmu-so
 }
 
 .lmu-solo-detail-header {
-  --endurance-color: var(--solo-accent, var(--em-kind-lmu));
+  --endurance-color: var(--em-kind-lmu);
   margin: 0;
 }
 
@@ -340,20 +335,20 @@ html[data-game] #app .lmu-solo-agenda .week-block.calendar-universal-card.lmu-so
 
 .lmu-solo-spec-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));
-  gap: var(--em-space-2);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--em-space-4);
+  row-gap: 0;
   min-width: 0;
 }
 
 .lmu-solo-spec {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 4px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--em-space-2);
   min-width: 0;
-  padding: var(--em-space-3);
-  border: 1px solid var(--em-border);
-  border-radius: var(--em-radius-sm);
-  background: var(--em-panel-2);
+  padding: var(--em-space-2) 0;
+  border-bottom: 1px solid var(--em-border);
 }
 
 .lmu-solo-spec-label {
@@ -377,17 +372,32 @@ html[data-game] #app .lmu-solo-agenda .week-block.calendar-universal-card.lmu-so
   font-size: var(--em-text-sm);
   font-weight: 700;
   overflow-wrap: anywhere;
+  text-align: right;
 }
 
-.lmu-solo-fuel-box {
-  margin: 0;
-  padding: var(--em-space-3);
-  border: 1px solid color-mix(in srgb, var(--em-warn) 40%, var(--em-border));
-  border-radius: var(--em-radius-sm);
-  background: color-mix(in srgb, var(--em-warn) 10%, var(--em-panel-2));
-  color: var(--em-text);
-  font-size: var(--em-text-sm);
+/* Les styles des flèches et du libellé viennent du calendrier natif. */
+.lmu-solo-weeks.week-nav { flex-wrap: nowrap; align-items: center; }
+.lmu-solo-weeks .week-label { min-width: 0; flex: 1; }
+.lmu-solo-weeks .week-step { flex: none; }
+.lmu-solo-today { white-space: nowrap; }
+.lmu-solo-weeks button:disabled { opacity: .45; cursor: default; }
+.lmu-solo-schedule-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--em-space-2);
+  align-items: baseline;
+  font-size: var(--em-text-xs);
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
+.lmu-solo-schedule-row > span { grid-column: 2; font-weight: 700; }
+.lmu-solo-schedule-row > span:only-child { grid-column: 1 / -1; }
+.lmu-solo-round-date { color: var(--em-accent); font-size: var(--em-text-xs); }
+.lmu-solo-progress { display: grid; gap: var(--em-space-2); }
+.lmu-solo-progress-track { display: flex; gap: var(--em-space-1); }
+.lmu-solo-progress-track > span { flex: 1; height: 5px; background: var(--em-border); border-radius: var(--em-radius-pill); }
+.lmu-solo-progress-track > .is-completed { background: var(--em-muted); }
+.lmu-solo-progress-track > .is-active { background: var(--em-ok); }
 
 .lmu-solo-empty,
 .lmu-solo-empty-card {
@@ -438,19 +448,22 @@ html[data-game] #app .lmu-solo-agenda .week-block.calendar-universal-card.lmu-so
     grid-template-columns: minmax(0, 1fr);
     gap: 6px;
   }
-  .lmu-solo-weeks,
-  .lmu-solo-tiers {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
+  .lmu-solo-weeks.week-nav {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     width: 100%;
-    max-width: 100%;
-    min-width: 0;
-    padding-bottom: 2px;
   }
-  .lmu-solo-weeks::-webkit-scrollbar,
-  .lmu-solo-tiers::-webkit-scrollbar {
-    display: none;
+  .lmu-solo-today { grid-column: 1 / -1; justify-self: center; min-height: 28px; }
+  .lmu-solo-tiers {
+    display: flex;
+    flex-wrap: wrap;
+    width: 100%;
+    gap: var(--em-space-1);
+  }
+  .lmu-solo-tiers .lmu-solo-chip {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding-inline: var(--em-space-1);
   }
   .lmu-solo-group .tdz-agenda-date {
     display: flex;
@@ -464,7 +477,5 @@ html[data-game] #app .lmu-solo-agenda .week-block.calendar-universal-card.lmu-so
   .lmu-solo-detail-panel {
     padding: var(--em-space-3);
   }
-  .lmu-solo-spec-grid {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
+  .lmu-solo-spec-grid { grid-template-columns: minmax(0, 1fr); }
 }
