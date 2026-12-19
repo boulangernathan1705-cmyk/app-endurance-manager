@@ -245,7 +245,6 @@ async function syncSingleTeamEvent(env, plan, at) {
       const fields = [];
       for (const field of ['name', 'durationMinutes', 'categories']) {
         if (equal(current[field], incomingSnap[field])) continue;
-        if (field === 'categories' && current.categories.every(c => incomingSnap.categories.includes(c))) continue;
         if (lookalike.occupied) {
           fields.push({field, reason:'lookalike', local:current[field], previous:current[field], incoming:incomingSnap[field]});
         }
