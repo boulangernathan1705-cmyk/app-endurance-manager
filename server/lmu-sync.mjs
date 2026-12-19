@@ -790,7 +790,7 @@ export async function resolveLmuConflict(env, key, revision, action, {at = Date.
     const [regs, crews, members, requests, reminders, bellReminders] = await Promise.all([
       all(env, 'SELECT id, departure_id, participant_id, user_id, name_key, community_id, category FROM registrations WHERE event_id=?', row.id),
       all(env, 'SELECT id, departure_id, category FROM crews WHERE event_id=?', row.id),
-      all(env, 'SELECT m.registration_id, m.crew_id FROM crew_members m JOIN crews c ON c.id=m.crew_id WHERE c.event_id=?', row.id),
+      all(env, 'SELECT m.* FROM crew_members m JOIN crews c ON c.id=m.crew_id WHERE c.event_id=?', row.id),
       all(env, "SELECT id, departure_id, registration_ids FROM crew_requests WHERE event_id=? AND status='pending'", row.id),
       all(env, 'SELECT departure_id, community_id, sent_at FROM race_reminders WHERE event_id=?', row.id),
       all(env, 'SELECT departure_id, community_id, user_id, starts_at, sent_at FROM race_bell_reminders WHERE event_id=?', row.id)
@@ -857,6 +857,9 @@ export async function resolveLmuConflict(env, key, revision, action, {at = Date.
 
       // Never discard an entry or crew member when two departures collapse onto one.
       // Abort before writing and let the manager arbitrate the affected pilots.
+      const movedCrewIds = new Set(crews.filter(crew => depMap.get(crew.departure_id) && depMap.get(crew.departure_id) !== crew.departure_id).map(crew => crew.id));
+      const movedMembers = members.filter(member => movedCrewIds.has(member.crew_id));
+      for (const member of movedMembers) statements.push(db.prepare('DELETE FROM crew_members WHERE registration_id=? AND crew_id=?').bind(member.registration_id, member.crew_id));
       const inCrew = new Set(members.map(m => m.registration_id));
       const seen = new Map();
       for (const reg of regs) {
@@ -881,6 +884,11 @@ export async function resolveLmuConflict(env, key, revision, action, {at = Date.
         if (target !== crew.departure_id) {
           statements.push(db.prepare('UPDATE crews SET departure_id=? WHERE id=?').bind(target, crew.id));
         }
+      }
+      // Restore all original membership columns after both registrations and crews have moved.
+      for (const member of movedMembers) {
+        const keys = Object.keys(member);
+        statements.push(db.prepare(`INSERT INTO crew_members(${keys.join(',')}) VALUES(${keys.map(() => '?').join(',')})`).bind(...keys.map(k => member[k])));
       }
       for (const req of requests) {
         const target = depMap.get(req.departure_id) || req.departure_id;
