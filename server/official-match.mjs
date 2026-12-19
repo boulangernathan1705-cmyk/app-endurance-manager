@@ -37,7 +37,13 @@ export async function officialMatch(env, row, at = Date.now()) {
       for (const plan of plans) {
         if (!plan?.input?.circuit || plan.input.circuit !== race.circuit) continue;
         const official = {circuit:plan.input.circuit, eventType:plan.input.eventType || 'special', schedulePending:Boolean(plan.input.schedulePending), departures:plan.input.departures || []};
-        if (sameRace(race, official)) {
+        // A TBA article uses Sunday night as a placeholder: match its entire official Fri–Sun weekend.
+        const weekStart = Date.parse(`${plan.weekStart}T00:00:00Z`);
+        const inSpecialWeekend = official.eventType === 'special' && official.schedulePending && Number.isFinite(weekStart) && race.departures.some(d => {
+          const time = Number(d.startsAt);
+          return time >= weekStart + 3 * DAY && time < weekStart + 6 * DAY;
+        });
+        if (inSpecialWeekend || sameRace(race, official)) {
           const starts = official.departures.filter(d => !d.tbd && d.startsAt).map(d => Number(d.startsAt)).sort((a, b) => a - b);
           return {source:'lmu', name:plan.input.name, circuit:plan.input.circuit, durationMinutes:plan.input.durationMinutes || null,
             starts:starts.slice(0, 8), dateStart:plan.weekStart || null, externalId:plan.externalId, identity:plan.identity || plan.externalId, metadata:plan.metadata || {}};
