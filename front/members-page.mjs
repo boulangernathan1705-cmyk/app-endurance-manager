@@ -200,7 +200,7 @@ function modulesMarkup(settings, setup) {
         <div class="settings-actions"><button class="primary-button" type="submit">Enregistrer</button><span class="settings-status" aria-live="polite"></span></div></form>`}
       : {key:'soloRaces', name:'EVENT SOLO', sub:'Un calendrier d’events : inscription en un clic, liste d’attente.', tip:'Les events de toutes les simus, avec des places limitées si besoin et une liste d’attente.'},
     {key:'categoryEntry', name:'Inscription par catégorie', sub:'Le pilote choisit ses catégories, les responsables forment les équipages.', tip:'Sur une course à plusieurs départs, le pilote coche ses catégories et ses départs possibles. Seuls les responsables d’équipage (autorisation « Équipages ») forment les équipages.'},
-    {key:'eventReviews', name:'Avis et discussions', sub:'Notes, commentaires et réponses sur les événements terminés.', tip:'Les avis publiés sont nominatifs et visibles par la communauté. Les réponses sont ouvertes aux participants et aux admins pendant 30 jours.'},
+    {key:'eventReviews', name:'Rappels d’avis', sub:'Les discussions sont disponibles dans toutes les communautés.', tip:'Les échanges restent privés à la communauté. Ce réglage active les anciens rappels de notation, non les commentaires.'},
     ...(settings.modules.grindfestAvailable ? [{key:'grindfest', name:'Gridfest', sub:'Inscription par streamer.', tip:'Le pilote choisit le streamer qu’il représente et donne son nom en jeu ; le mot de passe arrive par message privé Discord.'}] : [])];
   const line = item => `<article class="adm-module${states[item.key] ? ' is-on' : ''}" data-module-tile="${item.key}">
     <div class="adm-module-line"><span class="admin-module-icon">${icon(item.key)}</span>
@@ -337,7 +337,7 @@ async function load() {
     const overview = overviewMarkup(setup, settings, members);
     // The showcase (main address) has no Discord server and nobody real: only modules and appearance there.
     const sections = SECTIONS.filter(([key]) => !session.openSite || !['overview', 'roles', 'members', 'discord'].includes(key));
-    if (settings.modules.eventReviews && !session.openSite) sections.push(['eventReviews','Avis et discussions']);
+    if (!session.openSite) sections.push(['eventReviews','Avis et discussions']);
     if (platform) sections.push(['platform', 'Plateforme']);
     const panels = {overview:overview.html, roles:rolesMarkup(settings), members:membersMarkup(result, settings), discord:discordTabMarkup(setup, settings, settings.community),
       eventReviews:'<div data-event-review-admin></div>', modules:modulesMarkup(settings, setup), look:lookMarkup(settings), platform:platform ? `<p class="adm-intro">Visible seulement des gestionnaires d’Endurance Manager : les demandes, les communautés et le Discord officiel.</p>${platform}` : ''};
@@ -802,4 +802,5 @@ app.addEventListener('keydown', event => {
 addEventListener('hashchange', () => { const key = TAB_ALIASES[location.hash.slice(1)] || location.hash.slice(1) || 'overview'; if (app.querySelector(`[data-tab="${key}"]`)) selectTab(key); });
 
 void load();
+
 

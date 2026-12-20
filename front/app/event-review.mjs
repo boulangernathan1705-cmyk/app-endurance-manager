@@ -1,5 +1,5 @@
 import {api} from './api-client.mjs';
-import {esc,state} from './core.mjs';
+import {app,esc,state,notifyRender} from './core.mjs';
 import {initials,roleTextStyle,reviewAvatarUrl} from '../discord-display-identity.mjs';
 import {reviewMetrics,discussionIcon,chevronIcon,starIcon} from './review-summary.mjs';
 function reviewIdentity(row,tag='') {
@@ -53,8 +53,7 @@ const done={PUT:'Ta note a été enregistrée.',DELETE:'Ta note a été supprim�
 // Renders the panel. With refresh, a failed read is thrown to the caller (the action itself succeeded);
 // otherwise the panel stays empty. Every outcome replaces the previous content: nothing stale stays on screen.
 // With onDone (the Avis page), only the form is drawn: the page shows the marks and the comments itself.
-export async function mountEventReview(panel,eventId,{refresh=false,onDone=null}={}) {
-  const path='/api/events/'+encodeURIComponent(eventId)+'/review';
+export async function mountEventReview(panel,eventId,{refresh=false,onDone=null,path='/api/events/'+encodeURIComponent(eventId)+'/review'}={}) {
   if(refresh)threadCache=null;
   const token={};renders.set(panel,token);
   let data;
@@ -72,7 +71,7 @@ export async function mountEventReview(panel,eventId,{refresh=false,onDone=null}
   const after=async(method)=>{
     if(onDone)return onDone(method);
     let message=done[method];
-    try {await mountEventReview(panel,eventId,{refresh:true});}
+    try {await mountEventReview(panel,eventId,{refresh:true,path});}
     catch {message+=' Actualise la page pour voir la mise à jour.';}
     if (panel.isConnected) {const note=document.createElement('p');note.setAttribute('role','status');note.textContent=message;panel.append(note);}
   };
@@ -153,10 +152,9 @@ function communityStars(value){
  return '<span class="event-review-stars review-average-stars" aria-hidden="true">'+[1,2,3,4,5].map(n=>starMarkup(n).replace('data-star="'+n+'"','style="--star-fill:'+Math.max(0,Math.min(1,fill-n+1))*100+'%"')).join('')+'</span>';
 }
 
-export async function mountReviewPage(root,eventId,{focus=false,message=''}={}){
- const panel=root.querySelector('#event-reviews');
+export async function mountReviewPage(root,eventId,{focus=false,message='',path=coursePath(eventId)}={}){
+ const panel=root.matches?.('[data-topic-review]')?root:root.querySelector('#event-reviews');
  const token={};if(panel)renders.set(panel,token);
- const path=coursePath(eventId);
  const data=await api(path).catch(()=>null);
  if(!panel?.isConnected||renders.get(panel)!==token)return;
  if(!readable(data)){panel.innerHTML='<p class="review-empty">Les commentaires et avis ne sont pas disponibles pour cet événement.</p>';return;}
@@ -187,7 +185,7 @@ export async function mountReviewPage(root,eventId,{focus=false,message=''}={}){
   if(button)button.onclick=()=>{
    const shut=button.getAttribute('aria-expanded')==='true';
    button.setAttribute('aria-expanded',String(!shut));host.hidden=shut;host.replaceChildren();
-   if(!shut)void mountEventReview(host,eventId,{onDone:reload});
+   if(!shut)void mountEventReview(host,eventId,{onDone:reload,path});
   };
  }
  renderRating(data,message);
@@ -337,4 +335,41 @@ function mountThreads(panel,path,data,{direct=false}={}){
   }catch(error){if(read===token)list.textContent=error.message;}
  }
  composerButton();void load();
+}
+
+
+// Use the same rating, thread, reactions and moderation UI for catalogue topics.
+export function reviewCommunityLinks(){
+ const here=state.community?.id;
+ const options=(state.communities||[]).filter(c=>c.id!==here&&c.member!==false&&/^https:\/\//.test(c.url||''));
+ return options.length?'<div class="review-community-links"><span>Autre communauté :</span> '+options.map(c=>'<a class="secondary-button" href="'+esc(c.url.replace(/\/$/,'')+location.pathname+(state.page==='lmu-solo'&&state.lmuSoloTarget?'#courses-solo='+(state.lmuSoloTab==='championships'?'championnats':'daily')+'&detail='+encodeURIComponent(state.lmuSoloTarget):location.hash))+'">'+esc(c.shortName||c.name)+'</a>').join(' ')+'</div>':'';
+}
+export function topicReviewMarkup(key, {eventId=''}={}){
+ if(state.access!=='member'||!state.user||(!key&&!eventId))return '';
+ const scope=state.community?.name||'Communauté actuelle';
+ return '<section class="solo-panel topic-discussion"><h2>Commentaires et avis</h2><p class="review-event-meta">Discussion privée · '+esc(scope)+'</p>'+((eventId||!key.startsWith('["ta"'))?'<div data-topic-community></div>':'')+'<details class="topic-review-details"><summary>Voir la discussion</summary><div class="event-review-panel" data-topic-review="'+esc(key||'')+'" data-topic-event="'+esc(eventId)+'"><p role="status">Chargement…</p></div></details></section>';
+}
+export function mountTopicReviews(root){
+ for(const section of root.querySelectorAll('[data-topic-review]')){
+  const details=section.closest('details');
+  const links=details.parentElement.querySelector('[data-topic-community]');if(links)queueMicrotask(()=>{if(links.isConnected)links.innerHTML=reviewCommunityLinks();});
+  const load=()=>{if(!details.open||section.dataset.loaded)return;section.dataset.loaded='1';
+   const eventId=section.dataset.topicEvent;
+   const path=eventId?coursePath(eventId):'/api/feedback-topics/'+encodeURIComponent(section.dataset.topicReview)+'/review';
+   void mountReviewPage(section,eventId,{path});
+  };
+  details.addEventListener('toggle',load);load();
+ }
+}
+
+export async function renderTopicDiscussion(key){
+ state.page='topic-discussion';state.topicDiscussion=key;state.currentEventId=null;
+ const path='/api/feedback-topics/'+encodeURIComponent(key)+'/review';
+ app.innerHTML='<div class="page-head"><h1 class="page-title">Commentaires et avis</h1><a class="secondary-button" href="#avis">Retour aux discussions</a></div><p class="review-event-meta">Discussion privée · '+esc(state.community?.name||'Communauté actuelle')+'</p><p data-topic-title role="status">Chargement…</p><section class="event-review-panel" data-topic-review></section>';
+ notifyRender();
+ const panel=app.querySelector('[data-topic-review]'),title=app.querySelector('[data-topic-title]');
+ const data=await api(path).catch(()=>null);
+ if(!panel.isConnected)return;
+ title.textContent=data?.name||'Discussion indisponible';
+ if(data?.available)void mountReviewPage(panel,null,{path});
 }
