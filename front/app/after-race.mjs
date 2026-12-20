@@ -126,7 +126,7 @@ export function afterRaceCard(event,markup,{compact=false,departures=event.depar
  // Its social strip opens with that day's first real start, not the event's first start.
  // The event-wide feedback session and its summary ID remain unchanged.
  const m=model();
- if(!m||event.schedulePending||event.officialScheduleStatus||!departures.some(d=>!d.tbd&&!d.hideClock&&Number(d.startsAt)>0))return markup;
+ if(!m)return markup;
  // Only the active community is queried; the server also enforces event visibility.
  if(event.site?.id&&event.site.id!==state.community?.id&&event.communityId!=='official')return markup;
  return '<div class="after-race-card'+(compact?' review-card-compact':'')+'">'+markup+'<div class="review-card-social" data-review-card-id="'+esc(event.id)+'" data-review-compact="'+compact+'" hidden></div></div>';

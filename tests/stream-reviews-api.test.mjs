@@ -79,7 +79,7 @@ test('standalone streams share the event endpoint from the start, without a pilo
  const T=Date.UTC(2026,10,20,19),{db,env,call}=await setup(T);
  stream(db,{id:'live',community:C1,startsAt:T,createdBy:BOB,details:{streamTime:'20:00',streamEnd:'22:00'}});
  const path='/api/events/live/review';
- at(T-1);assert.deepEqual((await call(DEV,ALICE,path)).data,{available:false});
+ at(T-1);assert.equal((await call(DEV,ALICE,path)).data.canReply,true);assert.equal((await call(DEV,ALICE,path)).data.canVote,false);
  at(T);
  for(const user of [ALICE,BOB,DAN])assert.equal((await call(DEV,user,path)).data.canVote,true);
  assert.equal((await call(DEV,BOB,path,'PUT',{rating:4.5,public:true})).status,200);

@@ -5,7 +5,7 @@ import {simForEvent} from '../shared/catalog.mjs';
 import {isStream} from '../shared/stream.mjs';
 import {isDevelopment} from './dev-environment.mjs';
 import {requirePermission} from './access.mjs';
-import {REVIEW_WINDOW} from './review-rules.mjs';
+import {REVIEW_WINDOW,REVIEW_REPLY_WINDOW,REVIEW_RETENTION} from './review-rules.mjs';
 import {feedbackTiming,feedbackText,saveFeedbackRating,addFeedbackMessage} from './event-feedback-store.mjs';
 
 import {resolveFeedbackTopic} from './feedback-topics.mjs';
@@ -25,7 +25,11 @@ const publicText="public=1 AND deleted_at IS NULL AND trim(comment)<>''";
 const messageCountSQL='SELECT COUNT(*) AS n FROM event_feedback_messages WHERE event_id=? AND community_id=? AND '+publicText;
 function timingOf(event,community,session){
  const timing=event.topicTiming||feedbackTiming(event);
- if(!timing||event.schedule_pending||event.official_schedule_status)return null;
+ if(!timing||event.schedule_pending||event.official_schedule_status){
+  // Published event without a confirmed date: discuss now, but no rating until a real start.
+  const expiry=session?.expires_at??Date.now()+REVIEW_RETENTION;
+  return {opensAt:0,ratingEndsAt:0,replyEndsAt:expiry-REVIEW_RETENTION+REVIEW_REPLY_WINDOW,discussionEndsAt:expiry};
+ }
 
  return {...timing,discussionEndsAt:session?.expires_at??timing.discussionEndsAt};
 }
@@ -72,7 +76,7 @@ async function feed(env,request,actor,community,ids=null){
  SELECT e.*,s.expires_at,s.archived_count,s.archived_sum FROM events e
  LEFT JOIN event_feedback_sessions s ON s.event_id=e.id AND s.community_id=?
  WHERE e.community_id IN (?,'official') AND (e.feedback_first_start<=? OR s.event_id IS NOT NULL)
- AND COALESCE(e.schedule_pending,0)=0 AND COALESCE(e.official_schedule_status,'')=''
+ AND (s.event_id IS NOT NULL OR (COALESCE(e.schedule_pending,0)=0 AND COALESCE(e.official_schedule_status,'')=''))
  AND ${ids?'e.id IN (SELECT value FROM json_each(?))':archived?'s.archived_count IS NOT NULL':'(s.expires_at>? AND s.archived_count IS NULL OR s.event_id IS NULL AND e.feedback_first_start>=?)'}
  ${mode==='mine'?'AND '+pilotSQL('e.id','?','?'):''}
  ), totals AS (
@@ -89,7 +93,7 @@ async function feed(env,request,actor,community,ids=null){
  FROM candidates c LEFT JOIN totals t ON t.event_id=c.id LEFT JOIN messages f ON f.event_id=c.id AND f.pos=1
  LEFT JOIN users u ON u.id=f.user_id LEFT JOIN memberships m ON m.user_id=f.user_id AND m.community_id=? AND m.status='member'
  ${mode==='comments'&&!ids?'WHERE f.created_at IS NOT NULL':''}
- ORDER BY ${mode==='comments'?'f.created_at':'MAX(COALESCE(f.created_at,0),COALESCE(t.rating_activity,0),c.feedback_first_start)'} DESC,c.id LIMIT ? OFFSET ?`,
+ ORDER BY ${mode==='comments'?'f.created_at':'MAX(COALESCE(f.created_at,0),COALESCE(t.rating_activity,0),COALESCE(c.feedback_first_start,0))'} DESC,c.id LIMIT ? OFFSET ?`,
  community.id,community.id,at,...(ids?[JSON.stringify(ids)]:archived?[]:[at,Math.max(since,at-100*86400000)]),...(mode==='mine'?[community.id,actor.user.id]:[]),
  actor.user.id,community.id,community.id,community.id,actor.user.id,community.id,size+1,offset);
  const items=[];

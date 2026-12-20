@@ -263,3 +263,13 @@ test('comments before first departure even when reminders are disabled',async()=
  assert.equal((await call(DEV,ALICE,path+'/messages','POST',{comment:'On prépare la course'})).status,200);
  assert.equal((await call(DEV,DAN,path+'/threads')).data.total,1);
 });
+
+test('published event with undated departures accepts comments but not ratings',async()=>{
+ const T=Date.UTC(2026,10,20,12),{db,call}=await setup(T);at(T);
+ race(db,{id:'pending',community:C1,starts:[]});
+ const path='/api/events/pending/review';
+ assert.equal((await call(DEV,ALICE,path)).data.canVote,false);
+ assert.equal((await call(DEV,ALICE,path+'/messages','POST',{comment:'En attente des horaires'})).status,200);
+ assert.equal((await call(DEV,DAN,path+'/threads')).data.total,1);
+ assert.equal((await call(DEV,DAN,'/api/event-reviews/feed?mode=comments')).data.items[0].id,'pending');
+});
