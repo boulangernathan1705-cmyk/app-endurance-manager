@@ -15,7 +15,7 @@ const rounds = [
 const solo = {name:'Golden Hour GTs',requirement:'Bronze 2 SR',categories:['GT3'],durationMinutes:60,totalRounds:3,rounds,setup:'open',tyres:8,trackLimitsRaw:'strict (5 pts)',attempts:3,dropRounds:0,splitSize:'Max supported at layout',fuelRaw:'70% VE, 1x (default), exception Le Mans',sessionLengths:'3min Practice, 12min Private Quali, 60min Races',scheduleRules:[{days:[2,6],times:[{h:15,min:0},{h:17,min:0}]}]};
 const team = {name:'ELMS US Tour',requirement:'Lineup Bronze 2 SR',categories:['LMP2 ELMS','LMP3','GT3'],setup:'open',tyresRaw:'4h race: 10, 6h race: 16',rounds:[
   {weekNumber:2,weekStart:'2026-12-22',circuit:'road-atlanta',durationMinutes:240,tyres:10,starts:[Date.parse('2026-12-26T01:00:00Z'),Date.parse('2026-12-27T15:00:00Z')],eventId:'11111111-2222-4333-8444-555555555555'},
-  {weekNumber:4,weekStart:'2027-01-05',circuit:'daytona',durationMinutes:360,tyres:16,starts:[]}
+  {weekNumber:4,weekStart:'2027-01-05',circuit:'daytona',durationMinutes:360,starts:[]}
 ]};
 const season = {season:14,startDate:'2026-12-08',endDate:'2027-01-12',soloChampionships:[solo,{...solo,name:'Deuxième série',rounds:[rounds[2]]}],teamChampionships:[team]};
 const weekly = {weeks:[
@@ -106,6 +106,11 @@ for (const width of [320,390,768,1024,1440,3440]) test('Solo LMU V5: quatre écr
   await root.getByRole('button',{name:'Revenir à cette semaine'}).click();
   await root.locator('[data-lmu-tab=championships]').click();
   const champs=root.locator('.lmu-champ');
+  const tabs = root.locator('.solo-tabs');
+  expect(await tabs.evaluate(el => el.getBoundingClientRect().width)).toBeLessThan(await root.locator('.solo-head').evaluate(el => el.getBoundingClientRect().width));
+  await expect(root.locator('.solo-season-meta')).toContainText('Saison 14');
+  await expect(root.locator('.solo-season-meta')).toContainText('8 déc. 2026 – 12 janv. 2027');
+  expect(await root.locator('.solo-champ-toolbar').evaluate(el => getComputedStyle(el).borderTopWidth)).toBe('0px');
   await expect(champs).toHaveCount(3);
   await expect(champs.first()).toContainText('1/3 manches terminées');
   await expect(champs.first()).toContainText('Manche 2 en cours');
@@ -136,8 +141,11 @@ for (const width of [320,390,768,1024,1440,3440]) test('Solo LMU V5: quatre écr
   await champs.first().locator('[data-lmu-round="2"]').first().click();
   await expect(root.locator('.solo-slots')).toContainText('02h');
   await expect(root.locator('.solo-slots')).toContainText('16h');
+  const tyres = root.locator('.solo-rule').filter({has:page.locator('dt',{hasText:/^Pneus$/})}).locator('dd');
+  await expect(tyres).toHaveText('10 pneus');
   await expect(root.getByRole('link',{name:'Ouvrir la fiche Endurance →'})).toHaveAttribute('href',/11111111-2222-4333-8444-555555555555/);
   await root.locator('.solo-round-row[data-lmu-round="4"]').click();
+  await expect(tyres).toHaveText('16 pneus');
   await expect(root.locator('.solo-slots')).toHaveCount(0);
   await expect(root.locator('.solo-panel').first()).toContainText('Horaires non renseignés');
   await expect(root.getByRole('link',{name:'Ouvrir la fiche Endurance →'})).toHaveCount(0);
