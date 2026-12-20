@@ -9,6 +9,7 @@ import {eventHref} from '../event-links.mjs';
 
 const DAY_MS = 86_400_000;
 const dayFmt = new Intl.DateTimeFormat('fr-FR', {day:'numeric', month:'short', timeZone:'Europe/Paris'});
+const compactDateFmt = new Intl.DateTimeFormat('fr-FR', {day:'numeric', month:'short', year:'numeric', timeZone:'Europe/Paris'});
 const longDateFmt = new Intl.DateTimeFormat('fr-FR', {day:'numeric', month:'long', year:'numeric', timeZone:'Europe/Paris'});
 const parisDayNameFmt = new Intl.DateTimeFormat('fr-FR', {weekday:'short', timeZone:'Europe/Paris'});
 const parisClockFmt = new Intl.DateTimeFormat('fr-FR', {hour:'2-digit', minute:'2-digit', hourCycle:'h23', timeZone:'Europe/Paris'});
@@ -58,8 +59,8 @@ function roundDateRange(weekStart) {
 function seasonRangeText(season) {
   const s = Date.parse(`${season?.startDate || ''}T12:00:00Z`);
   const e = Date.parse(`${season?.endDate || ''}T12:00:00Z`);
-  if (Number.isFinite(s) && Number.isFinite(e)) return `du ${longDateFmt.format(s)} au ${longDateFmt.format(e)}`;
-  if (Number.isFinite(s)) return `à partir du ${longDateFmt.format(s)}`;
+  if (Number.isFinite(s) && Number.isFinite(e)) return `${compactDateFmt.format(s)} – ${compactDateFmt.format(e)}`;
+  if (Number.isFinite(s)) return `À partir du ${compactDateFmt.format(s)}`;
   return '';
 }
 
@@ -187,13 +188,16 @@ function translateFuel(raw) {
     .replace(/for all rounds apart from Le Mans/gi, 'pour toutes les manches sauf Le Mans');
 }
 
-function translateTyresRaw(raw, singleTyres) {
-  const s = String(raw || '').trim();
-  if (s && /\d+\s*h/i.test(s)) {
-    const items = [...s.matchAll(/(\d+)\s*h(?:\s*race)?\s*:\s*(\d{1,2})/gi)].map(m => `${m[1]} h : ${m[2]} pneus`);
-    if (items.length) return items.join(' · ') + (singleTyres != null ? ` · Manche : ${singleTyres} pneus` : '');
-  }
+function translateTyresRaw(raw, singleTyres, durationMinutes) {
   if (singleTyres != null) return `${singleTyres} pneus`;
+  const s = String(raw || '').trim();
+  const byDuration = [...s.matchAll(/(\d+)\s*h(?:\s*race)?\s*:\s*(\d{1,2})/gi)];
+  if (byDuration.length) {
+    // Older synchronized data may only contain the season's duration table.
+    // Never display quotas for other rounds or invent a quota for an unknown duration.
+    const match = byDuration.find(m => Number(m[1]) * 60 === Number(durationMinutes));
+    return match ? `${match[2]} pneus` : '';
+  }
   return s;
 }
 
@@ -346,7 +350,7 @@ const raceFacts = [
   ['assists','Aides', item => translateAssists(item.assists)],
   ['warmers','Couvertures', warmers],
   ['grid','Grille', item => translateSplitSize(item.splitSize,item.grid)],
-  ['tyres','Pneus', item => translateTyresRaw(item.tyresRaw,item.tyres)],
+  ['tyres','Pneus', item => translateTyresRaw(item.tyresRaw,item.tyres,item.durationMinutes)],
   ['limits','Limites de piste', item => translateTrackLimits(item.trackLimitsRaw || item.trackLimits)],
   ['fuel','Carburant / énergie', item => translateFuel(item.fuelRaw || item.fuelNote)]
 ];
@@ -508,7 +512,7 @@ function champCard(entry) {
 }
 function renderChampsSite(season) {
   const entries = championshipEntries(season).filter(e => champFilter === 'all' || e.kind === champFilter);
-  return siteHead()+`<div class="solo-toolbar"><div class="solo-season-meta"><b>${season?.season ? 'Saison '+esc(season.season) : 'Championnats'}</b><small>${esc(seasonRangeText(season))}</small></div>${filters([['all','Tout'],['solo','Solo'],['team','Équipe']],champFilter,'data-lmu-champ-filter','Filtrer les championnats')}</div>`
+  return siteHead()+`<div class="solo-toolbar solo-champ-toolbar"><div class="solo-season-meta"><b>${season?.season ? 'Saison '+esc(season.season) : 'Championnats'}</b><small>${esc(seasonRangeText(season))}</small></div>${filters([['all','Tout'],['solo','Solo'],['team','Équipe']],champFilter,'data-lmu-champ-filter','Filtrer les championnats')}</div>`
     +(entries.length ? `<div class="solo-champ-grid">${entries.map(champCard).join('')}</div>` : empty('Aucun championnat annoncé pour ce filtre.'));
 }
 function roundRow(entry,r,selected,info) {
