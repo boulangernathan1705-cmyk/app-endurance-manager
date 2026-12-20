@@ -30,6 +30,7 @@ function timingOf(event,community,session){
  return {...timing,discussionEndsAt:session?.expires_at??timing.discussionEndsAt};
 }
 async function ensureSession(env,event,community,timing){
+ if(event.topicTiming){await stmt(env,'INSERT OR IGNORE INTO topic_feedback_sessions(event_id,community_id,expires_at,title,opens_at,rating_ends_at,reply_ends_at) VALUES(?,?,?,?,?,?,?)',event.id,community.id,timing.discussionEndsAt,event.name,timing.opensAt,timing.ratingEndsAt,timing.replyEndsAt).run();return;}
  await stmt(env,'INSERT OR IGNORE INTO event_feedback_sessions(event_id,community_id,expires_at) VALUES(?,?,?)',event.id,community.id,timing.discussionEndsAt).run();
 }
 function publicMessage(row,actor,admin){
@@ -48,6 +49,18 @@ async function messagePage(env,args,actor,admin,parent,offset,topic=false){
   ORDER BY f.created_at ${parent?'ASC':'DESC'},f.id LIMIT 21 OFFSET ?`,actor.user.id,...args,parent,offset);
  const total=parent==null?Number((await first(env,messageCountSQL,...args))?.n||0):undefined;
  return {reviews:rows.slice(0,20).map(row=>publicMessage(row,actor,admin)),more:rows.length>20,...(total==null?{}:{total})};
+}
+async function recentTopics(env,actor,community){
+ const at=Date.now();
+ const rows=await all(env,`WITH latest AS (
+ SELECT f.*,ROW_NUMBER() OVER(PARTITION BY f.event_id ORDER BY f.created_at DESC,f.id) AS pos,
+ COUNT(*) OVER(PARTITION BY f.event_id) AS comments
+ FROM topic_feedback_messages f WHERE f.community_id=? AND f.public=1 AND f.deleted_at IS NULL AND trim(f.comment)<>''
+ ) SELECT f.*,s.title,s.opens_at,s.reply_ends_at,s.expires_at,${author} AS author,m.discord_avatar,m.discord_role_color
+ FROM latest f JOIN topic_feedback_sessions s ON s.event_id=f.event_id AND s.community_id=f.community_id
+ LEFT JOIN users u ON u.id=f.user_id LEFT JOIN memberships m ON m.user_id=u.id AND m.community_id=f.community_id AND m.status='member'
+ WHERE f.pos=1 AND s.expires_at>? AND s.archived_count IS NULL ORDER BY f.created_at DESC LIMIT 3`,community.id,at);
+ return rows.map(row=>({id:'topic:'+row.event_id,topic:row.event_id,name:row.title,game:'lmu',sim:'lmu',opensAt:row.opens_at,discussionEndsAt:row.expires_at,replyClosed:at>=row.reply_ends_at,activity:row.created_at,commentActivity:row.created_at,comments:Number(row.comments),preview:{author:row.author,text:[...row.comment].slice(0,140).join(''),...publicIdentity(row),mine:row.user_id===actor.user.id}}));
 }
 async function feed(env,request,actor,community,ids=null){
  const at=Date.now(),offset=offsetOf(request),mode=new URL(request.url).searchParams.get('mode')||'recent';
@@ -93,6 +106,7 @@ async function feed(env,request,actor,community,ids=null){
    activity:Math.max(isArchived?0:row.activity||0,row.rating_activity||0,Math.min(at,timing.opensAt)),commentActivity:isArchived?0:row.activity||0,
    preview:!isArchived&&row.message?{author:row.author,text:[...row.message].slice(0,140).join(''),...publicIdentity(row),mine:row.user_id===actor.user.id}:null});
  }
+ if(mode==='comments'&&!ids&&!offset)items.push(...await recentTopics(env,actor,community));
  return json({items,streams:[],more:rows.length>size,nextOffset:offset+size});
 }
 
@@ -190,7 +204,7 @@ export async function unifiedFeedbackApi(path,method,request,env,actor,community
   const own=discussing?await first(env,'SELECT rating,public FROM event_feedback_ratings WHERE event_id=? AND community_id=? AND user_id=?',...args,user):null;
   const summary=session?.archived_count!=null?{count:session.archived_count,average:session.archived_count?session.archived_sum/session.archived_count:null}:await first(env,statsSQL,...args);
   const comments=discussing?Number((await first(env,messageCountSQL,...args))?.n||0):0;
-  return json({available:true,canVote,own,canDelete:!!own,canReadThreads:discussing,archived:!discussing,canReply,canReact:canReply,replyClosed:!canReply,replyEndsAt:timing.replyEndsAt,discussionEndsAt:timing.discussionEndsAt,comments,...stats(summary)});
+  return json({available:true,...(topic?{name:event.name}:{}),canVote,own,canDelete:!!own,canReadThreads:discussing,archived:!discussing,canReply,canReact:canReply,replyClosed:!canReply,replyEndsAt:timing.replyEndsAt,discussionEndsAt:timing.discussionEndsAt,comments,...stats(summary)});
  }
  if(!discussing)fail(403,'La discussion est clôturée.');
  if(!part&&method==='PUT'){

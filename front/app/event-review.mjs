@@ -1,5 +1,5 @@
 import {api} from './api-client.mjs';
-import {esc,state} from './core.mjs';
+import {app,esc,state,notifyRender} from './core.mjs';
 import {initials,roleTextStyle,reviewAvatarUrl} from '../discord-display-identity.mjs';
 import {reviewMetrics,discussionIcon,chevronIcon,starIcon} from './review-summary.mjs';
 function reviewIdentity(row,tag='') {
@@ -360,4 +360,16 @@ export function mountTopicReviews(root){
   };
   details.addEventListener('toggle',load);load();
  }
+}
+
+export async function renderTopicDiscussion(key){
+ state.page='topic-discussion';state.topicDiscussion=key;state.currentEventId=null;
+ const path='/api/feedback-topics/'+encodeURIComponent(key)+'/review';
+ app.innerHTML='<div class="page-head"><h1 class="page-title">Commentaires et avis</h1><a class="secondary-button" href="#avis">Retour aux discussions</a></div><p class="review-event-meta">Discussion privée · '+esc(state.community?.name||'Communauté actuelle')+'</p><p data-topic-title role="status">Chargement…</p><section class="event-review-panel" data-topic-review></section>';
+ notifyRender();
+ const panel=app.querySelector('[data-topic-review]'),title=app.querySelector('[data-topic-title]');
+ const data=await api(path).catch(()=>null);
+ if(!panel.isConnected)return;
+ title.textContent=data?.name||'Discussion indisponible';
+ if(data?.available)void mountReviewPage(panel,null,{path});
 }

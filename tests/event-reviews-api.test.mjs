@@ -67,7 +67,7 @@ test('all members can rate and comment from the first start; reminder only for e
  const {opens}=race(db,{id:'solo',community:C1,starts:[T],capacity:2,format:'solo',entries:[[ALICE,C1],[BOB,C1],[CHLOE,C1]],absent:[[BOB,C1]]});
  const path='/api/events/solo/review',view=user=>call(DEV,user,path),feed=user=>call(DEV,user,'/api/event-reviews/feed?mode=recent');
  at(T-1);assert.equal((await view(ALICE)).data.available,true);assert.equal((await view(ALICE)).data.canVote,false);
- assert.equal((await call(DEV,DAN,path+'/messages','POST',{comment:'Too early'})).status,403);
+ assert.equal((await call(DEV,DAN,path,'PUT',{rating:4,public:true})).status,403);
  at(T);assert.equal(await solicitEventReviews(env,T),0);
  for(const user of [ALICE,BOB,CHLOE,DAN,ADMIN]){const data=(await view(user)).data;assert.equal(data.canVote,true);assert.equal(data.canReply,true);assert.equal(data.canReadThreads,true);}
  assert.equal((await call(DEV,EVE,path)).status,403);
@@ -248,6 +248,8 @@ test('published official solo discussions are private per community and availabl
  const posted=await call(DEV,ALICE,path+'/messages','POST',{comment:'Discussion privée'});assert.equal(posted.status,200);
  assert.equal((await call(DEV,BOB,path+'/threads')).data.total,1);
  assert.equal((await call(OTHER,EVE,path+'/threads')).data.total,0);
+ assert.equal((await call(DEV,BOB,'/api/event-reviews/feed?mode=comments')).data.items[0].topic,key);
+ assert.equal((await call(OTHER,EVE,'/api/event-reviews/feed?mode=comments')).data.items.length,0);
  assert.equal((await call(OTHER,EVE,path+'/messages/'+posted.data.id+'/heart','PUT')).status,404);
  assert.equal((await call(OTHER,ALICE,path+'/threads')).status,403);
  assert.equal((await call(DEV,ALICE,path,'PUT',{rating:5,public:true})).status,403);

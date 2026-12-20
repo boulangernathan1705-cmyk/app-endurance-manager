@@ -44,6 +44,10 @@ CREATE TABLE topic_feedback_sessions (
  event_id TEXT NOT NULL,
  community_id TEXT NOT NULL REFERENCES communities(id) ON DELETE CASCADE,
  expires_at INTEGER NOT NULL,
+ title TEXT NOT NULL,
+ opens_at INTEGER NOT NULL,
+ rating_ends_at INTEGER NOT NULL,
+ reply_ends_at INTEGER NOT NULL,
  archived_count INTEGER,
  archived_sum REAL,
  PRIMARY KEY(event_id,community_id)

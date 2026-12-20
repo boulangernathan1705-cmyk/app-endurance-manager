@@ -21,7 +21,7 @@ export async function resolveFeedbackTopic(env,community,key){
  if(!Array.isArray(parts)||key.length>1000)fail(404,'Discussion introuvable.');
  if(parts[0]==='ta'&&parts.length===3&&timeAttackAvailable(env,community)){
   const row=await env.DB.prepare('SELECT month,sim,car FROM time_attack_challenges WHERE community_id=? AND month=? AND sim=?').bind(community.id,parts[1],parts[2]).first();
-  if(row&&timeAttackTopic(row)===key){
+  if(row&&timeAttackTopic(row)===key&&row.month<=new Date(Date.now()).toLocaleDateString('sv-SE',{timeZone:'Europe/Paris'}).slice(0,7)){
    const start=Date.parse(row.month+'-01T00:00:00Z'), next=new Date(start);next.setUTCMonth(next.getUTCMonth()+1);
    return period(start,+next,row.car,key);
   }
@@ -46,5 +46,8 @@ export async function resolveFeedbackTopic(env,community,key){
    return period(starts.length?Math.min(...starts):day+7*DAY,day+7*DAY,series.name,key);
   }
  }
+ // A synchronized week can leave the catalogue before its discussion retention ends.
+ const saved=await env.DB.prepare('SELECT * FROM topic_feedback_sessions WHERE event_id=? AND community_id=?').bind(key,community.id).first();
+ if(saved)return {id:key,name:saved.title,topicTiming:{opensAt:saved.opens_at,ratingEndsAt:saved.rating_ends_at,replyEndsAt:saved.reply_ends_at,discussionEndsAt:saved.expires_at}};
  fail(404,'Discussion introuvable.');
 }

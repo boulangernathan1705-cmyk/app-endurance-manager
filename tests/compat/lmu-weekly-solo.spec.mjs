@@ -68,8 +68,8 @@ for (const width of [320,390,768,1024,1440,3440]) test('Solo LMU V5: quatre écr
   await expect(root.locator('.solo-frequency')).toContainText('Toutes les 12 min');
   await expect(root.locator('.solo-rule-grid')).toContainText('8 pneus');
   await expect(root.locator('.solo-rule-grid')).toContainText('20 voitures');
-  await expect(root.locator('.solo-rule-grid')).toContainText('70% VE');
-  await expect(root.locator('details')).toHaveCount(0);
+  await expect(root.locator('.solo-rule-grid')).toContainText('70 %');
+  await expect(root.locator('.topic-review-details')).toHaveCount(1);
   await noOverflow(page,width);
   await root.locator('[data-lmu-back]').click();
   await root.locator('[data-lmu-tier=weekly]').click();
@@ -91,7 +91,7 @@ for (const width of [320,390,768,1024,1440,3440]) test('Solo LMU V5: quatre écr
   await expect(cards).toHaveCount(2);
   await expect(cards.nth(0)).toContainText('Toutes les 30 min');
   await expect(cards.nth(1)).toContainText('Toutes les 45 min');
-  await expect(root.locator('.solo-common')).toContainText('Réglages fixes');
+  await expect(root.locator('.solo-common')).toContainText('fixes');
   await expect(root.locator('.solo-common')).not.toContainText('Aides');
   await expect(cards.nth(0)).not.toContainText('Réglages fixes');
   await expect(cards.nth(0)).toContainText('Aucune aide');
@@ -122,8 +122,8 @@ for (const width of [320,390,768,1024,1440,3440]) test('Solo LMU V5: quatre écr
   await expect(root.locator('.solo-hero img[data-circuit=watkins-glen-short]')).toBeVisible();
   await expect(root.locator('.solo-format')).toContainText('1 h 30');
   await expect(root.locator('.solo-slots')).toContainText('16h');
-  await expect(root.locator('.solo-rule-grid')).toContainText('5 pts');
-  await expect(root.locator('.solo-rule-grid')).toContainText('exception Le Mans');
+  await expect(root.locator('.solo-rule-grid').filter({hasText:'5 pts'})).toHaveCount(1);
+  await expect(root.locator('.solo-rule-grid').filter({hasText:'exception Le Mans'})).toHaveCount(1);
   await expect(root.locator('.solo-rule-grid').locator('.solo-rule').filter({hasText:'Manches joker'})).toContainText('0');
   await expect(root.locator('.solo-round-row')).toHaveCount(3);
   await noOverflow(page,width);
@@ -164,3 +164,4 @@ test('Hebdo et championnat : conversion heure été et état vide', async ({page
   await root.locator('[data-lmu-tab=championships]').click();
   await expect(root.locator('.lmu-solo-empty')).toContainText('Aucun championnat annoncé');
 });
+

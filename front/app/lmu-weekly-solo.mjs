@@ -185,7 +185,7 @@ function translateSessionLengths(raw) {
 function translateFuel(raw) {
   // Translate only known phrases; keep every other source clause (notably per-round exceptions).
   return String(raw || '').trim()
-    .replace(/(\d+)\s*%\s*VE\s*LIMIT/gi, 'Limite VE : $1 %')
+    .replace(/(\d+)\s*%\s*VE(?:\s*LIMIT)?/gi, 'Limite VE : $1 %')
     .replace(/(\d+)\s*L\b/gi, '$1 L')
     .replace(/fuel\s*tank/gi, 'réservoir')
     .replace(/1x\s*(?:scalars?\s*)?\(default\)/gi, 'Consommation et usure 1×')
