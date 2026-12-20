@@ -221,6 +221,12 @@ test('Season Championship parser extracts Team Championship rounds and keeps Sol
   assert.equal(r8.input.circuit, 'indianapolis');
 });
 
+test('Championship parser keeps an explicit zero joker distinct from an absent value', () => {
+  const withZero = parseChampionshipSeason(SEASON_14_FORUM.replace('Drop Rounds: 1','Drop Rounds: 0'), {publishedAt:NOW});
+  assert.equal(withZero.teamChampionships[0].dropRounds, 0);
+  assert.equal(withZero.soloChampionships[0].dropRounds, null);
+});
+
 test('Special Events article parser extracts known events and skips TBA tracks cleanly', () => {
   const res = parseSpecialEventsArticle(SPECIAL_CALENDAR_HTML, {publishedAt:NOW});
   assert.equal(res.events.length, 1);
@@ -612,6 +618,7 @@ test('officialMatch recognizes cached LMU official races and makeOfficial links 
   const linked = DB.db.prepare("SELECT event_id FROM lmu_imports WHERE community_id='official' AND event_id='ev-comm-glen'").get();
   assert.ok(linked);
 });
+
 
 
 
