@@ -46,6 +46,10 @@ async function noOverflow(page,width) {
   expect(clipped).toEqual([]);
 }
 for (const width of [320,390,768,1024,1440,3440]) test('Solo LMU V5: quatre écrans, départs, filtres et manches à '+width+'px', async ({page}) => {
+  // This scenario navigates all four screens, multiple weeks and every round. On
+  // emulated iPhone at an ultrawide viewport the complete journey can exceed 30s.
+  // Keep the 10s assertion timeout and every viewport/interaction unchanged.
+  test.setTimeout(60_000);
   await setup(page,width);
   const root=page.locator('.lmu-solo-page');
   const cards=root.locator('[data-lmu-open-race]');
