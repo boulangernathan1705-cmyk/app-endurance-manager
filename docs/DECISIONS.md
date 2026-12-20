@@ -107,3 +107,7 @@ Ne pas inventer de comportement à partir de ce résumé : pour les détails d'u
 - Règlement : valeurs connues uniquement, conserver les variantes de circuits, précisions météo/carburant/limites, zéro joker distinct de l'absence. L'heure de bascule hebdomadaire existante (10 h UTC) reste inchangée faute de source confirmant une autre heure. Aucun changement de récupération, de droits, de base ou de production.
 - Vérification navigateur prévue sur 320/390/768/1024/1440/3440 px avec les données de test ; validation utilisateur sur DEV avant tout passage en production.
 - 20/12 : retour Nathan sur DEV, onglets Daily/Hebdo et Championnats ajustés à leur contenu (sans zone vide), saison et période compactes sans cadre supplémentaire, filtres préservés ; la fiche manche affiche uniquement son quota de pneus, avec recherche exacte par durée si le quota individuel manque. Pas de quota inventé.
+
+
+### 20 décembre 2026 — Solo LMU V6 et discussions privées
+Navigation compacte, liens directs sur les séries et manches, quotas de pneus par manche et règlement global distinct. Les commentaires des événements sont ouverts aux membres avant le départ; les notes restent liées à un départ. Les fils du catalogue Solo et Time Attack utilisent un stockage dédié, toujours cloisonné par communauté, avec conservation 7/30/90 jours et sans création d’événement artificiel. Les anciens rappels de notes restent optionnels. Déploiement dev uniquement après validation CI.

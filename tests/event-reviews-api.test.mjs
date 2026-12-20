@@ -66,7 +66,7 @@ test('all members can rate and comment from the first start; reminder only for e
  const {db,env,call}=await setup(T);
  const {opens}=race(db,{id:'solo',community:C1,starts:[T],capacity:2,format:'solo',entries:[[ALICE,C1],[BOB,C1],[CHLOE,C1]],absent:[[BOB,C1]]});
  const path='/api/events/solo/review',view=user=>call(DEV,user,path),feed=user=>call(DEV,user,'/api/event-reviews/feed?mode=recent');
- at(T-1);assert.deepEqual((await view(ALICE)).data,{available:false});
+ at(T-1);assert.equal((await view(ALICE)).data.available,true);assert.equal((await view(ALICE)).data.canVote,false);
  assert.equal((await call(DEV,DAN,path+'/messages','POST',{comment:'Too early'})).status,403);
  at(T);assert.equal(await solicitEventReviews(env,T),0);
  for(const user of [ALICE,BOB,CHLOE,DAN,ADMIN]){const data=(await view(user)).data;assert.equal(data.canVote,true);assert.equal(data.canReply,true);assert.equal(data.canReadThreads,true);}
@@ -234,4 +234,30 @@ test('admin can remove public and legacy anonymous comments without exposing ano
  assert.equal(db.prepare("SELECT user_id FROM event_feedback_messages WHERE id='course:legacy-private'").get().user_id,null);
  assert.equal((await call(DEV,BOB,path+'/messages/'+post.data.id+'/replies')).data.replies.length,1);
  assert.equal((await call(DEV,ALICE,path)).data.average,4.5);
+});
+
+
+
+test('published official solo discussions are private per community and available before departure',async()=>{
+ const T=Date.UTC(2026,10,20,12),{db,call}=await setup(T);at(T);
+ const week='2026-11-24',race={name:'Sprint test',circuit:'spa',durationMinutes:30};
+ db.prepare('INSERT INTO lmu_weekly_solo(week_start,payload,updated_at) VALUES(?,?,?)').run(week,JSON.stringify({daily:{bronze:{races:[race]}}}),T);
+ const key=JSON.stringify(['lmu',week,'bronze','sprint test','spa']);
+ const path='/api/feedback-topics/'+encodeURIComponent(key)+'/review';
+ const data=await call(DEV,ALICE,path);assert.equal(data.status,200);assert.equal(data.data.canVote,false);assert.equal(data.data.canReply,true);
+ const posted=await call(DEV,ALICE,path+'/messages','POST',{comment:'Discussion privée'});assert.equal(posted.status,200);
+ assert.equal((await call(DEV,BOB,path+'/threads')).data.total,1);
+ assert.equal((await call(OTHER,EVE,path+'/threads')).data.total,0);
+ assert.equal((await call(OTHER,EVE,path+'/messages/'+posted.data.id+'/heart','PUT')).status,404);
+ assert.equal((await call(OTHER,ALICE,path+'/threads')).status,403);
+ assert.equal((await call(DEV,ALICE,path,'PUT',{rating:5,public:true})).status,403);
+});
+test('comments before first departure even when reminders are disabled',async()=>{
+ const T=Date.UTC(2026,10,20,12),{db,call}=await setup(T);at(T);
+ db.prepare('UPDATE communities SET modules=? WHERE id=?').run('{}',C1);
+ race(db,{id:'future',community:C1,starts:[T+3600000]});
+ const path='/api/events/future/review';
+ assert.equal((await call(DEV,ALICE,path)).data.canVote,false);
+ assert.equal((await call(DEV,ALICE,path+'/messages','POST',{comment:'On prépare la course'})).status,200);
+ assert.equal((await call(DEV,DAN,path+'/threads')).data.total,1);
 });

@@ -126,3 +126,19 @@
   .lmu-solo-page .solo-round-row > .solo-status { grid-column: 3; grid-row: 2; padding-bottom: var(--em-space-2); white-space: normal; }
   .lmu-solo-page .solo-chevron { display: none; }
 }
+
+
+/* V6: same compact controls and badge rhythm as the calendar. */
+.lmu-solo-page .solo-head { justify-content: flex-start; }
+.lmu-solo-page .solo-head :is(.solo-week-nav,.solo-season-meta) { margin-inline-start: auto; width: auto; }
+.lmu-solo-page .solo-categories .event-category-badge { width: auto; min-width: 0; flex: 0 0 auto; display: inline-flex; }
+.lmu-solo-page .solo-round-quick { display: flex; flex-wrap: wrap; align-items: center; gap: var(--em-space-1); width: 100%; }
+.lmu-solo-page .solo-round-quick button { min-width: 36px; }
+.lmu-solo-page .solo-round-quick button[aria-pressed="true"] { border-color: var(--em-accent); font-weight: 700; }
+.topic-discussion { margin-block-start: var(--em-space-3); min-width: 0; }
+.topic-review-details { min-width: 0; }
+.topic-review-details > summary { cursor: pointer; padding-block: var(--em-space-2); font-weight: 600; }
+@media (max-width: 700px) {
+ .lmu-solo-page .solo-head :is(.solo-week-nav,.solo-season-meta) { margin-inline-start: 0; }
+ .lmu-solo-page .solo-round-quick { gap: var(--em-space-1); }
+}
