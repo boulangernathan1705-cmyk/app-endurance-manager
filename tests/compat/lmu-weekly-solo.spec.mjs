@@ -130,7 +130,7 @@ for (const width of [320,390,768,1024,1440,3440]) test('Solo LMU : semaine, fich
   await expect(champs.nth(2).locator('.solo-now')).toContainText('Manche 1/2 en cours');
   await expect(champs.nth(2).locator('.solo-now')).toContainText('26 déc.');
   await expect(champs.nth(2).locator('.solo-champ-kicker')).toContainText('pilote SR Bronze 2, sans badge débutant ni avertissement');
-  await expect(champs.nth(2).locator('.solo-round.is-current')).toContainText('M1 · en cours');
+  await expect(champs.nth(2).locator('.solo-round.is-current')).toContainText('Manche 1 · en cours');
   await noOverflow(page,width);
   await root.locator('[data-lmu-champ-filter=solo]').click();
   await expect(champs).toHaveCount(2);

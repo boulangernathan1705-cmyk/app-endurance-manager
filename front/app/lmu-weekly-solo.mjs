@@ -510,7 +510,7 @@ function nowBox(label, round, when) {
 }
 function roundCell(entry, round, st, selected = null) {
   const status = roundState(round,entry.kind,st);
-  return `<button type="button" title="${esc(trackTitle(round))}" class="solo-round${status ? ` is-${status}` : ''}${selected && selected.key === round.key ? ' is-selected' : ''}" ${champAttrs(entry,round)}${selected ? ` aria-pressed="${selected.key === round.key}"` : ''}>${photo(round)}<span class="solo-round-text"><small>M${esc(round.number)}${status ? ` · ${ROUND_WORD[status]}` : ''}</small><b>${esc(shortTrack(round))}</b><i>${esc(roundWhen(round,entry.kind))}</i></span></button>`;
+  return `<button type="button" title="${esc(trackTitle(round))}" class="solo-round${status ? ` is-${status}` : ''}${selected && selected.key === round.key ? ' is-selected' : ''}" ${champAttrs(entry,round)}${selected ? ` aria-pressed="${selected.key === round.key}"` : ''}>${photo(round)}<span class="solo-round-text"><small>Manche ${esc(round.number)}${status ? ` · ${ROUND_WORD[status]}` : ''}</small><b>${esc(shortTrack(round))}</b><i>${esc(roundWhen(round,entry.kind))}</i></span></button>`;
 }
 function champCard(entry) {
   const rounds = getRounds(entry.series), st = champState(rounds,entry.kind);
