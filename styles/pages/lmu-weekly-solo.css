@@ -120,8 +120,6 @@
 .lmu-solo-page .solo-champ-side { position: sticky; top: var(--em-space-3); padding: var(--em-space-3); border: 1px solid var(--em-border); border-radius: var(--em-radius-card); background: var(--em-panel); min-width: 0; }
 .lmu-solo-page .solo-champ-side .solo-block-title { display: grid; gap: 2px; }
 .lmu-solo-page .solo-champ .solo-rounds { grid-template-columns: repeat(2,minmax(0,1fr)); }
-.lmu-solo-page .solo-round-more { grid-column: 1 / -1; min-height: var(--em-control-height-touch); padding: 0 var(--em-space-3); border: 1px solid var(--em-border); border-radius: var(--em-radius-status); background: var(--em-panel-2); color: var(--em-accent); font-weight: 700; font-size: var(--em-text-sm); cursor: pointer; }
-.lmu-solo-page .solo-round-more:hover { border-color: var(--em-accent); }
 .lmu-solo-page .solo-champ-side .solo-rounds { grid-template-columns: minmax(0,1fr); padding: 0; }
 .lmu-solo-page .solo-champ-side .solo-round { grid-template-columns: 96px minmax(0,1fr); grid-template-rows: auto; }
 .lmu-solo-page .solo-champ-side .solo-round .solo-art { height: auto; min-height: 66px; clip-path: var(--em-compact-race-shape); }

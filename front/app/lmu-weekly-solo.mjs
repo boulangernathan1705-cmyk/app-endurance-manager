@@ -525,7 +525,7 @@ function champCard(entry) {
     <button type="button" class="solo-champ-band endurance-pano endurance-sim-lmu${enduranceArtworkClass(focus || {},'lmu')}" ${champAttrs(entry,focus)}>
       <span class="solo-champ-kicker"><span class="solo-sr">${esc(translateRequirement(entry.series.requirement,RANK_LABEL[rank]))}</span>${categories(entry.series.categories)}</span>
       <strong>${esc(entry.series.name)}</strong>${nowBox(label,focus,when)}</button>
-    ${shown.length ? `<div class="solo-rounds">${shown.map(r => roundCell(entry,r,st)).join('')}${rounds.length > shown.length ? `<button type="button" class="solo-round-more" ${champAttrs(entry,focus)}>Voir les ${rounds.length} manches →</button>` : ''}</div>` : ''}</article>`;
+    ${shown.length ? `<div class="solo-rounds">${shown.map(r => roundCell(entry,r,st)).join('')}</div>` : ''}</article>`;
 }
 function renderChampionships(season) {
   const all = championshipEntries(season);

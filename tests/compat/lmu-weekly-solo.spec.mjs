@@ -123,7 +123,6 @@ for (const width of [320,390,768,1024,1440,3440]) test('Solo LMU : semaine, fich
   // The list shows only the round in progress and the next one; all rounds are on the championship page.
   await expect(champs.first().locator('.solo-round')).toHaveCount(2);
   await expect(champs.first().locator('.solo-round.is-past')).toHaveCount(0);
-  await expect(champs.first().locator('.solo-round-more')).toHaveText('Voir les 3 manches →');
   await expect(champs.first().locator('.solo-round.is-current')).toContainText('15–21 déc.');
   await expect(champs.first().locator('.solo-round.is-next')).toContainText('prochaine');
   // A team round is « en cours » until its race, like a Solo round during its week.
@@ -221,7 +220,7 @@ test('Finitions Solo : colonnes stables, huit manches équilibrées et sélectio
     await noOverflow(page,width);
   }
   await page.setViewportSize({width:1440,height:900});
-  await grid.locator('.solo-round-more').click();
+  await root.locator('.solo-champ-band').first().click();
   const side=root.locator('.solo-champ-side .solo-round');
   await expect(side).toHaveCount(8);
   await side.and(root.locator('.is-past')).first().click();
