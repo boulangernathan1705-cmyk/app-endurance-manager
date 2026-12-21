@@ -93,8 +93,10 @@ test('diagnostic',async({page,browserName})=>{
     return !(await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--probe').trim()));
   };
   const say=text=>console.log('DIAG '+text);
-  const OLD='height:clamp(64px,6vw,92px)',NEW='height:clamp(64px,6cqi,92px)',list=split(source),swap=text=>list.map(rule=>rule.includes('.cal-v4-feature .cal-v4-art')?rule.replace(NEW,text).replace(OLD,text):rule);
-  const width=await page.evaluate(()=>[document.querySelector('.cal-body').clientWidth,document.querySelector('.cal-v4-feature .cal-v4-art')?.clientHeight].join(' '));
-  say(`body width and art height at 1440: ${width}`);
-  for(const [name,text] of [['old',OLD],['cqi',NEW],['fixed','height:84px']])say(`${name} 1024-760=${await misses(swap(text))} 1133-744=${await misses(swap(text),1133,744)} 1366-760=${await misses(swap(text),1366,760)} 800-740=${await misses(swap(text),800,740)}`);
+  const list=split(source);
+  const container=list.map(rule=>rule.replace('.cal .cal-body{display:block;height:auto}','.cal .cal-body{display:block;height:auto;container:monthly-calendar / inline-size}'));
+  for(const view of ['Mois V4','Mois']){
+    await page.setViewportSize({width:1440,height:844});await page.getByRole('button',{name:view,exact:true}).click();
+    for(const [name,rules] of [['shipped',list],['container',container]])say(`${view} ${name} 1440-760=${await misses(rules,1440,760)} 1024-760=${await misses(rules)} 1133-744=${await misses(rules,1133,744)} 1366-760=${await misses(rules,1366,760)} 800-740=${await misses(rules,800,740)} 1440-700=${await misses(rules,1440,700)}`);
+  }
 });

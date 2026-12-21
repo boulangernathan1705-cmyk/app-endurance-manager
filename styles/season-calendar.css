@@ -310,7 +310,7 @@ main:not(.charte):has(.cal){max-width:2400px}
 /* Monthly overview and one shared day panel. The same panel spans the selected
    week's columns on small screens; a wide content area reserves a side column.
    No duplicate cards or second render for mobile. */
-.cal .cal-body{display:block;height:auto;container:monthly-calendar / inline-size}
+.cal .cal-body{display:block;height:auto}
 .cal .cal-main .cal-grid{grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:auto;grid-auto-rows:auto;overflow:visible}
 .cal .cal-main .cal-day{min-height:76px}
 .cal .cal-main .cal-day:is(.is-busy-week,.is-crowded-week){min-height:150px}
@@ -323,7 +323,8 @@ main:not(.charte):has(.cal){max-width:2400px}
 .cal .cal-cell .cal-count{font-variant-numeric:tabular-nums}
 .cal .cal-cell:focus-visible,.cal .cal-tap:focus-visible,.cal .cal-num:focus-visible{outline:2px solid var(--em-accent);outline-offset:-2px}
 .cal .cal-day.today .cal-num span{font-weight:850}
-@container monthly-calendar (min-width:1200px){
+/* The window's width, not a container: with one, Safari keeps the wide layout when the window narrows. */
+@media(min-width:1236px){
   .cal .cal-main .cal-grid{grid-template-columns:repeat(7,minmax(0,1fr)) minmax(340px,29%);grid-template-rows:auto var(--rows)}
   .cal .cal-main .cal-day{min-height:0}
   .cal .cal-side{grid-column:8;grid-row:1/-1;position:sticky;top:var(--em-space-3);max-height:calc(100dvh - 24px);overflow-y:auto;margin:8px}
@@ -349,8 +350,7 @@ main:not(.charte):has(.cal){max-width:2400px}
 .cal-preview-switch{display:flex;justify-content:flex-end;align-items:center;margin-block:var(--em-space-2)}
 .cal.cal-v4 .cal-v4-card{display:flex;flex-direction:column;align-items:stretch;gap:0;padding:0;min-height:0}
 .cal.cal-v4 .cal-v4-art{height:42px}
-/* Follows the calendar, not the window: Safari keeps the wide layout when a container holds « vw » heights. */
-.cal.cal-v4 .cal-v4-feature .cal-v4-art{height:clamp(64px,6cqi,92px)}
+.cal.cal-v4 .cal-v4-feature .cal-v4-art{height:clamp(64px,6vw,92px)}
 .cal.cal-v4 .cal-v4-art .endurance-card-head{border-radius:0}
 .cal.cal-v4 .cal-v4-copy{display:grid;min-width:0;gap:3px;padding:5px}
 .cal.cal-v4 .cal-v4-id{display:flex;flex-wrap:wrap;align-items:center;gap:3px;color:var(--em-muted);font-size:10px;font-weight:650;line-height:1.15;overflow-wrap:anywhere}
