@@ -12,7 +12,7 @@ import {formSheet} from './event-form-shell.mjs';
 import {app,state,esc,button,notifyRender} from './core.mjs';
 import {SIMS,EVENT_SIMS,simCatalog,eventCatalog,simForEvent,isRandomCircuit,isTrainingType} from '../../shared/catalog.mjs';
 import {departureFields} from './event-departure-fields.mjs';
-import {typeField,timeInput,setClock,addMinutes,clockState,streamChoice,minutesBetween,syncStream,fold} from './solo-form-fields.mjs';
+import {typeField,timeInput,setClock,addMinutes,clockState,streamChoice,minutesBetween,syncStream,fold,typeOf} from './solo-form-fields.mjs';
 
 export {typeField,timeInput,addMinutes,streamChoice,endBefore,syncStream} from './solo-form-fields.mjs';
 import {saveEvent} from './plan-data.mjs';
@@ -63,8 +63,6 @@ function syncRounds(form){
 }
 const STEPS=['Événement','Horaire','Manches','Inscriptions','Récapitulatif'],LAST=STEPS.length;
 const stepName=(form,n)=>n===3&&trainingOf(form)?'Circuit':STEPS[n-1];
-// Chosen in the step form, given by « ＋ » on the planning's page.
-const typeOf=form=>form.querySelector('[name="eventType"]:checked,input[type="hidden"][name="eventType"]')?.value||'';
 const trainingOf=form=>isTrainingType(typeOf(form));
 // A training: an end time in « Horaire », only the circuit and categories in « Circuit » (no rounds, sessions, places).
 function syncTraining(form){

@@ -12,6 +12,9 @@ export function typeField(chosen){
   return `<fieldset class="sim-options"><legend class="form-label">Type d’événement</legend><div class="sim-option-row">${types.map(type=>`<label class="sim-option event-type-option"><input type="radio" name="eventType" value="${esc(type)}" ${type===chosen?'checked':''} required><span>${esc(type)}</span></label>`).join('')}</div></fieldset>`;
 }
 
+// Chosen in the step form, given by « ＋ » on the planning's page.
+export const typeOf=form=>form.querySelector('[name="eventType"]:checked,input[type="hidden"][name="eventType"]')?.value||'';
+
 // An hour and minutes picked as on the start (24 h on every browser), kept in a hidden field « HH:MM ».
 const FIVE=Array.from({length:12},(_,index)=>String(index*5).padStart(2,'0'));
 export const timeInput=(name,label,value)=>{

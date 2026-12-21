@@ -23,7 +23,7 @@ export async function openPlanning(page, {session = {}, events = [], models = []
       else if (method === 'DELETE') store.drafts = store.drafts.filter(draft => draft.id !== id);
       else {
         const {event} = store.saved = request.postDataJSON(), old = store.drafts.find(draft => draft.id === id);
-        const draft = {id:id || `draft-${store.drafts.length + 1}`, version:(old?.version || 0) + 1, publishAt:old?.publishAt || null, official:false,
+        const draft = {id:id || `draft-${store.drafts.length + 1}`, version:(old?.version || 0) + 1, publishAt:old?.publishAt || null, official:false, mine:true,
           missing:event.sim !== 'stream' && event.format === 'solo' && event.rounds.some(round => !round.circuit) ? 'Circuit à choisir' : '',
           event:{...event, departures:event.departures.map((start, index) => ({...start, id:`start-${index}`, startsAt:at(start)}))}};
         store.drafts = [...store.drafts.filter(item => item !== old), draft]; data = {id:draft.id};

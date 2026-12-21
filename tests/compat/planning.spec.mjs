@@ -87,6 +87,32 @@ test('a championship is offered only on the days it races, and a prepared event 
   await expect(page.locator('.plan-draft')).toHaveCount(0);
   expect(store.errors).toEqual([]);
 });
+test('a Gridfest asks for its streamers; a stream starts like one\'s own only; the page follows the others', async ({page}) => {
+  const store = await openPlanning(page, {session:{eventTypes:['OPEN','Gridfest'], grindfest:true}});
+  await add(page, '2030-11-07', '[data-type="Gridfest"]');
+  const form = page.locator('form.plan-event');
+  await form.locator('[data-plan-fold="more"] summary').click();
+  await expect(form.locator('[name="streamerName"]')).toHaveCount(2);
+  await expect(form.locator('[name="streamerName"]').first()).toBeEditable();
+  await form.locator('[data-plan-fold="more"] summary').click();
+  await form.locator('[type="submit"]').click();
+  await expect(form.locator('[data-plan-error]')).toHaveText('À corriger : Streamer.');
+  for (const [index, name] of ['Max', 'Leo'].entries()) await form.locator('[name="streamerName"]').nth(index).fill(name);
+  await form.locator('[type="submit"]').click();
+  await expect(page.locator('.plan-draft')).toHaveCount(1);
+  expect(store.saved.event.details.streamers.map(streamer => streamer.name)).toEqual(['Max', 'Leo']);
+
+  // Another admin's stream shows by itself, and is not the model of the next one.
+  const other = {name:'Stream de Leo', format:'solo', sim:'stream', categories:[], rounds:[{circuit:'Discussion', durationMinutes:120}], details:{type:'', streamTime:'20:00', streamEnd:'22:00', streamerName:'Leo'}, departures:[{id:'leo', date:'2030-11-08', time:'20:00', startsAt:Date.parse('2030-11-08T19:00:00Z')}]};
+  store.drafts.push({id:'draft-leo', version:1, publishAt:null, official:false, mine:false, missing:'', event:other});
+  expect(await page.evaluate(async () => (await import('/front/app/auto-refresh.mjs')).pilotIsBusy())).toBe(false);
+  await page.evaluate(async () => (await import('/front/app/refresh.mjs')).refresh({background:true}));
+  await expect(page.locator('.plan-draft')).toHaveCount(2);
+  await add(page, '2030-11-09', '[data-plan-kind="stream"]');
+  await expect(page.locator('form.plan-event [name="eventName"]')).not.toHaveValue('Stream de Leo');
+  expect(await page.evaluate(async () => (await import('/front/app/auto-refresh.mjs')).pilotIsBusy())).toBe(true);
+  expect(store.errors).toEqual([]);
+});
 test('pilots have neither the tab nor the page', async ({page}) => {
   await openPlanning(page, {session:{permissions:['access','endurance','solo_open']}});
   await expect(page.locator('#app .page-head')).toBeVisible();

@@ -33,14 +33,14 @@ export function readDraft(env, community, input, options) {
 }
 const lastStart = departures => Math.max(...departures.map(departure => departure.startsAt));
 
-function shownDraft(env, community, row) {
+function shownDraft(env, community, row, userId) {
   const input = JSON.parse(row.data);
   let event, missing;
   try { ({data:event, missing} = readDraft(env, community, input, {manager:true})); }
   // The catalog or the modules changed since: still shown, to be corrected.
   catch (error) { event = {name:String(input.name || ''), format:input.format, sim:input.sim || null, details:{}, rounds:[], categories:[], circuit:'', durationMinutes:60,
     departures:[{id:row.id, date:input.departures?.[0]?.date, time:input.departures?.[0]?.time, startsAt:row.starts_at}]}; missing = error instanceof HttpError ? error.message : 'À corriger'; }
-  return {id:row.id, version:row.version, publishAt:row.publish_at, missing, official:input.official === true, event};
+  return {id:row.id, version:row.version, publishAt:row.publish_at, missing, official:input.official === true, mine:row.created_by === userId, event};
 }
 
 // « Déjà rempli comme ton dernier SAFE LMU »: the last event of each type on each simulator, without what belongs to
@@ -127,17 +127,19 @@ export async function planningApi({path, method, request, env, actor, community}
   if (path !== '/api/planning' && !path.startsWith('/api/planning/')) return null;
   requirePermission(actor, 'create_race', 'Le planning est réservé à ceux qui créent les courses de cette communauté.');
   const at = Date.now(), input = method === 'GET' ? null : await body(request, 96000);
+  // An official race goes to every community: only the platform managers see it prepared, change it or publish it.
+  const allowed = actor.manager ? '' : " AND json_type(data,'$.official') IS NOT 'true'";
 
   if (path === '/api/planning' && method === 'GET') {
     // The scheduled task publishes to the minute in production; the development site has none.
-    await publishDue(env, at, community);
-    const rows = await all(env, `SELECT * FROM event_drafts WHERE community_id=? ORDER BY starts_at,created_at LIMIT ${MAX_DRAFTS}`, community.id);
-    return json({drafts:rows.map(row => shownDraft(env, community, row)), models:await models(env, community, actor.user.id)});
+    const published = await publishDue(env, at, community);
+    const rows = await all(env, `SELECT * FROM event_drafts WHERE community_id=?${allowed} ORDER BY starts_at,created_at LIMIT ${MAX_DRAFTS}`, community.id);
+    return json({drafts:rows.map(row => shownDraft(env, community, row, actor.user.id)), models:await models(env, community, actor.user.id), published});
   }
   if (path === '/api/planning/publish' && method === 'POST') {
     const ids = Array.isArray(input.ids) ? [...new Set(input.ids.map(String))] : [];
     if (!ids.length || ids.length > MAX_DRAFTS) fail(400, 'Choisis ce que tu veux publier.');
-    const rows = await all(env, 'SELECT * FROM event_drafts WHERE community_id=? AND id IN (SELECT value FROM json_each(?)) ORDER BY starts_at', community.id, JSON.stringify(ids));
+    const rows = await all(env, `SELECT * FROM event_drafts WHERE community_id=? AND id IN (SELECT value FROM json_each(?))${allowed} ORDER BY starts_at`, community.id, JSON.stringify(ids));
     if (rows.length !== ids.length) fail(409, 'Le planning a changé. Actualise avant de réessayer.');
     // `at`: null takes the date off, a time (ms) sets it, « now » publishes.
     if (input.at !== null) {
@@ -162,7 +164,7 @@ export async function planningApi({path, method, request, env, actor, community}
   }
   const one = path.match(/^\/api\/planning\/([a-f0-9-]{36})$/);
   if (!one || !['PATCH', 'DELETE'].includes(method)) fail(404, 'Action introuvable.');
-  const row = await env.DB.prepare('SELECT * FROM event_drafts WHERE id=? AND community_id=?').bind(one[1], community.id).first();
+  const row = await env.DB.prepare(`SELECT * FROM event_drafts WHERE id=? AND community_id=?${allowed}`).bind(one[1], community.id).first();
   if (!row) fail(404, 'Cet event n’est plus dans le planning.');
   if (input.version !== row.version) fail(409, 'Cet event a changé. Actualise avant de réessayer.');
   let result;

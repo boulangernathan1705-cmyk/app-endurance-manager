@@ -22,7 +22,7 @@ function currentContext() {
   const step = form?.dataset.step;
   if (form?.dataset.kind === 'event') topic = `create-race-${step}`;
   if (form?.dataset.kind === 'solo-event') {
-    const grid = /gridfest|grindfest/i.test(form.querySelector('[name="eventType"]:checked')?.value || '');
+    const grid = /gridfest|grindfest/i.test(form.querySelector('[name="eventType"]:checked,input[type="hidden"][name="eventType"]')?.value || '');
     topic = grid && step === '4' ? 'create-gridfest-4' : `create-event-${step}`;
   }
   if (form?.dataset.kind === 'rally-event') topic = `create-rally-${step}`;

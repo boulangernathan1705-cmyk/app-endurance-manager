@@ -120,6 +120,21 @@ test('the date can be taken off; the day before, the creator is told once that n
   assert.equal(db.prepare('SELECT COUNT(*) n FROM event_drafts').get().n,0);
 });
 
+test('an official race being prepared belongs to the platform managers', async () => {
+  const {call,env,db}=await setup();
+  env.ADMIN_DISCORD_IDS=MAX;
+  const {data:{id},status}=await call(MAX,'/api/planning','POST',{event:race({name:'6h de Spa',format:'endurance',durationMinutes:360,circuit:'spa',categories:['Hypercar'],official:true})});
+  assert.equal(status,201);
+  assert.deepEqual((await call(MAX,'/api/planning')).data.drafts.map(item=>[item.official,item.mine]),[[true,true]]);
+  assert.deepEqual((await call(LEO,'/api/planning')).data.drafts,[]);
+  for(const at of ['now',Date.parse('2090-10-01T18:00:00Z'),null])assert.equal((await call(LEO,'/api/planning/publish','POST',{ids:[id],at})).status,409);
+  assert.equal((await call(LEO,`/api/planning/${id}`,'PATCH',{version:1,event:race()})).status,404);
+  assert.equal((await call(LEO,`/api/planning/${id}`,'DELETE',{version:1})).status,404);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM events').get().n,0);
+  assert.equal((await call(MAX,'/api/planning/publish','POST',{ids:[id],at:'now'})).status,200);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM events').get().n,1);
+});
+
 test('an endurance with several starts and a stream are prepared the same way', async () => {
   const {call,names}=await setup();
   const endurance=await call(LEO,'/api/planning','POST',{event:{name:'6h de Spa',format:'endurance',durationMinutes:360,circuit:'spa',categories:['Hypercar'],departures:[{id:'x',date:'2090-10-15',time:'20:00'},{date:'2090-10-16',time:'15:00'}]}});
