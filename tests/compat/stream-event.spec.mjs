@@ -23,6 +23,9 @@ for(const width of [1440,390])test(`stream creation, live card and edit preserve
   await page.getByRole('button',{name:'Liste',exact:true}).click();
   await page.locator('.add-menu-toggle').click();
   await page.getByRole('menuitem',{name:/Stream/}).click();
+  // Three doors first (2026-12-21): an event of the community, a public race streamed, or a stream without a race.
+  await expect(page.locator('[data-stream-door]')).toHaveCount(3);
+  await page.locator('[data-stream-door="free"]').click();
   const form=page.locator('form[data-kind="stream-event"]'),preview=form.locator('[data-stream-card-preview]');
   await expect(form.locator('[name="streamerName"]')).toHaveValue('Streamer');
   await expect(form.locator('select,[name="raceSim"]')).toHaveCount(0);
@@ -49,9 +52,8 @@ for(const width of [1440,390])test(`stream creation, live card and edit preserve
   await form.locator('[name="streamDate"]').fill('2090-10-15');
   await expect(preview.locator('.stream-description')).toContainText('<b>texte</b>');
   await expect(preview.locator('.stream-description b')).toHaveCount(0);
-  await form.locator('.stream-race-toggle').click();await form.locator('[name="raceTime"]').fill('20:00');
-  await expect(preview).toContainText('Départ 20h00');
-  await form.locator('.stream-race-toggle').click();await expect(preview).not.toContainText('Départ');
+  // A stream without a race: a race streamed goes through « Je streame une course publique », so no race toggle here.
+  await expect(form.locator('.stream-race-toggle')).toBeHidden();
   await expect(form.locator('[name="activity"]')).toBeEnabled();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
   // No time yet: Continuer stays on this step (last click of the step: the browser's message sits on the time field).
