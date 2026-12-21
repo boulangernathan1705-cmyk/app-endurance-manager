@@ -42,7 +42,7 @@ async function setup(page,width,data=weekly,clock=now) {
 }
 async function noOverflow(page,width) {
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
-  const clipped = await page.locator('.lmu-solo-page :is(.solo-card-main,.solo-card-stat,.solo-hero-copy,.solo-rules > span,.solo-stats > span,.solo-round-text,.solo-now,.solo-week,.solo-tier,.solo-champ-header .race-head,.race-info-chip,.planning-day)').evaluateAll(nodes=>nodes.filter(n=>n.scrollWidth>n.clientWidth+2).map(n=>({text:n.textContent,width:n.clientWidth,scroll:n.scrollWidth})));
+  const clipped = await page.locator('.lmu-solo-page :is(.solo-card .calendar-card-main,.solo-card .calendar-card-top,.solo-card-cadence,.solo-card-next,.solo-hero-copy,.solo-rules > span,.solo-stats > span,.solo-round-text,.solo-week,.solo-tier,.solo-champ-header .race-head,.race-info-chip,.planning-day)').evaluateAll(nodes=>nodes.filter(n=>n.scrollWidth>n.clientWidth+2).map(n=>({text:n.textContent,width:n.clientWidth,scroll:n.scrollWidth})));
   expect(clipped).toEqual([]);
 }
 const rule = (root,label) => root.locator('.solo-rules > span').filter({has:root.page().locator('small',{hasText:new RegExp(`^${label}$`)})}).locator('b');
@@ -108,7 +108,10 @@ for (const width of [320,390,768,1024,1440,3440]) test('Solo LMU : semaine, fich
   await expect(cards.nth(0)).toContainText('Aucune aide');
   await expect(cards.nth(1)).toContainText('Aides faibles');
   await expect(cards.nth(1).locator('.event-category-badge')).toHaveCount(3);
-  expect(await root.locator('.solo-race-grid').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(1);
+  // Calendar cards: two per row on a computer, one on a phone.
+  const columns=await root.locator('.solo-race-grid').first().evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
+  if (width <= 390) expect(columns).toBe(1);
+  if (width >= 1440) expect(columns).toBe(2);
   await noOverflow(page,width);
   await root.getByRole('button',{name:'Semaine suivante'}).click();
   await expect(root.locator('.lmu-solo-empty')).toContainText('Aucune course annoncée pour cette semaine');
@@ -118,23 +121,25 @@ for (const width of [320,390,768,1024,1440,3440]) test('Solo LMU : semaine, fich
   await expect(root.locator('.solo-top')).toContainText('8 déc. 2026 – 12 janv. 2027');
   await expect(champs).toHaveCount(3);
   await expect(root.locator('.solo-note').first()).toContainText('du mardi au lundi');
-  await expect(champs.first().locator('.solo-now')).toContainText('Manche 2/3 en cours');
-  await expect(champs.first().locator('.solo-now')).toContainText("Jusqu'au 21 déc.");
-  // The list shows only the round in progress and the next one; all rounds are on the championship page.
-  await expect(champs.first().locator('.solo-round')).toHaveCount(2);
-  await expect(champs.first().locator('.solo-round.is-past')).toHaveCount(0);
-  await expect(champs.first().locator('.solo-round.is-current')).toContainText('15–21 déc.');
-  await expect(champs.first().locator('.solo-round.is-next')).toContainText('prochaine');
+  // Calendar card: round in the pill, state and dates in the middle, the next round on the right.
+  await expect(champs.first().locator('.endurance-card-duration')).toHaveText('Manche 2/3');
+  await expect(champs.first().locator('.solo-card-cadence')).toContainText('En cours');
+  await expect(champs.first().locator('.solo-card-cadence')).toContainText("Jusqu'au 21 déc.");
+  await expect(champs.first().locator('.solo-card-next')).toContainText('Ensuite');
+  await expect(champs.first().locator('.endurance-card-head')).toHaveCount(1);
+  await expect(champs.first().locator('.solo-round')).toHaveCount(0);
   // A team round is « en cours » until its race, like a Solo round during its week.
   // Team rounds in season weeks 2 and 4 are rounds 1 and 2.
-  await expect(champs.nth(2).locator('.solo-now')).toContainText('Manche 1/2 en cours');
-  await expect(champs.nth(2).locator('.solo-now')).toContainText('26 déc.');
-  await expect(champs.nth(2).locator('.solo-champ-kicker')).toContainText('pilote SR Bronze 2, sans badge débutant ni avertissement');
-  await expect(champs.nth(2).locator('.solo-round.is-current')).toContainText('Manche 1 · en cours');
+  await expect(champs.nth(2).locator('.endurance-card-duration')).toHaveText('Manche 1/2');
+  await expect(champs.nth(2).locator('.solo-card-cadence')).toContainText('En cours');
+  await expect(champs.nth(2).locator('.solo-card-cadence')).toContainText('26 déc.');
+  await expect(champs.nth(2).locator('.solo-card-sr')).toContainText('pilote SR Bronze 2, sans badge débutant ni avertissement');
   await noOverflow(page,width);
   await root.locator('[data-lmu-champ-filter=solo]').click();
   await expect(champs).toHaveCount(2);
-  await champs.first().locator('[data-lmu-round="3"]').first().click();
+  await champs.first().click();
+  await expect(root.locator('.solo-round[data-lmu-round="2"]')).toHaveAttribute('aria-pressed','true');
+  await root.locator('.solo-round[data-lmu-round="3"]').click();
   // The championship page reuses the Endurance page header and day columns (Nathan 21/12), rounds on the right.
   const head=root.locator('.solo-champ-header');
   const chip=label=>head.locator('.race-info-chip').filter({hasText:label});
@@ -173,7 +178,8 @@ for (const width of [320,390,768,1024,1440,3440]) test('Solo LMU : semaine, fich
   await expect(root.locator('[data-lmu-champ-filter=solo]')).toHaveAttribute('aria-pressed','true');
   await root.locator('[data-lmu-champ-filter=team]').click();
   await expect(champs).toHaveCount(1);
-  await champs.first().locator('[data-lmu-round="2"]').first().click();
+  await expect(champs.first()).toHaveAttribute('data-lmu-round','2');
+  await champs.first().click();
   await expect(root.locator('.solo-planning')).toContainText('02h');
   await expect(root.locator('.solo-planning')).toContainText('16h');
   await expect(head.locator('.solo-sr-badge')).toContainText('Équipe');
@@ -216,20 +222,19 @@ test('Finitions Solo : colonnes stables, huit manches équilibrées et sélectio
   await setup(page,1440,fixture);
   const root=page.locator('.lmu-solo-page');
   await expect(root.locator('.solo-card')).toHaveCount(3);
-  const cols=await root.locator('.solo-card').evaluateAll(cards=>cards.map(card=>Array.from(card.querySelectorAll('.solo-categories,.solo-card-stat'),el=>Math.round(el.getBoundingClientRect().left))));
+  // Two cards per row: the departures column lines up from one row to the next.
+  const cols=await root.locator('.solo-card').evaluateAll(cards=>cards.map(card=>Math.round(card.querySelector('.solo-card-cadence').getBoundingClientRect().left-card.getBoundingClientRect().left)));
   expect(cols).toHaveLength(3);
   expect(cols[0]).toEqual(cols[1]);
   expect(cols[0]).toEqual(cols[2]);
   await root.locator('[data-lmu-tab=championships]').click();
-  const grid=root.locator('.solo-champ .solo-rounds').first();
-  await expect(grid.locator('.solo-round')).toHaveCount(2);
+  await expect(root.locator('.lmu-champ .endurance-card-duration').first()).toHaveText('Manche 2/8');
   for(const width of [1440,768,390,320]) {
     await page.setViewportSize({width,height:900});
-    await expect.poll(()=>grid.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(2);
     await noOverflow(page,width);
   }
   await page.setViewportSize({width:1440,height:900});
-  await root.locator('.solo-champ-band').first().click();
+  await root.locator('.lmu-champ').first().click();
   const side=root.locator('.solo-champ-side .solo-round');
   await expect(side).toHaveCount(8);
   await side.and(root.locator('.is-past')).first().click();
