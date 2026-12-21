@@ -106,7 +106,8 @@ for (const width of [320,390,768,1024,1440,3440]) test('Solo LMU : semaine, fich
   await expect(root.locator('.solo-rules')).not.toContainText('Aides');
   await expect(cards.nth(0)).not.toContainText('Réglages fixes');
   await expect(cards.nth(0)).toContainText('Aucune aide');
-  await expect(cards.nth(1)).toContainText('Aides faibles');
+  await expect(cards.nth(1).getByText('Aides faibles')).toBeVisible();
+  await expect(cards.nth(0).getByText('Aucune aide')).toBeVisible();
   await expect(cards.nth(1).locator('.event-category-badge')).toHaveCount(3);
   // Calendar cards: two per row on a computer, one on a phone.
   const columns=await root.locator('.solo-race-grid').first().evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);

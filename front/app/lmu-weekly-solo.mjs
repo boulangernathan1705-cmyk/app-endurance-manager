@@ -488,7 +488,7 @@ function champCard(entry) {
   const live = focus && roundState(focus,entry.kind,st) === 'current';
   const state = !focus ? 'Aucune manche annoncée' : !st.current && !st.next ? 'Saison terminée' : live ? 'En cours' : 'Prochaine';
   const when = !focus ? '' : entry.kind === 'team' ? teamWhen(focus) : live ? `Jusqu'au ${dayFmt.format(Date.parse(`${focus.weekStart}T12:00:00Z`)+6*DAY_MS)}` : shortRange(focus.weekStart);
-  const length = s.durationMinutes || focus?.durationMinutes;
+  const length = focus?.durationMinutes || s.durationMinutes; // a round may be longer than the series' default
   const meta = [length ? `Course ${formatDuration(length)}` : '', translateSetup(s.setup), s.tyres ? `${s.tyres} pneus` : '', s.attempts ? countLabel(s.attempts,'tentative','tentatives') : '', s.dropRounds ? countLabel(s.dropRounds,'manche joker','manches joker') : ''].filter(Boolean);
   return calCard({item:focus, attrs:champAttrs(entry,focus), rank, extra:' lmu-champ', kind:`Championnat ${entry.kind === 'solo' ? 'Solo' : 'Équipe'}`,
     sr:translateRequirement(s.requirement,RANK_LABEL[rank]), pill:focus ? `Manche ${focus.number}/${rounds.length}` : '—', name:s.name, track:focus ? shortTrack(focus) : '', list:s.categories, meta,

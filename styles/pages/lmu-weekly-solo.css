@@ -44,6 +44,9 @@
 html[data-game] #app .lmu-solo-page .tdz-agenda .week-block.calendar-universal-card.solo-card { --calendar-sim-color: var(--solo-rank); border-left: 4px solid var(--solo-rank); cursor: pointer; text-align: left; }
 .lmu-solo-page :is(.solo-card,.solo-card > .endurance-card-head) { --endurance-color: var(--solo-rank); }
 .lmu-solo-page .solo-card-sr { min-width: 0; font-size: var(--em-text-xs); font-weight: 800; color: var(--solo-rank); overflow-wrap: anywhere; }
+/* The calendar hides its rules line on narrow cards; a Solo race keeps its own rules (the common ones are in the table). */
+html[data-game] #app .lmu-solo-page .tdz-agenda .week-block.calendar-universal-card.solo-card .solo-card-facts { display: flex; flex-wrap: wrap; gap: 2px var(--em-space-2); font-size: var(--em-text-xs); font-weight: 600; color: var(--em-muted); }
+html[data-game] #app .lmu-solo-page .tdz-agenda .week-block.calendar-universal-card.solo-card .solo-card-facts > span + span::before { content: "·"; margin-inline-end: var(--em-space-2); opacity: .55; }
 .lmu-solo-page .solo-card-cadence { display: grid; gap: 2px; }
 .lmu-solo-page .solo-card-cadence small { font-size: var(--em-text-xs); color: var(--em-muted); overflow-wrap: anywhere; }
 .lmu-solo-page .solo-card-cadence b { font-family: var(--em-font-condensed); font-size: var(--em-text-lg); line-height: 1.05; text-transform: uppercase; color: var(--solo-rank); overflow-wrap: anywhere; }
