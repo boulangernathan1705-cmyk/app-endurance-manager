@@ -33,7 +33,7 @@ test('help follows the registration step and Escape preserves the form and draft
     const {draftFor} = await import('/front/app/registration.mjs');
     state.currentEventId = race.id;
     state.registrationOpen.add(race.departures[0].id);
-    Object.assign(draftFor(race.departures[0]), {step:3, category:'GT3', carAny:true, cars:[], status:'h1,h2', comment:'Mon commentaire'});
+    Object.assign(draftFor(race.departures[0]), {step:2, category:'GT3', carAny:true, cars:[], status:'h1,h2', comment:'Mon commentaire'});
     (await import('/front/app/event-view.mjs')).renderEvent();
   }, race);
   const help = page.locator('[data-context-help="entry-hours"]');
@@ -45,13 +45,13 @@ test('help follows the registration step and Escape preserves the form and draft
   expect(await page.evaluate(() => !!document.activeElement?.closest('dialog.context-help-dialog'))).toBe(true);
   await page.keyboard.press('Escape');
   await expect(page.locator('dialog.context-help-dialog')).toHaveCount(0);
-  await expect(page.locator('[data-kind="registration"][data-step="3"]')).toBeVisible();
+  await expect(page.locator('[data-kind="registration"][data-step="2"]')).toBeVisible();
   await expect(help).toBeFocused();
   expect(await page.evaluate(async id => {
     const {state} = await import('/front/app/core.mjs');
     return {status:state.drafts[id].status, comment:state.drafts[id].comment};
   }, START)).toEqual({status:'h1,h2', comment:'Mon commentaire'});
-  await page.locator('[data-action="registration-step"][data-step="4"]').click();
+  await page.locator('[data-action="registration-step"][data-step="3"]').click();
   await expect(page.locator('[data-context-help="entry-summary"]')).toBeVisible();
   expect(writes).toEqual([]);
   expect(errors).toEqual([]);

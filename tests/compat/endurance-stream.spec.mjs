@@ -20,7 +20,7 @@ for(const admin of [true,false])test(`endurance entry: stream choice ${admin?'of
   await page.goto(`/lmu/#event=${EVENT}`);
   await page.getByRole('button',{name:/M’inscrire|M'inscrire/}).first().click();
   const form=page.locator('form[data-kind="registration"]');
-  // Each choice moves on by itself (Nathan 2026-11-03): category → cars, « Peu importe » → hours, « Toute la course » → summary.
+  // Each choice moves on by itself (Nathan 2026-11-03): category shows its cars below (2026-12-21), « Peu importe » → hours, « Toute la course » → summary.
   await form.locator('[data-action="category"]').first().click();
   await form.locator('[name="carAny"]').check();
   await form.locator('[data-action="availability"][data-value="whole"]').click();

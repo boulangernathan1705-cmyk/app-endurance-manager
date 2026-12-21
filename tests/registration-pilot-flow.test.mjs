@@ -103,21 +103,28 @@ test('the summary offers the same entry on the other starts of the race', () => 
   assert.match(registration,/!\(item\.availability\|\|\[\]\)\.some\(reg=>reg\.mine&&reg\.category===stateDraft\.category\)/);
   assert.match(registration,/await api\(`\/api\/races\/\$\{event\.id\}\/departures\/\$\{other\.id\}\/registrations`,'POST',\{\.\.\.payload,stream:undefined,version:undefined\}\)/);
   assert.match(actions,/refreshAfterSave\(result\.notice\|\|'Inscription enregistrée\.'\)/);
-  // Offered in the summary (4 steps); Enter only submits on the last step.
-  assert.match(registration,/export function lastRegistrationStep\(\)\{return 4;\}/);
+  // Offered in the summary (3 steps: category and cars, hours, summary); Enter only submits on the last step.
+  assert.match(registration,/export function lastRegistrationStep\(\)\{return 3;\}/);
   assert.match(registration,/<\/div>\$\{otherStartsField\(event,departure,stateDraft\)\}/);
   assert.match(registration,/data-last-step="\$\{last\}"/);
 });
 
-test('a choice that answers its step moves on by itself (category, any car, whole race)', () => {
+test('a choice that answers its step moves on by itself (any car, whole race); a category shows its cars', () => {
   const actions=fs.readFileSync('front/app/actions.mjs','utf8');
   assert.match(actions,/function advanceRegistration\(event,departure,from,to=from\+1\)/);
-  assert.match(actions,/if\(!advanceRegistration\(event,departure,1\)\)rerenderRegistrationSection/);
-  assert.match(actions,/if\(value==='whole'&&advanceRegistration\(event,departure,3,lastRegistrationStep\(event,departure,draft\)\)\)break;/);
-  assert.match(actions,/if\(departure\)advanceRegistration\(event,departure,2\);/);
+  assert.match(actions,/draft\.carAny=false; rerenderRegistrationSection\(event,departure,'\[data-action="category"\]\[aria-pressed="true"\]',renderEvent\);/);
+  assert.match(actions,/if\(value==='whole'&&advanceRegistration\(event,departure,2,lastRegistrationStep\(event,departure,draft\)\)\)break;/);
+  assert.match(actions,/if\(departure\)advanceRegistration\(event,departure,1\);/);
   // Nothing moves while the step still misses something; back to the summary when coming from it.
   assert.match(actions,/catch\{return false;\}/);
   assert.match(actions,/draft\.returnToSummary\?last:/);
+});
+
+test('step 1 shows the cars of the chosen category under the categories (Nathan 2026-12-21)', () => {
+  assert.match(registration,/export const REGISTRATION_STEPS=\['Catégorie et voiture','Heures de présence','Récapitulatif'\];/);
+  assert.match(registration,/<div class="registration-category-cars">\$\{carPreferenceChoices\(stateDraft\.category,stateDraft\.cars,stateDraft\.carAny,`Voiture\(s\) en \$\{esc\(stateDraft\.category\)\}`\)\}<\/div>/);
+  assert.match(registration,/\$\{summaryRow\(1,'Voiture\(s\)',cars\)\}\$\{summaryRow\(2,'Présence',/);
+  assert.match(actions,/if\(step===1&&!draft\.carAny&&!\(draft\.cars\|\|\[\]\)\.length\)throw Error/);
 });
 
 test('a closed start shows its pilots: after each crew, then without a crew', () => {
