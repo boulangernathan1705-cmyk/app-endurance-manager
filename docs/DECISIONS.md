@@ -79,7 +79,8 @@ Ne pas inventer de comportement à partir de ce résumé : pour les détails d'u
   - Contexte : permettre aux communautés qui le souhaitent d’avoir un accueil personnalisé, une page partenaires et une page boutique sans développer un site indépendant par communauté.
   - Repères retenus pour le pilote TDZ : conserver les repères graphiques EM, garder la photo de la Praline au fil de la page (éventuellement réduite après présentation), présenter la communauté aux nouveaux arrivants, conserver le lien boutique selon l’approche B validée précédemment. Maquettes PC + mobile obligatoires avant réalisation.
 
-- **17/12/2026 · Récupération automatique des endurances officielles LMU** — *Statut : À approfondir.*
+- **21/12/2026 · Récupération automatique des endurances officielles LMU** — *Statut : En développement (dev).* Nathan : deux vérifications automatiques, le mardi et le jeudi à 20 h (heure de Paris), le bouton manuel restant disponible. Corrections de l’audit : année des dates de janvier, doublons entre le calendrier lemansultimate.com et Discord, signalement des courses retirées, ordre des messages Discord (Courses Solo comprises). Voir [LMU_SYNC.md](LMU_SYNC.md).
+- **17/12/2026 · Récupération automatique des endurances officielles LMU** — *Statut : remplacé par l’entrée du 21/12/2026.*
   - Cadre validé : fréquence volontairement faible (1 vérification/jour max en temps normal ; le mardi, 2 vérifications envisagées à 7 h et 19 h heure de Paris), récupération incrémentale, déduplication, tolérance aux pannes et traçabilité. Sources officielles et autorisées en lecture seule uniquement (RaceControl à étudier sans présumer d’autorisation) ; **ne pas utiliser RaceOS via Steam**, pas de contournement ni de scraping agressif, aucun identifiant exposé.
 
 - **17/12/2026 · Réduction de l’encombrement des messages Discord** — *Statut : À approfondir.*

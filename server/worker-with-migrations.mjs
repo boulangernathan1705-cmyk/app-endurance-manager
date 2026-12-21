@@ -4,6 +4,7 @@ import {isWeeklyDiscordMutation, mutationTarget} from './discord-weekly-format.m
 import {syncWeeklyDiscord, syncDueRecaps} from './discord-weekly.mjs';
 import {cleanup, communityLabel, origin, privateDevelopment, devAccountAllowed, identity} from './core.mjs';
 import {importNextCommunity, syncIracingEvents} from './iracing-import.mjs';
+import {lmuAutoSyncDue, syncLmuEvents} from './lmu-sync.mjs';
 import {refreshShowcaseIfDue} from './demo.mjs';
 import {refreshMemberships} from './access.mjs';
 import {solicitEventReviews, purgeEventDiscussions} from './event-reviews.mjs';
@@ -307,6 +308,10 @@ export default {
     if (slot === 3 && env.IRACING_IMPORT !== 'off') run('iRacing special event times failed',
       () => syncIracingEvents(env,{timestamp:at.getTime(),scheduled:true,specialOnly:true}));
     if (slot === 3) run('Showcase refresh failed', () => refreshShowcaseIfDue(env, at));
+    // Official LMU calendar: Tuesday and Thursday at 20:00 Paris time (server/lmu-sync.mjs).
+    if (env.LMU_SYNC !== 'off') run('LMU calendar failed', async () => {
+      if (await lmuAutoSyncDue(env, at.getTime())) await syncLmuEvents(env, {timestamp:at.getTime(), mode:'auto'});
+    });
   }
 };
 

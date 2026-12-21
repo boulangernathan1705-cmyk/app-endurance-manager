@@ -1,6 +1,6 @@
 # Synchronisation officielle Le Mans Ultimate et Courses de la semaine Solo
 
-La synchronisation LMU est **entièrement manuelle** (un gestionnaire de plateforme la déclenche depuis **Administration → Plateforme → Synchronisation Le Mans Ultimate**, aucun Cron automatique) et **n’interroge jamais `racecontrol.gg` ni aucun compte joueur Steam / RaceControl**.
+La synchronisation LMU tourne **automatiquement le mardi et le jeudi à 20 h (heure de Paris)**, sur la tâche planifiée existante (minutes de maintenance de 20 h : un essai à 20 h 07, repris à 20 h 23, 37 et 53 tant qu’aucun passage automatique n’a réussi). Un gestionnaire de plateforme peut toujours la lancer à la main depuis **Administration → Plateforme → Synchronisation Le Mans Ultimate**. `LMU_SYNC=off` coupe le passage automatique. Elle **n’interroge jamais `racecontrol.gg` ni aucun compte joueur Steam / RaceControl**. Le Cron de `dev` étant vide, `dev` reste en manuel.
 
 ## Sources officielles utilisées
 
@@ -33,6 +33,10 @@ La synchronisation LMU est **entièrement manuelle** (un gestionnaire de platefo
 
 - Verrou D1 (`lmu_sync_lock`), cache des sources avec ETag (`lmu_sync_sources`), historique 14 jours (`lmu_sync_runs`) et file de signalements (`lmu_sync_conflicts`).
 - Une course déjà occupée par des inscrits ou des équipages n’est jamais écrasée de façon incompatible : un signalement est ouvert dans **Administration → Plateforme → Synchronisation LMU** pour arbitrage (`Appliquer` si libre, `Conserver`, ou ouvrir la fiche course).
+- **Année des dates** : une date sans année prend l’année la plus proche de la publication (date de l’article, du message Discord ou du fil). Un calendrier du 1er trimestre publié en décembre tombe donc dans l’année suivante ; avec l’année dans le titre, les lignes qui repassent en janvier passent à l’année suivante.
+- **Doublons entre sources** : un Special Event déjà importé sous une autre clé (le calendrier et Discord n’ont pas daté la semaine pareil) est reconnu par son circuit et ses jours ; la nouvelle clé est rattachée à la même course.
+- **Course retirée** : une course importée à venir, dans une semaine (Special Events) ou une saison (Championnat Équipe) que la source a lue en entier, mais qu’aucune source n’annonce plus, ouvre un signalement « Retirée du calendrier officiel ». Rien n’est supprimé. « Conserver » le clôt ; une course de nouveau annoncée efface son signalement.
+- **Discord** : les messages sont lus du plus ancien au plus récent, le plus récent d’une semaine l’emporte. Pour les Courses Solo, un message ne remplace que ce qu’il liste (un message Daily seul garde les Weekly ; un niveau sans course garde les siennes).
 - Les URL configurées sont strictement limitées à `https://community.lemansultimate.com/` et `https://lemansultimate.com/`.
 - Tests unitaires et d’intégration D1 : `node --test tests/lmu-sync.test.mjs`.
 

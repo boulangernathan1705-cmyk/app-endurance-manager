@@ -131,12 +131,27 @@ function parseMonthIndex(token) {
   return MONTHS.indexOf(norm);
 }
 
-export function parseDateUtc(raw, fallbackYear = null) {
+// A date without a year takes the year closest to `near` (the publication date): a calendar published in December
+// for January lands in the next year, never in the past one. Without `near`, the fallback year is used.
+function datedUtc(month, day, year, fallbackYear, near) {
+  if (year) return Date.UTC(year, month, day);
+  if (Number.isFinite(near)) {
+    const base = new Date(near).getUTCFullYear();
+    return [base - 1, base, base + 1].map(y => Date.UTC(y, month, day))
+      .reduce((best, ms) => Math.abs(ms - near) < Math.abs(best - near) ? ms : best);
+  }
+  return fallbackYear ? Date.UTC(fallbackYear, month, day) : null;
+}
+
+export function parseDateUtc(raw, fallbackYear = null, {near = null} = {}) {
   const s = String(raw || '').trim();
   let m = s.match(/(\d{1,2})(?:\s*(?:st|nd|rd|th))?\s+([A-Za-z]+)(?:\s+(20\d{2}))?/i);
   if (m) {
-    const day = Number(m[1]), month = parseMonthIndex(m[2]), year = m[3] ? Number(m[3]) : fallbackYear;
-    if (month >= 0 && year && day >= 1 && day <= 31) return Date.UTC(year, month, day);
+    const day = Number(m[1]), month = parseMonthIndex(m[2]), year = m[3] ? Number(m[3]) : null;
+    if (month >= 0 && day >= 1 && day <= 31) {
+      const ms = datedUtc(month, day, year, fallbackYear, near);
+      if (ms != null) return ms;
+    }
   }
   m = s.match(/([A-Za-z]+)\s+(\d{1,2})(?:\s*(?:st|nd|rd|th))?,?\s+(20\d{2})/i);
   if (m) {
@@ -146,8 +161,8 @@ export function parseDateUtc(raw, fallbackYear = null) {
   m = s.match(/(\d{1,2})\/(\d{1,2})(?:\/(20\d{2}|\d{2}))?/);
   if (m) {
     const day = Number(m[1]), month = Number(m[2]) - 1;
-    const year = m[3] ? (m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3])) : fallbackYear;
-    if (month >= 0 && month < 12 && year && day >= 1 && day <= 31) return Date.UTC(year, month, day);
+    const year = m[3] ? (m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3])) : null;
+    if (month >= 0 && month < 12 && day >= 1 && day <= 31) return datedUtc(month, day, year, fallbackYear, near);
   }
   return null;
 }
@@ -294,7 +309,7 @@ export function parseDiscordWeeklyMessage(rawText, {publishedAt = Date.now(), me
   if (!headerLine) return null;
   const fallbackYear = new Date(publishedAt).getUTCFullYear();
   const datePart = headerLine.replace(/^.*?(?:from\s*:|\(from\s+)/i, '').replace(/\).*$/, '').trim();
-  const weekStartMs = parseDateUtc(datePart, fallbackYear);
+  const weekStartMs = parseDateUtc(datePart, fallbackYear, {near:publishedAt});
   if (!Number.isFinite(weekStartMs)) return null;
   const weekStart = isoDateUtc(weekStartMs);
 
@@ -308,6 +323,8 @@ export function parseDiscordWeeklyMessage(rawText, {publishedAt = Date.now(), me
 
   let section = '';
   let defaults = {};
+  // The Solo sections the message has, even empty (« None this week »): only those replace the saved week.
+  const sections = new Set();
   let pendingEntry = null;
   let pendingKind = '';
   let pendingWeather = [];
@@ -328,10 +345,10 @@ export function parseDiscordWeeklyMessage(rawText, {publishedAt = Date.now(), me
   for (const line of lines) {
     if (line === headerLine) continue;
     const heading = stripLeadingDecor(line);
-    if (/^beginner\b/i.test(heading)) { flushPending(); section = 'bronze'; defaults = {}; continue; }
-    if (/^intermediate\b/i.test(heading)) { flushPending(); section = 'silver'; defaults = {}; continue; }
-    if (/^advanced\b/i.test(heading)) { flushPending(); section = 'gold'; defaults = {}; continue; }
-    if (/^weekly\s+races?\b/i.test(heading)) { flushPending(); section = 'weekly'; defaults = {}; continue; }
+    if (/^beginner\b/i.test(heading)) { flushPending(); section = 'bronze'; sections.add(section); defaults = {}; continue; }
+    if (/^intermediate\b/i.test(heading)) { flushPending(); section = 'silver'; sections.add(section); defaults = {}; continue; }
+    if (/^advanced\b/i.test(heading)) { flushPending(); section = 'gold'; sections.add(section); defaults = {}; continue; }
+    if (/^weekly\s+races?\b/i.test(heading)) { flushPending(); section = 'weekly'; sections.add(section); defaults = {}; continue; }
     if (/^special\s+events?\b/i.test(heading)) {
       flushPending();
       section = /\bsolo\b/i.test(heading) ? 'special-solo' : 'special';
@@ -457,29 +474,51 @@ export function parseDiscordWeeklyMessage(rawText, {publishedAt = Date.now(), me
       source,
       publishedAt,
       daily,
-      weekly:stripInternal(weekly)
+      weekly:stripInternal(weekly),
+      sections:[...sections]
     }
   };
+}
+
+// The publication date written in an article page (WordPress meta or <time>), or null.
+function articlePublishedAt(html) {
+  const raw = String(html || '').match(/<meta[^>]+property=["']article:published_time["'][^>]+content=["']([^"']+)["']/i)?.[1]
+    || String(html || '').match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']article:published_time["']/i)?.[1]
+    || String(html || '').match(/<time[^>]+datetime=["']([^"']+)["']/i)?.[1];
+  const ms = raw ? Date.parse(raw) : NaN;
+  return Number.isFinite(ms) ? ms : null;
 }
 
 // Parses lemansultimate.com quarterly Special Events calendar articles ("w/c 15/12 – 6 Hours Watkins Glen – Hypercar, WEC LMP2, LMGT3").
 export function parseSpecialEventsArticle(htmlOrText, {url = '', publishedAt = Date.now()} = {}) {
   const text = /<[a-z]/i.test(htmlOrText) ? stripTags(htmlOrText) : cleanMarkdown(htmlOrText);
   const lines = text.split('\n').map(l => stripLinePrefix(l).replace(/\s+/g, ' ').trim()).filter(Boolean);
-  const titleYear = Number(text.match(/special\s+events?\s+calendar[^\n]{0,40}\b(20\d{2})\b/i)?.[1]) || new Date(publishedAt).getUTCFullYear();
+  // The year: the one in the title, else the closest to the article's own date (a Q1 calendar published in
+  // December is for the next year), else to the sync date.
+  const titleYear = Number(text.match(/special\s+events?\s+calendar[^\n]{0,40}\b(20\d{2})\b/i)?.[1]) || null;
+  const near = articlePublishedAt(htmlOrText) || publishedAt;
   const events = [];
   const skipped = [];
+  const weeks = [];
+  let previousWeekMs = null;
 
   for (const line of lines) {
     const m = line.match(/^w\/c\s*(\d{1,2}\/\d{1,2}(?:\/\d{2,4})?)\s*[–—-]\s*(.+)$/i);
     if (!m) continue;
     const rawDate = m[1], rest = m[2];
-    const weekStartMs = parseDateUtc(rawDate, titleYear);
+    let weekStartMs = parseDateUtc(rawDate, titleYear, titleYear ? {} : {near});
     if (!Number.isFinite(weekStartMs)) continue;
+    // The lines follow each other: with the title's year, a date far before the previous one is in the next year.
+    if (titleYear && previousWeekMs != null && weekStartMs < previousWeekMs - 60 * DAY_MS && rawDate.split('/').length < 3) {
+      const d = new Date(weekStartMs);
+      weekStartMs = Date.UTC(d.getUTCFullYear() + 1, d.getUTCMonth(), d.getUTCDate());
+    }
+    previousWeekMs = weekStartMs;
     // w/c is normally Monday; align Tuesday weekStart used by Discord schedule (+1 day if Monday).
     const dow = new Date(weekStartMs).getUTCDay();
     const tuesdayMs = dow === 1 ? weekStartMs + DAY_MS : weekStartMs;
     const weekStart = isoDateUtc(tuesdayMs);
+    weeks.push(weekStart);
 
     const segments = rest.split(/\s*[–—-]\s*/).map(s => s.trim()).filter(Boolean);
     let titlePart = segments[0] || '', classPart = segments.slice(1).join(' ');
@@ -524,7 +563,7 @@ export function parseSpecialEventsArticle(htmlOrText, {url = '', publishedAt = D
       }
     });
   }
-  return {kind:'special-calendar', url, events, skipped};
+  return {kind:'special-calendar', url, events, skipped, weeks};
 }
 
 function parseTyresByDuration(raw) {
@@ -574,8 +613,13 @@ export function parseChampionshipSeason(htmlOrText, {url = '', publishedAt = Dat
     || full.match(/kicks\s+off\s+(\d{1,2}\s+[A-Za-z]+\s+20\d{2})/i);
   const endMatch = full.match(/ends\s*:\s*([^\n]+)/i);
   const fallbackYear = new Date(publishedAt).getUTCFullYear();
-  const seasonStartMs = startMatch ? parseDateUtc(startMatch[1], fallbackYear) : null;
-  const seasonEndMs = endMatch ? parseDateUtc(endMatch[1], seasonStartMs ? new Date(seasonStartMs).getUTCFullYear() : fallbackYear) : null;
+  const seasonStartMs = startMatch ? parseDateUtc(startMatch[1], fallbackYear, {near:publishedAt}) : null;
+  let seasonEndMs = endMatch ? parseDateUtc(endMatch[1], seasonStartMs ? new Date(seasonStartMs).getUTCFullYear() : fallbackYear) : null;
+  // A season over the new year (December → February) ends in the next year.
+  if (Number.isFinite(seasonStartMs) && Number.isFinite(seasonEndMs) && seasonEndMs < seasonStartMs && !/\b20\d{2}\b/.test(endMatch[1])) {
+    const end = new Date(seasonEndMs);
+    seasonEndMs = Date.UTC(end.getUTCFullYear() + 1, end.getUTCMonth(), end.getUTCDate());
+  }
   if (!Number.isFinite(seasonStartMs)) return null;
 
   const blocks = [];
@@ -776,6 +820,8 @@ export function discoverOfficialLmuLinks(htmlOrPosts, baseUrl = 'https://lemansu
       const content = String(post?.content?.rendered || '');
       if (!links.specialCalendarUrl && /special\s+events?\s+calendar/i.test(title) && link.startsWith('https://lemansultimate.com/')) {
         links.specialCalendarUrl = link;
+        const postedAt = Date.parse(post?.date_gmt ? `${post.date_gmt}Z` : post?.date || '');
+        if (Number.isFinite(postedAt)) links.specialCalendarPublishedAt = postedAt;
       }
       if (!links.seasonArticleUrl && /season\s+\d+.*online\s+championships?|online\s+championships?.*season\s+\d+/i.test(title) && link.startsWith('https://lemansultimate.com/')) {
         links.seasonArticleUrl = link;
