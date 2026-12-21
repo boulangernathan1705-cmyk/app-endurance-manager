@@ -516,6 +516,8 @@ function champCard(entry) {
   const rounds = getRounds(entry.series), st = champState(rounds,entry.kind);
   const rank = rankFromRequirement(entry.series.requirement,'platinum');
   const focus = st.current || st.next || st.focus;
+  // The list shows the round in progress and the next one only (Nathan 21/12): all rounds are on the championship page.
+  const shown = focus ? rounds.slice(rounds.indexOf(focus),rounds.indexOf(focus)+2) : [];
   const live = focus && roundState(focus,entry.kind,st) === 'current';
   const label = !focus ? 'Aucune manche annoncée' : !st.current && !st.next ? 'Saison terminée' : `Manche ${focus.number}/${rounds.length} ${live ? 'en cours' : '· prochaine'}`;
   const when = !focus ? '' : entry.kind === 'team' ? teamWhen(focus) : live ? `Jusqu'au ${dayFmt.format(Date.parse(`${focus.weekStart}T12:00:00Z`)+6*DAY_MS)}` : shortRange(focus.weekStart);
@@ -523,7 +525,7 @@ function champCard(entry) {
     <button type="button" class="solo-champ-band endurance-pano endurance-sim-lmu${enduranceArtworkClass(focus || {},'lmu')}" ${champAttrs(entry,focus)}>
       <span class="solo-champ-kicker"><span class="solo-sr">${esc(translateRequirement(entry.series.requirement,RANK_LABEL[rank]))}</span>${categories(entry.series.categories)}</span>
       <strong>${esc(entry.series.name)}</strong>${nowBox(label,focus,when)}</button>
-    ${rounds.length ? `<div class="solo-rounds">${rounds.map(r => roundCell(entry,r,st)).join('')}</div>` : ''}</article>`;
+    ${shown.length ? `<div class="solo-rounds">${shown.map(r => roundCell(entry,r,st)).join('')}${rounds.length > shown.length ? `<button type="button" class="solo-round-more" ${champAttrs(entry,focus)}>Voir les ${rounds.length} manches →</button>` : ''}</div>` : ''}</article>`;
 }
 function renderChampionships(season) {
   const all = championshipEntries(season);

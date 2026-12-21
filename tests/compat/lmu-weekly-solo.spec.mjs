@@ -120,7 +120,10 @@ for (const width of [320,390,768,1024,1440,3440]) test('Solo LMU : semaine, fich
   await expect(root.locator('.solo-note').first()).toContainText('du mardi au lundi');
   await expect(champs.first().locator('.solo-now')).toContainText('Manche 2/3 en cours');
   await expect(champs.first().locator('.solo-now')).toContainText("Jusqu'au 21 déc.");
-  await expect(champs.first().locator('.solo-round.is-past')).toHaveCount(1);
+  // The list shows only the round in progress and the next one; all rounds are on the championship page.
+  await expect(champs.first().locator('.solo-round')).toHaveCount(2);
+  await expect(champs.first().locator('.solo-round.is-past')).toHaveCount(0);
+  await expect(champs.first().locator('.solo-round-more')).toHaveText('Voir les 3 manches →');
   await expect(champs.first().locator('.solo-round.is-current')).toContainText('15–21 déc.');
   await expect(champs.first().locator('.solo-round.is-next')).toContainText('prochaine');
   // A team round is « en cours » until its race, like a Solo round during its week.
@@ -211,15 +214,17 @@ test('Finitions Solo : colonnes stables, huit manches équilibrées et sélectio
   expect(cols[0]).toEqual(cols[2]);
   await root.locator('[data-lmu-tab=championships]').click();
   const grid=root.locator('.solo-champ .solo-rounds').first();
-  await expect(grid.locator('.solo-round')).toHaveCount(8);
+  await expect(grid.locator('.solo-round')).toHaveCount(2);
   for(const width of [1440,768,390,320]) {
     await page.setViewportSize({width,height:900});
-    const containerWidth=await root.evaluate(el=>el.clientWidth);
-    const expected=containerWidth<=420?2:containerWidth<=760?3:4;
-    await expect.poll(()=>grid.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(expected);
+    await expect.poll(()=>grid.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(2);
     await noOverflow(page,width);
   }
-  await grid.locator('.solo-round.is-past').first().click();
+  await page.setViewportSize({width:1440,height:900});
+  await grid.locator('.solo-round-more').click();
+  const side=root.locator('.solo-champ-side .solo-round');
+  await expect(side).toHaveCount(8);
+  await side.and(root.locator('.is-past')).first().click();
   const selected=root.locator('.solo-round.is-selected');
   await expect(selected).toHaveAttribute('aria-pressed','true');
   expect(await selected.evaluate(el=>getComputedStyle(el).outlineColor)).toBe(await root.evaluate(el=>{
