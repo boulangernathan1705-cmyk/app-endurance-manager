@@ -114,11 +114,11 @@ export function renderRegistrationForm(event,departure,stateDraft=draftFor(depar
 }
 
 // Step-by-step version of the same form, used in the registration panel of a departure:
-// 1 identity + category, 2 cars, 3 hours, 4 summary. Every field stays in the form (hidden steps
+// 1 identity + category and its cars (Nathan 2026-12-21: the cars of the category show under it), 2 hours, 3 summary. Every field stays in the form (hidden steps
 // are only hidden), so submitRegistration reads it exactly like the one-page form.
 // A race with other starts open to the same entry gets one more step before the summary: 4 other starts, 5 summary.
-export const REGISTRATION_STEPS=['Catégorie','Voiture(s)','Heures de présence','Récapitulatif'];
-export function registrationStep(stateDraft,last=4){
+export const REGISTRATION_STEPS=['Catégorie et voiture','Heures de présence','Récapitulatif'];
+export function registrationStep(stateDraft,last=3){
   const step=Number(stateDraft.step)||(stateDraft.id?last:1);
   return Math.min(last,Math.max(1,step));
 }
@@ -236,9 +236,9 @@ export function otherStartsFor(event,departure,stateDraft){
     .sort((a,b)=>Number(a.startsAt)-Number(b.startsAt));
 }
 const startLabel=item=>`${weekdayLabel(item.startsAt)} ${String(item.time||'').replace(/^0?(\d+):00$/,'$1h').replace(':','h')}`;
-// Four steps (category, cars, hours, summary): the other starts of the race are offered in the summary
-// (Nathan 2026-11-03, one screen less).
-export function lastRegistrationStep(){return 4;}
+// Three steps (category and cars, hours, summary): the other starts of the race are offered in the summary
+// (Nathan 2026-11-03, one screen less; 2026-12-21, category and cars on one screen).
+export function lastRegistrationStep(){return 3;}
 function otherStartsField(event,departure,stateDraft){
   const starts=otherStartsFor(event,departure,stateDraft);
   if(!starts.length)return '';
@@ -285,7 +285,7 @@ export function renderSteppedRegistration(event,departure,stateDraft=draftFor(de
   const categoryButtons=event.categories.map(category=>{
     const disabled=(assigned&&stateDraft.id&&!categoryMode&&category!==stateDraft.category)||same.some(reg=>reg.id!==stateDraft.id&&reg.category===category);
     const count=departure.availability.filter(reg=>reg.category===category&&reg.status!=='unavailable').length;
-    return button('category',`${logo(category)}<span class="registration-category-copy"><strong>${esc(category)}</strong><small>${count} inscrit${count>1?'s':''} sur ce départ</small></span>`,`data-departure="${departure.id}" data-value="${esc(category)}" ${disabled?'disabled':''} aria-pressed="${stateDraft.category===category}"`,`category-button ${categories[category]?.css||''} ${stateDraft.category===category?'active':''}`);
+    return button('category',`${logo(category)}<span class="registration-category-copy"><strong>${esc(category)}</strong><small>${count} inscrit${count>1?'s':''}</small></span>`,`data-departure="${departure.id}" data-value="${esc(category)}" ${disabled?'disabled':''} aria-pressed="${stateDraft.category===category}"`,`category-button ${categories[category]?.css||''} ${stateDraft.category===category?'active':''}`);
   }).join('');
   const identity=identityFields(stateDraft,departure,categoryMode,manualOther,linkedOther,guestSelf,false);
   const summaryRow=(n,label,value)=>`<button type="button" class="registration-summary-row" data-action="registration-step" data-departure="${departure.id}" data-step="${n}" data-edit="true"><span>${label}</span><strong>${value}</strong><em>Modifier</em></button>`;
@@ -297,10 +297,9 @@ export function renderSteppedRegistration(event,departure,stateDraft=draftFor(de
   return `<form class="form-section registration-form registration-stepper" data-kind="registration" data-departure="${departure.id}" data-step="${step}" data-last-step="${last}">
 <div class="registration-progress" aria-hidden="true">${steps.map((_,index)=>`<span class="${index<step?'done':''}"></span>`).join('')}</div>
 <p class="registration-step-label">Étape ${step} sur ${last} · ${step===1&&identity?'Pilote et catégorie':steps[step-1]}</p>
-${pane(1,`${communityLine(event,departure,stateDraft)}${identity}<div class="category-area"><span class="form-label">Dans quelle catégorie ${stateDraft.forOther?'ce pilote veut-il':'veux-tu'} rouler ?</span><div class="categories registration-category-list">${categoryButtons}</div>${categoryMode?'':'<p class="registration-step-help">Tu pourras ajouter une autre catégorie ensuite : celle de ton équipage sera retenue.</p>'}</div>`)}
-${pane(2,stateDraft.category?carPreferenceChoices(stateDraft.category,stateDraft.cars,stateDraft.carAny):'<p class="registration-step-help">Choisis d’abord une catégorie.</p>')}
-${pane(3,`<div class="registration-choices"><span class="form-label">Heures de présence (${durationLabel(eventMinutes(event))})</span><p class="availability-hint">Touche les heures où tu seras là.</p>${renderAvailabilityTimeline({departure,duration,status:stateDraft.status,interactive:true,label:'Heures de présence'})}<div class="special-availability">${button('availability','TOUTE LA COURSE',`data-departure="${departure.id}" data-value="whole" aria-pressed="${stateDraft.status==='whole'}"`,`special-button whole ${stateDraft.status==='whole'&&!stateDraft.soloDriver?'active':''}`)}${button('solo-driver','JE LA FAIS TOUT SEUL',`data-departure="${departure.id}" aria-pressed="${!!stateDraft.soloDriver}"`,`special-button solo-driver ${stateDraft.soloDriver?'active':''}`)}</div><p class="registration-step-help">${esc(hoursSummary(stateDraft.status,departure,duration))}${stateDraft.soloDriver?'<span class="solo-driver-tag">en solo</span>':''}</p>${soloDriverNotice(event,stateDraft)}</div>`)}
-${pane(last,`<div class="registration-summary">${pilot?`<div class="registration-summary-row is-static"><span>Pilote</span><strong>${esc(pilot)}</strong></div>`:''}${summaryRow(1,'Catégorie',stateDraft.category?`${logo(stateDraft.category)} ${esc(stateDraft.category)}`:'—')}${summaryRow(2,'Voiture(s)',cars)}${summaryRow(3,'Présence',esc(hoursSummary(stateDraft.status,departure,duration))+(stateDraft.soloDriver?'<span class="solo-driver-tag">en solo</span>':''))}</div>${otherStartsField(event,departure,stateDraft)}${soloDriverNotice(event,stateDraft)}${streamField(event,departure,stateDraft)}${preferredPilotField(stateDraft,departure)}${stateDraft.id?`<div class="registration-danger-zone">${button('delete-registration',stateDraft.forOther?'Supprimer l’inscription':'Se désinscrire',`data-id="${stateDraft.id}" data-departure="${departure.id}"`,'danger-button')}</div>`:''}`)}
+${pane(1,`${communityLine(event,departure,stateDraft)}${identity}<div class="category-area"><span class="form-label">Dans quelle catégorie ${stateDraft.forOther?'ce pilote veut-il':'veux-tu'} rouler ?</span><div class="categories registration-category-list is-compact">${categoryButtons}</div></div>${stateDraft.category?`<div class="registration-category-cars">${carPreferenceChoices(stateDraft.category,stateDraft.cars,stateDraft.carAny,`Voiture(s) en ${esc(stateDraft.category)}`)}</div>`:''}`)}
+${pane(2,`<div class="registration-choices"><span class="form-label">Heures de présence (${durationLabel(eventMinutes(event))})</span><p class="availability-hint">Touche les heures où tu seras là.</p>${renderAvailabilityTimeline({departure,duration,status:stateDraft.status,interactive:true,label:'Heures de présence'})}<div class="special-availability">${button('availability','TOUTE LA COURSE',`data-departure="${departure.id}" data-value="whole" aria-pressed="${stateDraft.status==='whole'}"`,`special-button whole ${stateDraft.status==='whole'&&!stateDraft.soloDriver?'active':''}`)}${button('solo-driver','JE LA FAIS TOUT SEUL',`data-departure="${departure.id}" aria-pressed="${!!stateDraft.soloDriver}"`,`special-button solo-driver ${stateDraft.soloDriver?'active':''}`)}</div><p class="registration-step-help">${esc(hoursSummary(stateDraft.status,departure,duration))}${stateDraft.soloDriver?'<span class="solo-driver-tag">en solo</span>':''}</p>${soloDriverNotice(event,stateDraft)}</div>`)}
+${pane(last,`<div class="registration-summary">${pilot?`<div class="registration-summary-row is-static"><span>Pilote</span><strong>${esc(pilot)}</strong></div>`:''}${summaryRow(1,'Catégorie',stateDraft.category?`${logo(stateDraft.category)} ${esc(stateDraft.category)}`:'—')}${summaryRow(1,'Voiture(s)',cars)}${summaryRow(2,'Présence',esc(hoursSummary(stateDraft.status,departure,duration))+(stateDraft.soloDriver?'<span class="solo-driver-tag">en solo</span>':''))}</div>${otherStartsField(event,departure,stateDraft)}${soloDriverNotice(event,stateDraft)}${streamField(event,departure,stateDraft)}${preferredPilotField(stateDraft,departure)}${stateDraft.id?`<div class="registration-danger-zone">${button('delete-registration',stateDraft.forOther?'Supprimer l’inscription':'Se désinscrire',`data-id="${stateDraft.id}" data-departure="${departure.id}"`,'danger-button')}</div>`:''}`)}
 <div class="registration-step-nav">${step>1?button('registration-step','Retour',`data-departure="${departure.id}" data-step="${step-1}"`,'secondary-button registration-back'):''}${next}</div>
 </form>`;
 }
@@ -317,7 +316,7 @@ export function renderRegistrationWorkspace(event,departure) {
   const stateDraft=draftFor(departure);
   const addCategory=renderAddCategoryAction(event,departure,stateDraft);
   const last=lastRegistrationStep(event,departure,stateDraft),step=registrationStep(stateDraft,last);
-  const helpTopic=isGrindfest(event)?'grindfest':event.sim==='acrally'?'rally':isSolo(event)?'solo':step===last?'entry-summary':['entry-category','entry-cars','entry-hours','entry-other-starts'][step-1];
+  const helpTopic=isGrindfest(event)?'grindfest':event.sim==='acrally'?'rally':isSolo(event)?'solo':step===last?'entry-summary':['entry-category','entry-hours'][step-1];
   const when=`${esc(event.name)} · ${esc(shortDateLabel(departure.startsAt))} · ${esc(timeLabel(departure.time))}`;
   return `<div class="registration-sheet" role="dialog" aria-modal="true" aria-labelledby="registration-title-${departure.id}"><div class="registration-workspace-head"><div class="registration-workspace-title"><h2 id="registration-title-${departure.id}" tabindex="-1">${registrationTitle(event,departure,stateDraft)}</h2><p>${when}</p></div><span class="registration-workspace-actions">${helpContext(helpTopic)}${addCategory}${button('close-registration','Fermer',`data-departure="${departure.id}" aria-label="Fermer l’inscription"`,'secondary-button registration-close-button')}</span></div>${renderSteppedRegistration(event,departure,stateDraft)}</div>`;
 }
