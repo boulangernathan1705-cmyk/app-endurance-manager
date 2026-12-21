@@ -28,13 +28,8 @@ import {platformApi} from './api-platform.mjs';
 import {crewsApi, listCrewRequests} from './api-crews.mjs';
 import {OFFICIAL, eventById, actingCommunity, departureById, slotFor, can, canManageRegistration} from './api-shared.mjs';
 import {listEvents, listPilotCalendar} from './event-list.mjs';
-// « EVENT SOLO » (every community but the TDZ): no type, no SAFE access.
-const plainSoloInput = (env, community, input) => {
-  if (input?.format !== 'solo' || tdzOnly(community, isDevelopment(env))) return input;
-  const details = input.details && typeof input.details === 'object' ? {...input.details} : {};
-  delete details.type;
-  return {...input, access:'open', details};
-};
+import {plainSoloInput, checkNewEvent, insertEvent, tellManagersOfficialLookalike} from './event-create.mjs';
+import {planningApi} from './planning.mjs';
 import {combosApi, combosPlugin, combosEnabled} from './combos.mjs';
 import {pitCatalogueDownload} from './pit-catalogue.mjs';
 
@@ -46,20 +41,11 @@ import {unifiedFeedbackApi} from './event-feedback.mjs';
 import {getLmuWeeklySolo} from './lmu-sync.mjs';
 import {timeAttackApi,timeAttackAvailable} from './time-attack.mjs';
 import {notify, notificationsApi, departurePilots, eventPilots, crewPilots} from './notifications.mjs';
-import {officialCheck, officialMatch, makeOfficial} from './official-match.mjs';
+import {officialCheck, makeOfficial} from './official-match.mjs';
 import {dropEmptyCommonStart, waitingMoves, askToChooseStart} from './event-departures.mjs';
 // "Mes communautés": the communities where the player is a member (managers: all of them), with the address of
 // each site. A feature of the platform (not a community module): empty unless the player has several communities.
 // His permissions in all of them are read at once (server/access.mjs, membershipsPermissions).
-// A community made a race that looks like an official one: the platform managers get it in their bell, on any address.
-async function tellManagersOfficialLookalike(env, community, eventId, by) {
-  const row = await env.DB.prepare('SELECT * FROM events WHERE id=?').bind(eventId).first();
-  const match = await officialMatch(env, row);
-  if (!match) return;
-  const managers = administrators(env).map(user_id => ({user_id, community_id:community.id}));
-  await notify(env, managers, 'official_lookalike', row, {skip:[by], official:match.name, by:community.shortName || community.name,
-    site:{url:communityUrl(env, community), shortName:community.shortName || community.name}});
-}
 // The showcase (community of the main address, when that address is the platform's domain) is never one of them.
 function showcaseSlug(env) {
   const domain = baseDomain(env);
@@ -307,19 +293,14 @@ async function api(request, env) {
   // Crews and crew requests (server/api-crews.mjs).
   const crewAnswer = await crewsApi({path, method, request, env, actor, community});
   if (crewAnswer) return crewAnswer;
+  // The streamer's planning (server/planning.mjs).
+  const planningAnswer = await planningApi({path, method, request, env, actor, community});
+  if (planningAnswer) return planningAnswer;
   if (path === '/api/events' && method === 'POST') {
     requirePermission(actor,'create_race','Tu n’as pas l’autorisation de créer une course dans cette communauté.');
     // Allow twelve inline logos (6000 base64 characters each) plus event fields.
-    const input = plainSoloInput(env, community, await body(request, 96000));
-    if (input.format === 'solo' && !soloRacesEnabled(env, community)) fail(400, 'Les événements ne sont pas activés sur ce site.');
-    const data = validateEvent(input), eventId = id();
-    if (isGrindfest(data) && (!grindfestEnabled(community, isDevelopment(env)) || input.official === true)) fail(403, 'Gridfest est réservé aux TDZ et doit être activé dans les modules.');
-    // « Course officielle (toutes les communautés) »: the platform managers only.
-    if (input.official === true && !actor.manager) fail(403, 'Seuls les gestionnaires de la plateforme créent des courses officielles.');
-    if (input.official === true && data.sim === STREAM_SIM) fail(400, 'Un stream reste dans sa communauté.');
-    const owner = input.official === true ? OFFICIAL : community.id;
-    await dropEmptyCommonStart(env, null, data);
-    await env.DB.prepare('INSERT INTO events(id,name,duration_hours,duration_minutes,event_type,circuit,schedule_pending,driver_change_required,format,access,capacity,rounds,categories,departures,created_by,created_at,community_id,sim,details) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(eventId, data.name, data.durationHours, data.durationMinutes, data.eventType, data.circuit, data.schedulePending?1:0, data.driverChangeRequired==null?null:(data.driverChangeRequired?1:0), data.format, data.access, data.capacity, JSON.stringify(data.rounds), JSON.stringify(data.categories), JSON.stringify(data.departures), actor.user.id, now(), owner, data.sim, JSON.stringify(data.details)).run();
+    const {data, owner} = checkNewEvent(env, community, await body(request, 96000), {manager:actor.manager}), eventId = id();
+    await (await insertEvent(env, {eventId, data, owner, userId:actor.user.id})).run();
     // Looks like an official race: the platform managers are told, and decide (« Rendre officielle »).
     if (owner !== OFFICIAL) await tellManagersOfficialLookalike(env, community, eventId, actor.user.id).catch(() => {});
     return json({id:eventId}, 201);

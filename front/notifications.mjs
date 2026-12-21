@@ -43,6 +43,7 @@ function sentence(item) {
     case 'event_review': return 'L’événement est terminé ! Donne-nous ton avis.';
     case 'race_official': return 'La course est devenue officielle : toutes les communautés peuvent s’y inscrire';
     case 'official_lookalike': return `${b(item.by)} a créé une course qui ressemble à l’officielle ${b(item.official)} : vérifie-la et rends-la officielle si besoin`;
+    case 'planning_unpublished': return 'Pas encore publié : les pilotes ne le voient pas';
     case 'race_reminder': return `Rappel : ta course commence dans moins de 24 h${item.crewName ? ` avec ton équipage ${crew}` : ''}${discordChannel(item) ? ' · ouvre le salon de l’équipage sur Discord' : ''}`;
     default: return 'Du nouveau sur une de tes courses';
   }
@@ -76,6 +77,7 @@ function link(item) {
   if (item.kind === 'crew_request') return `/${item.game === 'iracing' ? 'iracing' : 'lmu'}/#equipages${item.departureId ? `=${item.departureId}` : ''}`;
   // A race of another community opens on its address.
   const site = /^https:\/\/[a-z0-9.-]+$/i.test(String(item.site?.url || '').replace(/\/$/, '')) ? String(item.site.url).replace(/\/$/, '') : '';
+  if (item.kind === 'planning_unpublished') return `${site}/${item.game === 'iracing' ? 'iracing' : 'lmu'}/#planning`;
   return `${site}/${item.game === 'iracing' ? 'iracing' : 'lmu'}/#event=${item.eventId}${['event_review','event_review_reply'].includes(item.kind)?'&view=reviews':''}`;
 }
 

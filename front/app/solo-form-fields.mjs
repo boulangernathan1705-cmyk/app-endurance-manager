@@ -1,6 +1,9 @@
 import {state,esc} from './core.mjs';
 import {streamUrl} from '../../shared/stream.mjs';
 
+// On the planning's page, what rarely changes is folded behind one line that says it.
+export const fold=(name,content)=>`<details class="plan-fold" data-plan-fold="${name}"><summary><span><strong></strong><small></small></span><em>Changer</em></summary><div class="plan-fold-body">${content}</div></details>`;
+
 // The community's event types; an event keeps its type even once removed from the list.
 export function typeField(chosen){
   if (chosen === 'Grindfest') chosen = 'Gridfest';
@@ -53,3 +56,9 @@ export function syncStream(form){
   }
   box.hidden=!on;clockState(start,on);clockState(end,on,endBefore(start.value,end.value)?'La fin du stream doit être après son début.':'');
 }
+if(typeof document!=='undefined')
+  // A picker's selects write its hidden field first (before the forms read it).
+  document.addEventListener('change',event=>{
+    const box=event.target.closest?.('[data-clock]');if(!box)return;
+    box.querySelector('input[type="hidden"]').value=`${box.querySelector('[data-clock-hour]').value}:${box.querySelector('[data-clock-minute]').value}`;
+  });

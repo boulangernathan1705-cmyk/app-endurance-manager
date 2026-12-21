@@ -33,7 +33,8 @@ export function routeFromLocation(){
   if(hash===ENTRIES_HASH)return {page:'my-entries'};
   if(hash===OLD_WEEK_HASH){history.replaceState(null,'',location.pathname+location.search+WEEK_HASH);return {page:'week',forceWeek:true};}
   if(hash===WEEK_HASH){const back=globalThis.performance?.getEntriesByType('navigation')?.[0]?.type==='back_forward';return {page:'week',restore:back?history.state?.emHome:null};}
-  if(hash==='#nouvelle-endurance')return {page:'new-endurance'};
+  // Those who create the races: #planning, a prepared event or a new endurance after « = » (plan-page.mjs).
+  if(hash==='#planning'||hash.startsWith('#planning='))return {page:'planning',target:hash.slice(10)};
   if(hash==='#time-attack')return {page:'time-attack'};
   if(hash==='#courses-solo'||hash.startsWith('#courses-solo=')){const query=new URLSearchParams(location.hash.slice(1));return {page:'lmu-solo',tab:query.get('courses-solo')?.toLowerCase()||'',target:query.get('detail')||''};}
   if(hash.startsWith('#discussion=')){let target='';try{target=decodeURIComponent(location.hash.slice(12));}catch{}return {page:'topic-discussion',target};}
@@ -53,6 +54,7 @@ function addressFor(detail){
   if(detail.page==='lmu-solo')return `${here}#courses-solo${state.lmuSoloTab==='championships'?'=championnats':state.lmuSoloTarget?'=daily':''}${state.lmuSoloTarget?'&detail='+encodeURIComponent(state.lmuSoloTarget):''}`;
   if(detail.page==='topic-discussion')return here+'#discussion='+encodeURIComponent(state.topicDiscussion||'');
   if(detail.page==='reviews')return `${here}#avis`;
+  if(detail.page==='planning')return `${here}#planning`;
   if(detail.page==='crews')return `${here}#equipages${state.crewsFocus?`=${state.crewsFocus}`:''}`;
   if(detail.page==='home')return detail.list==='solo'?EVENTS_PATH+location.search:onEvents()?`/${activeGame}/${location.search}`:here;
   return null; // Event form: keep the current address.
@@ -80,16 +82,13 @@ export async function applyRoute(route,message=''){
       state.drafts={};state.pendingCrewJoin=null;state.registrationOpen.clear();
       views.renderEvent(message);
       if(departure||route.view)await views.focusEventTarget?.(event,departure,route);
-      // « Je streame une course publique » chosen on another address: his entry opens here, the stream ticked.
-      let pending=null;try{pending=JSON.parse(sessionStorage.getItem('em-stream-entry')||'null');}catch{}
-      if(pending?.eventId===event.id){try{sessionStorage.removeItem('em-stream-entry');}catch{}document.dispatchEvent(new CustomEvent('endurance:stream-entry',{detail:pending}));}
       return;
     }
     history.replaceState(null,'',location.pathname+location.search);
     await ensureTimeAttackFresh();views.renderHome(message||'Cette course n’est plus disponible.');
     return;
   }
-  if(route.page==='new-endurance'&&state.access==='member'&&can('create_race')){history.replaceState(null,'',`/${activeGame}/${location.search}${WEEK_HASH}`);state.listFormat='endurance';await views.renderEventForm();return;}
+  if(route.page==='planning'&&state.access==='member'&&can('create_race')){await (await import('./plan-sheets.mjs')).openPlanningRoute(route.target);return;}
   if(route.page==='time-attack'){if(state.timeAttackPreview){views.renderTimeAttack();return;}views.renderHome(message);return;}
   if(route.page==='lmu-solo'&&state.access==='member'&&activeGame==='lmu'&&(state.lmuWeeklySolo===true||state.manager===true)){await views.renderLmuWeeklySolo({tab:route.tab==='championnats'?'championships':'weekly',target:route.target});return;}
   if(route.page==='my-entries'){views.renderMyEntries();return;}

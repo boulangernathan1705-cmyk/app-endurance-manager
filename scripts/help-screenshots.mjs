@@ -100,21 +100,21 @@ async function openRace(page, name, list = '') {
   await wait(600);
   await shot(page.locator('.native-my-entry-card').first(), 'my-entries');
 
-  await page.goto(`${BASE}/lmu/`, {waitUntil:'networkidle'});
-  await page.locator('[data-action="create"]').click();
+  await page.goto(`${BASE}/lmu/#planning`, {waitUntil:'networkidle'});
+  await page.locator('[data-plan-new]').last().click();
+  await page.locator('[data-plan-kind="endurance"]').click();
+  await page.locator('[data-plan-kind="lmu"]').click();
   const form = page.locator('.form-sheet').first();
-  await form.waitFor();
+  await page.locator('form[data-kind="event"]').waitFor();
   await wait(300);
   await shot(form, 'admin-create-endurance');
-  await page.keyboard.press('Escape');
+  await page.locator('[data-action="close-form"]').click();
 
-  await page.goto(`${BASE}/lmu/#solo`, {waitUntil:'networkidle'});
-  await page.locator('[data-action="create"]').click();
-  const solo = page.locator('.form-sheet').first();
-  await solo.waitFor();
-  await solo.locator('input').first().fill('Sprint du mardi');
+  await page.locator('[data-plan-new]').last().click();
+  await page.locator('[data-plan-kind="event"]').first().click();
+  await page.locator('[name="roundCircuit"]').selectOption('spa');
   await wait(300);
-  await shot(solo, 'admin-create-event');
+  await shot(page.locator('.form-sheet').first(), 'admin-create-event');
 
   await page.goto(`${BASE}/members.html`, {waitUntil:'networkidle'});
   await page.locator('.admin-nav', {hasText:'Modules'}).click();

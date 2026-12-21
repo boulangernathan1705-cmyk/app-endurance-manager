@@ -10,6 +10,10 @@ test('member navigation is shared across simulators and excludes legacy sections
   assert.equal(items.at(-1).href,'/simhub.html');
  }
 });
+test('« Planning » is only for those who create the races',()=>{
+ const items=mainNavigation({access:'member',permissions:['create_race']},'lmu'),planning=items.find(item=>item.label==='Planning');
+ assert.equal(planning.href,'/lmu/#planning');
+});
 test('optional sections follow access and module permissions',()=>{
  assert.deepEqual(mainNavigation({access:'anonymous'}),[]);
  assert.deepEqual(mainNavigation({access:'member',permissions:[]}).map(item=>item.label),['Calendrier','Mes inscriptions']);

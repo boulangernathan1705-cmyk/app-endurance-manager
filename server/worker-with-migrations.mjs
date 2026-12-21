@@ -21,6 +21,7 @@ import {isDevelopment,devRobots,markDevelopmentResponse,withoutProductionCookies
 import {isCommunityPage, freshPageRequest, withCommunityLook} from './community-look.mjs';
 import {cleanCrewRequestCards} from './crew-request-discord.mjs';
 import {retryGridfestPasswords} from './gridfest-discord.mjs';
+import {publishDue, purgeDrafts, remindUnpublished} from './planning.mjs';
 // The team's live room of the mur des stands (Durable Object, binding LIVE in the wrangler files).
 export {LiveRoom} from './live.mjs';
 
@@ -254,6 +255,8 @@ export default {
     const at = new Date(controller?.scheduledTime || Date.now());
     const job = scheduledJob(at.getUTCMinutes());
     const run = (label, task) => ctx.waitUntil(task().catch(error => console.error(label, error instanceof Error ? error.message : 'unknown')));
+    // The planning's events go online at the minute chosen (one indexed read when nothing is due).
+    run('Planning publication failed', () => publishDue(env, at.getTime()));
     if (!job) return;
     // About every 5 minutes: crew vocals and race reminders.
     if (job === 'crews') {
@@ -283,6 +286,8 @@ export default {
     run('Scheduled cleanup failed', () => cleanup(env));
     // Notifications of the bell older than 30 days.
     run('Notifications cleanup failed', () => purgeNotifications(env));
+    run('Planning reminder failed', () => remindUnpublished(env, at.getTime()));
+    run('Planning cleanup failed', () => purgeDrafts(env, at.getTime()));
     run('Event review solicitations failed', () => solicitEventReviews(env, at.getTime()));
     run('Unified feedback expiry failed', () => purgeUnifiedFeedback(env, at.getTime()));
     run('Event review expiry failed', () => purgeEventDiscussions(env, at.getTime()));

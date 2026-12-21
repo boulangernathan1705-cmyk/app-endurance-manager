@@ -2,7 +2,7 @@
 // Identité Solo (refonte du 21/12) : lignes de course, règles en tableau, fiches avec bandeau coupé en biais.
 
 import {app, state, activeGame, api, esc, badge, circuitLabel, circuitVisual, notifyRender} from './core.mjs';
-import {enduranceArtworkClass, enduranceArtwork, endurancePanoramaClass, endurancePreviewClass} from '../endurance-card.mjs';
+import {enduranceArtworkClass, enduranceArtwork, endurancePanoramaClass} from '../endurance-card.mjs';
 import {RACE_WEATHERS, RACE_SKIES} from '../../shared/catalog.mjs';
 import {RACE_INFO_ICONS} from './race-info.mjs';
 import {eventHref} from '../event-links.mjs';
@@ -10,6 +10,7 @@ import {eventHref} from '../event-links.mjs';
 import {raceTopic,roundTopic} from '../../shared/feedback-topics.mjs';
 import {roundStartsFromRules, LMU_ROUND_OPENS_MINUTES} from '../../shared/lmu-schedule.mjs';
 import {topicReviewMarkup,mountTopicReviews} from './event-review.mjs';
+import {calCard, rankStyle, RANK_LABEL, RANK_TOKEN} from './race-card.mjs';
 
 const DAY_MS = 86_400_000;
 const dayFmt = new Intl.DateTimeFormat('fr-FR', {day:'numeric', month:'short', timeZone:'Europe/Paris'});
@@ -91,7 +92,7 @@ function pickDefaultWeek(weeks) {
     || pool.at(-1).weekStart;
 }
 
-function trackTitle(item) {
+export function trackTitle(item) {
   if (item?.circuit) {
     const label = circuitLabel(item.circuit, 'lmu');
     if (label && label !== item.circuit && label !== 'Circuit à préciser') return label;
@@ -128,7 +129,7 @@ function translateRequirement(raw, fallback = '') {
     .replace(/\bOpen\s+Entry\b/gi, 'Entrée libre');
 }
 
-function rankFromRequirement(raw, fallback = 'silver') {
+export function rankFromRequirement(raw, fallback = 'silver') {
   const s = String(raw || '').toLowerCase();
   if (/bronze|\bsr\s*b/.test(s)) return 'bronze';
   if (/silver|\bsr\s*s/.test(s)) return 'silver';
@@ -205,7 +206,7 @@ function translateCadence(raw, every) {
   return s.replace(/^(?:starts\s+)?every\s+/i, 'Toutes les ').replace(/Toutes les\s*/i, 'Toutes les ').replace(/(\d+)\s*(min|m|h)\b/gi, (_, n, unit) => n + (unit.toLowerCase() === 'h' ? ' h' : ' min'));
 }
 
-function translateRaceName(raw) {
+export function translateRaceName(raw) {
   return String(raw || '')
     .replace(/\bFixed\b/g, 'Fixe')
     .replace(/\bWEC Weekly\b/gi, 'WEC Hebdo')
@@ -277,15 +278,12 @@ function weeklyScheduleRows(race, weekStart) {
 
 
 
-const RANK_TOKEN = {bronze:'var(--em-rank-bronze)', silver:'var(--em-rank-silver)', gold:'var(--em-rank-gold)', platinum:'var(--em-rank-platinum)', weekly:'var(--em-accent)'};
-const RANK_LABEL = {bronze:'SR Bronze', silver:'SR Argent', gold:'SR Or', platinum:'SR Platine'};
 const LEVELS = [['bronze','Débutant'], ['silver','Intermédiaire'], ['gold','Avancé']];
 const empty = text => `<p class="lmu-solo-empty">${esc(text)}</p>`;
 const countLabel = (n, singular, plural) => `${n} ${n === 1 ? singular : plural}`;
 const duration = item => formatDuration(item?.durationMinutes);
 const textValue = value => String(value ?? '').trim();
 const photo = item => `<span class="solo-art">${enduranceArtwork(item, 'lmu')}</span>`;
-const rankStyle = rank => `style="--solo-rank:${RANK_TOKEN[rank] || RANK_TOKEN.weekly}"`;
 const categories = list => Array.isArray(list) && list.length
   ? `<span class="solo-categories" aria-label="${esc(list.join(', '))}">${list.map(c => badge(c,'lmu',{compact:true})).join('')}</span>` : '';
 const weather = item => {
@@ -331,20 +329,6 @@ function cadence(race, group, weekStart, hebdo) {
   }
   const text = dailyCadence(race,group), every = text.match(/^Toutes les (.+)$/);
   return every ? {label:'Départ toutes les', value:every[1]} : text ? {label:'Départs', value:text} : {label:'Fréquence non renseignée', value:'—'};
-}
-// Race and championship cards use the calendar card (Nathan 21/12): photo cut on a diagonal, LMU identity,
-// length or round in the pill, rules on one line; the outline takes the colour of the SR needed to race.
-function calCard({item, attrs, rank, kind, extra = '', sr, pill, name, track, list, meta, when, after = ''}) {
-  const cats = (list || []).map(c => badge(c,'lmu',{compact:true})).join('');
-  return `<button type="button" class="week-block calendar-universal-card is-endurance is-lmu solo-card${extra}${endurancePreviewClass(item || {},'lmu')}" ${rankStyle(rank)} ${attrs}>
-    ${enduranceArtwork(item || {},'lmu')}
-    <span class="week-block-body">
-      <span class="calendar-card-top"><span class="calendar-card-identity"><span class="calendar-card-type"><span class="endurance-card-identity"><b>LMU</b> <span>${esc(kind)}</span></span></span>${sr ? `<span class="solo-card-sr">${esc(sr)}</span>` : ''}</span><b class="endurance-card-duration endurance-card-duration-pill">${esc(pill)}</b></span>
-      <span class="calendar-card-main"><span class="week-block-title"><span class="week-block-name">${esc(name)}</span><span class="week-block-circuit">${esc(track)}</span></span>
-      ${cats ? `<span class="calendar-card-detail"><span class="calendar-card-categories">${cats}</span></span>` : ''}${meta.length ? `<span class="calendar-list-meta solo-card-facts">${meta.map(t => `<span>${esc(t)}</span>`).join('')}</span>` : ''}</span>
-      <span class="week-endurance-schedule"><span class="week-block-plan solo-card-cadence">${when}</span></span>
-      ${after ? `<span class="week-block-facts"><span class="calendar-card-count solo-card-next">${after}</span></span>` : ''}
-    </span></button>`;
 }
 const whenMarkup = (label, value, sub = '') => `<small>${esc(label)}</small><b>${esc(value)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}`;
 function raceCard(race, key, group, weekStart, rank, common = []) {
@@ -466,7 +450,7 @@ const ROUND_WORD = {current:'en cours', next:'prochaine', past:'terminée'};
 function champAttrs(entry,round) { return `data-lmu-open-champ="${esc(entry.id)}"${round ? ` data-lmu-round="${esc(round.key)}"` : ''}`; }
 const SHORT_TRACK = {le:'Le Mans', road:'Road Atlanta', cota:'COTA', paul:'Paul Ricard', watkins:'Watkins Glen', long:'Long Beach', laguna:'Laguna Seca', bahrain:'Bahrain', barcelona:'Barcelona', daytona:'Daytona', fuji:'Fuji', imola:'Imola', indianapolis:'Indianapolis', interlagos:'Interlagos', lusail:'Lusail', monza:'Monza', portimao:'Portimão', sebring:'Sebring', silverstone:'Silverstone', spa:'Spa'};
 // Short name for the round cells, keeping the layout: « Watkins Glen (Short) », « Spa (Endurance) ».
-const shortTrack = r => {
+export const shortTrack = r => {
   const k = String(r?.circuit || '').split('-')[0], title = trackTitle(r);
   if (!SHORT_TRACK[k] || circuitLabel(r.circuit,'lmu') === 'Circuit à préciser') return title;
   const layout = title.match(/\s(\([^)]*\))$/)?.[1];
@@ -518,7 +502,7 @@ function renderChampionships(season) {
 const longDayFmt = new Intl.DateTimeFormat('fr-FR',{weekday:'long',timeZone:'Europe/Paris'});
 const longDateNoYear = new Intl.DateTimeFormat('fr-FR',{day:'numeric',month:'long',timeZone:'Europe/Paris'});
 const shortDayFmt = new Intl.DateTimeFormat('fr-FR',{weekday:'short',timeZone:'Europe/Paris'});
-function roundStarts(series, round, solo) {
+export function championshipStarts(series, round, solo) {
   if (!solo) return (round.starts || []).filter(Number.isFinite);
   const rules = Array.isArray(series.scheduleRules) && series.scheduleRules.length ? series.scheduleRules : parseFallbackScheduleRules(series.scheduleRaw);
   return roundStartsFromRules(rules,round.weekStart,series.opensMinutes);
@@ -548,7 +532,7 @@ function champDetail(entry, season, selectedKey) {
   const status = round ? roundState(round,kind,st) : '';
   const label = round ? `Manche ${round.number}/${rounds.length}${status === 'current' ? ' en cours' : status === 'past' ? ' terminée' : status === 'next' ? ' · prochaine' : ''}` : 'Aucune manche annoncée';
   const {practice,quali} = sessionMinutes(series);
-  const starts = round ? roundStarts(series,round,solo) : [];
+  const starts = round ? championshipStarts(series,round,solo) : [];
   const chip = (icon, value, tip) => `<span class="race-info-chip" data-tip="${esc(tip)}" aria-label="${esc(tip)}">${icon ? RACE_INFO_ICONS[icon] : ''}<b>${esc(value)}</b></span>`;
   const text = (name, value) => value ? `<span class="race-info-chip solo-text-chip"><span>${esc(name)}</span><b>${esc(value)}</b></span>` : '';
   const short = id => { const fact = raceFacts.find(([key]) => key === id); const v = fact?.[2](id === 'tyres' || id === 'fuel' ? item : series); return v ? cap((SHORT_RULES[id] || (x => x))(v)) : ''; };

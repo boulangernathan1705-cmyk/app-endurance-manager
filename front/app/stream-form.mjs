@@ -1,38 +1,52 @@
 // A stream is a free-form community event. The native card also serves as its live preview.
 import {formSheet} from './event-form-shell.mjs';
 import {parisToday} from './event-departure-fields.mjs';
-import {state,esc,api,notifyRender,foreignSite} from './core.mjs';
-import {refreshAfterSave} from './refresh.mjs';
+import {state,esc,notifyRender} from './core.mjs';
+import {fold} from './solo-form-fields.mjs';
+import {lastLike,saveEvent} from './plan-data.mjs';
+import {longDay} from './plan-page.mjs';
+import {planActions,planError} from './plan-sheets.mjs';
 import {streamEventCard} from './home-view.mjs';
 import {streamDetails,isStream,isStreamLogo,STREAM_LOGO_MAX_LENGTH,STREAM_LOGO_MAX_FILE_SIZE} from '../../shared/stream.mjs';
 
 const STEPS=['Le stream','Le rendez-vous','Aperçu'],LAST=STEPS.length;
 
-export function renderStreamForm(event=null){
-  state.editingEvent=event?structuredClone(event):null;
-  const details=streamDetails(event),departure=event?.departures?.[0]||{};
-  const lastUrl=details.streamUrl||(event?'':state.events.filter(item=>isStream(item)&&item.createdByMe&&!foreignSite(item)).map(item=>streamDetails(item).streamUrl).find(Boolean)||state.communityStreamUrl||'');
-  const body=formSheet(event,event?'Modifier le stream':'Annoncer un stream','create-event');
-  // Same window as every creation (Nathan 2026-11-01): one step at a time, Retour / Continuer, the card's preview to finish.
-  const first=event?LAST:1,step=(n,content)=>`<section class="creation-card stream-form-step" data-stream-step-pane="${n}" ${n===first?'':'hidden'}>${content}</section>`;
-  body.innerHTML=`<form class="form-panel event-creation stream-event-form" data-kind="stream-event" data-step="${first}">
-    <div class="registration-progress" aria-hidden="true" data-stream-progress>${STEPS.map((_,index)=>`<span class="${index<first?'done':''}"></span>`).join('')}</div>
-    <p class="registration-step-label" data-stream-step-label>Étape ${first} sur ${LAST} · ${STEPS[first-1]}</p>
-    ${step(1,`<label class="form-label">Titre<input name="eventName" maxlength="100" value="${esc(event?.name||'')}" placeholder="Le programme de ta soirée" required></label>
-    <label class="form-label">Nom du streamer <small>(facultatif)</small><input name="streamerName" maxlength="60" value="${esc(details.streamerName || (event?'':state.user?.name || ''))}" placeholder="Ton pseudo"></label>
-    <label class="form-label">Lien du stream <small>(facultatif)</small><input name="streamUrl" maxlength="200" value="${esc(lastUrl)}" placeholder="Twitch, YouTube ou Kick"></label>
+// Prepared in the planning: one page, what rarely changes folded. A published stream changes step by step.
+export function renderStreamForm(event=null,{date=''}={}){
+  const page=!event||Boolean(event.draft);
+  const last=event?null:lastLike('','stream'),details=event?streamDetails(event):{...streamDetails({details:last?.details}),streamTime:last?.details.streamTime||'20:00',streamEnd:last?last.details.streamEnd||'':'23:30',isRace:false,raceTime:'',activity:''};
+  const departure=event?.departures?.[0]||{date},streamer=details.streamerName||(event?'':state.user?.name||''),url=details.streamUrl||(event?'':state.communityStreamUrl||'');
+  const title=`<label class="form-label">Titre<input name="eventName" maxlength="100" value="${esc(event?.name||'')}" placeholder="Le programme de ta soirée" required></label>`;
+  const identity=`<label class="form-label">Nom du streamer <small>(facultatif)</small><input name="streamerName" maxlength="60" value="${esc(streamer)}" placeholder="Ton pseudo"></label>
+    <label class="form-label">Lien du stream <small>(facultatif)</small><input name="streamUrl" maxlength="200" value="${esc(url)}" placeholder="Twitch, YouTube ou Kick"></label>
     <div class="stream-logo-upload"><div class="stream-logo-preview" data-stream-logo-preview></div><div><strong>Ton logo, ton identité</strong><p class="creation-help">Importe le visuel de ton choix. Il conserve ses proportions.</p><label class="secondary-button stream-logo-pick">Importer un logo<input type="file" name="streamLogoFile" accept="image/png,image/jpeg,image/webp" data-stream-logo-file></label><button type="button" class="link-button" data-stream-logo-remove>Retirer</button><small>PNG, JPG ou WebP · 5 Mo max</small></div></div>
-    <input type="hidden" name="logoUrl" value="${esc(details.logoUrl)}"><p class="stream-logo-status" data-stream-logo-status role="status"></p>`)}
-    ${step(2,`<div class="solo-form-row"><label class="form-label">Jour<input name="streamDate" type="date" value="${esc(departure.date||'')}" ${event?'':`min="${parisToday()}"`} required></label><label class="form-label">Début du stream<input name="streamTime" type="time" value="${esc(details.streamTime)}"></label><label class="form-label">Fin <small>(facultatif)</small><input name="streamEnd" type="time" value="${esc(details.streamEnd)}"></label></div>
+    <input type="hidden" name="logoUrl" value="${esc(details.logoUrl)}"><p class="stream-logo-status" data-stream-logo-status role="status"></p>`;
+  const when=`<div class="solo-form-row"><label class="form-label">Jour<input name="streamDate" type="date" value="${esc(departure.date||'')}" ${event?'':`min="${parisToday()}"`} required data-date-picker></label><label class="form-label">Début du stream<input name="streamTime" type="time" value="${esc(details.streamTime)}"></label><label class="form-label">Fin <small>(facultatif)</small><input name="streamEnd" type="time" value="${esc(details.streamEnd)}"></label></div>
     <p class="creation-help" data-stream-duplicate hidden></p>
     <label class="sim-option stream-race-toggle" ${details.isRace?'':'hidden'}><input type="checkbox" name="streamRace" ${details.isRace?'checked':''}><span>🏁 Je diffuse une course</span></label>
-    <div class="stream-race" ${details.isRace?'':'hidden'}><label class="form-label">Départ de la course<input name="raceTime" type="time" value="${esc(details.raceTime)}"></label><p class="creation-help">Une endurance ? Pas besoin d’annoncer : inscris-toi et coche « 📺 Je streame ce départ ».</p></div>
-    <p class="creation-help">Heures de Paris : indique l’heure du stream ou, pour une course, celle du départ.</p>
-    <label class="form-label">Simulateur, jeu ou activité <small>(facultatif)</small><input name="activity" maxlength="100" value="${esc(details.activity)}" placeholder="Ex. Automobilista 2, rallye, discussion…"><small>Écris ce que tu veux, sans liste imposée.</small></label>
-    <label class="form-label">Description <small>(facultatif)</small><textarea name="description" maxlength="1200" rows="4" placeholder="Présente ton programme, l’ambiance ou les infos à partager…">${esc(details.description)}</textarea></label>`)}
+    <div class="stream-race" ${details.isRace?'':'hidden'}><label class="form-label">Départ de la course<input name="raceTime" type="time" value="${esc(details.raceTime)}"></label></div>`;
+  const about=`<label class="form-label">Jeu ou activité <small>(facultatif)</small><input name="activity" maxlength="100" value="${esc(details.activity)}" placeholder="Ex. Automobilista 2, rallye, discussion…"></label>
+    <label class="form-label">Description <small>(facultatif)</small><textarea name="description" maxlength="1200" rows="4" placeholder="Présente ton programme, l’ambiance ou les infos à partager…">${esc(details.description)}</textarea></label>`;
+  const body=formSheet(page?null:event,page?`Stream · ${longDay(departure.date)}`:'Modifier le stream',page?'planning':'create-event');
+  state.editingEvent=event?structuredClone(event):null;
+  if(page)body.innerHTML=`<form class="form-panel event-creation stream-event-form plan-sheet plan-event" data-kind="stream-event" data-step="${LAST}" novalidate><p class="plan-error" role="alert" data-plan-error hidden></p>
+    <div class="stream-form-preview" data-stream-card-preview inert></div>${title}${when}
+    <div class="plan-folds">${fold('about',about)}${fold('identity',identity)}</div>${planActions(event)}</form>`;
+  else{
+    const step=(n,content)=>`<section class="creation-card stream-form-step" data-stream-step-pane="${n}" ${n===LAST?'':'hidden'}>${content}</section>`;
+    body.innerHTML=`<form class="form-panel event-creation stream-event-form" data-kind="stream-event" data-step="${LAST}">
+    <div class="registration-progress" aria-hidden="true" data-stream-progress>${STEPS.map(()=>'<span class="done"></span>').join('')}</div>
+    <p class="registration-step-label" data-stream-step-label>Étape ${LAST} sur ${LAST} · ${STEPS[LAST-1]}</p>
+    ${step(1,title+identity)}${step(2,`${when}<p class="creation-help">Heures de Paris : indique l’heure du stream ou, pour une course, celle du départ.</p>${about}`)}
     ${step(3,`<p class="creation-help">Voici ta carte sur le site. Reviens en arrière pour changer quelque chose.</p><div class="stream-form-preview" data-stream-card-preview></div>`)}
-    <div class="creation-actions registration-step-nav"><button type="button" class="secondary-button registration-back" data-stream-step="back" ${first>1?'':'hidden'}>Retour</button><button type="button" class="primary-button registration-next" data-stream-step="next" ${first<LAST?'':'hidden'}>Continuer</button><button type="submit" class="primary-button registration-next stream-button" data-stream-submit ${first===LAST?'':'hidden'}>${event?'ENREGISTRER':'ANNONCER LE STREAM'}</button></div></form>`;
-  updatePreview(body.querySelector('form'));
+    <div class="creation-actions registration-step-nav"><button type="button" class="secondary-button registration-back" data-stream-step="back">Retour</button><button type="button" class="primary-button registration-next" data-stream-step="next" hidden>Continuer</button><button type="submit" class="primary-button registration-next stream-button" data-stream-submit>ENREGISTRER</button></div></form>`;
+  }
+  const form=body.querySelector('form');
+  if(page){
+    const say=(name,text,small)=>{const box=form.querySelector(`[data-plan-fold="${name}"] summary`);box.querySelector('strong').textContent=text;box.querySelector('small').textContent=small;};
+    say('about','Jeu, description','Facultatif');say('identity',streamer||'Nom du streamer','Nom, lien, logo');
+  }
+  updatePreview(form);
   notifyRender();
 }
 export function streamFormData(form){
@@ -129,8 +143,10 @@ export async function submitStreamEvent(form){
   if(form.dataset.logoBusy)return;
   // Enter in a field of an earlier step goes on to the next step.
   if(Number(form.dataset.step)<LAST){goToStep(form,'next');return;}
-  if(!checkTimes(form)){form.elements.streamTime.reportValidity();return;}
-  const editing=state.editingEvent,result=await api(editing?`/api/races/${editing.id}`:'/api/races',editing?'PATCH':'POST',{...streamFormData(form),version:editing?.version});
-  if(editing){state.currentEventId=editing.id;state.page='event';}else{state.page='home';state.currentEventId=null;}
-  await refreshAfterSave(editing?'Stream modifié.':'Stream annoncé.',result.id);
+  if(!checkTimes(form)){if(form.classList.contains('plan-sheet'))planError(form,form.elements.streamTime.validationMessage);else form.elements.streamTime.reportValidity();return;}
+  if(!form.classList.contains('plan-sheet'))return saveEvent(streamFormData(form),'Stream modifié.');
+  planError(form,'');
+  if(!form.elements.eventName.value.trim())return planError(form,'Donne un titre à ton stream.');
+  if(!form.elements.streamDate.value)return planError(form,'Choisis le jour du stream.');
+  try{await saveEvent(streamFormData(form),'Stream modifié.');}catch(error){planError(form,error.message);}
 }

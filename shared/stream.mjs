@@ -25,6 +25,7 @@ export const isStream = event => event?.sim === STREAM_SIM;
 // « Je streame une course publique » (Nathan 2026-12-21): a Daily or a championship round of LMU has no entry on the site;
 // its stream becomes the case where the community's pilots enter to race with the streamer. details.join says which race.
 export const STREAM_JOIN_KINDS = ['daily', 'championship'];
+export const STREAM_JOIN_RANKS = ['bronze', 'silver', 'gold', 'platinum'];
 const parseDetails = details => { if (typeof details !== 'string') return details || {}; try { return JSON.parse(details) || {}; } catch { return {}; } };
 export const streamJoin = event => {
   const join = isStream(event) ? parseDetails(event.details).join : null;

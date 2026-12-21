@@ -219,7 +219,6 @@ html[data-game] .page-head > .page-title {
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
 }
 html[data-game] .page-head .event-filter { margin: 0 !important; }
-html[data-game] .page-head .home-create-event { margin: 0 0 0 auto; }
 
 /* ---------- Cartes de course ---------- */
 

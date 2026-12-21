@@ -193,7 +193,8 @@ function modulesMarkup(settings, setup) {
   const toggle = (key, label, locked = false) => `<label class="admin-switch"><input type="checkbox" role="switch" data-module="${key}" aria-label="${label}" ${states[key] ? 'checked' : ''} ${locked ? 'disabled' : ''}><i aria-hidden="true"></i></label>`;
   const tdz = settings.modules.eventTdzAvailable === true;
   const items = [
-    {key:'iracingImport', name:'Endurances iRacing officielles', sub:'Importées toutes seules dans ton calendrier.', tip:tdz ? 'Les séries en équipe et les événements spéciaux d’iRacing arrivent seuls, avec leurs horaires.' : 'Les séries en équipe et les événements spéciaux d’iRacing arrivent seuls, avec leurs horaires. Avec EVENT SOLO activé, les endurances solo apparaissent aussi dans son calendrier.'},
+    {key:'iracingImport', name:'Endurances iRacing officielles', sub:'Importées toutes seules dans ton calendrier.', tip:tdz ? 'Les séries en équipe et les événements spéciaux d’iRacing arrivent seuls, avec leurs horaires.' : 'Les séries en équipe et les événements spéciaux d’iRacing arrivent seuls, avec leurs horaires. Avec EVENT SOLO activé, les endurances solo apparaissent aussi dans son calendrier.',
+      settings:'<div class="settings-actions"><button type="button" class="secondary-button" data-iracing-import>Mettre à jour maintenant</button><span class="settings-status" aria-live="polite"></span></div>'},
     {key:'lmuWeeklySolo', name:'Courses Solo LMU', sub:'Onglet dédié sur LMU : courses de la semaine (Daily / Hebdo) et championnats de la saison complète.', tip:'Active l’onglet d’information « Courses Solo » sur Le Mans Ultimate (en lecture seule, sans inscription ni encart dans le calendrier). Désactivé par défaut.'},
     tdz ? {key:'soloRaces', name:'EVENT TDZ', sub:'Un calendrier d’events : places limitées, liste d’attente, OPEN ou SAFE.', tip:'Les events de toutes les simus. L’accès OPEN ou SAFE se donne par rôle, dans « Rôles ».',
       settings:`<form class="settings-safe-guide" data-safe-guide><label>Salon Discord « Comment devenir SAFE » ${tip('Lien du salon où les pilotes apprennent à passer SAFE. Il s’affiche aux pilotes qui n’ont que l’accès OPEN.')}<input name="url" type="url" maxlength="200" placeholder="https://discord.com/channels/…" value="${esc(settings.modules.safeGuideUrl || '')}"></label>
@@ -479,6 +480,19 @@ app.addEventListener('click', async event => {
   }
   const modulesRefresh = event.target.closest('[data-modules-refresh]');
   if (modulesRefresh) { const discord = modulesRefresh.dataset.modulesRefresh === 'discord'; await reload(discord ? 'discord' : 'modules', {module:discord ? '' : modulesRefresh.dataset.modulesRefresh}); return; }
+  // The official iRacing calendars at once (they also come by themselves).
+  const iracingImport = event.target.closest('[data-iracing-import]');
+  if (iracingImport) {
+    const status = iracingImport.parentElement.querySelector('.settings-status'), several = count => count > 1 ? 's' : '';
+    iracingImport.disabled = true; status.textContent = 'Mise à jour…';
+    try {
+      const {created, completed, repaired, updated, disabled, partial} = await api('/api/admin/iracing-import', 'POST', {});
+      const parts = [created && `${created} course${several(created)} ajoutée${several(created)}`, updated && `${updated} course${several(updated)} mise${several(updated)} à jour`, completed && `${completed} horaire${several(completed)} complété${several(completed)}`, repaired && `${repaired} circuit${several(repaired)} complété${several(repaired)}`].filter(Boolean);
+      status.textContent = disabled ? 'La synchronisation iRacing est désactivée.' : `${partial ? 'Mis à jour en partie' : parts.length ? '✓ Mis à jour' : '✓ Déjà à jour'}${parts.length ? ` : ${parts.join(', ')}` : ''}.`;
+    } catch (error) { status.textContent = error.message; }
+    iracingImport.disabled = false;
+    return;
+  }
   const moduleOpen = event.target.closest('[data-module-open]');
   if (moduleOpen) { openModuleSettings(moduleOpen.dataset.moduleOpen, moduleOpen.getAttribute('aria-expanded') !== 'true'); return; }
   const refresh = event.target.closest('[data-members-refresh]');

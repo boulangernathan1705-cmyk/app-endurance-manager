@@ -1,5 +1,5 @@
 import {isGrindfest, streamersOf, normalizeStreamers, gridfestPasswordValid} from '../shared/grindfest.mjs';
-import {STREAM_SIM, STREAM_RACE_SIMS, STREAM_JOIN_KINDS, streamUrl, streamRaceSim, isStreamLogo} from '../shared/stream.mjs';
+import {STREAM_SIM, STREAM_RACE_SIMS, STREAM_JOIN_KINDS, STREAM_JOIN_RANKS, streamUrl, streamRaceSim, isStreamLogo} from '../shared/stream.mjs';
 import {catalogForGame, gameForEvent, CATEGORIES, EVENT_TYPE_IDS as EVENT_TYPES, CIRCUIT_IDS as CIRCUITS, CARS, SIM_IDS, eventCatalog, simForEvent, isRandomCircuit, TDZ_EVENT_TYPES, normalizeTdzEventType, isTrainingType, TRACK_LIMITS, RACE_WEATHERS, RACE_SKIES, WEATHER_SLOTS} from '../shared/catalog.mjs';
 const LEGACY_CAR_ALIASES = new Map([
   ['BMW M Hybrid V8 Evo (2026)','BMW M Hybrid V8'],['Cadillac V-Series.R Evo (2026)','Cadillac V-Series.R'],['Peugeot 9X8 2023','Peugeot 9X8'],['Peugeot 9X8 2024','Peugeot 9X8'],['Toyota TR010 Hybrid (2026)','Toyota GR010 Hybrid'],['Ginetta G61-LT-P3 Evo','Ginetta G61-LT-P3'],['Ferrari 488 GTE Evo','Ferrari 488 GTE'],['Aston Martin Vantage AMR LMGT3 Evo','Aston Martin Vantage AMR LMGT3'],['BMW M4 LMGT3 Evo','BMW M4 LMGT3'],['Ferrari 296 LMGT3 Evo','Ferrari 296 LMGT3'],['Ford Mustang LMGT3 Evo','Ford Mustang LMGT3'],['Lamborghini Huracán LMGT3 Evo 2','Lamborghini Huracán LMGT3'],['McLaren 720S LMGT3 Evo','McLaren 720S LMGT3'],['Porsche 911 LMGT3 R (992)','Porsche 911 GT3 R LMGT3'],['Porsche 911 LMGT3 R (992) 2026','Porsche 911 GT3 R LMGT3']
@@ -293,10 +293,13 @@ function validateStream(input) {
   if (raw.join != null) {
     if (typeof raw.join !== 'object' || !STREAM_JOIN_KINDS.includes(raw.join.kind)) fail(400, 'Course du stream invalide.');
     details.join = {kind:raw.join.kind};
-    for (const [key, max, label] of [['label',100,'Course'],['circuit',60,'Circuit'],['category',60,'Catégorie']]) {
+    for (const [key, max, label] of [['label',100,'Course'],['race',100,'Course'],['circuit',60,'Circuit'],['category',60,'Catégorie']]) {
       if (raw.join[key] != null && raw.join[key] !== '') details.join[key] = text(raw.join[key], max, label);
     }
     if (!details.join.label) fail(400, 'Choisis la course du stream.');
+    // Its photo and the colour of its SR on the calendar.
+    if (raw.join.circuitId && CIRCUITS.includes(raw.join.circuitId)) details.join.circuitId = raw.join.circuitId;
+    if (STREAM_JOIN_RANKS.includes(raw.join.rank)) details.join.rank = raw.join.rank;
   }
   return {sim:STREAM_SIM, access:'open', rounds:[{circuit:'', durationMinutes:60, categories:[]}], capacity:null, categories:[], details, circuit:'', durationMinutes:60,
     startTime:[streamTime, raceTime].filter(Boolean).sort()[0]};

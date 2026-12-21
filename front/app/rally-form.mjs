@@ -1,9 +1,10 @@
 import {typeField,streamChoice,syncStream} from './solo-form-fields.mjs';
 import {streamSpan} from '../../shared/stream.mjs';
-import {app,state,esc,api,notifyRender} from './core.mjs';
+import {app,esc,notifyRender} from './core.mjs';
 import {formSheet} from './event-form-shell.mjs';
 import {departureFields} from './event-departure-fields.mjs';
-import {refreshAfterSave} from './refresh.mjs';
+import {saveEvent} from './plan-data.mjs';
+import {removeDraft} from './plan-sheets.mjs';
 import {WEATHERS} from './solo.mjs';
 
 const STEPS=['Rendez-vous','Lobby et voitures','Programme','Récapitulatif'];
@@ -26,7 +27,7 @@ export function renderRallyEventForm(event=null,draft={}){
     <section class="creation-card solo-form-step" data-rally-pane="3"><h2>Programme facultatif</h2><p class="creation-help">Tu peux annoncer les spéciales ou les choisir pendant la soirée. Une seule inscription couvre tout le programme.</p><div data-rally-stages>${stages.map(stageField).join('')}</div><button type="button" class="secondary-button" data-rally-add>+ Ajouter une spéciale</button>
     <div class="solo-form-row"><label class="form-label">Météo prévue <small>(facultatif)</small><select name="rallyWeather"><option value="">À définir</option>${WEATHERS.map(([value,icon,label])=>`<option value="${value}" ${round.weather===value?'selected':''}>${icon} ${label}</option>`).join('')}</select></label><label class="form-label">Durée estimée de la soirée <small>(min, facultatif)</small><input name="rallyMinutes" type="number" min="5" max="600" step="1" value="${details.rallyEstimatedMinutes||''}" placeholder="Ex. 60"></label></div><label class="form-label">Consignes <small>(facultatif)</small><input name="eventNote" maxlength="120" value="${esc(details.note||'')}" placeholder="Discord, accueil des débutants, déroulement…"></label></section>
     <section class="creation-card solo-form-step" data-rally-pane="4"><h2>Vérifier la soirée</h2><div class="registration-summary" data-rally-recap></div></section>
-    <div class="creation-actions registration-step-nav"><button type="button" class="secondary-button" data-rally-step="back">Retour</button><button type="button" class="primary-button" data-rally-step="next">Continuer</button><button type="submit" class="primary-button" data-rally-submit>${event?'ENREGISTRER':'CRÉER L’ÉVÉNEMENT'}</button></div></form>`;
+    <div class="creation-actions registration-step-nav"><button type="button" class="secondary-button" data-rally-step="back">Retour</button><button type="button" class="primary-button" data-rally-step="next">Continuer</button><button type="submit" class="primary-button" data-rally-submit>${event?'ENREGISTRER':'AJOUTER AU PLANNING'}</button></div>${removeDraft(event)}</form>`;
   const form=app.querySelector('[data-kind="rally-event"]');syncChoices(form);syncStream(form);showStep(form,first);notifyRender();
 }
 function syncChoices(form){
@@ -66,7 +67,5 @@ if(typeof document!=='undefined'){
 }
 
 export async function submitRallyEvent(form){
-  const editing=state.editingEvent,result=await api(editing?`/api/races/${editing.id}`:'/api/races',editing?'PATCH':'POST',{...rallyFormData(form),version:editing?.version});
-  state.currentEventId=editing?.id||null;state.page=editing?'event':'home';
-  await refreshAfterSave(editing?'Soirée rallye modifiée.':'Soirée rallye créée.',result.id);
+  await saveEvent(rallyFormData(form),'Soirée rallye modifiée.');
 }

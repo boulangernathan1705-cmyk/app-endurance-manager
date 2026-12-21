@@ -1,5 +1,5 @@
 // Optional TDZ home: common view and filters, scoped to community and account.
-import {state,button,esc,addMenu,can,isAdmin} from './core.mjs';
+import {state,button,esc} from './core.mjs';
 import {filterStorageKey,readFilterState,writeFilterState} from '../filter-state.mjs';
 import {weekStart,parisDay} from '../week-days.mjs';
 import {simForEvent,GAME_CATALOGS,EVENT_TYPE_IDS} from '../../shared/catalog.mjs';
@@ -184,5 +184,3 @@ export function agendaDays(events,monday){
   for(const day of days)day.events.sort((a,b)=>Number(a.departures[0].startsAt)-Number(b.departures[0].startsAt)||String(a.name).localeCompare(String(b.name),'fr'));
   return days.filter(day=>day.events.length);
 }
-
-export function homeCreateMenu(){const items=[can('create_race')&&['create-endurance','🏁 Endurance LMU','data-game="lmu"'],can('create_race')&&['create-endurance','🏁 Endurance iRacing','data-game="iracing"'],can('create_race')&&state.soloRaces&&['create','🏁 Événement','data-format="solo"'],can('create_race')&&state.soloRaces&&['create-stream','🎙 Stream'],isAdmin()&&['iracing-import','🔄 Calendrier iRacing']].filter(Boolean);return items.length?'<div class="home-create">'+addMenu(items)+'</div>':'';}

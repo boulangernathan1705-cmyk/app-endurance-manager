@@ -59,11 +59,8 @@ test('« Accueil » is reached from the bar and its own address, and shows both 
   // An event block takes its simulator's colour, like its card.
   assert.match(view, /kind\.key==='event'\?` sim-\$\{simForEvent\(event\)\}`/);
   assert.match(read('styles/pages/weekly-calendar.css'), /\.week-block\.is-event \{ --kind: var\(--sim, var\(--em-kind-event\)\); \}/);
-  // Those who may create races add an event or announce a stream from here.
-  assert.match(read('front/app/tdz-home-state.mjs'), /can\('create_race'\)&&state\.soloRaces/);
-  // Behind one small « ＋ Ajouter » menu (core.mjs addMenu, 2026-11-03).
-  assert.match(view, /const create=homeCreateMenu\(\)/);
-  assert.match(read('front/app/tdz-home-state.mjs'), /addMenu\(items\)/);
+  // Nothing is created from the calendar: those who may do it have their « Planning » tab (Nathan 2026-12-21).
+  assert.doesNotMatch(view+read('front/app/home-view.mjs'), /homeCreateMenu|addMenu/);
   assert.doesNotMatch(view, /départ\$\{count/);
   assert.match(view, /\['lmu','Endurance LMU'\],\['iracing','Endurance iRacing'\]/);
   // The other simulator's endurances open in its own space.
@@ -186,7 +183,7 @@ test('multi-community calendar: official solo races stay distinct from community
   assert.match(read('front/community-filters.mjs'), /calendarStreams:departure\.calendarStreams\.filter\(keep\)/);
   assert.match(state, /\(use\|\|chosenCommunities\.length\)&&!isCommunitySolo\(event\)\?raceFilterView/);
   assert.match(read('styles/pilot-calendar.css'), /\.week-plan-row \{display:inline-flex;justify-content:flex-start;align-items:center;/);
-  assert.match(read('front/app/stream-form.mjs'), /isStream\(item\)&&item\.createdByMe&&!foreignSite\(item\)/);
+  assert.match(read('server/planning.mjs'), /sim === 'stream' && row\.created_by !== userId/);
   assert.match(eventView, /class="linked-streams-bar"/);
   assert.match(read('styles/application.css'), /border: 1px solid var\(--category-color, var\(--em-border\)\);/);
 });

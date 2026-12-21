@@ -4,6 +4,7 @@ const SECTIONS = [
   ['nav-lmu-solo-button', 'Solo LMU', '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/>'],
   ['nav-time-attack-button', 'Time Attack', '<circle cx="12" cy="13" r="8"/><path d="M12 5V2m-3 0h6m3 4 2-2m-8 9 3-3"/>'],
   ['nav-entries-button', 'Inscriptions', '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>'],
+  ['nav-planning-button', 'Planning', '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18M12 13v5m-2.5-2.5h5"/>'],
   ['nav-crews-button', 'Équipages', '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2c2.8.4 5 2.8 5 5.8"/>'],
   // Module Plugin SimHub (LMU), when it is open for the pilot (Nathan, 2026-11-24).
   ['nav-plugin-button', 'Pilote', '<path d="M4 19V5"/><path d="M4 19h16"/><path d="m7 14 4-4 3 3 5-6"/>']
