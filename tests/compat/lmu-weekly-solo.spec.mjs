@@ -235,3 +235,40 @@ test('Finitions Solo : colonnes stables, huit manches équilibrées et sélectio
     return color;
   }));
 });
+
+
+for(const width of [320,1440])test('Solo LMU : avis compact et note modifiable à '+width+'px',async({page})=>{
+  await setup(page,width);
+  let rating=null, comment='';
+  await page.route('**/api/feedback-topics/**',async route=>{
+    const url=new URL(route.request().url()),method=route.request().method();
+    let data={ok:true};
+    if(url.pathname.endsWith('/threads'))data={reviews:comment?[{key:'comment',id:'comment',author:'Nathan',mine:true,comment,createdAt:now,replyCount:0}]:[],total:comment?1:0,more:false};
+    else if(method==='POST')comment=route.request().postDataJSON().comment;
+    else if(method==='PUT')rating=route.request().postDataJSON().rating;
+    else data={available:true,canVote:true,canDelete:rating!==null,own:rating===null?null:{rating,public:true},average:rating,count:rating===null?0:1,canReadThreads:true,canReply:true,canReact:true,ratingStatus:'open'};
+    return route.fulfill({json:data});
+  });
+  const root=page.locator('.lmu-solo-page');
+  await root.locator('[data-lmu-open-race]').first().click();
+  await root.locator('.topic-review-details > summary').click();
+  const panel=root.locator('[data-topic-review]');
+  await expect(panel.getByRole('button',{name:'Donner une note'})).toBeVisible();
+  expect((await panel.boundingBox()).width).toBeLessThanOrEqual(900);
+  expect((await panel.locator('.review-average-stars .event-review-star').first().boundingBox()).width).toBeLessThanOrEqual(24);
+  await expect(panel.locator('.review-composer-form textarea')).toBeVisible();
+  await panel.locator('.review-composer-form textarea').fill('Brouillon indépendant');
+  await panel.getByRole('button',{name:'Donner une note'}).click();
+  await expect(panel.getByRole('button',{name:'Publier ma note'})).toBeDisabled();
+  const star=panel.locator('form [data-star="4"]');
+  await star.click({position:{x:5,y:5}});
+  await expect(panel.locator('[data-rating-value]')).toHaveText('3,5');
+  await panel.getByRole('button',{name:'Publier ma note'}).click();
+  await expect(panel.getByRole('button',{name:'Modifier ma note'})).toBeVisible();
+  expect(rating).toBe(3.5);
+  await expect(panel.locator('.review-composer-form textarea')).toHaveValue('Brouillon indépendant');
+  await panel.getByRole('button',{name:'Publier',exact:true}).click();
+  await expect(panel.getByText('Brouillon indépendant',{exact:true})).toBeVisible();
+  await expect(panel.locator('.review-rating-score strong')).toHaveText('3,5');
+  await noOverflow(page,width);
+});
