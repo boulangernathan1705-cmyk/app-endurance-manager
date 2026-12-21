@@ -208,7 +208,7 @@ export async function unifiedFeedbackApi(path,method,request,env,actor,community
   const own=discussing?await first(env,'SELECT rating,public FROM event_feedback_ratings WHERE event_id=? AND community_id=? AND user_id=?',...args,user):null;
   const summary=session?.archived_count!=null?{count:session.archived_count,average:session.archived_count?session.archived_sum/session.archived_count:null}:await first(env,statsSQL,...args);
   const comments=discussing?Number((await first(env,messageCountSQL,...args))?.n||0):0;
-  return json({available:true,...(topic?{name:event.name}:{}),canVote,own,canDelete:!!own,canReadThreads:discussing,archived:!discussing,canReply,canReact:canReply,replyClosed:!canReply,replyEndsAt:timing.replyEndsAt,discussionEndsAt:timing.discussionEndsAt,comments,...stats(summary)});
+  return json({available:true,...(topic?{name:event.name,ratingStatus:canVote?'open':at<timing.opensAt?'pending':'closed'}:{}),canVote,own,canDelete:!!own,canReadThreads:discussing,archived:!discussing,canReply,canReact:canReply,replyClosed:!canReply,replyEndsAt:timing.replyEndsAt,discussionEndsAt:timing.discussionEndsAt,comments,...stats(summary)});
  }
  if(!discussing)fail(403,'La discussion est clôturée.');
  if(!part&&method==='PUT'){

@@ -34,9 +34,10 @@ export async function resolveFeedbackTopic(env,community,key){
     const races=rank==='weekly'?week.weekly:week.daily?.[rank]?.races;
     for(const race of races||[])if(raceTopic(week.weekStart,rank,race)===key){
      const day=Date.parse(week.weekStart+'T10:00:00Z');
-     // A daily cadence isn't an exact departure: permit discussion but not an invented start time.
+     // Daily races recur during their published week: open ratings at the week boundary,
+     // not at an invented individual departure. Hebdo still requires a dated start.
      const starts=startsFor(race,week.weekStart);
-     return period(starts.length?Math.min(...starts):day+7*DAY,day+7*DAY,race.name||race.title,key);
+     return period(starts.length?Math.min(...starts):rank==='weekly'?day+7*DAY:day,day+7*DAY,race.name||race.title,key);
     }
    }
   }

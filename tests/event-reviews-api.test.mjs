@@ -253,6 +253,17 @@ test('published official solo discussions are private per community and availabl
  assert.equal((await call(OTHER,EVE,path+'/messages/'+posted.data.id+'/heart','PUT')).status,404);
  assert.equal((await call(OTHER,ALICE,path+'/threads')).status,403);
  assert.equal((await call(DEV,ALICE,path,'PUT',{rating:5,public:true})).status,403);
+ assert.equal(data.data.ratingStatus,'pending');
+ // No exact Daily departure is known, but members may rate during the published week.
+ const start=Date.parse(week+'T10:00:00Z');
+ at(start-1);assert.equal((await call(DEV,ALICE,path)).data.canVote,false);
+ at(start);assert.equal((await call(DEV,ALICE,path)).data.canVote,true);
+ assert.equal((await call(DEV,ALICE,path,'PUT',{rating:4.5,public:true})).status,200);
+ const review=await call(DEV,BOB,path);
+ assert.equal(review.data.average,4.5);assert.equal(review.data.ratingStatus,'open');
+ assert.equal((await call(OTHER,EVE,path)).data.count,0);
+ at(start+14*86400000);assert.equal((await call(DEV,ALICE,path)).data.canVote,false);
+ assert.equal((await call(DEV,ALICE,path)).data.ratingStatus,'closed');
 });
 test('comments before first departure even when reminders are disabled',async()=>{
  const T=Date.UTC(2026,10,20,12),{db,call}=await setup(T);at(T);
