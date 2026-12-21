@@ -184,3 +184,18 @@
 .lmu-solo-page .topic-discussion { margin-block-start: 0; color: var(--em-text); }
 .lmu-solo-page .topic-discussion > h2 { font-size: var(--em-text-lg); color: var(--em-text-strong); }
 .lmu-solo-page .topic-review-details > summary { border-top: 1px solid var(--em-border); font-size: var(--em-text-sm); color: var(--em-text); }
+/* Fiche championnat : en-tête et départs de la fiche Endurance */
+.lmu-solo-page .solo-champ-header .solo-categories { margin-top: var(--em-space-1); }
+.lmu-solo-page .solo-champ-header .solo-round-badge { color: var(--solo-rank); border-color: color-mix(in srgb,var(--solo-rank) 55%,transparent); background: color-mix(in srgb,var(--solo-rank) 12%,transparent); text-transform: uppercase; }
+.lmu-solo-page .solo-champ-header .solo-sr-badge { color: var(--em-text); border-color: var(--em-border); background: color-mix(in srgb,var(--em-bg) 60%,transparent); }
+.lmu-solo-page .solo-text-chip { gap: 5px; }
+.lmu-solo-page .solo-text-chip > span { color: var(--em-muted); font-weight: 500; }
+.lmu-solo-page .solo-planning { margin: 0; }
+.lmu-solo-page .solo-plan-start { padding: var(--em-space-2) var(--em-space-3); }
+.lmu-solo-page .solo-planning .planning-day-head { display: flex; }
+.lmu-solo-page .solo-planning .planning-days { display: grid; --cols: repeat(var(--days),minmax(150px,1fr)); }
+@container solopage (max-width: 760px) { .lmu-solo-page .solo-planning .planning-start-word { display: none; } }
+.lmu-solo-page .solo-planning .planning-day { min-width: 0; }
+.lmu-solo-page .solo-champ-header .race-info-chips { min-width: 0; max-width: 100%; }
+.lmu-solo-page .solo-champ-header .race-info-chip { max-width: 100%; min-width: 0; white-space: normal; height: auto; }
+.lmu-solo-page .solo-champ-header .race-info-chip b { white-space: normal; overflow-wrap: anywhere; }

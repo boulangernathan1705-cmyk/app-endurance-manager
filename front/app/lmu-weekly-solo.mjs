@@ -2,7 +2,7 @@
 // Identité Solo (refonte du 21/12) : lignes de course, règles en tableau, fiches avec bandeau coupé en biais.
 
 import {app, state, activeGame, api, esc, badge, circuitLabel, circuitVisual, notifyRender} from './core.mjs';
-import {enduranceArtworkClass, enduranceArtwork} from '../endurance-card.mjs';
+import {enduranceArtworkClass, enduranceArtwork, endurancePanoramaClass} from '../endurance-card.mjs';
 import {RACE_WEATHERS, RACE_SKIES} from '../../shared/catalog.mjs';
 import {RACE_INFO_ICONS} from './race-info.mjs';
 import {eventHref} from '../event-links.mjs';
@@ -238,50 +238,6 @@ function parseFallbackScheduleRules(raw) {
     if (days.length && times.length) rules.push({days, times});
   }
   return rules;
-}
-
-function parisScheduleGroups(series, anchorDateIso) {
-  const rules = Array.isArray(series?.scheduleRules) && series.scheduleRules.length
-    ? series.scheduleRules
-    : parseFallbackScheduleRules(series?.scheduleRaw);
-  if (!rules.length) return [];
-
-  const anchorMs = Date.parse(`${anchorDateIso || ''}T00:00:00Z`);
-  if (!Number.isFinite(anchorMs)) return [];
-  const anchorDow = new Date(anchorMs).getUTCDay();
-  const byParisDay = new Map();
-
-  for (const rule of rules) {
-    for (const utcDay of rule.days || []) {
-      const offset = (utcDay - anchorDow + 7) % 7;
-      const baseDayUtc = anchorMs + offset * DAY_MS;
-      for (const {h, min} of rule.times || []) {
-        const ts = baseDayUtc + h * 3_600_000 + min * 60_000;
-        const parisDay = cap(parisDayNameFmt.format(new Date(ts)));
-        const parisTime = formatClockParis(ts);
-        const sortMin = Number(parisClockFmt.format(new Date(ts)).replace(':', ''));
-        if (!byParisDay.has(parisDay)) byParisDay.set(parisDay, new Map());
-        byParisDay.get(parisDay).set(parisTime, sortMin);
-      }
-    }
-  }
-
-  const dayOrder = ['Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.', 'Dim.'];
-  const entries = [...byParisDay.entries()]
-    .map(([day, map]) => ({
-      day,
-      times:[...map.entries()].sort((a, b) => a[1] - b[1]).map(([t]) => t)
-    }))
-    .sort((a, b) => dayOrder.indexOf(a.day) - dayOrder.indexOf(b.day));
-
-  const grouped = [];
-  for (const entry of entries) {
-    const signature = entry.times.join('|');
-    const existing = grouped.find(g => g.signature === signature);
-    if (existing) existing.days.push(entry.day);
-    else grouped.push({days:[entry.day], times:entry.times, signature});
-  }
-  return grouped.map(g => ({dayLabel:g.days.join(' & '), times:g.times}));
 }
 
 function parisStartsByDay(starts) {
@@ -538,6 +494,37 @@ function renderChampionships(season) {
     .map(([kind,title,list]) => `<section class="solo-section" ${rankStyle('weekly')}>${levelHead(title,'',list.length,['championnat','championnats'])}<p class="solo-note">${notes[kind]}</p><div class="solo-champ-grid">${list.map(champCard).join('')}</div></section>`);
   return top+`<div class="solo-list">${sections.join('') || empty('Aucun championnat annoncé pour ce filtre.')}</div>`;
 }
+// Championship page in the Endurance page style (Nathan 21/12): same header, starts in day columns, rounds on the right.
+const longDayFmt = new Intl.DateTimeFormat('fr-FR',{weekday:'long',timeZone:'Europe/Paris'});
+const longDateNoYear = new Intl.DateTimeFormat('fr-FR',{day:'numeric',month:'long',timeZone:'Europe/Paris'});
+const shortDayFmt = new Intl.DateTimeFormat('fr-FR',{weekday:'short',timeZone:'Europe/Paris'});
+function roundStarts(series, round, solo) {
+  if (!solo) return (round.starts || []).filter(Number.isFinite);
+  const rules = Array.isArray(series.scheduleRules) && series.scheduleRules.length ? series.scheduleRules : parseFallbackScheduleRules(series.scheduleRaw);
+  const anchor = Date.parse(`${round.weekStart || ''}T00:00:00Z`);
+  if (!Number.isFinite(anchor)) return [];
+  const out = [];
+  for (let i = 0; i < 7; i++) {
+    const day = anchor + i*DAY_MS, dow = new Date(day).getUTCDay();
+    for (const rule of rules) if ((rule.days || []).includes(dow)) for (const {h,min} of rule.times || []) out.push(day + h*3_600_000 + min*60_000);
+  }
+  return out.sort((a,b) => a-b);
+}
+function startsPlanning(starts) {
+  const days = new Map();
+  for (const ts of starts) { const key = parisDayKeyFmt.format(new Date(ts)); if (!days.has(key)) days.set(key,[]); days.get(key).push(ts); }
+  if (!days.size) return `<p class="lmu-solo-empty">Horaires à venir</p>`;
+  const cols = [...days.values()];
+  return `<section class="departure-planning is-table solo-planning" style="--days:${cols.length}" aria-label="Départs de la manche"><div class="planning-scroll"><div class="planning-days">${cols.map(list => `<section class="planning-day is-active"><div class="planning-day-head"><span class="planning-day-name"><strong>${esc(cap(longDayFmt.format(list[0])))}</strong><span>${esc(longDateNoYear.format(list[0]))}</span></span><small>${countLabel(list.length,'départ','départs')}</small></div>${list.map(ts => `<div class="planning-start is-compact solo-plan-start"><span class="planning-start-head"><strong><span class="planning-start-word">Départ </span>${esc(formatClockParis(ts))}</strong></span></div>`).join('')}</section>`).join('')}</div></div></section>`;
+}
+function roundDateBlock(round, solo, starts) {
+  const a = solo ? Date.parse(`${round.weekStart}T12:00:00Z`) : starts[0], b = solo ? a + 6*DAY_MS : starts.at(-1);
+  if (!Number.isFinite(a)) return '';
+  const same = parisDayKeyFmt.format(new Date(a)) === parisDayKeyFmt.format(new Date(b));
+  if (same) return `<span class="race-date"><small>${esc(shortDayFmt.format(a))}</small><strong>${esc(dayNumFmt.format(a))}</strong><small>${esc(monthFmt.format(a))}</small></span>`;
+  const sameMonth = monthFmt.format(a) === monthFmt.format(b);
+  return `<span class="race-date is-range"><small>${esc(shortDayFmt.format(a))} → ${esc(shortDayFmt.format(b))}</small><strong>${esc(sameMonth ? `${dayNumFmt.format(a)}–${dayNumFmt.format(b)}` : `${dayFmt.format(a)} – ${dayFmt.format(b)}`)}</strong>${sameMonth ? `<small>${esc(monthFmt.format(b))}</small>` : ''}</span>`;
+}
 function champDetail(entry, season, selectedKey) {
   const {series,kind} = entry, rounds = getRounds(series), st = champState(rounds,kind);
   const round = rounds.find(r => r.key === selectedKey) || st.current || st.next || st.focus;
@@ -545,24 +532,25 @@ function champDetail(entry, season, selectedKey) {
   const solo = kind === 'solo';
   const item = {...series,...round,durationMinutes:round?.durationMinutes || series.durationMinutes};
   const status = round ? roundState(round,kind,st) : '';
-  const label = round ? `Manche ${round.number}/${rounds.length}${status === 'current' ? ' en cours' : status === 'past' ? ' terminée' : status === 'next' ? ' · prochaine' : ' · à venir'}` : 'Aucune manche annoncée';
+  const label = round ? `Manche ${round.number}/${rounds.length}${status === 'current' ? ' en cours' : status === 'past' ? ' terminée' : status === 'next' ? ' · prochaine' : ''}` : 'Aucune manche annoncée';
   const {practice,quali} = sessionMinutes(series);
-  const list = [['Course',duration(item)],practice != null ? ['Essais',formatDuration(practice)] : null,quali != null ? ['Qualifs',formatDuration(quali)] : null,
-    series.attempts != null ? ['Tentatives',String(series.attempts)] : null,series.dropRounds != null ? ['Manches joker',String(series.dropRounds)] : null].filter(Boolean);
-  const slots = !round ? [] : solo ? parisScheduleGroups(series,round.weekStart || season?.startDate) : parisStartsByDay(round.starts);
-  const roundFacts = raceFacts.filter(([id, , read]) => ['tyres','fuel'].includes(id) && read(item));
-  const champFacts = raceFacts.filter(([id, , read]) => !['tyres','fuel'].includes(id) && read(series));
+  const starts = round ? roundStarts(series,round,solo) : [];
+  const chip = (icon, value, tip) => `<span class="race-info-chip" data-tip="${esc(tip)}" aria-label="${esc(tip)}">${icon ? RACE_INFO_ICONS[icon] : ''}<b>${esc(value)}</b></span>`;
+  const text = (name, value) => value ? `<span class="race-info-chip solo-text-chip"><span>${esc(name)}</span><b>${esc(value)}</b></span>` : '';
+  const short = id => { const fact = raceFacts.find(([key]) => key === id); const v = fact?.[2](id === 'tyres' || id === 'fuel' ? item : series); return v ? cap((SHORT_RULES[id] || (x => x))(v)) : ''; };
+  const chips = [
+    text('Course',duration(item)), practice != null ? text('Essais',formatDuration(practice)) : '', quali != null ? text('Qualifs',formatDuration(quali)) : '',
+    short('limits') ? chip('trackLimits',short('limits'),'Limites de piste') : '', short('tyres') ? chip('tyres',short('tyres'),'Pneus') : '', short('grid') ? chip('grid',short('grid'),'Grille') : '',
+    text('Réglages',short('setup')), text('Aides',short('assists')), text('Couvertures',short('warmers')), text('Énergie',short('fuel')),
+    series.attempts != null ? text('Tentatives',String(series.attempts)) : '', series.dropRounds != null ? text('Manches joker',String(series.dropRounds)) : ''
+  ].join('');
+  const art = round || {};
+  const header = `<div class="event-header event-header-compact race-header event-type-official is-endurance-detail endurance-sim-lmu${endurancePanoramaClass(art,'lmu')} solo-champ-header" ${rankStyle(rank)}><div class="endurance-detail-hero">${enduranceArtwork(art,'lmu')}${art.circuit ? circuitVisual(art.circuit) : ''}<div class="race-card-top endurance-detail-content"><div class="race-head"><div class="endurance-detail-meta">${round ? roundDateBlock(round,solo,starts) : ''}<span class="race-badges"><span class="event-type-badge solo-round-badge">${esc(label)}</span><span class="event-type-badge solo-sr-badge">${esc(translateRequirement(series.requirement,RANK_LABEL[rank]))} · ${solo ? 'Solo' : 'Équipe'}</span></span></div><h1 class="event-title event-name">${esc(series.name)}</h1><span class="race-meta">${esc(round ? trackTitle(round) : '')}</span>${categories(series.categories)}<span class="race-info-chips">${chips}</span></div></div></div></div>`;
   const teamLink = !solo && round?.eventId ? `<a class="secondary-button solo-action solo-primary" href="${esc(eventHref('lmu',round.eventId))}">Ouvrir la fiche Endurance →</a>` : '';
-  const main = stats(list)
-    +block(solo ? 'Départs de la manche' : 'Départs',scheduleTable(slots,'Horaires à venir'),'Heure de Paris')
-    +(roundFacts.length ? block('Règles de la manche',rulesTable(roundFacts,item,'Règles de la manche')) : '')
-    +teamLink
-    +block('Règlement du championnat',champFacts.length ? rulesTable(champFacts,series,'Règlement du championnat') : empty('Règlement non renseigné.'));
+  const main = `<h2 class="solo-block-title">${solo ? 'Départs de la manche' : 'Départs'} <small>Heure de Paris</small></h2>${startsPlanning(starts)}${teamLink}`;
   const side = `<section class="solo-block"><h2 class="solo-block-title">Les ${rounds.length} manches <small>Choisis une manche pour la voir</small></h2><div class="solo-rounds">${rounds.map(r => roundCell(entry,r,st,round || {})).join('')}</div></section>`;
   const review = round ? (solo ? topicReviewMarkup(roundTopic(season,series,round)) : topicReviewMarkup('',{eventId:round.eventId})) : '';
-  return back('Retour aux championnats')+`<div class="solo-detail" ${rankStyle(rank)}>
-    ${hero(round || {},`${translateRequirement(series.requirement,RANK_LABEL[rank])} · Championnat ${solo ? 'Solo' : 'Équipe'}`,series.name,categories(series.categories)+(round ? nowBox(label,round,roundWhen(round,kind))+(shortTrack(round) !== trackTitle(round) ? `<span class="solo-track solo-track-full">${esc(trackTitle(round))}</span>` : '') : ''))}
-    <div class="solo-champ-layout"><div class="solo-champ-main">${main}</div><aside class="solo-champ-side">${side}</aside></div></div>`+review;
+  return back('Retour aux championnats')+header+`<div class="solo-detail" ${rankStyle(rank)}><div class="solo-champ-layout"><div class="solo-champ-main">${main}</div><aside class="solo-champ-side">${side}</aside></div></div>`+review;
 }
 function draw() {
   if (state.page !== 'lmu-solo') return;
