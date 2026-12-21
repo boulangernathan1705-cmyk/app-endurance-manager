@@ -184,3 +184,58 @@
 .lmu-solo-page .topic-discussion { margin-block-start: 0; color: var(--em-text); }
 .lmu-solo-page .topic-discussion > h2 { font-size: var(--em-text-lg); color: var(--em-text-strong); }
 .lmu-solo-page .topic-review-details > summary { border-top: 1px solid var(--em-border); font-size: var(--em-text-sm); color: var(--em-text); }
+
+/* Championship detail only: common Endurance header, compact departure cards and regulation panels. */
+.lmu-solo-page .solo-champ-detail .solo-champ-layout {
+  grid-template-areas: "hero side" "main side";
+  grid-template-columns: minmax(0,1fr) clamp(250px,27%,320px);
+  grid-template-rows: auto 1fr;
+  gap: var(--em-space-3);
+}
+.lmu-solo-page .solo-champ-detail .champ-hero { grid-area: hero; min-width: 0; align-self: stretch; }
+.lmu-solo-page .solo-champ-detail .solo-champ-main { grid-area: main; gap: var(--em-space-3); align-content: start; }
+.lmu-solo-page .solo-champ-detail .solo-champ-side { grid-area: side; order: 0; }
+html[data-game] #app .lmu-solo-page .champ-hero.race-header.endurance-pano .endurance-detail-hero {
+  height: auto; min-height: 166px; grid-template-columns: minmax(0,1fr) clamp(80px,24%,180px); grid-template-rows: auto 1fr;
+}
+html[data-game] #app .lmu-solo-page .champ-hero.race-header.endurance-pano .endurance-detail-content {
+  padding: var(--em-space-3) var(--em-space-4); align-items: end;
+}
+html[data-game] #app .lmu-solo-page .champ-hero.race-header.endurance-pano .endurance-detail-hero:not(:has(> .circuit-visual)) .endurance-detail-content { grid-column: 1/-1; }
+.lmu-solo-page .champ-hero-copy { display: grid; gap: var(--em-space-2); width: 100%; min-width: 0; overflow-wrap: anywhere; }
+.lmu-solo-page .champ-hero-copy h1 { font-size: clamp(var(--em-text-xl),2.3vw,var(--em-figure-xl)); line-height: 1.12; }
+.lmu-solo-page .champ-hero-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--em-space-1) var(--em-space-2); min-width: 0; }
+.lmu-solo-page .champ-hero-meta .solo-sr { padding: var(--em-space-1) var(--em-space-2); border: 1px solid var(--solo-rank); border-radius: var(--em-radius-status); background: color-mix(in srgb,var(--em-bg) 85%,transparent); }
+.lmu-solo-page .champ-status { color: var(--em-text-strong); font-weight: 750; font-size: var(--em-text-sm); }
+.lmu-solo-page .champ-date { color: var(--em-text); font-size: var(--em-text-sm); }
+.lmu-solo-page .champ-panel { min-width: 0; display: grid; gap: var(--em-space-2); align-content: start; padding: var(--em-space-3); background: var(--em-panel); border: 1px solid var(--em-border); border-radius: var(--em-radius-card); }
+.lmu-solo-page .champ-panel .solo-block-title { margin: 0; }
+.lmu-solo-page .champ-panel .solo-primary { margin-top: var(--em-space-1); max-width: 100%; white-space: normal; }
+.lmu-solo-page .champ-starts { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,240px),1fr)); gap: var(--em-space-2); min-width: 0; }
+.lmu-solo-page .champ-start { min-width: 0; display: grid; align-content: start; gap: var(--em-space-2); border: 1px solid var(--em-border); border-left: 3px solid var(--em-kind-lmu); border-radius: var(--em-radius-status); background: var(--em-panel-2); padding: var(--em-space-3); }
+.lmu-solo-page .champ-start > strong { color: var(--em-text); font-size: var(--em-text-sm); }
+.lmu-solo-page .champ-start-times { display: flex; flex-wrap: wrap; gap: var(--em-space-1); }
+.lmu-solo-page .champ-start-times > span { display: inline-flex; gap: var(--em-space-1); align-items: center; padding: var(--em-space-1) var(--em-space-2); border: 1px solid var(--em-border); border-radius: var(--em-radius-status); background: var(--em-bg); color: var(--em-text-strong); font-size: var(--em-text-md); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lmu-solo-page .champ-start-times svg { width: 14px; height: 14px; fill: none; stroke: var(--em-muted); stroke-width: 2; flex: none; }
+.lmu-solo-page .champ-settings { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,280px),1fr)); align-items: start; gap: var(--em-space-3); min-width: 0; }
+.lmu-solo-page .champ-facts { min-width: 0; display: grid; }
+.lmu-solo-page .champ-facts > div { display: grid; grid-template-columns: minmax(0,2fr) minmax(0,3fr); gap: var(--em-space-2); align-items: baseline; padding-block: var(--em-space-2); border-top: 1px solid var(--em-border); min-width: 0; }
+.lmu-solo-page .champ-facts dt { display: flex; align-items: center; gap: var(--em-space-1); color: var(--em-muted); font-size: var(--em-text-sm); min-width: 0; overflow-wrap: anywhere; }
+.lmu-solo-page .champ-facts dt svg { width: 18px; height: 18px; color: var(--em-accent); flex: none; }
+.lmu-solo-page .champ-facts dd { color: var(--em-text-strong); font-weight: 700; font-size: var(--em-text-md); line-height: 1.4; min-width: 0; overflow-wrap: anywhere; }
+@container solopage (max-width: 1000px) {
+  .lmu-solo-page .solo-champ-detail .solo-champ-layout { grid-template-columns: minmax(0,1fr); grid-template-areas: "hero" "side" "main"; grid-template-rows: auto auto auto; }
+  .lmu-solo-page .solo-champ-detail .solo-champ-side { padding: var(--em-space-2); }
+  .lmu-solo-page .solo-champ-detail .solo-champ-side .solo-rounds { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(164px,36%); overflow-x: auto; overscroll-behavior-inline: contain; padding: 3px 3px var(--em-space-2); scrollbar-width: thin; }
+  .lmu-solo-page .solo-champ-detail .solo-champ-side .solo-round { grid-template-columns: 58px minmax(0,1fr); grid-template-rows: auto; }
+  .lmu-solo-page .solo-champ-detail .solo-champ-side .solo-round .solo-art { height: auto; min-height: 64px; clip-path: var(--em-compact-race-shape); }
+  .lmu-solo-page .solo-champ-detail .solo-champ-side .solo-round .solo-art > .endurance-card-head { clip-path: polygon(0 0,calc(100% - 3px) 0,calc(100% - var(--em-compact-race-cut) - 3px) 100%,0 100%); }
+  .lmu-solo-page .solo-champ-detail .solo-round b { font-size: var(--em-text-md); }
+}
+@container solopage (max-width: 480px) {
+  html[data-game] #app .lmu-solo-page .champ-hero.race-header.endurance-pano .endurance-detail-content { padding: var(--em-space-2); }
+  .lmu-solo-page .champ-hero-copy { gap: var(--em-space-1); }
+  .lmu-solo-page .champ-hero-meta .solo-sr { font-size: var(--em-text-xs); }
+  .lmu-solo-page .champ-start { padding: var(--em-space-2); }
+  .lmu-solo-page .champ-settings { grid-template-columns: minmax(0,1fr); }
+}
