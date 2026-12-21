@@ -39,6 +39,8 @@ export function streamFormData(form){
   const value=name=>form.elements[name].value.trim(),isRace=form.elements.streamRace.checked;
   const details={streamerName:value('streamerName'),logoUrl:value('logoUrl'),activity:value('activity'),description:value('description'),isRace,
     streamTime:value('streamTime'),streamEnd:value('streamEnd'),raceTime:isRace?value('raceTime'):'',streamUrl:value('streamUrl')};
+  // A streamed Daily or championship round keeps its race (and so its entries) through an edit.
+  const join=state.editingEvent?.details?.join;if(join)details.join=join;
   const time=[details.streamTime,details.raceTime].filter(Boolean).sort()[0]||'';
   return {name:value('eventName'),format:'solo',sim:'stream',access:'open',rounds:[{circuit:'',durationMinutes:60,categories:[]}],categories:[],details,
     departures:[{id:state.editingEvent?.departures?.[0]?.id,date:value('streamDate'),time,tbd:false}]};

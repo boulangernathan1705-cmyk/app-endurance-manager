@@ -418,6 +418,8 @@ export function openEntryWindow(eventId,departureId,{stream=null}={}){
   const event=state.events.find(item=>item.id===eventId),departure=event?.departures?.find(item=>item.id===departureId);
   if(!event||!departure)return false;
   state.page='event';state.currentEventId=event.id;state.selectedDepartureId=departure.id;state.eventSection='race';state.pendingCrewJoin=null;
+  // « Inscription par catégorie »: skip its two-button gate, the streamer goes straight to this start's entry.
+  state.categoryEntryPeek=event.id;
   const draft=draftFor(departure);if(stream)draft.stream=stream;
   state.registrationOpen.add(departure.id);renderEvent();revealRegistration(departure.id);
   return true;

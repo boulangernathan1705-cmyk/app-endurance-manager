@@ -18,6 +18,10 @@ test('unrelated, cross-community and ambiguous streams stay independent',()=>{
   const ambiguous={...stream,id:'ambiguous',streamCrew:{eventId:'race'}};
   assert.deepEqual(calendarEventsWithStreams([race,discussion,foreign,ambiguous]).map(e=>e.id),['race','discussion','foreign','ambiguous']);
 });
+test('a streamed Daily pilots enter stays its own case, even beside a streamed endurance',()=>{
+  const daily={...stream,id:'daily',details:{...stream.details,isRace:false,join:{kind:'daily',label:'Daily Argent'}}};
+  assert.deepEqual(calendarEventsWithStreams([race,daily]).map(e=>e.id),['race','daily']);
+});
 test('matching registration and announcement times produce one stream line with its URL',()=>{
   const d={availability:[{id:'r',name:'Pilote',status:'whole',streamTime:'19:30',streamEnd:'23:00'}],calendarStreams:[{streamTime:'19:30',streamEnd:'23:00',streamUrl:'https://www.twitch.tv/tondeuz'}]};
   const entries=departureCalendarStreams(d);

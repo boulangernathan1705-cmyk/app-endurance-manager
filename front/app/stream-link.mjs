@@ -47,6 +47,7 @@ function racesOf(date){
   for(const event of endurances){
     if(seen.has(event.id)||isStream(event)||foreignSite(event))continue;seen.add(event.id);
     const ev=isSolo(event);
+    if(ev&&event.official)continue;
     for(const departure of event.departures||[]){
       const at=Number(departure.startsAt);
       if(!Number.isFinite(at)||at<=Date.now()||dayKey(at)!==date)continue;
@@ -108,12 +109,14 @@ function pickRace(form){
   form.querySelector('[data-stream-drive]').hidden=race.kind!=='event';
   form.querySelector('[data-stream-pick-submit]').textContent=race.kind==='endurance'?'Continuer vers mon inscription':race.kind==='event'?'Mettre en stream':'Annoncer le stream';
 }
+// The picker's selects, read directly (their sync handler lives in the solo form, not loaded here).
+const pickerValue=(form,name)=>{const box=form.elements[name]?.closest('[data-clock]');return box?`${box.querySelector('[data-clock-hour]').value}:${box.querySelector('[data-clock-minute]').value}`:'';};
 const fail=(form,message)=>{const box=form.querySelector('[data-stream-error]');box.textContent=message;box.hidden=!message;if(message)box.scrollIntoView({block:'nearest'});};
 
 export async function submitStreamPick(form){
   const race=chosen(form);
   if(!race)return fail(form,'Choisis la course que tu streames.');
-  const times={start:form.elements.streamStart.value,end:form.elements.streamEnd.value};
+  const times={start:pickerValue(form,'streamStart'),end:pickerValue(form,'streamEnd')};
   if(!times.start)return fail(form,'Indique le début du stream.');
   if(endBefore(times.start,times.end))return fail(form,'La fin du stream doit être après son début.');
   fail(form,'');
@@ -140,7 +143,9 @@ export function openStreamEntry(event,departure,times){
 // An event of the community goes « En stream » with these times (the stream link is the community's).
 async function streamEvent(event,times,drive){
   if(!canEditRace(event)&&!isAdmin())throw Error('Seul un admin peut mettre cet event en stream.');
-  const details={...(event.details||{}),streamTime:times.start,streamEnd:times.end};
+  // The full details (a password is hidden from the list): the PATCH replaces them all.
+  const {details:saved}=await api(`/api/events/${event.id}/edit-details`);
+  const details={...(saved||event.details||{}),streamTime:times.start,streamEnd:times.end};
   await api(`/api/races/${event.id}`,'PATCH',{name:event.name,format:'solo',sim:event.sim,access:event.access,rounds:event.rounds,categories:event.categories||[],details,
     departures:(event.departures||[]).map(departure=>({id:departure.id,date:departure.date,time:departure.time,tbd:Boolean(departure.tbd)})),version:event.version});
   state.page='event';state.currentEventId=event.id;
