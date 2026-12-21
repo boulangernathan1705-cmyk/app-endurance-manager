@@ -362,8 +362,10 @@ function scheduleTable(rows, missing) {
 const dayOnly = label => label.replace(/\s+\S+\.?$/,'');
 function cadence(race, group, weekStart, hebdo) {
   if (hebdo) {
-    const rows = weeklyScheduleRows(race,weekStart), n = rows.reduce((t,r) => t+r.times.length,0);
-    return {label:'Cette semaine', value: n ? countLabel(n,'départ','départs') : '—', sub: rows.map(r => `${dayOnly(r.dayLabel)} ${r.times.join(', ')}`).join(' · ')};
+    // Count only dated starts: a cadence alone (« toutes les heures ») is never turned into a number.
+    const rows = weeklyScheduleRows(race,weekStart), dated = parisStartsByDay(race.starts).length > 0;
+    const n = dated ? rows.reduce((t,r) => t+r.times.length,0) : 0;
+    return {label:'Cette semaine', value: n ? countLabel(n,'départ','départs') : '—', sub: rows.map(r => dated ? `${dayOnly(r.dayLabel)} ${r.times.join(', ')}` : `${r.dayLabel} : ${r.times.join(', ')}`).join(' · ')};
   }
   const text = dailyCadence(race,group), every = text.match(/^Toutes les (.+)$/);
   return every ? {label:'Départ toutes les', value:every[1]} : text ? {label:'Départs', value:text} : {label:'Fréquence non renseignée', value:'—'};
@@ -454,7 +456,9 @@ function championshipEntries(season) {
   return ['solo','team'].flatMap(kind => (season?.[kind === 'solo' ? 'soloChampionships' : 'teamChampionships'] || []).map((series,index) => ({series,kind,id:`${kind}:${index}`})));
 }
 function getRounds(series) {
-  return (series.rounds || []).map((round,index) => ({...round,key: String(round.weekNumber ?? round.weekStart ?? index),number:round.weekNumber ?? index+1})).sort((a,b) => a.number-b.number);
+  // weekNumber is the season week (team calendars skip weeks): labels use the round's place in the list.
+  return (series.rounds || []).map((round,index) => ({...round,key: String(round.weekNumber ?? round.weekStart ?? index),week:round.weekNumber ?? index+1}))
+    .sort((a,b) => a.week-b.week).map((round,index) => ({...round,number:index+1}));
 }
 function roundStatus(round,kind) {
   if (kind === 'solo') return weekStatus(round.weekStart) || 'Date non renseignée';
@@ -479,7 +483,14 @@ function roundState(round, kind, st) {
 const ROUND_WORD = {current:'en cours', next:'prochaine', past:'terminée'};
 function champAttrs(entry,round) { return `data-lmu-open-champ="${esc(entry.id)}"${round ? ` data-lmu-round="${esc(round.key)}"` : ''}`; }
 const SHORT_TRACK = {le:'Le Mans', road:'Road Atlanta', cota:'COTA', paul:'Paul Ricard', watkins:'Watkins Glen', long:'Long Beach', laguna:'Laguna Seca'};
-const shortTrack = r => { const k = String(r?.circuit || '').split('-')[0]; return SHORT_TRACK[k] || (k ? cap(k) : trackTitle(r)); };
+// Short name for the round cells, keeping the layout: « Watkins Glen (Short) », « Spa (Endurance) ».
+const shortTrack = r => {
+  const k = String(r?.circuit || '').split('-')[0], title = trackTitle(r);
+  if (!k) return title;
+  const layout = title.match(/\s(\([^)]*\))$/)?.[1];
+  if (/^\((?:WEC|24 Heures)\)$/.test(layout || '')) return SHORT_TRACK[k] || cap(k); // main layout: no need to say it
+  return `${SHORT_TRACK[k] || cap(k)}${layout ? ` ${layout}` : ''}`;
+};
 const monthFmt = new Intl.DateTimeFormat('fr-FR',{month:'short',timeZone:'Europe/Paris'});
 const dayNumFmt = new Intl.DateTimeFormat('fr-FR',{day:'numeric',timeZone:'Europe/Paris'});
 function shortRange(weekStart) {

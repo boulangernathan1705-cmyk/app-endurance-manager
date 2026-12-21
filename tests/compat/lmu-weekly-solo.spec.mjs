@@ -122,15 +122,17 @@ for (const width of [320,390,768,1024,1440,3440]) test('Solo LMU : semaine, fich
   await expect(champs.first().locator('.solo-round.is-current')).toContainText('15–21 déc.');
   await expect(champs.first().locator('.solo-round.is-next')).toContainText('prochaine');
   // A team round is « en cours » until its race, like a Solo round during its week.
-  await expect(champs.nth(2).locator('.solo-now')).toContainText('Manche 2/2 en cours');
-  await expect(champs.nth(2).locator('.solo-round.is-current')).toContainText('M2 · en cours');
+  // Team rounds in season weeks 2 and 4 are rounds 1 and 2.
+  await expect(champs.nth(2).locator('.solo-now')).toContainText('Manche 1/2 en cours');
+  await expect(champs.nth(2).locator('.solo-round.is-current')).toContainText('M1 · en cours');
   await noOverflow(page,width);
   await root.locator('[data-lmu-champ-filter=solo]').click();
   await expect(champs).toHaveCount(2);
   await champs.first().locator('[data-lmu-round="3"]').first().click();
   await expect(root.locator('.solo-hero h1')).toHaveText('Golden Hour GTs');
   await expect(root.locator('.solo-now')).toContainText('Manche 3/3 · prochaine');
-  await expect(root.locator('.solo-now')).toContainText('Watkins Glen');
+  await expect(root.locator('.solo-now')).toContainText('Watkins Glen (Short)');
+  await expect(root.locator('.solo-round[data-lmu-round="2"]')).not.toContainText('(Short)');
   await expect(root.locator('.solo-round[data-lmu-round="3"]')).toHaveAttribute('aria-pressed','true');
   await expect(root.locator('.solo-stats')).toContainText('1 h 30');
   await expect(root.locator('.solo-starts')).toContainText('16h');
@@ -175,3 +177,12 @@ test('Hebdo et championnat : conversion heure été et état vide', async ({page
   await expect(root.locator('.lmu-solo-empty')).toContainText('Aucun championnat annoncé');
 });
 
+
+test('Hebdo sans départs datés : la cadence seule ne devient pas un nombre de départs', async ({page}) => {
+  const cadenceOnly={name:'Cadence seule',circuit:'spa',durationMinutes:20,cadence:'Thu, Sat, Mon @ every hour',scheduleDays:[4,6,1]};
+  await setup(page,390,{weeks:[{weekStart:'2026-12-15',daily:{},weekly:[cadenceOnly]}],season:null});
+  const card=page.locator('.lmu-solo-page [data-lmu-open-race]');
+  await expect(card.locator('.solo-card-cadence b')).toHaveText('—');
+  await expect(card.locator('.solo-card-cadence')).toContainText('toutes les heures');
+  await expect(card).not.toContainText('1 départ');
+});
