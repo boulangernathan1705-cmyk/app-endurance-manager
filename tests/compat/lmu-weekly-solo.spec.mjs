@@ -73,6 +73,7 @@ for (const width of [320,390,768,1024,1440,3440]) test('Solo LMU : semaine, fich
   await expect(root.locator('.solo-hero')).toContainText('SR Bronze · Daily');
   await expect(root.locator('.solo-hero img[data-circuit=spa]')).toHaveAttribute('src', /Spa-Francorchamps%20of%20Belgium\.svg$/);
   await expect(root.locator('.solo-hero img[data-circuit=spa]')).toBeVisible();
+  await expect.poll(async()=> (await root.locator('.solo-hero img[data-circuit=spa]').boundingBox())?.width ?? 0).toBeGreaterThan(40);
   await expect(root.locator('.solo-stats .is-hot')).toContainText('12 min');
   await expect(rule(root,'Pneus')).toHaveText('8');
   await expect(rule(root,'Grille')).toHaveText('20 voitures');
