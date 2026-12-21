@@ -21,7 +21,7 @@ const sourceLabels = {
   discord:'Salon Discord suivi'
 };
 const fieldLabels = {name:'Nom', circuit:'Circuit', durationMinutes:'Durée', categories:'Catégories', starts:'Départs'};
-const reasonLabels = {manual:'Correction locale', occupied:'Course avec inscrits', lookalike:'Course existante proche'};
+const reasonLabels = {manual:'Correction locale', occupied:'Course avec inscrits', lookalike:'Course existante proche', missing:'Retirée du calendrier officiel'};
 
 const formatValue = (field, v) => {
   if (v == null) return '—';
@@ -33,7 +33,7 @@ const formatValue = (field, v) => {
 };
 
 export const LMU_PANEL = `<section class="settings-card"><h2>Synchronisation Le Mans Ultimate</h2>
-  <p class="members-help">Déclenchement manuel uniquement (aucun appel vers racecontrol.gg). Importe les <strong>endurances équipe</strong> et le <strong>championnat équipe</strong> dans le calendrier LMU, et alimente la page d’information <strong>Courses de la semaine Solo</strong>.</p>
+  <p class="members-help">Vérification automatique le mardi et le jeudi à 20 h, ou à la demande (aucun appel vers racecontrol.gg). Importe les <strong>endurances équipe</strong> et le <strong>championnat équipe</strong> dans le calendrier LMU, et alimente la page d’information <strong>Courses de la semaine Solo</strong>.</p>
   <details class="discord-diagnostic" data-lmu-supervision><summary>Ouvrir le suivi et la synchronisation LMU</summary>
     <div class="setup-actions">
       <button type="button" class="secondary-button" data-lmu-control="load">Actualiser</button>
@@ -54,6 +54,7 @@ function conflictMarkup(item) {
   </li>`).join('');
   return `<details class="discord-diagnostic"><summary>${esc(item.name)} · ${item.registrations} inscription(s) · ${item.crews} équipage(s)</summary>
     <ul class="members-help">${changes}</ul>
+    ${item.details.reason === 'missing' ? '<p class="members-help">Les sources officielles ne l’annoncent plus. Vérifie-la, puis supprime-la depuis sa fiche ou conserve-la.</p>' : ''}
     ${occupied && item.canApply ? '<p class="members-help">La fusion corrige les infos officielles sans supprimer la course : chaque inscrit et équipage reste conservé et est replacé sur le départ officiel le plus proche.</p>' : ''}
     <div class="setup-actions">
     ${item.event_id ? `<a class="secondary-button" href="/lmu/#event=${encodeURIComponent(item.event_id)}">Ouvrir la course</a>` : ''}
@@ -123,7 +124,7 @@ function render(result, pasteText = '', preview = null) {
     return `<li>Semaine du <strong>${esc(w.week_start)}</strong>${esc(summary)} · mis à jour le ${esc(when(w.updated_at))}</li>`;
   }).join('');
   const history = (result.history || []).map(run =>
-    `<li>${esc(when(run.started_at))} · ${run.mode === 'paste' ? 'Copier-coller' : 'Synchro sources'} · ${esc(states[run.status] || run.status)} · ${run.summary.created ?? 0} ajout(s) · ${run.summary.updated ?? 0} mise(s) à jour · ${run.summary.weeklyWeeks ?? 0} semaine(s) solo${run.summary.errors?.length ? `<small> · ${esc(run.summary.errors.join(' · '))}</small>` : ''}</li>`
+    `<li>${esc(when(run.started_at))} · ${run.mode === 'paste' ? 'Copier-coller' : run.mode === 'auto' ? 'Synchro automatique' : 'Synchro sources'} · ${esc(states[run.status] || run.status)} · ${run.summary.created ?? 0} ajout(s) · ${run.summary.updated ?? 0} mise(s) à jour · ${run.summary.weeklyWeeks ?? 0} semaine(s) solo${run.summary.errors?.length ? `<small> · ${esc(run.summary.errors.join(' · '))}</small>` : ''}</li>`
   ).join('');
 
   return `<form class="settings-appearance" data-lmu-config-form>

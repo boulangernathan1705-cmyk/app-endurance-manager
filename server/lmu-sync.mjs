@@ -23,7 +23,7 @@ const DAY = 86_400_000;
 const LEASE = 4 * MINUTE;
 const MAX_SOURCE_BYTES = 3_500_000;
 
-export const LMU_NEWS_API = 'https://lemansultimate.com/wp-json/wp/v2/posts?per_page=15&_fields=date,link,title,content';
+export const LMU_NEWS_API = 'https://lemansultimate.com/wp-json/wp/v2/posts?per_page=15&_fields=date,date_gmt,link,title,content';
 export const LMU_NEWS_HTML = 'https://lemansultimate.com/news/';
 
 const all = async (env, sql, ...args) => (await env.DB.prepare(sql).bind(...args).all()).results || [];
@@ -218,16 +218,42 @@ async function findOfficialLookalike(env, data, at) {
   })) || null;
 }
 
+// A Special Event already imported under another key (the site's calendar and Discord dated the week differently):
+// same circuit and the same days. Only Special Events: the championship rounds have one source.
+async function findImportedSpecial(env, plan, data, at) {
+  if (!String(plan.externalId || '').startsWith('lmu:special:')) return null;
+  const candidates = await all(env, `SELECT e.*, i.external_id, i.source_snapshot, i.source_identity, i.source_metadata,
+      EXISTS(SELECT 1 FROM registrations WHERE event_id=e.id UNION ALL SELECT 1 FROM crews WHERE event_id=e.id) AS occupied
+    FROM lmu_imports i JOIN events e ON e.id=i.event_id
+    WHERE i.community_id=? AND e.community_id=? AND e.circuit=? AND e.last_start>? AND substr(i.external_id,1,12)='lmu:special:'
+    ORDER BY e.last_start ASC LIMIT 40`, OFFICIAL, OFFICIAL, data.circuit, at - 2 * DAY);
+  return candidates.find(cand => sameRace(data, {
+    circuit:cand.circuit,
+    eventType:cand.event_type,
+    schedulePending:Boolean(cand.schedule_pending),
+    departures:JSON.parse(cand.departures || '[]')
+  })) || null;
+}
+
 async function syncSingleTeamEvent(env, plan, at) {
   const data = validateEvent(plan.input, null, {officialImport:true});
   const lastStart = Math.max(...data.departures.map(d => d.startsAt));
   if (lastStart <= at) return {skippedPast:true};
 
-  const row = await env.DB.prepare(`SELECT e.*, i.external_id, i.source_snapshot, i.source_identity, i.source_metadata,
+  let row = await env.DB.prepare(`SELECT e.*, i.external_id, i.source_snapshot, i.source_identity, i.source_metadata,
       EXISTS(SELECT 1 FROM registrations WHERE event_id=e.id UNION ALL SELECT 1 FROM crews WHERE event_id=e.id) AS occupied
     FROM lmu_imports i JOIN events e ON e.id=i.event_id
     WHERE i.community_id=? AND (i.external_id=? OR i.source_identity=?) LIMIT 1`)
     .bind(OFFICIAL, plan.externalId, plan.identity).first();
+
+  if (!row) {
+    // The same Special Event under another key: the new key points to it, then it follows the usual update.
+    row = await findImportedSpecial(env, plan, data, at);
+    if (row) {
+      await env.DB.prepare(`INSERT OR IGNORE INTO lmu_imports(community_id, external_id, event_id, source_snapshot, source_identity, source_metadata, reconcile_token)
+        VALUES(?,?,?,?,?,?,?)`).bind(OFFICIAL, plan.externalId, row.id, row.source_snapshot, plan.identity, row.source_metadata, null).run();
+    }
+  }
 
   if (!row) {
     // Check if an official endurance already exists on the same circuit & days (even if duration/name/times differ).
@@ -398,8 +424,9 @@ async function syncSingleTeamEvent(env, plan, at) {
       .bind(validated.name, validated.circuit, validated.durationHours, validated.durationMinutes, validated.eventType,
         validated.schedulePending ? 1 : 0, JSON.stringify(validated.categories), JSON.stringify(validated.details || {}),
         JSON.stringify(validated.departures), row.id),
-    env.DB.prepare('UPDATE lmu_imports SET source_snapshot=?, source_metadata=? WHERE community_id=? AND external_id=?')
-      .bind(JSON.stringify({...sourceSnapshot(validated), details:incomingSnap.details}), JSON.stringify(mergedMeta), OFFICIAL, row.external_id)
+    // Every key of the race (one per source) keeps the same reference.
+    env.DB.prepare('UPDATE lmu_imports SET source_snapshot=?, source_metadata=? WHERE community_id=? AND event_id=?')
+      .bind(JSON.stringify({...sourceSnapshot(validated), details:incomingSnap.details}), JSON.stringify(mergedMeta), OFFICIAL, row.id)
   ]);
   await clearConflict(env, plan);
   return {updated:true};
@@ -445,12 +472,18 @@ async function saveWeeklySoloWeeks(env, weeklyList, seasonData, at) {
   const byWeek = new Map(existingRows.map(r => [r.week_start, JSON.parse(r.payload)]));
 
   for (const item of weeklyList) {
+    // A message of the week only replaces what it lists: a Daily-only message keeps the Weekly races, and
+    // each SR level keeps its races when the message has none for it.
     const prev = byWeek.get(item.weekStart) || {};
+    const daily = {...(prev.daily || {})};
+    for (const [tier, block] of Object.entries(item.daily || {})) {
+      if (block?.races?.length || !daily[tier]) daily[tier] = block;
+    }
     byWeek.set(item.weekStart, {
       ...prev,
       ...item,
-      daily:item.daily || prev.daily || null,
-      weekly:item.weekly || prev.weekly || []
+      daily:Object.keys(daily).length ? daily : null,
+      weekly:item.weekly?.length ? item.weekly : prev.weekly || []
     });
   }
 
@@ -485,6 +518,45 @@ async function saveWeeklySoloWeeks(env, weeklyList, seasonData, at) {
   }
   if (statements.length) await env.DB.batch(statements);
   return savedCount;
+}
+
+// An upcoming imported race in a week (Special Events) or a season (championship) that the sources covered this time,
+// but that none of them lists any more: a report « Retirée du calendrier officiel » for the managers, nothing deleted.
+// « Conserver » closes it for good while nothing changes; a race listed again closes its open report.
+async function reportMissingImports(env, plans, coverage, at) {
+  if (!coverage.specialWeeks.size && !coverage.seasons.size) return 0;
+  const keys = JSON.stringify(plans.flatMap(plan => [plan.externalId, plan.identity].filter(Boolean)));
+  const rows = await all(env, `SELECT e.id, e.name, e.last_start, i.external_id, i.source_metadata,
+      EXISTS(SELECT 1 FROM lmu_imports seen WHERE seen.community_id=i.community_id AND seen.event_id=e.id
+        AND (seen.external_id IN (SELECT value FROM json_each(?)) OR seen.source_identity IN (SELECT value FROM json_each(?)))) AS listed
+    FROM lmu_imports i JOIN events e ON e.id=i.event_id
+    WHERE i.community_id=? AND e.community_id=? AND e.last_start>?`, keys, keys, OFFICIAL, OFFICIAL, at);
+  const byEvent = new Map();
+  for (const row of rows) {
+    let week = '';
+    try { week = JSON.parse(row.source_metadata || '{}').weekStart || ''; } catch {}
+    const covered = row.external_id.startsWith('lmu:special:') ? coverage.specialWeeks.has(week || row.external_id.split(':')[2])
+      : [...coverage.seasons].some(prefix => row.external_id.startsWith(prefix));
+    const item = byEvent.get(row.id) || {row, listed:Boolean(row.listed), covered:false};
+    item.covered ||= covered;
+    byEvent.set(row.id, item);
+  }
+  let reported = 0;
+  const statements = [];
+  for (const {row, listed, covered} of byEvent.values()) {
+    const key = `missing:${row.id}`;
+    if (listed) {
+      statements.push(env.DB.prepare('DELETE FROM lmu_sync_conflicts WHERE source_key=?').bind(key));
+      continue;
+    }
+    if (!covered) continue;
+    const details = JSON.stringify({reason:'missing', previous:row.name, incoming:'Plus annoncée'});
+    const res = await env.DB.prepare(`INSERT INTO lmu_sync_conflicts(source_key, event_id, name, details, updated_at) VALUES(?,?,?,?,?)
+      ON CONFLICT(source_key) DO NOTHING`).bind(key, row.id, row.name, details, at).run();
+    if (res.meta.changes) reported++;
+  }
+  if (statements.length) await env.DB.batch(statements);
+  return reported;
 }
 
 function mergeTeamPlans(plans) {
@@ -523,7 +595,18 @@ function extractDiscordMessageText(msg) {
   return parts.map(p => p.trim()).filter(Boolean).join('\n');
 }
 
-export async function syncLmuEvents(env, {fetchImpl = fetch, discordFetch = null, timestamp = Date.now()} = {}) {
+// Automatic check (Nathan, 21/12/2026): Tuesday and Thursday at 20:00 Paris time, on the maintenance minutes of
+// 20 h (:07, then :23, :37, :53 only while no automatic run of the last two hours has worked).
+const PARIS = new Intl.DateTimeFormat('en-GB', {timeZone:'Europe/Paris', weekday:'short', hour:'2-digit', hourCycle:'h23'});
+export async function lmuAutoSyncDue(env, at = Date.now()) {
+  const parts = Object.fromEntries(PARIS.formatToParts(new Date(at)).map(part => [part.type, part.value]));
+  if (!['Tue', 'Thu'].includes(parts.weekday) || Number(parts.hour) !== 20) return false;
+  const done = await env.DB.prepare("SELECT 1 FROM lmu_sync_runs WHERE mode='auto' AND status<>'failed' AND started_at>? LIMIT 1")
+    .bind(at - 2 * 3_600_000).first();
+  return !done;
+}
+
+export async function syncLmuEvents(env, {fetchImpl = fetch, discordFetch = null, timestamp = Date.now(), mode = 'manual'} = {}) {
   return withLmuLock(env, async token => {
     const started = Date.now();
     const config = await readLmuConfig(env);
@@ -531,6 +614,7 @@ export async function syncLmuEvents(env, {fetchImpl = fetch, discordFetch = null
     const errors = [];
     const teamPlans = [];
     const weeklySoloList = [];
+    const specialWeeks = [], discordSpecialWeeks = [];
     let seasonData = null;
 
     // 1. Official lemansultimate.com news discovery (WP REST API with HTML fallback).
@@ -546,9 +630,12 @@ export async function syncLmuEvents(env, {fetchImpl = fetch, discordFetch = null
     // 2. Quarterly Special Events calendar (creates advance TBA stubs if not yet covered by Discord).
     if (links.specialCalendarUrl) {
       const specRes = await readCachedSource(env, 'special-calendar', links.specialCalendarUrl, fetchImpl,
-        html => parseSpecialEventsArticle(html, {url:links.specialCalendarUrl, publishedAt:timestamp}), timestamp, {format:'text'});
+        html => parseSpecialEventsArticle(html, {url:links.specialCalendarUrl, publishedAt:links.specialCalendarPublishedAt || timestamp}), timestamp, {format:'text'});
       sources.specialCalendar = {status:specRes.status, savedAt:specRes.savedAt, ...(specRes.error ? {error:specRes.error} : {})};
-      if (specRes.data?.events?.length) teamPlans.push(...specRes.data.events);
+      if (specRes.data?.events?.length) {
+        teamPlans.push(...specRes.data.events);
+        specialWeeks.push(...specRes.data.events.map(plan => plan.weekStart));
+      }
       else if (specRes.error) errors.push(`Special Events : ${specRes.error}`);
     }
 
@@ -611,7 +698,9 @@ export async function syncLmuEvents(env, {fetchImpl = fetch, discordFetch = null
             messages = res.data;
           }
           const list = Array.isArray(messages) ? messages : [];
-          const texts = list.map(m => ({msg:m, text:extractDiscordMessageText(m)}));
+          // Discord answers newest first: read oldest first, so a newer message of the same week wins.
+          const postedAt = m => Date.parse(m?.edited_timestamp || m?.timestamp) || 0;
+          const texts = [...list].sort((a, b) => postedAt(a) - postedAt(b)).map(m => ({msg:m, text:extractDiscordMessageText(m)}));
           const hasNonEmptyText = texts.some(item => item.text.length > 0);
           if (!list.length) {
             sources.discord = {status:'unchanged', savedAt:timestamp, scanned:0, matched:0, error:'Aucun message trouvé dans ce salon Discord.'};
@@ -636,7 +725,10 @@ export async function syncLmuEvents(env, {fetchImpl = fetch, discordFetch = null
               });
               if (!parsed) continue;
               matched++;
-              if (parsed.teamEvents?.length) teamPlans.push(...parsed.teamEvents);
+              if (parsed.teamEvents?.length) {
+                teamPlans.push(...parsed.teamEvents);
+                discordSpecialWeeks.push(parsed.weekStart);
+              }
               if (parsed.weeklySolo) weeklySoloList.push(parsed.weeklySolo);
             }
             if (!matched) {
@@ -671,13 +763,30 @@ export async function syncLmuEvents(env, {fetchImpl = fetch, discordFetch = null
       }
     }
 
+    // Weeks and seasons that a source read in full this time: an upcoming import of theirs that no source lists
+    // any more is reported (never deleted).
+    const fresh = res => ['available', 'unchanged'].includes(res?.status);
+    const coverage = {specialWeeks:new Set(), seasons:new Set()};
+    if (fresh(sources.specialCalendar) && specialWeeks.length) {
+      const sorted = [...specialWeeks].sort();
+      for (let ms = Date.parse(`${sorted[0]}T00:00:00Z`), end = Date.parse(`${sorted.at(-1)}T00:00:00Z`); ms <= end; ms += 7 * DAY) {
+        coverage.specialWeeks.add(new Date(ms).toISOString().slice(0, 10));
+      }
+    }
+    for (const week of discordSpecialWeeks) coverage.specialWeeks.add(week);
+    if (seasonData && fresh(sources.season)) {
+      for (const plan of seasonData.teamEvents || []) coverage.seasons.add(String(plan.externalId).split(':').slice(0, 3).join(':') + ':');
+    }
+    const missing = await reportMissingImports(env, mergedPlans, coverage, timestamp);
+    if (missing) conflicts += missing;
+
     const weeklyWeeks = await saveWeeklySoloWeeks(env, weeklySoloList, seasonData, timestamp);
-    const summary = {created, updated, conflicts, unchanged, weeklyWeeks, sources, errors};
+    const summary = {created, updated, conflicts, missing, unchanged, weeklyWeeks, sources, errors};
     const status = errors.length ? (created || updated || weeklyWeeks ? 'partial' : 'failed') : 'ok';
 
     await env.DB.batch([
       env.DB.prepare('INSERT INTO lmu_sync_runs(id, mode, started_at, finished_at, status, summary) VALUES(?,?,?,?,?,?)')
-        .bind(token, 'manual', timestamp, timestamp + Math.max(0, Date.now() - started), status, JSON.stringify(summary)),
+        .bind(token, mode === 'auto' ? 'auto' : 'manual', timestamp, timestamp + Math.max(0, Date.now() - started), status, JSON.stringify(summary)),
       env.DB.prepare('DELETE FROM lmu_sync_runs WHERE started_at < ?').bind(timestamp - 14 * DAY)
     ]);
     return {status, ...summary};
@@ -930,8 +1039,8 @@ export async function resolveLmuConflict(env, key, revision, action, {at = Date.
     const resolvedSnapshot = {...sourceSnapshot(data), details:baselineDetails};
     if (row.external_id) {
       statements.push(
-        db.prepare('UPDATE lmu_imports SET source_snapshot=? WHERE community_id=? AND external_id=?')
-          .bind(JSON.stringify(resolvedSnapshot), OFFICIAL, row.external_id)
+        db.prepare('UPDATE lmu_imports SET source_snapshot=? WHERE community_id=? AND event_id=?')
+          .bind(JSON.stringify(resolvedSnapshot), OFFICIAL, row.id)
       );
     } else {
       statements.push(

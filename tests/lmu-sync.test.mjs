@@ -18,7 +18,8 @@ import {
   getLmuWeeklySolo,
   hasLmuWeeklySolo,
   resolveLmuConflict,
-  LMU_IMPORT_AUTHOR
+  LMU_IMPORT_AUTHOR,
+  lmuAutoSyncDue
 } from '../server/lmu-sync.mjs';
 import {mainNavigation} from '../front/main-navigation.mjs';
 import {officialMatch, makeOfficial} from '../server/official-match.mjs';
@@ -623,3 +624,102 @@ test('officialMatch recognizes cached LMU official races and makeOfficial links 
 
 
 
+
+test('A date without a year takes the year closest to its publication (Q1 calendar published in December)', () => {
+  const q1 = parseSpecialEventsArticle('<p>Special Events Calendar</p><p>w/c 12/01 – 6 Hours Spa – Hypercar, LMGT3</p>',
+    {publishedAt:Date.parse('2026-12-21T10:00:00Z')});
+  assert.deepEqual(q1.events.map(event => event.weekStart), ['2027-01-12']);
+  // The article's own date wins over the sync date (an old Q3 article read in March stays in the past year).
+  const old = parseSpecialEventsArticle('<meta property="article:published_time" content="2026-09-20T10:00:00+00:00"><p>Special Events Calendar</p><p>w/c 13/10 – 6 Hours Spa – Hypercar, LMGT3</p>',
+    {publishedAt:Date.parse('2027-03-01T10:00:00Z')});
+  assert.deepEqual(old.events.map(event => event.weekStart), ['2026-10-13']);
+  // With the year in the title, the lines after December go on into the next year.
+  const titled = parseSpecialEventsArticle('<p>Special Events Calendar 2026</p><p>w/c 15/12 – 6 Hours Spa – Hypercar, LMGT3</p><p>w/c 12/01 – 6 Hours Fuji – Hypercar, LMGT3</p>',
+    {publishedAt:Date.parse('2026-12-01T10:00:00Z')});
+  assert.deepEqual(titled.events.map(event => event.weekStart), ['2026-12-15', '2027-01-12']);
+  const discord = parseDiscordWeeklyMessage('Daily Race Schedule from: 5th January\n\n**Beginner [Bronze SR]**\nstarts every 12min, 20 car splits\n__LMGT3 Fixed__: Spa (WEC), LMGT3 Class, fixed setup, 20m races',
+    {publishedAt:Date.parse('2026-12-30T18:00:00Z')});
+  assert.equal(discord.weekStart, '2027-01-05');
+});
+
+test('A Special Event dated another week by Discord updates the calendar one instead of making a second race', async () => {
+  const DB = new D1();
+  const env = {DB};
+  await saveLmuConfig(env, {discordChannelId:'1329485710293847561'}, NOW);
+  const fetchImpl = async url => {
+    const u = String(url);
+    if (u.includes('wp-json')) return Response.json([{link:'https://lemansultimate.com/special-events-calendar-q3-4-2026/', title:{rendered:'Special Events Calendar Q3/4 2026'}, content:{rendered:''}}]);
+    if (u.includes('special-events-calendar')) return new Response(SPECIAL_CALENDAR_HTML, {status:200});
+    return new Response('', {status:404});
+  };
+  // The Discord header gives Monday 14th, the calendar Tuesday 15th: two keys for the same race.
+  const monday = DISCORD_DEC_15.replace('from: 15th December 2026', 'from: 14th December 2026');
+  const result = await syncLmuEvents(env, {fetchImpl, discordFetch:async () => [{id:'m14', timestamp:'2026-12-15T11:40:00Z', content:monday}], timestamp:NOW});
+  assert.equal(result.created, 1);
+  const rows = DB.db.prepare("SELECT id, schedule_pending, departures FROM events WHERE circuit='watkins-glen'").all();
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].schedule_pending, 0);
+  assert.equal(JSON.parse(rows[0].departures).length, 15);
+  assert.equal(DB.db.prepare('SELECT COUNT(*) AS n FROM lmu_imports WHERE event_id=?').get(rows[0].id).n, 2);
+  // Replayed: still one race, nothing changed.
+  const again = await syncLmuEvents(env, {fetchImpl, discordFetch:async () => [{id:'m14', timestamp:'2026-12-15T11:40:00Z', content:monday}], timestamp:NOW + 60_000});
+  assert.equal(again.created + again.updated + again.conflicts, 0);
+  assert.equal(DB.db.prepare("SELECT COUNT(*) AS n FROM events WHERE circuit='watkins-glen'").get().n, 1);
+});
+
+test('An upcoming imported race no source lists any more is reported, never deleted, and the report closes when it is back', async () => {
+  const DB = new D1();
+  const env = {DB};
+  const calendar = lines => async url => {
+    const u = String(url);
+    if (u.includes('wp-json')) return Response.json([{link:'https://lemansultimate.com/special-events-calendar-q1-2027/', title:{rendered:'Special Events Calendar Q1'}, content:{rendered:''}}]);
+    if (u.includes('special-events-calendar')) return new Response(`<article><h1>Special Events Calendar</h1>${lines.map(line => `<p>${line}</p>`).join('')}</article>`, {status:200});
+    return new Response('', {status:404});
+  };
+  const watkins = 'w/c 15/12 – 6 Hours Watkins Glen – Hypercar, LMGT3', spa = 'w/c 22/12 – 6 Hours Spa – Hypercar, LMGT3', fuji = 'w/c 29/12 – 6 Hours Fuji – Hypercar, LMGT3';
+  assert.equal((await syncLmuEvents(env, {fetchImpl:calendar([watkins, spa, fuji]), timestamp:NOW})).created, 3);
+  const gone = await syncLmuEvents(env, {fetchImpl:calendar([watkins, fuji]), timestamp:NOW + 60_000});
+  assert.equal(gone.missing, 1);
+  assert.equal(DB.db.prepare("SELECT COUNT(*) AS n FROM events WHERE circuit='spa'").get().n, 1);
+  const report = (await lmuSupervision(env)).conflicts;
+  assert.equal(report.length, 1);
+  assert.equal(report[0].details.reason, 'missing');
+  assert.equal(report[0].canApply, false);
+  // Read again: no second report.
+  assert.equal((await syncLmuEvents(env, {fetchImpl:calendar([watkins, fuji]), timestamp:NOW + 120_000})).missing, 0);
+  // A source that failed covers nothing: no report from it.
+  await resolveLmuConflict(env, report[0].source_key, report[0].updated_at, 'keep');
+  assert.equal((await syncLmuEvents(env, {fetchImpl:async () => new Response('', {status:500}), timestamp:NOW + 180_000})).missing, 0);
+  // Listed again: the report is gone, and a new disappearance is reported again.
+  await syncLmuEvents(env, {fetchImpl:calendar([watkins, spa, fuji]), timestamp:NOW + 240_000});
+  assert.equal(DB.db.prepare("SELECT COUNT(*) AS n FROM lmu_sync_conflicts WHERE source_key LIKE 'missing:%'").get().n, 0);
+  assert.equal((await syncLmuEvents(env, {fetchImpl:calendar([watkins, fuji]), timestamp:NOW + 300_000})).missing, 1);
+});
+
+test('Discord messages of the same week: the newest wins, and a Daily-only message keeps the Weekly races', async () => {
+  const DB = new D1();
+  const env = {DB};
+  await saveLmuConfig(env, {discordChannelId:'1329485710293847561'}, NOW);
+  const dailyOnly = DISCORD_DEC_22.split('**Weekly Races (Solo)**')[0].replace('Portimão (WEC)', 'Spa (WEC)');
+  // Discord answers newest first.
+  await syncLmuEvents(env, {
+    fetchImpl:async () => new Response('', {status:404}),
+    discordFetch:async () => [{id:'new', timestamp:'2026-12-18T10:00:00Z', content:dailyOnly}, {id:'old', timestamp:'2026-12-17T10:00:00Z', content:DISCORD_DEC_22}],
+    timestamp:NOW
+  });
+  const week = (await getLmuWeeklySolo(env)).weeks.find(item => item.weekStart === '2026-12-22');
+  assert.equal(week.daily.bronze.races[0].circuit, 'spa');
+  assert.equal(week.weekly.length, 2);
+});
+
+test('Automatic LMU check: Tuesday and Thursday at 20:00 Paris time, once', async () => {
+  const DB = new D1();
+  const env = {DB};
+  assert.equal(await lmuAutoSyncDue(env, Date.parse('2026-12-22T19:07:00Z')), true); // Tuesday 20:07 Paris (winter)
+  assert.equal(await lmuAutoSyncDue(env, Date.parse('2026-12-24T19:37:00Z')), true); // Thursday 20:37
+  assert.equal(await lmuAutoSyncDue(env, Date.parse('2026-12-23T19:07:00Z')), false); // Wednesday
+  assert.equal(await lmuAutoSyncDue(env, Date.parse('2026-12-22T18:53:00Z')), false); // 19:53
+  assert.equal(await lmuAutoSyncDue(env, Date.parse('2027-06-22T18:07:00Z')), true); // summer time
+  await syncLmuEvents(env, {fetchImpl:async () => Response.json([]), timestamp:Date.parse('2026-12-22T19:07:00Z'), mode:'auto'});
+  assert.equal(await lmuAutoSyncDue(env, Date.parse('2026-12-22T19:23:00Z')), false);
+});
