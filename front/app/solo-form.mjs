@@ -94,6 +94,7 @@ export function renderSoloEventForm(event=null,{focusPassword=false}={}){
     <fieldset class="sim-options"><legend class="form-label">Simulateur</legend><div class="sim-option-row">${EVENT_SIMS.map(item=>simChoice(item,sim)).join('')}</div></fieldset>${typeField(details.type)}
     ${state.eventTdz?'':`<div class="solo-form-row"><label class="form-label">Début du stream <small>(facultatif)</small><input name="eventStreamTime" type="time" value="${esc(details.streamTime||'')}"></label><label class="form-label">Fin du stream <small>(facultatif)</small><input name="eventStreamEnd" type="time" value="${esc(details.streamEnd||'')}"></label></div>`}`)}
   ${step(2,`<div class="solo-form-start">${start}${timeInput('eventEnd','Fin (Paris)',trainingEnd)}</div>${streamChoice(details,Boolean(event))}
+    ${event?'':'<label class="sim-option stream-drive"><input type="checkbox" name="eventDrive"><span>🏁 Je roule aussi</span></label>'}
     <div class="solo-form-row"><label class="form-label">Mot de passe du serveur <small>(facultatif)</small><input name="eventPassword" maxlength="30" value="${esc(details.password||'')}" autocomplete="off"></label></div><div data-gridfest-password-tools hidden><p class="creation-help">30 caractères maximum, sans espace. Envoyé par MP Discord aux pilotes confirmés.</p></div>`)}
   ${step(3,`<div class="solo-rounds" data-rounds>${rounds.map(round=>roundField(sim,round)).join('')}</div><button type="button" class="secondary-button" data-add-round>+ Ajouter une manche</button>`)}
   ${step(4,`${streamerFields(details)}<div class="solo-form-row"><fieldset class="solo-access" ${accessType(details.type)||!state.eventTdz?'hidden':''}><legend class="form-label">Accès</legend><div class="sim-option-row">${['open','safe'].map(value=>`<label class="sim-option access-${value}"><input type="radio" name="eventAccess" value="${value}" ${access===value?'checked':''}><span>${value.toUpperCase()}</span></label>`).join('')}</div></fieldset></div>
@@ -209,5 +210,7 @@ export async function submitSoloEvent(form){
   const result=await api(editing?`/api/races/${editing.id}`:'/api/races',editing?'PATCH':'POST',data);
   if(editing){state.currentEventId=editing.id;state.page='event';}else{state.page='home';state.currentEventId=null;}
   await refreshAfterSave(editing?'Événement modifié.':'Événement créé.',result.id);
+  // « Je roule aussi »: the creator enters his event (one click when there is nothing to choose).
+  if(!editing&&form.elements.eventDrive?.checked)await (await import('./stream-link.mjs')).enterCreated(result.id);
 }
 

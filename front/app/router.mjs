@@ -80,6 +80,9 @@ export async function applyRoute(route,message=''){
       state.drafts={};state.pendingCrewJoin=null;state.registrationOpen.clear();
       views.renderEvent(message);
       if(departure||route.view)await views.focusEventTarget?.(event,departure,route);
+      // « Je streame une course publique » chosen on another address: his entry opens here, the stream ticked.
+      let pending=null;try{pending=JSON.parse(sessionStorage.getItem('em-stream-entry')||'null');}catch{}
+      if(pending?.eventId===event.id){try{sessionStorage.removeItem('em-stream-entry');}catch{}document.dispatchEvent(new CustomEvent('endurance:stream-entry',{detail:pending}));}
       return;
     }
     history.replaceState(null,'',location.pathname+location.search);

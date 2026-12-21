@@ -19,7 +19,7 @@ import {
   soloRacesEnabled, currentCommunity, appearanceOf, allCommunities, communityUrl, communitySlug, communityById, communityFromRow
 } from './community.mjs';
 import {isDevelopment} from './dev-environment.mjs';
-import {STREAM_SIM} from '../shared/stream.mjs';
+import {STREAM_SIM, joinableStream} from '../shared/stream.mjs';
 import {communityAccess, requirePermission, displayRole, ALL_PERMISSIONS, membershipsPermissions, refreshPrivateDisplayIdentity} from './access.mjs';
 // Solo races: a module each community turns on or off (settings of the members page).
 import {iracingSoloEnabled} from './iracing-visibility.mjs';
@@ -426,7 +426,7 @@ async function api(request, env) {
     if (departure.startsAt <= Date.now()) fail(409, 'Ce départ est passé. Les inscriptions sont fermées.');
     // Real times known: a new entry goes on one of them, not on the waiting start.
     if (departure.tbd && JSON.parse(event.departures).some(d => !d.tbd && d.startsAt > Date.now())) fail(409, 'Les horaires sont connus : choisis l’un d’eux.');
-    if (event.sim === STREAM_SIM) fail(409, 'Un stream n’a pas d’inscription.');
+    if (event.sim === STREAM_SIM && !joinableStream(event)) fail(409, 'Un stream n’a pas d’inscription.');
     const input = await body(request);
     // Official race: an own entry is made for the community chosen at its first step (another pilot: the site's).
     if (input.communityId && input.communityId !== community.id && (input.forOther === true || input.participantUserId || input.participantId)) fail(400, 'Un autre pilote s’inscrit dans la communauté du site.');
