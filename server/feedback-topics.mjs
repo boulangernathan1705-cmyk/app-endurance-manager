@@ -1,6 +1,7 @@
 import {getLmuWeeklySolo} from './lmu-sync.mjs';
 import {raceTopic,roundTopic,timeAttackTopic} from '../shared/feedback-topics.mjs';
 import {fail} from './core.mjs';
+import {roundStartsFromRules} from '../shared/lmu-schedule.mjs';
 import {REVIEW_WINDOW,REVIEW_REPLY_WINDOW,REVIEW_RETENTION} from './review-rules.mjs';
 import {timeAttackAvailable} from './time-attack.mjs';
 const DAY=86400000;
@@ -43,7 +44,7 @@ export async function resolveFeedbackTopic(env,community,key){
   }
   for(const series of data?.season?.soloChampionships||[])for(const round of series.rounds||[])if(roundTopic(data.season,series,round)===key){
    const day=Date.parse(round.weekStart+'T10:00:00Z');
-   const starts=startsFor({...series,...round},round.weekStart);
+   const dated=(round.starts||[]).filter(Number.isFinite), starts=dated.length?dated:roundStartsFromRules(series.scheduleRules,round.weekStart,series.opensMinutes);
    return period(starts.length?Math.min(...starts):day+7*DAY,day+7*DAY,series.name,key);
   }
  }

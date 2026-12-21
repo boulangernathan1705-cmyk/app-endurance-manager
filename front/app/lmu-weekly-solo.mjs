@@ -8,6 +8,7 @@ import {RACE_INFO_ICONS} from './race-info.mjs';
 import {eventHref} from '../event-links.mjs';
 
 import {raceTopic,roundTopic} from '../../shared/feedback-topics.mjs';
+import {roundStartsFromRules} from '../../shared/lmu-schedule.mjs';
 import {topicReviewMarkup,mountTopicReviews} from './event-review.mjs';
 
 const DAY_MS = 86_400_000;
@@ -513,14 +514,7 @@ const shortDayFmt = new Intl.DateTimeFormat('fr-FR',{weekday:'short',timeZone:'E
 function roundStarts(series, round, solo) {
   if (!solo) return (round.starts || []).filter(Number.isFinite);
   const rules = Array.isArray(series.scheduleRules) && series.scheduleRules.length ? series.scheduleRules : parseFallbackScheduleRules(series.scheduleRaw);
-  const anchor = Date.parse(`${round.weekStart || ''}T00:00:00Z`);
-  if (!Number.isFinite(anchor)) return [];
-  const out = [];
-  for (let i = 0; i < 7; i++) {
-    const day = anchor + i*DAY_MS, dow = new Date(day).getUTCDay();
-    for (const rule of rules) if ((rule.days || []).includes(dow)) for (const {h,min} of rule.times || []) out.push(day + h*3_600_000 + min*60_000);
-  }
-  return out.sort((a,b) => a-b);
+  return roundStartsFromRules(rules,round.weekStart,series.opensMinutes);
 }
 function startsPlanning(starts) {
   const days = new Map();
