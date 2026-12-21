@@ -149,6 +149,10 @@ for (const width of [320,390,768,1024,1440,3440]) test('Solo LMU : semaine, fich
   await expect(chip('Course')).toContainText('1 h 30');
   await expect(root.locator('.solo-planning')).toContainText('16h');
   await expect(root.locator('.solo-planning .planning-day').first()).toContainText('22 décembre');
+  // Several starts in a day: one row each, never drawn on top of each other.
+  const tops=await root.locator('.solo-planning .planning-day').first().locator('.planning-start').evaluateAll(rows=>rows.map(r=>r.getBoundingClientRect()).map((box,i,all)=>i?box.top>=all[i-1].bottom-1:true));
+  expect(tops.length).toBeGreaterThan(1);
+  expect(tops.every(Boolean)).toBe(true);
   await expect(head.locator('.race-info-chip[aria-label="Limites de piste"]')).toContainText('5 pts');
   await expect(chip('Énergie')).toContainText('exception Le Mans');
   await expect(chip('Manches joker')).toContainText('0');
