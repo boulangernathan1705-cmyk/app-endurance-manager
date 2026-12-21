@@ -119,6 +119,7 @@
 .lmu-solo-page .solo-champ-main { display: grid; gap: var(--em-space-4); min-width: 0; }
 .lmu-solo-page .solo-champ-side { position: sticky; top: var(--em-space-3); padding: var(--em-space-3); border: 1px solid var(--em-border); border-radius: var(--em-radius-card); background: var(--em-panel); min-width: 0; }
 .lmu-solo-page .solo-champ-side .solo-block-title { display: grid; gap: 2px; }
+.lmu-solo-page .solo-champ .solo-rounds { grid-template-columns: repeat(2,minmax(0,1fr)); }
 .lmu-solo-page .solo-champ-side .solo-rounds { grid-template-columns: minmax(0,1fr); padding: 0; }
 .lmu-solo-page .solo-champ-side .solo-round { grid-template-columns: 96px minmax(0,1fr); grid-template-rows: auto; }
 .lmu-solo-page .solo-champ-side .solo-round .solo-art { height: auto; min-height: 66px; clip-path: var(--em-compact-race-shape); }
@@ -169,7 +170,7 @@
   .lmu-solo-page .solo-round .solo-art { height: 64px; }
 }
 @container solopage (max-width: 420px) {
-  .lmu-solo-page :is(.solo-champ,.solo-champ-side) .solo-rounds { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .lmu-solo-page .solo-champ-side .solo-rounds { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
 @container solopage (max-width: 340px) { .lmu-solo-page .solo-rules { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 
