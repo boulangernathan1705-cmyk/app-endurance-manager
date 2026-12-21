@@ -106,7 +106,12 @@ function trackTitle(item) {
 function translateRequirement(raw, fallback = '') {
   const s = String(raw || '').trim();
   if (!s) return fallback;
-  if (/lineup\s+bronze\s*2/i.test(s)) return s.replace(/Lineup Bronze 2 SR/i, 'Équipage SR Bronze 2');
+  if (/lineup\s+bronze\s*2/i.test(s)) return s
+    .replace(/Lineup\s+Bronze\s*2\s*SR/i, 'Équipage SR Bronze 2')
+    .replace(/player\s+(?:SR\s*)?B2(?:\s*SR)?\b/gi, 'pilote SR Bronze 2')
+    .replace(/no\s+Rookie\s+or\s+Warning\s+badges/gi, 'sans badge débutant ni avertissement')
+    .replace(/no\s+Rookie\s+badges/gi, 'sans badge débutant')
+    .replace(/no\s+Warning\s+badges/gi, 'sans badge avertissement');
   const m = s.match(/\b(bronze|silver|gold|platinum)\s*(\d)?\s*sr\b/i)
     || s.match(/\bsr\s*([bsgp])(\d)?\b/i);
   if (m) {
@@ -376,7 +381,7 @@ function raceCard(race, key, group, weekStart, rank, common = []) {
   const c = cadence(race,group,weekStart,hebdo);
   return `<button type="button" class="lmu-solo-card solo-card" ${rankStyle(rank)} data-lmu-open-race="${esc(key)}">
     ${photo(race)}<span class="solo-card-main"><strong class="solo-race-name">${esc(translateRaceName(race.name || race.title))}</strong><span class="solo-track">${esc(trackTitle(race))}</span>${facts.length ? `<span class="solo-card-facts">${facts.map(esc).join(' · ')}</span>` : ''}</span>
-    ${categories(race.categories)}
+    ${categories(race.categories) || '<span class="solo-categories" aria-hidden="true"></span>'}
     <span class="solo-card-stat"><small>Course</small><b>${esc(duration(race))}</b></span>
     <span class="solo-card-stat solo-card-cadence"><small>${esc(c.label)}</small><b>${esc(c.value)}</b>${c.sub ? `<small>${esc(c.sub)}</small>` : ''}</span></button>`;
 }
@@ -482,14 +487,13 @@ function roundState(round, kind, st) {
 }
 const ROUND_WORD = {current:'en cours', next:'prochaine', past:'terminée'};
 function champAttrs(entry,round) { return `data-lmu-open-champ="${esc(entry.id)}"${round ? ` data-lmu-round="${esc(round.key)}"` : ''}`; }
-const SHORT_TRACK = {le:'Le Mans', road:'Road Atlanta', cota:'COTA', paul:'Paul Ricard', watkins:'Watkins Glen', long:'Long Beach', laguna:'Laguna Seca'};
+const SHORT_TRACK = {le:'Le Mans', road:'Road Atlanta', cota:'COTA', paul:'Paul Ricard', watkins:'Watkins Glen', long:'Long Beach', laguna:'Laguna Seca', bahrain:'Bahrain', barcelona:'Barcelona', daytona:'Daytona', fuji:'Fuji', imola:'Imola', indianapolis:'Indianapolis', interlagos:'Interlagos', lusail:'Lusail', monza:'Monza', portimao:'Portimão', sebring:'Sebring', silverstone:'Silverstone', spa:'Spa'};
 // Short name for the round cells, keeping the layout: « Watkins Glen (Short) », « Spa (Endurance) ».
 const shortTrack = r => {
   const k = String(r?.circuit || '').split('-')[0], title = trackTitle(r);
-  if (!k) return title;
+  if (!SHORT_TRACK[k] || circuitLabel(r.circuit,'lmu') === 'Circuit à préciser') return title;
   const layout = title.match(/\s(\([^)]*\))$/)?.[1];
-  if (/^\((?:WEC|24 Heures)\)$/.test(layout || '')) return SHORT_TRACK[k] || cap(k); // main layout: no need to say it
-  return `${SHORT_TRACK[k] || cap(k)}${layout ? ` ${layout}` : ''}`;
+  return `${SHORT_TRACK[k]}${layout ? ` ${layout}` : ''}`;
 };
 const monthFmt = new Intl.DateTimeFormat('fr-FR',{month:'short',timeZone:'Europe/Paris'});
 const dayNumFmt = new Intl.DateTimeFormat('fr-FR',{day:'numeric',timeZone:'Europe/Paris'});
@@ -499,14 +503,14 @@ function shortRange(weekStart) {
   const b = a + 6*DAY_MS;
   return monthFmt.format(a) === monthFmt.format(b) ? `${dayNumFmt.format(a)}–${dayNumFmt.format(b)} ${monthFmt.format(b)}` : `${dayFmt.format(a)} – ${dayFmt.format(b)}`;
 }
-const teamWhen = r => parisStartsByDay(r.starts).map(row => `${dayOnly(row.dayLabel)} · ${row.times.join(', ')}`).join(' / ') || 'Horaires à venir';
+const teamWhen = r => parisStartsByDay(r.starts).map(row => `${row.dayLabel} · ${row.times.join(', ')}`).join(' / ') || 'Horaires à venir';
 const roundWhen = (round, kind) => kind === 'team' ? teamWhen(round) : shortRange(round.weekStart);
 function nowBox(label, round, when) {
   return `<span class="solo-now"><small>${esc(label)}</small><b>${esc(round ? shortTrack(round) : '—')}</b>${when ? `<i>${esc(when)}</i>` : ''}</span>`;
 }
 function roundCell(entry, round, st, selected = null) {
   const status = roundState(round,entry.kind,st);
-  return `<button type="button" class="solo-round${status ? ` is-${status}` : ''}${selected && selected.key === round.key ? ' is-selected' : ''}" ${champAttrs(entry,round)}${selected ? ` aria-pressed="${selected.key === round.key}"` : ''}>${photo(round)}<span class="solo-round-text"><small>M${esc(round.number)}${status ? ` · ${ROUND_WORD[status]}` : ''}</small><b>${esc(shortTrack(round))}</b><i>${esc(roundWhen(round,entry.kind))}</i></span></button>`;
+  return `<button type="button" title="${esc(trackTitle(round))}" class="solo-round${status ? ` is-${status}` : ''}${selected && selected.key === round.key ? ' is-selected' : ''}" ${champAttrs(entry,round)}${selected ? ` aria-pressed="${selected.key === round.key}"` : ''}>${photo(round)}<span class="solo-round-text"><small>M${esc(round.number)}${status ? ` · ${ROUND_WORD[status]}` : ''}</small><b>${esc(shortTrack(round))}</b><i>${esc(roundWhen(round,entry.kind))}</i></span></button>`;
 }
 function champCard(entry) {
   const rounds = getRounds(entry.series), st = champState(rounds,entry.kind);
@@ -555,7 +559,7 @@ function champDetail(entry, season, selectedKey) {
   const side = `<section class="solo-block"><h2 class="solo-block-title">Les ${rounds.length} manches <small>Choisis une manche pour la voir</small></h2><div class="solo-rounds">${rounds.map(r => roundCell(entry,r,st,round || {})).join('')}</div></section>`;
   const review = round ? (solo ? topicReviewMarkup(roundTopic(season,series,round)) : topicReviewMarkup('',{eventId:round.eventId})) : '';
   return back('Retour aux championnats')+`<div class="solo-detail" ${rankStyle(rank)}>
-    ${hero(round || {},`${translateRequirement(series.requirement,RANK_LABEL[rank])} · Championnat ${solo ? 'Solo' : 'Équipe'}`,series.name,categories(series.categories)+(round ? nowBox(label,round,roundWhen(round,kind)) : ''),false)}
+    ${hero(round || {},`${translateRequirement(series.requirement,RANK_LABEL[rank])} · Championnat ${solo ? 'Solo' : 'Équipe'}`,series.name,categories(series.categories)+(round ? nowBox(label,round,roundWhen(round,kind))+(shortTrack(round) !== trackTitle(round) ? `<span class="solo-track solo-track-full">${esc(trackTitle(round))}</span>` : '') : ''))}
     <div class="solo-champ-layout"><div class="solo-champ-main">${main}</div><aside class="solo-champ-side">${side}</aside></div></div>`+review;
 }
 function draw() {
