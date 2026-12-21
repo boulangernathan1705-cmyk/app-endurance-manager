@@ -323,6 +323,8 @@ export function parseDiscordWeeklyMessage(rawText, {publishedAt = Date.now(), me
 
   let section = '';
   let defaults = {};
+  // The Solo sections the message has, even empty (« None this week »): only those replace the saved week.
+  const sections = new Set();
   let pendingEntry = null;
   let pendingKind = '';
   let pendingWeather = [];
@@ -343,10 +345,10 @@ export function parseDiscordWeeklyMessage(rawText, {publishedAt = Date.now(), me
   for (const line of lines) {
     if (line === headerLine) continue;
     const heading = stripLeadingDecor(line);
-    if (/^beginner\b/i.test(heading)) { flushPending(); section = 'bronze'; defaults = {}; continue; }
-    if (/^intermediate\b/i.test(heading)) { flushPending(); section = 'silver'; defaults = {}; continue; }
-    if (/^advanced\b/i.test(heading)) { flushPending(); section = 'gold'; defaults = {}; continue; }
-    if (/^weekly\s+races?\b/i.test(heading)) { flushPending(); section = 'weekly'; defaults = {}; continue; }
+    if (/^beginner\b/i.test(heading)) { flushPending(); section = 'bronze'; sections.add(section); defaults = {}; continue; }
+    if (/^intermediate\b/i.test(heading)) { flushPending(); section = 'silver'; sections.add(section); defaults = {}; continue; }
+    if (/^advanced\b/i.test(heading)) { flushPending(); section = 'gold'; sections.add(section); defaults = {}; continue; }
+    if (/^weekly\s+races?\b/i.test(heading)) { flushPending(); section = 'weekly'; sections.add(section); defaults = {}; continue; }
     if (/^special\s+events?\b/i.test(heading)) {
       flushPending();
       section = /\bsolo\b/i.test(heading) ? 'special-solo' : 'special';
@@ -472,7 +474,8 @@ export function parseDiscordWeeklyMessage(rawText, {publishedAt = Date.now(), me
       source,
       publishedAt,
       daily,
-      weekly:stripInternal(weekly)
+      weekly:stripInternal(weekly),
+      sections:[...sections]
     }
   };
 }
@@ -496,6 +499,7 @@ export function parseSpecialEventsArticle(htmlOrText, {url = '', publishedAt = D
   const near = articlePublishedAt(htmlOrText) || publishedAt;
   const events = [];
   const skipped = [];
+  const weeks = [];
   let previousWeekMs = null;
 
   for (const line of lines) {
@@ -514,6 +518,7 @@ export function parseSpecialEventsArticle(htmlOrText, {url = '', publishedAt = D
     const dow = new Date(weekStartMs).getUTCDay();
     const tuesdayMs = dow === 1 ? weekStartMs + DAY_MS : weekStartMs;
     const weekStart = isoDateUtc(tuesdayMs);
+    weeks.push(weekStart);
 
     const segments = rest.split(/\s*[–—-]\s*/).map(s => s.trim()).filter(Boolean);
     let titlePart = segments[0] || '', classPart = segments.slice(1).join(' ');
@@ -558,7 +563,7 @@ export function parseSpecialEventsArticle(htmlOrText, {url = '', publishedAt = D
       }
     });
   }
-  return {kind:'special-calendar', url, events, skipped};
+  return {kind:'special-calendar', url, events, skipped, weeks};
 }
 
 function parseTyresByDuration(raw) {

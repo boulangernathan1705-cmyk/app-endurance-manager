@@ -694,6 +694,10 @@ test('An upcoming imported race no source lists any more is reported, never dele
   await syncLmuEvents(env, {fetchImpl:calendar([watkins, spa, fuji]), timestamp:NOW + 240_000});
   assert.equal(DB.db.prepare("SELECT COUNT(*) AS n FROM lmu_sync_conflicts WHERE source_key LIKE 'missing:%'").get().n, 0);
   assert.equal((await syncLmuEvents(env, {fetchImpl:calendar([watkins, fuji]), timestamp:NOW + 300_000})).missing, 1);
+  // The last race of the article removed: its week is still covered by the article's « w/c » lines.
+  const last = await syncLmuEvents(env, {fetchImpl:calendar([watkins, spa, 'w/c 29/12 – 4 Hours TBA – Hypercar, LMGT3']), timestamp:NOW + 360_000});
+  assert.equal(last.missing, 1);
+  assert.deepEqual(DB.db.prepare("SELECT e.circuit FROM lmu_sync_conflicts c JOIN events e ON e.id=c.event_id WHERE c.resolved_at IS NULL").all().map(row => row.circuit), ['fuji']);
 });
 
 test('Discord messages of the same week: the newest wins, and a Daily-only message keeps the Weekly races', async () => {
@@ -710,6 +714,14 @@ test('Discord messages of the same week: the newest wins, and a Daily-only messa
   const week = (await getLmuWeeklySolo(env)).weeks.find(item => item.weekStart === '2026-12-22');
   assert.equal(week.daily.bronze.races[0].circuit, 'spa');
   assert.equal(week.weekly.length, 2);
+  // An explicit « None this week » empties the Weekly races.
+  const cancelled = `${dailyOnly}\n**Weekly Races (Solo)**\nNone this week`;
+  await syncLmuEvents(env, {
+    fetchImpl:async () => new Response('', {status:404}),
+    discordFetch:async () => [{id:'newest', timestamp:'2026-12-19T10:00:00Z', content:cancelled}],
+    timestamp:NOW + 60_000
+  });
+  assert.equal((await getLmuWeeklySolo(env)).weeks.find(item => item.weekStart === '2026-12-22').weekly.length, 0);
 });
 
 test('Automatic LMU check: Tuesday and Thursday at 20:00 Paris time, once', async () => {
@@ -720,6 +732,11 @@ test('Automatic LMU check: Tuesday and Thursday at 20:00 Paris time, once', asyn
   assert.equal(await lmuAutoSyncDue(env, Date.parse('2026-12-23T19:07:00Z')), false); // Wednesday
   assert.equal(await lmuAutoSyncDue(env, Date.parse('2026-12-22T18:53:00Z')), false); // 19:53
   assert.equal(await lmuAutoSyncDue(env, Date.parse('2027-06-22T18:07:00Z')), true); // summer time
-  await syncLmuEvents(env, {fetchImpl:async () => Response.json([]), timestamp:Date.parse('2026-12-22T19:07:00Z'), mode:'auto'});
-  assert.equal(await lmuAutoSyncDue(env, Date.parse('2026-12-22T19:23:00Z')), false);
+  // Every source down, saved Solo weeks only written again: a failure, tried again at the next minute of 20 h.
+  DB.db.prepare("INSERT INTO lmu_weekly_solo(week_start, payload, updated_at) VALUES('2026-12-22', '{}', 0)").run();
+  const down = await syncLmuEvents(env, {fetchImpl:async () => new Response('', {status:500}), timestamp:Date.parse('2026-12-22T19:07:00Z'), mode:'auto'});
+  assert.equal(down.status, 'failed');
+  assert.equal(await lmuAutoSyncDue(env, Date.parse('2026-12-22T19:23:00Z')), true);
+  await syncLmuEvents(env, {fetchImpl:async () => Response.json([]), timestamp:Date.parse('2026-12-22T19:23:00Z'), mode:'auto'});
+  assert.equal(await lmuAutoSyncDue(env, Date.parse('2026-12-22T19:37:00Z')), false);
 });

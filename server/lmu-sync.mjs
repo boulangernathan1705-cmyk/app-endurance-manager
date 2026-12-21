@@ -476,14 +476,16 @@ async function saveWeeklySoloWeeks(env, weeklyList, seasonData, at) {
     // each SR level keeps its races when the message has none for it.
     const prev = byWeek.get(item.weekStart) || {};
     const daily = {...(prev.daily || {})};
+    // A section the message has replaces the saved one, even empty (« None this week »); an absent one is kept.
+    const has = section => Array.isArray(item.sections) ? item.sections.includes(section) : section === 'weekly' ? item.weekly?.length : item.daily?.[section]?.races?.length;
     for (const [tier, block] of Object.entries(item.daily || {})) {
-      if (block?.races?.length || !daily[tier]) daily[tier] = block;
+      if (has(tier) || !daily[tier]) daily[tier] = block;
     }
     byWeek.set(item.weekStart, {
       ...prev,
       ...item,
       daily:Object.keys(daily).length ? daily : null,
-      weekly:item.weekly?.length ? item.weekly : prev.weekly || []
+      weekly:has('weekly') ? item.weekly || [] : prev.weekly || []
     });
   }
 
@@ -634,9 +636,9 @@ export async function syncLmuEvents(env, {fetchImpl = fetch, discordFetch = null
       sources.specialCalendar = {status:specRes.status, savedAt:specRes.savedAt, ...(specRes.error ? {error:specRes.error} : {})};
       if (specRes.data?.events?.length) {
         teamPlans.push(...specRes.data.events);
-        specialWeeks.push(...specRes.data.events.map(plan => plan.weekStart));
-      }
-      else if (specRes.error) errors.push(`Special Events : ${specRes.error}`);
+      } else if (specRes.error) errors.push(`Special Events : ${specRes.error}`);
+      // The weeks the article covers: every « w/c » line, so a race removed at its start or end is still in range.
+      specialWeeks.push(...(specRes.data?.weeks || specRes.data?.events?.map(plan => plan.weekStart) || []));
     }
 
     // 3. Official Season Online Championships (accepts forum root, Online Discussion category, news article, or direct Season thread).
@@ -782,7 +784,10 @@ export async function syncLmuEvents(env, {fetchImpl = fetch, discordFetch = null
 
     const weeklyWeeks = await saveWeeklySoloWeeks(env, weeklySoloList, seasonData, timestamp);
     const summary = {created, updated, conflicts, missing, unchanged, weeklyWeeks, sources, errors};
-    const status = errors.length ? (created || updated || weeklyWeeks ? 'partial' : 'failed') : 'ok';
+    // « Partial » needs a source actually read: the saved Solo weeks written again alone are not a success (the
+    // automatic check then tries again in the hour).
+    const anyRead = Object.values(sources).some(source => ['available', 'unchanged'].includes(source?.status));
+    const status = errors.length ? (anyRead && (created || updated || weeklyWeeks || conflicts) ? 'partial' : 'failed') : 'ok';
 
     await env.DB.batch([
       env.DB.prepare('INSERT INTO lmu_sync_runs(id, mode, started_at, finished_at, status, summary) VALUES(?,?,?,?,?,?)')
