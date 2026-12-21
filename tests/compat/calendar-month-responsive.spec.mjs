@@ -118,7 +118,8 @@ test('month view aligns 760/761px breakpoints, shows year and Ce mois-ci, keeps 
   for(const width of [1024,760,390,320]){
     await page.setViewportSize({width,height:844});
     const lastDate=page.locator('.cal-num[data-day="2026-12-31"]');
-    expect((await day.boundingBox()).y).toBeGreaterThan((await lastDate.boundingBox()).y);
+    // Safari lays the page out again just after the window changed.
+    await expect.poll(async()=>(await day.boundingBox()).y-(await lastDate.boundingBox()).y).toBeGreaterThan(0);
     if(width<=760){
       const mobile=page.locator('.cal-v4-mobile-card',{hasText:'12h de Fuji'});
       await expect(mobile.locator('.cal-v4-mobile-title')).toBeVisible();
