@@ -349,7 +349,8 @@ main:not(.charte):has(.cal){max-width:2400px}
 .cal-preview-switch{display:flex;justify-content:flex-end;align-items:center;margin-block:var(--em-space-2)}
 .cal.cal-v4 .cal-v4-card{display:flex;flex-direction:column;align-items:stretch;gap:0;padding:0;min-height:0}
 .cal.cal-v4 .cal-v4-art{height:42px}
-.cal.cal-v4 .cal-v4-feature .cal-v4-art{height:clamp(64px,6vw,92px)}
+/* Follows the calendar, not the window: Safari keeps the wide layout when a container holds « vw » heights. */
+.cal.cal-v4 .cal-v4-feature .cal-v4-art{height:clamp(64px,6cqi,92px)}
 .cal.cal-v4 .cal-v4-art .endurance-card-head{border-radius:0}
 .cal.cal-v4 .cal-v4-copy{display:grid;min-width:0;gap:3px;padding:5px}
 .cal.cal-v4 .cal-v4-id{display:flex;flex-wrap:wrap;align-items:center;gap:3px;color:var(--em-muted);font-size:10px;font-weight:650;line-height:1.15;overflow-wrap:anywhere}

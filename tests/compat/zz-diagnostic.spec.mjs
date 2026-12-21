@@ -93,21 +93,8 @@ test('diagnostic',async({page,browserName})=>{
     return !(await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--probe').trim()));
   };
   const say=text=>console.log('DIAG '+text);
-  let list=split(source);
-  say(`statements ${list.length} | full misses=${await misses(list)} | empty misses=${await misses([])}`);
-  say(`iPad mini 1133-744 misses=${await misses(list,1133,744)}`);
-  say(`fix keyframes=${await misses([...list,'@media (max-width:760px){@keyframes em-narrow{to{opacity:1}}}'])}`);
-  say(`fix fontface=${await misses([...list,'@media (max-width:760px){@font-face{font-family:em-narrow;src:local("Arial")}}'])}`);
-  say(`fix has=${await misses([...list,'@media (max-width:760px){html:has(body){--x:1}}'])}`);
-  say(`no :has=${await misses(list.filter(rule=>!rule.includes(':has(')))} | no container=${await misses(list.filter(rule=>!/@container|container:/.test(rule)))} | only media=${await misses(list.filter(rule=>rule.startsWith('@media')))} | no 760=${await misses(list.filter(rule=>!/^@media ?\(max-width:760px\)/.test(rule)))}`);
-  if(!await misses(list))return say('not reproduced');
-  // ddmin
-  let parts=2;const end=Date.now()+420000;
-  while(list.length>1&&Date.now()<end){
-    const size=Math.ceil(list.length/parts);let cut=false;
-    for(let k=0;k<list.length&&Date.now()<end;k+=size){const rest=[...list.slice(0,k),...list.slice(k+size)];if(await misses(rest)){list=rest;parts=Math.max(parts-1,2);cut=true;break;}}
-    if(!cut){if(size===1)break;parts=Math.min(parts*2,list.length);}
-  }
-  say(`runs ${runs} | left ${list.length}`);
-  for(const rule of list.slice(0,12))say('rule '+rule.slice(0,1500));
+  const OLD='height:clamp(64px,6vw,92px)',NEW='height:clamp(64px,6cqi,92px)',list=split(source),swap=text=>list.map(rule=>rule.includes('.cal-v4-feature .cal-v4-art')?rule.replace(NEW,text).replace(OLD,text):rule);
+  const width=await page.evaluate(()=>[document.querySelector('.cal-body').clientWidth,document.querySelector('.cal-v4-feature .cal-v4-art')?.clientHeight].join(' '));
+  say(`body width and art height at 1440: ${width}`);
+  for(const [name,text] of [['old',OLD],['cqi',NEW],['fixed','height:84px']])say(`${name} 1024-760=${await misses(swap(text))} 1133-744=${await misses(swap(text),1133,744)} 1366-760=${await misses(swap(text),1366,760)} 800-740=${await misses(swap(text),800,740)}`);
 });
