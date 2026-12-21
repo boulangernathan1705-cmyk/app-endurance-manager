@@ -118,3 +118,7 @@ Nathan valide les propositions B à G et refuse A : garder l'identité Solo, not
 
 ### 21 décembre 2026 — Correction des avis Solo
 Le bloc d’avis embarqué reprend la présentation compacte des discussions d’événements (étoiles bornées, formulaire et commentaires indépendants). Pour les Daily LMU sans départ individuel daté, une note est possible dès le début de la semaine officielle, pas seulement après sa fin ; les semaines futures restent non notables. Les règles des Hebdo, manches datées et événements communautaires ne changent pas, ni le cloisonnement des avis. DEV uniquement.
+
+### 21 décembre 2026 — Fiches de championnats Solo LMU alignées sur l’Endurance
+
+Validation Nathan : conserver la navigation des manches à droite sur PC ; sur téléphone, la placer sous le bandeau dans une liste horizontale avec la manche sélectionnée visible. Reprendre le bandeau et les pictogrammes LMU de l’Endurance, séparer les départs, les conditions propres à la manche et le règlement global en panneaux compacts. Conserver les tracés, catégories, horaires de Paris, pneus par manche, liens vers les endurances Équipe et discussions en bas des fiches. Aucun changement de collecte, de données ni des Daily/Hebdo. Intégration et validation sur `dev` uniquement.
