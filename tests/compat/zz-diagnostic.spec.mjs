@@ -1,3 +1,4 @@
+import {gunzipSync} from 'node:zlib';
 import {test,expect} from '@playwright/test';
 
 const NOW = Date.parse('2026-12-17T10:00:00Z');
@@ -37,22 +38,16 @@ const EVENTS = [
   },
 ];
 
-const OLD="/* ---------- \u00ab \uff0b Ajouter \u00bb : les cr\u00e9ations des admins derri\u00e8re un seul petit bouton (core.mjs addMenu, 2026-11-03) ---------- */\n.home-create:has(.add-menu, .add-menu-single),\n.home-create-event:has(.add-menu, .add-menu-single) { display: flex; flex: 0 0 auto; width: auto; margin: 0 0 0 auto; }\n.home-create > .add-menu, .home-create > .add-menu-single,\n.home-create-event > .add-menu, .home-create-event > .add-menu-single { flex: 0 0 auto !important; width: auto !important; }\n.add-menu { position: relative; }\n.add-menu-toggle, .add-menu-single { display: inline-flex; width: auto; min-width: 0 !important; align-items: center; min-height: var(--em-control-height); padding: 0 14px; font-size: var(--em-text-sm); white-space: nowrap; cursor: pointer; list-style: none; }\n.add-menu-toggle::-webkit-details-marker { display: none; }\n.add-menu-toggle::marker { content: \"\"; }\n.add-menu-list { position: absolute; right: 0; top: calc(100% + 6px); z-index: 1000; display: grid; min-width: 210px; padding: 6px; border: 1px solid var(--em-border); border-radius: var(--em-radius-md); background: linear-gradient(var(--em-panel), var(--em-panel)), var(--em-bg); box-shadow: var(--em-shadow-menu-compact); }\n.add-menu-item { display: block; width: 100%; padding: 10px 12px; border: 0; border-radius: var(--em-radius-sm); background: transparent; color: var(--em-text-strong); font: inherit; font-weight: 700; text-align: left; cursor: pointer; }\n.add-menu-item:hover, .add-menu-item:focus-visible { background: color-mix(in srgb, var(--em-accent) 14%, transparent); }\n/* T\u00e9l\u00e9phone : le \u00ab \uff0b \u00bb se range au bout de la ligne des fl\u00e8ches de la semaine ou des filtres, sans ligne \u00e0 lui. */\n@media (max-width: 760px) {\n  html[data-game] #app .page-head:has(.add-menu, .add-menu-single) { flex-wrap: nowrap; align-items: center; gap: var(--em-space-2); }\n  html[data-game] #app .page-head:has(.add-menu, .add-menu-single) > :is(.week-nav, .event-filter) { flex: 1 1 auto; min-width: 0; width: auto; margin: 0; }\n  html[data-game] #app .page-head:has(.add-menu, .add-menu-single) > :is(.home-create, .home-create-event) { order: 5; margin: 0; }\n  :is(.add-menu-toggle, .add-menu-single) { min-height: var(--em-control-height-touch) !important; padding: 0 10px !important; justify-content: center; font-size: var(--em-text-sm); }\n  /* Accueil : les fl\u00e8ches et la semaine restent sur une ligne, le texte de la semaine se resserre. */\n  html[data-game] #app .page-head:has(.add-menu, .add-menu-single) > .week-nav:not(:has(.week-back)) { flex-wrap: nowrap; }\n  html[data-game] #app .page-head:has(.add-menu, .add-menu-single) > .week-nav .week-label { min-width: 0; font-size: 14px; }\n  html[data-game] #app .page-head:has(.add-menu, .add-menu-single) > .week-nav .week-label small { font-size: 11px; white-space: nowrap; }\n  /* Quatre filtres (\u00c0 venir, Mes courses, Archiv\u00e9s, Filtres) : pas la place, \u00ab Ajouter \u00bb passe \u00e0 droite en dessous. */\n  html[data-game] #app .page-head:has(.add-menu, .add-menu-single):has(> .event-filter > :nth-child(4)) { flex-wrap: wrap; }\n  html[data-game] #app .page-head:has(> .event-filter > :nth-child(4)) > :is(.home-create, .home-create-event) { margin-left: auto; }\n}\n";
+const HUNKS=JSON.parse(gunzipSync(Buffer.from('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','base64')));
 
-const strip=(css,from,to)=>{const a=css.indexOf(from),b=css.indexOf(to,a+1);return a<0||b<0?css:css.slice(0,a)+css.slice(b);};
-const VARIANTS={
-  raw:{css:css=>css},
-  emptyMedia:{css:css=>css+'\n@media (max-width: 700px) {\n}\n'},
-  noPlanning:{css:css=>css.replace(/[^{}]*\.plan-[^{}]*\{[^{}]*\}/g,'')},
-  oldMenu:{css:css=>css+OLD},
-  extraMedia:{css:css=>css+'\n@media (max-width: 760px) {html{--probe:1}}\n'},
-  noCreate:{css:css=>css,noCreate:true},
-  slow:{css:css=>css,slow:true},
-  direct:{css:css=>css,widths:[760,390]}
-};
-for(const [name,variant] of Object.entries(VARIANTS))test(`diagnostic ${name}`,async({page})=>{
-  let changed=0;
-  await page.route(/app[^/]*\.css/,async route=>{const response=await route.fetch(),css=await response.text();changed++;await route.fulfill({response,body:variant.css(css)});});
+const tokens=css=>css.match(/[^{}]*[{}]|[^{}]+$/g);
+// Puts back the previous styles for the changes `back` accepts.
+const patch=(css,back)=>{const list=tokens(css);let bad=0;for(let n=HUNKS.length-1;n>=0;n--){const [from,to,now,old]=HUNKS[n];if(list.slice(from,to).join('')!==now)bad++;if(back(n))list.splice(from,to-from,old);}return [list.join(''),bad];};
+const STEPS={'1024-760':[1024,760],'1024-759':[1024,759],'1024-700':[1024,700],'1023-760':[1023,760],'900-760':[900,760],'800-760':[800,760],'1440-1200-760':[1200,760],'1440-1100-760':[1100,760],'1440-1025-760':[1025,760],'1024-761-760':[1024,761,760],'1024-390':[1024,390],'760-1024-760':[760,1024,760]};
+test('diagnostic',async({page})=>{
+  test.setTimeout(1500000);
+  let create=true,back=()=>false,bad=0;
+  await page.route(/app[^/]*\.css/,async route=>{const response=await route.fetch(),[css,wrong]=patch(await response.text(),back);bad=wrong;await route.fulfill({response,body:css});});
   await page.clock.setFixedTime(NOW);
   await page.route('**/api/**', route => {
     const url = new URL(route.request().url());
@@ -61,7 +56,7 @@ for(const [name,variant] of Object.entries(VARIANTS))test(`diagnostic ${name}`,a
       data = {
         user: {id: '1', name: 'Nathan', communityIntroSeen: true},
         access: 'member',
-        permissions: ['access', 'endurance', ...(variant.noCreate?[]:['create_race'])],
+        permissions: ['access', 'endurance', ...(create?['create_race']:[])],
         community: {id: 'tdz', slug: 'tdz', name: 'TDZ', shortName: 'TDZ', appearance: {}},
         communities: [],
         soloRaces: true,
@@ -81,22 +76,24 @@ for(const [name,variant] of Object.entries(VARIANTS))test(`diagnostic ${name}`,a
     document.cookie = 'em_sim=lmu; Path=/';
   });
 
-  await page.setViewportSize({width: 1440, height: 900});
-  await page.goto('/lmu/#accueil');
-  await page.getByRole('button', {name: 'Mois', exact: true}).click();
-  await page.getByRole('button', {name: 'Tout', exact: true}).click();
-  await expect(page.locator('.cal-grid')).toBeVisible();
 
-
-  await page.locator('.cal-num[data-day="2026-12-19"]').click();
-  await page.getByRole('button',{name:'Mois V4',exact:true}).click();
-  const probe=()=>page.evaluate(()=>{const title=[...document.querySelectorAll('.cal-v4-mobile-title')].find(node=>node.textContent.includes('Fuji')),rect=title.getBoundingClientRect();
-    return [innerWidth,matchMedia('(max-width:760px)').matches,getComputedStyle(title).display,getComputedStyle(title.parentElement).display,getComputedStyle(title.closest('.cal-tap')).display,getComputedStyle(title.closest('.cal-dots')).display,Math.round(rect.width),Math.round(rect.height),getComputedStyle(document.querySelector('.site-nav-shell')||document.body).display,getComputedStyle(document.documentElement).getPropertyValue('--probe')].join(' ');});
-  const lines=[];
-  for(const width of variant.widths||[1024,760,390]){
-    await page.setViewportSize({width,height:844});
-    if(variant.slow)await page.waitForTimeout(700);
-    lines.push('now '+await probe());await page.waitForTimeout(800);lines.push('later '+await probe());
-  }
-  console.log(`DIAG ${name} css=${changed}\n  `+lines.join('\n  '));
+  const run=async(widths=[1024,760])=>{
+    await page.setViewportSize({width:1440,height:900});
+    await page.goto('about:blank');await page.goto('/lmu/#accueil');
+    await page.getByRole('button',{name:'Mois',exact:true}).click();
+    await page.getByRole('button',{name:'Tout',exact:true}).click();
+    await page.locator('.cal-num[data-day="2026-12-19"]').click();
+    const v4=page.getByRole('button',{name:'Mois V4',exact:true});if(await v4.getAttribute('aria-pressed')!=='true')await v4.click();
+    await page.locator('.cal-v4').waitFor();
+    const seen=[];
+    for(const width of widths){await page.setViewportSize({width,height:844});await page.waitForTimeout(150);
+      seen.push(width+':'+await page.evaluate(()=>getComputedStyle([...document.querySelectorAll('.cal-v4-mobile-title')].find(node=>node.textContent.includes('Fuji')).closest('.cal-dots')).display));}
+    return seen.join(' ')+' bad='+bad;
+  };
+  const say=async(name,widths)=>{let line;try{line=await run(widths);}catch(error){line='ERROR '+String(error.message).slice(0,150);}console.log(`DIAG ${name} | ${line}`);};
+  for(const [name,widths] of Object.entries(STEPS))await say('now '+name,widths);
+  back=()=>true;await say('all back');
+  create=false;await say('all back, no create');create=true;
+  for(let n=0;n<HUNKS.length;n++){back=m=>m===n;await say('back '+n);}
+  for(let n=0;n<HUNKS.length;n++){back=m=>m!==n;await say('kept '+n);}
 });
