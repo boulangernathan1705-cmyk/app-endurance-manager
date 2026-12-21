@@ -8,7 +8,7 @@ import {RACE_INFO_ICONS} from './race-info.mjs';
 import {eventHref} from '../event-links.mjs';
 
 import {raceTopic,roundTopic} from '../../shared/feedback-topics.mjs';
-import {roundStartsFromRules} from '../../shared/lmu-schedule.mjs';
+import {roundStartsFromRules, LMU_ROUND_OPENS_MINUTES} from '../../shared/lmu-schedule.mjs';
 import {topicReviewMarkup,mountTopicReviews} from './event-review.mjs';
 
 const DAY_MS = 86_400_000;
@@ -432,11 +432,18 @@ function championshipEntries(season) {
 }
 function getRounds(series) {
   // weekNumber is the season week (team calendars skip weeks): labels use the round's place in the list.
-  return (series.rounds || []).map((round,index) => ({...round,key: String(round.weekNumber ?? round.weekStart ?? index),week:round.weekNumber ?? index+1}))
+  return (series.rounds || []).map((round,index) => ({opensMinutes:series.opensMinutes,...round,key: String(round.weekNumber ?? round.weekStart ?? index),week:round.weekNumber ?? index+1}))
     .sort((a,b) => a.week-b.week).map((round,index) => ({...round,number:index+1}));
 }
+// A championship round opens on its first day at the season start hour (1400 UTC) and lasts seven days, so its
+// last « next day » starts, on the following Tuesday morning, still belong to it (Daily/Hebdo keep weekStatus).
+function soloRoundStatus(round, now = Date.now()) {
+  const start = Date.parse(`${round.weekStart}T00:00:00Z`) + (Number.isFinite(round.opensMinutes) ? round.opensMinutes : LMU_ROUND_OPENS_MINUTES)*60_000;
+  if (!Number.isFinite(start)) return '';
+  return now < start ? 'À venir' : now < start + 7*DAY_MS ? 'En cours' : 'Passée';
+}
 function roundStatus(round,kind) {
-  if (kind === 'solo') return weekStatus(round.weekStart) || 'Date non renseignée';
+  if (kind === 'solo') return soloRoundStatus(round) || 'Date non renseignée';
   const starts = (round.starts || []).filter(t => typeof t === 'number' && Number.isFinite(t));
   if (!starts.length) return 'Horaires non renseignés';
   const now = Date.now();

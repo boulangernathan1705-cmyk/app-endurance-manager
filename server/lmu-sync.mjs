@@ -124,40 +124,45 @@ async function withLmuLock(env, work) {
   }
 }
 
+// Raise when a parser change must reach already cached sources (2: « next day » starts at the end of a round, 21/12/2026).
+const LMU_PARSER_VERSION = 2;
+
 function decodeCachedSource(raw) {
-  if (!raw) return {url:'', data:null};
+  if (!raw) return {url:'', data:null, parser:0};
   try {
     const parsed = JSON.parse(raw);
     if (parsed && typeof parsed === 'object' && '__lmuSourceUrl' in parsed && 'data' in parsed) {
-      return {url:String(parsed.__lmuSourceUrl || ''), data:parsed.data};
+      return {url:String(parsed.__lmuSourceUrl || ''), data:parsed.data, parser:parsed.__lmuParser || 0};
     }
-    return {url:'', data:parsed};
+    return {url:'', data:parsed, parser:0};
   } catch {
-    return {url:'', data:null};
+    return {url:'', data:null, parser:0};
   }
 }
 
 async function readCachedSource(env, key, url, fetchImpl, parseFn, timestamp, {format = 'text'} = {}) {
   const cached = await env.DB.prepare('SELECT payload, etag, saved_at FROM lmu_sync_sources WHERE name=?').bind(key).first();
   const decoded = decodeCachedSource(cached?.payload);
+  // Data parsed by an older parser is read again (no If-None-Match), so a parser fix reaches the stored data.
   const sameUrl = Boolean(cached && decoded.url === url);
   const previous = sameUrl ? decoded.data : null;
+  const current = sameUrl && decoded.parser === LMU_PARSER_VERSION;
   try {
     const headers = {
       Accept:format === 'json' ? 'application/json' : 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
       'Accept-Language':'en-US,en;q=0.9',
       'User-Agent':'EnduranceManager/1.0 (+https://endurance-manager.app)',
-      ...(sameUrl && cached?.etag ? {'If-None-Match':cached.etag} : {})
+      ...(current && cached?.etag ? {'If-None-Match':cached.etag} : {})
     };
     const response = await fetchImpl(url, {headers, signal:AbortSignal.timeout(15_000)});
-    if (response.status === 304 && previous != null) return {data:previous, status:'unchanged', savedAt:cached.saved_at};
+    if (response.status === 304 && current && previous != null) return {data:previous, status:'unchanged', savedAt:cached.saved_at};
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const contentLength = Number(response.headers.get('Content-Length'));
     if (contentLength > MAX_SOURCE_BYTES) throw new Error('réponse trop volumineuse');
     const raw = await response.text();
     if (new TextEncoder().encode(raw).length > MAX_SOURCE_BYTES) throw new Error('réponse trop volumineuse');
     const data = parseFn(format === 'json' ? JSON.parse(raw) : raw, previous);
-    const payload = JSON.stringify({__lmuSourceUrl:url, data});
+    const payload = JSON.stringify({__lmuSourceUrl:url, __lmuParser:LMU_PARSER_VERSION, data});
     const etag = response.headers.get('ETag')?.slice(0, 512) ?? null;
     const changed = payload !== cached?.payload;
     if (changed || etag !== cached?.etag) {
