@@ -1,0 +1,24 @@
+// Starts of one round of an LMU Online Championship, from the forum's « Sessions start (UTC) » rules.
+// A round opens at the season start hour (« 1400 UTC ») on its first day and lasts seven days: a start before that hour
+// on the first day is the night at the end of the week, e.g. « Thursday & Tuesday (next day UTC): 0100 » after Monday
+// (Nathan, 21/12/2026).
+const DAY = 86_400_000;
+export const LMU_ROUND_OPENS_MINUTES = 14 * 60;
+export function roundStartsFromRules(rules, weekStart, opensMinutes = LMU_ROUND_OPENS_MINUTES) {
+  const anchor = typeof weekStart === 'number' ? weekStart : Date.parse(`${weekStart || ''}T00:00:00Z`);
+  if (!Number.isFinite(anchor) || !Array.isArray(rules)) return [];
+  const opens = anchor + (Number.isFinite(opensMinutes) ? opensMinutes : LMU_ROUND_OPENS_MINUTES) * 60_000;
+  const starts = new Set();
+  for (let i = 0; i <= 7; i++) {
+    const day = anchor + i * DAY, dow = new Date(day).getUTCDay();
+    for (const rule of rules) {
+      if (!(rule?.days || []).includes(dow)) continue;
+      for (const time of rule.times || []) {
+        if (!Number.isInteger(time?.h) || !Number.isInteger(time?.min)) continue;
+        const at = day + (time.h * 60 + time.min) * 60_000;
+        if (at >= opens && at < opens + 7 * DAY) starts.add(at);
+      }
+    }
+  }
+  return [...starts].sort((a, b) => a - b);
+}

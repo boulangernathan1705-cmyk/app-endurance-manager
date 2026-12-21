@@ -8,6 +8,7 @@ import {RACE_INFO_ICONS} from './race-info.mjs';
 import {eventHref} from '../event-links.mjs';
 
 import {raceTopic,roundTopic} from '../../shared/feedback-topics.mjs';
+import {roundStartsFromRules, LMU_ROUND_OPENS_MINUTES} from '../../shared/lmu-schedule.mjs';
 import {topicReviewMarkup,mountTopicReviews} from './event-review.mjs';
 
 const DAY_MS = 86_400_000;
@@ -431,11 +432,18 @@ function championshipEntries(season) {
 }
 function getRounds(series) {
   // weekNumber is the season week (team calendars skip weeks): labels use the round's place in the list.
-  return (series.rounds || []).map((round,index) => ({...round,key: String(round.weekNumber ?? round.weekStart ?? index),week:round.weekNumber ?? index+1}))
+  return (series.rounds || []).map((round,index) => ({opensMinutes:series.opensMinutes,...round,key: String(round.weekNumber ?? round.weekStart ?? index),week:round.weekNumber ?? index+1}))
     .sort((a,b) => a.week-b.week).map((round,index) => ({...round,number:index+1}));
 }
+// A championship round opens on its first day at the season start hour (1400 UTC) and lasts seven days, so its
+// last « next day » starts, on the following Tuesday morning, still belong to it (Daily/Hebdo keep weekStatus).
+function soloRoundStatus(round, now = Date.now()) {
+  const start = Date.parse(`${round.weekStart}T00:00:00Z`) + (Number.isFinite(round.opensMinutes) ? round.opensMinutes : LMU_ROUND_OPENS_MINUTES)*60_000;
+  if (!Number.isFinite(start)) return '';
+  return now < start ? 'À venir' : now < start + 7*DAY_MS ? 'En cours' : 'Passée';
+}
 function roundStatus(round,kind) {
-  if (kind === 'solo') return weekStatus(round.weekStart) || 'Date non renseignée';
+  if (kind === 'solo') return soloRoundStatus(round) || 'Date non renseignée';
   const starts = (round.starts || []).filter(t => typeof t === 'number' && Number.isFinite(t));
   if (!starts.length) return 'Horaires non renseignés';
   const now = Date.now();
@@ -513,14 +521,7 @@ const shortDayFmt = new Intl.DateTimeFormat('fr-FR',{weekday:'short',timeZone:'E
 function roundStarts(series, round, solo) {
   if (!solo) return (round.starts || []).filter(Number.isFinite);
   const rules = Array.isArray(series.scheduleRules) && series.scheduleRules.length ? series.scheduleRules : parseFallbackScheduleRules(series.scheduleRaw);
-  const anchor = Date.parse(`${round.weekStart || ''}T00:00:00Z`);
-  if (!Number.isFinite(anchor)) return [];
-  const out = [];
-  for (let i = 0; i < 7; i++) {
-    const day = anchor + i*DAY_MS, dow = new Date(day).getUTCDay();
-    for (const rule of rules) if ((rule.days || []).includes(dow)) for (const {h,min} of rule.times || []) out.push(day + h*3_600_000 + min*60_000);
-  }
-  return out.sort((a,b) => a-b);
+  return roundStartsFromRules(rules,round.weekStart,series.opensMinutes);
 }
 function startsPlanning(starts) {
   const days = new Map();

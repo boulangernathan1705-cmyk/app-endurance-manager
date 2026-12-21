@@ -455,6 +455,37 @@ test('Changing seasonForumUrl ignores stale cache/ETag from previous URL and rep
   assert.equal(second.sources.season.soloCount, 2);
 });
 
+test('A season cached by an older parser is read again instead of reusing its ETag', async () => {
+  const DB = new D1();
+  const env = {DB};
+  const seenHeaders = [];
+  const forum = 'https://community.lemansultimate.com/index.php?threads/season-14.19788/';
+  const fetchImpl = async (url, opts) => {
+    if (url.includes('season-14')) {
+      seenHeaders.push(opts?.headers?.['If-None-Match'] || '');
+      if (opts?.headers?.['If-None-Match']) return new Response(null, {status:304});
+      return new Response(`<html><body><p>Online Championships Season 14 starts: 15<sup>th</sup> Dec 2026 1400 UTC, ends: 9th February 2027</p>${SEASON_14_FORUM.slice(95)}</body></html>`, {status:200, headers:{ETag:'"etag-s14"'}});
+    }
+    return url.includes('wp-json') ? new Response('[]', {status:200}) : new Response('', {status:404});
+  };
+  await saveLmuConfig(env, {seasonForumUrl:forum}, NOW);
+  await syncLmuEvents(env, {fetchImpl, timestamp:NOW});
+  const keys = DB.db.prepare('SELECT name, payload FROM lmu_sync_sources').all().filter(row => row.payload.includes('season-14'));
+  assert.ok(keys.length);
+  // Same cache as before the parser fix: no parser version.
+  for (const row of keys) {
+    const old = JSON.parse(row.payload);
+    delete old.__lmuParser;
+    DB.db.prepare('UPDATE lmu_sync_sources SET payload=? WHERE name=?').run(JSON.stringify(old), row.name);
+  }
+  seenHeaders.length = 0;
+  await syncLmuEvents(env, {fetchImpl, timestamp:NOW + 60_000});
+  assert.equal(seenHeaders[0], '');
+  seenHeaders.length = 0;
+  await syncLmuEvents(env, {fetchImpl, timestamp:NOW + 120_000});
+  assert.equal(seenHeaders[0], '"etag-s14"');
+});
+
 test('Permanent community.lemansultimate.com forum URL auto-discovers online-discussion and picks the highest Season thread', async () => {
   const DB = new D1();
   const env = {DB};

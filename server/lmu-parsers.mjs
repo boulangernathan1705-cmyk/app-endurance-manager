@@ -3,6 +3,8 @@
 // Only Team Special Events and Team Championships ever map to calendar endurance events;
 // Daily, Weekly Solo, and Solo Championships stay strictly in the read-only weekly solo view.
 
+import {roundStartsFromRules, LMU_ROUND_OPENS_MINUTES} from '../shared/lmu-schedule.mjs';
+
 const DAY_MS = 86_400_000;
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 const WEEKDAYS = {sun:0, mon:1, tue:2, wed:3, thu:4, fri:5, sat:6};
@@ -608,6 +610,9 @@ export function parseChampionshipSeason(htmlOrText, {url = '', publishedAt = Dat
   const seasonNum = Number(full.match(/Online\s+Championships?\s*(?::\s*)?Season\s+(\d+)/i)?.[1]
     || full.match(/Season\s+(\d+)\s+(?:of\s+Le\s+Mans\s+Ultimate\s+)?Online\s+Championships?/i)?.[1]) || null;
 
+  // « starts: 15th Dec 2026 1400 UTC »: each round opens at that hour on its first day.
+  const opensRaw = full.match(/Season\s+\d+\s+starts\s*:\s*[^,\n]+?\s(\d{2}):?(\d{2})\s*UTC/i);
+  const opensMinutes = opensRaw && Number(opensRaw[1]) < 24 && Number(opensRaw[2]) < 60 ? Number(opensRaw[1]) * 60 + Number(opensRaw[2]) : LMU_ROUND_OPENS_MINUTES;
   const startMatch = full.match(/Season\s+\d+\s+starts\s*:\s*([^,\n]+?)(?:\s+\d{4}\s*UTC)?(?:,|\s+ends)/i)
     || full.match(/gets\s+underway\s+(?:[A-Za-z]+\s+)?(\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]+(?:\s+20\d{2})?)/i)
     || full.match(/kicks\s+off\s+(\d{1,2}\s+[A-Za-z]+\s+20\d{2})/i);
@@ -691,14 +696,7 @@ export function parseChampionshipSeason(htmlOrText, {url = '', publishedAt = Dat
       const teamRounds = [];
       for (const round of rounds) {
         if (!round.circuit || !round.durationMinutes || !categories.length) continue;
-        const starts = [];
-        for (const rule of sessions.rules) {
-          for (const dayIdx of rule.days) {
-            const dayUtc = resolveDayInWeek(round.weekStartMs, dayIdx);
-            for (const {h, min} of rule.times) starts.push(dayUtc + h * 3_600_000 + min * 60_000);
-          }
-        }
-        const uniqueStarts = [...new Set(starts)].sort((a, b) => a - b);
+        const uniqueStarts = roundStartsFromRules(sessions.rules, round.weekStartMs, opensMinutes);
         const tyres = tyresInfo.byMinutes[round.durationMinutes] || tyresInfo.defaultTyres || null;
         const gridNum = Number(String(splitSize || '').match(/\b(\d{1,3})\b/)?.[1]) || null;
         const details = {
@@ -767,6 +765,7 @@ export function parseChampionshipSeason(htmlOrText, {url = '', publishedAt = Dat
           fuelRaw:fuel,
           scheduleRaw:sessions.raw,
           scheduleRules:sessions.rules,
+          opensMinutes,
           totalRounds:teamRounds.length,
           rounds:teamRounds
         });
@@ -790,6 +789,7 @@ export function parseChampionshipSeason(htmlOrText, {url = '', publishedAt = Dat
         fuelNote:/70%|ve\s*limit|fuel\s*tank/i.test(fuel) ? fuel : '',
         scheduleRaw:sessions.raw,
         scheduleRules:sessions.rules,
+        opensMinutes,
         totalRounds:rounds.length,
         rounds:rounds.map(({weekNumber, weekStart, label, circuit, durationMinutes}) => ({
           weekNumber, weekStart, track:label, circuit, durationMinutes
