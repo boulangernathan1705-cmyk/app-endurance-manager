@@ -42,10 +42,10 @@ async function setup(page,width,data=weekly,clock=now) {
 }
 async function noOverflow(page,width) {
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
-  const clipped = await page.locator('.lmu-solo-page :is(.solo-card-main,.solo-card-stat,.solo-hero-copy,.solo-rules > span,.solo-stats > span,.solo-round-text,.solo-now,.solo-week,.solo-tier)').evaluateAll(nodes=>nodes.filter(n=>n.scrollWidth>n.clientWidth+2).map(n=>({text:n.textContent,width:n.clientWidth,scroll:n.scrollWidth})));
+  const clipped = await page.locator('.lmu-solo-page :is(.solo-card-main,.solo-card-stat,.solo-hero-copy,.solo-rules > span,.solo-stats > span,.solo-round-text,.solo-now,.solo-week,.solo-tier,.champ-hero-copy,.champ-facts dt,.champ-facts dd,.champ-start)').evaluateAll(nodes=>nodes.filter(n=>n.scrollWidth>n.clientWidth+2).map(n=>({text:n.textContent,width:n.clientWidth,scroll:n.scrollWidth})));
   expect(clipped).toEqual([]);
 }
-const rule = (root,label) => root.locator('.solo-rules > span').filter({has:root.page().locator('small',{hasText:new RegExp(`^${label}$`)})}).locator('b');
+const rule = (root,label) => root.locator('.solo-rules > span,.champ-facts > div').filter({has:root.page().locator('small,dt',{hasText:new RegExp(`^${label}$`)})}).locator('b,dd');
 for (const width of [320,390,768,1024,1440,3440]) test('Solo LMU : semaine, fiches, championnats et manches à '+width+'px', async ({page}) => {
   // This scenario navigates all four screens, multiple weeks and every round. On
   // emulated iPhone at an ultrawide viewport the complete journey can exceed 30s.
@@ -135,31 +135,44 @@ for (const width of [320,390,768,1024,1440,3440]) test('Solo LMU : semaine, fich
   await root.locator('[data-lmu-champ-filter=solo]').click();
   await expect(champs).toHaveCount(2);
   await champs.first().locator('[data-lmu-round="3"]').first().click();
-  await expect(root.locator('.solo-hero h1')).toHaveText('Golden Hour GTs');
-  await expect(root.locator('.solo-now')).toContainText('Manche 3/3 · prochaine');
-  await expect(root.locator('.solo-now')).toContainText('Watkins Glen (Short)');
+  await expect(root.locator('.champ-hero h1')).toHaveText('Golden Hour GTs');
+  await expect(root.locator('.champ-status')).toContainText('Manche 3/3 · prochaine');
+  await expect(root.locator('.champ-hero .solo-track-full')).toHaveText('Watkins Glen International (Short)');
   await expect(root.locator('.solo-round[data-lmu-round="2"]')).not.toContainText('(Short)');
   await expect(root.locator('.solo-round[data-lmu-round="3"]')).toHaveAttribute('aria-pressed','true');
   await expect(root.locator('.solo-round[data-lmu-round="3"]')).toHaveAttribute('title','Watkins Glen International (Short)');
-  await expect(root.locator('.solo-hero img[data-circuit=watkins-glen-short]')).toBeVisible();
-  await expect(root.locator('.solo-stats')).toContainText('1 h 30');
+  await expect(root.locator('.champ-hero img[data-circuit=watkins-glen-short]')).toBeVisible();
+  await expect(root.locator('.champ-hero .endurance-card-duration')).toContainText('1 h 30');
   await expect(root.locator('.solo-starts')).toContainText('16h');
   await expect(rule(root,'Limites de piste')).toContainText('5 pts');
   await expect(rule(root,'Énergie')).toContainText('exception Le Mans');
-  await expect(root.locator('.solo-stats > span').filter({hasText:'Manches joker'})).toContainText('0');
+  await expect(rule(root,'Manches joker')).toContainText('0');
   await expect(root.locator('.solo-champ-side .solo-round')).toHaveCount(3);
+  await expect(root.locator('.champ-hero .endurance-card-head')).toHaveCount(1);
+  await expect(root.locator('.champ-start-times .endurance-start-icon')).toHaveCount(2);
+  const layout = await root.locator('.solo-champ-layout').evaluate(el=>({
+    width:el.clientWidth,hero:el.querySelector('.champ-hero').getBoundingClientRect().toJSON(),
+    side:el.querySelector('.solo-champ-side').getBoundingClientRect().toJSON(),
+    main:el.querySelector('.solo-champ-main').getBoundingClientRect().toJSON()
+  }));
+  expect(layout.main.top).toBeGreaterThanOrEqual(layout.hero.bottom);
+  if(layout.width>1000)expect(layout.side.left).toBeGreaterThanOrEqual(layout.hero.right);
+  else {
+    expect(layout.side.top).toBeGreaterThanOrEqual(layout.hero.bottom);
+    expect(layout.main.top).toBeGreaterThanOrEqual(layout.side.bottom);
+  }
   await noOverflow(page,width);
   await root.locator('.solo-round[data-lmu-round="2"]').click();
-  await expect(root.locator('.solo-now')).toContainText('Manche 2/3 en cours');
-  await expect(root.locator('.solo-stats')).toContainText('1 h');
+  await expect(root.locator('.champ-status')).toContainText('Manche 2/3 en cours');
+  await expect(root.locator('.champ-hero .endurance-card-duration')).toContainText('1 h');
   await root.locator('.solo-round[data-lmu-round="1"]').click();
-  await expect(root.locator('.solo-now')).toContainText('Fuji');
+  await expect(root.locator('.champ-hero .solo-track-full')).toContainText('Fuji');
   await expect(root.locator('.solo-track-full')).toHaveText('Fuji Speedway (Classic – sans chicane)');
   const past = root.locator('.solo-round.is-past');
   await expect(past).toHaveCSS('opacity','1');
   await expect(past.locator('.solo-art')).toHaveCSS('opacity','0.55');
-  await expect(root.locator('.solo-now')).toContainText('terminée');
-  await expect(root.locator('.solo-stats')).toContainText('45 min');
+  await expect(root.locator('.champ-status')).toContainText('terminée');
+  await expect(root.locator('.champ-hero .endurance-card-duration')).toContainText('45 min');
   await noOverflow(page,width);
   await root.locator('[data-lmu-back]').click();
   await expect(root.locator('[data-lmu-champ-filter=solo]')).toHaveAttribute('aria-pressed','true');
@@ -226,6 +239,14 @@ test('Finitions Solo : colonnes stables, huit manches équilibrées et sélectio
   await side.and(root.locator('.is-past')).first().click();
   const selected=root.locator('.solo-round.is-selected');
   await expect(selected).toHaveAttribute('aria-pressed','true');
+  await page.setViewportSize({width:390,height:900});
+  await side.last().click();
+  await expect(side.last()).toHaveAttribute('aria-pressed','true');
+  await expect.poll(()=>side.last().evaluate(el=>{
+    const rect=el.getBoundingClientRect(), parent=el.parentElement.getBoundingClientRect();
+    return rect.left>=parent.left-1 && rect.right<=parent.right+1;
+  })).toBe(true);
+  await noOverflow(page,390);
   expect(await selected.evaluate(el=>getComputedStyle(el).outlineColor)).toBe(await root.evaluate(el=>{
     const swatch=document.createElement('span');
     swatch.style.color='var(--em-accent)';
