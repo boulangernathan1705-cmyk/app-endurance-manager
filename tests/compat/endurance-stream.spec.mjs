@@ -20,10 +20,14 @@ for(const admin of [true,false])test(`endurance entry: stream choice ${admin?'of
   await page.goto(`/lmu/#event=${EVENT}`);
   await page.getByRole('button',{name:/M’inscrire|M'inscrire/}).first().click();
   const form=page.locator('form[data-kind="registration"]');
-  // Each choice moves on by itself (Nathan 2026-11-03): category shows its cars below (2026-12-21), « Peu importe » → hours, « Toute la course » → summary.
+  // « Continuer » on every step (Nathan 2026-12-21): the category shows its cars below, then hours, then summary.
   await form.locator('[data-action="category"]').first().click();
   await form.locator('[name="carAny"]').check();
+  await expect(form.locator('.registration-step-label')).toContainText('Catégorie et voiture');
+  await form.locator('.registration-next').click();
   await form.locator('[data-action="availability"][data-value="whole"]').click();
+  await expect(form.locator('.registration-step-label')).toContainText('Heures de présence');
+  await form.locator('.registration-next').click();
   await expect(form.locator('.registration-step-label')).toContainText('Récapitulatif');
   const box=form.locator('[data-registration-stream]');
   if(!admin){await expect(box).toHaveCount(0);return;}

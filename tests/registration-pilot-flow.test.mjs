@@ -109,15 +109,13 @@ test('the summary offers the same entry on the other starts of the race', () => 
   assert.match(registration,/data-last-step="\$\{last\}"/);
 });
 
-test('a choice that answers its step moves on by itself (any car, whole race); a category shows its cars', () => {
+test('no choice moves on by itself: « Continuer » on every step (Nathan 2026-12-21); a category shows its cars', () => {
   const actions=fs.readFileSync('front/app/actions.mjs','utf8');
-  assert.match(actions,/function advanceRegistration\(event,departure,from,to=from\+1\)/);
+  assert.doesNotMatch(actions,/advanceRegistration/);
   assert.match(actions,/draft\.carAny=false; rerenderRegistrationSection\(event,departure,'\[data-action="category"\]\[aria-pressed="true"\]',renderEvent\);/);
-  assert.match(actions,/if\(value==='whole'&&advanceRegistration\(event,departure,2,lastRegistrationStep\(event,departure,draft\)\)\)break;/);
-  assert.match(actions,/if\(departure\)advanceRegistration\(event,departure,1\);/);
-  // Nothing moves while the step still misses something; back to the summary when coming from it.
-  assert.match(actions,/catch\{return false;\}/);
-  assert.match(actions,/draft\.returnToSummary\?last:/);
+  assert.match(registration,/const next=step<last\?button\('registration-step'/);
+  // Back to the summary when coming from it.
+  assert.match(registration,/stateDraft\.returnToSummary\?last:step\+1/);
 });
 
 test('step 1 shows the cars of the chosen category under the categories (Nathan 2026-12-21)', () => {
