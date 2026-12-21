@@ -4,7 +4,7 @@
 import {state,tdzEvent,esc,pilotNameTip,button,can,logo,badge,categories} from './core.mjs';
 import {SIMS,simCatalog,simForEvent,eventLogoName,isTraining,trainingSpan} from '../../shared/catalog.mjs';
 import {isGrindfest} from '../../shared/grindfest.mjs';
-import {isStream,streamDetails,hourLabel,streamPlatform,streamSpan,streamDuringEndurance} from '../../shared/stream.mjs';
+import {isStream,streamDetails,hourLabel,streamPlatform,streamSpan,streamDuringEndurance,streamJoin,joinableStream} from '../../shared/stream.mjs';
 
 export const ANY_CATEGORY = '*';
 export const isSolo = event => event?.format === 'solo';
@@ -15,7 +15,7 @@ export const streamedStarts = events => events.filter(event => !isSolo(event)).f
   return reg ? {event, departure, reg, startsAt:departure.startsAt, endsAt:departure.endsAt} : null;
 }).filter(Boolean));
 // « Annoncer un stream » during one of them: that endurance's stream, shown once (Nathan, 2026-11-08).
-export const mergedStream = (event, starts) => isStream(event) && streamDuringEndurance(event.departures?.[0]?.startsAt, starts);
+export const mergedStream = (event, starts) => isStream(event) && !joinableStream(event) && streamDuringEndurance(event.departures?.[0]?.startsAt, starts);
 
 // Supplied OPEN/SAFE artwork, shared by the calendar, event and personal entries.
 export function eventAccessLogo(event, {header = false} = {}) {
@@ -64,7 +64,19 @@ export function streamBlock(event) {
   const {raceSim, streamUrl} = streamDetails(event), crew = streamCrewLine(event);
   const watch = streamUrl ? `<a class="primary-button stream-button" href="${esc(streamUrl)}" target="_blank" rel="noopener">Regarder sur ${esc(streamPlatform(streamUrl))}</a>` : '';
   const endurance = raceSim ? `<a class="secondary-button" href="/${raceSim}/">Inscriptions endurance</a>` : '';
-  return `<section class="stream-block"><p class="stream-block-copy"><strong>🎙 ${esc(streamTimes(event))}</strong>${crew ? `<small>${crew}</small>` : ''}</p>${watch || endurance ? `<span class="stream-block-actions">${watch}${endurance}</span>` : ''}</section>`;
+  return `<section class="stream-block"><p class="stream-block-copy"><strong>🎙 ${esc(streamTimes(event))}</strong>${crew ? `<small>${crew}</small>` : ''}</p>${watch || endurance ? `<span class="stream-block-actions">${watch}${endurance}</span>` : ''}</section>${streamJoinBlock(event)}`;
+}
+// A Daily or a championship round streamed (Nathan 2026-12-21): the community's pilots enter it to race with the streamer.
+function streamJoinBlock(event) {
+  const join = streamJoin(event), departure = event.departures?.[0];
+  if (!join || !departure) return '';
+  const pilots = (departure.availability || []).filter(reg => reg.status !== 'unavailable'), own = pilots.find(reg => reg.mine);
+  const open = Number(departure.startsAt) > Date.now() && state.user;
+  const action = !open ? '' : own ? button('delete-registration', 'Me désinscrire', `data-id="${own.id}" data-departure="${departure.id}"`, 'danger-button')
+    : button('my-registration', 'Rouler avec le streamer', `data-departure="${departure.id}"`, 'primary-button');
+  const info = [join.circuit, join.category].filter(Boolean).join(' · ');
+  return `<section class="stream-join"><p class="stream-block-copy"><strong>🏁 ${esc(join.label)}</strong>${info ? `<small>${esc(info)}</small>` : ''}</p>
+    <p class="stream-join-pilots">${pilots.length ? `${pilots.length} pilote${pilots.length > 1 ? 's' : ''} : ${pilots.map(reg => `<span ${pilotNameTip(reg)}>${esc(reg.name)}</span>`).join(', ')}` : 'Personne pour l’instant.'}</p>${action ? `<span class="stream-block-actions">${action}</span>` : ''}</section>`;
 }
 
 // Circuit of an event: from the catalog (LMU, older iRacing events), or as typed (AMS2, iRacing, ACE).

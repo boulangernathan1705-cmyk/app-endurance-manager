@@ -1,6 +1,6 @@
 // Calendar display only: the API already resolves a stream's endurance crew.
 // Keep original events/registrations immutable and never link by a coincidental time alone.
-import {isStream,streamDetails,streamRaceSim,streamDuringEndurance} from '../shared/stream.mjs';
+import {isStream,streamDetails,streamRaceSim,streamDuringEndurance,joinableStream} from '../shared/stream.mjs';
 import {simForEvent} from '../shared/catalog.mjs';
 import {parisDay} from './week-days.mjs';
 
@@ -28,7 +28,8 @@ const validStart=d=>d?.startsAt!=null&&Number.isFinite(Number(d.startsAt))&&!d.t
 export function calendarEventsWithStreams(events){
   const races=events.filter(event=>event.format!=='solo'&&!isStream(event));
   const links=new Map(),hidden=new Set();
-  for(const stream of events.filter(isStream)){
+  // A streamed Daily or championship round is a case pilots enter: never folded into another race.
+  for(const stream of events.filter(event=>isStream(event)&&!joinableStream(event))){
     const info=streamDetails(stream),start=stream.departures?.[0],crew=stream.streamCrew;
     if(!validStart(start))continue;
     if(crew?.eventId){

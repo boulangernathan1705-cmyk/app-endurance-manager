@@ -22,6 +22,15 @@ export function isStreamLogo(value) {
   } catch { return false; }
 }
 export const isStream = event => event?.sim === STREAM_SIM;
+// « Je streame une course publique » (Nathan 2026-12-21): a Daily or a championship round of LMU has no entry on the site;
+// its stream becomes the case where the community's pilots enter to race with the streamer. details.join says which race.
+export const STREAM_JOIN_KINDS = ['daily', 'championship'];
+const parseDetails = details => { if (typeof details !== 'string') return details || {}; try { return JSON.parse(details) || {}; } catch { return {}; } };
+export const streamJoin = event => {
+  const join = isStream(event) ? parseDetails(event.details).join : null;
+  return join && STREAM_JOIN_KINDS.includes(join.kind) ? join : null;
+};
+export const joinableStream = event => Boolean(streamJoin(event));
 export const streamDetails = event => {
   const details = event?.details || {};
   const isRace = typeof details.isRace === 'boolean' ? details.isRace : Boolean(details.raceSim);

@@ -129,6 +129,7 @@ test('the home of an organiser signed up nowhere',async({page})=>{
  // One small « ＋ » opens the admins' menu (2026-11-03).
  await page.locator('.home-create .add-menu-toggle').click();
  await page.locator('.home-create [data-action="create-stream"]').click();
+ await page.locator('[data-stream-door="free"]').click();
  await expect(page.locator('.stream-event-form')).toBeVisible();
  await page.goto('/lmu/#solo');
  await page.goto('/lmu/#accueil');

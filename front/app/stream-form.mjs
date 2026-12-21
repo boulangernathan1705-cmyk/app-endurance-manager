@@ -25,7 +25,7 @@ export function renderStreamForm(event=null){
     <input type="hidden" name="logoUrl" value="${esc(details.logoUrl)}"><p class="stream-logo-status" data-stream-logo-status role="status"></p>`)}
     ${step(2,`<div class="solo-form-row"><label class="form-label">Jour<input name="streamDate" type="date" value="${esc(departure.date||'')}" ${event?'':`min="${parisToday()}"`} required></label><label class="form-label">Début du stream<input name="streamTime" type="time" value="${esc(details.streamTime)}"></label><label class="form-label">Fin <small>(facultatif)</small><input name="streamEnd" type="time" value="${esc(details.streamEnd)}"></label></div>
     <p class="creation-help" data-stream-duplicate hidden></p>
-    <label class="sim-option stream-race-toggle"><input type="checkbox" name="streamRace" ${details.isRace?'checked':''}><span>🏁 Je diffuse une course</span></label>
+    <label class="sim-option stream-race-toggle" ${details.isRace?'':'hidden'}><input type="checkbox" name="streamRace" ${details.isRace?'checked':''}><span>🏁 Je diffuse une course</span></label>
     <div class="stream-race" ${details.isRace?'':'hidden'}><label class="form-label">Départ de la course<input name="raceTime" type="time" value="${esc(details.raceTime)}"></label><p class="creation-help">Une endurance ? Pas besoin d’annoncer : inscris-toi et coche « 📺 Je streame ce départ ».</p></div>
     <p class="creation-help">Heures de Paris : indique l’heure du stream ou, pour une course, celle du départ.</p>
     <label class="form-label">Simulateur, jeu ou activité <small>(facultatif)</small><input name="activity" maxlength="100" value="${esc(details.activity)}" placeholder="Ex. Automobilista 2, rallye, discussion…"><small>Écris ce que tu veux, sans liste imposée.</small></label>
@@ -39,6 +39,8 @@ export function streamFormData(form){
   const value=name=>form.elements[name].value.trim(),isRace=form.elements.streamRace.checked;
   const details={streamerName:value('streamerName'),logoUrl:value('logoUrl'),activity:value('activity'),description:value('description'),isRace,
     streamTime:value('streamTime'),streamEnd:value('streamEnd'),raceTime:isRace?value('raceTime'):'',streamUrl:value('streamUrl')};
+  // A streamed Daily or championship round keeps its race (and so its entries) through an edit.
+  const join=state.editingEvent?.details?.join;if(join)details.join=join;
   const time=[details.streamTime,details.raceTime].filter(Boolean).sort()[0]||'';
   return {name:value('eventName'),format:'solo',sim:'stream',access:'open',rounds:[{circuit:'',durationMinutes:60,categories:[]}],categories:[],details,
     departures:[{id:state.editingEvent?.departures?.[0]?.id,date:value('streamDate'),time,tbd:false}]};

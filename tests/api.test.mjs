@@ -916,6 +916,18 @@ test('a stream is announced and listed, nobody enters it', async () => {
  assert.equal((await req(`/api/events/${event.id}/absence`,'PUT',null,'pilot')).status,409);
 });
 
+test('a streamed Daily is a case pilots enter to race with the streamer', async () => {
+ const {req,login}=harness();await login(ADMIN,'admin');await login(PILOT,'pilot');
+ const input={name:'DAILY SILVER',format:'solo',sim:'stream',access:'open',rounds:[{circuit:'',durationMinutes:60,categories:[]}],categories:[],
+  details:{streamTime:'20:00',streamEnd:'22:00',isRace:false,activity:'Le Mans Ultimate',join:{kind:'daily',label:'Daily Silver',circuit:'Spa',category:'GT3'}},departures:[{date:'2090-10-15',time:'20:00'}]};
+ assert.equal((await req('/api/events','POST',{...input,details:{...input.details,join:{kind:'endurance',label:'x'}}},'admin')).status,400);
+ const created=await req('/api/events','POST',input,'admin');assert.equal(created.status,201,JSON.stringify(created.data));
+ const event=(await req('/api/events','GET',null,'pilot')).data.events.find(e=>e.id===created.data.id);
+ assert.deepEqual(event.details.join,{kind:'daily',label:'Daily Silver',circuit:'Spa',category:'GT3'});
+ const entry=await req(`/api/events/${event.id}/departures/${event.departures[0].id}/registrations`,'POST',{name:'Pilote',choices:[]},'pilot');
+ assert.equal(entry.status,201,JSON.stringify(entry.data));
+});
+
 test('stream identity, free content and logo persist; unauthorized members cannot edit', async()=>{
  const {req,login}=harness();await login(ADMIN,'admin');await login(PILOT,'pilot');
  const logo='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==';
