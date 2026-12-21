@@ -13,7 +13,7 @@ const rounds = [
   {weekNumber:3,weekStart:'2026-12-22',circuit:'watkins-glen-short',durationMinutes:90}
 ];
 const solo = {name:'Golden Hour GTs',requirement:'Bronze 2 SR',categories:['GT3'],durationMinutes:60,totalRounds:3,rounds,setup:'open',tyres:8,trackLimitsRaw:'strict (5 pts)',attempts:3,dropRounds:0,splitSize:'Max supported at layout',fuelRaw:'70% VE, 1x (default), exception Le Mans',sessionLengths:'3min Practice, 12min Private Quali, 60min Races',scheduleRules:[{days:[2,6],times:[{h:15,min:0},{h:17,min:0}]}]};
-const team = {name:'ELMS US Tour',requirement:'Lineup Bronze 2 SR',categories:['LMP2 ELMS','LMP3','GT3'],setup:'open',tyresRaw:'4h race: 10, 6h race: 16',rounds:[
+const team = {name:'ELMS US Tour',requirement:'Lineup Bronze 2 SR; player B2 SR, no Rookie or Warning badges',categories:['LMP2 ELMS','LMP3','GT3'],setup:'open',tyresRaw:'4h race: 10, 6h race: 16',rounds:[
   {weekNumber:2,weekStart:'2026-12-22',circuit:'road-atlanta',durationMinutes:240,tyres:10,starts:[Date.parse('2026-12-26T01:00:00Z'),Date.parse('2026-12-27T15:00:00Z')],eventId:'11111111-2222-4333-8444-555555555555'},
   {weekNumber:4,weekStart:'2027-01-05',circuit:'daytona',durationMinutes:360,starts:[]}
 ]};
@@ -71,7 +71,9 @@ for (const width of [320,390,768,1024,1440,3440]) test('Solo LMU : semaine, fich
   await cards.first().click();
   await expect(root.locator('.solo-hero h1')).toHaveText('LMGT3 Fixe');
   await expect(root.locator('.solo-hero')).toContainText('SR Bronze · Daily');
-  if(width>760) await expect(root.locator('.solo-hero img[data-circuit=spa]')).toHaveAttribute('src', /Spa-Francorchamps%20of%20Belgium\.svg$/);
+  await expect(root.locator('.solo-hero img[data-circuit=spa]')).toHaveAttribute('src', /Spa-Francorchamps%20of%20Belgium\.svg$/);
+  await expect(root.locator('.solo-hero img[data-circuit=spa]')).toBeVisible();
+  await expect.poll(async()=> (await root.locator('.solo-hero img[data-circuit=spa]').boundingBox())?.width ?? 0).toBeGreaterThan(40);
   await expect(root.locator('.solo-stats .is-hot')).toContainText('12 min');
   await expect(rule(root,'Pneus')).toHaveText('8');
   await expect(rule(root,'Grille')).toHaveText('20 voitures');
@@ -124,6 +126,8 @@ for (const width of [320,390,768,1024,1440,3440]) test('Solo LMU : semaine, fich
   // A team round is « en cours » until its race, like a Solo round during its week.
   // Team rounds in season weeks 2 and 4 are rounds 1 and 2.
   await expect(champs.nth(2).locator('.solo-now')).toContainText('Manche 1/2 en cours');
+  await expect(champs.nth(2).locator('.solo-now')).toContainText('26 déc.');
+  await expect(champs.nth(2).locator('.solo-champ-kicker')).toContainText('pilote SR Bronze 2, sans badge débutant ni avertissement');
   await expect(champs.nth(2).locator('.solo-round.is-current')).toContainText('M1 · en cours');
   await noOverflow(page,width);
   await root.locator('[data-lmu-champ-filter=solo]').click();
@@ -134,6 +138,8 @@ for (const width of [320,390,768,1024,1440,3440]) test('Solo LMU : semaine, fich
   await expect(root.locator('.solo-now')).toContainText('Watkins Glen (Short)');
   await expect(root.locator('.solo-round[data-lmu-round="2"]')).not.toContainText('(Short)');
   await expect(root.locator('.solo-round[data-lmu-round="3"]')).toHaveAttribute('aria-pressed','true');
+  await expect(root.locator('.solo-round[data-lmu-round="3"]')).toHaveAttribute('title','Watkins Glen International (Short)');
+  await expect(root.locator('.solo-hero img[data-circuit=watkins-glen-short]')).toBeVisible();
   await expect(root.locator('.solo-stats')).toContainText('1 h 30');
   await expect(root.locator('.solo-starts')).toContainText('16h');
   await expect(rule(root,'Limites de piste')).toContainText('5 pts');
@@ -146,6 +152,10 @@ for (const width of [320,390,768,1024,1440,3440]) test('Solo LMU : semaine, fich
   await expect(root.locator('.solo-stats')).toContainText('1 h');
   await root.locator('.solo-round[data-lmu-round="1"]').click();
   await expect(root.locator('.solo-now')).toContainText('Fuji');
+  await expect(root.locator('.solo-track-full')).toHaveText('Fuji Speedway (Classic – sans chicane)');
+  const past = root.locator('.solo-round.is-past');
+  await expect(past).toHaveCSS('opacity','1');
+  await expect(past.locator('.solo-art')).toHaveCSS('opacity','0.55');
   await expect(root.locator('.solo-now')).toContainText('terminée');
   await expect(root.locator('.solo-stats')).toContainText('45 min');
   await noOverflow(page,width);
@@ -185,4 +195,39 @@ test('Hebdo sans départs datés : la cadence seule ne devient pas un nombre de 
   await expect(card.locator('.solo-card-cadence b')).toHaveText('—');
   await expect(card.locator('.solo-card-cadence')).toContainText('toutes les heures');
   await expect(card).not.toContainText('1 départ');
+});
+
+test('Finitions Solo : colonnes stables, huit manches équilibrées et sélection visible', async ({page}) => {
+  const eight = Array.from({length:8},(_,i)=>({...rounds[i%rounds.length],weekNumber:i+1,
+    weekStart:new Date(Date.parse('2026-12-08T12:00:00Z')+i*7*86400000).toISOString().slice(0,10)}));
+  const fixture = {...weekly,weeks:[{weekStart:'2026-12-15',daily:{bronze:{races:[race,{...race,name:'Multicatégorie',categories:gold[1].categories},{...race,name:'Sans catégorie',categories:[]}]}},weekly:[]}],
+    season:{...season,soloChampionships:[{...solo,rounds:eight,totalRounds:8}]}};
+  await setup(page,1440,fixture);
+  const root=page.locator('.lmu-solo-page');
+  await expect(root.locator('.solo-card')).toHaveCount(3);
+  const cols=await root.locator('.solo-card').evaluateAll(cards=>cards.map(card=>Array.from(card.querySelectorAll('.solo-categories,.solo-card-stat'),el=>Math.round(el.getBoundingClientRect().left))));
+  expect(cols).toHaveLength(3);
+  expect(cols[0]).toEqual(cols[1]);
+  expect(cols[0]).toEqual(cols[2]);
+  await root.locator('[data-lmu-tab=championships]').click();
+  const grid=root.locator('.solo-champ .solo-rounds').first();
+  await expect(grid.locator('.solo-round')).toHaveCount(8);
+  for(const width of [1440,768,390,320]) {
+    await page.setViewportSize({width,height:900});
+    const containerWidth=await root.evaluate(el=>el.clientWidth);
+    const expected=containerWidth<=420?2:containerWidth<=760?3:4;
+    await expect.poll(()=>grid.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(expected);
+    await noOverflow(page,width);
+  }
+  await grid.locator('.solo-round.is-past').first().click();
+  const selected=root.locator('.solo-round.is-selected');
+  await expect(selected).toHaveAttribute('aria-pressed','true');
+  expect(await selected.evaluate(el=>getComputedStyle(el).outlineColor)).toBe(await root.evaluate(el=>{
+    const swatch=document.createElement('span');
+    swatch.style.color='var(--em-accent)';
+    el.append(swatch);
+    const color=getComputedStyle(swatch).color;
+    swatch.remove();
+    return color;
+  }));
 });

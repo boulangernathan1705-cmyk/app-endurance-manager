@@ -8,14 +8,16 @@
 
 /* Haut de page : onglets, semaine, filtres sur une ligne */
 .lmu-solo-page .solo-top { display: flex; align-items: center; flex-wrap: wrap; gap: var(--em-space-3); padding-bottom: var(--em-space-3); border-bottom: 1px solid var(--em-border); }
-.lmu-solo-page .solo-tabs { display: inline-flex; padding: 3px; gap: 3px; border: 1px solid var(--em-border); border-radius: var(--em-radius-button); background: var(--em-panel); width: fit-content; max-width: 100%; }
-.lmu-solo-page .solo-tabs button { min-height: 40px; padding: 0 var(--em-space-4); border: 0; border-radius: calc(var(--em-radius-button) - 2px); background: transparent; color: var(--em-muted); font-weight: 700; font-size: var(--em-text-sm); cursor: pointer; }
-.lmu-solo-page .solo-tabs button[aria-pressed="true"] { background: var(--em-panel-2); color: var(--em-text-strong); box-shadow: inset 0 -2px 0 var(--em-accent); }
+.lmu-solo-page .solo-tabs { display: inline-flex; gap: 0; border: 1px solid var(--em-border); border-radius: var(--em-radius-sm); background: var(--em-panel); width: fit-content; max-width: 100%; }
+.lmu-solo-page .solo-tabs button { min-height: var(--em-control-height-touch); padding: 0 var(--em-space-4); border: 0; border-radius: 0; background: linear-gradient(var(--em-panel-2),var(--em-panel)); color: var(--em-text); font-weight: 800; font-size: var(--em-text-sm); cursor: pointer; }
+.lmu-solo-page .solo-tabs button:first-child { border-radius: var(--em-radius-sm) 0 0 var(--em-radius-sm); }
+.lmu-solo-page .solo-tabs button:last-child { border-radius: 0 var(--em-radius-sm) var(--em-radius-sm) 0; border-left: 1px solid var(--em-border); }
+.lmu-solo-page .solo-tabs button[aria-pressed="true"] { background: linear-gradient(color-mix(in srgb,var(--em-accent) 38%,var(--em-panel)),color-mix(in srgb,var(--em-accent) 22%,var(--em-panel))); color: var(--em-text-strong); }
 .lmu-solo-page .solo-week { display: inline-flex; align-items: center; gap: var(--em-space-2); min-width: 0; }
 .lmu-solo-page .solo-week > span { display: grid; text-align: center; min-width: 0; }
 .lmu-solo-page .solo-week b { color: var(--em-text-strong); font-size: var(--em-text-md); }
-.lmu-solo-page .solo-week small { color: var(--em-muted); font-size: var(--em-text-xs); }
-.lmu-solo-page .solo-step { width: 40px; height: 40px; border: 1px solid var(--em-border); border-radius: var(--em-radius-button); background: var(--em-panel); color: var(--em-text); font-size: var(--em-text-xl); cursor: pointer; }
+.lmu-solo-page .solo-week small { color: var(--em-muted); font-size: var(--em-text-sm); }
+.lmu-solo-page .solo-step { width: var(--em-control-height-touch); height: var(--em-control-height-touch); border: 1px solid color-mix(in srgb,var(--em-accent) 28%,var(--em-border)); border-radius: var(--em-radius-button); background: linear-gradient(var(--em-panel-2),var(--em-panel)); color: var(--em-text); font-size: var(--em-text-xl); cursor: pointer; }
 .lmu-solo-page .solo-step:disabled { opacity: .35; cursor: default; }
 .lmu-solo-page .solo-tiers { display: flex; flex-wrap: wrap; gap: var(--em-space-1); margin-inline-start: auto; }
 .lmu-solo-page .solo-tier { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 var(--em-space-3); border: 1px solid var(--em-border); border-radius: var(--em-radius-pill); background: var(--em-panel); color: var(--em-text); font-weight: 700; font-size: var(--em-text-sm); cursor: pointer; }
@@ -34,12 +36,12 @@
 /* Règles en tableau (aussi pour les départs) */
 .lmu-solo-page .solo-rules { display: grid; grid-template-columns: repeat(auto-fit,minmax(104px,1fr)); border: 1px solid var(--em-border); border-left: 4px solid var(--solo-rank); border-radius: var(--em-radius-card); background: var(--em-panel); overflow: hidden; }
 .lmu-solo-page .solo-rules > span { display: grid; gap: 3px; padding: var(--em-space-2) var(--em-space-3); border-right: 1px solid var(--em-border); border-bottom: 1px solid var(--em-border); margin: 0 -1px -1px 0; min-width: 0; }
-.lmu-solo-page .solo-rules small { color: var(--em-muted); font-size: var(--em-text-xs); }
+.lmu-solo-page .solo-rules small { color: var(--em-muted); font-size: var(--em-text-sm); }
 .lmu-solo-page .solo-rules b { font-family: var(--em-font-condensed); font-size: var(--em-figure-sm); line-height: 1.05; color: var(--em-text-strong); overflow-wrap: anywhere; }
 
 /* Ligne de course : photo | nom | catégories | Course | Départ toutes les */
 .lmu-solo-page .solo-race-grid { display: grid; grid-template-columns: minmax(0,1fr); gap: var(--em-space-2); }
-.lmu-solo-page .solo-card { display: grid; grid-template-columns: 132px minmax(0,1fr) minmax(0,auto) 92px 180px; align-items: center; width: 100%; min-width: 0; min-height: 76px; padding: 0; text-align: left; color: var(--em-text); background: var(--em-panel); border: 1px solid var(--em-border); border-left: 4px solid var(--solo-rank); border-radius: var(--em-radius-card); overflow: hidden; cursor: pointer; transition: border-color var(--em-motion-fast) var(--em-ease); }
+.lmu-solo-page .solo-card { display: grid; grid-template-columns: 132px minmax(0,1fr) clamp(128px,16%,208px) 92px 180px; align-items: center; width: 100%; min-width: 0; min-height: 76px; padding: 0; text-align: left; color: var(--em-text); background: var(--em-panel); border: 1px solid var(--em-border); border-left: 4px solid var(--solo-rank); border-radius: var(--em-radius-card); overflow: hidden; cursor: pointer; transition: border-color var(--em-motion-fast) var(--em-ease); }
 .lmu-solo-page .solo-card:hover { border-color: var(--solo-rank); }
 .lmu-solo-page .solo-art { position: relative; display: grid; align-self: stretch; min-width: 0; background: var(--em-border); clip-path: var(--em-compact-race-shape); }
 .lmu-solo-page .solo-art > .endurance-card-head { display: block; width: 100%; height: 100%; min-height: 100%; border: 0; border-radius: 0; padding: 0; clip-path: polygon(0 0,calc(100% - 2px) 0,calc(100% - var(--em-compact-race-cut) - 2px) 100%,0 100%); }
@@ -48,29 +50,34 @@
 .lmu-solo-page .solo-track { color: var(--em-muted); font-size: var(--em-text-sm); line-height: 1.3; overflow-wrap: anywhere; }
 .lmu-solo-page .solo-card-facts { color: var(--em-muted); font-size: var(--em-text-xs); line-height: 1.35; overflow-wrap: anywhere; }
 .lmu-solo-page .solo-categories { display: flex; flex-wrap: wrap; align-items: center; gap: var(--em-space-1); min-width: 0; }
-.lmu-solo-page .solo-card .solo-categories { padding: 0 var(--em-space-2); }
+.lmu-solo-page .solo-card .solo-categories { padding: 0 var(--em-space-2); justify-content: flex-start; }
 .lmu-solo-page .solo-categories .event-category-badge { width: auto; min-width: 0; flex: 0 0 auto; display: inline-flex; margin: 0; max-width: 100%; }
 .lmu-solo-page .solo-categories .event-category-badge img { max-height: var(--em-lmu-category-mark); width: auto; max-width: 100%; object-fit: contain; }
 .lmu-solo-page .solo-card-stat { display: grid; gap: 2px; padding: var(--em-space-2) var(--em-space-3); border-left: 1px solid var(--em-border); align-self: stretch; align-content: center; min-width: 0; }
-.lmu-solo-page .solo-card-stat small { color: var(--em-muted); font-size: var(--em-text-xs); overflow-wrap: anywhere; }
-.lmu-solo-page .solo-card-stat b { font-family: var(--em-font-condensed); font-size: var(--em-figure-md); line-height: 1; color: var(--em-text-strong); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lmu-solo-page .solo-card-stat small { color: var(--em-muted); font-size: var(--em-text-sm); overflow-wrap: anywhere; }
+.lmu-solo-page .solo-card-stat b { font-family: var(--em-font-condensed); font-size: var(--em-figure-md); line-height: 1; color: var(--em-text-strong); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .lmu-solo-page .solo-card-cadence b { color: var(--solo-rank); }
 
 /* Fiches : bandeau coupé en biais, gros chiffres, blocs */
 .lmu-solo-page .solo-back { display: flex; }
+.lmu-solo-page .solo-back .solo-action { min-height: var(--em-control-height-touch); border-radius: var(--em-radius-button); font-size: var(--em-text-sm); }
 .lmu-solo-page .solo-action { min-height: var(--em-control-height-touch); white-space: normal; overflow-wrap: anywhere; text-align: center; }
 .lmu-solo-page .solo-primary { width: fit-content; color: var(--em-accent); border-color: color-mix(in srgb,var(--em-accent) 55%,var(--em-border)); background: color-mix(in srgb,var(--em-accent) 9%,var(--em-panel)); }
 .lmu-solo-page .solo-detail { display: grid; gap: var(--em-space-4); min-width: 0; }
-.lmu-solo-page .solo-hero { position: relative; display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: end; min-height: 230px; border: 1px solid var(--em-border); border-left: 4px solid var(--solo-rank); border-radius: var(--em-radius-card); overflow: hidden; background-color: var(--em-panel); background-image: linear-gradient(90deg,color-mix(in srgb,var(--em-bg) 92%,transparent),color-mix(in srgb,var(--em-bg) 35%,transparent)),var(--endurance-panorama,var(--endurance-photo,none)); background-size: cover; background-position: var(--panorama-focus,center); clip-path: polygon(0 0,100% 0,100% calc(100% - 26px),calc(100% - 26px) 100%,0 100%); }
+.lmu-solo-page .solo-hero { position: relative; display: grid; grid-template-columns: minmax(0,1fr); align-items: end; min-height: 230px; border: 1px solid var(--em-border); border-left: 4px solid var(--solo-rank); border-radius: var(--em-radius-card); overflow: hidden; background-color: var(--em-panel); background-image: linear-gradient(90deg,color-mix(in srgb,var(--em-bg) 92%,transparent),color-mix(in srgb,var(--em-bg) 35%,transparent)),var(--endurance-panorama,var(--endurance-photo,none)); background-size: cover; background-position: var(--panorama-focus,center); clip-path: polygon(0 0,100% 0,100% calc(100% - 26px),calc(100% - 26px) 100%,0 100%); }
+/* Reserve a real track for lazy circuit images before their intrinsic size is known. */
+.lmu-solo-page .solo-hero:has(.solo-hero-map) { grid-template-columns: minmax(0,1fr) clamp(120px,24%,196px); }
 .lmu-solo-page .solo-hero-copy { display: grid; gap: var(--em-space-2); padding: var(--em-space-5); min-width: 0; }
 .lmu-solo-page .solo-hero h1 { font-family: var(--em-font-condensed); font-size: clamp(var(--em-figure-lg),4vw,var(--em-figure-title)); line-height: 1; text-transform: uppercase; letter-spacing: .01em; color: var(--em-text-strong); overflow-wrap: anywhere; }
 .lmu-solo-page .solo-hero .solo-track { color: var(--em-text); font-size: var(--em-text-md); }
+.lmu-solo-page .solo-hero .solo-track-full { font-size: var(--em-text-sm); }
+.lmu-solo-page .solo-hero .solo-sr { overflow-wrap: anywhere; }
 .lmu-solo-page .solo-hero-map { display: grid; place-items: center; min-width: 0; padding: var(--em-space-2); align-self: center; }
 .lmu-solo-page .solo-hero-map .circuit-visual { position: relative; inset: auto; width: 100%; max-width: 180px; height: 120px; min-width: 0; min-height: 0; display: grid; place-items: center; margin: 0; border: 0; background: transparent; transform: none; }
 .lmu-solo-page .solo-hero-map .circuit-visual img { position: static; width: 100%; height: 100%; max-width: 100%; max-height: 120px; object-fit: contain; filter: grayscale(1) invert(1) brightness(1.12) contrast(1.14); }
 .lmu-solo-page .solo-stats { display: grid; grid-template-columns: repeat(auto-fit,minmax(120px,1fr)); border: 1px solid var(--em-border); border-radius: var(--em-radius-card); background: var(--em-panel); overflow: hidden; }
 .lmu-solo-page .solo-stats > span { display: grid; gap: 4px; padding: var(--em-space-3) var(--em-space-4); border-right: 1px solid var(--em-border); border-bottom: 1px solid var(--em-border); margin: 0 -1px -1px 0; min-width: 0; }
-.lmu-solo-page .solo-stats small { color: var(--em-muted); font-size: var(--em-text-xs); }
+.lmu-solo-page .solo-stats small { color: var(--em-muted); font-size: var(--em-text-sm); }
 .lmu-solo-page .solo-stats b { font-family: var(--em-font-condensed); font-size: var(--em-figure-lg); line-height: 1; color: var(--em-text-strong); overflow-wrap: anywhere; }
 .lmu-solo-page .solo-stats .is-hot b { color: var(--solo-rank); }
 .lmu-solo-page .solo-block { min-width: 0; }
@@ -90,22 +97,22 @@
 .lmu-solo-page .solo-now small { color: var(--solo-rank); font-size: var(--em-text-xs); font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }
 .lmu-solo-page .solo-now b { font-family: var(--em-font-condensed); font-size: var(--em-figure-xl); line-height: 1; color: var(--em-text-strong); text-transform: uppercase; overflow-wrap: anywhere; }
 .lmu-solo-page .solo-now i { font-style: normal; color: var(--em-text); font-size: var(--em-text-sm); font-weight: 650; }
-.lmu-solo-page .solo-rounds { display: grid; grid-template-columns: repeat(auto-fill,minmax(96px,1fr)); gap: var(--em-space-1); padding: var(--em-space-3); }
-.lmu-solo-page .solo-round { display: grid; grid-template-rows: 64px auto; min-width: 0; padding: 0; border: 1px solid var(--em-border); border-radius: var(--em-radius-status); background: var(--em-panel); color: var(--em-text); text-align: left; overflow: hidden; cursor: pointer; }
-.lmu-solo-page .solo-round .solo-art { display: block; height: 64px; clip-path: polygon(0 0,100% 0,100% calc(100% - 12px),0 100%); }
+.lmu-solo-page .solo-rounds { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: var(--em-space-2); padding: var(--em-space-3); }
+.lmu-solo-page .solo-round { display: grid; grid-template-rows: 80px auto; min-width: 0; padding: 0; border: 1px solid var(--em-border); border-radius: var(--em-radius-status); background: var(--em-panel); color: var(--em-text); text-align: left; overflow: hidden; cursor: pointer; }
+.lmu-solo-page .solo-round .solo-art { display: block; height: 80px; clip-path: polygon(0 0,100% 0,100% calc(100% - 12px),0 100%); }
 .lmu-solo-page .solo-round .solo-art > .endurance-card-head { clip-path: polygon(0 0,100% 0,100% calc(100% - 15px),0 calc(100% - 3px)); }
 .lmu-solo-page .solo-round-text { display: grid; gap: 2px; align-content: start; padding: var(--em-space-1) var(--em-space-2) var(--em-space-2); min-width: 0; }
 .lmu-solo-page .solo-round small { color: var(--em-muted); font-size: var(--em-text-xs); }
 .lmu-solo-page .solo-round b { font-family: var(--em-font-condensed); font-size: var(--em-text-lg); line-height: 1.05; color: var(--em-text-strong); overflow-wrap: anywhere; }
 .lmu-solo-page .solo-round i { font-style: normal; color: var(--em-text); font-size: var(--em-text-xs); overflow-wrap: anywhere; }
-.lmu-solo-page .solo-round.is-past { opacity: .45; }
-.lmu-solo-page .solo-round.is-past b { font-size: var(--em-text-md); }
-.lmu-solo-page .solo-round.is-past .solo-art { filter: grayscale(1); }
+.lmu-solo-page .solo-round.is-past .solo-art { filter: grayscale(1); opacity: .55; }
+.lmu-solo-page .solo-round.is-past :is(b,i) { color: var(--em-muted); }
 .lmu-solo-page .solo-round.is-current { border-color: var(--solo-rank); background: color-mix(in srgb,var(--solo-rank) 14%,var(--em-panel)); }
 .lmu-solo-page .solo-round.is-current .solo-art { background: var(--solo-rank); }
 .lmu-solo-page .solo-round.is-current small { color: var(--solo-rank); font-weight: 750; }
 .lmu-solo-page .solo-round.is-next { border-style: dashed; border-color: color-mix(in srgb,var(--solo-rank) 60%,var(--em-border)); }
-.lmu-solo-page .solo-round.is-selected { outline: 2px solid var(--em-text-strong); outline-offset: 1px; }
+.lmu-solo-page .solo-round.is-selected { outline: 2px solid var(--em-accent); outline-offset: 1px; }
+.lmu-solo-page .solo-round:focus-visible { outline: 2px solid var(--em-accent); outline-offset: 3px; }
 
 /* Fiche championnat : manche à gauche, manches à côté */
 .lmu-solo-page .solo-champ-layout { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,320px); gap: var(--em-space-4); align-items: start; }
@@ -146,7 +153,11 @@
   .lmu-solo-page .solo-card-stat b { font-size: var(--em-figure-sm); }
   .lmu-solo-page .solo-hero { grid-template-columns: minmax(0,1fr); min-height: 200px; }
   .lmu-solo-page .solo-hero-copy { padding: var(--em-space-4); }
-  .lmu-solo-page .solo-hero-map { display: none; }
+  .lmu-solo-page .solo-hero:has(.solo-hero-map) { grid-template-columns: minmax(0,1fr) clamp(76px,25%,112px); }
+  .lmu-solo-page .solo-hero-map { display: grid; padding: var(--em-space-1); }
+  .lmu-solo-page .solo-hero-map .circuit-visual { height: 76px; }
+  .lmu-solo-page .solo-hero-map .circuit-visual img { max-height: 76px; }
+  .lmu-solo-page .solo-hero-copy { overflow-wrap: anywhere; }
   .lmu-solo-page .solo-stats { grid-template-columns: repeat(3,minmax(0,1fr)); }
   .lmu-solo-page .solo-stats > span { padding: var(--em-space-2) var(--em-space-3); }
   .lmu-solo-page .solo-stats b { font-size: var(--em-figure-sm); }
@@ -154,6 +165,11 @@
   .lmu-solo-page .solo-champ-band strong { font-size: var(--em-figure-sm); }
   .lmu-solo-page .solo-now b { font-size: var(--em-figure-lg); }
   .lmu-solo-page .solo-rounds { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .lmu-solo-page .solo-round { grid-template-rows: 64px auto; }
+  .lmu-solo-page .solo-round .solo-art { height: 64px; }
+}
+@container solopage (max-width: 420px) {
+  .lmu-solo-page :is(.solo-champ,.solo-champ-side) .solo-rounds { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
 @container solopage (max-width: 340px) { .lmu-solo-page .solo-rules { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 
@@ -162,3 +178,8 @@
 .review-community-links { display: flex; flex-wrap: wrap; align-items: center; gap: var(--em-space-2); }
 .topic-review-details { min-width: 0; }
 .topic-review-details > summary { cursor: pointer; padding-block: var(--em-space-2); font-weight: 600; }
+
+/* Same neutral panel as the rules; only Solo discussions are affected. */
+.lmu-solo-page .topic-discussion { margin-block-start: 0; color: var(--em-text); }
+.lmu-solo-page .topic-discussion > h2 { font-size: var(--em-text-lg); color: var(--em-text-strong); }
+.lmu-solo-page .topic-review-details > summary { border-top: 1px solid var(--em-border); font-size: var(--em-text-sm); color: var(--em-text); }
