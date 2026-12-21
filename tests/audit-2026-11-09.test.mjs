@@ -19,8 +19,8 @@ test('a step of the entry that misses something says it under its title, not in 
   const actions = read('front/app/actions.mjs');
   assert.match(actions, /registration-step-error/);
   assert.match(read('styles/registration-context.css'), /\.registration-step-error\{/);
-  // Step 1 with only a category to choose has no « Continuer ».
-  assert.match(read('front/app/registration.mjs'), /const next=choiceOnly\?'':/);
+  // « Continuer » on every step (Nathan 2026-12-21).
+  assert.match(read('front/app/registration.mjs'), /const next=step<last\?button\('registration-step'/);
 });
 
 test('« Mes inscriptions » has one title; its two groups are named only when the pilot manages other entries', () => {
