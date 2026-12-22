@@ -130,6 +130,10 @@ Le bloc d’avis embarqué reprend la présentation compacte des discussions d�
 - Un event publié se modifie sur la même page que sa création.
 - **Refusé (F)** : duplication rapide, glisser-déposer, menu d’actions rapides, déplacement rapide.
 
+### 22 décembre 2026 — Étiquettes des courses et des streams (demandes de Nathan)
+- **Course officielle** : « Officielle » disparaît des cartes et des fiches, remplacé par le mot du jeu. « Special Event » en rouge, « Championnat » en orange (championnats LMU et séries iRacing). Une seule étiquette par course.
+- **Stream** : le logo de la plateforme devant les heures, partout où le Planning en parle. Sans lien connu, c’est Twitch ; le petit écran ne sert plus que pour une autre plateforme (Kick).
+
 ### 22 décembre 2026 — Synchro LMU et vue Mois (demandes de Nathan)
 - **Synchro LMU** : une course déjà créée par une communauté fusionne avec l’officielle au lieu de faire doublon. Seule si c’est exactement la même (circuit, durée, départs occupés) ; sinon un signalement « Fusionner / Garder séparée », et rien ne bouge avant le choix.
 - **Vue Mois** : le détail du jour ne coupe plus le mois. À côté sur un écran large, sous le mois entier sinon (remplace « sous sa semaine » du 18/12).

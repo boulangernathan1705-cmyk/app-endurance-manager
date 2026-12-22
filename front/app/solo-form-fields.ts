@@ -1,6 +1,7 @@
 import type {EventDetails} from '../types.ts';
 import {state,esc} from './core.ts';
 import {streamUrl} from '../../shared/stream.ts';
+import {streamIcon} from './stream-mark.ts';
 
 // On the planning's page, what rarely changes is folded behind one line that says it.
 export const fold=(name: string,content: string)=>`<details class="plan-fold" data-plan-fold="${name}"><summary><span><strong></strong><small></small></span><em>Changer</em></summary><div class="plan-fold-body">${content}</div></details>`;
@@ -42,7 +43,7 @@ export function streamChoice(details: Partial<EventDetails>={},editing=false){
   if(!state.eventTdz)return '';
   const on=Boolean(details.streamTime),chosen=editing?(on?'yes':'no'):'',url=streamUrl(state.communityStreamUrl);
   const option=(value: unknown,label: string)=>`<label class="sim-option stream-choice-option"><input type="radio" name="eventStreamed" value="${value}" ${chosen===value?'checked':''} required><span>${label}</span></label>`;
-  return `<fieldset class="sim-options stream-choice"><legend class="form-label">Stream</legend><div class="sim-option-row">${option('no','Sans stream')}${option('yes','📺 En stream')}</div></fieldset>
+  return `<fieldset class="sim-options stream-choice"><legend class="form-label">Stream</legend><div class="sim-option-row">${option('no','Sans stream')}${option('yes',`${streamIcon(state.communityStreamUrl)}En stream`)}</div></fieldset>
     <div data-stream-times ${on?'':'hidden'}><div class="solo-form-row">${timeInput('eventStreamTime','Début du stream',details.streamTime)}${timeInput('eventStreamEnd','Fin du stream',details.streamEnd)}</div>
     <p class="creation-help stream-choice-link">${url?`Lien : <a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(url.replace(/^https:\/\/(www\.)?/,''))}</a>`:'Aucun lien de stream réglé : ajoute-le dans Administration › Discord.'}</p></div>`;
 }

@@ -133,7 +133,7 @@ function previewCellHtml({event,departure,departures,pilots}: Row,featured=false
   const circuit=event.circuit||event.rounds?.[0]?.circuit;
   const circuitName=track&&circuit?circuitLabel(circuit,gameForEvent(event)):'';
   const identity=siteBadge(event,{official:true})||(!event.official?communityTag({community:event.site||state.community}):'');
-  const label=stream?'Stream':track?(event.eventType==='special'?'Spéciale':event.eventType==='lmu'?'Championnat':event.official?'Endurance':'Privée'):type==='gridfest'?'Gridfest':type==='training'?'Training':type.toUpperCase();
+  const label=stream?'Stream':event.official?'':track?(event.eventType==='special'?'Spéciale':event.eventType==='lmu'?'Championnat':'Privée'):type==='gridfest'?'Gridfest':type==='training'?'Training':type.toUpperCase();
   const count=stream||type==='training'?null:!isSolo(event)?pilots:soloEventCounts(event,{archived:true}).confirmed;
   const info=count===null?'':count+' '+(!isSolo(event)?'pilote':'participant')+(count!==1?'s':'');
   const mark=associated?'<span class="cal-stream-mark" title="Stream associé" aria-label="Stream associé">📺</span>':'';

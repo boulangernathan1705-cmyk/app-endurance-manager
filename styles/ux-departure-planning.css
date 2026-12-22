@@ -248,7 +248,7 @@ html[data-game] #app .departure-planning { margin-top: 12px; }
 .pilot-name > .community-tag.has-logo, .crew-compact-team > .community-tag.has-logo, .crew-planning-label > .community-tag.has-logo { width: 30px; }
 .planning-crew > .community-tag { height: 24px; min-width: 24px; }
 .planning-crew > .community-tag.has-logo { width: 24px; }
-.official-badge { display: inline-flex; align-items: center; padding: 2px 9px; border: 1px solid rgba(83, 216, 255, .75); border-radius: 999px; color: #53d8ff; background: rgba(83, 216, 255, .1); font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.official-badge { display: inline-flex; align-items: center; padding: 2px 9px; border: 1px solid color-mix(in srgb, var(--tag) 75%, transparent); border-radius: var(--em-radius-pill); color: var(--tag); background: color-mix(in srgb, var(--tag) 10%, transparent); font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
 html[data-game] .race-card .race-head .official-badge { font-size: 10.5px; padding: 2px 8px; margin: 2px 6px 0 0; }
 .community-choice { display: grid; gap: 8px; }
 .community-choice-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }

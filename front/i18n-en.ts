@@ -109,7 +109,7 @@ const EN=new Map(Object.entries({
   '← Retour':'← Back','← Retour aux événements':'← Back to events','Retour à l’accueil':'Back to home','Retour à l’accueil Endurance Manager':'Back to Endurance Manager home','Retour à Endurance Manager':'Back to Endurance Manager',
   '← Retour au site':'← Back to site','Chargement des événements…':'Loading events…','Chargement des membres…':'Loading members…','Chargement de l’aide…':'Loading help…',
   'Chargement des diagnostics…':'Loading diagnostics…','Navigation principale':'Main navigation','Navigation globale':'Global navigation','Changer de simulateur':'Change simulator',
-  'Circuit à préciser':'Circuit to be confirmed','Championnat LMU':'LMU Championship','Championnat iRacing':'iRacing Championship','Championnat privé':'Private Championship','Événement spécial':'Special Event','Special event':'Special Event',
+  'Circuit à préciser':'Circuit to be confirmed','Championnat':'Championship','Championnat LMU':'LMU Championship','Championnat iRacing':'iRacing Championship','Championnat privé':'Private Championship','Événement spécial':'Special Event','Special event':'Special Event',
   'Accès impossible':'Access unavailable','Enregistrer':'Save',
   'Cette page est commune à LMU et iRacing. Un pilote apparaît après sa première connexion Discord.':'This page is shared by LMU and iRacing. A driver appears after their first Discord sign-in.',
   'Accès réservé aux administrateurs.':'Access is restricted to administrators.','Autorisations mises à jour.':'Permissions updated.','Cette action a échoué.':'This action failed.',

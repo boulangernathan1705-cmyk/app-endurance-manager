@@ -39,7 +39,7 @@ test('Endurance month shows all starts for the selected day', async ({page}) => 
     await page.locator(`${dayButton}[data-day="2030-11-15"]`).click();
     await expect(card).toHaveCount(1);
     await expect(card.locator('.calendar-time-wide .week-plan-time > b')).toHaveText(['0h', '3h', '6h', '12h', '15h30', '18h', '21h']);
-    await expect(card.locator('.calendar-list-event-type')).toHaveText('Spéciale');
+    await expect(card.locator('.community-tag.is-official.is-special')).toHaveText('Special Event');
     await expect(card).not.toContainText('+6');
     await expect(card.locator('.calendar-time-narrow')).toHaveCount(0);
     for(const time of await card.locator('.calendar-time-wide .week-plan-time > b').all())await expect(time).toBeVisible();

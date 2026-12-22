@@ -30,6 +30,9 @@
   --em-kind-bouloules: #ef8197;
   --em-kind-gridfest: #f47c57;
   --em-kind-stream: #a970ff;
+  /* An official race, by what the game calls it */
+  --em-kind-special: #ff5a5a;
+  --em-kind-series: #ff9f43;
   /* Time Attack: one colour per simulator, and the gold of the World Record */
   --em-kind-acrally: #c45ad6;
   --em-kind-ams2: #f0892a;
