@@ -5,7 +5,7 @@ Endurances LMU et iRacing. Répondre à Nathan en français.
 - Partir de `dev`, travailler sur une branche dédiée et ouvrir une PR vers `dev`. Fusionner après les contrôles. La publication `dev → main` nécessite l'accord explicite de Nathan.
 - Préserver les contrats, les droits par communauté, le rendu et la compatibilité du plugin SimHub. Aucune migration destructive ni activation du bot Discord réel sur `dev`.
 - Préserver le fonctionnement du relais du muret. Lire la section Relais de [DEPLOYMENT.md](DEPLOYMENT.md) avant toute modification du relais, de son protocole ou de ses dépendances partagées.
-- Avant de pousser, lancer `npm run check`. Pour le navigateur, utiliser la CI et les commandes de [DEPLOYMENT.md](DEPLOYMENT.md). Pour une refactorisation CSS à rendu constant, comparer les captures sans régénérer les références de la CI.
+- Avant de pousser, lancer `npm run check`. Il refuse tout nouveau signalement TypeScript (`npm run typecheck`) : corriger le code, ne jamais augmenter `scripts/typecheck-baseline.json`. Pour le navigateur, utiliser la CI et les commandes de [DEPLOYMENT.md](DEPLOYMENT.md). Pour une refactorisation CSS à rendu constant, comparer les captures sans régénérer les références de la CI.
 
 ## Travailler avec Nathan et les autres IA
 

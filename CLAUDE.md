@@ -26,6 +26,7 @@ Devise : « La simplicité, c'est la sophistication suprême » : interface la p
 | Plugin SimHub | Dépôt à part `endurance-manager-plugin` (seule source du code, jamais une copie locale) ; ici seulement `connectors/simhub-plugin/` (DLL, `plugin.json` et installeur servis pour la mise à jour, voir son `README.md`) et le côté serveur (`server/combos.mjs`, `server/live.mjs`, `shared/live.mjs`) |
 | Base D1 | `migrations/NNNN_nom.sql` (numéro suivant le dernier) |
 | Build | `scripts/build.mjs` (toute nouvelle page `.html` s'y ajoute, et dans `run_worker_first` de `wrangler.prod.jsonc`) |
+| Vérification TypeScript | `tsconfig.json`, `types/`, `scripts/typecheck.mjs` (signalements connus dans `typecheck-baseline.json` : ils ne font que baisser) |
 | Tests | `tests/<sujet>.test.mjs` (même nom que le module), navigateur `tests/compat/`, visuels `tests/visual/` |
 
 À ne pas lire en entier : `CHANGELOG.md` (lire seulement la dernière version), `public/` (généré),
@@ -44,7 +45,7 @@ Devise : « La simplicité, c'est la sophistication suprême » : interface la p
 ## Commandes
 
 - Un test : `node --test tests/<sujet>.test.mjs`
-- Avant chaque push : `npm run check` (tests + build Workers + audit strict ; c'est le contrôle `check` de la CI)
+- Avant chaque push : `npm run check` (TypeScript + tests + build Workers + audit strict ; c'est le contrôle `check` de la CI)
 - Tests navigateur et visuels : tournent dans la CI (`browser-compatibility`) ; refaire les références visuelles
   seulement sur GitHub (voir `DEPLOYMENT.md`).
 

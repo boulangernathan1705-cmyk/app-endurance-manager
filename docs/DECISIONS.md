@@ -133,3 +133,8 @@ Le bloc d’avis embarqué reprend la présentation compacte des discussions d�
 ### 22 décembre 2026 — Synchro LMU et vue Mois (demandes de Nathan)
 - **Synchro LMU** : une course déjà créée par une communauté fusionne avec l’officielle au lieu de faire doublon. Seule si c’est exactement la même (circuit, durée, départs occupés) ; sinon un signalement « Fusionner / Garder séparée », et rien ne bouge avant le choix.
 - **Vue Mois** : le détail du jour ne coupe plus le mois. À côté sur un écran large, sous le mois entier sinon (remplace « sous sa semaine » du 18/12).
+
+### 22 décembre 2026 — Passage à TypeScript par petits lots (choix de Nathan)
+- Tout le site passe à TypeScript, dans des PR séparées vers `dev`, sans changement visible ni pour le plugin. Pas de gros bloc unique.
+- Ordre : vérification automatique ; description des données (course, équipage, inscription, mur) ; mise en forme automatique, seulement quand Planning et Courses Solo sont en prod et sans autre PR ouverte ; `shared`, relais et serveur ; pages ; contrôle strict obligatoire.
+- Tant qu'un fichier n'est pas converti, il reste en `.mjs` et la vérification le lit tel quel. Le nombre de signalements connus ne fait que baisser.

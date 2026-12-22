@@ -35,7 +35,7 @@ Direction validée par Nathan (17 décembre 2026) : **phase de consolidation**. 
 
 ## Ce que l'on ne fait PAS à court terme
 
-- Pas de réécriture complète du site ni de changement d'architecture (Workers + D1 + ES modules sans framework).
+- Pas de réécriture complète du site ni de changement d'architecture (Workers + D1 + ES modules sans framework). Exception décidée le 22 décembre 2026 : passage à TypeScript par petits lots, à comportement constant (voir [DECISIONS.md](DECISIONS.md)).
 - Pas de refonte globale de la direction artistique ni d'application mobile native.
 - Pas de transformation d'Endurance Manager en réseau social ni de remplacement de Discord.
 - Pas de multiplication de modules secondaires sans besoin concret.
