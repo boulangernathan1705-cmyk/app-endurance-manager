@@ -6,6 +6,7 @@
 import {fail, id, validateEvent} from './core.mjs';
 import {discordFetch as botDiscordFetch, botToken} from './discord-api.mjs';
 import {sameRace} from '../shared/official-match.mjs';
+import {COMMUNITY_KEY, mergeCommunityRaces, mergeReportedRace} from './lmu-community-merge.mjs';
 import {
   discoverOfficialLmuLinks,
   parseChampionshipSeason,
@@ -786,13 +787,16 @@ export async function syncLmuEvents(env, {fetchImpl = fetch, discordFetch = null
     }
     const missing = await reportMissingImports(env, mergedPlans, coverage, timestamp);
     if (missing) conflicts += missing;
+    const {merged, reported, errors:mergeErrors} = await mergeCommunityRaces(env, timestamp);
+    conflicts += reported;
+    errors.push(...mergeErrors);
 
     const weeklyWeeks = await saveWeeklySoloWeeks(env, weeklySoloList, seasonData, timestamp);
-    const summary = {created, updated, conflicts, missing, unchanged, weeklyWeeks, sources, errors};
+    const summary = {created, updated, merged, conflicts, missing, unchanged, weeklyWeeks, sources, errors};
     // « Partial » needs a source actually read: the saved Solo weeks written again alone are not a success (the
     // automatic check then tries again in the hour).
     const anyRead = Object.values(sources).some(source => ['available', 'unchanged'].includes(source?.status));
-    const status = errors.length ? (anyRead && (created || updated || weeklyWeeks || conflicts) ? 'partial' : 'failed') : 'ok';
+    const status = errors.length ? (anyRead && (created || updated || merged || weeklyWeeks || conflicts) ? 'partial' : 'failed') : 'ok';
 
     await env.DB.batch([
       env.DB.prepare('INSERT INTO lmu_sync_runs(id, mode, started_at, finished_at, status, summary) VALUES(?,?,?,?,?,?)')
@@ -847,6 +851,10 @@ export async function importPastedLmu(env, rawText, {preview = false, timestamp 
       }
     }
 
+    const {merged, reported, errors:mergeErrors} = await mergeCommunityRaces(env, timestamp);
+    conflicts += reported;
+    errors.push(...mergeErrors);
+
     // Retrieve cached season data if pasting a weekly Discord message so solo championships stay attached.
     let seasonData = parsed.soloChampionships || null;
     if (seasonData) {
@@ -861,8 +869,8 @@ export async function importPastedLmu(env, rawText, {preview = false, timestamp 
       }
     }
     const weeklyWeeks = await saveWeeklySoloWeeks(env, parsed.weeklySolo ? [parsed.weeklySolo] : [], seasonData, timestamp);
-    const summary = {detected:parsed.detected, created, updated, conflicts, unchanged, weeklyWeeks, errors};
-    const status = errors.length && !created && !updated && !weeklyWeeks ? 'failed' : errors.length ? 'partial' : 'ok';
+    const summary = {detected:parsed.detected, created, updated, merged, conflicts, unchanged, weeklyWeeks, errors};
+    const status = errors.length && !created && !updated && !merged && !weeklyWeeks ? 'failed' : errors.length ? 'partial' : 'ok';
 
     await env.DB.batch([
       env.DB.prepare('INSERT INTO lmu_sync_runs(id, mode, started_at, finished_at, status, summary) VALUES(?,?,?,?,?,?)')
@@ -896,6 +904,7 @@ export async function resolveLmuConflict(env, key, revision, action, {at = Date.
       return {ok:true};
     }
     const details = JSON.parse(conflict.details || '{}');
+    if (key.startsWith(COMMUNITY_KEY)) return mergeReportedRace(env, conflict, details, at);
     const fields = Array.isArray(details.fields) ? details.fields : [];
     if (!conflict.event_id || !fields.length) {
       fail(409, 'Ce signalement nécessite une vérification directe dans la fiche course.');

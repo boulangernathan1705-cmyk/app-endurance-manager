@@ -118,3 +118,7 @@ Nathan valide les propositions B à G et refuse A : garder l'identité Solo, not
 
 ### 21 décembre 2026 — Correction des avis Solo
 Le bloc d’avis embarqué reprend la présentation compacte des discussions d’événements (étoiles bornées, formulaire et commentaires indépendants). Pour les Daily LMU sans départ individuel daté, une note est possible dès le début de la semaine officielle, pas seulement après sa fin ; les semaines futures restent non notables. Les règles des Hebdo, manches datées et événements communautaires ne changent pas, ni le cloisonnement des avis. DEV uniquement.
+
+### 22 décembre 2026 — Synchro LMU et vue Mois (demandes de Nathan)
+- **Synchro LMU** : une course déjà créée par une communauté fusionne avec l’officielle au lieu de faire doublon. Seule si c’est exactement la même (circuit, durée, départs occupés) ; sinon un signalement « Fusionner / Garder séparée », et rien ne bouge avant le choix.
+- **Vue Mois** : le détail du jour ne coupe plus le mois. À côté sur un écran large, sous le mois entier sinon (remplace « sous sa semaine » du 18/12).

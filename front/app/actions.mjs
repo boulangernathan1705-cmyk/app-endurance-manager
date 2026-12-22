@@ -163,9 +163,8 @@ async function perform(action,target){
       if(fusedTdzHome()&&state.page==='week')renderTdzCalendar();else renderHome();
       const side = app.querySelector('.cal-side');
       if (side && getComputedStyle(side).gridColumnStart !== '8') {
-        const dayHeading = side?.querySelector('h3');
-        dayHeading?.focus({preventScroll:true});
-        (dayHeading || side)?.scrollIntoView({block:'nearest', behavior:scrollBehavior()});
+        side.querySelector('h3')?.focus({preventScroll:true});
+        side.scrollIntoView({block:'nearest', behavior:scrollBehavior()});
       } else {
         app.querySelector('.cal-num[aria-pressed="true"]')?.focus({preventScroll:true});
       }

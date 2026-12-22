@@ -177,7 +177,7 @@ function grid(month, byDay, selected, renderSide, preview=false) {
   const first = new Date(Date.UTC(year, number - 1, 1)), lead = (first.getUTCDay() + 6) % 7;
   const days = new Date(Date.UTC(year, number, 0)).getUTCDate(), weeks = Math.ceil((lead + days) / 7), today = parisToday();
   let cells = DAYS.map(day => `<div class="cal-dow">${day}</div>`).join(''), rows = '';
-  const detailRow=preview?weeks+2:Math.floor((lead+Number(selected.slice(-2))-1)/7)+3;
+  const detailRow=weeks+2;
   for (let week = 0; week < weeks; week++) {
     // A week without a race stays short, so the month needs less scrolling (Nathan 2026-11-07).
     const busy = Array.from({length:7}, (_, column) => week * 7 + column - lead + 1).some(day => day >= 1 && day <= days && byDay.get(`${month}-${pad(day)}`)?.length);
