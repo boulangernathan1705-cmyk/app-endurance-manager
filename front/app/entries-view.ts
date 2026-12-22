@@ -7,7 +7,7 @@ import {eventHref} from '../event-links.ts';
 import {crewReady,availableMinutes} from '../crews-overview.ts';
 import {eventMinutes,raceFinishAt,durationLabel} from '../../shared/duration.ts';
 import {categoryEntryOn} from './category-entry.ts';
-import {simForEvent,catalogForGame} from '../../shared/catalog.ts';
+import {simForEvent,catalogForGame,gameEnteredLabel} from '../../shared/catalog.ts';
 import {renderHome} from './home-view.ts';
 import {isSolo,eventAccessLogo,accessBadge,soloCardMeta,ANY_CATEGORY} from './solo.ts';
 import {dateBlock,timeLabel} from '../dates.ts';
@@ -42,7 +42,7 @@ const href=(event: RaceEvent,focus={})=>{
 const live=(event: RaceEvent,departure: Departure)=>!departure.tbd&&Number(departure.startsAt)<=Date.now()&&Number(departure.endsAt||raceFinishAt(departure.startsAt,eventMinutes(event)))>Date.now();
 const link=(event: RaceEvent,focus: EventFocus,label: string,primary=false)=>`<a class="${primary?'primary-button':'secondary-button'}" href="${href(event,focus)}">${label}</a>`;
 const manageLink=(event: RaceEvent,departure: Departure,reg: Registration)=>reg.canEdit&&Number(departure.startsAt)>Date.now()?link(event,{departureId:departure.id,registrationId:reg.id},reg.mine?'Mon inscription':'Modifier l’inscription'):'';
-const myHours=(event: RaceEvent,departure: Departure,reg: Registration)=>`<details class="my-entry-availability" id="entry-hours-${esc(reg.id)}"><summary>Disponibilités détaillées</summary><section class="crew-pilot-lines">${pilotLines(event,departure,[reg],{editable:false})}</section></details>`;
+const myHours=(event: RaceEvent,departure: Departure,reg: Registration)=>`<details class="my-entry-availability" id="entry-hours-${esc(reg.id)}"><summary>Disponibilités détaillées</summary><section class="crew-pilot-lines">${pilotLines(event,departure,[reg])}</section></details>`;
 // Solo race entry: same header as an endurance entry, then the participants and the waiting list.
 function soloCard({event,departure,reg}: Row, grouped=false) {
   const category = reg.category === ANY_CATEGORY ? '<span class="event-category-badge">Peu importe</span>' : reg.category ? badge(reg.category) : '';
@@ -80,9 +80,9 @@ function card({event,departure,reg}: Row, grouped=false) {
   const next=crew?link(event,{departureId:departure.id,crewId:crew.id},reg.mine?'Mon équipage':'Voir l’équipage',true):categoryMode?link(event,{departureId:departure.id,view:'availability'},'Mes disponibilités',true):link(event,{departureId:departure.id,view:'crews'},requested?'Voir ma demande':'Voir les équipages',true);
   const actions=`<div class="my-entry-personal-actions">${next}${!categoryMode||crew?manageLink(event,departure,reg):''}${crew&&state.combos&&!foreignSite(event)&&memoHref(event,crew.car,crew.id)?`<a class="secondary-button" href="${esc(memoHref(event,crew.car,crew.id))}">Fiche mémo</a>`:''}</div>`;
   const ownCrewBody=crew?`<article class="ux-my-own-crew ${catalogForGame(game).categories[crew.category]?.css||''}">
-    <div class="ux-my-own-crew-head"><div class="ux-my-own-crew-identity">${logo(crew.category,game)}<div><strong>${esc(crew.name)}</strong><span>${carLabel(crew.car,'Voiture à définir')}</span></div></div><span class="ux-my-crew-state">${crew.locked?'Fermé':'Ouvert'}</span></div>
+    <div class="ux-my-own-crew-head"><div class="ux-my-own-crew-identity">${logo(crew.category,game)}<div><strong>${esc(crew.name)}</strong><span>${carLabel(crew.car,'Voiture à définir')}</span></div></div>${crew.gameEntered?`<span class="ux-my-crew-state">✓ ${gameEnteredLabel(game)}</span>`:''}</div>
     <p class="my-entry-members">${esc(members.map((member: Row)=>member.name).join(' · '))||'Aucun pilote'}</p><p class="my-entry-coverage ${covered===duration?'is-ok':'is-warn'}">${covered===duration?'Course couverte':durationLabel(duration-covered)+' non couvertes'}</p>
-    <details class="my-entry-availability" id="entry-hours-${esc(reg.id)}"><summary>Disponibilités de l’équipage</summary>${crewAvailability(event,departure,members,{editable:false})}</details>${actions}
+    <details class="my-entry-availability" id="entry-hours-${esc(reg.id)}"><summary>Disponibilités de l’équipage</summary>${crewAvailability(event,departure,members)}</details>${actions}
   </article>`:`<article class="ux-my-awaiting-crew"><div class="ux-my-awaiting-copy"><strong>En attente d’affectation</strong><span>${categoryMode?'Le responsable compose les équipages.':requested?'Demande de création envoyée.':'Cette inscription n’est pas encore rattachée à un équipage.'}</span></div><p class="my-entry-coverage">${esc(durationLabel(availableMinutes(event,reg)))} disponibles</p>${myHours(event,departure,reg)}${actions}</article>`;
   const situation=`<span class="departure-mine-badge ${ready?'is-crew':'is-waiting'}">${esc(status)}</span>${active?'<span class="departure-mine-badge is-crew">En cours</span>':''}`;
   const body=ownCrewBody;

@@ -7,10 +7,8 @@ const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'
 test('Course rend directement les équipages et pilotes du départ sur une seule page', () => {
   const crews = read('front/app/crews.ts');
   const eventView = read('front/app/event-view.ts');
-  assert.match(crews, /crew-pilot-accordion-summary/);
-  assert.match(crews, /crew-unified-card/);
-  assert.match(crews, /'Fermé'/);
-  assert.match(crews, /'Ouvert'/);
+  assert.match(crews, /crew-tile/);
+  assert.doesNotMatch(crews, /Fermé|Ouvert/);
   assert.match(crews, /Pilotes sans équipage/);
   assert.match(crews, /ux-course-crews-body/);
   assert.match(eventView, /renderPilots\(event,departure/);
@@ -28,7 +26,7 @@ test('un pilote peut rejoindre quitter gérer et supprimer son équipage depuis 
   assert.match(crews, /button\('delete-crew',.*<span>Supprimer<\/span>/);
   assert.match(crews, /danger-link crew-delete-button/);
   assert.match(crews, /crew\.canManage/);
-  assert.match(crews, /data-crew-state-select/);
+  assert.match(crews, /crew\.gameEntered/);
   assert.match(actions, /case 'join-crew'/);
   assert.match(actions, /case 'leave-crew'/);
   assert.match(actions, /case 'delete-crew'/);

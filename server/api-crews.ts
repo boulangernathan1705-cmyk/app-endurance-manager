@@ -160,7 +160,7 @@ export async function crewsApi({path, method, request, env, actor, community}: A
     if (membership && crew) {
       if (method==='POST' && !crewRoute[2]) {
         const manager=canManageCrew(crew,who);
-        if (crew.locked && (input.selfJoin===true || !manager)) fail(409,'Cet équipage est fermé aux inscriptions libres.');
+        if (crew.game_entered && (input.selfJoin===true || !manager)) fail(409,'Cet équipage est déjà inscrit dans le jeu.');
         if (input.selfJoin===true && !manager && categoryCrewManaged(event,here)) fail(403,'Les responsables composent les équipages de cette course.');
         if (!/^[a-f0-9-]{36}$/.test(input.registrationId || '')) fail(400,'Sélectionne un pilote inscrit.');
         const selected=await env.DB.prepare(registrationSelect+' WHERE r.id=? AND r.community_id=?').bind(input.registrationId,here.id).first();
@@ -228,7 +228,7 @@ export async function crewsApi({path, method, request, env, actor, community}: A
           nextOwner=replacement?.user_id || null;
         }
         const crewUpdate=Object.prototype.hasOwnProperty.call(crew,'owner_user_id')
-          ? env.DB.prepare('UPDATE crews SET version=version+1,locked=?,owner_user_id=? WHERE id=? AND version=?').bind(selfLeave?0:crew.locked,nextOwner,crew.id,input.version)
+          ? env.DB.prepare('UPDATE crews SET version=version+1,game_entered=?,owner_user_id=? WHERE id=? AND version=?').bind(selfLeave?0:crew.game_entered,nextOwner,crew.id,input.version)
           : env.DB.prepare('UPDATE crews SET version=version+1 WHERE id=? AND version=?').bind(crew.id,input.version);
         const results=await env.DB.batch([
           crewUpdate,
@@ -237,7 +237,7 @@ export async function crewsApi({path, method, request, env, actor, community}: A
         if (!results[0].meta.changes) fail(409,'Cet équipage a changé. Actualise la page.');
         await notify(env,await crewPilots(env,crew.id),'crew_leave',event,{departure,skip:[actor.user!.id,selected.participant_user_id],pilot:selected.participant_name||selected.name,crewName:crew.name});
         if (!selfLeave && selected.participant_user_id) await notify(env,[{user_id:selected.participant_user_id,community_id:here.id}],'crew_removed',event,{departure,skip:[actor.user!.id],crewName:crew.name,by:actor.user!.name});
-        return json({ok:true,unlocked:Boolean(crew.locked&&selfLeave)});
+        return json({ok:true});
       }
       fail(404,'Action introuvable.');
     }
@@ -303,17 +303,17 @@ export async function crewsApi({path, method, request, env, actor, community}: A
         const results=await env.DB.batch([
           env.DB.prepare(`DELETE FROM crew_members WHERE crew_id=? AND ${current}`).bind(crew.id,crew.id,input.version),
           ...members.map((registrationId: string)=>env.DB.prepare(`UPDATE registrations SET departure_id=?,version=version+1 WHERE id=? AND ${current}`).bind(target.id,registrationId,crew.id,input.version)),
-          env.DB.prepare('UPDATE crews SET departure_id=?,version=version+1 WHERE id=? AND version=?').bind(target.id,crew.id,input.version),
+          env.DB.prepare('UPDATE crews SET departure_id=?,game_entered=0,version=version+1 WHERE id=? AND version=?').bind(target.id,crew.id,input.version),
           ...members.map((registrationId: string)=>env.DB.prepare('INSERT INTO crew_members(registration_id,crew_id) SELECT ?,? WHERE EXISTS(SELECT 1 FROM crews WHERE id=? AND version=? AND departure_id=?)').bind(registrationId,crew.id,crew.id,input.version+1,target.id))
         ]);
         if (!results[1+members.length].meta.changes) fail(409,'Cet équipage a changé. Actualise avant de réessayer.');
         await notify(env,await crewPilots(env,crew.id),'crew_start',event,{departure:target,skip:[actor.user!.id],crewName:crew.name,by:actor.user!.name});
         return json({ok:true,departureId:target.id});
       }
-      if (typeof input.locked==='boolean' && input.name===undefined && input.category===undefined && input.car===undefined) {
-        const result=await env.DB.prepare('UPDATE crews SET locked=?,version=version+1 WHERE id=? AND version=?').bind(input.locked?1:0,crew.id,input.version).run();
+      if (typeof input.gameEntered==='boolean' && input.name===undefined && input.category===undefined && input.car===undefined) {
+        const result=await env.DB.prepare('UPDATE crews SET game_entered=?,version=version+1 WHERE id=? AND version=?').bind(input.gameEntered?1:0,crew.id,input.version).run();
         if (!result.meta.changes) fail(409,'Cet équipage a changé. Actualise avant de réessayer.');
-        return json({ok:true,locked:input.locked});
+        return json({ok:true,gameEntered:input.gameEntered});
       }
       const name=text(input.name,60,'Nom de l’équipage');
       if (!JSON.parse(event.categories).includes(input.category)) fail(400,'Choisis une catégorie de cet événement.');

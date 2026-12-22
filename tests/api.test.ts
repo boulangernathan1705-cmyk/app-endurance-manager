@@ -44,11 +44,12 @@ function harness(withParticipants=true){
  DB.db.exec(readFileSync(new URL('../migrations/0093_community_season.sql',import.meta.url),'utf8'));
  DB.db.exec(readFileSync(new URL('../migrations/0095_season_months.sql',import.meta.url),'utf8'));
  DB.db.exec(readFileSync(new URL('../migrations/0015_crew_lock.sql',import.meta.url),'utf8'));
+ DB.db.exec(readFileSync(new URL('../migrations/0128_crew_game_entered.sql',import.meta.url),'utf8'));
  DB.db.exec(readFileSync(new URL('../migrations/0016_client_errors.sql',import.meta.url),'utf8'));
  // The crews' owner column of migration 0016_crew_ownership (its backfill needs no data here).
  DB.db.exec('ALTER TABLE crews ADD COLUMN owner_user_id TEXT REFERENCES users(id) ON DELETE SET NULL;CREATE INDEX crews_owner_user ON crews(owner_user_id);');
  DB.db.exec(readFileSync(new URL('../migrations/0017_discord_weekly.sql',import.meta.url),'utf8'));
- if(withParticipants){DB.db.exec(readFileSync(new URL('../migrations/0034_communities.sql',import.meta.url),'utf8'));DB.db.exec(readFileSync(new URL('../migrations/0035_memberships.sql',import.meta.url),'utf8'));DB.db.exec(readFileSync(new URL('../migrations/0039_official_races.sql',import.meta.url),'utf8'));DB.db.exec(readFileSync(new URL('../migrations/0105_iracing_source_snapshot.sql',import.meta.url),'utf8'));DB.db.exec(readFileSync(new URL('../migrations/0106_iracing_supervision.sql',import.meta.url),'utf8'));linkTestServer(DB.db);DB.db.exec(`DROP TRIGGER community_slug_fixed;UPDATE communities SET slug='tdz',modules=json_set(modules,'$.soloRaces',json('true'))`);DB.db.exec(readFileSync(new URL('../migrations/0057_event_last_start.sql',import.meta.url),'utf8'));DB.db.exec(readFileSync(new URL('../migrations/0058_event_last_start_undated.sql',import.meta.url),'utf8'));DB.db.exec(readFileSync(new URL('../migrations/0090_event_list_revision.sql',import.meta.url),'utf8'));}
+ if(withParticipants){DB.db.exec(readFileSync(new URL('../migrations/0034_communities.sql',import.meta.url),'utf8'));DB.db.exec(readFileSync(new URL('../migrations/0035_memberships.sql',import.meta.url),'utf8'));DB.db.exec(readFileSync(new URL('../migrations/0118_discord_display_identity.sql',import.meta.url),'utf8'));DB.db.exec(readFileSync(new URL('../migrations/0039_official_races.sql',import.meta.url),'utf8'));DB.db.exec(readFileSync(new URL('../migrations/0105_iracing_source_snapshot.sql',import.meta.url),'utf8'));DB.db.exec(readFileSync(new URL('../migrations/0106_iracing_supervision.sql',import.meta.url),'utf8'));linkTestServer(DB.db);DB.db.exec(`DROP TRIGGER community_slug_fixed;UPDATE communities SET slug='tdz',modules=json_set(modules,'$.soloRaces',json('true'))`);DB.db.exec(readFileSync(new URL('../migrations/0057_event_last_start.sql',import.meta.url),'utf8'));DB.db.exec(readFileSync(new URL('../migrations/0058_event_last_start_undated.sql',import.meta.url),'utf8'));DB.db.exec(readFileSync(new URL('../migrations/0090_event_list_revision.sql',import.meta.url),'utf8'));}
  const env: any={DB,...(withParticipants?{COMMUNITY:'tdz'}:{}),APP_ORIGIN:ROOT,DISCORD_CLIENT_ID:'app-id',DISCORD_CLIENT_SECRET:'test-only-secret',ADMIN_DISCORD_IDS:ADMIN,ASSETS:{fetch:async()=>new Response('static')}};
  const jars=new Map();
  async function req(path,method='GET',data?,actor='guest',options: any={}){
@@ -764,6 +765,10 @@ test('official iRacing endurances are imported once, by the daily task or by an 
  assert.equal(indy.departures.length,1);assert.equal(indy.departures[0].tbd,true);
  const pool=indy.departures[0];
  const leo=await req(`/api/events/${indy.id}/departures/${pool.id}/registrations`,'POST',{name:'Leo',category:'GT3',status:'whole'},'pilot');
+ // Leo waits in two categories: both follow him to the start he picks.
+ DB.db.prepare("UPDATE events SET categories='[\"GT3\",\"GTP\"]' WHERE id=?").run(indy.id);
+ const leoToo=await req(`/api/events/${indy.id}/departures/${pool.id}/registrations`,'POST',{name:'Leo',category:'GTP',status:'whole'},'pilot');
+ assert.equal(leoToo.status,201);
  const max=await req(`/api/events/${indy.id}/departures/${pool.id}/registrations`,'POST',{name:'Max',category:'GT3',status:'whole'},'admin');
  const crew=await req(`/api/events/${indy.id}/departures/${pool.id}/crews`,'POST',{name:'Team',category:'GT3'},'admin');
  assert.equal((await req('/api/crews/'+crew.data.id+'/members','POST',{registrationId:max.data.id,version:1},'admin')).status,200);
@@ -773,7 +778,7 @@ test('official iRacing endurances are imported once, by the daily task or by an 
  assert.equal(indy.schedulePending,false);
  assert.deepEqual(indy.departures.map(d=>`${d.date} ${d.time}${d.tbd?' tbd':''}`),['2099-10-17 00:00 tbd','2099-10-17 00:00','2099-10-17 14:00'],'Friday 22:00 GMT is Saturday midnight in Paris');
  const [common,slotA,slotB]=indy.departures;
- assert.equal(common.id,pool.id);assert.equal(common.availability.length,2);
+ assert.equal(common.id,pool.id);assert.equal(common.availability.length,3);
  assert.ok(DB.db.prepare("SELECT count(*) n FROM notifications WHERE event_id=? AND kind='choose_departure'").get(indy.id).n>=1,'automatic publication notifies waiting pilots');
  // The crew picks its start and moves there with its pilots; a pilot without crew picks theirs.
  const team=common.crews[0];
@@ -784,7 +789,7 @@ test('official iRacing endurances are imported once, by the daily task or by an 
  indy=(await req('/api/races?game=iracing','GET',null,'admin')).data.events.find(event=>event.name==='8 Hours of Indianapolis');
  const [after,slot1,slot2]=indy.departures;
  assert.equal(after.availability.length,0);assert.equal(after.crews.length,0);
- assert.deepEqual(slot1.availability.map(reg=>reg.id),[leo.data.id]);
+ assert.deepEqual(slot1.availability.map(reg=>reg.id).sort(),[leo.data.id,leoToo.data.id].sort());
  assert.deepEqual(slot2.availability.map(reg=>reg.id),[max.data.id]);assert.equal(slot2.crews[0].registrationIds[0],max.data.id);
  // A start that already has its time cannot be left this way.
  const leoAfter=slot1.availability[0];

@@ -459,8 +459,13 @@ async function api(request: Request, env: Env) {
     const input = await body(request);
     if (input.version !== reg.version) fail(409, 'Cette inscription a changé. Actualise la page.');
     const event = await eventById(env, reg.event_id, community), target = slotFor(event, departureById(event, reg.departure_id), input.departureId);
-    const result = await env.DB.prepare(`UPDATE registrations SET departure_id=?,version=version+1 WHERE id=? AND version=?
-      AND NOT EXISTS(SELECT 1 FROM crew_members WHERE registration_id=?)`).bind(target.id, reg.id, input.version, reg.id).run();
+    // Entered in several categories: all of them move, the pilot is on one start (Nathan 2026-12-22).
+    const mine = [reg.event_id, reg.departure_id, reg.participant_id, reg.community_id], same = (row: string) => `${row}.event_id=? AND ${row}.departure_id=? AND ${row}.participant_id=? AND ${row}.community_id=?`;
+    if (await env.DB.prepare('SELECT 1 FROM registrations WHERE event_id=? AND departure_id=? AND participant_id=? LIMIT 1').bind(reg.event_id, target.id, reg.participant_id).first())
+      fail(409, 'Ce pilote est déjà inscrit sur ce départ.');
+    const result = await env.DB.prepare(`UPDATE registrations SET departure_id=?,version=version+1 WHERE ${same('registrations')}
+      AND (SELECT version FROM registrations WHERE id=?)=?
+      AND NOT EXISTS(SELECT 1 FROM crew_members m JOIN registrations o ON o.id=m.registration_id WHERE ${same('o')})`).bind(target.id, ...mine, reg.id, input.version, ...mine).run();
     if (!result.meta.changes) fail(409, 'Rejoins ou quitte d’abord ton équipage : c’est lui qui choisit le départ.');
     return json({ok:true, departureId:target.id});
   }

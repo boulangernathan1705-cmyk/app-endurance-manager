@@ -15,7 +15,7 @@ const MIGRATIONS=[
   '0005_registration_preference.sql','0006_registration_car.sql','0007_registration_car_preferences.sql',
   '0008_event_circuit.sql','0009_registration_owner.sql','0011_multi_category_registrations.sql',
   '0012_participants.sql','0013_allow_assigned_category_interests.sql','0014_lock_categories_after_crew_assignment.sql',
-  '0015_crew_lock.sql','0016_crew_ownership.sql','0016_client_errors.sql','0017_discord_weekly.sql','0026_event_schedule_pending.sql','0027_solo_races.sql','0028_solo_round_choices.sql','0029_event_duration_minutes.sql','0030_iracing_import.sql','0031_solo_driver.sql','0054_event_sim.sql','0055_event_absences.sql','0032_tbd_imported_specials.sql','0033_lmu_pending_common_start.sql','0034_communities.sql','0035_memberships.sql','0036_commu_dev_discord.sql','0057_event_last_start.sql','0058_event_last_start_undated.sql','0059_grindfest.sql','0063_registration_comment.sql','0065_gridfest_registration.sql'
+  '0015_crew_lock.sql','0016_crew_ownership.sql','0016_client_errors.sql','0017_discord_weekly.sql','0026_event_schedule_pending.sql','0027_solo_races.sql','0028_solo_round_choices.sql','0029_event_duration_minutes.sql','0030_iracing_import.sql','0031_solo_driver.sql','0054_event_sim.sql','0055_event_absences.sql','0032_tbd_imported_specials.sql','0033_lmu_pending_common_start.sql','0034_communities.sql','0035_memberships.sql','0036_commu_dev_discord.sql','0057_event_last_start.sql','0058_event_last_start_undated.sql','0059_grindfest.sql','0063_registration_comment.sql','0065_gridfest_registration.sql','0118_discord_display_identity.sql','0128_crew_game_entered.sql'
 ];
 
 class D1 {
@@ -91,13 +91,13 @@ test('registered pilots can create join leave and manage crews without event org
   assert.equal((await req(`/api/crews/${created.data.id}`,'PATCH',{name:'Crew renamed',category:'Hypercar',car:'Ferrari 499P',version:listing.version},'pilot')).status,200);
 
   listing=(await req('/api/events','GET',null,'pilot')).data.events[0].departures[0].crews[0];
-  assert.equal((await req(`/api/crews/${created.data.id}`,'PATCH',{locked:true,version:listing.version},'pilot')).status,200);
+  assert.equal((await req(`/api/crews/${created.data.id}`,'PATCH',{gameEntered:true,version:listing.version},'pilot')).status,200);
   listing=(await req('/api/events','GET',null,'teammate')).data.events[0].departures[0].crews[0];
-  assert.equal(listing.locked,true);assert.equal(listing.canManage,false);
+  assert.equal(listing.gameEntered,true);assert.equal(listing.canManage,false);
 
   const left=await req(`/api/crews/${created.data.id}/members/${teammate.data.id}`,'DELETE',{version:listing.version},'teammate');
   assert.equal(left.status,200);
   listing=(await req('/api/events','GET',null,'pilot')).data.events[0].departures[0].crews[0];
-  assert.equal(listing.locked,false);assert.deepEqual(listing.registrationIds,[mine.data.id]);
+  assert.equal(listing.gameEntered,false);assert.deepEqual(listing.registrationIds,[mine.data.id]);
 });
 

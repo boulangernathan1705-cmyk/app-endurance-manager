@@ -24,6 +24,7 @@ Direction validée par Nathan (17 décembre 2026) : **phase de consolidation**. 
 - Maquettes HTML représentatives **PC et téléphone** obligatoires et validées par Nathan avant développement.
 
 ### 4. Chantiers produit en suivi continu
+- **Page d’un event endurance** (9 choix de Nathan, 22 décembre) : lot 1 (cartes de pilote, « Inscrit dans LMU ») puis lot 2 (inscription à plusieurs catégories, absences). Voir [DECISIONS.md](DECISIONS.md).
 - **Organisation des équipages** : recueillir les retours des responsables en conditions réelles, simplifier les frictions restantes (éviter les boutons redondants, couvrir les scénarios multi-départs / multi-catégories), sans relancer de refonte totale.
 - **Automatisation des courses** :
   - *iRacing* : fiabiliser les sources secondaires (`IRACING_SECONDARY_SOURCES=on`), les horaires manquants, la déduplication et le suivi des erreurs.

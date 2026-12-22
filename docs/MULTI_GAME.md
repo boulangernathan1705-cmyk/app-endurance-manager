@@ -30,7 +30,7 @@ Le serveur charge l’union des valeurs autorisées afin que l’API existante p
 - le nom de l’endurance ;
 - la date, l’heure, la durée et le circuit ;
 - les équipages formés sur ce départ ;
-- leur catégorie, voiture, pilotes affectés et état ouvert/complet.
+- leur catégorie, voiture, pilotes affectés et mention « Inscrit dans LMU / iRacing ».
 
 ## Ajouter un simulateur plus tard
 

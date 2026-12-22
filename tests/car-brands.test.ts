@@ -22,12 +22,6 @@ test('brand matching', () => {
   assert.equal(carBrand('Voiture inconnue'), null);
 });
 
-test('on phones the car name is not capped by the old 125-150 px width', async () => {
-  const {readFile} = await import('node:fs/promises');
-  const css = await readFile(new URL('../styles/crew-summary.css', import.meta.url), 'utf8');
-  assert.match(css, /\.crew-tile-summary \.crew-tile-foot \.crew-compact-car \{ max-width: none;/);
-});
-
 test('short names: every catalogue car has one, and two different cars of one game never share it', async () => {
   const {carShortName} = await import('../shared/car-brands.ts');
   for(const [game, catalog] of Object.entries(GAME_CATALOGS)) {
@@ -41,4 +35,23 @@ test('short names: every catalogue car has one, and two different cars of one ga
   }
   assert.equal(carShortName('Porsche 911 Cup (992.2)'), '911 Cup');
   assert.equal(carShortName('Voiture inconnue'), 'Voiture inconnue');
+});
+
+test('beside its logo a car loses its brand; a brand without a logo keeps it; two cars never look the same', async () => {
+  const {carModelName} = await import('../shared/car-brands.ts');
+  assert.equal(carModelName('Ferrari 499P'), '499P');
+  assert.equal(carModelName('Aston Martin DBR9 GT1'), 'DBR9');
+  assert.equal(carModelName('BMW M4 LMGT3'), 'M4');
+  assert.equal(carModelName('Porsche 911 GT3 R LMGT3'), '911 GT3 R');
+  assert.equal(carModelName('Isotta Fraschini Tipo 6-C'), 'Isotta Tipo 6');
+  assert.equal(carModelName('Voiture inconnue'), 'Voiture inconnue');
+  for(const [game, catalog] of Object.entries(GAME_CATALOGS)) {
+    const seen = new Map();
+    for(const cars of Object.values(catalog.cars)) for(const car of cars) {
+      const shown = `${carBrand(car)?.logo || ''} ${carModelName(car)}`;
+      assert.ok(carModelName(car), car);
+      assert.ok(!seen.has(shown) || seen.get(shown) === car, `${game}: « ${shown} » = ${seen.get(shown)} et ${car}`);
+      seen.set(shown, car);
+    }
+  }
 });

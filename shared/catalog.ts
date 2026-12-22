@@ -241,6 +241,8 @@ export const eventsLabel = (community?: Community | null, development = false): 
 export function isRandomCircuit(id?: string | null): boolean { return id === 'random' || id === 'iracing-random'; }
 export function gameForEvent(event?: {sim?: string | null; circuit?: string | null} | null): Sim { return String(event?.circuit || '').startsWith('iracing-') ? 'iracing' : 'lmu'; }
 // Simulators of the events calendar (solo format).
+// What a crew's card says once its manager has entered it in the game.
+export const gameEnteredLabel = (sim: string) => `Inscrit dans ${sim === 'iracing' ? 'iRacing' : 'LMU'}`;
 export const SIMS = [
   {id:'lmu',name:'Le Mans Ultimate',short:'LMU'},
   {id:'iracing',name:'iRacing',short:'iRacing'},

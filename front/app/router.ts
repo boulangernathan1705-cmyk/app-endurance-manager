@@ -80,7 +80,7 @@ export async function applyRoute(route: Route,message=''){
       state.currentEventId=event.id;state.selectedDepartureId=departure?.id||null;state.eventSection='race';state.planningDay=null;state.planningWindow=null;
       state.eventLinkFocus={departureId:departure?.id,crewId:route.crewId,registrationId:route.registrationId,view:route.view};
        state.reviewFocusRequested=route.view==='reviews';
-      if(departure&&route.crewId&&(departure.crews||[]).some((crew: Crew)=>crew.id===route.crewId)){state.crewManuallyClosed?.delete(route.crewId);state.crewManagementOpen.add(route.crewId);}
+      if(departure&&route.crewId&&(departure.crews||[]).some((crew: Crew)=>crew.id===route.crewId)){}
       if(departure&&can('crews'))state.categoryEntryPeek=event.id;
       state.drafts={};state.pendingCrewJoin=null;state.registrationOpen.clear();
       views.renderEvent(message);

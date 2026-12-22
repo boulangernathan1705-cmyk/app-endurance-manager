@@ -157,15 +157,9 @@ html[data-game] #app .departure-fold-body { padding: 4px 18px 20px; }
 html[data-game] #app .departure-participation-section > * + * { margin-top: 14px; }
 
 /* Cartes d'équipage. */
-html[data-game] #app .crew-unified-card { margin-bottom: 10px !important; }
-html[data-game] #app .crew-unified-card > summary { padding: 12px 14px !important; gap: 12px !important; min-height: 56px; }
-html[data-game] #app .crew-unified-card strong { font-size: 16px; }
-html[data-game] #app .crew-compact-pilots,
-html[data-game] #app .crew-compact-car { font-size: 13.5px; }
-html[data-game] #app .crew-owner-badge,
-html[data-game] #app .crew-compact-status { font-size: 11px !important; padding: 3px 8px !important; }
-html[data-game] #app .crew-unified-card button,
-html[data-game] #app .crew-unified-card select { font-size: 13px !important; min-height: 36px !important; }
+
+html[data-game] #app .crew-owner-badge { font-size: 11px !important; padding: 3px 8px !important; }
+
 html[data-game] #app .pilot-row { padding-top: 10px !important; padding-bottom: 10px !important; }
 html[data-game] #app .pilot-name { font-size: 15px !important; }
 html[data-game] #app .pilot-car,

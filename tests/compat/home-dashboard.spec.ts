@@ -189,7 +189,7 @@ test('desktop List view enriches cards with pilot data, keeps home-side panels a
  const spa={id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',name:'6h de Spa',format:'endurance',eventType:'special',categories:['Hypercar','GT3'],circuit:'spa',durationMinutes:360,durationHours:6,version:1,
   details:{trackLimits:'strict',tyres:40,grid:38,fairShare:true,weatherSlots:['clear','overcastRain'],weatherNote:'pluie le soir'},
   departures:[
-   {id:'spa-1',date:'2030-11-01',time:'15:00',startsAt:start1,availability:[reg1,reg2],crews:[{id:'c1',name:'Apex Racing #7',car:'Porsche 963',category:'Hypercar',locked:false,registrationIds:['r1']}]},
+   {id:'spa-1',date:'2030-11-01',time:'15:00',startsAt:start1,availability:[reg1,reg2],crews:[{id:'c1',name:'Apex Racing #7',car:'Porsche 963',category:'Hypercar',gameEntered:false,registrationIds:['r1']}]},
    {id:'spa-2',date:'2030-11-01',time:'19:00',startsAt:start2,availability:[reg3],crews:[]}
   ]};
  const solo={id:'dddddddd-dddd-4ddd-8ddd-dddddddddddd',name:'Soirée Sprint',format:'solo',sim:'lmu',access:'open',details:{type:'OPEN'},circuit:'monza',
@@ -223,7 +223,7 @@ test('desktop List view enriches cards with pilot data, keeps home-side panels a
  await expect(endu.locator('.calendar-weather-label')).toContainText('Dégagé → Couvert, pluie');
  await expect(endu.locator('.calendar-list-meta')).toContainText('Limites strictes');
  await expect(endu.locator('.calendar-list-meta')).toContainText('40 pneus');
- await expect(endu.locator('.calendar-list-crew-hint')).toContainText('1 équipage ouvert');
+ await expect(endu.locator('.calendar-list-crew-hint')).toContainText('1 équipage à rejoindre');
  await expect(endu.locator('.calendar-list-crew-hint')).toContainText('2 pilotes seuls');
  await expect(endu.locator('.week-chip.is-ok')).toContainText('Porsche 963');
  // Enriched solo card session summary visible on PC List.

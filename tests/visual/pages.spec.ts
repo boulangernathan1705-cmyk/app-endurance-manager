@@ -11,8 +11,8 @@ const race=(id,name,circuit,startsAt,availability=[],crews=[])=>({id,name,format
 const SPA=race('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','6h de Spa','spa',SATURDAY,
   [reg('r1','Alex Moreau','Hypercar','whole'),reg('r2','Léa Fontaine','Hypercar','whole'),reg('r3','Tom Weber','Hypercar','h1,h2,h3',{mine:true}),reg('r4','Max','Hypercar','h4,h5,h6'),
    reg('r5','Sara Lopes','GT3','h4,h5,h6'),reg('r6','Nico Varga','GT3','h3,h4,h5,h6'),reg('r7','Jules Martin','GT3','h1,h2'),reg('r8','Leo','Hypercar','whole')],
-  [{id:'c1',name:'Apex Racing #7',category:'Hypercar',car:'Porsche 963',locked:true,version:1,canManage:true,registrationIds:['r1','r2','r3','r4'],pilots:['Alex Moreau','Léa Fontaine','Tom Weber','Max']},
-   {id:'c2',name:'Team Dune #92',category:'GT3',car:'',locked:false,version:1,canManage:true,registrationIds:['r5','r6'],pilots:['Sara Lopes','Nico Varga']}]);
+  [{id:'c1',name:'Apex Racing #7',category:'Hypercar',car:'Porsche 963',gameEntered:true,version:1,canManage:true,registrationIds:['r1','r2','r3','r4'],pilots:['Alex Moreau','Léa Fontaine','Tom Weber','Max']},
+   {id:'c2',name:'Team Dune #92',category:'GT3',car:'',gameEntered:false,version:1,canManage:true,registrationIds:['r5','r6'],pilots:['Sara Lopes','Nico Varga']}]);
 // A pilot's « Demander un équipage », checked on the organisers' « Équipages » page.
 const REQUEST={id:'cccccccc-cccc-4ccc-8ccc-cccccccccccc',eventId:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',departureId:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa-d',game:'lmu',name:'Les Tortues',category:'GT3',car:'',registrationIds:['r7'],requester:'Jules Martin',mine:false,createdAt:NOW/1000-1200};
 const SEBRING=race('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','Production Endurance Challenge','iracing-sebring',SUNDAY);

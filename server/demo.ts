@@ -32,7 +32,7 @@ function races(): Row[] {
   return [
     {name:'6h de Spa', circuit:'spa', hours:6, type:'lmu', categories:['Hypercar', 'LMP2 ELMS', 'GT3'], starts:[[saturday, '15:00'], [saturday, '21:00']],
       crews:[
-        {start:0, name:'Apex Racing #7', category:'Hypercar', car:'Alpine A424', locked:true, pilots:[['Alex Moreau', 'whole'], ['Léa Fontaine', 'whole'], ['Tom Weber', 'h1,h2,h3']]},
+        {start:0, name:'Apex Racing #7', category:'Hypercar', car:'Alpine A424', gameEntered:true, pilots:[['Alex Moreau', 'whole'], ['Léa Fontaine', 'whole'], ['Tom Weber', 'h1,h2,h3']]},
         {start:0, name:'Team Dune #92', category:'GT3', car:'BMW M4 LMGT3', pilots:[['Sara Lopes', 'whole'], ['Nico Varga', 'h4,h5,h6']]},
         {start:1, name:'Nova Motorsport #22', category:'LMP2 ELMS', car:'Oreca 07 Gibson ELMS', pilots:[['Rafa Ortiz', 'whole'], ['Hugo Leclair', 'whole']]}],
       alone:[[0, 'Jules Martin', 'GT3', 'h1,h2'], [1, 'Maya Chen', 'LMP2 ELMS', 'whole']]},
@@ -49,7 +49,7 @@ function races(): Row[] {
       crews:[], alone:[[0, 'Alex Moreau', 'Hypercar', 'whole'], [0, 'Maya Chen', 'Hypercar', 'whole'], [0, 'Nico Varga', 'GT3', 'whole']]},
     // Already run: shown in the archive.
     {name:'6h de Fuji', circuit:'fuji', hours:6, type:'lmu', categories:['Hypercar', 'GT3'], starts:[[-6, '20:00']],
-      crews:[{start:0, name:'Apex Racing #7', category:'Hypercar', car:'Alpine A424', locked:true, pilots:[['Alex Moreau', 'whole'], ['Léa Fontaine', 'whole']]}], alone:[]}
+      crews:[{start:0, name:'Apex Racing #7', category:'Hypercar', car:'Alpine A424', gameEntered:true, pilots:[['Alex Moreau', 'whole'], ['Léa Fontaine', 'whole']]}], alone:[]}
   ];
 }
 
@@ -115,7 +115,7 @@ export async function resetShowcase(env: Env, community: Community) {
       JSON.stringify(race.categories), JSON.stringify(departures), DEMO_USER, time + count++, cid);
     for (const crew of race.crews) {
       const crewId = id(), departureId = departures[crew.start].id;
-      add('crews', crewId, eventId, departureId, crew.name, crew.category, crew.car, crew.locked ? 1 : 0, time, cid);
+      add('crews', crewId, eventId, departureId, crew.name, crew.category, crew.car, crew.gameEntered ? 1 : 0, time, cid);
       for (const [name, status] of crew.pilots) add('crew_members', entry(eventId, departureId, name, crew.category, status, crew.car), crewId);
     }
     for (const [index, name, category, status] of race.alone) entry(eventId, departures[index].id, name, category, status);
@@ -132,7 +132,7 @@ export async function resetShowcase(env: Env, community: Community) {
   // Parents before children (the database checks each row's community and crew).
   const columns: Record<string, string> = {participants:'id,name,guest_hash,created_at,community_id',
     events:'id,name,duration_hours,duration_minutes,event_type,circuit,schedule_pending,format,access,capacity,rounds,categories,departures,created_by,created_at,community_id',
-    crews:'id,event_id,departure_id,name,category,car,locked,created_at,community_id',
+    crews:'id,event_id,departure_id,name,category,car,game_entered,created_at,community_id',
     registrations:'id,event_id,departure_id,guest_hash,name,name_key,category,car,car_preferences,car_any,status,created_at,participant_id,round_choices,community_id',
     crew_members:'registration_id,crew_id'};
   for (const table of ['participants', 'events', 'crews', 'registrations', 'crew_members'])

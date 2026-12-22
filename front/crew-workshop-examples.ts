@@ -2,7 +2,7 @@
 import type {CrewGroup} from './types.ts';
 // [identifiant, nom, catégorie, présence à chaque départ, voitures, coéquipier souhaité]
 type DemoEntry=[string,string,string,(string|null)[],string[],string?];
-// [départ, identifiant, nom, catégorie, voiture, pilotes, verrouillé]
+// [départ, identifiant, nom, catégorie, voiture, pilotes, inscrit dans le jeu]
 type DemoCrew=[number,string,string,string,string,string[],boolean];
 export function workshopExamples(now=Date.now(),communityId?: string): CrewGroup[]{
  const base=new Date(now);base.setUTCHours(9,0,0,0);
@@ -13,7 +13,7 @@ export function workshopExamples(now=Date.now(),communityId?: string): CrewGroup
   const departures: any[]=[0,1,2].map((n)=>{
    const departureId=event.id+'-d'+n;
    const availability=entries.flatMap(([person,name,cat,options,cars,wish])=>options[n]?[{id:departureId+'-'+person+'-'+cat,participantId:event.id+'-'+person,name,category:cat,status:options[n],cars,carAny:!cars.length,preferredPilot:wish||'',version:1,canEdit:true,community:communityId?{id:communityId}:undefined}]:[]);
-   const crews=crewDefs.filter(c=>c[0]===n).map(([_,id,name,cat,car,people,locked])=>({id:event.id+'-'+id,name,category:cat,car,canManage:true,locked,version:1,registrationIds:people.map(p=>availability.find(r=>r.participantId===event.id+'-'+p&&r.category===cat)?.id).filter(Boolean)}));
+   const crews=crewDefs.filter(c=>c[0]===n).map(([_,id,name,cat,car,people,gameEntered])=>({id:event.id+'-'+id,name,category:cat,car,canManage:true,gameEntered,version:1,registrationIds:people.map(p=>availability.find(r=>r.participantId===event.id+'-'+p&&r.category===cat)?.id).filter(Boolean)}));
    return {id:departureId,startsAt:start(days,n*4),time:['10:00','14:00','18:00'][n],availability,crews};
   });
   event.departures=departures;

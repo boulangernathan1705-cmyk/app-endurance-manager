@@ -67,9 +67,6 @@ async function openRace(page: Page, name: string, list = '') {
   const withCrew = page.locator('.planning-start:has(.crew-card-shell)').last();
   if (!(await withCrew.evaluate(el => el.open))) await withCrew.locator(':scope > summary').click();
   await wait(400);
-  const tile = withCrew.locator('.crew-card-shell details').first();
-  if (await tile.count() && !(await tile.evaluate(el => el.open))) await tile.locator(':scope > summary').first().click();
-  await wait(400);
   await shot(withCrew, 'crews');
 
   // The entry window, at the hours step.

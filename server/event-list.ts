@@ -8,6 +8,7 @@ import {OFFICIAL, canManageRegistration, isRegistrationManager} from './api-shar
 import {canManageCrew, categoryCrewManaged} from './api-crews.ts';
 import {isDevelopment} from './dev-environment.ts';
 import {iracingSoloSql} from './iracing-visibility.ts';
+import {publicIdentity} from './discord-display-identity.ts';
 import {streamCrews} from './stream-crew.ts';
 
 // Keep the read decision and the serializer's visibility rule identical.
@@ -33,7 +34,9 @@ function publicRegistration(reg: Row, actor: Actor, userNames = new Map(), commu
   const primary = knownNames.find((item: Row) => item.communityId === community?.id)
     || knownNames.find((item: Row) => item.communityId === reg.community_id) || knownNames[0];
   const displayName = primary?.name || reg.participant_global_name || reg.participant_name || reg.name;
-  const otherNames = knownNames.filter((item: Row) => item.name !== displayName);
+  // Photo and role colour: those of the community he enters with.
+  const identity = knownNames.find((item: Row) => item.communityId === reg.community_id) || primary;
+  const otherNames = knownNames.filter((item: Row) => item.name !== displayName).map(({communityId, communityName, name}: Row) => ({communityId, communityName, name}));
   const canSeeCreator = canSeeRegistrationCreator(reg, actor);
   const showStream = Boolean(reg.stream_time && ((!foreign && (!community || reg.community_id === community.id)) || (foreign && streamUrls instanceof Map && streamUrls.has(reg.community_id))));
   const foreignStreamUrl = foreign && streamUrls instanceof Map ? (streamUrls.get(reg.community_id) || '') : '';
@@ -43,6 +46,7 @@ function publicRegistration(reg: Row, actor: Actor, userNames = new Map(), commu
     participantId:reg.participant_id,
     name:displayName,
     ...(otherNames.length ? {otherNames} : {}),
+    ...(identity ? publicIdentity(identity) : {}),
     category:reg.category,
     car:cars[0] || reg.car || '',
     cars,
@@ -135,13 +139,13 @@ export async function listEvents(env: Env, actor: Actor, game='', scope='', comm
   for (let offset = 0; offset < pilotIds.length; offset += 90) {
     const ids = pilotIds.slice(offset, offset + 90);
     const identities = (await env.DB.prepare(`SELECT m.user_id, m.community_id AS communityId,
-      c.name AS communityName, COALESCE(NULLIF(m.nickname,''),u.name) AS name
+      c.name AS communityName, COALESCE(NULLIF(m.nickname,''),u.name) AS name, m.discord_avatar, m.discord_role_color
       FROM memberships m JOIN users u ON u.id=m.user_id JOIN communities c ON c.id=m.community_id
       WHERE m.user_id IN (${inPack(ids)}) AND m.status='member' AND ${mine('m.community_id')}
       ORDER BY c.slug,m.community_id`).bind(...ids,community.id,accessible).all()).results || [];
     for (const identity of identities) {
       if (!pilotNames.has(identity.user_id)) pilotNames.set(identity.user_id, []);
-      pilotNames.get(identity.user_id).push({communityId:identity.communityId, communityName:identity.communityName, name:identity.name});
+      pilotNames.get(identity.user_id).push(identity);
     }
   }
   const absences = new Map();
@@ -165,7 +169,7 @@ export async function listEvents(env: Env, actor: Actor, game='', scope='', comm
       name:crew.name,
       category:crew.category,
       car:crew.car,
-      locked:Boolean(crew.locked),
+      gameEntered:Boolean(crew.game_entered),
       selfJoinAllowed: !categoryCrewManaged(eventsById.get(crew.event_id)!,communitySettings.get(crew.community_id)!,at) || (crew.community_id===community.id ? canManageCrew(crew,actor) : perms.has(crew.community_id) && canManageCrew(crew,{...actor,permissions:perms.get(crew.community_id)})),
       version:crew.version,
       registrationIds:membersByCrew.get(crew.id) || [],

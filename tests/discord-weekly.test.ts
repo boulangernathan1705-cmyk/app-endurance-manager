@@ -35,7 +35,7 @@ function dbFixture({events=[],registrations=[],crews=[],absences=[]}){
 function event(id,name,circuit,durationHours,departures){return{id,name,circuit,duration_hours:durationHours,departures:JSON.stringify(departures)};}
 function singleDepartureEvent(id,name,circuit,durationHours,departureId,startsAt){return event(id,name,circuit,durationHours,[{id:departureId,startsAt}]);}
 function registration({eventId=uuid,departureId=departureUuid,name='Nathan'}={}){return{id:registrationUuid,event_id:eventId,departure_id:departureId,participant_id:`pilot-${name.toLowerCase()}`,category:'Hypercar',status:'all',pilot_name:name};}
-function crewRow({eventId=uuid,departureId=departureUuid,name='Équipe #1',pilot='Nathan'}={}){return{id:crewUuid,event_id:eventId,departure_id:departureId,name,category:'Hypercar',car:'Toyota GR010 Hybrid',locked:1,registration_id:pilot?registrationUuid:null,pilot_name:pilot||null};}
+function crewRow({eventId=uuid,departureId=departureUuid,name='Équipe #1',pilot='Nathan'}={}){return{id:crewUuid,event_id:eventId,departure_id:departureId,name,category:'Hypercar',car:'Toyota GR010 Hybrid',gameEntered:1,registration_id:pilot?registrationUuid:null,pilot_name:pilot||null};}
 
 test('la semaine utilitaire suit lundi-dimanche en heure de Paris',()=>{
   const sunday=Date.parse('2026-09-13T19:00:00Z');
@@ -99,9 +99,9 @@ test('quand la semaine est terminée le récap affiche tous les départs de la p
 
 test('le message : un bloc par course, dont le nom mène à la course sur le site de la communauté',()=>{
   const timestamp=Date.parse('2026-09-18T10:00:00Z');
-  const current={eventId:uuid,eventName:'8H Test en cours',eventType:'lmu',circuit:'spa',durationHours:8,departureId:departureUuid,startsAt:Date.parse('2026-09-18T09:00:00Z'),unassignedPilots:[],crews:[{id:crewUuid,name:'Équipe #1',category:'Hypercar',car:'Toyota GR010 Hybrid',locked:true,pilots:['Nathan']}]};
+  const current={eventId:uuid,eventName:'8H Test en cours',eventType:'lmu',circuit:'spa',durationHours:8,departureId:departureUuid,startsAt:Date.parse('2026-09-18T09:00:00Z'),unassignedPilots:[],crews:[{id:crewUuid,name:'Équipe #1',category:'Hypercar',car:'Toyota GR010 Hybrid',gameEntered:true,pilots:['Nathan']}]};
   const futureEmpty={eventId:futureEventUuid,eventName:'4h SILVERSTONE (horaires non définis par LMU)',eventType:'special',circuit:'silverstone',durationHours:4,departureId:futureDepartureUuid,startsAt:Date.parse('2026-09-18T12:00:00Z'),unassignedPilots:[],crews:[]};
-  const futureWithCrew={...futureEmpty,departureId:secondDepartureUuid,startsAt:Date.parse('2026-09-18T16:00:00Z'),unassignedPilots:['Léo'],crews:[{id:'88888888-8888-4888-8888-888888888888',name:'Mrt blé',category:'LMP2 ELMS',car:'Oreca 07 Gibson ELMS',locked:false,pilots:['Etienne_48']}]};
+  const futureWithCrew={...futureEmpty,departureId:secondDepartureUuid,startsAt:Date.parse('2026-09-18T16:00:00Z'),unassignedPilots:['Léo'],crews:[{id:'88888888-8888-4888-8888-888888888888',name:'Mrt blé',category:'LMP2 ELMS',car:'Oreca 07 Gibson ELMS',gameEntered:false,pilots:['Etienne_48']}]};
   const iracing={eventId:'99999999-9999-4999-8999-999999999999',eventName:'IMSA Endurance',eventType:'lmu',circuit:'iracing-spa',durationHours:6,departureId:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',startsAt:Date.parse('2026-09-19T12:00:00Z'),unassignedPilots:[],crews:[]};
   const site={url:'https://team-rookie.endurance-manager.app',name:'Team Rookie',logoUrl:'https://cdn.discordapp.com/icons/1/abc.png',bannerUrl:'https://team-rookie.endurance-manager.app/images/endurance-manager-banner.webp'};
   const payload=buildWeeklyDiscordPayload({currentDepartures:[current],futureDepartures:[futureEmpty,futureWithCrew,iracing],periodLabel:'semaine du 14 septembre au 20 septembre 2026'},site,timestamp,'all');
@@ -179,7 +179,7 @@ test('une course « Horaires à confirmer » n’est jamais annoncée en cours e
 test('un événement spécial à 15 départs : seuls les départs avec des inscrits sont détaillés',()=>{
   const base={eventId:'12121212-1212-4121-8121-121212121212',eventName:'6h de Fuji',eventType:'special',circuit:'fuji',durationHours:6};
   const departures=Array.from({length:15},(_,i)=>({...base,departureId:`34343434-3434-4343-8343-${String(i).padStart(12,'0')}`,startsAt:Date.parse('2026-10-02T05:00:00Z')+i*5*3600000,unassignedPilots:[],crews:[]}));
-  departures[7].crews=[{id:'56565656-5656-4565-8565-565656565656',name:'FMT 001',category:'GT3',car:'',locked:false,pilots:['Etienne_48']}];
+  departures[7].crews=[{id:'56565656-5656-4565-8565-565656565656',name:'FMT 001',category:'GT3',car:'',gameEntered:false,pilots:['Etienne_48']}];
   departures[7].unassignedPilots=['Nathan'];
   const [,fuji]=buildWeeklyDiscordPayload({currentDepartures:[],futureDepartures:departures,periodLabel:'semaine'},{url:'https://fmt.endurance-manager.app'},Date.parse('2026-09-29T10:00:00Z')).embeds;
   assert.equal(fuji.fields.length,2,'the start with a crew, then the pilots without a crew');
@@ -242,20 +242,20 @@ test('les absences restent affichées quand le récap est compact et respectent 
 test('le récap aère les équipages : une ligne vide entre chacun, un pilote par ligne', () => {
   const at=Date.parse('2026-10-11T15:00:00Z');
   const departure={eventId:'atl',eventName:'10h de Road Atlanta',circuit:'road-atlanta',startsAt:at,durationMinutes:600,
-    crews:[{name:'Les plots',category:'Hypercar',car:'Aston Martin Valkyrie AMR LMH',pilots:['Alice','Bob'],locked:false},
-      {name:'DDE',category:'GT3',car:'Ferrari 296 LMGT3',pilots:[],locked:false}],unassignedPilots:['Nathan']};
+    crews:[{name:'Les plots',category:'Hypercar',car:'Aston Martin Valkyrie AMR LMH',pilots:['Alice','Bob'],gameEntered:false},
+      {name:'DDE',category:'GT3',car:'Ferrari 296 LMGT3',pilots:[],gameEntered:true}],unassignedPilots:['Nathan']};
   const [race]=buildWeeklyDiscordPayload({currentDepartures:[],futureDepartures:[departure],periodLabel:'semaine'},{},at-24*3600_000).embeds.slice(-1);
   const blocks=race.fields[0].value.split('\n\n');
   assert.equal(blocks.length,4,'start, two crews, pilots without a crew');
-  assert.match(blocks[1],/\*\*Les plots\*\* · Hypercar 🔓\n🏎️ Aston Martin Valkyrie AMR LMH\n👤 Alice\n👤 Bob$/);
-  assert.match(blocks[2],/\*\*DDE\*\* · GT3 🔓\n🏎️ Ferrari 296 LMGT3\n\*Aucun pilote\*$/);
+  assert.match(blocks[1],/\*\*Les plots\*\* · Hypercar\n🏎️ Aston Martin Valkyrie AMR LMH\n👤 Alice\n👤 Bob$/);
+  assert.match(blocks[2],/\*\*DDE\*\* · GT3\n✅ Inscrit dans LMU\n🏎️ Ferrari 296 LMGT3\n\*Aucun pilote\*$/);
   assert.equal(blocks[3],'📋 **Sans équipage** : Nathan');
 });
 
 test('les pilotes sans équipage ont les logos de leurs catégories (emojis du bot)', () => {
   const at=Date.parse('2026-10-11T15:00:00Z');
   const departure={eventId:'spa',eventName:'6h de Spa',circuit:'spa',startsAt:at,durationMinutes:360,
-    crews:[{name:'Les plots',category:'Hypercar',car:'',pilots:['Alice'],locked:false}],
+    crews:[{name:'Les plots',category:'Hypercar',car:'',pilots:['Alice'],gameEntered:false}],
     unassignedPilots:[{name:'Paul',categories:['Hypercar','GT3']},{name:'Léo',categories:['GT3']}]};
   const snapshot={currentDepartures:[],futureDepartures:[departure],periodLabel:'semaine'};
   const emojis={em_hypercar:'111',em_gt3:'222'};
@@ -326,7 +326,7 @@ test('Discord orders crews, unassigned pilots and their category logos by LMU cl
  const pilots=order.map((category,index)=>({name:`Pilot-${index}`,categories:[category]})).reverse();
  pilots.push({name:'Multi',categories:['GT3','Hypercar','GTE']},{name:'Other',categories:['Unknown']},{name:'NoClass',categories:[]});
  const departure={eventId:'spa',eventName:'6h de Spa',circuit:'spa',startsAt:at,durationMinutes:360,
-  crews:order.map((category,index)=>({name:`Crew-${index}`,category,pilots:['Driver'],locked:false})).reverse(),unassignedPilots:pilots};
+  crews:order.map((category,index)=>({name:`Crew-${index}`,category,pilots:['Driver'],gameEntered:false})).reverse(),unassignedPilots:pilots};
  const render=departures=>buildWeeklyDiscordPayload({currentDepartures:[],futureDepartures:departures,periodLabel:'semaine'},{},at-86400000,'lmu').embeds.at(-1).fields.map(field=>field.value).join('\n');
  for(const departures of [[departure],[departure,{...departure,startsAt:at+86400000}]]){
   const text=render(departures);
@@ -375,5 +375,5 @@ test('constructor emoji replaces generic car emoji when registered and keeps ful
   const departure={eventId:'race',eventName:'Spa',circuit:'spa',startsAt:Date.parse('2090-10-15T12:00Z'),crews:[{name:'TDZ',category:'Hypercar',car:'Toyota GR010 Hybrid',pilots:['Alice']}],unassignedPilots:[]};
   const snapshot={futureDepartures:[departure],currentDepartures:[],periodLabel:'semaine'};
   const payload=buildWeeklyDiscordPayload(snapshot,{},0,'lmu',{em_hypercar:'111',em_brand_toyota:'222'},{alone:true});
-  assert.match(payload.embeds[0].fields[0].value,/<:em_hypercar:111> \*\*TDZ\*\* 🔓\n<:em_brand_toyota:222> Toyota GR010 Hybrid/);
+  assert.match(payload.embeds[0].fields[0].value,/<:em_hypercar:111> \*\*TDZ\*\*\n<:em_brand_toyota:222> Toyota GR010 Hybrid/);
 });

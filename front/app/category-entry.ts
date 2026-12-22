@@ -158,7 +158,7 @@ export function categoryEntryBoard(event: RaceEvent){
     const key=reg.participantId||`name:${String(reg.name).toLowerCase()}`;
     if(!pilots.has(key))pilots.set(key,{reg,cats:new Set(),cells:new Map()});
     const pilot=pilots.get(key);(reg.groupCategories||[reg.category]).forEach((category: string)=>pilot.cats.add(category));
-    pilot.cells.set(departure.id,{reg,crew:crewOf(departure,reg)});
+    pilot.cells.set(departure.id,{reg,crew:crewOf(departure,reg as Registration)});
   }
   const rows=[...pilots.values()].sort((a,b)=>String(a.reg.name).localeCompare(String(b.reg.name),'fr',{sensitivity:'base'}));
   const placedAll=rows.filter(pilot=>[...pilot.cells.values()].some(cell=>cell.crew)).length,waiting=rows.length-placedAll;

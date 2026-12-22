@@ -8,7 +8,7 @@ export interface Team extends Pair {
   id: string;
   name: string;
   car: string;
-  locked: boolean;
+  gameEntered: boolean;
   editable: boolean;
   members: string[];
   missing: number;
@@ -47,7 +47,7 @@ export function buildWorkshop(group: CrewGroup,communityId?: string): Workshop{
         if(!assignments.has(key))assignments.set(key,[]);
         assignments.get(key)!.push(id(c.id));
       }
-      if(ours.has(id(c.id)))teams.push({id:id(c.id),name:c.name,category:c.category,departureId:id(d.id),car:c.car||'',locked:!!c.locked,editable:!!c.canManage&&!group.event.officialScheduleStatus&&!missing.length,members:[...new Set(members)],missing:missing.length,existing:true});
+      if(ours.has(id(c.id)))teams.push({id:id(c.id),name:c.name,category:c.category,departureId:id(d.id),car:c.car||'',gameEntered:!!c.gameEntered,editable:!!c.canManage&&!group.event.officialScheduleStatus&&!missing.length,members:[...new Set(members)],missing:missing.length,existing:true});
     }
   }
   for(const [key,ids] of assignments)if(ids.length>1)blocked.add(key);

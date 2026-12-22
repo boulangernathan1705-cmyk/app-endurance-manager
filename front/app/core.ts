@@ -9,7 +9,7 @@ import {countdown, dateLabel, groupEvents} from '../schedule.ts';
 import {renderAvailabilityTimeline} from '../timeline.ts';
 import {circuitMapConfig, circuitMapSource} from '../../shared/circuit-maps.ts';
 import {officialBadge} from './official-badge.ts';
-import {carBrand, carShortName} from '../../shared/car-brands.ts';
+import {carBrand, carModelName} from '../../shared/car-brands.ts';
 
 export {api,CATEGORIES, EVENT_TYPES, CIRCUITS, categories, CARS, countdown, dateLabel, groupEvents, renderAvailabilityTimeline, officialBadge};
 
@@ -24,7 +24,7 @@ export const state: AppState = {
   events:[], user:null, discordReady:false, currentEventId:null, page:'home', editingEvent:null,
   access:'anonymous', permissions:[], community:null, communities:[], elsewhere:[], platformDiscordUrl:null,
   drafts:{}, busy:false, participants:[], flash:'', eventFilter:'upcoming', listFormat:'endurance', soloLabel:'EVENT TDZ', eventTypes:[], soloRaces:false, eventTdz:false, grindfest:false, combos:false,
-  selectedDepartureId:null, eventSection:'race', pilotName:'', registrationOpen:new Set(), crewManagementOpen:new Set(),
+  selectedDepartureId:null, eventSection:'race', pilotName:'', registrationOpen:new Set(),
   pendingCrewJoin:null, archiveLoaded:false, participantsLoaded:false,
   // « Demander un équipage »: the open requests (all of them for the organisers, his own for a pilot).
   crewRequests:[], crewsView:'todo', crewsFocus:''
@@ -98,7 +98,7 @@ export function carLogo(car: string) {
 // Logo + short car name (full name in the info bubble), or the fallback text when no car is chosen.
 export function carLabel(car: string, fallback: any) {
   if(!car) return esc(fallback);
-  const short = carShortName(car);
+  const short = carModelName(car);
   return `${carLogo(car)}${short === car ? esc(car) : `<span title="${esc(car)}">${esc(short)}</span>`}`;
 }
 // LMU class artwork already identifies the category; only the distinctions it

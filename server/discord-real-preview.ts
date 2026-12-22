@@ -23,7 +23,7 @@ export function realPreviewFixture(now=Date.now()){
   const race=(n: number,name: string,circuit: string,categories: string[],start: number)=>({id:uuid(n),name,circuit,categories:JSON.stringify(categories),duration_hours:6,duration_minutes:360,event_type:'special',departures:JSON.stringify([{id:uuid(n+100),startsAt:start}])});
   const races=[race(1,'6H de Spa — TEST','spa',sample.map(x=>x[0]),startsAt),race(2,'IMSA Endurance — TEST','iracing-spa',['GTP','GT3'],startsAt+day)];
   const departures: Row[]=flattenDepartures(races);
-  const crew=(pair: string[],i: number)=>({id:uuid(200+i),name:'EM TEST '+String(i+1).padStart(2,'0'),category:pair[0],car:pair[1],locked:i%2===0,pilots:['Pilote '+String.fromCharCode(65+i*2),'Pilote '+String.fromCharCode(66+i*2)]});
+  const crew=(pair: string[],i: number)=>({id:uuid(200+i),name:'EM TEST '+String(i+1).padStart(2,'0'),category:pair[0],car:pair[1],gameEntered:i%2===0,pilots:['Pilote '+String.fromCharCode(65+i*2),'Pilote '+String.fromCharCode(66+i*2)]});
   departures[0].crews=sample.map(crew);
   departures[0].unassignedPilots=[{name:'Pilote sans équipage',categories:['LMP2 ELMS','LMP2 WEC']}];
   departures[1].crews=[crew(['GTP','Cadillac V-Series.R GTP'],6)];
@@ -45,7 +45,7 @@ export function realPreviewPayloads(env: Env,community: Community,fixture: Row,e
   const week=[safePayload(buildWeekHeadPayload(fixture.periodLabel,site,'all')),...['lmu','iracing'].map(sim=>safePayload(buildWeeklyDiscordPayload(snapshot(fixture.departures.filter((d: Row)=>(d.circuit.startsWith('iracing-')?'iracing':'lmu')===sim)),site,now,sim,emojis,{weekly:true,threads:threadIds,head:false})))];
   const threads=fixture.departures.map((d: Row,i: number)=>({name:raceThreadName(fixture.races[i]),eventId:d.eventId,payload:safePayload(buildWeeklyDiscordPayload(snapshot([d]),site,now,'all',emojis,{alone:true,absent:absentButton}))}));
   const voices=fixture.departures.flatMap((d: Row)=>d.crews.map((crew: Row)=>{
-    const row={crew_id:crew.id,crew_name:crew.name,car:crew.car,category:crew.category,locked:crew.locked,event_id:d.eventId,event_name:d.eventName,circuit:d.circuit,event_sim:d.circuit.startsWith('iracing-')?'iracing':'lmu',event_format:'crew',event_details:JSON.stringify(d.details||{}),owner_user_id:null};
+    const row={crew_id:crew.id,crew_name:crew.name,car:crew.car,category:crew.category,game_entered:crew.gameEntered,event_id:d.eventId,event_name:d.eventName,circuit:d.circuit,event_sim:d.circuit.startsWith('iracing-')?'iracing':'lmu',event_format:'crew',event_details:JSON.stringify(d.details||{}),owner_user_id:null};
     return {name:crewVoiceName(row),payload:safePayload(recapPayload(env,community,row,{startsAt:d.startsAt,endsAt:d.endsAt,minutes:d.durationMinutes,pending:false},crew.pilots.map((name: string)=>({name})),emojis))};
   }));
   return {week,threads,voices};
