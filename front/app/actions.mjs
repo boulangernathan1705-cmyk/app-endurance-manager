@@ -393,6 +393,8 @@ document.addEventListener('endurance:stream-entry',({detail:{eventId,departureId
   state.page='event';state.currentEventId=event.id;state.selectedDepartureId=departure.id;state.eventSection='race';state.pendingCrewJoin=null;
   // « Inscription par catégorie »: past its two-button gate, straight to this start.
   state.categoryEntryPeek=event.id;
+  // Always his own entry: a form left open for another pilot is dropped, as « M'inscrire » does.
+  delete state.drafts[departure.id];
   const draft=draftFor(departure);draft.stream||=defaultStream(event,departure);
   state.registrationOpen.add(departure.id);renderEvent();revealRegistration(departure.id);
 });
