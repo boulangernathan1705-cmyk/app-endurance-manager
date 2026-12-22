@@ -1,18 +1,4 @@
 {
   "crew-builder.js TS2339": 2,
-  "front/combos-analysis.mjs TS2339": 3,
-  "front/combos-analysis.mjs TS2345": 2,
-  "front/combos-analysis.mjs TS2349": 4,
-  "front/combos-page.mjs TS2307": 1,
-  "front/combos-page.mjs TS2339": 1,
-  "front/combos-page.mjs TS2345": 2,
-  "front/combos-page.mjs TS2362": 1,
-  "front/combos-page.mjs TS2363": 1,
-  "front/compat.js TS2339": 3,
-  "front/live-page.mjs TS2349": 2,
-  "front/live-page.mjs TS2362": 1,
-  "front/live-page.mjs TS2363": 1,
-  "front/pit-wall.mjs TS2339": 2,
-  "front/pit-wall.mjs TS2362": 1,
-  "front/pit-wall.mjs TS2363": 1
+  "front/compat.js TS2339": 3
 }

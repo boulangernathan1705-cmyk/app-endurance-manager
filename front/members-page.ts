@@ -1,16 +1,17 @@
-import {esc, row, tip} from './admin/markup.mjs';
-import {MODE_NAMES, closeDiscordSheet, discordInput, discordPage, discordRefresh, discordTabMarkup, loadDiscordDestinations, openDiscordSheet, recapPreviewMarkup, rightsRow} from './admin/discord-settings.mjs';
-import {diagWhen, installCommunityDiagnostics} from './admin/discord-diagnostics.mjs';
-import {bannerImage, botImage, closeCropper, cropCanvas, openCropper, resetCropper, setZoom} from './admin/image-cropper.mjs';
-import {SUPERVISION_PANEL,installDiscordSupervision} from './admin/discord-supervision.mjs';
-import {IRACING_PANEL,installIracingSupervision} from './admin/iracing-supervision.mjs';
-import {LMU_PANEL,installLmuSupervision} from './admin/lmu-supervision.mjs';
+import type {Row} from './types.ts';
+import {esc, row, tip} from './admin/markup.ts';
+import {MODE_NAMES, closeDiscordSheet, discordInput, discordPage, discordRefresh, discordTabMarkup, loadDiscordDestinations, openDiscordSheet, recapPreviewMarkup, rightsRow} from './admin/discord-settings.ts';
+import {diagWhen, installCommunityDiagnostics} from './admin/discord-diagnostics.ts';
+import {bannerImage, botImage, closeCropper, cropCanvas, openCropper, resetCropper, setZoom} from './admin/image-cropper.ts';
+import {SUPERVISION_PANEL,installDiscordSupervision} from './admin/discord-supervision.ts';
+import {IRACING_PANEL,installIracingSupervision} from './admin/iracing-supervision.ts';
+import {LMU_PANEL,installLmuSupervision} from './admin/lmu-supervision.ts';
 import {helpContext} from './context-help.ts';
 import {todoItems} from './admin-todo.ts';
 import {scrollBehavior} from './motion.ts';
 const app = document.getElementById('members-app');
 
-async function api(path, method='GET', data) {
+async function api(path: string, method='GET', data?: unknown) {
   const response = await fetch(path, {
     method,
     credentials:'same-origin',
@@ -25,13 +26,13 @@ async function api(path, method='GET', data) {
 
 installCommunityDiagnostics(app, {api, esc});
 
-function renderError(message) {
+function renderError(message: string) {
   app.innerHTML = `<section class="members-panel members-error"><h1>Accès impossible</h1><p>${esc(message)}</p><a class="secondary-button" href="/">Retour à l’accueil</a></section>`;
 }
 
 // What each permission means (server/access.ts, PERMISSIONS).
-const PERMISSION_LABELS = {access:'Accès Endurance Manager', endurance:'Endurances', solo_open:'Événements OPEN', solo_safe:'Événements SAFE', crews:'Équipages', combos:'Plugin SimHub', time_attack:'Gestionnaire Time Attack', admin:'Administrer'};
-const PERMISSION_HELP = {access:'Accéder au site de la communauté. Sans cette autorisation sur au moins un rôle, le membre ne peut pas consulter les courses ni utiliser le site.', endurance:'S’inscrire aux endurances (et rejoindre un équipage existant).',
+const PERMISSION_LABELS: Record<string, string> = {access:'Accès Endurance Manager', endurance:'Endurances', solo_open:'Événements OPEN', solo_safe:'Événements SAFE', crews:'Équipages', combos:'Plugin SimHub', time_attack:'Gestionnaire Time Attack', admin:'Administrer'};
+const PERMISSION_HELP: Record<string, string> = {access:'Accéder au site de la communauté. Sans cette autorisation sur au moins un rôle, le membre ne peut pas consulter les courses ni utiliser le site.', endurance:'S’inscrire aux endurances (et rejoindre un équipage existant).',
   solo_open:'S’inscrire aux événements OPEN.', solo_safe:'S’inscrire aux événements SAFE (et OPEN).',
   crews:'Créer et gérer les équipages.',
   combos:'Voir l’onglet Plugin SimHub de l’équipe et y envoyer ses séances avec le plugin.',
@@ -40,17 +41,17 @@ const PERMISSION_HELP = {access:'Accéder au site de la communauté. Sans cette 
 
 // Members of the community: found on its Discord server by the bot. Roles are managed on Discord; this page
 // shows them with what they allow here (and in « Rôles », what each role allows).
-const initials = name => esc(String(name || '?').trim().slice(0, 2).toLocaleUpperCase('fr-FR'));
-function memberCard(member, allPermissions) {
-  const search = esc(`${member.name} ${member.nickname} ${member.id} ${member.roles.map(role => role.name).join(' ')}`.toLocaleLowerCase('fr-FR'));
+const initials = (name: string) => esc(String(name || '?').trim().slice(0, 2).toLocaleUpperCase('fr-FR'));
+function memberCard(member: Row, allPermissions: string[]) {
+  const search = esc(`${member.name} ${member.nickname} ${member.id} ${member.roles.map((role: Row) => role.name).join(' ')}`.toLocaleLowerCase('fr-FR'));
   const badge = member.manager ? '<span class="crews-chip is-ask">Gestionnaire</span>'
     : member.discordAdmin ? '<span class="crews-chip is-ask">Admin Discord</span>' : '';
-  const roles = member.roles.length ? member.roles.map(role => `<span class="adm-role-pill">${esc(role.name)}</span>`).join('') : '<span class="adm-role-pill is-empty">Aucun rôle</span>';
-  const allowed = allPermissions.filter(permission => member.permissions.includes(permission));
+  const roles = member.roles.length ? member.roles.map((role: Row) => `<span class="adm-role-pill">${esc(role.name)}</span>`).join('') : '<span class="adm-role-pill is-empty">Aucun rôle</span>';
+  const allowed = allPermissions.filter((permission: string) => member.permissions.includes(permission));
   const access = member.permissions.includes('access') || member.permissions.includes('admin');
   const rights = !access ? '<span class="adm-rights is-none">Pas d’accès au site</span>'
     : allowed.length === allPermissions.length && allowed.length ? '<span class="adm-rights">Tout</span>'
-    : `<span class="adm-rights">${allowed.filter(permission => permission !== 'access').map(permission => esc(PERMISSION_LABELS[permission] || permission)).join(' · ') || 'Voir les courses'}</span>`;
+    : `<span class="adm-rights">${allowed.filter((permission: string) => permission !== 'access').map((permission: string) => esc(PERMISSION_LABELS[permission] || permission)).join(' · ') || 'Voir les courses'}</span>`;
   const group = !access ? 'none' : member.permissions.includes('admin') ? 'admin' : 'access';
   return `<article class="members-row adm-member" data-search="${search}" data-group="${group}">
     <span class="adm-avatar" aria-hidden="true">${initials(member.nickname || member.name)}</span>
@@ -65,7 +66,7 @@ function memberCard(member, allPermissions) {
 // - « Modules »: everything that can be turned on or off, each with its own settings;
 // - « Apparence »: name, colour, banner, with a preview of the site.
 // Plus « Plateforme » for the managers of Endurance Manager. Every setting is in one place only.
-const ICONS = {
+const ICONS: Record<string, string> = {
   eventReviews:'<path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z"/>',
   overview:'<path d="M3 12h4l3-8 4 16 3-8h4"/>',
   people:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.6c2 .6 3.2 2.4 3.6 5.4"/>',
@@ -80,21 +81,21 @@ const ICONS = {
   categoryEntry:'<path d="M4 6h16M4 12h10M4 18h7"/><path d="m15 17 2 2 4-4"/>',
   combos:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5"/><path d="M12 3.5v5M12 15.5v5M3.5 12h5M15.5 12h5"/>'
 };
-const icon = key => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[key]}</svg>`;
-const copyButton = target => `<button type="button" class="secondary-button setup-copy" data-copy="${target}">Copier</button>`;
+const icon = (key: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[key]}</svg>`;
+const copyButton = (target: any) => `<button type="button" class="secondary-button setup-copy" data-copy="${target}">Copier</button>`;
 
 // What is on, for the overview and the modules.
-function moduleStates(settings, setup) {
+function moduleStates(settings: Row, setup: Row): Record<string, boolean> {
   return {discord:Boolean(setup.botRecap?.enabled),
     iracingImport:settings.modules.iracingImport === true, lmuWeeklySolo:settings.modules.lmuWeeklySolo === true, soloRaces:settings.modules.soloRaces === true, grindfest:settings.modules.grindfest === true, categoryEntry:settings.modules.categoryEntry === true, combos:settings.modules.combos === true, eventReviews:settings.modules.eventReviews === true};
 }
 
 // A ⓘ that explains in a bubble (front/tooltip.ts).
 // One line of a list: a coloured stripe for its state, a title, a short line, an action on the right.
-const goTo = (tab, label, extra = '') => `<button type="button" class="secondary-button" data-go-tab="${tab}" ${extra}>${label}</button>`;
+const goTo = (tab: string, label: string, extra = '') => `<button type="button" class="secondary-button" data-go-tab="${tab}" ${extra}>${label}</button>`;
 
 // « Vue d'ensemble »: what needs fixing (only that), then the server and how to bring the members, as the home page.
-function overviewMarkup(setup, settings, members) {
+function overviewMarkup(setup: Row, settings: Row, members: Row[]) {
   const guild = setup.guild || {}, crews = settings.crews || {}, recap = setup.botRecap;
   const voices = settings.modules.crewChannels === true;
   const problems = [];
@@ -138,23 +139,23 @@ function overviewMarkup(setup, settings, members) {
 }
 
 // « Rôles »: one card per Discord role, what it allows on the site in chips (checkboxes saved at once).
-function rolesMarkup(settings) {
+function rolesMarkup(settings: Row) {
   // The solo races permissions only matter with the solo races module, the fiches combo one with its module.
-  const shown = settings.permissions.filter(permission => ((settings.modules.soloRaces && settings.modules.eventTdzAvailable) || !permission.startsWith('solo_'))
+  const shown = settings.permissions.filter((permission: string) => ((settings.modules.soloRaces && settings.modules.eventTdzAvailable) || !permission.startsWith('solo_'))
     && (permission !== 'combos' || settings.modules.combos) && (permission !== 'time_attack' || (settings.modules.soloRaces && settings.modules.eventTdzAvailable)));
   // The site only looks at the roles listed here: those with at least one permission, and @everyone. The others
   // (often dozens on a big server) wait in « Ajouter un rôle »; a role removed loses its permissions.
-  const everyone = item => item.name === '@everyone';
-  const admins = settings.roles.filter(item => item.administrator);
-  const others = settings.roles.filter(item => !item.administrator);
-  const followed = item => everyone(item) || item.permissions.length > 0;
-  const card = item => `<article class="adm-role" data-role="${esc(item.id)}" data-role-name="${esc(item.name)}" data-kept="${esc(JSON.stringify(item.permissions.filter(permission => !shown.includes(permission))))}" ${followed(item) ? '' : 'hidden'}>
+  const everyone = (item: Row) => item.name === '@everyone';
+  const admins = settings.roles.filter((item: Row) => item.administrator);
+  const others = settings.roles.filter((item: Row) => !item.administrator);
+  const followed = (item: Row) => everyone(item) || item.permissions.length > 0;
+  const card = (item: Row) => `<article class="adm-role" data-role="${esc(item.id)}" data-role-name="${esc(item.name)}" data-kept="${esc(JSON.stringify(item.permissions.filter((permission: string) => !shown.includes(permission))))}" ${followed(item) ? '' : 'hidden'}>
     <div class="adm-role-name"><strong>${esc(item.name)}</strong>${everyone(item) ? `<small>Tout le serveur ${tip('Ce que tout membre du serveur peut faire, même sans rôle.')}</small>` : ''}</div>
-    <div class="adm-perms">${shown.map(permission => `<label class="adm-perm"><input type="checkbox" data-permission="${permission}" aria-label="${esc(item.name)} : ${esc(PERMISSION_LABELS[permission] || permission)}" ${item.permissions.includes(permission) ? 'checked' : ''}><span>${esc(PERMISSION_SHORT[permission] || PERMISSION_LABELS[permission] || permission)}</span></label>`).join('')}</div>
+    <div class="adm-perms">${shown.map((permission: string) => `<label class="adm-perm"><input type="checkbox" data-permission="${permission}" aria-label="${esc(item.name)} : ${esc(PERMISSION_LABELS[permission] || permission)}" ${item.permissions.includes(permission) ? 'checked' : ''}><span>${esc(PERMISSION_SHORT[permission] || PERMISSION_LABELS[permission] || permission)}</span></label>`).join('')}</div>
     <div class="adm-role-end"><span class="settings-status" aria-live="polite"></span>${everyone(item) ? '' : '<button type="button" class="adm-role-remove" data-role-remove>Retirer</button>'}</div>
   </article>`;
-  const option = item => `<option value="${esc(item.id)}" ${followed(item) ? 'hidden disabled' : ''}>${esc(item.name)}</option>`;
-  const legend = `<dl class="adm-legend">${shown.map(permission => `<div><dt>${esc(PERMISSION_SHORT[permission] || PERMISSION_LABELS[permission])}</dt><dd>${esc(PERMISSION_HELP[permission])}</dd></div>`).join('')}</dl>`;
+  const option = (item: Row) => `<option value="${esc(item.id)}" ${followed(item) ? 'hidden disabled' : ''}>${esc(item.name)}</option>`;
+  const legend = `<dl class="adm-legend">${shown.map((permission: string) => `<div><dt>${esc(PERMISSION_SHORT[permission] || PERMISSION_LABELS[permission])}</dt><dd>${esc(PERMISSION_HELP[permission])}</dd></div>`).join('')}</dl>`;
   if (!settings.roles.length) return '<ul class="adm-rows">' + row('warn', 'Les rôles du serveur ne peuvent pas être lus', 'Vérifie que le bot est bien sur ton serveur Discord.') + '</ul>';
   const sorted = [...others].sort((a, b) => a.name.localeCompare(b.name, 'fr'));
   return `<p class="adm-intro">Le site ne regarde que les rôles listés ici. Coche ce que chacun permet : c’est enregistré tout de suite.</p>
@@ -163,34 +164,34 @@ function rolesMarkup(settings) {
     <div class="adm-role-add"><label for="adm-role-add">+ Ajouter un rôle ${tip('Les rôles de ton serveur Discord que le site ne regarde pas encore.')}</label>
       <select id="adm-role-add" data-role-add><option value="">Choisir un rôle du serveur…</option>${sorted.filter(item => !everyone(item)).map(option).join('')}</select>
       <small data-role-left>${sorted.filter(item => !followed(item)).length} autres rôles sur le serveur</small></div></div>
-    ${admins.length ? `<p class="adm-admins">Ont déjà tout, car « Administrateur » sur Discord : <b>${admins.map(item => esc(item.name)).join(', ')}</b> ${tip('Le propriétaire du serveur et les rôles « Administrateur » sur Discord ont toutes les autorisations du site, sans rien cocher.')}</p>` : ''}`;
+    ${admins.length ? `<p class="adm-admins">Ont déjà tout, car « Administrateur » sur Discord : <b>${admins.map((item: Row) => esc(item.name)).join(', ')}</b> ${tip('Le propriétaire du serveur et les rôles « Administrateur » sur Discord ont toutes les autorisations du site, sans rien cocher.')}</p>` : ''}`;
 }
 
 // « Membres »: the members of the server who came to the site, with what their roles allow.
-function membersMarkup(result, settings) {
+function membersMarkup(result: any, settings: Row) {
   const members = Array.isArray(result.members) ? result.members : [];
   const permissions = result.permissions || [];
-  const count = group => members.filter(member => {
+  const count = (group: string) => members.filter((member: Row) => {
     const access = member.permissions.includes('access') || member.permissions.includes('admin');
     return group === 'none' ? !access : group === 'admin' ? member.permissions.includes('admin') : true;
   }).length;
-  const chip = (group, label) => `<button type="button" class="event-filter-button crews-filter${group === 'all' ? ' is-on' : ''}" data-member-filter="${group}" aria-pressed="${group === 'all'}">${label} · ${count(group)}</button>`;
+  const chip = (group: string, label: string) => `<button type="button" class="event-filter-button crews-filter${group === 'all' ? ' is-on' : ''}" data-member-filter="${group}" aria-pressed="${group === 'all'}">${label} · ${count(group)}</button>`;
   return `<p class="adm-intro">Les membres de ton serveur venus sur le site. Leurs rôles se donnent sur Discord ; ce qu’ils permettent se règle dans « Rôles ».</p>
     <div class="adm-toolbar"><label class="members-search"><span class="sr-only">Rechercher un membre</span><input type="search" name="memberSearch" placeholder="Rechercher un pilote ou un rôle…" autocomplete="off"></label>
       <button type="button" class="secondary-button" data-members-refresh data-tip="Relit tout de suite sur Discord les rôles de chaque membre. Sinon, c’est fait chaque jour.">Relire sur Discord</button></div>
     <div class="event-filter crews-filters" role="group" aria-label="Filtrer les membres">${chip('all', 'Tous')}${chip('none', 'Sans accès')}${chip('admin', 'Admins')}</div>
-    <div class="members-list adm-members">${members.map(member => memberCard(member, permissions.filter(permission => (permission !== 'combos' || settings.modules.combos) && (permission !== 'time_attack' || (settings.modules.soloRaces && settings.modules.eventTdzAvailable))))).join('')}</div>
+    <div class="members-list adm-members">${members.map((member: Row) => memberCard(member, permissions.filter((permission: string) => (permission !== 'combos' || settings.modules.combos) && (permission !== 'time_attack' || (settings.modules.soloRaces && settings.modules.eventTdzAvailable))))).join('')}</div>
     <p class="members-empty adm-empty" hidden>Aucun membre ne correspond.</p>`;
 }
 
 // Short names of the permissions (the chips) and of the modules (overview).
-const PERMISSION_SHORT = {access:'Accès au site', endurance:'Endurances', solo_open:'Events OPEN', solo_safe:'Events SAFE', crews:'Équipages', combos:'Plugin SimHub', time_attack:'Gestionnaire Time Attack', admin:'Administrer'};
+const PERMISSION_SHORT: Record<string, string> = {access:'Accès au site', endurance:'Endurances', solo_open:'Events OPEN', solo_safe:'Events SAFE', crews:'Équipages', combos:'Plugin SimHub', time_attack:'Gestionnaire Time Attack', admin:'Administrer'};
 const MODULE_NAMES = [['iracingImport', 'iRacing officiel'], ['lmuWeeklySolo', 'Courses Solo LMU'], ['soloRaces', 'Events'], ['categoryEntry', 'Inscription par catégorie'], ['combos', 'Plugin SimHub'], ['grindfest', 'Gridfest'], ['eventReviews', 'Avis et discussions']];
 
 // « Modules »: one line each, its switch on the right (saved at once), its settings below when it has some.
-function modulesMarkup(settings, setup) {
+function modulesMarkup(settings: Row, setup: Row) {
   const states = moduleStates(settings, setup);
-  const toggle = (key, label, locked = false) => `<label class="admin-switch"><input type="checkbox" role="switch" data-module="${key}" aria-label="${label}" ${states[key] ? 'checked' : ''} ${locked ? 'disabled' : ''}><i aria-hidden="true"></i></label>`;
+  const toggle = (key: string, label: string, locked = false) => `<label class="admin-switch"><input type="checkbox" role="switch" data-module="${key}" aria-label="${label}" ${states[key] ? 'checked' : ''} ${locked ? 'disabled' : ''}><i aria-hidden="true"></i></label>`;
   const tdz = settings.modules.eventTdzAvailable === true;
   const items = [
     {key:'iracingImport', name:'Endurances iRacing officielles', sub:'Importées toutes seules dans ton calendrier.', tip:tdz ? 'Les séries en équipe et les événements spéciaux d’iRacing arrivent seuls, avec leurs horaires.' : 'Les séries en équipe et les événements spéciaux d’iRacing arrivent seuls, avec leurs horaires. Avec EVENT SOLO activé, les endurances solo apparaissent aussi dans son calendrier.',
@@ -203,7 +204,7 @@ function modulesMarkup(settings, setup) {
     {key:'categoryEntry', name:'Inscription par catégorie', sub:'Le pilote choisit ses catégories, les responsables forment les équipages.', tip:'Sur une course à plusieurs départs, le pilote coche ses catégories et ses départs possibles. Seuls les responsables d’équipage (autorisation « Équipages ») forment les équipages.'},
     {key:'eventReviews', name:'Rappels d’avis', sub:'Les discussions sont disponibles dans toutes les communautés.', tip:'Les échanges restent privés à la communauté. Ce réglage active les anciens rappels de notation, non les commentaires.'},
     ...(settings.modules.grindfestAvailable ? [{key:'grindfest', name:'Gridfest', sub:'Inscription par streamer.', tip:'Le pilote choisit le streamer qu’il représente et donne son nom en jeu ; le mot de passe arrive par message privé Discord.'}] : [])];
-  const line = item => `<article class="adm-module${states[item.key] ? ' is-on' : ''}" data-module-tile="${item.key}">
+  const line = (item: Row) => `<article class="adm-module${states[item.key] ? ' is-on' : ''}" data-module-tile="${item.key}">
     <div class="adm-module-line"><span class="admin-module-icon">${icon(item.key)}</span>
       <span class="adm-module-text"><strong>${item.name} ${tip(item.tip)}</strong><small>${item.sub}</small></span>
       ${item.settings && states[item.key] ? `<button type="button" class="link-button" data-module-open="${item.key}" aria-expanded="false">Régler</button>` : ''}${toggle(item.key, item.name, item.locked)}</div>
@@ -213,7 +214,7 @@ function modulesMarkup(settings, setup) {
 }
 
 // « Apparence »: the form on the left, the preview of the site on the right.
-function lookMarkup(settings) {
+function lookMarkup(settings: Row) {
   const look = settings.community;
   const accent = look.accent || '#52d3d8';
   return `<p class="adm-intro">Le nom, la couleur et la bannière que voient tes membres. L’aperçu à droite change pendant que tu écris ; rien n’est gardé avant « Enregistrer ».</p>
@@ -243,13 +244,13 @@ function lookMarkup(settings) {
 }
 
 // Requests sent from the page « Demander un espace » (demande-communaute.html): the pending ones first.
-const REQUEST_STATUS = {pending:['En attente', 'request-pending'], done:['Traitée', 'request-done'], rejected:['Refusée', 'request-rejected']};
-let platformRequests = [];
-function requestsMarkup(requests, baseDomain, testSite) {
+const REQUEST_STATUS: Record<string, string[]> = {pending:['En attente', 'request-pending'], done:['Traitée', 'request-done'], rejected:['Refusée', 'request-rejected']};
+let platformRequests: Row[] = [];
+function requestsMarkup(requests: Row[], baseDomain: string, testSite: boolean) {
   platformRequests = requests;
-  const pending = requests.filter(item => item.status === 'pending').length;
-  const date = seconds => new Date(seconds * 1000).toLocaleDateString('fr-FR', {day:'numeric', month:'long', year:'numeric'});
-  const cards = requests.map(item => {
+  const pending = requests.filter((item: Row) => item.status === 'pending').length;
+  const date = (seconds: number) => new Date(seconds * 1000).toLocaleDateString('fr-FR', {day:'numeric', month:'long', year:'numeric'});
+  const cards = requests.map((item: Row) => {
     const [label, css] = REQUEST_STATUS[item.status] || REQUEST_STATUS.pending;
     const actions = item.status === 'pending'
       ? `${testSite ? '' : `<button type="button" class="primary-button" data-request-fill="${esc(item.id)}">Préremplir la création</button>`}<button type="button" class="secondary-button" data-request-status="done" data-request-id="${esc(item.id)}">Marquer comme traitée</button><button type="button" class="danger-link" data-request-status="rejected" data-request-id="${esc(item.id)}">Refuser</button>`
@@ -268,11 +269,11 @@ function requestsMarkup(requests, baseDomain, testSite) {
 }
 
 // « Retours des testeurs »: problems and session journals sent from the plugin to this community, kept 60 days.
-let platformReports = [];
-const REPORT_KINDS = {signal:'Problème signalé', journal:'Journal de séance'};
-function reportsMarkup(reports) {
-  const day = seconds => new Date(seconds * 1000).toLocaleString('fr-FR', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
-  const rows = reports.map(item => `<article class="platform-row platform-report"><div><strong>${esc(item.pilot)} · ${esc(REPORT_KINDS[item.kind] || item.kind)}</strong>
+let platformReports: Row[] = [];
+const REPORT_KINDS: Record<string, string> = {signal:'Problème signalé', journal:'Journal de séance'};
+function reportsMarkup(reports: Row[]) {
+  const day = (seconds: number) => new Date(seconds * 1000).toLocaleString('fr-FR', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
+  const rows = reports.map((item: Row) => `<article class="platform-row platform-report"><div><strong>${esc(item.pilot)} · ${esc(REPORT_KINDS[item.kind] || item.kind)}</strong>
     <span>${esc(day(item.at))}${item.version ? ` · plugin ${esc(item.version)}` : ''}</span>${item.note ? `<p>${esc(item.note)}</p>` : ''}</div>
     <button type="button" class="secondary-button" data-report="${esc(item.id)}">Télécharger</button></article>`).join('');
   return `<section class="settings-card"><h2>Retours des testeurs (${reports.length})</h2><p class="members-help">Envoyés depuis le plugin par les pilotes de cette communauté. Ils restent 60 jours.</p>
@@ -288,10 +289,10 @@ async function platformMarkup() {
   const [{communities, baseDomain, showcase, testSite, official}, {requests}, reports] = await Promise.all([api('/api/platform/communities'), api('/api/platform/community-requests'),
     api('/api/combos/reports').then(result => result.reports, () => null)]);
   platformReports = reports || [];
-  const rows = communities.map(item => `<article class="platform-row"><div><strong>${esc(item.name)}</strong><a href="${esc(item.url)}/" target="_blank" rel="noopener">${esc(item.url.replace(/^https:\/\//, ''))}</a></div>
+  const rows = communities.map((item: Row) => `<article class="platform-row"><div><strong>${esc(item.name)}</strong><a href="${esc(item.url)}/" target="_blank" rel="noopener">${esc(item.url.replace(/^https:\/\//, ''))}</a></div>
     <span>${item.discordServer ? `Discord « ${esc(item.discordServer)} »` : item.guildId ? `Serveur ${esc(item.guildId)}` : 'Aucun serveur'}</span>
     <span class="${item.botPresent ? 'platform-ok' : 'platform-ko'}">${item.botPresent ? '✓ Bot présent' : item.botInviteUrl ? `<a href="${esc(item.botInviteUrl)}" target="_blank" rel="noopener">Bot absent : lien d’invitation</a>` : 'Bot absent'}</span><button type="button" class="danger-link platform-delete" data-delete-community="${esc(item.slug)}" data-name="${esc(item.name)}">Supprimer</button></article>`).join('');
-  const plugin = communities.map(item => `<label class="platform-row platform-plugin"><strong>${esc(item.name)}</strong><span class="admin-switch"><input type="checkbox" role="switch" data-platform-plugin="${esc(item.slug)}" aria-label="Plugin SimHub pour ${esc(item.name)}" ${item.plugin ? 'checked' : ''}><i aria-hidden="true"></i></span></label>`).join('');
+  const plugin = communities.map((item: Row) => `<label class="platform-row platform-plugin"><strong>${esc(item.name)}</strong><span class="admin-switch"><input type="checkbox" role="switch" data-platform-plugin="${esc(item.slug)}" aria-label="Plugin SimHub pour ${esc(item.name)}" ${item.plugin ? 'checked' : ''}><i aria-hidden="true"></i></span></label>`).join('');
   return `${SUPERVISION_PANEL}${LMU_PANEL}${IRACING_PANEL}${requestsMarkup(requests, baseDomain, testSite)}<section class="settings-card"><h2>Communautés (${communities.length})</h2><div class="platform-list">${rows}</div></section>
     <section class="settings-card"><h2>Plugin SimHub</h2><p class="members-help">Ouvre l’onglet Plugin SimHub d’une communauté. Ses administrateurs donnent ensuite l’autorisation « Plugin SimHub » aux rôles.</p><div class="platform-list">${plugin}</div></section>
     ${reports ? reportsMarkup(reports) : ''}
@@ -325,7 +326,7 @@ async function platformMarkup() {
 let openTab = '', openView = '', openModule = '';
 // The tabs, also in the address (#roles, #discord…) so a link or a reload opens the same one.
 const SECTIONS = [['overview', 'Vue d’ensemble'], ['roles', 'Rôles'], ['members', 'Membres'], ['discord', 'Discord'], ['modules', 'Modules'], ['look', 'Apparence']];
-const TAB_ALIASES = {people:'roles'};
+const TAB_ALIASES: Record<string, string> = {people:'roles'};
 async function load() {
   try {
     const session = await api('/api/session');
@@ -340,7 +341,7 @@ async function load() {
     const sections = SECTIONS.filter(([key]) => !session.openSite || !['overview', 'roles', 'members', 'discord'].includes(key));
     if (!session.openSite) sections.push(['eventReviews','Avis et discussions']);
     if (platform) sections.push(['platform', 'Plateforme']);
-    const panels = {overview:overview.html, roles:rolesMarkup(settings), members:membersMarkup(result, settings), discord:discordTabMarkup(setup, settings, settings.community),
+    const panels: Record<string, string> = {overview:overview.html, roles:rolesMarkup(settings), members:membersMarkup(result, settings), discord:discordTabMarkup(setup, settings, settings.community),
       eventReviews:'<div data-event-review-admin></div>', modules:modulesMarkup(settings, setup), look:lookMarkup(settings), platform:platform ? `<p class="adm-intro">Visible seulement des gestionnaires d’Endurance Manager : les demandes, les communautés et le Discord officiel.</p>${platform}` : ''};
     const wanted = TAB_ALIASES[openTab || location.hash.slice(1)] || openTab || location.hash.slice(1);
     const current = sections.some(([key]) => key === wanted) ? wanted : sections[0][0];
@@ -356,20 +357,20 @@ async function load() {
     if (openModule === 'discord') openDiscordSheet(app, api, true);
     else if (openModule) openModuleSettings(openModule);
     openView = ''; openModule = '';
-  } catch (error) {
+  } catch (error: any) {
     renderError(error.message || String(error));
   }
 }
 // The endurances of both simulators: pilots without a crew, empty crews and times to confirm, one line each
 // in « À régler » (the details are on the « Équipages » page).
-async function fillTodo(communityId) {
+async function fillTodo(communityId: string) {
   const box = app.querySelector('[data-admin-todo]');
   if (!box) return;
   try {
     const lists = await Promise.all(['lmu', 'iracing'].map(game => api(`/api/races?game=${game}&scope=upcoming`)
-      .then(result => todoItems((result.events || []).filter(event => String(event.circuit || '').startsWith('iracing-') === (game === 'iracing')), game, Date.now(), undefined, communityId))));
+      .then(result => todoItems((result.events || []).filter((event: any) => String(event.circuit || '').startsWith('iracing-') === (game === 'iracing')), game, Date.now(), undefined, communityId))));
     const items = lists.flat();
-    const names = list => [...new Set(list.map(item => item.name))];
+    const names = (list: any[]) => [...new Set(list.map((item: Row) => item.name))];
     const kinds = [['bad', 'sans équipage', 'Des pilotes inscrits attendent un équipage', 'Les responsables les placent depuis la page Équipages.'],
       ['warn', 'sans pilote', 'Des équipages n’ont aucun pilote', 'À compléter ou à supprimer depuis la page Équipages.'],
       ['warn', 'Horaires', 'Des courses ont leurs horaires à confirmer', 'Ajoute les horaires en modifiant la course.']];
@@ -389,14 +390,14 @@ async function fillTodo(communityId) {
     if (badge) badge.textContent = total; else tab.insertAdjacentHTML('beforeend', ` <b class="nav-count" data-todo-badge>${total}</b>`);
   } catch { /* the races could not be read: « À régler » keeps what it has */ }
 }
-function openModuleSettings(key, open = true) {
+function openModuleSettings(key: string, open = true) {
   const tile = app.querySelector(`[data-module-tile="${key}"]`), settings = tile?.querySelector('.admin-module-settings');
   if (!settings) return;
   settings.hidden = !open; tile.classList.toggle('is-open', open);
   const button = tile.querySelector('[data-module-open]');
   if (button) { button.setAttribute('aria-expanded', String(open)); button.textContent = open ? 'Fermer' : 'Régler'; }
 }
-function selectTab(key, focus = false) {
+function selectTab(key: string, focus = false) {
   for (const button of app.querySelectorAll('[data-tab]')) {
     const on = button.dataset.tab === key;
     button.setAttribute('aria-selected', String(on)); button.classList.toggle('is-on', on); button.tabIndex = on ? 0 : -1;
@@ -418,23 +419,23 @@ async function loadEventReviewAdmin(){
       const data=await api(base+'?offset='+offset+(eventId?'&event='+encodeURIComponent(eventId):''));
       if(!root.isConnected)return;
       root.innerHTML='<h2>'+ (eventId?esc(name):'Avis et discussions')+'</h2>'+(eventId?'<button class="secondary-button" type="button" data-review-back>Retour aux événements</button>':'<p class="adm-intro">Notes, avis nominatifs et anciens avis anonymes. Les discussions sont sur la fiche de chaque événement.</p>'+(data.devRun?'<div class="settings-actions"><button class="secondary-button" type="button" data-review-dev-run>Lancer le passage des avis (dev)</button><span class="settings-status" role="status" data-review-dev-status></span></div>':''))+
-        (eventId? (data.reviews.length?data.reviews.map(r=>'<article class="admin-review-item"><strong>'+esc(r.author)+(r.rating==null?'':' · '+Number(r.rating).toLocaleString('fr-FR',{maximumFractionDigits:1})+'/5 ★')+'</strong><p>'+esc(r.comment||'Aucun commentaire')+'</p>'+(r.comment?'<button class="link-button" type="button" data-review-remove="'+esc(r.key)+'">Supprimer le commentaire</button>':'')+'</article>').join(''):'<p>Aucun avis.</p>') : (data.events.length?data.events.map(e=>'<article class="admin-review-item"><strong>'+esc(e.name)+'</strong><p>'+(e.average==null?'Aucune note':Number(e.average).toFixed(1).replace('.',',')+'/5 ★')+' · '+e.count+' avis</p><button class="secondary-button" type="button" data-review-event="'+esc(e.id)+'" data-review-name="'+esc(e.name)+'">Voir les avis</button></article>').join(''):'<p>Aucun événement évalué pour le moment.</p>'))+
+        (eventId? (data.reviews.length?data.reviews.map((r: Row)=>'<article class="admin-review-item"><strong>'+esc(r.author)+(r.rating==null?'':' · '+Number(r.rating).toLocaleString('fr-FR',{maximumFractionDigits:1})+'/5 ★')+'</strong><p>'+esc(r.comment||'Aucun commentaire')+'</p>'+(r.comment?'<button class="link-button" type="button" data-review-remove="'+esc(r.key)+'">Supprimer le commentaire</button>':'')+'</article>').join(''):'<p>Aucun avis.</p>') : (data.events.length?data.events.map((e: any)=>'<article class="admin-review-item"><strong>'+esc(e.name)+'</strong><p>'+(e.average==null?'Aucune note':Number(e.average).toFixed(1).replace('.',',')+'/5 ★')+' · '+e.count+' avis</p><button class="secondary-button" type="button" data-review-event="'+esc(e.id)+'" data-review-name="'+esc(e.name)+'">Voir les avis</button></article>').join(''):'<p>Aucun événement évalué pour le moment.</p>'))+
         '<div class="settings-actions">'+(offset?'<button class="secondary-button" type="button" data-review-prev>Précédent</button>':'')+(data.more?'<button class="secondary-button" type="button" data-review-next>Suivant</button>':'')+'</div>';
-      root.querySelectorAll('[data-review-remove]').forEach(b=>b.addEventListener('click',async()=>{if(!confirm('Supprimer le commentaire ? La note et les réponses sont conservées.'))return;try{await api('/api/events/'+encodeURIComponent(eventId)+'/review/messages/'+encodeURIComponent(b.dataset.reviewRemove),'DELETE');await show(offset,eventId,name);}catch(error){alert(error.message);}}));
-      root.querySelectorAll('[data-review-event]').forEach(b=>b.addEventListener('click',()=>show(0,b.dataset.reviewEvent,b.dataset.reviewName)));
+      root.querySelectorAll('[data-review-remove]').forEach((b: Row)=>b.addEventListener('click',async()=>{if(!confirm('Supprimer le commentaire ? La note et les réponses sont conservées.'))return;try{await api('/api/events/'+encodeURIComponent(eventId)+'/review/messages/'+encodeURIComponent(b.dataset.reviewRemove),'DELETE');await show(offset,eventId,name);}catch (error: any){alert(error.message);}}));
+      root.querySelectorAll('[data-review-event]').forEach((b: Row)=>b.addEventListener('click',()=>show(0,b.dataset.reviewEvent,b.dataset.reviewName)));
       root.querySelector('[data-review-back]')?.addEventListener('click',()=>show());
-      root.querySelector('[data-review-dev-run]')?.addEventListener('click',async e=>{const button=e.currentTarget,status=root.querySelector('[data-review-dev-status]');button.disabled=true;try{const r=await api('/api/event-reviews/dev-run','POST',{});status.textContent=r.opened+' événement(s) ouvert(s), '+r.archived+' discussion(s) archivée(s).';if(r.opened||r.archived)await show();}catch(error){status.textContent=error.message;}finally{button.disabled=false;}});
+      root.querySelector('[data-review-dev-run]')?.addEventListener('click',async (e: any)=>{const button=e.currentTarget,status=root.querySelector('[data-review-dev-status]');button.disabled=true;try{const r=await api('/api/event-reviews/dev-run','POST',{});status.textContent=r.opened+' événement(s) ouvert(s), '+r.archived+' discussion(s) archivée(s).';if(r.opened||r.archived)await show();}catch (error: any){status.textContent=error.message;}finally{button.disabled=false;}});
       root.querySelector('[data-review-prev]')?.addEventListener('click',()=>show(Math.max(0,offset-(eventId?50:20)),eventId,name));
       root.querySelector('[data-review-next]')?.addEventListener('click',()=>show(offset+(eventId?50:20),eventId,name));
-    }catch(error){root.textContent=error.message;delete root.dataset.loaded;}
+    }catch (error: any){root.textContent=error.message;delete root.dataset.loaded;}
   }
   await show();
 }
 
 // Reloads the page content and comes back to the same tab.
-async function reload(tab, {view = '', module = ''} = {}) { openTab = tab; openView = view; openModule = module; await load(); }
+async function reload(tab: string, {view = '', module = ''} = {}) { openTab = tab; openView = view; openModule = module; await load(); }
 
-app.addEventListener('click', async event => {
+app.addEventListener('click', async (event: any) => {
   const roleRemove = event.target.closest('[data-role-remove]');
   if (roleRemove) {
     // Asked once more on the button itself: the role loses all its permissions.
@@ -447,7 +448,7 @@ app.addEventListener('click', async event => {
       card.dataset.kept = '[]';
       card.hidden = true;
       roleOption(card.dataset.role, true);
-    } catch (error) { status.textContent = error.message; }
+    } catch (error: any) { status.textContent = error.message; }
     finally { roleRemove.disabled = false; delete roleRemove.dataset.confirm; roleRemove.textContent = 'Retirer'; roleRemove.classList.remove('is-danger'); }
     return;
   }
@@ -474,7 +475,7 @@ app.addEventListener('click', async event => {
       const {made, moved = []} = await api('/api/platform/official/setup', 'POST', {});
       status.textContent = made.length || moved.length
         ? `✓ ${[made.length && `Créé : ${made.join(', ')}.`, moved.length && `Rangé : ${moved.join(', ')}.`].filter(Boolean).join(' ')}` : '✓ Tout était déjà en place.';
-    } catch (error) { status.textContent = error.message; }
+    } catch (error: any) { status.textContent = error.message; }
     officialSetup.disabled = false;
     return;
   }
@@ -483,13 +484,13 @@ app.addEventListener('click', async event => {
   // The official iRacing calendars at once (they also come by themselves).
   const iracingImport = event.target.closest('[data-iracing-import]');
   if (iracingImport) {
-    const status = iracingImport.parentElement.querySelector('.settings-status'), several = count => count > 1 ? 's' : '';
+    const status = iracingImport.parentElement.querySelector('.settings-status'), several = (count: number) => count > 1 ? 's' : '';
     iracingImport.disabled = true; status.textContent = 'Mise à jour…';
     try {
       const {created, completed, repaired, updated, disabled, partial} = await api('/api/admin/iracing-import', 'POST', {});
       const parts = [created && `${created} course${several(created)} ajoutée${several(created)}`, updated && `${updated} course${several(updated)} mise${several(updated)} à jour`, completed && `${completed} horaire${several(completed)} complété${several(completed)}`, repaired && `${repaired} circuit${several(repaired)} complété${several(repaired)}`].filter(Boolean);
       status.textContent = disabled ? 'La synchronisation iRacing est désactivée.' : `${partial ? 'Mis à jour en partie' : parts.length ? '✓ Mis à jour' : '✓ Déjà à jour'}${parts.length ? ` : ${parts.join(', ')}` : ''}.`;
-    } catch (error) { status.textContent = error.message; }
+    } catch (error: any) { status.textContent = error.message; }
     iracingImport.disabled = false;
     return;
   }
@@ -499,7 +500,7 @@ app.addEventListener('click', async event => {
   if (refresh) {
     refresh.disabled = true; refresh.textContent = 'Actualisation…';
     try { await api('/api/members/refresh', 'POST', {}); await reload('members'); }
-    catch (error) { refresh.disabled = false; refresh.textContent = 'Actualiser depuis Discord'; alert(error.message); }
+    catch (error: any) { refresh.disabled = false; refresh.textContent = 'Actualiser depuis Discord'; alert(error.message); }
     return;
   }
   // A tester's report: its journal saved as a file.
@@ -514,7 +515,7 @@ app.addEventListener('click', async event => {
       const link = Object.assign(document.createElement('a'), {href:url, download:`retour-${item.pilot}-${new Date(item.at * 1000).toISOString().slice(0, 16)}.json`.replace(/[^\w.-]+/g, '-')});
       document.body.append(link); link.click(); link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-    } catch (error) { alert(error.message); } finally { report.disabled = false; }
+    } catch (error: any) { alert(error.message); } finally { report.disabled = false; }
     return;
   }
   const remove = event.target.closest('[data-delete-community]');
@@ -522,7 +523,7 @@ app.addEventListener('click', async event => {
     if (!confirm(`Supprimer la communauté « ${remove.dataset.name} » ? Seule une communauté sans course ni pilote peut l’être.`)) return;
     remove.disabled = true;
     try { await api(`/api/platform/communities/${encodeURIComponent(remove.dataset.deleteCommunity)}`, 'DELETE'); await reload('platform'); }
-    catch (error) { remove.disabled = false; alert(error.message); }
+    catch (error: any) { remove.disabled = false; alert(error.message); }
     return;
   }
   // A request fills the form « Nouvelle communauté »; creating the community closes the request.
@@ -539,7 +540,7 @@ app.addEventListener('click', async event => {
   if (requestStatus) {
     requestStatus.disabled = true;
     try { await api(`/api/platform/community-requests/${encodeURIComponent(requestStatus.dataset.requestId)}`, 'PATCH', {status:requestStatus.dataset.requestStatus}); await reload('platform'); }
-    catch (error) { requestStatus.disabled = false; alert(error.message); }
+    catch (error: any) { requestStatus.disabled = false; alert(error.message); }
     return;
   }
   const copy = event.target.closest('[data-copy]');
@@ -562,7 +563,7 @@ app.addEventListener('click', async event => {
         if (!response.ok) throw new Error(result.error || 'L’envoi a échoué.');
         resetCropper();
         await reload('look');
-      } catch (error) { status.textContent = error.message; }
+      } catch (error: any) { status.textContent = error.message; }
       return;
     }
     try {
@@ -573,17 +574,17 @@ app.addEventListener('click', async event => {
       for (const img of document.querySelectorAll('.hero-banner, .settings-banner-preview')) { img.removeAttribute('srcset'); img.src = result.bannerUrl; }
       resetCropper();
       await reload('look');
-    } catch (error) { status.textContent = error.message; }
+    } catch (error: any) { status.textContent = error.message; }
     return;
   }
   if (event.target.closest('[data-bot-avatar-remove]')) {
     if (!confirm('Remettre le logo d’Endurance Manager sur ton serveur Discord ?')) return;
-    try { await api('/api/community/bot-avatar', 'DELETE', {}); await reload('look'); } catch (error) { alert(error.message); }
+    try { await api('/api/community/bot-avatar', 'DELETE', {}); await reload('look'); } catch (error: any) { alert(error.message); }
     return;
   }
   if (event.target.closest('[data-banner-remove]')) {
     if (!confirm('Remettre la bannière du site ?')) return;
-    try { await api('/api/community/banner', 'DELETE', {}); await reload('look'); } catch (error) { alert(error.message); }
+    try { await api('/api/community/banner', 'DELETE', {}); await reload('look'); } catch (error: any) { alert(error.message); }
     return;
   }
   const discordButton = event.target.closest('[data-discord-form] button[type="button"]');
@@ -629,7 +630,7 @@ app.addEventListener('click', async event => {
         await reload('discord',{module:'discord'});
         app.querySelector('[data-discord-form] .setup-actions .settings-status').textContent = result.done ? '✓ Tout est retiré.' : 'Retrait commencé : le bot finit dans quelques minutes (les vocaux occupés attendent d’être vides).';
       }
-    } catch (error) { status.textContent = error.message; }
+    } catch (error: any) { status.textContent = error.message; }
     finally { discordButton.disabled = false; }
     return;
   }
@@ -637,7 +638,7 @@ app.addEventListener('click', async event => {
   if (tab) selectTab(tab.dataset.tab);
 });
 
-app.addEventListener('input', event => {
+app.addEventListener('input', (event: any) => {
   if (event.target.matches?.('[data-banner-zoom]') && cropCanvas()) { setZoom(Number(event.target.value)); return; }
   const look = event.target.closest?.('form[data-appearance]');
   if (look) { updatePreview(look); return; }
@@ -657,7 +658,7 @@ function filterMembers() {
   if (empty) empty.hidden = visible > 0;
 }
 
-app.addEventListener('submit', async event => {
+app.addEventListener('submit', async (event: any) => {
   const discord = event.target.closest('form[data-discord-form]');
   if (discord) {
     event.preventDefault();
@@ -667,7 +668,7 @@ app.addEventListener('submit', async event => {
       const result = await api('/api/community/discord','PUT',discordInput(discord));
       await reload('discord');
       app.querySelector('[data-discord-saved]').textContent = result.published ? '✓ Enregistré.' : result.error || 'Enregistré ; la publication sera réessayée.';
-    } catch (error) { status.textContent = error.message; }
+    } catch (error: any) { status.textContent = error.message; }
     finally { button.disabled = false; }
     return;
   }
@@ -677,7 +678,7 @@ app.addEventListener('submit', async event => {
     const status = safeGuide.querySelector('.settings-status');
     status.textContent = 'Enregistrement…';
     try { await api('/api/community/modules', 'PATCH', {safeGuideUrl:safeGuide.elements.url.value}); await reload('modules', {module:'soloRaces'}); }
-    catch (error) { status.textContent = error.message; }
+    catch (error: any) { status.textContent = error.message; }
     return;
   }
   const officialForm = event.target.closest('form[data-official]');
@@ -686,7 +687,7 @@ app.addEventListener('submit', async event => {
     const status = officialForm.querySelector('.settings-status');
     status.textContent = 'Enregistrement…';
     try { await api('/api/platform/official', 'POST', {guildId:officialForm.elements.guildId.value.trim(), confirm:officialForm.elements.confirm.value.trim()}); location.reload(); }
-    catch (error) { status.textContent = error.message; }
+    catch (error: any) { status.textContent = error.message; }
     return;
   }
   const showcaseForm = event.target.closest('form[data-showcase]');
@@ -696,7 +697,7 @@ app.addEventListener('submit', async event => {
     if (!confirm('Supprimer définitivement toutes les données de ce site et les remplacer par la vitrine ?')) return;
     status.textContent = 'Réinitialisation…';
     try { const result = await api('/api/platform/showcase', 'POST', {confirm:showcaseForm.elements.confirm.value.trim()}); status.textContent = `✓ Vitrine prête : ${result.races} courses fictives. Le calendrier iRacing officiel revient dans les 15 minutes.`; }
-    catch (error) { status.textContent = error.message; }
+    catch (error: any) { status.textContent = error.message; }
     return;
   }
   const invite = event.target.closest('form[data-invite]'), created = event.target.closest('form[data-new-community]');
@@ -717,7 +718,7 @@ app.addEventListener('submit', async event => {
         if (box) box.innerHTML = `<div class="setup-created"><strong>✓ ${esc(input.name)} est créée.</strong><p>Envoie ce message à un administrateur du serveur Discord :</p>
           <textarea id="platform-created" rows="5" readonly>${esc(message)}</textarea><div class="setup-actions">${copyButton('platform-created')}</div></div>`;
       }
-    } catch (error) { if (status) status.textContent = error.message; }
+    } catch (error: any) { if (status) status.textContent = error.message; }
     return;
   }
   const form = event.target.closest('form[data-appearance]');
@@ -728,11 +729,11 @@ app.addEventListener('submit', async event => {
   try {
     await api('/api/community/appearance', 'PATCH', {name:form.elements.name.value, shortName:form.elements.shortName.value, accent:form.elements.defaultAccent.checked ? null : form.elements.accent.value});
     status.textContent = '✓ Enregistré. Recharge la page pour voir le résultat.';
-  } catch (error) { status.textContent = error.message; }
+  } catch (error: any) { status.textContent = error.message; }
 });
 
 // The preview of « Apparence » follows the form before it is saved.
-function updatePreview(form) {
+function updatePreview(form: HTMLFormElement) {
   const preview = app.querySelector('[data-look-preview]');
   if (!preview) return;
   const short = preview.querySelector('[data-preview-short]');
@@ -740,7 +741,7 @@ function updatePreview(form) {
   preview.style.setProperty('--preview-accent', form.elements.defaultAccent.checked ? '#52d3d8' : form.elements.accent.value);
 }
 
-app.addEventListener('change', async event => {
+app.addEventListener('change', async (event: any) => {
   const box = event.target;
   if (box.matches('[data-role-add]')) {
     const card = box.value && app.querySelector(`.adm-role[data-role="${CSS.escape(box.value)}"]`);
@@ -770,7 +771,7 @@ app.addEventListener('change', async event => {
   if (box.dataset.platformPlugin) {
     box.disabled = true;
     try { await api(`/api/platform/communities/${encodeURIComponent(box.dataset.platformPlugin)}`, 'PATCH', {plugin:box.checked}); }
-    catch (error) { box.checked = !box.checked; alert(error.message); } finally { box.disabled = false; }
+    catch (error: any) { box.checked = !box.checked; alert(error.message); } finally { box.disabled = false; }
     return;
   }
   if (box.dataset.module) {
@@ -780,7 +781,7 @@ app.addEventListener('change', async event => {
       // The solo races permissions appear or disappear with the module.
       await reload('modules');
       return;
-    } catch (error) { box.checked = !box.checked; alert(error.message); } finally { box.disabled = false; }
+    } catch (error: any) { box.checked = !box.checked; alert(error.message); } finally { box.disabled = false; }
     return;
   }
   const row = box.closest('[data-role]');
@@ -790,11 +791,11 @@ app.addEventListener('change', async event => {
   const permissions = [...JSON.parse(row.dataset.kept || '[]'), ...[...row.querySelectorAll('input[data-permission]:checked')].map(input => input.dataset.permission)];
   status.textContent = 'Enregistrement…';
   try { await api(`/api/community/roles/${row.dataset.role}`, 'PUT', {permissions}); status.textContent = '✓'; }
-  catch (error) { box.checked = !box.checked; status.textContent = error.message; }
+  catch (error: any) { box.checked = !box.checked; status.textContent = error.message; }
 });
 
 // A role listed or taken back off the list: its line in « Ajouter un rôle » follows, with the count of the others.
-function roleOption(id, available) {
+function roleOption(id: string, available: boolean) {
   const select = app.querySelector('[data-role-add]');
   const option = select?.querySelector(`option[value="${CSS.escape(id)}"]`);
   if (!option) return;
@@ -804,7 +805,7 @@ function roleOption(id, available) {
 }
 
 // Tabs with the keyboard: arrows move along them; Escape closes the Discord window.
-app.addEventListener('keydown', event => {
+app.addEventListener('keydown', (event: any) => {
   if (event.key === 'Escape' && app.querySelector('.adm-sheet')) { closeDiscordSheet(app); return; }
   const tab = event.target.closest?.('[role="tab"]');
   if (!tab || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;

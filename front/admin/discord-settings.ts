@@ -1,16 +1,17 @@
+import type {Api, Row} from '../types.ts';
 import {helpContext} from '../context-help.ts';
-import {DIAGNOSTIC_PANEL} from './discord-diagnostics.mjs';
-import {esc, row, tip} from './markup.mjs';
+import {DIAGNOSTIC_PANEL} from './discord-diagnostics.ts';
+import {esc, row, tip} from './markup.ts';
 
-export const MODE_NAMES = {events:'Catégorie du bot', general:'Dans tes salons'};
+export const MODE_NAMES: Record<string, string> = {events:'Catégorie du bot', general:'Dans tes salons'};
 
 // « Discord »: the setting asked question by question (server/discord-layout.ts): each answer shows the questions it
 // needs; on a phone, one question per screen, the server's sketch last.
-const DISCORD_MODES = {
+const DISCORD_MODES: Record<string, string[]> = {
   events:[MODE_NAMES.events, 'Le bot crée sa propre catégorie et y range tout : les courses de la semaine (un fil par course), puis les vocaux d’équipage juste en dessous.'],
   general:[MODE_NAMES.general, 'Tu choisis le salon où le bot écrit les courses de la semaine (un fil par course) et la catégorie où vont les vocaux d’équipage.']};
 // The answers as saved, or those of a setting made before.
-function discordAnswers(setup, settings) {
+function discordAnswers(setup: Row, settings: Row) {
   const config = setup.botRecap, crews = settings.crews || {};
   if (config?.layout) return config.layout;
   const general = config?.mode === 'general';
@@ -20,13 +21,13 @@ function discordAnswers(setup, settings) {
 }
 // The server as on Discord: the channels without category, then each category followed by its text channels.
 // types: the channels shown (text ones; with 5, the announcement ones too).
-function discordPlaces(list, types = [0]) {
-  const byPosition = (a, b) => (a.position || 0) - (b.position || 0);
-  const texts = list.filter(item => types.includes(item.type)).sort(byPosition);
-  return [...texts.filter(item => !item.parentId), ...list.filter(item => item.type === 4).sort(byPosition)
-    .flatMap(category => [category, ...texts.filter(item => item.parentId === category.id)])];
+function discordPlaces(list: any[], types = [0]) {
+  const byPosition = (a: Row, b: Row) => (a.position || 0) - (b.position || 0);
+  const texts = list.filter((item: Row) => types.includes(item.type)).sort(byPosition);
+  return [...texts.filter((item: Row) => !item.parentId), ...list.filter((item: Row) => item.type === 4).sort(byPosition)
+    .flatMap((category: Row) => [category, ...texts.filter((item: Row) => item.parentId === category.id)])];
 }
-function discordForm(setup, settings) {
+function discordForm(setup: Row, settings: Row) {
   const config = setup.botRecap, crews = settings.crews || {}, invite = crews.botInviteUrl || setup.recapBotInviteUrl;
   const leaving = config && !config.enabled && config.leftovers;
   const state = !config ? '' : `<p class="discord-state"><strong>${config.lastError ? 'Publication en erreur' : config.enabled ? 'Actif' : leaving ? 'Retrait en cours' : 'Éteint'}</strong>${config.enabled ? ` · ${DISCORD_MODES[config.mode]?.[0] || ''}` : ''}</p>
@@ -51,9 +52,9 @@ function discordForm(setup, settings) {
   </form>`;
 }
 // The answers as the questions show them now (a question not shown keeps its last answer).
-function discordRead(form) {
-  const answers = form._answers ||= JSON.parse(form.dataset.answers || '{}'), field = name => form.elements[name];
-  const radio = name => field(name) && field(name).value ? field(name).value : null;
+function discordRead(form: HTMLFormElement) {
+  const answers = form._answers ||= JSON.parse(form.dataset.answers || '{}'), field = (name: string) => form.elements[name];
+  const radio = (name: string) => field(name) && field(name).value ? field(name).value : null;
   if (radio('mode')) answers.mode = radio('mode');
   if (radio('sims')) answers.sims = radio('sims');
   if (radio('split')) answers.split = radio('split') === 'apart';
@@ -71,55 +72,55 @@ function discordRead(form) {
   return answers;
 }
 // The week's calendar of events is on the server (the events module, shown somewhere).
-const discordCalendar = (form, answers) => form.dataset.solo === 'true' && (answers.mode === 'events' ? answers.showEvents : discordEvents(answers) !== '');
+const discordCalendar = (form: HTMLFormElement, answers: Row) => form.dataset.solo === 'true' && (answers.mode === 'events' ? answers.showEvents : discordEvents(answers) !== '');
 const PING_DAYS = ['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
-const discordSims = answers => answers.sims === 'all' ? ['lmu','iracing'] : [answers.sims];
-const discordApart = answers => answers.sims === 'all' && answers.split;
-const SIM_NAMES = {lmu:'LMU', iracing:'iRacing'};
+const discordSims = (answers: Row) => answers.sims === 'all' ? ['lmu','iracing'] : [answers.sims];
+const discordApart = (answers: Row) => answers.sims === 'all' && answers.split;
+const SIM_NAMES: Record<string, string> = {lmu:'LMU', iracing:'iRacing'};
 // The bot's own names on Discord (as server/discord-layout.ts): an emoji in front makes them stand out.
-const BOT_NAMES = {main:'🏆 Endurance Manager', lmu:'🔴 LMU', iracing:'🔵 iRacing'};
+const BOT_NAMES: Record<string, string> = {main:'🏆 Endurance Manager', lmu:'🔴 LMU', iracing:'🔵 iRacing'};
 // Where the events go: apart, the bot's category is the one of a sim (« LMU » or « iRacing »).
-const discordEvents = answers => discordApart(answers) && answers.events === 'bot' ? `bot-${discordSims(answers).find(sim => answers.week?.[sim] === 'bot') || 'lmu'}`
+const discordEvents = (answers: Row) => discordApart(answers) && answers.events === 'bot' ? `bot-${discordSims(answers).find(sim => answers.week?.[sim] === 'bot') || 'lmu'}`
   : !discordApart(answers) && answers.events?.startsWith('bot-') ? 'bot' : answers.events || '';
 // The categories the bot makes for the races and the week's channels (as server/discord-layout.ts).
-function discordBotCategories(answers) {
+function discordBotCategories(answers: Row) {
   if (answers.mode === 'events') return discordApart(answers) ? [BOT_NAMES.lmu,BOT_NAMES.iracing] : [BOT_NAMES.main];
   if (discordApart(answers)) return discordSims(answers).filter(sim => answers.week?.[sim] === 'bot' || discordEvents(answers) === `bot-${sim}`).map(sim => BOT_NAMES[sim]);
   return [answers.week?.all, discordEvents(answers)].includes('bot') ? [BOT_NAMES.main] : [];
 }
-const discordUsesBot = answers => discordBotCategories(answers).length > 0;
+const discordUsesBot = (answers: Row) => discordBotCategories(answers).length > 0;
 // Apart, each sim's channel is « endurances-de-la-semaine »; both just below the same place, they need their own names.
-const discordWeekChannel = (answers, sim) => {
+const discordWeekChannel = (answers: Row, sim: string) => {
   const here = answers.week?.[sim], other = answers.week?.[sim === 'lmu' ? 'iracing' : 'lmu'];
   return `📅・${here && here !== 'bot' && here === other ? `endurances-${sim}-de-la-semaine` : 'endurances-de-la-semaine'}`;
 };
-const quoted = names => names.map(name => `« ${name} »`).join(' et ');
+const quoted = (names: string[]) => names.map((name: string) => `« ${name} »`).join(' et ');
 // The questions these answers need, in order.
-function discordQuestions(form, answers) {
+function discordQuestions(form: HTMLFormElement, answers: Row) {
   const list = form._destinations, solo = form.dataset.solo === 'true', race = answers.mode === 'events', apart = discordApart(answers);
   const places = list ? discordPlaces(list) : [];
-  const radio = (name, value, label, checked) => `<label class="discord-pill"><input type="radio" name="${name}" value="${value}" ${checked ? 'checked' : ''}> ${label}</label>`;
-  const known = (value, label) => value && !['top','bot','same','bot-lmu','bot-iracing'].includes(value) && !places.some(item => item.id === value || `in:${item.id}` === value) ? `<option value="${esc(value)}" selected>${esc(label || 'Choix enregistré')}</option>` : '';
+  const radio = (name: string, value: unknown, label: string, checked: unknown) => `<label class="discord-pill"><input type="radio" name="${name}" value="${value}" ${checked ? 'checked' : ''}> ${label}</label>`;
+  const known = (value: any, label = '') => value && !['top','bot','same','bot-lmu','bot-iracing'].includes(value) && !places.some(item => item.id === value || `in:${item.id}` === value) ? `<option value="${esc(value)}" selected>${esc(label || 'Choix enregistré')}</option>` : '';
   // Written in a channel of the server: its own rights count.
-  const inside = (item, value) => `<option value="in:${esc(item.id)}" ${`in:${item.id}` === value ? 'selected' : ''}>Dans # ${esc(item.name)}${item.insideReady === false ? ' · le bot n’a pas ses droits' : ''}</option>`;
-  const option = (item, value, inside = false, rights = true) => `<option value="${esc(item.id)}" ${item.id === value ? 'selected' : ''}>${inside ? 'Juste sous ' : ''}${item.type === 0 ? `# ` : '📁 '}${esc(item.name)}${item.type === 4 && item.private ? ' · privée' : ''}${rights && item.ready === false ? ' · le bot n’a pas ses droits' : ''}</option>`;
+  const inside = (item: Row, value: unknown) => `<option value="in:${esc(item.id)}" ${`in:${item.id}` === value ? 'selected' : ''}>Dans # ${esc(item.name)}${item.insideReady === false ? ' · le bot n’a pas ses droits' : ''}</option>`;
+  const option = (item: Row, value: unknown, inside = false, rights = true) => `<option value="${esc(item.id)}" ${item.id === value ? 'selected' : ''}>${inside ? 'Juste sous ' : ''}${item.type === 0 ? `# ` : '📁 '}${esc(item.name)}${item.type === 4 && item.private ? ' · privée' : ''}${rights && item.ready === false ? ' · le bot n’a pas ses droits' : ''}</option>`;
   // A place for a recap: not shown, a category the bot makes, or just below a channel or category of the server.
-  const place = (name, value, extra = '', bots = [['bot', apart && name.startsWith('week-') ? SIM_NAMES[name.slice(5)] : 'Endurance Manager']]) => `<select name="${name}"><option value="" ${!value ? 'selected' : ''}>Ne pas afficher</option>${extra}
+  const place = (name: string, value: unknown, extra = '', bots = [['bot', apart && name.startsWith('week-') ? SIM_NAMES[name.slice(5)] : 'Endurance Manager']]) => `<select name="${name}"><option value="" ${!value ? 'selected' : ''}>Ne pas afficher</option>${extra}
     ${bots.map(([key, label]) => `<option value="${key}" ${value === key ? 'selected' : ''}>Dans « ${label} », créée par le bot</option>`).join('')}<optgroup label="Ou juste sous…">${places.map(item => option(item, value, true)).join('')}${known(value)}</optgroup><optgroup label="Ou dans ce salon…">${places.filter(item => item.type === 0).map(item => inside(item, value)).join('')}</optgroup></select>`;
   // rights: only where the bot writes inside; placing its own category just below needs no rights there.
-  const category = (name, value, rights = false) => `<select name="${name}"><option value="top" ${value === 'top' ? 'selected' : ''}>Le haut du serveur</option>${places.filter(item => item.type === 4).map(item => option(item, value, false, rights)).join('')}${known(value)}</select>`;
-  const help = value => {
+  const category = (name: string, value: unknown, rights = false) => `<select name="${name}"><option value="top" ${value === 'top' ? 'selected' : ''}>Le haut du serveur</option>${places.filter(item => item.type === 4).map(item => option(item, value, false, rights)).join('')}${known(value)}</select>`;
+  const help = (value: any) => {
     if (value?.startsWith('in:')) { const chosen = places.find(item => `in:${item.id}` === value); return chosen?.insideReady === false ? discordInsideHelp(chosen) : ''; }
     const chosen = places.find(item => item.id === value); return chosen?.ready === false ? discordRightsHelp(chosen) : '';
   };
   // Below a private category, the bot's own one is private like it (its rights copied) or open to all: the admins choose.
-  const privacy = (name, at, label, value) => {
+  const privacy = (name: string, at: number, label: string, value: unknown) => {
     const chosen = places.find(item => item.id === at && item.type === 4);
     if (!chosen?.private) return '';
     return `<div class="discord-pills">${radio(name,'private',`Privée comme « ${esc(chosen.name)} »`,value !== false)}${radio(name,'public','Publique',value === false)}</div>
       <p class="members-help">${value !== false ? `Seuls ceux qui voient « ${esc(chosen.name)} » verront ${label}.` : `Tout le serveur verra ${label}.`}</p>`;
   };
-  const row = (title, sub, control, after = '') => `<label class="discord-row"><span><strong>${title}</strong>${sub ? `<small>${sub}</small>` : ''}</span>${control}</label>${after}`;
+  const row = (title: string, sub: string, control: string, after = '') => `<label class="discord-row"><span><strong>${title}</strong>${sub ? `<small>${sub}</small>` : ''}</span>${control}</label>${after}`;
   const questions = [
     ['Comment ranger les courses ?', `<div class="recap-cards">${Object.entries(DISCORD_MODES).map(([value, [title, text]]) => `<label class="recap-card"><input type="radio" name="mode" value="${value}" ${answers.mode === value ? 'checked' : ''}><span><strong>${title}</strong><small>${text}</small></span></label>`).join('')}</div>`],
     ['Quelles simus ?', `<div class="discord-pills">${radio('sims','lmu','LMU',answers.sims === 'lmu')}${radio('sims','iracing','iRacing',answers.sims === 'iracing')}${radio('sims','all','Les deux',answers.sims === 'all')}</div>`]];
@@ -160,15 +161,15 @@ function discordQuestions(form, answers) {
       `<input type="url" name="stream" inputmode="url" maxlength="300" placeholder="https://twitch.tv/…" value="${esc(answers.stream || '')}">`)+row('Nom du streamer','Nom affiché dans « En direct avec… ». Sans nom renseigné, le nom de la chaîne est utilisé.',`<input name="streamName" maxlength="80" placeholder="La Praline" value="${esc(answers.streamName||'')}">`) : '')]);
   // « Demander un équipage » (Nathan 2026-11-09): each request made on the site posted in a channel, without a ping.
   const requests = answers.requests || '', asked = channels.find(item => item.id === requests);
-  const askedMissing = (asked?.announceMissing || []).filter(right => !['Mentionner @everyone','Voir les anciens messages'].includes(right));
+  const askedMissing = (asked?.announceMissing || []).filter((right: string) => !['Mentionner @everyone','Voir les anciens messages'].includes(right));
   questions.push(['Poster les demandes d’équipage ?', row('🙋 Demandes d’équipage', 'Chaque demande faite sur le site, sans ping. Les responsables la traitent sur le site.',
     `<select name="requests"><option value="" ${!requests ? 'selected' : ''}>Ne pas poster</option>${channels.filter(item => item.type === 0).map(item => `<option value="${esc(item.id)}" ${item.id === requests ? 'selected' : ''}>${item.parentId ? '   ' : ''}# ${esc(item.name)}</option>`).join('')}${requests && !asked ? `<option value="${esc(requests)}" selected>Choix enregistré</option>` : ''}</select>`,
     askedMissing.length ? `<p class="setup-note setup-error discord-rights">Sur Discord : clic droit sur « ${esc(asked.name)} » › Modifier le salon › Permissions › « + » › Endurance Manager, puis coche ${esc(askedMissing.join(', '))}. Reviens ensuite sur « Actualiser les salons ».</p>` : '')]);
   return questions;
 }
-const discordEventChannel = form => form.dataset.tdz === 'true' ? '🗓️・calendrier' : 'event-solo-de-la-semaine';
+const discordEventChannel = (form: HTMLFormElement) => form.dataset.tdz === 'true' ? '🗓️・calendrier' : 'event-solo-de-la-semaine';
 // The questions follow the answers; on a phone, one per screen (the sketch and the buttons last).
-export function discordRefresh(form) {
+export function discordRefresh(form: HTMLFormElement) {
   const answers = discordRead(form), questions = discordQuestions(form, answers);
   form.querySelector('[data-discord-questions]').innerHTML = questions.map(([title, body], index) => `<fieldset class="discord-q" data-q="${index}"><legend>${title}</legend>${body}</fieldset>`).join('');
   // On a phone, a setting already in place opens on its summary (the sketch and its buttons); « Retour » goes to the questions.
@@ -176,7 +177,7 @@ export function discordRefresh(form) {
   discordPage(form);
   discordSketch(form, answers);
 }
-export function discordPage(form) {
+export function discordPage(form: HTMLFormElement) {
   const questions = [...form.querySelectorAll('.discord-q')], step = form._step || 0, last = questions.length;
   questions.forEach((item, index) => item.classList.toggle('is-current', index === step));
   form.querySelector('.discord-end').classList.toggle('is-current', step === last);
@@ -189,11 +190,11 @@ export function discordPage(form) {
   next.textContent = step === last - 1 ? 'Voir le résultat' : 'Suivant';
 }
 // Written in a channel: what to tick on that channel.
-function discordInsideHelp(destination) {
+function discordInsideHelp(destination: Row) {
   return `<p class="setup-note setup-error discord-rights">Le bot n’a pas ses droits dans ce salon. Sur Discord : clic droit sur « ${esc(destination.name)} » › Modifier le salon › Permissions › « + » › Endurance Manager, puis coche ${esc((destination.insideMissing || []).join(', '))}. Reviens ensuite sur « Actualiser les salons ».</p>`;
 }
 // What to tick on Discord when the bot cannot work in the chosen place (the invitation only gives server-wide rights).
-function discordRightsHelp(destination) {
+function discordRightsHelp(destination: Row) {
   // Below a channel, the bot makes its own in that channel's category: the rights count there.
   const category = destination.type === 4 ? destination.name : destination.parentName;
   const where = category ? `clic droit sur la catégorie « ${esc(category)} » › Modifier la catégorie › Permissions › « + » › Endurance Manager` : 'Paramètres du serveur › Rôles › Endurance Manager';
@@ -201,35 +202,35 @@ function discordRightsHelp(destination) {
   return `<p class="setup-note setup-error discord-rights">${why} Sur Discord : ${where}, puis coche ${esc((destination.missing || []).join(', '))}. Reviens ensuite sur « Actualiser les salons ».</p>`;
 }
 // A sketch of the server with these answers (example races and crews); what the bot makes is highlighted.
-function discordSketch(form, answers = discordRead(form)) {
+function discordSketch(form: HTMLFormElement, answers = discordRead(form)) {
   const list = form._destinations || [], solo = form.dataset.solo === 'true', race = answers.mode === 'events', apart = discordApart(answers), sims = discordSims(answers);
-  const texts = list.filter(item => item.type === 0).sort((a, b) => (a.position || 0) - (b.position || 0));
-  const groups = [{id:'top', items:texts.filter(item => !item.parentId).map(item => ({name:`# ${item.name}`, id:item.id}))},
-    ...list.filter(item => item.type === 4).sort((a, b) => (a.position || 0) - (b.position || 0)).map(item => ({id:item.id, name:item.name, items:texts.filter(text => text.parentId === item.id).map(text => ({name:`# ${text.name}`, id:text.id}))}))];
-  const at = id => groups.findIndex(group => group.id === (id === 'top' ? 'top' : id));
-  const after = (id, ...added) => { const index = id === 'top' ? 0 : at(id); groups.splice(index < 0 ? groups.length : index + 1, 0, ...added); };
-  const RACES = {lmu:['🏎️ LMU · 6h de Spa', ['Équipage A','Équipage B']], iracing:['🏁 iRacing · 8h de Watkins Glen', ['Équipage A']]};
-  const bot = name => ({name, bot:true});
+  const texts = list.filter((item: Row) => item.type === 0).sort((a: Row, b: Row) => (a.position || 0) - (b.position || 0));
+  const groups: Row[] = [{id:'top', items:texts.filter((item: Row) => !item.parentId).map((item: Row) => ({name:`# ${item.name}`, id:item.id}))},
+    ...list.filter((item: Row) => item.type === 4).sort((a: Row, b: Row) => (a.position || 0) - (b.position || 0)).map((item: Row) => ({id:item.id, name:item.name, items:texts.filter((text: Row) => text.parentId === item.id).map((text: Row) => ({name:`# ${text.name}`, id:text.id}))}))];
+  const at = (id: string) => groups.findIndex(group => group.id === (id === 'top' ? 'top' : id));
+  const after = (id: string, ...added: Row[]) => { const index = id === 'top' ? 0 : at(id); groups.splice(index < 0 ? groups.length : index + 1, 0, ...added); };
+  const RACES: Record<string, [string, string[]]> = {lmu:['🏎️ LMU · 6h de Spa', ['Équipage A','Équipage B']], iracing:['🏁 iRacing · 8h de Watkins Glen', ['Équipage A']]};
+  const bot = (name: string) => ({name, bot:true});
   // Each race: its thread in # endurances-de-la-semaine, its crews' voices just below (Discord lists them after the texts).
-  const voices = list => answers.voices ? list.flatMap(sim => RACES[sim][1].map(crew => bot(`🔊 ${RACES[sim][0]} · ${crew}`))) : [];
-  const week = list => [bot('# 📅・endurances-de-la-semaine'), ...list.map(sim => bot(`　🧵 ${RACES[sim][0]}`))];
+  const voices = (list: any[]) => answers.voices ? list.flatMap((sim: string) => RACES[sim][1].map((crew: string) => bot(`🔊 ${RACES[sim][0]} · ${crew}`))) : [];
+  const week = (list: any[]) => [bot('# 📅・endurances-de-la-semaine'), ...list.map((sim: string) => bot(`　🧵 ${RACES[sim][0]}`))];
   const eventName = `# ${discordEventChannel(form)}`;
-  const isPrivate = id => list.some(item => item.id === id && item.type === 4 && item.private);
-  const lock = (copy, at) => copy !== false && isPrivate(at) ? ' 🔒' : '';
-  const botCat = {name:`${BOT_NAMES.main}${lock(answers.copy, answers.under)}`, bot:true, items:[]};
-  const simCats = Object.fromEntries(sims.map(sim => [sim, {name:`${BOT_NAMES[sim]}${lock(answers.copy, answers.under)}`, bot:true, items:[]}]));
+  const isPrivate = (id: string) => list.some((item: Row) => item.id === id && item.type === 4 && item.private);
+  const lock = (copy: unknown, at: string) => copy !== false && isPrivate(at) ? ' 🔒' : '';
+  const botCat: Row = {name:`${BOT_NAMES.main}${lock(answers.copy, answers.under)}`, bot:true, items:[]};
+  const simCats: Record<string, Row> = Object.fromEntries(sims.map(sim => [sim, {name:`${BOT_NAMES[sim]}${lock(answers.copy, answers.under)}`, bot:true, items:[]}]));
   if (race) {
     const blocks = apart ? sims.map((sim, index) => ({name:`${BOT_NAMES[sim]}${lock(answers.copy, answers.under)}`, bot:true, items:[...week([sim]), ...(solo && answers.showEvents ? [bot(eventName)] : []), ...voices([sim])]}))
       : [{...botCat, items:[...week(sims), ...(solo && answers.showEvents ? [bot(eventName)] : []), ...voices(sims)]}];
     after(answers.under || 'top', ...blocks);
   } else {
     // A week's channel with its races' threads.
-    const placeIn = (value, name, sim = null, threads = [], label = '') => {
+    const placeIn = (value: any, name: string, sim: string | null = null, threads: string[] = [], label = '') => {
       if (!value) return;
       if (value.startsWith('in:')) {
         // In a channel of the server: its messages after those already there, then the races' threads.
         const items = [bot(`　💬 ${label}`), ...threads.map(item => bot(`　🧵 ${RACES[item][0]}`))];
-        for (const item of groups) { const index = item.items.findIndex(text => `in:${text.id}` === value); if (index >= 0) { item.items.splice(index + 1 + item.items.slice(index + 1).filter(text => text.bot && text.name.startsWith('　')).length, 0, ...items); return; } }
+        for (const item of groups) { const index = item.items.findIndex((text: Row) => `in:${text.id}` === value); if (index >= 0) { item.items.splice(index + 1 + item.items.slice(index + 1).filter((text: Row) => text.bot && text.name.startsWith('　')).length, 0, ...items); return; } }
         return;
       }
       const items = [bot(name), ...threads.map(item => bot(`　🧵 ${RACES[item][0]}`))];
@@ -237,7 +238,7 @@ function discordSketch(form, answers = discordRead(form)) {
       if (value.startsWith('bot-')) { simCats[value.slice(4)]?.items.push(...items); return; }
       const group = groups[at(value)];
       if (group) { group.items.unshift(...items); return; }
-      for (const item of groups) { const index = item.items.findIndex(text => text.id === value); if (index >= 0) { item.items.splice(index + 1, 0, ...items); return; } }
+      for (const item of groups) { const index = item.items.findIndex((text: Row) => text.id === value); if (index >= 0) { item.items.splice(index + 1, 0, ...items); return; } }
     };
     const channels = apart ? sims.map(sim => [answers.week?.[sim], `# ${discordWeekChannel(answers, sim)}`, sim, [sim]]) : [[answers.week?.all, '# 📅・endurances-de-la-semaine', null, sims]];
     for (const [value, name, sim, threads] of channels) placeIn(value, name, sim, threads, sim ? `Endurances ${SIM_NAMES[sim]}` : 'Endurances de la semaine');
@@ -246,16 +247,16 @@ function discordSketch(form, answers = discordRead(form)) {
     const made = [botCat, ...Object.values(simCats)].filter(group => group.items.length);
     if (made.length) after(answers.under || 'top', ...made);
     if (answers.voices) {
-      const voices = sims.flatMap(sim => RACES[sim][1].map(crew => bot(`🔊 ${RACES[sim][0]} · ${crew}`)));
+      const voices = sims.flatMap(sim => RACES[sim][1].map((crew: string) => bot(`🔊 ${RACES[sim][0]} · ${crew}`)));
       if (answers.pit === 'existing') (groups[at(answers.pitAt || 'top')] || groups[0]).items.push(...voices);
       else after(answers.pitAt || 'top', {name:`🎙️ Pit talk${lock(answers.pitCopy, answers.pitAt)}`, bot:true, items:voices});
     }
   }
-  const lines = groups.flatMap(group => [...(group.name ? [`<li class="is-category${group.bot ? ' is-bot' : ''}">${esc(group.name)}</li>`] : []), ...group.items.map(item => `<li class="${item.name.startsWith('🔊') ? 'is-voice' : 'is-text'}${item.bot ? ' is-bot' : ''}">${esc(item.name)}</li>`)]);
+  const lines = groups.flatMap(group => [...(group.name ? [`<li class="is-category${group.bot ? ' is-bot' : ''}">${esc(group.name)}</li>`] : []), ...group.items.map((item: Row) => `<li class="${item.name.startsWith('🔊') ? 'is-voice' : 'is-text'}${item.bot ? ' is-bot' : ''}">${esc(item.name)}</li>`)]);
   const server = form._server && !form._server.ready && discordUsesBot(answers) ? `<p class="setup-note setup-error discord-rights">Pour créer ses catégories, le bot a besoin sur ton serveur de : ${esc(form._server.missing.join(', '))}.</p>` : '';
   form.querySelector('[data-discord-sketch]').innerHTML = `<strong>Sur ton serveur</strong>${list.length ? '' : ' <small>(touche « Actualiser les salons » pour voir les tiens)</small>'}${form._destinationsError ? `<p class="setup-note setup-error">Tes salons n’ont pas pu être lus sur Discord (${esc(form._destinationsError)}). Tes choix sont gardés : réessaie dans un moment avec « Actualiser les salons ».</p>` : ''}<ul>${lines.join('')}</ul><small>En surligné : ce que crée le bot.</small>${server}`;
 }
-export async function loadDiscordDestinations(form, api) {
+export async function loadDiscordDestinations(form: HTMLFormElement, api: any) {
   // Just after a change the bot is busy on Discord: one more try before saying so.
   const read = () => api('/api/community/recap/destinations');
   let result;
@@ -267,18 +268,18 @@ export async function loadDiscordDestinations(form, api) {
   discordRefresh(form);
 }
 // Copying the rights only means something below a private category.
-export function discordInput(form) {
+export function discordInput(form: HTMLFormElement) {
   const answers = discordRead(form), list = form._destinations || [];
-  const isPrivate = id => list.some(item => item.id === id && item.type === 4 && item.private);
+  const isPrivate = (id: string) => list.some((item: Row) => item.id === id && item.type === 4 && item.private);
   return {layout:{...answers, calendarPingDay:discordCalendar(form, answers) ? answers.calendarPingDay : '', events:discordEvents(answers), copy:answers.copy !== false && isPrivate(answers.under), pitCopy:answers.pitCopy !== false && isPrivate(answers.pitAt)}};
 }
-const recapPreviewText = value => esc(String(value || '').replace(/<t:(\d+):[A-Za-z]>/g,(_,unix) => new Date(Number(unix)*1000).toLocaleString('fr-FR',{timeZone:'Europe/Paris',dateStyle:'medium',timeStyle:'short'})).replace(/\*\*/g,''))
+const recapPreviewText = (value: unknown) => esc(String(value || '').replace(/<t:(\d+):[A-Za-z]>/g,(_,unix) => new Date(Number(unix)*1000).toLocaleString('fr-FR',{timeZone:'Europe/Paris',dateStyle:'medium',timeStyle:'short'})).replace(/\*\*/g,''))
   .replace(/&lt;:em_([a-z0-9_]+):\d+&gt;/g,'<img src="/images/discord-emojis/$1.png" width="18" height="18" alt="">');
-export function recapPreviewMarkup(previews) {
-  return previews.length ? previews.map(item => `<figure class="recap-preview"><figcaption># ${esc(item.name)}</figcaption>${item.payload.embeds.map(embed => `<div class="recap-preview-embed"><strong>${esc(embed.title || '')}</strong><span>${recapPreviewText(embed.description)}</span>${(embed.fields || []).map(field => `<b>${esc(field.name)}</b><span>${recapPreviewText(field.value)}</span>`).join('')}${embed.url ? `<a href="${esc(embed.url)}">Voir sur le site</a>` : ''}</div>`).join('')}</figure>`).join('') : '<p>Rien à publier pour le moment. Les prochaines courses apparaîtront toutes seules.</p>';
+export function recapPreviewMarkup(previews: Row[]) {
+  return previews.length ? previews.map((item: Row) => `<figure class="recap-preview"><figcaption># ${esc(item.name)}</figcaption>${item.payload.embeds.map((embed: Row) => `<div class="recap-preview-embed"><strong>${esc(embed.title || '')}</strong><span>${recapPreviewText(embed.description)}</span>${(embed.fields || []).map((field: Row) => `<b>${esc(field.name)}</b><span>${recapPreviewText(field.value)}</span>`).join('')}${embed.url ? `<a href="${esc(embed.url)}">Voir sur le site</a>` : ''}</div>`).join('')}</figure>`).join('') : '<p>Rien à publier pour le moment. Les prochaines courses apparaîtront toutes seules.</p>';
 }
 // Why the crews' channels cannot be turned on yet (the bot's state on the server, checked by the site).
-const BOT_PROBLEMS = {
+const BOT_PROBLEMS: Record<string, string> = {
   channel:'Un administrateur Discord doit autoriser le bot dans le salon ou sa catégorie. Les autres accès restent privés.',
   rights:'Touche « Donner les droits au bot », valide sur Discord, puis « C’est fait ».',
   absent:'Le bot n’est pas sur ton serveur : touche « Donner les droits au bot » pour l’ajouter avec ses droits, puis « C’est fait ».',
@@ -286,13 +287,13 @@ const BOT_PROBLEMS = {
   discord:'Discord ne répond pas pour l’instant : réessaie avec « C’est fait » dans un moment.'};
 
 // A right the bot lacks on the server (invited before it was in the link…): inviting it again with the site's link gives it.
-export function rightsRow(setup) {
-  return row('warn', 'Il manque un droit au bot', `${esc(setup.botRecap.missingRights.map(right => `« ${right} »`).join(', '))}. Réinvite-le, rien n’est retiré.`,
+export function rightsRow(setup: Row) {
+  return row('warn', 'Il manque un droit au bot', `${esc(setup.botRecap.missingRights.map((right: string) => `« ${right} »`).join(', '))}. Réinvite-le, rien n’est retiré.`,
     setup.recapBotInviteUrl ? `<span class="adm-actions"><a class="primary-button" href="${esc(setup.recapBotInviteUrl)}" target="_blank" rel="noopener">Réinviter le bot</a><button type="button" class="secondary-button" data-setup-refresh>Vérifier</button></span>` : '');
 }
 
 // « Discord »: where it stands, what the bot does (a summary), « Modifier » opens the questions step by step in a window.
-export function discordTabMarkup(setup, settings, look) {
+export function discordTabMarkup(setup: Row, settings: Row, look: Row) {
   const config = setup.botRecap, crews = settings.crews || {}, guild = setup.guild || {};
   const answers = discordAnswers(setup, settings), voices = settings.modules.crewChannels === true;
   const leaving = config && !config.enabled && config.leftovers;
@@ -306,8 +307,8 @@ export function discordTabMarkup(setup, settings, look) {
       crews.botInviteUrl ? `<span class="adm-actions"><a class="primary-button" href="${esc(crews.botInviteUrl)}" target="_blank" rel="noopener">Réinviter le bot</a></span>` : '')
     : row('warn', 'Vocaux d’équipage : le bot n’a pas ses droits', esc(crews.botProblem === 'channel' ? `Dans « ${crews.botChannelName || 'le salon'} », un administrateur Discord doit autoriser Endurance Manager : ${(crews.botMissing || []).join(', ')}. Les autres accès restent privés.` : crews.botProblem === 'rights' && crews.botMissing?.length ? `Droits manquants : ${crews.botMissing.join(', ')}.` : BOT_PROBLEMS[crews.botProblem] || BOT_PROBLEMS.rights),
       `<span class="adm-actions">${crews.botInviteUrl && crews.botProblem !== 'channel' ? `<a class="primary-button" href="${esc(crews.botInviteUrl)}" target="_blank" rel="noopener">Donner les droits au bot</a>` : ''}<button type="button" class="secondary-button" data-modules-refresh="discord">C’est fait</button></span>`);
-  const sims = {lmu:'LMU', iracing:'iRacing', all:'LMU et iRacing'}[answers.sims] || 'LMU et iRacing';
-  const fact = (label, value, help) => `<div><dt>${label} ${tip(help)}</dt><dd>${value}</dd></div>`;
+  const sims = ({lmu:'LMU', iracing:'iRacing', all:'LMU et iRacing'} as Record<string, string>)[answers.sims] || 'LMU et iRacing';
+  const fact = (label: string, value: unknown, help: string) => `<div><dt>${label} ${tip(help)}</dt><dd>${value}</dd></div>`;
   const facts = config?.enabled ? `<section class="adm-block"><h2 class="adm-label">Ce que fait le bot</h2><dl class="adm-facts">
       ${fact('Courses de la semaine', `${esc(MODE_NAMES[answers.mode] || '')} · ${sims}${answers.split && answers.sims === 'all' ? ' séparés' : ''}`, answers.mode === 'events' ? 'Le lundi à 7h30, le bot publie les courses de la semaine dans # endurances-de-la-semaine et ouvre un fil par course. Les pilotes inscrits y sont ajoutés sans notification.' : 'Le lundi à 7h30, le bot publie le récap de la semaine dans le salon choisi, avec un fil par course.')}
       ${fact('Vocaux d’équipage', answers.voices ? (answers.reminders ? 'Oui, avec rappels' : 'Oui') : 'Non', 'Un salon vocal par équipage, ouvert le lundi de la semaine de la course et supprimé 2 h après la fin. Avec les rappels : 24 h et 1 h avant le départ dans son chat.')}
@@ -330,7 +331,7 @@ export function discordTabMarkup(setup, settings, look) {
 
 // The Discord questions in a window, step by step (as the creation of a race). The form itself only moves:
 // what was answered stays, and closing puts it back.
-export function openDiscordSheet(app, api, atEnd = false) {
+export function openDiscordSheet(app: HTMLElement, api: Api, atEnd = false) {
   const form = app.querySelector('[data-discord-form]');
   if (!form || form.closest('.form-sheet-overlay')) return;
   const overlay = document.createElement('section');
@@ -343,7 +344,7 @@ export function openDiscordSheet(app, api, atEnd = false) {
   if (!form._destinations) loadDiscordDestinations(form, api).catch(error => { form.querySelector('.setup-actions .settings-status').textContent = error.message; });
   requestAnimationFrame(() => overlay.querySelector('h2')?.focus({preventScroll:true}));
 }
-export function closeDiscordSheet(app) {
+export function closeDiscordSheet(app: HTMLElement) {
   const overlay = app.querySelector('.adm-sheet'), form = overlay?.querySelector('[data-discord-form]');
   if (form) app.querySelector('[data-discord-home]')?.append(form);
   overlay?.remove();

@@ -1,18 +1,19 @@
-// Module « Plugin SimHub » (simhub.html): one page, two tabs (Nathan, 2026-11-24). « Fiche mémo » (front/combos-page.mjs)
-// and « Mur des stands » (front/pit-wall.mjs, also alone in full screen at mur.html) load the first time they are shown.
+// Module « Plugin SimHub » (simhub.html): one page, two tabs (Nathan, 2026-11-24). « Fiche mémo » (front/combos-page.ts)
+// and « Mur des stands » (front/pit-wall.ts, also alone in full screen at mur.html) load the first time they are shown.
 // The plugin's install and link to the site sit in a pill at the top right that opens them. The testers' reports are in
 // Administration › Plateforme.
+import type {Row} from './types.ts';
 import {installerFor} from '../shared/combos.ts';
 import {scrollBehavior} from './motion.ts';
 
 const body = document.getElementById('simhub-body');
 const pill = document.getElementById('simhub-pill');
-const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-const dayTime = seconds => new Date(seconds * 1000).toLocaleString('fr-FR', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
+const esc = (value: any) => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'} as Record<string, string>)[char]);
+const dayTime = (seconds: number) => new Date(seconds * 1000).toLocaleString('fr-FR', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
 
-const view = {link:null, plugin:null, code:'', copied:false, busy:false, message:'', open:false};
+const view: Row = {link:null, plugin:null, code:'', copied:false, busy:false, message:'', open:false};
 
-async function call(path, method = 'GET') {
+async function call(path: string, method = 'GET') {
   let response;
   try { response = await fetch(path, {method, credentials:'same-origin', cache:'no-store', headers:{Accept:'application/json', ...(method === 'GET' ? {} : {'Content-Type':'application/json'})}, body:method === 'GET' ? undefined : '{}'}); }
   catch { throw Object.assign(Error('Connexion au site impossible. Vérifie ta connexion puis réessaie.'), {status:0}); }
@@ -25,10 +26,10 @@ async function call(path, method = 'GET') {
 
 // The wall's own tabs write their name in the address (#board, #chrono…): they belong to the « Mur des stands » tab.
 const WALL = ['mur', 'board', 'chrono', 'car', 'tele', 'map'];
-const PAGES = {memo:'/front/combos-page.mjs?v=29', wall:'/front/pit-wall.mjs?v=24'};
+const PAGES: Record<string, string> = {memo:'/front/combos-page.mjs?v=29', wall:'/front/pit-wall.mjs?v=24'};
 const loaded = new Set();
 let allowed=false;
-function show(panel, write = false) {
+function show(panel: string, write = false) {
   if (!allowed) return;
   for (const tab of document.querySelectorAll('.sh-tabs [data-panel]')) tab.setAttribute('aria-selected', String(tab.dataset.panel === panel));
   for (const part of document.querySelectorAll('[data-sh-panel]')) part.hidden = part.dataset.shPanel !== panel;
@@ -44,11 +45,11 @@ function show(panel, write = false) {
       section.append(message);
     });
   }
-  // The wall stops asking for the cars while it is hidden (front/pit-wall.mjs).
+  // The wall stops asking for the cars while it is hidden (front/pit-wall.ts).
   document.dispatchEvent(new Event('sh-panel'));
 }
 const fromHash = () => WALL.includes(location.hash.slice(1)) ? 'wall' : 'memo';
-document.querySelector('.sh-tabs').addEventListener('click', event => {
+document.querySelector('.sh-tabs').addEventListener('click', (event: any) => {
   const tab = event.target.closest('[data-panel]');
   if (!tab) return;
   event.preventDefault();
@@ -62,7 +63,7 @@ window.addEventListener('hashchange', () => {
 
 // ---------- The pill and what it opens ----------
 
-function setOpen(open) {
+function setOpen(open: any) {
   view.open = open;
   render();
   if (open) body.scrollIntoView({block:'nearest', behavior:scrollBehavior()});
@@ -110,13 +111,13 @@ function render() {
 
 // ---------- Actions ----------
 
-async function act(work, success = '') {
+async function act(work: any, success = '') {
   view.message = '';
-  try { await work(); view.message = success; } catch (error) { view.message = error.message; }
+  try { await work(); view.message = success; } catch (error: any) { view.message = error.message; }
   render();
 }
 
-async function copy(text) {
+async function copy(text: any) {
   try { await navigator.clipboard.writeText(text); return true; }
   catch {
     const field = body.querySelector('[data-code]');
@@ -126,7 +127,7 @@ async function copy(text) {
   }
 }
 
-function save(name, blob) {
+function save(name: string, blob: any) {
   const url = URL.createObjectURL(blob);
   const link = Object.assign(document.createElement('a'), {href:url, download:name});
   document.body.append(link); link.click(); link.remove();
@@ -148,7 +149,7 @@ async function newCode() {
   if (view.code) { view.copied = await copy(view.code); render(); }
 }
 
-document.getElementById('simhub-app').addEventListener('click', async event => {
+document.getElementById('simhub-app').addEventListener('click', async (event: any) => {
   const target = event.target.closest('button');
   if (!target) return;
   switch (target.dataset.action) {
@@ -168,7 +169,7 @@ async function start() {
 
   const gate=document.getElementById('simhub-gate');
   try { view.link = await call('/api/combos/link'); }
-  catch(error) {
+  catch (error: any) {
     const action=error.status===401?`<a class="primary-button" href="/api/auth/discord?return=${encodeURIComponent(location.pathname+location.search+location.hash)}">Se connecter avec Discord</a>`:'<a class="secondary-button" href="/lmu/">Retour aux courses</a>';
     gate.innerHTML=`<section class="members-panel members-error"><p>${error.status===401?'Connecte-toi pour accéder à cet espace.':error.status===403||error.status===404?'Cet espace n’est pas disponible.':esc(error.message)}</p>${action}</section>`;
     return;

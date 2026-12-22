@@ -1,7 +1,8 @@
 // Banner: cropped to 2048 × 512 in the browser (centre) and compressed, WebP (JPEG where WebP is not available).
 // Framing of a new banner by the admin: the image is dragged in a 2048 × 512 frame and zoomed with a slider
 // (or the mouse wheel); it always covers the whole frame.
-let cropper = null;
+// Le cadrage en cours : {canvas, bitmap, zoom, x, y} ; x et y restent vides jusqu'au premier dessin.
+let cropper: any = null;
 
 export const cropCanvas = () => cropper?.canvas;
 export function resetCropper() { cropper = null; }
@@ -14,7 +15,7 @@ function drawCropper() {
   context.clearRect(0, 0, W, H);
   context.drawImage(bitmap, cropper.x, cropper.y, w, h);
 }
-export function setZoom(zoom) {
+export function setZoom(zoom: number) {
   const W = cropper.canvas.width, H = cropper.canvas.height;
   // Zoom around the centre of the frame.
   const ratio = zoom / cropper.zoom;
@@ -23,7 +24,7 @@ export function setZoom(zoom) {
   cropper.zoom = zoom;
   drawCropper();
 }
-export async function openCropper(file, container) {
+export async function openCropper(file: File, container: HTMLElement) {
   const bitmap = await createImageBitmap(file);
   const bot = container.dataset.imageKind === 'bot';
   container.querySelector('.banner-cropper')?.remove();
@@ -39,9 +40,9 @@ export async function openCropper(file, container) {
   const canvas = box.querySelector('canvas');
   cropper = {canvas, bitmap, zoom:1, x:null, y:null};
   drawCropper();
-  let drag = null;
-  canvas.addEventListener('pointerdown', event => { drag = {x:event.clientX, y:event.clientY}; canvas.setPointerCapture(event.pointerId); });
-  canvas.addEventListener('pointermove', event => {
+  let drag: {x: number; y: number} | null = null;
+  canvas.addEventListener('pointerdown', (event: any) => { drag = {x:event.clientX, y:event.clientY}; canvas.setPointerCapture(event.pointerId); });
+  canvas.addEventListener('pointermove', (event: any) => {
     if (!drag) return;
     const ratio = canvas.width / canvas.getBoundingClientRect().width;
     cropper.x += (event.clientX - drag.x) * ratio; cropper.y += (event.clientY - drag.y) * ratio;
@@ -49,31 +50,31 @@ export async function openCropper(file, container) {
     drawCropper();
   });
   canvas.addEventListener('pointerup', () => { drag = null; });
-  canvas.addEventListener('wheel', event => {
+  canvas.addEventListener('wheel', (event: any) => {
     event.preventDefault();
     const slider = box.querySelector('[data-banner-zoom]');
     slider.value = Math.min(4, Math.max(1, cropper.zoom * (event.deltaY < 0 ? 1.08 : 1 / 1.08)));
     setZoom(Number(slider.value));
   }, {passive:false});
 }
-export function closeCropper(container) {
+export function closeCropper(container: HTMLElement) {
   container.querySelector('.banner-cropper')?.remove();
   const preview = container.querySelector('.settings-bot-current') || container.querySelector('.settings-banner-preview');
   if (preview) preview.hidden = false;
   cropper = null;
 }
-export async function bannerImage(canvas) {
+export async function bannerImage(canvas: HTMLCanvasElement) {
   for (const quality of [.85, .75, .62, .5]) {
-    let blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', quality));
-    if (blob?.type !== 'image/webp') blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality));
+    let blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/webp', quality));
+    if (blob?.type !== 'image/webp') blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/jpeg', quality));
     if (blob && blob.size <= 600000) return blob;
   }
   throw new Error('Cette image reste trop lourde : essaie une image plus simple.');
 }
 // Logo of the bot: Discord takes PNG or JPEG only (PNG keeps the transparency).
-export async function botImage(canvas) {
-  for (const [type, quality] of [['image/png'], ['image/jpeg', .9], ['image/jpeg', .75]]) {
-    const blob = await new Promise(resolve => canvas.toBlob(resolve, type, quality));
+export async function botImage(canvas: HTMLCanvasElement) {
+  for (const [type, quality] of [['image/png'], ['image/jpeg', .9], ['image/jpeg', .75]] as [string, number?][]) {
+    const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, type, quality));
     if (blob && blob.size <= 1000000) return blob;
   }
   throw new Error('Cette image reste trop lourde : essaie une image plus simple.');

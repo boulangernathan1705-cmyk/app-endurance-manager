@@ -1,25 +1,26 @@
 // « Fiche mémo » (module Plugin SimHub; server/combos.ts, module "combos"): what the team measured in practice on one car and one
 // track, sent by each pilot's SimHub plugin. Raw numbers only, no advice: each pilot in his colour, the white
 // « Équipage » row is the plain mean of the pilots shown (each counts once). Conditions are framed blocks.
-import {memoPicker} from './combos-picker.mjs';
+import type {Row} from './types.ts';
+import {memoPicker} from './combos-picker.ts';
 import {memoCandidates, memoRequestLabel, NOTE_THEMES} from '../shared/memo-links.ts';
 import {COLORS, CONDITIONS, NIGHT_BELOW} from '../shared/combos.ts';
-import {known, paceStats, tyreStats, bestOf, isBest, localDayEnd, stintProjection, refuelDuration, availableLaps, tyreRemaining} from './combos-stats.mjs';
-import {analysisBody, distanceUnder, prepare, showCursor} from './combos-analysis.mjs?v=8';
+import {known, paceStats, tyreStats, bestOf, isBest, localDayEnd, stintProjection, refuelDuration, availableLaps, tyreRemaining} from './combos-stats.ts';
+import {analysisBody, distanceUnder, prepare, showCursor} from './combos-analysis.ts';
 
 const app = document.getElementById('combos-app');
-const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-const fr = (value, digits = 2) => known(value) ? Number(value).toLocaleString('fr-FR', {minimumFractionDigits:digits, maximumFractionDigits:digits}) : '—';
-const lapTime = seconds => {if(!known(seconds))return '—';const ms=Math.round(seconds*1000);return `${Math.floor(ms/60000)}:${String(Math.floor(ms/1000)%60).padStart(2,'0')},${String(ms%1000).padStart(3,'0')}`;};
-const day = ms => new Date(ms).toLocaleDateString('fr-FR', {day:'numeric', month:'short', year:'numeric'});
+const esc = (value: any) => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'} as Record<string, string>)[char]);
+const fr = (value: any, digits = 2) => known(value) ? Number(value).toLocaleString('fr-FR', {minimumFractionDigits:digits, maximumFractionDigits:digits}) : '—';
+const lapTime = (seconds: number) => {if(!known(seconds))return '—';const ms=Math.round(seconds*1000);return `${Math.floor(ms/60000)}:${String(Math.floor(ms/1000)%60).padStart(2,'0')},${String(ms%1000).padStart(3,'0')}`;};
+const day = (ms: number) => new Date(ms).toLocaleDateString('fr-FR', {day:'numeric', month:'short', year:'numeric'});
 // Sessions and periods are in milliseconds; links and notes, like the rest of the site, in seconds.
-const seconds = value => value * 1000;
-const dayTime = ms => new Date(ms).toLocaleString('fr-FR', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
-const COND = {dry:['Sec', ''], damp:['Humide', 'damp'], rain:['Pluie', 'rain']};
+const seconds = (value: any) => value * 1000;
+const dayTime = (ms: number) => new Date(ms).toLocaleString('fr-FR', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
+const COND: Record<string, string[]> = {dry:['Sec', ''], damp:['Humide', 'damp'], rain:['Pluie', 'rain']};
 const WHEELS = ['Avant gauche', 'Avant droit', 'Arrière gauche', 'Arrière droit'];
 const STORE = 'em-combos-hidden';
 
-const view = {
+const view: Row = {
   combos:[], combo:null, sheet:null, compare:null, link:null,
   event:'', version:'', since:'', until:'', setup:'', moment:'', trackMin:'', trackMax:'', compareEvent:'', cond:null, compound:null, stint:null, hidden:new Set(),
   pit:{before:8, after:100, tyres:4, pressure:false, driver:true, wing:'', frontWing:'', radiator:false, brakes:false, repair:''}, pitOpen:false, periodsOpen:false,
@@ -28,7 +29,7 @@ const view = {
   tab:'sheet', statsTab:'pace', analysis:{list:null, key:'', mine:'', other:'', metric:'speed', pick:0, size:450, zone:null, sort:'lap', sessions:new Map(), loading:false, error:''}
 };
 view.scope='all'; view.favorites=new Set(); view.recent=[];
-function readPrefs(scope) {
+function readPrefs(scope: string) {
   if (!scope || view.preferenceScope===scope) return;
   view.preferenceScope=scope; view.hidden=new Set(); view.favorites=new Set(); view.recent=[];
   try { const saved=JSON.parse(localStorage.getItem(STORE+':'+scope)||'{}');
@@ -41,16 +42,16 @@ const saveHidden=()=>{if(!view.preferenceScope)return;try{localStorage.setItem(S
 function hiddenFor(sheet=view.sheet) {
   if(view.scope==='all')return new Set();
   if(view.scope==='custom')return view.hidden;
-  return new Set((sheet?.drivers||[]).filter(d=>view.scope==='me'?!d.me:!view.crew?.members.includes(d.id)).map(d=>d.id));
+  return new Set((sheet?.drivers||[]).filter((d: Row)=>view.scope==='me'?!d.me:!view.crew?.members.includes(d.id)).map((d: Row)=>d.id));
 }
-function crewMatches(combo) {
+function crewMatches(combo: Row) {
   if(!view.crew||!combo)return false;
   const q=new URLSearchParams({circuit:view.crew.circuit});
   if(view.crew.car)q.set('car',view.crew.car);
-  return memoCandidates([combo],q).length===1;
+  return memoCandidates([combo as {track: string; car: string}],q).length===1;
 }
 
-async function call(path, method = 'GET', data) {
+async function call(path: string, method = 'GET', data?: Row) {
   let response;
   try {
     response = await fetch(path, {method, credentials:'same-origin', cache:'no-store',
@@ -62,28 +63,28 @@ async function call(path, method = 'GET', data) {
   return result;
 }
 
-function renderError(error) {
+function renderError(error: any) {
   const login = error.status === 401 ? `<a class="primary-button" href="/api/auth/discord?return=${encodeURIComponent(location.pathname + location.search + location.hash)}">Se connecter avec Discord</a>` : '<a class="secondary-button" href="/lmu/">Retour aux courses</a>';
   app.innerHTML = `<section class="members-panel members-error"><h1>Fiche mémo</h1><p>${esc(error.message)}</p>${login}</section>`;
 }
 
 // ---------- Loading ----------
 
-const wholeNumber = (value,min,max,fallback) => value == null || value === '' || !Number.isFinite(Number(value))
+const wholeNumber = (value: any,min: number,max: number,fallback: any) => value == null || value === '' || !Number.isFinite(Number(value))
   ? fallback : Math.min(max,Math.max(min,Math.round(Number(value))));
-const comboKey = combo => `${combo.car}\u0000${combo.track}`;
+const comboKey = (combo: Row) => `${combo.car}\u0000${combo.track}`;
 // A day picked in the filters (YYYY-MM-DD) → its local midnight in ms, and back; « to » runs to the end of its day.
-const dayStart = text => { const [y, m, d] = text.split('-').map(Number); return new Date(y, m - 1, d).getTime(); };
-const dayText = ms => { const date = new Date(ms); return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`; };
-const dayParam = value => /^\d+$/.test(value || '') ? dayText(Number(value)) : '';
+const dayStart = (text: any) => { const [y, m, d] = text.split('-').map(Number); return new Date(y, m - 1, d).getTime(); };
+const dayText = (ms: number) => { const date = new Date(ms); return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`; };
+const dayParam = (value: any) => /^\d+$/.test(value || '') ? dayText(Number(value)) : '';
 // The comparison reads another race's dates: the days picked by hand only narrow the sheet itself.
 const sheetQuery = (event = view.event, compare = false) => {
   const query = new URLSearchParams({track:view.combo.track, car:view.combo.car});
   if (event) query.set('event', event);
   if (compare) query.set('comparison','1');
   else if (view.raceId) query.set('race',view.raceId);
-  if (view.since && !compare) query.set('from', dayStart(view.since));
-  if (view.until && !compare) query.set('to', localDayEnd(view.until));
+  if (view.since && !compare) query.set('from', String(dayStart(view.since)));
+  if (view.until && !compare) query.set('to', String(localDayEnd(view.until)));
   if (view.version) query.set('version', view.version);
   if (view.setup) query.set('setup', view.setup);
   if (view.moment) query.set('moment', view.moment);
@@ -92,37 +93,37 @@ const sheetQuery = (event = view.event, compare = false) => {
   return query;
 };
 
-export async function startMemo(link) {
+export async function startMemo(link: any) {
   const params = new URLSearchParams(location.search);
   view.compareEvent = '';
   view.raceId = params.get('race') || '';
-  view.cond = CONDITIONS.includes(params.get('cond')) ? params.get('cond') : null;
+  view.cond = CONDITIONS.includes(params.get('cond')!) ? params.get('cond') : null;
   view.explicitCondition = Boolean(view.cond);
-  view.scope = ['all','crew','me','custom'].includes(params.get('scope')) ? params.get('scope') : 'all';
+  view.scope = ['all','crew','me','custom'].includes(params.get('scope')!) ? params.get('scope') : 'all';
   view.reserve = wholeNumber(params.get('reserve'),0,50,3);
   view.stint = wholeNumber(params.get('laps'),1,60,null);
   view.tyreInitial = 100; // The memo projects from a new set of tyres.
   view.tyreRelays = wholeNumber(params.get('tyres'),1,3,1);
   view.event = params.get('event') || ''; view.version = params.get('version') || ''; view.setup = params.get('setup') || '';
-  view.moment = ['day', 'night'].includes(params.get('moment')) ? params.get('moment') : '';
+  view.moment = ['day', 'night'].includes(params.get('moment')!) ? params.get('moment') : '';
   view.trackMin = params.get('tmin') || ''; view.trackMax = params.get('tmax') || '';
   view.since = dayParam(params.get('from')); view.until = dayParam(params.get('to'));
   // Old analysis/statistics links open the single preparation sheet.
   try {
     const list = await call('/api/combos');
     view.combos = list.combos; view.link = link; readPrefs(list.preferenceScope);
-  } catch (error) { renderError(error); return; }
-  if (params.get('crew')) { try { view.crew=await call('/api/combos/crew?id='+encodeURIComponent(params.get('crew'))); } catch { view.message='Équipage indisponible : la fiche reste accessible pour la communauté.'; } }
+  } catch (error: any) { renderError(error); return; }
+  if (params.get('crew')) { try { view.crew=await call('/api/combos/crew?id='+encodeURIComponent(params.get('crew')!)); } catch { view.message='Équipage indisponible : la fiche reste accessible pour la communauté.'; } }
   selectRequestedCombo(params);
   if (!params.has('scope') && crewMatches(view.combo)) view.scope='crew';
   if (view.scope==='crew' && !crewMatches(view.combo)) view.scope='all';
   if (view.combo) await loadSheet(); else render();
 }
 
-function selectRequestedCombo(params) {
+function selectRequestedCombo(params: any) {
   const label = memoRequestLabel(params);
   const candidates = memoCandidates(view.combos, params);
-  view.combo = label ? (candidates.length === 1 ? candidates[0] : null) : view.combos.find(item=>view.favorites.has(comboKey(item))) || view.combos[0] || null;
+  view.combo = label ? (candidates.length === 1 ? candidates[0] : null) : view.combos.find((item: Row)=>view.favorites.has(comboKey(item))) || view.combos[0] || null;
   view.requested = !view.combo ? label : '';
   view.candidates = view.requested ? candidates : [];
 }
@@ -137,7 +138,7 @@ async function loadSheet(fresh = false) {
       view.compareEvent && view.compareEvent !== view.event ? call(`/api/combos/sheet?${sheetQuery(view.compareEvent, true)}`) : null]);
     if (request !== sheetRequest) return;
     view.sheet = sheet; view.compare = compare; view.error = ''; view.loadedAt = Date.now();
-  } catch (error) {
+  } catch (error: any) {
     if (request !== sheetRequest) return;
     if (error.status === 401 || error.status === 403) { view.sheetLoading = false; renderError(error); return; }
     view.error = error.message;
@@ -145,7 +146,7 @@ async function loadSheet(fresh = false) {
   view.sheetLoading = false;
   if (view.sheet) {
     const key=comboKey(view.combo);
-    if (view.recent[0]!==key) {view.recent=[key,...view.recent.filter(item=>item!==key)].slice(0,6); saveHidden();}
+    if (view.recent[0]!==key) {view.recent=[key,...view.recent.filter((item: string)=>item!==key)].slice(0,6); saveHidden();}
     const conditions = view.sheet.conditions;
     // A condition left empty by the day/night or track temperature choice stays chosen: its frame says why it is empty.
     const narrowed = view.moment || view.trackMin !== '' || view.trackMax !== '';
@@ -165,14 +166,14 @@ async function refresh() {
     if (view.crew) {try{view.crew=await call('/api/combos/crew?id='+encodeURIComponent(view.crew.id));}catch{view.crew=null;if(view.scope==='crew')view.scope='all';view.message='Équipage indisponible.';}}
     if (!view.combo && !view.requested) view.combo = view.combos[0] || null;
     if (view.requested) selectRequestedCombo(new URLSearchParams(location.search));
-  } catch (error) { view.message = error.message; }
+  } catch (error: any) { view.message = error.message; }
   if (view.combo) await loadSheet(true);
   view.refreshing = false; render();
 }
 
 // Another car or circuit: its own sheet, without the choices that belong to the previous one.
-async function openCombo(track, car) {
-  const combo = view.combos.find(item => item.track === track && item.car === car);
+async function openCombo(track: string, car: any) {
+  const combo = view.combos.find((item: Row) => item.track === track && item.car === car);
   if (!combo || (view.combo && comboKey(combo) === comboKey(view.combo))) { render(); return; }
   Object.assign(view, {combo, requested:'', candidates:[], event:'', setup:'', compareEvent:'', cond:null, explicitCondition:false, version:'', since:'', until:'', moment:'', trackMin:'', trackMax:'', compound:null, stint:null, tyreInitial:100, tyreRelays:1});
   if (view.crew && !crewMatches(combo)) view.raceId='';
@@ -212,13 +213,13 @@ async function loadAnalysis(fresh = false) {
       a.list = result.sessions;
     }
     const list = analysisSessions(a);
-    const useful = item => item.trace || item.expert;
-    if (!list.some(item => item.id === a.mine)) a.mine = (list.find(item => item.mine && useful(item)) || list.find(item => item.mine) || list.find(useful) || list[0])?.id || '';
-    const mine = list.find(item => item.id === a.mine);
+    const useful = (item: Row) => item.trace || item.expert;
+    if (!list.some((item: Row) => item.id === a.mine)) a.mine = (list.find((item: Row) => item.mine && useful(item)) || list.find((item: Row) => item.mine) || list.find(useful) || list[0])?.id || '';
+    const mine = list.find((item: Row) => item.id === a.mine);
     // Compared by default with the fastest traced lap of a teammate.
-    const compatible = list.filter(item=>item.id!==a.mine && comparableTrace(mine?.trace,item.trace));
-    if (a.other !== 'none' && !compatible.some(item=>item.id===a.other)) {
-      const others = compatible.filter(item=>item.userId!==mine.userId).sort((x,y)=>x.trace.time-y.trace.time);
+    const compatible = list.filter((item: Row)=>item.id!==a.mine && comparableTrace(mine?.trace,item.trace));
+    if (a.other !== 'none' && !compatible.some((item: Row)=>item.id===a.other)) {
+      const others = compatible.filter((item: Row)=>item.userId!==mine.userId).sort((x: any,y: any)=>x.trace.time-y.trace.time);
       a.other = others[0]?.id || 'none';
     }
     a.loading = true; render();
@@ -226,7 +227,7 @@ async function loadAnalysis(fresh = false) {
     if (!current()) return;
     for (const [id, data] of entries) a.sessions.set(id, data);
     a.error = '';
-  } catch (error) {
+  } catch (error: any) {
     if (!current()) return;
     if (error.status === 401 || error.status === 403) { renderError(error); return; }
     a.error = error.message;
@@ -236,10 +237,10 @@ async function loadAnalysis(fresh = false) {
 }
 
 // Laps taken out of the sheet by their pilot, or put back: the session, the list and the sheet are read again.
-async function ignoreLaps(which, ignored) {
+async function ignoreLaps(which: string, ignored: boolean) {
   const a = view.analysis, data = a.sessions.get(a.mine);
   if (!data) return;
-  const laps = which === 'all' ? data.list.map(lap => lap.n) : [Number(which)];
+  const laps = which === 'all' ? data.list.map((lap: any) => lap.n) : [Number(which)];
   if (which === 'all' && ignored && !confirm('Retirer tous les tours de cette séance des fiches ? Tu pourras les remettre.')) return;
   await act(() => call('/api/combos/laps', 'PATCH', {session:a.mine, laps, ignored}), ignored ? 'Tour retiré des fiches.' : 'Tour remis dans les fiches.');
   a.sessions.delete(a.mine);
@@ -248,11 +249,11 @@ async function ignoreLaps(which, ignored) {
 
 // Each pilot in his sheet colour; a second session of the same pilot in white.
 const prepared = new WeakMap();
-const traceOf = data => { if (!prepared.has(data)) prepared.set(data, prepare(data.trace)); return prepared.get(data); };
+const traceOf = (data: any) => { if (!prepared.has(data)) prepared.set(data, prepare(data.trace)); return prepared.get(data); };
 function analysisSides() {
   const a = view.analysis, colour = people();
-  const side = (id, fallback) => {
-    const data = a.sessions.get(id), item = a.list?.find(entry => entry.id === id);
+  const side = (id: any, fallback: any) => {
+    const data = a.sessions.get(id), item = a.list?.find((entry: Row) => entry.id === id);
     if (!data || !item) return null;
     const color = colour.get(item.userId)?.color || item.color || fallback;
     return {data, item, trace:traceOf(data), lapsOpen:a.lapsOpen, expertOpen:a.expertOpen, color, label:`${item.name}${item.mine ? ' (moi)' : ''} · ${dayTime(item.startedAt)}`, short:item.name};
@@ -265,43 +266,43 @@ function analysisSides() {
 
 // The session looked at, then who it is compared with: each teammate's best traced lap and the pilot's own best other
 // session one tap away, any other session in the list below.
-const SESSION_LABELS = {practice:'Essais',qualifying:'Qualifications',warmup:'Warm-up',race:'Course',unknown:'Type inconnu'};
-function sessionGroup(type) {
+const SESSION_LABELS: Record<string, string> = {practice:'Essais',qualifying:'Qualifications',warmup:'Warm-up',race:'Course',unknown:'Type inconnu'};
+function sessionGroup(type: number) {
   if (!Number.isInteger(type)) return 'unknown';
   if (type<=4) return 'practice';
   if (type<=8) return 'qualifying';
   return type===9?'warmup':'race';
 }
-const analysisSessions = a => (a.list || []).filter(item=>!a.type || sessionGroup(item.type)===a.type);
-function comparableTrace(a,b) {
+const analysisSessions = (a: any) => (a.list || []).filter((item: Row)=>!a.type || sessionGroup(item.type)===a.type);
+function comparableTrace(a: any,b: any) {
   return Boolean(a && b && a.cond===b.cond && (!known(a.temp)||!known(b.temp)||Math.abs(a.temp-b.temp)<=5) &&
     (!known(a.light)||!known(b.light)||(a.light<NIGHT_BELOW)===(b.light<NIGHT_BELOW)));
 }
 
 function analysisChoices() {
   const a = view.analysis, list = analysisSessions(a), colour = people();
-  const label = item => `${dayTime(item.startedAt)} · ${item.laps} tours · ${lapTime(item.best)} · ${SESSION_LABELS[sessionGroup(item.type)]}${item.trace ? ' · '+COND[item.trace.cond][0] : ' · sans tracé'}`;
-  const option = (item, current, withName) => `<option value="${esc(item.id)}"${item.id === current ? ' selected' : ''}>${withName ? `${esc(item.name)} · ` : ''}${esc(label(item))}</option>`;
-  const mineList = list.filter(item => item.mine);
-  const mine = list.find(item => item.id === a.mine);
-  const traced = list.filter(item => item.id !== a.mine && comparableTrace(mine?.trace,item.trace)).sort((x, y) => x.trace.time - y.trace.time);
+  const label = (item: Row) => `${dayTime(item.startedAt)} · ${item.laps} tours · ${lapTime(item.best)} · ${SESSION_LABELS[sessionGroup(item.type)]}${item.trace ? ' · '+COND[item.trace.cond][0] : ' · sans tracé'}`;
+  const option = (item: Row, current: string, withName?: any) => `<option value="${esc(item.id)}"${item.id === current ? ' selected' : ''}>${withName ? `${esc(item.name)} · ` : ''}${esc(label(item))}</option>`;
+  const mineList = list.filter((item: Row) => item.mine);
+  const mine = list.find((item: Row) => item.id === a.mine);
+  const traced = list.filter((item: Row) => item.id !== a.mine && comparableTrace(mine?.trace,item.trace)).sort((x: any, y: any) => x.trace.time - y.trace.time);
   // The fastest traced lap of each pilot, the pilot of the session first.
   const best = new Map();
   for (const item of traced) if (!best.has(item.userId)) best.set(item.userId, item);
-  const chips = [...best.values()].sort((x, y) => (y.userId === mine?.userId) - (x.userId === mine?.userId));
-  const chip = item => {
+  const chips = [...best.values()].sort((x, y) => Number(y.userId === mine?.userId) - Number(x.userId === mine?.userId));
+  const chip = (item: Row) => {
     const own = item.userId === mine?.userId;
     return `<button type="button" class="an-chip" data-other="${esc(item.id)}" aria-pressed="${item.id === a.other}" style="--dc:${esc(own ? '#f0f3f2' : colour.get(item.userId)?.color || item.color || COLORS[1])}">
       <i></i><span>${own ? 'Ma meilleure autre séance' : esc(item.name)}</span><b>${lapTime(item.trace.time)}</b></button>`;
   };
-  const rest = traced.filter(item => !chips.includes(item));
+  const rest = traced.filter((item: Row) => !chips.includes(item));
   const typeFilter = `<label>Type de séance <select data-field="an-type"><option value="">Tous</option>${Object.entries(SESSION_LABELS).map(([key,value])=>`<option value="${key}"${a.type===key?' selected':''}>${value}</option>`).join('')}</select></label>`;
   if (!list.length) return `<div class="an-choices">${typeFilter}<p>Aucune séance de ce type.</p></div>`;
   return `<div class="an-choices">${typeFilter}
-    <label>Séance<select data-field="an-mine">${mineList.length ? `<optgroup label="Mes séances">${mineList.map(item => option(item, a.mine)).join('')}</optgroup>` : ''}
-      ${list.some(item => !item.mine) ? `<optgroup label="${mineList.length ? 'Coéquipiers' : 'Séances de l’équipe'}">${list.filter(item => !item.mine).map(item => option(item, a.mine, true)).join('')}</optgroup>` : ''}</select></label>
+    <label>Séance<select data-field="an-mine">${mineList.length ? `<optgroup label="Mes séances">${mineList.map((item: Row) => option(item, a.mine)).join('')}</optgroup>` : ''}
+      ${list.some((item: Row) => !item.mine) ? `<optgroup label="${mineList.length ? 'Coéquipiers' : 'Séances de l’équipe'}">${list.filter((item: Row) => !item.mine).map((item: Row) => option(item, a.mine, true)).join('')}</optgroup>` : ''}</select></label>
     <div class="an-compare"><span>Comparer avec · conditions compatibles</span><div class="an-chips">${chips.map(chip).join('')}<button type="button" class="an-chip" data-other="none" aria-pressed="${a.other === 'none'}"><span>Personne</span></button></div>
-      ${rest.length ? `<select data-field="an-other" aria-label="Une autre séance"><option value="">Une autre séance…</option>${rest.map(item => option(item, a.other, true)).join('')}</select>` : ''}</div></div>`;
+      ${rest.length ? `<select data-field="an-other" aria-label="Une autre séance"><option value="">Une autre séance…</option>${rest.map((item: Row) => option(item, a.other, true)).join('')}</select>` : ''}</div></div>`;
 }
 
 function analysis() {
@@ -315,40 +316,40 @@ function analysis() {
 }
 
 // Each pilot's colour: his own choice, else the first colour nobody took, in the order of the sheet.
-function colours(drivers) {
-  const taken = new Set(drivers.map(driver => driver.color).filter(Boolean));
+function colours(drivers: Row[]) {
+  const taken = new Set(drivers.map((driver: Row) => driver.color).filter(Boolean));
   const free = COLORS.filter(color => !taken.has(color));
-  return new Map(drivers.map((driver, index) => [driver.id, driver.color || free.shift() || COLORS[index % COLORS.length]]));
+  return new Map(drivers.map((driver: Row, index: number) => [driver.id, driver.color || free.shift() || COLORS[index % COLORS.length]]));
 }
 
-function people() {
+function people(): Map<string, Row> {
   const drivers = view.sheet?.drivers || [];
   const colour = colours(drivers);
-  return new Map(drivers.map(driver => [driver.id, {...driver, color:colour.get(driver.id)}]));
+  return new Map(drivers.map((driver: Row) => [driver.id, {...driver, color:colour.get(driver.id)}]));
 }
 
 // ---------- The crew row ----------
 
-function paceRows(condition, sheet = view.sheet) {
+function paceRows(condition: string, sheet = view.sheet) {
   const data=sheet?.conditions[condition];
   return paceStats((view.tab==='sheet'?data?.endurance?.drivers:data?.drivers) || [], people(), hiddenFor(sheet));
 }
 
-function tyreRows(condition, compound) {
+function tyreRows(condition: string, compound: string) {
   const data=view.sheet.conditions[condition];
   return tyreStats((view.tab==='sheet'?data?.endurance?.compounds[compound]?.drivers:data?.compounds[compound]?.drivers) || [], people(), hiddenFor());
 }
 
-const nameCell = (row, dot = false) => `<td class="cb-name" style="--dc:${esc(row.color)}">${dot ? '<span class="cb-dot"></span>' : ''}${esc(row.name)}${row.me ? ' (moi)' : ''}</td>`;
-const rowClass = row => row.crew ? ' class="cb-crew"' : '';
-const cell = (row, value, best, html) => `<td${isBest(row, value, best) ? ' class="cb-best"' : ''}>${html}</td>`;
-const none = columns => `<tr><td colspan="${columns}" class="cb-empty">Aucun pilote affiché dans cette condition.</td></tr>`;
-const compareName = () => view.sheet.periods.events.find(item => item.id === view.compareEvent)?.name || '';
+const nameCell = (row: Row, dot = false) => `<td class="cb-name" style="--dc:${esc(row.color)}">${dot ? '<span class="cb-dot"></span>' : ''}${esc(row.name)}${row.me ? ' (moi)' : ''}</td>`;
+const rowClass = (row: Row) => row.crew ? ' class="cb-crew"' : '';
+const cell = (row: Row, value: any, best: any, html: string) => `<td${isBest(row, value, best) ? ' class="cb-best"' : ''}>${html}</td>`;
+const none = (columns: number) => `<tr><td colspan="${columns}" class="cb-empty">Aucun pilote affiché dans cette condition.</td></tr>`;
+const compareName = () => view.sheet.periods.events.find((item: Row) => item.id === view.compareEvent)?.name || '';
 
 // The same pilot (or the crew) in the edition compared with: higher in amber, lower in blue.
-function delta(row, key, digits, unit) {
+function delta(row: Row, key: string, digits: number, unit: string) {
   if (!view.compare) return '';
-  const before = paceRows(view.cond, view.compare).find(item => item.id === row.id)?.[key];
+  const before = paceRows(view.cond, view.compare).find((item: Row) => item.id === row.id)?.[key];
   if (!known(before) || !known(row[key])) return '';
   const diff = row[key] - before;
   const kind = Math.abs(diff) < 10 ** -digits / 2 ? 'same' : diff > 0 ? 'up' : 'down';
@@ -363,7 +364,7 @@ function linkCard() {
 }
 
 // Small outline icons, scoped to the memo. No external icon dependency.
-const MEMO_ICONS = {
+const MEMO_ICONS: Record<string, string> = {
   clock:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6m-3 0v3"/>',
   fuel:'<path d="M3 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16M3 11h12M1 21h16m-2-8h2a2 2 0 0 1 2 2v3a2 2 0 0 0 4 0V9l-4-4m0 0v4l4 2"/>',
   tyre:'<ellipse cx="10" cy="12" rx="7" ry="10"/><ellipse cx="10" cy="12" rx="3.5" ry="6.5"/><path d="M10 2h4a7 10 0 0 1 0 20h-4"/>',
@@ -377,7 +378,7 @@ const MEMO_ICONS = {
   flag:'<path d="M4 22V3m0 1c6-4 9 4 16 0v10c-7 4-10-4-16 0"/>',
   chart:'<path d="M3 3v18h18M7 17v-5m5 5V6m5 11v-8"/>'
 };
-const memoIcon = name => `<svg class="cb-memo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MEMO_ICONS[name]||''}</svg>`;
+const memoIcon = (name: string) => `<svg class="cb-memo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MEMO_ICONS[name]||''}</svg>`;
 
 function header() {
   const favourite=view.favorites.has(comboKey(view.combo));
@@ -394,7 +395,7 @@ function header() {
     </div></div>`;
 }
 
-function dialog(title,content) {
+function dialog(title: string,content: string) {
   const box=document.createElement('dialog');
   box.className='cb-dialog';
   box.setAttribute('aria-label',title);
@@ -405,26 +406,26 @@ function dialog(title,content) {
   box.showModal();
   return box;
 }
-app.addEventListener('error',event=>{
+app.addEventListener('error',(event: any)=>{
   if(event.target.matches?.('.cb-tile img'))event.target.hidden=true;
 },true);
 const picker=memoPicker({view,esc,comboKey,openCombo,dialog});
 
 function filters() {
   const {periods, setups} = view.sheet;
-  const option = (value, label, current) => `<option value="${esc(value)}"${value === current ? ' selected' : ''}>${esc(label)}</option>`;
+  const option = (value: any, label: string, current: any) => `<option value="${esc(value)}"${value === current ? ' selected' : ''}>${esc(label)}</option>`;
   return `<div class="cb-filters">
-    <label>Épreuve<select data-field="event">${option('', 'Toutes les dates', view.event)}${periods.events.map(item => option(item.id, item.name, view.event)).join('')}</select></label>
-    <label>Version / BoP<select data-field="version">${option('', 'Toutes les versions', view.version)}${periods.versions.map(item => option(item.id, item.name, view.version)).join('')}</select></label>
-    <label>Réglage<select data-field="setup">${option('', 'Tous les réglages', view.setup)}${setups.map(item => option(item.name, `${item.name} · ${item.laps} tours`, view.setup)).join('')}${view.setup && !setups.some(item => item.name === view.setup) ? option(view.setup, view.setup, view.setup) : ''}</select></label>
+    <label>Épreuve<select data-field="event">${option('', 'Toutes les dates', view.event)}${periods.events.map((item: Row) => option(item.id, item.name, view.event)).join('')}</select></label>
+    <label>Version / BoP<select data-field="version">${option('', 'Toutes les versions', view.version)}${periods.versions.map((item: Row) => option(item.id, item.name, view.version)).join('')}</select></label>
+    <label>Réglage<select data-field="setup">${option('', 'Tous les réglages', view.setup)}${setups.map((item: Row) => option(item.name, `${item.name} · ${item.laps} tours`, view.setup)).join('')}${view.setup && !setups.some((item: Row) => item.name === view.setup) ? option(view.setup, view.setup, view.setup) : ''}</select></label>
     <div class="cb-range cb-dates"><span>Dates</span><div><input type="date" value="${esc(view.since)}" data-field="since" aria-label="Du"><input type="date" value="${esc(view.until)}" data-field="until" aria-label="Au"></div></div>
     <div class="cb-range"><span>Piste (°C)</span><div><input type="number" inputmode="numeric" min="-30" max="80" step="1" placeholder="de" value="${esc(view.trackMin)}" data-field="trackMin" aria-label="Température de piste minimale"><input type="number" inputmode="numeric" min="-30" max="80" step="1" placeholder="à" value="${esc(view.trackMax)}" data-field="trackMax" aria-label="Température de piste maximale"></div></div>
   </div>`;
 }
 
 function sample() {
-  const rows=paceRows(view.cond).filter(row=>!row.crew);
-  const count=rows.reduce((sum,row)=>sum+row.laps,0);
+  const rows=paceRows(view.cond).filter((row: Row)=>!row.crew);
+  const count=rows.reduce((sum: number,row: Row)=>sum+row.laps,0);
   return `<div class="cb-sample">${memoIcon('chart')}<span><b>${rows.length}</b> pilote${rows.length===1?'':'s'} · <b>${count}</b> tours propres en relais</span></div>`;
 }
 
@@ -443,7 +444,7 @@ function swatches() {
 // Above the sheet, over its whole width: the pilots shown, and the filters folded in one line.
 function toolbar() {
   const scopes=[['all','Communauté'],...(crewMatches(view.combo)?[['crew','Mon équipage']]:[]),['me','Moi'],['custom','Personnalisé']];
-  const select=(field,label,items,value)=>`<select data-compact="${field}" aria-label="${label}">${items.map(([key,name])=>`<option value="${key}"${key===value?' selected':''}>${esc(name)}</option>`).join('')}</select>`;
+  const select=(field: any,label: string,items: any[],value: any)=>`<select data-compact="${field}" aria-label="${label}">${items.map(([key,name])=>`<option value="${key}"${key===value?' selected':''}>${esc(name)}</option>`).join('')}</select>`;
   return `<div class="cb-toolbar cb-context cb-memo-toolbar"><div class="cb-context-main">
     ${select('scope','Périmètre des statistiques',scopes,view.scope)}
     ${select('cond','Conditions de piste',CONDITIONS.map(key=>[key,COND[key][0]]),view.cond)}
@@ -458,25 +459,25 @@ function conditions() {
 }
 
 // The game's FUEL RATIO for these laps: litres of fuel per percent of virtual energy (0.86 = 86 L for a full energy).
-const ratio = row => known(row.ve) && row.ve > 0 && known(row.fuel) && row.fuel > 0 ? row.fuel / row.ve : null;
+const ratio = (row: Row) => known(row.ve) && row.ve > 0 && known(row.fuel) && row.fuel > 0 ? row.fuel / row.ve : null;
 
-function energy(rows) {
-  const bestVe = bestOf(rows, row => row.ve > 0 ? row.ve : null), bestFuel = bestOf(rows, row => row.fuel > 0 ? row.fuel : null);
-  const table = `<thead><tr><th>Pilote</th><th>Tours</th><th>Énergie / tour (%)</th><th>Tours avec 100 %</th><th>Carbu / tour (L)</th><th title="Litres de carburant par % d'énergie virtuelle : le FUEL RATIO du menu des stands">Ratio carbu (L / %)</th></tr></thead><tbody>${rows.length ? rows.map(row =>
+function energy(rows: Row[]) {
+  const bestVe = bestOf(rows, (row: Row) => row.ve > 0 ? row.ve : null), bestFuel = bestOf(rows, (row: Row) => row.fuel > 0 ? row.fuel : null);
+  const table = `<thead><tr><th>Pilote</th><th>Tours</th><th>Énergie / tour (%)</th><th>Tours avec 100 %</th><th>Carbu / tour (L)</th><th title="Litres de carburant par % d'énergie virtuelle : le FUEL RATIO du menu des stands">Ratio carbu (L / %)</th></tr></thead><tbody>${rows.length ? rows.map((row: Row) =>
     `<tr${rowClass(row)}>${nameCell(row)}<td>${row.laps}</td>${cell(row, row.ve, bestVe, `${fr(row.ve)}${delta(row, 've', 2, ' %')}`)}${cell(row, row.ve, bestVe, known(row.ve) && row.ve > 0 ? fr(100 / row.ve, 1) : '—')}${cell(row, row.fuel, bestFuel, fr(row.fuel))}<td>${fr(ratio(row))}</td></tr>`).join('') : none(6)}</tbody>`;
   // How much energy a lap may use for a stint of N laps, and which pilots stay under it.
-  const pilots = rows.filter(row => !row.crew && known(row.ve) && row.ve > 0);
-  const worst = pilots.length ? Math.max(...pilots.map(row => row.ve)) : null;
+  const pilots = rows.filter((row: Row) => !row.crew && known(row.ve) && row.ve > 0);
+  const worst = pilots.length ? Math.max(...pilots.map((row: Row) => row.ve)) : null;
   const whole = worst ? Math.max(2, Math.floor(100 / worst)) : null;
   // Each stint's length in time, at the crew's mean lap.
-  const crew = rows.find(row => row.crew) || rows[0];
-  const minutes = laps => known(crew?.avg) ? `${Math.floor(laps * crew.avg / 60)} min ${String(Math.round(laps * crew.avg % 60)).padStart(2, '0')}` : '—';
+  const crew = rows.find((row: Row) => row.crew) || rows[0];
+  const minutes = (laps: any) => known(crew?.avg) ? `${Math.floor(laps * crew.avg / 60)} min ${String(Math.round(laps * crew.avg % 60)).padStart(2, '0')}` : '—';
   const stints = whole ? `<div class="cb-wrap"><table class="cb-stints"><thead><tr><th>Relais de</th><th>Énergie / tour à tenir (%)</th><th>Durée</th><th>Pilotes qui tiennent</th></tr></thead><tbody>${[whole - 1, whole, whole + 1, whole + 2].map(laps => {
-    const under = pilots.filter(row => stintProjection(100, row.ve, 0) >= laps);
-    return `<tr><td>${laps} tours</td><td>${fr(100 / laps)}</td><td>${minutes(laps)}</td><td><div class="cb-names">${under.map(row => `<span style="--dc:${esc(row.color)}">${esc(row.name)}</span>`).join('') || '<span class="cb-src">aucun</span>'}</div></td></tr>`;
+    const under = pilots.filter((row: Row) => stintProjection(100, row.ve, 0)! >= laps);
+    return `<tr><td>${laps} tours</td><td>${fr(100 / laps)}</td><td>${minutes(laps)}</td><td><div class="cb-names">${under.map((row: Row) => `<span style="--dc:${esc(row.color)}">${esc(row.name)}</span>`).join('') || '<span class="cb-src">aucun</span>'}</div></td></tr>`;
   }).join('')}</tbody></table></div>` : '';
-  const measured=rows.filter(row=>!row.crew && known(row.fuel) && row.fuel>0).sort((a,b)=>a.fuel-b.fuel);
-  const fuelChart=measured.length>1?`<section class="cb-card cb-pace-chart"><h2>Carburant par tour</h2>${measured.map(row=>`<div class="cb-pace-row" style="--dc:${esc(row.color)}"><span>${esc(row.name)}</span><strong>${fr(row.fuel)} L</strong><div class="cb-meter"><i style="width:${100*row.fuel/measured.at(-1).fuel}%"></i></div></div>`).join('')}</section>`:'';
+  const measured=rows.filter((row: Row)=>!row.crew && known(row.fuel) && row.fuel>0).sort((a: any,b: any)=>a.fuel-b.fuel);
+  const fuelChart=measured.length>1?`<section class="cb-card cb-pace-chart"><h2>Carburant par tour</h2>${measured.map((row: Row)=>`<div class="cb-pace-row" style="--dc:${esc(row.color)}"><span>${esc(row.name)}</span><strong>${fr(row.fuel)} L</strong><div class="cb-meter"><i style="width:${100*row.fuel/measured.at(-1)!.fuel}%"></i></div></div>`).join('')}</section>`:'';
   return `${fuelChart}<section><div class="cb-head"><h2>Énergie virtuelle</h2></div>
     <div class="cb-wrap"><table>${table}</table></div>${stints}
     <p class="cb-src">Tours avec 100 % : tours qu’un plein d’énergie permet à cette consommation. Ratio carbu : litres par % d’énergie, la valeur FUEL RATIO du menu des stands. Durée au tour moyen de l’équipage.</p></section>`;
@@ -503,26 +504,26 @@ function tyres() {
 function tyreCards() {
   const rows = tyreRows(view.cond, view.compound);
   // Least worn tyre at each corner; its tread left after the stint is the highest.
-  const best = [0, 1, 2, 3].map(index => bestOf(rows, row => row.wear[index]));
-  return WHEELS.map((wheel, index) => `<div class="cb-tyre"><div class="cb-tyre-name">${wheel}</div><table class="cb-mini"><thead><tr><th></th><th><span class="cb-word">Usure </span>/ tour (%)</th><th><span class="cb-word">Restant après ${stintLaps()*(view.tyreRelays||1)} t.</span><span class="cb-short">Reste</span> (%)</th><th>Carcasse (°C)</th><th>Pression (kPa)</th><th>Frein (°C)</th></tr></thead><tbody>${rows.length ? rows.map(row =>
+  const best = [0, 1, 2, 3].map(index => bestOf(rows, (row: Row) => row.wear[index]));
+  return WHEELS.map((wheel, index) => `<div class="cb-tyre"><div class="cb-tyre-name">${wheel}</div><table class="cb-mini"><thead><tr><th></th><th><span class="cb-word">Usure </span>/ tour (%)</th><th><span class="cb-word">Restant après ${stintLaps()*(view.tyreRelays||1)} t.</span><span class="cb-short">Reste</span> (%)</th><th>Carcasse (°C)</th><th>Pression (kPa)</th><th>Frein (°C)</th></tr></thead><tbody>${rows.length ? rows.map((row: Row) =>
     `<tr${rowClass(row)}>${nameCell(row, true)}${cell(row, row.wear[index], best[index], fr(row.wear[index]))}${cell(row, row.wear[index], best[index], known(row.wear[index]) ? fr(tyreRemaining(view.tyreInitial ?? 100,row.wear[index],stintLaps()*(view.tyreRelays||1)), 1) : '—')}<td>${fr(row.temp[index], 0)}</td><td>${fr(row.kpa[index], 0)}</td><td>${fr(row.brake[index], 0)}</td></tr>`).join('') : none(6)}</tbody></table></div>`).join('');
 }
 
-function pace(rows) {
-  const top = {avg:bestOf(rows, row => row.avg), best:bestOf(rows, row => row.best), slope:bestOf(rows, row => row.slope)};
-  const slope = value => known(value) ? `${value > 0 ? '+' : value < 0 ? '−' : ''}${fr(Math.abs(value), 3)}` : '—';
-  const table = `<thead><tr><th>Pilote</th><th>Tours</th><th>Moyenne</th><th>Meilleur</th><th>Évolution / tour (s)</th></tr></thead><tbody>${rows.length ? rows.map(row =>
+function pace(rows: Row[]) {
+  const top = {avg:bestOf(rows, (row: Row) => row.avg), best:bestOf(rows, (row: Row) => row.best), slope:bestOf(rows, (row: Row) => row.slope)};
+  const slope = (value: any) => known(value) ? `${value > 0 ? '+' : value < 0 ? '−' : ''}${fr(Math.abs(value), 3)}` : '—';
+  const table = `<thead><tr><th>Pilote</th><th>Tours</th><th>Moyenne</th><th>Meilleur</th><th>Évolution / tour (s)</th></tr></thead><tbody>${rows.length ? rows.map((row: Row) =>
     `<tr${rowClass(row)}>${nameCell(row)}<td>${row.laps}</td>${cell(row, row.avg, top.avg, `${lapTime(row.avg)}${delta(row, 'avg', 2, ' s')}`)}${cell(row, row.best, top.best, lapTime(row.best))}${cell(row, row.slope, top.slope, slope(row.slope))}</tr>`).join('') : none(5)}</tbody>`;
   // Sectors: the mean, with the best below; the ideal lap adds up the best three.
-  const sectorRows = rows.filter(row => row.sectors);
-  const seconds = value => known(value) ? fr(value, 3) : '—';
-  const idealOf = row => row.sectors.best.every(known) ? row.sectors.best.reduce((a, b) => a + b, 0) : null;
-  const topAvg = [0, 1, 2].map(index => bestOf(sectorRows, row => row.sectors.avg[index]));
-  const topBest = [0, 1, 2].map(index => bestOf(sectorRows, row => row.sectors.best[index]));
+  const sectorRows = rows.filter((row: Row) => row.sectors);
+  const seconds = (value: any) => known(value) ? fr(value, 3) : '—';
+  const idealOf = (row: Row) => row.sectors.best.every(known) ? row.sectors.best.reduce((a: any, b: any) => a + b, 0) : null;
+  const topAvg = [0, 1, 2].map(index => bestOf(sectorRows, (row: Row) => row.sectors.avg[index]));
+  const topBest = [0, 1, 2].map(index => bestOf(sectorRows, (row: Row) => row.sectors.best[index]));
   const topIdeal = bestOf(sectorRows, idealOf);
-  const sectors = sectorRows.length ? `<div class="cb-wrap"><table><thead><tr><th>Pilote</th><th>Secteur 1</th><th>Secteur 2</th><th>Secteur 3</th><th>Tour idéal</th></tr></thead><tbody>${sectorRows.map(row => {
+  const sectors = sectorRows.length ? `<div class="cb-wrap"><table><thead><tr><th>Pilote</th><th>Secteur 1</th><th>Secteur 2</th><th>Secteur 3</th><th>Tour idéal</th></tr></thead><tbody>${sectorRows.map((row: Row) => {
     const ideal = idealOf(row);
-    const sub = index => `<span class="cb-sub${isBest(row, row.sectors.best[index], topBest[index]) ? ' cb-best-sub' : ''}"><span class="cb-word">meilleur </span>${seconds(row.sectors.best[index])}</span>`;
+    const sub = (index: number) => `<span class="cb-sub${isBest(row, row.sectors.best[index], topBest[index]) ? ' cb-best-sub' : ''}"><span class="cb-word">meilleur </span>${seconds(row.sectors.best[index])}</span>`;
     return `<tr${rowClass(row)}>${nameCell(row)}${[0, 1, 2].map(index => cell(row, row.sectors.avg[index], topAvg[index], `${seconds(row.sectors.avg[index])}${sub(index)}`)).join('')}${cell(row, ideal, topIdeal, `${lapTime(ideal)}<span class="cb-sub"><span class="cb-word">sur </span>${row.sectors.laps} t<span class="cb-word">ours</span></span>`)}</tr>`;
   }).join('')}</tbody></table></div>` : '';
   return `<section><div class="cb-head"><h2>Rythme</h2></div><div class="cb-wrap"><table>${table}</table></div>
@@ -533,9 +534,9 @@ function pace(rows) {
 // The game's own service times and order for this car: a job the game marks "concurrent" runs during the refuelling
 // (the longest of them counts), the others come after it one by one. Without the game's mark, the old pit guide's rule:
 // driver change and wings during, tyres, brakes and repairs after.
-const along = (service, key, fallback) => known(service?.[key]) ? service[key] === 1 : fallback;
-const WINGS = {'':'Rien', adjust:'Réglage', new:'Remplacement'};
-const REPAIRS = {'':'Aucune', aero:'Aéro', all:'Tout'};
+const along = (service: any, key: string, fallback: any) => known(service?.[key]) ? service[key] === 1 : fallback;
+const WINGS: Record<string, string> = {'':'Rien', adjust:'Réglage', new:'Remplacement'};
+const REPAIRS: Record<string, string> = {'':'Aucune', aero:'Aéro', all:'Tout'};
 
 function pitJobs(p=view.pit) {
   const service = view.sheet.pit.service || {};
@@ -561,14 +562,14 @@ function pitNumbers(p=view.pit) {
   const jobs = pitJobs(p);
   const during = jobs.some(job=>job.during&&!known(job.time))?null:Math.max(0,...jobs.filter(job=>job.during).map(job=>job.time));
   const after = jobs.some(job=>!job.during&&!known(job.time))?null:jobs.filter(job=>!job.during).reduce((sum,job)=>sum+job.time,0);
-  const stopped = [refuel,during,after].every(known)?Math.max(refuel,during)+after:null;
+  const stopped = [refuel,during,after].every(known)?Math.max(refuel!,during!)+after!:null;
   const random = jobs.reduce((sum, job) => sum + job.random, energyAdded > 0 && known(service?.fuelRandom) ? service.fuelRandom : 0);
   return {energyAdded, fuel, fuelMode, missing:jobs.filter(job=>!known(job.time)).map(job=>job.name), refuel, during, after, stopped, random, laneThrough, total:known(laneThrough) && known(stopped) ? stopped + laneThrough : null};
 }
 
 function pitResult() {
   const n = pitNumbers(), pit = view.sheet.pit;
-  const row = (label, value) => `<div><span>${label}</span><b>${value}</b></div>`;
+  const row = (label: string, value: any) => `<div><span>${label}</span><b>${value}</b></div>`;
   return `${n.fuelMode?'':row('Énergie ajoutée', `${n.energyAdded} %`)}${row('Carburant ajouté', known(n.fuel) ? `${fr(n.fuel, 1)} L` : '—')}
     ${row('Ravitaillement', `${fr(n.refuel, 1)} s`)}${row('En même temps', `${fr(n.during, 1)} s`)}${row('Après le ravitaillement', `${fr(n.after, 1)} s`)}
     ${row('Temps arrêté', `${fr(n.stopped, 1)} s`)}${row('Traversée de la voie des stands', known(n.laneThrough) ? `${fr(n.laneThrough, 1)} s` : '—')}
@@ -580,18 +581,18 @@ function pitResult() {
     <p>Temps de service lus dans le jeu pour cette voiture. ${pit.stops ? `Traversée mesurée sur ${pit.stops} arrêt${pit.stops > 1 ? 's' : ''} de l’équipe.` : 'Traversée : pas encore d’arrêt mesuré.'} Les écopes de frein n’ont pas de temps dans le jeu.</p>`;
 }
 
-function pitComparison(estimate) {
+function pitComparison(estimate: any) {
   if (!known(estimate.stopped)||!known(estimate.fuel)) return '';
   const data = view.history?.data;
   if (!data) return '<p>Charge l’historique pour comparer aux arrêts enregistrés.</p>';
   const p = view.pit;
   if (p.driver||p.brakes||p.pressure||p.wing||p.frontWing||p.radiator||p.repair)
     return '<p>La comparaison est disponible pour le ravitaillement et les pneus seuls. Les autres interventions ne sont pas détaillées dans l’historique.</p>';
-  const visible = new Set(paceRows(view.cond).map(row=>row.id));
-  const matches = data.stops.filter(stop=>visible.has(stop.pilot)&&!stop.repair&&stop.tyres===p.tyres&&
+  const visible = new Set(paceRows(view.cond).map((row: Row)=>row.id));
+  const matches = data.stops.filter((stop: Row)=>visible.has(stop.pilot)&&!stop.repair&&stop.tyres===p.tyres&&
     Math.abs(stop.fuel-estimate.fuel)<=5&&Math.abs(stop.ve-estimate.energyAdded)<=5);
   if (!matches.length) return '<p>Aucun arrêt mesuré avec les mêmes pneus et des ajouts à ±5 L et ±5 % de VE.</p>';
-  const mean = matches.reduce((sum,stop)=>sum+stop.stopped,0)/matches.length;
+  const mean = matches.reduce((sum: number,stop: Row)=>sum+stop.stopped,0)/matches.length;
   const gap = mean-estimate.stopped;
   return `<p>Temps immobilisé · ${fr(estimate.stopped,1)} s simulées · ${fr(mean,1)} s mesurées (${matches.length} arrêts) · écart ${gap>=0?'+':''}${fr(gap,1)} s.</p>`;
 }
@@ -603,7 +604,7 @@ function pitSummary() {
 
 function pitQuick() {
   const n=pitNumbers();
-  const time=value=>known(value)?fr(value,1)+' s':'—';
+  const time=(value: any)=>known(value)?fr(value,1)+' s':'—';
   return `<div class="cb-pit-quick"><span><small>Ravitaillement</small><strong>${time(n.refuel)}</strong></span><span><small>Immobilisation</small><strong>${time(n.stopped)}</strong></span><span><small>Durée totale</small><strong>${time(n.total)}</strong></span></div>`;
 }
 function pitStop() {
@@ -611,9 +612,9 @@ function pitStop() {
   if (!service) return '<details class="cb-fold"><summary><h2>Simulateur d’arrêt au stand</h2><span>temps de service pas encore lus</span></summary><div class="cb-fold-body"><p class="cb-empty">Le plugin lit les temps de service de la voiture quand elle est arrêtée aux stands. Ils apparaîtront après une séance avec un passage au stand.</p></div></details>';
   const p = view.pit;
   // A job's time as the game gives it; « pas lu » until a plugin that reads it has stopped in the pits.
-  const s = value => `<small>${known(value) ? `${fr(value, 1)} s` : 'pas lu'}</small>`;
-  const check = (field, label, time) => `<label class="cb-toggle"><input type="checkbox" data-pit-field="${field}"${p[field] ? ' checked' : ''}> ${label} ${s(time)}</label>`;
-  const radios = (field, labels, times) => Object.entries(labels).map(([value, label]) => `<label class="cb-toggle"><input type="radio" name="cb-${field}" value="${value}" data-pit-field="${field}"${String(p[field]) === value ? ' checked' : ''}> ${label}${value === '' || value === '0' ? '' : ` ${s(times[value])}`}</label>`).join('');
+  const s = (value: any) => `<small>${known(value) ? `${fr(value, 1)} s` : 'pas lu'}</small>`;
+  const check = (field: any, label: string, time: any) => `<label class="cb-toggle"><input type="checkbox" data-pit-field="${field}"${p[field] ? ' checked' : ''}> ${label} ${s(time)}</label>`;
+  const radios = (field: any, labels: Row, times: Row) => Object.entries(labels).map(([value, label]) => `<label class="cb-toggle"><input type="radio" name="cb-${field}" value="${value}" data-pit-field="${field}"${String(p[field]) === value ? ' checked' : ''}> ${label}${value === '' || value === '0' ? '' : ` ${s(times[value])}`}</label>`).join('');
   return `<details class="cb-fold" data-fold="pit"${view.pitOpen ? ' open' : ''}><summary class="cb-pit-heading"><div><h2>Simulateur d’arrêt au stand</h2><span data-pit-summary>${esc(pitSummary())}</span></div><div data-pit-quick>${pitQuick()}</div><span class="cb-pit-configure">Configurer</span></summary><div class="cb-fold-body">
     <form class="cb-form" data-pit>
       <label>Mode de ravitaillement <select data-field="pitMode"><option value="energy"${p.mode!=='fuel'?' selected':''}>Énergie virtuelle + carburant</option><option value="fuel"${p.mode==='fuel'?' selected':''}>Carburant seul</option></select></label>
@@ -631,20 +632,20 @@ function pitStop() {
 
 function notes() {
   const {notes:list,race,canManageNotes} = view.sheet;
-  const fields = (note = {}) => `<div class="cb-note-fields"><label>Thème <select name="theme">${Object.entries(NOTE_THEMES).map(([key,name])=>`<option value="${key}"${key===note.theme?' selected':''}>${name}</option>`).join('')}</select></label>
+  const fields = (note: Row = {}) => `<div class="cb-note-fields"><label>Thème <select name="theme">${Object.entries(NOTE_THEMES).map(([key,name])=>`<option value="${key}"${key===note.theme?' selected':''}>${name}</option>`).join('')}</select></label>
     ${race?`<label>Portée <select name="eventId"><option value="">Permanente</option><option value="${esc(race.id)}"${note.eventId===race.id?' selected':''}>${esc(race.name)}</option></select></label>`:''}</div>
     <textarea name="body" maxlength="1000" required aria-label="${note.id?'Modifier la note':'Nouvelle note'}">${esc(note.body||'')}</textarea>`;
   return `<section class="cb-card"><div class="cb-head"><h2>Notes de l’équipe</h2></div>
     <details class="cb-note-new" data-fold="note-new"${view.noteNewOpen?" open":""}><summary>+ Nouvelle note</summary><form class="cb-form" data-note-form>${fields()}<div><button type="submit" class="cb-btn">Ajouter la note</button></div></form></details>
-    <div class="cb-notes">${list.map(note => view.editing === note.id
+    <div class="cb-notes">${list.map((note: Row) => view.editing === note.id
       ? `<form class="cb-note cb-form" data-note-edit="${esc(note.id)}">${fields(note)}<div class="cb-actions"><button type="submit" class="cb-btn">Enregistrer</button><button type="button" class="cb-btn is-quiet" data-action="cancel-note">Annuler</button></div></form>`
       : `<article class="cb-note${note.pinned?" is-pinned":""}"><div class="cb-note-meta"><span>${note.pinned?'📌 ':''}${esc(NOTE_THEMES[note.theme])} · ${esc(note.eventId?race?.name:'Permanente')} · ${esc(note.author)} · ${esc(day(seconds(note.createdAt)))}</span>
         ${canManageNotes?`<button type="button" data-action="pin-note" data-id="${esc(note.id)}" aria-pressed="${note.pinned}">${note.pinned?'Désépingler':'Épingler'}</button>`:''}
         ${note.mine || canManageNotes ? `<button type="button" data-action="edit-note" data-id="${esc(note.id)}">Modifier</button><button type="button" data-action="delete-note" data-id="${esc(note.id)}">Supprimer</button>` : ''}</div><p>${esc(note.body)}</p></article>`).join('') || '<p class="cb-empty">Pas encore de note.</p>'}</div></section>`;
 }
 
-async function saveNote(form) {
-  const input = Object.fromEntries(new FormData(form));
+async function saveNote(form: HTMLFormElement) {
+  const input = Object.fromEntries(new FormData(form)) as Record<string, string>;
   const id = form.dataset.noteEdit;
   if (!input.body?.trim()) return;
   const button = form.querySelector('[type="submit"]');
@@ -655,7 +656,7 @@ async function saveNote(form) {
     view.editing = null; view.noteNewOpen=false;
     view.message = 'Note enregistrée.';
     await loadSheet();
-  } catch (error) {
+  } catch (error: any) {
     const status = form.querySelector('[role="alert"]') || form.appendChild(document.createElement('p'));
     status.setAttribute('role','alert');
     status.textContent = error.message;
@@ -666,13 +667,13 @@ async function saveNote(form) {
 // Races being prepared and game versions: a session belongs to them by its date.
 function periodsCard() {
   const {events, versions} = view.sheet.periods;
-  const item = (period, detail) => `<div class="cb-period"><span>${esc(period.name)} <small>${esc(detail)}</small></span>${view.sheet.canManagePeriods ? `<button type="button" class="cb-btn is-quiet" data-action="delete-period" data-id="${esc(period.id)}" aria-label="Supprimer ${esc(period.name)}">Supprimer</button>` : ''}</div>`;
+  const item = (period: Row, detail: string) => `<div class="cb-period"><span>${esc(period.name)} <small>${esc(detail)}</small></span>${view.sheet.canManagePeriods ? `<button type="button" class="cb-btn is-quiet" data-action="delete-period" data-id="${esc(period.id)}" aria-label="Supprimer ${esc(period.name)}">Supprimer</button>` : ''}</div>`;
   return `<details class="cb-fold" data-fold="periods"${view.periodsOpen ? ' open' : ''}><summary><h2>Épreuves et versions</h2><span>${events.length} épreuve${events.length > 1 ? 's' : ''} · ${versions.length} version${versions.length > 1 ? 's' : ''}</span></summary><div class="cb-fold-body">
-    <div class="cb-periods"><b>Épreuves préparées</b>${events.map(period => item(period, `${day(period.startsAt)} → ${day(period.endsAt)}${period.track ? '' : ' · tous les circuits'}`)).join('') || '<p class="cb-empty">Aucune.</p>'}
+    <div class="cb-periods"><b>Épreuves préparées</b>${events.map((period: Row) => item(period, `${day(period.startsAt)} → ${day(period.endsAt)}${period.track ? '' : ' · tous les circuits'}`)).join('') || '<p class="cb-empty">Aucune.</p>'}
       ${view.sheet.canManagePeriods ? `<form class="cb-form" data-period="event"><input type="text" maxlength="80" placeholder="24h du Mans 2026" aria-label="Nom de l’épreuve" data-name required>
         <div class="cb-row"><label class="cb-src">Du<input type="date" data-start required></label><label class="cb-src">Au<input type="date" data-end required></label></div>
         <label class="cb-check"><input type="checkbox" data-this-track checked> Seulement sur ${esc(view.combo.track)}</label><div><button type="submit" class="cb-btn">Ajouter l’épreuve</button></div></form>` : ''}</div>
-    <div class="cb-periods"><b>Versions du jeu / BoP</b>${versions.map(period => item(period, `depuis le ${day(period.startsAt)}`)).join('') || '<p class="cb-empty">Aucune.</p>'}
+    <div class="cb-periods"><b>Versions du jeu / BoP</b>${versions.map((period: Row) => item(period, `depuis le ${day(period.startsAt)}`)).join('') || '<p class="cb-empty">Aucune.</p>'}
       ${view.sheet.canManagePeriods ? `<form class="cb-form" data-period="version"><input type="text" maxlength="80" placeholder="BoP du 3 octobre" aria-label="Nom de la version" data-name required>
         <label class="cb-src">À partir du<input type="date" data-start required></label><p class="cb-src">Une version dure jusqu’au début de la suivante.</p><div><button type="submit" class="cb-btn">Ajouter la version</button></div></form>` : ''}</div>
   </div></details>`;
@@ -687,7 +688,7 @@ async function loadHistory() {
     const data=await call('/api/combos/history?'+key);
     if (view.history!==pending || !view.sheet || historyKey()!==key) return;
     view.history={key,loading:false,data,error:''};
-  } catch(error) {
+  } catch (error: any) {
     if (view.history!==pending) return;
     view.history={key,loading:false,data:null,error:error.message};
   }
@@ -695,22 +696,22 @@ async function loadHistory() {
 }
 function historyCard() {
   const key=historyKey(), h=view.history?.key===key?view.history:null;
-  const names=people(),hidden=hiddenFor(),show=id=>view.scope==='crew'?view.crew.members.includes(id):view.scope==='me'?names.get(id)?.me===true:!hidden.has(id);
-  const name=id=>esc(names.get(id)?.name || 'Pilote');
-  const rows=(h?.data?.stints||[]).filter(row=>show(row.pilot));
-  const stops=(h?.data?.stops||[]).filter(row=>show(row.pilot));
+  const names=people(),hidden=hiddenFor(),show=(id: any)=>view.scope==='crew'?view.crew.members.includes(id):view.scope==='me'?names.get(id)?.me===true:!hidden.has(id);
+  const name=(id: any)=>esc(names.get(id)?.name || 'Pilote');
+  const rows=(h?.data?.stints||[]).filter((row: Row)=>show(row.pilot));
+  const stops=(h?.data?.stops||[]).filter((row: Row)=>show(row.pilot));
   const content=h?.loading?'<p role="status">Chargement…</p>':h?.error?`<p class="cb-message is-error">${esc(h.error)}</p>`:h?.data?`
     <h3>Relais mesurés</h3><p class="cb-src">Tours retenus dans les conditions et filtres choisis. La durée représente le temps cumulé des tours retenus, pas nécessairement le relais entier.</p>
-    <div class="cb-history"><table><thead><tr><th>Pilote / date</th><th>Tours retenus</th><th>Rythme</th><th>VE / t.</th><th>L / t.</th></tr></thead><tbody>${rows.map(row=>`<tr><td>${name(row.pilot)}<small>${esc(dayTime(row.at))} · t. ${row.first}–${row.last}</small></td><td>${row.laps}/${row.timed}</td><td>${lapTime(row.pace)}</td><td>${fr(row.ve)}</td><td>${fr(row.fuel)}</td></tr>`).join('')||none(5)}</tbody></table></div>
+    <div class="cb-history"><table><thead><tr><th>Pilote / date</th><th>Tours retenus</th><th>Rythme</th><th>VE / t.</th><th>L / t.</th></tr></thead><tbody>${rows.map((row: Row)=>`<tr><td>${name(row.pilot)}<small>${esc(dayTime(row.at))} · t. ${row.first}–${row.last}</small></td><td>${row.laps}/${row.timed}</td><td>${lapTime(row.pace)}</td><td>${fr(row.ve)}</td><td>${fr(row.fuel)}</td></tr>`).join('')||none(5)}</tbody></table></div>
     ${h.data.moreStints?'<p class="cb-src">100 derniers relais maximum. Réduis la période pour voir les précédents.</p>':''}
     <h3>Arrêts enregistrés</h3><p class="cb-src">Arrêts sur la période choisie, toutes conditions et tous réglages confondus. Temps voie des stands ≠ temps perdu en course.</p>
-    <div class="cb-history"><table><thead><tr><th>Pilote / tour</th><th>Immobilisé</th><th>Voie</th><th>Ajouts</th></tr></thead><tbody>${stops.map(row=>`<tr><td>${name(row.pilot)}<small>${esc(dayTime(row.at))} · t. ${row.lap}</small></td><td>${fr(row.stopped,1)} s</td><td>${fr(row.lane,1)} s</td><td>${fr(row.fuel,1)} L · ${fr(row.ve,1)} %<small>${row.tyres} pneus${row.repair?' · réparation':''}</small></td></tr>`).join('')||none(4)}</tbody></table></div>
+    <div class="cb-history"><table><thead><tr><th>Pilote / tour</th><th>Immobilisé</th><th>Voie</th><th>Ajouts</th></tr></thead><tbody>${stops.map((row: Row)=>`<tr><td>${name(row.pilot)}<small>${esc(dayTime(row.at))} · t. ${row.lap}</small></td><td>${fr(row.stopped,1)} s</td><td>${fr(row.lane,1)} s</td><td>${fr(row.fuel,1)} L · ${fr(row.ve,1)} %<small>${row.tyres} pneus${row.repair?' · réparation':''}</small></td></tr>`).join('')||none(4)}</tbody></table></div>
     ${h.data.moreStops?'<p class="cb-src">100 derniers arrêts maximum.</p>':''}`:'<p class="cb-src">Charge les relais et arrêts enregistrés pour cette fiche.</p>';
   return `<details class="cb-fold" data-fold="history"${view.historyOpen?' open':''}><summary><h2>Relais et arrêts mesurés</h2><span>Historique</span></summary><div class="cb-fold-body">${content}<div><button type="button" data-action="history" class="cb-btn"${h?.loading?' disabled':''}>${h?.data?'Actualiser':'Charger l’historique'}</button></div></div></details>`;
 }
 
-function summaryCards(rows) {
-  const row=rows.find(item=>item.crew)||rows[0];
+function summaryCards(rows: Row[]) {
+  const row=rows.find((item: Row)=>item.crew)||rows[0];
   const capacity=view.sheet.combo.capacity, fuel=known(row?.fuel)&&row.fuel>0&&known(capacity), ve=known(row?.ve)&&row.ve>0;
   const laps=availableLaps(capacity,row?.fuel,row?.ve,view.reserve);
   const duration=known(row?.avg)&&(known(laps)||view.stint)?Math.round(row.avg*stintLaps()):null;
@@ -731,9 +732,9 @@ function summaryCards(rows) {
     </section></div>`;
 }
 
-function preparation(rows) {
+function preparation(rows: Row[]) {
   const laps=stintLaps(),reserve=view.reserve;
-  const pilots=rows.filter(row=>!row.crew).sort((a,b)=>a.name.localeCompare(b.name,'fr'));
+  const pilots=rows.filter((row: Row)=>!row.crew).sort((a: any,b: any)=>a.name.localeCompare(b.name,'fr'));
   return `<section class="cb-card cb-prep cb-memo-compact" aria-label="Préparation de course">
     ${view.sheet.race?'<p class="cb-race-name">'+esc(view.sheet.race.name)+'</p>':''}
     <p class="cb-print-context">${esc(view.combo.track)} · ${esc(view.combo.car)} · ${COND[view.cond][0]}</p>
@@ -751,28 +752,28 @@ function preparation(rows) {
         <summary><b>${memoIcon('users')}Détail par pilote <small>(${pilots.length})</small></b></summary><div data-pilot-detail>${pilotDetail(pilots)}</div>
       </details>
     </div>
-    ${!view.stint&&!rows.some(row=>known(availableLaps(view.sheet.combo.capacity,row.fuel,row.ve,view.reserve)))?'<p class="cb-src">12 tours par défaut : consommation insuffisamment mesurée. Ajuste le relais avant la course.</p>':''}
+    ${!view.stint&&!rows.some((row: Row)=>known(availableLaps(view.sheet.combo.capacity,row.fuel,row.ve,view.reserve)))?'<p class="cb-src">12 tours par défaut : consommation insuffisamment mesurée. Ajuste le relais avant la course.</p>':''}
     ${view.sheet.canManagePeriods?`<div class="cb-no-print">${periodsCard()}</div>`:''}
   </section>`;
 }
 
-function pilotDetail(pilots) {
+function pilotDetail(pilots: Row[]) {
   const capacity=view.sheet.combo.capacity,reserve=view.reserve;
-  const actual=(value,unit)=>known(value)?fr(value)+' '+unit:'—';
-  return `<div class="cb-pilot-targets">${pilots.map(row=>{const max=availableLaps(capacity,row.fuel,row.ve,reserve);return `<article style="--dc:${esc(row.color)}"><strong>${esc(row.name)}</strong><span>Rythme moyen : ${lapTime(row.avg)} · ${row.laps} tours</span><span>${actual(row.fuel,'L')} · ${actual(row.ve,'% VE')}</span><span>${known(max)?max+' tours estimés (limites mesurées)':'Autonomie inconnue'}</span></article>`;}).join('')||'<p>Aucun pilote affiché.</p>'}</div>`;
+  const actual=(value: any,unit: string)=>known(value)?fr(value)+' '+unit:'—';
+  return `<div class="cb-pilot-targets">${pilots.map((row: Row)=>{const max=availableLaps(capacity,row.fuel,row.ve,reserve);return `<article style="--dc:${esc(row.color)}"><strong>${esc(row.name)}</strong><span>Rythme moyen : ${lapTime(row.avg)} · ${row.laps} tours</span><span>${actual(row.fuel,'L')} · ${actual(row.ve,'% VE')}</span><span>${known(max)?max+' tours estimés (limites mesurées)':'Autonomie inconnue'}</span></article>`;}).join('')||'<p>Aucun pilote affiché.</p>'}</div>`;
 }
 
-function preparationResults(rows) {
+function preparationResults(rows: Row[]) {
   return preparationTyres(stintLaps())+memoPitTable(rows);
 }
 
-function preparationTyres(laps) {
+function preparationTyres(laps: any) {
   const compounds=view.sheet.conditions[view.cond].endurance?.compounds || {};
   const names=Object.keys(compounds).filter(name=>tyreRows(view.cond,name).length);
   if(!names.length)return `<section class="cb-prep-tyres cb-memo-panel"><h2>${memoIcon('tyre')}Pneumatiques</h2><p class="cb-empty">Aucune mesure en relais dans ces conditions.</p></section>`;
   if(!names.includes(view.compound))view.compound=names.sort((a,b)=>compounds[b].laps-compounds[a].laps)[0];
-  const rows=tyreRows(view.cond,view.compound),row=rows.find(item=>item.crew)||rows[0];
-  const measured=(row?.wear||[]).map((wear,i)=>({wear,i})).filter(item=>known(item.wear)&&item.wear>=0).sort((a,b)=>b.wear-a.wear);
+  const rows=tyreRows(view.cond,view.compound),row=rows.find((item: Row)=>item.crew)||rows[0];
+  const measured=(row?.wear||[]).map((wear: any,i: number)=>({wear,i})).filter((item: Row)=>known(item.wear)&&item.wear>=0).sort((a: any,b: any)=>b.wear-a.wear);
   const worst=measured[0];
   return `<section class="cb-prep-tyres cb-memo-panel"><div class="cb-head"><h2>${memoIcon('tyre')}Pneumatiques</h2>
     <select data-compact="compound" aria-label="Gomme">${names.map(name=>`<option value="${esc(name)}"${name===view.compound?' selected':''}>Gomme : ${esc(name)}</option>`).join('')}</select></div>
@@ -780,22 +781,22 @@ function preparationTyres(laps) {
     <p class="cb-src" title="Projection linéaire sur le pneu le plus usé, départ pneus neufs.">${worst?'Usure limitante : '+fr(worst.wear)+' %/tour · '+WHEELS[worst.i]:'Usure non mesurée'}${measured.length<4?' · mesures incomplètes':''} · estimation</p></section>`;
 }
 
-function memoPitTable(rows) {
-  const row=rows.find(item=>item.crew)||rows[0], service=view.sheet.pit.service;
+function memoPitTable(rows: Row[]) {
+  const row=rows.find((item: Row)=>item.crew)||rows[0], service=view.sheet.pit.service;
   const mode=(row?.ve>0||service?.energyRate>0)?'energy':'fuel';
-  const time=value=>known(value)?fr(value,1)+' s':'—';
+  const time=(value: any)=>known(value)?fr(value,1)+' s':'—';
   return `<section class="cb-memo-stops cb-memo-panel"><h2>${memoIcon('tool')}Temps aux stands</h2>
     <div class="cb-wrap"><table aria-label="Temps estimés pour un plein complet"><thead><tr><th>Intervention</th><th>Arrêt</th><th>Total</th></tr></thead><tbody>
     ${[0,2,4].map(tyres=>{const n=pitNumbers({mode,before:0,after:100,tyres,driver:false,pressure:false,wing:'',frontWing:'',radiator:false,brakes:false,repair:''});return `<tr><td>${memoIcon(tyres?'tyre':'fuel')}Plein${tyres?' + '+tyres+' pneus':' seul'}</td><td>${time(n.stopped)}</td><td><strong>${time(n.total)}</strong></td></tr>`;}).join('')}</tbody></table></div>
     <p class="cb-src" title="Plein complet 0–100 % · ${mode==='energy'?'énergie + carburant':'carburant'} · hors changement de pilote et réparations. — : mesure manquante.">Traversée des stands : ${time(view.sheet.pit.laneThrough)} · estimation plein complet</p></section>`;
 }
 
-function statistics(rows) {
+function statistics(rows: Row[]) {
   const tabs=[['pace','Performances'],['energy','Consommation'],['tyres','Pneus'],['history','Historique']];
   const c=view.sheet.conditions[view.cond];
-  const pilots=rows.filter(row=>!row.crew&&known(row.avg)).sort((a,b)=>a.avg-b.avg);
-  const ref=pilots[0]?.avg, max=pilots.length?Math.max(0.001,pilots.at(-1).avg-ref):1;
-  const chart=pilots.length?`<section class="cb-card cb-pace-chart"><h2>Rythme moyen · écart au plus rapide</h2>${pilots.map(row=>`<div class="cb-pace-row" style="--dc:${esc(row.color)}"><span>${esc(row.name)}</span><strong>${lapTime(row.avg)}</strong><span>+${fr(row.avg-ref,3)} s</span><div class="cb-meter"><i style="width:${(row.avg-ref)/max*100}%"></i></div></div>`).join('')}</section>`:'';
+  const pilots=rows.filter((row: Row)=>!row.crew&&known(row.avg)).sort((a: any,b: any)=>a.avg-b.avg);
+  const ref=pilots[0]?.avg, max=pilots.length?Math.max(0.001,pilots.at(-1)!.avg-ref):1;
+  const chart=pilots.length?`<section class="cb-card cb-pace-chart"><h2>Rythme moyen · écart au plus rapide</h2>${pilots.map((row: Row)=>`<div class="cb-pace-row" style="--dc:${esc(row.color)}"><span>${esc(row.name)}</span><strong>${lapTime(row.avg)}</strong><span>+${fr(row.avg-ref,3)} s</span><div class="cb-meter"><i style="width:${(row.avg-ref)/max*100}%"></i></div></div>`).join('')}</section>`:'';
   const content=view.statsTab==='pace'?chart+pace(rows):view.statsTab==='energy'?energy(rows):view.statsTab==='tyres'?tyres():historyCard()+periodsCard();
   return `<nav class="cb-stat-tabs" aria-label="Catégories statistiques">${tabs.map(([key,label])=>`<button type="button" class="cb-chip" data-stats-tab="${key}" aria-pressed="${key===view.statsTab}">${label}</button>`).join('')}</nav>
   <div class="cb-stat-content">${content}</div><details class="cb-method"><summary>Comment les tours sont-ils retenus ?</summary><p class="cb-src">${c.laps} tours. Chronométrés, valides, hors stands, à moins de 7 % du meilleur tour du pilote, dans un relais d’au moins 3 tours (sauf meilleur tour retenu). Moyenne = pilotes affichés. En violet : meilleur pilote de la colonne.</p></details>`;
@@ -806,7 +807,7 @@ function render() {
   if (!view.combo) {
     if (view.requested) {
       const candidates = view.candidates || [];
-      const choices = candidates.map(item => `<button type="button" class="cb-pick" data-combo data-track="${esc(item.track)}" data-car="${esc(item.car)}"><b>${esc(item.car)}</b><span>${esc(item.track)} · ${item.laps} tours</span></button>`).join('');
+      const choices = candidates.map((item: Row) => `<button type="button" class="cb-pick" data-combo data-track="${esc(item.track)}" data-car="${esc(item.car)}"><b>${esc(item.car)}</b><span>${esc(item.track)} · ${item.laps} tours</span></button>`).join('');
       app.innerHTML = `${message}<section class="cb-card"><div class="cb-head"><h2>${esc(view.requested)}</h2></div>${choices ? '<p>Choisis la voiture et le circuit exacts.</p><div class="cb-pick-cars">'+choices+'</div>' : '<p class="cb-empty">Aucune séance disponible pour cette combinaison.</p>'}<p><a href="/simhub.html">Voir les autres fiches</a> · <button type="button" class="cb-btn" data-action="refresh">Actualiser</button></p></section>${view.link?.linked ? '' : linkCard()}`; return;
     }
     app.innerHTML = `${message}
@@ -831,7 +832,7 @@ function render() {
 
 function filterSummary() {
   const {events,versions}=view.sheet.periods;
-  const name=(items,id)=>items.find(item=>item.id===id)?.name || id;
+  const name=(items: any[],id: any)=>items.find((item: Row)=>item.id===id)?.name || id;
   return [view.event && name(events,view.event),view.compareEvent && 'Comparaison avec '+name(events,view.compareEvent),
     view.version && name(versions,view.version),view.setup,
     view.since && 'Du '+view.since,view.until && 'Au '+view.until,
@@ -842,11 +843,11 @@ function advanced() {
   const box=dialog('Filtres avancés',`<form>${filters()}${swatches()}
     <div class="cb-dialog-actions"><button type="button" class="cb-btn is-quiet" data-clear>Réinitialiser</button><button type="submit" class="cb-btn">Appliquer</button></div></form>`);
   const form=box.querySelector('form');
-  const fields=Object.fromEntries([...form.querySelectorAll('[data-field]')].map(input=>[input.dataset.field,input]));
+  const fields=Object.fromEntries<any>([...form.querySelectorAll('[data-field]')].map(input=>[input.dataset.field,input]));
   const swatchesList=[...form.querySelectorAll('[data-draft-color]')];
   const initial=swatchesList.find(button=>button.getAttribute('aria-pressed')==='true')?.dataset.draftColor;
   let color=initial;
-  function setColor(value) {
+  function setColor(value: any) {
     color=value;
     for(const button of swatchesList)button.setAttribute('aria-pressed',String(button.dataset.draftColor===color));
   }
@@ -856,13 +857,13 @@ function advanced() {
     fields.trackMax.min=fields.trackMin.value || '-30';
   }
   form.oninput=validate;
-  form.onchange=event=>{event.stopPropagation();validate();};
+  form.onchange=(event: any)=>{event.stopPropagation();validate();};
   validate();
   form.querySelector('[data-clear]').onclick=()=>{
-    for(const field of Object.values(fields))field.value='';
+    for(const field of Object.values(fields) as HTMLInputElement[])field.value='';
     setColor(initial);validate();
   };
-  form.onsubmit=async event=>{
+  form.onsubmit=async (event: any)=>{
     event.preventDefault();event.stopPropagation();
     const changes=Object.entries(fields).map(([key,field])=>[key==='compare'?'compareEvent':key,field.value]);
     const modified=changes.some(([key,value])=>view[key]!==value);
@@ -874,13 +875,13 @@ function advanced() {
 
 // ---------- Actions ----------
 
-async function act(work, success = '') {
+async function act(work: any, success = '') {
   view.message = '';
   try { await work(); view.message = success; }
-  catch (error) { view.message = error.message; }
+  catch (error: any) { view.message = error.message; }
 }
 
-const dateOf = (value, endOfDay = false) => { const [y, m, d] = String(value).split('-').map(Number); return y ? new Date(y, m - 1, d, endOfDay ? 23 : 0, endOfDay ? 59 : 0, endOfDay ? 59 : 0, endOfDay ? 999 : 0).getTime() : null; };
+const dateOf = (value: any, endOfDay = false) => { const [y, m, d] = String(value).split('-').map(Number); return y ? new Date(y, m - 1, d, endOfDay ? 23 : 0, endOfDay ? 59 : 0, endOfDay ? 59 : 0, endOfDay ? 999 : 0).getTime() : null; };
 
 async function exportSheet() {
   await act(async () => {
@@ -909,7 +910,7 @@ function renderKeepingGaps() {
   if (list) list.scrollTop = top;
 }
 
-app.addEventListener('click', async event => {
+app.addEventListener('click', async (event: any) => {
   // A portion, in the list or on the map: the charts zoom on it; again, the whole lap.
   const zone = event.target.closest?.('[data-zone-pick]');
   if (zone && app.contains(zone)) {
@@ -958,7 +959,7 @@ app.addEventListener('click', async event => {
       render(); break;
     case 'print-prep': window.print(); break;
     case 'pin-note': {
-      const note = view.sheet.notes.find(item=>item.id===target.dataset.id);
+      const note = view.sheet.notes.find((item: Row)=>item.id===target.dataset.id);
       if (!note) return;
       await act(() => call('/api/combos/notes/'+encodeURIComponent(note.id),'PATCH',{pinned:!note.pinned}));
       await loadSheet(); break;
@@ -981,7 +982,7 @@ app.addEventListener('click', async event => {
   }
 });
 
-app.addEventListener('change', async event => {
+app.addEventListener('change', async (event: any) => {
   if(event.target.dataset.compact==='scope'){view.scope=event.target.value;remember();render();return;}
   if(event.target.dataset.compact==='compound'){view.compound=event.target.value;render();return;}
   if(event.target.dataset.compact==='cond'){view.cond=event.target.value;view.explicitCondition=true;remember();render();return;}
@@ -1006,7 +1007,7 @@ app.addEventListener('change', async event => {
 
 });
 
-app.addEventListener('input', event => {
+app.addEventListener('input', (event: any) => {
   const target = event.target;
   if (['reserve','prepLaps'].includes(target.dataset.field)) {
     if (target.value === '' || !target.validity.valid) return;
@@ -1015,7 +1016,7 @@ app.addEventListener('input', event => {
     remember();
     const rows=paceRows(view.cond);
     const results=app.querySelector('[data-prep-results]'); if(results)results.innerHTML=preparationResults(rows);
-    const detail=app.querySelector('[data-pilot-detail]'); if(detail)detail.innerHTML=pilotDetail(rows.filter(row=>!row.crew).sort((a,b)=>a.name.localeCompare(b.name,'fr')));
+    const detail=app.querySelector('[data-pilot-detail]'); if(detail)detail.innerHTML=pilotDetail(rows.filter((row: Row)=>!row.crew).sort((a: any,b: any)=>a.name.localeCompare(b.name,'fr')));
     const lapsInput=app.querySelector('[data-field=prepLaps]'); if(lapsInput && target!==lapsInput)lapsInput.value=stintLaps();
     const overview=app.querySelector('.cb-memo-summary');
     if (overview && rows.length) {
@@ -1059,14 +1060,14 @@ app.addEventListener('input', event => {
 });
 
 // « Mon analyse »: the point under the pointer, on the map and along the lap.
-app.addEventListener('pointermove', event => {
+app.addEventListener('pointermove', (event: any) => {
   if (view.tab !== 'analysis' || !event.target.closest?.('[data-chart], [data-map]')) return;
   const sides = analysisSides(), d = distanceUnder(event, sides);
   if (d !== null) showCursor(app, sides, d);
 });
 
 // The folds keep their state when the page is drawn again.
-app.addEventListener('toggle', event => {
+app.addEventListener('toggle', (event: any) => {
   const fold = event.target.dataset?.fold;
   if (fold === 'prep-detail') view.prepDetailOpen=event.target.open;
   if (fold === 'memo-notes') view.notesOpen=event.target.open;
@@ -1082,7 +1083,7 @@ app.addEventListener('toggle', event => {
 
 }, true);
 
-app.addEventListener('submit', async event => {
+app.addEventListener('submit', async (event: any) => {
   event.preventDefault();
   const form = event.target;
   if (form.matches('[data-note-form], [data-note-edit]')) {

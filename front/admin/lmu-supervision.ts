@@ -1,14 +1,15 @@
-import {esc} from './markup.mjs';
+import type {Api, Row} from '../types.ts';
+import {esc} from './markup.ts';
 
 const endpoint = '/api/platform/lmu';
 const configEndpoint = '/api/platform/lmu/config';
 const date = new Intl.DateTimeFormat('fr-FR', {dateStyle:'short', timeStyle:'short', timeZone:'Europe/Paris'});
-const when = value => value ? date.format(value) : '—';
-const states = {
+const when = (value: any) => value ? date.format(value) : '—';
+const states: Record<string, string> = {
   ok:'Réussie', partial:'Partielle', failed:'Échec',
   available:'Disponible', unchanged:'Inchangée', stale:'Copie conservée', unavailable:'Indisponible', unconfigured:'Non configuré'
 };
-const sourceLabels = {
+const sourceLabels: Record<string, string> = {
   news:'Actualités lemansultimate.com',
   'news-api':'Actualités lemansultimate.com',
   'news-html':'Actualités lemansultimate.com',
@@ -20,10 +21,10 @@ const sourceLabels = {
   'season-thread':'Fil officiel Championnats',
   discord:'Salon Discord suivi'
 };
-const fieldLabels = {name:'Nom', circuit:'Circuit', durationMinutes:'Durée', categories:'Catégories', starts:'Départs', entries:'Inscriptions'};
-const reasonLabels = {manual:'Correction locale', occupied:'Course avec inscrits', lookalike:'Course existante proche', missing:'Retirée du calendrier officiel', community:'Course d’une communauté'};
+const fieldLabels: Record<string, string> = {name:'Nom', circuit:'Circuit', durationMinutes:'Durée', categories:'Catégories', starts:'Départs', entries:'Inscriptions'};
+const reasonLabels: Record<string, string> = {manual:'Correction locale', occupied:'Course avec inscrits', lookalike:'Course existante proche', missing:'Retirée du calendrier officiel', community:'Course d’une communauté'};
 
-const formatValue = (field, v) => {
+const formatValue = (field: string, v: unknown) => {
   if (v == null) return '—';
   if (field === 'starts' && Array.isArray(v)) return v.map(when).join(' · ') || 'Aucun';
   if (field === 'durationMinutes' && typeof v === 'number') return `${v} min`;
@@ -44,9 +45,9 @@ export const LMU_PANEL = `<section class="settings-card"><h2>Synchronisation Le 
   </details></section>`;
 
 // A race of a community that looks like an official one: what differs, then one choice.
-function communityMarkup(item) {
+function communityMarkup(item: Row) {
   const {officialName, blocked, fields = []} = item.details;
-  const lines = fields.map(({field, local, incoming}) => field === 'entries'
+  const lines = fields.map(({field, local, incoming}: Row) => field === 'entries'
     ? `<li><strong>Inscriptions en double</strong> : ${local - incoming} (même pilote, même départ), une seule gardée</li>`
     : `<li><strong>${esc(fieldLabels[field])}</strong> : ${esc(formatValue(field, local))}<br>Officiel : ${esc(formatValue(field, incoming))}</li>`).join('');
   return `<details class="discord-diagnostic"><summary>${esc(item.name)} · ${item.registrations} inscription(s) · ${item.crews} équipage(s)</summary>
@@ -62,11 +63,11 @@ function communityMarkup(item) {
   </details>`;
 }
 
-function conflictMarkup(item) {
+function conflictMarkup(item: Row) {
   if (item.details.reason === 'community') return communityMarkup(item);
   const entries = item.details.fields || [{reason:item.details.reason, previous:item.details.previous, incoming:item.details.incoming}];
   const occupied = Boolean(item.registrations || item.crews);
-  const changes = entries.map(entry => `<li><strong>${esc(fieldLabels[entry.field] || reasonLabels[entry.reason] || 'Vérification')}</strong>
+  const changes = entries.map((entry: Row) => `<li><strong>${esc(fieldLabels[entry.field] || reasonLabels[entry.reason] || 'Vérification')}</strong>
     ${entry.field ? ` · ${esc(reasonLabels[entry.reason] || entry.reason)}` : ''}
     <dl>${entry.local !== undefined ? `<dt>Sur le site</dt><dd>${esc(formatValue(entry.field, entry.local))}</dd>` : ''}
     <dt>Existant</dt><dd>${esc(formatValue(entry.field, entry.previous))}</dd>
@@ -86,16 +87,16 @@ function conflictMarkup(item) {
   </details>`;
 }
 
-function renderPreview(preview) {
+function renderPreview(preview: Row | null) {
   if (!preview) return '';
-  const detectedLabels = {
+  const detectedLabels: Record<string, string> = {
     'discord-weekly':'Message hebdomadaire Discord LMU',
     'season-championships':'Saison Championnats officiels LMU',
     'special-calendar':'Calendrier Special Events lemansultimate.com',
     unknown:'Format non reconnu',
     empty:'Texte vide'
   };
-  const teamRows = (preview.teamEvents || []).map(ev =>
+  const teamRows = (preview.teamEvents || []).map((ev: Row) =>
     `<li><strong>${esc(ev.name)}</strong> · ${esc(ev.kind === 'special' ? 'Special Event' : 'Championnat LMU')} · ${ev.durationMinutes} min · ${esc((ev.categories || []).join(', '))} · ${ev.schedulePending ? 'horaire à préciser' : `${ev.departuresCount} départ(s)`}</li>`
   ).join('');
   const soloLine = preview.weeklySolo
@@ -103,14 +104,14 @@ function renderPreview(preview) {
     : preview.soloChampionshipsCount
       ? `<li>Championnats Solo (Saison ${esc(preview.season || '?')}) : ${preview.soloChampionshipsCount} série(s) solo pour la page d’information</li>`
       : '';
-  const warnings = (preview.warnings || []).map(w => `<li>${esc(w)}</li>`).join('');
+  const warnings = (preview.warnings || []).map((w: Row) => `<li>${esc(w)}</li>`).join('');
   return `<div class="discord-diagnostic"><p><strong>Aperçu détecté :</strong> ${esc(detectedLabels[preview.detected] || preview.detected)}</p>
     <ul class="members-help">${teamRows}${soloLine}${!teamRows && !soloLine ? '<li>Aucune course détectée.</li>' : ''}</ul>
     ${warnings ? `<p class="members-help"><strong>Remarques :</strong></p><ul class="members-help">${warnings}</ul>` : ''}
   </div>`;
 }
 
-function sourceDetail(name, src) {
+function sourceDetail(name: string, src: Row) {
   const parts = [states[src.status] || 'Copie disponible', when(src.savedAt)];
   if (name === 'discord' && typeof src.scanned === 'number') parts.push(`${src.matched ?? 0} planning(s) sur ${src.scanned} message(s)`);
   if (name === 'season' && (src.season || src.teamCount || src.soloCount)) {
@@ -125,17 +126,17 @@ function sourceDetail(name, src) {
   return parts.join(' · ');
 }
 
-function render(result, pasteText = '', preview = null) {
-  const sourceStates = {};
+function render(result: any, pasteText = '', preview: Row | null = null) {
+  const sourceStates: Row = {};
   for (const run of [...(result.history || [])].reverse()) Object.assign(sourceStates, run.summary?.sources || {});
   for (const entry of result.sources || []) sourceStates[entry.name] ||= {savedAt:entry.saved_at};
   const sources = Object.entries(sourceStates).map(([name, src]) =>
     `<li><strong>${esc(sourceLabels[name] || name)}</strong> · ${esc(sourceDetail(name, src))}</li>`
   ).join('');
-  const teamEvents = (result.upcomingTeamEvents || []).map(ev =>
+  const teamEvents = (result.upcomingTeamEvents || []).map((ev: Row) =>
     `<li><a href="/lmu/#event=${encodeURIComponent(ev.id)}"><strong>${esc(ev.name)}</strong></a> · ${esc(ev.event_type === 'special' ? 'Special Event' : 'Championnat LMU')} · ${ev.duration_minutes} min${ev.schedule_pending ? ' · horaires à préciser' : ''}</li>`
   ).join('');
-  const soloWeeks = (result.weeklySoloWeeks || []).map(w => {
+  const soloWeeks = (result.weeklySoloWeeks || []).map((w: Row) => {
     const counts = [];
     if (w.dailyCount) counts.push(`${w.dailyCount} Daily`);
     if (w.weeklyCount) counts.push(`${w.weeklyCount} Weekly`);
@@ -143,7 +144,7 @@ function render(result, pasteText = '', preview = null) {
     const summary = counts.length ? ` · ${counts.join(' · ')}` : '';
     return `<li>Semaine du <strong>${esc(w.week_start)}</strong>${esc(summary)} · mis à jour le ${esc(when(w.updated_at))}</li>`;
   }).join('');
-  const history = (result.history || []).map(run =>
+  const history = (result.history || []).map((run: Row) =>
     `<li>${esc(when(run.started_at))} · ${run.mode === 'paste' ? 'Copier-coller' : run.mode === 'auto' ? 'Synchro automatique' : 'Synchro sources'} · ${esc(states[run.status] || run.status)} · ${run.summary.created ?? 0} ajout(s) · ${run.summary.updated ?? 0} mise(s) à jour${run.summary.merged ? ` · ${run.summary.merged} fusion(s)` : ''} · ${run.summary.weeklyWeeks ?? 0} semaine(s) solo${run.summary.errors?.length ? `<small> · ${esc(run.summary.errors.join(' · '))}</small>` : ''}</li>`
   ).join('');
 
@@ -179,12 +180,12 @@ function render(result, pasteText = '', preview = null) {
     <details class="discord-diagnostic"><summary>Historique récent</summary><ul class="members-help">${history || '<li>Aucune tentative enregistrée.</li>'}</ul></details>`;
 }
 
-export function installLmuSupervision(app, api) {
+export function installLmuSupervision(app: HTMLElement, api: Api) {
   let lastPaste = '';
-  let lastPreview = null;
+  let lastPreview: Row | null = null;
 
-  async function refresh(panel, action, button) {
-    if (action === 'later') { button.closest('details').open = false; return; }
+  async function refresh(panel: HTMLElement, action: string, button?: HTMLButtonElement) {
+    if (action === 'later') { button!.closest('details').open = false; return; }
     if (panel.dataset.busy) return;
     panel.dataset.busy = 'true';
     const status = panel.querySelector('[data-lmu-status]');
@@ -226,8 +227,8 @@ export function installLmuSupervision(app, api) {
         outcome = `Import terminé (${res.created ?? 0} ajout, ${res.updated ?? 0} mise à jour, ${res.merged ?? 0} fusion, ${res.weeklyWeeks ?? 0} semaine(s) solo).`;
       }
       if (action === 'resolve') {
-        await api(endpoint, 'PATCH', {key:button.dataset.key, revision:Number(button.dataset.revision), action:button.dataset.decision});
-        outcome = button.dataset.decision === 'apply' ? (button.dataset.key.startsWith('community:') ? 'Course fusionnée avec l’officielle.' : 'Valeurs officielles appliquées.') : 'Signalement clos.';
+        await api(endpoint, 'PATCH', {key:button!.dataset.key, revision:Number(button!.dataset.revision), action:button!.dataset.decision});
+        outcome = button!.dataset.decision === 'apply' ? (button!.dataset.key!.startsWith('community:') ? 'Course fusionnée avec l’officielle.' : 'Valeurs officielles appliquées.') : 'Signalement clos.';
       }
     } catch (error) {
       outcome = error.message;
@@ -245,17 +246,17 @@ export function installLmuSupervision(app, api) {
     }
   }
 
-  app.addEventListener('toggle', event => {
+  app.addEventListener('toggle', (event: any) => {
     const panel = event.target;
     if (panel.matches?.('[data-lmu-supervision]') && panel.open && !panel.dataset.loaded) refresh(panel, 'load');
   }, true);
 
-  app.addEventListener('click', event => {
+  app.addEventListener('click', (event: any) => {
     const button = event.target.closest('[data-lmu-control]');
     if (button) refresh(button.closest('[data-lmu-supervision]'), button.dataset.lmuControl, button);
   });
 
-  app.addEventListener('submit', async event => {
+  app.addEventListener('submit', async (event: any) => {
     const form = event.target;
     if (!form.matches?.('[data-lmu-config-form]')) return;
     event.preventDefault();

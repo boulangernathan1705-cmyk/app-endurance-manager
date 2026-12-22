@@ -402,12 +402,12 @@ test('the plugin and the pages reach the room only through their checks', async 
   const page = readFileSync(new URL('../mur-des-stands.html', import.meta.url), 'utf8');
   assert.match(page, /<main id="live-app"/);
   assert.doesNotMatch(page, /<script>|\son[a-z]+=/i, 'no inline script nor handler (CSP)');
-  assert.doesNotMatch(readFileSync(new URL('../front/live-page.mjs', import.meta.url), 'utf8'), /\son[a-z]+="/i);
+  assert.doesNotMatch(readFileSync(new URL('../front/live-page.ts', import.meta.url), 'utf8'), /\son[a-z]+="/i);
   // The new mur (PitData's organisation): full screen, five tabs, the same checks.
   const wall = readFileSync(new URL('../mur.html', import.meta.url), 'utf8');
   assert.match(wall, /<main id="pw-app"/);
   assert.doesNotMatch(wall, /<script>|\son[a-z]+=/i);
-  const wallCode = readFileSync(new URL('../front/pit-wall.mjs', import.meta.url), 'utf8');
+  const wallCode = readFileSync(new URL('../front/pit-wall.ts', import.meta.url), 'utf8');
   assert.doesNotMatch(wallCode, /\son[a-z]+="/i);
   for (const tab of ['board', 'chrono', 'car', 'tele', 'map']) assert.match(wallCode, new RegExp(`\\['${tab}', '`));
 });

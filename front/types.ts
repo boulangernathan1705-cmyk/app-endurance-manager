@@ -8,6 +8,8 @@ export type {Registration, Round, Crew, Sim, EventDetails, Streamer, CommunityBa
 
 // Une réponse du serveur ou un brouillon dont les champs restent libres.
 export type Row = Record<string, any>;
+// Appel au serveur : chemin, méthode (GET sans rien) et contenu envoyé.
+export type Api = (path: string, method?: string, body?: unknown) => Promise<any>;
 
 // Une communauté du pilote, ou celle de l'adresse ouverte.
 export interface Community {

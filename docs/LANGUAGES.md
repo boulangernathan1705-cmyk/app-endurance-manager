@@ -47,7 +47,7 @@ Par petits lots vers `dev`, sans changement visible, chaque lot pouvant être an
 2. Construction capable de lire TypeScript : fait (#1186). Données communes décrites dans `shared/types.ts` : course, départ, inscription, équipage. Messages du mur : `shared/live.ts`, qui les vérifie et en déduit les types.
 3. Mise en forme automatique et code envoyé aux pilotes compressé. Seulement quand Planning et Courses Solo sont en prod, sans autre PR ouverte.
 4. `shared/`, relais et serveur : fait.
-5. Pages du site et petits fichiers : modules communs faits, pages en cours. Ce que les pages reçoivent est décrit dans `front/types.ts`.
+5. Pages du site et petits fichiers : modules et pages faits ; restent les petits scripts `.js` (`app.js`, `crew-builder.js`, `help.js`, `sw.js`, `front/compat.js`, `front/game-context.js`). Ce que les pages reçoivent est décrit dans `front/types.ts`.
 6. Tests et scripts.
 7. Contrôle strict obligatoire, plus aucun fichier `.mjs` ou `.js` écrit à la main.
 
