@@ -1,5 +1,24 @@
 # Nouveautés d'Endurance Manager
 
+## v3.0.15 — 22 décembre 2026
+
+### ✨ Nouveautés
+
+- **Planning** : une page pour les organisateurs et les streamers, avec le mois entier. Prépare tes events et tes streams, puis publie-les quand tu veux, un par un ou par semaine. Tant qu'un event n'est pas publié, personne d'autre ne le voit.
+- **Courses Solo LMU** : les Daily, les courses de la semaine et les championnats de Le Mans Ultimate, avec leurs règles et le vrai écart entre deux départs. Chaque admin l'ouvre à sa communauté dans Administration, puis Modules.
+- **Inscription endurance en plusieurs catégories** : choisis tes catégories et tes voitures d'un coup. Tu es présent d'office, tu indiques seulement tes heures d'absence.
+
+### ✨ Améliorations
+
+- **Page d'une endurance** : une carte par pilote, avec sa photo et ses catégories. Ouvre un horaire pour voir les voitures voulues.
+- **« Inscrit dans LMU » ou « Inscrit dans iRacing »** remplace Ouvert et Fermé sur les équipages : le responsable le coche quand l'équipage est vraiment inscrit dans le jeu.
+- **Courses officielles** : elles portent le nom du jeu, « Championnat » ou « Special Event ».
+- **Mur des stands** : plus léger, il ne redessine que ce qui bouge.
+
+### 🐛 Corrections
+
+- **Accès** : quand Discord n'a pas pu confirmer un membre depuis une semaine, il ne voit plus rien de la communauté, y compris dans le calendrier commun et la cloche.
+
 ## v3.0.14 — 22 décembre 2026
 
 ### ✨ Améliorations

@@ -872,10 +872,9 @@ test('A community race kept separate, private, or in a missing category is never
   assert.match(blocked.details.blocked, /LMP3/);
 });
 
-test('Courses Solo exist on the dev site only (Nathan 2026-12-22)', () => {
+test('Courses Solo are open on dev and in production (Nathan 2026-12-22)', () => {
   assert.equal(lmuSoloAvailable({SITE_ENV:'development'} as any), true);
-  assert.equal(lmuSoloAvailable({SITE_ENV:'production'} as any), false);
-  assert.equal(lmuSoloAvailable({} as any), false);
+  assert.equal(lmuSoloAvailable({SITE_ENV:'production'} as any), true);
 });
 
 test('A report no longer true (race made private or started) cannot be merged', async () => {
