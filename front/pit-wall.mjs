@@ -13,7 +13,13 @@ const embed = app.closest('.sh-wall');
 const shown = () => document.visibilityState !== 'hidden' && !app.closest('[hidden]');
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const known = value => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value));
-const fr = (value, digits = 1) => known(value) ? Number(value).toLocaleString('fr-FR', {minimumFractionDigits:digits, maximumFractionDigits:digits}) : '—';
+// One formatter per number of decimals: making one is slow, and a redraw writes hundreds of numbers.
+const formats = new Map();
+function format(digits) {
+  if (!formats.has(digits)) formats.set(digits, new Intl.NumberFormat('fr-FR', {minimumFractionDigits:digits, maximumFractionDigits:digits}));
+  return formats.get(digits);
+}
+const fr = (value, digits = 1) => known(value) ? format(digits).format(Number(value)) : '—';
 const lapTime = seconds => known(seconds) && seconds > 0 ? `${Math.floor(seconds / 60)}:${(seconds % 60).toFixed(3).padStart(6, '0').replace('.', ',')}` : '—';
 const clock = value => { if (!known(value)) return '—'; const s = Math.max(0, Math.round(value)); return `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
 const signed = (value, digits = 1) => known(value) ? `${value > 0 ? '+' : value < 0 ? '−' : '±'}${fr(Math.abs(value), digits)}` : '—';
@@ -74,7 +80,7 @@ async function connect() {
     if (message.type === 'fast') {
       const feed = view.feeds.get(key);
       if (feed && Array.isArray(message.pos) && known(message.et)) moveCars(feed, message.et, message.pos);
-      if (feed && feed.key === view.key && (view.tab === 'car' || view.tab === 'tele')) render();
+      if (feed && feed.key === view.key) renderQuick(feed);
       return;
     }
     pick();
@@ -166,11 +172,15 @@ const feedColor = feed => feed.pilot?.color || nameColor(feedName(feed));
 const model = car => String(car.vehicle || '').replace(/\s*#\s*\d+\b/, '').trim() || car.vehicle;
 const meOf = feed => feed.snap.field.find(car => car.id === feed.snap.me.id);
 const ourPace = feed => feed.ours.avg5 || feed.cars[feed.snap.me.id]?.avg5 || meOf(feed)?.best || meOf(feed)?.last || null;
-// The standings: by place in a race, by best lap otherwise.
+// The standings: by place in a race, by best lap otherwise. Sorted once per message (each one makes a new feed).
+const orders = new WeakMap();
 function order(feed) {
-  const field = [...feed.snap.field];
-  return isRace(feed.snap.session) ? field.sort((a, b) => (a.place || 999) - (b.place || 999))
-    : field.sort((a, b) => (a.best > 0 ? a.best : 1e9) - (b.best > 0 ? b.best : 1e9));
+  if (!orders.has(feed)) {
+    const field = [...feed.snap.field];
+    orders.set(feed, isRace(feed.snap.session) ? field.sort((a, b) => (a.place || 999) - (b.place || 999))
+      : field.sort((a, b) => (a.best > 0 ? a.best : 1e9) - (b.best > 0 ? b.best : 1e9)));
+  }
+  return orders.get(feed);
 }
 // The place shown everywhere: the race's order in a race, the best laps' otherwise (the game's own differs in practice).
 const placeOf = (feed, car) => (isRace(feed.snap.session) && car.place) || order(feed).indexOf(car) + 1;
@@ -202,6 +212,7 @@ const box = (label, value, sub = '', cls = '') => `<div class="pw-box${cls ? ` $
 const chip = (text, cls = '') => `<span class="pw-chip${cls ? ` ${cls}` : ''}">${text}</span>`;
 const lastFrame = feed => { const list = teles.get(feed.key) || [], last = list.at(-1); return last && performance.now() / 1000 - last.t < 3 ? last : null; };
 const gearText = gear => gear === 0 ? 'N' : gear < 0 ? 'R' : gear;
+const speedo = (now, cls = '') => `<div class="${cls}pw-speedo"><b class="pw-gear">${now ? gearText(now.gear) : '–'}</b><div><b class="pw-speed">${now ? fr(now.v, 0) : '—'}</b><span>km/h</span></div></div>`;
 
 function header(feed) {
   const link = !view.connected ? `<span class="pw-pill late"><i></i>Reconnexion…</span>`
@@ -423,7 +434,7 @@ function car(feed) {
     setting('Carto moteur', control.map, 'yellow'), setting('Migration', control.mig, 'yellow'), setting('Barre AV', control.arbF, 'grey'), setting('Barre AR', control.arbR, 'grey')].join('');
   const cockpit = card('🎛️ Poste de pilotage', `<div class="pw-cockpit">
       <div class="pw-gauges">${gauge('💧', 'Eau', me.water, 130)}${gauge('🛢️', 'Huile', me.oil, 150)}</div>
-      <div class="pw-speedo"><b class="pw-gear">${now ? gearText(now.gear) : '–'}</b><div><b class="pw-speed">${now ? fr(now.v, 0) : '—'}</b><span>km/h</span></div></div>
+      ${speedo(now)}
       <div class="pw-pitstate">${box('Stands', me.pit === 2 ? 'GARAGE' : me.pit ? 'PIT LANE' : 'PISTE', '', me.pit ? 'warn' : 'good')}${box('Météo', known(snap.rain) ? `${fr(snap.rain * 100, 0)}% pluie` : '—', known(snap.trackTemp) ? `piste ${fr(snap.trackTemp, 0)}°C · air ${fr(snap.air, 0)}°C` : '')}</div>
     </div>${settings ? `<div class="pw-settings">${settings}</div>` : ''}`);
   const damage = known(me.damage) ? me.damage : null;
@@ -503,17 +514,20 @@ function car(feed) {
 const CURVES = [['pedals', [['Accélérateur', 'green'], ['Frein', 'red']], now => now ? `Accél. <b class="pw-green">${fr(now.throttle, 0)}%</b> Frein <b class="pw-red">${fr(now.brake, 0)}%</b>` : ''],
   ['v', [['Vitesse (km/h)', 'cyan'], ['Rapport', 'purple']], now => now ? `Vitesse <b class="pw-cyan">${fr(now.v, 0)} km/h</b> Rapport <b class="pw-purple">${gearText(now.gear)}</b>` : ''],
   ['steer', [['Volant (%)', 'yellow']], now => now ? `Volant <b class="pw-yellow">${signed(now.steer, 0)}%</b>` : '']];
-function tele(feed) {
-  const list = teles.get(feed.key) || [], now = lastFrame(feed);
+function teleLive(now) {
   const pedal = (label, value, cls) => `<div class="pw-pedal ${cls}"><i style="--level:${known(value) ? Math.max(0, Math.min(100, value)) : 0}%"></i><b>${known(value) ? `${fr(value, 0)}%` : '—'}</b><span>${label}</span></div>`;
   const steer = known(now?.steer) ? Math.max(-100, Math.min(100, now.steer)) : 0;
-  const live = card('🕹️ Pédales et volant', `<div class="pw-tele-live">
+  return `<div class="pw-tele-live">
       <div class="pw-panel pw-pedals">${pedal('Frein', now?.brake, 'brake')}${pedal('Accél.', now?.throttle, 'gas')}</div>
       <div class="pw-panel pw-wheelbar"><span>Direction (volant) <b>${now ? `${signed(now.steer, 0)}%` : '—'}</b></span><div class="pw-steer"><i style="left:${50 + steer / 2}%"></i></div></div>
-      <div class="pw-panel pw-speedo small"><b class="pw-gear">${now ? gearText(now.gear) : '–'}</b><div><b class="pw-speed">${now ? fr(now.v, 0) : '—'}</b><span>km/h</span></div></div>
-    </div>`);
+      ${speedo(now, 'pw-panel small ')}
+    </div>`;
+}
+const curveNow = (id, values, now) => `<span class="pw-curve-now" data-now="${id}">${values(now)}</span>`;
+function tele(feed) {
+  const list = teles.get(feed.key) || [], now = lastFrame(feed), live = card('🕹️ Pédales et volant', teleLive(now));
   const status = `<div class="pw-acq pw-card"><span class="pw-pill ${now ? 'on' : 'off'}"><i></i>${now ? 'Acquisition en direct' : 'En attente des données'}</span><small>Fenêtre glissante : 60 secondes</small></div>`;
-  const curves = list.length ? CURVES.map(([id, legend, values]) => `<div class="pw-card pw-curve"><div class="pw-card-head">${legend.map(([label, tone]) => chip(label.toUpperCase(), `line ${tone}`)).join('')}<span class="pw-curve-now">${values(now)}</span></div><canvas data-curve="${id}" height="150"></canvas></div>`).join('')
+  const curves = list.length ? CURVES.map(([id, legend, values]) => `<div class="pw-card pw-curve"><div class="pw-card-head">${legend.map(([label, tone]) => chip(label.toUpperCase(), `line ${tone}`)).join('')}${curveNow(id, values, now)}</div><canvas data-curve="${id}" height="150"></canvas></div>`).join('')
     : '<p class="pw-note">Les courbes arrivent quand le pilote roule avec le plugin 2.0 et que cette page est ouverte.</p>';
   return `${live}${status}${curves}${card('📊 Nos tours', lapGraphs(feed))}`;
 }
@@ -722,6 +736,22 @@ function render() {
   if (scroll) window.scrollTo(0, scroll);
   if (view.tab === 'tele') drawCurves(feed);
   if (view.tab === 'map') fitMap();
+}
+
+// Between two complete messages (nine times a second), only what those quick messages move is redrawn: the speed and the
+// gear, the pedals, the wheel and the curves. The rest of the tab stays as it is until the next complete message.
+function renderQuick(feed) {
+  if (!view.started || (view.tab !== 'car' && view.tab !== 'tele')) return;
+  const now = lastFrame(feed), panel = app.querySelector('.pw-panel-wrap');
+  const parts = view.tab === 'car' ? [['.pw-speedo', speedo(now)]]
+    : [['.pw-tele-live', teleLive(now)], ...CURVES.map(([id, , values]) => [`[data-now="${id}"]`, curveNow(id, values, now)])];
+  const places = parts.map(([selector]) => panel?.querySelector(selector));
+  // The first frames, or none for 3 s: the tab itself changes.
+  if (!now || !previousSections || places.includes(null) || places.includes(undefined)) { render(); return; }
+  parts.forEach(([, html], index) => { places[index].outerHTML = html; });
+  // The page no longer matches the last complete drawing: the next one replaces the tab.
+  previousSections.at(-1).html = null;
+  if (view.tab === 'tele') drawCurves(feed);
 }
 
 // The map fills what is left of the window under the header and tabs, never more: no scrolling to see the track.
