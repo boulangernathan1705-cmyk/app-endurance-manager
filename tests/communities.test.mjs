@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync, readdirSync} from 'node:fs';
-import worker from '../server/worker.mjs';
+import worker from '../server/worker.ts';
 import {syncIracingEvents, importNextCommunity} from '../server/iracing-import.ts';
 import {SEASON} from './fixtures/iracing-season.mjs';
 import {SEASON_S4} from './fixtures/iracing-s4-import.mjs';

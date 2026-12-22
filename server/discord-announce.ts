@@ -37,7 +37,7 @@ const contentHash = async (payload: Row) => PREFIX + await digest({...payload, e
 // The channel chosen for the announcement, or '' (layout.announce).
 export const announceChannel = (settings: Row) => settings?.enabled === 0 ? '' : String(parseLayout(settings?.layout)?.announce || '');
 // The community's stream, linked in the intro of the announcement, or '' (layout.stream).
-export const announceStream = (settings: Row) => String(parseLayout(settings?.layout)?.stream || '');
+export const announceStream = (settings: Row | null) => String(parseLayout(settings?.layout)?.stream || '');
 
 const SOLO_SQL = (env: Env, community: Community) => `(community_id=? OR community_id='official') AND format='solo' AND ${iracingSoloSql(env, community)}
   ${grindfestEnabled(community, isDevelopment(env)) ? '' : "AND COALESCE(json_extract(details,'$.type'),'') NOT IN ('Gridfest','Grindfest')"}`;

@@ -53,7 +53,7 @@ Ne pas inventer de comportement à partir de ce résumé : pour les détails d'u
 ## Consolidation produit et calendrier — décembre 2026
 
 - **15–17/12/2026 · Calendrier unifié, cartes responsives, streams et multi-communauté** — *Statut : En production (`v3.0.10`–`v3.0.12`, PR #1104 à #1127) ; ajustements d’isolation streams et visuels PC en cours de publication (`v3.0.13`, PR #1128, #1130).*
-  - Modules : `front/app/week-view.mjs`, `front/app/season-calendar.mjs`, `front/endurance-card.mjs`, `front/calendar-streams.mjs`, `styles/pilot-calendar.css`, `server/event-list.ts`, `server/worker.mjs`.
+  - Modules : `front/app/week-view.mjs`, `front/app/season-calendar.mjs`, `front/endurance-card.mjs`, `front/calendar-streams.mjs`, `styles/pilot-calendar.css`, `server/event-list.ts`, `server/worker.ts`.
   - Décisions : pas de limite artificielle de places ; compteurs réels d’inscrits et d’équipages distincts du statut personnel (« Tu es sans équipage » jamais contradictoire) ; toutes les catégories visibles sans `+N` ; badges LMU compacts (`P2 WEC` / `P2 ELMS`, visuels seuls pour Hypercar/LMP3/GT3/GTE) ; pictogrammes météo explicites ; streams liés intégrés dans leur endurance avec horaires stream/course distincts et isolation inter-communautés ; séparation des courses officielles solo iRacing et des Events communautaires ; conservation 90 jours des événements/avis avec cœurs sur commentaires (`v3.0.5`) ; événements terminés non repliés automatiquement.
   - Direction : après finalisation des derniers réglages en cours, **stabiliser et geler le calendrier** hors anomalies avérées. Voir [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
 
@@ -66,7 +66,7 @@ Ne pas inventer de comportement à partir de ce résumé : pour les détails d'u
   - Décision : préserver l’alternance visuelle des fonds entre pilotes, la cohérence graphique entre simulateurs et les logos Discord centrés. Ne pas réintroduire automatiquement les couleurs de rôles Discord dans les classements.
 
 - **17/12/2026 · Accès testeurs DEV / DEV2 sans droits d’administration** — *Statut : En production (`v3.0.11`, PR #1120).*
-  - Modules : `server/access.ts`, `server/worker.mjs`, `docs/DISCORD_ROLES.md`.
+  - Modules : `server/access.ts`, `server/worker.ts`, `docs/DISCORD_ROLES.md`.
   - Décision : séparation du secret `DEV_TESTER_DISCORD_IDS` de `DEV_ALLOWED_DISCORD_IDS` sur `endurance-manager-dev`. Les testeurs disposent des permissions fonctionnelles sur `dev` et `dev2` sans aucun droit administrateur ni élévation en production.
 
 - **17/12/2026 · Fiabilisation rappels 24 h / vocaux Discord et cliquet anti-régression CSS** — *Statut : En production (`v3.0.11`, PR #1121).*
@@ -95,7 +95,7 @@ Ne pas inventer de comportement à partir de ce résumé : pour les détails d'u
 
 - **18/12/2026 · Synchronisation manuelle LMU et module « Courses Solo LMU » (validation Nathan)** — *Statut : En test sur `dev` (remplace la piste d’étude du 17/12/2026).*
   - Audit RaceControl v1.5 : site dynamique derrière mur de connexion et position officielle Studio 397 (4 nov. et 3 déc. 2026) interdisant les outils authentifiés / appels automatisés non publics → **aucun appel vers `racecontrol.gg` ni aucun compte joueur**.
-  - Modules : `migrations/0124_lmu_sync.sql`, `server/lmu-parsers.ts`, `server/lmu-sync.ts`, `server/api-platform.ts`, `server/api-community.mjs`, `server/worker.mjs`, `front/admin/lmu-supervision.mjs`, `front/members-page.mjs`, `front/tab-bar.mjs`, `front/app/lmu-weekly-solo.mjs`, `styles/pages/lmu-weekly-solo.css`, `styles/tokens.css`.
+  - Modules : `migrations/0124_lmu_sync.sql`, `server/lmu-parsers.ts`, `server/lmu-sync.ts`, `server/api-platform.ts`, `server/api-community.ts`, `server/worker.ts`, `front/admin/lmu-supervision.mjs`, `front/members-page.mjs`, `front/tab-bar.mjs`, `front/app/lmu-weekly-solo.mjs`, `styles/pages/lmu-weekly-solo.css`, `styles/tokens.css`.
   - Décision : déclenchement manuel par gestionnaire de plateforme (**Administration → Plateforme → Synchronisation LMU**, aucun Cron) depuis 3 sources officielles autorisées (`lemansultimate.com`, URL permanente du forum `community.lemansultimate.com` avec détection automatique de la dernière saison, salon Discord officiel suivi + secours copier-coller). Seules les **endurances équipe (Special Events Team)** et le **Championnat Équipe (`TEAM CHAMPIONSHIP`)** entrent dans le calendrier Endurance (`community_id='official'`, `created_by='system:lmu'`).
   - V2 validée par Nathan : **Courses Solo LMU** devient un **module activable par chaque admin de communauté** (`Administration → Modules`, désactivé par défaut, accessible en Vision pilote dès qu’une communauté l’active) avec onglet dédié PC + barre mobile et **sans encart dans le calendrier** ; 2 onglets (**Courses de la semaine** / **Championnats · saison complète** incluant les 8 manches Solo et le Championnat Équipe lié aux fiches Endurance), cartes avec circuit en fond façon Endurance, couleurs **Bronze / Argent / Or / Platine**, 100 % en français (horaires Europe/Paris) et fiches détaillées en lecture seule au clic. Voir [LMU_SYNC.md](LMU_SYNC.md).
 

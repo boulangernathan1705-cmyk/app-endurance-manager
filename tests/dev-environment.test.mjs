@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import workerWithMigrations from '../server/worker-with-migrations.mjs';
+import workerWithMigrations from '../server/worker-with-migrations.ts';
 
 const read = path => JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'));
 const page = () => new Response('<html><body><main>ok</main></body></html>', {headers:{'Content-Type':'text/html; charset=utf-8'}});

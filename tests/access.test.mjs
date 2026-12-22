@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync, readdirSync} from 'node:fs';
 import {communityAccess, refreshMemberships, discoverMemberships, refreshCommunityMembers, refreshPrivateDisplayIdentity, forgetGuild, PERMISSIONS, ALL_PERMISSIONS, DEFAULT_EVERYONE} from '../server/access.ts';
-import worker from '../server/worker.mjs';
+import worker from '../server/worker.ts';
 import {appearanceOf} from '../server/community.ts';
 import {GUILD, ORGA_ROLE, SAFE_ROLE, DEV_COMMUNITY, linkTestServer} from './fixtures/discord-server.mjs';
 
@@ -356,7 +356,7 @@ test('private DEV tester session can use both sites but administrative APIs deny
   DB.db.prepare("INSERT INTO communities(id,slug,name,short_name,created_at) VALUES('second-test','dev2','Dev 2','Dev2',0)").run();
   const raw='a'.repeat(64), {hash}=await import('../server/core.ts');
   DB.db.prepare('INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,?)').run(await hash(raw),PILOT,4102444800);
-  const deployed=(await import('../server/worker-with-migrations.mjs')).default;
+  const deployed=(await import('../server/worker-with-migrations.ts')).default;
   const call=(host,path,method='GET',body)=>deployed.fetch(new Request(host+path,{method,headers:{Cookie:`__Secure-em_dev_session=${raw}`,'CF-Connecting-IP':'test-ip',...(method==='GET'?{}:{Origin:host,'Content-Type':'application/json'})},body:body?JSON.stringify(body):undefined}),env,{});
   for(const host of [root,second]) {
     const response=await call(host,'/api/session');

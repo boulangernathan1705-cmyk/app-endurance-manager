@@ -45,7 +45,7 @@ Par petits lots vers `dev`, sans changement visible, chaque lot pouvant être an
 1. Vérification automatique à chaque PR (#1185) : fait.
 2. Construction capable de lire TypeScript : fait (#1186). Données communes décrites dans `shared/types.ts` : course, départ, inscription, équipage. Messages du mur : `shared/live.ts`, qui les vérifie et en déduit les types.
 3. Mise en forme automatique et code envoyé aux pilotes compressé. Seulement quand Planning et Courses Solo sont en prod, sans autre PR ouverte.
-4. `shared/` : fait. Relais et serveur : en cours.
+4. `shared/`, relais et serveur : fait.
 5. Pages du site et petits fichiers.
 6. Tests et scripts.
 7. Contrôle strict obligatoire, plus aucun fichier `.mjs` ou `.js` écrit à la main.

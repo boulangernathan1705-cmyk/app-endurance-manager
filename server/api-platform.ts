@@ -1,4 +1,4 @@
-// The platform managers' actions: showcase, official community, communities (called by server/worker.mjs).
+// The platform managers' actions: showcase, official community, communities (called by server/worker.ts).
 import type {ApiCall, Form} from './types.ts';
 import {fail, now, baseDomain, json, body, text, rateLimit} from './core.ts';
 import {closeCommunityRequest} from './community-requests.ts';
@@ -7,7 +7,7 @@ import {isDevelopment} from './dev-environment.ts';
 import {discordGuild} from './access.ts';
 import {resetShowcase, makeOfficial} from './demo.ts';
 import {setupOfficialServer} from './official-discord.ts';
-import {botInvite} from './api-community.mjs';
+import {botInvite} from './api-community.ts';
 import {syncIracingEvents} from './iracing-import.ts';
 import {iracingSupervision, resolveIracingConflict} from './iracing-supervision.ts';
 import {lmuSupervision, saveLmuConfig, syncLmuEvents, importPastedLmu, resolveLmuConflict} from './lmu-sync.ts';

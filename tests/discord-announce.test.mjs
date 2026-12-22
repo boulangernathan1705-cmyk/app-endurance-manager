@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync,readdirSync} from 'node:fs';
-import worker from '../server/worker.mjs';
+import worker from '../server/worker.ts';
 import {announceCommunity,announceItems,parisDayStart} from '../server/discord-announce.ts';
 
 import {layoutInput} from '../server/discord-layout.ts';

@@ -5,7 +5,7 @@ import {LEGACY_CAR_ALIASES, NAME_IN_COMMUNITY, owned, personal, registrationSele
 import {appearanceOf, communityFromRow, soloRacesEnabled} from './community.ts';
 import {membershipsPermissions} from './access.ts';
 import {OFFICIAL, canManageRegistration, isRegistrationManager} from './api-shared.ts';
-import {canManageCrew, categoryCrewManaged} from './api-crews.mjs';
+import {canManageCrew, categoryCrewManaged} from './api-crews.ts';
 import {isDevelopment} from './dev-environment.ts';
 import {iracingSoloSql} from './iracing-visibility.ts';
 import {streamCrews} from './stream-crew.ts';
@@ -166,7 +166,7 @@ export async function listEvents(env: Env, actor: Actor, game='', scope='', comm
       category:crew.category,
       car:crew.car,
       locked:Boolean(crew.locked),
-      selfJoinAllowed: !categoryCrewManaged(eventsById.get(crew.event_id),communitySettings.get(crew.community_id),at) || (crew.community_id===community.id ? canManageCrew(crew,actor) : perms.has(crew.community_id) && canManageCrew(crew,{...actor,permissions:perms.get(crew.community_id)})),
+      selfJoinAllowed: !categoryCrewManaged(eventsById.get(crew.event_id)!,communitySettings.get(crew.community_id)!,at) || (crew.community_id===community.id ? canManageCrew(crew,actor) : perms.has(crew.community_id) && canManageCrew(crew,{...actor,permissions:perms.get(crew.community_id)})),
       version:crew.version,
       registrationIds:membersByCrew.get(crew.id) || [],
       canManage:crew.community_id===community.id ? canManageCrew(crew,actor) : perms.has(crew.community_id) && canManageCrew(crew,{...actor, permissions:perms.get(crew.community_id)}),

@@ -902,7 +902,7 @@ async function takeDown(env: Env, community: Community, row: Row, budget: Budget
     await discord(env,'DELETE',`/channels/${row.channel_id}`,null,budget).catch(ignoreGone);
   Object.assign(row, {channel_id:null, category_id:null, message_id:null, content_hash:''});
 }
-async function syncLocked(env: Env,timestamp: number,community: Community,settings: Row, test = false, budget: Budget = {left:12}, priority: string | null = null) {
+async function syncLocked(env: Env,timestamp: number,community: Community,settings: Row, test = false, budget: Budget = {left:12}, priority: string | null = null): Promise<Row> {
   // The races changed on the site since the last pass (queueWeeklySync): all of them go first, two per pass.
   const startedAt = Date.now();
   const changed = new Set(((await env.DB.prepare('SELECT event_id FROM discord_pending_races WHERE community_id=? AND queued_at<=?')
@@ -1057,14 +1057,14 @@ async function syncLocked(env: Env,timestamp: number,community: Community,settin
     .bind(community.id,startedAt,...waiting).run();
   return {ok:true, ...(settings.enabled === 0 && !test ? {disabled:true} : {}), ...(more ? {more:true} : {})};
 }
-export async function syncBotRecaps(env: Env,timestamp: number,community: Community, test = false, priority: string | null = null) {
+export async function syncBotRecaps(env: Env,timestamp: number,community: Community, test = false, priority: string | null = null): Promise<Row> {
   const token = crypto.randomUUID(), now = Date.now();
   await env.DB.prepare('UPDATE community_recap_settings SET dirty=1 WHERE community_id=?').bind(community.id).run();
   const lock = await env.DB.prepare("UPDATE community_recap_settings SET lock_token=?,lock_until=? WHERE community_id=? AND lock_until<?")
     .bind(token,now+180000,community.id,now).run();
   if (!lock.meta.changes) return {ok:true,queued:true};
   try {
-    let result;
+    let result: Row = {ok:true};
     const budget: Budget = {left:16};
     for (let attempt=0;attempt<2;attempt++) {
       await env.DB.prepare('UPDATE community_recap_settings SET dirty=0 WHERE community_id=? AND lock_token=?').bind(community.id,token).run();

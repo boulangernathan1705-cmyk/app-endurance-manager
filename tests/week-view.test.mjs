@@ -183,7 +183,7 @@ test('multi-community calendar: official solo races stay distinct from community
   assert.match(read('front/community-filters.mjs'), /calendarStreams:departure\.calendarStreams\.filter\(keep\)/);
   assert.match(state, /\(use\|\|chosenCommunities\.length\)&&!isCommunitySolo\(event\)\?raceFilterView/);
   assert.match(read('styles/pilot-calendar.css'), /\.week-plan-row \{display:inline-flex;justify-content:flex-start;align-items:center;/);
-  assert.match(read('server/planning.mjs'), /sim === 'stream' && row\.created_by !== userId/);
+  assert.match(read('server/planning.ts'), /sim === 'stream' && row\.created_by !== userId/);
   assert.match(eventView, /class="linked-streams-bar"/);
   assert.match(read('styles/application.css'), /border: 1px solid var\(--category-color, var\(--em-border\)\);/);
 });

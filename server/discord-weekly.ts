@@ -20,7 +20,7 @@ export async function syncWeeklyDiscord(env: Env,timestamp=Date.now(),community:
 
 // pending: only a community with work left from its last pass (a new setting takes several), never one in error.
 // then: what follows the pass for that community (its crews' voices).
-export async function syncDueRecaps(env: Env,limit=3,timestamp=Date.now(),{pending=false,then=null,weekTurn=false}: {pending?: boolean;then?: ((community: Community)=>Promise<unknown>)|null;weekTurn?: boolean}={}) {
+export async function syncDueRecaps(env: Env,limit=3,timestamp=Date.now(),{pending=false,then=null,weekTurn=false}: {pending?: boolean;then?: ((community: Community)=>Promise<unknown>|null)|null;weekTurn?: boolean}={}) {
   if (!env?.DB || limit < 1) return 0;
   // Pending: a change on the site (dirty), an old calendar format, or a community not looked at since the week turned
   // (Monday 7h30, Paris): its calendar, week messages and finished race threads change with the time alone, not with a

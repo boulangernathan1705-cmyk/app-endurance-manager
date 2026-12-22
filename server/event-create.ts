@@ -1,4 +1,4 @@
-// Creating an event, at once (POST /api/events) or when the planning publishes it (server/planning.mjs): same checks,
+// Creating an event, at once (POST /api/events) or when the planning publishes it (server/planning.ts): same checks,
 // same row.
 import type {Community, Env, Form, Row} from './types.ts';
 import {administrators, fail, now, validateEvent} from './core.ts';

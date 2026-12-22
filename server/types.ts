@@ -77,6 +77,11 @@ export interface Env {
   TEST_BANNER?: string;
 }
 
+// Ce que Cloudflare donne en plus de la demande : un travail à finir après la réponse.
+export interface Waiter {
+  waitUntil(work: Promise<unknown> | null | undefined): void;
+}
+
 // Une communauté, lue en base (server/community.ts).
 export interface Community {
   id: string;
@@ -92,12 +97,12 @@ export interface Community {
 
 // Le joueur qui fait la demande, avec ses droits dans la communauté (server/access.ts).
 export interface Actor {
-  user: {id: string; name: string; communityIntroSeen?: boolean; homeCommunityId?: string} | null;
+  user: {id: string; name: string; role?: string; communityIntroSeen?: boolean; homeCommunityId?: string} | null;
   permissions?: Set<string>;
   manager?: boolean;
 }
 
-// Une demande à l'API, telle que server/worker.mjs la confie à chaque module.
+// Une demande à l'API, telle que server/worker.ts la confie à chaque module.
 export interface ApiCall {
   path: string;
   method: string;

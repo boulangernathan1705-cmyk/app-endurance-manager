@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {discordMutationTarget,flushDiscord,queueWeeklySync} from '../server/worker-with-migrations.mjs';
+import {discordMutationTarget,flushDiscord,queueWeeklySync} from '../server/worker-with-migrations.ts';
 const event='11111111-1111-4111-8111-111111111111',registration='22222222-2222-4222-8222-222222222222';
 test('official entry from another community syncs that community without consuming the body',async()=>{
  const request=new Request(`https://tdz.example/api/races/${event}/departures/${registration}/registrations`,{method:'POST',body:JSON.stringify({communityId:'fmt'})});

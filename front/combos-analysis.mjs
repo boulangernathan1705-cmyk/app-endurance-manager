@@ -1,4 +1,4 @@
-// « Mon analyse » (server/combos.mjs, analysisList and analysisSession): one session wheel by wheel, and its best lap on
+// « Mon analyse » (server/combos.ts, analysisList and analysisSession): one session wheel by wheel, and its best lap on
 // the map and along the lap, against a teammate's. Raw measures only, no advice. The page keeps the state; these
 // functions draw it and follow the pointer.
 

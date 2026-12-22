@@ -1,4 +1,4 @@
-// Helpers the API files share: finding a race or a start, the acting community, a permission (server/worker.mjs, server/api-crews.mjs).
+// Helpers the API files share: finding a race or a start, the acting community, a permission (server/worker.ts, server/api-crews.ts).
 import type {Actor, Community, Env, Row} from './types.ts';
 import {grindfestEnabled, isGrindfest} from '../shared/grindfest.ts';
 import {fail, personal} from './core.ts';

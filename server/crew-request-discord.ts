@@ -95,7 +95,7 @@ export async function decideCrewRequestCard(env: Env, community: Community, row:
 }
 
 // A card no longer needed (request cancelled or replaced): deleted. A message already gone is fine.
-export async function deleteCrewRequestCard(env: Env, row: Row) {
+export async function deleteCrewRequestCard(env: Env, row: Row | null) {
   try {
     if (isDevelopment(env) || !env.DISCORD_BOT_TOKEN || !row?.discord_message_id) return;
     await discordRequest(env, 'DELETE', `/channels/${row.discord_channel_id}/messages/${row.discord_message_id}`, null, {left:1}).catch(error => { if (error?.status !== 404) throw error; });

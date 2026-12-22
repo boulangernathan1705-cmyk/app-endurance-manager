@@ -1,5 +1,5 @@
 // Fiches combo (module "combos"): what the SimHub plugin sends for one session, checked before it is kept, and
-// how a lap is sorted into a track condition. Shared by the server (server/combos.mjs) and the pages.
+// how a lap is sorted into a track condition. Shared by the server (server/combos.ts) and the pages.
 
 // Track condition of a lap, from the game's rain (0 to 1) and how wet the racing line is (0 to 1): the higher of
 // the two. To be adjusted once the team has compared with what it saw on track.

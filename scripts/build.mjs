@@ -272,7 +272,7 @@ for (const file of ['index.html', 'members.html', 'diagnostics.html', 'help.html
   'lmu/index.html', 'iracing/index.html', 'events/index.html', 'privacy.html', 'legal.html', 'about.html', 'circuit-credits.html', 'changelog.html']) await addModulePreloads(file);
 
 if (!workers) {
-  await copyFile(root + 'server/worker.mjs', new URL('_worker.js', out));
+  await copyFile(root + 'server/worker.ts', new URL('_worker.js', out));
   await writeFile(new URL('_routes.json', out), JSON.stringify({version: 1, include: ['/api/*','/telemetry/*'], exclude: []}, null, 2) + '\n');
 }
 

@@ -5,6 +5,7 @@
 //
 // Private to the communities where a platform manager turned the module on, and there to the Discord roles given
 // the « combos » permission (server/access.ts). The plugin's key is checked against those rights at every call.
+import type {Actor, Community, Env, Form, Row} from './types.ts';
 import {fail, json, now, id, token, hash, rateLimit, body, siteOrigin, administrators} from './core.ts';
 import {publishPitCatalogue} from './pit-catalogue.ts';
 import {communityAccess, requirePermission} from './access.ts';
@@ -16,7 +17,7 @@ import {openLive} from './live.ts';
 import {signPass, relaySocketUrl, RELAY_ORIGIN} from '../shared/relay-pass.ts';
 import {cleanSession, CONDITIONS, CONDITION_SQL, CLEAN_RATIO, STINT_MIN, WHEELS, SETUP_MAX, NIGHT_BELOW, linkCode} from '../shared/combos.ts';
 
-export const combosEnabled = community => community?.modules?.combos === true;
+export const combosEnabled = (community: Community) => community?.modules?.combos === true;
 
 const BODY_LIMIT = 2_000_000;
 const EXPORT_PAGE = 10;
@@ -24,20 +25,20 @@ const NOTE_MAX = 1000;
 const NAME_MAX = 80;
 const FOREVER = 8_000_000_000_000;
 const COLOR = /^#[0-9a-f]{6}$/;
-const all = async (env, sql, ...params) => (await env.DB.prepare(sql).bind(...params).all()).results || [];
-const round = (value, digits = 3) => value === null || value === undefined ? null : Math.round(value * 10 ** digits) / 10 ** digits;
-const label = (value, size) => String(value ?? '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, size);
-const parsed = value => { try { return value ? JSON.parse(value) : null; } catch { return null; } };
-const notFound = () => fail(404, 'Introuvable.');
+const all = async (env: Env, sql: string, ...params: any[]) => (await env.DB.prepare(sql).bind(...params).all()).results || [];
+const round = (value: any, digits = 3) => value === null || value === undefined ? null : Math.round(value * 10 ** digits) / 10 ** digits;
+const label = (value: unknown, size: number) => String(value ?? '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, size);
+const parsed = (value: any) => { try { return value ? JSON.parse(value) : null; } catch { return null; } };
+const notFound: () => never = () => fail(404, 'Introuvable.');
 
-function comboOf(url) {
+function comboOf(url: URL) {
   const track = label(url.searchParams.get('track'), 120), car = label(url.searchParams.get('car'), 120);
   if (!track || !car) fail(400, 'Circuit et voiture requis.');
   return {track, car};
 }
 
 // The plugin sends a whole session at once (up to 600 laps): more than the forms' limit.
-async function largeBody(request) {
+async function largeBody(request: Request) {
   const reader = request.body?.getReader();
   if (!reader) fail(400, 'Séance manquante.');
   let size = 0; const chunks = [];
@@ -67,7 +68,7 @@ const BUMP = `INSERT INTO combo_revisions(community_id,track,car,rev) VALUES(?,?
   ON CONFLICT(community_id,track,car) DO UPDATE SET rev=rev+1`;
 
 // One session → kept once (the same session sent twice is ignored), with its laps and stops in one batch.
-export async function saveSession(env, link, input) {
+export async function saveSession(env: Env, link: any, input: Form) {
   let session;
   try { session = cleanSession(input); } catch (error) { fail(400, error.message); }
   const result = {track:session.track, car:session.car, laps:session.laps.length, stops:session.stops.length};
@@ -109,39 +110,41 @@ export async function saveSession(env, link, input) {
 
 // ---------- Periods: races being prepared and game versions ----------
 
-async function periods(env, community) {
+type Combo = {track: string; car: string};
+type Periods = {events: Row[]; versions: Row[]};
+async function periods(env: Env, community: Community): Promise<Periods> {
   const rows = await all(env, 'SELECT * FROM combo_periods WHERE community_id=? ORDER BY starts_at, created_at', community.id);
-  const versions = rows.filter(row => row.kind === 'version');
+  const versions = rows.filter((row: Row) => row.kind === 'version');
   return {
-    events:rows.filter(row => row.kind === 'event').map(row => ({id:row.id, name:row.name, track:row.track, startsAt:row.starts_at, endsAt:row.ends_at})),
+    events:rows.filter((row: Row) => row.kind === 'event').map((row: Row) => ({id:row.id, name:row.name, track:row.track, startsAt:row.starts_at, endsAt:row.ends_at})),
     // A version lasts until the next one starts.
-    versions:versions.map((row, index) => ({id:row.id, name:row.name, startsAt:row.starts_at, endsAt:versions[index + 1] ? versions[index + 1].starts_at - 1 : null}))
+    versions:versions.map((row: Row, index: number) => ({id:row.id, name:row.name, startsAt:row.starts_at, endsAt:versions[index + 1] ? versions[index + 1].starts_at - 1 : null}))
   };
 }
 
 // The dates the sheet reads: the chosen race and version (an id, « all » or nothing for every date), narrowed to the
 // days chosen by hand (from / to, in ms: the page sends its own midnights). The plugin reads the race and version going on now.
-function selection(list, url, track, current) {
+function selection(list: Periods, url: URL, track: string, current: boolean) {
   const at = Date.now();
-  const pick = (items, key) => {
+  const pick = (items: Row[], key: string) => {
     const value = url.searchParams.get(key);
-    if (value && value !== 'all') return items.find(item => item.id === value) || fail(404, 'Période introuvable.');
-    if (!value && current) return items.find(item => item.startsAt <= at && (item.endsAt === null || at <= item.endsAt)) || null;
+    if (value && value !== 'all') return items.find((item: Row) => item.id === value) || fail(404, 'Période introuvable.');
+    if (!value && current) return items.find((item: Row) => item.startsAt <= at && (item.endsAt === null || at <= item.endsAt)) || null;
     return null;
   };
-  const event = pick(list.events.filter(item => !item.track || item.track === track), 'event');
+  const event = pick(list.events.filter((item: Row) => !item.track || item.track === track), 'event');
   const version = pick(list.versions, 'version');
-  const bound = key => { const value = Number(url.searchParams.get(key) || NaN); return Number.isInteger(value) && value >= 0 && value < FOREVER ? value : null; };
+  const bound = (key: string) => { const value = Number(url.searchParams.get(key) || NaN); return Number.isInteger(value) && value >= 0 && value < FOREVER ? value : null; };
   const since = bound('from'), until = bound('to');
   const from = Math.max(event?.startsAt ?? 0, version?.startsAt ?? 0, since ?? 0);
   const to = Math.min(event?.endsAt ?? FOREVER, version?.endsAt ?? FOREVER, until ?? FOREVER);
   return {event:event?.id || null, version:version?.id || null, since, until, from, to};
 }
 
-function periodInput(input, kind) {
+function periodInput(input: Form, kind: string) {
   const name = label(input.name, NAME_MAX);
   if (!name) fail(400, 'Donne un nom à la période.');
-  const date = value => Number.isInteger(value) && value >= 1_500_000_000_000 && value < FOREVER ? value : null;
+  const date = (value: any): number | null => Number.isInteger(value) && value >= 1_500_000_000_000 && value < FOREVER ? value : null;
   const startsAt = date(input.startsAt);
   if (startsAt === null) fail(400, 'Date de début invalide.');
   if (kind === 'version') return {name, track:null, startsAt, endsAt:null};
@@ -172,17 +175,17 @@ const cleanSQL = (endurance=false) => `WITH raw AS (SELECT *, ${CONDITION_SQL} A
     WHERE timed.t<=best.best*${CLEAN_RATIO} AND (timed.run>=${STINT_MIN}${endurance?'':' OR timed.t=best.best'}))`;
 const CLEAN = cleanSQL();
 const ENDURANCE = cleanSQL(true);
-const wheelAverages = kind => WHEELS.map(wheel => `AVG(NULLIF(${kind}_${wheel},0)) AS ${kind}_${wheel}`).join(',');
-const wheels = (row, kind, digits) => WHEELS.map(wheel => round(row[`${kind}_${wheel}`], digits));
+const wheelAverages = (kind: string) => WHEELS.map(wheel => `AVG(NULLIF(${kind}_${wheel},0)) AS ${kind}_${wheel}`).join(',');
+const wheels = (row: Row, kind: string, digits: number) => WHEELS.map(wheel => round(row[`${kind}_${wheel}`], digits));
 
-function sheetFilters(list, combo, url, current = false) {
-  const degrees = name => { const value = url.searchParams.get(name); return value !== null && value !== '' && Number.isFinite(Number(value)) ? Math.max(-30, Math.min(80, Number(value))) : null; };
+function sheetFilters(list: Periods, combo: Row, url: URL, current = false) {
+  const degrees = (name: string) => { const value = url.searchParams.get(name); return value !== null && value !== '' && Number.isFinite(Number(value)) ? Math.max(-30, Math.min(80, Number(value))) : null; };
   const moment = url.searchParams.get('moment');
   return {...selection(list, url, combo.track, current), setup:label(url.searchParams.get('setup'), SETUP_MAX) || null,
-    moment:['day', 'night'].includes(moment) ? moment : null, trackMin:degrees('tmin'), trackMax:degrees('tmax')};
+    moment:['day', 'night'].includes(moment!) ? moment : null, trackMin:degrees('tmin'), trackMax:degrees('tmax')};
 }
 
-async function memoRace(env, community, combo, eventId) {
+async function memoRace(env: Env, community: Community, combo: Combo, eventId: string | null) {
   if (!/^[a-f0-9-]{36}$/i.test(eventId || '')) return null;
   const row = await env.DB.prepare("SELECT id,name,circuit,sim FROM events WHERE id=? AND community_id IN (?,?) AND format='endurance'")
     .bind(eventId,community.id,OFFICIAL).first();
@@ -190,7 +193,7 @@ async function memoRace(env, community, combo, eventId) {
   return {id:row.id,name:row.name};
 }
 
-function noteInput(input) {
+function noteInput(input: Form) {
   const text = String(input.body ?? '').trim().slice(0,NOTE_MAX);
   if (!text) fail(400,'La note est vide.');
   if (input.theme !== undefined && !Object.hasOwn(NOTE_THEMES,input.theme)) fail(400,'Thème de note invalide.');
@@ -198,9 +201,9 @@ function noteInput(input) {
   return {text,theme:input.theme,pinned:input.pinned};
 }
 
-const canManageMemo = actor => actor.permissions.has('crews') || actor.permissions.has('admin');
+const canManageMemo = (actor: Actor) => actor.permissions!.has('crews') || actor.permissions!.has('admin');
 
-export async function sheet(env, community, userId, combo, url, current = false, knownPeriods = null) {
+export async function sheet(env: Env, community: Community, userId: string, combo: Combo, url: URL, current = false, knownPeriods: Periods | null = null) {
   const [list,race] = await Promise.all([knownPeriods || periods(env,community),
     !current && url.searchParams.has('race') ? memoRace(env,community,combo,url.searchParams.get('race')) : null]);
   const withNotes = current || !url.searchParams.has('comparison');
@@ -256,12 +259,12 @@ export async function sheet(env, community, userId, combo, url, current = false,
   const people = lapsOf.size ? await all(env, `SELECT u.id, COALESCE(NULLIF(m.nickname,''), u.name) AS name, c.color FROM users u
     LEFT JOIN memberships m ON m.user_id=u.id AND m.community_id=? LEFT JOIN combo_colors c ON c.user_id=u.id AND c.community_id=?
     WHERE u.id IN (SELECT value FROM json_each(?))`, community.id, community.id, JSON.stringify([...lapsOf.keys()])) : [];
-  const slopeOf = new Map(slopes.map(row => [`${row.user_id}|${row.cond}`, row.slope]));
+  const slopeOf = new Map(slopes.map((row: Row) => [`${row.user_id}|${row.cond}`, row.slope]));
   const byCondition = Object.fromEntries(CONDITIONS.map(cond => {
     // The tyre groups partition the same clean laps, including laps without a known compound.
     let laps = 0, tmin = null, tmax = null;
-    const compounds = {};
-    for (const row of tyres.filter(item => item.cond === cond)) {
+    const compounds: Record<string, Row> = {};
+    for (const row of tyres.filter((item: Row) => item.cond === cond)) {
       const name = row.compound || '?';
       laps += row.laps;
       compounds[name] ||= {laps:0, trackTemp:null, drivers:[]};
@@ -275,15 +278,15 @@ export async function sheet(env, community, userId, combo, url, current = false,
       }
       compounds[name].drivers.push({id:row.user_id, laps:row.laps, wear:wheels(row, 'wear', 3), temp:wheels(row, 'temp', 1), kpa:wheels(row, 'kpa', 1), brake:wheels(row, 'brake', 0)});
     }
-    const moment = moments.find(row => row.cond === cond);
-    const prep = {drivers:[],compounds:{}};
-    for (const row of endurance.filter(item=>item.cond===cond)) {
+    const moment = moments.find((row: Row) => row.cond === cond);
+    const prep: {drivers: Row[]; compounds: Record<string, Row>} = {drivers:[],compounds:{}};
+    for (const row of endurance.filter((item: Row)=>item.cond===cond)) {
       if (row.kind==='pace') prep.drivers.push({id:row.user_id,laps:row.laps,avg:round(row.avg),q25:round(row.q25),q75:round(row.q75),ve:round(row.ve),fuel:round(row.fuel)});
       else {const name=row.compound||'?'; const group=prep.compounds[name] ||= {laps:0,drivers:[]}; group.laps+=row.laps; group.drivers.push({id:row.user_id,laps:row.laps,wear:wheels(row,'wear',3)});}
     }
     return [cond, {...(!current?{endurance:prep}:{}),laps, trackTemp:laps ? [round(tmin, 1), round(tmax, 1)] : null,
       moments:{day:moment?.day || 0, night:moment?.night || 0},
-      drivers:drivers.filter(row => row.cond === cond).sort((a, b) => b.laps - a.laps).map(row => ({id:row.user_id, laps:row.laps, ve:round(row.ve),
+      drivers:drivers.filter((row: Row) => row.cond === cond).sort((a: Row, b: Row) => b.laps - a.laps).map((row: Row) => ({id:row.user_id, laps:row.laps, ve:round(row.ve),
         veLaps:row.ve_laps, fuel:round(row.fuel), wear:round(row.wear), avg:round(row.avg), best:round(row.best), slope:round(slopeOf.get(`${row.user_id}|${cond}`) ?? null, 4),
         sectors:row.sector_laps ? {laps:row.sector_laps, avg:[row.s1, row.s2, row.s3].map(value => round(value)), best:[row.best1, row.best2, row.best3].map(value => round(value))} : null})),
       compounds}];
@@ -291,26 +294,26 @@ export async function sheet(env, community, userId, combo, url, current = false,
 
   return {
     combo:{...combo, carClass:sample?.car_class || '', capacity:sample?.capacity_min === sample?.capacity_max ? sample?.capacity_min ?? null : null},
-    filters, periods:{events:list.events.filter(item => !item.track || item.track === combo.track), versions:list.versions},
-    setups:setups.map(row => ({name:row.setup, laps:row.laps, drivers:parsed(row.drivers) || [], last:row.last})),
+    filters, periods:{events:list.events.filter((item: Row) => !item.track || item.track === combo.track), versions:list.versions},
+    setups:setups.map((row: Row) => ({name:row.setup, laps:row.laps, drivers:parsed(row.drivers) || [], last:row.last})),
     sample:{laps:sample?.laps || 0, sessions:sample?.sessions || 0, drivers:sample?.drivers || 0, from:sample?.first ?? null, to:sample?.last ?? null},
-    drivers:people.map(row => ({id:row.id, name:row.name, color:row.color || null, me:row.id === userId}))
-      .sort((a, b) => lapsOf.get(b.id) - lapsOf.get(a.id) || a.name.localeCompare(b.name, 'fr')),
+    drivers:people.map((row: Row) => ({id:row.id, name:row.name, color:row.color || null, me:row.id === userId}))
+      .sort((a: Row, b: Row) => lapsOf.get(b.id) - lapsOf.get(a.id) || a.name.localeCompare(b.name, 'fr')),
     conditions:byCondition,
     pit:{stops:stops?.stops || 0, laneThrough:round(stops?.lane_through ?? null, 2), service:parsed(service?.service), game:parsed(game?.game)},
-    race, notes:notes.map(row => ({id:row.id, author:row.author || 'Ancien pilote', body:row.body, createdAt:row.created_at, updatedAt:row.updated_at,
+    race, notes:notes.map((row: Row) => ({id:row.id, author:row.author || 'Ancien pilote', body:row.body, createdAt:row.created_at, updatedAt:row.updated_at,
       mine:row.user_id === userId, eventId:row.event_id, theme:row.theme, pinned:row.pinned === 1}))
   };
 }
 
 // Only the website asks for this bounded history, on demand. Stints use the same filtered laps as the sheet.
 // Pit stops are separately measured and scoped by session dates, not by weather inferred from another lap.
-async function history(env, community, combo, url) {
+async function history(env: Env, community: Community, combo: Combo, url: URL) {
   const filters = sheetFilters(await periods(env,community),combo,url);
   const scope = [community.id,combo.track,combo.car,filters.from,filters.to];
   const lapScope = [...scope,filters.setup,filters.setup,filters.moment,filters.moment,filters.trackMin,filters.trackMin,filters.trackMax,filters.trackMax];
   const cond = url.searchParams.get('cond');
-  if (!CONDITIONS.includes(cond)) fail(400,'Conditions de piste invalides.');
+  if (!CONDITIONS.includes(cond!)) fail(400,'Conditions de piste invalides.');
   const [runs, stops] = await Promise.all([
     all(env,`${CLEAN} SELECT session_id,user_id,started_at,stint,MIN(n) AS first,MAX(n) AS last,MAX(run) AS timed,COUNT(*) AS laps,
       AVG(t) AS pace,MIN(t) AS best,SUM(t) AS driving,AVG(NULLIF(ve,0)) AS ve,AVG(NULLIF(fuel,0)) AS fuel,
@@ -322,10 +325,10 @@ async function history(env, community, combo, url) {
       WHERE community_id=? AND track=? AND car=? AND started_at BETWEEN ? AND ? AND lane>=stopped
       ORDER BY started_at DESC, session_id, idx DESC LIMIT 101`,...scope)
   ]);
-  return {stints:runs.slice(0,100).map(row=>({session:row.session_id,pilot:row.user_id,at:row.started_at,stint:row.stint,
+  return {stints:runs.slice(0,100).map((row: Row)=>({session:row.session_id,pilot:row.user_id,at:row.started_at,stint:row.stint,
     first:row.first,last:row.last,laps:row.laps,timed:row.timed,pace:round(row.pace),best:round(row.best),driving:round(row.driving),
     ve:round(row.ve),fuel:round(row.fuel),wear:wheels(row,'wear',3),energy:row.ve_count===row.laps?round(row.energy):null})),
-    stops:stops.slice(0,100).map(row=>({pilot:row.user_id,at:row.started_at,lap:row.lap,lane:round(row.lane,1),
+    stops:stops.slice(0,100).map((row: Row)=>({pilot:row.user_id,at:row.started_at,lap:row.lap,lane:round(row.lane,1),
       stopped:round(row.stopped,1),fuel:round(row.fuel),ve:round(row.ve),tyres:row.tyres,repair:!!row.repair})),
     moreStints:runs.length>100,moreStops:stops.length>100};
 }
@@ -334,7 +337,7 @@ async function history(env, community, combo, url) {
 
 // The sessions on a combo, the most recent first, each with its pilot and its best lap's trace when the plugin sent it:
 // the page opens on the pilot's own and offers the others for the comparison.
-async function analysisList(env, community, userId, combo) {
+async function analysisList(env: Env, community: Community, userId: string, combo: Row) {
   const rows = await all(env, `SELECT s.id, s.user_id, s.started_at, s.lap_count, s.session_type, s.expert IS NOT NULL AS expert,
       l.n AS lap, t.lap_time, ${CONDITION_SQL} AS cond, l.track_temp, l.light,
       COALESCE(NULLIF(m.nickname,''), u.name) AS name, c.color,
@@ -344,12 +347,12 @@ async function analysisList(env, community, userId, combo) {
     LEFT JOIN users u ON u.id=s.user_id
     LEFT JOIN memberships m ON m.user_id=s.user_id AND m.community_id=s.community_id LEFT JOIN combo_colors c ON c.user_id=s.user_id AND c.community_id=s.community_id
     WHERE s.community_id=? AND s.track=? AND s.car=? ORDER BY s.started_at DESC LIMIT 300`, community.id, combo.track, combo.car);
-  return {combo, sessions:rows.map(row => ({id:row.id, userId:row.user_id, name:row.name || 'Ancien pilote', color:row.color || null, mine:row.user_id === userId,
+  return {combo, sessions:rows.map((row: Row) => ({id:row.id, userId:row.user_id, name:row.name || 'Ancien pilote', color:row.color || null, mine:row.user_id === userId,
     startedAt:row.started_at, laps:row.lap_count, best:round(row.best), expert:row.expert === 1, type:row.session_type, trace:row.lap ? {lap:row.lap, time:row.lap_time, cond:row.cond, temp:row.track_temp, light:row.light} : null}))};
 }
 
 // One session of the community: what the plugin measured wheel by wheel, the laps in figures and the best lap's trace.
-async function analysisSession(env, community, userId, sessionId) {
+async function analysisSession(env: Env, community: Community, userId: string, sessionId: string | null) {
   const session = await env.DB.prepare(`SELECT s.id, s.user_id, s.started_at, s.track, s.car, s.expert, COALESCE(NULLIF(m.nickname,''), u.name) AS name FROM combo_sessions s
     LEFT JOIN users u ON u.id=s.user_id LEFT JOIN memberships m ON m.user_id=s.user_id AND m.community_id=s.community_id
     WHERE s.id=? AND s.community_id=?`).bind(String(sessionId || ''), community.id).first();
@@ -367,12 +370,12 @@ async function analysisSession(env, community, userId, sessionId) {
       AND pit=0 AND invalid=0 AND ignored=0 AND t>0) GROUP BY cond`, community.id, session.track, session.car, session.user_id)
   ]);
   // Every lap of the session and why it counts or not, the slow ones against the session's best kept lap.
-  const record = new Map(records.map(row => [row.cond, row.best]));
-  const why = lap => lap.ignored ? 'ignored' : lap.pit ? 'pit' : lap.invalid ? 'invalid' : !(lap.t > 0) ? 'untimed'
+  const record = new Map(records.map((row: Row) => [row.cond, row.best]));
+  const why = (lap: Row) => lap.ignored ? 'ignored' : lap.pit ? 'pit' : lap.invalid ? 'invalid' : !(lap.t > 0) ? 'untimed'
     : lap.run < STINT_MIN && lap.t !== record.get(lap.cond) ? 'short' : lap.t > record.get(lap.cond) * CLEAN_RATIO ? 'slow' : '';
   const clean = list.filter(lap => !why(lap));
-  const values = (key, positive = false) => clean.map(lap => lap[key]).filter(value => Number.isFinite(value) && (!positive || value > 0));
-  const avg = (key, positive = false) => { const data = values(key, positive); return data.length ? data.reduce((sum, value) => sum + value, 0) / data.length : null; };
+  const values = (key: string, positive = false) => clean.map(lap => lap[key]).filter((value: any) => Number.isFinite(value) && (!positive || value > 0));
+  const avg = (key: string, positive = false) => { const data = values(key, positive); return data.length ? data.reduce((sum: number, value: number) => sum + value, 0) / data.length : null; };
   const times = values('t');
   const best = times.length ? Math.min(...times) : null;
   const top = values('top');
@@ -380,8 +383,8 @@ async function analysisSession(env, community, userId, sessionId) {
   const usableTrace = traceLap && !traceLap.ignored && !traceLap.invalid && !traceLap.pit && Math.abs(traceLap.t-trace.lap_time)<=1;
   const byCondition = Object.fromEntries(CONDITIONS.map(cond=>{
     const laps = clean.filter(lap=>lap.cond===cond);
-    const data = key=>laps.map(lap=>lap[key]).filter(value=>Number.isFinite(value) && value>0);
-    const mean = key=>{const items=data(key);return items.length?round(items.reduce((sum,n)=>sum+n,0)/items.length):null;};
+    const data = (key: string)=>laps.map(lap=>lap[key]).filter((value: any)=>Number.isFinite(value) && value>0);
+    const mean = (key: string)=>{const items=data(key);return items.length?round(items.reduce((sum: number,n: number)=>sum+n,0)/items.length):null;};
     const times = data('t');
     return [cond,{count:times.length,best:times.length?round(Math.min(...times)):null,avg:mean('t'),
       spread:times.length?round(Math.max(...times)-Math.min(...times)):null,fuel:mean('fuel'),ve:mean('ve'),
@@ -390,7 +393,7 @@ async function analysisSession(env, community, userId, sessionId) {
   return {
     session:{id:session.id, userId:session.user_id, name:session.name || 'Ancien pilote', mine:session.user_id === userId, startedAt:session.started_at,
       track:session.track, car:session.car},
-    laps:{count:clean.length, best:round(best), avg:round(avg('t')), spread:times.length ? round(Math.max(...times) - best) : null, fuel:round(avg('fuel', true)),
+    laps:{count:clean.length, best:round(best), avg:round(avg('t')), spread:times.length ? round(Math.max(...times) - best!) : null, fuel:round(avg('fuel', true)),
       ve:round(avg('ve', true)), top:top.length ? round(Math.max(...top), 1) : null, wear:WHEELS.map(wheel => round(avg(`wear_${wheel}`, true), 3))},
     byCondition,
     list:list.map(lap => ({n:lap.n, cond:lap.cond, stint:lap.stint+1, t:lap.t > 0 ? lap.t : null, s1:lap.s1, s2:lap.s2, s3:lap.s3, ve:lap.ve, fuel:lap.fuel, compound:lap.compound, out:why(lap)})),
@@ -400,7 +403,7 @@ async function analysisSession(env, community, userId, sessionId) {
 }
 
 // The track's outline for the pit wall: the most recent lap one of us recorded there (any car), at most 600 points.
-async function outline(env, community, track) {
+async function outline(env: Env, community: Community, track: string | null) {
   const row = await env.DB.prepare('SELECT data FROM combo_traces WHERE community_id=? AND track=? ORDER BY started_at DESC LIMIT 1')
     .bind(community.id, String(track || '').slice(0, 80)).first();
   const data = row ? parsed(row.data) : null;
@@ -411,27 +414,27 @@ async function outline(env, community, track) {
 }
 
 // Every combo of the community with data, the most recent first.
-async function combos(env, community) {
+async function combos(env: Env, community: Community) {
   const rows = await all(env, `SELECT track, car, MAX(car_class) AS car_class, SUM(lap_count) AS laps, COUNT(*) AS sessions, COUNT(DISTINCT user_id) AS drivers,
     MAX(started_at) AS last FROM combo_sessions WHERE community_id=? GROUP BY track, car ORDER BY last DESC`, community.id);
-  return rows.map(row => ({track:row.track, car:row.car, carClass:row.car_class, laps:row.laps, sessions:row.sessions, drivers:row.drivers, last:row.last}));
+  return rows.map((row: Row) => ({track:row.track, car:row.car, carClass:row.car_class, laps:row.laps, sessions:row.sessions, drivers:row.drivers, last:row.last}));
 }
 
 // The raw data of one combo, ten sessions a page (the oldest first): what « Exporter la fiche » saves.
-async function exportPage(env, community, combo, url) {
-  const cursor = /^\d{13}:[a-f0-9-]{36}$/.test(url.searchParams.get('after') || '') ? url.searchParams.get('after').split(':') : null;
+async function exportPage(env: Env, community: Community, combo: Combo, url: URL) {
+  const cursor = /^\d{13}:[a-f0-9-]{36}$/.test(url.searchParams.get('after') || '') ? url.searchParams.get('after')!.split(':') : null;
   const sessions = await all(env, `SELECT s.*, COALESCE(NULLIF(m.nickname,''), u.name) AS pilot FROM combo_sessions s
     LEFT JOIN users u ON u.id=s.user_id LEFT JOIN memberships m ON m.user_id=s.user_id AND m.community_id=s.community_id
     WHERE s.community_id=? AND s.track=? AND s.car=? ${cursor ? 'AND (s.started_at>? OR (s.started_at=? AND s.id>?))' : ''}
     ORDER BY s.started_at, s.id LIMIT ?`, community.id, combo.track, combo.car, ...(cursor ? [Number(cursor[0]), Number(cursor[0]), cursor[1]] : []), EXPORT_PAGE + 1);
   const page = sessions.slice(0, EXPORT_PAGE);
-  const ids = JSON.stringify(page.map(row => row.id));
+  const ids = JSON.stringify(page.map((row: Row) => row.id));
   const [laps, stops] = page.length ? await Promise.all([
     all(env, 'SELECT * FROM combo_laps WHERE session_id IN (SELECT value FROM json_each(?)) ORDER BY session_id, n', ids),
     all(env, 'SELECT * FROM combo_stops WHERE session_id IN (SELECT value FROM json_each(?)) ORDER BY session_id, idx', ids)
   ]) : [[], []];
-  const four = (row, kind) => WHEELS.map(wheel => row[`${kind}_${wheel}`]);
-  const out = page.map(row => ({id:row.id, pilot:row.pilot || 'Ancien pilote', startedAt:row.started_at, track:row.track, car:row.car, carClass:row.car_class,
+  const four = (row: Row, kind: string) => WHEELS.map(wheel => row[`${kind}_${wheel}`]);
+  const out = page.map((row: Row) => ({id:row.id, pilot:row.pilot || 'Ancien pilote', startedAt:row.started_at, track:row.track, car:row.car, carClass:row.car_class,
     driver:row.driver, capacity:row.capacity, service:parsed(row.service), game:parsed(row.game), expert:parsed(row.expert),
     laps:laps.filter(lap => lap.session_id === row.id).map(lap => ({n:lap.n, t:lap.t, s1:lap.s1, s2:lap.s2, s3:lap.s3, fuel:lap.fuel, ve:lap.ve, wear:four(lap, 'wear'), temp:four(lap, 'temp'),
       kpa:four(lap, 'kpa'), brake:four(lap, 'brake'), compound:lap.compound, track:lap.track_temp, air:lap.air_temp, rain:lap.rain, wet:lap.wet, top:lap.top,
@@ -440,28 +443,28 @@ async function exportPage(env, community, combo, url) {
       tyres:stop.tyres, repair:stop.repair === 1}))}));
   const last = page.at(-1);
   const race = !cursor && url.searchParams.has('race') ? await memoRace(env,community,combo,url.searchParams.get('race')) : null;
-  return {combo, exportedAt:Date.now(), sessions:out, next:sessions.length > EXPORT_PAGE ? `${last.started_at}:${last.id}` : null,
+  return {combo, exportedAt:Date.now(), sessions:out, next:sessions.length > EXPORT_PAGE ? `${last!.started_at}:${last!.id}` : null,
     ...(cursor ? {} : {notes:(await all(env, `SELECT n.body, n.created_at, n.event_id, n.theme, n.pinned, COALESCE(NULLIF(m.nickname,''), u.name) AS author FROM combo_notes n
       LEFT JOIN users u ON u.id=n.user_id LEFT JOIN memberships m ON m.user_id=n.user_id AND m.community_id=n.community_id
       WHERE n.community_id=? AND n.track=? AND n.car=? AND (n.event_id IS NULL OR n.event_id=?)
       ORDER BY n.created_at`,community.id,combo.track,combo.car,race?.id ?? null))
-      .map(row=>({author:row.author || 'Ancien pilote',body:row.body,createdAt:row.created_at,eventId:row.event_id,theme:row.theme,pinned:row.pinned===1})), periods:await periods(env, community)})};
+      .map((row: Row)=>({author:row.author || 'Ancien pilote',body:row.body,createdAt:row.created_at,eventId:row.event_id,theme:row.theme,pinned:row.pinned===1})), periods:await periods(env, community)})};
 }
 
 // ---------- The plugin (no browser, no cookie: the pilot's own key) ----------
 
-async function pluginAccess(request, env) {
+async function pluginAccess(request: Request, env: Env) {
   const raw = request.headers.get('Authorization') || '';
   if (!/^Bearer [a-f0-9]{64}$/.test(raw)) fail(401, 'Liaison requise.');
   await rateLimit(request, env, 'combos-plugin', 120);
   const link = await env.DB.prepare('SELECT * FROM combo_links WHERE token_hash=?').bind(await hash(raw.slice(7))).first();
   if (!link) fail(401, 'Cette liaison a été retirée. Crée un nouveau code sur le site.');
-  const community = await communityById(env, link.community_id);
+  const community = (await communityById(env, link.community_id))!;
   if (!combosEnabled(community)) fail(403, 'Les fiches combo ne sont pas ouvertes dans cette communauté.');
   const user = await env.DB.prepare('SELECT id, name FROM users WHERE id=?').bind(link.user_id).first();
   if (!user) fail(403, 'Les fiches combo ne sont pas ouvertes dans cette communauté.');
   // His rights now, not when the code was made: a pilot who left the team or lost the role sends nothing more.
-  const access = await communityAccess(env, {user}, community);
+  const access = await communityAccess(env, {user:user as Actor['user']}, community);
   if (access.status !== 'member' || !access.permissions.has('combos')) fail(403, 'Tu n’as plus accès aux fiches combo de cette communauté.');
   const seenAt = now();
   if (!link.last_seen || seenAt - link.last_seen >= 60) await env.DB.prepare('UPDATE combo_links SET last_seen=? WHERE token_hash=?').bind(seenAt, link.token_hash).run();
@@ -472,8 +475,8 @@ async function pluginAccess(request, env) {
 // combo's laps several times: kept in the data centre's cache until the combo changes (its revision), at most
 // SHEET_CACHE seconds (the current race or game version can move on). Without a cache (tests), computed each time.
 const SHEET_CACHE = 1800;
-async function pluginSheet(env, community, userId, url) {
-  const combo = comboOf(url), cache = globalThis.caches?.default;
+async function pluginSheet(env: Env, community: Community, userId: string, url: URL) {
+  const combo = comboOf(url), cache = (globalThis.caches as CacheStorage & {default?: Cache} | undefined)?.default;
   if (!cache) return json(await sheet(env, community, userId, combo, url, true));
   const rev = await env.DB.prepare('SELECT rev FROM combo_revisions WHERE community_id=? AND track=? AND car=?').bind(community.id, combo.track, combo.car).first();
   const list = await periods(env, community);
@@ -493,7 +496,7 @@ async function pluginSheet(env, community, userId, url) {
   return response;
 }
 
-export async function combosPlugin(path, request, env) {
+export async function combosPlugin(path: string, request: Request, env: Env) {
   const method = request.method;
   if (path === '/api/combos/plugin/pit-catalogue') {
     if (method !== 'POST') fail(405, 'Méthode non prise en charge.');
@@ -543,7 +546,7 @@ export async function combosPlugin(path, request, env) {
 }
 
 const REPORT_KINDS = new Set(['journal', 'signal']), REPORT_MAX = 256 * 1024, REPORT_DAYS = 60;
-async function saveReport(env, communityId, userId, input) {
+async function saveReport(env: Env, communityId: string, userId: string, input: Form) {
   const kind = String(input?.kind || '');
   if (!REPORT_KINDS.has(kind)) fail(400, 'Retour illisible.');
   const body = JSON.stringify(input.data ?? null);
@@ -560,7 +563,7 @@ async function saveReport(env, communityId, userId, input) {
 // A pass for the live relay, valid a few minutes: where to connect, or 404 while the site has no relay (the plugin and
 // the page then connect to the site itself).
 // The dev site (a copy of production's data, same communities) gets rooms of its own on the same relay.
-async function relayPass(env, communityId, who) {
+async function relayPass(env: Env, communityId: string, who: Row) {
   const relay = env.RELAY_URL || RELAY_ORIGIN;
   if (!relay || !env.RELAY_SECRET) fail(404, 'Pas de relais en direct sur ce site.');
   const room = env.SITE_ENV === 'development' ? `dev:${communityId}` : communityId;
@@ -570,11 +573,11 @@ async function relayPass(env, communityId, who) {
 
 // ---------- The site (signed in, « combos » permission) ----------
 
-export async function combosApi(path, method, request, env, actor, community) {
+export async function combosApi(path: string, method: string, request: Request, env: Env, actor: Actor, community: Community) {
   if (path !== '/api/combos' && !path.startsWith('/api/combos/')) return null;
   if (!combosEnabled(community)) fail(404, 'Les fiches combo ne sont pas ouvertes dans cette communauté.');
   requirePermission(actor, 'combos', 'Les fiches combo sont réservées aux pilotes de l’équipe.');
-  const url = new URL(request.url), userId = actor.user.id;
+  const url = new URL(request.url), userId = actor.user!.id;
   if (path === '/api/combos' && method === 'GET') return json({combos:await combos(env, community), preferenceScope:community.id+':'+userId});
   if (path === '/api/combos/crew' && method === 'GET') {
     const crewId=String(url.searchParams.get('id')||'');
@@ -630,7 +633,7 @@ export async function combosApi(path, method, request, env, actor, community) {
     const rows = await all(env, `SELECT r.id, r.created_at, r.version, r.kind, r.note, length(r.body) AS size, COALESCE(NULLIF(m.nickname,''), u.name) AS pilot
       FROM plugin_reports r JOIN users u ON u.id=r.user_id LEFT JOIN memberships m ON m.user_id=r.user_id AND m.community_id=r.community_id
       WHERE r.community_id=? ORDER BY r.created_at DESC LIMIT 100`, community.id);
-    return json({reports:rows.map(row => ({id:row.id, at:row.created_at, version:row.version, kind:row.kind, note:row.note, size:row.size, pilot:row.pilot}))});
+    return json({reports:rows.map((row: Row) => ({id:row.id, at:row.created_at, version:row.version, kind:row.kind, note:row.note, size:row.size, pilot:row.pilot}))});
   }
   const reportMatch = path.match(/^\/api\/combos\/reports\/([a-f0-9-]{36})$/);
   if (reportMatch && method === 'GET') {
@@ -724,7 +727,7 @@ export async function combosApi(path, method, request, env, actor, community) {
     const input = await body(request);
     const {text,theme,pinned} = noteInput({...input,body:input.body ?? row.body});
     if (pinned !== undefined && !manager) fail(403,'Seuls les responsables peuvent épingler une note.');
-    if (input.eventId !== undefined && input.eventId && !await memoRace(env,community,row,input.eventId)) fail(404,'Épreuve introuvable.');
+    if (input.eventId !== undefined && input.eventId && !await memoRace(env,community,row as Combo,input.eventId)) fail(404,'Épreuve introuvable.');
     const eventId = input.eventId === undefined ? row.event_id : input.eventId || null;
     await env.DB.batch([
       env.DB.prepare('UPDATE combo_notes SET body=?,theme=?,pinned=?,event_id=?,updated_at=? WHERE id=?')

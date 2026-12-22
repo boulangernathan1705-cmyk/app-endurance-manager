@@ -1,4 +1,5 @@
-import worker from './worker.mjs';
+import type {Actor, Community, Env, Row, Waiter} from './types.ts';
+import worker from './worker.ts';
 import {homeRedirect, homePage} from './home.ts';
 import {isWeeklyDiscordMutation, mutationTarget} from './discord-weekly-format.ts';
 import {syncWeeklyDiscord, syncDueRecaps} from './discord-weekly.ts';
@@ -21,15 +22,15 @@ import {isDevelopment,devRobots,markDevelopmentResponse,withoutProductionCookies
 import {isCommunityPage, freshPageRequest, withCommunityLook} from './community-look.ts';
 import {cleanCrewRequestCards} from './crew-request-discord.ts';
 import {retryGridfestPasswords} from './gridfest-discord.ts';
-import {publishDue, purgeDrafts, remindUnpublished} from './planning.mjs';
+import {publishDue, purgeDrafts, remindUnpublished} from './planning.ts';
 // The team's live room of the mur des stands (Durable Object, binding LIVE in the wrangler files).
 export {LiveRoom} from './live.ts';
 
-async function runWeeklySync(env, community = null, eventId = null) {
+async function runWeeklySync(env: Env, community: Community, eventId: string | null = null): Promise<Row> {
   return syncWeeklyDiscord(env, Date.now(), community, eventId);
 }
 // The race changed by a request, read before it runs (a deleted entry or crew can no longer be looked up).
-export async function discordMutationTarget(env, request) {
+export async function discordMutationTarget(env: Env, request: Request) {
   const target=mutationTarget(request);
   if(!target){
     if(request.method==='POST' && /\/api\/(?:events|races)$/.test(new URL(request.url).pathname)) {
@@ -58,7 +59,7 @@ export async function discordMutationTarget(env, request) {
 }
 
 // After a change of races or entries: this community's Discord is noted, and followed within 2 minutes (flushDiscord).
-export function queueWeeklySync(env, ctx, request, eventId = null, communityId = null, shared = false) {
+export function queueWeeklySync(env: Env, ctx: Waiter, request: Request, eventId: string | null = null, communityId: string | null = null, shared = false) {
   if (!env?.DB || !ctx?.waitUntil) return;
   // Official race changes affect every configured Discord, not just the editing site.
   if(shared) {
@@ -89,14 +90,14 @@ export function queueWeeklySync(env, ctx, request, eventId = null, communityId =
 }
 // The communities noted since the last pass, the oldest first: one recap pass and one crews pass each, whatever the
 // number of changes (several entries in a minute make one edit on Discord).
-export async function flushDiscord(env, limit = 3) {
+export async function flushDiscord(env: Env, limit = 3) {
   const rows = (await env.DB.prepare('SELECT community_id,event_id FROM discord_pending ORDER BY queued_at LIMIT ?').bind(limit).all()).results || [];
   for (const row of rows) {
     // Taken off first: a change during the pass notes it again for the next one.
     await env.DB.prepare('DELETE FROM discord_pending WHERE community_id=?').bind(row.community_id).run();
     const community = await communityById(env, row.community_id);
     if (!community) continue;
-    const result = await runWeeklySync(env, community, row.event_id).catch(error => {
+    const result = await runWeeklySync(env, community, row.event_id).catch((error): Row => {
       console.error('Discord weekly sync failed', error instanceof Error ? error.message : 'unknown');
       return {ok:false};
     });
@@ -114,17 +115,17 @@ export async function flushDiscord(env, limit = 3) {
 }
 
 // Logo of the community whose site this is (the icon of its Discord server), or null on the main site.
-async function communityLogo(request, env) {
+async function communityLogo(request: Request, env: Env) {
   let community = null;
   try { community = await currentCommunity(env, request); } catch {}
   const onCommunitySite = Boolean(community && communityLabel(new URL(request.url), env));
-  return {community:onCommunitySite ? community : null, logo:onCommunitySite ? appearanceOf(community).logoUrl : null};
+  return {community:onCommunitySite ? community : null, logo:onCommunitySite ? appearanceOf(community!).logoUrl : null};
 }
 
 // Installable app. On a community's site, its icons are the icon of its Discord server only (phones and
 // computers otherwise pick the site's logo, maskable or same address); the icon's id in the address makes a new
 // Discord icon a new file.
-async function appManifest(request, env) {
+async function appManifest(request: Request, env: Env) {
   const {community, logo} = await communityLogo(request, env);
   const version = logo ? (logo.match(/\/([a-f0-9_]+)\.png/)?.[1] || '') : '';
   const icons = logo
@@ -141,11 +142,11 @@ async function appManifest(request, env) {
 
 // The app's icon at the site's own address (home screen of the iPhone, installed app): the community's
 // Discord icon, or the site's logo when there is none or Discord does not answer.
-async function appIcon(request, env) {
+async function appIcon(request: Request, env: Env) {
   const url = new URL(request.url), size = [180, 512].includes(Number(url.searchParams.get('size'))) ? Number(url.searchParams.get('size')) : 192;
   const {logo} = await communityLogo(request, env);
   if (logo) {
-    const image = await fetch(logo.replace('size=256', `size=${size > 256 ? 512 : 256}`), {cf:{cacheTtl:86400, cacheEverything:true}}).catch(() => null);
+    const image = await fetch(logo.replace('size=256', `size=${size > 256 ? 512 : 256}`), {cf:{cacheTtl:86400, cacheEverything:true}} as RequestInit).catch(() => null);
     if (image?.ok) return new Response(image.body, {headers:{'Content-Type':'image/png', 'Cache-Control':'public, max-age=86400'}});
   }
   return env.ASSETS.fetch(new Request(new URL(`/images/app-icon-${size}.png`, url)));
@@ -160,7 +161,7 @@ function communityNotFound() {
 
 // HTML pages carry "no-transform": Cloudflare then injects no script of its own (JavaScript detections), which
 // our CSP (script-src 'self') would block with an error on every page.
-export function withoutEdgeScripts(response) {
+export function withoutEdgeScripts(response: Response) {
   if (!(response.headers.get('Content-Type') || '').includes('text/html')) return response;
   const kept = new Response(response.body, response), cache = kept.headers.get('Cache-Control');
   if (!/no-transform/i.test(cache || '')) kept.headers.set('Cache-Control', cache ? `${cache}, no-transform` : 'no-transform');
@@ -169,7 +170,7 @@ export function withoutEdgeScripts(response) {
 
 // Keep the existing crews and maintenance slots. Previously idle minutes can drain the durable Discord queue
 // or the Monday rollover, without running a second Discord batch in the same invocation.
-export function scheduledJob(minute) {
+export function scheduledJob(minute: number) {
   if (minute % 2 === 0) return 'discord';
   if (minute % 10 === 1 || minute % 10 === 5) return 'crews';
   return [7, 23, 37, 53].includes(minute) ? 'maintenance' : 'discord-fast';
@@ -177,7 +178,7 @@ export function scheduledJob(minute) {
 
 // Reserve turns for each kind of work, rather than letting a busy announcement/queue starve the others.
 // Fast slots never run the expensive background maintenance. A reserved slot falls through when it has no work.
-export function discordPassOrder(minute) {
+export function discordPassOrder(minute: number) {
   if (scheduledJob(minute) === 'discord-fast') return minute % 4 === 3 ? ['week','queue','pending'] : ['queue','week','pending'];
   const preferred = {0:'announce',2:'queue',4:'week',6:'ping',8:Math.floor(minute / 10) % 2 ? 'members' : 'pending'}[minute % 10];
   const order = ['week','queue','announce','ping','pending','members'];
@@ -185,7 +186,7 @@ export function discordPassOrder(minute) {
 }
 
 // The private DEV login page is intentionally standalone: no public assets or community data.
-export function privateDevDenied(request, user) {
+export function privateDevDenied(request: Request, user: Actor['user']) {
   const url = new URL(request.url);
   const denied = Boolean(user) || url.searchParams.get('auth') === 'denied';
   const status = denied ? 403 : 401;
@@ -197,7 +198,7 @@ export function privateDevDenied(request, user) {
   return Response.json({error:message}, {status, headers});
 }
 export default {
-  async fetch(request, env, ctx) {
+  async fetch(request: Request, env: Env, ctx: Waiter) {
     const pathname = new URL(request.url).pathname;
     const development = isDevelopment(env);
     if (development) request = withoutProductionCookies(request);
@@ -225,8 +226,7 @@ export default {
     if (env?.DB && communityLabel(new URL(request.url), env) && !pathname.startsWith('/api/') && (request.headers.get('Accept') || '').includes('text/html')
       && !lookOf && !(await env.DB.prepare('SELECT 1 FROM communities WHERE slug=?').bind(communityLabel(new URL(request.url), env)).first())) return communityNotFound();
     if (pathname === '/' && ['GET','HEAD'].includes(request.method)) {
-      const community = lookOf || (env?.DB ? await currentCommunity(env, request).catch(() => null) : null);
-      const redirect = homeRedirect(request, community);
+      const redirect = homeRedirect(request);
       if (redirect) return redirect;
       if (env?.ASSETS) {
         const home = withoutEdgeScripts(withCommunityLook(await homePage(request, env), lookOf));
@@ -235,7 +235,7 @@ export default {
     }
     const weeklyMutation = isWeeklyDiscordMutation(request);
     const target = weeklyMutation && env?.DB ? await discordMutationTarget(env, request) : null;
-    const response = withCommunityLook(await worker.fetch(request, env, ctx), lookOf);
+    const response = withCommunityLook(await worker.fetch(request, env), lookOf);
     if (weeklyMutation && response.ok) queueWeeklySync(env, ctx, request, target?.eventId, target?.communityId, target?.shared);
     // A WebSocket opening (mur des stands) goes back untouched: a copied response would lose its socket.
     if (response.status === 101) return response;
@@ -250,11 +250,11 @@ export default {
 
   // One Cron Trigger, every minute (Cloudflare's free plan allows 5 for the whole account, shared with other Workers).
   // Each minute runs at most one job, so each run keeps its own request budget.
-  async scheduled(controller, env, ctx) {
+  async scheduled(controller: {scheduledTime?: number} | undefined, env: Env, ctx: Waiter) {
     if (!env?.DB) return;
     const at = new Date(controller?.scheduledTime || Date.now());
     const job = scheduledJob(at.getUTCMinutes());
-    const run = (label, task) => ctx.waitUntil(task().catch(error => console.error(label, error instanceof Error ? error.message : 'unknown')));
+    const run = (label: string, task: () => Promise<unknown>) => ctx.waitUntil(task().catch((error: unknown) => console.error(label, error instanceof Error ? error.message : 'unknown')));
     // The planning's events go online at the minute chosen (one indexed read when nothing is due).
     run('Planning publication failed', () => publishDue(env, at.getTime()));
     if (!job) return;
@@ -267,8 +267,8 @@ export default {
     }
     // One bounded Discord batch per invocation. Spare minutes serve the priority queue, week rollover and pending recap continuations.
     if (job === 'discord' || job === 'discord-fast') {
-      const voices = community => community.modules?.crewChannels === true ? syncCrewDiscord(env, Date.now(), {community, requests:6}) : null;
-      const tasks = {
+      const voices = (community: Community) => community.modules?.crewChannels === true ? syncCrewDiscord(env, Date.now(), {community, requests:6}) : null;
+      const tasks: Record<string, () => Promise<unknown>> = {
         announce: async () => await syncAnnouncements(env, at.getTime()) || (at.getUTCMinutes()%10===0 && await syncTimeAttackAnnouncements(env,at.getTime())),
         ping: () => syncCalendarPings(env, at.getTime()),
         queue: () => flushDiscord(env, 1),

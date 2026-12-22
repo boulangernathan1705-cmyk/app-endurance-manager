@@ -20,7 +20,7 @@ export const PERMISSIONS: readonly string[] = Object.freeze([
   'solo_open',            // s'inscrire aux événements OPEN (module EVENT TDZ)
   'solo_safe',            // s'inscrire aux événements SAFE et OPEN (module EVENT TDZ)
   'crews',                // créer et gérer les équipages (tous)
-  'combos',               // consulter et alimenter les fiches combo (module privé « combos », server/combos.mjs)
+  'combos',               // consulter et alimenter les fiches combo (module privé « combos », server/combos.ts)
   'time_attack',          // gérer les combos du Time Attack TDZ (sans administrer le site)
   'admin'                 // administrer le site de la communauté : réglages, rôles, courses, inscriptions
 ]);
@@ -200,8 +200,8 @@ const STALE_ROLES = 7 * 24 * 3600;
 // viewer's presentation data on the relevant screens. Never require Discord for access.
 // A failed or empty answer is also throttled, so polling cannot hammer the bot.
 const privateIdentityAttempts=new WeakMap();
-export async function refreshPrivateDisplayIdentity(env: Env,community: Community,userId: string) {
-  if(!privateDevelopment(env)||!devAccountAllowed(env,userId)||!community.discordGuildId||!botToken(env)||!env.DB)return;
+export async function refreshPrivateDisplayIdentity(env: Env,community: Community,userId: string | undefined) {
+  if(!userId||!privateDevelopment(env)||!devAccountAllowed(env,userId)||!community.discordGuildId||!botToken(env)||!env.DB)return;
   try {
     let attempts=privateIdentityAttempts.get(env.DB);
     if(!attempts){attempts=new Map();privateIdentityAttempts.set(env.DB,attempts);}

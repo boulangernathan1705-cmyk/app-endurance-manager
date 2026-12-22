@@ -62,11 +62,5 @@
   "front/pit-wall.mjs TS2339": 2,
   "front/pit-wall.mjs TS2362": 1,
   "front/pit-wall.mjs TS2363": 1,
-  "front/safari-resize.mjs TS2322": 1,
-  "server/combos.mjs TS2339": 1,
-  "server/planning.mjs TS2339": 3,
-  "server/worker-with-migrations.mjs TS2339": 3,
-  "server/worker-with-migrations.mjs TS2554": 2,
-  "server/worker-with-migrations.mjs TS2769": 1,
-  "server/worker.mjs TS2353": 1
+  "front/safari-resize.mjs TS2322": 1
 }

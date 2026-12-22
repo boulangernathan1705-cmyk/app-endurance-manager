@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync, readdirSync} from 'node:fs';
-import app from '../server/worker-with-migrations.mjs';
+import app from '../server/worker-with-migrations.ts';
 
 // Direct API calls with the ids of another community's private data, by an admin with every right in his own
 // community: nothing is read, changed or deleted (IDOR). Official races stay shared, their private parts do not.

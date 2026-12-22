@@ -29,7 +29,7 @@ export function calendarPingDue(ping: Layout['calendarPing'] | null, timestamp: 
   return day === done ? '' : day;
 }
 
-// Every 2 minutes (server/worker-with-migrations.mjs): the first community whose ping is due. true when Discord was asked.
+// Every 2 minutes (server/worker-with-migrations.ts): the first community whose ping is due. true when Discord was asked.
 export async function syncCalendarPings(env: Env, timestamp = Date.now()) {
   if (!env?.DB || !env.DISCORD_BOT_TOKEN) return false;
   const rows = (await env.DB.prepare(`SELECT * FROM community_recap_settings WHERE enabled=1 AND layout LIKE '%"calendarPing":%'`).all()).results || [];

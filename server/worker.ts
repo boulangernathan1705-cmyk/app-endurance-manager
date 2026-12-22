@@ -1,3 +1,4 @@
+import type {Actor, Community, Env, Form, Row} from './types.ts';
 import {communitySeason} from './season.ts';
 import {grindfestAvailable, grindfestEnabled, isGrindfest} from '../shared/grindfest.ts';
 import {discordInteraction} from './discord-interactions.ts';
@@ -24,14 +25,14 @@ import {eventMinutes} from '../shared/duration.ts';
 import {communityAccess, requirePermission, displayRole, ALL_PERMISSIONS, membershipsPermissions, refreshPrivateDisplayIdentity} from './access.ts';
 // Solo races: a module each community turns on or off (settings of the members page).
 import {iracingSoloEnabled} from './iracing-visibility.ts';
-import {communityApi} from './api-community.mjs';
+import {communityApi} from './api-community.ts';
 import {platformApi} from './api-platform.ts';
-import {crewsApi, listCrewRequests} from './api-crews.mjs';
+import {crewsApi, listCrewRequests} from './api-crews.ts';
 import {OFFICIAL, eventById, actingCommunity, departureById, slotFor, can, canManageRegistration} from './api-shared.ts';
 import {listEvents, listPilotCalendar} from './event-list.ts';
 import {plainSoloInput, checkNewEvent, insertEvent, tellManagersOfficialLookalike} from './event-create.ts';
-import {planningApi} from './planning.mjs';
-import {combosApi, combosPlugin, combosEnabled} from './combos.mjs';
+import {planningApi} from './planning.ts';
+import {combosApi, combosPlugin, combosEnabled} from './combos.ts';
 import {pitCatalogueDownload} from './pit-catalogue.ts';
 
 
@@ -48,20 +49,20 @@ import {dropEmptyCommonStart, waitingMoves, askToChooseStart} from './event-depa
 // each site. A feature of the platform (not a community module): empty unless the player has several communities.
 // His permissions in all of them are read at once (server/access.ts, membershipsPermissions).
 // The showcase (community of the main address, when that address is the platform's domain) is never one of them.
-function showcaseSlug(env) {
+function showcaseSlug(env: Env) {
   const domain = baseDomain(env);
   try { return domain && new URL(env.APP_ORIGIN).hostname === domain ? communitySlug(env, null) : ''; } catch { return ''; }
 }
 // The communities his calendar reads, with his permissions in each: those where he has « Accès »; for a platform
 // manager (every permission everywhere), the same communities as his list (myCommunities), so that every address shows
 // him the same calendar (Nathan 2026-12-16: the TDZ events were missing from the FMT address).
-async function calendarGrants(env, actor) {
-  if (!actor.manager) return membershipsPermissions(env, actor.user.id);
+async function calendarGrants(env: Env, actor: Actor) {
+  if (!actor.manager) return membershipsPermissions(env, actor.user!.id);
   const showcase = showcaseSlug(env);
   return new Map((await allCommunities(env)).filter(item => item.slug !== showcase || item.discordGuildId)
     .map(item => [item.id, {community:item, permissions:new Set(ALL_PERMISSIONS)}]));
 }
-async function myCommunities(env, actor, community, granted = null) {
+async function myCommunities(env: Env, actor: Actor, community: Community, granted: Map<string, Row> | null = null) {
   const domain = baseDomain(env);
   if (!domain || !actor.user) return [];
   const permissionsOf = granted || await membershipsPermissions(env, actor.user.id, {manager:actor.manager});
@@ -72,13 +73,13 @@ async function myCommunities(env, actor, community, granted = null) {
     if (!permissions.has('access')) return null;
     // What his calendar shows from this community, and where its own pages are (Time Attack, mur des stands).
     return {id:item.id, slug:item.slug, name:item.name, shortName:item.shortName, logoUrl:appearanceOf(item).logoUrl, accent:appearanceOf(item).accent,
-      url:`${communityUrl(env, item)}/`, current:item.slug === community.slug, member:permissionsOf.has(item.id), home:item.id === actor.user.homeCommunityId,
+      url:`${communityUrl(env, item)}/`, current:item.slug === community.slug, member:permissionsOf.has(item.id), home:item.id === actor.user!.homeCommunityId,
       bannerUrl:appearanceOf(item).bannerUrl?.replace('?', `?community=${item.slug}&`) || null,
       iracingSolo:iracingSoloEnabled(env, item), manageCrews:permissions.has('crews'), soloRaces:soloRacesEnabled(env, item), timeAttack:timeAttackAvailable(env, item), lmuWeeklySolo:lmuSoloAvailable(env) && item.modules?.lmuWeeklySolo === true};
-  }).filter(Boolean);
+  }).filter(item => item !== null);
 }
 // « Je streame ce départ »: {stream:{start:'20:00', end:'23:00'}} or {stream:null}.
-function registrationStream(input, event) {
+function registrationStream(input: Form, event: Row) {
   const raw = input?.stream, clock = /^([01]\d|2[0-3]):[0-5]\d$/;
   if (!raw) return {time:'', end:''};
   if (!clock.test(raw.start || '') || (raw.end && !clock.test(raw.end))) fail(400, 'Heures du stream invalides.');
@@ -86,22 +87,22 @@ function registrationStream(input, event) {
   return {time:raw.start, end:raw.end || ''};
 }
 // « Je streame ce départ »: an admin, or the community's streamer (his name here = « Nom du streamer » of Admin › Discord).
-const streamName = settings => String(parseLayout(settings?.layout)?.streamName || '').trim().toLowerCase();
-const sameStreamer = (name, streamer) => Boolean(streamer) && String(name || '').trim().toLowerCase() === streamer;
-async function mayStream(env, who, community, actor) {
+const streamName = (settings: Row | null) => String(parseLayout(settings?.layout)?.streamName || '').trim().toLowerCase();
+const sameStreamer = (name: string, streamer: string) => Boolean(streamer) && String(name || '').trim().toLowerCase() === streamer;
+async function mayStream(env: Env, who: Actor, community: Community, actor: Actor) {
   if (can(who, 'admin')) return true;
   const streamer = streamName(await botRecapSettings(env, community).catch(() => null));
   if (!streamer || !actor.user) return false;
   const name = await communityName(env, actor.user.id, community.id) || actor.user.name;
   return sameStreamer(name, streamer);
 }
-async function api(request, env) {
+async function api(request: Request, env: Env) {
   if (!env.DB) fail(503, 'La base partagée n’est pas encore configurée.');
   const url = new URL(request.url), path = racesPath(url.pathname), method = request.method;
   // The main address, or a community address of the platform (BASE_DOMAIN).
   const canonical = siteOrigin(request, env);
   if (url.origin !== canonical) fail(403, 'Utilise l’adresse principale du site pour cette action.');
-  // The SimHub plugin of the fiches combo (server/combos.mjs): no browser, only the pilot's own key.
+  // The SimHub plugin of the fiches combo (server/combos.ts): no browser, only the pilot's own key.
   if (path.startsWith('/api/combos/plugin/')) return combosPlugin(path, request, env);
   if (!['GET','HEAD'].includes(method)) {
     if (request.headers.get('Origin') !== canonical) fail(403, 'Origine de la requête refusée.');
@@ -160,7 +161,7 @@ async function api(request, env) {
     ...(url.searchParams.has('crewRequests') && access.status === 'member' && actor.user ? {crewRequests:await listCrewRequests(env, actor, community).catch(() => null)} : {}),
     access:access.status, permissions:[...access.permissions], manager:access.manager, communities:allowedCommunities.length >= 2 ? allowedCommunities : [], home,
     // First sign-in with several communities: he chooses his main one (front/community-intro.mjs, askHomeCommunity).
-    askHome:access.status === 'member' && Boolean(actor.user) && !actor.user.homeCommunityId && allowedCommunities.filter(item => item.member).length >= 2,
+    askHome:access.status === 'member' && Boolean(actor.user) && !actor.user!.homeCommunityId && allowedCommunities.filter(item => item.member).length >= 2,
     // His communities, his main one first: an address where he is not a member leads him to his calendar there.
     elsewhere:['not-member','forbidden'].includes(access.status) ? allowedCommunities.filter(item => !item.current && item.member !== false).sort((x, y) => Number(y.home) - Number(x.home)).map(({name, url, logoUrl}) => ({name, url, logoUrl})) : [], openSite,
     platformDiscordUrl:/^https:\/\/(discord\.gg|discord\.com\/invite)\//.test(env.PLATFORM_DISCORD_URL || '') ? env.PLATFORM_DISCORD_URL : null}, 200, actor.user && actor.renew ? await actor.renew().catch(() => []) : []);
@@ -212,7 +213,7 @@ async function api(request, env) {
   if (feedback) return feedback;
   const reviews = await eventReviewsApi(path,method,request,env,actor,community);
   if (reviews) return reviews;
-  // Fiches combo (server/combos.mjs).
+  // Fiches combo (server/combos.ts).
   const combos = await combosApi(path, method, request, env, actor, community);
   if (combos) return combos;
   if (path === '/api/lmu/weekly-solo' && method === 'GET') {
@@ -246,7 +247,7 @@ async function api(request, env) {
     const everywhere=Boolean(granted&&[...granted.keys()].some(id=>id!==community.id));
     const streamUrls=new Map();
     if (everywhere) {
-      const ids=[...new Set([community,...[...granted.values()].map(item=>item.community)].filter(item=>soloRacesEnabled(env,item)).map(item=>item.id))];
+      const ids=[...new Set([community,...[...granted!.values()].map(item=>item.community)].filter(item=>soloRacesEnabled(env,item)).map(item=>item.id))];
       for (const id of ids) streamUrls.set(id,'');
       const rows=ids.length ? (await env.DB.prepare('SELECT community_id, layout FROM community_recap_settings WHERE community_id IN (SELECT value FROM json_each(?))').bind(JSON.stringify(ids)).all().catch(()=>null))?.results||[] : [];
       for (const row of rows) {
@@ -255,13 +256,13 @@ async function api(request, env) {
       }
     }
     // The tag covers every community read, with the permissions, modules and stream links used for each.
-    const tagActor=everywhere ? {...actor,permissions:new Set([...actor.permissions,...[...granted].flatMap(([id,item])=>[...item.permissions].map(permission=>`${id}:${permission}`))])} : actor;
-    const tagCommunity=everywhere ? {id:JSON.stringify([community.id,community.modules,[...streamUrls.entries()].sort(),...[...granted.values()].map(item=>[item.community.id,item.community.modules])])} : community;
+    const tagActor=everywhere ? {...actor,permissions:new Set([...actor.permissions!,...[...granted!].flatMap(([id,item])=>[...item.permissions].map(permission=>`${id}:${permission}`))])} : actor;
+    const tagCommunity=everywhere ? {id:JSON.stringify([community.id,community.modules,[...streamUrls.entries()].sort(),...[...granted!.values()].map(item=>[item.community.id,item.community.modules])])} : community;
     const tag=await eventListTag(env,tagActor,tagCommunity,{game,scope,origin:url.origin,at});
     if (matchesEventTag(request.headers.get('If-None-Match'),tag)) {
-      return new Response(null,{status:304,headers:{'ETag':tag,'Cache-Control':'no-store','Vary':'Cookie'}});
+      return new Response(null,{status:304,headers:{'ETag':tag!,'Cache-Control':'no-store','Vary':'Cookie'}});
     }
-    const siteOf=item=>{
+    const siteOf=(item: Community)=>{
       const link=soloRacesEnabled(env,item)?(streamUrls.get(item.id)||''):'';
       return {id:item.id,slug:item.slug,name:item.name,shortName:item.shortName||item.name,accent:appearanceOf(item).accent,logoUrl:appearanceOf(item).logoUrl,url:`${communityUrl(env,item)}/`,eventTdz:tdzOnly(item,isDevelopment(env)),...(link?{streamUrl:link}:{})};
     };
@@ -292,19 +293,19 @@ async function api(request, env) {
       WHERE m.community_id=? AND m.status='member'
       ORDER BY lower(COALESCE(NULLIF(m.nickname,''),u.name)),u.id`).bind(community.id).all()).results});
   }
-  // Crews and crew requests (server/api-crews.mjs).
+  // Crews and crew requests (server/api-crews.ts).
   const crewAnswer = await crewsApi({path, method, request, env, actor, community});
   if (crewAnswer) return crewAnswer;
-  // The streamer's planning (server/planning.mjs).
+  // The streamer's planning (server/planning.ts).
   const planningAnswer = await planningApi({path, method, request, env, actor, community});
   if (planningAnswer) return planningAnswer;
   if (path === '/api/events' && method === 'POST') {
     requirePermission(actor,'create_race','Tu n’as pas l’autorisation de créer une course dans cette communauté.');
     // Allow twelve inline logos (6000 base64 characters each) plus event fields.
     const {data, owner} = checkNewEvent(env, community, await body(request, 96000), {manager:actor.manager}), eventId = id();
-    await (await insertEvent(env, {eventId, data, owner, userId:actor.user.id})).run();
+    await (await insertEvent(env, {eventId, data, owner, userId:actor.user!.id})).run();
     // Looks like an official race: the platform managers are told, and decide (« Rendre officielle »).
-    if (owner !== OFFICIAL) await tellManagersOfficialLookalike(env, community, eventId, actor.user.id).catch(() => {});
+    if (owner !== OFFICIAL) await tellManagersOfficialLookalike(env, community, eventId, actor.user!.id).catch(() => {});
     return json({id:eventId}, 201);
   }
   // « Rendre officielle »: a race of the community becomes common to every community (managers), or merges into the
@@ -348,20 +349,20 @@ async function api(request, env) {
     if (isGrindfest(data) && !grindfestEnabled(community, isDevelopment(env))) fail(403, 'Gridfest n’est pas activé.');
     // The provisional start is an event-level waiting area, not a real time slot.
     // Keep its entries (and crews) when an organiser publishes actual start times.
-    const oldCommon = JSON.parse(event.departures || '[]').find(d => d.tbd);
+    const oldCommon = JSON.parse(event.departures || '[]').find((d: Row) => d.tbd);
     const oldCommonUsed = oldCommon && await env.DB.prepare(
       'SELECT 1 FROM registrations WHERE event_id=? AND departure_id=? UNION SELECT 1 FROM crews WHERE event_id=? AND departure_id=? LIMIT 1'
     ).bind(event.id, oldCommon.id, event.id, oldCommon.id).first();
     if (oldCommonUsed) {
-      const reused = data.departures.find(d => d.id === oldCommon.id);
+      const reused = data.departures.find((d: Row) => d.id === oldCommon.id);
       if (reused && !reused.tbd) reused.id = id(); // A real start cannot take over waiting entries.
-      if (!data.departures.some(d => d.id === oldCommon.id)) data.departures.unshift(oldCommon);
+      if (!data.departures.some((d: Row) => d.id === oldCommon.id)) data.departures.unshift(oldCommon);
     }
     // A start removed with pilots on it: they go back to the waiting start ("Horaire à définir") and pick a time again.
     const moves = await waitingMoves(env, event, data);
     if (!moves) await dropEmptyCommonStart(env, event.id, data);
-    const newlyPublished = Boolean(oldCommonUsed && data.departures.some(d => !d.tbd) &&
-      !JSON.parse(event.departures || '[]').some(d => !d.tbd));
+    const newlyPublished = Boolean(oldCommonUsed && data.departures.some((d: Row) => !d.tbd) &&
+      !JSON.parse(event.departures || '[]').some((d: Row) => !d.tbd));
     const cats = JSON.stringify(data.categories), deps = JSON.stringify(data.departures);
     const update = env.DB.prepare(`UPDATE events SET name=?,duration_hours=?,duration_minutes=?,event_type=?,circuit=?,schedule_pending=?,driver_change_required=?,access=?,capacity=?,rounds=?,categories=?,departures=?,sim=?,details=?,version=version+1 WHERE id=? AND version=?
       AND NOT EXISTS (SELECT 1 FROM registrations r WHERE r.event_id=events.id AND
@@ -377,12 +378,12 @@ async function api(request, env) {
       catch { fail(409, refused); }
     } else if (!(await update.run()).meta.changes) fail(409, refused);
     // The entered pilots are told what changed for them: the starts, the track, the length or the name.
-    const starts = list => JSON.stringify(JSON.parse(list).map(d => [d.id, d.startsAt, Boolean(d.tbd)]));
+    const starts = (list: string) => JSON.stringify(JSON.parse(list).map((d: Row) => [d.id, d.startsAt, Boolean(d.tbd)]));
     const changes = [starts(event.departures) !== starts(deps) && 'starts', (event.circuit || '') !== data.circuit && 'circuit',
       (Number(event.duration_minutes) || Number(event.duration_hours) * 60) !== data.durationMinutes && 'duration', event.name !== data.name && 'name'].filter(Boolean);
     // Pilots waiting for a time are asked to pick one (crews: their manager), as soon as real times exist.
-    const saved = {...event, name:data.name, circuit:data.circuit}, waiting = data.departures.find(d => d.tbd);
-    const told = waiting && (newlyPublished || moves) && data.departures.some(d => !d.tbd) ? await askToChooseStart(env, saved, waiting.id) : [];
+    const saved = {...event, name:data.name, circuit:data.circuit}, waiting = data.departures.find((d: Row) => d.tbd);
+    const told = waiting && (newlyPublished || moves) && data.departures.some((d: Row) => !d.tbd) ? await askToChooseStart(env, saved, waiting.id) : [];
     if (changes.length) await notify(env, await eventPilots(env, event.id), 'race_changed', saved, {skip:[actor.user?.id, ...told], changes, previousName:event.name !== data.name ? event.name : undefined});
     return json({ok:true});
   }
@@ -392,7 +393,7 @@ async function api(request, env) {
     const event = await eventById(env, absenceMatch[1], community);
     if (!actor.user) fail(401, 'Connecte-toi avec Discord.');
     // After the last start, nothing changes any more; « Absent » is for those who could enter.
-    if (Math.max(...JSON.parse(event.departures || '[]').map(d => Number(d.startsAt) || 0)) <= Date.now()) fail(409, 'Cet événement est passé.');
+    if (Math.max(...JSON.parse(event.departures || '[]').map((d: Row) => Number(d.startsAt) || 0)) <= Date.now()) fail(409, 'Cet événement est passé.');
     if (method === 'PUT' && event.sim === STREAM_SIM) fail(409, 'Un stream n’a pas d’inscription.');
     if (method === 'DELETE') { await env.DB.prepare('DELETE FROM event_absences WHERE event_id=? AND user_id=? AND community_id=?').bind(event.id, actor.user.id, community.id).run(); return json({ok:true}); }
     if (!(event.format === 'solo' && tdzOnly(community, isDevelopment(env)) ? can(actor, 'solo_open') || can(actor, 'solo_safe') : can(actor, 'endurance'))) fail(403, 'Tu n’as pas l’autorisation de t’inscrire à cet événement.');
@@ -408,7 +409,7 @@ async function api(request, env) {
     const departure = departureById(event, departureMatch[2]);
     if (departure.startsAt <= Date.now()) fail(409, 'Ce départ est passé. Les inscriptions sont fermées.');
     // Real times known: a new entry goes on one of them, not on the waiting start.
-    if (departure.tbd && JSON.parse(event.departures).some(d => !d.tbd && d.startsAt > Date.now())) fail(409, 'Les horaires sont connus : choisis l’un d’eux.');
+    if (departure.tbd && JSON.parse(event.departures).some((d: Row) => !d.tbd && d.startsAt > Date.now())) fail(409, 'Les horaires sont connus : choisis l’un d’eux.');
     if (event.sim === STREAM_SIM && !joinableStream(event)) fail(409, 'Un stream n’a pas d’inscription.');
     const input = await body(request);
     // Official race: an own entry is made for the community chosen at its first step (another pilot: the site's).
@@ -425,7 +426,7 @@ async function api(request, env) {
     else requirePermission(who,'endurance','Tu n’as pas l’autorisation de t’inscrire aux endurances de cette communauté.');
     const data = validateRegistration(input, event);
     const stream = !solo && !forOther && await mayStream(env, who, here, actor) ? registrationStream(input, event) : {time:'', end:''};
-    const participant=await registrationParticipant(env,who,input,data,here);
+    const participant=(await registrationParticipant(env,who,input,data,here))!;
     if (solo && await env.DB.prepare('SELECT 1 FROM registrations WHERE event_id=? AND departure_id=? AND participant_id=? LIMIT 1').bind(event.id,departure.id,participant.id).first()) fail(409, 'Ce pilote est déjà inscrit à cette course. Modifie son inscription.');
     const userId=participant.user_id;
     // Official race: a Discord account enters a start once, whatever the community.
@@ -444,7 +445,7 @@ async function api(request, env) {
     if (stream.time) await env.DB.prepare('UPDATE registrations SET stream_time=?,stream_end=? WHERE id=?').bind(stream.time,stream.end,regId).run();
     if (userId && data.status!=='unavailable') await env.DB.prepare('DELETE FROM event_absences WHERE event_id=? AND user_id=? AND community_id=?').bind(event.id, userId, here.id).run();
     if (!alreadyThere && data.status!=='unavailable') await notify(env,await departurePilots(env,event.id,departure.id,here.id),'entry',event,{departure,skip:[actor.user?.id,userId],pilot:data.name,category:data.category});
-    if (forOther && userId && userId!==actor.user?.id) await notify(env,[{user_id:userId,community_id:here.id}],'entered_by',event,{departure,by:actor.user.name,category:data.category});
+    if (forOther && userId && userId!==actor.user?.id) await notify(env,[{user_id:userId,community_id:here.id}],'entered_by',event,{departure,by:actor.user!.name,category:data.category});
     return json({id:regId}, 201);
   }
   // A pilot without a crew on the common "Horaire à définir" start picks one of the official slots.
@@ -504,7 +505,7 @@ async function api(request, env) {
     }
     return json({ok:true});
   }
-  // The community's settings (server/api-community.mjs), then the platform managers' actions (server/api-platform.ts).
+  // The community's settings (server/api-community.ts), then the platform managers' actions (server/api-platform.ts).
   const settings = await communityApi({path, method, request, env, actor, community}) || await platformApi({path, method, request, env, actor, community, mainAddress, openSite});
   if (settings) return settings;
   if (path.startsWith('/api/members/')) fail(410, 'Les rôles se gèrent maintenant sur le serveur Discord de la communauté.');
@@ -518,7 +519,7 @@ function pageNotFound() {
   return new Response(page, {status:404, headers:{'Content-Type':'text/html; charset=utf-8', 'Cache-Control':'no-store', 'X-Robots-Tag':'noindex'}});
 }
 export default {
-  async fetch(request, env) {
+  async fetch(request: Request, env: Env) {
     const pathname=new URL(request.url).pathname;
     if (pathname === '/telemetry/client-error') {
       try { return await ingestClientError(request,env); }
