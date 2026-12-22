@@ -1,8 +1,8 @@
 /* Pilots of a race (Nathan 2026-12-22): photo, name in the colour of the Discord role, cars by category, and
    only the hours they are away. Used in the crews, the pilots without a crew and « Équipages ». */
 .pilot-id { display: inline-flex; align-items: center; gap: var(--em-space-2); min-width: 0; }
-.pilot-id-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--em-text-strong); font-weight: 700; }
-.pilot-avatar { position: relative; flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; overflow: hidden; background: color-mix(in srgb, var(--em-text) 18%, var(--em-panel)); color: var(--em-text); font-size: 10px; font-weight: 800; }
+.pilot-id-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--em-text); font-size: var(--em-text-md); font-weight: 600; }
+.pilot-avatar { position: relative; flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; overflow: hidden; background: color-mix(in srgb, var(--em-text) 18%, var(--em-panel)); color: var(--em-text); font-size: 9px; font-weight: 800; }
 .pilot-avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .pilot-absence { margin-left: auto; color: var(--em-warn); font-size: var(--em-text-xs); font-weight: 600; text-align: right; }
 /* Small and beside the name, never under it: a long name is cut instead (it shows whole on hover). */
@@ -17,11 +17,9 @@
 .pilot-any-car { color: var(--em-muted); }
 .pilot-note { margin: 0; color: var(--em-muted); font-size: var(--em-text-xs); overflow-wrap: anywhere; }
 
-/* On a closed start: the same pilots, smaller, one after the other. */
+/* On a closed start: the same pilots, one after the other. */
 .planning-pilot-names { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--em-space-1) var(--em-space-3); min-width: 0; }
 .planning-pilot-names .pilot-id { gap: var(--em-space-1); max-width: 100%; }
-.planning-pilot-names .pilot-id-name { font-weight: 600; }
-.planning-pilot-names .pilot-avatar { width: 20px; height: 20px; font-size: 8px; }
 
 /* Pilots without a crew, one card each. */
 html[data-game] #app .ux-course-pilots { display: grid; gap: var(--em-space-3); margin-top: var(--em-space-3); padding-top: var(--em-space-3); border-top: 1px solid var(--em-border); }
@@ -34,24 +32,16 @@ html[data-game] #app .ux-course-pilots { display: grid; gap: var(--em-space-3); 
 .free-pilot:has(> .free-pilot-menu) .free-pilot-head { padding-right: 28px; }
 .free-pilot-head { display: flex; align-items: center; gap: var(--em-space-2); min-width: 0; }
 .free-pilot-you { color: var(--em-accent); font-size: var(--em-text-xs); font-weight: 700; }
-.free-pilot-menu:not([open]) { position: absolute; top: var(--em-space-2); right: var(--em-space-2); }
 .free-pilot-menu > summary { display: grid; place-items: center; min-width: 36px; min-height: 36px; border-radius: var(--em-radius-sm); color: var(--em-muted); font-weight: 800; list-style: none; cursor: pointer; }
-.free-pilot-menu[open] > summary { position: absolute; top: var(--em-space-2); right: var(--em-space-2); }
+/* Closed, it takes no line of its own. */
+.free-pilot-menu:not([open]) { margin-top: calc(-1 * var(--em-space-2)); }
+/* On the name's line, its middle on the middle of the photo. */
+.free-pilot-menu > summary { position: absolute; top: calc(var(--em-space-3) + 11px); right: var(--em-space-1); transform: translateY(-50%); }
 .free-pilot-menu > summary::-webkit-details-marker { display: none; }
 .free-pilot-menu > summary:hover { color: var(--em-text-strong); }
 .free-pilot-menu-items { display: grid; justify-items: start; gap: var(--em-space-2); padding-top: var(--em-space-2); }
 .free-pilot-menu-items > label, html[data-game] #app .free-pilot-menu-items select { width: 100%; }
 html[data-game] #app .free-pilot-menu-items select { min-height: 44px; }
-
-/* A crew: always whole, nothing to unfold. */
-.crew-tile { display: flex; flex-direction: column; gap: var(--em-space-2); min-width: 0; padding: var(--em-space-3) var(--em-space-4); background: color-mix(in srgb, var(--crew-color) 7%, var(--em-panel)); }
-.crew-tile-pilots { display: grid; gap: 6px; }
-.crew-tile-pilots .is-empty { color: var(--em-muted); font-style: italic; }
-.crew-tile-pilot { display: flex; align-items: center; gap: var(--em-space-2); min-width: 0; }
-.crew-tile-missing { margin: 0; color: var(--em-danger-text); font-size: var(--em-text-sm); font-weight: 700; }
-.crew-tile-car { margin-top: auto; padding-top: var(--em-space-1); color: var(--em-muted); font-size: var(--em-text-sm); }
-.crew-tile-entered { margin: 0; color: var(--em-ok); font-size: var(--em-text-md); font-weight: 800; }
-.planning-crew-entered { color: var(--em-ok); font-weight: 900; }
 
 /* « Équipages » page. */
 .crews-pilot-cars { grid-column: 1 / -1; display: grid; gap: var(--em-space-2); }

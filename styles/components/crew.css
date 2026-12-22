@@ -1,0 +1,63 @@
+/* A crew (Nathan 2026-12-22): one box in its colour, the same on a closed start and on an opened one. Opened, it only
+   grows: one pilot per line with the hours they are away, and its buttons. Everything about a crew is in this file.
+   Its top is written by front/app/crew-head.ts: name, « Ton équipage », car, « ✓ Inscrit ». */
+.crew-box { border: 1px solid color-mix(in srgb, var(--crew-color) 55%, var(--em-line)); border-top: 3px solid var(--crew-color); border-radius: var(--em-radius-card); background: color-mix(in srgb, var(--crew-color) 7%, var(--em-panel)); }
+.crew-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--em-space-1) var(--em-space-3); min-width: 0; font-size: var(--em-text-sm); text-align: left; }
+.crew-name { display: inline-flex; align-items: center; gap: var(--em-space-2); min-width: 0; color: var(--crew-color); font-size: var(--em-text-md); }
+.crew-name strong { min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
+.crew-name .category-logo { flex: none; width: 24px; height: 24px; object-fit: contain; }
+.crew-name .category-text-logo { width: auto; height: auto; color: var(--em-text-soft); font-size: var(--em-text-xs); }
+.crew-name > .community-tag { height: 24px; min-width: 24px; }
+.crew-name > .community-tag.has-logo { width: 24px; }
+.crew-facts { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--em-space-1) var(--em-space-3); min-width: 0; }
+.crew-car { display: inline-flex; align-items: center; color: var(--em-muted); }
+.crew-entered { color: var(--em-ok); font-weight: 700; white-space: nowrap; }
+/* The logo of a car keeps its own width, so the name always follows at the same distance. */
+:is(.crew-car, .pilot-cars-item) .car-brand { width: auto; max-width: 2.2em; margin-right: 6px; }
+/* Porsche's crest carries a small ® on its right: it counts in the distance. */
+:is(.crew-car, .pilot-cars-item) .car-brand[src*="porsche"] { margin-right: 1px; }
+
+/* On a closed start. */
+.planning-row[data-crew-line] { padding: 6px var(--em-space-3); gap: 6px var(--em-space-4); }
+
+/* On an opened start: side by side, up to four in a row. */
+.ux-course-crews-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--em-space-3); min-width: 0; }
+.ux-course-crews-title { display: inline-flex; align-items: center; gap: var(--em-space-2); color: var(--em-text); font-size: var(--em-text-md); font-weight: 700; }
+.ux-course-crews-title strong { display: grid; place-items: center; min-width: 24px; height: 24px; padding: 0 var(--em-space-1); border: 1px solid var(--em-line-strong); border-radius: var(--em-radius-pill); font-size: var(--em-text-xs); }
+.ux-course-crews-block { display: grid; gap: var(--em-space-3); min-width: 0; }
+.ux-course-crews-body { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, max(280px, calc((100% - 36px) / 4))), 1fr)); gap: var(--em-space-3); }
+.ux-course-crews-body:has(details[open]) { align-items: start; }
+.ux-course-crews-body > .empty { grid-column: 1 / -1; }
+.crew-card-shell { display: grid; grid-template-rows: 1fr auto; min-width: 0; overflow: hidden; }
+.crew-tile { display: flex; flex-direction: column; gap: var(--em-space-2); min-width: 0; padding: var(--em-space-3); }
+.crew-tile .crew-name { font-size: var(--em-text-lg); }
+.crew-tile .crew-facts { flex: 1 0 100%; }
+.crew-tile-pilots { display: grid; gap: 6px; }
+.crew-tile-pilots .is-empty { color: var(--em-muted); font-style: italic; }
+.crew-tile-pilot { display: flex; align-items: center; gap: var(--em-space-2); min-width: 0; }
+.crew-tile-missing { margin: 0; color: var(--em-danger-text); font-size: var(--em-text-sm); font-weight: 700; }
+.crew-owner-badge { padding: 1px var(--em-space-2); border: 1px solid var(--em-line-strong); border-radius: var(--em-radius-pill); color: var(--em-text-soft); font-size: var(--em-text-xs); font-weight: 700; }
+
+/* Its buttons: « Rejoindre » is full, the others are plain words, all on one line. */
+.crew-self-actions { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: var(--em-space-1) var(--em-space-4); padding: var(--em-space-2) var(--em-space-3); border-top: 1px solid color-mix(in srgb, var(--crew-color) 28%, transparent); }
+html[data-game] #app .crew-self-actions > button { width: auto; min-width: 0; min-height: var(--em-control-height); margin: 0; padding: 0; border: 0; border-radius: var(--em-radius-sm); background: none; box-shadow: none; color: var(--em-text); font-size: var(--em-text-sm); font-weight: 700; text-decoration: none; white-space: nowrap; }
+html[data-game] #app .crew-self-actions > button:hover { color: var(--crew-color); }
+html[data-game] #app .crew-self-actions > .crew-join-button { padding: 0 var(--em-space-4); background: var(--crew-color); color: var(--em-bg); }
+html[data-game] #app .crew-self-actions > .crew-join-button:hover { filter: brightness(1.1); color: var(--em-bg); }
+/* Its « ⋯ » stays at the end of that line; opened, the menu takes the lines under it. */
+.crew-event-menu[open] { flex: 1 0 100%; }
+.crew-event-menu > summary { position: absolute; top: var(--em-space-2); right: var(--em-space-1); display: grid; place-items: center; width: var(--em-control-height); height: var(--em-control-height); color: var(--em-muted); font-weight: 800; list-style: none; cursor: pointer; }
+.crew-event-menu > summary::-webkit-details-marker { display: none; }
+.crew-event-menu > summary:hover { color: var(--em-text); }
+.crew-event-menu-items { display: grid; justify-items: start; gap: var(--em-space-2); min-width: 0; padding: var(--em-space-1) 0; }
+.crew-event-menu-items .slot-picker { width: 100%; min-width: 0; }
+html[data-game] #app :is(.crew-event-menu-items, .free-pilot-menu-items) button { margin: 0; padding: 0; font-size: var(--em-text-sm); text-decoration: none; }
+html[data-game] #app .crew-event-menu-items select { max-width: 100%; min-height: 44px; }
+
+/* « Créer un équipage »: an outlined button, as « M'inscrire ». */
+html[data-game] #app .crew-section-create { width: auto; min-width: 0; min-height: var(--em-control-height); margin: 0; padding: 0 var(--em-space-3); border: 1px solid var(--em-line-strong); border-radius: var(--em-radius-sm); background: var(--em-surface-raised); box-shadow: none; color: var(--em-text); font-size: var(--em-text-sm); font-weight: 700; white-space: nowrap; }
+html[data-game] #app .crew-section-create:hover { border-color: var(--em-accent); color: var(--em-accent); }
+@media (max-width: 760px) {
+  html[data-game] #app :is(.crew-self-actions > button, .crew-section-create) { min-height: 44px; }
+  .crew-event-menu > summary { width: 44px; height: 44px; }
+}

@@ -65,7 +65,7 @@ test('a crew: absences beside the names, « Inscrit dans LMU » once validated, 
   const crew=(gameEntered): any=>({id:'c',name:'Apex',category:'GT3',car:'BMW M4 LMGT3',gameEntered,version:1,canManage:true,registrationIds:['1','2']});
   const before=renderPilots(event,start(availability,[crew(false)] as any)),after=renderPilots(event,start(availability,[crew(true)] as any));
   assert.match(before,/Personne 18h–21h30/);assert.match(before,/data-action="join-crew"/);assert.match(before,/Marquer « Inscrit dans LMU »/);
-  assert.match(after,/✓ Inscrit dans LMU/);assert.doesNotMatch(after,/data-action="join-crew"/);assert.match(after,/Retirer « Inscrit dans LMU »/);
+  assert.match(after,/✓ Inscrit</);assert.doesNotMatch(after,/data-action="join-crew"/);assert.match(after,/Retirer « Inscrit dans LMU »/);
   assert.doesNotMatch(before+after,/Ouvert|Fermé|crews-bar/);
 });
 
@@ -110,7 +110,7 @@ test('a closed start shows its pilots with their Discord photo and colour, as on
   assert.equal(renderPlanning(shared,planningDays(shared),()=>'').match(/data-crew-line.*?(?=<span class="planning-row)/s)![0].match(/community-tag/g)?.length,1);
   // The crew's car, without opening the start.
   const crewed=renderPlanning({...race,departures:[{...race.departures[0],crews:[{...race.departures[0].crews[0],car:'BMW M4 LMGT3'}]}]} as any,planningDays({...race,departures:[{...race.departures[0],crews:[{...race.departures[0].crews[0],car:'BMW M4 LMGT3'}]}]} as any),()=>'');
-  assert.match(crewed,/planning-crew-car">.*bmw.*M4/i);
+  assert.match(crewed,/crew-car">.*bmw.*M4/i);
 });
 
 test('LMP2 only: a single car, so no car to choose (Nathan 2026-12-22)',async()=>{

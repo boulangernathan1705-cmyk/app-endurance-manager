@@ -121,7 +121,7 @@ test('step 1: several categories, « Peu importe la voiture » unless the pilot 
 
 test('a closed start shows its pilots: after each crew, then without a crew', () => {
   const planning=fs.readFileSync('front/app/planning.ts','utf8');
-  assert.match(planning,/data-tip="Sans équipage"/);
+  assert.match(planning,/planning-no-crew">Sans équipage</);
   assert.match(planning,/regs\.map\(reg=>pilotName\(reg,\{tag:false\}\)\)/);
   assert.match(planning,/' data-crew-line'/);
 });

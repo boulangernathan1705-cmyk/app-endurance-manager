@@ -86,8 +86,6 @@
   .pilot-category-logo { grid-column: 2; grid-row: 1; }
   .pilot-car, .registration-status, .pilot-preference { grid-column: 1 / -1; }
 
-  .crew-compact-team strong { font-size: 13px !important; }
-
   .crew-management-body { padding: 7px !important; }
   .ux-crew-bucket > summary { min-height: 46px; padding: 10px 11px !important; }
   .ux-crew-bucket-body { padding: 7px !important; gap: 7px !important; }
@@ -117,7 +115,6 @@
 
 /* Second mobile pass based on real phone captures. Desktop remains untouched. */
 @media (max-width: 760px) {
-
   /* Unassigned pilots: keep the edit action useful without making it dominate the card. */
   .pilot-row > .edit-button {
     width: auto !important;
@@ -128,7 +125,6 @@
     font-size: 12px !important;
     align-self: flex-end;
   }
-
 }
 
 /* Third mobile polish based on real iPhone captures. Desktop remains untouched. */
@@ -143,9 +139,6 @@
   .pilot-name { font-size:13px!important; line-height:1.2; }
   .pilot-car,.registration-status,.pilot-preference { font-size:10.5px!important; line-height:1.25; }
   .pilot-row>.edit-button { min-width:72px!important; min-height:32px!important; height:32px!important; padding:4px 8px!important; font-size:11px!important; }
-
-  .crew-compact-team strong { font-size:12.5px!important; }
-
 }
 
 /* Targeted mobile fixes for event circuit visuals and crew candidate timelines. */
@@ -161,7 +154,6 @@
     z-index:2;
   }
   .event-card .circuit-visual img { width:100%; height:auto; display:block; }
-
 }
 
 @media (max-width:390px) {

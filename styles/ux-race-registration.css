@@ -158,8 +158,6 @@ html[data-game] #app .departure-participation-section > * + * { margin-top: 14px
 
 /* Cartes d'équipage. */
 
-html[data-game] #app .crew-owner-badge { font-size: 11px !important; padding: 3px 8px !important; }
-
 html[data-game] #app .pilot-row { padding-top: 10px !important; padding-bottom: 10px !important; }
 html[data-game] #app .pilot-name { font-size: 15px !important; }
 html[data-game] #app .pilot-car,

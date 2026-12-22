@@ -1,10 +1,11 @@
 import type {Crew, Departure, RaceEvent, Registration, Row} from '../types.ts';
-import {state,esc,pilotNameTip,button,logo,sortedCrews,api,pickableSlots,communityTag,carLabel} from './core.ts';
+import {state,esc,pilotNameTip,button,logo,sortedCrews,api,pickableSlots,communityTag} from './core.ts';
 import {crewColors} from './crew-colors.ts';
 import {shortDateLabel,timeLabel as clockLabel} from '../dates.ts';
 import {renderRegistration} from './registration.ts';
 import {hoursAxis,hoursBar,coverage as hoursCoverage,absenceText,pilotAbsence,uncoveredText} from './crews-page.ts';
 import {pilotName,pilotCars,pilotNote,byPilot} from './pilot-card.ts';
+import {crewHead} from './crew-head.ts';
 import {gameForEvent,gameEnteredLabel} from '../../shared/catalog.ts';
 
 // « Mes inscriptions »: one thin bar per pilot under the hours of the race, then « Couverture » with the hours nobody drives.
@@ -76,14 +77,11 @@ function crewCard(event: RaceEvent,departure: Departure,crew: Crew,color: string
   const entered=gameEnteredLabel(gameForEvent(event)),missing=regs.length?uncoveredText(event,departure,regs):'';
   const ownerBadge=crew.ownedByMe?'<span class="crew-owner-badge" data-tip="Tu as créé cet équipage : tu gères ses pilotes, sa voiture et son inscription dans le jeu.">Responsable</span>':'';
   const actions=crewActions(crew,departure,entered,ownMember,joinRegistration,memberElsewhere,event,otherCommunity);
-  return `<div class="crew-card-shell ${color}${crew.gameEntered?' is-entered':''}${ownMember?' is-mine':''}">
+  return `<div class="crew-card-shell crew-box ${color}">
     <article id="crew-card-${esc(crew.id)}" class="crew-tile" data-crew-id="${crew.id}" aria-label="${esc(crew.name)} · ${esc(names)} · ${esc(crew.car||'Voiture à choisir')}">
-      <div class="crew-tile-head">${communityTag(crew)}<span class="crew-compact-category" aria-hidden="true">${logo(crew.category)}</span><span class="crew-compact-team"><strong>${esc(crew.name)}</strong></span></div>
-      ${ownMember||ownerBadge?`<div class="crew-tile-badges">${ownMember?'<span class="crew-mine-badge">Ton équipage</span>':''}${ownerBadge}</div>`:''}
+      ${crewHead(event,crew,{mine:Boolean(ownMember),badges:ownerBadge,noCar:'Voiture à choisir'})}
       <div class="crew-tile-pilots">${regs.length?regs.map(reg=>{const absence=absenceText(event,departure,reg);return `<div class="crew-tile-pilot">${pilotName(reg,{tag:!crew.community})}${originInfo(reg)}${absence?`<span class="pilot-absence">${esc(absence)}</span>`:''}</div>`;}).join(''):'<span class="is-empty">Aucun pilote</span>'}</div>
       ${missing?`<p class="crew-tile-missing">${esc(missing)}</p>`:''}
-      <div class="crew-tile-car"${crew.car?'':' data-tip="Le responsable choisit la voiture dans « Gérer »."'}>${carLabel(crew.car,'Voiture à choisir')}</div>
-      ${crew.gameEntered?`<p class="crew-tile-entered">✓ ${entered}</p>`:''}
     </article>
     ${actions}
   </div>`;

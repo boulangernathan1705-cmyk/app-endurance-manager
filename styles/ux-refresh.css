@@ -10,7 +10,9 @@
 @import url("./pages/endurance-cards.css");
 @import url("./components/bottom-navigation.css");
 @import url("./components/pilot-card.css");
+@import url("./components/crew.css");
 @import url("./components/entry-form.css");
 @import url("./pages/race-planning-extensions.css");
+@import url("./components/race-start.css");
 
 @import url("./pages/tdz-event-artwork.css");

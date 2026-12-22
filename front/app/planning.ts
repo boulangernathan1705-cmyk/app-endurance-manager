@@ -6,16 +6,13 @@ import type {Crew, Departure, RaceEvent, Registration, Row} from '../types.ts';
 import {timeLabel,timeAt,weekdayLabel,weekdayLong,dayMonthLong,dayMonthShort,dateRangeBlock} from '../dates.ts';
 import {eventMinutes,raceFinishAt} from '../../shared/duration.ts';
 import {raceDays,parisDayKey as dayKey} from '../../shared/start-times.ts';
-import {state,esc,categories,logo,sortedCrews,carLabel,pilotCount,communityTag,pickableSlots} from './core.ts';
+import {state,esc,categories,logo,sortedCrews,pilotCount,pickableSlots} from './core.ts';
 import {crewColors} from './crew-colors.ts';
 import {pilotName,byPilot} from './pilot-card.ts';
-import {gameForEvent,gameEnteredLabel} from '../../shared/catalog.ts';
+import {crewHead} from './crew-head.ts';
 import {isSolo,soloFill} from './solo.ts';
 import {scrollBehavior} from '../motion.ts';
 
-const ENTERED_ICON='<span class="planning-crew-entered" data-tip="$label" aria-label="$label">✓</span>';
-// « Sans équipage » (Nathan 2026-11-03): a pilot with a cross, the words in its bubble.
-const NO_CREW_ICON='<span class="planning-no-crew" data-tip="Sans équipage" aria-label="Sans équipage"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="8" r="3.6" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 20c.8-3.6 3.6-5.4 7-5.4 1.4 0 2.7.3 3.8.9M17 15l4 4m0-4-4 4"/></svg></span>';
 export const CHEVRON='<svg class="planning-chevron" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg>';
 
 // The race days with their starts: every race and event uses the planning, over one day or several. A start
@@ -54,7 +51,7 @@ function startCard(event: RaceEvent,departure: Departure,body: any,{minutes,now,
   // Waiting start once the real times are known: its pilots and crews still have to pick one.
   const waiting=departure.tbd&&pickableSlots(event,departure).length>0;
   const tags=compact?'':`${mine?`<span class="planning-tag is-mine">${waiting?'Horaire à choisir':pending?'Dispo':'Ton départ'}</span>`:''}${live?'<span class="planning-tag is-live">En cours</span>':''}`;
-  const head=`<span class="planning-start-head"><strong role="heading" aria-level="3">${waiting?'Sans horaire':`<span class="planning-start-word">Départ </span>${esc(timeLabel(departure.time))}`}</strong>${compact?(done?'<span class="planning-start-state">Terminé</span>':''):(isSolo(event)||departure.tbd?'':`<span class="planning-start-end">fin ${esc(timeAt(end))}${esc(endDay)}</span>`)}${tags}</span>`;
+  const head=`<span class="planning-start-head"><strong role="heading" aria-level="3">${waiting?'Sans horaire':esc(timeLabel(departure.time))}</strong>${compact?(done?'<span class="planning-start-state">Terminé</span>':''):(isSolo(event)||departure.tbd?'':`<span class="planning-start-end">fin ${esc(timeAt(end))}${esc(endDay)}</span>`)}${tags}</span>`;
   // Pilots without a crew: one small card per pilot, his name then the logos of all his categories. Opening
   // the start shows the full cards, with the cars they want (Nathan 2026-12-22).
   const free=byPilot(present.filter((reg: Registration)=>!assigned.has(reg.id)))
@@ -65,12 +62,11 @@ function startCard(event: RaceEvent,departure: Departure,body: any,{minutes,now,
   // then its pilots), then the pilots without a crew.
   const row=(content: string,extra='',palette='')=>`<span class="planning-row${palette?` ${palette}`:''}"${extra}>${content}</span>`;
   const byId=new Map(present.map((reg: Registration)=>[reg.id,reg]));
-  // A crew entered in the game shows a green tick.
-  const mineIds=new Set(present.filter((reg: Registration)=>reg.mine).map((reg: Registration)=>reg.id));
-  // The pilot's own crew says so (« Ton équipage »), in the table of a race over several days.
-  const own=(crew: Crew)=>tableRow&&(crew.registrationIds||[]).some((id: string)=>mineIds.has(id))?'<span class="planning-crew-mine">Ton équipage</span>':'';
-  const crewLine=crews.map(crew=>row(`<span class="planning-crew ${colorOf(crew)}">${communityTag(crew)}${logo(crew.category)}<span>${esc(crew.name)}</span>${crew.gameEntered?ENTERED_ICON.replaceAll('$label',gameEnteredLabel(gameForEvent(event))):''}${own(crew)}</span>${crew.car?`<span class="planning-crew-car">${carLabel(crew.car,'')}</span>`:''}${pilotNames((crew.registrationIds||[]).map((id: string)=>byId.get(id)).filter(reg=>reg!==undefined))}`,' data-crew-line',colorOf(crew))).join('');
-  const freeLine=free.length?row(`${NO_CREW_ICON}<span class="planning-pilot-names">${free.map(({pilot,own: pilotCategories})=>`<span class="planning-free-pilot">${pilotName(pilot)}${pilotCategories.map(category=>logo(category)).join('')}</span>`).join('')}</span>`,' data-free-pilots'):'';
+  const crewLine=crews.map(crew=>{
+    const regs=(crew.registrationIds||[]).map((id: string)=>byId.get(id)).filter(reg=>reg!==undefined);
+    return row(`${crewHead(event,crew,{mine:regs.some(reg=>reg.mine)})}${pilotNames(regs)}`,' data-crew-line',`crew-box ${colorOf(crew)}`);
+  }).join('');
+  const freeLine=free.length?row(`<span class="planning-no-crew">Sans équipage</span><span class="planning-pilot-names">${free.map(({pilot,own: pilotCategories})=>`<span class="planning-free-pilot">${pilotName(pilot)}${pilotCategories.map(category=>logo(category)).join('')}</span>`).join('')}</span>`,' data-free-pilots'):'';
   // Solo event: no crews, the number of participants (and places) instead.
   const details=compact?'':isSolo(event)?row(soloFill(event,departure)):`${crewLine}${freeLine}`;
   // Table of a race over several days: a finished or empty start shows no names, only how many.
@@ -78,7 +74,7 @@ function startCard(event: RaceEvent,departure: Departure,body: any,{minutes,now,
   // The title line holds buttons, so it is a group for a screen reader; its arrow is the button that opens the start.
   const label=[waiting?'Sans horaire':`Départ ${timeLabel(departure.time)}`,crews.length?`${crews.length} équipage${crews.length>1?'s':''}`:'',pilots?`${pilots} pilote${pilots>1?'s':''}`:'personne'].filter(Boolean).join(', ');
   const toggle=`<button type="button" class="planning-toggle" aria-expanded="${Boolean(open)}" aria-label="Détail : ${esc(label)}">${CHEVRON}</button>`;
-  return `<details class="planning-start${compact?' is-compact':''}${done?' is-done':''}${mine?' is-mine':''}${!pilots?' is-empty':''}${quick?' has-quick':''}" id="departure-${departure.id}"${tableRow?` style="--row:${tableRow}"`:''} ${open?'open':''}><summary role="group" tabindex="-1" aria-label="${esc(label)}">${head}${details}${count}${quick}${toggle}</summary><div class="departure-fold planning-body">${body}</div></details>`;
+  return `<details class="planning-start race-start${compact?' is-compact':''}${done?' is-done':''}${mine?' is-mine':''}${!pilots?' is-empty':''}${quick?' has-quick':''}" id="departure-${departure.id}"${tableRow?` style="--row:${tableRow}"`:''} ${open?'open':''}><summary role="group" tabindex="-1" aria-label="${esc(label)}">${head}${details}${count}${quick}${toggle}</summary><div class="departure-fold planning-body">${body}</div></details>`;
 }
 
 // `body(departure, index)`: what an opened start shows (buttons, registration, crews and pilots), as in the list.

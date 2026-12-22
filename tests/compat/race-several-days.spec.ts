@@ -48,7 +48,7 @@ test('a crew keeps its colour from one day to the next',async({page})=>{
   const start=page.locator('.planning-start').first();
   await start.evaluate((node: any)=>{node.open=true;});
   await expect(start.locator('.crew-card-shell')).toHaveCount(3);
-  const opened=await start.locator('.crew-card-shell').evaluateAll(cards=>cards.map((card: any)=>[card.querySelector('.crew-tile-head').textContent.match(/Zoulou|Bravo|Alpha/)[0],card.className.match(/crew-palette-\d/)[0]]));
+  const opened=await start.locator('.crew-card-shell').evaluateAll(cards=>cards.map((card: any)=>[card.querySelector('.crew-head').textContent.match(/Zoulou|Bravo|Alpha/)[0],card.className.match(/crew-palette-\d/)[0]]));
   expect(Object.fromEntries(opened)).toEqual(Object.fromEntries(colours));
 });
 
@@ -83,4 +83,22 @@ for(const width of [390,1366])test(`the hours away stay beside the pilot's name 
     return {beside:text.left>=name.right&&Math.abs((name.top+name.bottom)-(text.top+text.bottom))<8,inside:text.right<=box.right+1};
   }));
   expect(rows).toEqual([{beside:true,inside:true},{beside:true,inside:true}]);
+});
+
+for(const width of [390,1366])test(`opening a start moves nothing on its title line, and a crew keeps its box, at ${width}px`,async({page})=>{
+  const race={...structuredClone(event),departures:[structuredClone(event.departures[0])]} as any,day=race.departures[0];
+  Object.assign(day.availability[0],{mine:true,canEdit:true});Object.assign(day.crews[0],{car:'Ferrari 499P',gameEntered:true});
+  await open(page,width,race);
+  const first=page.locator('.planning-start').first();
+  const measure=(opened: boolean)=>first.evaluate((node: any,value)=>{
+    node.open=value;
+    const top=node.getBoundingClientRect(),box=(selector: string)=>{const {left,top: y,width: w,height}=node.querySelector(selector).getBoundingClientRect();return [left-top.left,y-top.top,w,height].map(Math.round);};
+    const crew=node.querySelector(value?'.crew-card-shell':'[data-crew-line]'),style=getComputedStyle(crew);
+    return {line:['.planning-start-head strong','.planning-quick-button','.planning-toggle'].map(box),title:node.querySelector('.planning-start-head strong').textContent,
+      crew:[style.borderTopColor,style.borderTopWidth,style.borderLeftColor,style.borderRadius,style.backgroundColor],head:crew.querySelector('.crew-head').textContent};
+  },opened);
+  const closed=await measure(false),opened=await measure(true);
+  expect(opened).toEqual(closed);
+  expect(closed.title).toBe('15h');
+  expect(closed.head).toMatch(/Alpha.*Ton équipage.*499P.*✓ Inscrit$/);
 });
