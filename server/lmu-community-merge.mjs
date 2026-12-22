@@ -14,6 +14,10 @@ const departuresOf = row => JSON.parse(row.departures || '[]');
 const startsOf = row => departuresOf(row).filter(d => !d.tbd && d.startsAt).map(d => Number(d.startsAt)).sort((a, b) => a - b);
 const asRace = row => ({circuit:row.circuit, eventType:row.event_type, schedulePending:Boolean(row.schedule_pending), departures:departuresOf(row)});
 
+// A race the sync may merge: not private, not started, and one of the official races.
+const mergeable = (row, at) => row.format === 'endurance' && row.event_type !== 'private' && startsOf(row)[0] > at;
+const matches = (row, official) => sameRace(asRace(row), asRace(official));
+
 // What keeps the race from merging by itself. Nothing: the same race, and no entry is moved to another start or lost.
 async function differences(env, row, official) {
   const plan = await mergePlan(env, row, official);
@@ -65,10 +69,13 @@ export async function mergeCommunityRaces(env, at) {
   const errors = [], open = new Set();
   for (const row of rows) {
     const key = COMMUNITY_KEY + row.id;
-    const official = officials.find(race => sameRace(asRace(row), asRace(race)));
-    if (!official || known.get(key)?.resolved_at || startsOf(row)[0] <= at) continue;
+    const near = officials.filter(race => matches(row, race));
+    if (!near.length || known.get(key)?.resolved_at || !mergeable(row, at)) continue;
     try {
-      const {blocked, fields} = await differences(env, row, official);
+      // Several official races on this circuit that weekend: the one that differs least.
+      const checked = [];
+      for (const race of near) checked.push({official:race, ...await differences(env, row, race)});
+      const {official, blocked, fields} = checked.sort((a, b) => Boolean(a.blocked) - Boolean(b.blocked) || a.fields.length - b.fields.length)[0];
       if (!blocked && !fields.length) {
         await merge(env, row, official.id, at);
         merged++;
@@ -93,7 +100,9 @@ export async function mergeCommunityRaces(env, at) {
 // « Fusionner » on a report: the manager has seen what differs. Each entry goes to the closest official start.
 export async function mergeReportedRace(env, conflict, details, at) {
   const row = await env.DB.prepare('SELECT * FROM events WHERE id=? AND community_id<>?').bind(conflict.event_id, OFFICIAL).first();
-  if (!row) fail(409, 'Cette course n’existe plus. Relance la synchronisation.');
+  const official = row && await env.DB.prepare('SELECT * FROM events WHERE id=? AND community_id=?').bind(details.officialId, OFFICIAL).first();
+  // The race may have changed since the report (made private, started, moved).
+  if (!official || !mergeable(row, at) || !matches(row, official)) fail(409, 'Cette course a changé depuis le signalement. Relance la synchronisation.');
   await merge(env, row, details.officialId, at);
   await env.DB.prepare('DELETE FROM lmu_sync_conflicts WHERE source_key=?').bind(conflict.source_key).run();
   return {ok:true, mergedInto:details.officialId};
