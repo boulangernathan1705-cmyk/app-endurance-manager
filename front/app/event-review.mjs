@@ -1,6 +1,6 @@
-import {api} from './api-client.mjs';
+import {api} from './api-client.ts';
 import {app,esc,state,notifyRender} from './core.mjs';
-import {initials,roleTextStyle,reviewAvatarUrl} from '../discord-display-identity.mjs';
+import {initials,roleTextStyle,reviewAvatarUrl} from '../discord-display-identity.ts';
 import {reviewMetrics,discussionIcon,chevronIcon,starIcon} from './review-summary.mjs';
 function reviewIdentity(row,tag='') {
   const src=reviewAvatarUrl(row,state.user);

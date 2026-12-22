@@ -3,7 +3,7 @@
 // Only what the changelog uses is supported: # / ## / ### titles, "- " lists, paragraphs, **bold**,
 // `code` and [links](https://…). Every other character is escaped.
 // Who sees a line: under a "### … Pour les admins" title, admins only; a line starting with "**FMT** · ", only the
-// pilots of that community. The page hides the others (front/changelog.mjs).
+// pilots of that community. The page hides the others (front/changelog.ts).
 
 const escape = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 

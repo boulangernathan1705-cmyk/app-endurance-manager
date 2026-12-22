@@ -1,10 +1,10 @@
-import {shortCircuitName,calendarWeather,calendarOwnEntry} from '../calendar-card-labels.mjs';
+import {shortCircuitName,calendarWeather,calendarOwnEntry} from '../calendar-card-labels.ts';
 import {afterRaceBox,afterRaceCard,loadAfterRace} from './after-race.mjs';
-import {commitStaticHtml} from './static-render.mjs';
+import {commitStaticHtml} from './static-render.ts';
 import {fusedTdzHome,homeView,homeViewSwitch,homeWeekNav,homeFilters,homeFilterBar,selectHomeFilter,filterHomeEvents,homePriority,homeAdvanced,homeAdvancedPanel,shortWeekRange,hasActiveHomeFilters} from './tdz-home-state.mjs';
 import {timeAttackHomeCard} from './time-attack-preview.mjs';
 import {memoHref} from '../../shared/memo-links.ts';
-import {enduranceArtwork, enduranceCardDuration, enduranceCardIdentity, enduranceSim, endurancePreviewClass, enduranceStartIcon} from '../endurance-card.mjs';
+import {enduranceArtwork, enduranceCardDuration, enduranceCardIdentity, enduranceSim, endurancePreviewClass, enduranceStartIcon} from '../endurance-card.ts';
 // « Accueil » (audit R25 + R26): the week at a glance, the pilot's next race beside it (none if signed up nowhere), and
 // for those who may create races the « event » and « stream » buttons. The week: Monday to Sunday (Paris), every start of the community: its events (every simulator,
 // Gridfest, streams) and the endurances of LMU and iRacing together. A view only: a click opens the race's own page
@@ -14,18 +14,18 @@ import {calendarType} from './season-calendar.mjs';
 import {app,state,esc,button,notifyRender,activeGame,coversHour,can,otherGameEndurances,loadArchive,siteBadge,tdzEvent} from './core.mjs';
 import {gameForEvent} from '../../shared/catalog.ts';
 import {isSolo,isOfficialSolo,eventAccessLogo,soloCardMeta,streamPanel,eventCircuitName} from './solo.mjs';
-import {calendarEventsWithStreams,departureCalendarStreams} from '../calendar-streams.mjs';
+import {calendarEventsWithStreams,departureCalendarStreams} from '../calendar-streams.ts';
 import {isStream,streamDetails,streamJoin,streamSpan,streamPlatform,streamUrl} from '../../shared/stream.ts';
 import {calCard,RANK_LABEL} from './race-card.mjs';
 import {isGrindfest} from '../../shared/grindfest.ts';
 import {simForEvent,SIMS,simCatalog,isTraining,trainingSpan} from '../../shared/catalog.ts';
-import {parisDay,weekStart,weekDays} from '../week-days.mjs';
+import {parisDay,weekStart,weekDays} from '../week-days.ts';
 import {eventMinutes,raceFinishAt,durationLabel} from '../../shared/duration.ts';
 import {RACE_WEATHERS,TRACK_LIMITS} from '../../shared/catalog.ts';
 import {crewStarts} from './crews-page.mjs';
-import {eventHref} from '../event-links.mjs';
+import {eventHref} from '../event-links.ts';
 import {communityTag,foreignSite,siteEventHref,badge as categoryBadge} from './core.mjs';
-import {soloEventCounts} from '../solo-card-counts.mjs';
+import {soloEventCounts} from '../solo-card-counts.ts';
 import {streamersOf} from '../../shared/grindfest.ts';
 import {streamerLogo} from './grindfest.mjs';
 

@@ -91,7 +91,7 @@ Sources : [catalogue iRacing](https://www.iracing.com/tracks/), [catalogue commu
 
 ## Procédure d'activation d'un circuit
 
-Le registre `IRACING_ARTWORK` dans `front/endurance-card.mjs` contient les photos réelles sous licence libre de tous les circuits nommés (71 au 15 décembre 2026) ; les captures officielles candidates du tableau restent non autorisées. Chaque entrée future utilise l'identifiant complet du circuit et une référence écrite de permission. Par exemple, pour `iracing-spa`, une fois les droits documentés :
+Le registre `IRACING_ARTWORK` dans `front/endurance-card.ts` contient les photos réelles sous licence libre de tous les circuits nommés (71 au 15 décembre 2026) ; les captures officielles candidates du tableau restent non autorisées. Chaque entrée future utilise l'identifiant complet du circuit et une référence écrite de permission. Par exemple, pour `iracing-spa`, une fois les droits documentés :
 
 1. Ajouter les deux WebP locaux `images/endurance/iracing/iracing-spa.webp` et `images/endurance/iracing-pano/iracing-spa.webp`, issus de la même photographie réelle autorisée ou capture du jeu autorisée. Ne pas substituer une capture LMU. Le premier fichier doit mesurer au moins 250 × 250 px, le second au moins 400 × 120 px et être horizontal.
 2. Dans `styles/pages/endurance-cards.css`, ajouter la classe `.endurance-card-head.endurance-track-iracing-spa` avec `--endurance-photo` et les trois positions `--track-focus-compact`, `--track-focus-wide`, `--track-focus-detail`. Ajouter les classes `.endurance-pano.endurance-track-iracing-spa` et `.endurance-preview-track-iracing-spa` avec `--endurance-panorama` et `--panorama-focus`. Ajuster les valeurs par contrôle visuel, pas par estimation.

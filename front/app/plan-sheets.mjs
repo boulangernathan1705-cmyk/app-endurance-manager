@@ -3,7 +3,7 @@ import {formSheet} from './event-form-shell.mjs';
 import {parisToday} from './event-departure-fields.mjs';
 import {app,state,activeGame,esc,api,can,foreignSite,load,notifyRender,otherGameEndurances,otherGameEvent,showError} from './core.mjs';
 import {isSolo} from './solo.mjs';
-import {timeAt} from '../dates.mjs';
+import {timeAt} from '../dates.ts';
 import {timeInput} from './solo-form-fields.mjs';
 import {draftById,loadPlanning} from './plan-data.mjs';
 import {raceCard} from './plan-preview.mjs';

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {parisDay,weekStart,weekDays,calendarDayItems,calendarDepartureDay} from '../front/week-days.mjs';
+import {parisDay,weekStart,weekDays,calendarDayItems,calendarDepartureDay} from '../front/week-days.ts';
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url),'utf8');
 const day = text => Date.parse(text+'T00:00:00Z')/86400000;
@@ -48,8 +48,8 @@ test('« Accueil » is reached from the bar and its own address, and shows both 
   // Its first address (#semaine) still leads there.
   assert.match(router, /OLD_WEEK_HASH='#semaine'/);
   assert.match(read('front/app/home-view.mjs'), /mainNavigation\(state,activeGame\)/);
-  assert.match(read('front/account-menu.mjs'), /mainNavigation\(session,sim\)/);
-  assert.match(read('front/main-navigation.mjs'), /href:base\+'#accueil',label:'Calendrier'/);
+  assert.match(read('front/account-menu.ts'), /mainNavigation\(session,sim\)/);
+  assert.match(read('front/main-navigation.ts'), /href:base\+'#accueil',label:'Calendrier'/);
   // No cards repeating the bar (Nathan 2026-11-01): the week, and the pilot's next race beside it; endurances filtered by sim.
   assert.doesNotMatch(view, /home-card/);
   assert.match(view, /function nextBox\(all,now\)/);
@@ -64,8 +64,8 @@ test('« Accueil » is reached from the bar and its own address, and shows both 
   assert.doesNotMatch(view, /départ\$\{count/);
   assert.match(view, /\['lmu','Endurance LMU'\],\['iracing','Endurance iRacing'\]/);
   // The other simulator's endurances open in its own space.
-  assert.match(read('front/app/race-service.mjs'), /\/api\/races\?game=\$\{otherGame\}&scope=\$\{scope\}/);
-  assert.match(read('front/app/race-service.mjs'), /otherGameEndurances\(view, onLoad, scope='upcoming'\)/);
+  assert.match(read('front/app/race-service.ts'), /\/api\/races\?game=\$\{otherGame\}&scope=\$\{scope\}/);
+  assert.match(read('front/app/race-service.ts'), /otherGameEndurances\(view: string, onLoad: \(\) => void, scope='upcoming'\)/);
   assert.match(view, /eventHref\(event\.otherGame,event\.id,destination\)/);
 });
 
@@ -180,7 +180,7 @@ test('multi-community calendar: official solo races stay distinct from community
   assert.match(read('styles/pages/weekly-calendar.css'), /\.week-filters \.is-stream \{ --kind: var\(--em-kind-stream\); \}/);
   assert.match(read('styles/pilot-calendar.css'), /\.calendar-race-label \{flex:none;white-space:nowrap;\}/);
   assert.match(read('styles/pilot-calendar.css'), /\.week-block-logo \{width:100%;max-width:var\(--calendar-logo-max,96px\)/);
-  assert.match(read('front/community-filters.mjs'), /calendarStreams:departure\.calendarStreams\.filter\(keep\)/);
+  assert.match(read('front/community-filters.ts'), /calendarStreams:departure\.calendarStreams\.filter\(keep\)/);
   assert.match(state, /\(use\|\|chosenCommunities\.length\)&&!isCommunitySolo\(event\)\?raceFilterView/);
   assert.match(read('styles/pilot-calendar.css'), /\.week-plan-row \{display:inline-flex;justify-content:flex-start;align-items:center;/);
   assert.match(read('server/planning.ts'), /sim === 'stream' && row\.created_by !== userId/);

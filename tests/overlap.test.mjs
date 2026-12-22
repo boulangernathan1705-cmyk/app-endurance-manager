@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {overlappingEntries} from '../front/app/overlap.mjs';
+import {overlappingEntries} from '../front/app/overlap.ts';
 
 // Vision pilote: entering two races at the same time is told (an alert), never refused.
 const H = 3600000, now = 0;

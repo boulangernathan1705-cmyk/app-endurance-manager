@@ -522,7 +522,7 @@ test('the Plugin SimHub page: one tab in the menu and the phone bar, the fiche a
   // The old address of the fiche leads to the page, with the combo it named.
   const old = readFileSync(new URL('../fiches-combo.html', import.meta.url), 'utf8');
   assert.match(old, /src="\/front\/fiche-redirect\.mjs/);
-  assert.match(readFileSync(new URL('../front/fiche-redirect.mjs', import.meta.url), 'utf8'), /location\.replace\(`\/simhub\.html\$\{location\.search\}/);
+  assert.match(readFileSync(new URL('../front/fiche-redirect.ts', import.meta.url), 'utf8'), /location\.replace\(`\/simhub\.html\$\{location\.search\}/);
   for (const name of ['combos-page', 'simhub-page', 'pit-wall'])
     assert.doesNotMatch(readFileSync(new URL(`../front/${name}.mjs`, import.meta.url), 'utf8'), /\son[a-z]+="/i, `no inline handler in ${name} (CSP)`);
   const simhub = readFileSync(new URL('../front/simhub-page.mjs', import.meta.url), 'utf8');
@@ -530,9 +530,9 @@ test('the Plugin SimHub page: one tab in the menu and the phone bar, the fiche a
   assert.match(simhub, /import\(PAGES\[panel\]\)/, 'each tab loads the first time it is shown');
   // Hidden, the wall stops asking the room for the cars.
   assert.match(readFileSync(new URL('../front/pit-wall.mjs', import.meta.url), 'utf8'), /watch:shown\(\)/);
-  assert.match(readFileSync(new URL('../front/account-menu.mjs', import.meta.url), 'utf8'), /link\.dataset\.moduleLink === 'combos' && session\.combos !== true/);
-  assert.match(readFileSync(new URL('../front/main-navigation.mjs', import.meta.url), 'utf8'), /session\.combos===true\)items\.push\(\{href:'\/simhub\.html',label:'Espace pilote',css:'nav-plugin-button'/);
-  assert.match(readFileSync(new URL('../front/tab-bar.mjs', import.meta.url), 'utf8'), /\['nav-plugin-button', 'Pilote'/);
+  assert.match(readFileSync(new URL('../front/account-menu.ts', import.meta.url), 'utf8'), /link\.dataset\.moduleLink === 'combos' && session\.combos !== true/);
+  assert.match(readFileSync(new URL('../front/main-navigation.ts', import.meta.url), 'utf8'), /session\.combos===true\)items\.push\(\{href:'\/simhub\.html',label:'Espace pilote',css:'nav-plugin-button'/);
+  assert.match(readFileSync(new URL('../front/tab-bar.ts', import.meta.url), 'utf8'), /\['nav-plugin-button', 'Pilote'/);
 });
 
 test('mur des stands: the plugin opens the team\'s room with its key, a page with the member\'s cookie from the site only', async () => {

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {soloEventCounts} from '../front/solo-card-counts.mjs';
+import {soloEventCounts} from '../front/solo-card-counts.ts';
 
 const now = 1000;
 const reg = (id, participantId, extra = {}) => ({id, participantId, status: 'available', ...extra});

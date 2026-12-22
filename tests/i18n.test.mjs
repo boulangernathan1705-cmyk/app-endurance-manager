@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {translateTextForLocale,localeTag,ensureEnglishLoaded} from '../front/i18n.mjs';
-import {translateExtendedTextForLocale} from '../front/i18n-content.mjs';
+import {translateTextForLocale,localeTag,ensureEnglishLoaded} from '../front/i18n.ts';
+import {translateExtendedTextForLocale} from '../front/i18n-content.ts';
 
 await ensureEnglishLoaded();
 
@@ -60,24 +60,24 @@ test('le build injecte le socle de traduction et réserve les dictionnaires angl
   assert.match(build,/front\/i18n\.mjs/);
   assert.doesNotMatch(build,/src="\/front\/i18n-content\.mjs"/);
   assert.doesNotMatch(build,/src="\/front\/i18n-en\.mjs"/);
-  assert.match(read('front/i18n.mjs'),/if\(locale==='en'\)void import\('\.\/i18n-content\.mjs'\)/);
-  assert.match(read('front/i18n.mjs'),/import\('\.\/i18n-en\.mjs'\)/);
-  assert.doesNotMatch(read('front/i18n.mjs').replace(/\/\/.*$/gm,''),/\bawait\b/);
-  assert.doesNotMatch(read('front/context-help.mjs'),/^import\s+.*context-help-content\.mjs/m);
-  assert.match(read('front/context-help.mjs'),/import\('\.\/context-help-content\.mjs'\)/);
+  assert.match(read('front/i18n.ts'),/if\(locale==='en'\)void import\('\.\/i18n-content\.ts'\)/);
+  assert.match(read('front/i18n.ts'),/import\('\.\/i18n-en\.ts'\)/);
+  assert.doesNotMatch(read('front/i18n.ts').replace(/\/\/.*$/gm,''),/\bawait\b/);
+  assert.doesNotMatch(read('front/context-help.ts'),/^import\s+.*context-help-content\.ts/m);
+  assert.match(read('front/context-help.ts'),/import\('\.\/context-help-content\.ts'\)/);
   assert.match(build,/privacy\.html/);
   assert.match(build,/circuit-credits\.html/);
 });
 
 test('les dates applicatives utilisent la locale sélectionnée',()=>{
-  assert.match(read('front/schedule.mjs'),/localeTag\(\)/);
+  assert.match(read('front/schedule.ts'),/localeTag\(\)/);
   // Dates are formatted in one module, with the selected locale, and used by every page.
-  assert.match(read('front/dates.mjs'),/Intl\.DateTimeFormat\(localeTag\(\)/);
-  for(const file of ['front/app/home-view.mjs','front/app/entries-view.mjs','front/app/event-view.mjs','crew-builder.js'])assert.match(read(file),/dates\.mjs/);
+  assert.match(read('front/dates.ts'),/Intl\.DateTimeFormat\(localeTag\(\)/);
+  for(const file of ['front/app/home-view.mjs','front/app/entries-view.mjs','front/app/event-view.mjs','crew-builder.js'])assert.match(read(file),/dates\.ts/);
 });
 
 test('le sélecteur traduit aussi les confirmations natives en anglais',()=>{
-  const i18n=read('front/i18n.mjs');
+  const i18n=read('front/i18n.ts');
   assert.match(i18n,/installNativeDialogTranslation/);
   assert.match(i18n,/globalThis\.confirm=message=>nativeConfirm\(translateTextForLocale\(message,'en'\)\)/);
 });

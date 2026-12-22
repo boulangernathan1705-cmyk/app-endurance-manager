@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mainNavigation} from '../front/main-navigation.mjs';
+import {mainNavigation} from '../front/main-navigation.ts';
 test('member navigation is shared across simulators and excludes legacy sections',()=>{
  const session={access:'member',soloRaces:true,eventTdz:true,combos:true,timeAttackPreview:true,permissions:['crews']};
  for(const game of ['lmu','iracing']){

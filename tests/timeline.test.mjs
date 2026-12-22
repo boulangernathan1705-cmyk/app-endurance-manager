@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {raceHourLabel, renderAvailabilityTimeline, timelineLabelVisible} from '../front/timeline.mjs';
+import {raceHourLabel, renderAvailabilityTimeline, timelineLabelVisible} from '../front/timeline.ts';
 
 const departure = {id:'departure', startsAt:Date.parse('2026-09-09T20:30:00Z')};
 test('every duration from 1 to 24 keeps all hourly intervals, final boundary and unchanged status keys', () => {

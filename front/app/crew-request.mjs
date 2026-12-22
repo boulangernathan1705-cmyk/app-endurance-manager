@@ -3,7 +3,7 @@
 // the site (no Discord ping), checks it on the « Équipages » page and creates it. The pilot does not manage it.
 import {state,esc,api,CARS,showError} from './core.mjs';
 import {refreshAfterSave} from './refresh.mjs';
-import {timeLabel} from '../dates.mjs';
+import {timeLabel} from '../dates.ts';
 
 let open=null; // {eventId, departureId, category, car, name, mates:Set}
 

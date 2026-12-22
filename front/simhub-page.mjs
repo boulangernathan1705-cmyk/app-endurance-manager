@@ -3,7 +3,7 @@
 // The plugin's install and link to the site sit in a pill at the top right that opens them. The testers' reports are in
 // Administration › Plateforme.
 import {installerFor} from '../shared/combos.ts';
-import {scrollBehavior} from './motion.mjs';
+import {scrollBehavior} from './motion.ts';
 
 const body = document.getElementById('simhub-body');
 const pill = document.getElementById('simhub-pill');

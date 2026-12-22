@@ -9,7 +9,7 @@ test('le build produit les deux espaces simulateurs et Cloudflare conserve les U
     read('scripts/build.mjs'),
     read('wrangler.jsonc'),
     read('index.html'),
-    read('front/game-hub.mjs'),
+    read('front/game-hub.ts'),
     read('front/app/home-view.mjs')
   ]);
 
@@ -19,7 +19,7 @@ test('le build produit les deux espaces simulateurs et Cloudflare conserve les U
   assert.match(home, /href="\/lmu\/"/);
   assert.match(home, /href="\/iracing\/"/);
   assert.match(homeView, /mainNavigation\(state,activeGame\)/);
-  assert.match(await read('front/account-menu.mjs'), /mainNavigation\(session,sim\)/);
+  assert.match(await read('front/account-menu.ts'), /mainNavigation\(session,sim\)/);
   assert.doesNotMatch(homeView, /function gameLink/);
 });
 
@@ -48,7 +48,7 @@ test('les scripts actifs ne dépendent plus de MutationObserver ni d’un proxy 
     'front/app/event-view.mjs',
     'front/app/router.mjs',
     'front/app/auto-refresh.mjs',
-    'front/timeline-colors.mjs',
+    'front/timeline-colors.ts',
     'crew-builder.js'
   ];
   const sources = await Promise.all(paths.map(read));

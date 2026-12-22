@@ -1,8 +1,8 @@
-import {api} from './api-client.mjs';
+import {api} from './api-client.ts';
 import {app,state,esc,notifyRender} from './core.mjs';
-import {commitStaticHtml} from './static-render.mjs';
-import {eventHref} from '../event-links.mjs';
-import {initials,roleTextStyle,reviewAvatarUrl} from '../discord-display-identity.mjs';
+import {commitStaticHtml} from './static-render.ts';
+import {eventHref} from '../event-links.ts';
+import {initials,roleTextStyle,reviewAvatarUrl} from '../discord-display-identity.ts';
 import {reviewMetrics,reviewCardLine,discussionIcon,chevronIcon} from './review-summary.mjs';
 
 // One name everywhere: « Avis ». Every link opens the race's Avis page

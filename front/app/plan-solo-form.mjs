@@ -10,7 +10,7 @@ import {drafts,saveEvent} from './plan-data.mjs';
 import {longDay} from './plan-page.mjs';
 import {planActions,planError} from './plan-sheets.mjs';
 import {myChannel,streamerField,streamerIn} from './plan-streamer.mjs';
-import {timeLabel} from '../dates.mjs';
+import {timeLabel} from '../dates.ts';
 import {addDays} from '../../shared/start-times.ts';
 import {raceNextDay,streamStart} from '../../shared/stream.ts';
 

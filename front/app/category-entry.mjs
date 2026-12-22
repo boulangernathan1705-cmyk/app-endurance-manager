@@ -3,7 +3,7 @@ import {contextHelpMarker as helpContext} from './core.mjs';
 // M'inscrire or Absent. Entering is one registration for the race: his categories, then the starts he can do, each
 // for the whole race or some hours; he is entered on each of them. The TM
 // then makes the crews on a start.
-import {weekdayLong,weekdayLabel,dayMonthShort,timeLabel,timeAt} from '../dates.mjs';
+import {weekdayLong,weekdayLabel,dayMonthShort,timeLabel,timeAt} from '../dates.ts';
 import {eventMinutes,raceFinishAt} from '../../shared/duration.ts';
 import {state,esc,pilotNameTip,button,logo,categories,api,can,CARS,communityTag,registrationCarLabel,renderAvailabilityTimeline} from './core.mjs';
 import {groupByPilot} from './crews.mjs';

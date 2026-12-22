@@ -11,7 +11,7 @@ on:
     paths:
       - 'scripts/benchmark-browser.mjs'
       - '.github/workflows/performance-benchmark.yml'
-      - 'front/app/static-render.mjs'
+      - 'front/app/static-render.ts'
       - 'front/app/event-view.mjs'
       - 'front/app/crews-page.mjs'
       - 'front/app/entries-view.mjs'

@@ -176,7 +176,7 @@ html[data-game] #app .departure-planning { margin-top: 12px; }
 }
 
 /* =====================================================================
-   Info bubbles (data-tip, front/tooltip.mjs): a short explanation on hover (computer) or on a tap (phone).
+   Info bubbles (data-tip, front/tooltip.ts): a short explanation on hover (computer) or on a tap (phone).
    ===================================================================== */
 .em-tip { position: fixed; z-index: 10000; max-width: min(280px, calc(100vw - 16px)); padding: 7px 11px; border: 1px solid #3a4548; border-radius: 9px; background: #1a2123; color: #e6ecea; font-size: 13px; font-weight: 500; line-height: 1.4; text-align: left; box-shadow: 0 8px 22px rgba(0, 0, 0, .45); pointer-events: none; }
 .em-tip[hidden] { display: none; }

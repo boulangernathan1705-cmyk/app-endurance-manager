@@ -100,11 +100,11 @@ const worker = searchable.find(item => item.path === 'server/worker.ts')?.conten
 const workerCore = searchable.find(item => item.path === 'server/core.ts')?.content || '';
 const gameTemplate = searchable.find(item => item.path === 'game.html')?.content || '';
 const hub = searchable.find(item => item.path === 'index.html')?.content || '';
-const accountMenu = searchable.find(item => item.path === 'front/account-menu.mjs')?.content || '';
+const accountMenu = searchable.find(item => item.path === 'front/account-menu.ts')?.content || '';
 const trustPage = searchable.find(item => item.path === 'about.html')?.content || '';
 if (!app.includes("./front/app/actions.mjs")) warnings.push('app.js doit rester le point d’entrée de la base front modulaire.');
 if (!appCore.includes("../../shared/catalog.ts")) warnings.push('La base front commune n’utilise pas le catalogue partagé.');
-if (!appCore.includes("../schedule.mjs")) warnings.push('La base front commune n’utilise pas le module de calendrier partagé.');
+if (!appCore.includes("../schedule.ts")) warnings.push('La base front commune n’utilise pas le module de calendrier partagé.');
 if (!hub.includes('href="/lmu/"') || !hub.includes('href="/iracing/"')) warnings.push('Le portail doit proposer les espaces LMU et iRacing.');
 if (!gameTemplate.includes('/front/game-context.js') || !gameTemplate.includes('/app.js')) warnings.push('Le gabarit de jeu doit charger le contexte puis l’application partagée.');
 const rootCss = searchable.find(item => item.path === 'styles.css')?.content || '';

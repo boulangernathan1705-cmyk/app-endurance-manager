@@ -3,7 +3,7 @@
 // énergie, Télémétrie, Carte. The feeds come from the team's room (server/live.ts, through the relay when the site has
 // one), the same as the old page front/live-page.mjs; plugin 2.0 adds the car ten times a second (tm), its settings and
 // every car's tank. Raw numbers only, no advice.
-import {bindMapMarkers, moveMapMarkers} from './live-map-markers.mjs';
+import {bindMapMarkers, moveMapMarkers} from './live-map-markers.ts';
 import {COLORS} from '../shared/combos.ts';
 import {addToPath, isRace, lapsLeft, median, outlineLines, patch, readFeed, stationary, timeAt, LIVE_FOR} from '../shared/live.ts';
 

@@ -2,7 +2,7 @@
 // text dictionary, so it stays readable and complete in both languages.
 // Screenshots come from scripts/help-screenshots.mjs (images/help/*.jpg) and must be regenerated
 // whenever the screens they show change.
-import {getLocale} from './front/i18n.mjs';
+import {getLocale} from './front/i18n.ts';
 
 const HELP_PAGE_CLASS = 'help-page';
 const app = document.getElementById('app');

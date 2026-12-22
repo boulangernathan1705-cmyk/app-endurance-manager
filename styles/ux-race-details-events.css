@@ -101,7 +101,7 @@ html[data-game] #app .my-entry-collective > summary:hover { color: #fff; }
 }
 html[data-game] #app .my-entry-column .crew-pilot-line { background: none !important; border-radius: 0 !important; box-shadow: none !important; padding-left: 0 !important; padding-right: 0 !important; }
 
-/* ---------- Dates : un seul bloc de date partout (front/dates.mjs) ---------- */
+/* ---------- Dates : un seul bloc de date partout (front/dates.ts) ---------- */
 .race-date {
   width: 62px;
   flex: none;

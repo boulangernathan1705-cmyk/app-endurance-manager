@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {raceMatches,raceFilterKey,mySituation,normalizeRaceFilters,raceFilterView,upcomingEntries,filteredCalendarEvents} from '../front/race-filters.mjs';
-import {filterStorageKey,filterDate,setFilterDate} from '../front/filter-state.mjs';
-import {filterEventCommunities,eventCommunities} from '../front/community-filters.mjs';
+import {raceMatches,raceFilterKey,mySituation,normalizeRaceFilters,raceFilterView,upcomingEntries,filteredCalendarEvents} from '../front/race-filters.ts';
+import {filterStorageKey,filterDate,setFilterDate} from '../front/filter-state.ts';
+import {filterEventCommunities,eventCommunities} from '../front/community-filters.ts';
 
 const filters=overrides=>({communities:[],types:[],categories:[],sims:[],kinds:[],from:'',to:'',situation:'',...overrides});
 const departure=(id,startsAt,availability=[],crews=[])=>({id,startsAt,date:'2026-10-17',availability,crews});

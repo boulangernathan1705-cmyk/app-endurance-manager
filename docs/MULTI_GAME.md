@@ -25,7 +25,7 @@ Le serveur charge l’union des valeurs autorisées afin que l’API existante p
 
 ## Portail
 
-`front/game-hub.mjs` lit la liste publique des événements, détermine le prochain départ actif ou à venir pour chaque jeu et affiche :
+`front/game-hub.ts` lit la liste publique des événements, détermine le prochain départ actif ou à venir pour chaque jeu et affiche :
 
 - le nom de l’endurance ;
 - la date, l’heure, la durée et le circuit ;

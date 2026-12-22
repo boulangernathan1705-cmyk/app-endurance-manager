@@ -1,9 +1,9 @@
-import {helpContext} from './front/context-help.mjs';
+import {helpContext} from './front/context-help.ts';
 import {CARS,categories as categoryCatalog} from './shared/catalog.ts';
-import {shortDateLabel,timeLabel} from './front/dates.mjs';
+import {shortDateLabel,timeLabel} from './front/dates.ts';
 import {hoursAxis,hoursBar,hoursText,coverage as hoursCoverage} from './front/app/crews-page.mjs';
 import {communityTag} from './front/app/core.mjs';
-import {introduceCommunitiesOnce} from './front/community-intro.mjs';
+import {introduceCommunitiesOnce} from './front/community-intro.ts';
 
 const app = document.getElementById('app');
 let eventsCache = null;

@@ -5,11 +5,11 @@ import {readFileSync} from 'node:fs';
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
 test('a page left open without a gesture stops refreshing, and catches up at the first gesture', () => {
-  assert.match(read('front/idle.mjs'), /IDLE_AFTER_MS=15\*60000/);
+  assert.match(read('front/idle.ts'), /IDLE_AFTER_MS=15\*60000/);
   const refresh = read('front/app/auto-refresh.mjs');
   assert.match(refresh, /document\.hidden\|\|isIdle\(\)/);
   assert.match(refresh, /onWake\(catchUp\)/);
-  const bell = read('front/notifications.mjs');
+  const bell = read('front/notifications.ts');
   assert.match(bell, /document\.hidden \|\| isIdle\(\)/);
   assert.match(bell, /onWake\(catchUp\)/);
   assert.match(bell, /const RETURN_STALE_MS = 20000/);

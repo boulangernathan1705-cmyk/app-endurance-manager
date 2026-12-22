@@ -2,7 +2,7 @@
 // the pilot at the wheel). Each car whose pilot shares from the SimHub plugin is a feed; the page shows one at a time:
 // the standings (session times in practice), the map, our car, and in a race the race panel (time and energy to the
 // flag, where we would rejoin after a stop, LMU's fair share, stints and stops). Raw numbers only, no advice.
-import {bindMapMarkers, moveMapMarkers} from './live-map-markers.mjs';
+import {bindMapMarkers, moveMapMarkers} from './live-map-markers.ts';
 import {COLORS, conditionOf} from '../shared/combos.ts';
 import {addToPath, fairShare, isRace, lapsLeft, median, outlineLines, patch, readFeed, rejoin, stationary, LIVE_FOR} from '../shared/live.ts';
 

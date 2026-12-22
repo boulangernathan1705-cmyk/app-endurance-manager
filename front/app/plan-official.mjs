@@ -2,7 +2,7 @@
 // there since an announcement was made. The programme itself stays in its module (lmu-weekly-solo.mjs).
 import {api,circuitLabel} from './core.mjs';
 import {championshipStarts,dailyCadence,rankFromRequirement,sessionMinutes,trackTitle,translateRaceName} from './lmu-weekly-solo.mjs';
-import {timeAt,timeLabel} from '../dates.mjs';
+import {timeAt,timeLabel} from '../dates.ts';
 import {addDays} from '../../shared/start-times.ts';
 import {weeklyRaceStarts} from '../../shared/lmu-schedule.ts';
 import {raceNextDay} from '../../shared/stream.ts';

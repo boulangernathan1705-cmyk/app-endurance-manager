@@ -13,7 +13,7 @@ import {longDay} from './plan-page.mjs';
 import {planActions,planError} from './plan-sheets.mjs';
 import {myChannel,ownChannel,streamerField,streamerIn} from './plan-streamer.mjs';
 import {roundExtras} from './solo.mjs';
-import {timeLabel} from '../dates.mjs';
+import {timeLabel} from '../dates.ts';
 import {EVENT_SIMS,SIMS,isTrainingType,simForEvent} from '../../shared/catalog.ts';
 import {durationLabel} from '../../shared/duration.ts';
 import {streamSpan} from '../../shared/stream.ts';

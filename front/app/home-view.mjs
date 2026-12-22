@@ -1,15 +1,15 @@
 import {afterRaceBox,afterRaceCard,loadAfterRace} from './after-race.mjs';
-import {commitStaticHtml, invalidateStaticHtml} from './static-render.mjs';
-import {eventCategoryCounts} from '../event-category-counts.mjs';
-import {mainNavigation} from '../main-navigation.mjs';
-import {soloEventCounts} from '../solo-card-counts.mjs';
+import {commitStaticHtml, invalidateStaticHtml} from './static-render.ts';
+import {eventCategoryCounts} from '../event-category-counts.ts';
+import {mainNavigation} from '../main-navigation.ts';
+import {soloEventCounts} from '../solo-card-counts.ts';
 import {fusedTdzHome,homeView,homeViewSwitch,monthPreviewActive,monthPreviewSwitch,homeFilterBar,homeWeekNav,agendaDays,filterHomeEvents,homePriority,homeAdvancedPanel,hasActiveHomeFilters} from './tdz-home-state.mjs';
-import {weekStart,parisDay} from '../week-days.mjs';
+import {weekStart,parisDay} from '../week-days.ts';
 import {parisMonth} from '../../shared/season.ts';
-import {eventSchedule} from '../schedule.mjs';
-import {enduranceArtwork, enduranceCardDuration, enduranceCardIdentity, enduranceSim, endurancePreviewClass, enduranceStartIcon} from '../endurance-card.mjs';
-import {raceFilterKey,mySituation,emptyRaceFilters,normalizeRaceFilters,filteredCalendarEvents} from '../race-filters.mjs';
-import {readFilterState,writeFilterState,setFilterDate} from '../filter-state.mjs';
+import {eventSchedule} from '../schedule.ts';
+import {enduranceArtwork, enduranceCardDuration, enduranceCardIdentity, enduranceSim, endurancePreviewClass, enduranceStartIcon} from '../endurance-card.ts';
+import {raceFilterKey,mySituation,emptyRaceFilters,normalizeRaceFilters,filteredCalendarEvents} from '../race-filters.ts';
+import {readFilterState,writeFilterState,setFilterDate} from '../filter-state.ts';
 import {contextHelpMarker as helpContext} from './core.mjs';
 import {simForEvent,SIMS} from '../../shared/catalog.ts';
 import {app,nav,state,activeGame,esc,button,can,circuitLabel,EVENT_TYPES,CATEGORIES,eventTypeBadge,officialBadge,schedulePendingBadge,eventBadge,logo,dateLabel,countdown,groupEvents,notifyRender,notifyNav,otherGameEndurances} from './core.mjs';
@@ -17,12 +17,12 @@ import {raceRangeBlock} from './planning.mjs';
 import {calendarType,seasonCalendar,calendarMonths} from './season-calendar.mjs';
 import {loadArchive,siteBadge,tdzEvent} from './core.mjs';
 import {crewsTodoCount} from './crews-page.mjs';
-import {dateBlock,dayLabel,timeLabel} from '../dates.mjs';
+import {dateBlock,dayLabel,timeLabel} from '../dates.ts';
 import {isGrindfest,streamersOf} from '../../shared/grindfest.ts';
 import {streamerLogo} from './grindfest.mjs';
 import {isStream,streamDetails,streamPlatform} from '../../shared/stream.ts';
 import {streamedStarts,mergedStream} from './solo.mjs';
-import {calendarEventsWithStreams} from '../calendar-streams.mjs';
+import {calendarEventsWithStreams} from '../calendar-streams.ts';
 import {otherEndurances,renderWeek,configureTdzViews,weekStarts,block,kindOf,pendingCalendarCard,fitCalendarCards,soonOf,homeSideBox,weekQuietBanner} from './week-view.mjs';
 import {isSolo,isOfficialSolo,streamPanel,eventAccessLogo,accessBadge,soloCardMeta,soloCardInfo,streamTimes,soloFill,ANY_CATEGORY} from './solo.mjs';
 
@@ -277,11 +277,11 @@ function renderSeasonCalendar(formatEvents,raceFilter,filtered,message,solo){
 }
 export function renderHome(message=''){if(fusedTdzHome()){state.page='week';state.editingEvent=null;state.drafts={};state.registrationOpen.clear();renderWeek(message);return;}if(state.access!=='member'){state.page='home';commitStaticHtml(app,communityGate(),renderScope());notifyRender();return;}state.page='home';state.currentEventId=null;state.editingEvent=null;state.drafts={};state.registrationOpen.clear();const solo=state.listFormat==='solo';const formatEvents=state.events.filter(event=>(event.format==='solo')===solo);const raceFilter=raceFilters(),filtered=activeFilterCount(raceFilter);const filteredList=filteredCalendarEvents(formatEvents,raceFilter,{communityId:state.community?.id,archived:state.eventFilter==='archived'});const listEvents=solo&&state.eventFilter!=='archived'?withStreamedEndurances(filteredList,{upcoming:true}):filteredList;if(calendarView(solo)==='month'){renderSeasonCalendar(formatEvents,raceFilter,filtered,message,solo);return;}const hasMine=listEvents.some(event=>mySituation(event));if(state.eventFilter==='mine'&&!hasMine)state.eventFilter='upcoming';const mineOnly=state.eventFilter==='mine';const groups=groupEvents(mineOnly?listEvents.filter(event=>mySituation(event)):listEvents,mineOnly?'upcoming':state.eventFilter);const filters=`<div class="event-filter" role="group" aria-label="Filtrer les événements">${button('event-filter','À venir',`data-filter="upcoming" aria-pressed="${state.eventFilter==='upcoming'}"`,'event-filter-button')}${hasMine?button('event-filter','Mes courses',`data-filter="mine" aria-pressed="${state.eventFilter==='mine'}"`,'event-filter-button'):''}${button('event-filter','Archivés',`data-filter="archived" aria-pressed="${state.eventFilter==='archived'}"`,'event-filter-button')}${button('race-filter-toggle',`<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 5h18l-7 8v6l-4 2v-8z"/></svg><span>Filtres</span>${filtered?`<em>${filtered}</em>`:''}`,`aria-expanded="${!!state.raceFilterOpen}" data-tip="${solo?'Simu, type, dates, ta situation':'Communautés, type, catégorie, dates, ta situation'}"`,`event-filter-button race-filter-toggle${filtered?' has-filters':''}`)}</div>`;commitStaticHtml(app,`<div class="page-head"><h1 class="page-title">${solo?esc(state.soloLabel).toUpperCase():'ENDURANCE'}</h1>${viewSwitch(solo)}${filters}${helpContext(solo?'events-calendar':'calendar')}</div>${state.raceFilterOpen?filterPanel(formatEvents,raceFilter):''}${message?`<p class="creation-success" role="status">${esc(message)}</p>`:''}${afterRaceBox()}${groups.length?`<div class="event-agenda">${groups.map(group=>`<section class="event-period" aria-labelledby="period-${group.key}"><h2 class="event-period-heading" id="period-${group.key}"><span>${esc(group.label)}</span><small>${group.items.length} événement${group.items.length>1?'s':''}</small></h2><div class="event-list">${group.items.map(eventCard).join('')}</div></section>`).join('')}</div>`:`<div class="empty">${filtered?`${solo?'Aucun événement ne correspond aux filtres.':'Aucune course ne correspond aux filtres.'} ${button('race-filter-reset','Effacer les filtres','','link-button')}`:state.eventFilter==='upcoming'?'Aucun événement à venir.':'Aucun événement archivé.'}</div>`}`,renderScope(),{regions:'.event-period'});notifyRender();loadAfterRace(()=>{if(state.page==='home')renderHome();});}
 
-export {simChosen,openSimChooser} from '../sim-chooser.mjs';
+export {simChosen,openSimChooser} from '../sim-chooser.ts';
 
 
 
-export {mySituation} from '../race-filters.mjs';
+export {mySituation} from '../race-filters.ts';
 
 // Unified month and list reuse the existing TDZ calendar and native event cards.
 export function renderTdzCalendar(message=''){

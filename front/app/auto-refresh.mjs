@@ -2,7 +2,7 @@
 // It never runs while the pilot is typing, has a form or dialog open, or an action is in progress,
 // and it keeps open sections and the scroll position.
 import {app,state} from './core.mjs';
-import {isIdle,onWake} from '../idle.mjs';
+import {isIdle,onWake} from '../idle.ts';
 import {syncPlanning} from './planning.mjs';
 
 const INTERVAL_MS=60000;

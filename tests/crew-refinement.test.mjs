@@ -64,7 +64,7 @@ test('le rendu principal publie des événements explicites au lieu d’observer
   const core = read('front/app/core.mjs');
   const homeView = read('front/app/home-view.mjs');
   const router = read('front/app/router.mjs');
-  const timeline = read('front/timeline-colors.mjs');
+  const timeline = read('front/timeline-colors.ts');
   assert.match(core, /endurance:render/);
   assert.match(core, /endurance:nav/);
   assert.match(homeView, /addEventListener\('endurance:render'/);

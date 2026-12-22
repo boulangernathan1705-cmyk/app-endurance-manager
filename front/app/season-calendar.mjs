@@ -1,21 +1,21 @@
-import {enduranceSim, enduranceArtwork, enduranceDuration} from '../endurance-card.mjs';
+import {enduranceSim, enduranceArtwork, enduranceDuration} from '../endurance-card.ts';
 // EVENT TDZ calendar (Nathan, 2026-11-07): the season's months as tabs (with their number of events), then the month
 // as a grid. Each event sits in its day: logo, name, time, entries, ✓ when you are in, the stream in violet. The frame
 // colour follows the simulator, except streams and Gridfest which retain their own identity. On a phone a day shows its logos and its
 // time; a touch opens the day under its week. Events without a date go to « Date à confirmer ». The organisers set the
 // season (first month, length); seasons then follow each other on their own (shared/season.ts).
 import {state,esc,button,siteBadge,foreignSite,siteEventHref,circuitLabel,badge as categoryBadge,communityTag} from './core.mjs';
-import {eventHref} from '../event-links.mjs';
-import {mySituation} from '../race-filters.mjs';
+import {eventHref} from '../event-links.ts';
+import {mySituation} from '../race-filters.ts';
 import {gameForEvent, normalizeTdzEventType, simForEvent, SIMS} from '../../shared/catalog.ts';
 import {isGrindfest} from '../../shared/grindfest.ts';
 import {isStream,streamDetails,streamJoin,hourLabel} from '../../shared/stream.ts';
 import {eventAccessLogo,isSolo,isOfficialSolo,streamPanel} from './solo.mjs';
 import {parisMonth,seasonMonths} from '../../shared/season.ts';
-import {calendarDayItems,calendarDepartureDay} from '../week-days.mjs';
-import {departureCalendarStreams} from '../calendar-streams.mjs';
+import {calendarDayItems,calendarDepartureDay} from '../week-days.ts';
+import {departureCalendarStreams} from '../calendar-streams.ts';
 import {homePriority} from './tdz-home-state.mjs';
-import {soloEventCounts} from '../solo-card-counts.mjs';
+import {soloEventCounts} from '../solo-card-counts.ts';
 
 const MONTHS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const SHORT = ['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];

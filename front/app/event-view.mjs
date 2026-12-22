@@ -1,18 +1,18 @@
 import {reviewCommunityLinks} from './event-review.mjs';
-import {commitStaticHtml,invalidateStaticHtml} from './static-render.mjs';
+import {commitStaticHtml,invalidateStaticHtml} from './static-render.ts';
 import {mountReviewPage,syncReviewLink} from './event-review.mjs';
-import {eventHash} from '../event-links.mjs';
+import {eventHash} from '../event-links.ts';
 import {memoHrefForEvent} from '../../shared/memo-links.ts';
 import {contextHelpMarker as helpContext} from './core.mjs';
 import {calendarType} from './season-calendar.mjs';
 import {isGrindfest} from '../../shared/grindfest.ts';
 import {streamerColumns, gridfestPasswordPanel} from './grindfest.mjs';
 import {simForEvent} from '../../shared/catalog.ts';
-import {dateBlock,timeLabel} from '../dates.mjs';
-import {enduranceHeader,enduranceSim,endurancePanoramaClass} from '../endurance-card.mjs';
+import {dateBlock,timeLabel} from '../dates.ts';
+import {enduranceHeader,enduranceSim,endurancePanoramaClass} from '../endurance-card.ts';
 import {app,state,tdzEvent,activeGame,esc,button,canManage,can,canEditRace,officialBadge,communityTag,siteBadge,foreignSite,siteEventHref,circuitLabel,eventTypeBadge,schedulePendingBadge,circuitVisual,pilotCount,notifyRender,pickableSlots} from './core.mjs';
-import {filterStorageKey,filterSelection,readFilterState,writeFilterState} from '../filter-state.mjs';
-import {eventCommunities,filterEventCommunities} from '../community-filters.mjs';
+import {filterStorageKey,filterSelection,readFilterState,writeFilterState} from '../filter-state.ts';
+import {eventCommunities,filterEventCommunities} from '../community-filters.ts';
 import {ownRegistration,renderRegistrationWorkspace,soloRounds} from './registration.mjs';
 import {renderPilots} from './crews.mjs';
 import {isStream,streamDetails,streamSpan,streamPlatform} from '../../shared/stream.ts';
@@ -21,7 +21,7 @@ import {renderHome,raceDateBlock} from './home-view.mjs';
 import {planningDays,renderPlanning,syncPlanning} from './planning.mjs';
 import {raceInfoChips} from './race-info.mjs';
 import {categoryEntryOn,categoryEntryBar,categoryEntryGate,categoryEntryBoard} from './category-entry.mjs';
-import {overlappingEntries} from './overlap.mjs';
+import {overlappingEntries} from './overlap.ts';
 
 function canCreateCrewOnDeparture(departure,event=null){
   if(!state.user||isSolo(event)||event?.officialScheduleStatus||departure.startsAt<=Date.now())return false;

@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {weekStart} from '../../front/week-days.mjs';
+import {weekStart} from '../../front/week-days.ts';
 
 // One width per layout the test checks: side by side (2560), the 1536 case, between 980 and 1280, just above the
 // phone limit (760), phone, smallest phone.

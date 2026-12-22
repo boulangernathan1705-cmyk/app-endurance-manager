@@ -5,9 +5,9 @@ import {bannerImage, botImage, closeCropper, cropCanvas, openCropper, resetCropp
 import {SUPERVISION_PANEL,installDiscordSupervision} from './admin/discord-supervision.mjs';
 import {IRACING_PANEL,installIracingSupervision} from './admin/iracing-supervision.mjs';
 import {LMU_PANEL,installLmuSupervision} from './admin/lmu-supervision.mjs';
-import {helpContext} from './context-help.mjs';
-import {todoItems} from './admin-todo.mjs';
-import {scrollBehavior} from './motion.mjs';
+import {helpContext} from './context-help.ts';
+import {todoItems} from './admin-todo.ts';
+import {scrollBehavior} from './motion.ts';
 const app = document.getElementById('members-app');
 
 async function api(path, method='GET', data) {
@@ -89,7 +89,7 @@ function moduleStates(settings, setup) {
     iracingImport:settings.modules.iracingImport === true, lmuWeeklySolo:settings.modules.lmuWeeklySolo === true, soloRaces:settings.modules.soloRaces === true, grindfest:settings.modules.grindfest === true, categoryEntry:settings.modules.categoryEntry === true, combos:settings.modules.combos === true, eventReviews:settings.modules.eventReviews === true};
 }
 
-// A ⓘ that explains in a bubble (front/tooltip.mjs).
+// A ⓘ that explains in a bubble (front/tooltip.ts).
 // One line of a list: a coloured stripe for its state, a title, a short line, an action on the right.
 const goTo = (tab, label, extra = '') => `<button type="button" class="secondary-button" data-go-tab="${tab}" ${extra}>${label}</button>`;
 

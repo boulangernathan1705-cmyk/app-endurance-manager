@@ -21,7 +21,7 @@ Devise : « La simplicité, c'est la sophistication suprême » : interface la p
 | Administration | `front/members-page.mjs` |
 | Données partagées front/serveur | `shared/` (catalogue voitures/circuits, durées, stream) |
 | Styles | `styles/tokens.css` (valeurs de la charte), `styles/*.css` ; `ux-refresh.css` est la grosse couche finale : y retirer plutôt qu'y ajouter ; vérifier un changement avec `scripts/css-compare.mjs` (styles calculés avant/après) |
-| Cloche (notifications du site) | `server/notifications.ts`, `front/notifications.mjs` |
+| Cloche (notifications du site) | `server/notifications.ts`, `front/notifications.ts` |
 | Page Équipages des responsables | `front/app/crews-page.mjs` ; assistant d'équipage `crew-builder.js` |
 | Plugin SimHub | Dépôt à part `endurance-manager-plugin` (seule source du code, jamais une copie locale) ; ici seulement `connectors/simhub-plugin/` (DLL, `plugin.json` et installeur servis pour la mise à jour, voir son `README.md`) et le côté serveur (`server/combos.ts`, `server/live.ts`, `shared/live.ts`) |
 | Base D1 | `migrations/NNNN_nom.sql` (numéro suivant le dernier) |

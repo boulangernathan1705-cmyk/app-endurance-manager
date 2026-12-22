@@ -4,6 +4,9 @@ interface ParentNode {
   querySelector(selectors: string): any;
   querySelectorAll(selectors: string): NodeListOf<any>;
 }
+interface Document {
+  getElementById(elementId: string): any;
+}
 interface Element {
   closest(selectors: string): any;
 }

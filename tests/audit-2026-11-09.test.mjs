@@ -33,12 +33,12 @@ test('the administrators are told in the bell when the bot loses a right, once',
   assert.ok(NOTIFICATION_KINDS.includes('discord_error'));
   const recap = read('server/recap-discord.ts');
   assert.match(recap, /!before\?\.last_error && \[401,403,404\]\.includes\(error\.status\)/);
-  assert.match(read('front/notifications.mjs'), /case 'discord_error'/);
-  assert.match(read('front/notifications.mjs'), /'\/members#discord'/);
+  assert.match(read('front/notifications.ts'), /case 'discord_error'/);
+  assert.match(read('front/notifications.ts'), /'\/members#discord'/);
 });
 
 test('« Nouveautés » shows the latest versions, the older ones behind a button', () => {
-  const changelog = read('front/changelog.mjs');
+  const changelog = read('front/changelog.ts');
   assert.match(changelog, /const LATEST = 5/);
   assert.match(read('privacy.css'), /\.changelog-page:not\(\.all-versions\) \.changelog-version\.is-older \{ display: none; \}/);
 });
@@ -61,7 +61,7 @@ test('race page: thin hour bars and « Couverture », managers can manage crews 
 });
 
 test('a 24 h race groups its hours by Paris day',async()=>{
-  const {raceDayGroups,renderAvailabilityTimeline}=await import('../front/timeline.mjs');
+  const {raceDayGroups,renderAvailabilityTimeline}=await import('../front/timeline.ts');
   const departure={id:'d',startsAt:Date.UTC(2026,11,12,15,0),time:'16:00'};
   const groups=raceDayGroups(departure,24);
   assert.deepEqual(groups.map(group=>group.hours.length),[8,16]);

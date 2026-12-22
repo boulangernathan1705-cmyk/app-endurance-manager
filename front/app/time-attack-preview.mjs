@@ -4,11 +4,11 @@ import {topicReviewMarkup,mountTopicReviews} from './event-review.mjs';
 import {app,state,esc,notifyRender,can,api} from './core.mjs';
 import {EVENT_SIMS} from '../../shared/catalog.ts';
 import {parisMonth} from '../../shared/season.ts';
-import {parisDay} from '../week-days.mjs';
+import {parisDay} from '../week-days.ts';
 import {parseLap,lapLabel,rankLaps,formatLapInput} from '../../shared/time-attack.ts';
-import {avatarUrl} from '../profile-avatar.mjs';
-import {roleTextStyle,initials} from '../discord-display-identity.mjs';
-import {previews,note,prepareFiles} from './time-attack-media.mjs';
+import {avatarUrl} from '../profile-avatar.ts';
+import {roleTextStyle,initials} from '../discord-display-identity.ts';
+import {previews,note,prepareFiles} from './time-attack-media.ts';
 
 const sample=[80817,80916,81072,81140,82120,82700,83115,83680,83860,84251,84502,84947].map((ms,i)=>({id:'demo-'+i,name:'Pilote '+String(i+1).padStart(2,'0'),ms}));
 const base={month:parisMonth(),sim:'ams2',car:'Ultima GTR Race',circuit:'Cadwell Park',dlc:false,description:'À vos tondeuses ! Ce mois-ci, on se retrouve sur un petit circuit qui ne pardonne pas. Le but ? Se faire plaisir et grappiller quelques dixièmes.',photo:''};

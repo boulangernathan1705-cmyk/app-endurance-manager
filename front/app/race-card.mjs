@@ -1,7 +1,7 @@
 // The calendar card of an LMU race that is not an event of the site (Daily, Hebdo, championship round): used by Courses
 // Solo and by the calendar when the streamer races one with the community.
 import {badge, esc} from './core.mjs';
-import {enduranceArtwork, endurancePreviewClass} from '../endurance-card.mjs';
+import {enduranceArtwork, endurancePreviewClass} from '../endurance-card.ts';
 
 export const RANK_TOKEN = {bronze:'var(--em-rank-bronze)', silver:'var(--em-rank-silver)', gold:'var(--em-rank-gold)', platinum:'var(--em-rank-platinum)', weekly:'var(--em-accent)'};
 export const RANK_LABEL = {bronze:'SR Bronze', silver:'SR Argent', gold:'SR Or', platinum:'SR Platine'};

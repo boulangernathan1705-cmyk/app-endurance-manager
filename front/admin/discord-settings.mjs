@@ -1,4 +1,4 @@
-import {helpContext} from '../context-help.mjs';
+import {helpContext} from '../context-help.ts';
 import {DIAGNOSTIC_PANEL} from './discord-diagnostics.mjs';
 import {esc, row, tip} from './markup.mjs';
 

@@ -93,7 +93,7 @@
 }
 
 /* When the device asks for less motion: nothing travels or loops, colours still fade (fewer and gentler, not none).
-   Scripts read the same setting through front/motion.mjs. */
+   Scripts read the same setting through front/motion.ts. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     transition-property: color, background-color, border-color, outline-color, opacity, box-shadow, filter !important;

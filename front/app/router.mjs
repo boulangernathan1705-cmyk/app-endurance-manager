@@ -5,7 +5,7 @@ import {fusedTdzHome,setHomeView,setHomeFilters,resetHomeDate,homeView,homeFilte
 import {app,state,activeGame,loadArchive,showError,can,ensureTimeAttackFresh,foreignSite,siteEventHref} from './core.mjs';
 
 import {renderTopicDiscussion} from './event-review.mjs';
-import {eventTarget,eventHash} from '../event-links.mjs';
+import {eventTarget,eventHash} from '../event-links.ts';
 const ENTRIES_HASH='#inscriptions';
 const SOLO_HASH='#solo';
 // « Accueil » (#accueil); its first address, #semaine, still leads there.

@@ -64,7 +64,7 @@ test('simulator spaces remember the choice and the logo leads to the chosen simu
 });
 
 test('after the Discord login, a pilot without a simulator picks one on the page itself, asked once', () => {
-  const hub = readFileSync(new URL('../front/game-hub.mjs', import.meta.url), 'utf8');
+  const hub = readFileSync(new URL('../front/game-hub.ts', import.meta.url), 'utf8');
   assert.doesNotMatch(hub, /openSimChooser|showModal/);
   assert.match(hub, /Choisis ta simu ci-dessous/);
   // The home page no longer lists races: the simulator spaces do.

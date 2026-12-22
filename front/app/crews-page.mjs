@@ -1,5 +1,5 @@
 import {renderCrewWorkshop} from './crew-workshop.mjs';
-import {commitStaticHtml,invalidateStaticHtml} from './static-render.mjs';
+import {commitStaticHtml,invalidateStaticHtml} from './static-render.ts';
 // « Équipages » (#equipages): the organisers' page (permission « Équipages », Nathan 2026-11-01). Every endurance of
 // the next two weeks, LMU and iRacing together (a simulator filter kept in the browser), one card per start: its
 // crews on one side, its pilots without a crew on the other, each with the bar of their hours. The organiser ticks
@@ -7,12 +7,12 @@ import {commitStaticHtml,invalidateStaticHtml} from './static-render.mjs';
 // checks a pilot's request (« Demander un équipage ») before creating it. Pilots only see their race pages.
 import {app,state,esc,button,api,coversHour,can,logo,notifyRender,showError,registrationCarLabel,communityTag,carLabel,otherGameEndurances,invalidateOtherEndurances,foreignSite} from './core.mjs';
 import {gameForEvent} from '../../shared/catalog.ts';
-import {eventHref} from '../event-links.mjs';
+import {eventHref} from '../event-links.ts';
 import {eventMinutes,raceFinishAt} from '../../shared/duration.ts';
-import {raceDayGroups,LONG_RACE_HOURS} from '../timeline.mjs';
-import {waitingCrewEntries,belongsToCommunity} from '../admin-todo.mjs';
-import {scrollBehavior} from '../motion.mjs';
-import {crewReady,startStats,groupStarts,overviewStats,groupMatches,compareAvailability,compositionPreview,crewSuggestions,remainingAvailability,concurrentEntries,departureCoverage,proposeComposition,rosterAt,movePreview} from '../crews-overview.mjs';
+import {raceDayGroups,LONG_RACE_HOURS} from '../timeline.ts';
+import {waitingCrewEntries,belongsToCommunity} from '../admin-todo.ts';
+import {scrollBehavior} from '../motion.ts';
+import {crewReady,startStats,groupStarts,overviewStats,groupMatches,compareAvailability,compositionPreview,crewSuggestions,remainingAvailability,concurrentEntries,departureCoverage,proposeComposition,rosterAt,movePreview} from '../crews-overview.ts';
 
 const DAY=86400000,HORIZON=14*DAY;
 // Use only the data from the currently authorised render for previews.

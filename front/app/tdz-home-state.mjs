@@ -1,11 +1,11 @@
 // Optional TDZ home: common view and filters, scoped to community and account.
 import {state,button,esc} from './core.mjs';
-import {filterStorageKey,readFilterState,writeFilterState} from '../filter-state.mjs';
-import {weekStart,parisDay} from '../week-days.mjs';
+import {filterStorageKey,readFilterState,writeFilterState} from '../filter-state.ts';
+import {weekStart,parisDay} from '../week-days.ts';
 import {simForEvent,GAME_CATALOGS,EVENT_TYPE_IDS} from '../../shared/catalog.ts';
-import {raceMatches,raceFilterView,emptyRaceFilters} from '../race-filters.mjs';
+import {raceMatches,raceFilterView,emptyRaceFilters} from '../race-filters.ts';
 import {isStream} from '../../shared/stream.ts';
-import {departureCalendarStreams} from '../calendar-streams.mjs';
+import {departureCalendarStreams} from '../calendar-streams.ts';
 import {parisMonth,seasonMonths} from '../../shared/season.ts';
 export const fusedTdzHome=()=>state.access==='member';
 const key=()=>filterStorageKey('tdz-home',{communityId:state.community?.id,userId:state.user?.id});

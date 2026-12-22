@@ -1,4 +1,4 @@
-import {timeLabel} from '../dates.mjs';
+import {timeLabel} from '../dates.ts';
 import {durationLabel,eventMinutes,driverChangeRequired,SOLO_DRIVER_LIMIT_MINUTES} from '../../shared/duration.ts';
 import {app,state,activeGame,esc,button,can,canEditRace,CATEGORIES,EVENT_TYPES,CIRCUITS,categories,logo,notifyRender} from './core.mjs';
 import {raceInfoFields,raceInfoRecap} from './race-info.mjs';

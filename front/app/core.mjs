@@ -1,11 +1,11 @@
-import {helpContext} from '../context-help.mjs';
-import {eventHref} from '../event-links.mjs';
-import {api,reportClientError} from './api-client.mjs';
-import {readGameSession} from '../initial-session.mjs';
-import {createRaceService} from './race-service.mjs';
+import {helpContext} from '../context-help.ts';
+import {eventHref} from '../event-links.ts';
+import {api,reportClientError} from './api-client.ts';
+import {readGameSession} from '../initial-session.ts';
+import {createRaceService} from './race-service.ts';
 import {CATEGORIES, EVENT_TYPES, CIRCUITS, categories, CARS, gameForEvent, catalogForGame} from '../../shared/catalog.ts';
-import {countdown, dateLabel, groupEvents} from '../schedule.mjs';
-import {renderAvailabilityTimeline} from '../timeline.mjs';
+import {countdown, dateLabel, groupEvents} from '../schedule.ts';
+import {renderAvailabilityTimeline} from '../timeline.ts';
 import {circuitMapConfig, circuitMapSource} from '../../shared/circuit-maps.ts';
 import {carBrand, carShortName} from '../../shared/car-brands.ts';
 
@@ -121,7 +121,7 @@ export function badge(category,game=activeGame,{compact=false,count=null}={}) {
   const countMarkup=compact&&Number(count)>0?`<em class="calendar-category-count" aria-label="${count} inscrit${count>1?'s':''}">${count}</em>`:'';
   return `<span${title} class="event-category-badge ${config?.css || ''}${markClass}">${picture}${label?`<span${compact?' class="calendar-category-name"':''}>${esc(label)}</span>`:''}${countMarkup}</span>`;
 }
-// Info bubbles (data-tip, see front/tooltip.mjs) of the race badges.
+// Info bubbles (data-tip, see front/tooltip.ts) of the race badges.
 const EVENT_TYPE_TIPS = {special:'Course officielle ponctuelle, souvent sur un week-end, avec ses propres créneaux de départ.', private:'Course organisée par ta communauté.'};
 export function eventTypeBadge(type,game=activeGame) { const catalog=catalogForGame(game),types=catalog.eventTypes,key=types[type]?type:'private',item=types[key]; const tip=key==='lmu'?`Manche du championnat officiel de ${catalog.name}.`:EVENT_TYPE_TIPS[key]||''; return `<span class="event-type-badge ${item.css}" data-tip="${esc(tip)}">${esc(item.label)}</span>`; }
 export function schedulePendingBadge(event) {

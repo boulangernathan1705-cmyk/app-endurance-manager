@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {enduranceDuration,enduranceHeader,enduranceCardIdentity,enduranceArtworkClass,endurancePreviewClass,endurancePanoramaClass,IRACING_ARTWORK} from '../front/endurance-card.mjs';
+import {enduranceDuration,enduranceHeader,enduranceCardIdentity,enduranceArtworkClass,endurancePreviewClass,endurancePanoramaClass,IRACING_ARTWORK} from '../front/endurance-card.ts';
 test('the endurance header only shows a real duration absent from the title',()=>{
  for(const name of ['4h du Castellet','4 heures du Castellet','4 Hours of Le Castellet','4 H du Castellet'])assert.equal(enduranceDuration({name,durationMinutes:240}),'');
  for(const name of ['2h30 de Spa','2 h 30 de Spa','2 hours 30 minutes of Spa'])assert.equal(enduranceDuration({name,durationMinutes:150}),'');

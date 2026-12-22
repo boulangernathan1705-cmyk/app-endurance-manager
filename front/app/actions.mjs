@@ -30,10 +30,10 @@ import {draftFor,registrationDraft,ownRegistrations,rerenderRegistrationSection,
 import {updateCrewState,pickSlot} from './crews.mjs';
 import {openCategoryEntry,categoryEntryAction,saveCategoryEntry,withdrawCategoryEntry,categoryEntryBoardFilter} from './category-entry.mjs';
 import {installRouter,routeFromLocation,applyRoute} from './router.mjs';
-import {eventHref} from '../event-links.mjs';
+import {eventHref} from '../event-links.ts';
 import {installAutoRefresh} from './auto-refresh.mjs';
-import {introduceCommunitiesOnce} from '../community-intro.mjs';
-import {scrollBehavior} from '../motion.mjs';
+import {introduceCommunitiesOnce} from '../community-intro.ts';
+import {scrollBehavior} from '../motion.ts';
 
 // After an entry: the place on the waiting list when the event (or the round) is full.
 function enteredMessage(eventId,departureId,round,done){

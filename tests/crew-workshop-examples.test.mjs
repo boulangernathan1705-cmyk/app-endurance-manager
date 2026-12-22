@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {workshopExamples} from '../front/crew-workshop-examples.mjs';
-import {buildWorkshop,freePilots,movePilot,teamPreview} from '../front/crew-workshop-model.mjs';
+import {workshopExamples} from '../front/crew-workshop-examples.ts';
+import {buildWorkshop,freePilots,movePilot,teamPreview} from '../front/crew-workshop-model.ts';
 test('the isolated workshop examples contain real test scenarios without actual registrations',()=>{
  const groups=workshopExamples(1700000000000,'test');assert.equal(groups.length,2);
  const m=buildWorkshop(groups[0],'test');assert.equal(m.people.size,9);assert.equal(m.teams.length,3);assert.equal(freePilots(m,m.teams).length,5);

@@ -1,5 +1,5 @@
 import {state,esc,pilotNameTip,button,logo,registrationCarLabel,crewColorClass,sortedCrews,pilotCount,api,pickableSlots,communityTag,carLabel} from './core.mjs';
-import {shortDateLabel,timeLabel as clockLabel} from '../dates.mjs';
+import {shortDateLabel,timeLabel as clockLabel} from '../dates.ts';
 import {renderRegistration} from './registration.mjs';
 import {hoursAxis,hoursBar,coverage as hoursCoverage} from './crews-page.mjs';
 

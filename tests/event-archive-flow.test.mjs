@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {eventSchedule,groupEvents} from '../front/schedule.mjs';
+import {eventSchedule,groupEvents} from '../front/schedule.ts';
 
 const read=path=>readFileSync(new URL(`../${path}`,import.meta.url),'utf8');
 const departure=(id,startsAt)=>({id,startsAt,time:'20:00',availability:[],crews:[]});

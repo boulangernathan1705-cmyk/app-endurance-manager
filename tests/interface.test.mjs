@@ -10,7 +10,7 @@ function scheduleHarness() {
   const context=vm.createContext({Intl,Date,console,globalThis:{}});
   const catalog=toJavaScript(read('shared/catalog.ts')).replace(/\bexport\s+/g,'');
   const duration=toJavaScript(read('shared/duration.ts')).replace(/\bexport\s+/g,'');
-  const schedule=read('front/schedule.mjs').replace(/^import .*?;\s*/gm,'').replace(/\bexport\s+/g,'');
+  const schedule=toJavaScript(read('front/schedule.ts')).replace(/^import .*?;\s*/gm,'').replace(/\bexport\s+/g,'');
   const localeHelpers="const getLocale=()=> 'fr'; const localeTag=()=> 'fr-FR';";
   vm.runInContext(catalog+'\n'+duration+'\n'+localeHelpers+'\n'+schedule,context);
   return {run:code=>vm.runInContext(code,context)};
@@ -100,7 +100,7 @@ test('les actions du départ restent compactes et contextualisées',()=>{
 });
 
 test('le compte déconnecté garde Aide et Discord alignés horizontalement et explicite OAuth',()=>{
-  const account=read('front/account-menu.mjs');
+  const account=read('front/account-menu.ts');
   const css=read('styles/account-menu.css');
   const game=read('game.html');
   assert.match(account,/account-disconnected-actions/);
@@ -214,7 +214,7 @@ test('les blocs dépliables ont un identifiant pour que le rafraîchissement aut
 
 test('no remains of the entries without an account (personal link) in the site', async () => {
   const {readdirSync, readFileSync} = await import('node:fs');
-  const files = readdirSync(new URL('../front/app/', import.meta.url)).filter(name => name.endsWith('.mjs'));
+  const files = readdirSync(new URL('../front/app/', import.meta.url)).filter(name => /\.(mjs|ts)$/.test(name));
   for (const name of files) {
     const code = readFileSync(new URL(`../front/app/${name}`, import.meta.url), 'utf8');
     assert.doesNotMatch(code, /showRecoveryLink|recoveryLink|guest-link|\/api\/guest\//, name);

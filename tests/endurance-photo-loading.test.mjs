@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {watchEndurancePhotos} from '../front/endurance-card.mjs';
+import {watchEndurancePhotos} from '../front/endurance-card.ts';
 
 test('compact photo loads near viewport, detail stays eager, and new cards are observed',()=>{
   const observed=new Set();

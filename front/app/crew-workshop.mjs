@@ -1,8 +1,8 @@
 import {app,state,esc,notifyRender,logo} from './core.mjs';
 import {catalogForGame} from '../../shared/catalog.ts';
-import {buildWorkshop,compatiblePairs,teamPreview,freePilots,movePilot,pairKey,assessPilot,workshopProgress} from '../crew-workshop-model.mjs';
-import {availableMinutes} from '../crews-overview.mjs';
-import {workshopExamples} from '../crew-workshop-examples.mjs';
+import {buildWorkshop,compatiblePairs,teamPreview,freePilots,movePilot,pairKey,assessPilot,workshopProgress} from '../crew-workshop-model.ts';
+import {availableMinutes} from '../crews-overview.ts';
+import {workshopExamples} from '../crew-workshop-examples.ts';
 let groups=[],active='',scope='',drafts=new Map(),selected='',notice='',classic,seq=0,filter='all',lastSignature='',categoryFilter='',teamFilter='all',expanded=new Set();
 const fmt=m=>m%60?Math.floor(m/60)+'h'+String(m%60).padStart(2,'0'):m/60+'h';
 const date=new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
