@@ -8,7 +8,7 @@ import {fileURLToPath} from 'node:url';
 import {changelogHtml} from './changelog.mjs';
 import {createCircuitPhotoVersioner,staticAssetInventory,checkStaticAssetBudget} from './static-asset-budget.mjs';
 import {relaySocketOrigin} from '../shared/relay-pass.ts';
-import {publicImports, publishModules} from './typescript.mjs';
+import {publishModules, toJavaScript} from './typescript.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const out = new URL('../public/', import.meta.url);
@@ -194,8 +194,8 @@ const changelogPlaceholder = '<!-- CHANGELOG: generated from CHANGELOG.md by scr
 const changelogTemplate = await readFile(root + 'changelog.html', 'utf8');
 if (!changelogTemplate.includes(changelogPlaceholder)) throw new Error('changelog.html doit contenir l’emplacement du changelog.');
 await writeFile(new URL('changelog.html', out), injectI18n(changelogTemplate.replace(changelogPlaceholder, changelogHtml(await readFile(root + 'CHANGELOG.md', 'utf8')))));
-for (const file of ['app.js', 'crew-builder.js', 'help.js']) await writeFile(new URL(file, out), publicImports(await readFile(root + file, 'utf8')));
-for (const file of ['privacy.css', 'sw.js', 'offline.html', '404.html']) await copyFile(root + file, new URL(file, out));
+for (const name of ['app', 'crew-builder', 'help', 'sw']) await writeFile(new URL(`${name}.js`, out), toJavaScript(await readFile(`${root}${name}.ts`, 'utf8')));
+for (const file of ['privacy.css', 'offline.html', '404.html']) await copyFile(root + file, new URL(file, out));
 await copyFile(root + 'help.css', new URL('help.css', out));
 await cp(root + 'images', new URL('images/', out), {recursive: true});
 const publicModuleAsset = path => !path.endsWith('.map');

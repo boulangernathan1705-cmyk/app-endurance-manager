@@ -3,8 +3,8 @@
   const events = /^\/events\/?$/i.test(location.pathname);
   const remembered = /(?:^|;\s*)em_sim=(lmu|iracing)(?:;|$)/.exec(document.cookie)?.[1];
   const game = events ? remembered || 'lmu' : location.pathname.startsWith('/iracing') ? 'iracing' : 'lmu';
-  const labels = {lmu:'Le Mans Ultimate',iracing:'iRacing'};
-  globalThis.__ENDURANCE_GAME__ = game;
+  const labels: Record<string, string> = {lmu:'Le Mans Ultimate',iracing:'iRacing'};
+  (globalThis as any).__ENDURANCE_GAME__ = game;
   document.documentElement.dataset.game = game;
   // Remembers the simulator the pilot chose: next time, the home page sends them straight here
   // (the logo also leads there; the navigation bar switches between simulators).

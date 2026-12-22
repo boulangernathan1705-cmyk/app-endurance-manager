@@ -6,7 +6,7 @@ async function renderStandaloneHelp() {
     if (response.ok) session = await response.json();
   } catch {}
   try {
-    const module = await import('../help.js');
+    const module = await import('../help.ts');
     module.renderHelp(session);
   } catch {
     const app = document.getElementById('app');

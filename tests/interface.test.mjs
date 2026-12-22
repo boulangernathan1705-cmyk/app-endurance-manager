@@ -149,7 +149,7 @@ test('Équipages est intégré directement dans chaque départ avec actions pilo
 });
 
 test('l’aide décrit les 5 autorisations et les écrans actuels',()=>{
-  const help=read('help.js');
+  const help=read('help.ts');
   // The five permissions of a Discord role (server/access.ts), no more « organisateur ».
   for(const key of ['endurance','solo_open','solo_safe','crews','admin'])assert.match(help,new RegExp(`\\['${key}', L\\(`));
   assert.doesNotMatch(help,/[Oo]rganisateur|Créer des courses|Gérer toutes les courses/);
@@ -165,7 +165,7 @@ test('l’aide décrit les 5 autorisations et les écrans actuels',()=>{
 
 test('chaque capture de l’aide existe et aucune ancienne capture ne traîne',async()=>{
   const {readdirSync}=await import('node:fs');
-  const help=read('help.js');
+  const help=read('help.ts');
   const used=new Set([...help.matchAll(/helpScreenshot\('([a-z-]+)'/g)].map(match=>match[1]));
   const files=new Set(readdirSync(new URL('../images/help/',import.meta.url)).filter(name=>name.endsWith('.jpg')).map(name=>name.replace(/\.jpg$/,'')));
   for(const name of used)assert.ok(files.has(name),`images/help/${name}.jpg is missing`);

@@ -16,13 +16,13 @@ Devise : « La simplicité, c'est la sophistication suprême » : interface la p
 | Entrée Worker, en-têtes, migrations | `server/worker-with-migrations.ts` |
 | Accès, rôles, communautés | `server/access.ts`, `server/community.ts`, `server/core.ts` |
 | Discord : affiche du jour, calendrier, fils, vocaux | `server/discord-*.mjs`, `server/recap-discord.ts`, `server/crew-discord.ts` |
-| Pages endurance/events (front) | `front/app/*.mjs` (point d'entrée `app.js`), vues `*-view.mjs`, formulaires `*-form.mjs` |
+| Pages endurance/events (front) | `front/app/*.ts` (point d'entrée `app.ts`), vues `*-view.ts`, formulaires `*-form.ts` |
 | Page Planning (créer, « Pas publié », publier) | `front/app/plan-page.ts` (mois), `plan-sheets.mjs` (fenêtres), `plan-event-form.mjs` (event, publié ou non), `plan-solo-form.mjs`, `plan-official.mjs` (programme LMU du jour, changements), `plan-streamer.mjs` (« Ma chaîne »), `plan-entry.mjs` (inscription du streamer, par-dessus le planning), `plan-preview.mjs` (carte en haut des formulaires), `plan-data.mjs` ; `server/planning.ts`, création commune `server/event-create.ts` |
 | Administration | `front/members-page.ts` |
 | Données partagées front/serveur | `shared/` (catalogue voitures/circuits, durées, stream) |
 | Styles | `styles/tokens.css` (valeurs de la charte), `styles/*.css` ; `ux-refresh.css` est la grosse couche finale : y retirer plutôt qu'y ajouter ; vérifier un changement avec `scripts/css-compare.mjs` (styles calculés avant/après) |
 | Cloche (notifications du site) | `server/notifications.ts`, `front/notifications.ts` |
-| Page Équipages des responsables | `front/app/crews-page.ts` ; assistant d'équipage `crew-builder.js` |
+| Page Équipages des responsables | `front/app/crews-page.ts` ; assistant d'équipage `crew-builder.ts` |
 | Plugin SimHub | Dépôt à part `endurance-manager-plugin` (seule source du code, jamais une copie locale) ; ici seulement `connectors/simhub-plugin/` (DLL, `plugin.json` et installeur servis pour la mise à jour, voir son `README.md`) et le côté serveur (`server/combos.ts`, `server/live.ts`, `shared/live.ts`) |
 | Base D1 | `migrations/NNNN_nom.sql` (numéro suivant le dernier) |
 | Build | `scripts/build.mjs` (toute nouvelle page `.html` s'y ajoute, et dans `run_worker_first` de `wrangler.prod.jsonc`) |

@@ -35,9 +35,9 @@ test('un pilote peut rejoindre quitter gérer et supprimer son équipage depuis 
 });
 
 test('création et modification utilisent le même éditeur équipage contextualisé au départ', () => {
-  const builder = read('crew-builder.js');
+  const builder = read('crew-builder.ts');
   const crews = read('front/app/crews.ts');
-  assert.match(builder, /async function openBuilder\(crewId = null, preferredDepartureId = '', preset = \{\}\)/);
+  assert.match(builder, /async function openBuilder\(crewId = null, preferredDepartureId = '', preset: Row = \{\}\)/);
   assert.match(builder, /mode:'edit'/);
   assert.match(builder, /mode:'create'/);
   assert.match(builder, /Créer mon équipage/);

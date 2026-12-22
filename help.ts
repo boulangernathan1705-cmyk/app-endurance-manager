@@ -2,16 +2,17 @@
 // text dictionary, so it stays readable and complete in both languages.
 // Screenshots come from scripts/help-screenshots.mjs (images/help/*.jpg) and must be regenerated
 // whenever the screens they show change.
+import type {Session} from './front/types.ts';
 import {getLocale} from './front/i18n.ts';
 
 const HELP_PAGE_CLASS = 'help-page';
 const app = document.getElementById('app');
 // Session given by the page (/api/session: user, permissions, modules) or null: the help follows the pilot's
 // rights and the community's modules.
-let session = null;
+let session: Session | null = null;
 
-const L = (fr, en) => getLocale() === 'en' ? en : fr;
-const can = permission => (session?.permissions || []).includes(permission);
+const L = (fr: string, en: string) => getLocale() === 'en' ? en : fr;
+const can = (permission: string) => (session?.permissions || []).includes(permission);
 const events = () => session?.soloRaces === true;
 const eventsLabel = () => session?.soloLabel || 'EVENT TDZ';
 // EVENT TDZ has types and OPEN / SAFE access; EVENT SOLO (other communities) is open to the « Endurances » permission.
@@ -23,14 +24,14 @@ function accountLabel() {
   return `${user.name} · ${user.role === 'admin' ? L('Administrateur', 'Administrator') : L('Pilote', 'Driver')}`;
 }
 
-function helpScreenshot(name, alt, caption = '') {
+function helpScreenshot(name: string, alt: string, caption = '') {
   return `<figure class="help-screenshot">
     <img src="/images/help/${name}.jpg?v=4" alt="${alt}" loading="lazy" decoding="async">
     ${caption ? `<figcaption>${caption}</figcaption>` : ''}
   </figure>`;
 }
 
-function helpItem(index, title, body, open = false) {
+function helpItem(index: number, title: string, body: string, open = false) {
   return `<details class="help-item"${open ? ' open' : ''}>
     <summary><span class="help-index">${String(index).padStart(2, '0')}</span><span>${title}</span><span class="help-chevron" aria-hidden="true">⌄</span></summary>
     <div class="help-item-body">${body}</div>
@@ -155,7 +156,7 @@ const modulesSection = () => [L('Les modules en bref', 'Modules in short'), `
 const diagnosticsSection = () => [L('Diagnostics', 'Diagnostics'), `
   <p>${L('L’onglet <strong>Diagnostics</strong> liste les erreurs remontées par les navigateurs pendant 14 jours : de quoi repérer un problème avant qu’on te le signale.', 'The <strong>Diagnostics</strong> tab lists errors reported by browsers over 14 days: enough to spot a problem before anyone reports it.')}</p>`];
 
-export function renderHelp(current = null) {
+export function renderHelp(current: Session | null = null) {
   if (!app) return;
   session = current;
   const admin = session?.user?.role === 'admin';

@@ -6,7 +6,7 @@ Règle de Nathan (22 décembre 2026) : **un seul langage pour tout le code du si
 
 | Partie | Langage | Raison |
 | --- | --- | --- |
-| Serveur, pages, `shared/`, relais, petits fichiers (`sw.js`, `help.js`, `front/compat.js`…) | TypeScript | Langage commun |
+| Serveur, pages, `shared/`, relais, petits fichiers (`sw.ts`, `help.ts`, `front/compat.ts`…) | TypeScript | Langage commun |
 | Tests, tests navigateur, scripts de construction | TypeScript | Langage commun |
 | Pages et styles | HTML et CSS | Imposés par le navigateur |
 | Base de données (`migrations/`) | SQL | Imposé par D1 |
@@ -34,7 +34,7 @@ C'est possible à tout moment si c'est pertinent pour Endurance Manager : une fo
 - Écrire du TypeScript simple : pas de `any` pour faire taire une erreur, pas de type compliqué quand un type court suffit.
 - Pendant la conversion, un fichier `.mjs` se modifie normalement. Ne pas mélanger, dans une même PR, conversion et changement de comportement.
 - Un nouveau fichier de `server/`, `front/` ou `shared/` s'écrit en `.ts`. Ailleurs, suivre l'étape de conversion en cours.
-- Dans le code, importer le vrai fichier (`./duration.ts`). Dans une page HTML, l'adresse publique reste en `.mjs` : `scripts/typescript.mjs` retire les types et adapte les imports.
+- Dans le code, importer le vrai fichier (`./duration.ts`). Dans une page HTML, l'adresse publique reste en `.mjs` (`.js` pour `app`, `crew-builder`, `help`, `sw`, `compat` et `game-context`) : `scripts/typescript.mjs` retire les types et adapte les imports.
 - Le navigateur (`tsconfig.json`) et le serveur (`server/tsconfig.json`) sont contrôlés à part. Ce que Cloudflare fournit vient du paquet officiel `@cloudflare/workers-types` ; un nouveau réglage Cloudflare s'ajoute à `Env` dans `server/types.ts` (un test le vérifie), un nouveau droit à `PERMISSIONS` dans `server/access.ts`.
 - Un fichier `.ts` passe le contrôle strict, sans aucun signalement. Les types s'écrivent avec `import type`, sans `enum` ni syntaxe qui produit du code.
 - `npm run typecheck` doit passer. Ne jamais augmenter `scripts/typecheck-baseline.json`.
@@ -47,7 +47,7 @@ Par petits lots vers `dev`, sans changement visible, chaque lot pouvant être an
 2. Construction capable de lire TypeScript : fait (#1186). Données communes décrites dans `shared/types.ts` : course, départ, inscription, équipage. Messages du mur : `shared/live.ts`, qui les vérifie et en déduit les types.
 3. Mise en forme automatique et code envoyé aux pilotes compressé. Seulement quand Planning et Courses Solo sont en prod, sans autre PR ouverte.
 4. `shared/`, relais et serveur : fait.
-5. Pages du site et petits fichiers : modules et pages faits ; restent les petits scripts `.js` (`app.js`, `crew-builder.js`, `help.js`, `sw.js`, `front/compat.js`, `front/game-context.js`). Ce que les pages reçoivent est décrit dans `front/types.ts`.
+5. Pages du site et petits fichiers : fait. Ce que les pages reçoivent est décrit dans `front/types.ts`.
 6. Tests et scripts.
 7. Contrôle strict obligatoire, plus aucun fichier `.mjs` ou `.js` écrit à la main.
 

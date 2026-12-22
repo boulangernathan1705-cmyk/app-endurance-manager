@@ -25,7 +25,7 @@ test('le build produit les deux espaces simulateurs et Cloudflare conserve les U
 
 test('la base commune rend les inscriptions sans interface parallèle', async () => {
   const [app, game, registration, eventView] = await Promise.all([
-    read('app.js'),
+    read('app.ts'),
     read('game.html'),
     read('front/app/registration.ts'),
     read('front/app/event-view.ts')
@@ -40,7 +40,7 @@ test('la base commune rend les inscriptions sans interface parallèle', async ()
 
 test('les scripts actifs ne dépendent plus de MutationObserver ni d’un proxy global fetch', async () => {
   const paths = [
-    'app.js',
+    'app.ts',
     'front/app/actions.ts',
     'front/app/core.ts',
     'front/app/registration.ts',
@@ -49,13 +49,13 @@ test('les scripts actifs ne dépendent plus de MutationObserver ni d’un proxy 
     'front/app/router.ts',
     'front/app/auto-refresh.ts',
     'front/timeline-colors.ts',
-    'crew-builder.js'
+    'crew-builder.ts'
   ];
   const sources = await Promise.all(paths.map(read));
   for (const [index, source] of sources.entries()) {
     assert.doesNotMatch(source, /MutationObserver/, `${paths[index]} ne doit pas observer le DOM`);
   }
-  const context = await read('front/game-context.js');
+  const context = await read('front/game-context.ts');
   assert.doesNotMatch(context, /globalThis\.fetch\s*=/);
 });
 

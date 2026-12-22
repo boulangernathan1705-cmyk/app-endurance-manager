@@ -16,7 +16,7 @@ test('"/" opens the « Accueil » in the simulator the pilot chose, LMU otherwis
   const {homeRedirect} = await import('../server/home.ts');
   // With EVENT TDZ too: the « Accueil » shows the events with the endurances.
   assert.equal(homeRedirect(new Request('https://site.example/')).headers.get('Location'), '/lmu/#accueil');
-  const context = readFileSync(new URL('../front/game-context.js', import.meta.url), 'utf8');
+  const context = readFileSync(new URL('../front/game-context.ts', import.meta.url), 'utf8');
   // The « Accueil », the events calendar, Time Attack and a shared race are not a choice of simulator.
   assert.match(context, /if \(!events && \(chosen \|\| !\/\^#\(solo\|event=\|accueil\|time-attack\)\/i\.test\(location\.hash\)\)\)/);
   // The calendar has its own address (/events/); older links, even typed by hand (/lmu/#SOLO), lead there.
@@ -35,7 +35,7 @@ test('the former simulator choice stays reachable with ?accueil', async () => {
 });
 
 test('simulator spaces remember the choice and the logo leads to the chosen simulator', () => {
-  assert.match(readFileSync(new URL('../front/game-context.js', import.meta.url), 'utf8'), /em_sim=\$\{game\}; path=\/; max-age=31536000; SameSite=Lax/);
+  assert.match(readFileSync(new URL('../front/game-context.ts', import.meta.url), 'utf8'), /em_sim=\$\{game\}; path=\/; max-age=31536000; SameSite=Lax/);
   for (const page of ['game.html', 'members.html', 'help.html', 'about.html'])
     assert.match(readFileSync(new URL(`../${page}`, import.meta.url), 'utf8'), /class="brand-button logo" href="\/"/, page);
   const prod = JSON.parse(readFileSync(new URL('../wrangler.prod.jsonc', import.meta.url), 'utf8'));

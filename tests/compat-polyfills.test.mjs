@@ -2,8 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
+import {toJavaScript} from '../scripts/typescript.mjs';
 
-const source = await readFile(new URL('../front/compat.js', import.meta.url), 'utf8');
+const source = toJavaScript(await readFile(new URL('../front/compat.ts', import.meta.url), 'utf8'));
 
 test('compat.js adds the missing methods of older Safari without touching existing ones', () => {
   // A bare context stands in for Safari 15.3: remove what it lacks, then load the script.

@@ -1,13 +1,17 @@
 // Le navigateur ne lit que le JavaScript : la construction retire les types des fichiers .ts et les sert en .mjs.
-// Les adresses publiques ne changent donc pas quand un fichier est converti.
+// Les adresses publiques ne changent donc pas quand un fichier est converti. Ces quelques scripts gardent leur adresse
+// d'origine en .js (pages, installation de l'application, wrangler.jsonc).
 import {readdir, readFile, rm, writeFile} from 'node:fs/promises';
 import {existsSync} from 'node:fs';
 import {stripTypeScriptTypes} from 'node:module';
 import {join} from 'node:path';
 
+const scripts = /(?:^|\/)(?:app|crew-builder|help|sw|compat|game-context)$/;
+const publicExtension = path => scripts.test(path) ? '.js' : '.mjs';
 const importPattern = /(\b(?:from|import)\s*\(?\s*)(['"])((?:\.{1,2})?\/[^'"\n]+)\.ts(\?[^'"\n]*)?\2/g;
 
-export const publicImports = source => source.replace(importPattern, '$1$2$3.mjs$4$2');
+export const publicImports = source => source.replace(importPattern,
+  (_, keyword, quote, path, query = '') => `${keyword}${quote}${path}${publicExtension(path)}${query}${quote}`);
 export const toJavaScript = source => publicImports(stripTypeScriptTypes(source, {mode: 'strip'}));
 
 export async function publishModules(folder) {
@@ -21,7 +25,7 @@ export async function publishModules(folder) {
       if (output !== source) await writeFile(file, output);
       continue;
     }
-    const target = file.slice(0, -3) + '.mjs';
+    const path = file.slice(0, -3), target = path + publicExtension(path.replaceAll('\\', '/'));
     if (existsSync(target)) throw new Error(`Deux sources pour le même fichier public : ${file} et ${target}`);
     await writeFile(target, toJavaScript(source));
     await rm(file);
