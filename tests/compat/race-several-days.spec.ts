@@ -54,7 +54,8 @@ for(const width of [390,1366])test(`the race's link and menu sit in the header a
   expect(link.y+link.height).toBeLessThanOrEqual(hero.y+hero.height);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(0);
   if(width===390){
-    expect(link.height).toBeGreaterThanOrEqual(44);
-    expect((await page.locator('.planning-day.is-active .planning-toggle').first().boundingBox()).height).toBeGreaterThanOrEqual(44);
+    // Rounded: Firefox measures 43.99998 for 44.
+    expect(Math.round(link.height)).toBeGreaterThanOrEqual(44);
+    expect(Math.round((await page.locator('.planning-day.is-active .planning-toggle').first().boundingBox()).height)).toBeGreaterThanOrEqual(44);
   }else expect(hero.height).toBeLessThan(200);
 });
