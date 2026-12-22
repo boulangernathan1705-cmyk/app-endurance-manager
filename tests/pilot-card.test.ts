@@ -107,3 +107,12 @@ test('LMP2 only: a single car, so no car to choose (Nathan 2026-12-22)',async()=
   assert.equal(lmp2Car('Innovative'),'','another category with one car keeps its choice');assert.equal(lmp2Car('GT3'),'');
   assert.equal(carPreferenceChoices('LMP2 ELMS'),'');assert.match(carPreferenceChoices('GT3'),/Peu importe/);
 });
+
+test('step 1 shows the cars of every category chosen, « Peu importe » first; none in LMP2 (Nathan 2026-12-22)',async()=>{
+  const {entryCars}=await import('../front/app/registration.ts');
+  const html=entryCars(start([]),{categories:['LMP2 ELMS','GT3'],carsBy:{GT3:['BMW M4 LMGT3']}});
+  assert.match(html,/data-category="GT3" data-value="" aria-pressed="false"/);
+  assert.match(html,/data-category="GT3" data-value="BMW M4 LMGT3" aria-pressed="true"/);
+  assert.match(html,/data-value="Ferrari 296 LMGT3" aria-pressed="false"/);
+  assert.doesNotMatch(html,/data-action="entry-car"[^>]*LMP2/);
+});

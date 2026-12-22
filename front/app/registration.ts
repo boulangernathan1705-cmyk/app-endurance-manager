@@ -95,7 +95,6 @@ export function toggleEntryCategory(event: RaceEvent,draft: Row,category: string
   if(category==='*'){const all=event.categories.every((item: string)=>chosen.has(item));chosen.clear();if(!all)event.categories.forEach((item: string)=>chosen.add(item));}
   else if(!chosen.delete(category))chosen.add(category);
   draft.categories=event.categories.filter((item: string)=>chosen.has(item));
-  if(draft.openCars&&!chosen.has(draft.openCars))draft.openCars='';
   syncEntryDraft(draft);
 }
 export function toggleEntryCar(draft: Row,category: string,car: string){
@@ -104,14 +103,15 @@ export function toggleEntryCar(draft: Row,category: string,car: string){
   syncEntryDraft(draft);
 }
 const wantedCars=(draft: Row,category: string)=>{const cars=carsOf(draft,category);return cars.length?cars.map((car: string)=>`<span class="pilot-cars-item">${carLabel(car,'')}</span>`).join(''):'<span class="pilot-any-car">Peu importe la voiture</span>';};
-// Under the categories: one line each (none in LMP2, a single car), « Peu importe la voiture » unless he opens the list and picks some.
-function entryCars(departure: Departure,draft: Row){
-  const choices=draft.categories.filter((category: string)=>!lmp2Car(category));
+// Under the categories: the cars of each one, all in view (Nathan 2026-12-22), « Peu importe » until he picks some.
+// None in LMP2, a single car.
+export function entryCars(departure: Departure,draft: Row){
+  const choices=draft.categories.filter((category: string)=>!lmp2Car(category)&&(CARS[category]||[]).length);
   if(!choices.length)return '';
   return `<div class="entry-cars">${choices.map((category: string)=>{
-    const open=draft.openCars===category,cars=draft.carsBy[category]||[],attrs=`data-departure="${departure.id}" data-category="${esc(category)}"`;
-    const list=open?`<div class="entry-car-list" role="group" aria-label="Voitures en ${esc(category)}">${button('entry-car','Peu importe',`${attrs} data-value="" aria-pressed="${!cars.length}"`,`race-filter-chip${cars.length?'':' active'}`)}${(CARS[category]||[]).map((car: string)=>button('entry-car',esc(car),`${attrs} data-value="${esc(car)}" aria-pressed="${cars.includes(car)}"`,`race-filter-chip${cars.includes(car)?' active':''}`)).join('')}</div>`:'';
-    return `<div class="entry-cars-line">${logo(category)}<span class="entry-cars-wanted">${wantedCars(draft,category)}</span>${(CARS[category]||[]).length?button('entry-cars',open?'Fermer':cars.length?'Modifier':'Choisir',`${attrs} aria-expanded="${open}" aria-label="${open?'Fermer':'Choisir'} les voitures en ${esc(category)}"`,'link-button'):''}</div>${list}`;
+    const cars=carsOf(draft,category);
+    const chip=(car: string,label: string,on: boolean)=>button('entry-car',label,`data-departure="${departure.id}" data-category="${esc(category)}" data-value="${esc(car)}" aria-pressed="${on}"${car?` aria-label="${esc(car)}"`:''}`,`race-filter-chip${on?' active':''}`);
+    return `<div class="entry-cars-line">${logo(category)}<div class="entry-car-list" role="group" aria-label="Voitures en ${esc(category)}">${chip('','Peu importe',!cars.length)}${CARS[category].map((car: string)=>chip(car,carLabel(car,''),cars.includes(car))).join('')}</div></div>`;
   }).join('')}</div>`;
 }
 
