@@ -33,7 +33,7 @@ const formatValue = (field, v) => {
 };
 
 export const LMU_PANEL = `<section class="settings-card"><h2>Synchronisation Le Mans Ultimate</h2>
-  <p class="members-help">Vérification automatique le mardi et le jeudi à 20 h, ou à la demande (aucun appel vers racecontrol.gg). Importe les <strong>endurances équipe</strong> et le <strong>championnat équipe</strong> dans le calendrier LMU, et alimente la page d’information <strong>Courses de la semaine Solo</strong>.</p>
+  <p class="members-help">Vérification automatique le mardi et le jeudi à 20 h, ou à la demande (aucun appel vers racecontrol.gg). Importe les <strong>endurances équipe</strong> et le <strong>championnat équipe</strong> dans le calendrier LMU.</p>
   <details class="discord-diagnostic" data-lmu-supervision><summary>Ouvrir le suivi et la synchronisation LMU</summary>
     <div class="setup-actions">
       <button type="button" class="secondary-button" data-lmu-control="load">Actualiser</button>
@@ -164,7 +164,7 @@ function render(result, pasteText = '', preview = null) {
     <ul class="members-help">${teamEvents || '<li>Aucune endurance équipe LMU synchronisée.</li>'}</ul>
     <h3>Courses de la semaine Solo (${(result.weeklySoloWeeks || []).length})</h3>
     <ul class="members-help">${soloWeeks || '<li>Aucune semaine solo enregistrée.</li>'}</ul>
-    <p class="members-help"><a href="/lmu/#courses-solo">Ouvrir la page Courses de la semaine Solo →</a></p>
+    ${result.soloAvailable ? '<p class="members-help"><a href="/lmu/#courses-solo">Ouvrir la page Courses de la semaine Solo →</a></p>' : '<p class="members-help">Enregistrées pour la future page Courses Solo, pas encore ouverte.</p>'}
     <details class="discord-diagnostic" ${pasteText ? 'open' : ''}><summary>Importer manuellement par copier-coller (secours Discord / Forum)</summary>
       <p class="members-help">Colle ici un message du salon Discord officiel LMU, le texte du fil Championnats (forum officiel) ou le calendrier Special Events de lemansultimate.com.</p>
       <textarea data-lmu-paste rows="5" maxlength="60000" placeholder="Daily Race Schedule from: 15th December 2026...">${esc(pasteText)}</textarea>

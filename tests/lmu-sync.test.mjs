@@ -21,6 +21,7 @@ import {
   LMU_IMPORT_AUTHOR,
   lmuAutoSyncDue
 } from '../server/lmu-sync.mjs';
+import {lmuSoloAvailable} from '../server/dev-environment.mjs';
 import {mainNavigation} from '../front/main-navigation.mjs';
 import {officialMatch, makeOfficial} from '../server/official-match.mjs';
 
@@ -854,4 +855,10 @@ test('A community race kept separate, private, or in a missing category is never
   const [blocked] = (await lmuSupervision({DB:missing})).conflicts;
   assert.equal(blocked.canApply, false);
   assert.match(blocked.details.blocked, /LMP3/);
+});
+
+test('Courses Solo exist on the dev site only (Nathan 2026-12-22)', () => {
+  assert.equal(lmuSoloAvailable({SITE_ENV:'development'}), true);
+  assert.equal(lmuSoloAvailable({SITE_ENV:'production'}), false);
+  assert.equal(lmuSoloAvailable({}), false);
 });

@@ -1,6 +1,7 @@
 import {getLmuWeeklySolo} from './lmu-sync.mjs';
 import {raceTopic,roundTopic,timeAttackTopic} from '../shared/feedback-topics.mjs';
 import {fail} from './core.mjs';
+import {lmuSoloAvailable} from './dev-environment.mjs';
 import {roundStartsFromRules} from '../shared/lmu-schedule.mjs';
 import {REVIEW_WINDOW,REVIEW_REPLY_WINDOW,REVIEW_RETENTION} from './review-rules.mjs';
 import {timeAttackAvailable} from './time-attack.mjs';
@@ -27,7 +28,7 @@ export async function resolveFeedbackTopic(env,community,key){
    return period(start,+next,row.car,key);
   }
  }
- if(parts[0]==='lmu'||parts[0]==='champ'){
+ if(lmuSoloAvailable(env)&&(parts[0]==='lmu'||parts[0]==='champ')){
   // Catalogue is official and shared; all writes remain in the authenticated community.
   const data=await getLmuWeeklySolo(env);
   for(const week of data?.weeks||[]){

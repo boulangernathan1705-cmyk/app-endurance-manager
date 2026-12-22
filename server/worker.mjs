@@ -18,7 +18,7 @@ import {TDZ_EVENT_TYPES, normalizeTdzDetails, tdzOnly, eventsLabel} from '../sha
 import {
   soloRacesEnabled, currentCommunity, appearanceOf, allCommunities, communityUrl, communitySlug, communityById, communityFromRow
 } from './community.mjs';
-import {isDevelopment} from './dev-environment.mjs';
+import {isDevelopment, lmuSoloAvailable} from './dev-environment.mjs';
 import {STREAM_SIM, entryStreamEndWrong, joinableStream} from '../shared/stream.mjs';
 import {eventMinutes} from '../shared/duration.mjs';
 import {communityAccess, requirePermission, displayRole, ALL_PERMISSIONS, membershipsPermissions, refreshPrivateDisplayIdentity} from './access.mjs';
@@ -74,7 +74,7 @@ async function myCommunities(env, actor, community, granted = null) {
     return {id:item.id, slug:item.slug, name:item.name, shortName:item.shortName, logoUrl:appearanceOf(item).logoUrl, accent:appearanceOf(item).accent,
       url:`${communityUrl(env, item)}/`, current:item.slug === community.slug, member:permissionsOf.has(item.id), home:item.id === actor.user.homeCommunityId,
       bannerUrl:appearanceOf(item).bannerUrl?.replace('?', `?community=${item.slug}&`) || null,
-      iracingSolo:iracingSoloEnabled(env, item), manageCrews:permissions.has('crews'), soloRaces:soloRacesEnabled(env, item), timeAttack:timeAttackAvailable(env, item), lmuWeeklySolo:item.modules?.lmuWeeklySolo === true};
+      iracingSolo:iracingSoloEnabled(env, item), manageCrews:permissions.has('crews'), soloRaces:soloRacesEnabled(env, item), timeAttack:timeAttackAvailable(env, item), lmuWeeklySolo:lmuSoloAvailable(env) && item.modules?.lmuWeeklySolo === true};
   }).filter(Boolean);
 }
 // « Je streame ce départ »: {stream:{start:'20:00', end:'23:00'}} or {stream:null}.
@@ -148,14 +148,14 @@ async function api(request, env) {
     const adminStream = access.permissions.has('admin');
     const streamSettings = member && (soloRacesEnabled(env, community) || (actor.user && !adminStream))
       ? await botRecapSettings(env, community).catch(() => null) : null;
-    const lmuSoloEnabled = community.modules?.lmuWeeklySolo === true
-      || allowedCommunities.some(item => item.member !== false && item.lmuWeeklySolo === true);
+    const lmuSoloEnabled = lmuSoloAvailable(env) && (community.modules?.lmuWeeklySolo === true
+      || allowedCommunities.some(item => item.member !== false && item.lmuWeeklySolo === true));
     return json({user:actor.user, discordReady:!!(env.DISCORD_CLIENT_ID && env.DISCORD_CLIENT_SECRET), adminConfigured:administrators(env).length > 0, soloRaces:soloRacesEnabled(env, community), iracingImport:community.modules?.iracingImport===true, eventReviews:member, categoryEntry:community.modules?.categoryEntry === true, soloLabel:eventsLabel(community, isDevelopment(env)), eventTdz:tdzOnly(community, isDevelopment(env)), timeAttackPreview:access.status === 'member' && Boolean(actor.user) && access.permissions.has('access') && timeAttackAvailable(env,community), timeAttackLive:access.status === 'member' && Boolean(actor.user) && access.permissions.has('access') && timeAttackAvailable(env,community), tdzSeason:access.status === 'member' && soloRacesEnabled(env, community) && tdzOnly(community, isDevelopment(env)) ? await communitySeason(env, community).catch(() => null) : null, eventTypes:!tdzOnly(community, isDevelopment(env)) ? [] : grindfestEnabled(community, isDevelopment(env)) ? [...TDZ_EVENT_TYPES, 'Gridfest'] : TDZ_EVENT_TYPES, grindfest:grindfestEnabled(community, isDevelopment(env)), grindfestAvailable:grindfestAvailable(community, isDevelopment(env)), safeGuideUrl:community.modules?.safeGuideUrl || '',
     // The community's stream link (« Annonce du jour »), for the events it streams on the week (members only).
     mayStream:member && (adminStream || Boolean(actor.user && sameStreamer(actor.user.name, streamName(streamSettings)))),
     communityStreamUrl:member && soloRacesEnabled(env, community) ? announceStream(streamSettings) : '',
     combos:combosEnabled(community) && access.permissions.has('combos'),
-    lmuWeeklySolo:member && lmuSoloEnabled,
+    lmuWeeklySolo:member && lmuSoloEnabled, lmuSoloAvailable:lmuSoloAvailable(env),
     community:{id:community.id, slug:community.slug, name:community.name, shortName:community.shortName, discordInviteUrl:community.discordInviteUrl, appearance:appearanceOf(community)},
     ...(url.searchParams.has('crewRequests') && access.status === 'member' && actor.user ? {crewRequests:await listCrewRequests(env, actor, community).catch(() => null)} : {}),
     access:access.status, permissions:[...access.permissions], manager:access.manager, communities:allowedCommunities.length >= 2 ? allowedCommunities : [], home,
@@ -215,7 +215,7 @@ async function api(request, env) {
   // Fiches combo (server/combos.mjs).
   const combos = await combosApi(path, method, request, env, actor, community);
   if (combos) return combos;
-  if (path === '/api/lmu/weekly-solo' && method === 'GET') {
+  if (path === '/api/lmu/weekly-solo' && method === 'GET' && lmuSoloAvailable(env)) {
     // Without the module, the page is off but the streamer still finds his race in the planning (Nathan 2026-12-22).
     const allowed = actor.manager === true || can(actor, 'create_race')
       || community.modules?.lmuWeeklySolo === true

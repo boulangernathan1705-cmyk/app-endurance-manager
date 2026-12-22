@@ -5,6 +5,7 @@
 
 import {fail, id, validateEvent} from './core.mjs';
 import {discordFetch as botDiscordFetch, botToken} from './discord-api.mjs';
+import {lmuSoloAvailable} from './dev-environment.mjs';
 import {sameRace} from '../shared/official-match.mjs';
 import {COMMUNITY_KEY, mergeCommunityRaces, mergeReportedRace} from './lmu-community-merge.mjs';
 import {
@@ -1093,6 +1094,7 @@ export async function lmuSupervision(env) {
   ]);
   return {
     config,
+    soloAvailable:lmuSoloAvailable(env),
     botConfigured:Boolean(botToken(env)),
     sources,
     history:runs.map(r => ({...r, summary:JSON.parse(r.summary || '{}')})),
