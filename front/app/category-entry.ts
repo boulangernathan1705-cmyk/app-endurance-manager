@@ -71,7 +71,7 @@ function startCard(event: RaceEvent,departure: Departure){
   const free=event.categories.map((category: string)=>[category,others.filter((reg: Registration)=>reg.category===category&&!assigned.has(reg.id)).length]).filter(([,count])=>count);
   const info=[...free.map(([category,count])=>`<span class="planning-free-pill ${categories[category]?.css||''}">${count} ${esc(category)}</span>`),crews.length?`<span class="ce-start-crews">${crews.length} équipage${crews.length>1?'s':''}</span>`:''].join('');
   const choice=`<button type="button" class="planning-quick-button is-labelled${on?' is-active':''}" data-action="category-entry-start" data-value="yes" data-departure="${departure.id}" aria-pressed="${on}">${ICON_REGISTER}<span class="planning-quick-label">${on?'Inscrit':'M’inscrire'}</span></button><button type="button" class="planning-quick-button is-labelled is-absence${absent?' is-active':''}" data-action="category-entry-start" data-value="no" data-departure="${departure.id}" aria-pressed="${absent}">${ICON_ABSENT}<span class="planning-quick-label">Absent</span></button>`;
-  const line=on?renderAvailabilityTimeline({departure,duration:raceHours(event),status,interactive:true,label:'Heures de présence'}).replaceAll('data-action="availability"','data-action="category-entry-hour"'):'';
+  const line=on?renderAvailabilityTimeline({departure,duration:raceHours(event),status,interactive:true,absence:true,label:'Heures de présence'}).replaceAll('data-action="availability"','data-action="category-entry-hour"'):'';
   const hours=on?`<div class="ce-start-hours"><div class="ce-start-hours-head"><span>Heures de présence${status==='whole'?'':` · <b class="is-part">${hoursText(event,status)}</b>`}</span>${button('category-entry-whole','Toute la course',`data-departure="${departure.id}" aria-pressed="${status==='whole'}"`,`ce-whole${status==='whole'?' active':''}`)}</div>${line}</div>`:'';
   return `<div class="ce-start${on?' is-on':''}${absent?' is-absent':''}"><div class="ce-start-top"><strong>${esc(timeLabel(departure.time))}</strong><span class="planning-start-end">→ ${esc(timeAt(end))}${esc(endDay)}</span>${info?`<span class="ce-start-info">${info}</span>`:''}</div><div class="ce-start-choice">${choice}</div>${hours}</div>`;
 }
@@ -123,18 +123,20 @@ export function categoryEntryAction(event: RaceEvent,action: string,target: any)
   renderCategoryEntry(event);
   return true;
 }
-// The entries follow the choice: added where missing, hours updated, withdrawn where no longer wanted.
+// The entries follow the choice: added where missing, hours updated, withdrawn where no longer wanted. All of it in
+// one request (server/entries.ts): saved together or not at all.
+const saveEntries=(event: RaceEvent,items: Row[],remove: Registration[])=>items.length||remove.length?api(`/api/races/${event.id}/entries`,'PUT',{name:(state.user?.name||'').slice(0,32),items,remove:remove.map(({id,version})=>({id,version}))}):null;
 export async function saveCategoryEntry(event: RaceEvent){
-  const own=mine(event),name=(state.user?.name||'').slice(0,32);
-  if((event.absences||[]).some((item: Row)=>item.mine))await api(`/api/events/${event.id}/absence`,'DELETE');
+  const own=mine(event),items: Row[]=[],remove: Registration[]=[];
   for(const departure of future(event))for(const category of event.categories){
     const status=draft.categories.includes(category)?statusOf(departure):'';
-    const found=own.find((item: Row)=>item.departure.id===departure.id&&item.reg.category===category);
-    const cars=draft.cars[category]||[],entry={name,category,status,cars,carAny:!cars.length,forOther:false};
-    if(status&&!found)await api(`/api/races/${event.id}/departures/${departure.id}/registrations`,'POST',entry);
-    else if(status&&found&&(found.reg.status!==status||String(found.reg.cars||[])!==String(cars)||Boolean(found.reg.carAny)!==!cars.length))await api(`/api/registrations/${found.reg.id}`,'PATCH',{...entry,version:found.reg.version});
-    else if(!status&&found&&!placed(event,found.reg))await api(`/api/registrations/${found.reg.id}`,'DELETE',{version:found.reg.version});
+    const reg=own.find((item: Row)=>item.departure.id===departure.id&&item.reg.category===category)?.reg;
+    const cars=draft.cars[category]||[],item={departureId:departure.id,category,status,cars,carAny:!cars.length,preferredPilot:reg?.preferredPilot||'',comment:reg?.comment||'',soloDriver:!!reg?.soloDriver&&status==='whole'};
+    if(status&&!reg)items.push(item);
+    else if(status&&reg&&(reg.status!==status||String(reg.cars||[])!==String(cars)||Boolean(reg.carAny)!==!cars.length))items.push({...item,id:reg.id,version:reg.version});
+    else if(!status&&reg&&!placed(event,reg))remove.push(reg);
   }
+  await saveEntries(event,items,remove);
   closeCategoryEntry();
 }
 
@@ -142,7 +144,7 @@ export async function saveCategoryEntry(event: RaceEvent){
 export async function withdrawCategoryEntry(event: RaceEvent){
   const own=mine(event).filter((item: Row)=>!placed(event,item.reg));
   if(!own.length||!confirm(`Retirer ton inscription sur les ${new Set(own.map((item: Row)=>item.departure.id)).size} départ(s) de ${event.name} ?`))return false;
-  for(const {reg} of own)await api(`/api/registrations/${reg.id}`,'DELETE',{version:reg.version});
+  await saveEntries(event,[],own.map(item=>item.reg));
   closeCategoryEntry();
   return true;
 }

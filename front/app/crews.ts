@@ -102,10 +102,10 @@ export function groupByPilot(list: Row[],event: RaceEvent){
 // His actions (his entry, a crew, a start) are in « ··· ».
 function freePilotCard(event: RaceEvent,departure: Departure,regs: Registration[],crews: Crew[]){
   const [reg]=regs,absence=pilotAbsence(event,departure,regs),running=startHasBegun(departure);
-  const edits=running?[]:regs.filter(item=>item.canEdit).map(item=>button('edit-registration',`Modifier${regs.length>1?` · ${esc(item.category)}`:' l’inscription'}`,`data-id="${item.id}" data-departure="${departure.id}"`,'link-button'));
+  const editable=running?undefined:regs.find(item=>item.canEdit),edit=editable?button('edit-registration','Modifier l’inscription',`data-id="${editable.id}" data-departure="${departure.id}"`,'link-button'):'';
   const assign=running||event.officialScheduleStatus?'':assignControl(departure,regs,crews);
   const movable=running?undefined:regs.find(item=>item.canEdit),start=movable?slotPicker(event,departure,{kind:'registration',id:movable.id,version:movable.version,label:'Choisir le départ'}):'';
-  const actions=edits.join('')+assign+start;
+  const actions=edit+assign+start;
   return `<article class="free-pilot${reg.mine?' is-mine':''}">
     <div class="free-pilot-head">${pilotName(reg)}${reg.mine?'<span class="free-pilot-you">Toi</span>':''}${regs.some(item=>item.soloDriver)?SOLO_BADGE:''}${originInfo(reg)}${absence?`<span class="pilot-absence">${esc(absence)}</span>`:''}</div>
     ${pilotCars(regs)}${pilotNote(regs)}

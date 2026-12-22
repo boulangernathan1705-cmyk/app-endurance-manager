@@ -75,3 +75,18 @@ test('a pilot shows his Discord photo and role colour, else his initials',()=>{
   assert.ok(html.includes(photo));assert.match(html,/style="color:#/);assert.match(html,/>AM</);
   assert.doesNotMatch(pilotName(reg('1','Alex','GT3','whole',{avatarUrl:'https://evil.example/a.png'})),/<img/);
 });
+
+test('a pilot’s entry: several categories, present unless he says otherwise',async()=>{
+  const {prepareEntries,toggleEntryCategory,toggleEntryCar}=await import('../front/app/registration.ts');
+  const event: any={categories:['Hypercar','GT3']},departure: any={id:'d',availability:[],crews:[]};
+  const draft: any=prepareEntries(departure,{status:'',category:'',cars:[]});
+  assert.equal(draft.status,'whole','there all along unless he says otherwise');
+  toggleEntryCategory(event,draft,'*');assert.deepEqual(draft.categories,['Hypercar','GT3']);
+  toggleEntryCategory(event,draft,'Hypercar');assert.deepEqual([draft.categories,draft.category,draft.carAny],[['GT3'],'GT3',true]);
+  toggleEntryCar(draft,'GT3','BMW M4 LMGT3');assert.deepEqual([draft.cars,draft.carAny],[['BMW M4 LMGT3'],false]);
+  // An existing entry keeps its hours and opens with all its categories; in a crew, the category is locked.
+  const regs=[{id:'a',version:2,participantId:'p',category:'GT3',cars:['BMW M4 LMGT3'],status:'h1,h2',mine:true},{id:'b',version:1,participantId:'p',category:'Hypercar',carAny:true,comment:'Nuit',status:'h1,h2',mine:true}];
+  const saved: any=prepareEntries({...departure,availability:regs},{id:'a',participantId:'p',category:'GT3',status:'h1,h2'});
+  assert.deepEqual([saved.categories,saved.status,saved.comment,saved.locked],[['GT3','Hypercar'],'h1,h2','Nuit',false]);
+  assert.equal((prepareEntries({...departure,availability:[regs[0]],crews:[{registrationIds:['a']}]} as any,{id:'a',participantId:'p',category:'GT3',status:'whole'}) as any).locked,true);
+});

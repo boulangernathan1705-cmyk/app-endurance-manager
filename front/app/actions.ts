@@ -28,7 +28,7 @@ const renderEventFormLazy=async(...args: Parameters<typeof import('./event-form.
 import {refresh,refreshAfterSave} from './refresh.ts';
 import {saveEvent} from './plan-data.ts';
 import {confirmMakeOfficial} from './make-official.ts';
-import {draftFor,registrationDraft,ownRegistrations,rerenderRegistrationSection,submitRegistration,registrationStep,lastRegistrationStep,canEnterInOneClick,enterInOneClick,enterRound,editRound,skipRound,checkEntryStream} from './registration.ts';
+import {draftFor,registrationDraft,ownRegistrations,rerenderRegistrationSection,submitRegistration,registrationStep,lastRegistrationStep,pilotEntries,prepareEntries,toggleEntryCategory,toggleEntryCar,canEnterInOneClick,enterInOneClick,enterRound,editRound,skipRound,checkEntryStream} from './registration.ts';
 import {toggleCrewEntered,filterFreePilots,pickSlot} from './crews.ts';
 import {openCategoryEntry,categoryEntryAction,saveCategoryEntry,withdrawCategoryEntry,categoryEntryBoardFilter} from './category-entry.ts';
 import {installRouter,routeFromLocation,applyRoute} from './router.ts';
@@ -68,11 +68,10 @@ function validateRegistrationStep(event: RaceEvent,draft: Row,step: number){
     return;
   }
   if(step===1){
-    if(draft.forOther&&!draft.id&&draft.mode!=='category'&&!draft.participantUserId&&!draft.manualOther)throw Error('Choisis un pilote.');
+    if(draft.forOther&&!draft.id&&!draft.participantUserId&&!draft.manualOther)throw Error('Choisis un pilote.');
     if((draft.manualOther||(!draft.forOther&&!state.user))&&!String(draft.name||'').trim())throw Error(draft.forOther?'Indique le pseudo du pilote.':'Indique ton pseudo pilote.');
-    if(!draft.category)throw Error('Choisis une catégorie.');
+    if(!draft.categories?.length)throw Error('Choisis au moins une catégorie.');
   }
-  if(step===1&&!draft.carAny&&!(draft.cars||[]).length)throw Error('Choisis au moins une voiture, ou « Peu importe la voiture ».');
   if(step===2)checkEntryStream(event,draft);
   if(step===2&&!draft.status)throw Error('Choisis au moins une heure de présence.');
 }
@@ -114,8 +113,11 @@ function beginCrewJoin(event: RaceEvent,departure: Departure,crew: Crew){
   state.pendingCrewJoin={eventId:event.id,departureId:departure.id,crewId:crew.id};
   state.selectedDepartureId=departure.id;
   state.drafts[departure.id]=source
-    ? {...registrationDraft(source),category:crew.category,cars:[],carAny:false,id:null,version:null,mode:'category',forOther:false}
-    : {name:state.user.name?.slice(0,32)||state.pilotName,status:'',preferredPilot:'',forOther:false,participantUserId:null,participantId:null,category:crew.category,cars:[],carAny:false,id:null,version:null,mode:'pilot',communityId:crew.community?.id||''};
+    ? {...registrationDraft(source),step:1}
+    : {name:state.user.name?.slice(0,32)||state.pilotName,status:'',preferredPilot:'',forOther:false,participantUserId:null,participantId:null,category:'',cars:[],carAny:false,id:null,version:null,mode:'pilot',communityId:crew.community?.id||''};
+  // The crew's category only: joining it withdraws the others.
+  const draft=prepareEntries(departure,state.drafts[departure.id]);
+  draft.categories=[crew.category];draft.category=crew.category;draft.locked=true;
   state.registrationOpen.add(departure.id);
   renderEvent();
   document.getElementById(`departure-${departure.id}`)?.scrollIntoView({block:'start',behavior:scrollBehavior()});
@@ -195,7 +197,7 @@ async function perform(action: string,target: any){
     case 'round-enter': { const departure=event.departures.find(item=>item.id===target.dataset.departure)!; state.selectedDepartureId=departure.id; if(await enterRound(event,departure,Number(target.dataset.round),api)){await refreshAfterSave(()=>enteredMessage(event.id,departure.id,Number(target.dataset.round),'Tu es inscrit à cette manche.'));break;} renderEvent(); revealRegistration(departure.id); break; }
     case 'round-edit': { const departure=event.departures.find(item=>item.id===target.dataset.departure)!; state.selectedDepartureId=departure.id; editRound(event,departure,Number(target.dataset.round)); renderEvent(); revealRegistration(departure.id); break; }
     case 'round-skip': { const departure=event.departures.find(item=>item.id===target.dataset.departure)!; if(await skipRound(event,departure,Number(target.dataset.round),api))await refreshAfterSave('Tu es désinscrit de cette manche.'); break; }
-    case 'event-absence': await api(`/api/events/${target.dataset.id}/absence`,'PUT'); await refreshAfterSave('C’est noté : tu seras absent.'); break;
+    case 'event-absence': await api(`/api/events/${target.dataset.id}/absence`,'PUT'); state.registrationOpen.clear(); await refreshAfterSave('C’est noté : tu seras absent.'); break;
     case 'event-absence-cancel': await api(`/api/events/${target.dataset.id}/absence`,'DELETE'); await refreshAfterSave('Tu n’es plus noté absent.'); break;
     case 'make-official': { if(!event||!state.manager)break; const made=await confirmMakeOfficial(event); if(!made)return; if(made.mergedInto)state.currentEventId=made.mergedInto; await refreshAfterSave(made.mergedInto?'Course fusionnée avec l’officielle.':'Course rendue officielle.'); break; }
     case 'registration-community': {
@@ -217,8 +219,8 @@ async function perform(action: string,target: any){
     case 'event-step': (await loadEventForm()).goToEventStep(target.closest('form'),target.dataset.step); break;
     case 'close-registration': if(state.pendingCrewJoin?.departureId===target.dataset.departure)state.pendingCrewJoin=null;state.registrationOpen.delete(target.dataset.departure); if(state.page==='form'&&state.planEntry){opener=null;(await loadPlanPage()).showPlanningDay(state.planEntry.date);}else renderEvent(); break;
     case 'new-registration': {
-      state.pendingCrewJoin=null;state.selectedDepartureId=target.dataset.departure; const departure=event.departures.find(item=>item.id===target.dataset.departure)!; const categoryMode=target.dataset.mode==='category'; const existing=departure.availability.find(reg=>reg.id===target.dataset.registration)||ownRegistrations(departure)[0];
-      state.drafts[departure.id]={...(categoryMode&&existing?registrationDraft(existing):{name:'',status:'',preferredPilot:'',forOther:!!state.user,participantUserId:null}),category:'',cars:[],carAny:false,id:null,version:null,mode:categoryMode?'category':'pilot'}; if(target.dataset.round){const round=Number(target.dataset.round);state.roundFocus={...(state.roundFocus||{}),[departure.id]:round};const draft=state.drafts[departure.id],count=(event.rounds||[]).length;draft.onlyRound=round;draft.choices=Array.from({length:count},(_,index)=>index===round?{category:(event.rounds[round]?.randomCategory||!(event.rounds[round]?.categories?.length||event.categories.length))?'*':'',cars:[],carAny:true}:{skip:true});} state.registrationOpen.add(departure.id); renderEvent(); revealRegistration(departure.id); break;
+      state.pendingCrewJoin=null;state.selectedDepartureId=target.dataset.departure; const departure=event.departures.find(item=>item.id===target.dataset.departure)!;
+      state.drafts[departure.id]={name:'',status:'',preferredPilot:'',forOther:!!state.user,participantUserId:null,category:'',cars:[],carAny:false,id:null,version:null,mode:'pilot'}; if(target.dataset.round){const round=Number(target.dataset.round);state.roundFocus={...(state.roundFocus||{}),[departure.id]:round};const draft=state.drafts[departure.id],count=(event.rounds||[]).length;draft.onlyRound=round;draft.choices=Array.from({length:count},(_,index)=>index===round?{category:(event.rounds[round]?.randomCategory||!(event.rounds[round]?.categories?.length||event.categories.length))?'*':'',cars:[],carAny:true}:{skip:true});} state.registrationOpen.add(departure.id); renderEvent(); revealRegistration(departure.id); break;
     }
     case 'edit-registration': { state.pendingCrewJoin=null; const departure=event.departures.find(item=>item.id===target.dataset.departure)!,reg=departure.availability.find(item=>item.id===target.dataset.id); if(!reg?.canEdit)throw Error('Tu n’as pas l’autorisation de modifier cette inscription.'); state.selectedDepartureId=departure.id; state.drafts[departure.id]=registrationDraft(reg); state.registrationOpen.add(departure.id); state.eventSection='race'; renderEvent(); revealRegistration(departure.id); break; }
     case 'solo-driver': {
@@ -235,8 +237,10 @@ async function perform(action: string,target: any){
     }
     case 'solo-skip': { const departure=event.departures.find(item=>item.id===target.dataset.departure)!,draft=draftFor(departure),choice=draft.choices?.[Number(target.dataset.round)]; if(!choice)break; choice.skip=target.dataset.value==='1'; rerenderRegistrationSection(event,departure,'',renderEvent); break; }
     case 'solo-category': { const departure=event.departures.find(item=>item.id===target.dataset.departure)!,draft=draftFor(departure),choice=draft.choices?.[Number(target.dataset.round)]; if(!choice)break; choice.category=target.dataset.value; choice.cars=[]; choice.carAny=true; rerenderRegistrationSection(event,departure,'',renderEvent); break; }
-    case 'category': { const departure=event.departures.find(item=>item.id===target.dataset.departure)!,draft=draftFor(departure); draft.category=target.dataset.value; draft.cars=(draft.cars||[]).filter((car: string)=>CARS[draft.category]?.includes(car)); draft.carAny=false; rerenderRegistrationSection(event,departure,'[data-action="category"][aria-pressed="true"]',renderEvent); break; }
-    case 'delete-registration': { state.pendingCrewJoin=null; const departure=event.departures.find(item=>item.id===target.dataset.departure)!,reg=departure.availability.find(item=>item.id===target.dataset.id); if(!reg)throw Error('Inscription introuvable.'); if(!confirm(`Supprimer l’inscription de ${reg.name} pour ce départ ?${inCommunity()}`))return; await api(`/api/registrations/${reg.id}`,'DELETE',{version:reg.version}); delete state.drafts[departure.id]; state.registrationOpen.delete(departure.id); await refreshAfterSave('Inscription supprimée.'); break; }
+    case 'category': { const departure=event.departures.find(item=>item.id===target.dataset.departure)!,value=target.dataset.value; toggleEntryCategory(event,prepareEntries(departure,draftFor(departure)),value); rerenderRegistrationSection(event,departure,`[data-action="category"][data-value="${CSS.escape(value)}"]`,renderEvent); break; }
+    case 'entry-cars': { const departure=event.departures.find(item=>item.id===target.dataset.departure)!,draft=prepareEntries(departure,draftFor(departure)),category=target.dataset.category; draft.openCars=draft.openCars===category?'':category; rerenderRegistrationSection(event,departure,`[data-action="entry-cars"][data-category="${CSS.escape(category)}"]`,renderEvent); break; }
+    case 'entry-car': { const departure=event.departures.find(item=>item.id===target.dataset.departure)!,{category,value}=target.dataset; toggleEntryCar(prepareEntries(departure,draftFor(departure)),category,value); rerenderRegistrationSection(event,departure,`[data-action="entry-car"][data-value="${CSS.escape(value)}"]`,renderEvent); break; }
+    case 'delete-registration': { state.pendingCrewJoin=null; const departure=event.departures.find(item=>item.id===target.dataset.departure)!,reg=departure.availability.find(item=>item.id===target.dataset.id); if(!reg)throw Error('Inscription introuvable.'); const entries=event.format==='solo'?[reg]:pilotEntries(departure,reg),names=entries.length>1?` (${entries.map(item=>item.category).join(', ')})`:''; if(!confirm(`Supprimer l’inscription de ${reg.name} pour ce départ${names} ?${inCommunity()}`))return; if(entries.length>1)await api(`/api/races/${event.id}/entries`,'PUT',{remove:entries.map(({id,version})=>({id,version}))}); else await api(`/api/registrations/${reg.id}`,'DELETE',{version:reg.version}); delete state.drafts[departure.id]; state.registrationOpen.delete(departure.id); await refreshAfterSave('Inscription supprimée.'); break; }
     case 'category-entry-open': openCategoryEntry(event); break;
     case 'category-entry-board': categoryEntryBoardFilter(event,target); renderEvent(); break;
     case 'category-entry-peek': categoryEntryAction(event,action,target); renderEvent(); break;

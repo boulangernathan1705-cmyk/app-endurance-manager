@@ -145,12 +145,14 @@ Le bloc d’avis embarqué reprend la présentation compacte des discussions d�
 - **Vue Mois** : le détail du jour ne coupe plus le mois. À côté sur un écran large, sous le mois entier sinon (remplace « sous sa semaine » du 18/12).
 
 ### 22 décembre 2026 — Page d’un event endurance, 9 choix (demandes de Nathan)
-Statut : `En développement`, en deux lots. Remplace « équipage ouvert / fermé » du 2 décembre et la règle de novembre sur le nom complet des voitures.
-- **Lot 1, les pilotes** : une carte par pilote (photo et couleur Discord, sinon ses initiales), toutes ses catégories dedans, le pilote connecté en premier (« Toi »). Aucune barre d’heures dans la fiche : seules les absences s’écrivent (« Absent 15h–18h »), et une heure sans personne s’écrit en rouge. Filtre par catégorie à partir de 12 pilotes sans équipage. Les barres d’heures restent sur la page Équipages.
+Statut : `En test`. Remplace « équipage ouvert / fermé » du 2 décembre et la règle de novembre sur le nom complet des voitures.
+- **Les pilotes** : une carte par pilote (photo et couleur Discord, sinon ses initiales), toutes ses catégories dedans, le pilote connecté en premier (« Toi »). Aucune barre d’heures dans la fiche : seules les absences s’écrivent (« Absent 15h–18h »), et une heure sans personne s’écrit en rouge. Filtre par catégorie à partir de 12 pilotes sans équipage. Les barres d’heures restent sur la page Équipages.
 - **Voitures** : la marque disparaît partout où son logo est là ; sans logo, elle reste. Nom complet dans les listes de choix et au survol.
 - **« Inscrit dans LMU / iRacing »** remplace Ouvert et Fermé partout, Discord compris. Le responsable le marque quand l’équipage est vraiment inscrit dans le jeu : ses pilotes le lisent sur la carte, et plus personne ne le rejoint tout seul. Rien ne s’affiche avant. Nouvelle colonne `crews.game_entered` (migration 0128) ; l’ancienne `locked` n’est plus lue, un équipage « fermé » avant redevient donc à rejoindre.
 - **Choisir son départ** déplace toutes ses catégories d’un coup.
-- **Lot 2, l’inscription** : plusieurs catégories en un envoi, présent d’office et on touche ses heures d’absence, « Mon inscription » et « Me désinscrire » pour toutes ses catégories.
+- **L’inscription** : une, plusieurs ou « Toutes » les catégories d’un coup, « Peu importe la voiture » d’office. Présent toute la course d’office, on touche ses heures d’absence. « Modifier » et « Me désinscrire » valent pour toutes ses catégories.
+- **Un seul envoi** : `PUT /api/races/:id/entries` (`server/entries.ts`) enregistre tout ou rien, et prévient chaque autre pilote une seule fois. L’« Inscription par catégorie » s’en sert aussi.
+- **TDZ, nom d’équipage** : « TONDEUZ AGAZON - » est écrit devant le champ, comme rappel du nom à mettre dans le jeu. Jamais enregistré, ni affiché sur le site ou Discord.
 
 ### 22 décembre 2026 — Passage à TypeScript par petits lots (choix de Nathan)
 - Un seul langage pour tout le code du site, tests, scripts et petits fichiers compris. Ce n'est pas une limite : un autre langage ou outil peut s'ajouter s'il est pertinent pour Endurance Manager, avec l'accord de Nathan et une raison écrite.

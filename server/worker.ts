@@ -20,7 +20,7 @@ import {
   soloRacesEnabled, currentCommunity, appearanceOf, allCommunities, communityUrl, communitySlug, communityById, communityFromRow
 } from './community.ts';
 import {isDevelopment, lmuSoloAvailable} from './dev-environment.ts';
-import {STREAM_SIM, entryStreamEndWrong, joinableStream} from '../shared/stream.ts';
+import {STREAM_SIM, joinableStream} from '../shared/stream.ts';
 import {eventMinutes} from '../shared/duration.ts';
 import {communityAccess, requirePermission, displayRole, ALL_PERMISSIONS, membershipsPermissions, refreshPrivateDisplayIdentity} from './access.ts';
 // Solo races: a module each community turns on or off (settings of the members page).
@@ -28,6 +28,7 @@ import {iracingSoloEnabled} from './iracing-visibility.ts';
 import {communityApi} from './api-community.ts';
 import {platformApi} from './api-platform.ts';
 import {crewsApi, listCrewRequests} from './api-crews.ts';
+import {isStreamer, registrationStream, mayStream, saveEntries} from './entries.ts';
 import {OFFICIAL, eventById, actingCommunity, departureById, slotFor, can, canManageRegistration} from './api-shared.ts';
 import {listEvents, listPilotCalendar} from './event-list.ts';
 import {plainSoloInput, checkNewEvent, insertEvent, tellManagersOfficialLookalike} from './event-create.ts';
@@ -37,7 +38,6 @@ import {pitCatalogueDownload} from './pit-catalogue.ts';
 
 
 import {botRecapSettings} from './recap-discord.ts';
-import {parseLayout} from './discord-layout.ts';
 import {eventReviewsApi} from './event-reviews.ts';
 import {unifiedFeedbackApi} from './event-feedback.ts';
 import {getLmuWeeklySolo} from './lmu-sync.ts';
@@ -77,24 +77,6 @@ async function myCommunities(env: Env, actor: Actor, community: Community, grant
       bannerUrl:appearanceOf(item).bannerUrl?.replace('?', `?community=${item.slug}&`) || null,
       iracingSolo:iracingSoloEnabled(env, item), manageCrews:permissions.has('crews'), soloRaces:soloRacesEnabled(env, item), timeAttack:timeAttackAvailable(env, item), lmuWeeklySolo:lmuSoloAvailable(env) && item.modules?.lmuWeeklySolo === true};
   }).filter(item => item !== null);
-}
-// « Je streame ce départ »: {stream:{start:'20:00', end:'23:00'}} or {stream:null}.
-function registrationStream(input: Form, event: Row) {
-  const raw = input?.stream, clock = /^([01]\d|2[0-3]):[0-5]\d$/;
-  if (!raw) return {time:'', end:''};
-  if (!clock.test(raw.start || '') || (raw.end && !clock.test(raw.end))) fail(400, 'Heures du stream invalides.');
-  if (entryStreamEndWrong(raw.start, raw.end, eventMinutes(event))) fail(400, 'La fin du stream doit être après son début.');
-  return {time:raw.start, end:raw.end || ''};
-}
-// « Je streame ce départ »: an admin, or the community's streamer (his name here = « Nom du streamer » of Admin › Discord).
-const streamName = (settings: Row | null) => String(parseLayout(settings?.layout)?.streamName || '').trim().toLowerCase();
-const sameStreamer = (name: string, streamer: string) => Boolean(streamer) && String(name || '').trim().toLowerCase() === streamer;
-async function mayStream(env: Env, who: Actor, community: Community, actor: Actor) {
-  if (can(who, 'admin')) return true;
-  const streamer = streamName(await botRecapSettings(env, community).catch(() => null));
-  if (!streamer || !actor.user) return false;
-  const name = await communityName(env, actor.user.id, community.id) || actor.user.name;
-  return sameStreamer(name, streamer);
 }
 async function api(request: Request, env: Env) {
   if (!env.DB) fail(503, 'La base partagée n’est pas encore configurée.');
@@ -153,7 +135,7 @@ async function api(request: Request, env: Env) {
       || allowedCommunities.some(item => item.member !== false && item.lmuWeeklySolo === true));
     return json({user:actor.user, discordReady:!!(env.DISCORD_CLIENT_ID && env.DISCORD_CLIENT_SECRET), adminConfigured:administrators(env).length > 0, soloRaces:soloRacesEnabled(env, community), iracingImport:community.modules?.iracingImport===true, eventReviews:member, categoryEntry:community.modules?.categoryEntry === true, soloLabel:eventsLabel(community, isDevelopment(env)), eventTdz:tdzOnly(community, isDevelopment(env)), timeAttackPreview:access.status === 'member' && Boolean(actor.user) && access.permissions.has('access') && timeAttackAvailable(env,community), timeAttackLive:access.status === 'member' && Boolean(actor.user) && access.permissions.has('access') && timeAttackAvailable(env,community), tdzSeason:access.status === 'member' && soloRacesEnabled(env, community) && tdzOnly(community, isDevelopment(env)) ? await communitySeason(env, community).catch(() => null) : null, eventTypes:!tdzOnly(community, isDevelopment(env)) ? [] : grindfestEnabled(community, isDevelopment(env)) ? [...TDZ_EVENT_TYPES, 'Gridfest'] : TDZ_EVENT_TYPES, grindfest:grindfestEnabled(community, isDevelopment(env)), grindfestAvailable:grindfestAvailable(community, isDevelopment(env)), safeGuideUrl:community.modules?.safeGuideUrl || '',
     // The community's stream link (« Annonce du jour »), for the events it streams on the week (members only).
-    mayStream:member && (adminStream || Boolean(actor.user && sameStreamer(actor.user.name, streamName(streamSettings)))),
+    mayStream:member && (adminStream || Boolean(actor.user && isStreamer(actor.user.name, streamSettings))),
     communityStreamUrl:member && soloRacesEnabled(env, community) ? announceStream(streamSettings) : '',
     combos:combosEnabled(community) && access.permissions.has('combos'),
     lmuWeeklySolo:member && lmuSoloEnabled, lmuSoloAvailable:lmuSoloAvailable(env),
@@ -402,6 +384,10 @@ async function api(request: Request, env: Env) {
     await env.DB.prepare('INSERT OR IGNORE INTO event_absences(event_id,user_id,community_id,created_at) VALUES(?,?,?,?)').bind(event.id, actor.user.id, community.id, now()).run();
     return json({ok:true});
   }
+  // An endurance: one pilot's categories and starts, saved together (server/entries.ts).
+  const entriesMatch = path.match(/^\/api\/events\/([a-f0-9-]{36})\/entries$/);
+  if (entriesMatch && method === 'PUT')
+    return json(await saveEntries({env, actor, community, event:await eventById(env, entriesMatch[1], community), input:await body(request)}));
   const departureMatch = path.match(/^\/api\/events\/([a-f0-9-]{36})\/departures\/([a-f0-9-]{36})\/registrations$/);
   if (departureMatch && method === 'POST') {
     const event = await eventById(env, departureMatch[1], community);

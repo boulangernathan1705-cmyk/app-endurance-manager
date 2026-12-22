@@ -12,7 +12,7 @@ Devise : « La simplicité, c'est la sophistication suprême » : interface la p
 
 | Sujet | Fichiers |
 | --- | --- |
-| API, routes `/api/*` | `server/worker.ts` (session, courses, inscriptions), `server/api-crews.ts` (équipages, demandes), `server/api-community.ts` (réglages, Discord), `server/api-platform.ts` ; aides communes `server/api-shared.ts`. Chercher la route avec Grep, lire seulement la section |
+| API, routes `/api/*` | `server/worker.ts` (session, courses, inscriptions), `server/entries.ts` (inscription d'un pilote en endurance, tout en un envoi), `server/api-crews.ts` (équipages, demandes), `server/api-community.ts` (réglages, Discord), `server/api-platform.ts` ; aides communes `server/api-shared.ts`. Chercher la route avec Grep, lire seulement la section |
 | Entrée Worker, en-têtes, migrations | `server/worker-with-migrations.ts` |
 | Accès, rôles, communautés | `server/access.ts`, `server/community.ts`, `server/core.ts` |
 | Discord : affiche du jour, calendrier, fils, vocaux | `server/discord-*.ts`, `server/recap-discord.ts`, `server/crew-discord.ts` |

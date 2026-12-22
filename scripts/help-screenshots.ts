@@ -48,7 +48,7 @@ async function shotTop(page: Page, locator: Locator, name: string, maxHeight: nu
 
 async function openRace(page: Page, name: string, list = '') {
   await page.goto(`${BASE}/lmu/${list}`, {waitUntil:'networkidle'});
-  await page.locator('.race-card', {hasText:name}).first().click();
+  await page.locator('.race-card, .week-block', {hasText:name}).first().click();
   await page.waitForSelector('.race-header');
   await wait(500);
 }
@@ -70,16 +70,13 @@ async function openRace(page: Page, name: string, list = '') {
   await shot(withCrew, 'crews');
 
   // The entry window, at the hours step.
-  await page.locator('[data-action="my-registration"]').first().click();
+  await page.locator('[data-action="my-registration"]:visible').first().click();
   const sheet = page.locator('.registration-sheet').first();
   await sheet.waitFor();
   await sheet.locator('.category-button').first().click();
   await sheet.locator('.registration-next').click();
   await wait(300);
-  await sheet.locator('label', {hasText:'Peu importe'}).first().click();
-  await sheet.locator('.registration-next').click();
-  await wait(300);
-  for (const hour of ['h1', 'h2', 'h3']) await sheet.locator(`.registration-step:not([hidden]) [data-value="${hour}"]`).click();
+  for (const hour of ['h3', 'h4']) await sheet.locator(`.registration-step:not([hidden]) [data-value="${hour}"]`).click();
   await wait(300);
   await shot(sheet, 'register-hours');
   await sheet.locator('.registration-close-button').click();

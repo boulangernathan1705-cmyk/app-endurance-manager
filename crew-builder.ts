@@ -171,6 +171,13 @@ function communityOptions(event: RaceEvent, departure: Departure, session: Sessi
     ...(departure?.availability || []).filter((reg: Registration) => reg.mine && reg.status !== 'unavailable').map(communityOf)]);
   return [...ids].filter(Boolean).map(id => ({id, name:session.community?.id === id ? session.community.name : 'Communauté'}));
 }
+// TDZ enters its crews in the game as « TONDEUZ AGAZON - name »: a reminder in front of the field, for whoever fills it in.
+// Never saved, nor shown on the site or Discord (Nathan 2026-12-22).
+function gamePrefix(field: string) {
+  const id = builderState.communityId, site = sessionCache?.community?.id || '';
+  const tdz = !id || id === site ? sessionCache?.eventTdz === true : (sessionCache?.communities || []).some((item: Row) => item.id === id && item.slug === 'tdz');
+  return tdz ? `<span class="crew-game-prefix" data-tip="À écrire devant le nom dans le jeu. Pas affiché sur le site ni sur Discord."><span>TONDEUZ AGAZON -</span>${field}</span>` : field;
+}
 function chooseCommunity(event: RaceEvent, departure: Departure, id: string) {
   const siteManager = builderState.siteManager;
   const site = sessionCache?.community?.id || '';
@@ -245,7 +252,7 @@ function panelMarkup(event: RaceEvent) {
       ${pane(1, `<p class="registration-step-help">${description}</p>
         <div class="crew-builder-fields">
           <div class="category-area"><span class="form-label">Catégorie</span><input type="hidden" name="builderCategory" value="${esc(builderState.category)}"><div class="categories registration-category-list">${categoryCards}</div></div>
-          <label>Nom de l’équipage<input name="builderName" maxlength="60" required value="${esc(builderState.name)}" placeholder="Ex. Équipage Alpha"></label>
+          <label>Nom de l’équipage${gamePrefix(`<input name="builderName" maxlength="60" required value="${esc(builderState.name)}" placeholder="Ex. Équipage Alpha">`)}</label>
           <fieldset class="car-preference-panel"><legend class="form-label">Voiture</legend><div class="car-preference-grid">${carCards}</div></fieldset>
         </div>${categoryNote}`)}
       ${pane(2, `${enteredNote}<p class="registration-step-help">${editMode ? 'Coche ou décoche les pilotes que tu veux dans cet équipage.' : 'Choisis les pilotes inscrits en ' + esc(builderState.category) + ' sur ce départ. Tu peux aussi le faire plus tard.'}</p>

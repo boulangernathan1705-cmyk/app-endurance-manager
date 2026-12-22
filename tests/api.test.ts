@@ -167,6 +167,37 @@ test('one pilot may register in multiple categories until an organizer assigns o
  assert.deepEqual(after.availability.map(r=>r.category),['GT3']);
  assert.deepEqual(after.crews[0].registrationIds,[gt3.data.id]);
 });
+test('one request saves every category and start of a pilot, all or nothing, and tells the others once',async()=>{
+ const {DB,req,login}=harness();
+ await login(ADMIN,'admin');await login(PILOT,'pilot');await login(OTHER,'other');
+ DB.db.exec(readFileSync(new URL('../migrations/0043_notifications.sql',import.meta.url),'utf8'));
+ const created=await req('/api/events','POST',{...eventInput,name:'Tout en une fois',categories:['Hypercar','GT3'],departures:[{date:'2090-10-04',time:'14:00'},{date:'2090-10-04',time:'20:00'}]},'admin');
+ assert.equal(created.status,201,JSON.stringify(created.data));
+ const load=async()=>(await req('/api/events','GET',null,'pilot')).data.events.find(e=>e.id===created.data.id);
+ const [one,two]=(await load()).departures,path=`/api/races/${created.data.id}/entries`;
+ for(const start of [one,two])assert.equal((await req(`/api/events/${created.data.id}/departures/${start.id}/registrations`,'POST',{name:'Autre',category:'GT3',status:'whole'},'other')).status,201);
+ const item=(departureId,category,more={})=>({departureId,category,status:'whole',carAny:true,cars:[],...more});
+ // One wrong line: nothing at all is written.
+ assert.equal((await req(path,'PUT',{name:'Leo',items:[item(one.id,'GT3'),item(one.id,'LMP3')]},'pilot')).status,400);
+ assert.equal((await req(path,'PUT',{name:'Leo',items:[item(one.id,'GT3'),item(one.id,'GT3')]},'pilot')).status,409);
+ assert.equal(DB.db.prepare("SELECT COUNT(*) n FROM registrations").get().n,2);
+ const saved=await req(path,'PUT',{name:'Leo',items:[item(one.id,'Hypercar'),item(one.id,'GT3',{carAny:false,cars:['Ferrari 296 LMGT3']}),item(two.id,'Hypercar'),item(two.id,'GT3')]},'pilot');
+ assert.equal(saved.status,200,JSON.stringify(saved.data));assert.equal(saved.data.ids.length,4);
+ assert.equal(DB.db.prepare("SELECT COUNT(*) n FROM notifications WHERE kind='entry' AND user_id=?").get(OTHER).n,1,'told once');
+ const mine=async start=>(await load()).departures.find(d=>d.id===start.id).availability.filter(r=>r.mine);
+ let regs=await mine(one);const gt3=regs.find(r=>r.category==='GT3'),hyper=regs.find(r=>r.category==='Hypercar');
+ // Hours changed on one category, the other withdrawn: a stale version refuses both.
+ const change=(version,actor='pilot')=>req(path,'PUT',{name:'Leo',items:[item(one.id,'GT3',{id:gt3.id,version:gt3.version,status:'h1'})],remove:[{id:hyper.id,version}]},actor);
+ assert.equal((await change(9)).status,409);assert.equal((await mine(one)).length,2);
+ assert.equal((await change(hyper.version,'other')).status,403,'another pilot cannot');
+ assert.equal((await change(hyper.version)).status,200);
+ regs=await mine(one);assert.deepEqual(regs.map(r=>[r.category,r.status]),[['GT3','h1']]);
+ // Withdrawn from everything.
+ const all=[...regs,...await mine(two)].map(({id,version})=>({id,version}));
+ assert.equal((await req(path,'PUT',{remove:all},'pilot')).status,200);
+ assert.equal((await mine(two)).length,0);
+ assert.equal((await req(path,'PUT',{},'pilot')).status,400);
+});
 test('full path: two categories, a crew, a change of category, the crew deleted, then the entry withdrawn',async()=>{
  const {req,login,DB}=harness();
  await login(ADMIN,'admin');await login(PILOT,'pilot');

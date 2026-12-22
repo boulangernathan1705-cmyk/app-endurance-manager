@@ -34,3 +34,6 @@ export function pilotNote(regs: Registration[]){
   const parts=[...once(regs.map(reg=>reg.preferredPilot)).map(name=>`Avec ${name}`),...once(regs.map(reg=>reg.comment)).map(comment=>`« ${comment} »`)];
   return parts.length?`<p class="pilot-note">${esc(parts.join(' · '))}</p>`:'';
 }
+
+// A photo that no longer exists on Discord: his initials stay.
+if(typeof document!=='undefined')document.addEventListener('error',event=>{if(event.target?.matches?.('.pilot-avatar img'))event.target.remove();},true);

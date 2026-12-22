@@ -419,7 +419,8 @@ export function isWeeklyDiscordMutation(request: Request){
   if(new RegExp(`^/api/events/${uuid}$`).test(path)&&['PATCH','DELETE'].includes(method))return true;
   if(new RegExp(`^/api/events/${uuid}/departures/${uuid}/registrations$`).test(path)&&method==='POST')return true;
   if(new RegExp(`^/api/events/${uuid}/departures/${uuid}/crews$`).test(path)&&method==='POST')return true;
-  if(new RegExp(`^/api/registrations/${uuid}$`).test(path))return true;
+  if(new RegExp(`^/api/events/${uuid}/entries$`).test(path)&&method==='PUT')return true;
+  if(new RegExp(`^/api/registrations/${uuid}(?:/departure)?$`).test(path))return true;
   if(new RegExp(`^/api/crews/${uuid}(?:/members(?:/${uuid})?)?$`).test(path))return true;
   return false;
 }

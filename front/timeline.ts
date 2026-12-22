@@ -41,14 +41,14 @@ export function raceDayGroups(departure: Departure, duration: number): DayGroup[
   return groups;
 }
 // The hours of a long race, one block per day, the hour written in each cell.
-function renderHourPicker({departure, duration, status, label}: {departure: Departure; duration: number; status: string; label: string}) {
+function renderHourPicker({departure, duration, status, label, absence}: {departure: Departure; duration: number; status: string; label: string; absence: boolean}) {
   const parts = new Set(status.split(',')), groups = raceDayGroups(departure, duration);
   const end = (index: number) => index + 1 === duration && Number(departure.endsAt) ? raceEndLabel(departure) : raceHourLabel(departure, index + 1);
-  return `<div class="presence-days" role="group" aria-label="${timelineEscape(label)}">${groups.map(group => {
+  return `<div class="presence-days${absence ? ' is-absence' : ''}" role="group" aria-label="${timelineEscape(label)}">${groups.map(group => {
     const head = group.name ? `<p class="presence-day-head"><strong>${timelineEscape(group.name)}</strong><small>${raceHourLabel(departure, group.hours[0])} → ${end(group.hours.at(-1)!)}</small></p>` : '';
     const cells = group.hours.map(i => {
       const present = status === 'whole' || parts.has(`h${i+1}`);
-      const description = timelineEscape(`${group.name ? `${group.name} · ` : ''}${raceHourLabel(departure, i)} → ${end(i)} · ${present ? 'Disponible' : 'Non sélectionné'}`);
+      const description = timelineEscape(`${group.name ? `${group.name} · ` : ''}${raceHourLabel(departure, i)} → ${end(i)} · ${present ? (absence ? 'Présent' : 'Disponible') : (absence ? 'Absent' : 'Non sélectionné')}`);
       return `<button type="button" class="presence-hour${present?' is-present':''}" aria-label="${description}" data-action="availability" data-departure="${timelineEscape(departure.id)}" data-value="h${i+1}" aria-pressed="${present}">${raceHourLabel(departure, i)}</button>`;
     }).join('');
     return `<div class="presence-day">${head}<div class="presence-day-grid">${cells}</div></div>`;
@@ -62,10 +62,12 @@ interface TimelineOptions {
   // Nombre de pilotes présents par heure : la ligne montre alors la couverture de l'équipage.
   counts?: number[] | null;
   interactive?: boolean;
+  // The pilot is there all along and touches the hours he is away: those are hatched.
+  absence?: boolean;
   label?: string;
 }
-export function renderAvailabilityTimeline({departure, duration, status = '', counts = null, interactive = false, label = 'Disponibilité'}: TimelineOptions) {
-  if (interactive && duration > LONG_RACE_HOURS) return renderHourPicker({departure, duration, status, label});
+export function renderAvailabilityTimeline({departure, duration, status = '', counts = null, interactive = false, absence = false, label = 'Disponibilité'}: TimelineOptions) {
+  if (interactive && duration > LONG_RACE_HOURS) return renderHourPicker({departure, duration, status, label, absence});
   const parts = new Set(status.split(','));
   const isCoverage = counts !== null;
   const hours = Array.from({length:duration + 1}, (_, i) => raceHourLabel(departure, i));
@@ -84,7 +86,7 @@ export function renderAvailabilityTimeline({departure, duration, status = '', co
     const present = isCoverage ? count > 0 : status === 'whole' || parts.has(`h${i+1}`);
     const timestamp = departure.startsAt + i * 3600000;
     const range = `${hours[i]} → ${hours[i+1]}`;
-    const detail = isCoverage ? `${count} pilote(s) disponible(s)` : present ? 'Disponible' : 'Non sélectionné';
+    const detail = isCoverage ? `${count} pilote(s) disponible(s)` : present ? (absence ? 'Présent' : 'Disponible') : (absence ? 'Absent' : 'Non sélectionné');
     const description = timelineEscape(`${range} · ${timelineDate.format(new Date(timestamp))} · ${detail}`);
     const coverageClass = isCoverage ? (count >= 2 ? ' coverage-two' : count === 1 ? ' coverage-one' : ' coverage-none') : '';
     const attributes = `class="presence-segment${present?' is-present':''}${coverageClass}" title="${description}" aria-label="${description}"`;
@@ -94,7 +96,7 @@ export function renderAvailabilityTimeline({departure, duration, status = '', co
       ? `<button type="button" ${attributes} data-action="availability" data-departure="${timelineEscape(departure.id)}" data-value="h${i+1}" aria-pressed="${present}">${content}</button>`
       : `<span ${attributes} role="img">${content}</span>`;
   }).join('');
-  return `<div class="presence-timeline duration-${duration}${interactive?' is-interactive':''}${isCoverage?' is-coverage':''}" role="group" aria-label="${timelineEscape(label)}">
+  return `<div class="presence-timeline duration-${duration}${interactive?' is-interactive':''}${absence?' is-absence':''}${isCoverage?' is-coverage':''}" role="group" aria-label="${timelineEscape(label)}">
     <div class="presence-scale" aria-hidden="true">${boundaries}</div>
     <div class="presence-track">${segments}</div>
     <div class="presence-edges" aria-hidden="true"><span>DÉPART</span><span>ARRIVÉE</span></div>

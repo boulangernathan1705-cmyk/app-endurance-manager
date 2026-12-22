@@ -68,13 +68,13 @@ const enduranceListSection = () => [L('Les endurances', 'Endurance races'), `
 const enduranceEntrySection = () => [L('S’inscrire à une endurance', 'Entering an endurance race'), `
   <p>${L('Sur la page de la course, chaque départ a ses boutons :', 'On the race page, each start has its buttons:')}</p>
   <ul>
-    <li>${L('<strong>M’inscrire</strong> : une fenêtre en 4 étapes (catégorie, voitures, heures de présence ou <strong>Je la fais tout seul</strong>, récapitulatif). Au récapitulatif, tes coéquipiers souhaités et un commentaire, si tu veux ;', '<strong>Enter</strong>: a 4-step window (category, cars, hours present or <strong>I’ll do it alone</strong>, summary). In the summary, the teammates you wish for and a comment, if you like;')}</li>
+    <li>${L('<strong>M’inscrire</strong> : une fenêtre en 3 étapes : tes catégories (une, plusieurs ou toutes) et tes voitures, tes heures d’absence ou <strong>Je la fais tout seul</strong>, le récapitulatif. Au récapitulatif, tes coéquipiers souhaités et un commentaire, si tu veux ;', '<strong>Enter</strong>: a 3-step window: your categories (one, several or all) and cars, the hours you are away or <strong>I’ll do it alone</strong>, the summary. In the summary, the teammates you wish for and a comment, if you like;')}</li>
     <li>${L('<strong>Absent</strong> : tu préviens que tu ne seras pas là. Ton nom va dans la liste <strong>Absents</strong>, en bas de la page ; un clic de plus l’enlève ;', '<strong>Absent</strong>: you say you won’t be there. Your name goes in the <strong>Absent</strong> list at the bottom of the page; one more click removes it;')}</li>
-    <li>${L('une fois inscrit, <strong>Me désinscrire</strong> (en rouge) ; <strong>…</strong> pour modifier ton inscription ou t’inscrire dans une autre catégorie.', 'once entered, <strong>Withdraw</strong> (in red); <strong>…</strong> to edit your entry or enter another category.')}</li>
+    <li>${L('une fois inscrit, <strong>Me désinscrire</strong> (en rouge) retire toutes tes catégories ; <strong>…</strong> pour modifier ton inscription.', 'once entered, <strong>Withdraw</strong> (in red) removes all your categories; <strong>…</strong> to edit your entry.')}</li>
   </ul>
   <div class="help-tip">${L('<strong>Conseil :</strong> ne coche que les heures où tu es vraiment là, c’est ce qui sert à organiser les relais.', '<strong>Tip:</strong> only tick the hours you are really there; that is what relay planning relies on.')}</div>
   ${helpScreenshot('endurance-starts', L('Les départs d’une endurance', 'Starts of an endurance race'))}
-  ${helpScreenshot('register-hours', L('Les heures de présence', 'Hours present'))}`];
+  ${helpScreenshot('register-hours', L('Tes heures d’absence', 'The hours you are away'))}`];
 
 const crewsSection = () => [L('Les équipages', 'Crews'), `
   <p>${L('Dans un départ, chaque équipage a sa carte : sa couleur, sa catégorie, ses pilotes et sa voiture. Les heures d’absence sont à côté des noms ; une ligne rouge « Personne 18h–19h » signale une période sans pilote.', 'In a start, each crew has its card: colour, category, drivers and car. Hours away are beside the names; a red “Nobody 18h–19h” line flags a period with no driver.')}</p>

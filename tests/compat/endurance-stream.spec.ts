@@ -12,7 +12,7 @@ for(const admin of [true,false])test(`endurance entry: stream choice ${admin?'of
       permissions:['access','endurance',...(admin?['admin']:[])],community:{id:'test',slug:'test',name:'Test',appearance:{}},communities:[]};
     else if(['/api/events','/api/races'].includes(path))data={events:[event]};
     else if(path==='/api/participants')data={participants:[]};
-    else if(path.endsWith('/registrations')&&request.method()==='POST'){saved=request.postDataJSON();data={id:'cccccccc-cccc-4ccc-8ccc-cccccccccccc'};}
+    else if(path.endsWith('/entries')&&request.method()==='PUT'){saved=request.postDataJSON();data={ok:true,ids:['cccccccc-cccc-4ccc-8ccc-cccccccccccc']};}
     else if(path.includes('/notifications'))data={notifications:[],unread:0};
     await route.fulfill({contentType:'application/json',body:JSON.stringify(data)});
   });
@@ -20,12 +20,10 @@ for(const admin of [true,false])test(`endurance entry: stream choice ${admin?'of
   await page.goto(`/lmu/#event=${EVENT}`);
   await page.getByRole('button',{name:/M’inscrire|M'inscrire/}).first().click();
   const form=page.locator('form[data-kind="registration"]');
-  // « Continuer » on every step (Nathan 2026-12-21): the category shows its cars below, then hours, then summary.
+  // « Continuer » on every step (Nathan 2026-12-21): categories and cars, then hours, then summary.
   await form.locator('[data-action="category"]').first().click();
-  await form.locator('[name="carAny"]').check();
-  await expect(form.locator('.registration-step-label')).toContainText('Catégorie et voiture');
+  await expect(form.locator('.registration-step-label')).toContainText('Catégories et voitures');
   await form.locator('.registration-next').click();
-  await form.locator('[data-action="availability"][data-value="whole"]').click();
   await expect(form.locator('.registration-step-label')).toContainText('Heures de présence');
   await form.locator('.registration-next').click();
   await expect(form.locator('.registration-step-label')).toContainText('Récapitulatif');
@@ -42,5 +40,6 @@ for(const admin of [true,false])test(`endurance entry: stream choice ${admin?'of
   await form.locator('[name="registrationStreamStart"]').locator('xpath=..').locator('[data-clock-hour]').selectOption('19');
   await form.locator('button[type="submit"]').click();
   await expect.poll(()=>saved).not.toBeNull();
-  expect(saved.stream).toEqual({start:'19:45',end:'23:30'});
+  expect(saved.items).toHaveLength(1);
+  expect(saved.items[0]).toMatchObject({category:'GT3',status:'whole',carAny:true,stream:{start:'19:45',end:'23:30'}});
 });

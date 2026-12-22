@@ -92,13 +92,11 @@ function quickActions(event: RaceEvent,departure: Departure){
     else if(!blocked)main={action:'my-registration',label:'M’inscrire',extra:''};
     if(!main&&blocked&&!can('manage_registrations'))return `<span class="planning-quick">${safeGuideLink(event)||`<span class="solo-blocked">${esc(blocked)}</span>`}</span>`;
   }else{
-    const assigned=(departure.crews||[]).some((crew: Crew)=>(crew.registrationIds||[]).some((id: string)=>mine.some((reg: Registration)=>reg.id===id)));
     // Entered: « Me désinscrire » in red, as on the events; the entry is changed from the « … » menu.
-    // Entered in several categories: « Mon inscription » (each one is withdrawn there).
-    if(mine.length===1){main={action:'delete-registration',label:'Me désinscrire',extra:`data-id="${mine[0].id}"`,leave:true};more.push({action:'my-registration',label:'Modifier mon inscription',extra:''});}
+    // In several categories too: both buttons are about all of them (Nathan 2026-12-22).
+    if(mine.length){main={action:'delete-registration',label:'Me désinscrire',extra:`data-id="${mine[0].id}"`,leave:true};more.push({action:'my-registration',label:'Modifier mon inscription',extra:''});}
     // « Inscription par catégorie »: entering is done once, above the starts.
-    else if(mine.length||(can('endurance')&&!categoryEntryOn(event)))main={action:'my-registration',label:mine.length?'Mon inscription':'M’inscrire',extra:''};
-    if(own&&!assigned&&event.categories.some((category: string)=>!mine.some((reg: Registration)=>reg.category===category)))more.push({action:'new-registration',label:'M’inscrire dans une autre catégorie',extra:`data-mode="category" data-registration="${own.id}"`});
+    else if(can('endurance')&&!categoryEntryOn(event))main={action:'my-registration',label:'M’inscrire',extra:''};
   }
   if(can('manage_registrations'))more.push({action:'new-registration',label:'Inscrire un autre pilote',extra:'data-mode="pilot"'});
   const square=(icon: string,tip: string,attrs: string,label='',extra='',always=true)=>`<button type="button" class="planning-quick-button${label&&always?' is-labelled':''}${extra}" ${attrs} data-tip="${esc(tip)}" aria-label="${esc(tip)}"><span class="planning-quick-icon">${icon}</span>${label?`<span class="planning-quick-label">${esc(label)}</span>`:''}</button>`;
@@ -107,7 +105,7 @@ function quickActions(event: RaceEvent,departure: Departure){
     const inCrew=new Set((departure.crews||[]).flatMap((crew: Crew)=>crew.registrationIds||[]));
     const alone=mine.find((reg: Registration)=>!inCrew.has(reg.id)),pick=alone||(departure.crews||[]).some((crew: Crew)=>crew.canManage);
     const choose=pick?square(ICON_REGISTER,'Choisir l’horaire',`data-action="choose-start" data-departure="${departure.id}" data-id="${alone?.id||''}"`,'Choisir l’horaire',' is-primary'):'';
-    const out=mine.length===1?square(ICON_UNREGISTER,'Me désinscrire',`data-action="delete-registration" data-departure="${departure.id}" data-id="${mine[0].id}"`,'',' is-leave'):'';
+    const out=mine.length?square(ICON_UNREGISTER,'Me désinscrire',`data-action="delete-registration" data-departure="${departure.id}" data-id="${mine[0].id}"`,'',' is-leave'):'';
     return choose||out?`<span class="planning-quick">${choose}${out}</span>`:'';
   }
   const register=main?square(main.leave?ICON_UNREGISTER:ICON_REGISTER,main.label,`data-action="${main.action}" data-departure="${departure.id}" ${main.extra}`,main.label,` is-primary${main.leave?' is-leave':''}`):'';
