@@ -133,6 +133,10 @@ html[data-game] #app .crew-tile-head > .community-tag.has-logo { width: 30px; }
 /* Race header: low, the link and the actions of the race in its corner, so the first starts show on arrival. */
 .race-hero { position: relative; }
 .race-hero .race-controls-actions { position: absolute; z-index: 5; top: var(--em-space-2); right: var(--em-space-3); }
+/* The duration follows the game's label: the corner belongs to the link and the menu. */
+.race-hero .endurance-pano .endurance-card-caption { justify-content: flex-start; gap: var(--em-space-2); }
+.race-hero .endurance-pano .endurance-card-caption .endurance-card-duration { margin: 0; }
+@media (max-width: 350px) { .race-hero .endurance-pano .endurance-card-caption .endurance-card-duration { display: none; } }
 .race-hero .race-actions-menu > summary { background: var(--em-panel-2); line-height: 1; }
 .race-hero .race-controls:not(:has(.race-community-filter)) { margin: 0; }
 html[data-game] #app [data-review-link] { text-decoration: none; }

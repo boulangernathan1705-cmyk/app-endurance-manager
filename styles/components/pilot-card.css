@@ -22,7 +22,9 @@
 
 /* Pilots without a crew, one card each. */
 html[data-game] #app .ux-course-pilots { display: grid; gap: var(--em-space-3); margin-top: var(--em-space-3); padding-top: var(--em-space-3); border-top: 1px solid var(--em-border); }
-.free-pilots { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: var(--em-space-3); }
+.free-pilots { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: var(--em-space-3); }
+/* Several days side by side: two cards in the width of a day. */
+.departure-planning.is-table .free-pilots { grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); }
 .free-pilots-filter { display: flex; flex-wrap: wrap; gap: var(--em-space-2); }
 .free-pilot { position: relative; display: grid; align-content: start; gap: var(--em-space-2); min-width: 0; padding: var(--em-space-3); border: 1px solid var(--em-border); border-radius: var(--em-radius-card); background: var(--em-panel); }
 .free-pilot.is-mine { border-color: var(--em-accent); }
