@@ -1,6 +1,7 @@
 import type {Row} from '../types.ts';
 import {api} from './api-client.ts';
 import {app,esc,state,notifyRender} from './core.ts';
+import {scrollBehavior} from '../motion.ts';
 import {initials,roleTextStyle,reviewAvatarUrl} from '../discord-display-identity.ts';
 import {reviewMetrics,discussionIcon,chevronIcon,starIcon} from './review-summary.ts';
 function reviewIdentity(row: Row,tag='') {
@@ -47,6 +48,7 @@ const renders=new WeakMap();
 let threadCache: {scope: string; path: string; pages: Map<string, any>} | null=null;
 const threadScope=(path: string,data: any)=>JSON.stringify([path,state.user?.id,state.community?.id,state.permissions,state.manager,data.count,data.average,data.replyClosed,data.discussionEndsAt]);
 if(typeof document!=='undefined')document.addEventListener('endurance:render',e=>{
+  if(inline&&!inline.panel.isConnected)inline=null;
   if(e.detail?.page!=='event'||!threadCache?.path.endsWith('/'+encodeURIComponent(e.detail?.eventId||'')+'/review'))threadCache=null;
 });
 const done: Record<string, string>={PUT:'Ta note a été enregistrée.',DELETE:'Ta note a été supprimée.'};
@@ -126,6 +128,8 @@ export async function mountEventReview(panel: HTMLElement,eventId: string,{refre
 }
 
 // Every event (including a standalone stream) uses the same endpoint.
+// The discussion opened at the bottom of the race's page (Nathan 2026-12-22), until he closes it or leaves the race.
+let inline: {key: string; panel: HTMLElement} | null=null;
 let lastLink: {key: string; data: any} | null=null;
 const coursePath=(eventId: string)=>'/api/events/'+encodeURIComponent(eventId)+'/review';
 const readable=(data: any)=>!!data?.available;
@@ -134,11 +138,31 @@ export async function syncReviewLink(root: HTMLElement,eventId: string){
  const link=root.querySelector('[data-review-link]'),bar=root.querySelector('[data-review-bar]');
  if(!link||!bar)return;
  const key=JSON.stringify([state.community?.id,state.user?.id,eventId]);
+ let openLabel='Voir la discussion';
+ const label=()=>{const open=inline?.key===key;link.setAttribute('aria-expanded',String(open));link.innerHTML=open?'Fermer':esc(openLabel)+chevronIcon;};
+ // The page was drawn again: the open discussion comes back as it was, draft included.
+ if(inline&&inline.key!==key)inline=null;
+ if(inline&&inline.panel.parentElement!==bar)bar.append(inline.panel);
+ link.onclick=(event: MouseEvent)=>{
+  // A new tab (Ctrl, middle click) still opens the discussion on its own page.
+  if(event.ctrlKey||event.metaKey||event.shiftKey||event.button)return;
+  event.preventDefault();
+  if(inline){
+   if(inline.panel.querySelector('[data-review-dirty],[data-review-pending]')&&!confirm('Fermer sans publier ton message ?'))return;
+   inline.panel.remove();inline=null;label();return;
+  }
+  const panel=document.createElement('div');panel.className='event-review-panel';panel.dataset.topicReview='';
+  panel.innerHTML='<p role="status">Chargement…</p>';
+  inline={key,panel};bar.append(panel);label();
+  // Once drawn, the page is long enough to bring the discussion on screen.
+  void mountReviewPage(panel,eventId).then(()=>{if(panel.isConnected)panel.parentElement!.scrollIntoView({behavior:scrollBehavior(),block:'start'});});
+ };
  function render(data: any){
   bar.hidden=!readable(data);
   if(!readable(data))return;
   bar.querySelector('[data-review-metrics]').innerHTML=reviewMetrics(data);
-  link.innerHTML=esc(data.archived?'Voir les avis':'Voir la discussion')+chevronIcon;
+  openLabel=data.archived?'Voir les avis':'Voir la discussion';
+  label();
  }
  if(lastLink?.key===key)render(lastLink.data);
  const data=await api(coursePath(eventId)).catch(()=>null);

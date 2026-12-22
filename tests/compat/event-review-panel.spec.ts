@@ -103,7 +103,7 @@ for(const width of [390,1440])test('direct review links hide the race banner at 
     let data: any={ok:true};
     if(path==='/api/session')data=session;
     else if(['/api/events','/api/races'].includes(path))data={events:[event]};
-    else if(path==='/api/events/'+id+'/review')data={...voted,average:4.5,count:4};
+    else if(path==='/api/events/'+id+'/review')data={...voted,canReply:true,average:4.5,count:4};
     else if(path==='/api/events/'+id+'/review/threads')data={reviews:[{key:'a',author:'Alice',rating:4,comment:'Une discussion visible',createdAt:Date.now(),replyCount:0}],more:false};
     else if(path.includes('notifications'))data={notifications:[],unread:0};
     return route.fulfill({json:data});
@@ -127,9 +127,21 @@ for(const width of [390,1440])test('direct review links hide the race banner at 
   const link=page.locator('[data-review-bar] [data-review-link]');
   await expect(link).toContainText('Voir la discussion');
   await expect(page.locator('[data-review-bar] .review-social-score')).toContainText('4,5');
+  // The discussion opens at the bottom of the race's page, without leaving it, and stays when the page is drawn again.
   await link.click();
-  await expect(page.locator('.review-page-head h1')).toHaveText('2H de Spa');
-  expect(new URL(page.url()).hash).toContain('view=reviews');
+  const inline=page.locator('#app > [data-review-bar] .event-review-panel');
+  await expect(inline).toContainText('Une discussion visible');
+  await expect(link).toHaveText('Fermer');
+  await expect(page.locator('#app .event-header')).toBeVisible();
+  expect(new URL(page.url()).hash).not.toContain('view=reviews');
+  await inline.locator('.review-composer-form textarea').fill('Un brouillon');
+  await page.evaluate(async()=>{const {renderEvent}=await import('/front/app/event-view.mjs');renderEvent('Relu');});
+  await expect(inline.locator('.review-composer-form textarea')).toHaveValue('Un brouillon');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
+  await inline.locator('.review-composer-form textarea').fill('');
+  await link.click();
+  await expect(inline).toHaveCount(0);
+  await expect(link).toContainText('Voir la discussion');
 });
 
 test('the Avis box links each race to its page and « Tout voir » opens the list page',async({page})=>{

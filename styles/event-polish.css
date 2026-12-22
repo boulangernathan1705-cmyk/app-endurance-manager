@@ -444,7 +444,10 @@
 #app .review-card-compact .review-social-cta{display:none}
 #app .review-card-compact .review-social-metrics{gap:6px}
 #app .review-event-bar{display:flex;align-items:center;justify-content:space-between;gap:var(--em-space-3);flex-wrap:wrap;margin-block:var(--em-space-3);padding:var(--em-space-3);border:1px solid var(--em-border);border-radius:var(--em-radius-md);background:var(--em-panel-2)}
-#app .review-event-bar>div{display:grid;gap:4px}
+#app .review-event-bar>div:first-child{display:grid;gap:4px}
+#app .review-event-bar{scroll-margin-top:100px}
+#app .review-event-bar:has(>[data-topic-review]){display:grid;grid-template-columns:minmax(0,1fr) auto}
+#app .review-event-bar>[data-topic-review]{grid-column:1/-1;margin-top:0}
 #app .review-event-bar a{display:inline-flex;align-items:center;gap:5px;color:var(--em-accent)}
 #app .after-race-box{background-color:var(--em-bg);background-image:linear-gradient(var(--em-panel-2),var(--em-panel-2))}
 #app .after-race-head h2{display:flex;align-items:center;gap:6px}
