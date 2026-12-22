@@ -1,0 +1,60 @@
+import {test,expect} from '@playwright/test';
+
+// A race over several days (Nathan 2026-12-22): low header holding the race's link and menu, a crew's colour kept from
+// one day to the next, and a start opened from the keyboard with its arrow.
+const id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const start=(day,crews)=>{const startsAt=Date.parse(`2030-11-${day}T14:00:00Z`);return {id:`bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb${day}`,date:`2030-11-${day}`,time:'15:00',startsAt,endsAt:startsAt+21600000,
+  availability:crews.map((name,index)=>({id:`${day}-${index}`,name:`Pilote ${index}`,category:'Hypercar',status:'whole',cars:[],carAny:true,participantId:`p${index}`,version:1})),
+  crews:crews.map((name,index)=>({id:`${day}-c${index}`,name,category:'Hypercar',car:'',version:1,registrationIds:[`${day}-${index}`]}))};};
+const event={id,name:'6h de Spa',sim:'lmu',format:'endurance',eventType:'private',createdByMe:true,categories:['Hypercar'],circuit:'spa',durationMinutes:360,durationHours:6,version:1,
+  departures:[start('08',['Alpha','Bravo','Zoulou']),start('09',['Zoulou'])]};
+
+async function open(page,width){
+  await page.setViewportSize({width,height:844});
+  await page.clock.setFixedTime(Date.parse('2030-11-06T09:00:00Z'));
+  await page.route('**/api/**',route=>{
+    const url=new URL(route.request().url()),path=url.pathname;
+    if(path==='/api/session')return route.fulfill({json:{access:'member',user:{id:'1',name:'Pilote',communityIntroSeen:true},permissions:['access','endurance','crews'],community:{id:'test',name:'Test',slug:'test',appearance:{}},crewRequests:[]}});
+    if(['/api/races','/api/events'].includes(path))return route.fulfill({json:{events:url.searchParams.get('game')==='iracing'||url.searchParams.get('scope')==='archived'?[]:[event]}});
+    if(path==='/api/notifications')return route.fulfill({json:{notifications:[],unread:0}});
+    return route.fulfill({json:{ok:true,participants:[]}});
+  });
+  await page.goto('/lmu/#event='+id);
+  await expect(page.locator('.planning-start').first()).toBeVisible();
+}
+
+test('a start opens and closes from the keyboard, and says so',async({page})=>{
+  await open(page,1366);
+  const first=page.locator('.planning-start').first(),arrow=first.locator('.planning-toggle');
+  await expect(arrow).toHaveAttribute('aria-label','Détail : Départ 15h, 3 équipages, 3 pilotes');
+  const before=await first.getAttribute('open');
+  await arrow.focus();await page.keyboard.press('Enter');
+  await expect(arrow).toHaveAttribute('aria-expanded',before===null?'true':'false');
+  await page.keyboard.press('Enter');
+  await expect(arrow).toHaveAttribute('aria-expanded',before===null?'false':'true');
+  // A click anywhere else on the line opens it too.
+  await first.locator('.planning-start-head').click();
+  await expect(arrow).toHaveAttribute('aria-expanded',before===null?'true':'false');
+});
+
+test('a crew keeps its colour from one day to the next',async({page})=>{
+  await open(page,1366);
+  const colours=await page.locator('[data-crew-line]').evaluateAll(lines=>lines.map(line=>[line.textContent.includes('Zoulou')?'Zoulou':line.textContent.includes('Bravo')?'Bravo':'Alpha',line.className.match(/crew-palette-\d/)[0]]));
+  const zoulou=colours.filter(([name])=>name==='Zoulou').map(([,colour])=>colour);
+  expect(zoulou).toHaveLength(2);
+  expect(new Set(zoulou).size).toBe(1);
+  expect(new Set(colours.map(([,colour])=>colour)).size).toBe(3);
+});
+
+for(const width of [390,1366])test(`the race's link and menu sit in the header at ${width}px`,async({page})=>{
+  await open(page,width);
+  const hero=await page.locator('.race-hero .race-header').boundingBox();
+  const link=await page.locator('.race-controls [data-action="share-event"]').boundingBox();
+  expect(link.y).toBeGreaterThanOrEqual(hero.y);
+  expect(link.y+link.height).toBeLessThanOrEqual(hero.y+hero.height);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(0);
+  if(width===390){
+    expect(link.height).toBeGreaterThanOrEqual(44);
+    expect((await page.locator('.planning-day.is-active .planning-toggle').first().boundingBox()).height).toBeGreaterThanOrEqual(44);
+  }else expect(hero.height).toBeLessThan(200);
+});

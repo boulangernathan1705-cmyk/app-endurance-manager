@@ -156,7 +156,6 @@ export function carPreferenceChoices(category: string, selected: string | string
 export function registrationCarLabel(reg: Registration) { return reg.carAny ? 'N’importe quelle voiture' : ((reg.cars?.length ? reg.cars.join(' · ') : reg.car) || 'Pas de préférence'); }
 // Crews of a departure in display order (category order of the event, then name); the position gives the crew its color.
 export function sortedCrews(event: RaceEvent,departure: Departure){return [...(departure.crews||[])].sort((a,b)=>event.categories.indexOf(a.category)-event.categories.indexOf(b.category)||String(a.name).localeCompare(String(b.name),'fr',{sensitivity:'base',numeric:true}));}
-export function crewColorClass(crewId: string,index: number | null=null) { if (index != null) return `crew-palette-${index%10}`; let hash=0; for (const char of String(crewId||'')) hash=(hash*31+char.charCodeAt(0))>>>0; return `crew-palette-${hash%10}`; }
 export function coversHour(reg: Registration,index: number) { return reg.status === 'whole' || String(reg.status||'').split(',').includes(`h${index+1}`); }
 
 const races = createRaceService(activeGame);

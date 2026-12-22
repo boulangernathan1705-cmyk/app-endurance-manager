@@ -125,7 +125,7 @@ html[data-game] #app .race-card .race-date.is-range strong { font-size: 23px; }
 @media (max-width: 760px) {
   .planning-arrows, .departure-planning.has-more .planning-arrows, .planning-span { display: none; }
   .planning-race-actions { order: 5; flex-basis: 100%; margin-left: 0; }
-  .planning-quick-button { width: 36px !important; height: 36px !important; }
+  .planning-quick-button { width: 44px !important; height: 44px !important; }
   .planning-start.has-quick > summary { padding-right: 126px; }
   .planning-start.is-compact.has-quick > summary { min-height: 52px; }
   .planning-start.has-quick .planning-row { margin-right: -82px; }

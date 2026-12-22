@@ -98,10 +98,10 @@
   background:color-mix(in srgb,var(--crew-color) 5%,#0f1516)!important;
 }
 .crew-self-actions>button{
-  min-height:30px!important;
-  padding:5px 10px!important;
+  min-height:36px!important;
+  padding:0 14px!important;
   border-radius:7px!important;
-  font-size:10.5px!important;
+  font-size:var(--em-text-md)!important;
   line-height:1!important;
 }
 .crew-self-actions .crew-join-button{
@@ -164,11 +164,7 @@
   .crew-compact-team{grid-column:2 / 4!important;grid-row:1!important}
 
   .crew-self-actions{gap:5px!important;padding:6px 7px!important}
-  .crew-self-actions>button{
-    min-height:30px!important;
-    padding:5px 9px!important;
-    font-size:10px!important;
-  }
+  .crew-self-actions>button{min-height:44px!important}
   .crew-self-actions .crew-delete-button{margin-left:auto!important}
 }
 
