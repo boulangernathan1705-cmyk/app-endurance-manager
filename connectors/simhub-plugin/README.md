@@ -10,7 +10,7 @@ Ici, seulement ce que le site sert aux plugins installés, dans `v0/` :
 - `plugin.json` : celui de la Release, tel quel (version, taille, empreinte SHA-256, « Ce qui change ») ;
 - `installer.cmd` : l'installeur de la Release (la page Télémétrie Mémo y écrit l'adresse du site).
 
-`scripts/build.mjs` les sert deux fois :
+`scripts/build.ts` les sert deux fois :
 
 - `/downloads/simhub/v0/` : lu par les plugins 0.x (mise à jour dans SimHub) et par la page Télémétrie Mémo ;
 - `/downloads/simhub/` : la même DLL annoncée en `2.99.0`, pour que les anciens plugins 2.x passent une fois à la 0.x.

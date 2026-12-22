@@ -10,7 +10,7 @@ qui change ici se reporte dans `tools/charte/palette.txt` du plugin.
 | --- | --- |
 | Couleurs, espaces, arrondis, tailles de texte | `styles/tokens.css` |
 | Styles du document et primitives globales | `styles/foundation.css` |
-| Composition du CSS commun | `styles.css`, liens des pages HTML, `scripts/build.mjs` |
+| Composition du CSS commun | `styles.css`, liens des pages HTML, `scripts/build.ts` |
 | Personnalisation d’une communauté | `server/community-look.ts`, `styles/brand-theme.css`, variable `--community-accent` |
 | Compatibilité des dispositions historiques | `styles/ux-refresh.css`, dans l’ordre de ses imports |
 
@@ -32,7 +32,7 @@ qui change ici se reporte dans `tools/charte/palette.txt` du plugin.
 
 - Les dimensions sémantiques des boutons, filtres, puces et cartes sont maintenant définies dans `styles/tokens.css` ; les filtres de la semaine gardent leur rayon en pilule. Les hauteurs de 38 px (action compacte) et 40 px (action tactile) sont des références, pas une modification globale des anciens contrôles.
 - Premier lot à rendu constant : menu Ajouter, rayon des boutons danger, cartes et puces de la semaine. Ne pas modifier le rendu, l'ordre de la cascade ni les exceptions communautaires pour réduire les compteurs CSS.
-- Le test `design-token-guard.test.mjs` plafonne désormais les valeurs couleur brutes et les surcharges `!important` sur l'ensemble des feuilles de `styles/` (hors `tokens.css`), avec un plafond strict à `0` pour toute nouvelle feuille. Abaisser les plafonds au fil des nettoyages vérifiés ; les tests visuels et comparaisons de styles restent indispensables.
+- Le test `design-token-guard.test.ts` plafonne désormais les valeurs couleur brutes et les surcharges `!important` sur l'ensemble des feuilles de `styles/` (hors `tokens.css`), avec un plafond strict à `0` pour toute nouvelle feuille. Abaisser les plafonds au fil des nettoyages vérifiés ; les tests visuels et comparaisons de styles restent indispensables.
 
 ## Habillage des Events TDZ
 
@@ -67,7 +67,7 @@ La refonte ergonomique demandée remplace l’alignement forcé des cartes et le
 
 Les avatars réutilisent uniquement les données de profil disponibles et le cookie Discord du pilote connecté ; les initiales remplacent une image absente ou inaccessible. L’API Time Attack actuelle ne transmet pas les avatars des autres pilotes et la table `users` ne les stocke pas : aucun appel Discord, champ D1 ni chargement de profil supplémentaire n’est introduit. Un helper commun conserve aussi le comportement du menu de compte. Les classements restent sans pagination, accordéon ou défilement interne ; l’accès rapide à la saisie apparaît à partir de dix pilotes. Le tri, les écarts, les permissions, la saisie, la galerie et les annonces conservent leurs contrats.
 
-Validation ciblée : `tests/compat/time-attack-ergonomics.spec.mjs` couvre les listes vides, un à trois défis, zéro à cinquante pilotes, textes longs, avatars et initiales, ligne personnelle, raccourcis, saisie/amélioration et archives, de 320 à 1440 px. Les parcours existants couvrent la gestion et les images ; les tests API couvrent notamment les permissions et le changement de mois.
+Validation ciblée : `tests/compat/time-attack-ergonomics.spec.ts` couvre les listes vides, un à trois défis, zéro à cinquante pilotes, textes longs, avatars et initiales, ligne personnelle, raccourcis, saisie/amélioration et archives, de 320 à 1440 px. Les parcours existants couvrent la gestion et les images ; les tests API couvrent notamment les permissions et le changement de mois.
 
 ### Libellés des badges LMU
 
@@ -93,7 +93,7 @@ La vue Liste se distingue de la Semaine sur ordinateur (`> 680 px`) comme briefi
 - Colonne de date `sticky` à gauche avec formatage français (`1er` du mois), compteur de courses, compte à rebours du jour courant et atténuation des jours passés ; bandeau d’état vide cohérent avec la Semaine (« Effacer les filtres » ou « Voir la semaine suivante → »).
 - Encadrés pilote (`.home-side` : « Ta prochaine course », Time Attack, « Équipages à former », après-course) conservés en vue Liste, en colonne latérale de 260 px dès `1320 px` (ou en ligne équilibrée en dessous) et largeur plafonnée (`1180 px` sans panneau latéral).
 - Cartes Liste PC (`> 680 px`) structurées par de discrets séparateurs verticaux, colonne de droite alignée sous la durée, et enrichies des données déjà chargées : nombre d’inscrits par catégorie, inscrits par créneau lorsqu’il y a plusieurs départs, état des équipages (`ouverts` / `pilotes seuls`), voiture dans la puce personnelle, badge de type (`Spéciale`, `Championnat`, `Privée`), libellé/séquence météo, réglages clés d’endurance (limites, pneus, grille, partage du volant) et format des sessions ou circuits des manches sur les Events solo (remplace la mention antérieure réservant ces réglages à la seule fiche sur PC ; le téléphone reste compact).
-- Les anciennes règles CSS `.tdz-agenda button.race-card` / `.agenda-endurance` sont retirées de `styles/pages/weekly-calendar.css` (plafond `!important` ramené à `0` dans `design-token-guard.test.mjs`).
+- Les anciennes règles CSS `.tdz-agenda button.race-card` / `.agenda-endurance` sont retirées de `styles/pages/weekly-calendar.css` (plafond `!important` ramené à `0` dans `design-token-guard.test.ts`).
 
 ### Vue Mois PC et téléphone — 17 décembre 2026
 

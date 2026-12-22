@@ -54,14 +54,14 @@ visuelles ne sont ni ignorés ni assouplis.
 
 ### Comparaison locale de la cascade
 
-Le script `scripts/css-compare.mjs` utilise la base de démonstration locale (voir `CLAUDE.md`).
+Le script `scripts/css-compare.ts` utilise la base de démonstration locale (voir `CLAUDE.md`).
 Capturer le même scénario et la même base avant et après. Par exemple, dupliquer la commande avec
 `APRES.json` et un autre répertoire de captures après avoir reconstruit et redémarré le Worker local.
 
 ```sh
 CSS_COMPARE_BROWSER=chromium CSS_COMPARE_VIEWPORTS=320x844,390x844,760x900,761x900,1366x900,3440x1440 \
-CSS_COMPARE_SCREENSHOTS=/tmp/em-css-avant node scripts/css-compare.mjs snap AVANT.json
-node scripts/css-compare.mjs diff AVANT.json APRES.json
+CSS_COMPARE_SCREENSHOTS=/tmp/em-css-avant node scripts/css-compare.ts snap AVANT.json
+node scripts/css-compare.ts diff AVANT.json APRES.json
 ```
 
 On peut aussi utiliser `firefox` ou `webkit` après installation du navigateur Playwright correspondant.

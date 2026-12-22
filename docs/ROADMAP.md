@@ -11,7 +11,7 @@ Direction validée par Nathan (17 décembre 2026) : **phase de consolidation**. 
 
 ### 2. Finir les dernières optimisations du site *(priorité immédiate suivante)*
 - Poursuivre la consolidation technique à coût Cloudflare constant (voir [OPTIMISATION.md](OPTIMISATION.md) et [REQUEST_USAGE.md](REQUEST_USAGE.md)).
-- Réduire progressivement la dette CSS (abaisser les plafonds de `tests/design-token-guard.test.mjs`, alléger `styles/ux-refresh.css` à rendu constant vérifié via `scripts/css-compare.mjs`, résorber les écarts connus de `DESIGN.md`).
+- Réduire progressivement la dette CSS (abaisser les plafonds de `tests/design-token-guard.test.ts`, alléger `styles/ux-refresh.css` à rendu constant vérifié via `scripts/css-compare.ts`, résorber les écarts connus de `DESIGN.md`).
 - Mutualiser les composants et réduire les duplications JS/CSS, harmoniser les breakpoints (`760 / 761 px`) et améliorer les performances mobiles.
 - Mesurer les gains réels en production (Workers Observability `request_usage`, D1 Insights, mobile réel) avant de lancer des micro-optimisations supplémentaires.
 

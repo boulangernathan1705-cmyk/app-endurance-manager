@@ -1,6 +1,6 @@
 // Help page content. Written directly in French and English (L(fr, en)) instead of going through the
 // text dictionary, so it stays readable and complete in both languages.
-// Screenshots come from scripts/help-screenshots.mjs (images/help/*.jpg) and must be regenerated
+// Screenshots come from scripts/help-screenshots.ts (images/help/*.jpg) and must be regenerated
 // whenever the screens they show change.
 import type {Session} from './front/types.ts';
 import {getLocale} from './front/i18n.ts';

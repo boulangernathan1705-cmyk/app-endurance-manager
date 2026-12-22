@@ -6,7 +6,7 @@ Endurances LMU et iRacing. Répondre à Nathan en français.
 - Partir de `dev`, travailler sur une branche dédiée et ouvrir une PR vers `dev`. Fusionner après les contrôles. La publication `dev → main` nécessite l'accord explicite de Nathan.
 - Préserver les contrats, les droits par communauté, le rendu et la compatibilité du plugin SimHub. Aucune migration destructive ni activation du bot Discord réel sur `dev`.
 - Préserver le fonctionnement du relais du muret. Lire la section Relais de [DEPLOYMENT.md](DEPLOYMENT.md) avant toute modification du relais, de son protocole ou de ses dépendances partagées.
-- Avant de pousser, lancer `npm run check`. Il refuse tout nouveau signalement TypeScript (`npm run typecheck`) : corriger le code, ne jamais augmenter `scripts/typecheck-baseline.json`. Pour le navigateur, utiliser la CI et les commandes de [DEPLOYMENT.md](DEPLOYMENT.md). Pour une refactorisation CSS à rendu constant, comparer les captures sans régénérer les références de la CI.
+- Avant de pousser, lancer `npm run check`. Il refuse tout signalement TypeScript (`npm run typecheck`) : corriger le code. Pour le navigateur, utiliser la CI et les commandes de [DEPLOYMENT.md](DEPLOYMENT.md). Pour une refactorisation CSS à rendu constant, comparer les captures sans régénérer les références de la CI.
 
 ## Travailler avec Nathan et les autres IA
 
@@ -25,8 +25,8 @@ Les dépendances, contrats et tests ciblés sont dans la [cartographie de l’ar
 | Équipages et demandes | `server/api-crews.ts`, `front/app/crews-page.ts` | `crew-requests`, `crews-page-v3` |
 | Récaps, fils et vocaux Discord | `server/worker-with-migrations.ts`, `server/discord-weekly.ts`, `server/recap-discord.ts`, `server/crew-discord.ts` | `recap-discord`, `crew-discord`, tests des droits et limites Discord |
 | Administration | `front/members-page.ts`, `server/api-community.ts`, `server/api-platform.ts` | `admin-todo`, parcours navigateur `admin-roles` |
-| Charte et CSS | `styles/tokens.css`, `styles/ux-refresh.css`, `charte.html` | `tests/visual`, `scripts/css-compare.mjs` |
+| Charte et CSS | `styles/tokens.css`, `styles/ux-refresh.css`, `charte.html` | `tests/visual`, `scripts/css-compare.ts` |
 | Muret, relais et SimHub | `front/pit-wall.ts`, `front/live-page.ts`, `server/live.ts`, `relay/worker.ts`, `server/combos.ts` | `live`, `relay-pass`, `combos` |
 | Mesures D1 et Workers | `docs/REQUEST_USAGE.md`, `wrangler.prod.jsonc`, `migrations/` | `migrations`, `request-metrics` |
 
-Les tests unitaires du tableau se lancent avec `node --test tests/<nom>.test.mjs`. La cartographie complémentaire et le démarrage local sont dans [CLAUDE.md](CLAUDE.md). Lire les sections utiles au lot en cours.
+Les tests unitaires du tableau se lancent avec `node --test tests/<nom>.test.ts`. La cartographie complémentaire et le démarrage local sont dans [CLAUDE.md](CLAUDE.md). Lire les sections utiles au lot en cours.
