@@ -1,5 +1,6 @@
 // Vérification TypeScript du code (npm run typecheck). Le code existant a des signalements connus, comptés par
 // fichier et par type dans typecheck-baseline.json : ils peuvent baisser, jamais augmenter, même avec --update.
+// Un fichier converti (.ts) passe en plus le contrôle strict, sans aucun signalement.
 // Après une baisse : npm run typecheck -- --update
 import {spawnSync} from 'node:child_process';
 import {existsSync, readFileSync, writeFileSync} from 'node:fs';
@@ -30,13 +31,21 @@ export function compareCounts(counts, baseline) {
   };
 }
 
-function run() {
+function check(...options) {
   const tsc = join(dirname(createRequire(import.meta.url).resolve('typescript/package.json')), 'bin/tsc');
-  const result = spawnSync(process.execPath, [tsc, '--pretty', 'false', '-p', root], {cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024});
+  const result = spawnSync(process.execPath, [tsc, '--pretty', 'false', '-p', root, ...options], {cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024});
   const reports = parseReports(result.stdout || '');
   // tsc a échoué sans signalement lisible (réglage invalide, installation incomplète) : ne jamais dire « OK ».
-  if (result.error || (result.status !== 0 && !reports.length)) {
-    console.error(result.error?.message || result.stdout || result.stderr);
+  if (result.error || (result.status !== 0 && !reports.length)) throw result.error || new Error(result.stdout || result.stderr);
+  return reports;
+}
+
+function run() {
+  const reports = check();
+  const strict = check('--strict').filter(report => /\.ts TS\d+$/.test(report.key));
+  if (strict.length) {
+    console.error('TypeScript : un fichier converti doit passer le contrôle strict.');
+    for (const report of strict) console.error(`  ${report.text}`);
     return 1;
   }
   const counts = countReports(reports);

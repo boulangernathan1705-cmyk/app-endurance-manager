@@ -59,7 +59,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: '22.13.0'
+          node-version-file: '.node-version'
           cache: 'npm'
       - run: npm ci --no-audit --no-fund
       # The Azure Ubuntu mirror can throttle WebKit's 137 MB of dependencies until the job times out.

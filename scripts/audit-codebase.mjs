@@ -8,7 +8,7 @@ import {fileURLToPath, pathToFileURL} from 'node:url';
 
 const root = resolve(fileURLToPath(new URL('../', import.meta.url)));
 const ignored = new Set(['.git', '.claude', 'node_modules', 'public']);
-const textExtensions = new Set(['.js', '.mjs', '.cjs', '.css', '.html', '.md', '.json', '.jsonc', '.sql', '.yml', '.yaml']);
+const textExtensions = new Set(['.js', '.mjs', '.cjs', '.ts', '.css', '.html', '.md', '.json', '.jsonc', '.sql', '.yml', '.yaml']);
 const assetExtensions = new Set(['.png', '.jpg', '.jpeg', '.webp', '.svg', '.gif']);
 const LARGE_FILE_BYTES = 40_000;
 
@@ -115,7 +115,7 @@ if (!worker.includes("from '../shared/catalog.mjs'") && !workerCore.includes("fr
 
 /* Réputation / sécurité : empêcher les régressions les plus susceptibles de déclencher
    des alertes navigateur ou de fragiliser l’authentification. */
-const executableSources = searchable.filter(item => ['.js','.mjs','.cjs'].includes(item.ext) && item.path !== 'scripts/audit-codebase.mjs');
+const executableSources = searchable.filter(item => ['.js','.mjs','.cjs','.ts'].includes(item.ext) && item.path !== 'scripts/audit-codebase.mjs');
 for (const item of executableSources) {
   if (/\beval\s*\(/.test(item.content)) warnings.push(`Exécution dynamique interdite (eval) : ${item.path}`);
   if (/\bnew\s+Function\s*\(/.test(item.content)) warnings.push(`Exécution dynamique interdite (Function) : ${item.path}`);
@@ -125,7 +125,7 @@ for (const item of searchable.filter(item => item.ext === '.html')) {
   if (/type\s*=\s*["']password["']/i.test(item.content)) warnings.push(`Champ mot de passe détecté alors que l’authentification doit rester Discord OAuth : ${item.path}`);
 }
 const insecureReferences = searchable
-  .filter(item => ['.html','.js','.mjs','.cjs'].includes(item.ext))
+  .filter(item => ['.html','.js','.mjs','.cjs','.ts'].includes(item.ext))
   .flatMap(item => [...item.content.matchAll(/http:\/\/[^\s"'`<)]+/g)].map(match => ({path:item.path,url:match[0]})))
   .filter(item => item.url !== 'http://www.sitemaps.org/schemas/sitemap/0.9')
   // The local development server (wrangler dev) has no HTTPS; the Worker accepts http only for localhost too.

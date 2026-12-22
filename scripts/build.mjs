@@ -8,6 +8,7 @@ import {fileURLToPath} from 'node:url';
 import {changelogHtml} from './changelog.mjs';
 import {createCircuitPhotoVersioner,staticAssetInventory,checkStaticAssetBudget} from './static-asset-budget.mjs';
 import {relaySocketOrigin} from '../shared/relay-pass.mjs';
+import {publicImports, publishModules} from './typescript.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const out = new URL('../public/', import.meta.url);
@@ -193,9 +194,8 @@ const changelogPlaceholder = '<!-- CHANGELOG: generated from CHANGELOG.md by scr
 const changelogTemplate = await readFile(root + 'changelog.html', 'utf8');
 if (!changelogTemplate.includes(changelogPlaceholder)) throw new Error('changelog.html doit contenir l’emplacement du changelog.');
 await writeFile(new URL('changelog.html', out), injectI18n(changelogTemplate.replace(changelogPlaceholder, changelogHtml(await readFile(root + 'CHANGELOG.md', 'utf8')))));
-for (const file of ['app.js', 'crew-builder.js', 'help.js', 'privacy.css', 'sw.js', 'offline.html', '404.html']) {
-  await copyFile(root + file, new URL(file, out));
-}
+for (const file of ['app.js', 'crew-builder.js', 'help.js']) await writeFile(new URL(file, out), publicImports(await readFile(root + file, 'utf8')));
+for (const file of ['privacy.css', 'sw.js', 'offline.html', '404.html']) await copyFile(root + file, new URL(file, out));
 await copyFile(root + 'help.css', new URL('help.css', out));
 await cp(root + 'images', new URL('images/', out), {recursive: true});
 const publicModuleAsset = path => !path.endsWith('.map');
@@ -203,8 +203,10 @@ await cp(root + 'front', new URL('front/', out), {recursive: true, filter: publi
 await writeFile(new URL('front/version.json', out), JSON.stringify({build: BUILD_ID}) + '\n');
 await cp(root + 'shared', new URL('shared/', out), {
   recursive: true,
-  filter: path => path !== root + 'shared/relay-pass.mjs' && publicModuleAsset(path)
+  filter: path => !/shared[\\/]relay-pass\.(?:mjs|ts)$/.test(path) && publicModuleAsset(path)
 });
+
+for (const folder of ['front/', 'shared/']) await publishModules(fileURLToPath(new URL(folder, out)));
 
 // The SimHub plugin (its code lives in the endurance-manager-plugin repo; each of its Releases opens a PR here that
 // replaces connectors/simhub-plugin/v0/: the DLL, its plugin.json as published, the installer). Served twice:

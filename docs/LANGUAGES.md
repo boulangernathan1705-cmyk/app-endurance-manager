@@ -33,15 +33,17 @@ C'est possible à tout moment si c'est pertinent pour Endurance Manager : une fo
 - Une donnée partagée (course, équipage, inscription, message du mur) est décrite une seule fois, puis réutilisée partout.
 - Écrire du TypeScript simple : pas de `any` pour faire taire une erreur, pas de type compliqué quand un type court suffit.
 - Pendant la conversion, un fichier `.mjs` se modifie normalement. Ne pas mélanger, dans une même PR, conversion et changement de comportement.
-- Les nouveaux fichiers s'écrivent en TypeScript dès que l'étape 2 est fusionnée ; avant, la construction ne sait pas encore les traiter.
+- Un nouveau fichier de `server/`, `front/` ou `shared/` s'écrit en `.ts`. Ailleurs, suivre l'étape de conversion en cours.
+- Dans le code, importer le vrai fichier (`./duration.ts`). Dans une page HTML, l'adresse publique reste en `.mjs` : `scripts/typescript.mjs` retire les types et adapte les imports.
+- Un fichier `.ts` passe le contrôle strict, sans aucun signalement. Les types s'écrivent avec `import type`, sans `enum` ni syntaxe qui produit du code.
 - `npm run typecheck` doit passer. Ne jamais augmenter `scripts/typecheck-baseline.json`.
 
 ## Conversion en cours
 
 Par petits lots vers `dev`, sans changement visible, chaque lot pouvant être annulé seul.
 
-1. Vérification automatique à chaque PR (#1185).
-2. Construction capable de lire TypeScript, puis description des données communes.
+1. Vérification automatique à chaque PR (#1185) : fait.
+2. Construction capable de lire TypeScript : fait, premier fichier converti `shared/time-attack.ts`. Ensuite, description des données communes.
 3. Mise en forme automatique et code envoyé aux pilotes compressé. Seulement quand Planning et Courses Solo sont en prod, sans autre PR ouverte.
 4. `shared/`, relais et serveur.
 5. Pages du site et petits fichiers.
