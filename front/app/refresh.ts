@@ -1,19 +1,20 @@
-import {invalidateOtherEndurances} from './core.mjs';
-import {revealCreatedEvent} from './tdz-home-state.mjs';
+import type {Row} from '../types.ts';
+import {invalidateOtherEndurances} from './core.ts';
+import {revealCreatedEvent} from './tdz-home-state.ts';
 import {renderTimeAttack} from './time-attack-preview.mjs';
-import {state,load,ensureTimeAttackFresh,can} from './core.mjs';
+import {state,load,ensureTimeAttackFresh,can} from './core.ts';
 import {renderNav,renderHome} from './home-view.mjs';
 import {renderEvent} from './event-view.mjs';
 import {renderMyEntries} from './entries-view.mjs';
 import {renderWeek} from './week-view.mjs';
 import {renderCrewsPage} from './crews-page.mjs';
-import {renderReviewsPage} from './after-race.mjs';
+import {renderReviewsPage} from './after-race.ts';
 import {renderLmuWeeklySolo} from './lmu-weekly-solo.mjs';
 // `message` may be a function, read once the races are loaded again (« en liste d'attente »).
-export async function refreshAfterSave(message,firstId){invalidateOtherEndurances();await load();if(typeof message==='function')message=message();renderNav();state.drafts={};if(firstId){state.events.sort((a,b)=>a.id===firstId?-1:b.id===firstId?1:0);if(state.page==='home')revealCreatedEvent(state.events.find(e=>e.id===firstId));}if(state.page==='form'&&state.planEntry){const {date}=state.planEntry;const page=await import('./plan-page.mjs');await page.reloadPlanning();page.showPlanningDay(date,message);}else if(state.page==='event')renderEvent(message);else if(state.page==='my-entries')renderMyEntries();else if(state.page==='week')renderWeek(message);else if(state.page==='time-attack'&&state.timeAttackPreview)renderTimeAttack();else if(state.page==='lmu-solo'&&state.access==='member')renderLmuWeeklySolo();else if(state.page==='crews'&&renderCrewsPage())return;else if(state.page==='reviews')renderReviewsPage();else if(state.page==='planning')await (await import('./plan-page.mjs')).openPlanning({message});else renderHome(message);}
+export async function refreshAfterSave(message: string | (() => string),firstId?: string | null){invalidateOtherEndurances();await load();if(typeof message==='function')message=message();renderNav();state.drafts={};if(firstId){state.events.sort((a: Row,b: Row)=>a.id===firstId?-1:b.id===firstId?1:0);if(state.page==='home')revealCreatedEvent(state.events.find(e=>e.id===firstId)!);}if(state.page==='form'&&state.planEntry){const {date}=state.planEntry;const page=await import('./plan-page.mjs');await page.reloadPlanning();page.showPlanningDay(date,message);}else if(state.page==='event')renderEvent(message);else if(state.page==='my-entries')renderMyEntries();else if(state.page==='week')renderWeek(message);else if(state.page==='time-attack'&&state.timeAttackPreview)renderTimeAttack();else if(state.page==='lmu-solo'&&state.access==='member')renderLmuWeeklySolo();else if(state.page==='crews'&&renderCrewsPage())return;else if(state.page==='reviews')renderReviewsPage();else if(state.page==='planning')await (await import('./plan-page.mjs')).openPlanning({message});else renderHome(message);}
 // Recheck interactions after asynchronous reads, not only before starting them.
 // A changed access/session scope must always update the UI, even if a form is open.
-export async function refresh({background=false,canRender=()=>true}={}){
+export async function refresh({background=false,canRender=()=>true}: {background?: boolean; canRender?: () => boolean}={}){
   const {sessionChanged}=await load({background});
   const defer=()=>background&&!sessionChanged&&!canRender();
   if(defer())return false;

@@ -20,7 +20,7 @@ test('"/" opens the « Accueil » in the simulator the pilot chose, LMU otherwis
   // The « Accueil », the events calendar, Time Attack and a shared race are not a choice of simulator.
   assert.match(context, /if \(!events && \(chosen \|\| !\/\^#\(solo\|event=\|accueil\|time-attack\)\/i\.test\(location\.hash\)\)\)/);
   // The calendar has its own address (/events/); older links, even typed by hand (/lmu/#SOLO), lead there.
-  const router = readFileSync(new URL('../front/app/router.mjs', import.meta.url), 'utf8');
+  const router = readFileSync(new URL('../front/app/router.ts', import.meta.url), 'utf8');
   assert.match(router, /const hash=location\.hash\.toLowerCase\(\);[\s\S]*if\(hash===SOLO_HASH\)\{history\.replaceState\(null,'',EVENTS_PATH\+location\.search\);return \{page:'home',list:'solo'\};\}/);
   assert.match(router, /if\(onEvents\(\)\)return \{page:'home',list:'solo'\}/);
   assert.match(context, /const game = events \? remembered \|\| 'lmu'/);

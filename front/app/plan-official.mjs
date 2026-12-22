@@ -1,6 +1,6 @@
 // The official LMU programme seen from the planning: the races of a day that a streamer can announce, and what changed
 // there since an announcement was made. The programme itself stays in its module (lmu-weekly-solo.mjs).
-import {api,circuitLabel} from './core.mjs';
+import {api,circuitLabel} from './core.ts';
 import {championshipStarts,dailyCadence,rankFromRequirement,sessionMinutes,trackTitle,translateRaceName} from './lmu-weekly-solo.mjs';
 import {timeAt,timeLabel} from '../dates.ts';
 import {addDays} from '../../shared/start-times.ts';

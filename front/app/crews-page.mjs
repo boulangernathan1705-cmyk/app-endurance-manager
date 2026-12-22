@@ -1,11 +1,11 @@
-import {renderCrewWorkshop} from './crew-workshop.mjs';
+import {renderCrewWorkshop} from './crew-workshop.ts';
 import {commitStaticHtml,invalidateStaticHtml} from './static-render.ts';
 // « Équipages » (#equipages): the organisers' page (permission « Équipages », Nathan 2026-11-01). Every endurance of
 // the next two weeks, LMU and iRacing together (a simulator filter kept in the browser), one card per start: its
 // crews on one side, its pilots without a crew on the other, each with the bar of their hours. The organiser ticks
 // pilots and creates a crew (the usual crew window, filled in), puts a pilot in an open crew (« Ajouter à… »), or
 // checks a pilot's request (« Demander un équipage ») before creating it. Pilots only see their race pages.
-import {app,state,esc,button,api,coversHour,can,logo,notifyRender,showError,registrationCarLabel,communityTag,carLabel,otherGameEndurances,invalidateOtherEndurances,foreignSite} from './core.mjs';
+import {app,state,esc,button,api,coversHour,can,logo,notifyRender,showError,registrationCarLabel,communityTag,carLabel,otherGameEndurances,invalidateOtherEndurances,foreignSite} from './core.ts';
 import {gameForEvent} from '../../shared/catalog.ts';
 import {eventHref} from '../event-links.ts';
 import {eventMinutes,raceFinishAt} from '../../shared/duration.ts';

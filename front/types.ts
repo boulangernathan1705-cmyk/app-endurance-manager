@@ -35,6 +35,8 @@ export interface Departure extends Omit<Shared.Departure, 'startsAt'> {
 
 export interface RaceEvent extends Omit<Shared.RaceEvent, 'departures'> {
   departures: Departure[];
+  // Exemple de l'atelier d'équipages, jamais enregistré.
+  demo?: boolean;
   archived?: boolean;
   // Course lue pour l'autre simulateur (calendrier commun).
   otherGame?: string;
@@ -94,3 +96,103 @@ export interface Route extends EventFocus {
 
 // Réponse de /api/session (server/worker.ts).
 export type Session = Row;
+
+// L'état des pages endurance et events (front/app/core) : la session, les courses lues et ce que le pilote a ouvert.
+export interface AppState {
+  // Session
+  user: Row | null;
+  access: string;
+  permissions: string[];
+  manager?: boolean;
+  community: Community | null;
+  communities: Community[];
+  // Ses autres communautés, quand il n'est pas membre de celle de l'adresse.
+  elsewhere: Community[];
+  openSite?: boolean;
+  platformDiscordUrl: string | null;
+  discordReady: boolean;
+  communityStreamUrl?: string;
+  safeGuideUrl?: string;
+  // Modules allumés et réglages de la communauté
+  combos: boolean;
+  categoryEntry?: boolean;
+  eventReviews?: boolean;
+  eventTdz: boolean;
+  eventTypes: string[];
+  grindfest: boolean;
+  iracingImport?: boolean;
+  lmuSoloAvailable?: boolean;
+  lmuWeeklySolo?: boolean;
+  mayStream?: boolean;
+  soloLabel: string;
+  soloRaces: boolean;
+  soloVisible?: boolean;
+  tdzSeason?: Row | null;
+  timeAttackLive?: boolean;
+  timeAttackPreview?: boolean;
+  // Données lues
+  events: RaceEvent[];
+  archiveLoaded: boolean;
+  archiveLoading?: any;
+  crewRequests: Row[];
+  participants: Row[];
+  participantsLoaded: boolean;
+  planning?: any;
+  timeAttackData?: any;
+  // Page ouverte
+  page: string;
+  busy: boolean;
+  flash: string;
+  currentEventId: string | null;
+  editingEvent: any;
+  eventFilter: string;
+  eventLinkFocus?: EventFocus | null;
+  eventSection: string;
+  listFormat: string;
+  lmuSoloTab?: string;
+  lmuSoloTarget?: string;
+  reviewFocusRequested?: any;
+  selectedDepartureId: string | null;
+  topicDiscussion?: string;
+  // Inscriptions et équipages en cours de saisie
+  drafts: Record<string, any>;
+  pilotName: string;
+  registrationOpen: Set<string>;
+  crewManagementOpen: Set<string>;
+  crewManuallyClosed?: any;
+  pendingCrewJoin: any;
+  categoryEntryBoard?: any;
+  categoryEntryPeek?: any;
+  closedRounds?: any;
+  planEntry?: any;
+  roundFocus?: any;
+  // Espace Équipages
+  crewsView: string;
+  crewsFocus: string;
+  crewsClassic?: any;
+  crewsCompareCategories?: any;
+  crewsWorkspaceDeparture?: any;
+  // Calendrier et ses filtres
+  calendarDay?: any;
+  calendarKind?: any;
+  calendarMine?: any;
+  calendarMonth?: any;
+  calendarMonthPreview?: any;
+  calendarSeasonOpen?: any;
+  calendarShift?: number;
+  calendarStep?: any;
+  calendarViews?: any;
+  homeAdvancedOpen?: any;
+  homeAdvancedPrefs?: any;
+  homeAdvancedScope?: any;
+  planningCommunitiesBy?: any;
+  planningDay?: any;
+  planningSpan?: any;
+  planningWindow?: any;
+  raceFilterOpen?: any;
+  raceFiltersBy?: any;
+  tdzHomePrefs?: any;
+  tdzHomeScope?: any;
+  weekFilters?: any;
+  weekOffset?: number;
+}

@@ -1,10 +1,10 @@
 // The streamers of the community on the planning: each keeps his own channel (« Ma chaîne »), and an event can be
 // prepared for another one, with his name, his link and his hours, never one's own by mistake.
-import {formSheet} from './event-form-shell.mjs';
-import {state,esc,api,notifyRender} from './core.mjs';
+import {formSheet} from './event-form-shell.ts';
+import {state,esc,api,notifyRender} from './core.ts';
 import {openPlanning} from './plan-page.mjs';
 import {planError} from './plan-sheets.mjs';
-import {logoField,showLogo} from './stream-logo.mjs';
+import {logoField,showLogo} from './stream-logo.ts';
 import {streamUrl} from '../../shared/stream.ts';
 
 export const streamers=()=>state.planning?.streamers||[];

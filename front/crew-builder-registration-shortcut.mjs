@@ -1,4 +1,4 @@
-import {state,api,CARS} from './app/core.mjs';
+import {state,api,CARS} from './app/core.ts';
 import {renderRegistrationForm,submitRegistration} from './app/registration.mjs';
 
 let activeBuilder={mode:'',departureId:''};

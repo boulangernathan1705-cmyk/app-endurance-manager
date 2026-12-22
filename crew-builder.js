@@ -2,7 +2,7 @@ import {helpContext} from './front/context-help.ts';
 import {CARS,categories as categoryCatalog} from './shared/catalog.ts';
 import {shortDateLabel,timeLabel} from './front/dates.ts';
 import {hoursAxis,hoursBar,hoursText,coverage as hoursCoverage} from './front/app/crews-page.mjs';
-import {communityTag} from './front/app/core.mjs';
+import {communityTag} from './front/app/core.ts';
 import {introduceCommunitiesOnce} from './front/community-intro.ts';
 
 const app = document.getElementById('app');
@@ -45,7 +45,7 @@ async function loadEvents(force = false) {
   eventsCacheGame = game;
   const result = await api(`/api/races?game=${game}&scope=upcoming`);
   eventsCache = Array.isArray(result.events) ? result.events : [];
-  // Common start whose time is not known yet: "à définir", as on the race page (front/app/core.mjs).
+  // Common start whose time is not known yet: "à définir", as on the race page (front/app/core.ts).
   for (const event of eventsCache) for (const departure of event.departures || []) if ((departure.tbd || event.schedulePending) && !departure.clock) { departure.clock = departure.time; departure.time = 'à définir'; departure.hideClock = true; }
   return eventsCache;
 }

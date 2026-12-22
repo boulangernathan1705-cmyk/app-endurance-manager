@@ -1,14 +1,14 @@
 import {commitStaticHtml,invalidateStaticHtml} from './static-render.ts';
 import {memoHref} from '../../shared/memo-links.ts';
 import {enduranceHeader, enduranceSim} from '../endurance-card.ts';
-import {contextHelpMarker as helpContext,carLabel,activeGame} from './core.mjs';
+import {contextHelpMarker as helpContext,carLabel,activeGame} from './core.ts';
 import {eventHref} from '../event-links.ts';
 import {crewReady,availableMinutes} from '../crews-overview.ts';
 import {eventMinutes,raceFinishAt,durationLabel} from '../../shared/duration.ts';
 import {categoryEntryOn} from './category-entry.mjs';
 import {simForEvent,catalogForGame} from '../../shared/catalog.ts';
 import {renderHome} from './home-view.mjs';
-import {isSolo,eventAccessLogo,accessBadge,soloCardMeta,ANY_CATEGORY} from './solo.mjs';
+import {isSolo,eventAccessLogo,accessBadge,soloCardMeta,ANY_CATEGORY} from './solo.ts';
 import {dateBlock,timeLabel} from '../dates.ts';
 
 import {
@@ -26,8 +26,8 @@ import {
   siteBadge,
   foreignSite,
   siteEventHref
-} from './core.mjs';
-import {crewAvailability,pilotLines,groupByPilot} from './crews.mjs';
+} from './core.ts';
+import {crewAvailability,pilotLines,groupByPilot} from './crews.ts';
 import {localeTag} from '../i18n.ts';
 
 

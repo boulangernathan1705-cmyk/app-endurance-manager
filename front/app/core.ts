@@ -1,3 +1,4 @@
+import type {AppState, Departure, EventFocus, RaceEvent, Registration, Row} from '../types.ts';
 import {helpContext} from '../context-help.ts';
 import {eventHref} from '../event-links.ts';
 import {api,reportClientError} from './api-client.ts';
@@ -13,14 +14,14 @@ export {api,CATEGORIES, EVENT_TYPES, CIRCUITS, categories, CARS, countdown, date
 
 export const app = document.getElementById('app');
 export const nav = document.getElementById('navigation');
-export const activeGame = globalThis.__ENDURANCE_GAME__ === 'iracing' ? 'iracing' : 'lmu';
+export const activeGame = (globalThis as any).__ENDURANCE_GAME__ === 'iracing' ? 'iracing' : 'lmu';
 // The race named by the address when the page opened (a link from a community's Discord, or shared): on an official
 // race, that address's community is ticked for him to confirm (registration.mjs).
 export const linkEventId = (() => { try { return new URLSearchParams(String(location.hash || '').replace(/^#/, '')).get('event') || ''; } catch { return ''; } })();
 
-export const state = {
+export const state: AppState = {
   events:[], user:null, discordReady:false, currentEventId:null, page:'home', editingEvent:null,
-  access:'anonymous', permissions:[], community:null, platformDiscordUrl:null,
+  access:'anonymous', permissions:[], community:null, communities:[], elsewhere:[], platformDiscordUrl:null,
   drafts:{}, busy:false, participants:[], flash:'', eventFilter:'upcoming', listFormat:'endurance', soloLabel:'EVENT TDZ', eventTypes:[], soloRaces:false, eventTdz:false, grindfest:false, combos:false,
   selectedDepartureId:null, eventSection:'race', pilotName:'', registrationOpen:new Set(), crewManagementOpen:new Set(),
   pendingCrewJoin:null, archiveLoaded:false, participantsLoaded:false,
@@ -29,23 +30,23 @@ export const state = {
 };
 try { state.pilotName = localStorage.getItem('em_pilot_name') || ''; } catch {}
 
-export const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+export const esc = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, c => (({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'} as Record<string, string>)[c]));
 // The API only supplies alternate nicknames from the reader's accessible communities.
-export const pilotNameTip = reg => reg.otherNames?.length
-  ? `data-tip="${esc(reg.otherNames.map(item => `${item.name} · ${item.communityName}`).join('\n'))}"`
+export const pilotNameTip = (reg: Registration) => reg.otherNames?.length
+  ? `data-tip="${esc(reg.otherNames.map((item: Row) => `${item.name} · ${item.communityName}`).join('\n'))}"`
   : '';
 // Permissions of the player in this community (their Discord roles, server/access.ts).
-export const contextHelpMarker = topic => helpContext(topic, state.permissions);
-export const can = permission => Boolean(state.permissions?.includes(permission));
+export const contextHelpMarker = (topic: string) => helpContext(topic, state.permissions);
+export const can = (permission: string) => Boolean(state.permissions?.includes(permission));
 export const canManage = () => can('create_race') || can('manage_races');
 export const isAdmin = () => can('admin');
 // Important actions name the community they apply to (a player may belong to several).
 export const inCommunity = () => state.community?.name && !state.openSite ? `\n\nCommunauté : ${state.community.name}` : '';
 // An official race (common to every community) is changed by the platform managers only.
-export const canEditRace = event => event?.official ? state.manager === true : can('manage_races') || (can('create_race') && Boolean(event?.createdByMe));
+export const canEditRace = (event: RaceEvent) => event?.official ? state.manager === true : can('manage_races') || (can('create_race') && Boolean(event?.createdByMe));
 // Community of an entry or a crew on an official race (common to every community): its Discord logo, or its short
 // name (FMT, TDZ…) in its colour.
-export const communityTag = item => {
+export const communityTag = (item: Row) => {
   const community = item?.community;
   if (!community) return '';
   const tip = `data-tip="Communauté ${esc(community.name)}" aria-label="Communauté ${esc(community.name)}"`;
@@ -55,27 +56,27 @@ export const communityTag = item => {
 };
 // Vision pilote: the community of a race in the pilot's calendar (several communities): its logo or short name.
 // An official race (common to every community, visible everywhere) gets its own frame where the card has no « Officielle » badge.
-export const siteBadge = (event, {official = false} = {}) => event?.official
+export const siteBadge = (event: RaceEvent, {official = false} = {}) => event?.official
   ? (official ? '<span class="community-tag is-official" data-tip="Course officielle : elle dépend du jeu, pas d’une communauté. Visible partout." aria-label="Course officielle">Officielle</span>' : '')
   : event?.site && (state.communities || []).length > 1 ? communityTag({community:event.site}) : '';
 // A race of another of his communities opens on its own address (its rights, its crews, its administration there).
 // TDZ events (artwork, OPEN/SAFE, types) follow the race's own community, never official races.
-export const tdzEvent = event => event?.official ? false : event?.site ? event.site.eventTdz === true : state.eventTdz;
-export const foreignSite = event => event?.site && !event.official && event.site.id !== state.community?.id && /^https?:\/\//.test(event.site.url || '') ? event.site : null;
-export const siteEventHref = (event, game, focus = {}) => foreignSite(event).url.replace(/\/$/, '') + eventHref(game, event.id, focus);
+export const tdzEvent = (event: RaceEvent) => event?.official ? false : event?.site ? event.site.eventTdz === true : state.eventTdz;
+export const foreignSite = (event: RaceEvent) => event?.site && !event.official && event.site.id !== state.community?.id && /^https?:\/\//.test(event.site.url || '') ? event.site : null;
+export const siteEventHref = (event: RaceEvent, game: string, focus: EventFocus = {}) => (foreignSite(event)?.url || '').replace(/\/$/, '') + eventHref(game, event.id, focus);
 // Short label of a community in a text (tooltip): « [FMT] Leo ».
-export const communityPrefix = item => item?.community ? `[${String(item.community.shortName || item.community.name).slice(0, 4)}] ` : '';
+export const communityPrefix = (item: Row) => item?.community ? `[${String(item.community.shortName || item.community.name).slice(0, 4)}] ` : '';
 // Communities the player may enter an official race with (the site's first).
-export const entryCommunities = (event=state.events.find(item=>item.id===state.currentEventId)) => {
-  const list = (state.communities || []).filter(item => item.id && (!(event?.official&&event?.format==='solo'&&gameForEvent(event)==='iracing') || item.iracingSolo!==false));
-  const here = list.find(item => item.id === state.community?.id);
-  return here ? [here, ...list.filter(item => item !== here)] : list;
+export const entryCommunities = (event=state.events.find((item: Row)=>item.id===state.currentEventId)) => {
+  const list = (state.communities || []).filter((item: Row) => item.id && (!(event?.official&&event?.format==='solo'&&gameForEvent(event)==='iracing') || item.iracingSolo!==false));
+  const here = list.find((item: Row) => item.id === state.community?.id);
+  return here ? [here, ...list.filter((item: Row) => item !== here)] : list;
 };
 // Choice of the community, first step of an entry or a crew on an official race: one button per community.
-export function communityChoice(options, {action, attrs = '', selected = '', title = 'Avec quelle communauté ?', help = ''}) {
-  return `<div class="community-choice"><span class="form-label">${esc(title)}</span>${help ? `<p class="registration-step-help">${esc(help)}</p>` : ''}<div class="community-choice-list">${options.map(item => `<button type="button" class="community-choice-button${item.id === selected ? ' active' : ''}" data-action="${action}" data-community="${esc(item.id)}" ${attrs} aria-pressed="${item.id === selected}">${item.logoUrl ? `<img src="${esc(item.logoUrl)}" alt="">` : `<span class="community-choice-short" style="--tag:${esc(item.accent || '#8e9996')}">${esc(String(item.shortName || item.name).slice(0, 4))}</span>`}<strong>${esc(item.name)}</strong></button>`).join('')}</div></div>`;
+export function communityChoice(options: Row[], {action, attrs = '', selected = '', title = 'Avec quelle communauté ?', help = ''}: Row) {
+  return `<div class="community-choice"><span class="form-label">${esc(title)}</span>${help ? `<p class="registration-step-help">${esc(help)}</p>` : ''}<div class="community-choice-list">${options.map((item: Row) => `<button type="button" class="community-choice-button${item.id === selected ? ' active' : ''}" data-action="${action}" data-community="${esc(item.id)}" ${attrs} aria-pressed="${item.id === selected}">${item.logoUrl ? `<img src="${esc(item.logoUrl)}" alt="">` : `<span class="community-choice-short" style="--tag:${esc(item.accent || '#8e9996')}">${esc(String(item.shortName || item.name).slice(0, 4))}</span>`}<strong>${esc(item.name)}</strong></button>`).join('')}</div></div>`;
 }
-export const officialBadge = event => event?.official ? '<span class="official-badge" data-tip="Course officielle : commune à toutes les communautés. Tu y vois les inscrits de toutes tes communautés.">Officielle</span>' : '';
+export const officialBadge = (event: RaceEvent) => event?.official ? '<span class="official-badge" data-tip="Course officielle : commune à toutes les communautés. Tu y vois les inscrits de toutes tes communautés.">Officielle</span>' : '';
 
 export function notifyRender() {
   // The page shown (home, event, my-entries) on <html>: the race page has a thin banner.
@@ -84,25 +85,25 @@ export function notifyRender() {
 }
 export function notifyNav() { queueMicrotask(() => document.dispatchEvent(new CustomEvent('endurance:nav'))); }
 
-export function logo(category, game=activeGame, alt="") {
+export function logo(category: string, game=activeGame, alt="") {
   const config = catalogForGame(game).categories[category];
   return config?.image ? `<img class="category-logo" src="/images/${esc(config.badgeImage || config.image)}" alt="${esc(alt)}">` : `<span class="category-text-logo" aria-hidden="true">${esc(category)}</span>`;
 }
 // Small brand logo (or initials) before a car name; nothing when the car is not chosen.
-export function carLogo(car) {
+export function carLogo(car: string) {
   const brand = carBrand(car);
   if(!brand) return '';
   return brand.logo ? `<img class="car-brand" src="/images/brands/${brand.logo}.webp" alt="${esc(brand.name)}" title="${esc(brand.name)}" width="40" height="24" loading="lazy" decoding="async">` : `<span class="car-brand car-brand-text" aria-hidden="true">${esc(brand.initials)}</span>`;
 }
 // Logo + short car name (full name in the info bubble), or the fallback text when no car is chosen.
-export function carLabel(car, fallback) {
+export function carLabel(car: string, fallback: any) {
   if(!car) return esc(fallback);
   const short = carShortName(car);
   return `${carLogo(car)}${short === car ? esc(car) : `<span title="${esc(car)}">${esc(short)}</span>`}`;
 }
 // LMU class artwork already identifies the category; only the distinctions it
 // cannot express on its own (ELMS/WEC, Innovative) need a visible label.
-function categoryBadgePresentation(category,game,compact=false) {
+function categoryBadgePresentation(category: string,game: string,compact=false) {
   if(game==='lmu'&&catalogForGame(game).categories[category]?.image){
     if(category==='LMP2 ELMS')return {label:'ELMS',alt:'P2',mark:true};
     if(category==='LMP2 WEC')return {label:'WEC',alt:'P2',mark:true};
@@ -111,33 +112,33 @@ function categoryBadgePresentation(category,game,compact=false) {
   }
   return {label:compact?({'LMP2 P217':'LMP2','LMP3 P320':'LMP3'})[category]||category:category,alt:'',mark:false};
 }
-export function badge(category,game=activeGame,{compact=false,count=null}={}) {
+export function badge(category: string,game=activeGame,{compact=false,count=null}: {compact?: boolean; count?: number | null}={}) {
   if(game!=='lmu'&&game!=='iracing')game=activeGame;
   const config=catalogForGame(game).categories[category];
   const {label,alt,mark}=categoryBadgePresentation(category,game,compact);
   const title=compact||mark?` title="${esc(category)}"`:'';
   const picture=!compact||config?.image?logo(category,game,alt):'';
   const markClass=mark?` lmu-category-mark${label?'':' is-logo-only'}`:'';
-  const countMarkup=compact&&Number(count)>0?`<em class="calendar-category-count" aria-label="${count} inscrit${count>1?'s':''}">${count}</em>`:'';
+  const countMarkup=compact&&count!==null&&count>0?`<em class="calendar-category-count" aria-label="${count} inscrit${count>1?'s':''}">${count}</em>`:'';
   return `<span${title} class="event-category-badge ${config?.css || ''}${markClass}">${picture}${label?`<span${compact?' class="calendar-category-name"':''}>${esc(label)}</span>`:''}${countMarkup}</span>`;
 }
 // Info bubbles (data-tip, see front/tooltip.ts) of the race badges.
-const EVENT_TYPE_TIPS = {special:'Course officielle ponctuelle, souvent sur un week-end, avec ses propres créneaux de départ.', private:'Course organisée par ta communauté.'};
-export function eventTypeBadge(type,game=activeGame) { const catalog=catalogForGame(game),types=catalog.eventTypes,key=types[type]?type:'private',item=types[key]; const tip=key==='lmu'?`Manche du championnat officiel de ${catalog.name}.`:EVENT_TYPE_TIPS[key]||''; return `<span class="event-type-badge ${item.css}" data-tip="${esc(tip)}">${esc(item.label)}</span>`; }
-export function schedulePendingBadge(event) {
+const EVENT_TYPE_TIPS: Record<string, string> = {special:'Course officielle ponctuelle, souvent sur un week-end, avec ses propres créneaux de départ.', private:'Course organisée par ta communauté.'};
+export function eventTypeBadge(type: string,game=activeGame) { const catalog=catalogForGame(game),types=catalog.eventTypes,key=types[type]?type:'private',item=types[key]; const tip=key==='lmu'?`Manche du championnat officiel de ${catalog.name}.`:EVENT_TYPE_TIPS[key]||''; return `<span class="event-type-badge ${item.css}" data-tip="${esc(tip)}">${esc(item.label)}</span>`; }
+export function schedulePendingBadge(event: RaceEvent) {
   if (event?.officialScheduleStatus) return `<span class="event-schedule-badge">${event.officialScheduleStatus === 'cancelled' ? 'Annulée par iRacing' : 'Reportée par iRacing'}</span>`;
   return event?.schedulePending ? '<span class="event-schedule-badge" data-tip="Les horaires officiels ne sont pas encore connus : inscris-toi et forme ton équipage, chacun choisira son départ quand ils seront publiés.">Horaires à confirmer</span>' : ''; }
 // Pilots of a category on the whole race: a pilot entered on several starts counts once.
-export function eventCategoryCount(event, category) { return pilotCount(event.departures.flatMap(departure => departure.availability.filter(reg => reg.category === category))); }
-export function eventBadge(category,count,game=activeGame) {
+export function eventCategoryCount(event: RaceEvent, category: string) { return pilotCount(event.departures.flatMap((departure: Departure) => departure.availability.filter((reg: Registration) => reg.category === category))); }
+export function eventBadge(category: string,count: number,game=activeGame) {
   const config=catalogForGame(game).categories[category];
   const {label,alt,mark}=categoryBadgePresentation(category,game);
   return `<span class="event-category-badge ${config?.css || ''}${mark?' lmu-category-mark':''}" data-tip="${count} pilote${count > 1 ? 's' : ''} inscrit${count > 1 ? 's' : ''} en ${esc(category)}, tous départs confondus.">${config?.image?logo(category,game,alt):''}<span class="event-category-copy">${label?`<strong>${esc(label)}</strong>`:''}<small>${count} inscrit${count > 1 ? 's' : ''}</small></span></span>`;
 }
-export function pilotCount(registrations) { return new Set(registrations.filter(reg => reg.status !== 'unavailable').map(reg => reg.participantId || reg.id)).size; }
-export function circuitInfo(id,game=activeGame) { return catalogForGame(game).circuits.find(circuit => circuit.id === id) || null; }
-export function circuitLabel(id,game=activeGame) { return circuitInfo(id,game)?.name || 'Circuit à préciser'; }
-export function circuitVisual(id, compact = false) {
+export function pilotCount(registrations: Registration[]) { return new Set(registrations.filter((reg: Registration) => reg.status !== 'unavailable').map((reg: Registration) => reg.participantId || reg.id)).size; }
+export function circuitInfo(id: string,game=activeGame) { return catalogForGame(game).circuits.find(circuit => circuit.id === id) || null; }
+export function circuitLabel(id: string,game=activeGame) { return circuitInfo(id,game)?.name || 'Circuit à préciser'; }
+export function circuitVisual(id: string, compact = false) {
   // The weekly dashboard includes races from both simulators, regardless of the active game.
   const circuit = circuitInfo(id) || catalogForGame(gameForEvent({circuit:id})).circuits.find(item=>item.id===id);
   if (!circuit) return '';
@@ -146,25 +147,25 @@ export function circuitVisual(id, compact = false) {
   const attrs = map ? ` data-circuit-source="commons" data-circuit-map="${esc(map.key)}" style="--circuit-scale:${map.scale};--circuit-x:${map.x}%;--circuit-y:${map.y}%;--circuit-mobile-scale:${map.mobileScale};--circuit-mobile-x:${map.mobileX}%;--circuit-mobile-y:${map.mobileY}%"` : '';
   return `<span class="circuit-visual ${compact ? 'compact' : ''}" data-tip="${esc(circuit.name)}"><img data-circuit="${esc(circuit.id)}" src="${esc(src)}" alt="Plan du ${esc(circuit.name)}" loading="lazy"${attrs}></span>`;
 }
-export function button(action,label,extra='',css='secondary-button') { return `<button type="button" class="${css}" data-action="${action}" ${extra}>${label}</button>`; }
+export function button(action: string,label: string,extra='',css='secondary-button') { return `<button type="button" class="${css}" data-action="${action}" ${extra}>${label}</button>`; }
 
 
-export function carPreferenceChoices(category, selected=[], any=false, title='Voiture(s) souhaitée(s)') {
+export function carPreferenceChoices(category: string, selected: string | string[]=[], any=false, title='Voiture(s) souhaitée(s)') {
   const values = Array.isArray(selected) ? selected : selected ? [selected] : [];
   return `<fieldset class="car-preference-panel"><legend class="form-label">${title}</legend><label class="car-any-option" data-tip="Tu t’adaptes à la voiture que choisira ton équipage."><input type="checkbox" name="carAny" ${any?'checked':''}><span>Peu importe la voiture</span></label><div class="car-preference-grid">${(CARS[category]||[]).map(car => `<label class="car-preference-option"><input type="checkbox" name="carPreference" value="${esc(car)}" ${values.includes(car)&&!any?'checked':''} ${any?'disabled':''}><span>${esc(car)}</span></label>`).join('')}</div><p class="car-preference-help">Choisis un ou plusieurs modèles, ou coche « Peu importe la voiture ». Ces souhaits aident à former les équipages.</p></fieldset>`;
 }
-export function registrationCarLabel(reg) { return reg.carAny ? 'N’importe quelle voiture' : ((reg.cars?.length ? reg.cars.join(' · ') : reg.car) || 'Pas de préférence'); }
+export function registrationCarLabel(reg: Registration) { return reg.carAny ? 'N’importe quelle voiture' : ((reg.cars?.length ? reg.cars.join(' · ') : reg.car) || 'Pas de préférence'); }
 // Crews of a departure in display order (category order of the event, then name); the position gives the crew its color.
-export function sortedCrews(event,departure){return [...(departure.crews||[])].sort((a,b)=>event.categories.indexOf(a.category)-event.categories.indexOf(b.category)||String(a.name).localeCompare(String(b.name),'fr',{sensitivity:'base',numeric:true}));}
-export function crewColorClass(crewId,index=null) { if (index != null) return `crew-palette-${index%10}`; let hash=0; for (const char of String(crewId||'')) hash=(hash*31+char.charCodeAt(0))>>>0; return `crew-palette-${hash%10}`; }
-export function coversHour(reg,index) { return reg.status === 'whole' || String(reg.status||'').split(',').includes(`h${index+1}`); }
+export function sortedCrews(event: RaceEvent,departure: Departure){return [...(departure.crews||[])].sort((a,b)=>event.categories.indexOf(a.category)-event.categories.indexOf(b.category)||String(a.name).localeCompare(String(b.name),'fr',{sensitivity:'base',numeric:true}));}
+export function crewColorClass(crewId: string,index: number | null=null) { if (index != null) return `crew-palette-${index%10}`; let hash=0; for (const char of String(crewId||'')) hash=(hash*31+char.charCodeAt(0))>>>0; return `crew-palette-${hash%10}`; }
+export function coversHour(reg: Registration,index: number) { return reg.status === 'whole' || String(reg.status||'').split(',').includes(`h${index+1}`); }
 
 const races = createRaceService(activeGame);
 export const {otherGameEvent,invalidateOtherEndurances,otherGameEndurances} = races;
 
 // Common start of a race whose time is not known yet ("Horaire à définir"): its time reads "à définir"
 // everywhere; the stored time stays in departure.clock (event form).
-function markUndefinedStarts(events) {
+function markUndefinedStarts(events: RaceEvent[]) {
   for (const event of events) for (const departure of event.departures || []) {
     // Also every start of a race marked "Horaires à confirmer": its time is only a placeholder.
     if ((departure.tbd || event.schedulePending) && !departure.clock) { departure.clock = departure.time; departure.time = 'à définir'; departure.hideClock = true; }
@@ -172,18 +173,18 @@ function markUndefinedStarts(events) {
   return events;
 }
 // Official slots a crew or a pilot of the common start can pick.
-export function pickableSlots(event, departure) {
+export function pickableSlots(event: RaceEvent, departure: Departure) {
   if (!departure?.tbd) return [];
-  return (event.departures || []).filter(item => !item.tbd && item.startsAt > Date.now());
+  return (event.departures || []).filter((item: Row) => !item.tbd && item.startsAt > Date.now());
 }
-function mergeEvents(...lists) {
+function mergeEvents(...lists: RaceEvent[][]) {
   const byId=new Map();
   for (const event of lists.flat()) byId.set(event.id,event);
   return [...byId.values()];
 }
 // Only upcoming races are loaded at start and on every refresh; the archive is fetched
 // the first time it is needed (Archivés filter, link to a past race) and then kept fresh.
-let timeAttackSessionKey=null, timeAttackDeferred=false, deferredTimeAttackRead=null;
+let timeAttackSessionKey: string | null=null, timeAttackDeferred=false, deferredTimeAttackRead: {scope: string | null; previous: unknown; promise: Promise<void>} | null=null;
 const readTimeAttack=()=>api('/api/time-attack').catch(error=>({error:error.message}));
 const hidesTimeAttack=()=>['event','my-entries','crews'].includes(state.page);
 
@@ -193,7 +194,7 @@ export async function ensureTimeAttackFresh(){
   if(!state.timeAttackLive||!timeAttackDeferred)return;
   const scope=timeAttackSessionKey, previous=state.timeAttackData;
   if(deferredTimeAttackRead?.scope===scope&&deferredTimeAttackRead.previous===previous)return deferredTimeAttackRead.promise;
-  const request={scope,previous};
+  const request={scope,previous,promise:Promise.resolve()};
   request.promise=readTimeAttack().then(data=>{
     if(timeAttackSessionKey===scope&&state.timeAttackData===previous&&timeAttackDeferred){
       state.timeAttackData=data;
@@ -217,7 +218,7 @@ export async function load({background=false}={}) {
   // Vision pilote: every address leads a signed-in pilot to his calendar. Not a member here: his main community's
   // address (else his first one), with the same page and race.
   if (session.user && ['not-member','forbidden'].includes(session.access) && /^https:\/\//.test(state.elsewhere[0]?.url || '')) {
-    location.replace(state.elsewhere[0].url.replace(/\/$/, '') + location.pathname + location.search + location.hash);
+    location.replace(state.elsewhere[0].url!.replace(/\/$/, '') + location.pathname + location.search + location.hash);
     return {sessionChanged:false};
   }
   const userChanged=(session.user?.id||null)!==(state.user?.id||null);
@@ -242,7 +243,7 @@ export async function load({background=false}={}) {
   // Solo races and SAFE drivers only where the site enables them (dev for now).
   state.soloRaces=session.soloRaces===true;state.iracingImport=session.iracingImport===true;
   // Vision pilote: the events of any of his communities are in his calendar (creating one stays this address's module).
-  state.soloVisible=state.soloRaces||state.communities.some(item=>item.soloRaces===true);
+  state.soloVisible=state.soloRaces||state.communities.some((item: Row)=>item.soloRaces===true);
   // « Inscription par catégorie » (module): one entry for the race, its categories and starts; the TM makes the crews.
   state.categoryEntry=session.categoryEntry===true; state.eventReviews=session.eventReviews===true;
   if (typeof session.soloLabel==='string' && session.soloLabel) state.soloLabel=session.soloLabel;
@@ -281,17 +282,17 @@ export async function loadArchive() {
   state.archiveLoaded=true;
 }
 
-export function showError(error) {
+export function showError(error: any) {
   const message = error?.message || String(error || 'Action impossible.');
   const previous = document.querySelector('[data-ux-error-modal]');
   const returnFocus = previous?.returnFocus || document.activeElement;
   previous?.remove();
-  const overlay=document.createElement('div');
+  const overlay: any=document.createElement('div');
   overlay.className='ux-error-overlay'; overlay.dataset.uxErrorModal='true';
   overlay.innerHTML=`<section class="ux-error-dialog" role="alertdialog" aria-modal="true" aria-labelledby="ux-error-title" aria-describedby="ux-error-message"><span class="ux-error-icon" aria-hidden="true">!</span><h2 id="ux-error-title">Action impossible</h2><p id="ux-error-message">${esc(message)}</p><button type="button" class="primary-button" data-action="dismiss-error">OK, j’ai compris</button></section>`;
   const closeButton = overlay.querySelector('button');
   overlay.returnFocus = returnFocus;
-  overlay.addEventListener('keydown', event => {
+  overlay.addEventListener('keydown', (event: KeyboardEvent) => {
     if (event.key !== 'Escape' && event.key !== 'Tab') return;
     event.preventDefault();
     event.stopPropagation();

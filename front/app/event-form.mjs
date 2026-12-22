@@ -1,16 +1,16 @@
 import {timeLabel} from '../dates.ts';
 import {durationLabel,eventMinutes,driverChangeRequired,SOLO_DRIVER_LIMIT_MINUTES} from '../../shared/duration.ts';
-import {app,state,activeGame,esc,button,can,canEditRace,CATEGORIES,EVENT_TYPES,CIRCUITS,categories,logo,notifyRender} from './core.mjs';
-import {raceInfoFields,raceInfoRecap} from './race-info.mjs';
+import {app,state,activeGame,esc,button,can,canEditRace,CATEGORIES,EVENT_TYPES,CIRCUITS,categories,logo,notifyRender} from './core.ts';
+import {raceInfoFields,raceInfoRecap} from './race-info.ts';
 import {weekDates,addDays,bulkStarts, parisStart} from '../../shared/start-times.ts';
-import {departureFields, MINUTES, parisToday} from './event-departure-fields.mjs';
-import {formSheet} from './event-form-shell.mjs';
+import {departureFields, MINUTES, parisToday} from './event-departure-fields.ts';
+import {formSheet} from './event-form-shell.ts';
 import {removeDraft,editSoloEvent} from './plan-sheets.mjs';
 import {livePreview,previewBox,showPreview} from './plan-preview.mjs';
 import {sameRace} from '../../shared/official-match.ts';
 
-export {departureFields, parisToday} from './event-departure-fields.mjs';
-export {formSheet} from './event-form-shell.mjs';
+export {departureFields, parisToday} from './event-departure-fields.ts';
+export {formSheet} from './event-form-shell.ts';
 
 // Endurance duration: hours and minutes (5-minute steps), like the start time picker.
 function durationField(event){

@@ -49,7 +49,7 @@ test('a stream keeps its logo beside its name and time in a day of the month', (
 });
 
 test('race page: thin hour bars and « Couverture », managers can manage crews directly from the race page',async()=>{
-  const crews=read('front/app/crews.mjs');
+  const crews=read('front/app/crews.ts');
   assert.match(crews,/hoursAxis\(event,departure\)/);
   assert.match(crews,/hoursCoverage\(event,departure,regs\)/);
   assert.match(crews,/if\(crew\.canManage\)/);
@@ -73,7 +73,7 @@ test('a 24 h race groups its hours by Paris day',async()=>{
 });
 
 test('a race over several days is a table: one row per start time, one button on a closed start, « Absent » above, the pilots without a crew under the day’s starts',()=>{
-  const planning=read('front/app/planning.mjs');
+  const planning=read('front/app/planning.ts');
   assert.match(planning,/const table=days\.length>1&&!isSolo\(event\)/);
   assert.match(planning,/--rows:\$\{times\.length\}/);
   assert.match(planning,/table\?dayFree\(event,day\):''/);

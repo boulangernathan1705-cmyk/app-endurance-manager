@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
 test('Course rend directement les équipages et pilotes du départ sur une seule page', () => {
-  const crews = read('front/app/crews.mjs');
+  const crews = read('front/app/crews.ts');
   const eventView = read('front/app/event-view.mjs');
   assert.match(crews, /crew-pilot-accordion-summary/);
   assert.match(crews, /crew-unified-card/);
@@ -19,7 +19,7 @@ test('Course rend directement les équipages et pilotes du départ sur une seule
 });
 
 test('un pilote peut rejoindre quitter gérer et supprimer son équipage depuis la vue course', () => {
-  const crews = read('front/app/crews.mjs');
+  const crews = read('front/app/crews.ts');
   const actions = read('front/app/actions.mjs');
   assert.match(crews, /button\('join-crew','Rejoindre'/);
   assert.match(crews, /button\('leave-crew','Quitter'/);
@@ -36,7 +36,7 @@ test('un pilote peut rejoindre quitter gérer et supprimer son équipage depuis 
 
 test('création et modification utilisent le même éditeur équipage contextualisé au départ', () => {
   const builder = read('crew-builder.js');
-  const crews = read('front/app/crews.mjs');
+  const crews = read('front/app/crews.ts');
   assert.match(builder, /async function openBuilder\(crewId = null, preferredDepartureId = '', preset = \{\}\)/);
   assert.match(builder, /mode:'edit'/);
   assert.match(builder, /mode:'create'/);
@@ -61,9 +61,9 @@ test('la responsabilité d’équipage vient de la migration 0016, jamais d’un
 });
 
 test('le rendu principal publie des événements explicites au lieu d’observer le DOM', () => {
-  const core = read('front/app/core.mjs');
+  const core = read('front/app/core.ts');
   const homeView = read('front/app/home-view.mjs');
-  const router = read('front/app/router.mjs');
+  const router = read('front/app/router.ts');
   const timeline = read('front/timeline-colors.ts');
   assert.match(core, /endurance:render/);
   assert.match(core, /endurance:nav/);

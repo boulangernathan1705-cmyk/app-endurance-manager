@@ -1,16 +1,16 @@
 // Isolated workshop data. No database/API writes, Discord notifications or calendar entries.
-import type {Row} from './types.ts';
+import type {CrewGroup} from './types.ts';
 // [identifiant, nom, catégorie, présence à chaque départ, voitures, coéquipier souhaité]
 type DemoEntry=[string,string,string,(string|null)[],string[],string?];
 // [départ, identifiant, nom, catégorie, voiture, pilotes, verrouillé]
 type DemoCrew=[number,string,string,string,string,string[],boolean];
-export function workshopExamples(now=Date.now(),communityId?: string){
+export function workshopExamples(now=Date.now(),communityId?: string): CrewGroup[]{
  const base=new Date(now);base.setUTCHours(9,0,0,0);
  const start=(days: number,hours=0)=>base.getTime()+days*86400000+hours*3600000;
  const toyota='Toyota GR010 Hybrid',peugeot='Peugeot 9X8 Evo',porsche='Porsche 911 GT3 R LMGT3',ferrari='Ferrari 296 LMGT3';
  function race(id: string,name: string,duration: number,circuit: string,days: number,entries: DemoEntry[],crewDefs: DemoCrew[]){
-  const event: Row={id:'cw-demo-'+id,name,format:'endurance',circuit,categories:['Hypercar','GT3'],durationHours:duration,durationMinutes:duration*60,version:1,demo:true};
-  const departures=[0,1,2].map((n)=>{
+  const event: any={id:'cw-demo-'+id,name,format:'endurance',circuit,categories:['Hypercar','GT3'],durationHours:duration,durationMinutes:duration*60,version:1,demo:true};
+  const departures: any[]=[0,1,2].map((n)=>{
    const departureId=event.id+'-d'+n;
    const availability=entries.flatMap(([person,name,cat,options,cars,wish])=>options[n]?[{id:departureId+'-'+person+'-'+cat,participantId:event.id+'-'+person,name,category:cat,status:options[n],cars,carAny:!cars.length,preferredPilot:wish||'',version:1,canEdit:true,community:communityId?{id:communityId}:undefined}]:[]);
    const crews=crewDefs.filter(c=>c[0]===n).map(([_,id,name,cat,car,people,locked])=>({id:event.id+'-'+id,name,category:cat,car,canManage:true,locked,version:1,registrationIds:people.map(p=>availability.find(r=>r.participantId===event.id+'-'+p&&r.category===cat)?.id).filter(Boolean)}));

@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 const read=path=>readFileSync(new URL(`../${path}`,import.meta.url),'utf8');
 
 test('inscrire un autre pilote n’ouvre pas automatiquement la liste des pilotes',()=>{
-  const behavior=read('front/registration-select-behavior.mjs');
+  const behavior=read('front/registration-select-behavior.ts');
   const registration=read('front/app/registration.mjs');
   const html=read('game.html');
 

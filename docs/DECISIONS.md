@@ -53,7 +53,7 @@ Ne pas inventer de comportement à partir de ce résumé : pour les détails d'u
 ## Consolidation produit et calendrier — décembre 2026
 
 - **15–17/12/2026 · Calendrier unifié, cartes responsives, streams et multi-communauté** — *Statut : En production (`v3.0.10`–`v3.0.12`, PR #1104 à #1127) ; ajustements d’isolation streams et visuels PC en cours de publication (`v3.0.13`, PR #1128, #1130).*
-  - Modules : `front/app/week-view.mjs`, `front/app/season-calendar.mjs`, `front/endurance-card.ts`, `front/calendar-streams.ts`, `styles/pilot-calendar.css`, `server/event-list.ts`, `server/worker.ts`.
+  - Modules : `front/app/week-view.mjs`, `front/app/season-calendar.ts`, `front/endurance-card.ts`, `front/calendar-streams.ts`, `styles/pilot-calendar.css`, `server/event-list.ts`, `server/worker.ts`.
   - Décisions : pas de limite artificielle de places ; compteurs réels d’inscrits et d’équipages distincts du statut personnel (« Tu es sans équipage » jamais contradictoire) ; toutes les catégories visibles sans `+N` ; badges LMU compacts (`P2 WEC` / `P2 ELMS`, visuels seuls pour Hypercar/LMP3/GT3/GTE) ; pictogrammes météo explicites ; streams liés intégrés dans leur endurance avec horaires stream/course distincts et isolation inter-communautés ; séparation des courses officielles solo iRacing et des Events communautaires ; conservation 90 jours des événements/avis avec cœurs sur commentaires (`v3.0.5`) ; événements terminés non repliés automatiquement.
   - Direction : après finalisation des derniers réglages en cours, **stabiliser et geler le calendrier** hors anomalies avérées. Voir [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
 

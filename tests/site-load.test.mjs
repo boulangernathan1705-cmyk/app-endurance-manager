@@ -6,7 +6,7 @@ const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'
 
 test('a page left open without a gesture stops refreshing, and catches up at the first gesture', () => {
   assert.match(read('front/idle.ts'), /IDLE_AFTER_MS=15\*60000/);
-  const refresh = read('front/app/auto-refresh.mjs');
+  const refresh = read('front/app/auto-refresh.ts');
   assert.match(refresh, /document\.hidden\|\|isIdle\(\)/);
   assert.match(refresh, /onWake\(catchUp\)/);
   const bell = read('front/notifications.ts');

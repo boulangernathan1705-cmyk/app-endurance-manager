@@ -1,17 +1,17 @@
-import {contextHelpMarker as helpContext} from './core.mjs';
+import {contextHelpMarker as helpContext} from './core.ts';
 import {isGrindfest,streamersOf} from '../../shared/grindfest.ts';
-import {streamerChoice} from './grindfest.mjs';
-import {isSolo,ANY_CATEGORY,soloCounts,eventCircuitName} from './solo.mjs';
+import {streamerChoice} from './grindfest.ts';
+import {isSolo,ANY_CATEGORY,soloCounts,eventCircuitName} from './solo.ts';
 import {raceHourLabel,raceEndLabel,raceDayGroups,LONG_RACE_HOURS} from '../timeline.ts';
 import {shortDateLabel,timeLabel,weekdayLabel} from '../dates.ts';
 import {durationLabel,eventMinutes,driverChangeRequired} from '../../shared/duration.ts';
-import {isAdmin,state,esc,pilotNameTip,button,carPreferenceChoices,registrationCarLabel,renderAvailabilityTimeline,notifyRender,logo,categories,communityTag,entryCommunities,communityChoice,linkEventId} from './core.mjs';
+import {isAdmin,state,esc,pilotNameTip,button,carPreferenceChoices,registrationCarLabel,renderAvailabilityTimeline,notifyRender,logo,categories,communityTag,entryCommunities,communityChoice,linkEventId} from './core.ts';
 import {getLocale} from '../i18n.ts';
-import {timeInput} from './solo-form-fields.mjs';
+import {timeInput} from './solo-form-fields.ts';
 import {entryStreamEndWrong,streamSpan,streamUrl} from '../../shared/stream.ts';
 import {raceFinishAt} from '../../shared/duration.ts';
 import {hoursAxis,hoursBar,hoursText} from './crews-page.mjs';
-import {addPreferred,preferredPilotField} from './registration-preferences.mjs';
+import {addPreferred,preferredPilotField} from './registration-preferences.ts';
 
 // The player's own entries (on an official race, possibly made with another of his communities).
 export function ownRegistrations(departure) { return departure.availability.filter(reg => reg.mine); }
@@ -206,7 +206,7 @@ function renderSoloStepper(event,departure,stateDraft){
       return button('solo-category',label,`data-departure="${departure.id}" data-round="${index}" data-value="${esc(category)}" aria-pressed="${active}"`,`category-button ${any?'':categories[category]?.css||''} ${active?'active':''}`);
     }).join('');
     // Several rounds: the pilot does this one or not.
-    const toggle=!gridfest&&rounds.length>1&&!only?`<div class="solo-round-toggle" role="group" aria-label="Manche ${index+1}">${[[false,'Je la fais'],[true,'Je ne la fais pas']].map(([skip,label])=>button('solo-skip',label,`data-departure="${departure.id}" data-round="${index}" data-value="${skip?1:0}" aria-pressed="${!!choice.skip===skip}"`,`secondary-button ${!!choice.skip===skip?'active':''}`)).join('')}</div>`:'';
+    const toggle=!gridfest&&rounds.length>1&&!only?`<div class="solo-round-toggle" role="group" aria-label="Manche ${index+1}">${[false,true].map(skip=>button('solo-skip',skip?'Je ne la fais pas':'Je la fais',`data-departure="${departure.id}" data-round="${index}" data-value="${skip?1:0}" aria-pressed="${!!choice.skip===skip}"`,`secondary-button ${!!choice.skip===skip?'active':''}`)).join('')}</div>`:'';
     const heading=rounds.length>1?`<p class="solo-round-heading">Manche ${index+1} · ${esc(eventCircuitName(event,round.circuit))}${round.durationMinutes?` · ${round.durationMinutes} min`:''}</p>${toggle}`:'';
     if(choice.skip)return pane(n,`${n===1?communityLine(event,departure,stateDraft)+identity:''}${heading}<p class="registration-step-help">${stateDraft.forOther?'Ce pilote ne fait pas':'Tu ne fais pas'} cette manche.</p>`);
     // Random circuit and category: nothing to choose for this round.

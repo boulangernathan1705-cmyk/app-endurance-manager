@@ -42,12 +42,12 @@ test('les scripts actifs ne dépendent plus de MutationObserver ni d’un proxy 
   const paths = [
     'app.js',
     'front/app/actions.mjs',
-    'front/app/core.mjs',
+    'front/app/core.ts',
     'front/app/registration.mjs',
-    'front/app/crews.mjs',
+    'front/app/crews.ts',
     'front/app/event-view.mjs',
-    'front/app/router.mjs',
-    'front/app/auto-refresh.mjs',
+    'front/app/router.ts',
+    'front/app/auto-refresh.ts',
     'front/timeline-colors.ts',
     'crew-builder.js'
   ];

@@ -140,6 +140,12 @@ export interface EventDetails {
 }
 
 export interface Round {
+  circuit?: string;
+  category?: string;
+  categories?: string[];
+  randomCategory?: boolean;
+  car?: string;
+  durationMinutes?: number;
   capacity?: number | null;
   [key: string]: unknown;
 }

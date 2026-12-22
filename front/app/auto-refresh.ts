@@ -1,9 +1,9 @@
 // Refreshes registrations and crews in the background, replacing the manual "Actualiser" button.
 // It never runs while the pilot is typing, has a form or dialog open, or an action is in progress,
 // and it keeps open sections and the scroll position.
-import {app,state} from './core.mjs';
+import {app,state} from './core.ts';
 import {isIdle,onWake} from '../idle.ts';
-import {syncPlanning} from './planning.mjs';
+import {syncPlanning} from './planning.ts';
 
 const INTERVAL_MS=60000;
 const STALE_AFTER_MS=20000;
@@ -22,7 +22,7 @@ export function pilotIsBusy(){
   return false;
 }
 
-function openSections(){
+function openSections(): [string, boolean][]{
   return [...app.querySelectorAll('details')].flatMap(details=>{
     const selector=details.id?`#${CSS.escape(details.id)}`:details.classList.contains('past-departures-fold')?'.past-departures-fold':null;
     return selector?[[selector,details.open]]:[];
@@ -47,7 +47,7 @@ async function reloadIfNewVersion(){
   }catch{return false;}
 }
 
-async function refreshInBackground(refresh){
+async function refreshInBackground(refresh: (options: {background: boolean; canRender: () => boolean}) => unknown){
   if(running||document.hidden||isIdle()||pilotIsBusy())return;
   running=true;
   try{
@@ -55,20 +55,21 @@ async function refreshInBackground(refresh){
     if(pilotIsBusy())return;
     const view=state.page,eventId=state.currentEventId,root=app.firstChild;
     const sameView=()=>state.page===view&&state.currentEventId===eventId;
-    let sections,scroll;
+    // Ce qui était ouvert juste avant de redessiner.
+    const kept: {sections?: [string, boolean][]; scroll: number}={scroll:0};
     const canRender=()=>{
       if(!sameView()||app.firstChild!==root||document.hidden||isIdle()||pilotIsBusy())return false;
-      sections=openSections();scroll=scrollY;return true;
+      kept.sections=openSections();kept.scroll=scrollY;return true;
     };
     const result=await refresh({background:true,canRender});
     if(result===false)return;
-    if(result!=='session-changed'&&sameView()&&sections){
-      for(const [selector,open] of sections){
+    if(result!=='session-changed'&&sameView()&&kept.sections){
+      for(const [selector,open] of kept.sections){
         const details=app.querySelector(selector);
         if(details&&details.open!==open)details.open=open;
       }
       if(state.page==='event')syncPlanning(app);
-      if(scrollY!==scroll)scrollTo(0,scroll);
+      if(scrollY!==kept.scroll)scrollTo(0,kept.scroll);
     }
     lastRefresh=Date.now();
   }catch{
@@ -78,7 +79,7 @@ async function refreshInBackground(refresh){
   }
 }
 
-export function installAutoRefresh(refresh){
+export function installAutoRefresh(refresh: (options: {background: boolean; canRender: () => boolean}) => unknown){
   setInterval(()=>refreshInBackground(refresh),INTERVAL_MS);
   const catchUp=()=>{if(!document.hidden&&Date.now()-lastRefresh>STALE_AFTER_MS)refreshInBackground(refresh);};
   document.addEventListener('visibilitychange',catchUp);

@@ -64,7 +64,7 @@ export function compatiblePairs(model: Workshop,members: string[]): Pair[]{
     return members.every(k=>model.people.get(k)?.options.some(x=>pairKey(x.departureId,x.category)===key));
   }).map(({departureId,category})=>({departureId,category}));
 }
-export function teamPreview(model: Workshop,team: Team){
+export function teamPreview(model: Workshop,team: Pick<Team, 'departureId' | 'category' | 'members'>){
   const regs=team.members.map(k=>model.people.get(k)?.options.find(o=>o.departureId===team.departureId&&o.category===team.category)?.reg).filter(reg=>reg!==undefined);
   return compositionPreview(model.event,regs);
 }

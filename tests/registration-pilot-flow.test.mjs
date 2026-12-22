@@ -4,9 +4,9 @@ import fs from 'node:fs';
 
 const registration=fs.readFileSync('front/app/registration.mjs','utf8');
 const actions=fs.readFileSync('front/app/actions.mjs','utf8');
-const clientCore=fs.readFileSync('front/app/core.mjs','utf8');
+const clientCore=fs.readFileSync('front/app/core.ts','utf8');
 const eventView=fs.readFileSync('front/app/event-view.mjs','utf8');
-const crews=fs.readFileSync('front/app/crews.mjs','utf8');
+const crews=fs.readFileSync('front/app/crews.ts','utf8');
 const core=fs.readFileSync('server/core.ts','utf8');
 const worker=fs.readFileSync('server/worker.ts','utf8');
 const eventList=fs.readFileSync('server/event-list.ts','utf8');
@@ -125,7 +125,7 @@ test('step 1 shows the cars of the chosen category under the categories (Nathan 
 });
 
 test('a closed start shows its pilots: after each crew, then without a crew', () => {
-  const planning=fs.readFileSync('front/app/planning.mjs','utf8');
+  const planning=fs.readFileSync('front/app/planning.ts','utf8');
   assert.match(planning,/data-tip="Sans équipage"/);
   assert.match(planning,/list\.map\(esc\)\.join\(' · '\)/);
   assert.match(planning,/' data-crew-line'/);

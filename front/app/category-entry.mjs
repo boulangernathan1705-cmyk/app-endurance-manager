@@ -1,12 +1,12 @@
-import {contextHelpMarker as helpContext} from './core.mjs';
+import {contextHelpMarker as helpContext} from './core.ts';
 // « Inscription par catégorie » (community module): on a race with several starts, the pilot first only says
 // M'inscrire or Absent. Entering is one registration for the race: his categories, then the starts he can do, each
 // for the whole race or some hours; he is entered on each of them. The TM
 // then makes the crews on a start.
 import {weekdayLong,weekdayLabel,dayMonthShort,timeLabel,timeAt} from '../dates.ts';
 import {eventMinutes,raceFinishAt} from '../../shared/duration.ts';
-import {state,esc,pilotNameTip,button,logo,categories,api,can,CARS,communityTag,registrationCarLabel,renderAvailabilityTimeline} from './core.mjs';
-import {groupByPilot} from './crews.mjs';
+import {state,esc,pilotNameTip,button,logo,categories,api,can,CARS,communityTag,registrationCarLabel,renderAvailabilityTimeline} from './core.ts';
+import {groupByPilot} from './crews.ts';
 import {hoursAxis,hoursBar} from './crews-page.mjs';
 
 const future=event=>(event.departures||[]).filter(departure=>!departure.tbd&&Number(departure.startsAt)>Date.now());

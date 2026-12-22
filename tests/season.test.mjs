@@ -20,7 +20,7 @@ test('without a choice: the calendar quarter; only valid settings are kept', () 
 test('the endurances get a month view too, with a Liste / Mois switch (Nathan 2026-11-07)', async () => {
   const {readFileSync} = await import('node:fs');
   const home = readFileSync(new URL('../front/app/home-view.mjs', import.meta.url), 'utf8');
-  const calendar = readFileSync(new URL('../front/app/season-calendar.mjs', import.meta.url), 'utf8');
+  const calendar = readFileSync(new URL('../front/app/season-calendar.ts', import.meta.url), 'utf8');
   const actions = readFileSync(new URL('../front/app/actions.mjs', import.meta.url), 'utf8');
   assert.match(home, /if\(calendarView\(solo\)==='month'\)\{renderSeasonCalendar\(/);
   assert.match(home, /solo&&state\.eventTdz&&state\.tdzSeason\?'month':'list'/);
@@ -32,14 +32,14 @@ test('month view keeps 760/761px breakpoints, partial-stream endurances, past ch
   const {readFileSync} = await import('node:fs');
   const css = readFileSync(new URL('../styles/season-calendar.css', import.meta.url), 'utf8');
   const pilotCss = readFileSync(new URL('../styles/pilot-calendar.css', import.meta.url), 'utf8');
-  const calendar = readFileSync(new URL('../front/app/season-calendar.mjs', import.meta.url), 'utf8');
+  const calendar = readFileSync(new URL('../front/app/season-calendar.ts', import.meta.url), 'utf8');
   const home = readFileSync(new URL('../front/app/home-view.mjs', import.meta.url), 'utf8');
   const actions = readFileSync(new URL('../front/app/actions.mjs', import.meta.url), 'utf8');
   assert.doesNotMatch(css, /max-width:\s*700px|min-width:\s*701px/);
   assert.match(pilotCss, /\.cal-cell b > \.community-tag/);
   assert.match(calendar, /hasMonthStream/);
   assert.match(calendar, /calendarDayItems\(events,\{includeArchived:true\}\)/);
-  assert.match(calendar, /function monthShowsDuration\(event\) \{ return usesTrackArtwork\(event\); \}/);
+  assert.match(calendar, /function monthShowsDuration\(event: RaceEvent\) \{ return usesTrackArtwork\(event\); \}/);
   assert.match(calendar, /includePast:\s*true/);
   assert.match(calendar, /gridfest-stacked\.png[\s\S]*streamPanel\(event\)/);
   assert.match(calendar, /data-action="cal-today"|button\('cal-today'/);
@@ -52,8 +52,8 @@ test('month view keeps 760/761px breakpoints, partial-stream endurances, past ch
 
 test('Mois V4 is a temporary opt-in comparison scoped to dev hosts', async () => {
   const {readFileSync}=await import('node:fs');
-  const prefs=readFileSync(new URL('../front/app/tdz-home-state.mjs',import.meta.url),'utf8');
-  const month=readFileSync(new URL('../front/app/season-calendar.mjs',import.meta.url),'utf8');
+  const prefs=readFileSync(new URL('../front/app/tdz-home-state.ts',import.meta.url),'utf8');
+  const month=readFileSync(new URL('../front/app/season-calendar.ts',import.meta.url),'utf8');
   assert.match(prefs,/\['dev\.endurance-manager\.app','dev2\.endurance-manager\.app','localhost','127\.0\.0\.1'\]\.includes\(hostname\)/);
   assert.match(prefs,/if\(preview&&!monthPreviewAvailable\(\)\)return/);
   assert.match(prefs,/const views=\['week','month','list'\]/);

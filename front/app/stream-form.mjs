@@ -1,14 +1,14 @@
 // « Stream libre »: a free-form event of the community, on one page, being prepared or already published. Its native card
 // is its live preview.
-import {formSheet} from './event-form-shell.mjs';
-import {parisToday} from './event-departure-fields.mjs';
-import {state,esc,notifyRender} from './core.mjs';
-import {fold} from './solo-form-fields.mjs';
-import {lastLike,saveEvent} from './plan-data.mjs';
+import {formSheet} from './event-form-shell.ts';
+import {parisToday} from './event-departure-fields.ts';
+import {state,esc,notifyRender} from './core.ts';
+import {fold} from './solo-form-fields.ts';
+import {lastLike,saveEvent} from './plan-data.ts';
 import {longDay} from './plan-page.mjs';
 import {planActions,planError} from './plan-sheets.mjs';
 import {myChannel,streamerField,streamerIn} from './plan-streamer.mjs';
-import {logoField,showLogo} from './stream-logo.mjs';
+import {logoField,showLogo} from './stream-logo.ts';
 import {streamEventCard} from './home-view.mjs';
 import {streamDetails,streamStart,isStream} from '../../shared/stream.ts';
 

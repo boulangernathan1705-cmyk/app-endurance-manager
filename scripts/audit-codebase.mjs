@@ -95,7 +95,7 @@ for (const circuit of CIRCUITS) {
 }
 
 const app = searchable.find(item => item.path === 'app.js')?.content || '';
-const appCore = searchable.find(item => item.path === 'front/app/core.mjs')?.content || '';
+const appCore = searchable.find(item => item.path === 'front/app/core.ts')?.content || '';
 const worker = searchable.find(item => item.path === 'server/worker.ts')?.content || '';
 const workerCore = searchable.find(item => item.path === 'server/core.ts')?.content || '';
 const gameTemplate = searchable.find(item => item.path === 'game.html')?.content || '';

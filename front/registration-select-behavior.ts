@@ -1,4 +1,5 @@
-import {state} from './app/core.mjs';
+import type {Row} from './types.ts';
+import {state} from './app/core.ts';
 import {renderEvent} from './app/event-view.mjs';
 
 // The "Register another driver" shortcut must open the registration form without
@@ -6,11 +7,11 @@ import {renderEvent} from './app/event-view.mjs';
 // select immediately opens the native picker, which makes the "Choose a driver"
 // placeholder impossible to see before the user explicitly taps it.
 document.addEventListener('click',event=>{
-  const trigger=event.target.closest?.('.ux-summary-registration-other[data-action="new-registration"]');
+  const trigger=event.target!.closest?.('.ux-summary-registration-other[data-action="new-registration"]');
   if(!trigger||trigger.disabled)return;
 
-  const currentEvent=state.events.find(item=>item.id===state.currentEventId);
-  const departure=currentEvent?.departures.find(item=>item.id===trigger.dataset.departure);
+  const currentEvent=state.events.find((item: Row)=>item.id===state.currentEventId);
+  const departure=currentEvent?.departures.find((item: Row)=>item.id===trigger.dataset.departure);
   if(!currentEvent||!departure||departure.startsAt<=Date.now())return;
 
   event.preventDefault();

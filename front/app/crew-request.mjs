@@ -1,8 +1,8 @@
 // « Demander un équipage » (Nathan 2026-11-01): creating crews is for the organisers. A pilot entered on a start
 // without a crew proposes one (name, category, car, teammates among the pilots alone); every organiser is told on
 // the site (no Discord ping), checks it on the « Équipages » page and creates it. The pilot does not manage it.
-import {state,esc,api,CARS,showError} from './core.mjs';
-import {refreshAfterSave} from './refresh.mjs';
+import {state,esc,api,CARS,showError} from './core.ts';
+import {refreshAfterSave} from './refresh.ts';
 import {timeLabel} from '../dates.ts';
 
 let open=null; // {eventId, departureId, category, car, name, mates:Set}

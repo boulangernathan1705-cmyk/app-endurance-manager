@@ -1,19 +1,19 @@
 import {renderTimeAttack} from './time-attack-preview.mjs';
 import {renderLmuWeeklySolo} from './lmu-weekly-solo.mjs';
 import {parisMonth} from '../../shared/season.ts';
-import {fusedTdzHome,setHomeView,resetHomeDate,toggleHomeAdvanced,resetHomeAdvanced,clearAllHomeFilters} from './tdz-home-state.mjs';
+import {fusedTdzHome,setHomeView,resetHomeDate,toggleHomeAdvanced,resetHomeAdvanced,clearAllHomeFilters} from './tdz-home-state.ts';
 import {renderTdzCalendar} from './home-view.mjs';
-import {entryCommunities,ensureTimeAttackFresh,foreignSite,siteEventHref} from './core.mjs';
-import {app,state,api,load,loadArchive,showError,countdown,CARS,inCommunity,can,activeGame} from './core.mjs';
+import {entryCommunities,ensureTimeAttackFresh,foreignSite,siteEventHref} from './core.ts';
+import {app,state,api,load,loadArchive,showError,countdown,CARS,inCommunity,can,activeGame} from './core.ts';
 import {renderNav,renderHome,setCalendarView,toggleRaceFilter,resetRaceFilters,simChosen,openSimChooser} from './home-view.mjs';
 import {renderEvent,togglePlanningCommunity} from './event-view.mjs';
-import {showPlanningDay,scrollPlanning,goToDeparture,setPlanningSpan,toggleQuickMenu} from './planning.mjs';
+import {showPlanningDay,scrollPlanning,goToDeparture,setPlanningSpan,toggleQuickMenu} from './planning.ts';
 import {renderMyEntries} from './entries-view.mjs';
-import {renderReviewsPage} from './after-race.mjs';
+import {renderReviewsPage} from './after-race.ts';
 import {renderWeek,toggleWeekFilter,otherGameEvent} from './week-view.mjs';
 import {renderCrewsPage,crewsAction} from './crews-page.mjs';
 import {openCrewRequest,cancelCrewRequest} from './crew-request.mjs';
-import {readRaceInfo} from './race-info.mjs';
+import {readRaceInfo} from './race-info.ts';
 
 // Organiser forms are loaded on demand so regular pilots do not download them on calendar load.
 let eventFormMod=null,soloFormMod=null,streamFormMod=null,rallyFormMod=null;
@@ -23,15 +23,15 @@ const loadStreamForm=()=>streamFormMod||(streamFormMod=import('./stream-form.mjs
 const loadPlanPage=()=>import('./plan-page.mjs');
 const loadRallyForm=()=>rallyFormMod||(rallyFormMod=import('./rally-form.mjs').catch(error=>{rallyFormMod=null;throw error;}));
 const renderEventFormLazy=async(...args)=>(await loadEventForm()).renderEventForm(...args);
-import {refresh,refreshAfterSave} from './refresh.mjs';
-import {saveEvent} from './plan-data.mjs';
-import {confirmMakeOfficial} from './make-official.mjs';
+import {refresh,refreshAfterSave} from './refresh.ts';
+import {saveEvent} from './plan-data.ts';
+import {confirmMakeOfficial} from './make-official.ts';
 import {draftFor,registrationDraft,ownRegistrations,rerenderRegistrationSection,submitRegistration,registrationStep,lastRegistrationStep,canEnterInOneClick,enterInOneClick,enterRound,editRound,skipRound,checkEntryStream} from './registration.mjs';
-import {updateCrewState,pickSlot} from './crews.mjs';
+import {updateCrewState,pickSlot} from './crews.ts';
 import {openCategoryEntry,categoryEntryAction,saveCategoryEntry,withdrawCategoryEntry,categoryEntryBoardFilter} from './category-entry.mjs';
-import {installRouter,routeFromLocation,applyRoute} from './router.mjs';
+import {installRouter,routeFromLocation,applyRoute} from './router.ts';
 import {eventHref} from '../event-links.ts';
-import {installAutoRefresh} from './auto-refresh.mjs';
+import {installAutoRefresh} from './auto-refresh.ts';
 import {introduceCommunitiesOnce} from '../community-intro.ts';
 import {scrollBehavior} from '../motion.ts';
 

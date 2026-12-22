@@ -1,11 +1,11 @@
 // The windows of the « Planning » page: « ＋ » on a day, « Publier », and what the forms of its events share.
-import {formSheet} from './event-form-shell.mjs';
-import {parisToday} from './event-departure-fields.mjs';
-import {app,state,activeGame,esc,api,can,foreignSite,load,notifyRender,otherGameEndurances,otherGameEvent,showError} from './core.mjs';
-import {isSolo} from './solo.mjs';
+import {formSheet} from './event-form-shell.ts';
+import {parisToday} from './event-departure-fields.ts';
+import {app,state,activeGame,esc,api,can,foreignSite,load,notifyRender,otherGameEndurances,otherGameEvent,showError} from './core.ts';
+import {isSolo} from './solo.ts';
 import {timeAt} from '../dates.ts';
-import {timeInput} from './solo-form-fields.mjs';
-import {draftById,loadPlanning} from './plan-data.mjs';
+import {timeInput} from './solo-form-fields.ts';
+import {draftById,loadPlanning} from './plan-data.ts';
 import {raceCard} from './plan-preview.mjs';
 import {dateOf,dayMonth,firstStart,longDay,mondayOf,month,openPlanning,parisDate,plural,renderPlanning,shiftMonth,upcoming} from './plan-page.mjs';
 import {addDays,parisStart} from '../../shared/start-times.ts';

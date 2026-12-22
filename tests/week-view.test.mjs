@@ -43,7 +43,7 @@ test('each start of the week is on its day, in time order, with the pilot\'s own
 });
 
 test('« Accueil » is reached from the bar and its own address, and shows both simulators\' endurances', () => {
-  const view = read('front/app/week-view.mjs'), router = read('front/app/router.mjs');
+  const view = read('front/app/week-view.mjs'), router = read('front/app/router.ts');
   assert.match(router, /WEEK_HASH='#accueil'/);
   // Its first address (#semaine) still leads there.
   assert.match(router, /OLD_WEEK_HASH='#semaine'/);
@@ -153,19 +153,19 @@ test('on a phone a week card shows its schedule, start → end, the stream first
 });
 
 test('multi-community calendar: official solo races stay distinct from community events, solo/streams sort first everywhere, and visual polish holds', () => {
-  const core = read('front/app/core.mjs'), solo = read('front/app/solo.mjs'), state = read('front/app/tdz-home-state.mjs');
-  const view = read('front/app/week-view.mjs'), home = read('front/app/home-view.mjs'), month = read('front/app/season-calendar.mjs');
+  const core = read('front/app/core.ts'), solo = read('front/app/solo.ts'), state = read('front/app/tdz-home-state.ts');
+  const view = read('front/app/week-view.mjs'), home = read('front/app/home-view.mjs'), month = read('front/app/season-calendar.ts');
   const crews = read('front/app/crews-page.mjs'), entries = read('front/app/entries-view.mjs'), eventView = read('front/app/event-view.mjs');
   // Official races never take TDZ branding or OPEN/SAFE logos.
-  assert.match(core, /export const tdzEvent = event => event\?\.official \? false : event\?\.site \? event\.site\.eventTdz === true : state\.eventTdz;/);
-  assert.match(solo, /export const isOfficialSolo = event => Boolean\(event\?\.official && isSolo\(event\)\);/);
+  assert.match(core, /export const tdzEvent = \(event: RaceEvent\) => event\?\.official \? false : event\?\.site \? event\.site\.eventTdz === true : state\.eventTdz;/);
+  assert.match(solo, /export const isOfficialSolo = \(event: RaceEvent\) => Boolean\(event\?\.official && isSolo\(event\)\);/);
   assert.match(solo, /if \(\(!header && !tdzEvent\(event\)\) \|\| !isSolo\(event\) \|\| isOfficialSolo\(event\)/);
   assert.match(eventView, /if\(isOfficialSolo\(event\)\)return circuitVisual\(event\.circuit\);/);
   // Official solo iRacing races filter under their simulator, not community Events, and use track artwork.
-  assert.match(state, /const isCommunitySolo=event=>event\?\.format==='solo'&&!event\?\.official;/);
+  assert.match(state, /const isCommunitySolo=\(event: RaceEvent\)=>event\?\.format==='solo'&&!event\?\.official;/);
   assert.match(view, /if\(isOfficialSolo\(event\)\)return \{key:'endurance',label:'Solo'\};/);
   assert.match(home, /const solo=isSolo\(event\)&&!isOfficialSolo\(event\);/);
-  assert.match(month, /const usesTrackArtwork = event => !isSolo\(event\) \|\| isOfficialSolo\(event\);/);
+  assert.match(month, /const usesTrackArtwork = \(event: RaceEvent\) => !isSolo\(event\) \|\| isOfficialSolo\(event\);/);
   // Community events and streams prioritize at the top of days on every community with soloVisible.
   assert.match(view, /if\(state\.soloVisible\)items\.sort\(\(a,b\)=>priority\(a\)-priority\(b\)\);/);
   assert.match(home, /state\.soloVisible\?homePriority/);

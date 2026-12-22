@@ -1,10 +1,11 @@
-import {esc} from './core.mjs';
+import type {RaceEvent} from '../types.ts';
+import {esc} from './core.ts';
 import {TRACK_LIMITS,RACE_WEATHERS,RACE_SKIES,WEATHER_SLOTS} from '../../shared/catalog.ts';
 
 // Endurance settings (all optional): track limits, tyres available, cars on track, fair share, forecast weather. On the race
 // page each one is an icon with its value; its name is in the info bubble.
-const svg=body=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
-export const RACE_INFO_ICONS={
+const svg=(body: string)=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+export const RACE_INFO_ICONS: Record<string, string>={
   trackLimits:svg('<path d="M4 12c3-6 13-6 16 0"/><path d="M3 16h18M3 20h18M6 16l2 4M11 16l2 4M16 16l2 4"/>'),
   tyres:svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>'),
   grid:svg('<rect x="4" y="3" width="6" height="5" rx="1"/><rect x="14" y="7" width="6" height="5" rx="1"/><rect x="4" y="12" width="6" height="5" rx="1"/><rect x="14" y="16" width="6" height="5" rx="1"/>'),
@@ -18,29 +19,29 @@ export const RACE_INFO_ICONS={
 };
 RACE_INFO_ICONS.weather=RACE_INFO_ICONS.mixed;
 // One icon per sky of the LMU weather slots.
-const SKY_ICON={clear:'dry',lightClouds:'mixed',partlyCloudy:'mixed',mostlyCloudy:'cloud',overcast:'cloud',cloudyDrizzle:'drizzle',cloudyLightRain:'drizzle',overcastLightRain:'drizzle',overcastRain:'rain',overcastHeavyRain:'rain',overcastStorm:'storm'};
-const TRACK_SHORT={strict:'Strict',normal:'Normal'};
+const SKY_ICON: Record<string, string>={clear:'dry',lightClouds:'mixed',partlyCloudy:'mixed',mostlyCloudy:'cloud',overcast:'cloud',cloudyDrizzle:'drizzle',cloudyLightRain:'drizzle',overcastLightRain:'drizzle',overcastRain:'rain',overcastHeavyRain:'rain',overcastStorm:'storm'};
+const TRACK_SHORT: Record<string, string>={strict:'Strict',normal:'Normal'};
 
-export function raceInfoChips(event){
+export function raceInfoChips(event: RaceEvent){
   const info=event?.details||{},chips=[];
-  const chip=(key,value,tip)=>chips.push(`<span class="race-info-chip" data-tip="${esc(tip)}" aria-label="${esc(tip)}">${RACE_INFO_ICONS[key]}<b>${esc(value)}</b></span>`);
-  if(TRACK_LIMITS[info.trackLimits])chip('trackLimits',TRACK_SHORT[info.trackLimits],`Limites de piste : ${TRACK_LIMITS[info.trackLimits].toLowerCase()}`);
+  const chip=(key: string,value: unknown,tip: string)=>chips.push(`<span class="race-info-chip" data-tip="${esc(tip)}" aria-label="${esc(tip)}">${RACE_INFO_ICONS[key]}<b>${esc(value)}</b></span>`);
+  if(TRACK_LIMITS[info.trackLimits||''])chip('trackLimits',TRACK_SHORT[info.trackLimits||''],`Limites de piste : ${TRACK_LIMITS[info.trackLimits||''].toLowerCase()}`);
   if(info.tyres)chip('tyres',info.tyres,`Pneus disponibles pour la course : ${info.tyres}`);
   if(info.grid)chip('grid',info.grid,`Voitures sur la piste : ${info.grid}`);
-  const slots=(info.weatherSlots||[]).slice(0,WEATHER_SLOTS),last=slots.findLastIndex(sky=>RACE_SKIES[sky]);
+  const slots=(info.weatherSlots||[]).slice(0,WEATHER_SLOTS),last=slots.findLastIndex((sky: string)=>RACE_SKIES[sky]);
   if(last>=0){
-    const tip=`Météo prévue : ${slots.slice(0,last+1).map((sky,index)=>`${index+1} ${RACE_SKIES[sky]||'—'}`).join(' · ')}${info.weatherNote?`. ${info.weatherNote}`:''}`;
-    chips.push(`<span class="race-info-chip race-weather-chip" data-tip="${esc(tip)}" aria-label="${esc(tip)}">${slots.slice(0,last+1).map(sky=>RACE_SKIES[sky]?RACE_INFO_ICONS[SKY_ICON[sky]]:'<i>—</i>').join('')}</span>`);
+    const tip=`Météo prévue : ${slots.slice(0,last+1).map((sky: string,index: number)=>`${index+1} ${RACE_SKIES[sky]||'—'}`).join(' · ')}${info.weatherNote?`. ${info.weatherNote}`:''}`;
+    chips.push(`<span class="race-info-chip race-weather-chip" data-tip="${esc(tip)}" aria-label="${esc(tip)}">${slots.slice(0,last+1).map((sky: string)=>RACE_SKIES[sky]?RACE_INFO_ICONS[SKY_ICON[sky]]:'<i>—</i>').join('')}</span>`);
   }
-  else if(RACE_WEATHERS[info.weather]||info.weatherNote)chip(RACE_WEATHERS[info.weather]?info.weather:'weather',RACE_WEATHERS[info.weather]||'Météo',['Météo prévue',RACE_WEATHERS[info.weather]&&` : ${RACE_WEATHERS[info.weather].toLowerCase()}`,info.weatherNote&&`${RACE_WEATHERS[info.weather]?'.':' :'} ${info.weatherNote}`].filter(Boolean).join(''));
+  else if(RACE_WEATHERS[info.weather||'']||info.weatherNote)chip(RACE_WEATHERS[info.weather||'']?info.weather!:'weather',RACE_WEATHERS[info.weather||'']||'Météo',['Météo prévue',RACE_WEATHERS[info.weather||'']&&` : ${RACE_WEATHERS[info.weather||''].toLowerCase()}`,info.weatherNote&&`${RACE_WEATHERS[info.weather||'']?'.':' :'} ${info.weatherNote}`].filter(Boolean).join(''));
   if(typeof info.fairShare==='boolean')chip('fairShare',info.fairShare?'Oui':'Non',`Partage du volant : ${info.fairShare?'activé':'désactivé'}`);
   return chips.length?`<span class="race-info-chips">${chips.join('')}</span>`:'';
 }
 
 // Event form, step 1: the settings in a grid, each optional.
-export function raceInfoFields(event){
+export function raceInfoFields(event: RaceEvent){
   const info=event?.details||{};
-  const option=(value,label,current)=>`<option value="${value}" ${String(current??'')===value?'selected':''}>${label}</option>`;
+  const option=(value: unknown,label: string,current?: string)=>`<option value="${value}" ${String(current??'')===value?'selected':''}>${label}</option>`;
   const fair=typeof info.fairShare==='boolean'?String(info.fairShare):'';
   return `<div class="race-info-fields" data-format-section="endurance"><span class="form-label">Infos de la course <small>(facultatif)</small></span><div class="race-info-grid">`
     +`<label class="form-label"><span>${RACE_INFO_ICONS.trackLimits}Limites de piste</span><select name="raceTrackLimits">${option('','—',info.trackLimits)}${Object.entries(TRACK_LIMITS).map(([key,label])=>option(key,label,info.trackLimits)).join('')}</select></label>`
@@ -51,14 +52,14 @@ export function raceInfoFields(event){
     +`<input name="raceWeatherNote" maxlength="60" value="${esc(info.weatherNote??'')}" placeholder="Précision : pluie possible la nuit" aria-label="Précision météo"></div>`
     +`</div></div>`;
 }
-export function readRaceInfo(form){
-  const value=name=>form.elements[name]?.value||'';
+export function readRaceInfo(form: HTMLFormElement){
+  const value=(name: string)=>form.elements[name]?.value||'';
   const fair=value('raceFairShare');
   return {trackLimits:value('raceTrackLimits'),tyres:value('raceTyres'),grid:value('raceGrid'),...(fair?{fairShare:fair==='true'}:{}),weatherSlots:[...form.querySelectorAll('[name="raceWeatherSlot"]')].map(select=>select.value),weatherNote:value('raceWeatherNote').trim()};
 }
-export function raceInfoRecap(form){
+export function raceInfoRecap(form: HTMLFormElement){
   const info=readRaceInfo(form),parts=[];
-  if(info.trackLimits)parts.push(`Limites ${TRACK_LIMITS[info.trackLimits].toLowerCase()}`);
+  if(info.trackLimits)parts.push(`Limites ${TRACK_LIMITS[info.trackLimits||''].toLowerCase()}`);
   if(info.tyres)parts.push(`${info.tyres} pneus`);
   if(info.grid)parts.push(`${info.grid} voitures`);
   if('fairShare' in info)parts.push(`Partage du volant ${info.fairShare?'activé':'désactivé'}`);

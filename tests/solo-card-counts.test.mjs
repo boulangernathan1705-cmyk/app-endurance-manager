@@ -34,8 +34,8 @@ test('solo card keeps capacity for one relevant start and supports pending dates
 
 test('only the multi-start list card uses event-wide counts; per-start fills retain their default', () => {
   const home = readFileSync(new URL('../front/app/home-view.mjs', import.meta.url), 'utf8');
-  const solo = readFileSync(new URL('../front/app/solo.mjs', import.meta.url), 'utf8');
-  const planning = readFileSync(new URL('../front/app/planning.mjs', import.meta.url), 'utf8');
+  const solo = readFileSync(new URL('../front/app/solo.ts', import.meta.url), 'utf8');
+  const planning = readFileSync(new URL('../front/app/planning.ts', import.meta.url), 'utf8');
   assert.ok(home.includes('soloFill(event,shown,(event.departures||[]).length>1?soloEventCounts(event,{archived}):undefined)'));
   assert.ok(solo.includes('counts = soloCounts(event, departure)'));
   assert.ok(planning.includes('soloFill(event,departure)'));

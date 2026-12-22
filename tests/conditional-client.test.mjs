@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 globalThis.document={readyState:'loading',getElementById(){return null;},addEventListener(){}};
 globalThis.addEventListener=()=>{};
-const {api,load,state}=await import('../front/app/core.mjs');
+const {api,load,state}=await import('../front/app/core.ts');
 const event={id:'race',format:'endurance',circuit:'spa',departures:[],name:'Race'};
 const session={access:'member',user:{id:'pilot',name:'Pilot'},community:{id:'community'},permissions:['access'],crewRequests:[]};
 

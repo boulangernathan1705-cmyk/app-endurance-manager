@@ -1,7 +1,7 @@
 // The streamer enters a race of the day without leaving the planning (Nathan 2026-12-22): his own window over the
 // month, « Je streame ce départ » already ticked, the race's card on top as the calendar will show it. Saved or closed,
 // he is back on that day of the planning. The form itself is the one of the race page (registration.mjs).
-import {app,state,entryCommunities,notifyRender} from './core.mjs';
+import {app,state,entryCommunities,notifyRender} from './core.ts';
 import {canStream,defaultStream,draftFor,renderRegistrationWorkspace} from './registration.mjs';
 import {parisDate,showPlanningDay} from './plan-page.mjs';
 import {raceCard} from './plan-preview.mjs';

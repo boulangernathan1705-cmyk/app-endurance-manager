@@ -55,7 +55,7 @@ test('agenda handles Paris midnight, Sunday to Monday, DST and new year',()=>{
 
 test('Course produit directement l’interface finale',()=>{
   const eventView=read('front/app/event-view.mjs');
-  const crews=read('front/app/crews.mjs');
+  const crews=read('front/app/crews.ts');
   assert.match(eventView,/race-head/);
   assert.match(eventView,/raceDateBlock\(event/);
   assert.match(eventView,/renderPlanning\(event/);
@@ -71,7 +71,7 @@ test('Course produit directement l’interface finale',()=>{
 
 test('la page événement garde les actions événement séparées des actions équipage',()=>{
   const eventView=read('front/app/event-view.mjs');
-  const crews=read('front/app/crews.mjs');
+  const crews=read('front/app/crews.ts');
   assert.doesNotMatch(eventView,/Retour aux événements/);
   assert.match(eventView,/race-header-actions/);
   assert.match(crews,/crew-section-create/);
@@ -131,7 +131,7 @@ test('Ajouter une catégorie est placé à côté de Fermer dans l’en-tête in
 });
 
 test('Équipages est intégré directement dans chaque départ avec actions pilote contextuelles',()=>{
-  const crews=read('front/app/crews.mjs');
+  const crews=read('front/app/crews.ts');
   const eventView=read('front/app/event-view.mjs');
   assert.doesNotMatch(eventView,/event-section','Équipages'/);
   assert.match(eventView,/renderPilots\(event,departure,\{crewAction:crewButton/);
@@ -174,7 +174,7 @@ test('chaque capture de l’aide existe et aucune ancienne capture ne traîne',a
 
 test('les cartes pilotes et équipages utilisent les vrais logos de catégorie',()=>{
   const registration=read('front/app/registration.mjs');
-  const crews=read('front/app/crews.mjs');
+  const crews=read('front/app/crews.ts');
   const css=read('styles/registration-sharing.css');
   assert.match(registration,/pilot-category-logo[^`]*\$\{cats\.length\?cats\.map\(category=>logo\(category\)\)\.join\(''\):'—'\}/);
   assert.doesNotMatch(registration,/pilot-category-text/);
@@ -205,10 +205,10 @@ test('Mes inscriptions reprend la carte de course et les frises d’équipage',(
 });
 
 test('les blocs dépliables ont un identifiant pour que le rafraîchissement automatique les garde ouverts',()=>{
-  const refresh=read('front/app/auto-refresh.mjs');
+  const refresh=read('front/app/auto-refresh.ts');
   assert.match(refresh,/\[selector,details\.open\]/);
   assert.match(read('front/app/entries-view.mjs'),/<details class="my-entry-availability" id="entry-hours-\$\{esc\(reg\.id\)\}"/);
-  assert.match(read('front/app/crews.mjs'),/<details class="ux-course-pilots-accordion" id="pilots-\$\{departure\.id\}"/);
+  assert.match(read('front/app/crews.ts'),/<details class="ux-course-pilots-accordion" id="pilots-\$\{departure\.id\}"/);
   assert.match(read('front/app/event-view.mjs'),/<details class="departure-fold[^>]*id="departure-\$\{departure\.id\}"/);
 });
 
@@ -246,6 +246,6 @@ test('race page: a race over several days shows its starts as a planning, one co
   assert.deepEqual(raceDays([...starts, {id:'tbd', tbd:true, startsAt:null}]), [], 'a start to define keeps the list');
   const view = readFileSync(new URL('../front/app/event-view.mjs', import.meta.url), 'utf8');
   assert.match(view, /planningDays\(event\)/);
-  const planning = readFileSync(new URL('../front/app/planning.mjs', import.meta.url), 'utf8');
+  const planning = readFileSync(new URL('../front/app/planning.ts', import.meta.url), 'utf8');
   assert.match(planning, /id="departure-\$\{departure\.id\}"/, 'a start keeps its id: registration, auto-refresh and links find it');
 });

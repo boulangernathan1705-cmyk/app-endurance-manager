@@ -1,7 +1,7 @@
 import {shortCircuitName,calendarWeather,calendarOwnEntry} from '../calendar-card-labels.ts';
-import {afterRaceBox,afterRaceCard,loadAfterRace} from './after-race.mjs';
+import {afterRaceBox,afterRaceCard,loadAfterRace} from './after-race.ts';
 import {commitStaticHtml} from './static-render.ts';
-import {fusedTdzHome,homeView,homeViewSwitch,homeWeekNav,homeFilters,homeFilterBar,selectHomeFilter,filterHomeEvents,homePriority,homeAdvanced,homeAdvancedPanel,shortWeekRange,hasActiveHomeFilters} from './tdz-home-state.mjs';
+import {fusedTdzHome,homeView,homeViewSwitch,homeWeekNav,homeFilters,homeFilterBar,selectHomeFilter,filterHomeEvents,homePriority,homeAdvanced,homeAdvancedPanel,shortWeekRange,hasActiveHomeFilters} from './tdz-home-state.ts';
 import {timeAttackHomeCard} from './time-attack-preview.mjs';
 import {memoHref} from '../../shared/memo-links.ts';
 import {enduranceArtwork, enduranceCardDuration, enduranceCardIdentity, enduranceSim, endurancePreviewClass, enduranceStartIcon} from '../endurance-card.ts';
@@ -10,13 +10,13 @@ import {enduranceArtwork, enduranceCardDuration, enduranceCardIdentity, enduranc
 // Gridfest, streams) and the endurances of LMU and iRacing together. A view only: a click opens the race's own page
 // (the other simulator's races in its own space), nothing is entered here. On a phone the days follow each other in
 // a list.
-import {calendarType} from './season-calendar.mjs';
-import {app,state,esc,button,notifyRender,activeGame,coversHour,can,otherGameEndurances,loadArchive,siteBadge,tdzEvent} from './core.mjs';
+import {calendarType} from './season-calendar.ts';
+import {app,state,esc,button,notifyRender,activeGame,coversHour,can,otherGameEndurances,loadArchive,siteBadge,tdzEvent} from './core.ts';
 import {gameForEvent} from '../../shared/catalog.ts';
-import {isSolo,isOfficialSolo,eventAccessLogo,soloCardMeta,streamPanel,eventCircuitName} from './solo.mjs';
+import {isSolo,isOfficialSolo,eventAccessLogo,soloCardMeta,streamPanel,eventCircuitName} from './solo.ts';
 import {calendarEventsWithStreams,departureCalendarStreams} from '../calendar-streams.ts';
 import {isStream,streamDetails,streamJoin,streamSpan,streamPlatform,streamUrl} from '../../shared/stream.ts';
-import {calCard,RANK_LABEL} from './race-card.mjs';
+import {calCard,RANK_LABEL} from './race-card.ts';
 import {isGrindfest} from '../../shared/grindfest.ts';
 import {simForEvent,SIMS,simCatalog,isTraining,trainingSpan} from '../../shared/catalog.ts';
 import {parisDay,weekStart,weekDays} from '../week-days.ts';
@@ -24,14 +24,14 @@ import {eventMinutes,raceFinishAt,durationLabel} from '../../shared/duration.ts'
 import {RACE_WEATHERS,TRACK_LIMITS} from '../../shared/catalog.ts';
 import {crewStarts} from './crews-page.mjs';
 import {eventHref} from '../event-links.ts';
-import {communityTag,foreignSite,siteEventHref,badge as categoryBadge} from './core.mjs';
+import {communityTag,foreignSite,siteEventHref,badge as categoryBadge} from './core.ts';
 import {soloEventCounts} from '../solo-card-counts.ts';
 import {streamersOf} from '../../shared/grindfest.ts';
-import {streamerLogo} from './grindfest.mjs';
+import {streamerLogo} from './grindfest.ts';
 
 const DAY=86400000;
 const dateOf=day=>new Date(day*DAY);
-export {otherGameEvent} from './core.mjs';
+export {otherGameEvent} from './core.ts';
 export function otherEndurances(onLoad=()=>{if(state.page==='week')renderWeek();}){
   return otherGameEndurances('calendar',onLoad);
 }

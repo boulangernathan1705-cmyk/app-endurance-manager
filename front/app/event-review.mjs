@@ -1,7 +1,7 @@
 import {api} from './api-client.ts';
-import {app,esc,state,notifyRender} from './core.mjs';
+import {app,esc,state,notifyRender} from './core.ts';
 import {initials,roleTextStyle,reviewAvatarUrl} from '../discord-display-identity.ts';
-import {reviewMetrics,discussionIcon,chevronIcon,starIcon} from './review-summary.mjs';
+import {reviewMetrics,discussionIcon,chevronIcon,starIcon} from './review-summary.ts';
 function reviewIdentity(row,tag='') {
   const src=reviewAvatarUrl(row,state.user);
   return '<span class="review-identity"><span class="review-avatar" aria-hidden="true"><span>'+esc(initials(row.author))+'</span>'+(src?'<img loading="lazy" decoding="async" src="'+esc(src)+'" alt="" referrerpolicy="no-referrer">':'')+'</span><strong'+roleTextStyle(row)+'>'+esc(row.author)+'</strong>'+tag+'</span>';

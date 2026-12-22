@@ -1,16 +1,16 @@
 // Module « Courses Solo LMU » (activable par communauté, lecture seule, sans inscription).
 // Identité Solo (refonte du 21/12) : lignes de course, règles en tableau, fiches avec bandeau coupé en biais.
 
-import {app, state, activeGame, api, esc, badge, circuitLabel, circuitVisual, notifyRender} from './core.mjs';
+import {app, state, activeGame, api, esc, badge, circuitLabel, circuitVisual, notifyRender} from './core.ts';
 import {enduranceArtworkClass, enduranceArtwork, endurancePanoramaClass} from '../endurance-card.ts';
 import {RACE_WEATHERS, RACE_SKIES} from '../../shared/catalog.ts';
-import {RACE_INFO_ICONS} from './race-info.mjs';
+import {RACE_INFO_ICONS} from './race-info.ts';
 import {eventHref} from '../event-links.ts';
 
 import {raceTopic,roundTopic} from '../../shared/feedback-topics.ts';
 import {roundStartsFromRules, LMU_ROUND_OPENS_MINUTES} from '../../shared/lmu-schedule.ts';
 import {topicReviewMarkup,mountTopicReviews} from './event-review.mjs';
-import {calCard, rankStyle, RANK_LABEL, RANK_TOKEN} from './race-card.mjs';
+import {calCard, rankStyle, RANK_LABEL, RANK_TOKEN} from './race-card.ts';
 
 const DAY_MS = 86_400_000;
 const dayFmt = new Intl.DateTimeFormat('fr-FR', {day:'numeric', month:'short', timeZone:'Europe/Paris'});

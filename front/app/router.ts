@@ -1,8 +1,9 @@
 // Keeps the address bar in sync with the page, so a race can be shared as a link
 // (/lmu/#event=<id>) and the browser Back button returns to the previous page.
 // The events calendar (every sim) has its own address, /events/, so a copied link never names a sim.
-import {fusedTdzHome,setHomeView,setHomeFilters,resetHomeDate,homeView,homeFilters} from './tdz-home-state.mjs';
-import {app,state,activeGame,loadArchive,showError,can,ensureTimeAttackFresh,foreignSite,siteEventHref} from './core.mjs';
+import type {Crew, RaceEvent, Route, Row} from '../types.ts';
+import {fusedTdzHome,setHomeView,setHomeFilters,resetHomeDate,homeView,homeFilters} from './tdz-home-state.ts';
+import {app,state,activeGame,loadArchive,showError,can,ensureTimeAttackFresh,foreignSite,siteEventHref} from './core.ts';
 
 import {renderTopicDiscussion} from './event-review.mjs';
 import {eventTarget,eventHash} from '../event-links.ts';
@@ -15,12 +16,14 @@ const OLD_WEEK_HASH='#semaine';
 const CREWS_HASH=/^#equipages(?:=([a-f0-9-]{36}))?$/i;
 const EVENTS_PATH='/events/';
 const onEvents=()=>/^\/events\/?$/i.test(location.pathname);
-let views=null;
+// Les pages que l'adresse peut ouvrir (front/app/actions les fournit).
+type Views=Record<string, (...args: any[])=>any>;
+let views: Views;
 let homeScroll=0;
 const homeScope=()=>JSON.stringify([state.community?.id||'',state.user?.id||'']);
 const homeSnapshot=()=>({scope:homeScope(),view:homeView(),filters:[...homeFilters()],weekOffset:state.weekOffset||0,calendarShift:state.calendarShift||0,calendarMonth:state.calendarMonth||null,calendarDay:state.calendarDay||null,scroll:scrollY});
 function saveHomeHistory(){if(location.hash.toLowerCase()===WEEK_HASH&&state.page==='week')history.replaceState({...history.state,emHome:homeSnapshot()},'',location.href);}
-function restoreHome(snapshot){setHomeView(snapshot.view);setHomeFilters(snapshot.filters);state.weekOffset=snapshot.weekOffset;state.calendarShift=snapshot.calendarShift;state.calendarMonth=snapshot.calendarMonth;state.calendarDay=snapshot.calendarDay;state.calendarStep=0;homeScroll=snapshot.scroll||0;}
+function restoreHome(snapshot: Row){setHomeView(snapshot.view);setHomeFilters(snapshot.filters);state.weekOffset=snapshot.weekOffset;state.calendarShift=snapshot.calendarShift;state.calendarMonth=snapshot.calendarMonth;state.calendarDay=snapshot.calendarDay;state.calendarStep=0;homeScroll=snapshot.scroll||0;}
 
 export function routeFromLocation(){
   const match=eventTarget(location.hash);
@@ -32,7 +35,7 @@ export function routeFromLocation(){
   if(hash!==location.hash&&hash===ENTRIES_HASH)history.replaceState(null,'',location.pathname+location.search+hash);
   if(hash===ENTRIES_HASH)return {page:'my-entries'};
   if(hash===OLD_WEEK_HASH){history.replaceState(null,'',location.pathname+location.search+WEEK_HASH);return {page:'week',forceWeek:true};}
-  if(hash===WEEK_HASH){const back=globalThis.performance?.getEntriesByType('navigation')?.[0]?.type==='back_forward';return {page:'week',restore:back?history.state?.emHome:null};}
+  if(hash===WEEK_HASH){const back=(globalThis.performance?.getEntriesByType('navigation')?.[0] as PerformanceNavigationTiming | undefined)?.type==='back_forward';return {page:'week',restore:back?history.state?.emHome:null};}
   // Those who create the races: #planning, a prepared event or a new endurance after « = » (plan-page.mjs).
   if(hash==='#planning'||hash.startsWith('#planning='))return {page:'planning',target:hash.slice(10)};
   if(hash==='#time-attack')return {page:'time-attack'};
@@ -45,7 +48,7 @@ export function routeFromLocation(){
   return {page:'home',list:'endurance'};
 }
 
-function addressFor(detail){
+function addressFor(detail: Row){
   const here=location.pathname+location.search;
   if(detail.page==='event'&&detail.eventId)return here+eventHash(detail.eventId,state.eventLinkFocus||{});
   if(detail.page==='my-entries')return `${here}${ENTRIES_HASH}`;
@@ -64,20 +67,20 @@ function bringPageIntoView(){
   if(app.getBoundingClientRect().top<0)app.scrollIntoView({block:'start'});
 }
 
-export async function applyRoute(route,message=''){
+export async function applyRoute(route: Route,message=''){
   if(['home','week','time-attack'].includes(route.page))await ensureTimeAttackFresh();
   if(route.page==='event'){
     // A shared link can point to a past race: fetch the archive before giving up.
-    if(!state.events.some(event=>event.id===route.eventId)&&!state.archiveLoaded)await loadArchive();
-    if(state.events.some(event=>event.id===route.eventId)){
-      const event=state.events.find(item=>item.id===route.eventId);
+    if(!state.events.some((event: RaceEvent)=>event.id===route.eventId)&&!state.archiveLoaded)await loadArchive();
+    if(state.events.some((event: RaceEvent)=>event.id===route.eventId)){
+      const event=state.events.find(item=>item.id===route.eventId)!;
       // Vision pilote: a race of another of his communities is opened on its own address.
       if(foreignSite(event)){location.replace(siteEventHref(event,activeGame,{departureId:route.departureId,crewId:route.crewId,registrationId:route.registrationId,view:route.view}));return;}
-      const departure=(event.departures||[]).find(d=>route.crewId&&(d.crews||[]).some(c=>c.id===route.crewId))||(event.departures||[]).find(d=>d.id===route.departureId);
-      state.currentEventId=route.eventId;state.selectedDepartureId=departure?.id||null;state.eventSection='race';state.planningDay=null;state.planningWindow=null;
+      const departure=(event.departures||[]).find((d: Row)=>route.crewId&&(d.crews||[]).some((c: Row)=>c.id===route.crewId))||(event.departures||[]).find((d: Row)=>d.id===route.departureId);
+      state.currentEventId=event.id;state.selectedDepartureId=departure?.id||null;state.eventSection='race';state.planningDay=null;state.planningWindow=null;
       state.eventLinkFocus={departureId:departure?.id,crewId:route.crewId,registrationId:route.registrationId,view:route.view};
        state.reviewFocusRequested=route.view==='reviews';
-      if(departure&&route.crewId&&(departure.crews||[]).some(crew=>crew.id===route.crewId)){state.crewManuallyClosed?.delete(route.crewId);state.crewManagementOpen.add(route.crewId);}
+      if(departure&&route.crewId&&(departure.crews||[]).some((crew: Crew)=>crew.id===route.crewId)){state.crewManuallyClosed?.delete(route.crewId);state.crewManagementOpen.add(route.crewId);}
       if(departure&&can('crews'))state.categoryEntryPeek=event.id;
       state.drafts={};state.pendingCrewJoin=null;state.registrationOpen.clear();
       views.renderEvent(message);
@@ -112,16 +115,16 @@ export async function applyRoute(route,message=''){
   views.renderHome(message);
 }
 
-export function installRouter(renderers){
+export function installRouter(renderers: Views){
   views=renderers;
   let currentPage=state.page;
   document.addEventListener('click',saveHomeHistory,true);
   addEventListener('pagehide',saveHomeHistory);
   document.addEventListener('endurance:render',event=>{
     const detail=event.detail||{};
-    if(['home','week'].includes(currentPage)&&!['home','week'].includes(detail.page))homeScroll=scrollY;
+    if(['home','week'].includes(currentPage)&&!['home','week'].includes(detail.page!))homeScroll=scrollY;
     const changedPage=detail.page!==currentPage;
-    currentPage=detail.page;
+    currentPage=detail.page!;
     const wanted=addressFor(detail);
     if(wanted===null)return;
     if(location.pathname+location.search+location.hash!==wanted)history.pushState(null,'',wanted);

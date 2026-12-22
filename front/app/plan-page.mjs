@@ -3,10 +3,10 @@
 // until the planning is published, at once or at a chosen time. Everyone who creates the races sees the same planning:
 // each card says where it stands and, with several streamers, whose it is.
 import {monthWeeks,parisDay} from '../week-days.ts';
-import {app,state,button,contextHelpMarker as helpContext,esc,foreignSite,loadArchive,notifyRender,otherGameEndurances} from './core.mjs';
+import {app,state,button,contextHelpMarker as helpContext,esc,foreignSite,loadArchive,notifyRender,otherGameEndurances} from './core.ts';
 import {commitStaticHtml} from './static-render.ts';
 import {block,fitCalendarCards,otherEndurances,weekStarts} from './week-view.mjs';
-import {drafts,loadPlanning} from './plan-data.mjs';
+import {drafts,loadPlanning} from './plan-data.ts';
 import {timeAt} from '../dates.ts';
 import {calendarEventsWithStreams} from '../calendar-streams.ts';
 import {parisMonth} from '../../shared/season.ts';

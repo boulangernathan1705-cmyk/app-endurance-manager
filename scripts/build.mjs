@@ -109,7 +109,7 @@ function injectI18n(source) {
 }
 
 // Each deployment gets its own id: an open page compares it with /front/version.json and reloads itself once
-// a newer version is online (front/app/auto-refresh.mjs).
+// a newer version is online (front/app/auto-refresh.ts).
 const BUILD_ID = (process.env.WORKERS_CI_COMMIT_SHA || '').slice(0, 12) || Date.now().toString(36);
 function productionHtml(source, stylesheets = ['/app.css']) {
   let firstStylesheet = true;

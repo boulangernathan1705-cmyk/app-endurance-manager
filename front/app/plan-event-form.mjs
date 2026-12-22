@@ -1,18 +1,18 @@
 // An event of the community on one page (Nathan 2026-12-21): its real card on top, the simulator, circuit and categories
 // to choose; the rest is filled like the last event of the same type and folded. Published, it changes on the same page.
-import {formSheet} from './event-form-shell.mjs';
-import {departureFields} from './event-departure-fields.mjs';
-import {state,esc,notifyRender} from './core.mjs';
-import {accessType,formData,roundField,simChoice,syncEventForm,trainingEnd} from './solo-form.mjs';
-import {fold,setClock,streamChoice,timeInput,typeField} from './solo-form-fields.mjs';
-import {streamerFields} from './grindfest.mjs';
+import {formSheet} from './event-form-shell.ts';
+import {departureFields} from './event-departure-fields.ts';
+import {state,esc,notifyRender} from './core.ts';
+import {accessType,formData,roundField,simChoice,syncEventForm,trainingEnd} from './solo-form.ts';
+import {fold,setClock,streamChoice,timeInput,typeField} from './solo-form-fields.ts';
+import {streamerFields} from './grindfest.ts';
 import {renderRallyEventForm} from './rally-form.mjs';
 import {previewBox,showPreview} from './plan-preview.mjs';
-import {lastLike,saveEvent} from './plan-data.mjs';
+import {lastLike,saveEvent} from './plan-data.ts';
 import {longDay} from './plan-page.mjs';
 import {planActions,planError} from './plan-sheets.mjs';
 import {myChannel,ownChannel,streamerField,streamerIn} from './plan-streamer.mjs';
-import {roundExtras} from './solo.mjs';
+import {roundExtras} from './solo.ts';
 import {timeLabel} from '../dates.ts';
 import {EVENT_SIMS,SIMS,isTrainingType,simForEvent} from '../../shared/catalog.ts';
 import {durationLabel} from '../../shared/duration.ts';

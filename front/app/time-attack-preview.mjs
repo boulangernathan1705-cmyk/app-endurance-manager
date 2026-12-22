@@ -1,7 +1,7 @@
 import {timeAttackTopic} from '../../shared/feedback-topics.ts';
 import {topicReviewMarkup,mountTopicReviews} from './event-review.mjs';
 // Monthly TDZ challenge. The old local preview is retained for isolated design fixtures only.
-import {app,state,esc,notifyRender,can,api} from './core.mjs';
+import {app,state,esc,notifyRender,can,api} from './core.ts';
 import {EVENT_SIMS} from '../../shared/catalog.ts';
 import {parisMonth} from '../../shared/season.ts';
 import {parisDay} from '../week-days.ts';

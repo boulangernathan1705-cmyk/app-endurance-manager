@@ -1,12 +1,12 @@
-import {typeField,streamChoice,syncStream,typeOf} from './solo-form-fields.mjs';
+import {typeField,streamChoice,syncStream,typeOf} from './solo-form-fields.ts';
 import {streamSpan} from '../../shared/stream.ts';
-import {app,esc,notifyRender} from './core.mjs';
-import {formSheet} from './event-form-shell.mjs';
-import {departureFields} from './event-departure-fields.mjs';
-import {saveEvent} from './plan-data.mjs';
+import {app,esc,notifyRender} from './core.ts';
+import {formSheet} from './event-form-shell.ts';
+import {departureFields} from './event-departure-fields.ts';
+import {saveEvent} from './plan-data.ts';
 import {removeDraft} from './plan-sheets.mjs';
 import {livePreview,previewBox} from './plan-preview.mjs';
-import {WEATHERS} from './solo.mjs';
+import {WEATHERS} from './solo.ts';
 
 const STEPS=['Rendez-vous','Lobby et voitures','Programme','Récapitulatif'];
 const card=(name,value,title,help,selected)=>`<label class="sim-option rally-choice"><input type="radio" name="${name}" value="${value}" ${selected===value?'checked':''} required><span><strong>${title}</strong><small>${help}</small></span></label>`;
