@@ -9,13 +9,14 @@
 :is(.free-pilot-head, .crew-tile-pilot) > .pilot-absence { flex: none; max-width: 60%; }
 :is(.free-pilot-head, .crew-tile-pilot) .pilot-id-name { white-space: nowrap; }
 
-.pilot-cars { display: flex; align-items: center; gap: var(--em-space-3); min-width: 0; font-size: var(--em-text-sm); }
-.pilot-cars-categories { flex: none; display: flex; align-items: center; gap: var(--em-space-1); }
-.pilot-cars-categories .category-logo { display: block; width: 24px; height: 24px; object-fit: contain; }
-.pilot-cars-list { display: flex; flex-wrap: wrap; gap: var(--em-space-1) var(--em-space-3); min-width: 0; }
+.pilot-cars { display: flex; flex-wrap: wrap; align-items: center; gap: var(--em-space-1) var(--em-space-2); min-width: 0; color: var(--em-muted); font-size: var(--em-text-xs); font-weight: 500; }
+.pilot-cars-category { display: inline-flex; align-items: center; gap: var(--em-space-1); min-width: 0; }
+.pilot-cars-category .category-logo { flex: none; display: block; width: 18px; height: 18px; object-fit: contain; }
+.pilot-cars-list { min-width: 0; }
+/* The recap of an entry. */
 .pilot-cars-item { display: inline-flex; align-items: center; }
 .pilot-any-car { color: var(--em-muted); }
-.pilot-note { margin: 0; color: var(--em-muted); font-size: var(--em-text-xs); overflow-wrap: anywhere; }
+.pilot-note { margin: 0; color: var(--em-muted); font-size: var(--em-text-xs); font-weight: 500; text-align: left; overflow-wrap: anywhere; }
 
 /* On a closed start: the same pilots, one after the other. */
 .planning-pilot-names { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--em-space-1) var(--em-space-3); min-width: 0; }
@@ -23,18 +24,21 @@
 
 /* Pilots without a crew, one card each. */
 html[data-game] #app .ux-course-pilots { display: grid; gap: var(--em-space-3); margin-top: var(--em-space-3); padding-top: var(--em-space-3); border-top: 1px solid var(--em-border); }
-.free-pilots { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: var(--em-space-3); }
+.free-pilots { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: var(--em-space-3); }
 /* Several days side by side: two cards in the width of a day. */
 .departure-planning.is-table .free-pilots { grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
 .free-pilots-filter { display: flex; flex-wrap: wrap; gap: var(--em-space-2); }
-.free-pilot { position: relative; display: grid; align-content: start; gap: var(--em-space-2); min-width: 0; padding: var(--em-space-3); border: 1px solid var(--em-border); border-radius: var(--em-radius-card); background: var(--em-panel); }
+.free-pilot { position: relative; display: grid; align-content: start; gap: 6px; min-width: 0; padding: var(--em-space-3); border: 1px solid var(--em-border); border-radius: var(--em-radius-card); background: var(--em-panel); }
 .free-pilot.is-mine { border-color: var(--em-accent); }
 .free-pilot:has(> .free-pilot-menu) .free-pilot-head { padding-right: 28px; }
 .free-pilot-head { display: flex; align-items: center; gap: var(--em-space-2); min-width: 0; }
+/* His categories start under his name, not under his photo. */
+.free-pilot > :is(.pilot-cars, .pilot-note) { padding-left: calc(22px + var(--em-space-2)); }
+.free-pilot-head > .pilot-absence { margin-left: 0; }
 .free-pilot-you { color: var(--em-accent); font-size: var(--em-text-xs); font-weight: 700; }
 .free-pilot-menu > summary { display: grid; place-items: center; min-width: 36px; min-height: 36px; border-radius: var(--em-radius-sm); color: var(--em-muted); font-weight: 800; list-style: none; cursor: pointer; }
 /* Closed, it takes no line of its own. */
-.free-pilot-menu:not([open]) { margin-top: calc(-1 * var(--em-space-2)); }
+.free-pilot-menu:not([open]) { height: 0; margin-top: -6px; }
 /* On the name's line, its middle on the middle of the photo. */
 .free-pilot-menu > summary { position: absolute; top: calc(var(--em-space-3) + 11px); right: var(--em-space-1); transform: translateY(-50%); }
 .free-pilot-menu > summary::-webkit-details-marker { display: none; }

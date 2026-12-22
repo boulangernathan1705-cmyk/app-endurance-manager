@@ -44,8 +44,11 @@ test('free pilots: one card per pilot with every category, the viewer first, no 
   const html=renderPilots(event,start([reg('1','Kevin','Hypercar','whole',{carAny:false,cars:['Ferrari 499P']}),reg('2','Kevin','GT3','whole',{carAny:false,cars:['Ferrari 296 LMGT3']}),reg('3','Kevin','LMP2 ELMS'),reg('4','Zoé','GT3','h1,h2',{mine:true,canEdit:true})]));
   assert.equal(html.match(/<article class="free-pilot/g)!.length,2);
   assert.ok(html.indexOf('Zoé')<html.indexOf('Kevin'));
-  assert.equal(html.match(/<div class="pilot-cars">/g)!.length,4);
-  assert.match(html,/>499P</);assert.match(html,/>296</);assert.doesNotMatch(html,/crews-bar|free-pilots-filter/);
+  // The cars are a detail: one small line under the name, no brand logo, nothing when any car suits him.
+  assert.equal(html.match(/<div class="pilot-cars">/g)!.length,2);assert.equal(html.match(/class="pilot-cars-category"/g)!.length,4);
+  assert.match(html,/title="Hypercar · Ferrari 499P">.*?<span class="pilot-cars-list">499P<\/span>/);assert.match(html,/>296</);
+  assert.equal(html.match(/pilot-cars-list/g)!.length,2);assert.doesNotMatch(html,/car-brand|Peu importe/);
+  assert.match(html,/Cherchent un équipage <strong>2</);assert.doesNotMatch(html,/crews-bar|free-pilots-filter/);
   assert.equal(html.match(/free-pilot-menu"/g)!.length,1,'no menu on the entries the viewer cannot change');
 });
 
