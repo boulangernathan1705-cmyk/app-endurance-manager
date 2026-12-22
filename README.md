@@ -42,7 +42,7 @@ npm test
 npm run check
 ```
 
-`npm run check` exécute les tests, le build Workers et l’audit strict du dépôt.
+`npm run check` exécute la vérification TypeScript, les tests, le build Workers et l’audit strict du dépôt.
 
 Le code CSS reste modulaire dans le dépôt, mais `npm run build:workers` rassemble les feuilles dans `public/app.css`, partagé par toutes les pages, plus un petit `public/page-<nom>.css` pour les pages dont les styles ne servent nulle part ailleurs (fiches combo, mur des stands, aide, charte, diagnostics) : `PAGE_ONLY` dans `scripts/build.mjs`. Une feuille n’y entre que si les styles calculés des autres pages ne changent pas. Les fonctions non essentielles au premier écran, comme l’aide, sont chargées à la demande.
 
