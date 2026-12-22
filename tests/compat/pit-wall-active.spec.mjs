@@ -83,3 +83,35 @@ test('live updates refresh data without replacing the focused tab', async ({page
   expect(await original.evaluate(node => node.isConnected)).toBe(true);
   await expect(tab).toBeFocused();
 });
+
+test('quick messages move the speed and the curves without redrawing the tab', async ({page}) => {
+  await page.route('**/api/**', route => route.fulfill({json:{}}));
+  let socket;
+  await page.routeWebSocket('**/api/combos/live', route => { socket = route; });
+  await page.goto('/mur.html#car');
+  await expect.poll(() => Boolean(socket)).toBe(true);
+  const now = await page.evaluate(() => Date.now());
+  const feed = snapshot(now);
+  // One frame of our car: distance, speed, throttle, brake, wheel, gear.
+  const full = speed => socket.send(JSON.stringify({type:'feed', now, feed, tm:[[1000, speed, 80, 0, -10, 5]]}));
+  const quick = speed => socket.send(JSON.stringify({type:'fast', key:feed.key, et:1000.1, tm:[[1010, speed, 40, 25, 12, 4]]}));
+
+  full(201);
+  await expect(page.locator('.pw-speed')).toHaveText('201');
+  const tyres = await page.locator('.pw-wheels').elementHandle();
+  quick(187);
+  await expect(page.locator('.pw-speed')).toHaveText('187');
+  await expect(page.locator('.pw-gear')).toHaveText('4');
+  expect(await tyres.evaluate(node => node.isConnected)).toBe(true);
+  // The next complete message has the last word, even when it says the same as the one before the quick message.
+  full(201);
+  await expect(page.locator('.pw-speed')).toHaveText('201');
+
+  await page.locator('button[data-tab="tele"]').click();
+  const curve = await page.locator('canvas[data-curve="v"]').elementHandle();
+  quick(163);
+  await expect(page.locator('[data-now="v"]')).toContainText('163 km/h');
+  await expect(page.locator('.pw-pedal.brake b')).toHaveText('25%');
+  await expect(page.locator('.pw-tele-live .pw-speed')).toHaveText('163');
+  expect(await curve.evaluate(node => node.isConnected)).toBe(true);
+});
