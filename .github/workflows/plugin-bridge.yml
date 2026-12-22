@@ -1,0 +1,48 @@
+name: Plugin SimHub
+
+# Le mur des stands passe par shared/live : le plugin le rejoue avec ses séances de test, du jeu jusqu'au mur
+# (dépôt endurance-manager-plugin, tests/Replay). Ici avec le site de la PR, avant la fusion.
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [dev, main]
+    paths:
+      - 'shared/**'
+      - 'server/live.ts'
+      - 'relay/**'
+      - '.github/workflows/plugin-bridge.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: plugin-bridge-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  plugin:
+    name: plugin SimHub
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: site
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: boulangernathan1705-cmyk/endurance-manager-plugin
+          ref: main
+          path: plugin
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: site/.node-version
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Rejouer les séances du plugin avec ce site
+        working-directory: plugin
+        env:
+          EM_SITE: ${{ github.workspace }}/site
+        run: dotnet run --project tests/Replay -c Release

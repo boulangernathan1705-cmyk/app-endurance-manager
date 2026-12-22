@@ -1,7 +1,7 @@
 # Plugin SimHub : ce qui reste ici
 
 Le code du plugin vit dans son propre dépôt :
-[endurance-manager-plugin](https://github.com/boulangernathan1705-cmyk/endurance-manager-plugin) (privé). Il ne revient
+[endurance-manager-plugin](https://github.com/boulangernathan1705-cmyk/endurance-manager-plugin). Il ne revient
 jamais ici, et aucune copie du PC de Nathan ne sert de source.
 
 Ici, seulement ce que le site sert aux plugins installés, dans `v0/` :
@@ -26,3 +26,6 @@ Le build refuse un `plugin.json` qui ne correspond pas à la DLL (taille ou empr
 Automatique : chaque Release du plugin ouvre une PR vers `dev` qui remplace `v0/` (branche `plugin-x.y.z`, voir
 `docs/publier.md` du plugin). La fusionner dans `dev` (vert) ; elle part en production avec la prochaine release du
 site, après le « go prod » de Nathan.
+
+Le site reste lisible par les plugins installés : `tests/plugin-messages.test.ts` relit de vrais messages des 0.4.7 et 0.4.15,
+et `.github/workflows/plugin-bridge.yml` rejoue le plugin entier quand une PR touche `shared/`, `server/live.ts` ou `relay/`.
