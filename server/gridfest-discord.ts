@@ -1,6 +1,7 @@
+import type {Community, Env, Row} from './types.ts';
 import {assignStreamerWaitlist, streamersOf, eventDetails, gridfestPasswordValid} from '../shared/grindfest.ts';
 import {HttpError, fail, hash, id, now} from './core.ts';
-import {discordFetch, pause} from './discord-api.ts';
+import {discordFetch, pause, type DiscordAnswer} from './discord-api.ts';
 import {eventById} from './api-shared.ts';
 import {communityById} from './community.ts';
 
@@ -9,10 +10,11 @@ const LEASE_SECONDS = 120;
 const RETRY_MS = 2000;
 const RETRY_AFTER = 240, RETRY_MAX = 3, RETRY_WINDOW = 6 * 3600; // seconds: again after 4 min, 3 times, for 6 h
 // Refusals that pass: Discord down for a moment, or « you are opening direct messages too fast » (40003).
-const passing = answer => answer.status >= 500 || answer.code === 40003;
+const passing = (answer: Answer) => answer.status >= 500 || answer.code === 40003;
 
-async function discord(env, method, path, data) {
-  let answer;
+type Answer = Pick<DiscordAnswer, 'ok' | 'status' | 'code'> & {data?: any};
+async function discord(env: Env, method: string, path: string, data: object | null = null) {
+  let answer: Answer = {ok:false, status:0, code:0};
   for (let attempt = 0; attempt < 2; attempt++) {
     try { answer = await discordFetch(env, method, path, data); }
     catch { answer = {ok:false, status:0, code:0}; }
@@ -21,7 +23,7 @@ async function discord(env, method, path, data) {
   }
   if (!answer.ok) {
     // A refusal that may pass later is marked: the bot sends that MP again by itself (retryGridfestPasswords).
-    const later = message => Object.assign(Error(message), {retry:true});
+    const later = (message: string) => Object.assign(Error(message), {retry:true});
     if (!answer.status) throw later('Discord ne répond pas. Nouvel essai automatique.');
     if (answer.status === 429) throw Object.assign(new HttpError(429, 'Discord limite les envois. Nouvel essai automatique.'), {retry:true});
     if (answer.code === 50007) throw Error('MP bloqués : le pilote doit autoriser les messages privés du serveur.');
@@ -34,7 +36,7 @@ async function discord(env, method, path, data) {
   return answer.data;
 }
 
-async function entries(env, community, event) {
+async function entries(env: Env, community: Community, event: Row) {
   const rows = (await env.DB.prepare(`SELECT r.id,r.departure_id,r.streamer_id,r.status,r.game_name,
     p.user_id,p.name FROM registrations r JOIN participants p ON p.id=r.participant_id
     WHERE r.event_id=? AND r.community_id=? AND p.community_id=?
@@ -49,7 +51,7 @@ async function entries(env, community, event) {
   return {confirmed, waiting:ranked.filter(row => row.status !== 'unavailable' && row.waitlistPosition).length};
 }
 
-export async function gridfestPasswordStatus(env, community, event) {
+export async function gridfestPasswordStatus(env: Env, community: Community, event: Row) {
   const {confirmed, waiting} = await entries(env, community, event);
   const password = eventDetails(event).password || '';
   const digest = password ? await hash(password) : '';
@@ -68,7 +70,7 @@ export async function gridfestPasswordStatus(env, community, event) {
 
 // Called only by the module's admin route. Never post the secret in a channel, a recap or a notification.
 // Batches can resume after a browser/network interruption; successful deliveries of this password are skipped.
-export async function sendGridfestPasswords(env, community, event, cursor = '', {only = null, limit = BATCH_SIZE} = {}) {
+export async function sendGridfestPasswords(env: Env, community: Community, event: Row, cursor = '', {only = null, limit = BATCH_SIZE}: {only?: Set<string> | null; limit?: number} = {}) {
   if (typeof cursor !== 'string' || (cursor && !/^\d{15,22}$/.test(cursor))) fail(400, 'Reprise d’envoi invalide.');
   const password = eventDetails(event).password || '';
   if (!gridfestPasswordValid(password)) fail(400, 'Enregistre un mot de passe Gridfest dans « Modifier l’événement ».');
@@ -122,7 +124,7 @@ export async function sendGridfestPasswords(env, community, event, cursor = '', 
 
 // Every few minutes (scheduled crews job): the MPs refused for a reason that may pass are sent again, at most
 // RETRY_MAX times, only for the password they were refused with. Only an admin click starts a first send.
-export async function retryGridfestPasswords(env, at = now(), limit = 2) {
+export async function retryGridfestPasswords(env: Env, at = now(), limit = 2) {
   if (!env.DISCORD_BOT_TOKEN) return 0;
   const rows = (await env.DB.prepare(`SELECT d.event_id,d.user_id,d.password_hash,e.community_id FROM gridfest_password_deliveries d
     JOIN events e ON e.id=d.event_id WHERE d.status='failed' AND d.retryable=1 AND d.retries<? AND d.attempted_at<? AND d.attempted_at>?

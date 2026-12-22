@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync, readdirSync} from 'node:fs';
 import worker from '../server/worker.mjs';
-import {RECAP_BOT_PERMISSIONS} from '../server/recap-discord.mjs';
-import {syncWeeklyDiscord} from '../server/discord-weekly.mjs';
+import {RECAP_BOT_PERMISSIONS} from '../server/recap-discord.ts';
+import {syncWeeklyDiscord} from '../server/discord-weekly.ts';
 import {GUILD, DEV_COMMUNITY, linkTestServer} from './fixtures/discord-server.mjs';
 
 // « Mise en place » of a community by its admins, and new communities by the platform managers.
@@ -181,8 +181,8 @@ test('each community\'s recap only has its own races, and every link goes to its
     VALUES(?,?,4,'spa','["GT3"]',?,?,0,?)`).run(id,name,JSON.stringify([{id:id.replace(/^1/,'2'),startsAt:future}]),OWNER,community);
   race('10000000-0000-4000-8000-00000000000a','Course du site principal',DEV_COMMUNITY);
   race('10000000-0000-4000-8000-00000000000b','Course de la commu Autre','c-autre');
-  const {loadWeeklyDiscordSnapshot,siteOf}=await import('../server/discord-weekly.mjs');
-  const {buildWeeklyDiscordPayload}=await import('../server/discord-weekly-format.mjs');
+  const {loadWeeklyDiscordSnapshot,siteOf}=await import('../server/discord-weekly.ts');
+  const {buildWeeklyDiscordPayload}=await import('../server/discord-weekly-format.ts');
   for(const [id,slug,own,other,site] of [[DEV_COMMUNITY,'commu-dev','Course du site principal','Course de la commu Autre','https://endurance-manager.app/'],['c-autre','autre','Course de la commu Autre','Course du site principal','https://autre.endurance-manager.app/']]){
     const community={id,slug,name:own};
     const snapshot=await loadWeeklyDiscordSnapshot(platform,Date.now(),community,'all');
@@ -194,7 +194,7 @@ test('each community\'s recap only has its own races, and every link goes to its
 
 test('scheduled recaps ignore historical webhook configurations', async t => {
   const posts=fakeDiscord(t);const {DB,env}=setup();
-  const {syncDueRecaps}=await import('../server/discord-weekly.mjs');
+  const {syncDueRecaps}=await import('../server/discord-weekly.ts');
   DB.db.prepare("INSERT INTO community_recaps(community_id,scope,webhook_url,updated_at) VALUES(?,'all',?,0)").run(DEV_COMMUNITY,HOOK_LMU);
   assert.equal(await syncDueRecaps(env,3),0);assert.equal(posts.length,0);
 });

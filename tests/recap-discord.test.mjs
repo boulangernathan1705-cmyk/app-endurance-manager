@@ -5,10 +5,10 @@ import {readFileSync,readdirSync} from 'node:fs';
 import worker from '../server/worker.mjs';
 import {flushDiscord,queueWeeklySync,scheduledJob,discordPassOrder} from '../server/worker-with-migrations.mjs';
 import {withPublicVoiceAccess} from '../server/discord-permissions.ts';
-import {CREW_BOT_PERMISSIONS} from '../server/crew-discord.mjs';
+import {CREW_BOT_PERMISSIONS} from '../server/crew-discord.ts';
 import {linkTestServer,DEV_COMMUNITY,GUILD} from './fixtures/discord-server.mjs';
-import {syncDueRecaps,syncWeeklyDiscord,loadCalendarSnapshot} from '../server/discord-weekly.mjs';
-import {RECAP_BOT_PERMISSIONS,THREADS,addThreadMembers,botRecapSettings,checkBotRights,missingRights,botCategoryEmojis,saveBotRecap,validateDiscordLayout,syncBotRecaps,previewBotRecap,recapDestinations,eventDeletionTime,eventChannelName,settingsRow,recapError,repairBotRecap,racesOpenNow,raceCategoryName,raceThreadName} from '../server/recap-discord.mjs';
+import {syncDueRecaps,syncWeeklyDiscord,loadCalendarSnapshot} from '../server/discord-weekly.ts';
+import {RECAP_BOT_PERMISSIONS,THREADS,addThreadMembers,botRecapSettings,checkBotRights,missingRights,botCategoryEmojis,saveBotRecap,validateDiscordLayout,syncBotRecaps,previewBotRecap,recapDestinations,eventDeletionTime,eventChannelName,settingsRow,recapError,repairBotRecap,racesOpenNow,raceCategoryName,raceThreadName} from '../server/recap-discord.ts';
 
 const OWNER='333333333333333333', BOT='444444444444444444', TEXT='555555555555555555', CATEGORY='666666666666666666';
 const NOW=Date.parse('2026-10-12T08:00:00Z'), DAY=86400000;
@@ -170,7 +170,7 @@ test('cleanup waits for the week to turn after the FINAL departure, then deletes
   const {DB,env,calls}=setup(t);const start=NOW+DAY,last=NOW+3*DAY;race(DB,'a','Spa','spa',[{id:'a1',startsAt:start},{id:'a2',startsAt:last}]);
   await saveBotRecap(env,COMMUNITY,SETTINGS);await syncBotRecaps(env,NOW,COMMUNITY);calls.length=0;
   // The thread goes with its week: the Monday 7h30 (Paris) after the last start, or the race's end when later.
-  const {weekTurnAfter}=await import('../server/discord-weekly-format.mjs'),end=Math.max(weekTurnAfter(last),last+(6*60+30)*60000)-DAY;
+  const {weekTurnAfter}=await import('../server/discord-weekly-format.ts'),end=Math.max(weekTurnAfter(last),last+(6*60+30)*60000)-DAY;
   await syncBotRecaps(env,end+DAY-1,COMMUNITY);assert.equal(calls.filter(call=>call.method==='DELETE').length,0);
   await syncBotRecaps(env,end+DAY,COMMUNITY);assert.equal(calls.filter(call=>call.method==='DELETE').length,2,'the recap, then its race category');
   assert.ok(!calls.some(call=>call.method==='DELETE'&&call.path===`/channels/${CATEGORY}`));
@@ -258,7 +258,7 @@ test('event channels contain only this community’s crews and absences even on 
 });
 
 test('cleanup respects duration minutes and pending starts; names obey Discord length limits',async()=>{
-  const {weekTurnAfter}=await import('../server/discord-weekly-format.mjs');
+  const {weekTurnAfter}=await import('../server/discord-weekly-format.ts');
   const event={departures:JSON.stringify([{startsAt:NOW},{startsAt:NOW+DAY}]),duration_hours:6,duration_minutes:90};
   assert.equal(eventDeletionTime(event),Math.max(weekTurnAfter(NOW+DAY),NOW+DAY+120*60000));
   // A 24 h still running when the week turns keeps its thread until its end.
@@ -272,7 +272,7 @@ test('cleanup respects duration minutes and pending starts; names obey Discord l
 });
 
 test('quarter-hour cleanup rechecks current event times, works while disabled and leaves unknown schedules alone',async t=>{
-  const {cleanupEventRecaps}=await import('../server/recap-discord.mjs');
+  const {cleanupEventRecaps}=await import('../server/recap-discord.ts');
   const {DB,env,calls}=setup(t);race(DB);await saveBotRecap(env,COMMUNITY,SETTINGS);await syncBotRecaps(env,NOW,COMMUNITY);
   DB.db.prepare('UPDATE community_recap_settings SET enabled=0').run();
   DB.db.prepare('UPDATE events SET departures=?').run(JSON.stringify([{id:'s',startsAt:NOW+10*DAY}]));
@@ -283,7 +283,7 @@ test('quarter-hour cleanup rechecks current event times, works while disabled an
 });
 
 test('a manually deleted event keeps its channel until its week turns',async t=>{
-  const {cleanupEventRecaps}=await import('../server/recap-discord.mjs');
+  const {cleanupEventRecaps}=await import('../server/recap-discord.ts');
   const {DB,env}=setup(t);race(DB);await saveBotRecap(env,COMMUNITY,SETTINGS);await syncBotRecaps(env,NOW,COMMUNITY);
   DB.db.prepare('DELETE FROM events').run();
   assert.equal(await cleanupEventRecaps(env,NOW),0);assert.equal(await cleanupEventRecaps(env,NOW+9*DAY),1);
@@ -313,7 +313,7 @@ test('a recap channel made by the first version moves into its new race category
 });
 
 test('large recaps remain within every Discord embed limit and retain a link to full details',async t=>{
-  const {buildWeeklyDiscordPayload}=await import('../server/discord-weekly-format.mjs');
+  const {buildWeeklyDiscordPayload}=await import('../server/discord-weekly-format.ts');
   const departures=Array.from({length:180},(_,i)=>({eventId:'event-'+Math.floor(i/20),eventName:'Endurance '+('x'.repeat(250)),eventType:'lmu',circuit:'spa',durationMinutes:360,startsAt:NOW+i*3600000,departureId:'start-'+i,
     crews:[{name:'Équipe '+i,category:'GT3',car:'Voiture',locked:false,pilots:Array(12).fill('Un pilote avec un nom très long')}],unassignedPilots:['Libre'],absentPilots:['Absent']}));
   const payload=buildWeeklyDiscordPayload({currentDepartures:[],futureDepartures:departures,periodLabel:'Semaine'}, {url:'https://site.example',name:'Communauté'},NOW,'all');
@@ -342,7 +342,7 @@ test('absence declarations and withdrawals edit only the existing event message'
 });
 
 test('scheduled rotation prioritizes bot timestamps and ignores historical webhooks',async t=>{
-  const {syncDueRecaps}=await import('../server/discord-weekly.mjs');
+  const {syncDueRecaps}=await import('../server/discord-weekly.ts');
   const {DB,env,calls}=setup(t);race(DB);await saveBotRecap(env,COMMUNITY,GENERAL);
   DB.db.prepare('UPDATE community_recap_settings SET checked_at=?').run(NOW-2000);
   DB.db.prepare("INSERT INTO communities(id,slug,name,short_name,created_at) VALUES('legacy','legacy','Legacy','LEG',0)").run();
@@ -413,7 +413,7 @@ test('new race categories preserve destination access rules; failed sends resume
 
 
 test('scheduled bot rotation gives the next community its turn and disabling never falls back to a webhook',async t=>{
-  const {syncDueRecaps}=await import('../server/discord-weekly.mjs');
+  const {syncDueRecaps}=await import('../server/discord-weekly.ts');
   const {DB,env,calls}=setup(t);race(DB);
   DB.db.prepare("INSERT INTO communities(id,slug,name,short_name,discord_guild_id,created_at) VALUES('other','other','Other','OTH',?,0)").run(GUILD);
   await saveBotRecap(env,COMMUNITY,GENERAL);
@@ -761,7 +761,7 @@ test('switching to « récap de la semaine » removes the race categories at onc
   assert.ok(channels.some(item=>item.name==='🏎️ LMU · 6h de Spa'));
 });
 
-// The setting asked question by question (server/discord-layout.mjs).
+// The setting asked question by question (server/discord-layout.ts).
 const ACCUEIL='111111111111111110', VOCAUX='111111111111111112';
 async function layout(env,community,answers){
   const settings=await validateDiscordLayout(env,community,answers);
@@ -1254,7 +1254,7 @@ test('a community showing the official iRacing races on its site: each gets its 
   assert.ok([...messages.values()].some(item=>item.embeds.at(-1).title?.startsWith('🏁 iRacing')&&/<#/.test(item.embeds.at(-1).description||'')));
 });
 test('EVENT TDZ\'s channel is shown as « 🗓️・calendrier », found again by its first name',async()=>{
-  const {layoutPlan}=await import('../server/discord-layout.mjs');
+  const {layoutPlan}=await import('../server/discord-layout.ts');
   const {week}=layoutPlan({mode:'events',sims:'lmu',showEvents:true},{main:'123'},{eventChannel:'event-tdz-de-la-semaine'});
   const calendar=week.find(entry=>entry.kind.startsWith('calendar'));
   assert.equal(calendar.channel,'🗓️・calendrier');
@@ -1345,7 +1345,7 @@ test('pending scheduled passes upgrade an unchanged calendar automatically and r
 });
 
 test('« Semaine du … » in the Discord messages leads to the site’s home (« Accueil »), like the calendar’s title', async () => {
-  const {buildWeekHeadPayload,buildWeeklyDiscordPayload}=await import('../server/discord-weekly-format.mjs');
+  const {buildWeekHeadPayload,buildWeeklyDiscordPayload}=await import('../server/discord-weekly-format.ts');
   const site={url:'https://tdz.example.app',name:'TDZ'};
   for(const scope of ['all','lmu','iracing'])assert.equal(buildWeekHeadPayload('semaine du 2 au 8 novembre',site,scope).embeds[0].url,'https://tdz.example.app/');
   const recap=buildWeeklyDiscordPayload({periodLabel:'semaine du 2 au 8 novembre',currentDepartures:[],futureDepartures:[]},site,Date.now(),'iracing',{},{weekly:true});
@@ -1353,7 +1353,7 @@ test('« Semaine du … » in the Discord messages leads to the site’s home (�
 });
 
 test('a community not looked at since the week turned (Monday 7h30) gets its pass at once: calendar, week and finished threads follow the time',async t=>{
-  const {lastWeekTurn,weekTurnAfter}=await import('../server/discord-weekly-format.mjs');
+  const {lastWeekTurn,weekTurnAfter}=await import('../server/discord-weekly-format.ts');
   const {DB,env}=setup(t);race(DB);
   await saveBotRecap(env,COMMUNITY,SETTINGS);await syncBotRecaps(env,NOW,COMMUNITY);
   DB.db.prepare('UPDATE community_recap_settings SET dirty=0,last_error=NULL').run();
@@ -1395,7 +1395,7 @@ test('the events calendar lists the endurances of the community streamer, with h
   assert.equal(reads.filter(sql=>sql.includes('SELECT c.id AS crew_id,c.name AS crew_name')).length,1);
   assert.equal(reads.filter(sql=>sql.includes('SELECT name FROM crews WHERE id=')).length,0);
   assert.deepEqual(snap.events.map(event=>event.name),['BMC Round 6','6h de Spa','4h de Monza']);
-  const {buildCalendarPayload}=await import('../server/discord-weekly-format.mjs');
+  const {buildCalendarPayload}=await import('../server/discord-weekly-format.ts');
   const text=JSON.stringify(buildCalendarPayload(snap,{url:'https://site.example'},monday));
   assert.match(text,/Équipage A\*\* · La Praline, Pilote 2/);
   assert.match(text,/📺 \*\*Stream 19h45 → 23h00\*\* sur \[Twitch\]\(https:\/\/twitch.tv\/lapraline\)/);
@@ -1421,7 +1421,7 @@ test('the streamer’s stream of his own endurance, and an event for the same ra
   solo(DB,'open','8H Bahrain',Date.parse('2090-11-11T12:00:00Z'));
   const snap=await loadCalendarSnapshot(env,monday,COMMUNITY);
   assert.deepEqual(snap.events.map(event=>event.id),['bahrain']);
-  const {buildCalendarPayload}=await import('../server/discord-weekly-format.mjs');
+  const {buildCalendarPayload}=await import('../server/discord-weekly-format.ts');
   const text=JSON.stringify(buildCalendarPayload(snap,{url:'https://site.example'},monday));
   assert.match(text,/\*\*01\*\* · La Praline/);
   assert.match(text,/📺 \*\*Stream 14h00\*\* sur \[Twitch\]\(https:\/\/twitch.tv\/lapraline\)/);
@@ -1442,7 +1442,7 @@ test('a stream of an event of the calendar (a race) is told once, by the event, 
   DB.db.prepare("UPDATE events SET sim='stream',details=? WHERE id='other'").run(JSON.stringify({streamTime:'20:00',isRace:false,activity:'Discussion'}));
   const snap=await loadCalendarSnapshot(env,monday,COMMUNITY);
   assert.deepEqual(snap.events.map(event=>event.id),['open','other']);
-  const {buildCalendarPayload}=await import('../server/discord-weekly-format.mjs');
+  const {buildCalendarPayload}=await import('../server/discord-weekly-format.ts');
   const box=buildCalendarPayload(snap,{url:'https://site.example'},monday).embeds[0].fields[0];
   assert.match(box.name,/^📺 /);
   assert.match(box.value,/^\*\*\[OPEN AC EVO\][^\n]*\n📺 \*\*Stream 20h45\*\* sur \[Twitch\]\(https:\/\/twitch.tv\/lapraline\)/);
@@ -1452,8 +1452,8 @@ test('a stream of an event of the calendar (a race) is told once, by the event, 
 // Regression: the common waiting entry is not a race start. Its registrations remain intact.
 test('a published schedule expires at the final confirmed departure despite the waiting entry',async t=>{
   const {DB,env}=setup(t);
-  const {weekTurnAfter}=await import('../server/discord-weekly-format.mjs');
-  const {cleanupEventRecaps}=await import('../server/recap-discord.mjs');
+  const {weekTurnAfter}=await import('../server/discord-weekly-format.ts');
+  const {cleanupEventRecaps}=await import('../server/recap-discord.ts');
   const final=NOW+3*DAY;
   const departures=[{id:'waiting',startsAt:NOW+10*DAY,tbd:true},{id:'first',startsAt:NOW+DAY},{id:'last',startsAt:final}];
   race(DB,'race-a','8H BAHRAIN','spa',departures);
@@ -1472,7 +1472,7 @@ test('a published schedule expires at the final confirmed departure despite the 
 
 test('failed thread deletion AND archival keep the publication pending for retry',async t=>{
   const {DB,env,channels,calls,setFailure}=setup(t);
-  const {cleanupEventRecaps}=await import('../server/recap-discord.mjs');
+  const {cleanupEventRecaps}=await import('../server/recap-discord.ts');
   race(DB);
   await saveBotRecap(env,COMMUNITY,SETTINGS);
   const thread='777777777777777778';
@@ -1492,7 +1492,7 @@ test('failed thread deletion AND archival keep the publication pending for retry
 
 test('a thread archived successfully after a refused DELETE can be closed',async t=>{
   const {DB,env,channels,setFailure}=setup(t);
-  const {cleanupEventRecaps}=await import('../server/recap-discord.mjs');
+  const {cleanupEventRecaps}=await import('../server/recap-discord.ts');
   race(DB);
   await saveBotRecap(env,COMMUNITY,SETTINGS);
   const thread='777777777777777779';
@@ -1507,7 +1507,7 @@ test('a thread archived successfully after a refused DELETE can be closed',async
 
 test('a refused expired recap does not starve other expired races',async t=>{
   const {DB,env,channels,setFailure}=setup(t);
-  const {cleanupEventRecaps}=await import('../server/recap-discord.mjs');
+  const {cleanupEventRecaps}=await import('../server/recap-discord.ts');
   race(DB,'race-a','Blocked');
   race(DB,'race-b','Next');
   await saveBotRecap(env,COMMUNITY,SETTINGS);
@@ -1567,7 +1567,7 @@ test('Discord cron reserves priority lanes without taking crew or maintenance mi
 });
 
 test('reserved Monday passes only process due communities and retry stale weekly publications with a cooldown',async t=>{
-  const {lastWeekTurn,weekTurnAfter}=await import('../server/discord-weekly-format.mjs');
+  const {lastWeekTurn,weekTurnAfter}=await import('../server/discord-weekly-format.ts');
   const {DB,env}=setup(t);
   const community={...COMMUNITY,modules:{...COMMUNITY.modules,soloRaces:true}};
   DB.db.prepare('UPDATE communities SET modules=? WHERE id=?').run(JSON.stringify(community.modules),community.id);
@@ -1590,7 +1590,7 @@ test('reserved Monday passes only process due communities and retry stale weekly
 
 
 test('Monday publishes more than two newly eligible races through bounded pending continuations',async t=>{
-  const {weekTurnAfter}=await import('../server/discord-weekly-format.mjs');
+  const {weekTurnAfter}=await import('../server/discord-weekly-format.ts');
   const {DB,env}=setup(t);
   const turn=weekTurnAfter(NOW);
   for(let i=0;i<5;i++) race(DB,'next-'+i,'Next '+i,'spa',[{id:'next-start-'+i,startsAt:turn+DAY+i*3600000}]);

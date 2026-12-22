@@ -144,7 +144,7 @@ Ces six branches ne sont pas parmi les deux branches des PR ouvertes. Refaire la
 
 ## Branches avec changements potentiellement réutilisables : conserver
 
-- `claude/project-thread-at8rnd` : **43 commits propres** relativement à `dev`. Les différences concernent notamment `server/discord-weekly-format.mjs`, `server/recap-discord.mjs`, la documentation et les tests de récap Discord.
+- `claude/project-thread-at8rnd` : **43 commits propres** relativement à `dev`. Les différences concernent notamment `server/discord-weekly-format.ts`, `server/recap-discord.ts`, la documentation et les tests de récap Discord.
 - `overlay-dash` : **5 commits propres** ; concerne le plugin C# SimHub, les dashes et leur livraison. Ne pas éliminer sans rapprochement avec le plugin actuellement distribué.
 - `suite-modules` : PR #431 ouverte, contient notamment des éléments SimHub et de packaging. Conserver.
 - `claude/project-thread-ogkwfr` : PR #569 ouverte, concerne `front/members-page.mjs`. Conserver.

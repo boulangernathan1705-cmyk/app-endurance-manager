@@ -15,7 +15,7 @@ Devise : « La simplicité, c'est la sophistication suprême » : interface la p
 | API, routes `/api/*` | `server/worker.mjs` (session, courses, inscriptions), `server/api-crews.mjs` (équipages, demandes), `server/api-community.mjs` (réglages, Discord), `server/api-platform.ts` ; aides communes `server/api-shared.ts`. Chercher la route avec Grep, lire seulement la section |
 | Entrée Worker, en-têtes, migrations | `server/worker-with-migrations.mjs` |
 | Accès, rôles, communautés | `server/access.ts`, `server/community.ts`, `server/core.ts` |
-| Discord : affiche du jour, calendrier, fils, vocaux | `server/discord-*.mjs`, `server/recap-discord.mjs`, `server/crew-discord.mjs` |
+| Discord : affiche du jour, calendrier, fils, vocaux | `server/discord-*.mjs`, `server/recap-discord.ts`, `server/crew-discord.ts` |
 | Pages endurance/events (front) | `front/app/*.mjs` (point d'entrée `app.js`), vues `*-view.mjs`, formulaires `*-form.mjs` |
 | Page Planning (créer, « Pas publié », publier) | `front/app/plan-page.mjs` (mois), `plan-sheets.mjs` (fenêtres), `plan-event-form.mjs` (event, publié ou non), `plan-solo-form.mjs`, `plan-official.mjs` (programme LMU du jour, changements), `plan-streamer.mjs` (« Ma chaîne »), `plan-entry.mjs` (inscription du streamer, par-dessus le planning), `plan-preview.mjs` (carte en haut des formulaires), `plan-data.mjs` ; `server/planning.mjs`, création commune `server/event-create.ts` |
 | Administration | `front/members-page.mjs` |

@@ -112,3 +112,53 @@ export interface ApiCall {
 
 // Un formulaire reçu : chaque champ est vérifié par le serveur avant d'être utilisé.
 export type Form = Record<string, any>;
+
+// Ce que les modules Discord se passent entre eux.
+// Emojis de l'application, par nom (« em_… » : identifiant Discord). null : pas encore lus.
+export type Emojis = Record<string, string> | null;
+// Demandes à Discord encore permises pendant ce passage.
+export interface Budget {left: number; [key: string]: any}
+// Une demande à Discord, déjà liée au bot.
+export type AskDiscord = (method: string, path: string, body?: object | null) => Promise<any>;
+// Réponses des administrateurs au réglage « Discord » (server/discord-layout.ts explique chaque champ).
+export interface Layout {
+  v: number;
+  mode: 'events' | 'general';
+  sims: 'all' | 'lmu' | 'iracing';
+  split: boolean;
+  voices: boolean;
+  reminders: boolean;
+  showWeek?: boolean;
+  showEvents?: boolean;
+  week?: Record<string, string>;
+  events?: string;
+  pit?: 'bot' | 'existing';
+  pitAt?: string;
+  pitCopy?: boolean;
+  under?: string;
+  copy?: boolean;
+  announce?: string;
+  announceAt?: number;
+  stream?: string;
+  streamName?: string;
+  requests?: string;
+  calendarPing?: {day: number; time: string; from?: number};
+}
+// Un message Discord. Les cartes et boutons gardent la forme demandée par Discord.
+export interface Message {
+  content?: string;
+  embeds?: Row[];
+  components?: Row[];
+  allowed_mentions?: {parse: string[]};
+  [key: string]: any;
+}
+// L'adresse et l'image d'une communauté, telles que les messages les montrent.
+export interface Site {
+  url?: string;
+  name?: string;
+  logoUrl?: string;
+  bannerUrl?: string;
+  streamUrl?: string;
+  streamName?: string;
+  streams?: {item: string; time: string}[];
+}

@@ -70,7 +70,7 @@ Ne pas inventer de comportement à partir de ce résumé : pour les détails d'u
   - Décision : séparation du secret `DEV_TESTER_DISCORD_IDS` de `DEV_ALLOWED_DISCORD_IDS` sur `endurance-manager-dev`. Les testeurs disposent des permissions fonctionnelles sur `dev` et `dev2` sans aucun droit administrateur ni élévation en production.
 
 - **17/12/2026 · Fiabilisation rappels 24 h / vocaux Discord et cliquet anti-régression CSS** — *Statut : En production (`v3.0.11`, PR #1121).*
-  - Modules : `migrations/0121_race_bell_reminder_pilots.sql`, `server/race-bell-reminders.mjs`, `server/crew-discord.mjs`, `tests/design-token-guard.test.mjs`.
+  - Modules : `migrations/0121_race_bell_reminder_pilots.sql`, `server/race-bell-reminders.ts`, `server/crew-discord.ts`, `tests/design-token-guard.test.mjs`.
   - Décision : suivi par pilote et horaire (`race_bell_reminders`), réservation atomique des rappels vocaux avant l’appel Discord, et plafonds anti-régression (`hex`, `rgba/hsla`, `!important`) sur l’ensemble des feuilles de `styles/` avec plafond `0` par défaut pour toute nouvelle feuille.
 
 ## Orientations enregistrées à approfondir (non livrées)

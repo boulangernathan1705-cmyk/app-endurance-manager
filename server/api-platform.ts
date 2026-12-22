@@ -6,14 +6,14 @@ import {allCommunities, communityUrl, communitySlug} from './community.ts';
 import {isDevelopment} from './dev-environment.ts';
 import {discordGuild} from './access.ts';
 import {resetShowcase, makeOfficial} from './demo.mjs';
-import {setupOfficialServer} from './official-discord.mjs';
+import {setupOfficialServer} from './official-discord.ts';
 import {botInvite} from './api-community.mjs';
 import {syncIracingEvents} from './iracing-import.mjs';
 import {iracingSupervision, resolveIracingConflict} from './iracing-supervision.mjs';
 import {lmuSupervision, saveLmuConfig, syncLmuEvents, importPastedLmu, resolveLmuConflict} from './lmu-sync.mjs';
-import {checkClosedDiscordThread, discordSupervision} from './discord-supervision.mjs';
-import {discordPreviewAvailable,diagnoseDiscordPreview} from './discord-test-preview.mjs';
-import {realDiscordPreview} from './discord-real-preview.mjs';
+import {checkClosedDiscordThread, discordSupervision} from './discord-supervision.ts';
+import {discordPreviewAvailable,diagnoseDiscordPreview} from './discord-test-preview.ts';
+import {realDiscordPreview} from './discord-real-preview.ts';
 // Answers the request when it is one of the platform's actions, else null.
 export async function platformApi({path, method, request, env, actor, community, mainAddress, openSite}: ApiCall): Promise<Response | null> {
   if (path === '/api/platform/iracing' && ['GET','POST','PATCH'].includes(method)) {

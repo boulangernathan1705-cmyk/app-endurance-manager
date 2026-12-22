@@ -1,5 +1,5 @@
 import {CAR_BRAND_LOGOS} from '../shared/car-brands.ts';
-import {CATEGORY_EMOJI_NAMES} from '../server/discord-weekly-format.mjs';
+import {CATEGORY_EMOJI_NAMES} from '../server/discord-weekly-format.ts';
 import {MEMO_CAR_IMAGE_IDS} from '../shared/memo-links.ts';
 import {access, readdir, readFile, stat} from 'node:fs/promises';
 import {createHash} from 'node:crypto';

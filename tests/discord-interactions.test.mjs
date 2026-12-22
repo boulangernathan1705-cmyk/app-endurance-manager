@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync,readdirSync} from 'node:fs';
 import worker from '../server/worker.mjs';
-import {discordAbsentButton} from '../server/discord-interactions.mjs';
+import {discordAbsentButton} from '../server/discord-interactions.ts';
 import {linkTestServer,DEV_COMMUNITY,GUILD} from './fixtures/discord-server.mjs';
 
 const PILOT='777777777777777777', EVENT='00000000-0000-4000-8000-0000000000a1', THREAD='888888888888888888';

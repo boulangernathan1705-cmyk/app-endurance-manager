@@ -1,30 +1,31 @@
+import type {Community, Env, Layout, Row} from './types.ts';
 import {iracingSoloSql} from './iracing-visibility.ts';
 import {communityUrl, appearanceOf} from './community.ts';
-import {isInParisWeek, parisWeek, parisDay} from './discord-weekly-format.mjs';
+import {isInParisWeek, parisWeek, parisDay} from './discord-weekly-format.ts';
 import {simForEvent} from '../shared/catalog.ts';
 import {raceFinishAt} from '../shared/duration.ts';
 import {grindfestEnabled} from '../shared/grindfest.ts';
 import {isDevelopment} from './dev-environment.ts';
 import {isStream, joinableStream, streamDetails, streamDuringEndurance, streamIsRace, isEnduranceTwin} from '../shared/stream.ts';
 import {streamCrews} from './stream-crew.mjs';
-import {parseLayout} from './discord-layout.mjs';
+import {parseLayout} from './discord-layout.ts';
 
 // Race and event data for the Discord recaps.
-const CIRCUITS = {all:'', lmu:"AND circuit NOT LIKE 'iracing-%'", iracing:"AND circuit LIKE 'iracing-%'"};
+const CIRCUITS: Record<string, string> = {all:'', lmu:"AND circuit NOT LIKE 'iracing-%'", iracing:"AND circuit LIKE 'iracing-%'"};
 
-function parseJson(value, fallback) {
+function parseJson(value: any, fallback: any) {
   try { return JSON.parse(value); } catch { return fallback; }
 }
 
 // The community in the message: its site (every link goes there), name, Discord icon and banner.
-export function siteOf(env, community) {
+export function siteOf(env: Env, community: Community) {
   let url = '';
   try { url = communityUrl(env, community); } catch { return {name:community.name}; }
   const look = appearanceOf(community);
   return {url, name:community.name, logoUrl:look.logoUrl || undefined, bannerUrl:`${url}${look.bannerUrl || '/images/endurance-manager-banner.webp'}`};
 }
 
-export function flattenDepartures(events) {
+export function flattenDepartures(events: Row[]) {
   const departures = [];
   for (const event of events) {
     const eventDepartures = parseJson(event.departures, []);
@@ -60,24 +61,24 @@ export function flattenDepartures(events) {
   return departures;
 }
 
-function selectPlanningWeek(allDepartures, timestamp) {
+function selectPlanningWeek(allDepartures: Row[], timestamp: number) {
   const currentWeek = parisWeek(timestamp);
   let week = currentWeek;
-  let futureDepartures = allDepartures.filter(item => item.startsAt > timestamp && isInParisWeek(item.startsAt, currentWeek));
+  let futureDepartures = allDepartures.filter((item: Row) => item.startsAt > timestamp && isInParisWeek(item.startsAt, currentWeek));
 
   if (!futureDepartures.length) {
-    const firstFuture = allDepartures.find(item => item.startsAt > timestamp);
+    const firstFuture = allDepartures.find((item: Row) => item.startsAt > timestamp);
     if (firstFuture) {
       week = parisWeek(firstFuture.startsAt);
-      futureDepartures = allDepartures.filter(item => item.startsAt > timestamp && isInParisWeek(item.startsAt, week));
+      futureDepartures = allDepartures.filter((item: Row) => item.startsAt > timestamp && isInParisWeek(item.startsAt, week));
     }
   }
 
   return {week, futureDepartures};
 }
 
-export async function loadWeeklyDiscordSnapshot(env, timestamp, community, scope = 'lmu', eventId = null) {
-  // The community's races, the official LMU races (each has its category on the server, as server/recap-discord.mjs
+export async function loadWeeklyDiscordSnapshot(env: Env, timestamp: number, community: Community, scope = 'lmu', eventId: string | null = null) {
+  // The community's races, the official LMU races (each has its category on the server, as server/recap-discord.ts
   // openRaces), the official iRacing ones (all of them when the community shows them on its site, otherwise those where it
   // has entries or a crew), or the one asked for (its race channel): only its
   // own entries and crews are shown.
@@ -92,7 +93,7 @@ export async function loadWeeklyDiscordSnapshot(env, timestamp, community, scope
   // A race channel is titled with the week of the race's next start, not the current week.
   const raceStart = (allDepartures.find(item => item.startsAt > timestamp) || allDepartures[0])?.startsAt ?? timestamp;
   const planning = eventId ? {week:parisWeek(raceStart), futureDepartures:allDepartures} : selectPlanningWeek(allDepartures, timestamp);
-  const selected = [...currentCandidates, ...planning.futureDepartures];
+  const selected: Row[] = [...currentCandidates, ...planning.futureDepartures];
 
   if (!selected.length) {
     return {
@@ -187,7 +188,7 @@ export async function loadWeeklyDiscordSnapshot(env, timestamp, community, scope
   }
 
   const currentDepartures = currentCandidates
-    .map(item => ({...item, crews:item.crews.filter(crew => crew.pilots.length > 0)}))
+    .map(item => ({...item, crews:item.crews.filter((crew: Row) => crew.pilots.length > 0)}))
     .filter(item => item.crews.length > 0);
 
   return {
@@ -199,12 +200,12 @@ export async function loadWeeklyDiscordSnapshot(env, timestamp, community, scope
 }
 
 const CALENDAR_TURN_MS = 7.5 * 3600000;
-const nameKey = value => String(value || '').trim().toLowerCase();
+const nameKey = (value: unknown) => String(value || '').trim().toLowerCase();
 
 // The endurances of the community's streamer in the calendar (Nathan, 2026-11-03): each start where he is in a crew of
 // this community (his name on the site = « Nom du streamer » of Admin > Discord), or where an admin streams it
 // (« Je streame ce départ »), with that crew and the stream's times and link.
-async function streamerEndurances(env, community, timestamp, layout) {
+async function streamerEndurances(env: Env, community: Community, timestamp: number, layout: Layout) {
   const streamer = nameKey(layout.streamName);
   const regs = (await env.DB.prepare(`SELECT r.event_id,r.departure_id,r.stream_time,r.stream_end,COALESCE(p.name,r.name) AS pilot,cm.crew_id,
       e.name,e.circuit,e.departures,e.schedule_pending,e.duration_minutes
@@ -216,7 +217,7 @@ async function streamerEndurances(env, community, timestamp, layout) {
     ORDER BY r.created_at,r.id`).bind(community.id, streamer, streamer, timestamp - 8 * 86400000).all()).results || [];
   const byStart = new Map();
   for (const reg of regs) {
-    const start = parseJson(reg.departures, []).find(item => item?.id === reg.departure_id);
+    const start = parseJson(reg.departures, []).find((item: Row) => item?.id === reg.departure_id);
     if (!Number.isFinite(Number(start?.startsAt))) continue;
     const key = `${reg.event_id}:${reg.departure_id}`;
     const item = byStart.get(key) || {row:{id:reg.event_id, name:reg.name, circuit:reg.circuit || '', schedule_pending:reg.schedule_pending}, start, startsAt:Number(start.startsAt),
@@ -252,21 +253,21 @@ async function streamerEndurances(env, community, timestamp, layout) {
 
 // The calendar's events (EVENT SOLO / EVENT TDZ) of the week, with their places taken by this community's pilots.
 // sim: 'iracing' for the iRacing events only, 'lmu' for all the others (null: all).
-export async function loadCalendarSnapshot(env, timestamp, community, sim = null) {
+export async function loadCalendarSnapshot(env: Env, timestamp: number, community: Community, sim: string | null = null) {
   const rows = (await env.DB.prepare(`SELECT id,name,sim,circuit,rounds,capacity,access,departures,schedule_pending,details,created_by FROM events
     WHERE (community_id=? OR community_id='official') AND format='solo' AND ${iracingSoloSql(env,community)}
     ${grindfestEnabled(community, isDevelopment(env)) ? '' : "AND COALESCE(json_extract(details,'$.type'),'') NOT IN ('Gridfest','Grindfest')"}
     ORDER BY created_at,id`).bind(community.id).all()).results || [];
   // A stream goes with the sim of its race.
-  const simOf = row => isStream(row) ? streamDetails({details:parseJson(row.details, {})}).raceSim || 'stream' : simForEvent(row);
-  const starts = rows.filter(row => !sim || (simOf(row) === 'iracing') === (sim === 'iracing')).flatMap(row => parseJson(row.departures, []).filter(start => Number.isFinite(Number(start?.startsAt)))
-    .map(start => ({row, start, startsAt:Number(start.startsAt)})));
+  const simOf = (row: Row) => isStream(row) ? streamDetails({details:parseJson(row.details, {})}).raceSim || 'stream' : simForEvent(row);
+  const starts = rows.filter(row => !sim || (simOf(row) === 'iracing') === (sim === 'iracing')).flatMap(row => parseJson(row.departures, []).filter((start: Row) => Number.isFinite(Number(start?.startsAt)))
+    .map((start: Row) => ({row, start, startsAt:Number(start.startsAt)})));
   const layout = parseLayout((await env.DB.prepare('SELECT layout FROM community_recap_settings WHERE community_id=?').bind(community.id).first())?.layout) || {};
   const endurances = await streamerEndurances(env, community, timestamp, layout);
   // A stream announced during a streamed endurance start is that endurance's stream: shown once (Nathan, 2026-11-08).
   const streamed = endurances.filter(item => item.endurance.info.streamTime);
   // An event of the calendar for the same race as one of these endurances (same name, same start): told once, by the endurance.
-  const sameRace = item => !isStream(item.row) && endurances.some(endu => isEnduranceTwin({name:item.row.name, startsAt:item.startsAt}, {name:endu.row.name, startsAt:endu.startsAt}));
+  const sameRace = (item: Row) => !isStream(item.row) && endurances.some(endu => isEnduranceTwin({name:item.row.name, startsAt:item.startsAt}, {name:endu.row.name, startsAt:endu.startsAt}));
   for (let index = starts.length - 1; index >= 0; index--) if (sameRace(starts[index])) starts.splice(index, 1);
   const link = layout.stream || '';
   const matchingStreams=[...new Map(starts.filter(item=>isStream(item.row)&&!streamDuringEndurance(item.startsAt,streamed)).map(item=>[item.row.id,item.row])).values()];
@@ -318,7 +319,7 @@ export async function loadCalendarSnapshot(env, timestamp, community, sim = null
   return {periodKey:week.key, periodLabel:week.label, events:selected.map(({row, start, startsAt, endurance, streamed}) => {
     if (endurance) return {id:row.id, name:row.name, sim:endurance.sim, circuits:[row.circuit], startsAt, timePending:Boolean(row.schedule_pending) || start.tbd === true, endurance:endurance.info};
     const rounds = parseJson(row.rounds, []);
-    return {id:row.id, name:row.name, sim:simForEvent(row), circuits:rounds.length ? rounds.map(round => round?.circuit) : [row.circuit],
+    return {id:row.id, name:row.name, sim:simForEvent(row), circuits:rounds.length ? rounds.map((round: Row) => round?.circuit) : [row.circuit],
       startsAt, timePending:Boolean(row.schedule_pending) || start.tbd === true, capacity:row.capacity == null ? null : Number(row.capacity),
       entered:counts.get(`${row.id}:${start.id}`) || 0, access:row.access || '',
       // A streamed event: the stream it was announced with, or the stream time given on the event.

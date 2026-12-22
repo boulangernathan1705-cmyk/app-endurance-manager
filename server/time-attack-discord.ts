@@ -1,25 +1,27 @@
-import {discordRequest} from './recap-discord.mjs';
+import type {Env, Row} from './types.ts';
+import {discordRequest} from './recap-discord.ts';
 import {communityById} from './community.ts';
-import {siteOf} from './discord-weekly-snapshot.mjs';
+import {siteOf} from './discord-weekly-snapshot.ts';
 import {isDevelopment} from './dev-environment.ts';
 import {timeAttackAvailable} from './time-attack.mjs';
 import {EVENT_SIMS} from '../shared/catalog.ts';
 import {parisMonth} from '../shared/season.ts';
 
 const clock=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Paris',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
-export function timeAttackAnnouncementDue(timestamp){
+export function timeAttackAnnouncementDue(timestamp: number){
  const parts=Object.fromEntries(clock.formatToParts(timestamp).map(p=>[p.type,p.value]));
  return parts.day==='01'&&Number(parts.hour)>=8;
 }
-export function timeAttackAnnouncementPayload(row,site){
- const sim=EVENT_SIMS.find(s=>s.id===row.sim)?.name||({ac:'Assetto Corsa',acc:'Assetto Corsa Competizione',other:'Autre simulateur'}[row.sim])||row.sim;
+const OLD_SIMS: Record<string,string>={ac:'Assetto Corsa',acc:'Assetto Corsa Competizione',other:'Autre simulateur'};
+export function timeAttackAnnouncementPayload(row: Row,site?: string){
+ const sim=EVENT_SIMS.find(s=>s.id===row.sim)?.name||OLD_SIMS[row.sim]||row.sim;
  const month=new Intl.DateTimeFormat('fr-FR',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(row.month+'-01T12:00:00Z'));
  const content=['🏁 **Time Attack TDZ — '+month+'**',sim+' · '+row.car+' · '+row.circuit,row.conditions?'Conditions : '+row.conditions:'',row.announcement||row.description||'À vos tondeuses ! Ajoute ton meilleur chrono sur Endurance Manager.',site?site+'/lmu/#time-attack':''].filter(Boolean).join('\n\n');
  return {content:content.slice(0,2000),allowed_mentions:{parse:[]}};
 }
 // Uses an existing Discord scheduler slot, only on the first day of the month.
 // One challenge per pass. A durable claim precedes the send; ambiguous failures never auto-repost.
-export async function syncTimeAttackAnnouncements(env,timestamp=Date.now(),request=discordRequest){
+export async function syncTimeAttackAnnouncements(env: Env,timestamp=Date.now(),request=discordRequest){
  if(!env?.DB||!env.DISCORD_BOT_TOKEN||isDevelopment(env)||!timeAttackAnnouncementDue(timestamp))return false;
  const month=parisMonth(timestamp);
  const rows=(await env.DB.prepare(`SELECT c.community_id,c.month,c.sim,c.car,c.circuit,c.conditions,c.announcement,c.description,s.channel_id

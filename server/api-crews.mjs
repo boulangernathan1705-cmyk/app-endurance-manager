@@ -2,9 +2,9 @@
 import {LEGACY_CAR_ALIASES, fail, now, id, json, personal, registrationSelect, body, text} from './core.ts';
 import {catalogForGame, gameForEvent} from '../shared/catalog.ts';
 import {requirePermission, crewOrganisers} from './access.ts';
-import {postCrewRequestCard, decideCrewRequestCard, deleteCrewRequestCard} from './crew-request-discord.mjs';
+import {postCrewRequestCard, decideCrewRequestCard, deleteCrewRequestCard} from './crew-request-discord.ts';
 import {notify, crewPilots} from './notifications.ts';
-import {closeDeletedCrewDiscord} from './crew-discord.mjs';
+import {closeDeletedCrewDiscord} from './crew-discord.ts';
 import {eventById, actingCommunity, departureById, slotFor, can} from './api-shared.ts';
 // Car of a crew: none, or one of the catalog's cars of its category (older names accepted and renamed).
 function crewCar(input,event) {

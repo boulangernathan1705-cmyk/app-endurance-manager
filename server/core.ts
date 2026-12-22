@@ -392,7 +392,7 @@ function validateSoloRace(input: Form, existing: Row | null): CleanEvent {
   if (raw.password) details.password = text(raw.password, 30, 'Mot de passe');
   if (isGrindfest({details}) && details.password && !gridfestPasswordValid(details.password)) fail(400, 'Mot de passe Gridfest : 30 caractères maximum, sans espace.');
   if (raw.note) details.note = text(raw.note, 120, 'Info');
-  // When the stream starts (it can start before the race): announced in the morning (server/discord-announce.mjs).
+  // When the stream starts (it can start before the race): announced in the morning (server/discord-announce.ts).
   if (raw.streamTime) { if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(raw.streamTime)) fail(400, 'Heure de début du stream invalide.'); details.streamTime = raw.streamTime; }
   if (raw.streamEnd) { if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(raw.streamEnd)) fail(400, 'Heure de fin du stream invalide.'); details.streamEnd = raw.streamEnd; }
   // An end needs a start; an end before the start is the next morning (until 6h), otherwise a mistake.

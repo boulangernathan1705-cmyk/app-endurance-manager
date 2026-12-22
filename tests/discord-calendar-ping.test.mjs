@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync,readdirSync} from 'node:fs';
-import {calendarPingDue,syncCalendarPings} from '../server/discord-calendar-ping.mjs';
-import {layoutInput,calendarPingInput} from '../server/discord-layout.mjs';
+import {calendarPingDue,syncCalendarPings} from '../server/discord-calendar-ping.ts';
+import {layoutInput,calendarPingInput} from '../server/discord-layout.ts';
 import {linkTestServer,setMember,DEV_COMMUNITY,GUILD,ORGA_ROLE} from './fixtures/discord-server.mjs';
 
 const CALENDAR='555555555555555555', BOT='444444444444444444', MINUTE=60000;

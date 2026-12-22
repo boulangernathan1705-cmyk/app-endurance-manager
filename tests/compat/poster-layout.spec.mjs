@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';
 import {readFileSync} from 'node:fs';
-import {posterModel,posterHtml,POSTER_FONTS,fontFaces} from '../../server/discord-poster.mjs';
+import {posterModel,posterHtml,POSTER_FONTS,fontFaces} from '../../server/discord-poster.ts';
 // The morning posters as Cloudflare's browser (Chromium) takes them: a 100 px window and a full-page picture.
 // Every case must be as tall as its content (2026-11-02: a one-race poster came out half empty), stay within its
 // 720 px and never write under a logo.

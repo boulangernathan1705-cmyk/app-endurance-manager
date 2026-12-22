@@ -1,14 +1,15 @@
+import type {Community, Env, Row} from './types.ts';
 import {allCommunities} from './community.ts';
-import {CALENDAR_FORMAT, lastWeekTurn} from './discord-weekly-format.mjs';
-import {syncBotRecaps, botRecapSettings} from './recap-discord.mjs';
+import {CALENDAR_FORMAT, lastWeekTurn} from './discord-weekly-format.ts';
+import {syncBotRecaps, botRecapSettings} from './recap-discord.ts';
 
-export {flattenDepartures, loadCalendarSnapshot, loadWeeklyDiscordSnapshot, siteOf} from './discord-weekly-snapshot.mjs';
+export {flattenDepartures, loadCalendarSnapshot, loadWeeklyDiscordSnapshot, siteOf} from './discord-weekly-snapshot.ts';
 
 // Mutations and scheduled jobs use the same bot publications in both modes.
 // eventId: the race just changed, published first.
-export async function syncWeeklyDiscord(env,timestamp=Date.now(),community=null,eventId=null) {
+export async function syncWeeklyDiscord(env: Env,timestamp=Date.now(),community: Community|null=null,eventId: string|null=null) {
   if (!env?.DB) return {ok:false,skipped:'not-configured'};
-  let result={ok:true};
+  let result: Row|undefined={ok:true};
   for (const target of community ? [community] : await allCommunities(env)) {
     if (!await botRecapSettings(env,target)) continue;
     try { result=await syncBotRecaps(env,timestamp,target,false,eventId); }
@@ -19,7 +20,7 @@ export async function syncWeeklyDiscord(env,timestamp=Date.now(),community=null,
 
 // pending: only a community with work left from its last pass (a new setting takes several), never one in error.
 // then: what follows the pass for that community (its crews' voices).
-export async function syncDueRecaps(env,limit=3,timestamp=Date.now(),{pending=false,then=null,weekTurn=false}={}) {
+export async function syncDueRecaps(env: Env,limit=3,timestamp=Date.now(),{pending=false,then=null,weekTurn=false}: {pending?: boolean;then?: ((community: Community)=>Promise<unknown>)|null;weekTurn?: boolean}={}) {
   if (!env?.DB || limit < 1) return 0;
   // Pending: a change on the site (dirty), an old calendar format, or a community not looked at since the week turned
   // (Monday 7h30, Paris): its calendar, week messages and finished race threads change with the time alone, not with a

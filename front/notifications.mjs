@@ -65,7 +65,7 @@ function ago(seconds) {
   return `il y a ${days} j`;
 }
 
-// The reminder of a crew with its channel on Discord opens the channel (server/crew-discord.mjs).
+// The reminder of a crew with its channel on Discord opens the channel (server/crew-discord.ts).
 const discordChannel = item => item.kind === 'race_reminder' && /^https:\/\/discord\.com\/channels\/\d+\/\d+$/.test(item.channelUrl || '') ? item.channelUrl : '';
 
 function link(item) {

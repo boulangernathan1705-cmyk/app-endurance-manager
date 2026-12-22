@@ -1,3 +1,4 @@
+import type {Community, Env, Row} from './types.ts';
 import {id, now} from './core.ts';
 import {notificationPayload} from './notifications.ts';
 
@@ -9,7 +10,7 @@ const PILOTS_PER_BATCH = 25;
 // The bell, 24 h before a start: every pilot entered there in the community, with their crew and its voice channel.
 // Tracked per pilot and start time in race_bell_reminders so late entries and moved starts are notified,
 // with mark + notification written together in one D1 batch transaction.
-export async function bellReminders(env, timestamp, communities) {
+export async function bellReminders(env: Env, timestamp: number, communities: Community[]) {
   if (!communities.length) return 0;
   let told = 0;
   // The starts of the coming 24 h with at least one eligible pilot not reminded yet for this start time.
@@ -42,7 +43,7 @@ export async function bellReminders(env, timestamp, communities) {
           )
       )
     LIMIT ${MAX_STARTS_PER_RUN}`).bind(
-      JSON.stringify(communities.map(item => item.id)),
+      JSON.stringify(communities.map((item: Row) => item.id)),
       timestamp,
       timestamp,
       timestamp + BELL_REMINDER_WINDOW,

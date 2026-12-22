@@ -45,7 +45,7 @@ test('simulator spaces remember the choice and the logo leads to the chosen simu
   const routes = prod.assets.run_worker_first;
   assert.ok(!routes.includes('/*'), 'unknown addresses must not wake the Worker');
   assert.equal(prod.assets.not_found_handling, '404-page');
-  // /discord/*: the clicks on the « Absent » button of the races' threads (server/discord-interactions.mjs).
+  // /discord/*: the clicks on the « Absent » button of the races' threads (server/discord-interactions.ts).
   for (const route of ['/', '/api/*', '/telemetry/*', '/discord/*', '/manifest.webmanifest', '/app-icon.png', '/lmu*', '/iracing*', '/events*'])
     assert.ok(routes.includes(route), route);
   // Every page of the site (each .html at the root), not only those known today: a new page works on dev (where

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {discordPreviewAvailable,diagnoseDiscordPreview} from '../server/discord-test-preview.mjs';
-import {realPreviewFixture,realPreviewPayloads,realDiscordPreview} from '../server/discord-real-preview.mjs';
+import {discordPreviewAvailable,diagnoseDiscordPreview} from '../server/discord-test-preview.ts';
+import {realPreviewFixture,realPreviewPayloads,realDiscordPreview} from '../server/discord-real-preview.ts';
 import {platformApi} from '../server/api-platform.ts';
 const origin='https://dev.endurance-manager.app';
 const env={SITE_ENV:'development',APP_ORIGIN:origin,DISCORD_CLIENT_ID:'123456789012345678',DISCORD_BOT_TOKEN:'fake',DISCORD_TEST_WEBHOOK:'https://discord.com/api/webhooks/123456789012345678/fake_test_webhook_not_a_secret'};

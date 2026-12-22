@@ -1,9 +1,10 @@
-// The buttons of the races' threads and of the morning announcement on Discord (server/discord-weekly-format.mjs,
-// server/discord-announce.mjs): « ❌ Absent » marks the pilot absent
+// The buttons of the races' threads and of the morning announcement on Discord (server/discord-weekly-format.ts,
+// server/discord-announce.ts): « ❌ Absent » marks the pilot absent
 // on the site, as the site's own « Absent » button (/api/events/:id/absence), « Annuler » takes it back.
 // Discord sends each click here (the « Interactions Endpoint URL » of the application, Developer Portal), signed with
 // the application's key (DISCORD_PUBLIC_KEY): an unsigned or wrongly signed request is refused. Only the one who
 // clicked sees the answer (an ephemeral message). Without DISCORD_PUBLIC_KEY the threads have no « Absent » button.
+import type {Env, Row} from './types.ts';
 import {communityById, communityUrl} from './community.ts';
 import {memberPermissions} from './access.ts';
 import {now} from './core.ts';
@@ -15,8 +16,8 @@ const REPLY = 4, UPDATE = 7, EPHEMERAL = 64;
 const ADMINISTRATOR = 0x8n;
 const SIGNATURE_FOR = 5 * 60; // seconds
 
-const hex = value => new Uint8Array((String(value || '').match(/[0-9a-f]{2}/gi) || []).map(byte => parseInt(byte, 16)));
-async function signed(request, env, body) {
+const hex = (value: unknown) => new Uint8Array((String(value || '').match(/[0-9a-f]{2}/gi) || []).map(byte => parseInt(byte, 16)));
+async function signed(request: Request, env: Env, body: string) {
   const key = String(env.DISCORD_PUBLIC_KEY || '').trim(), signature = request.headers.get('X-Signature-Ed25519') || '';
   const timestamp = request.headers.get('X-Signature-Timestamp') || '';
   if (!/^[0-9a-f]{64}$/i.test(key) || !/^[0-9a-f]{128}$/i.test(signature) || !/^\d{1,12}$/.test(timestamp)) return false;
@@ -28,18 +29,18 @@ async function signed(request, env, body) {
   } catch { return false; }
 }
 
-const answer = data => new Response(JSON.stringify(data), {headers:{'Content-Type':'application/json'}});
-const linkRow = (label, url) => url ? [{type:1, components:[{type:2, style:5, label, url}]}] : [];
-const reply = (content, components = []) => answer({type:REPLY, data:{content, flags:EPHEMERAL, components, allowed_mentions:{parse:[]}}});
-const update = (content, components = []) => answer({type:UPDATE, data:{content, components, allowed_mentions:{parse:[]}}});
+const answer = (data: Row) => new Response(JSON.stringify(data), {headers:{'Content-Type':'application/json'}});
+const linkRow = (label: string, url: string) => url ? [{type:1, components:[{type:2, style:5, label, url}]}] : [];
+const reply = (content: string, components: Row[] = []) => answer({type:REPLY, data:{content, flags:EPHEMERAL, components, allowed_mentions:{parse:[]}}});
+const update = (content: string, components: Row[] = []) => answer({type:UPDATE, data:{content, components, allowed_mentions:{parse:[]}}});
 
 // The custom_id of the buttons: « absent:<event id> » on the race's message, « undo:<event id> » on the answer.
-export const absentButton = eventId => ({type:2, style:4, label:'Absent', emoji:{name:'❌'}, custom_id:`absent:${eventId}`});
+export const absentButton = (eventId: string) => ({type:2, style:4, label:'Absent', emoji:{name:'❌'}, custom_id:`absent:${eventId}`});
 // The races' threads only get « Absent » once Discord sends the clicks here (the key is set).
-export const discordAbsentButton = env => /^[0-9a-f]{64}$/i.test(String(env?.DISCORD_PUBLIC_KEY || '').trim()) ? absentButton : null;
-const undoButton = eventId => ({type:2, style:2, label:'Annuler', custom_id:`undo:${eventId}`});
+export const discordAbsentButton = (env: Env) => /^[0-9a-f]{64}$/i.test(String(env?.DISCORD_PUBLIC_KEY || '').trim()) ? absentButton : null;
+const undoButton = (eventId: string) => ({type:2, style:2, label:'Annuler', custom_id:`undo:${eventId}`});
 
-export async function discordInteraction(request, env) {
+export async function discordInteraction(request: Request, env: Env) {
   if (request.method !== 'POST') return new Response(null, {status:405});
   const body = await request.text();
   if (!await signed(request, env, body)) return new Response('Signature invalide.', {status:401});
@@ -61,7 +62,7 @@ export async function discordInteraction(request, env) {
   try { site = communityUrl(env, community); } catch {}
   const page = site ? `${site}/${String(event.circuit || '').startsWith('iracing-') ? 'iracing' : 'lmu'}/#event=${event.id}` : '';
   const starts = (() => { try { return JSON.parse(event.departures || '[]'); } catch { return []; } })();
-  if (Math.max(0, ...starts.map(start => Number(start?.startsAt) || 0)) <= Date.now()) return reply('Cette course est passée.');
+  if (Math.max(0, ...starts.map((start: Row) => Number(start?.startsAt) || 0)) <= Date.now()) return reply('Cette course est passée.');
 
   if (action === 'undo') {
     await env.DB.prepare('DELETE FROM event_absences WHERE event_id=? AND user_id=? AND community_id=?').bind(event.id, user.id, community.id).run();

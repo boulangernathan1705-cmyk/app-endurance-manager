@@ -1,18 +1,19 @@
 // Platform-wide snapshot: a fixed number of database reads, zero Discord requests, no mutations.
+import type {Env, Row} from './types.ts';
 import {allCommunities} from './community.ts';
-import {eventDeletionTime} from './recap-discord.mjs';
-import {parseLayout} from './discord-layout.mjs';
-import {raceWeekOpen} from './discord-weekly-format.mjs';
+import {eventDeletionTime} from './recap-discord.ts';
+import {parseLayout} from './discord-layout.ts';
+import {raceWeekOpen} from './discord-weekly-format.ts';
 import {raceFinishAt} from '../shared/duration.ts';
 import {isDevelopment} from './dev-environment.ts';
 import {botToken, discordFetch} from './discord-api.ts';
 
-export async function checkClosedDiscordThread(env, slug, eventId) {
+export async function checkClosedDiscordThread(env: Env, slug: string, eventId: string) {
   const row = await env.DB.prepare(`SELECT p.channel_id, p.guild_id FROM discord_recap_publications p
     JOIN communities c ON c.id=p.community_id AND c.discord_guild_id=p.guild_id
     WHERE c.slug=? AND p.event_id=? AND p.closed_at IS NOT NULL AND p.in_thread=1
       AND p.event_id<>'' AND p.event_id NOT LIKE 'week:%'`).bind(slug, eventId).first();
-  if (!/^\d{15,22}$/.test(row?.channel_id || '')) return null;
+  if (!row || !/^\d{15,22}$/.test(row.channel_id || '')) return null;
   if (!botToken(env)) return {state:'unconfigured'};
   let response;
   try {
@@ -31,15 +32,15 @@ export async function checkClosedDiscordThread(env, slug, eventId) {
 }
 
 const HOUR = 3600000, GRACE = 15*60000;
-const parse = value => { try { const list=JSON.parse(value); return Array.isArray(list)?list:[]; } catch { return []; } };
-const startOf = row => {
+const parse = (value: any) => { try { const list=JSON.parse(value); return Array.isArray(list)?list:[]; } catch { return []; } };
+const startOf = (row: Row) => {
   if (row.schedule_pending) return null;
   const start=parse(row.departures).find(item=>item && item.id===row.departure_id && !item.tbd);
   const at=Number(start?.startsAt), minutes=Number(row.duration_minutes)||Number(row.duration_hours)*60;
   return at>0 && Number.isFinite(at) && minutes>0 && Number.isFinite(minutes) ? {at,end:raceFinishAt(at,minutes)} : null;
 };
-export async function discordSupervision(env,timestamp=Date.now()) {
-  const all=async sql=>(await env.DB.prepare(sql).all()).results||[];
+export async function discordSupervision(env: Env,timestamp=Date.now()) {
+  const all=async (sql: string)=>(await env.DB.prepare(sql).all()).results||[];
   const [communities,settings,publications,crews,orphans,closedThreads]=await Promise.all([
     allCommunities(env),
     all(`SELECT c.id AS community_id,s.enabled,s.checked_at AS recap_checked,s.last_error AS recap_error,s.dirty,s.guild_id,s.layout,
@@ -72,8 +73,8 @@ export async function discordSupervision(env,timestamp=Date.now()) {
     const s=byId.get(c.id)||{}, recapOn=s.enabled===1, voicesOn=c.modules?.crewChannels===true && Boolean(s.voice_setting);
     const configured=recapOn||voicesOn;
     const queueAt=Number(s.queued_at)||0, lastRecap=Number(s.recap_checked)||0, lastVoice=Number(s.voice_checked)||0;
-    const issues=[], errors=[s.recap_error,s.voice_error].filter(Boolean);
-    const add=(kind,name,since)=>issues.push({kind,name:String(name||'Sans nom'),since:Number(since)||0});
+    const issues: Row[] = [], errors=[s.recap_error,s.voice_error].filter(Boolean);
+    const add=(kind: string,name: string,since: number)=>issues.push({kind,name:String(name||'Sans nom'),since:Number(since)||0});
     const simFilter=parseLayout(s.layout)?.sims;
     let openThreads=0, openVoices=0, waitingVoices=0, overdueThreads=0, overdueVoices=0, incompleteVoices=0;
     for(const p of publications.filter(p=>p.community_id===c.id)){

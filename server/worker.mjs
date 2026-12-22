@@ -1,9 +1,9 @@
 import {communitySeason} from './season.ts';
 import {grindfestAvailable, grindfestEnabled, isGrindfest} from '../shared/grindfest.ts';
-import {discordInteraction} from './discord-interactions.mjs';
+import {discordInteraction} from './discord-interactions.ts';
 import {oauthCallback, oauthStart} from './discord-oauth.ts';
-import {announceStream} from './discord-announce.mjs';
-import {gridfestPasswordStatus, sendGridfestPasswords} from './gridfest-discord.mjs';
+import {announceStream} from './discord-announce.ts';
+import {gridfestPasswordStatus, sendGridfestPasswords} from './gridfest-discord.ts';
 import {
   HttpError, fail, now, id, token, hash, cookie, setCookie, cookieNames, siteOrigin, communityLabel,
   baseDomain, json, jsonText, origin, administrators, identity, registrationSelect,
@@ -35,8 +35,8 @@ import {combosApi, combosPlugin, combosEnabled} from './combos.mjs';
 import {pitCatalogueDownload} from './pit-catalogue.mjs';
 
 
-import {botRecapSettings} from './recap-discord.mjs';
-import {parseLayout} from './discord-layout.mjs';
+import {botRecapSettings} from './recap-discord.ts';
+import {parseLayout} from './discord-layout.ts';
 import {eventReviewsApi} from './event-reviews.mjs';
 import {unifiedFeedbackApi} from './event-feedback.mjs';
 import {getLmuWeeklySolo} from './lmu-sync.mjs';
@@ -524,7 +524,7 @@ export default {
       try { return await ingestClientError(request,env); }
       catch { return new Response(null,{status:204}); }
     }
-    // The buttons of the races' threads on Discord (server/discord-interactions.mjs).
+    // The buttons of the races' threads on Discord (server/discord-interactions.ts).
     if (pathname === '/discord/interactions') return discordInteraction(request, env);
     if (!pathname.startsWith('/api/')) {
       if (pathname.startsWith('/downloads/simhub/pits/v1/')) {

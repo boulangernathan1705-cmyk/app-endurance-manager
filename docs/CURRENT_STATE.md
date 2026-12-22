@@ -33,4 +33,4 @@ Dernière mise à jour vérifiée : **17 décembre 2026** (à actualiser après 
 
 - **Tests unitaires** : 817 tests verts (`npm test`), 0 asset inutilisé dans `scripts/audit-codebase.mjs`.
 - **Cliquet anti-régression CSS** ([design-token-guard.test.mjs](../tests/design-token-guard.test.mjs), 61 feuilles hors `tokens.css`) : plafonds actuels à **1 375 `!important`**, **1 161 couleurs hex brutes**, **452 `rgba/hsla`**, et 12 sous-feuilles dans `styles/ux-refresh.css` (plafond `0` pour toute nouvelle feuille).
-- **Gros fichiers ≥ 40 Ko** : 33 fichiers repérés par `npm run audit` (notamment `server/recap-discord.mjs`, `front/combos-page.mjs`, `styles/pages/endurance-cards.css`, `styles/ux-departure-planning.css`, `front/members-page.mjs`).
+- **Gros fichiers ≥ 40 Ko** : 33 fichiers repérés par `npm run audit` (notamment `server/recap-discord.ts`, `front/combos-page.mjs`, `styles/pages/endurance-cards.css`, `styles/ux-departure-planning.css`, `front/members-page.mjs`).

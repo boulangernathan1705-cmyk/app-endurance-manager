@@ -1,7 +1,7 @@
 import worker from './worker.mjs';
 import {homeRedirect, homePage} from './home.ts';
-import {isWeeklyDiscordMutation, mutationTarget} from './discord-weekly-format.mjs';
-import {syncWeeklyDiscord, syncDueRecaps} from './discord-weekly.mjs';
+import {isWeeklyDiscordMutation, mutationTarget} from './discord-weekly-format.ts';
+import {syncWeeklyDiscord, syncDueRecaps} from './discord-weekly.ts';
 import {cleanup, communityLabel, origin, privateDevelopment, devAccountAllowed, identity} from './core.ts';
 import {importNextCommunity, syncIracingEvents} from './iracing-import.mjs';
 import {lmuAutoSyncDue, syncLmuEvents} from './lmu-sync.mjs';
@@ -11,16 +11,16 @@ import {solicitEventReviews, purgeEventDiscussions} from './event-reviews.mjs';
 import {purgeStreamReviews} from './stream-reviews.mjs';
 import {purgeUnifiedFeedback} from './event-feedback.mjs';
 import {purgeNotifications} from './notifications.ts';
-import {cleanupEventRecaps,addThreadMembers} from './recap-discord.mjs';
-import {syncCrewDiscord, cleanupOrphanCrewDiscord} from './crew-discord.mjs';
-import {syncAnnouncements} from './discord-announce.mjs';
-import {syncTimeAttackAnnouncements} from './time-attack-discord.mjs';
-import {syncCalendarPings} from './discord-calendar-ping.mjs';
+import {cleanupEventRecaps,addThreadMembers} from './recap-discord.ts';
+import {syncCrewDiscord, cleanupOrphanCrewDiscord} from './crew-discord.ts';
+import {syncAnnouncements} from './discord-announce.ts';
+import {syncTimeAttackAnnouncements} from './time-attack-discord.ts';
+import {syncCalendarPings} from './discord-calendar-ping.ts';
 import {allCommunities, currentCommunity, communityById, communitySlug, appearanceOf} from './community.ts';
 import {isDevelopment,devRobots,markDevelopmentResponse,withoutProductionCookies} from './dev-environment.ts';
 import {isCommunityPage, freshPageRequest, withCommunityLook} from './community-look.ts';
-import {cleanCrewRequestCards} from './crew-request-discord.mjs';
-import {retryGridfestPasswords} from './gridfest-discord.mjs';
+import {cleanCrewRequestCards} from './crew-request-discord.ts';
+import {retryGridfestPasswords} from './gridfest-discord.ts';
 import {publishDue, purgeDrafts, remindUnpublished} from './planning.mjs';
 // The team's live room of the mur des stands (Durable Object, binding LIVE in the wrangler files).
 export {LiveRoom} from './live.ts';
@@ -79,7 +79,7 @@ export function queueWeeklySync(env, ctx, request, eventId = null, communityId =
     await env.DB.batch([
       env.DB.prepare('INSERT INTO discord_pending(community_id,event_id,queued_at) VALUES(?,?,?) ON CONFLICT(community_id) DO UPDATE SET event_id=excluded.event_id')
         .bind(community.id,eventId,at),
-      // Every race changed is remembered, not only the last one (server/recap-discord.mjs, syncLocked).
+      // Every race changed is remembered, not only the last one (server/recap-discord.ts, syncLocked).
       ...(eventId ? [env.DB.prepare('INSERT INTO discord_pending_races(community_id,event_id,queued_at) VALUES(?,?,?) ON CONFLICT(community_id,event_id) DO UPDATE SET queued_at=excluded.queued_at')
         .bind(community.id,eventId,at)] : [])
     ]);

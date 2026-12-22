@@ -12,47 +12,48 @@
 //     and the events go in one of them ('bot-lmu' / 'bot-iracing')
 //   voices, pit ('bot': the bot makes « Pit talk » just below pitAt, 'existing': in the category pitAt), reminders
 //   copy / pitCopy: the bot's categories / « Pit talk » take the rights of the category they sit under (private like it)
-//   announce: the text or announcement channel of the morning announcement (server/discord-announce.mjs), '' for none
+//   announce: the text or announcement channel of the morning announcement (server/discord-announce.ts), '' for none
 //   stream: the community's stream, linked in the intro of the announcement, '' for none
-//   requests: the text channel where the bot posts the pilots' crew requests (server/crew-request-discord.mjs), '' for none
+//   requests: the text channel where the bot posts the pilots' crew requests (server/crew-request-discord.ts), '' for none
 //   calendarPing: {day:1 (Monday) … 7 (Sunday), time:'HH:MM', from}, the weekly @everyone under the calendar
-//     (server/discord-calendar-ping.mjs); absent for none
+//     (server/discord-calendar-ping.ts); absent for none
 // Discord shows every name in the same size: an emoji in front makes the bot's own stand out (custom emojis are not allowed
 // in names).
-export const CATEGORY_NAMES = {main:'🏆 Endurance Manager', lmu:'🔴 LMU', iracing:'🔵 iRacing', pit:'🎙️ Pit talk'};
+import type {Form, Layout} from './types.ts';
+export const CATEGORY_NAMES: Record<string, string> = {main:'🏆 Endurance Manager', lmu:'🔴 LMU', iracing:'🔵 iRacing', pit:'🎙️ Pit talk'};
 export const WEEK_EMOJI = '📅・';
 // The names shown on Discord where they differ from the channel's first name (its topic keeps the first: found again, renamed).
-const SHOWN = {'event-tdz-de-la-semaine':'🗓️・calendrier'};
-const SIMS = {all:['lmu','iracing'], lmu:['lmu'], iracing:['iracing']};
+const SHOWN: Record<string, string> = {'event-tdz-de-la-semaine':'🗓️・calendrier'};
+const SIMS: Record<string, string[]> = {all:['lmu','iracing'], lmu:['lmu'], iracing:['iracing']};
 const ID = /^\d{15,22}$/, INSIDE = /^in:\d{15,22}$/;
-const bad = message => Object.assign(new Error(message), {status:400});
+const bad = (message: string) => Object.assign(new Error(message), {status:400});
 
-export function parseLayout(value) {
+export function parseLayout(value: any) {
   try { const layout = typeof value === 'string' ? (value ? JSON.parse(value) : null) : value; return layout && typeof layout === 'object' ? layout : null; }
   catch { return null; }
 }
-export function parseCategories(value) {
-  try { const cats = JSON.parse(value || '{}'); return cats && typeof cats === 'object' ? cats : {}; } catch { return {}; }
+export function parseCategories(value: any) {
+  try { const cats = JSON.parse((value || '{}') as string); return cats && typeof cats === 'object' ? cats : {}; } catch { return {}; }
 }
 
 // The answers as sent by the page: checked and normalised (an unknown place is refused, not ignored).
-export function layoutInput(input) {
+export function layoutInput(input: Form) {
   const mode = input?.mode;
   if (!['events','general'].includes(mode)) throw bad('Choisis comment ranger les courses.');
   const sims = SIMS[input.sims] ? input.sims : null;
   if (!sims) throw bad('Choisis les simus à afficher.');
-  const category = (value, label) => {
+  const category = (value: unknown, label: string) => {
     if (value === 'top') return 'top';
     if (!ID.test(String(value || ''))) throw bad(`Choisis ${label}.`);
     return String(value);
   };
-  const place = (value, extra = []) => {
+  const place = (value: unknown, extra: string[] = []) => {
     const text = String(value ?? '').trim();
     if (!text || text === 'bot' || extra.includes(text) || ID.test(text) || INSIDE.test(text)) return text;
     throw bad('Choisis un endroit sur le serveur Discord de cette communauté.');
   };
   const split = sims === 'all' && input.split === true;
-  const layout = {v:1, mode, sims, split, voices:input.voices === true, reminders:input.reminders === true};
+  const layout: Layout = {v:1, mode, sims, split, voices:input.voices === true, reminders:input.reminders === true};
   if (mode === 'events') Object.assign(layout, {showWeek:true, showEvents:input.showEvents === true});
   else {
     layout.week = split ? {lmu:place(input.week?.lmu), iracing:place(input.week?.iracing)} : {all:place(input.week?.all)};
@@ -87,7 +88,7 @@ export function layoutInput(input) {
   return layout;
 }
 // « Prévenir @everyone du calendrier ? »: a day (1 Monday … 7 Sunday) and an hour, or null for « Ne pas prévenir ».
-export function calendarPingInput(day, time) {
+export function calendarPingInput(day: string, time: string) {
   const number = Number(day);
   if (!day || !Number.isInteger(number) || number < 1 || number > 7) return null;
   const text = String(time || '').trim();
@@ -95,14 +96,14 @@ export function calendarPingInput(day, time) {
   return {day:number, time:text};
 }
 
-const eventsPlace = layout => layout.split && layout.events === 'bot' ? `bot-${SIMS.all.find(sim => layout.week?.[sim] === 'bot') || 'lmu'}`
+const eventsPlace = (layout: Layout) => layout.split && layout.events === 'bot' ? `bot-${SIMS.all.find(sim => layout.week?.[sim] === 'bot') || 'lmu'}`
   : !layout.split && layout.events?.startsWith('bot-') ? 'bot' : layout.events || '';
 // The bot's categories for the week's channels: « Endurance Manager », or « LMU » and « iRacing » when the sims are apart.
-const weekCategories = layout => layout.split
+const weekCategories = (layout: Layout) => layout.split
   ? SIMS.all.filter(sim => layout.week?.[sim] === 'bot' || eventsPlace(layout) === `bot-${sim}`)
   : [...Object.values(layout.week || {}), eventsPlace(layout)].includes('bot') ? ['main'] : [];
 // The categories the bot makes for these answers.
-export function wantedCategories(layout) {
+export function wantedCategories(layout: Layout | null) {
   if (!layout) return [];
   const keys = layout.mode === 'events' ? (layout.split ? [...SIMS.all] : ['main']) : weekCategories(layout);
   if (layout.mode === 'general' && layout.voices && layout.pit === 'bot') keys.push('pit');
@@ -111,23 +112,25 @@ export function wantedCategories(layout) {
 
 // Apart, each sim's channel is « endurances-de-la-semaine » in its place; both in the same place, « endurances-lmu-de-la-semaine »
 // and « endurances-iracing-de-la-semaine ».
-function weekChannel(layout, sim) {
+function weekChannel(layout: Layout, sim: string) {
   const here = layout.week?.[sim], other = layout.week?.[sim === 'lmu' ? 'iracing' : 'lmu'];
   return here && here !== 'bot' && here === other ? `endurances-${sim}-de-la-semaine` : 'endurances-de-la-semaine';
 }
 // What goes where: the week's messages (kind, the channel's place and name), the category each sim's races go under,
 // and the category of the voices. eventChannel: the name of the events' channel (after the community's module).
-export function layoutPlan(layout, cats, {eventChannel = 'event-solo-de-la-semaine', calendar = true} = {}) {
+// Un message de la semaine et le salon où il va.
+interface WeekPlace {kind: string; destination: string; channel: string; sim: string | null; topic: string; inside?: boolean}
+export function layoutPlan(layout: Layout, cats: Record<string, string>, {eventChannel = 'event-solo-de-la-semaine', calendar = true} = {}) {
   const sims = SIMS[layout.sims] || SIMS.all, filter = layout.sims === 'all' ? null : layout.sims;
-  const week = [], anchors = {lmu:'', iracing:''};
-  const add = (kind, destination, channel, sim = null) => {
+  const week: WeekPlace[] = [], anchors: Record<string, string> = {lmu:'', iracing:''};
+  const add = (kind: string, destination: string, channel: string, sim: string | null = null) => {
     if (!destination || (!calendar && kind.startsWith('calendar'))) return;
     // In a channel of the server: written there, no channel of the bot.
     if (INSIDE.test(destination)) return week.push({kind, destination:destination.slice(3), inside:true, channel:'', sim, topic:''});
     week.push({kind, destination, channel:SHOWN[channel] || (channel.startsWith('endurances') ? WEEK_EMOJI + channel : channel), sim, topic:channel});
   };
   if (layout.mode === 'events') {
-    const groups = layout.split ? sims.map(sim => ({cat:cats[sim], sims:[sim]})) : [{cat:cats.main, sims}];
+    const groups = layout.split ? sims.map((sim: string) => ({cat:cats[sim], sims:[sim]})) : [{cat:cats.main, sims}];
     for (const group of groups) {
       if (!group.cat) continue;
       for (const sim of group.sims) anchors[sim] = group.cat;
@@ -135,8 +138,8 @@ export function layoutPlan(layout, cats, {eventChannel = 'event-solo-de-la-semai
       if (layout.showEvents) layout.split ? add(`calendar:${group.sims[0]}`, group.cat, eventChannel, group.sims[0]) : add('calendar', group.cat, eventChannel, filter);
     }
   } else {
-    const at = (value, sim = null) => value === 'bot' ? (sim ? cats[sim] : cats.main) || '' : value?.startsWith('bot-') ? cats[value.slice(4)] || '' : value || '';
-    const races = layout.split ? sims.map(sim => ({sims:[sim], at:at(layout.week?.[sim], sim), channel:weekChannel(layout, sim)}))
+    const at = (value?: string, sim: string | null = null) => value === 'bot' ? (sim ? cats[sim] : cats.main) || '' : value?.startsWith('bot-') ? cats[value.slice(4)] || '' : value || '';
+    const races = layout.split ? sims.map((sim: string) => ({sims:[sim], at:at(layout.week?.[sim], sim), channel:weekChannel(layout, sim)}))
       : [{sims, at:at(layout.week?.all), channel:'endurances-de-la-semaine'}];
     for (const group of races) for (const sim of group.sims) add(sim, group.at, group.channel);
     if (layout.events === 'same') for (const group of races) layout.split ? add(`calendar:${group.sims[0]}`, group.at, group.channel, group.sims[0]) : add('calendar', group.at, group.channel, filter);
@@ -148,7 +151,7 @@ export function layoutPlan(layout, cats, {eventChannel = 'event-solo-de-la-semai
 }
 
 // The places the admins chose on their server (to check the bot's rights there).
-export function chosenPlaces(layout) {
+export function chosenPlaces(layout: Layout) {
   const ids = [layout.under, layout.pitAt, ...Object.values(layout.week || {}), layout.events].filter(value => ID.test(String(value || '')) || INSIDE.test(String(value || '')));
   return [...new Set(ids)];
 }

@@ -1,24 +1,25 @@
 // « Prévenir @everyone du calendrier ? » (Discord setting, TDZ 2026-11-23): once a week, on the day and at the hour the
 // admins chose (Paris), a short @everyone message under the week's calendar, linking to it. The calendar itself stays
 // silent (edited in place); last week's ping is deleted. layout.calendarPing = {day:1 (Monday) … 7 (Sunday), time:'HH:MM', from}.
-import {discordRequest} from './recap-discord.mjs';
-import {parseLayout} from './discord-layout.mjs';
+import type {Community, Env, Layout, Row} from './types.ts';
+import {discordRequest} from './recap-discord.ts';
+import {parseLayout} from './discord-layout.ts';
 import {effectivePermissions} from './discord-permissions.ts';
 import {communityById} from './community.ts';
 import {communityAdmins} from './access.ts';
 import {notify} from './notifications.ts';
-import {parisDay} from './discord-weekly-format.mjs';
+import {parisDay} from './discord-weekly-format.ts';
 
 const EVERYONE = 131072n, MINUTE = 60000;
 // A pass missed (Discord busy, deploy): still sent within the next two hours, never later.
 const WINDOW = 120;
-const WEEKDAYS = {Mon:1, Tue:2, Wed:3, Thu:4, Fri:5, Sat:6, Sun:7};
+const WEEKDAYS: Record<string, number> = {Mon:1, Tue:2, Wed:3, Thu:4, Fri:5, Sat:6, Sun:7};
 const clock = new Intl.DateTimeFormat('en-GB', {timeZone:'Europe/Paris', weekday:'short', hour:'2-digit', minute:'2-digit', hourCycle:'h23'});
 
-export const calendarPing = settings => settings?.enabled === 0 ? null : parseLayout(settings?.layout)?.calendarPing || null;
+export const calendarPing = (settings: Row) => settings?.enabled === 0 ? null : parseLayout(settings?.layout)?.calendarPing || null;
 
 // The Paris day (YYYY-MM-DD) whose ping is due at `timestamp`, or '' (not the day, not yet, too late, or turned on after).
-export function calendarPingDue(ping, timestamp, done = '') {
+export function calendarPingDue(ping: Layout['calendarPing'] | null, timestamp: number, done = '') {
   if (!ping) return '';
   const parts = Object.fromEntries(clock.formatToParts(timestamp).map(part => [part.type, part.value]));
   const minutes = Number(parts.hour) * 60 + Number(parts.minute), [hour, minute] = ping.time.split(':').map(Number), at = hour * 60 + minute;
@@ -29,7 +30,7 @@ export function calendarPingDue(ping, timestamp, done = '') {
 }
 
 // Every 2 minutes (server/worker-with-migrations.mjs): the first community whose ping is due. true when Discord was asked.
-export async function syncCalendarPings(env, timestamp = Date.now()) {
+export async function syncCalendarPings(env: Env, timestamp = Date.now()) {
   if (!env?.DB || !env.DISCORD_BOT_TOKEN) return false;
   const rows = (await env.DB.prepare(`SELECT * FROM community_recap_settings WHERE enabled=1 AND layout LIKE '%"calendarPing":%'`).all()).results || [];
   for (const settings of rows) {
@@ -48,8 +49,8 @@ export async function syncCalendarPings(env, timestamp = Date.now()) {
   return false;
 }
 
-async function pingCommunity(env, community, settings, calendar, day) {
-  const budget = {left:6}, guild = community.discordGuildId, channel = calendar.channel_id;
+async function pingCommunity(env: Env, community: Community, settings: Row, calendar: Row, day: string) {
+  const budget = {left:6}, guild = String(community.discordGuildId), channel = calendar.channel_id;
   // Marked first: an ambiguous answer from Discord never makes a second @everyone.
   await env.DB.prepare('UPDATE community_recap_settings SET calendar_ping_day=? WHERE community_id=?').bind(day, community.id).run();
   const [place, roles, member] = await Promise.all([

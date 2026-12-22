@@ -1,14 +1,15 @@
 // At 7h30 (Paris), ONE message (Nathan, 2026-11-13: « ça me plaît pas d'avoir 2 annonces »): the stream of the day on
 // top, with the races it streams, then « Aussi aujourd'hui » with the day's other endurances and events. It pings
 // @everyone with a stream, otherwise it is a plain message alert. Older layouts are replaced without a ping.
+import type {Budget, Community, Env, Message, Row, Site} from './types.ts';
 import {communityById} from './community.ts';
 import {iracingSoloSql} from './iracing-visibility.ts';
-import {loadWeeklyDiscordSnapshot, siteOf} from './discord-weekly-snapshot.mjs';
-import {parisDay, raceUrl} from './discord-weekly-format.mjs';
-import {posterModel, posterHtml, posterText, renderPoster} from './discord-poster.mjs';
-import {discordRequest} from './recap-discord.mjs';
-import {discordAbsentButton} from './discord-interactions.mjs';
-import {parseLayout} from './discord-layout.mjs';
+import {loadWeeklyDiscordSnapshot, siteOf} from './discord-weekly-snapshot.ts';
+import {parisDay, raceUrl} from './discord-weekly-format.ts';
+import {posterModel, posterHtml, posterText, renderPoster} from './discord-poster.ts';
+import {discordRequest} from './recap-discord.ts';
+import {discordAbsentButton} from './discord-interactions.ts';
+import {parseLayout} from './discord-layout.ts';
 import {simForEvent, tdzOnly, normalizeTdzEventType, eventLogoName, isTrainingType} from '../shared/catalog.ts';
 import {grindfestEnabled, isGrindfest, streamersOf} from '../shared/grindfest.ts';
 import {isDevelopment} from './dev-environment.ts';
@@ -20,30 +21,30 @@ const MINUTE = 60000;
 const FROM = 7 * 60 + 30, UNTIL = 9 * 60;
 // A small Discord budget also bounds cleanup of legacy separate messages.
 const REQUESTS = 7, REFRESH_EVERY = 10 * MINUTE;
-const parisMinutes = timestamp => {
+const parisMinutes = (timestamp: number) => {
   const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {timeZone:'Europe/Paris', hour:'numeric', minute:'numeric', hourCycle:'h23'}).formatToParts(timestamp).map(part => [part.type, part.value]));
   return Number(parts.hour) * 60 + Number(parts.minute);
 };
-const parse = (value, fallback) => { try { return JSON.parse(value) ?? fallback; } catch { return fallback; } };
-async function digest(value) {
+const parse = (value: any, fallback: any) => { try { return JSON.parse(value) ?? fallback; } catch { return fallback; } };
+async function digest(value: unknown) {
   return [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(value))))].map(byte => byte.toString(16).padStart(2,'0')).join('');
 }
 // The update time in the footer changes on every pass: not part of what is compared.
 // A new prefix leaves a day announced by an older layout as it is until midnight (publishAnnouncement).
 const PREFIX = 'one-v1:';
-const contentHash = async payload => PREFIX + await digest({...payload, embeds:(payload.embeds || []).map(({footer, ...embed}) => embed)});
+const contentHash = async (payload: Row) => PREFIX + await digest({...payload, embeds:(payload.embeds || []).map(({footer, ...embed}: Row) => embed)});
 
 // The channel chosen for the announcement, or '' (layout.announce).
-export const announceChannel = settings => settings?.enabled === 0 ? '' : String(parseLayout(settings?.layout)?.announce || '');
+export const announceChannel = (settings: Row) => settings?.enabled === 0 ? '' : String(parseLayout(settings?.layout)?.announce || '');
 // The community's stream, linked in the intro of the announcement, or '' (layout.stream).
-export const announceStream = settings => String(parseLayout(settings?.layout)?.stream || '');
+export const announceStream = (settings: Row) => String(parseLayout(settings?.layout)?.stream || '');
 
-const SOLO_SQL = (env, community) => `(community_id=? OR community_id='official') AND format='solo' AND ${iracingSoloSql(env, community)}
+const SOLO_SQL = (env: Env, community: Community) => `(community_id=? OR community_id='official') AND format='solo' AND ${iracingSoloSql(env, community)}
   ${grindfestEnabled(community, isDevelopment(env)) ? '' : "AND COALESCE(json_extract(details,'$.type'),'') NOT IN ('Gridfest','Grindfest')"}`;
 // A start of today, started or not: the announcement keeps the whole day (Nathan's rule).
-const today = (start, day) => Number.isFinite(Number(start?.startsAt)) && parisDay(Number(start.startsAt)) === day;
+const today = (start: Row | undefined, day: string) => Number.isFinite(Number(start?.startsAt)) && parisDay(Number(start?.startsAt)) === day;
 // Midnight (Paris) of the day of the timestamp: the week's snapshot read from there still holds the day's started races.
-export function parisDayStart(timestamp) {
+export function parisDayStart(timestamp: number) {
   const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {timeZone:'Europe/Paris', year:'numeric', month:'numeric', day:'numeric', hour:'numeric', minute:'numeric', second:'numeric', hourCycle:'h23'})
     .formatToParts(timestamp).map(part => [part.type, Number(part.value)]));
   const offset = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second) - Math.floor(timestamp / 1000) * 1000;
@@ -56,23 +57,23 @@ export function parisDayStart(timestamp) {
 }
 
 // The day's races of a community, in the order of their first start today: [{item, kind:'event'|'race', startsAt}].
-export async function announceItems(env, community, timestamp) {
+export async function announceItems(env: Env, community: Community, timestamp: number) {
   const day = parisDay(timestamp), items = [];
   const solo = (await env.DB.prepare(`SELECT id,sim,departures,schedule_pending,details FROM events WHERE ${SOLO_SQL(env, community)}`).bind(community.id).all()).results || [];
   const registrations = (await env.DB.prepare(`SELECT event_id,departure_id FROM registrations
     WHERE community_id=? AND COALESCE(status,'')<>'unavailable' GROUP BY event_id,departure_id`).bind(community.id).all()).results || [];
   for (const row of solo) {
-    const starts = parse(row.departures, []).filter(start => today(start, day)
+    const starts = parse(row.departures, []).filter((start: Row) => today(start, day)
       && (isStream(row) || announcedEmpty(row) || registrations.some(entry => entry.event_id === row.id && entry.departure_id === start.id)));
     // A stream (« Annoncer un stream ») has its own card, without « Présent » nor « Absent ».
-    if (starts.length) items.push({item:row.id, kind:isStream(row) ? 'stream' : 'event', startsAt:Math.min(...starts.map(start => Number(start.startsAt)))});
+    if (starts.length) items.push({item:row.id, kind:isStream(row) ? 'stream' : 'event', startsAt:Math.min(...starts.map((start: Row) => Number(start.startsAt)))});
   }
   // The endurances as in the week's message (official LMU ones included, iRacing ones as the community shows them).
   const snapshot = await loadWeeklyDiscordSnapshot(env, parisDayStart(timestamp), community, 'all');
   // Only the starts with a crew: the announcement puts forward who is sure to race that day (Nathan, 2026-11-01).
   // A start an admin streams (« Je streame ce départ ») is announced with or without a crew.
   const streamed = await streamedStarts(env, community);
-  for (const departure of snapshot.futureDepartures.filter(item => parisDay(item.startsAt) === day && (crewed(item) || streamed.has(item.departureId)))) {
+  for (const departure of snapshot.futureDepartures.filter((item: Row) => parisDay(item.startsAt) === day && (crewed(item) || streamed.has(item.departureId)))) {
     const known = items.find(item => item.item === departure.eventId);
     if (!known) items.push({item:departure.eventId, kind:'race', startsAt:departure.startsAt});
   }
@@ -80,16 +81,16 @@ export async function announceItems(env, community, timestamp) {
 }
 
 // A streamed event or a training is announced even before its first entry: people need to know (Nathan 2026-11-02).
-const announcedEmpty = row => { const details = parse(row.details, {}) || {}; return Boolean(details.streamTime) || isTrainingType(details.type); };
+const announcedEmpty = (row: Row) => { const details = parse(row.details, {}) || {}; return Boolean(details.streamTime) || isTrainingType(details.type); };
 // An event of the calendar as announced: its rounds, its places and this community's entries for today's start.
-async function eventSnapshot(env, community, id, timestamp) {
+async function eventSnapshot(env: Env, community: Community, id: string, timestamp: number) {
   const row = await env.DB.prepare(`SELECT id,name,sim,circuit,rounds,capacity,access,details,departures,schedule_pending,created_by FROM events WHERE id=? AND ${SOLO_SQL(env, community)}`)
     .bind(id, community.id).first();
   if (!row) return null;
   const day = parisDay(timestamp);
   const entries = isStream(row) ? [] : (await env.DB.prepare(`SELECT departure_id,streamer_id,COUNT(DISTINCT COALESCE(participant_id,id)) AS entered FROM registrations
     WHERE event_id=? AND community_id=? AND COALESCE(status,'')<>'unavailable' GROUP BY departure_id,streamer_id`).bind(row.id, community.id).all()).results || [];
-  const start = parse(row.departures, []).find(item => today(item, day)
+  const start = parse(row.departures, []).find((item: Row) => today(item, day)
     && (isStream(row) || announcedEmpty(row) || entries.some(entry => entry.departure_id === item.id)));
   if (!start) return null;
   const details = parse(row.details, {}) || {}, sim = simForEvent(row), tdz = tdzOnly(community, isDevelopment(env));
@@ -110,15 +111,15 @@ async function eventSnapshot(env, community, id, timestamp) {
     // As on the site: the event's logo (OPEN / SAFE of its sim, or Gridfest) at TDZ only.
     logoUrl:tdz && site ? `${site}/images/event-access/${gridfest ? 'gridfest-stacked' : eventLogoName({sim, access:row.access, type:details.type})}.png` : ''};
 }
-const crewed = departure => (departure.crews || []).some(crew => crew.pilots?.length);
+const crewed = (departure: Row) => (departure.crews || []).some((crew: Row) => crew.pilots?.length);
 // An endurance as announced: today's starts with this community's crews and pilots (as in its thread).
-async function raceSnapshot(env, community, id, timestamp) {
+async function raceSnapshot(env: Env, community: Community, id: string, timestamp: number) {
   const row = await env.DB.prepare('SELECT id,name,circuit,event_type,community_id,duration_hours,duration_minutes,details FROM events WHERE id=?').bind(id).first();
   if (!row) return null;
   const day = parisDay(timestamp), snapshot = await loadWeeklyDiscordSnapshot(env, timestamp, community, 'all', id);
   // Its starts with a crew, without the pilots still alone (they see the race on the site).
   const streamed = await streamedStarts(env, community, id);
-  const departures = snapshot.futureDepartures.filter(item => parisDay(item.startsAt) === day && (crewed(item) || streamed.has(item.departureId))).map(item => ({...item, unassignedPilots:[]}));
+  const departures = snapshot.futureDepartures.filter((item: Row) => parisDay(item.startsAt) === day && (crewed(item) || streamed.has(item.departureId))).map((item: Row) => ({...item, unassignedPilots:[]}));
   if (!departures.length) return null;
   const site = siteOf(env, community).url || '', sim = String(row.circuit || '').startsWith('iracing-') ? 'iracing' : 'lmu';
   return {id:row.id, name:row.name, circuit:row.circuit, eventType:row.event_type || '', official:row.community_id === 'official',
@@ -126,34 +127,35 @@ async function raceSnapshot(env, community, id, timestamp) {
     durationMinutes:Number(row.duration_minutes) || Number(row.duration_hours) * 60 || 0, details:parse(row.details, {}) || {}, departures};
 }
 // The entries of this community's admins who stream an endurance start (« Je streame ce départ »).
-const streamRows = async (env, community, eventId = null) => (await env.DB.prepare(`SELECT r.event_id,r.departure_id,r.stream_time,e.departures FROM registrations r
+const streamRows = async (env: Env, community: Community, eventId: string | null = null) => (await env.DB.prepare(`SELECT r.event_id,r.departure_id,r.stream_time,e.departures FROM registrations r
   JOIN events e ON e.id=r.event_id WHERE r.community_id=? AND r.stream_time<>'' AND COALESCE(r.status,'')<>'unavailable' ${eventId ? 'AND r.event_id=?' : ''}`)
   .bind(...[community.id, eventId].filter(Boolean)).all()).results || [];
-async function streamedStarts(env, community, eventId = null) { return new Set((await streamRows(env, community, eventId)).map(row => row.departure_id)); }
+async function streamedStarts(env: Env, community: Community, eventId: string | null = null) { return new Set((await streamRows(env, community, eventId)).map(row => row.departure_id)); }
 // When an admin streams an endurance today: its earliest stream time.
-async function raceStreamTime(env, community, eventId, timestamp) {
+async function raceStreamTime(env: Env, community: Community, eventId: string, timestamp: number) {
   const rows = await streamRows(env, community, eventId);
   const day = parisDay(timestamp);
-  return rows.filter(row => today(parse(row.departures, []).find(start => start.id === row.departure_id), day)).map(row => row.stream_time).sort()[0] || '';
+  return rows.filter(row => today(parse(row.departures, []).find((start: Row) => start.id === row.departure_id), day)).map(row => row.stream_time).sort()[0] || '';
 }
 // The stream times the admins gave today's events (details.streamTime) and endurances, for the intro.
-async function streamTimes(env, rows, community = null, timestamp = Date.now()) {
+async function streamTimes(env: Env, rows: Row[], community: Community | null, timestamp = Date.now()) {
   const streams = [];
-  for (const row of rows.filter(item => item.kind === 'race' && community)) {
+  for (const row of rows.filter((item: Row) => item.kind === 'race')) {
+    if (!community) break;
     const time = await raceStreamTime(env, community, row.item, timestamp);
     if (time) streams.push({item:row.item, name:'', time});
   }
-  for (const row of rows.filter(item => ['event','stream'].includes(item.kind))) {
+  for (const row of rows.filter((item: Row) => ['event','stream'].includes(item.kind))) {
     const event = await env.DB.prepare('SELECT name,details FROM events WHERE id=?').bind(row.item).first();
     // A stream announced with only the race's time starts then.
     const details = parse(event?.details, {}) || {}, time = details.streamTime || (row.kind === 'stream' ? details.raceTime : '');
-    if (time) streams.push({item:row.item, name:event.name, time});
+    if (time) streams.push({item:row.item, name:event?.name, time});
   }
   return streams;
 }
 // One community: today's list made in the morning, its messages sent in order, then the counts kept up to date.
 // Returns whether Discord was asked something.
-export async function announceCommunity(env, community, settings, timestamp = Date.now()) {
+export async function announceCommunity(env: Env, community: Community, settings: Row, timestamp = Date.now()) {
   const channel = announceChannel(settings);
   if (!channel || !community.discordGuildId || settings.guild_id !== community.discordGuildId) return false;
   // Share the settings lock with recap sync/configuration; a nonce alone only deduplicates recent sends.
@@ -163,23 +165,23 @@ export async function announceCommunity(env, community, settings, timestamp = Da
   if (!lock.meta.changes) return false;
   try {
     const current = await env.DB.prepare('SELECT * FROM community_recap_settings WHERE community_id=?').bind(community.id).first();
-    if (!announceChannel(current) || current.guild_id !== community.discordGuildId) return false;
+    if (!current || !announceChannel(current) || current.guild_id !== community.discordGuildId) return false;
     return await publishAnnouncement(env, community, current, timestamp);
   } finally {
     await env.DB.prepare("UPDATE community_recap_settings SET lock_token='',lock_until=0 WHERE community_id=? AND lock_token=?").bind(community.id, token).run();
   }
 }
 
-const announcementRows = async (env, community, day) => (await env.DB.prepare('SELECT * FROM discord_announcements WHERE community_id=? AND day=? ORDER BY position').bind(community.id, day).all()).results || [];
+const announcementRows = async (env: Env, community: Community, day: string) => (await env.DB.prepare('SELECT * FROM discord_announcements WHERE community_id=? AND day=? ORDER BY position').bind(community.id, day).all()).results || [];
 
 // Retain the old location durably until its replacement has been saved and cleanup confirmed.
-async function retainAnnouncement(env, community, day, row, timestamp) {
+async function retainAnnouncement(env: Env, community: Community, day: string, row: Row, timestamp: number) {
   if (!row.message_id || row.message_id === '-') return;
   await env.DB.prepare(`INSERT OR IGNORE INTO discord_announcements(community_id,day,item,kind,position,guild_id,channel_id,message_id,created_at)
     VALUES(?,?,?,'retired',-1,?,?,?,?)`).bind(community.id,day,`retired:${row.channel_id}:${row.message_id}`,community.discordGuildId,row.channel_id,row.message_id,timestamp).run();
 }
 
-async function removeOldAnnouncements(env, community, day, keep, budget) {
+async function removeOldAnnouncements(env: Env, community: Community, day: string, keep: Set<string>, budget: Budget) {
   const rows = await announcementRows(env, community, day), seen = new Set();
   let asked = false;
   for (const row of rows) {
@@ -198,13 +200,13 @@ async function removeOldAnnouncements(env, community, day, keep, budget) {
 
 // A message of the announcement: its poster (made when the message is sent, see publishSlot) and the same facts as text,
 // the fallback; under it « S’inscrire » (and « Absent ») for each race, 5 rows at most.
-const cut = (value, size) => value.length > size ? `${value.slice(0, size - 1)}…` : value;
-function posterPayload(model, list, absent) {
+const cut = (value: string, size: number) => value.length > size ? `${value.slice(0, size - 1)}…` : value;
+function posterPayload(model: Row, list: Row[], absent: ((eventId: string) => Row) | null) {
   // No « Regarder le stream » button: the streamer posts his own message when he goes live (Nathan, 2026-11-07).
   const rows = [];
-  const actionable = list.filter(item => item.kind !== 'stream' && /^https:\/\//.test(item.url));
-  const name = item => String(item.data.name || '').replace(/[\u0000-\u001f]/g, ' ').trim();
-  const join = item => {
+  const actionable = list.filter((item: Row) => item.kind !== 'stream' && /^https:\/\//.test(item.url));
+  const name = (item: Row) => String(item.data.name || '').replace(/[\u0000-\u001f]/g, ' ').trim();
+  const join = (item: Row) => {
     const gridfest = item.data.streamers?.length > 0, more = actionable.length > 1 ? ` · ${name(item)}` : '';
     return [{type:2,style:5,label:cut(`${gridfest ? 'Piloter pour un streamer' : 'S’inscrire'}${more}`,80),emoji:{name:gridfest ? '🎙️' : '✅'},url:item.url},
       // The race's name once per row, on « S’inscrire »: « Absent » next to it is for the same race (2026-11-13).
@@ -212,20 +214,20 @@ function posterPayload(model, list, absent) {
   };
   if (actionable.length === 1) rows.push({type:1,components:join(actionable[0])});
   else {
-    if (actionable.length + rows.length <= 5) rows.push(...actionable.map(item => ({type:1,components:join(item)})));
+    if (actionable.length + rows.length <= 5) rows.push(...actionable.map((item: Row) => ({type:1,components:join(item)})));
     else if (actionable.length) rows.push({type:1,components:[{type:2,style:5,label:'S’inscrire sur le site',emoji:{name:'✅'},url:actionable[0].url.replace(/\/(lmu|iracing)\/#.*$/, '/events/')}]});
   }
-  const embed = {description:posterText(model),color:model.gridfest ? 0xff7b00 : model.live ? 0x9146ff : 0xe8792b};
+  const embed: Row = {description:posterText(model),color:model.gridfest ? 0xff7b00 : model.live ? 0x9146ff : 0xe8792b};
   if (model.live && /^https:\/\//.test(model.banner || '')) embed.image = {url:model.banner};
   return {content:'',embeds:[embed],components:rows,allowed_mentions:{parse:[]},poster:posterHtml(model)};
 }
 
 // The day's message (row 'intro'; 'races' was the second message of older days): recovered after a lost answer,
 // edited in place, sent again silently when gone, or removed when it has nothing left to say (payload null).
-async function publishSlot(env, community, day, channel, row, input, ping, budget, timestamp) {
+async function publishSlot(env: Env, community: Community, day: string, channel: string, row: Row, input: Message | null, ping: 'everyone' | 'alert' | false, budget: Budget, timestamp: number) {
   let asked = false;
   const {poster = '', ...payload} = input || {};
-  const save = (sql, ...values) => env.DB.prepare(`UPDATE discord_announcements SET ${sql} WHERE community_id=? AND day=? AND item=?`).bind(...values, community.id, day, row.item).run();
+  const save = (sql: string, ...values: unknown[]) => env.DB.prepare(`UPDATE discord_announcements SET ${sql} WHERE community_id=? AND day=? AND item=?`).bind(...values, community.id, day, row.item).run();
   // A POST may have succeeded even when its response or the subsequent DB write failed.
   // Recover its ID before any retry. Failure to read history fails closed (no second POST).
   if (row.pending_nonce) {
@@ -288,15 +290,15 @@ async function publishSlot(env, community, day, channel, row, input, ping, budge
       .bind(nonce,hash,channel,community.id,day,row.item,row.pending_nonce,row.ping_attempted,previousId || '').run();
     if (!reserved.meta.changes) return {asked, id:null, blocked:true};
     // 'everyone': the stream's @everyone; 'alert': a plain message notification, no mention; otherwise silent.
-    const body = ping === 'everyone' ? {...payload,content:'@everyone',allowed_mentions:{parse:['everyone']}}
+    const body: Message = ping === 'everyone' ? {...payload,content:'@everyone',allowed_mentions:{parse:['everyone']}}
       : ping === 'alert' ? {...payload,allowed_mentions:{parse:[]}}
       : {...payload,allowed_mentions:{parse:[]},flags:(payload.flags || 0) | 4096};
-    let request = {...body,nonce,enforce_nonce:true};
+    let request: Message | FormData = {...body,nonce,enforce_nonce:true};
     if (picture) {
       // The poster alone: the text would repeat it.
-      request = new FormData();
-      request.append('payload_json', JSON.stringify({...body,embeds:[],attachments:[{id:0,filename:'annonce.png'}],nonce,enforce_nonce:true}));
-      request.append('files[0]', new Blob([picture], {type:'image/png'}), 'annonce.png');
+      const form = request = new FormData();
+      form.append('payload_json', JSON.stringify({...body,embeds:[],attachments:[{id:0,filename:'annonce.png'}],nonce,enforce_nonce:true}));
+      form.append('files[0]', new Blob([picture], {type:'image/png'}), 'annonce.png');
     }
     const message = await discordRequest(env,'POST',`/channels/${channel}/messages`,request,budget);
     if (!message?.id) throw new Error('Discord n’a pas confirmé la publication de l’annonce.');
@@ -306,7 +308,7 @@ async function publishSlot(env, community, day, channel, row, input, ping, budge
   return {asked, id};
 }
 
-async function publishAnnouncement(env, community, settings, timestamp) {
+async function publishAnnouncement(env: Env, community: Community, settings: Row, timestamp: number) {
   const channel = announceChannel(settings), stream = announceStream(settings);
   const day = parisDay(timestamp), minutes = parisMinutes(timestamp), budget = {left:REQUESTS};
   if (minutes < FROM) return false;
@@ -321,27 +323,27 @@ async function publishAnnouncement(env, community, settings, timestamp) {
       VALUES(?,?,?,'intro',0,?,?,?,?)`).bind(community.id,day,'intro',community.discordGuildId,channel,timestamp,rows.length ? 1 : 0).run();
   }
   rows = await announcementRows(env, community, day);
-  const intro = rows.find(row => row.item === 'intro'), slots = [intro];
+  const intro = rows.find(row => row.item === 'intro')!, slots = [intro];
   const ids = new Set(slots.map(row => row.message_id).filter(Boolean));
   const legacy = rows.some(row => !['intro','part'].includes(row.kind) && row.message_id && row.message_id !== '-' && !ids.has(row.message_id));
   const due = slots.some(row => row.pending_nonce || !String(row.content_hash || '').startsWith(PREFIX) || (row.message_id && row.channel_id !== channel))
     || legacy || timestamp - Math.min(...slots.map(row => Number(row.checked_at || 0))) >= REFRESH_EVERY;
   if (!due) return false;
   // Rebuild the eligible list: a late entrant can add a race without another ping.
-  const eligible = await announceItems(env,community,timestamp), items = [], activeRows = [];
-  const layout = parseLayout(settings.layout) || {}, site = {...siteOf(env,community),streamUrl:stream,streamName:layout.streamName || ''};
+  const eligible = await announceItems(env,community,timestamp), items: Row[] = [], activeRows: Row[] = [];
+  const layout = parseLayout(settings.layout) || {}, site: Site = {...siteOf(env,community),streamUrl:stream,streamName:layout.streamName || ''};
   for (const row of eligible) {
-    const data = row.kind === 'race' ? await raceSnapshot(env,community,row.item,timestamp) : await eventSnapshot(env,community,row.item,timestamp);
+    const data: Row | null = row.kind === 'race' ? await raceSnapshot(env,community,row.item,timestamp) : await eventSnapshot(env,community,row.item,timestamp);
     if (!data) continue;
     activeRows.push(row);
-    items.push({row,kind:data.stream ? 'stream' : row.kind,data,url:row.kind === 'race' ? raceUrl(site.url,{eventId:row.item,circuit:data.circuit}) : site.url ? `${site.url}/lmu/#event=${encodeURIComponent(row.item)}` : ''});
+    items.push({row,kind:data.stream ? 'stream' : row.kind,data,url:row.kind === 'race' ? raceUrl(site.url || '',{eventId:row.item,circuit:data.circuit}) : site.url ? `${site.url}/lmu/#event=${encodeURIComponent(row.item)}` : ''});
   }
   // An event of the calendar for the same race as an endurance of today (same name, start within an hour): told once,
   // by the endurance, as on the calendar (Nathan, 2026-11-13: two « Production Endurance Challenge » on one poster).
   const twins = new Map(), twinRows = [];
   for (const item of items.filter(item => item.kind === 'event')) {
     const race = items.find(other => other.kind === 'race'
-      && (other.data.departures || []).some(start => isEnduranceTwin(item.data, {name:other.data.name, startsAt:start.startsAt})));
+      && (other.data.departures || []).some((start: Row) => isEnduranceTwin(item.data, {name:other.data.name, startsAt:start.startsAt})));
     if (race) twins.set(item.row.item, race.row.item);
   }
   for (let index = items.length - 1; index >= 0; index--) if (twins.has(items[index].row.item)) {
@@ -398,7 +400,7 @@ async function publishAnnouncement(env, community, settings, timestamp) {
 
 // A poster is never drawn again: a race of it cancelled since (deleted, or no start today any more) is crossed out in
 // the message's text, silently (Nathan, 2026-11-07). A race only left without crew or entries is not « cancelled ».
-async function crossOutCancelled(env, community, day, channel, ids, current, budget) {
+async function crossOutCancelled(env: Env, community: Community, day: string, channel: string, ids: string[], current: Row, budget: Budget) {
   let asked = false;
   for (const id of ids.filter(Boolean)) {
     const rows = await env.DB.prepare(`SELECT item,name,cancelled FROM discord_announcements WHERE community_id=? AND day=? AND message_id=? AND channel_id=?
@@ -408,7 +410,7 @@ async function crossOutCancelled(env, community, day, channel, ids, current, bud
     let changed = false;
     for (const row of rows.filter(row => !row.cancelled && !current.has(row.item))) {
       const event = await env.DB.prepare('SELECT departures FROM events WHERE id=?').bind(row.item).first();
-      if (event && parse(event.departures, []).some(start => today(start, day))) continue;
+      if (event && parse(event.departures, []).some((start: Row) => today(start, day))) continue;
       await env.DB.prepare('UPDATE discord_announcements SET cancelled=1 WHERE community_id=? AND day=? AND item=?').bind(community.id,day,row.item).run();
       row.cancelled = 1;changed = true;
     }
@@ -421,7 +423,7 @@ async function crossOutCancelled(env, community, day, channel, ids, current, bud
 }
 
 // Every 2 minutes: the first community with something to send or to refresh. Old days are forgotten after a week.
-export async function syncAnnouncements(env, timestamp = Date.now()) {
+export async function syncAnnouncements(env: Env, timestamp = Date.now()) {
   if (!env?.DB || !env.DISCORD_BOT_TOKEN) return false;
   const settings = (await env.DB.prepare(`SELECT * FROM community_recap_settings WHERE enabled=1 AND layout LIKE '%"announce":"%'`).all()).results || [];
   for (const row of settings.filter(announceChannel)) {
@@ -435,7 +437,7 @@ export async function syncAnnouncements(env, timestamp = Date.now()) {
 }
 
 // « Envoyer un aperçu » (admin): a stream day with example data, as a poster when Cloudflare's browser answers.
-export async function sendAnnouncementPreview(env, community, channel, site, timestamp = Date.now()) {
+export async function sendAnnouncementPreview(env: Env, community: Community, channel: string, site: Site, timestamp = Date.now()) {
   const round = {circuit:'Velo Città', category:'GT4', car:'Ginetta G55', practice:10, qualifying:10, durationMinutes:20};
   const event = {id:'demo', name:'APERÇU · SAFE’S RACE', sim:'ams2', type:'SAFE', access:'safe', tdz:true, startsAt:timestamp, entered:13, capacity:20,
     rounds:[round, {...round, durationMinutes:40}], logoUrl:site.url ? `${site.url}/images/event-access/safe-ams2.png` : ''};
@@ -443,11 +445,11 @@ export async function sendAnnouncementPreview(env, community, channel, site, tim
   const {poster, ...payload} = posterPayload(posterModel(list, {...site, streams:[{item:'demo', time:'20:45'}]}, {live:true, timestamp}), list, null);
   const picture = await renderPoster(env, poster, {community, origin:site.url});
   const body = {...payload, content:'Aperçu · données d’exemple', allowed_mentions:{parse:[]}};
-  let request = body;
+  let request: object = body;
   if (picture) {
-    request = new FormData();
-    request.append('payload_json', JSON.stringify({...body, embeds:[], attachments:[{id:0, filename:'annonce.png'}]}));
-    request.append('files[0]', new Blob([picture], {type:'image/png'}), 'annonce.png');
+    const form = request = new FormData();
+    form.append('payload_json', JSON.stringify({...body, embeds:[], attachments:[{id:0, filename:'annonce.png'}]}));
+    form.append('files[0]', new Blob([picture], {type:'image/png'}), 'annonce.png');
   }
   const sent = await discordRequest(env, 'POST', `/channels/${channel}/messages`, request);
   return {id:sent.id, poster:Boolean(picture)};

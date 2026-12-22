@@ -5,7 +5,7 @@ import {soloRacesEnabled} from './community.ts';
 import {isDevelopment} from './dev-environment.ts';
 import {EVENT_SIMS, tdzOnly} from '../shared/catalog.ts';
 import {parisMonth, validStart} from '../shared/season.ts';
-import {discordRequest} from './recap-discord.mjs';
+import {discordRequest} from './recap-discord.ts';
 
 const sims = new Set([...EVENT_SIMS.map(s=>s.id),'ac','acc','other']);
 export const timeAttackAvailable = (env, community) => soloRacesEnabled(env, community) &&

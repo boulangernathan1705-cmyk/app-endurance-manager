@@ -79,7 +79,7 @@
 ## Observations issues des PR et des fichiers
 
 - **Deux PR encore ouvertes** : #431 (`suite-modules`) et #569 (`claude/project-thread-ogkwfr`). Ne pas supprimer ces branches.
-- **`claude/project-thread-at8rnd` : 43 commits propres**, modifications de `server/discord-weekly-format.mjs`, `server/recap-discord.mjs` et des tests. Plusieurs PR fusionnées utilisent cette tête, dont #548 : une vérification du dernier SHA et du contenu actuel est requise.
+- **`claude/project-thread-at8rnd` : 43 commits propres**, modifications de `server/discord-weekly-format.ts`, `server/recap-discord.ts` et des tests. Plusieurs PR fusionnées utilisent cette tête, dont #548 : une vérification du dernier SHA et du contenu actuel est requise.
 - **`overlay-dash` : cinq commits propres**, fichiers C# du plugin SimHub. PR #429 fusionnée, mais conserver une référence tant que les sources livrées et la branche n'ont pas été comparées.
 - **`claude/corrections-pc` et `claude/preparation-equipage` : cinq et six commits propres**, dont un module de synchronisation LMU en Go. À préserver pour le projet de collecte de données.
 - **`feature/discord-course-spaces` et `feature/official-discord-setup` : chacune un commit propre**, migrations et modules Discord ; PR #263 et #264 retrouvées. Ne pas éliminer sans confirmation des migrations et du déploiement.

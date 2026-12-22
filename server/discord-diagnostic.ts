@@ -1,41 +1,42 @@
 // « Diagnostic Discord » (admin page, Discord section): what the bot should have made now, what it has noted as made,
 // and what is waiting. Read from the database only; with live, two Discord requests check that the threads and voices
 // are still there.
-import {botRecapSettings, expectedRaceThreads, scopeOf, discordRequest} from './recap-discord.mjs';
-import {raceWeekOpen, parisDay} from './discord-weekly-format.mjs';
+import type {Community, Env, Row} from './types.ts';
+import {botRecapSettings, expectedRaceThreads, scopeOf, discordRequest} from './recap-discord.ts';
+import {raceWeekOpen, parisDay} from './discord-weekly-format.ts';
 import {raceFinishAt} from '../shared/duration.ts';
 
-const parse = (value, fallback) => { try { return JSON.parse(value) ?? fallback; } catch { return fallback; } };
-const sim = circuit => String(circuit || '').startsWith('iracing-') ? 'iracing' : 'lmu';
-const minutesOf = row => Number(row.duration_minutes) || (Number(row.duration_hours) || 0) * 60;
-const firstStart = (event, timestamp) => Math.min(...parse(event.departures, [])
-  .filter(item => !item.tbd && Number.isFinite(Number(item.startsAt)) && raceFinishAt(item.startsAt, minutesOf(event)) > timestamp)
-  .map(item => Number(item.startsAt)));
+const parse = (value: any, fallback: any) => { try { return JSON.parse(value) ?? fallback; } catch { return fallback; } };
+const sim = (circuit: string) => String(circuit || '').startsWith('iracing-') ? 'iracing' : 'lmu';
+const minutesOf = (row: Row) => Number(row.duration_minutes) || (Number(row.duration_hours) || 0) * 60;
+const firstStart = (event: Row, timestamp: number) => Math.min(...parse(event.departures, [])
+  .filter((item: Row) => !item.tbd && Number.isFinite(Number(item.startsAt)) && raceFinishAt(item.startsAt, minutesOf(event)) > timestamp)
+  .map((item: Row) => Number(item.startsAt)));
 // LMU first, then iRacing, each by start (as on Discord).
-const order = (a, b) => (a.sim === b.sim ? 0 : a.sim === 'lmu' ? -1 : 1) || a.startsAt - b.startsAt || a.name.localeCompare(b.name);
+const order = (a: Row, b: Row) => (a.sim === b.sim ? 0 : a.sim === 'lmu' ? -1 : 1) || a.startsAt - b.startsAt || a.name.localeCompare(b.name);
 
 // The crews whose voice should be open now: their start this week (Monday rule) and not over yet.
-async function expectedCrews(env, community, timestamp) {
+async function expectedCrews(env: Env, community: Community, timestamp: number) {
   const rows = (await env.DB.prepare(`SELECT c.id,c.name,c.departure_id,e.id AS event_id,e.name AS event_name,e.circuit,e.departures,e.duration_hours,e.duration_minutes,
       d.voice_id,d.closed_at,d.created_at
     FROM crews c JOIN events e ON e.id=c.event_id LEFT JOIN crew_discord d ON d.crew_id=c.id
     WHERE c.community_id=? AND e.schedule_pending=0`).bind(community.id).all()).results || [];
   return rows.map(row => {
-    const start = parse(row.departures, []).find(item => item?.id === row.departure_id), startsAt = Number(start?.startsAt);
+    const start = parse(row.departures, []).find((item: Row) => item?.id === row.departure_id), startsAt = Number(start?.startsAt);
     if (!start || start.tbd || !Number.isFinite(startsAt) || raceFinishAt(startsAt, minutesOf(row)) <= timestamp || !raceWeekOpen(startsAt, timestamp)) return null;
     return {id:row.id, name:String(row.name || 'Équipage'), race:String(row.event_name || 'Endurance'), eventId:row.event_id, sim:sim(row.circuit), startsAt,
       channelId:row.closed_at ? '' : row.voice_id || ''};
-  }).filter(Boolean).sort((a, b) => order({...a, name:a.race}, {...b, name:b.race}) || a.name.localeCompare(b.name));
+  }).filter(row => row !== null).sort((a, b) => order({...a, name:a.race}, {...b, name:b.race}) || a.name.localeCompare(b.name));
 }
 
 // state: 'ok' (made, and found on Discord when checked), 'waiting' (not made yet), 'missing' (made, not found).
-const stateOf = (channelId, found) => !channelId ? 'waiting' : found && !found.has(channelId) ? 'missing' : 'ok';
+const stateOf = (channelId: string, found: Set<string> | null) => !channelId ? 'waiting' : found && !found.has(channelId) ? 'missing' : 'ok';
 
-export async function discordDiagnostic(env, community, {timestamp = Date.now(), live = false} = {}) {
+export async function discordDiagnostic(env: Env, community: Community, {timestamp = Date.now(), live = false} = {}) {
   const settings = await botRecapSettings(env, community), crewSetting = await env.DB.prepare('SELECT * FROM community_crew_discord WHERE community_id=?').bind(community.id).first();
   const recapOn = Boolean(settings && settings.enabled !== 0 && scopeOf(settings)), voicesOn = community.modules?.crewChannels === true && Boolean(crewSetting);
-  const sameServer = Boolean(settings?.guild_id) && settings.guild_id === community.discordGuildId;
-  let found = null, liveError = '';
+  const sameServer = Boolean(settings?.guild_id) && settings?.guild_id === community.discordGuildId;
+  let found: Set<string> | null = null, liveError = '';
   if (live && community.discordGuildId && (recapOn || voicesOn)) {
     try {
       const budget = {left:2};

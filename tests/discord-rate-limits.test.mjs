@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {discordRequest} from '../server/recap-discord.mjs';
+import {discordRequest} from '../server/recap-discord.ts';
 import {retryAfter,discordFetch} from '../server/discord-api.ts';
 
 test('retry-after uses Discord delay in seconds without consuming the response',async()=>{

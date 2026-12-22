@@ -31,7 +31,7 @@ test('« Mes inscriptions » has one title; its two groups are named only when t
 
 test('the administrators are told in the bell when the bot loses a right, once', () => {
   assert.ok(NOTIFICATION_KINDS.includes('discord_error'));
-  const recap = read('server/recap-discord.mjs');
+  const recap = read('server/recap-discord.ts');
   assert.match(recap, /!before\?\.last_error && \[401,403,404\]\.includes\(error\.status\)/);
   assert.match(read('front/notifications.mjs'), /case 'discord_error'/);
   assert.match(read('front/notifications.mjs'), /'\/members#discord'/);

@@ -1,3 +1,4 @@
+import type {AskDiscord, Budget, Community, Emojis, Env, Form, Row} from './types.ts';
 import {discordFetch} from './discord-api.ts';
 import {effectivePermissions,guildPermissions,missingVoicePermissions,withPublicVoiceAccess,PUBLIC_VOICE_ACCESS,VOICE_ACCESS,EMBED} from './discord-permissions.ts';
 // Crews on Discord (migrations 0044, 0045). Two modules, each enabled by the admins of a community:
@@ -13,13 +14,13 @@ import {effectivePermissions,guildPermissions,missingVoicePermissions,withPublic
 // Everything is done by the bot (DISCORD_BOT_TOKEN) through Discord's REST API, by the scheduled task and right
 // after a change on a crew, a few requests at a time (a run of the Worker may make 50).
 import {allCommunities, communityById, communityUrl} from './community.ts';
-import {bellReminders, BELL_REMINDER_WINDOW} from './race-bell-reminders.mjs';
+import {bellReminders, BELL_REMINDER_WINDOW} from './race-bell-reminders.ts';
 import {durationLabel,raceFinishAt,POSTPONED_HOLD} from '../shared/duration.ts';
 import {memoHref} from '../shared/memo-links.ts';
 import {catalogForGame} from '../shared/catalog.ts';
 import {carShortName} from '../shared/car-brands.ts';
-import {conditionFields, raceWeekOpen, startTimeLabel, clockLabel, categoryDisplay, categoryEmojiName} from './discord-weekly-format.mjs';
-import {brandMark,brandEmojiAsset,categoryEmojiAsset,knownDisplayEmojis,readDisplayEmojis,registerOneDisplayEmoji} from './discord-display-emojis.mjs';
+import {conditionFields, raceWeekOpen, startTimeLabel, clockLabel, categoryDisplay, categoryEmojiName} from './discord-weekly-format.ts';
+import {brandMark,brandEmojiAsset,categoryEmojiAsset,knownDisplayEmojis,readDisplayEmojis,registerOneDisplayEmoji} from './discord-display-emojis.ts';
 
 const HOUR = 3600_000;
 // The recap makes the race's category first: a crew's voice channel waits for it (made there directly), at
@@ -45,21 +46,20 @@ const VOICE = 2, CATEGORY = 4;
 class Stop extends Error {}
 
 // One request to Discord as the bot. `budget.left` requests may still be made in this run; a rate limit stops it.
-async function discord(env, budget, method, path, body) {
+async function discord(env: Env, budget: Budget, method: string, path: string, body: object | null = null) {
   if (budget.left <= 0) throw new Stop('budget');
   budget.left -= 1;
   const answer = await discordFetch(env, method, path, body);
   if (answer.status === 429) { budget.left = 0; throw new Stop('rate-limited'); }
   if (!answer.ok) {
-    const error = new Error(`Discord ${answer.status}${answer.code ? ` (${answer.code})` : ''}`);
-    error.status = answer.status; error.code = answer.code || undefined; error.method = method; error.path = path; error.errors = answer.errors;
-    throw error;
+    throw Object.assign(new Error(`Discord ${answer.status}${answer.code ? ` (${answer.code})` : ''}`),
+      {status:answer.status, code:answer.code || undefined, method, path, errors:answer.errors});
   }
   return answer.data;
 }
 
 // What an admin can do when the bot is refused.
-function errorText(error) {
+function errorText(error: Row) {
   if (error?.diagnostic) return error.message;
   if (error?.status === 403) {
     const channelId = error.path?.match(/^\/channels\/(\d+)/)?.[1];
@@ -72,17 +72,19 @@ function errorText(error) {
   return 'Discord n’a pas répondu : le bot réessaiera tout seul.';
 }
 
-const parse = (value, fallback) => { try { return JSON.parse(value); } catch { return fallback; } };
-const clip = (value, size) => { const text = String(value || '').trim(); return text.length > size ? `${text.slice(0, size - 1)}…` : text; };
-const game = circuit => String(circuit || '').startsWith('iracing-') ? 'iracing' : 'lmu';
+const parse = (value: any, fallback: any) => { try { return JSON.parse(value); } catch { return fallback; } };
+const clip = (value: unknown, size: number) => { const text = String(value || '').trim(); return text.length > size ? `${text.slice(0, size - 1)}…` : text; };
+const game = (circuit: string) => String(circuit || '').startsWith('iracing-') ? 'iracing' : 'lmu';
 // No mention or link can be slipped in through a name chosen on the site.
-const safe = value => String(value || '').replace(/[@#<>*_~`|\\[\]]/g, '').replace(/\s+/g, ' ').trim();
+const safe = (value: unknown) => String(value || '').replace(/[@#<>*_~`|\\[\]]/g, '').replace(/\s+/g, ' ').trim();
 // In a message's text a « # » stays (« Les Tondeuz #12 »): without « < », it can't make a link to a channel.
-const safeText = value => String(value || '').replace(/[@<>*_~`|\\[\]]/g, '').replace(/\s+/g, ' ').trim();
+const safeText = (value: unknown) => String(value || '').replace(/[@<>*_~`|\\[\]]/g, '').replace(/\s+/g, ' ').trim();
 
 // The start of the crew and when its race ends, or null (start gone, or its time not known yet).
-function startOf(row) {
-  const departure = parse(row.departures, []).find(item => item?.id === row.departure_id);
+// Le départ d'un équipage : début, fin (ms), durée (minutes), horaire encore à confirmer.
+interface Start {startsAt: number; endsAt: number; minutes: number; pending: boolean}
+function startOf(row: Row): Start | null {
+  const departure = parse(row.departures, []).find((item: Row) => item?.id === row.departure_id);
   const startsAt = Number(departure?.startsAt);
   if (!departure || !Number.isFinite(startsAt)) return null;
   const minutes = Number(row.duration_minutes) || (Number(row.duration_hours) || 0) * 60;
@@ -93,15 +95,16 @@ function startOf(row) {
 // A voice's chat is narrow (Nathan, 2026-11-01): one column, a fact per line, no side picture; times in Paris words
 // (« Dim. 1 nov. · 13h00 »), as everywhere; Discord's own dates only for « dans 2 heures ».
 const COLORS = {lmu:0xe5484d, iracing:0x3b82f6};
-const raceLink = (env, community, row) => { try { return `${communityUrl(env, community)}/${game(row.circuit)}/#event=${row.event_id}`; } catch { return ''; } };
-const relative = timestamp => `<t:${Math.floor(timestamp / 1000)}:R>`;
-const pageButton = link => link ? [{type:1, components:[{type:2, style:5, label:'Page de la course', emoji:{name:'📋'}, url:link}]}] : [];
-const weatherOf = row => conditionFields(parse(row.event_details, {}) || {}).find(field => field.name.startsWith('🌦️'))?.value.replace(/\n/g, ' · ') || '';
-export function recapPayload(env, community, row, start, pilots, emojis = {}) {
+const raceLink = (env: Env, community: Community, row: Row) => { try { return `${communityUrl(env, community)}/${game(row.circuit)}/#event=${row.event_id}`; } catch { return ''; } };
+const relative = (timestamp: number) => `<t:${Math.floor(timestamp / 1000)}:R>`;
+const pageButton = (link: string): Row[] => link ? [{type:1, components:[{type:2, style:5, label:'Page de la course', emoji:{name:'📋'}, url:link}]}] : [];
+const weatherOf = (row: Row) => conditionFields(parse(row.event_details, {}) || {}).find((field: Row) => field.name.startsWith('🌦️'))?.value.replace(/\n/g, ' · ') || '';
+export function recapPayload(env: Env, community: Community, row: Row, start: Start, pilots: Row[], emojis: Emojis = {}) {
   const sim = game(row.circuit), link = raceLink(env, community, row);
   const circuit = catalogForGame(sim).circuits?.find(item => item.id === row.circuit)?.name;
   // The one who made the crew first, then the others in their order of entry.
-  const ordered = [...pilots].sort((a, b) => (b.user_id && b.user_id === row.owner_user_id) - (a.user_id && a.user_id === row.owner_user_id));
+  const isOwner = (pilot: Row) => Boolean(pilot.user_id) && pilot.user_id === row.owner_user_id;
+  const ordered = [...pilots].sort((a, b) => Number(isOwner(b)) - Number(isOwner(a)));
   const names = ordered.map(pilot => safeText(pilot.name)).filter(Boolean);
   const weather = weatherOf(row);
   const lines = [
@@ -114,7 +117,7 @@ export function recapPayload(env, community, row, start, pilots, emojis = {}) {
     '',
     `👥 **Pilotes · ${names.length}**`,
     ...(names.length ? names : ['Personne pour l’instant'])
-  ].filter(line => line !== false && line !== null && line !== undefined && line !== 0);
+  ].filter(line => typeof line === 'string');
   const embed = {color:COLORS[sim],
     author:{name:[`${sim === 'iracing' ? '🏁 iRacing' : '🏎️ LMU'}`, circuit].filter(Boolean).join(' · ')},
     title:clip(safeText(row.event_name) || 'Endurance', 256), ...(link ? {url:link} : {}),
@@ -126,17 +129,17 @@ export function recapPayload(env, community, row, start, pilots, emojis = {}) {
   return {content:'', embeds:[embed], components};
 }
 // After the finish, once: a word to the crew before its voice closes.
-function endPayload(env, community, row, start, pilots) {
+function endPayload(env: Env, community: Community, row: Row, start: Start, pilots: Row[]) {
   let site = '';
   try { site = communityUrl(env, community); } catch {}
-  const names = pilots.map(pilot => safeText(pilot.name)).filter(Boolean);
+  const names = pilots.map((pilot: Row) => safeText(pilot.name)).filter(Boolean);
   return {content:'', embeds:[{color:0x23a55a, title:clip(`🏁 Course terminée, bien joué ${safeText(row.crew_name) || 'l’équipage'} !`, 256),
     description:clip([names.length && `👥 ${names.join(' · ')}`, `🔊 Ce vocal ferme ${relative(start.endsAt + CLOSE_AFTER)}`].filter(Boolean).join('\n'), 4096)}],
     components:site ? [{type:1, components:[{type:2, style:5, label:'Prochaines endurances', emoji:{name:'📅'}, url:`${site}/${game(row.circuit)}/`}]}] : []};
 }
 // 24 h and 1 h before the start: a card in the voice's chat, naming its pilots without mentions.
-function reminderPayload(env, community, row, start, pilots, soon) {
-  const names = pilots.map(pilot => safeText(pilot.name)).filter(Boolean), link = raceLink(env, community, row);
+function reminderPayload(env: Env, community: Community, row: Row, start: Start, pilots: Row[], soon: boolean) {
+  const names = pilots.map((pilot: Row) => safeText(pilot.name)).filter(Boolean), link = raceLink(env, community, row);
   if (soon) return {content:'', embeds:[{color:0x23a55a, description:clip(`🟢 **Départ ${relative(start.startsAt)}, on se retrouve ici.**\n${[...names, `arrivée vers ${clockLabel(start.endsAt)}`].join(' · ')}`, 4096)}]};
   const weather = weatherOf(row);
   return {content:'', embeds:[{color:COLORS[game(row.circuit)], title:clip(`⏰ Rappel · ${safeText(row.event_name) || 'Endurance'}`, 256),
@@ -144,14 +147,14 @@ function reminderPayload(env, community, row, start, pilots, soon) {
     components:pageButton(link)};
 }
 const END_BIT = 4;
-const endDue = (row, start, timestamp) => !start.pending && timestamp >= start.endsAt && timestamp < start.endsAt + CLOSE_AFTER
+const endDue = (row: Row, start: Start, timestamp: number) => !start.pending && timestamp >= start.endsAt && timestamp < start.endsAt + CLOSE_AFTER
   && !((Number(row.starts_at) === start.startsAt ? Number(row.reminded) || 0 : 0) & END_BIT);
 
-async function hash(text) {
+async function hash(text: string) {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
 }
-async function voiceRecap(env,community,row,start,pilots,emojis){
+async function voiceRecap(env: Env,community: Community,row: Row,start: Start,pilots: Row[],emojis: Emojis){
   const fallback=recapPayload(env,community,row,start,pilots);
   const prefix=VOICE_POLICY_VERSION+(omitLmp2Car(row)?'display-v3:':VOICE_DISPLAY_VERSION)+await hash(JSON.stringify(fallback))+':';
   const payload=emojis?recapPayload(env,community,row,start,pilots,emojis):fallback;
@@ -160,7 +163,7 @@ async function voiceRecap(env,community,row,start,pilots,emojis){
   const unchanged=row.recap_hash===contentHash||(!emojis&&String(row.recap_hash||'').startsWith(prefix));
   return {payload,contentHash,unchanged};
 }
-const discordIds = pilots => [...new Set(pilots.map(pilot => pilot.user_id).filter(id => /^\d{15,22}$/.test(id || '')))];
+const discordIds = (pilots: Row[]) => [...new Set(pilots.map((pilot: Row) => pilot.user_id).filter((id: string) => /^\d{15,22}$/.test(id || '')))];
 
 // The crews with their race (rows of crew_discord, or crews about to get one).
 const CREW_COLUMNS = `c.id AS crew_id, c.community_id, c.name AS crew_name, c.car, c.category, c.departure_id, c.event_id, c.locked, c.owner_user_id,
@@ -177,8 +180,8 @@ const TRACKED_CREWS = `SELECT d.crew_id AS row_id, d.community_id AS row_communi
     LEFT JOIN discord_recap_publications p ON p.community_id=d.community_id AND p.event_id=c.event_id AND p.closed_at IS NULL
     LEFT JOIN community_recap_settings s ON s.community_id=d.community_id`;
 
-async function pilotsOf(env, crewIds) {
-  const byCrew = new Map(crewIds.map(crewId => [crewId, []]));
+async function pilotsOf(env: Env, crewIds: string[]) {
+  const byCrew = new Map<string, Row[]>(crewIds.map(crewId => [crewId, []]));
   if (!crewIds.length) return byCrew;
   const rows = (await env.DB.prepare(`SELECT cm.crew_id, p.user_id, COALESCE(NULLIF(m.nickname,''), p.name, r.name) AS name FROM crew_members cm
     JOIN registrations r ON r.id=cm.registration_id JOIN participants p ON p.id=r.participant_id
@@ -190,7 +193,7 @@ async function pilotsOf(env, crewIds) {
 
 // Keeps the crews of the communities with the modules on Discord. `community`: only this one (after a change
 // on its site); `requests`: the most requests made to Discord in this run.
-export async function syncCrewDiscord(env, timestamp = Date.now(), {community = null, requests = 8, bell = !community, largeCleanup = false} = {}) {
+export async function syncCrewDiscord(env: Env, timestamp = Date.now(), {community = null, requests = 8, bell = !community, largeCleanup = false}: {community?: Community | null; requests?: number; bell?: boolean; largeCleanup?: boolean} = {}) {
   if (!env?.DB || !String(env.DISCORD_BOT_TOKEN || '').trim()) return {skipped:'not-configured'};
   const budget = {left:requests};
   const communities = new Map((community ? [community] : await allCommunities(env)).map(item => [item.id, item]));
@@ -209,7 +212,7 @@ export async function syncCrewDiscord(env, timestamp = Date.now(), {community = 
       LIMIT 20`).bind(...enabled.map(item => item.id), timestamp - 2 * 24 * HOUR, timestamp + 8 * 24 * HOUR).all()).results || [];
     const fresh = candidates.filter(row => { const start = startOf(row); return start && !start.pending && timestamp < start.endsAt && raceWeekOpen(start.startsAt, timestamp); });
     if (fresh.length) await env.DB.batch(fresh.map(row => env.DB.prepare('INSERT OR IGNORE INTO crew_discord(crew_id,community_id,guild_id,created_at) VALUES(?,?,?,?)')
-      .bind(row.crew_id, row.community_id, communities.get(row.community_id).discordGuildId, timestamp)));
+      .bind(row.crew_id, row.community_id, communities.get(row.community_id)!.discordGuildId, timestamp)));
   }
 
   // Open rows, checked longest ago first. Only those with something to do on Discord are locked and worked on
@@ -229,7 +232,7 @@ export async function syncCrewDiscord(env, timestamp = Date.now(), {community = 
   const activeRows=rows.filter(row=>{const start=row.crew_id&&startOf(row);return start&&!start.pending&&timestamp<start.endsAt+CLOSE_AFTER&&enabled.some(item=>item.id===row.row_community);});
   // Do not spend the cleanup budget on cosmetics. A cold registry read consumes at most one existing request.
   let emojis=knownDisplayEmojis(env);
-  const optionalRequest=async(method,path,body)=>{
+  const optionalRequest: AskDiscord=async(method,path,body)=>{
     if(budget.left<2)throw new Error('optional emoji budget');
     budget.left--;
     const response=await discordFetch(env,method,path,body);
@@ -316,7 +319,7 @@ export async function syncCrewDiscord(env, timestamp = Date.now(), {community = 
 }
 
 // Reminders of the voice channel due now (the closest one is sent, the others are counted as sent).
-function dueReminders(community, row, start, timestamp) {
+function dueReminders(community: Community, row: Row, start: Start, timestamp: number) {
   if (community.modules?.raceReminders !== true || start.pending || start.startsAt <= timestamp) return [];
   const reminded = Number(row.starts_at) === start.startsAt ? Number(row.reminded) || 0 : 0;
   return REMINDERS.filter(item => !(reminded & item.bit) && start.startsAt - timestamp <= item.before);
@@ -324,7 +327,7 @@ function dueReminders(community, row, start, timestamp) {
 
 // Where a crew's voice goes: its race's category, else, in « Un fil par course » with the sims apart, its sim's category of
 // the bot (« LMU » or « iRacing »), else the category chosen for the voices.
-function voiceParent(row, setting) {
+function voiceParent(row: Row, setting: Row) {
   if (row.race_category) return row.race_category;
   try {
     const layout = JSON.parse(row.recap_layout || 'null'), cats = JSON.parse(row.recap_cats || 'null');
@@ -333,10 +336,10 @@ function voiceParent(row, setting) {
   return setting.voice_category_id || null;
 }
 // A race postponed by iRacing keeps its voice while a new date may come; after that it closes as usual (once empty).
-const postponedHold = (row, start, community, timestamp) => row.official_schedule_status === 'postponed' && start && community
+const postponedHold = (row: Row, start: Start | null, community: Community | undefined, timestamp: number) => row.official_schedule_status === 'postponed' && start && community
   && timestamp < start.endsAt + CLOSE_AFTER + POSTPONED_HOLD;
 // Whether a row has anything to do on Discord now (most of them have not).
-async function needsWork(env, timestamp, community, setting, row, pilots, emojis) {
+async function needsWork(env: Env, timestamp: number, community: Community | undefined, setting: Row | undefined, row: Row, pilots: Row[], emojis: Emojis) {
   const start = row.crew_id && row.event_name ? startOf(row) : null;
   if (postponedHold(row, start, community, timestamp)) return false;
   if (!start || !community || timestamp >= start.endsAt + CLOSE_AFTER) return true;
@@ -351,7 +354,7 @@ async function needsWork(env, timestamp, community, setting, row, pilots, emojis
 }
 
 // Deletes a channel (already gone: fine).
-async function remove(env, budget, channelId) {
+async function remove(env: Env, budget: Budget, channelId: string) {
   try { await discord(env, budget, 'DELETE', `/channels/${channelId}`); }
   catch (error) { if (error?.status !== 404) throw error; }
 }
@@ -359,7 +362,7 @@ async function remove(env, budget, channelId) {
 // Recover duplicates whose ids were overwritten by overlapping syncs in older versions.
 // Only inspect the categories the site puts voices in (race categories, the voices' category of « pit talk », the
 // bot's « LMU » / « iRacing »), and require the bot's own original recap of a race of this community.
-export async function cleanupOrphanCrewDiscord(env, timestamp = Date.now()) {
+export async function cleanupOrphanCrewDiscord(env: Env, timestamp = Date.now()) {
   if (!env?.DB || !env.DISCORD_BOT_TOKEN || !env.DISCORD_CLIENT_ID) return 0;
   // A Worker deployment does not necessarily apply D1 migrations. Recovery also works
   // on the previous schema, using the cron slot to rotate without the optional cursors.
@@ -375,7 +378,7 @@ export async function cleanupOrphanCrewDiscord(env, timestamp = Date.now()) {
     ? settings.sort((a,b) => a.orphan_checked_at - b.orphan_checked_at)[0]
     : settings[slot % settings.length];
   if (persistentCursor) await env.DB.prepare('UPDATE community_crew_discord SET orphan_checked_at=? WHERE community_id=?').bind(timestamp,setting.community_id).run();
-  const community = await communityById(env,setting.community_id);
+  const community = (await communityById(env,setting.community_id))!;
   const budget = {left:4};
   const publications = (await env.DB.prepare(`SELECT event_id,category_id FROM discord_recap_publications
     WHERE community_id=? AND category_id IS NOT NULL AND event_id<>''`).bind(community.id).all()).results || [];
@@ -428,7 +431,7 @@ export async function cleanupOrphanCrewDiscord(env, timestamp = Date.now()) {
   try {
     const messages = await discord(env,budget,'GET',`/channels/${channel.id}/messages?after=0&limit=100`);
     const ours = (Array.isArray(messages) ? messages : []).filter(message => message.author?.bot === true && message.author.id === env.DISCORD_CLIENT_ID);
-    const base = communityUrl(env,community), linked = text => String(text || '').match(/#event=([\w-]+)$/)?.[1];
+    const base = communityUrl(env,community), linked = (text: string) => String(text || '').match(/#event=([\w-]+)$/)?.[1];
     const eventId = races.get(channel.parent_id) || ours.map(message => linked(message.embeds?.[0]?.url)
       || String(message.content || '').split('\n').map(line => line.startsWith('🔗 Inscriptions et équipage : ') ? linked(line) : null).find(Boolean)).find(Boolean);
     if (!eventId) return 0;
@@ -439,7 +442,7 @@ export async function cleanupOrphanCrewDiscord(env, timestamp = Date.now()) {
     const name = (card?.content?.match(/^👥 Équipage \*\*([^\n]+)\*\* : /m) || card?.embeds?.[0]?.description?.match(/^Équipage \*\*([^\n]+)\*\* · /))?.[1];
     // Identify the simulator from the bot's exact race link, not from the voice name.
     const cardLink = links.find(link => card?.embeds?.[0]?.url === link || String(card?.content || '').split('\n').includes(`🔗 Inscriptions et équipage : ${link}`));
-    const carLine = card?.embeds?.[0]?.description?.split('\n').find(line=>/^(?:🚗|<:em_brand_[a-z0-9_]+:\d+>) /.test(line));
+    const carLine = card?.embeds?.[0]?.description?.split('\n').find((line: string)=>/^(?:🚗|<:em_brand_[a-z0-9_]+:\d+>) /.test(line));
     const parts=carLine?.replace(/^(?:🚗|<:em_brand_[a-z0-9_]+:\d+>) /,'').split(' · ')||[];
     const categoryLabel=parts[1]||'';
     const customCategory=categoryLabel.match(/^<:([a-z0-9_]+):(\d+)>(?: (ELMS|WEC))?$/);
@@ -466,7 +469,7 @@ export async function cleanupOrphanCrewDiscord(env, timestamp = Date.now()) {
 
 // A successful crew deletion must not wait behind recap updates or other crews.
 // Keep the tracking row on failure so the scheduled sync can retry the cleanup.
-export async function closeDeletedCrewDiscord(env, crewId, timestamp = Date.now()) {
+export async function closeDeletedCrewDiscord(env: Env, crewId: string, timestamp = Date.now()) {
   if (!env?.DB || !String(env.DISCORD_BOT_TOKEN || '').trim()) return;
   const lock = await env.DB.prepare(`UPDATE crew_discord SET lock_until=?
     WHERE crew_id=? AND closed_at IS NULL AND lock_until<?
@@ -474,7 +477,7 @@ export async function closeDeletedCrewDiscord(env, crewId, timestamp = Date.now(
     .bind(timestamp + LOCK_MS, crewId, timestamp, crewId).run();
   if (!lock.meta.changes) return;
   try {
-    const row = await env.DB.prepare('SELECT *, crew_id AS row_id FROM crew_discord WHERE crew_id=?').bind(crewId).first();
+    const row = await env.DB.prepare('SELECT *, crew_id AS row_id FROM crew_discord WHERE crew_id=?').bind(crewId).first() as Row;
     await closeRow(env, {left:3}, timestamp, row, [], {force:true});
     await env.DB.prepare('UPDATE community_crew_discord SET last_error=NULL,last_error_at=NULL WHERE community_id=? AND last_error_at<=?')
       .bind(row.community_id,Math.floor(timestamp / 1000)).run();
@@ -490,7 +493,7 @@ export async function closeDeletedCrewDiscord(env, crewId, timestamp = Date.now(
 
 // The voice channel deleted (with its chat), then what the first version made (text channel, category). Each
 // step is saved, so a run that stops halfway goes on from there.
-async function closeRow(env, budget, timestamp, row, members, {force = false, keepOpen = false} = {}) {
+async function closeRow(env: Env, budget: Budget, timestamp: number, row: Row, members: Row[], {force = false, keepOpen = false} = {}) {
   if (row.voice_id) {
     // A pilot of the crew still talking in the voice channel: it stays until the next check.
     if (!force) for (const userId of members) {
@@ -514,7 +517,7 @@ async function closeRow(env, budget, timestamp, row, members, {force = false, ke
 }
 
 // The text channel and category of a crew opened by the first version: deleted.
-async function removeLegacy(env, budget, row) {
+async function removeLegacy(env: Env, budget: Budget, row: Row) {
   for (const column of ['text_id', 'category_id']) {
     if (!row[column]) continue;
     await remove(env, budget, row[column]);
@@ -525,7 +528,7 @@ async function removeLegacy(env, budget, row) {
 
 // A message in the voice channel's chat. A channel or recap message deleted by someone on Discord is made again
 // at the next check.
-async function sendInChannel(env, budget, row, method, path, body) {
+async function sendInChannel(env: Env, budget: Budget, row: Row, method: string, path: string, body: object | null = null) {
   try { return await discord(env, budget, method, path, body); }
   catch (error) {
     if (error?.code !== 10003 && error?.code !== 10008) throw error;
@@ -537,16 +540,16 @@ async function sendInChannel(env, budget, row, method, path, body) {
 // The crew's voice channel, in its race's category when the recap made one (« 🏎️ LMU · 6h de Spa »), otherwise
 // in the category chosen by the admins. That category deleted on Discord: the choice is forgotten (the admins are
 // told) and the channel is made at the top of the server next time.
-// The race's category deleted on Discord: forgotten, the recap makes it again (server/recap-discord.mjs raceThread) and
+// The race's category deleted on Discord: forgotten, the recap makes it again (server/recap-discord.ts raceThread) and
 // the voice goes there on the next pass.
-async function raceCategoryGone(env, row) {
+async function raceCategoryGone(env: Env, row: Row) {
   await env.DB.prepare('UPDATE discord_recap_publications SET category_id=NULL WHERE community_id=? AND event_id=? AND category_id=?').bind(row.row_community, row.event_id, row.race_category).run();
   await env.DB.prepare('UPDATE community_recap_settings SET dirty=1 WHERE community_id=?').bind(row.row_community).run();
   throw new Stop('gone');
 }
 // What the bot holds in a category (on the server without one): the only rights it may write in a channel there. Read once
 // per run; unknown: all (Discord then says).
-async function heldIn(env, budget, guildId, parent) {
+async function heldIn(env: Env, budget: Budget, guildId: string, parent: Row | null) {
   budget.bots ??= {};
   budget.bots[guildId] ??= await Promise.all([discord(env,budget,'GET',`/guilds/${guildId}/members/${env.DISCORD_CLIENT_ID}`), discord(env,budget,'GET',`/guilds/${guildId}/roles`)])
     .catch(error => { if (error instanceof Stop) throw error; return null; });
@@ -554,12 +557,12 @@ async function heldIn(env, budget, guildId, parent) {
   const [member, roles] = budget.bots[guildId];
   return effectivePermissions(roles, member, guildId, parent || {id:'',permission_overwrites:[]}, env.DISCORD_CLIENT_ID);
 }
-async function createVoice(env, budget, row, setting, body) {
+async function createVoice(env: Env, budget: Budget, row: Row, setting: Row, body: Form) {
   const parent = voiceParent(row, setting);
   try {
     const category = parent ? await discord(env,budget,'GET',`/channels/${parent}`) : null;
     const held = await heldIn(env, budget, row.guild_id, category);
-    const create = rules => discord(env,budget,'POST',`/guilds/${row.guild_id}/channels`,{...body,...(parent ? {parent_id:parent} : {}),...rules});
+    const create = (rules: object) => discord(env,budget,'POST',`/guilds/${row.guild_id}/channels`,{...body,...(parent ? {parent_id:parent} : {}),...rules});
     // If copied permissions are refused, retry with only public voice and bot access.
     return await create({permission_overwrites:withPublicVoiceAccess(category?.permission_overwrites,row.guild_id,env.DISCORD_CLIENT_ID,held)})
       .catch(error => { if (parent && error?.code === 50013) return create({permission_overwrites:withPublicVoiceAccess([],row.guild_id,env.DISCORD_CLIENT_ID,held)}); throw error; });
@@ -575,7 +578,7 @@ async function createVoice(env, budget, row, setting, body) {
 }
 
 // The categories of the server, in Discord's order (for the admins' choice), or null when Discord does not answer.
-export async function serverCategories(env, guildId) {
+export async function serverCategories(env: Env, guildId: string) {
   if (!guildId || !String(env.DISCORD_BOT_TOKEN || '').trim()) return null;
   try {
     const channels = await discord(env, {left:1}, 'GET', `/guilds/${guildId}/channels`);
@@ -588,12 +591,12 @@ export async function serverCategories(env, guildId) {
 }
 
 // The recap gives each race of this sim its category (« Une catégorie par course ») but has not made this one yet.
-const waitsForCategory = (row, timestamp) => !row.race_category && timestamp - Number(row.created_at) < WAIT_CATEGORY
+const waitsForCategory = (row: Row, timestamp: number) => !row.race_category && timestamp - Number(row.created_at) < WAIT_CATEGORY
   && (row.race_scope === 'all' || row.race_scope === game(row.circuit));
 
 // Both LMU LMP2 classes have a single car; keep the category and omit the redundant model in voice names only.
-const omitLmp2Car = row => !String(row.circuit||'').startsWith('iracing-') && ['LMP2 ELMS','LMP2 WEC'].includes(row.category);
-function compactVoiceName(row, omitCar=false, prefix='#') {
+const omitLmp2Car = (row: Row) => !String(row.circuit||'').startsWith('iracing-') && ['LMP2 ELMS','LMP2 WEC'].includes(row.category);
+function compactVoiceName(row: Row, omitCar=false, prefix='#') {
   const car = safe(carShortName(row.car)) || 'Voiture à choisir';
   const category = safe(row.category === 'Hypercar' ? 'HY' : row.category);
   const suffix = omitCar ? ` · ${category}` : ` · ${car}${category ? ` · ${category}` : ''}`;
@@ -601,22 +604,22 @@ function compactVoiceName(row, omitCar=false, prefix='#') {
   return clip(`${prefix}${clip(name, Math.max(1, 100 - prefix.length - suffix.length))}${suffix}`, 100);
 }
 // Recognize the previous exact name during orphan recovery; do not broaden deletion rules.
-const legacyCompactVoiceName = row => compactVoiceName(row);
-export const crewVoiceName = row => compactVoiceName(row,omitLmp2Car(row),game(row.circuit)==='iracing'?'IR #':'LMU #');
-const voiceName = (row, crewName) => crewVoiceName({...row, crew_name:crewName});
+const legacyCompactVoiceName = (row: Row) => compactVoiceName(row);
+export const crewVoiceName = (row: Row) => compactVoiceName(row,omitLmp2Car(row),game(row.circuit)==='iracing'?'IR #':'LMU #');
+const voiceName = (row: Row, crewName: string) => crewVoiceName({...row, crew_name:crewName});
 // In the admins' category the voice channels follow the races: LMU first, then iRacing, each by start (one request).
-async function sortVoices(env, budget, row, parent) {
+async function sortVoices(env: Env, budget: Budget, row: Row, parent: string | null) {
   const rows = (await env.DB.prepare(`SELECT d.voice_id, d.created_at, c.departure_id, e.circuit, e.departures FROM crew_discord d
     JOIN crews c ON c.id=d.crew_id JOIN events e ON e.id=c.event_id
     WHERE d.community_id=? AND d.closed_at IS NULL AND d.voice_id IS NOT NULL AND d.parent_id=?`).bind(row.row_community, parent).all()).results || [];
   if (rows.length < 2) return;
-  const startOfRow = item => Number((JSON.parse(item.departures || '[]').find(start => start?.id === item.departure_id) || {}).startsAt) || Infinity;
-  const key = item => [game(item.circuit) === 'iracing' ? 1 : 0, startOfRow(item), Number(item.created_at) || 0];
+  const startOfRow = (item: Row) => Number((JSON.parse(item.departures || '[]').find((start: Row) => start?.id === item.departure_id) || {}).startsAt) || Infinity;
+  const key = (item: Row) => [game(item.circuit) === 'iracing' ? 1 : 0, startOfRow(item), Number(item.created_at) || 0];
   rows.sort((a, b) => { const x = key(a), y = key(b); return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]; });
   await discord(env, budget, 'PATCH', `/guilds/${row.guild_id}/channels`, rows.map((item, position) => ({id:item.voice_id, position})));
 }
 
-async function syncRow(env, budget, timestamp, community, setting, row, pilots, emojis) {
+async function syncRow(env: Env, budget: Budget, timestamp: number, community: Community | undefined, setting: Row | undefined, row: Row, pilots: Row[], emojis: Emojis) {
   const start = row.crew_id && row.event_name ? startOf(row) : null;
   const members = [...new Set([...JSON.parse(row.members || '[]'), ...discordIds(pilots)])];
   if (postponedHold(row, start, community, timestamp)) return null;
@@ -669,7 +672,7 @@ async function syncRow(env, budget, timestamp, community, setting, row, pilots, 
     // Deleted on Discord: made again on the next pass.
     const voice = await sendInChannel(env,budget,row,'GET',`/channels/${row.voice_id}`);
     // Preserve existing channel rules where available; apply public voice access below.
-    const hasMemberRules = (voice.permission_overwrites || []).some(item => !(String(item.id) === String(env.DISCORD_CLIENT_ID) && Number(item.type) === 1));
+    const hasMemberRules = (voice.permission_overwrites || []).some((item: Row) => !(String(item.id) === String(env.DISCORD_CLIENT_ID) && Number(item.type) === 1));
     const rules = hasMemberRules ? voice.permission_overwrites : target.permission_overwrites;
     await sendInChannel(env, budget, row, 'PATCH', `/channels/${row.voice_id}`, {parent_id:parent, name:voiceName(row, crewName),
       permission_overwrites:withPublicVoiceAccess(rules,row.guild_id,env.DISCORD_CLIENT_ID,await heldIn(env,budget,row.guild_id,parent ? target : null),voice.permission_overwrites)});
@@ -710,7 +713,7 @@ async function syncRow(env, budget, timestamp, community, setting, row, pilots, 
     Object.assign(row, {starts_at:start.startsAt, reminded:0});
     await env.DB.prepare('UPDATE crew_discord SET starts_at=?, reminded=0 WHERE crew_id=?').bind(start.startsAt, row.row_id).run();
   }
-  async function postVoiceNotice(nextBits, payload) {
+  async function postVoiceNotice(nextBits: number, payload: Row) {
     if (budget.left <= 0) throw new Stop('budget');
     const previous = Number(row.reminded) || 0;
     const next = previous | nextBits;
@@ -748,7 +751,7 @@ async function syncRow(env, budget, timestamp, community, setting, row, pilots, 
 // The same, with why it cannot (shown to the admins): 'rights' (rights not given yet), 'absent' (the bot is not on
 // the server), 'config' (the site has no bot), 'discord' (Discord did not answer).
 // required: channels that must exist (the category an admin just chose); the others may be gone, the bot makes them again.
-export async function checkBot(env, guildId, {channelIds = [], required = [], includeCategories = false} = {}) {
+export async function checkBot(env: Env, guildId: string | null, {channelIds = [], required = [], includeCategories = false}: {channelIds?: string[]; required?: string[]; includeCategories?: boolean} = {}) {
   if (!guildId || !env.DISCORD_CLIENT_ID || !String(env.DISCORD_BOT_TOKEN || '').trim()) return {ready:null, why:'config'};
   try {
     const budget = {left:3};
@@ -780,7 +783,8 @@ export async function checkBot(env, guildId, {channelIds = [], required = [], in
 
 // layout: the setting asked question by question is being saved: the bot makes its own categories (with its rights, from
 // those it has on the server), so only a category of the admins chosen for the voices is checked, not the places of before.
-export async function checkCrewAccess(env, community, {categoryId, includeCategories = false, failedChannelId = null, layout = false} = {}) {
+interface CrewAccess {categoryId?: string | null; includeCategories?: boolean; failedChannelId?: string | null; layout?: boolean}
+export async function checkCrewAccess(env: Env, community: Community, {categoryId, includeCategories = false, failedChannelId = null, layout = false}: CrewAccess = {}) {
   if (layout) return checkBot(env,community.discordGuildId,{channelIds:categoryId ? [String(categoryId)] : [],required:categoryId ? [String(categoryId)] : [],includeCategories});
   const recap = await env.DB.prepare('SELECT enabled,mode,destination_id,iracing_destination_id FROM community_recap_settings WHERE community_id=?').bind(community.id).first();
   const saved = categoryId === undefined ? await env.DB.prepare('SELECT voice_category_id FROM community_crew_discord WHERE community_id=?').bind(community.id).first() : null;
@@ -791,11 +795,11 @@ export async function checkCrewAccess(env, community, {categoryId, includeCatego
   const ids = [...destinations,...tracked.map(row => String(row.id).split('#')[0]),failedChannelId].filter(Boolean);
   return checkBot(env,community.discordGuildId,{channelIds:ids,required:categoryId ? [String(categoryId)] : [],includeCategories});
 }
-export async function validateCrewAccess(env,community,options = {}) {
+export async function validateCrewAccess(env: Env,community: Community,options: CrewAccess = {}) {
   const result = await checkCrewAccess(env,community,options);
   if (result.ready !== true) {
     const message = result.why === 'channel'
-      ? `Dans les permissions de « ${result.channelName} », un administrateur Discord doit autoriser Endurance Manager : ${result.missing.join(', ')}. Les autres accès restent privés.`
+      ? `Dans les permissions de « ${result.channelName} », un administrateur Discord doit autoriser Endurance Manager : ${(result.missing || []).join(', ')}. Les autres accès restent privés.`
       : result.missing?.length ? `Droits manquants pour le bot : ${result.missing.join(', ')}. Clique sur « Donner les droits au bot ».`
       : 'Impossible de vérifier les droits du bot. Vérifie sa présence sur le serveur, puis réessaie.';
     throw Object.assign(new Error(message),{status:400});
