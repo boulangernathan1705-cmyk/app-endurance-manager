@@ -343,6 +343,20 @@ test('a published event changes on the page that made it; another organiser firs
   expect(store.sent).toMatchObject({events:[{version:2}], at:'now'});
   expect(store.errors).toEqual([]);
 });
+test('a window that opens never takes the focus back from a field already being filled', async ({page}) => {
+  await openPlanning(page);
+  await expect(page.locator('.plan-page')).toBeVisible();
+  const focused = await page.evaluate(async () => {
+    const {formSheet} = await import('/front/app/event-form-shell.mjs'), frame = () => new Promise(requestAnimationFrame), names = [];
+    for (const typing of [true, false]) {
+      const body = formSheet(null, 'Test', 'planning');body.innerHTML = '<input name="first">';
+      if (typing) body.firstChild.focus();
+      await frame();await frame();names.push(document.activeElement.name || document.activeElement.id);
+    }
+    return names;
+  });
+  expect(focused).toEqual(['first', 'form-sheet-title']);
+});
 test('pilots have neither the tab nor the page', async ({page}) => {
   await openPlanning(page, {session:{permissions:['access','endurance','solo_open']}});
   await expect(page.locator('#app .page-head')).toBeVisible();
