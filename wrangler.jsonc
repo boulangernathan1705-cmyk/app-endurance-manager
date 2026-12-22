@@ -1,6 +1,6 @@
 {
   "name": "endurance-manager-local",
-  "main": "server/worker-with-migrations.mjs",
+  "main": "server/worker-with-migrations.ts",
   "compatibility_date": "2026-09-07",
   "keep_vars": true,
   "minify": true,

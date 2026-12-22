@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync, readdirSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import worker from '../server/worker.mjs';
+import worker from '../server/worker.ts';
 import {linkTestServer, setMember, ORGA_ROLE, DEV_COMMUNITY} from './fixtures/discord-server.mjs';
 import {prepare, zones} from '../front/combos-analysis.mjs';
 import {cleanSession, cleanService, cleanTrace, conditionOf, installerFor, LINK_PREFIX} from '../shared/combos.ts';

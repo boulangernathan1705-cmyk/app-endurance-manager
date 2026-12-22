@@ -1,5 +1,8 @@
-// Ce que Cloudflare fournit au serveur, décrit une seule fois : réglages, base, fichiers, salon du direct.
+// Les réglages du serveur et ce que ses modules se passent. Ce que Cloudflare fournit (fichiers, salon du direct,
+// sockets, cache) vient de ses propres descriptions : paquet @cloudflare/workers-types.
 // Fichier de description seulement : rien n'en reste dans le code publié.
+
+import type {Permission} from './access.ts';
 
 // Une ligne de la base. Ses colonnes dépendent de la requête SQL, que TypeScript ne lit pas : elles restent libres.
 export type Row = Record<string, any>;
@@ -21,34 +24,12 @@ export interface Database {
   batch(statements: Statement[]): Promise<StatementResult[]>;
 }
 
-// Le salon d'une communauté (server/live.ts) vu du dehors, puis ce qu'il reçoit pour lui-même.
-export interface RoomNamespace {
-  idFromName(name: string): unknown;
-  get(id: unknown): {fetch(url: string, init?: RequestInit): Promise<Response>};
-}
-export interface RoomSocket {
-  readyState?: number;
-  send(message: string): void;
-  close(code?: number, reason?: string): void;
-  serializeAttachment(value: unknown): void;
-  deserializeAttachment(): any;
-}
-export interface RoomState {
-  storage: {
-    list<Value>(options: {prefix: string}): Promise<Map<string, Value>>;
-    put(entries: Record<string, unknown>): Promise<void>;
-    delete(keys: string[]): Promise<number>;
-  };
-  acceptWebSocket(socket: RoomSocket, tags: string[]): void;
-  getWebSockets(tag?: string): RoomSocket[];
-}
-
 // Réglages du Worker (wrangler.*.jsonc et secrets Cloudflare, voir DEPLOYMENT.md).
 export interface Env {
   DB: Database;
-  ASSETS: {fetch(request: Request | URL | string): Promise<Response>};
-  LIVE?: RoomNamespace;
-  ABUSE_PREFILTER?: {limit(options: {key: string}): Promise<{success: boolean}>};
+  ASSETS: Fetcher;
+  LIVE?: DurableObjectNamespace;
+  ABUSE_PREFILTER?: RateLimit;
   // Communauté de l'adresse demandée, ajoutée par le serveur à chaque demande.
   COMMUNITY?: Row | null;
   APP_ORIGIN: string;
@@ -92,12 +73,12 @@ export interface Community {
 
 // Le joueur qui fait la demande, avec ses droits dans la communauté (server/access.ts).
 export interface Actor {
-  user: {id: string; name: string; communityIntroSeen?: boolean; homeCommunityId?: string} | null;
-  permissions?: Set<string>;
+  user: {id: string; name: string; role?: string; communityIntroSeen?: boolean; homeCommunityId?: string} | null;
+  permissions?: Set<Permission>;
   manager?: boolean;
 }
 
-// Une demande à l'API, telle que server/worker.mjs la confie à chaque module.
+// Une demande à l'API, telle que server/worker.ts la confie à chaque module.
 export interface ApiCall {
   path: string;
   method: string;

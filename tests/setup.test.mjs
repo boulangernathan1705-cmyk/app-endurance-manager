@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync, readdirSync} from 'node:fs';
-import worker from '../server/worker.mjs';
+import worker from '../server/worker.ts';
 import {RECAP_BOT_PERMISSIONS} from '../server/recap-discord.ts';
 import {syncWeeklyDiscord} from '../server/discord-weekly.ts';
 import {GUILD, DEV_COMMUNITY, linkTestServer} from './fixtures/discord-server.mjs';
@@ -201,7 +201,7 @@ test('scheduled recaps ignore historical webhook configurations', async t => {
 
 test('the showcase starts again every Monday morning, only on the production main address', async () => {
   const {DB,env}=setup();
-  const {refreshShowcaseIfDue}=await import('../server/demo.mjs');
+  const {refreshShowcaseIfDue}=await import('../server/demo.ts');
   const monday=new Date('2026-10-05T03:45:00Z'),tuesday=new Date('2026-10-06T03:45:00Z');
   const prod={...env,APP_ORIGIN:'https://endurance-manager.app',BASE_DOMAIN:'endurance-manager.app'};
   const dev={...env,APP_ORIGIN:'https://commu-dev.endurance-manager.app',BASE_DOMAIN:'endurance-manager.app'};

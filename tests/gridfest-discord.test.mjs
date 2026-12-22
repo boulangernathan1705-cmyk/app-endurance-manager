@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync, readdirSync} from 'node:fs';
-import worker from '../server/worker.mjs';
+import worker from '../server/worker.ts';
 import {hash, now} from '../server/core.ts';
 import {retryGridfestPasswords} from '../server/gridfest-discord.ts';
 import {validateEvent, validateRegistration} from '../server/core.ts';

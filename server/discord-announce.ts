@@ -14,7 +14,7 @@ import {simForEvent, tdzOnly, normalizeTdzEventType, eventLogoName, isTrainingTy
 import {grindfestEnabled, isGrindfest, streamersOf} from '../shared/grindfest.ts';
 import {isDevelopment} from './dev-environment.ts';
 import {isStream, joinableStream, streamDetails, streamDuringEndurance, streamIsRace, isEnduranceTwin} from '../shared/stream.ts';
-import {streamCrew} from './stream-crew.mjs';
+import {streamCrew} from './stream-crew.ts';
 
 const MINUTE = 60000;
 // Only the first morning evaluation can ping (7h30–9h Paris). Later publications are silent.
@@ -37,7 +37,7 @@ const contentHash = async (payload: Row) => PREFIX + await digest({...payload, e
 // The channel chosen for the announcement, or '' (layout.announce).
 export const announceChannel = (settings: Row) => settings?.enabled === 0 ? '' : String(parseLayout(settings?.layout)?.announce || '');
 // The community's stream, linked in the intro of the announcement, or '' (layout.stream).
-export const announceStream = (settings: Row) => String(parseLayout(settings?.layout)?.stream || '');
+export const announceStream = (settings: Row | null) => String(parseLayout(settings?.layout)?.stream || '');
 
 const SOLO_SQL = (env: Env, community: Community) => `(community_id=? OR community_id='official') AND format='solo' AND ${iracingSoloSql(env, community)}
   ${grindfestEnabled(community, isDevelopment(env)) ? '' : "AND COALESCE(json_extract(details,'$.type'),'') NOT IN ('Gridfest','Grindfest')"}`;

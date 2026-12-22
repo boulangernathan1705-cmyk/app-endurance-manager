@@ -1,5 +1,5 @@
 // DEV-only verification of the dedicated test webhook. No publishing.
-import type {Env} from './types.ts';
+import type {Env, Row} from './types.ts';
 import {isDevelopment} from './dev-environment.ts';
 const DEV_ORIGIN='https://dev.endurance-manager.app';
 const safeId=(id: string)=>typeof id==='string'&&/^\d{15,22}$/.test(id);
@@ -19,8 +19,8 @@ const errorCodes: Record<number,string>={10003:'Salon introuvable',10015:'Webhoo
 const statusTexts: Record<number,string>={400:'Requête refusée',401:'Authentification refusée',403:'Accès refusé',404:'Webhook ou salon introuvable',429:'Limite Discord atteinte'};
 async function refusal(response: Response,stage: string){
   if(response.status>=300&&response.status<400)return {ok:false,stage,httpStatus:response.status,discordCode:0,error:'Redirection Discord refusée pour protéger le webhook.'};
-  const data=await response.json().catch(()=>null);
-  const code=Number.isSafeInteger(data?.code)&&data.code>0?data.code:0;
+  const data=await response.json<Row>().catch(()=>null);
+  const code=Number.isSafeInteger(data?.code)&&data!.code>0?data!.code:0;
   const explanation=errorCodes[code]||(statusTexts[response.status]||'Réponse Discord inattendue');
   return {ok:false,stage,httpStatus:response.status,discordCode:code,error:`${explanation} (HTTP ${response.status}${code?' · Discord '+code:''}).`};
 }
@@ -34,7 +34,7 @@ export async function diagnoseDiscordPreview(env: Env,request=(url: string,init:
   try{
     const response=await request(url.href,{method:'GET',redirect:'manual',signal:AbortSignal.timeout(8000)});
     if(!response.ok)return await refusal(response,'connexion');
-    const data=await response.json().catch(()=>null);
+    const data=await response.json<Row>().catch(()=>null);
     if(!safeId(data?.channel_id)||!safeId(data?.guild_id)||data?.type!==1)return {ok:false,stage:'connexion',error:'Le webhook ne correspond pas à un webhook entrant lié à un salon de serveur.'};
     return {ok:true,stage:'connexion',channelId:data.channel_id,guildId:data.guild_id,channelUrl:`https://discord.com/channels/${data.guild_id}/${data.channel_id}`};
   }catch(error){return networkError('connexion',error);}

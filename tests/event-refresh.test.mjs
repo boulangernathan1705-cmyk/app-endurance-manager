@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync,readdirSync} from 'node:fs';
-import worker from '../server/worker.mjs';
+import worker from '../server/worker.ts';
 import {hash} from '../server/core.ts';
 import {eventListTag} from '../server/event-revision.ts';
 import {linkTestServer,setMember,DEV_COMMUNITY,GUILD} from './fixtures/discord-server.mjs';

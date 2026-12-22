@@ -17,7 +17,7 @@ export function freshPageRequest(request: Request) {
   return new Request(request, {headers});
 }
 
-export function withCommunityLook(response: Response, community: Community) {
+export function withCommunityLook(response: Response, community: Community | null) {
   const type = response.headers.get('Content-Type') || '';
   if (!community || response.status !== 200 || !type.includes('text/html') || typeof HTMLRewriter === 'undefined') return response;
   const {bannerUrl, logoUrl, accent} = appearanceOf(community);

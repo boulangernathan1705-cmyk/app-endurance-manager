@@ -3,7 +3,7 @@
   // communities only (dev.endurance-manager.app), with its own database. Production is
   // wrangler.prod.jsonc.
   "name": "endurance-manager-dev",
-  "main": "server/worker-with-migrations.mjs",
+  "main": "server/worker-with-migrations.ts",
   "compatibility_date": "2026-09-07",
   "account_id": "880b4cbe0740cbc099a25c17773c0ec7",
   "keep_vars": true,

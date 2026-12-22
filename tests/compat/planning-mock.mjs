@@ -1,4 +1,4 @@
-// A community whose planning answers as server/planning.mjs does, for the specs that prepare events.
+// A community whose planning answers as server/planning.ts does, for the specs that prepare events.
 const ME = '111111111111111111';
 export const NOW = Date.parse('2030-11-04T09:00:00Z');
 export async function openPlanning(page, {session = {}, events = [], models = [], streamers = [], weekly = null, path = '/lmu/#planning'} = {}) {

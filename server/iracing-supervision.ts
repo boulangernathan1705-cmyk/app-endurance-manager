@@ -1,3 +1,4 @@
+import type {Env, Row} from './types.ts';
 import {fail, id, validateEvent} from './core.ts';
 
 const MINUTE = 60_000;
@@ -5,9 +6,9 @@ const DAY = 1_440 * MINUTE;
 const LEASE = 4 * MINUTE;
 const MAX_SOURCE_BYTES = 5_000_000;
 
-const all = async (env, sql, ...args) => (await env.DB.prepare(sql).bind(...args).all()).results || [];
+const all = async (env: Env, sql: string, ...args: any[]) => (await env.DB.prepare(sql).bind(...args).all()).results || [];
 
-export async function withIracingLock(env, work) {
+export async function withIracingLock(env: Env, work: (token: string) => Promise<Row>): Promise<Row> {
   const token = id(), at = Date.now();
   const acquired = await env.DB.prepare('UPDATE iracing_sync_lock SET token=?,expires_at=? WHERE id=1 AND expires_at<=?')
     .bind(token, at + LEASE, at).run();
@@ -19,13 +20,13 @@ export async function withIracingLock(env, work) {
   }
 }
 
-export async function readIracingSource(env, key, url, fetchImpl, validate, timestamp, {format='json'}={}) {
+export async function readIracingSource(env: Env, key: string, url: string, fetchImpl: typeof fetch, validate: (data: any, previous: any) => any, timestamp: number, {format='json'}={}): Promise<Row> {
   const cached = await env.DB.prepare('SELECT payload,etag,saved_at FROM iracing_sync_sources WHERE name=?').bind(key).first();
   const previous = cached ? JSON.parse(cached.payload) : null;
   try {
     const headers = {Accept:format==='text'?'text/html':'application/json', ...(cached?.etag ? {'If-None-Match':cached.etag} : {})};
     const response = await fetchImpl(url, {headers, signal:AbortSignal.timeout(10_000)});
-    if (response.status === 304 && previous != null) return {data:previous, status:'unchanged', savedAt:cached.saved_at};
+    if (response.status === 304 && previous != null) return {data:previous, status:'unchanged', savedAt:cached?.saved_at};
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const length = Number(response.headers.get('Content-Length'));
     if (length > MAX_SOURCE_BYTES) throw new Error('réponse trop volumineuse');
@@ -51,25 +52,25 @@ export async function readIracingSource(env, key, url, fetchImpl, validate, time
     if (changed || etag !== cached?.etag) {
       await env.DB.prepare(`INSERT INTO iracing_sync_sources(name,payload,etag,saved_at) VALUES(?,?,?,?)
         ON CONFLICT(name) DO UPDATE SET payload=excluded.payload,etag=excluded.etag,saved_at=excluded.saved_at`)
-        .bind(key, payload, etag, changed ? timestamp : cached.saved_at).run();
+        .bind(key, payload, etag, changed ? timestamp : cached?.saved_at).run();
     }
-    return {data, status:changed ? 'available' : 'unchanged', savedAt:changed ? timestamp : cached.saved_at};
+    return {data, status:changed ? 'available' : 'unchanged', savedAt:changed ? timestamp : cached?.saved_at};
   } catch (error) {
     return {data:previous, status:previous == null ? 'unavailable' : 'stale', savedAt:cached?.saved_at ?? null,
       error:String(error.message || 'source indisponible').slice(0, 140)};
   }
 }
 
-export async function runIracingSync(env, mode, timestamp, scheduled, work) {
+export async function runIracingSync(env: Env, mode: string, timestamp: number, scheduled: boolean, work: (token: string) => Promise<Row>) {
   if (env.IRACING_IMPORT === 'off') return {disabled:true};
-  return withIracingLock(env, async token => {
+  return withIracingLock(env, async (token: string) => {
     if (scheduled && mode === 'calendar') {
       const recent = await env.DB.prepare('SELECT finished_at,status FROM iracing_sync_runs WHERE mode=? ORDER BY started_at DESC LIMIT 1').bind(mode).first();
       const delay = recent?.status === 'ok' ? 360 * MINUTE : 60 * MINUTE;
       if (recent && timestamp - recent.finished_at < delay) return {deferred:true,created:0,completed:0};
     }
     const started = Date.now();
-    let summary, status, error;
+    let summary: Row, status, error;
     try {
       summary = await work(token);
       status = summary.errors?.length ? 'partial' : 'ok';
@@ -89,11 +90,11 @@ export async function runIracingSync(env, mode, timestamp, scheduled, work) {
   });
 }
 
-export function conflictKey(plan) {
+export function conflictKey(plan: Row) {
   return plan.identity || plan.externalId;
 }
 
-export async function recordIracingConflict(env, plan, row, details, timestamp) {
+export async function recordIracingConflict(env: Env, plan: Row, row: Row | null | undefined, details: Row, timestamp: number) {
   const payload = JSON.stringify(details);
   const result = await env.DB.prepare(`INSERT INTO iracing_sync_conflicts(source_key,event_id,name,details,updated_at) VALUES(?,?,?,?,?)
     ON CONFLICT(source_key) DO UPDATE SET event_id=excluded.event_id,name=excluded.name,details=excluded.details,updated_at=excluded.updated_at,resolved_at=NULL
@@ -102,23 +103,23 @@ export async function recordIracingConflict(env, plan, row, details, timestamp) 
   return Boolean(result.meta.changes);
 }
 
-export async function clearIracingConflict(env, plan) {
+export async function clearIracingConflict(env: Env, plan: Row) {
   await env.DB.prepare('DELETE FROM iracing_sync_conflicts WHERE source_key=? AND resolved_at IS NULL').bind(conflictKey(plan)).run();
 }
 
 const APPLICABLE_FIELDS = new Set(['name','circuit','durationMinutes','categories','rounds','driverChangeRequired','starts']);
-const sameValue = (a,b) => JSON.stringify(a) === JSON.stringify(b);
+const sameValue = (a: Row,b: Row) => JSON.stringify(a) === JSON.stringify(b);
 const localClock = new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
-function officialDeparture(startsAt) {
+function officialDeparture(startsAt: number) {
   const p = Object.fromEntries(localClock.formatToParts(new Date(startsAt)).map(part=>[part.type,part.value]));
   return {date:`${p.year}-${p.month}-${p.day}`,time:`${p.hour}:${p.minute}`,startsAt};
 }
-function applicableIssues(details) {
+function applicableIssues(details: Row) {
   return Array.isArray(details?.fields) && details.fields.length > 0 &&
-    details.fields.every(issue => issue.reason === 'manual' && APPLICABLE_FIELDS.has(issue.field));
+    details.fields.every((issue: Row) => issue.reason === 'manual' && APPLICABLE_FIELDS.has(issue.field));
 }
 
-async function applyIracingConflict(env, key, revision) {
+async function applyIracingConflict(env: Env, key: string, revision: number) {
   const result = await withIracingLock(env, async () => {
     const db = env.DB, at = Date.now();
     const conflict = await db.prepare('SELECT * FROM iracing_sync_conflicts WHERE source_key=? AND updated_at=? AND resolved_at IS NULL').bind(key,revision).first();
@@ -130,35 +131,35 @@ async function applyIracingConflict(env, key, revision) {
       FROM events e JOIN iracing_imports i ON i.event_id=e.id AND i.community_id='official'
       WHERE e.id=? AND e.community_id='official' AND e.created_by='system:iracing'`).bind(conflict.event_id).first();
     if (!row || row.occupied || row.official_schedule_status) fail(409,'Ouvre la course pour arbitrer sans perdre les inscriptions.');
-    const old = JSON.parse(row.departures), real = old.filter(d=>!d.tbd), current = {
+    const old = JSON.parse(row.departures), real = old.filter((d: Row)=>!d.tbd), current: Row = {
       name:row.name,circuit:row.circuit,durationMinutes:Number(row.duration_minutes)||Number(row.duration_hours)*60,
       categories:JSON.parse(row.categories),rounds:JSON.parse(row.rounds||'[]'),
       driverChangeRequired:row.driver_change_required == null ? null : Boolean(row.driver_change_required),
-      starts:real.map(d=>d.startsAt).filter(t=>t>at).sort((a,b)=>a-b)
+      starts:real.map((d: Row)=>d.startsAt).filter((t: number)=>t>at).sort((a: number,b: number)=>a-b)
     };
-    const selected = {...current};
-    const fields = new Set();
+    const selected: Row = {...current};
+    const fields = new Set<string>();
     for (const issue of details.fields) {
-      const local = issue.field === 'starts' && Array.isArray(issue.local) ? issue.local.filter(t=>t>at) : issue.local;
+      const local = issue.field === 'starts' && Array.isArray(issue.local) ? issue.local.filter((t: number)=>t>at) : issue.local;
       if (!sameValue(current[issue.field],local)) fail(409,'La course a changé depuis ce signalement. Actualise le suivi.');
       selected[issue.field] = issue.incoming;
       fields.add(issue.field);
     }
     let departures = old;
     if (fields.has('starts')) {
-      if (!Array.isArray(selected.starts) || !selected.starts.length || selected.starts.some(t=>!Number.isSafeInteger(t))) fail(409,'Les horaires officiels ne sont pas exploitables.');
-      const future = [...new Set(selected.starts.filter(t=>t>at))].sort((a,b)=>a-b);
+      if (!Array.isArray(selected.starts) || !selected.starts.length || selected.starts.some((t: number)=>!Number.isSafeInteger(t))) fail(409,'Les horaires officiels ne sont pas exploitables.');
+      const future = [...new Set<number>(selected.starts.filter((t: number)=>t>at))].sort((a,b)=>a-b);
       if (!future.length) fail(409,'Les départs proposés sont déjà passés.');
-      const byTime = new Map(real.map(d=>[d.startsAt,d]));
-      departures = [...real.filter(d=>d.startsAt<=at),...future.map(t=>byTime.get(t)||officialDeparture(t))];
+      const byTime = new Map(real.map((d: Row)=>[d.startsAt,d]));
+      departures = [...real.filter((d: Row)=>d.startsAt<=at),...future.map(t=>byTime.get(t)||officialDeparture(t))];
       selected.starts = future;
     }
     const input = {...selected,format:row.format,sim:row.sim,eventType:row.event_type,access:row.access,capacity:row.capacity,
       details:JSON.parse(row.details||'{}'),schedulePending:fields.has('starts')?false:Boolean(row.schedule_pending),departures};
-    const data = validateEvent(input,row,{officialImport:true});
+    const data: Row = validateEvent(input,row,{officialImport:true});
     // In solo, duration, track and classes derive from rounds. Never accept a conflicting combination.
     for (const field of fields) {
-      const value = field === 'starts' ? data.departures.filter(d=>!d.tbd&&d.startsAt>at).map(d=>d.startsAt)
+      const value = field === 'starts' ? data.departures.filter((d: Row)=>!d.tbd&&d.startsAt>at).map((d: Row)=>d.startsAt)
         : field === 'driverChangeRequired' ? data.driverChangeRequired ?? null : data[field];
       if (!sameValue(value,selected[field])) fail(409,'Ces valeurs doivent être arbitrées ensemble dans la fiche course.');
     }
@@ -191,7 +192,7 @@ async function applyIracingConflict(env, key, revision) {
   return result;
 }
 
-export async function resolveIracingConflict(env, key, revision, action = 'keep') {
+export async function resolveIracingConflict(env: Env, key: string, revision: number, action = 'keep') {
   if (action === 'apply') return applyIracingConflict(env,key,revision);
   if (action !== 'keep') fail(400,'Décision invalide.');
   const result = await env.DB.prepare('UPDATE iracing_sync_conflicts SET resolved_at=? WHERE source_key=? AND updated_at=? AND resolved_at IS NULL')
@@ -200,7 +201,7 @@ export async function resolveIracingConflict(env, key, revision, action = 'keep'
   return {ok:true};
 }
 
-export async function iracingSupervision(env, timestamp = Date.now()) {
+export async function iracingSupervision(env: Env, timestamp = Date.now()) {
   const [sources, history, conflicts, waiting, lastCalendar, lastSpecial, manifest] = await Promise.all([
     all(env, 'SELECT name,saved_at FROM iracing_sync_sources ORDER BY name'),
     all(env, 'SELECT * FROM iracing_sync_runs ORDER BY started_at DESC LIMIT 24'),
@@ -213,8 +214,8 @@ export async function iracingSupervision(env, timestamp = Date.now()) {
     env.DB.prepare("SELECT finished_at FROM iracing_sync_runs WHERE mode='special' AND status='ok' ORDER BY started_at DESC LIMIT 1").first(),
     env.DB.prepare("SELECT payload FROM iracing_sync_sources WHERE name='manifest'").first()
   ]);
-  return {sources, history:history.map(row => ({...row, summary:JSON.parse(row.summary)})),
-    conflicts:conflicts.map(row => {const details=JSON.parse(row.details);return {...row,details,canApply:Boolean(row.event_id && !row.registrations && !row.crews && applicableIssues(details))};}), waiting,
+  return {sources, history:history.map((row: Row) => ({...row, summary:JSON.parse(row.summary)})),
+    conflicts:conflicts.map((row: Row) => {const details=JSON.parse(row.details);return {...row,details,canApply:Boolean(row.event_id && !row.registrations && !row.crews && applicableIssues(details))};}), waiting,
     seasons:manifest ? JSON.parse(manifest.payload) : null,
     lastCalendar:lastCalendar?.finished_at ?? null, lastSpecial:lastSpecial?.finished_at ?? null};
 }

@@ -1,11 +1,11 @@
 import type {Community, Env, Row} from './types.ts';
-import {getLmuWeeklySolo} from './lmu-sync.mjs';
+import {getLmuWeeklySolo} from './lmu-sync.ts';
 import {raceTopic,roundTopic,timeAttackTopic} from '../shared/feedback-topics.ts';
 import {fail} from './core.ts';
 import {lmuSoloAvailable} from './dev-environment.ts';
 import {roundStartsFromRules} from '../shared/lmu-schedule.ts';
 import {REVIEW_WINDOW,REVIEW_REPLY_WINDOW,REVIEW_RETENTION} from './review-rules.ts';
-import {timeAttackAvailable} from './time-attack.mjs';
+import {timeAttackAvailable} from './time-attack.ts';
 const DAY=86400000;
 function startsFor(item: Row,week: string): number[]{
  const dated=(item.starts||[]).filter(Number.isFinite);

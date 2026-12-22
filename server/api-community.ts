@@ -1,4 +1,5 @@
-// The community's own settings: members, season, look, modules and its Discord (called by server/worker.mjs).
+// The community's own settings: members, season, look, modules and its Discord (called by server/worker.ts).
+import type {ApiCall, Community, Env, Form, Row} from './types.ts';
 import {saveCommunitySeason} from './season.ts';
 import {discordDiagnostic} from './discord-diagnostic.ts';
 import {grindfestAvailable, grindfestEnabled} from '../shared/grindfest.ts';
@@ -16,12 +17,12 @@ import {
   requirePermission, PERMISSIONS, DEFAULT_EVERYONE, normalizePermissions, discordGuild, keepDiscordLook, memberPermissions,
   refreshCommunityMembers
 } from './access.ts';
-import {syncIracingEvents} from './iracing-import.mjs';
-import {combosEnabled} from './combos.mjs';
+import {syncIracingEvents} from './iracing-import.ts';
+import {combosEnabled} from './combos.ts';
 import {parseLayout} from './discord-layout.ts';
 import {checkCrewAccess, validateCrewAccess, serverCategories, CREW_BOT_PERMISSIONS} from './crew-discord.ts';
 // Body of an image upload (the banner), read up to `limit` bytes.
-async function imageBody(request, limit) {
+async function imageBody(request: Request, limit: number) {
   const reader = request.body?.getReader();
   if (!reader) fail(400, 'Image manquante.');
   let size = 0; const chunks = [];
@@ -31,8 +32,8 @@ async function imageBody(request, limit) {
   return all;
 }
 // Type of an image from its first bytes (never from what the browser says).
-function imageType(bytes) {
-  const text = (start, end) => String.fromCharCode(...bytes.slice(start, end));
+function imageType(bytes: Uint8Array) {
+  const text = (start: number, end: number) => String.fromCharCode(...bytes.slice(start, end));
   if (text(0, 4) === 'RIFF' && text(8, 12) === 'WEBP') return 'image/webp';
   if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return 'image/jpeg';
   if (text(1, 4) === 'PNG' && bytes[0] === 0x89) return 'image/png';
@@ -41,13 +42,13 @@ function imageType(bytes) {
 // Invitation of the bot (the site's Discord application) to a community's server: it only reads members and roles.
 // Without permissions the bot only reads the members and their roles; the crews on Discord need more
 // (server/crew-discord.ts): the admins invite it again with them.
-export function botInvite(env, guildId, permissions = '0') {
+export function botInvite(env: Env, guildId: string | null, permissions = '0') {
   if (!env.DISCORD_CLIENT_ID) return null;
   return `https://discord.com/oauth2/authorize?client_id=${encodeURIComponent(env.DISCORD_CLIENT_ID)}&scope=bot&permissions=${permissions}${guildId ? `&guild_id=${guildId}&disable_guild_select=true` : ''}`;
 }
 // « Modules »: whether the bot may make the crews' channels, its invite link with those rights, what last
 // stopped it, and where the voice channels are made (the server's categories to choose from).
-async function crewDiscordState(env, community) {
+async function crewDiscordState(env: Env, community: Community) {
   const saved = await env.DB.prepare('SELECT last_error, last_error_at, voice_category_id FROM community_crew_discord WHERE community_id=?').bind(community.id).first();
   const on = community.modules.crewChannels === true;
   const failedChannelId = saved?.last_error?.match(/salon (\d{15,22})/)?.[1] || null;
@@ -58,7 +59,7 @@ async function crewDiscordState(env, community) {
 }
 // Crews on Discord (server/crew-discord.ts): turned on only once the bot has the rights to make the channels;
 // crewCategory: where their voice channels are made, a category of the server or '' for the top of the server.
-async function crewModuleStatements(env, community, modules, input) {
+async function crewModuleStatements(env: Env, community: Community, modules: Row, input: Form) {
   const statements = [];
   if (typeof input.crewChannels === 'boolean') {
     if (input.crewChannels) await assertCrewAccess(env,community,{categoryId:typeof input.crewCategory === 'string' ? input.crewCategory.trim() : undefined, layout:input.layout === true});
@@ -69,18 +70,18 @@ async function crewModuleStatements(env, community, modules, input) {
   if (typeof input.crewCategory === 'string') {
     const category = input.crewCategory.trim();
     await assertCrewAccess(env,community,{categoryId:category, layout:input.layout === true});
-    if (category && !(await serverCategories(env, community.discordGuildId) || []).some(item => item.id === category)) fail(400, 'Cette catégorie n’existe pas sur ton serveur.');
+    if (category && !(await serverCategories(env, community.discordGuildId!) || []).some(item => item.id === category)) fail(400, 'Cette catégorie n’existe pas sur ton serveur.');
     statements.push(env.DB.prepare(`INSERT INTO community_crew_discord(community_id,voice_category_id,updated_at) VALUES(?,?,?)
       ON CONFLICT(community_id) DO UPDATE SET voice_category_id=excluded.voice_category_id,last_error=NULL,last_error_at=NULL,updated_at=excluded.updated_at`).bind(community.id, category || null, now()));
   }
   return statements;
 }
-async function assertCrewAccess(env,community,options) {
+async function assertCrewAccess(env: Env,community: Community,options: Row) {
   try { return await validateCrewAccess(env,community,options); }
   catch (error) { if (error.status === 400) fail(400,error.message); throw error; }
 }
 // Answers the request when it is one of the community's settings, else null.
-export async function communityApi({path, method, request, env, actor, community}) {
+export async function communityApi({path, method, request, env, actor, community}: ApiCall) {
   // Admins can run the daily import of official iRacing endurances at once.
   if (path === '/api/admin/iracing-import' && method === 'POST') {
     requirePermission(actor,'admin');
@@ -107,7 +108,7 @@ export async function communityApi({path, method, request, env, actor, community
     const members = [];
     for (const row of rows) members.push({id:row.user_id, name:row.name, nickname:row.nickname, discordAdmin:Boolean(row.discord_admin),
       manager:administrators(env).includes(row.user_id),
-      roles:JSON.parse(row.discord_roles || '[]').map(roleId => ({id:roleId, name:roleNames.get(roleId) || roleId})),
+      roles:JSON.parse(row.discord_roles || '[]').map((roleId: string) => ({id:roleId, name:roleNames.get(roleId) || roleId})),
       permissions:[...await memberPermissions(env, community, row)], checkedAt:row.checked_at});
     return json({community:{name:community.name, discordServer:discord?.name || null}, members, permissions:PERMISSIONS});
   }
@@ -120,7 +121,7 @@ export async function communityApi({path, method, request, env, actor, community
     requirePermission(actor,'admin');
     const discord = community.discordGuildId ? await discordGuild(env, community.discordGuildId) : null;
     const rows = (await env.DB.prepare('SELECT discord_role_id, permissions FROM community_role_permissions WHERE community_id=?').bind(community.id).all()).results || [];
-    const saved = new Map(rows.map(row => [row.discord_role_id, JSON.parse(row.permissions || '[]')]));
+    const saved = new Map(rows.map((row: Row) => [row.discord_role_id, JSON.parse(row.permissions || '[]')]));
     const roles = (discord?.roles || []).sort((a, b) => b.position - a.position).map(role => ({id:role.id, name:role.id === community.discordGuildId ? '@everyone' : role.name,
       administrator:role.administrator, permissions:saved.has(role.id) ? normalizePermissions(saved.get(role.id)) : (role.id === community.discordGuildId ? [...DEFAULT_EVERYONE] : [])}));
     await keepDiscordLook(env, community, discord);
@@ -132,7 +133,7 @@ export async function communityApi({path, method, request, env, actor, community
   // Banner sent by the admins: the image itself (already resized by the browser), WebP, JPEG or PNG, 600 KB at most.
   if (path === '/api/community/banner' && ['PUT','DELETE'].includes(method)) {
     requirePermission(actor,'admin');
-    const appearance = {...community.appearance};
+    const appearance: Row = {...community.appearance};
     if (method === 'DELETE') {
       delete appearance.bannerVersion;
       await env.DB.batch([env.DB.prepare('DELETE FROM community_banners WHERE community_id=?').bind(community.id),
@@ -158,7 +159,7 @@ export async function communityApi({path, method, request, env, actor, community
     if (method === 'PUT') {
       const image = await imageBody(request, 1000000);
       const type = imageType(image);
-      if (!['image/png','image/jpeg'].includes(type)) fail(400, 'Envoie une image PNG ou JPEG.');
+      if (!['image/png','image/jpeg'].includes(type!)) fail(400, 'Envoie une image PNG ou JPEG.');
       let binary = ''; for (let i = 0; i < image.length; i += 0x8000) binary += String.fromCharCode(...image.subarray(i, i + 0x8000));
       avatar = `data:${type};base64,${btoa(binary)}`;
     }
@@ -175,7 +176,7 @@ export async function communityApi({path, method, request, env, actor, community
     const input = await body(request);
     const name = text(input.name, 80, 'Nom de la communauté'), shortName = text(input.shortName, 12, 'Nom court');
     if (input.accent !== null && !/^#[0-9a-f]{6}$/i.test(input.accent || '')) fail(400, 'Choisis une couleur valide.');
-    const appearance = {...community.appearance, accent:input.accent || null};
+    const appearance: Row = {...community.appearance, accent:input.accent || null};
     delete appearance.palette;
     delete appearance.defaultMode;
     await env.DB.prepare('UPDATE communities SET name=?, short_name=?, appearance=? WHERE id=?').bind(name, shortName, JSON.stringify(appearance), community.id).run();
@@ -230,7 +231,7 @@ export async function communityApi({path, method, request, env, actor, community
     requirePermission(actor,'admin');
     const discord = community.discordGuildId ? await discordGuild(env, community.discordGuildId) : null;
     const legacy = await env.DB.prepare('SELECT scope FROM community_recaps WHERE community_id=? ORDER BY scope').bind(community.id).all();
-    const legacyScopes = (legacy.results || []).map(row=>row.scope);
+    const legacyScopes = (legacy.results || []).map((row: Row)=>row.scope);
     const rolesConfigured = Boolean(await env.DB.prepare('SELECT 1 FROM community_role_permissions WHERE community_id=? LIMIT 1').bind(community.id).first());
     const savedBotRecap = await botRecapSettings(env, community);
     // A right was missing: checked again now, so that « Réinviter le bot » goes away as soon as it is done.
@@ -278,7 +279,7 @@ export async function communityApi({path, method, request, env, actor, community
   const removeDiscord = async () => {
     requirePermission(actor,'admin');
     const modules = {...community.modules, crewChannels:false, raceReminders:false};
-    let result;
+    let result: Row | undefined;
     try { result = await removeBotDiscord(env,Date.now(),community); }
     catch (error) { fail(error.status === 409 ? 409 : 400,error.message === 'Discord indisponible' ? recapError(error) : error.message); }
     await env.DB.prepare('UPDATE communities SET modules=? WHERE id=?').bind(JSON.stringify(modules), community.id).run();
@@ -307,7 +308,7 @@ export async function communityApi({path, method, request, env, actor, community
       await saveBotRecap(env,community,settings);
       await env.DB.batch([...statements, env.DB.prepare('UPDATE communities SET modules=? WHERE id=?').bind(JSON.stringify(modules), community.id)]);
       community.modules = modules;
-      const publication = await syncBotRecaps(env,Date.now(),community).catch(error => ({ok:false,error:error.message}));
+      const publication: Row = await syncBotRecaps(env,Date.now(),community).catch(error => ({ok:false,error:error.message}));
       return json({ok:true,published:publication.ok,error:publication.error});
     } catch (error) {
       if (error instanceof HttpError) throw error;

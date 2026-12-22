@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {cleanPitGeometry,nextPitSnapshot,publishPitCatalogue,pitCatalogueDownload} from '../server/pit-catalogue.mjs';
+import {cleanPitGeometry,nextPitSnapshot,publishPitCatalogue,pitCatalogueDownload} from '../server/pit-catalogue.ts';
 import {buildPitCatalogue} from '../scripts/pit-catalog.mjs';
 const g={track:'Spa',length:6981.6005859375,revision:'v2:'+'a'.repeat(64),entry:6820.554215905286,span:415.35509624194015,slipIn:333.28245179902206,slipOut:150.79919808155432,validated:true};
 const empty={format:1,revision:1,allKnownValidated:false,circuits:[]};

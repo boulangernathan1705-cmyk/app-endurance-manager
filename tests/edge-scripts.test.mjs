@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {withoutEdgeScripts} from '../server/worker-with-migrations.mjs';
+import {withoutEdgeScripts} from '../server/worker-with-migrations.ts';
 
 test('HTML pages tell Cloudflare not to inject scripts, other responses are untouched', () => {
   const page = withoutEdgeScripts(new Response('<p>x</p>', {headers:{'Content-Type':'text/html', 'Cache-Control':'public, max-age=0, must-revalidate'}}));

@@ -70,5 +70,5 @@ test('admin and community lines are marked for the page to filter', () => {
 test('the page asks who is viewing and the server answers with the communities of the pilot', () => {
   assert.match(readFileSync(new URL('../changelog.html', import.meta.url), 'utf8'), /src="\/front\/changelog\.mjs/);
   assert.match(readFileSync(new URL('../front/changelog.mjs', import.meta.url), 'utf8'), /\/api\/changelog-audience/);
-  assert.match(readFileSync(new URL('../server/worker.mjs', import.meta.url), 'utf8'), /path === '\/api\/changelog-audience'/);
+  assert.match(readFileSync(new URL('../server/worker.ts', import.meta.url), 'utf8'), /path === '\/api\/changelog-audience'/);
 });

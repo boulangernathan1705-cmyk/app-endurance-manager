@@ -1,5 +1,5 @@
 // « Rendre officielle » (platform managers, Nathan 2026-12-16): the check against the official race before confirming
-// (server/official-match.mjs). Already on the site: the race merges into it (the official race is the reference).
+// (server/official-match.ts). Already on the site: the race merges into it (the official race is the reference).
 // From the iRacing calendar: a correction is proposed for what differs.
 import {api,esc} from './core.mjs';
 import {durationLabel} from '../../shared/duration.ts';

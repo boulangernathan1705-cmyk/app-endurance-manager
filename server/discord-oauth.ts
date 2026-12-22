@@ -1,4 +1,4 @@
-import type {Env} from './types.ts';
+import type {Env, Row} from './types.ts';
 import {discoverMemberships} from './access.ts';
 import {allCommunities} from './community.ts';
 import {
@@ -36,11 +36,11 @@ export async function oauthCallback(request: Request, env: Env) {
   if (!row || !url.searchParams.get('code') || url.searchParams.has('error')) { console.error('Discord sign-in failed:', !row ? 'state expired or reused' : url.searchParams.get('error') || 'no code'); return failed(); }
   try {
     const response = await fetch('https://discord.com/api/oauth2/token', {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:new URLSearchParams({client_id:env.DISCORD_CLIENT_ID!, client_secret:env.DISCORD_CLIENT_SECRET!, grant_type:'authorization_code', code:url.searchParams.get('code')!, redirect_uri:origin(env) + '/api/auth/discord/callback'}), signal:AbortSignal.timeout(10000)});
-    if (!response.ok) { const detail = await response.json().catch(() => ({})); throw Error(`token ${response.status} ${String(detail.error || '').slice(0, 40)}`); }
-    const auth = await response.json();
+    if (!response.ok) { const detail = await response.json<Row>().catch((): Row => ({})); throw Error(`token ${response.status} ${String(detail.error || '').slice(0, 40)}`); }
+    const auth = await response.json<Row>();
     const profileResponse = await fetch('https://discord.com/api/v10/users/@me', {headers:{Authorization:`Bearer ${auth.access_token}`}, signal:AbortSignal.timeout(10000)});
     if (!profileResponse.ok) throw Error(`profile ${profileResponse.status}`);
-    const profile = await profileResponse.json();
+    const profile = await profileResponse.json<Row>();
     if (!/^\d{15,22}$/.test(profile.id)) throw Error('identity');
     // Reject before creating a user or a session, regardless of Discord roles.
     if (!devAccountAllowed(env, profile.id)) return redirect(new URL(back).origin + '/?auth=denied', [clear, clearReturn]);

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
-import {reviewOpensAt,eligibleReviewUsers,validateReview,validateReply,purgeEventDiscussions,REVIEW_RETENTION,REVIEW_GRACE} from '../server/event-reviews.mjs';
+import {reviewOpensAt,eligibleReviewUsers,validateReview,validateReply,purgeEventDiscussions,REVIEW_RETENTION,REVIEW_GRACE} from '../server/event-reviews.ts';
 const race={departures:JSON.stringify([{id:'a',startsAt:1000},{id:'b',startsAt:2000}]),duration_minutes:1440,format:'endurance'};
 test('reviews open after last finish, never at archive/start',()=>{
  assert.equal(reviewOpensAt(race),2000+1440*60000+REVIEW_GRACE);

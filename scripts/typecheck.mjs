@@ -1,8 +1,10 @@
 // Vérification TypeScript du code (npm run typecheck). Le code existant a des signalements connus, comptés par
 // fichier et par type dans typecheck-baseline.json : ils peuvent baisser, jamais augmenter, même avec --update.
 // Un fichier converti (.ts) passe en plus le contrôle strict, sans aucun signalement.
+// Le navigateur (tsconfig.json) et le serveur (server/tsconfig.json) sont contrôlés à part : utiliser d'un côté ce
+// qui n'existe que de l'autre est refusé.
 // Après une baisse : npm run typecheck -- --update
-import {spawnSync} from 'node:child_process';
+import {spawn} from 'node:child_process';
 import {existsSync, readFileSync, writeFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {dirname, join} from 'node:path';
@@ -31,18 +33,24 @@ export function compareCounts(counts, baseline) {
   };
 }
 
-function check(...options) {
+function check(project, ...options) {
   const tsc = join(dirname(createRequire(import.meta.url).resolve('typescript/package.json')), 'bin/tsc');
-  const result = spawnSync(process.execPath, [tsc, '--pretty', 'false', '-p', root, ...options], {cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024});
-  const reports = parseReports(result.stdout || '');
-  // tsc a échoué sans signalement lisible (réglage invalide, installation incomplète) : ne jamais dire « OK ».
-  if (result.error || (result.status !== 0 && !reports.length)) throw result.error || new Error(result.stdout || result.stderr);
-  return reports;
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [tsc, '--pretty', 'false', '-p', join(root, project), ...options], {cwd: root});
+    let output = '';
+    for (const stream of [child.stdout, child.stderr]) stream.setEncoding('utf8').on('data', text => { output += text; });
+    child.on('error', reject).on('close', status => {
+      const reports = parseReports(output);
+      // tsc a échoué sans signalement lisible (réglage invalide, installation incomplète) : ne jamais dire « OK ».
+      if (status !== 0 && !reports.length) reject(new Error(output || `tsc : ${status}`));
+      else resolve(reports);
+    });
+  });
 }
 
-function run() {
-  const reports = check();
-  const strict = check('--strict').filter(report => /\.ts TS\d+$/.test(report.key));
+async function run() {
+  const [reports, browser, server] = await Promise.all([check('.'), check('.', '--strict'), check('server')]);
+  const strict = [...browser.filter(report => /\.ts TS\d+$/.test(report.key)), ...server];
   if (strict.length) {
     console.error('TypeScript : un fichier converti doit passer le contrôle strict.');
     for (const report of strict) console.error(`  ${report.text}`);
@@ -69,4 +77,4 @@ function run() {
   return 0;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) process.exitCode = run();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) process.exitCode = await run();

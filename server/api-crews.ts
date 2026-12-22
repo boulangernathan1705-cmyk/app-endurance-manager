@@ -1,4 +1,5 @@
-// Crews and crew requests: « Demander un équipage », create, join, edit, delete (called by server/worker.mjs).
+// Crews and crew requests: « Demander un équipage », create, join, edit, delete (called by server/worker.ts).
+import type {Actor, ApiCall, Community, Env, Form, Row} from './types.ts';
 import {LEGACY_CAR_ALIASES, fail, now, id, json, personal, registrationSelect, body, text} from './core.ts';
 import {catalogForGame, gameForEvent} from '../shared/catalog.ts';
 import {requirePermission, crewOrganisers} from './access.ts';
@@ -7,17 +8,17 @@ import {notify, crewPilots} from './notifications.ts';
 import {closeDeletedCrewDiscord} from './crew-discord.ts';
 import {eventById, actingCommunity, departureById, slotFor, can} from './api-shared.ts';
 // Car of a crew: none, or one of the catalog's cars of its category (older names accepted and renamed).
-function crewCar(input,event) {
+function crewCar(input: Form,event: Row) {
   if (input.car==null || input.car==='') return '';
   const car=LEGACY_CAR_ALIASES.get(input.car) || text(input.car,100,'Voiture');
   if (!catalogForGame(gameForEvent(event)).cars[input.category]?.includes(car)) fail(400,'Choisis une voiture proposée pour cette catégorie.');
   return car;
 }
-export function categoryCrewManaged(event, community, at=Date.now()) {
-  return community?.modules?.categoryEntry===true && (event.format||'endurance')!=='solo' && JSON.parse(event.departures||'[]').filter(d=>!d.tbd&&Number(d.startsAt)>at).length>1;
+export function categoryCrewManaged(event: Row, community: Community, at=Date.now()) {
+  return community?.modules?.categoryEntry===true && (event.format||'endurance')!=='solo' && JSON.parse(event.departures||'[]').filter((d: Row)=>!d.tbd&&Number(d.startsAt)>at).length>1;
 }
-export function canManageCrew(crew, actor) {
-  return can(actor, 'crews') || Boolean(actor.user && crew?.owner_user_id === actor.user.id);
+export function canManageCrew(crew: Row, actor: Actor) {
+  return can(actor, 'crews') || Boolean(actor.user && crew?.owner_user_id === actor.user!.id);
 }
 // `community`: the site's community. An entry of another of the player's communities (on an official race) is shown
 // with its community, and is changed on that community's site only.
@@ -28,32 +29,32 @@ export function canManageCrew(crew, actor) {
 // « Inscription par catégorie », all his other starts. Run in a batch right after the crew_members insert.
 const leaveOtherStarts=`DELETE FROM registrations WHERE changes()=1 AND id!=? AND event_id=? AND participant_id=? AND community_id=? AND (departure_id=?
   OR (departure_id IN (SELECT value FROM json_each(?)) AND NOT EXISTS (SELECT 1 FROM crew_members cm WHERE cm.registration_id=registrations.id)))`;
-const parisDay = timestamp => new Intl.DateTimeFormat('en-CA', {timeZone:'Europe/Paris', year:'numeric', month:'2-digit', day:'2-digit'}).format(new Date(Number(timestamp)));
-function startsToLeave(event, departure, community) {
+const parisDay = (timestamp: number) => new Intl.DateTimeFormat('en-CA', {timeZone:'Europe/Paris', year:'numeric', month:'2-digit', day:'2-digit'}).format(new Date(Number(timestamp)));
+function startsToLeave(event: Row, departure: Row, community: Community) {
   const all = community?.modules?.categoryEntry === true;
-  return JSON.stringify(JSON.parse(event.departures || '[]').filter(item => item.id !== departure.id && (all || parisDay(item.startsAt) === parisDay(departure.startsAt))).map(item => item.id));
+  return JSON.stringify(JSON.parse(event.departures || '[]').filter((item: Row) => item.id !== departure.id && (all || parisDay(item.startsAt) === parisDay(departure.startsAt))).map((item: Row) => item.id));
 }
 
 // « Demander un équipage »: a pilot's request is answered as soon as he is placed in a crew, whatever the way
 // (« Créer cet équipage », pilots ticked on the « Équipages » page, « Ajouter à… »): he is told and the Discord card
 // turns green. Returns true when a request was answered.
-async function acceptCrewRequests(env, community, registrationId, crewId, actor) {
+async function acceptCrewRequests(env: Env, community: Community, registrationId: string, crewId: string, actor: Actor) {
   // Never blocks placing the pilot (a database without migration 0091 has no request to answer).
   const rows = (await env.DB.prepare(`SELECT * FROM crew_requests WHERE community_id=? AND status='pending' AND json_extract(registration_ids,'$[0]')=?`).bind(community.id, registrationId).all().catch(() => null))?.results || [];
   let answered = false;
   for (const row of rows) {
-    const done = await env.DB.prepare(`UPDATE crew_requests SET status='accepted',decided_by=?,decided_at=? WHERE id=? AND status='pending'`).bind(actor.user.id, now(), row.id).run();
+    const done = await env.DB.prepare(`UPDATE crew_requests SET status='accepted',decided_by=?,decided_at=? WHERE id=? AND status='pending'`).bind(actor.user!.id, now(), row.id).run();
     if (!done.meta.changes) continue;
     answered = true;
     const [event, crew] = await Promise.all([env.DB.prepare('SELECT * FROM events WHERE id=?').bind(row.event_id).first(), env.DB.prepare('SELECT name FROM crews WHERE id=?').bind(crewId).first()]);
     if (event) await notify(env, [{user_id:row.user_id, community_id:community.id}], 'crew_request_accepted', event,
-      {departure:JSON.parse(event.departures).find(item => item.id===row.departure_id)||null, skip:[actor.user.id], crewName:crew?.name || row.name, by:actor.user.name});
-    await decideCrewRequestCard(env, community, row, {status:'accepted', by:actor.user.name, crewId});
+      {departure:JSON.parse(event.departures).find((item: Row) => item.id===row.departure_id)||null, skip:[actor.user!.id], crewName:crew?.name || row.name, by:actor.user!.name});
+    await decideCrewRequestCard(env, community, row, {status:'accepted', by:actor.user!.name, crewId});
   }
   return answered;
 }
 
-export async function listCrewRequests(env, actor, community) {
+export async function listCrewRequests(env: Env, actor: Actor, community: Community) {
   if (!actor.user) return [];
   const organiser = can(actor,'crews');
   const rows = (await env.DB.prepare(`SELECT q.*, COALESCE(NULLIF(m.nickname,''),u.name) AS requester, e.name AS event_name, e.circuit AS event_circuit, e.sim AS event_sim, e.departures AS event_departures
@@ -62,16 +63,16 @@ export async function listCrewRequests(env, actor, community) {
     WHERE q.community_id=? AND q.status='pending' AND (?=1 OR q.user_id=?)
       AND EXISTS (SELECT 1 FROM registrations r WHERE r.id=json_extract(q.registration_ids,'$[0]') AND r.status!='unavailable'
         AND NOT EXISTS (SELECT 1 FROM crew_members cm WHERE cm.registration_id=r.id))
-    ORDER BY q.created_at`).bind(community.id, organiser?1:0, actor.user.id).all()).results || [];
+    ORDER BY q.created_at`).bind(community.id, organiser?1:0, actor.user!.id).all()).results || [];
   // Still useful: its start is to come and its pilot is still entered without a crew.
-  const open = rows.filter(row => Number(JSON.parse(row.event_departures || '[]').find(item => item.id===row.departure_id)?.startsAt) > Date.now());
-  return open.map(row => ({id:row.id, eventId:row.event_id, departureId:row.departure_id, eventName:row.event_name,
+  const open = rows.filter((row: Row) => Number(JSON.parse(row.event_departures || '[]').find((item: Row) => item.id===row.departure_id)?.startsAt) > Date.now());
+  return open.map((row: Row) => ({id:row.id, eventId:row.event_id, departureId:row.departure_id, eventName:row.event_name,
     game:gameForEvent({circuit:row.event_circuit, sim:row.event_sim}), name:row.name, category:row.category, car:row.car || '',
-    registrationIds:JSON.parse(row.registration_ids || '[]'), requester:row.requester, mine:row.user_id===actor.user.id, createdAt:row.created_at}));
+    registrationIds:JSON.parse(row.registration_ids || '[]'), requester:row.requester, mine:row.user_id===actor.user!.id, createdAt:row.created_at}));
 }
 
 // Answers the request when it is about a crew or a crew request, else null.
-export async function crewsApi({path, method, request, env, actor, community}) {
+export async function crewsApi({path, method, request, env, actor, community}: ApiCall) {
   // « Demander un équipage » (migration 0091): a pilot without « Équipages » proposes a crew on his start; the
   // organisers see the requests on the « Équipages » page, create the crew or refuse it.
   const requestCreate = path.match(/^\/api\/events\/([a-f0-9-]{36})\/departures\/([a-f0-9-]{36})\/crew-requests$/);
@@ -90,20 +91,20 @@ export async function crewsApi({path, method, request, env, actor, community}) {
     const name = text(input.name,60,'Nom de l’équipage'), car = crewCar(input,event);
     const regs = (await env.DB.prepare(registrationSelect+` WHERE r.event_id=? AND r.departure_id=? AND r.community_id=? AND r.status!='unavailable'
       AND NOT EXISTS (SELECT 1 FROM crew_members cm WHERE cm.registration_id=r.id)`).bind(event.id, departure.id, community.id).all()).results || [];
-    const own = regs.find(reg => personal(reg,actor) && reg.category===input.category);
+    const own = regs.find((reg: Row) => personal(reg,actor) && reg.category===input.category);
     if (!own) fail(409,'Inscris-toi d’abord sur ce départ dans cette catégorie, sans équipage.');
     const wanted = Array.isArray(input.registrationIds) ? input.registrationIds.slice(0,12) : [];
-    const mates = wanted.map(item => regs.find(reg => reg.id===item && reg.category===input.category && reg.id!==own.id)).filter(Boolean);
+    const mates = wanted.map(item => regs.find((reg: Row) => reg.id===item && reg.category===input.category && reg.id!==own.id)).filter(reg => reg !== undefined);
     if (mates.length !== wanted.filter(item => item!==own.id).length) fail(409,'Un coéquipier choisi n’est plus libre dans cette catégorie. Actualise la page.');
     const requestId = id();
     // A new request replaces the pilot's last one on this start: its Discord card goes too.
-    const replaced = await env.DB.prepare(`SELECT * FROM crew_requests WHERE user_id=? AND departure_id=? AND status='pending'`).bind(actor.user.id, departure.id).first();
+    const replaced = await env.DB.prepare(`SELECT * FROM crew_requests WHERE user_id=? AND departure_id=? AND status='pending'`).bind(actor.user!.id, departure.id).first();
     await env.DB.batch([
-      env.DB.prepare(`DELETE FROM crew_requests WHERE user_id=? AND departure_id=? AND status='pending'`).bind(actor.user.id, departure.id),
+      env.DB.prepare(`DELETE FROM crew_requests WHERE user_id=? AND departure_id=? AND status='pending'`).bind(actor.user!.id, departure.id),
       env.DB.prepare(`INSERT INTO crew_requests(id,community_id,event_id,departure_id,user_id,name,category,car,registration_ids,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)`)
-        .bind(requestId, community.id, event.id, departure.id, actor.user.id, name, input.category, car || null, JSON.stringify([own.id, ...mates.map(reg => reg.id)]), now())
+        .bind(requestId, community.id, event.id, departure.id, actor.user!.id, name, input.category, car || null, JSON.stringify([own.id, ...mates.map(reg => reg.id)]), now())
     ]);
-    await notify(env, await crewOrganisers(env, community), 'crew_request', event, {departure, skip:[actor.user.id], pilot:own.participant_name||own.name, crewName:name, departureId:departure.id});
+    await notify(env, await crewOrganisers(env, community), 'crew_request', event, {departure, skip:[actor.user!.id], pilot:own.participant_name||own.name, crewName:name, departureId:departure.id});
     await deleteCrewRequestCard(env, replaced);
     await postCrewRequestCard(env, community, requestId);
     return json({id:requestId},201);
@@ -115,12 +116,12 @@ export async function crewsApi({path, method, request, env, actor, community}) {
     const action = requestRoute[2];
     // Already accepted when its pilot joined the crew (acceptCrewRequests): the Discord card shows the full crew.
     if (row?.status === 'accepted' && action === 'accept' && can(actor,'crews')) {
-      await decideCrewRequestCard(env, community, row, {status:'accepted', by:actor.user.name, crewId:input.crewId});
+      await decideCrewRequestCard(env, community, row, {status:'accepted', by:actor.user!.name, crewId:input.crewId});
       return json({ok:true});
     }
     if (row?.status !== 'pending') fail(404,'Cette demande a déjà été traitée. Actualise la page.');
     if (action === 'cancel') {
-      if (row.user_id !== actor.user.id) fail(403,'Seul le pilote qui l’a faite annule sa demande.');
+      if (row.user_id !== actor.user!.id) fail(403,'Seul le pilote qui l’a faite annule sa demande.');
       await env.DB.prepare('DELETE FROM crew_requests WHERE id=?').bind(row.id).run();
       await deleteCrewRequestCard(env, row);
       return json({ok:true});
@@ -133,10 +134,10 @@ export async function crewsApi({path, method, request, env, actor, community}) {
       if (!crew) fail(409,'Crée d’abord l’équipage de cette demande.');
       crewName = crew.name;
     }
-    await env.DB.prepare(`UPDATE crew_requests SET status=?,decided_by=?,decided_at=? WHERE id=? AND status='pending'`).bind(action==='accept'?'accepted':'refused', actor.user.id, now(), row.id).run();
+    await env.DB.prepare(`UPDATE crew_requests SET status=?,decided_by=?,decided_at=? WHERE id=? AND status='pending'`).bind(action==='accept'?'accepted':'refused', actor.user!.id, now(), row.id).run();
     if (event) await notify(env, [{user_id:row.user_id, community_id:community.id}], action==='accept'?'crew_request_accepted':'crew_request_refused', event,
-      {departure:JSON.parse(event.departures).find(item => item.id===row.departure_id)||null, skip:[actor.user.id], crewName, by:actor.user.name});
-    await decideCrewRequestCard(env, community, row, {status:action==='accept'?'accepted':'refused', by:actor.user.name, crewId:input.crewId});
+      {departure:JSON.parse(event.departures).find((item: Row) => item.id===row.departure_id)||null, skip:[actor.user!.id], crewName, by:actor.user!.name});
+    await decideCrewRequestCard(env, community, row, {status:action==='accept'?'accepted':'refused', by:actor.user!.name, crewId:input.crewId});
     return json({ok:true});
   }
   const crewCreate = path.match(/^\/api\/events\/([a-f0-9-]{36})\/departures\/([a-f0-9-]{36})\/crews$/);
@@ -148,15 +149,15 @@ export async function crewsApi({path, method, request, env, actor, community}) {
     // the community chosen at its first step). Its community's rights apply.
     const crew=crewRoute ? await env.DB.prepare(`SELECT * FROM crews c WHERE id=? AND (community_id=? OR EXISTS (SELECT 1 FROM events oe WHERE oe.id=c.event_id AND oe.community_id='official'))`).bind(crewRoute[1],community.id).first() : null;
     if (crewRoute && !crew) fail(404,'Équipage introuvable.');
-    const event=await eventById(env,crew?.event_id || crewCreate[1],community);
+    const event=await eventById(env,crew?.event_id || crewCreate![1],community);
     if (crewCreate && event.official_schedule_status) fail(409,'Les inscriptions sont suspendues pour cette course iRacing.');
     const {community:here, actor:who} = await actingCommunity(env, actor, community, crew ? crew.community_id : input.communityId, event);
     if ((event.format||'endurance')==='solo') fail(409,'Les événements n’ont pas d’équipage.');
-    const departure=departureById(event,crew?.departure_id || crewCreate[2]);
+    const departure=departureById(event,crew?.departure_id || crewCreate![2]);
     if (departure.startsAt<=Date.now()) fail(409,'Ce départ est passé. Les équipages sont verrouillés.');
     if (crew && input.version!==crew.version) fail(409,'Cet équipage a changé. Actualise avant de réessayer.');
     const membership=crewRoute && path.includes('/members');
-    if (membership) {
+    if (membership && crew) {
       if (method==='POST' && !crewRoute[2]) {
         const manager=canManageCrew(crew,who);
         if (crew.locked && (input.selfJoin===true || !manager)) fail(409,'Cet équipage est fermé aux inscriptions libres.');
@@ -177,9 +178,9 @@ export async function crewsApi({path, method, request, env, actor, community}) {
         ]);
         if (!results[0].meta.changes) fail(409,'Cet équipage a changé. Actualise la page.');
         const pilot=selected.participant_name||selected.name;
-        await notify(env,await crewPilots(env,crew.id),'crew_join',event,{departure,skip:[actor.user.id,selected.participant_user_id],pilot,crewName:crew.name});
+        await notify(env,await crewPilots(env,crew.id),'crew_join',event,{departure,skip:[actor.user!.id,selected.participant_user_id],pilot,crewName:crew.name});
         const answered=await acceptCrewRequests(env,here,selected.id,crew.id,actor);
-        if (!selfJoin && !answered && selected.participant_user_id) await notify(env,[{user_id:selected.participant_user_id,community_id:here.id}],'crew_added',event,{departure,skip:[actor.user.id],crewName:crew.name,by:actor.user.name});
+        if (!selfJoin && !answered && selected.participant_user_id) await notify(env,[{user_id:selected.participant_user_id,community_id:here.id}],'crew_added',event,{departure,skip:[actor.user!.id],crewName:crew.name,by:actor.user!.name});
         return json({ok:true,removedRegistrations:results[2].meta.changes});
       }
       // Transfer within the same start, category and community. Both versions must match.
@@ -204,9 +205,9 @@ export async function crewsApi({path, method, request, env, actor, community}) {
         ]);
         if (!results[0].meta.changes) fail(409,'Un équipage a changé. Actualise la page.');
         const pilot=selected.participant_name||selected.name;
-        await notify(env,await crewPilots(env,crew.id),'crew_leave',event,{departure,skip:[actor.user.id,selected.participant_user_id],pilot,crewName:crew.name});
-        await notify(env,await crewPilots(env,target.id),'crew_join',event,{departure,skip:[actor.user.id,selected.participant_user_id],pilot,crewName:target.name});
-        if(selected.participant_user_id) await notify(env,[{user_id:selected.participant_user_id,community_id:here.id}],'crew_added',event,{departure,skip:[actor.user.id],crewName:target.name,by:actor.user.name});
+        await notify(env,await crewPilots(env,crew.id),'crew_leave',event,{departure,skip:[actor.user!.id,selected.participant_user_id],pilot,crewName:crew.name});
+        await notify(env,await crewPilots(env,target.id),'crew_join',event,{departure,skip:[actor.user!.id,selected.participant_user_id],pilot,crewName:target.name});
+        if(selected.participant_user_id) await notify(env,[{user_id:selected.participant_user_id,community_id:here.id}],'crew_added',event,{departure,skip:[actor.user!.id],crewName:target.name,by:actor.user!.name});
         return json({ok:true});
       }
       if (method==='DELETE' && crewRoute[2]) {
@@ -234,8 +235,8 @@ export async function crewsApi({path, method, request, env, actor, community}) {
           env.DB.prepare('DELETE FROM crew_members WHERE crew_id=? AND registration_id=? AND changes()=1').bind(crew.id,selected.id)
         ]);
         if (!results[0].meta.changes) fail(409,'Cet équipage a changé. Actualise la page.');
-        await notify(env,await crewPilots(env,crew.id),'crew_leave',event,{departure,skip:[actor.user.id,selected.participant_user_id],pilot:selected.participant_name||selected.name,crewName:crew.name});
-        if (!selfLeave && selected.participant_user_id) await notify(env,[{user_id:selected.participant_user_id,community_id:here.id}],'crew_removed',event,{departure,skip:[actor.user.id],crewName:crew.name,by:actor.user.name});
+        await notify(env,await crewPilots(env,crew.id),'crew_leave',event,{departure,skip:[actor.user!.id,selected.participant_user_id],pilot:selected.participant_name||selected.name,crewName:crew.name});
+        if (!selfLeave && selected.participant_user_id) await notify(env,[{user_id:selected.participant_user_id,community_id:here.id}],'crew_removed',event,{departure,skip:[actor.user!.id],crewName:crew.name,by:actor.user!.name});
         return json({ok:true,unlocked:Boolean(crew.locked&&selfLeave)});
       }
       fail(404,'Action introuvable.');
@@ -247,14 +248,14 @@ export async function crewsApi({path, method, request, env, actor, community}) {
         const result = await env.DB.prepare('DELETE FROM crews WHERE id=? AND version=?').bind(crew.id,input.version).run();
         if (!result.meta.changes) fail(409,'Cet équipage a changé. Actualise avant de réessayer.');
         await closeDeletedCrewDiscord(env,crew.id).catch(error => console.error('Deleted crew Discord cleanup failed', error instanceof Error ? error.message : 'unknown'));
-        await notify(env,told,'crew_deleted',event,{departure,skip:[actor.user.id],crewName:crew.name,by:actor.user.name});
+        await notify(env,told,'crew_deleted',event,{departure,skip:[actor.user!.id],crewName:crew.name,by:actor.user!.name});
         return json({ok:true});
       }
       if (method!=='PATCH') fail(404,'Action introuvable.');
       // Common "Horaire à définir" start: once the official slots are known, the crew picks its start and
       // moves there with its pilots.
       if (input.departureId!==undefined) {
-        const target=departure.tbd?slotFor(event,departure,input.departureId):JSON.parse(event.departures||'[]').find(d=>d.id===input.departureId&&!d.tbd&&d.id!==departure.id);
+        const target=departure.tbd?slotFor(event,departure,input.departureId):JSON.parse(event.departures||'[]').find((d: Row)=>d.id===input.departureId&&!d.tbd&&d.id!==departure.id);
         if(!target||target.startsAt<=Date.now()||event.official_schedule_status)fail(409,'Choisis un autre départ à venir de cette course.');
         if(!departure.tbd){
           // A dated move uses the actual target registration, never assumes that old hours apply.
@@ -262,10 +263,10 @@ export async function crewsApi({path, method, request, env, actor, community}) {
           const targetRows=(await env.DB.prepare(registrationSelect+' WHERE r.event_id=? AND r.departure_id=? AND r.community_id=?').bind(event.id,target.id,here.id).all()).results||[];
           const mappings=[],unavailable=[],unknown=[];
           for(const reg of source){
-            const same=targetRows.filter(row=>row.participant_id===reg.participant_id);
-            const match=same.find(row=>row.category===crew.category);
+            const same=targetRows.filter((row: Row)=>row.participant_id===reg.participant_id);
+            const match=same.find((row: Row)=>row.category===crew.category);
             const name=reg.participant_name||reg.name;
-            if(match?.status==='unavailable'||(!match&&same.some(row=>row.status==='unavailable')))unavailable.push(name);
+            if(match?.status==='unavailable'||(!match&&same.some((row: Row)=>row.status==='unavailable')))unavailable.push(name);
             else if(!match||!match.status)unknown.push(name);
             else mappings.push({from:reg.id,fromVersion:reg.version,to:match.id,toVersion:match.version,participant:reg.participant_id});
           }
@@ -291,22 +292,22 @@ export async function crewsApi({path, method, request, env, actor, community}) {
           }else statements.push(env.DB.prepare('UPDATE crews SET departure_id=? WHERE id=? AND version=? AND changes()=1').bind(target.id,crew.id,input.version+1));
           const results=await env.DB.batch(statements);
           if(!results[0].meta.changes)fail(409,'L’équipage ou une inscription a changé, ou un pilote est déjà affecté sur le départ choisi. Actualise la page.');
-          await notify(env,await crewPilots(env,crew.id),'crew_start',event,{departure:target,skip:[actor.user.id],crewName:crew.name,by:actor.user.name});
+          await notify(env,await crewPilots(env,crew.id),'crew_start',event,{departure:target,skip:[actor.user!.id],crewName:crew.name,by:actor.user!.name});
           return json({ok:true,departureId:target.id});
         }
         // One atomic batch: the crew assignment guards forbid moving an assigned entry, so the members leave
         // the crew, their entries and the crew move, then they join it again. Every step checks the crew
         // version, so a crew changed in the meantime is left untouched.
-        const members=((await env.DB.prepare('SELECT registration_id FROM crew_members WHERE crew_id=?').bind(crew.id).all()).results||[]).map(row=>row.registration_id);
+        const members=((await env.DB.prepare('SELECT registration_id FROM crew_members WHERE crew_id=?').bind(crew.id).all()).results||[]).map((row: Row)=>row.registration_id);
         const current='EXISTS(SELECT 1 FROM crews WHERE id=? AND version=?)';
         const results=await env.DB.batch([
           env.DB.prepare(`DELETE FROM crew_members WHERE crew_id=? AND ${current}`).bind(crew.id,crew.id,input.version),
-          ...members.map(registrationId=>env.DB.prepare(`UPDATE registrations SET departure_id=?,version=version+1 WHERE id=? AND ${current}`).bind(target.id,registrationId,crew.id,input.version)),
+          ...members.map((registrationId: string)=>env.DB.prepare(`UPDATE registrations SET departure_id=?,version=version+1 WHERE id=? AND ${current}`).bind(target.id,registrationId,crew.id,input.version)),
           env.DB.prepare('UPDATE crews SET departure_id=?,version=version+1 WHERE id=? AND version=?').bind(target.id,crew.id,input.version),
-          ...members.map(registrationId=>env.DB.prepare('INSERT INTO crew_members(registration_id,crew_id) SELECT ?,? WHERE EXISTS(SELECT 1 FROM crews WHERE id=? AND version=? AND departure_id=?)').bind(registrationId,crew.id,crew.id,input.version+1,target.id))
+          ...members.map((registrationId: string)=>env.DB.prepare('INSERT INTO crew_members(registration_id,crew_id) SELECT ?,? WHERE EXISTS(SELECT 1 FROM crews WHERE id=? AND version=? AND departure_id=?)').bind(registrationId,crew.id,crew.id,input.version+1,target.id))
         ]);
         if (!results[1+members.length].meta.changes) fail(409,'Cet équipage a changé. Actualise avant de réessayer.');
-        await notify(env,await crewPilots(env,crew.id),'crew_start',event,{departure:target,skip:[actor.user.id],crewName:crew.name,by:actor.user.name});
+        await notify(env,await crewPilots(env,crew.id),'crew_start',event,{departure:target,skip:[actor.user!.id],crewName:crew.name,by:actor.user!.name});
         return json({ok:true,departureId:target.id});
       }
       if (typeof input.locked==='boolean' && input.name===undefined && input.category===undefined && input.car===undefined) {
@@ -320,7 +321,7 @@ export async function crewsApi({path, method, request, env, actor, community}) {
       const result=await env.DB.prepare('UPDATE crews SET name=?,category=?,car=?,version=version+1 WHERE id=? AND version=?').bind(name,input.category,car,crew.id,input.version).run();
       if (!result.meta.changes) fail(409,'Cet équipage a changé. Actualise avant de réessayer.');
       // A new car: the crew's pilots are told (not a change of name or category alone).
-      if ((crew.car||'')!==(car||'')) await notify(env,await crewPilots(env,crew.id),'crew_car',event,{departure,skip:[actor.user.id],crewName:name,car:car||'',by:actor.user.name});
+      if ((crew.car||'')!==(car||'')) await notify(env,await crewPilots(env,crew.id),'crew_car',event,{departure,skip:[actor.user!.id],crewName:name,car:car||'',by:actor.user!.name});
       return json({id:crew.id});
     }
     const name=text(input.name,60,'Nom de l’équipage');
@@ -335,10 +336,10 @@ export async function crewsApi({path, method, request, env, actor, community}) {
       const wanted=[...new Set(input.registrationIds)];
       if(wanted.length>24||wanted.some(value=>typeof value!=='string'||!/^[a-f0-9-]{36}$/.test(value)))fail(400,'Sélection de pilotes invalide.');
       const rows=(await env.DB.prepare(registrationSelect+' WHERE r.event_id=? AND r.departure_id=? AND r.community_id=? AND r.category=? AND r.status!=?').bind(event.id,departure.id,here.id,input.category,'unavailable').all()).results||[];
-      const selected=wanted.map(value=>rows.find(reg=>reg.id===value));
+      const selected=wanted.map(value=>rows.find((reg: Row)=>reg.id===value)!);
       if(selected.some(reg=>!reg)||new Set(selected.map(reg=>reg.participant_id)).size!==selected.length)fail(409,'Un pilote sélectionné n’est plus disponible dans cette catégorie.');
       const snapshot=JSON.stringify(selected.map(reg=>({id:reg.id,version:reg.version})));
-      const owner=input.join!==false&&selected.some(reg=>personal(reg,actor))?actor.user.id:null;
+      const owner=input.join!==false&&selected.some(reg=>personal(reg,actor))?actor.user!.id:null;
       const statements=[env.DB.prepare(`INSERT INTO crews(id,event_id,departure_id,name,category,car,owner_user_id,created_at,community_id)
         SELECT ?,?,?,?,?,?,?,?,? FROM events WHERE id=? AND version=?
         AND NOT EXISTS(SELECT 1 FROM json_each(?) j LEFT JOIN registrations r ON r.id=json_extract(j.value,'$.id')
@@ -356,20 +357,20 @@ export async function crewsApi({path, method, request, env, actor, community}) {
       if(!results[0].meta.changes)fail(409,'Un pilote ou l’événement a changé. Actualise avant de réessayer.');
       for(const reg of selected){
         const answered=await acceptCrewRequests(env,here,reg.id,crewId,actor);
-        if(!answered&&reg.participant_user_id)await notify(env,[{user_id:reg.participant_user_id,community_id:here.id}],'crew_added',event,{departure,skip:[actor.user.id],crewName:name,by:actor.user.name});
+        if(!answered&&reg.participant_user_id)await notify(env,[{user_id:reg.participant_user_id,community_id:here.id}],'crew_added',event,{departure,skip:[actor.user!.id],crewName:name,by:actor.user!.name});
       }
       return json({id:crewId,joined:Boolean(owner),removedRegistrations:results[2]?.meta.changes||0},201);
     }
     // An organiser composing a crew for others (« Équipages » page, input.join false) is not put in it.
     const ownRows=can(who,'manage_registrations')||input.join===false?[]:(await env.DB.prepare(registrationSelect+' WHERE r.event_id=? AND r.departure_id=? AND r.category=? AND r.status!=? AND r.community_id=?').bind(event.id,departure.id,input.category,'unavailable',here.id).all()).results;
-    const selected=ownRows.find(reg=>personal(reg,actor));
+    const selected=ownRows.find((reg: Row)=>personal(reg,actor));
     if (!selected) {
       const result=await env.DB.prepare('INSERT INTO crews(id,event_id,departure_id,name,category,car,created_at,community_id) SELECT ?,?,?,?,?,?,?,? FROM events WHERE id=? AND version=?').bind(crewId,event.id,departure.id,name,input.category,car,now(),here.id,event.id,event.version).run();
       if (!result.meta.changes) fail(409,'Impossible de créer cet équipage. Actualise avant de réessayer.');
       return json({id:crewId,joined:false},201);
     }
     const results=await env.DB.batch([
-      env.DB.prepare('INSERT INTO crews(id,event_id,departure_id,name,category,car,owner_user_id,created_at,community_id) SELECT ?,?,?,?,?,?,?,?,? FROM events WHERE id=? AND version=?').bind(crewId,event.id,departure.id,name,input.category,car,actor.user.id,now(),here.id,event.id,event.version),
+      env.DB.prepare('INSERT INTO crews(id,event_id,departure_id,name,category,car,owner_user_id,created_at,community_id) SELECT ?,?,?,?,?,?,?,?,? FROM events WHERE id=? AND version=?').bind(crewId,event.id,departure.id,name,input.category,car,actor.user!.id,now(),here.id,event.id,event.version),
       env.DB.prepare('INSERT INTO crew_members(registration_id,crew_id) SELECT ?,? WHERE changes()=1').bind(selected.id,crewId),
       env.DB.prepare(leaveOtherStarts).bind(selected.id,selected.event_id,selected.participant_id,here.id,selected.departure_id,startsToLeave(event,departure,here))
     ]);

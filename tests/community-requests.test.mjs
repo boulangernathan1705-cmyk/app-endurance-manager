@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync, readdirSync} from 'node:fs';
-import app from '../server/worker-with-migrations.mjs';
+import app from '../server/worker-with-migrations.ts';
 
 // Requests for a new community (demande-communaute.html), read by the platform managers in « Plateforme ».
 const SITE='https://endurance-manager.app', MANAGER='111111111111111111', OWNER='222222222222222222';

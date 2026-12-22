@@ -1,7 +1,7 @@
 import type {Env, Form, Row} from './types.ts';
 import {fail} from './core.ts';
 import {REVIEW_WINDOW, REVIEW_REPLY_WINDOW, REVIEW_RETENTION, reviewOpensAt, validateReview} from './review-rules.ts';
-import {streamEventEnd} from './stream-reviews.mjs';
+import {streamEventEnd} from './stream-reviews.ts';
 import {isStream} from '../shared/stream.ts';
 
 const parse=(value: unknown)=>{try{return typeof value==='string'?JSON.parse(value):value;}catch{return null;}};

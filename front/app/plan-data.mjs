@@ -1,4 +1,4 @@
-// The planning's events « Pas publié » (server/planning.mjs), shaped as the calendar's events, and where every
+// The planning's events « Pas publié » (server/planning.ts), shaped as the calendar's events, and where every
 // creation form sends what it holds.
 import {activeGame,api,load,state} from './core.mjs';
 import {gameForEvent} from '../../shared/catalog.ts';

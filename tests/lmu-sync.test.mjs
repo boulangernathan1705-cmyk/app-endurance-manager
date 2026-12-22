@@ -9,7 +9,7 @@ import {
   parseSpecialEventsArticle,
   parseChampionshipSeason,
   parsePastedLmuText
-} from '../server/lmu-parsers.mjs';
+} from '../server/lmu-parsers.ts';
 import {
   saveLmuConfig,
   syncLmuEvents,
@@ -20,11 +20,11 @@ import {
   resolveLmuConflict,
   LMU_IMPORT_AUTHOR,
   lmuAutoSyncDue
-} from '../server/lmu-sync.mjs';
+} from '../server/lmu-sync.ts';
 import {lmuSoloAvailable} from '../server/dev-environment.ts';
 import {mainNavigation} from '../front/main-navigation.mjs';
-import {mergeCommunityRaces} from '../server/lmu-community-merge.mjs';
-import {officialMatch, makeOfficial} from '../server/official-match.mjs';
+import {mergeCommunityRaces} from '../server/lmu-community-merge.ts';
+import {officialMatch, makeOfficial} from '../server/official-match.ts';
 
 const MIGRATIONS = readdirSync(new URL('../migrations/', import.meta.url)).filter(n => n.endsWith('.sql')).sort();
 const NOW = Date.parse('2026-12-16T10:00:00Z');

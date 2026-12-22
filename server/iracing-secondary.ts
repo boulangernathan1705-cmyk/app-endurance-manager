@@ -1,26 +1,27 @@
 // Public secondary schedule adapters. Never accept a guessed cadence or a single secondary source.
 // Only factual dates are retained; two matching sources and the existing official event are required.
+import type {Row} from './types.ts';
 const DAY=86400000;
 const MONTHS=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
 export const GRID_SCHEDULE='https://gridunion.net/schedule';
 export const IRJA_NEWS='https://www.shupop.com/iracing/wp-json/wp/v2/posts?per_page=40&_fields=date,title,content,link';
-const strip=s=>String(s||'').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,' ').replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi,' ').replace(/<[^>]+>/g,' ').replace(/&(?:nbsp|#160);/gi,' ').replace(/&(?:ndash|mdash|#8211|#8212);/gi,' – ').replace(/&amp;/gi,'&').replace(/\s+/g,' ').trim();
-const normalized=s=>strip(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\b20\d{2}\b/g,'').replace(/@/g,' at ').replace(/[^a-z0-9]+/g,' ').trim();
-function aliases(special) {
+const strip=(s: string)=>String(s||'').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,' ').replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi,' ').replace(/<[^>]+>/g,' ').replace(/&(?:nbsp|#160);/gi,' ').replace(/&(?:ndash|mdash|#8211|#8212);/gi,' – ').replace(/&amp;/gi,'&').replace(/\s+/g,' ').trim();
+const normalized=(s: string)=>strip(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\b20\d{2}\b/g,'').replace(/@/g,' at ').replace(/[^a-z0-9]+/g,' ').trim();
+function aliases(special: Row) {
   const name=normalized(special.name);
   return [...new Set([name,name.replace(/\s+at\s+.+$/,''),normalized(special.slug)])].filter(a=>a.split(' ').length>=3);
 }
-function matchName(title,special) {
+function matchName(title: string,special: Row) {
   const name=normalized(title);
   return aliases(special).some(a=>name===a || name.startsWith(a+' at ') || name.startsWith(a+' presented by '));
 }
-function inWindow(start,special) {
+function inWindow(start: number,special: Row) {
   const first=Date.parse(special.dateStart), last=Date.parse(special.dateEnd);
   return Number.isFinite(start)&&Number.isFinite(first)&&Number.isFinite(last)&&start>=first&&
     (start<last+DAY || start===last+DAY);
 }
-function unique(values){return [...new Set(values)].sort((a,b)=>a-b);}
-export function gridSlots(html,special) {
+function unique(values: any[]){return [...new Set(values)].sort((a,b)=>a-b);}
+export function gridSlots(html: string,special: Row) {
   const headings=[...String(html).matchAll(/<h3\b[^>]*>([\s\S]*?)<\/h3>/gi)];
   const candidates=[];
   for(let i=0;i<headings.length;i++){
@@ -46,7 +47,7 @@ export function gridSlots(html,special) {
   }
   return candidates.length===1?candidates[0]:[];
 }
-export function irjaSlots(post,special) {
+export function irjaSlots(post: Row,special: Row) {
   if(!matchName(post?.title?.rendered,special))return [];
   const published=Date.parse(post.date), first=Date.parse(special.dateStart);
   if(!Number.isFinite(published)||published<first-10*DAY||published>=Date.parse(special.dateEnd)+DAY)return [];
@@ -69,10 +70,10 @@ export function irjaSlots(post,special) {
   }
   return unique(starts).length===starts.length?unique(starts):[];
 }
-export function corroboratedSlots(grid,posts,special) {
+export function corroboratedSlots(grid: string,posts: Row[],special: Row) {
   const first=gridSlots(grid,special);
   if(!first.length)return null;
-  const matches=posts.map(post=>({post,starts:irjaSlots(post,special)})).filter(x=>x.starts.length);
+  const matches=posts.map((post: Row)=>({post,starts:irjaSlots(post,special)})).filter((x: Row)=>x.starts.length);
   if(matches.length!==1||JSON.stringify(matches[0].starts)!==JSON.stringify(first))return null;
   const link=matches[0].post.link;
   if(typeof link!=='string'||!/^https:\/\/www\.shupop\.com\/iracing\/\d{4}\//i.test(link))return null;

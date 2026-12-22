@@ -3,11 +3,12 @@
 // - Stores Daily, Weekly Solo, and Solo Championships separately in lmu_weekly_solo (read-only info page, never in events).
 // - Zero RaceControl scraping, zero user credentials, zero aggressive Cron.
 
+import type {Env, Form, Row} from './types.ts';
 import {fail, id, validateEvent} from './core.ts';
 import {discordFetch as botDiscordFetch, botToken} from './discord-api.ts';
 import {lmuSoloAvailable} from './dev-environment.ts';
 import {sameRace} from '../shared/official-match.ts';
-import {COMMUNITY_KEY, mergeCommunityRaces, mergeReportedRace} from './lmu-community-merge.mjs';
+import {COMMUNITY_KEY, mergeCommunityRaces, mergeReportedRace} from './lmu-community-merge.ts';
 import {
   discoverOfficialLmuLinks,
   parseChampionshipSeason,
@@ -16,7 +17,7 @@ import {
   parseSpecialEventsArticle,
   parisDeparture,
   isoDateUtc
-} from './lmu-parsers.mjs';
+} from './lmu-parsers.ts';
 
 export const LMU_IMPORT_AUTHOR = 'system:lmu';
 const OFFICIAL = 'official';
@@ -28,16 +29,16 @@ const MAX_SOURCE_BYTES = 3_500_000;
 export const LMU_NEWS_API = 'https://lemansultimate.com/wp-json/wp/v2/posts?per_page=15&_fields=date,date_gmt,link,title,content';
 export const LMU_NEWS_HTML = 'https://lemansultimate.com/news/';
 
-const all = async (env, sql, ...args) => (await env.DB.prepare(sql).bind(...args).all()).results || [];
-const equal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-const startsOf = departures => (departures || []).filter(d => !d.tbd).map(d => d.startsAt).sort((a, b) => a - b);
-const futureStarts = (starts, at) => (starts || []).filter(t => t > at);
+const all = async (env: Env, sql: string, ...args: any[]) => (await env.DB.prepare(sql).bind(...args).all()).results || [];
+const equal = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+const startsOf = (departures: Row[]) => (departures || []).filter((d: Row) => !d.tbd).map((d: Row) => d.startsAt).sort((a: number, b: number) => a - b);
+const futureStarts = (starts: number[], at: number) => (starts || []).filter((t: number) => t > at);
 
 const RACE_DETAIL_KEYS = ['trackLimits', 'tyres', 'grid', 'fairShare', 'weatherSlots', 'weatherNote', 'weather'];
 
 // 3-way merge on race details: preserves every manual edit (e.g. Nathan's 5 in-game weather slots)
 // while still filling missing keys and updating untouched imported fields.
-function mergeRaceDetails(currentDetails, baselineDetails, incomingDetails) {
+function mergeRaceDetails(currentDetails: Row, baselineDetails: Row, incomingDetails: Row) {
   const cur = currentDetails && typeof currentDetails === 'object' ? currentDetails : {};
   const base = baselineDetails && typeof baselineDetails === 'object' ? baselineDetails : {};
   const inc = incomingDetails && typeof incomingDetails === 'object' ? incomingDetails : {};
@@ -56,7 +57,7 @@ function mergeRaceDetails(currentDetails, baselineDetails, incomingDetails) {
   return merged;
 }
 
-function sourceSnapshot(data) {
+function sourceSnapshot(data: Row): Row {
   return {
     name:data.name,
     circuit:data.circuit,
@@ -68,7 +69,7 @@ function sourceSnapshot(data) {
   };
 }
 
-function savedSnapshot(row, departures) {
+function savedSnapshot(row: Row, departures: Row[]) {
   return sourceSnapshot({
     name:row.name,
     circuit:row.circuit,
@@ -80,7 +81,7 @@ function savedSnapshot(row, departures) {
   });
 }
 
-export function validateLmuConfigInput(input) {
+export function validateLmuConfigInput(input: Form) {
   const channel = String(input?.discordChannelId || '').trim();
   if (channel && !/^\d{17,21}$/.test(channel)) fail(400, 'Identifiant de salon Discord invalide (17 à 21 chiffres).');
   const rawUrl = String(input?.seasonForumUrl || '').trim();
@@ -97,7 +98,7 @@ export function validateLmuConfigInput(input) {
   return {discordChannelId:channel, seasonForumUrl};
 }
 
-export async function readLmuConfig(env) {
+export async function readLmuConfig(env: Env) {
   const row = await env.DB.prepare('SELECT discord_channel_id, season_forum_url, updated_at FROM lmu_sync_config WHERE id=1').first();
   return {
     discordChannelId:row?.discord_channel_id || '',
@@ -106,7 +107,7 @@ export async function readLmuConfig(env) {
   };
 }
 
-export async function saveLmuConfig(env, input, at = Date.now()) {
+export async function saveLmuConfig(env: Env, input: Form, at = Date.now()) {
   const clean = validateLmuConfigInput(input);
   await env.DB.prepare(`INSERT INTO lmu_sync_config(id, discord_channel_id, season_forum_url, updated_at) VALUES(1,?,?,?)
     ON CONFLICT(id) DO UPDATE SET discord_channel_id=excluded.discord_channel_id, season_forum_url=excluded.season_forum_url, updated_at=excluded.updated_at`)
@@ -114,7 +115,7 @@ export async function saveLmuConfig(env, input, at = Date.now()) {
   return {...clean, updatedAt:at};
 }
 
-async function withLmuLock(env, work) {
+async function withLmuLock(env: Env, work: (token: string) => Promise<Row>): Promise<Row> {
   const token = id(), at = Date.now();
   const acquired = await env.DB.prepare('UPDATE lmu_sync_lock SET token=?, expires_at=? WHERE id=1 AND expires_at<=?')
     .bind(token, at + LEASE, at).run();
@@ -129,7 +130,7 @@ async function withLmuLock(env, work) {
 // Raise when a parser change must reach already cached sources (2: « next day » starts at the end of a round, 21/12/2026).
 const LMU_PARSER_VERSION = 2;
 
-function decodeCachedSource(raw) {
+function decodeCachedSource(raw: any) {
   if (!raw) return {url:'', data:null, parser:0};
   try {
     const parsed = JSON.parse(raw);
@@ -142,7 +143,7 @@ function decodeCachedSource(raw) {
   }
 }
 
-async function readCachedSource(env, key, url, fetchImpl, parseFn, timestamp, {format = 'text'} = {}) {
+async function readCachedSource(env: Env, key: string, url: string, fetchImpl: typeof fetch, parseFn: (raw: any, previous: any) => any, timestamp: number, {format = 'text'} = {}): Promise<Row> {
   const cached = await env.DB.prepare('SELECT payload, etag, saved_at FROM lmu_sync_sources WHERE name=?').bind(key).first();
   const decoded = decodeCachedSource(cached?.payload);
   // Data parsed by an older parser is read again (no If-None-Match), so a parser fix reaches the stored data.
@@ -157,7 +158,7 @@ async function readCachedSource(env, key, url, fetchImpl, parseFn, timestamp, {f
       ...(current && cached?.etag ? {'If-None-Match':cached.etag} : {})
     };
     const response = await fetchImpl(url, {headers, signal:AbortSignal.timeout(15_000)});
-    if (response.status === 304 && current && previous != null) return {data:previous, status:'unchanged', savedAt:cached.saved_at};
+    if (response.status === 304 && current && previous != null) return {data:previous, status:'unchanged', savedAt:cached?.saved_at};
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const contentLength = Number(response.headers.get('Content-Length'));
     if (contentLength > MAX_SOURCE_BYTES) throw new Error('réponse trop volumineuse');
@@ -170,9 +171,9 @@ async function readCachedSource(env, key, url, fetchImpl, parseFn, timestamp, {f
     if (changed || etag !== cached?.etag) {
       await env.DB.prepare(`INSERT INTO lmu_sync_sources(name, payload, etag, saved_at) VALUES(?,?,?,?)
         ON CONFLICT(name) DO UPDATE SET payload=excluded.payload, etag=excluded.etag, saved_at=excluded.saved_at`)
-        .bind(key, payload, etag, changed ? timestamp : cached.saved_at).run();
+        .bind(key, payload, etag, changed ? timestamp : cached?.saved_at).run();
     }
-    return {data, status:changed ? 'available' : 'unchanged', savedAt:changed ? timestamp : cached.saved_at};
+    return {data, status:changed ? 'available' : 'unchanged', savedAt:changed ? timestamp : cached?.saved_at};
   } catch (error) {
     return {
       data:previous,
@@ -183,7 +184,7 @@ async function readCachedSource(env, key, url, fetchImpl, parseFn, timestamp, {f
   }
 }
 
-async function recordConflict(env, plan, row, details, at) {
+async function recordConflict(env: Env, plan: Row, row: Row, details: Row, at: number) {
   const key = plan.identity || plan.externalId;
   const payload = JSON.stringify(details);
   const res = await env.DB.prepare(`INSERT INTO lmu_sync_conflicts(source_key, event_id, name, details, updated_at) VALUES(?,?,?,?,?)
@@ -193,15 +194,15 @@ async function recordConflict(env, plan, row, details, at) {
   return Boolean(res.meta.changes);
 }
 
-async function clearConflict(env, plan) {
+async function clearConflict(env: Env, plan: Row) {
   const key = plan.identity || plan.externalId;
   await env.DB.prepare('DELETE FROM lmu_sync_conflicts WHERE source_key=? AND resolved_at IS NULL').bind(key).run();
 }
 
-function reconcileStarts(existing, incoming, at) {
-  const byTime = new Map(existing.filter(d => !d.tbd).map(d => [d.startsAt, d]));
-  const kept = existing.filter(d => d.tbd || d.startsAt <= at);
-  const next = incoming.filter(d => !d.tbd && d.startsAt > at).map(d => {
+function reconcileStarts(existing: Row[], incoming: Row[], at: number) {
+  const byTime = new Map(existing.filter((d: Row) => !d.tbd).map((d: Row) => [d.startsAt, d]));
+  const kept = existing.filter((d: Row) => d.tbd || d.startsAt <= at);
+  const next = incoming.filter((d: Row) => !d.tbd && d.startsAt > at).map((d: Row) => {
     const match = byTime.get(d.startsAt);
     if (match) return match;
     const {id: _drop, ...rest} = d;
@@ -210,7 +211,7 @@ function reconcileStarts(existing, incoming, at) {
   return [...kept, ...next].sort((a, b) => a.startsAt - b.startsAt || Number(Boolean(b.tbd)) - Number(Boolean(a.tbd)));
 }
 
-async function findOfficialLookalike(env, data, at) {
+async function findOfficialLookalike(env: Env, data: Row, at: number) {
   const candidates = await all(env, `SELECT e.*,
       EXISTS(SELECT 1 FROM registrations WHERE event_id=e.id UNION ALL SELECT 1 FROM crews WHERE event_id=e.id) AS occupied
     FROM events e
@@ -227,7 +228,7 @@ async function findOfficialLookalike(env, data, at) {
 
 // A Special Event already imported under another key (the site's calendar and Discord dated the week differently):
 // same circuit and the same days. Only Special Events: the championship rounds have one source.
-async function findImportedSpecial(env, plan, data, at) {
+async function findImportedSpecial(env: Env, plan: Row, data: Row, at: number) {
   if (!String(plan.externalId || '').startsWith('lmu:special:')) return null;
   const candidates = await all(env, `SELECT e.*, i.external_id, i.source_snapshot, i.source_identity, i.source_metadata,
       EXISTS(SELECT 1 FROM registrations WHERE event_id=e.id UNION ALL SELECT 1 FROM crews WHERE event_id=e.id) AS occupied
@@ -242,9 +243,9 @@ async function findImportedSpecial(env, plan, data, at) {
   })) || null;
 }
 
-async function syncSingleTeamEvent(env, plan, at) {
+async function syncSingleTeamEvent(env: Env, plan: Row, at: number) {
   const data = validateEvent(plan.input, null, {officialImport:true});
-  const lastStart = Math.max(...data.departures.map(d => d.startsAt));
+  const lastStart = Math.max(...data.departures.map((d: Row) => d.startsAt));
   if (lastStart <= at) return {skippedPast:true};
 
   let row = await env.DB.prepare(`SELECT e.*, i.external_id, i.source_snapshot, i.source_identity, i.source_metadata,
@@ -274,8 +275,8 @@ async function syncSingleTeamEvent(env, plan, at) {
 
       const incomingFuture = futureStarts(incomingSnap.starts, at);
       const currentFuture = futureStarts(current.starts, at);
-      const startsMissing = Boolean(lookalike.occupied) && currentFuture.some(t => !incomingFuture.includes(t));
-      const fields = [];
+      const startsMissing = Boolean(lookalike.occupied) && currentFuture.some((t: number) => !incomingFuture.includes(t));
+      const fields: Row[] = [];
       for (const field of ['name', 'durationMinutes', 'categories']) {
         if (equal(current[field], incomingSnap[field])) continue;
         if (lookalike.occupied) {
@@ -312,8 +313,8 @@ async function syncSingleTeamEvent(env, plan, at) {
       // Safe automatic completion: no pilots/crews at risk (or only adding exact starts & missing details).
       const nextDepartures = lookalike.occupied
         ? reconcileStarts(oldDeps, data.departures, at)
-        : data.departures.map(d => {
-          const match = oldDeps.find(old => !old.tbd && !d.tbd && old.startsAt === d.startsAt);
+        : data.departures.map((d: Row) => {
+          const match = oldDeps.find((old: Row) => !old.tbd && !d.tbd && old.startsAt === d.startsAt);
           if (match) return match;
           const {id: _drop, ...rest} = d;
           return rest;
@@ -368,7 +369,7 @@ async function syncSingleTeamEvent(env, plan, at) {
   const mergedMeta = {...prevMeta, ...(plan.metadata || {})};
   const mergedDetails = mergeRaceDetails(current.details, baseline.details, data.details);
 
-  const fields = [];
+  const fields: Row[] = [];
   for (const field of ['name', 'circuit', 'durationMinutes', 'categories']) {
     if (equal(current[field], incomingSnap[field])) continue;
     const manuallyChanged = !equal(current[field], baseline[field]);
@@ -380,7 +381,7 @@ async function syncSingleTeamEvent(env, plan, at) {
   const incomingFuture = futureStarts(incomingSnap.starts, at);
   const currentFuture = futureStarts(current.starts, at);
   const startsChanged = !equal(currentFuture, incomingFuture);
-  const missingOldOccupied = row.occupied && currentFuture.some(t => !incomingFuture.includes(t));
+  const missingOldOccupied = row.occupied && currentFuture.some((t: number) => !incomingFuture.includes(t));
   // Starts corrected by hand (they differ from the last import) wait for a decision too.
   const startsByHand = startsChanged && !row.schedule_pending && Array.isArray(baseline.starts) && !equal(currentFuture, futureStarts(baseline.starts, at));
   if (missingOldOccupied || startsByHand) {
@@ -415,8 +416,8 @@ async function syncSingleTeamEvent(env, plan, at) {
 
   const nextDepartures = row.occupied
     ? reconcileStarts(oldDeps, data.departures, at)
-    : data.departures.map(d => {
-      const existingMatch = oldDeps.find(old => !old.tbd && !d.tbd && old.startsAt === d.startsAt);
+    : data.departures.map((d: Row) => {
+      const existingMatch = oldDeps.find((old: Row) => !old.tbd && !d.tbd && old.startsAt === d.startsAt);
       if (existingMatch) return existingMatch;
       const {id: _drop, ...rest} = d;
       return rest;
@@ -441,12 +442,12 @@ async function syncSingleTeamEvent(env, plan, at) {
   return {updated:true};
 }
 
-function attachSeasonChampionships(weeklySolo, seasonData) {
+function attachSeasonChampionships(weeklySolo: Row, seasonData: Row | null) {
   if (!seasonData?.soloChampionships?.length) return weeklySolo;
   const weekStart = weeklySolo.weekStart;
   const activeRounds = [];
   for (const series of seasonData.soloChampionships) {
-    const round = series.rounds.find(r => r.weekStart === weekStart);
+    const round = series.rounds.find((r: Row) => r.weekStart === weekStart);
     if (!round) continue;
     activeRounds.push({
       name:series.name,
@@ -476,9 +477,9 @@ function attachSeasonChampionships(weeklySolo, seasonData) {
   };
 }
 
-async function saveWeeklySoloWeeks(env, weeklyList, seasonData, at) {
+async function saveWeeklySoloWeeks(env: Env, weeklyList: Row[], seasonData: Row | null, at: number) {
   const existingRows = await all(env, 'SELECT week_start, payload FROM lmu_weekly_solo');
-  const byWeek = new Map(existingRows.map(r => [r.week_start, JSON.parse(r.payload)]));
+  const byWeek = new Map<string, Row>(existingRows.map((r: Row) => [r.week_start, JSON.parse(r.payload)]));
 
   for (const item of weeklyList) {
     // A message of the week only replaces what it lists: a Daily-only message keeps the Weekly races, and
@@ -486,7 +487,7 @@ async function saveWeeklySoloWeeks(env, weeklyList, seasonData, at) {
     const prev = byWeek.get(item.weekStart) || {};
     const daily = {...(prev.daily || {})};
     // A section the message has replaces the saved one, even empty (« None this week »); an absent one is kept.
-    const has = section => Array.isArray(item.sections) ? item.sections.includes(section) : section === 'weekly' ? item.weekly?.length : item.daily?.[section]?.races?.length;
+    const has = (section: string) => Array.isArray(item.sections) ? item.sections.includes(section) : section === 'weekly' ? item.weekly?.length : item.daily?.[section]?.races?.length;
     for (const [tier, block] of Object.entries(item.daily || {})) {
       if (has(tier) || !daily[tier]) daily[tier] = block;
     }
@@ -501,7 +502,7 @@ async function saveWeeklySoloWeeks(env, weeklyList, seasonData, at) {
   // Also ensure current & next week of an active season exist even if Discord weekly hasn't been synced yet.
   if (seasonData?.soloChampionships?.length) {
     const horizonMin = at - 7 * DAY, horizonMax = at + 10 * DAY;
-    const seasonWeeks = new Set();
+    const seasonWeeks = new Set<string>();
     for (const series of seasonData.soloChampionships) {
       for (const round of series.rounds) {
         const ms = Date.parse(`${round.weekStart}T00:00:00Z`);
@@ -534,9 +535,9 @@ async function saveWeeklySoloWeeks(env, weeklyList, seasonData, at) {
 // An upcoming imported race in a week (Special Events) or a season (championship) that the sources covered this time,
 // but that none of them lists any more: a report « Retirée du calendrier officiel » for the managers, nothing deleted.
 // « Conserver » closes it for good while nothing changes; a race listed again closes its open report.
-async function reportMissingImports(env, plans, coverage, at) {
+async function reportMissingImports(env: Env, plans: Row[], coverage: Row, at: number) {
   if (!coverage.specialWeeks.size && !coverage.seasons.size) return 0;
-  const keys = JSON.stringify(plans.flatMap(plan => [plan.externalId, plan.identity].filter(Boolean)));
+  const keys = JSON.stringify(plans.flatMap((plan: Row) => [plan.externalId, plan.identity].filter(Boolean)));
   const rows = await all(env, `SELECT e.id, e.name, e.last_start, i.external_id, i.source_metadata,
       EXISTS(SELECT 1 FROM lmu_imports seen WHERE seen.community_id=i.community_id AND seen.event_id=e.id
         AND (seen.external_id IN (SELECT value FROM json_each(?)) OR seen.source_identity IN (SELECT value FROM json_each(?)))) AS listed
@@ -570,7 +571,7 @@ async function reportMissingImports(env, plans, coverage, at) {
   return reported;
 }
 
-function mergeTeamPlans(plans) {
+function mergeTeamPlans(plans: Row[]) {
   const byIdentity = new Map();
   for (const plan of plans) {
     const key = plan.identity || plan.externalId;
@@ -584,9 +585,9 @@ function mergeTeamPlans(plans) {
   return [...byIdentity.values()];
 }
 
-function extractDiscordMessageText(msg) {
-  const parts = [];
-  const pushEmbeds = embeds => {
+function extractDiscordMessageText(msg: Row) {
+  const parts: string[] = [];
+  const pushEmbeds = (embeds: Row[]) => {
     for (const embed of Array.isArray(embeds) ? embeds : []) {
       if (embed?.title) parts.push(String(embed.title));
       if (embed?.description) parts.push(String(embed.description));
@@ -609,7 +610,7 @@ function extractDiscordMessageText(msg) {
 // Automatic check (Nathan, 21/12/2026): Tuesday and Thursday at 20:00 Paris time, on the maintenance minutes of
 // 20 h (:07, then :23, :37, :53 only while no automatic run of the last two hours has worked).
 const PARIS = new Intl.DateTimeFormat('en-GB', {timeZone:'Europe/Paris', weekday:'short', hour:'2-digit', hourCycle:'h23'});
-export async function lmuAutoSyncDue(env, at = Date.now()) {
+export async function lmuAutoSyncDue(env: Env, at = Date.now()) {
   const parts = Object.fromEntries(PARIS.formatToParts(new Date(at)).map(part => [part.type, part.value]));
   if (!['Tue', 'Thu'].includes(parts.weekday) || Number(parts.hour) !== 20) return false;
   const done = await env.DB.prepare("SELECT 1 FROM lmu_sync_runs WHERE mode='auto' AND status<>'failed' AND started_at>? LIMIT 1")
@@ -617,22 +618,23 @@ export async function lmuAutoSyncDue(env, at = Date.now()) {
   return !done;
 }
 
-export async function syncLmuEvents(env, {fetchImpl = fetch, discordFetch = null, timestamp = Date.now(), mode = 'manual'} = {}) {
-  return withLmuLock(env, async token => {
+export async function syncLmuEvents(env: Env, {fetchImpl = fetch, discordFetch = null, timestamp = Date.now(), mode = 'manual'}:
+  {fetchImpl?: typeof fetch; discordFetch?: ((channelId: string) => Promise<Row[]>) | null; timestamp?: number; mode?: string} = {}) {
+  return withLmuLock(env, async (token: string) => {
     const started = Date.now();
     const config = await readLmuConfig(env);
-    const sources = {};
-    const errors = [];
-    const teamPlans = [];
-    const weeklySoloList = [];
-    const specialWeeks = [], discordSpecialWeeks = [];
-    let seasonData = null;
+    const sources: Record<string, Row> = {};
+    const errors: string[] = [];
+    const teamPlans: Row[] = [];
+    const weeklySoloList: Row[] = [];
+    const specialWeeks: string[] = [], discordSpecialWeeks: string[] = [];
+    let seasonData: Row | null = null;
 
     // 1. Official lemansultimate.com news discovery (WP REST API with HTML fallback).
-    let links = {specialCalendarUrl:'', seasonArticleUrl:'', forumSeasonUrl:''};
-    let newsRes = await readCachedSource(env, 'news-api', LMU_NEWS_API, fetchImpl, posts => discoverOfficialLmuLinks(posts), timestamp, {format:'json'});
+    let links: Row = {specialCalendarUrl:'', seasonArticleUrl:'', forumSeasonUrl:''};
+    let newsRes = await readCachedSource(env, 'news-api', LMU_NEWS_API, fetchImpl, (posts: Row[]) => discoverOfficialLmuLinks(posts), timestamp, {format:'json'});
     if (newsRes.status === 'unavailable') {
-      newsRes = await readCachedSource(env, 'news-html', LMU_NEWS_HTML, fetchImpl, html => discoverOfficialLmuLinks(html), timestamp, {format:'text'});
+      newsRes = await readCachedSource(env, 'news-html', LMU_NEWS_HTML, fetchImpl, (html: string) => discoverOfficialLmuLinks(html), timestamp, {format:'text'});
     }
     sources.news = {status:newsRes.status, savedAt:newsRes.savedAt, ...(newsRes.error ? {error:newsRes.error} : {})};
     if (newsRes.data) links = {...links, ...newsRes.data};
@@ -641,27 +643,27 @@ export async function syncLmuEvents(env, {fetchImpl = fetch, discordFetch = null
     // 2. Quarterly Special Events calendar (creates advance TBA stubs if not yet covered by Discord).
     if (links.specialCalendarUrl) {
       const specRes = await readCachedSource(env, 'special-calendar', links.specialCalendarUrl, fetchImpl,
-        html => parseSpecialEventsArticle(html, {url:links.specialCalendarUrl, publishedAt:links.specialCalendarPublishedAt || timestamp}), timestamp, {format:'text'});
+        (html: string) => parseSpecialEventsArticle(html, {url:links.specialCalendarUrl, publishedAt:links.specialCalendarPublishedAt || timestamp}), timestamp, {format:'text'});
       sources.specialCalendar = {status:specRes.status, savedAt:specRes.savedAt, ...(specRes.error ? {error:specRes.error} : {})};
       if (specRes.data?.events?.length) {
         teamPlans.push(...specRes.data.events);
       } else if (specRes.error) errors.push(`Special Events : ${specRes.error}`);
       // The weeks the article covers: every « w/c » line, so a race removed at its start or end is still in range.
-      specialWeeks.push(...(specRes.data?.weeks || specRes.data?.events?.map(plan => plan.weekStart) || []));
+      specialWeeks.push(...(specRes.data?.weeks || specRes.data?.events?.map((plan: Row) => plan.weekStart) || []));
     }
 
     // 3. Official Season Online Championships (accepts forum root, Online Discussion category, news article, or direct Season thread).
     const initialSeasonUrl = config.seasonForumUrl || links.forumSeasonUrl || links.seasonArticleUrl;
     if (initialSeasonUrl) {
       const hopKeys = ['season-championships', 'season-forum', 'season-thread'];
-      const visited = new Set();
+      const visited = new Set<string>();
       let currentUrl = initialSeasonUrl;
-      let lastRes = null;
+      let lastRes: Row | null = null;
       for (let hop = 0; hop < hopKeys.length && currentUrl && !visited.has(currentUrl); hop++) {
         visited.add(currentUrl);
         const targetUrl = currentUrl;
         lastRes = await readCachedSource(env, hopKeys[hop], targetUrl, fetchImpl,
-          html => {
+          (html: string) => {
             const parsed = parseChampionshipSeason(html, {url:targetUrl, publishedAt:timestamp});
             if (parsed) return parsed;
             const nested = discoverOfficialLmuLinks(html, targetUrl);
@@ -710,7 +712,7 @@ export async function syncLmuEvents(env, {fetchImpl = fetch, discordFetch = null
           }
           const list = Array.isArray(messages) ? messages : [];
           // Discord answers newest first: read oldest first, so a newer message of the same week wins.
-          const postedAt = m => Date.parse(m?.edited_timestamp || m?.timestamp) || 0;
+          const postedAt = (m: Row) => Date.parse(m?.edited_timestamp || m?.timestamp) || 0;
           const texts = [...list].sort((a, b) => postedAt(a) - postedAt(b)).map(m => ({msg:m, text:extractDiscordMessageText(m)}));
           const hasNonEmptyText = texts.some(item => item.text.length > 0);
           if (!list.length) {
@@ -776,7 +778,7 @@ export async function syncLmuEvents(env, {fetchImpl = fetch, discordFetch = null
 
     // Weeks and seasons that a source read in full this time: an upcoming import of theirs that no source lists
     // any more is reported (never deleted).
-    const fresh = res => ['available', 'unchanged'].includes(res?.status);
+    const fresh = (res: Row | undefined) => ['available', 'unchanged'].includes(res?.status);
     const coverage = {specialWeeks:new Set(), seasons:new Set()};
     if (fresh(sources.specialCalendar) && specialWeeks.length) {
       const sorted = [...specialWeeks].sort();
@@ -810,7 +812,7 @@ export async function syncLmuEvents(env, {fetchImpl = fetch, discordFetch = null
   });
 }
 
-export async function importPastedLmu(env, rawText, {preview = false, timestamp = Date.now()} = {}) {
+export async function importPastedLmu(env: Env, rawText: string, {preview = false, timestamp = Date.now()} = {}): Promise<Row> {
   const parsed = parsePastedLmuText(rawText, {now:timestamp});
   const previewPayload = {
     preview:true,
@@ -838,7 +840,7 @@ export async function importPastedLmu(env, rawText, {preview = false, timestamp 
   };
   if (preview || parsed.detected === 'empty' || parsed.detected === 'unknown') return previewPayload;
 
-  return withLmuLock(env, async token => {
+  return withLmuLock(env, async (token: string) => {
     const started = Date.now();
     const errors = [...parsed.warnings];
     let created = 0, updated = 0, conflicts = 0, unchanged = 0;
@@ -884,17 +886,17 @@ export async function importPastedLmu(env, rawText, {preview = false, timestamp 
   });
 }
 
-function closestDepartureId(oldDep, targetDeps) {
-  const timed = targetDeps.filter(d => !d.tbd && Number.isFinite(d.startsAt));
-  const fallback = targetDeps.find(d => d.tbd) || targetDeps[0];
+function closestDepartureId(oldDep: Row, targetDeps: Row[]) {
+  const timed = targetDeps.filter((d: Row) => !d.tbd && Number.isFinite(d.startsAt));
+  const fallback = targetDeps.find((d: Row) => d.tbd) || targetDeps[0];
   const at = Number(oldDep?.startsAt) || 0;
   if (at && timed.length) {
-    return timed.reduce((best, item) => Math.abs(item.startsAt - at) < Math.abs(best.startsAt - at) ? item : best).id;
+    return timed.reduce((best: Row, item: Row) => Math.abs(item.startsAt - at) < Math.abs(best.startsAt - at) ? item : best).id;
   }
   return fallback?.id || null;
 }
 
-export async function resolveLmuConflict(env, key, revision, action, {at = Date.now()} = {}) {
+export async function resolveLmuConflict(env: Env, key: string, revision: number, action: string, {at = Date.now()} = {}) {
   if (!['apply', 'keep'].includes(action)) fail(400, 'Action inconnue.');
   return withLmuLock(env, async () => {
     const db = env.DB;
@@ -927,7 +929,7 @@ export async function resolveLmuConflict(env, key, revision, action, {at = Date.
     ]);
 
     const oldDeps = JSON.parse(row.departures || '[]');
-    const selected = {
+    const selected: Row = {
       name:row.name,
       circuit:row.circuit,
       durationMinutes:Number(row.duration_minutes) || Number(row.duration_hours) * 60,
@@ -941,10 +943,10 @@ export async function resolveLmuConflict(env, key, revision, action, {at = Date.
         startsReplaced = true;
         const incomingRaw = Array.isArray(details.incomingDepartures) && details.incomingDepartures.length
           ? details.incomingDepartures
-          : (Array.isArray(issue.incoming) ? issue.incoming.map(t => parisDeparture(t)) : []);
-        const pastKept = oldDeps.filter(d => !d.tbd && d.startsAt <= at);
-        const byTime = new Map(oldDeps.filter(d => !d.tbd).map(d => [d.startsAt, d]));
-        const nextFuture = incomingRaw.filter(d => d.tbd || d.startsAt > at).map(d => {
+          : (Array.isArray(issue.incoming) ? issue.incoming.map((t: number) => parisDeparture(t)) : []);
+        const pastKept = oldDeps.filter((d: Row) => !d.tbd && d.startsAt <= at);
+        const byTime = new Map(oldDeps.filter((d: Row) => !d.tbd).map((d: Row) => [d.startsAt, d]));
+        const nextFuture = incomingRaw.filter((d: Row) => d.tbd || d.startsAt > at).map((d: Row) => {
           const match = !d.tbd ? byTime.get(d.startsAt) : null;
           if (match) return match;
           const {id: _drop, ...rest} = d;
@@ -969,7 +971,7 @@ export async function resolveLmuConflict(env, key, revision, action, {at = Date.
       schedulePending:selected.schedulePending
     }, row, {officialImport:true});
 
-    const newDepIds = new Set(data.departures.map(d => d.id));
+    const newDepIds = new Set(data.departures.map((d: Row) => d.id));
     const depMap = new Map();
     for (const oldDep of oldDeps) {
       depMap.set(oldDep.id, newDepIds.has(oldDep.id) ? oldDep.id : closestDepartureId(oldDep, data.departures));
@@ -979,7 +981,7 @@ export async function resolveLmuConflict(env, key, revision, action, {at = Date.
     const statements = [];
     if (needsRemap) {
       // Step 1: temporarily include both old and new departures on the event so SQLite crew triggers allow moving rows.
-      const unionDeps = [...data.departures, ...oldDeps.filter(d => !newDepIds.has(d.id))];
+      const unionDeps = [...data.departures, ...oldDeps.filter((d: Row) => !newDepIds.has(d.id))];
       statements.push(
         db.prepare('UPDATE events SET categories=?, departures=? WHERE id=?')
           .bind(JSON.stringify(data.categories), JSON.stringify(unionDeps), row.id)
@@ -987,8 +989,8 @@ export async function resolveLmuConflict(env, key, revision, action, {at = Date.
 
       // Never discard an entry or crew member when two departures collapse onto one.
       // Abort before writing and let the manager arbitrate the affected pilots.
-      const movedCrewIds = new Set(crews.filter(crew => depMap.get(crew.departure_id) && depMap.get(crew.departure_id) !== crew.departure_id).map(crew => crew.id));
-      const movedMembers = members.filter(member => movedCrewIds.has(member.crew_id));
+      const movedCrewIds = new Set(crews.filter((crew: Row) => depMap.get(crew.departure_id) && depMap.get(crew.departure_id) !== crew.departure_id).map((crew: Row) => crew.id));
+      const movedMembers = members.filter((member: Row) => movedCrewIds.has(member.crew_id));
       for (const member of movedMembers) statements.push(db.prepare('DELETE FROM crew_members WHERE registration_id=? AND crew_id=?').bind(member.registration_id, member.crew_id));
       const inCrew = new Set(members.map(m => m.registration_id));
       const seen = new Map();
@@ -997,7 +999,7 @@ export async function resolveLmuConflict(env, key, revision, action, {at = Date.
         const identity = reg.participant_id || reg.user_id || reg.name_key || reg.id;
         const key = JSON.stringify([target, reg.community_id, identity]);
         const previous = seen.get(key) || [];
-        if (previous.some(other => other.departure_id !== reg.departure_id &&
+        if (previous.some((other: Row) => other.departure_id !== reg.departure_id &&
           (other.category === reg.category || inCrew.has(other.id) || inCrew.has(reg.id)))) {
           fail(409, 'Deux inscriptions seraient regroupées sur le même départ. Vérifie les pilotes concernés avant de fusionner ; aucune inscription n’a été supprimée.');
         }
@@ -1080,7 +1082,7 @@ export async function resolveLmuConflict(env, key, revision, action, {at = Date.
   });
 }
 
-export async function lmuSupervision(env) {
+export async function lmuSupervision(env: Env) {
   const [config, sources, runs, conflicts, imports, weeks] = await Promise.all([
     readLmuConfig(env),
     all(env, 'SELECT name, saved_at FROM lmu_sync_sources ORDER BY name'),
@@ -1099,8 +1101,8 @@ export async function lmuSupervision(env) {
     soloAvailable:lmuSoloAvailable(env),
     botConfigured:Boolean(botToken(env)),
     sources,
-    history:runs.map(r => ({...r, summary:JSON.parse(r.summary || '{}')})),
-    conflicts:conflicts.map(c => {
+    history:runs.map((r: Row) => ({...r, summary:JSON.parse(r.summary || '{}')})),
+    conflicts:conflicts.map((c: Row) => {
       const details = JSON.parse(c.details || '{}');
       const canApply = Boolean(c.event_id) && Array.isArray(details.fields) && details.fields.length > 0;
       return {...c, details, canApply};
@@ -1119,7 +1121,7 @@ export async function lmuSupervision(env) {
   };
 }
 
-export async function hasLmuWeeklySolo(env) {
+export async function hasLmuWeeklySolo(env: Env) {
   try {
     const row = await env.DB.prepare('SELECT 1 AS ok FROM lmu_weekly_solo LIMIT 1').first();
     return Boolean(row?.ok);
@@ -1128,7 +1130,7 @@ export async function hasLmuWeeklySolo(env) {
   }
 }
 
-function buildFallbackTeamChampionships(teamEvents) {
+function buildFallbackTeamChampionships(teamEvents: Row[] | null | undefined) {
   if (!Array.isArray(teamEvents) || !teamEvents.length) return [];
   const byChamp = new Map();
   for (const ev of teamEvents) {
@@ -1151,25 +1153,25 @@ function buildFallbackTeamChampionships(teamEvents) {
       circuit:ev.input?.circuit || '',
       durationMinutes:ev.input?.durationMinutes || null,
       tyres:ev.input?.details?.tyres || null,
-      starts:(ev.input?.departures || []).filter(d => !d.tbd).map(d => d.startsAt)
+      starts:(ev.input?.departures || []).filter((d: Row) => !d.tbd).map((d: Row) => d.startsAt)
     });
   }
   return [...byChamp.values()].map(c => ({...c, totalRounds:c.rounds.length}));
 }
 
-export async function getLmuWeeklySolo(env) {
+export async function getLmuWeeklySolo(env: Env) {
   try {
     const [rows, seasonSources, importRows] = await Promise.all([
       all(env, 'SELECT week_start, payload, updated_at FROM lmu_weekly_solo ORDER BY week_start ASC LIMIT 6'),
       all(env, "SELECT name, payload, saved_at FROM lmu_sync_sources WHERE name IN ('season-thread','season-forum','season-championships','season-paste') ORDER BY saved_at DESC LIMIT 6"),
       all(env, 'SELECT external_id, event_id FROM lmu_imports WHERE community_id=?', OFFICIAL)
     ]);
-    const weeks = rows.map(row => ({
+    const weeks = rows.map((row: Row) => ({
       ...JSON.parse(row.payload),
       weekStart:row.week_start,
       updatedAt:row.updated_at
     }));
-    const eventByExternalId = new Map(importRows.map(r => [r.external_id, r.event_id]));
+    const eventByExternalId = new Map(importRows.map((r: Row) => [r.external_id, r.event_id]));
     let season = null;
     let seasonSavedAt = 0;
     for (const src of seasonSources) {
@@ -1185,9 +1187,9 @@ export async function getLmuWeeklySolo(env) {
         endDate:decoded.endDate || null,
         url:decoded.url || '',
         soloChampionships:Array.isArray(decoded.soloChampionships) ? decoded.soloChampionships : [],
-        teamChampionships:rawTeams.map(champ => ({
+        teamChampionships:rawTeams.map((champ: Row) => ({
           ...champ,
-          rounds:(champ.rounds || []).map(r => ({
+          rounds:(champ.rounds || []).map((r: Row) => ({
             ...r,
             eventId:eventByExternalId.get(r.externalId) || null
           }))
@@ -1195,7 +1197,7 @@ export async function getLmuWeeklySolo(env) {
       };
       break;
     }
-    const updatedAt = Math.max(seasonSavedAt, rows.reduce((max, r) => Math.max(max, Number(r.updated_at) || 0), 0));
+    const updatedAt = Math.max(seasonSavedAt, rows.reduce((max: number, r: Row) => Math.max(max, Number(r.updated_at) || 0), 0));
     return {weeks, season, updatedAt};
   } catch {
     return {weeks:[], season:null, updatedAt:0};

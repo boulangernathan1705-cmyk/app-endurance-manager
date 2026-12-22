@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {planIracingEvents, circuitFor, categoriesFor, cleanName, weekStarts} from '../server/iracing-import.mjs';
+import {planIracingEvents, circuitFor, categoriesFor, cleanName, weekStarts} from '../server/iracing-import.ts';
 import {validateEvent} from '../server/core.ts';
 import {SEASON} from './fixtures/iracing-season.mjs';
 
@@ -80,7 +80,7 @@ test('the feed does not invent a special event or an unknown duration', () => {
 });
 
 test('special event time slots are read from the iracing.com article of the race week', async () => {
-  const {articleFor, specialStarts} = await import('../server/iracing-import.mjs');
+  const {articleFor, specialStarts} = await import('../server/iracing-import.ts');
   const posts = [
     {date:'2099-09-21T10:00:25', title:{rendered:'THIS WEEK: iRacing Creventic Endurance Series at Barcelona (24H)'}, content:{rendered:'<p>Endurance</p>'}},
     {date:'2099-09-28T09:00:21', title:{rendered:'THIS WEEK: iRacing Bathurst 1000 presented by Next Level Racing | Special Event'},
@@ -96,7 +96,7 @@ test('special event time slots are read from the iracing.com article of the race
 });
 
 test('a special event article using the short name of the slug is found (Indy 8 Hour)', async () => {
-  const {articleFor, specialStarts} = await import('../server/iracing-import.mjs');
+  const {articleFor, specialStarts} = await import('../server/iracing-import.ts');
   const posts = [{date:'2099-10-12T09:00:00', title:{rendered:'THIS WEEK: iRacing Indy 8 Hour presented by PC&#8217;s by THOMAS | Special Event'},
     content:{rendered:'<li>Timeslot #1: Friday at 22:00 GMT (6:00 p.m. ET)</li><li>Timeslot #2: Saturday at 07:00 GMT (3:00 a.m. ET)</li><li>Timeslot #3: Saturday at 12:00 GMT (8:00 a.m. ET)</li><li>Timeslot #4: Saturday at 16:00 GMT (12:00 p.m. ET)</li><li>Timeslot #5: Sunday at 00:00 GMT (8:00 p.m. ET Saturday)</li>'}}];
   const special = {name:'8 Hours of Indianapolis', slug:'indy-8hr', dateStart:'2099-10-16', dateEnd:'2099-10-18'};
@@ -109,7 +109,7 @@ test('a special event article using the short name of the slug is found (Indy 8 
 });
 
 test('an unrelated special event article is never used even when it is the only one of the race week', async () => {
-  const {articleFor} = await import('../server/iracing-import.mjs');
+  const {articleFor} = await import('../server/iracing-import.ts');
   const posts = [{date:'2099-10-12T09:00:00', title:{rendered:'THIS WEEK: iRacing Brickyard Sprint presented by Someone | Special Event'}, content:{rendered:''}}];
   const special = {name:'8 Hours of Indianapolis', slug:'indy-8hr', dateStart:'2099-10-16', dateEnd:'2099-10-18'};
   assert.equal(articleFor(posts, special),null);
@@ -141,7 +141,7 @@ test('a special event listed as a series with real-looking times still gives one
 });
 
 test('an event name made of generic words is found by its whole name', async () => {
-  const {articleFor} = await import('../server/iracing-import.mjs');
+  const {articleFor} = await import('../server/iracing-import.ts');
   const posts = [
     {date:'2099-11-23T09:00:00', title:{rendered:'THIS WEEK: iRacing Creventic Endurance Series at Spa'}, content:{rendered:''}},
     {date:'2099-11-23T10:00:00', title:{rendered:'THIS WEEK: iRacing 992 Endurance Cup presented by Porsche | Special Event'}, content:{rendered:''}}
@@ -205,7 +205,7 @@ test('solo import requires a verified endurance series and at least 90 minutes o
 });
 
 test('source reconciliation keeps unchanged departure IDs and historical departures',async()=>{
-  const {reconcileStarts}=await import('../server/iracing-sync.mjs');
+  const {reconcileStarts}=await import('../server/iracing-sync.ts');
   const old=[{id:'past',startsAt:10},{id:'same',startsAt:30},{id:'removed',startsAt:40}];
   const incoming=[{startsAt:30},{startsAt:50}];
   const result=reconcileStarts(old,incoming,20);
@@ -214,13 +214,13 @@ test('source reconciliation keeps unchanged departure IDs and historical departu
   assert.notEqual(result[2].id,'removed');
 });
 test('invalid times in an official article are ignored',async()=>{
-  const {specialStarts}=await import('../server/iracing-import.mjs');
+  const {specialStarts}=await import('../server/iracing-import.ts');
   assert.deepEqual(specialStarts('Timeslot #1: Saturday at 25:00 GMT Timeslot #2: Saturday at 12:99 GMT','2099-10-16','2099-10-18'),[]);
 });
 
 
 test('verified official supplements fill omissions but respect a live report or cancellation',async()=>{
-  const {supplementSpecialEvents}=await import('../server/iracing-import.mjs');
+  const {supplementSpecialEvents}=await import('../server/iracing-import.ts');
   const supplemented=supplementSpecialEvents([], '2026S4');
   assert.equal(supplemented.length,2);
   assert.equal(supplemented.find(item=>item.slug==='992-endurance-cup').duration_minutes,720);
@@ -238,7 +238,7 @@ test('verified official supplements fill omissions but respect a live report or 
 
 
 test('an official sports-car endurance missing from the feed is flagged for review, not blindly created',async()=>{
-  const {unmatchedOfficialSpecials}=await import('../server/iracing-import.mjs');
+  const {unmatchedOfficialSpecials}=await import('../server/iracing-import.ts');
   const post={id:123,date:'2026-11-23T09:00:00',title:{rendered:'THIS WEEK: iRacing 992 Endurance Cup | Special Event'},
     link:'https://www.iracing.com/this-week-iracing-creventic-992-endurance-cup-special-event/',
     content:{rendered:'<p>12 hours of team racing</p><h3>TRACK: CIRCUIT DE SPA-FRANCORCHAMPS</h3><h3>CAR COMPETING:</h3><p>Porsche 911 Cup (992.2)</p><p>Timeslot #1: Friday at 22:00 GMT</p><p>Timeslot #2: Saturday at 07:00 GMT</p>'}};
@@ -253,7 +253,7 @@ test('an official sports-car endurance missing from the feed is flagged for revi
 });
 
 test('the « Timeslot #N – Friday 22:00 GMT » wording of the PCC @ViR article gives its five starts',async()=>{
-  const {specialStarts}=await import('../server/iracing-import.mjs');
+  const {specialStarts}=await import('../server/iracing-import.ts');
   const text='<p>Timeslot #1 &#8211; Friday 22:00 GMT (5:00 PM ET)<br>Timeslot #2 &#8211; Saturday 07:00 GMT (2:00 AM ET)<br>'+
     'Timeslot #3 &#8211; Saturday 12:00 GMT (7:00 AM ET)<br>Timeslot #4 &#8211; Saturday 16:00 GMT (11:00 AM ET)<br>'+
     'Timeslot #5 &#8211; Sunday 00:00 GMT (7:00 PM ET Saturday)</p>';

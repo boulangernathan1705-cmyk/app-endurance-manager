@@ -5,7 +5,7 @@ import {isDevelopment} from './dev-environment.ts';
 // A database-wide revision is deliberately conservative: official races and pilots' alternate
 // communities can change any list. The indexed clocks also change without a write (archive,
 // end of the one-day upcoming margin, and the stream crew lookup's one-day lifetime).
-export async function eventListTag(env: Env, actor: Actor, community: Pick<Community, 'id'>, {game, scope, origin, at}: {game: string | null; scope: string | null; origin: string; at: number}): Promise<string | null> {
+export async function eventListTag(env: Env, actor: Omit<Actor, 'permissions'> & {permissions?: Iterable<string>}, community: Pick<Community, 'id'>, {game, scope, origin, at}: {game: string | null; scope: string | null; origin: string; at: number}): Promise<string | null> {
   let row: Row | null;
   // Only the time boundary used by the requested list can change its membership.
   // The unfiltered list has no date boundary; stream association expiry still applies to every scope.

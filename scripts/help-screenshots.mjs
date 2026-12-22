@@ -1,5 +1,5 @@
 // Regenerates the help screenshots (images/help/*.jpg) from a local `wrangler dev` with the showcase data
-// (server/demo.mjs: « 6h de Spa » with crews, drivers without a crew and free starts, « Sprint GT3 du jeudi »).
+// (server/demo.ts: « 6h de Spa » with crews, drivers without a crew and free starts, « Sprint GT3 du jeudi »).
 // Data: `npm run seed:local` (scripts/seed-local.mjs), with `wrangler dev` stopped, then restart it with
 // `npx wrangler dev --var ADMIN_DISCORD_IDS:100000000000000001` (Max is then an admin).
 // Usage: node scripts/help-screenshots.mjs [baseURL]   (default http://localhost:8787)

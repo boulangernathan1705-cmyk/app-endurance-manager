@@ -1,7 +1,7 @@
 {
   // Only for a Cloudflare Workers project. For Pages, use the dashboard guide.
   "name": "app",
-  "main": "server/worker.mjs",
+  "main": "server/worker.ts",
   "compatibility_date": "2026-09-07",
   "minify": true,
   "build": { "command": "npm run build:workers" },

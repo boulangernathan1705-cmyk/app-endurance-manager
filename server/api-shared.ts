@@ -1,10 +1,10 @@
-// Helpers the API files share: finding a race or a start, the acting community, a permission (server/worker.mjs, server/api-crews.mjs).
+// Helpers the API files share: finding a race or a start, the acting community, a permission (server/worker.ts, server/api-crews.ts).
 import type {Actor, Community, Env, Row} from './types.ts';
 import {grindfestEnabled, isGrindfest} from '../shared/grindfest.ts';
 import {fail, personal} from './core.ts';
 import {soloRacesEnabled, communityById} from './community.ts';
 import {isDevelopment} from './dev-environment.ts';
-import {communityAccess} from './access.ts';
+import {communityAccess, type Permission} from './access.ts';
 import {iracingSoloEnabled, importedIracingSolo} from './iracing-visibility.ts';
 // Official races (iRacing's official endurances, LMU official events): common to every community (migration 0039).
 export const OFFICIAL = 'official';
@@ -48,7 +48,7 @@ export function slotFor(event: Row, from: Row, departureId: string) {
   return target;
 }
 // Permissions of the actor in the current community (server/access.ts).
-export const can = (actor: Actor, permission: string) => Boolean(actor.permissions?.has(permission));
+export const can = (actor: Actor, permission: Permission) => Boolean(actor.permissions?.has(permission));
 
 export function isRegistrationManager(actor: Actor) {
   return can(actor, 'manage_registrations');

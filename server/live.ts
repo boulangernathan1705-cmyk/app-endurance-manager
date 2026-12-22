@@ -13,7 +13,7 @@
 // Rights are checked when a socket opens and again by making it reconnect after RECHECK. The object is never
 // reachable from outside: only these two routes forward to it, with who is connecting in X-Live-* headers.
 import type {Feed, LiveFeed, Num, Path, PublicFeed, Raw, Trail} from '../shared/live.ts';
-import type {Env, RoomSocket, RoomState} from './types.ts';
+import type {Env} from './types.ts';
 import {fail} from './core.ts';
 import {cleanFrames, cleanPositions, cleanSnapshot, diff, ingest, mergeSnapshot, positionsOf, prune, publicFeed, raceGaps, DELTA_VERSION, LIVE_FOR} from '../shared/live.ts';
 
@@ -34,7 +34,7 @@ interface Connection {
   role: Role; user: string; guarded: boolean; name: string; color: string | null; until: number; conn: string;
   watch?: boolean; map?: boolean; delta?: boolean; mode?: string;
 }
-const infoOf = (socket: RoomSocket): Connection => socket.deserializeAttachment() || {};
+const infoOf = (socket: WebSocket): Connection => socket.deserializeAttachment() || {};
 const LIVE_CONNECTION_LIMIT = {driver:12, viewer:32};
 const RECHECK = 4 * 3600_000;
 const SAVE_EVERY = 30_000;
@@ -58,7 +58,7 @@ export async function openLive(request: Request, env: Env, communityId: string, 
 }
 
 export class LiveRoom {
-  declare state: RoomState;
+  declare state: DurableObjectState;
   declare env: Pick<Env, 'LIVE_GUARDS' | 'SITE_ENV'>;
   declare feeds: Record<string, Feed> | null;
   declare paths: Record<string, Path> | null;
@@ -69,9 +69,9 @@ export class LiveRoom {
   declare trails: Map<string, Map<number, Trail> & {since?: number}>;
   declare bases: Map<string, Raw>;
   declare keys: Map<string, string>;
-  declare budgets: WeakMap<RoomSocket, Budget>;
+  declare budgets: WeakMap<WebSocket, Budget>;
 
-  constructor(state: RoomState, env: LiveRoom['env']) {
+  constructor(state: DurableObjectState, env: LiveRoom['env']) {
     this.state = state;
     this.env = env;
     this.feeds = null;
@@ -117,7 +117,7 @@ export class LiveRoom {
         return new Response('Trop de connexions simultanées.', {status:429, headers:{'Retry-After':'10'}});
       }
     }
-    const [client, server] = Object.values(new WebSocketPair()) as [RoomSocket, RoomSocket];
+    const [client, server] = Object.values(new WebSocketPair());
     this.state.acceptWebSocket(server, [role]);
     server.serializeAttachment({role, user, guarded, name:read('Name'), color:read('Color') || null, until:Date.now() + RECHECK,
       conn:crypto.randomUUID(), ...(role === 'viewer' ? {watch:true, map:false} : {})});
@@ -129,7 +129,7 @@ export class LiveRoom {
   }
 
   // A page opening (or shown again): every car's complete feed, and where the cars are.
-  async hello(socket: RoomSocket): Promise<void> {
+  async hello(socket: WebSocket): Promise<void> {
     const feeds = await this.load(), at = Date.now();
     const recent = Object.values(feeds).filter((feed): feed is LiveFeed => Boolean(feed.snap) && at - feed.updated < SHOWN_FOR);
     const out = recent.map(feed => { if (!this.sent.has(feed.key)) this.sent.set(feed.key, this.publish(feed)); return this.sent.get(feed.key); });
@@ -144,7 +144,7 @@ export class LiveRoom {
   }
 
   // Pages still allowed (the others are made to reconnect), and among them those shown on screen.
-  viewers(at = Date.now(), leaving: RoomSocket | null = null): {socket: RoomSocket; info: Connection}[] {
+  viewers(at = Date.now(), leaving: WebSocket | null = null): {socket: WebSocket; info: Connection}[] {
     const list = [];
     for (const socket of this.state.getWebSockets('viewer')) {
       if (socket === leaving) continue;
@@ -156,7 +156,7 @@ export class LiveRoom {
   }
 
   // Each plugin told whether a page is shown, and whether one shows the map (only when it changes).
-  async tellDrivers(leaving: RoomSocket | null = null): Promise<void> {
+  async tellDrivers(leaving: WebSocket | null = null): Promise<void> {
     const watching = this.viewers(Date.now(), leaving).filter(item => item.info.watch !== false);
     const mode = {type:'mode', watch:watching.length > 0, map:watching.some(item => item.info.map)}, text = JSON.stringify(mode);
     for (const socket of this.state.getWebSockets('driver')) {
@@ -166,7 +166,7 @@ export class LiveRoom {
     }
   }
 
-  async webSocketMessage(socket: RoomSocket, message: unknown): Promise<void> {
+  async webSocketMessage(socket: WebSocket, message: unknown): Promise<void> {
     const info = infoOf(socket);
     if (Date.now() > info.until) { socket.close(4001, 'Reconnexion'); return; }
     if (info.guarded || this.env.LIVE_GUARDS === 'on' || this.env.SITE_ENV === 'development') {
@@ -242,7 +242,7 @@ export class LiveRoom {
   }
 
   // A page says whether it is shown and on which tab: {type:'view', watch, map}; again: its copy was lost, all again.
-  async viewerMessage(socket: RoomSocket, info: Connection, message: string): Promise<void> {
+  async viewerMessage(socket: WebSocket, info: Connection, message: string): Promise<void> {
     let input;
     try { input = JSON.parse(message); } catch { return; }
     if (input?.type !== 'view') return;
@@ -267,7 +267,7 @@ export class LiveRoom {
     if (Object.keys(changed).length) await this.state.storage.put(changed);
   }
 
-  async webSocketClose(socket: RoomSocket, code: number): Promise<void> {
+  async webSocketClose(socket: WebSocket, code: number): Promise<void> {
     try { socket.close(code === 1005 || code === 1006 ? 1000 : code, 'Fermé'); } catch {}
     const info = infoOf(socket);
     if (info.role === 'viewer') { await this.tellDrivers(socket); return; }
@@ -277,7 +277,7 @@ export class LiveRoom {
     if (this.dirty.size && !this.state.getWebSockets('driver').filter(item => item !== socket).length) await this.save();
   }
 
-  async webSocketError(socket: RoomSocket): Promise<void> {
+  async webSocketError(socket: WebSocket): Promise<void> {
     try { socket.close(1011, 'Erreur'); } catch {}
   }
 }

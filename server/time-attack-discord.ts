@@ -3,7 +3,7 @@ import {discordRequest} from './recap-discord.ts';
 import {communityById} from './community.ts';
 import {siteOf} from './discord-weekly-snapshot.ts';
 import {isDevelopment} from './dev-environment.ts';
-import {timeAttackAvailable} from './time-attack.mjs';
+import {timeAttackAvailable} from './time-attack.ts';
 import {EVENT_SIMS} from '../shared/catalog.ts';
 import {parisMonth} from '../shared/season.ts';
 

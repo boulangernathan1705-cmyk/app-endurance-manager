@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync, readdirSync} from 'node:fs';
-import worker from '../server/worker.mjs';
+import worker from '../server/worker.ts';
 import {linkTestServer, allowCrews, setMember, ORGA_ROLE} from './fixtures/discord-server.mjs';
 
 // Vision pilote: one calendar for the pilot on every address, made of his communities' races, never more.

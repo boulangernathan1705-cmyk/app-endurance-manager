@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
-import worker from '../server/worker.mjs';
+import worker from '../server/worker.ts';
 import {linkTestServer, setMember, DEV_COMMUNITY} from './fixtures/discord-server.mjs';
 const CREW_ROLE='900000000000000009';
 

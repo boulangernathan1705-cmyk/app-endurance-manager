@@ -1,16 +1,17 @@
+import type {Actor, Community, Env, Row} from './types.ts';
 import {assignStreamerWaitlist, grindfestEnabled, isGrindfest, streamersOf} from '../shared/grindfest.ts';
 import {normalizeTdzDetails, simForEvent} from '../shared/catalog.ts';
 import {LEGACY_CAR_ALIASES, NAME_IN_COMMUNITY, owned, personal, registrationSelect} from './core.ts';
 import {appearanceOf, communityFromRow, soloRacesEnabled} from './community.ts';
 import {membershipsPermissions} from './access.ts';
 import {OFFICIAL, canManageRegistration, isRegistrationManager} from './api-shared.ts';
-import {canManageCrew, categoryCrewManaged} from './api-crews.mjs';
+import {canManageCrew, categoryCrewManaged} from './api-crews.ts';
 import {isDevelopment} from './dev-environment.ts';
 import {iracingSoloSql} from './iracing-visibility.ts';
-import {streamCrews} from './stream-crew.mjs';
+import {streamCrews} from './stream-crew.ts';
 
 // Keep the read decision and the serializer's visibility rule identical.
-function canSeeRegistrationCreator(reg, actor) {
+function canSeeRegistrationCreator(reg: Row, actor: Actor) {
   const participantUserId=reg.participant_user_id||reg.user_id||'';
   const creatorId=reg.owner_user_id||'';
   return Boolean(creatorId&&creatorId!==participantUserId&&actor.user&&(
@@ -18,7 +19,7 @@ function canSeeRegistrationCreator(reg, actor) {
   ));
 }
 
-function publicRegistration(reg, actor, userNames = new Map(), community = null, names = new Map(), perms = new Map(), official = new Set(), pilotNames = new Map(), streamUrls = null) {
+function publicRegistration(reg: Row, actor: Actor, userNames = new Map(), community: Community | null = null, names = new Map(), perms = new Map(), official = new Set(), pilotNames = new Map(), streamUrls: Map<string, string> | null = null) {
   let cars = [];
   try { cars = JSON.parse(reg.car_preferences || '[]'); } catch {}
   if (!Array.isArray(cars) || !cars.length) cars = reg.car ? [reg.car] : [];
@@ -29,10 +30,10 @@ function publicRegistration(reg, actor, userNames = new Map(), community = null,
   // Only names from communities accessible to the reader are available here.
   // Prefer the site being read, then the entry's community, then a stable common community.
   const knownNames = pilotNames.get(participantUserId) || [];
-  const primary = knownNames.find(item => item.communityId === community?.id)
-    || knownNames.find(item => item.communityId === reg.community_id) || knownNames[0];
+  const primary = knownNames.find((item: Row) => item.communityId === community?.id)
+    || knownNames.find((item: Row) => item.communityId === reg.community_id) || knownNames[0];
   const displayName = primary?.name || reg.participant_global_name || reg.participant_name || reg.name;
-  const otherNames = knownNames.filter(item => item.name !== displayName);
+  const otherNames = knownNames.filter((item: Row) => item.name !== displayName);
   const canSeeCreator = canSeeRegistrationCreator(reg, actor);
   const showStream = Boolean(reg.stream_time && ((!foreign && (!community || reg.community_id === community.id)) || (foreign && streamUrls instanceof Map && streamUrls.has(reg.community_id))));
   const foreignStreamUrl = foreign && streamUrls instanceof Map ? (streamUrls.get(reg.community_id) || '') : '';
@@ -69,13 +70,13 @@ function publicRegistration(reg, actor, userNames = new Map(), community = null,
 // one-day margin so a race that just started stays visible, and undated races stay upcoming.
 // last_start (the latest departure's start, the far future when undated; kept by triggers, migrations 0057-0058)
 // is indexed: only the races asked for are read.
-function eventScopeFilter(scope, nowMs=Date.now()) {
+function eventScopeFilter(scope: string, nowMs=Date.now()) {
   const cutoff=Math.floor(nowMs);
   if (scope==='upcoming') return `e.last_start>${cutoff-86400000}`;
   if (scope==='archived') return `e.last_start<=${cutoff}`;
   return '';
 }
-export async function listEvents(env, actor, game='', scope='', community, at=Date.now(), granted=null, streamUrls=null) {
+export async function listEvents(env: Env, actor: Actor, game='', scope='', community: Community, at=Date.now(), granted: Map<string, Row> | null=null, streamUrls: Map<string, string> | null=null) {
   // Bound in order: the site's community (filters), then the site's community and the player (mine). The races of the community and the official races (iRacing's ones
   // where the community shows the iRacing calendar); on an official race, the entries and crews of every
   // community the player is a member of, never of the others.
@@ -90,31 +91,31 @@ export async function listEvents(env, actor, game='', scope='', community, at=Da
   const otherPermissions = new Map();
   if (player) for (const [communityId, item] of granted || await membershipsPermissions(env, player, {manager:actor.manager})) otherPermissions.set(communityId, item.permissions);
   const accessible = JSON.stringify([...otherPermissions.keys()]);
-  const mine = column => `${column} IN (SELECT ? UNION SELECT value FROM json_each(?))`;
+  const mine = (column: string) => `${column} IN (SELECT ? UNION SELECT value FROM json_each(?))`;
   // The entries, crews and names of these races only, by race id (the events index, not the history), all at once:
   // one wait for the database instead of one per query. By packs of 90 races (D1 takes at most 100 bound values).
-  const packs = [];
-  for (let start = 0; start < rows.length; start += 90) packs.push(rows.slice(start, start + 90).map(row => row.id));
-  const inPack = ids => ids.map(() => '?').join(',');
-  const byPacks = (sql, extra) => Promise.all(packs.map(ids => env.DB.prepare(sql(inPack(ids))).bind(...ids, ...extra).all()))
+  const packs: string[][] = [];
+  for (let start = 0; start < rows.length; start += 90) packs.push(rows.slice(start, start + 90).map((row: Row) => row.id));
+  const inPack = (ids: string[]) => ids.map(() => '?').join(',');
+  const byPacks = (sql: (ids: string) => string, extra: unknown[]) => Promise.all(packs.map(ids => env.DB.prepare(sql(inPack(ids))).bind(...ids, ...extra).all()))
     .then(parts => parts.flatMap(part => part.results || []));
   const [registrations, crews, memberships, absenceRows] = await Promise.all([
-    byPacks(ids => registrationSelect+` WHERE r.event_id IN (${ids}) AND ${mine('r.community_id')} ORDER BY COALESCE(r.streamer_order,r.created_at),r.rowid`, [community.id, accessible]),
-    byPacks(ids => `SELECT c.* FROM crews c WHERE c.event_id IN (${ids}) AND ${mine('c.community_id')} ORDER BY c.created_at,c.id`, [community.id, accessible]),
-    byPacks(ids => `SELECT cm.crew_id,cm.registration_id FROM crew_members cm JOIN crews c ON c.id=cm.crew_id WHERE c.event_id IN (${ids}) AND ${mine('c.community_id')}`, [community.id, accessible]),
+    byPacks((ids: string) => registrationSelect+` WHERE r.event_id IN (${ids}) AND ${mine('r.community_id')} ORDER BY COALESCE(r.streamer_order,r.created_at),r.rowid`, [community.id, accessible]),
+    byPacks((ids: string) => `SELECT c.* FROM crews c WHERE c.event_id IN (${ids}) AND ${mine('c.community_id')} ORDER BY c.created_at,c.id`, [community.id, accessible]),
+    byPacks((ids: string) => `SELECT cm.crew_id,cm.registration_id FROM crew_members cm JOIN crews c ON c.id=cm.crew_id WHERE c.event_id IN (${ids}) AND ${mine('c.community_id')}`, [community.id, accessible]),
     // « Je serai absent »: the pilots of the site's community who said they will miss the event.
-    byPacks(ids => `SELECT a.event_id,a.user_id,${NAME_IN_COMMUNITY.replace('?', 'a.community_id')} AS name FROM event_absences a JOIN users u ON u.id=a.user_id WHERE a.event_id IN (${ids}) AND a.community_id=? ORDER BY a.created_at`, [community.id])
+    byPacks((ids: string) => `SELECT a.event_id,a.user_id,${NAME_IN_COMMUNITY.replace('?', 'a.community_id')} AS name FROM event_absences a JOIN users u ON u.id=a.user_id WHERE a.event_id IN (${ids}) AND a.community_id=? ORDER BY a.created_at`, [community.id])
   ]);
   // Preserve the original query and its name selection when any creator is visible.
   // Self registrations and creators hidden from this reader need no name lookup.
   const users = registrations.some(reg => canSeeRegistrationCreator(reg, actor))
-    ? await byPacks(ids => `SELECT DISTINCT u.id,${NAME_IN_COMMUNITY.replace('?', 'r.community_id')} AS name FROM users u JOIN registrations r ON r.owner_user_id=u.id WHERE r.event_id IN (${ids}) AND ${mine('r.community_id')}`, [community.id, accessible])
+    ? await byPacks((ids: string) => `SELECT DISTINCT u.id,${NAME_IN_COMMUNITY.replace('?', 'r.community_id')} AS name FROM users u JOIN registrations r ON r.owner_user_id=u.id WHERE r.event_id IN (${ids}) AND ${mine('r.community_id')}`, [community.id, accessible])
     : [];
   // On official races, every entry and crew shows its community (Discord logo or short name, colour); in the
   // player's other communities, the rights of his Discord roles there apply.
-  const official = new Set(rows.filter(row => row.community_id === OFFICIAL).map(row => row.id));
+  const official = new Set(rows.filter((row: Row) => row.community_id === OFFICIAL).map((row: Row) => row.id));
   const names = new Map(), perms = new Map(), communitySettings=new Map([[community.id,community]]);
-  const eventsById=new Map(rows.map(row=>[row.id,row]));
+  const eventsById=new Map(rows.map((row: Row)=>[row.id,row]));
   if (official.size) {
     const shown = new Set([...registrations.filter(reg => official.has(reg.event_id)).map(reg => reg.community_id), ...crews.filter(crew => official.has(crew.event_id)).map(crew => crew.community_id)]);
     const shownRows = shown.size ? (await env.DB.prepare(`SELECT * FROM communities WHERE ${mine('id')} AND id IN (SELECT value FROM json_each(?))`).bind(community.id, accessible, JSON.stringify([...shown])).all()).results || [] : [];
@@ -165,7 +166,7 @@ export async function listEvents(env, actor, game='', scope='', community, at=Da
       category:crew.category,
       car:crew.car,
       locked:Boolean(crew.locked),
-      selfJoinAllowed: !categoryCrewManaged(eventsById.get(crew.event_id),communitySettings.get(crew.community_id),at) || (crew.community_id===community.id ? canManageCrew(crew,actor) : perms.has(crew.community_id) && canManageCrew(crew,{...actor,permissions:perms.get(crew.community_id)})),
+      selfJoinAllowed: !categoryCrewManaged(eventsById.get(crew.event_id)!,communitySettings.get(crew.community_id)!,at) || (crew.community_id===community.id ? canManageCrew(crew,actor) : perms.has(crew.community_id) && canManageCrew(crew,{...actor,permissions:perms.get(crew.community_id)})),
       version:crew.version,
       registrationIds:membersByCrew.get(crew.id) || [],
       canManage:crew.community_id===community.id ? canManageCrew(crew,actor) : perms.has(crew.community_id) && canManageCrew(crew,{...actor, permissions:perms.get(crew.community_id)}),
@@ -176,31 +177,31 @@ export async function listEvents(env, actor, game='', scope='', community, at=Da
     });
   }
   const crewsOfStreams = await streamCrews(env, community.id, rows);
-  return rows.map(row => {
+  return rows.map((row: Row) => {
     const format=row.format||'endurance', capacity=row.capacity==null?null:Number(row.capacity);
     const durationHours=Number(row.duration_hours)||3, durationMinutes=Number(row.duration_minutes)||durationHours*60;
     return {id:row.id, name:row.name, official:row.community_id===OFFICIAL, format, ...(format==='solo' ? {sim:simForEvent(row)} : {}), details:normalizeTdzDetails(JSON.parse(row.details||'{}')), access:row.access||'open', capacity, rounds:JSON.parse(row.rounds||'[]'), circuit:row.circuit||'', durationHours, durationMinutes, driverChangeRequired:row.driver_change_required==null?null:Boolean(row.driver_change_required), eventType:row.event_type||'private', schedulePending:Boolean(row.schedule_pending), ...(row.official_schedule_status ? {officialScheduleStatus:row.official_schedule_status} : {}), createdByMe:Boolean(actor.user && row.created_by===actor.user.id), categories:JSON.parse(row.categories), version:row.version,
-      ...(crewsOfStreams.has(row.id) ? {streamCrew:crewsOfStreams.get(row.id)} : {}), absences:absences.get(row.id) || [], departures:JSON.parse(row.departures).map(d => {
+      ...(crewsOfStreams.has(row.id) ? {streamCrew:crewsOfStreams.get(row.id)} : {}), absences:absences.get(row.id) || [], departures:JSON.parse(row.departures).map((d: Row) => {
         const availability=grouped.get(`${row.id}:${d.id}`) || [];
         // Solo race: entries keep their order of arrival; beyond the number of places they are on the
         // waiting list, and the first one waiting moves up by itself when someone withdraws.
         if (isGrindfest(row)) assignStreamerWaitlist(availability, streamersOf(row));
-        else if (format==='solo' && capacity) availability.forEach((reg,index)=>{ reg.waitlistPosition=index>=capacity?index-capacity+1:null; });
+        else if (format==='solo' && capacity) availability.forEach((reg: Row,index: number)=>{ reg.waitlistPosition=index>=capacity?index-capacity+1:null; });
         // Rounds with their own places: the same, round by round (a pilot skipping a round takes no place in it).
         const rounds=format==='solo'?JSON.parse(row.rounds||'[]'):[];
-        if (!isGrindfest(row) && rounds.length>1 && rounds.some(round=>round.capacity)) {
+        if (!isGrindfest(row) && rounds.length>1 && rounds.some((round: Row)=>round.capacity)) {
           const counts=rounds.map(()=>0);
-          availability.forEach(reg=>{ reg.roundWaitlist=rounds.map((round,index)=>{ if(reg.roundChoices?.[index]?.skip)return null; counts[index]++; return round.capacity&&counts[index]>round.capacity?counts[index]-round.capacity:null; }); });
+          availability.forEach((reg: Row)=>{ reg.roundWaitlist=rounds.map((round: Row,index: number)=>{ if(reg.roundChoices?.[index]?.skip)return null; counts[index]++; return round.capacity&&counts[index]>round.capacity?counts[index]-round.capacity:null; }); });
         }
         // endsAt: the real finish (2 h 30 ends 30 min into the third presence slot).
         return {...d, endsAt:d.startsAt+durationMinutes*60000, availability, crews:crewsByDeparture.get(`${row.id}:${d.id}`) || []};
       })};
-  }).map(event => hidePassword(event, actor));
+  }).map((event: Row) => hidePassword(event, actor));
 }
 // Event lists expose the password only to entered pilots; editors fetch it explicitly.
-function hidePassword(event, actor) {
+function hidePassword(event: Row, actor: Actor) {
   if (!event.details?.password) return event;
-  const entered = !isGrindfest(event) && event.departures.some(departure => departure.availability.some(reg => reg.mine && reg.status !== 'unavailable'));
+  const entered = !isGrindfest(event) && event.departures.some((departure: Row) => departure.availability.some((reg: Row) => reg.mine && reg.status !== 'unavailable'));
   if (entered) return event;
   const {password, ...details} = event.details;
   return {...event, details};
@@ -210,14 +211,14 @@ function hidePassword(event, actor) {
 // (each read with his permissions there, never more), plus the official races once. Each race of a community carries
 // its site (badge, address); an official race keeps the copy of the open address. Nothing is read for the communities
 // he does not belong to. granted: membershipsPermissions of the pilot.
-export async function listPilotCalendar(env, actor, game, scope, community, at, granted, siteOf, streamUrls = null) {
-  const others = [...granted.values()].filter(item => item.community.id !== community.id);
+export async function listPilotCalendar(env: Env, actor: Actor, game: string, scope: string, community: Community, at: number, granted: Map<string, Row> | null, siteOf: (community: Community) => Row, streamUrls: Map<string, string> | null = null) {
+  const others = [...granted!.values()].filter(item => item.community.id !== community.id);
   const lists = await Promise.all([
     listEvents(env, actor, game, scope, community, at, granted, streamUrls),
     ...others.map(item => listEvents(env, {...actor, permissions:item.permissions}, game, scope, item.community, at, granted, streamUrls))
   ]);
   const sites = [community, ...others.map(item => item.community)].map(siteOf);
-  const seen = new Set(), events = [];
+  const seen = new Set(), events: Row[] = [];
   lists.forEach((list, index) => {
     for (const event of list) {
       if (seen.has(event.id)) continue;

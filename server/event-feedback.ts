@@ -1,3 +1,4 @@
+import type {Actor, Community, Env, Row, Statement} from './types.ts';
 import {body,fail,json,id,rateLimit,communityName} from './core.ts';
 import {eventById,eventVisible,can} from './api-shared.ts';
 import {publicIdentity} from './discord-display-identity.ts';
@@ -10,20 +11,20 @@ import {feedbackTiming,feedbackText,saveFeedbackRating,addFeedbackMessage} from 
 
 import {resolveFeedbackTopic} from './feedback-topics.ts';
 
-const all=async(env,sql,...params)=>(await env.DB.prepare(sql).bind(...params).all()).results||[];
-const first=(env,sql,...params)=>env.DB.prepare(sql).bind(...params).first();
-const stmt=(env,sql,...params)=>env.DB.prepare(sql).bind(...params);
-const offsetOf=req=>Math.max(0,Math.min(100000,Math.floor(Number(new URL(req.url).searchParams.get('offset'))||0)));
-const pilotSQL=(event,community,user)=>`EXISTS(SELECT 1 FROM registrations r JOIN participants p ON p.id=r.participant_id
+const all=async(env: Env,sql: string,...params: any[])=>(await env.DB.prepare(sql).bind(...params).all()).results||[];
+const first=(env: Env,sql: string,...params: any[])=>env.DB.prepare(sql).bind(...params).first();
+const stmt=(env: Env,sql: string,...params: any[])=>env.DB.prepare(sql).bind(...params);
+const offsetOf=(req: Request)=>Math.max(0,Math.min(100000,Math.floor(Number(new URL(req.url).searchParams.get('offset'))||0)));
+const pilotSQL=(event: string,community: string,user: string)=>`EXISTS(SELECT 1 FROM registrations r JOIN participants p ON p.id=r.participant_id
  WHERE r.event_id=${event} AND r.community_id=${community} AND p.user_id=${user}
  AND COALESCE(r.status,'')<>'unavailable' AND NOT EXISTS(SELECT 1 FROM event_absences a WHERE a.event_id=r.event_id AND a.community_id=r.community_id AND a.user_id=p.user_id))`;
 const author="COALESCE(NULLIF(m.nickname,''),u.name,f.author_name,'Membre')";
 const statsSQL='SELECT COUNT(*) AS count,AVG(rating) AS average FROM event_feedback_ratings WHERE event_id=? AND community_id=?';
-const stats=(row)=>({count:Number(row?.count||0),average:row?.average??null});
+const stats=(row: Row | null)=>({count:Number(row?.count||0),average:row?.average??null});
 // One definition across the calendar, event and discussion: public, non-deleted text, including replies.
 const publicText="public=1 AND deleted_at IS NULL AND trim(comment)<>''";
 const messageCountSQL='SELECT COUNT(*) AS n FROM event_feedback_messages WHERE event_id=? AND community_id=? AND '+publicText;
-function timingOf(event,community,session){
+function timingOf(event: Row,community: Community,session: Row | null){
  const timing=event.topicTiming||feedbackTiming(event);
  if(!timing||event.schedule_pending||event.official_schedule_status){
   // Published event without a confirmed date: discuss now, but no rating until a real start.
@@ -35,16 +36,16 @@ function timingOf(event,community,session){
  const early=session&&session.expires_at<timing.opensAt+REVIEW_RETENTION;
  return {...timing,discussionEndsAt:early?timing.discussionEndsAt:session?.expires_at??timing.discussionEndsAt};
 }
-async function ensureSession(env,event,community,timing){
+async function ensureSession(env: Env,event: Row,community: Community,timing: Row){
  if(event.topicTiming){await stmt(env,'INSERT OR IGNORE INTO topic_feedback_sessions(event_id,community_id,expires_at,title,opens_at,rating_ends_at,reply_ends_at) VALUES(?,?,?,?,?,?,?)',event.id,community.id,timing.discussionEndsAt,event.name,timing.opensAt,timing.ratingEndsAt,timing.replyEndsAt).run();return;}
  await stmt(env,'INSERT OR IGNORE INTO event_feedback_sessions(event_id,community_id,expires_at) VALUES(?,?,?)',event.id,community.id,timing.discussionEndsAt).run();
 }
-function publicMessage(row,actor,admin){
+function publicMessage(row: Row,actor: Actor,admin: boolean){
  return {key:row.id,id:row.id,author:row.author,...publicIdentity(row),pilot:!!row.pilot,comment:row.deleted_at?'':row.comment,
  deleted:!!row.deleted_at,createdAt:row.created_at,updatedAt:row.updated_at,replyCount:Number(row.reply_count||0),
- heartCount:Number(row.heart_count||0),hearted:!!row.hearted,mine:row.user_id===actor.user.id,canModerate:admin};
+ heartCount:Number(row.heart_count||0),hearted:!!row.hearted,mine:row.user_id===actor.user!.id,canModerate:admin};
 }
-async function messagePage(env,args,actor,admin,parent,offset,topic=false){
+async function messagePage(env: Env,args: any[],actor: Actor,admin: boolean,parent: string | null,offset: number,topic=false){
  const rows=await all(env,`SELECT f.*,${author} AS author,m.discord_avatar,m.discord_role_color,
   ${topic?'0':pilotSQL('f.event_id','f.community_id','f.user_id')} AS pilot,
   (SELECT COUNT(*) FROM event_feedback_messages p WHERE p.event_id=f.event_id AND p.community_id=f.community_id AND p.parent_id=f.id AND p.public=1) AS reply_count,
@@ -52,11 +53,11 @@ async function messagePage(env,args,actor,admin,parent,offset,topic=false){
   EXISTS(SELECT 1 FROM event_feedback_hearts h WHERE h.event_id=f.event_id AND h.community_id=f.community_id AND h.message_id=f.id AND h.user_id=?) AS hearted
   FROM event_feedback_messages f LEFT JOIN users u ON u.id=f.user_id LEFT JOIN memberships m ON m.user_id=u.id AND m.community_id=f.community_id AND m.status='member'
   WHERE f.event_id=? AND f.community_id=? AND f.parent_id IS ? AND f.public=1
-  ORDER BY f.created_at ${parent?'ASC':'DESC'},f.id LIMIT 21 OFFSET ?`,actor.user.id,...args,parent,offset);
+  ORDER BY f.created_at ${parent?'ASC':'DESC'},f.id LIMIT 21 OFFSET ?`,actor.user!.id,...args,parent,offset);
  const total=parent==null?Number((await first(env,messageCountSQL,...args))?.n||0):undefined;
- return {reviews:rows.slice(0,20).map(row=>publicMessage(row,actor,admin)),more:rows.length>20,...(total==null?{}:{total})};
+ return {reviews:rows.slice(0,20).map((row: Row)=>publicMessage(row,actor,admin)),more:rows.length>20,...(total==null?{}:{total})};
 }
-async function recentTopics(env,actor,community){
+async function recentTopics(env: Env,actor: Actor,community: Community){
  const at=Date.now();
  const rows=await all(env,`WITH latest AS (
  SELECT f.*,ROW_NUMBER() OVER(PARTITION BY f.event_id ORDER BY f.created_at DESC,f.id) AS pos,
@@ -66,9 +67,9 @@ async function recentTopics(env,actor,community){
  FROM latest f JOIN topic_feedback_sessions s ON s.event_id=f.event_id AND s.community_id=f.community_id
  LEFT JOIN users u ON u.id=f.user_id LEFT JOIN memberships m ON m.user_id=u.id AND m.community_id=f.community_id AND m.status='member'
  WHERE f.pos=1 AND s.expires_at>? AND s.archived_count IS NULL ORDER BY f.created_at DESC LIMIT 3`,community.id,at);
- return rows.map(row=>({id:'topic:'+row.event_id,topic:row.event_id,name:row.title,game:'lmu',sim:'lmu',opensAt:row.opens_at,discussionEndsAt:row.expires_at,replyClosed:at>=row.reply_ends_at,activity:row.created_at,commentActivity:row.created_at,comments:Number(row.comments),preview:{author:row.author,text:[...row.comment].slice(0,140).join(''),...publicIdentity(row),mine:row.user_id===actor.user.id}}));
+ return rows.map((row: Row)=>({id:'topic:'+row.event_id,topic:row.event_id,name:row.title,game:'lmu',sim:'lmu',opensAt:row.opens_at,discussionEndsAt:row.expires_at,replyClosed:at>=row.reply_ends_at,activity:row.created_at,commentActivity:row.created_at,comments:Number(row.comments),preview:{author:row.author,text:[...row.comment].slice(0,140).join(''),...publicIdentity(row),mine:row.user_id===actor.user!.id}}));
 }
-async function feed(env,request,actor,community,ids=null){
+async function feed(env: Env,request: Request,actor: Actor,community: Community,ids: string[] | null=null){
  const at=Date.now(),offset=offsetOf(request),mode=new URL(request.url).searchParams.get('mode')||'recent';
  if(!['recent','mine','archived','comments'].includes(mode))fail(400,'Filtre indisponible.');
  const archived=mode==='archived', size=ids?ids.length:50, since=0;
@@ -96,8 +97,8 @@ async function feed(env,request,actor,community,ids=null){
  LEFT JOIN users u ON u.id=f.user_id LEFT JOIN memberships m ON m.user_id=f.user_id AND m.community_id=? AND m.status='member'
  ${mode==='comments'&&!ids?'WHERE f.created_at IS NOT NULL':''}
  ORDER BY ${mode==='comments'?'f.created_at':'MAX(COALESCE(f.created_at,0),COALESCE(t.rating_activity,0),COALESCE(c.feedback_first_start,0))'} DESC,c.id LIMIT ? OFFSET ?`,
- community.id,community.id,at,...(ids?[JSON.stringify(ids)]:archived?[]:[at,Math.max(since,at-100*86400000)]),...(mode==='mine'?[community.id,actor.user.id]:[]),
- actor.user.id,community.id,community.id,community.id,actor.user.id,community.id,size+1,offset);
+ community.id,community.id,at,...(ids?[JSON.stringify(ids)]:archived?[]:[at,Math.max(since,at-100*86400000)]),...(mode==='mine'?[community.id,actor.user!.id]:[]),
+ actor.user!.id,community.id,community.id,community.id,actor.user!.id,community.id,size+1,offset);
  const items=[];
  for(const row of rows.slice(0,size)){
   if(!eventVisible(env,row,community))continue;
@@ -110,26 +111,26 @@ async function feed(env,request,actor,community,ids=null){
    opensAt:timing.opensAt,discussionEndsAt:timing.discussionEndsAt,mine:!!row.pilot,pending:!isArchived&&at>=timing.ratingEndsAt-REVIEW_WINDOW&&at<timing.ratingEndsAt&&!row.own&&!!row.pilot,
    canRead:!isArchived,replyClosed:at>=timing.replyEndsAt,archived:isArchived,...stats(summary),comments:isArchived?0:Number(row.comments||0),
    activity:Math.max(isArchived?0:row.activity||0,row.rating_activity||0,Math.min(at,timing.opensAt)),commentActivity:isArchived?0:row.activity||0,
-   preview:!isArchived&&row.message?{author:row.author,text:[...row.message].slice(0,140).join(''),...publicIdentity(row),mine:row.user_id===actor.user.id}:null});
+   preview:!isArchived&&row.message?{author:row.author,text:[...row.message].slice(0,140).join(''),...publicIdentity(row),mine:row.user_id===actor.user!.id}:null});
  }
  if(mode==='comments'&&!ids&&!offset)items.push(...await recentTopics(env,actor,community));
  return json({items,streams:[],more:rows.length>size,nextOffset:offset+size});
 }
 
 // Remove the legacy copies of a withdrawn message as well; the canonical children remain.
-function legacyMessageDelete(env,args,key){
+function legacyMessageDelete(env: Env,args: any[],key: string){
  if(key.startsWith('course:'))return [stmt(env,"UPDATE event_reviews SET comment='' WHERE event_id=? AND community_id=? AND review_key=?",...args,key.slice(7))];
  if(key.startsWith('stream:'))return [stmt(env,"UPDATE event_stream_reviews SET comment='' WHERE event_id=? AND community_id=? AND review_key=?",...args,key.slice(7))];
  if(key.startsWith('reply:'))return [stmt(env,"DELETE FROM event_review_replies WHERE id=? AND review_key IN (SELECT review_key FROM event_reviews WHERE event_id=? AND community_id=?)",key.slice(6),...args)];
  return [];
 }
-function legacyMessageEdit(env,args,key,comment,at){
+function legacyMessageEdit(env: Env,args: any[],key: string,comment: string,at: number){
  if(key.startsWith('course:'))return [stmt(env,'UPDATE event_reviews SET comment=?,updated_at=? WHERE event_id=? AND community_id=? AND review_key=?',comment,at,...args,key.slice(7))];
  if(key.startsWith('stream:'))return [stmt(env,'UPDATE event_stream_reviews SET comment=?,updated_at=? WHERE event_id=? AND community_id=? AND review_key=?',comment,at,...args,key.slice(7))];
  if(key.startsWith('reply:'))return [stmt(env,'UPDATE event_review_replies SET comment=?,updated_at=? WHERE id=? AND review_key IN (SELECT review_key FROM event_reviews WHERE event_id=? AND community_id=?)',comment,at,key.slice(6),...args)];
  return [];
 }
-export async function purgeUnifiedFeedback(env,at=Date.now()){
+export async function purgeUnifiedFeedback(env: Env,at=Date.now()){
  const rows=await all(env,'SELECT event_id,community_id,expires_at FROM event_feedback_sessions WHERE archived_count IS NULL AND expires_at<=? ORDER BY expires_at LIMIT 10',at);
  for(const row of rows){
   const args=[row.event_id,row.community_id];
@@ -157,7 +158,7 @@ export async function purgeUnifiedFeedback(env,at=Date.now()){
  return rows.length+topics.length;
 }
 
-export async function unifiedFeedbackApi(path,method,request,env,actor,community){
+export async function unifiedFeedbackApi(path: string,method: string,request: Request,env: Env,actor: Actor,community: Community){
  const feedPath=path==='/api/event-reviews/feed',summaryPath=path==='/api/event-reviews/summaries',adminPath=path==='/api/event-reviews/admin';
  const topic=path.startsWith('/api/feedback-topics/');
  const match=path.match(/^\/api\/(?:events|feedback-topics)\/([^/]+)\/review(?:\/(threads|messages)(?:\/([^/]+)(?:\/(replies|heart))?)?)?$/);
@@ -194,12 +195,12 @@ export async function unifiedFeedbackApi(path,method,request,env,actor,community
    WHERE s.community_id=? GROUP BY s.event_id,s.community_id ORDER BY e.feedback_first_start DESC LIMIT 21 OFFSET ?`,community.id,offset);
   return json({events:rows.slice(0,20),more:rows.length>20,devRun:isDevelopment(env)&&Boolean(actor.manager)});
  }
- let topicKey; if(topic){try{topicKey=decodeURIComponent(match[1]);}catch{fail(400,'Discussion invalide.');}}
- const event=topic?await resolveFeedbackTopic(env,community,topicKey):await eventById(env,match[1],community),at=Date.now(),user=actor.user.id,admin=can(actor,'admin');
+ let topicKey=''; if(topic){try{topicKey=decodeURIComponent(match![1]);}catch{fail(400,'Discussion invalide.');}}
+ const event=topic?await resolveFeedbackTopic(env,community,topicKey):await eventById(env,match![1],community),at=Date.now(),user=actor.user!.id,admin=can(actor,'admin');
  // The table namespace is selected by the server, never a request parameter.
  if(topic){const db=env.DB;env=Object.create(env);Object.defineProperty(env,'DB',{value:{
-  prepare:sql=>db.prepare(sql.replaceAll('event_feedback_','topic_feedback_')),
-  batch:statements=>db.batch(statements)
+  prepare:(sql: string)=>db.prepare(sql.replaceAll('event_feedback_','topic_feedback_')),
+  batch:(statements: Statement[])=>db.batch(statements)
  }});}
  const args=[event.id,community.id],scope={eventId:event.id,communityId:community.id};
  const session=await first(env,'SELECT * FROM event_feedback_sessions WHERE event_id=? AND community_id=?',...args);
@@ -207,7 +208,7 @@ export async function unifiedFeedbackApi(path,method,request,env,actor,community
  const active=!!timing;
  const discussing=active&&session?.archived_count==null&&at<timing.discussionEndsAt;
  const canVote=discussing&&at>=timing.opensAt&&at<timing.ratingEndsAt,canReply=discussing&&at<timing.replyEndsAt;
- const [part,encodedKey,action]=match.slice(2);
+ const [part,encodedKey,action]=match!.slice(2);
  let key=encodedKey;
  if(encodedKey){try{key=decodeURIComponent(encodedKey);}catch{fail(400,'Identifiant de commentaire invalide.');}}
  if(!part&&method==='GET'){
@@ -270,7 +271,7 @@ export async function unifiedFeedbackApi(path,method,request,env,actor,community
    const rows=await all(env,`SELECT COALESCE(NULLIF(m.nickname,''),u.name,'Membre') AS author FROM event_feedback_hearts h JOIN users u ON u.id=h.user_id
     LEFT JOIN memberships m ON m.user_id=u.id AND m.community_id=h.community_id AND m.status='member'
     WHERE h.event_id=? AND h.community_id=? AND h.message_id=? ORDER BY author,h.user_id LIMIT 21 OFFSET ?`,...args,key,offsetOf(request));
-   return json({authors:rows.slice(0,20).map(r=>r.author),more:rows.length>20});
+   return json({authors:rows.slice(0,20).map((r: Row)=>r.author),more:rows.length>20});
   }
   if(!['PUT','DELETE'].includes(method)||method==='PUT'&&!canReply)fail(403,'Les réactions sont closes.');
   await rateLimit(request,env,'event-feedback-heart',60);
@@ -280,7 +281,7 @@ export async function unifiedFeedbackApi(path,method,request,env,actor,community
    await env.DB.batch([stmt(env,'DELETE FROM event_feedback_hearts WHERE event_id=? AND community_id=? AND message_id=? AND user_id=?',...args,key,user),...legacy]);
   }
   const result=await first(env,'SELECT COUNT(*) AS count,COALESCE(MAX(user_id=?),0) AS hearted FROM event_feedback_hearts WHERE event_id=? AND community_id=? AND message_id=?',user,...args,key);
-  return json({heartCount:Number(result.count),hearted:!!result.hearted});
+  return json({heartCount:Number(result!.count),hearted:!!result!.hearted});
  }
  if(action)fail(405,'Action indisponible.');
  if(method==='PUT'){
