@@ -327,6 +327,7 @@ export function parseDiscordWeeklyMessage(rawText, {publishedAt = Date.now(), me
   let defaults = {};
   // The Solo sections the message has, even empty (« None this week »): only those replace the saved week.
   const sections = new Set();
+  let saidEmpty = false;
   let pendingEntry = null;
   let pendingKind = '';
   let pendingWeather = [];
@@ -392,7 +393,7 @@ export function parseDiscordWeeklyMessage(rawText, {publishedAt = Date.now(), me
         if (pendingEntry) pendingWeather.push(heading);
         continue;
       }
-      if (/^none\s+this\s+week/i.test(heading)) continue;
+      if (/^none\s+this\s+week/i.test(heading)) { saidEmpty = true; continue; }
       // Continuation line of a wrapped Discord race description (e.g. "Classes, 54 car splits, 360m races...")
       if (pendingEntry && !line.includes(':') && /\b(?:car\s*splits?|races?|setup|tyres?|classes)\b/i.test(line)) {
         const merged = parseRaceEntryLine(`${pendingEntry._rawHead}: ${pendingEntry._rawRest} ${line}`, defaults);
@@ -460,7 +461,7 @@ export function parseDiscordWeeklyMessage(rawText, {publishedAt = Date.now(), me
     });
 
   const totalSolo = daily.bronze.races.length + daily.silver.races.length + daily.gold.races.length + weekly.length;
-  if (!totalSolo && !teamEvents.length) return null;
+  if (!totalSolo && !teamEvents.length && !saidEmpty) return null;
 
   const stripInternal = list => list.map(({_rawHead, _rawRest, ...item}) => item);
   return {

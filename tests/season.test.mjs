@@ -57,7 +57,7 @@ test('Mois V4 is a temporary opt-in comparison scoped to dev hosts', async () =>
   assert.match(prefs,/\['dev\.endurance-manager\.app','dev2\.endurance-manager\.app','localhost','127\.0\.0\.1'\]\.includes\(hostname\)/);
   assert.match(prefs,/if\(preview&&!monthPreviewAvailable\(\)\)return/);
   assert.match(prefs,/const views=\['week','month','list'\]/);
-  assert.match(month,/detailRow=preview\?weeks\+2:/);
+  assert.match(month,/detailRow=weeks\+2;/);
   assert.match(month,/preview\?previewCellHtml:cellHtml/);
   assert.match(month,/preview\?previewDots\(list\):dots\(list\)/);
 });

@@ -307,14 +307,14 @@ main:not(.charte):has(.cal){max-width:2400px}
   }
 }
 
-/* Monthly overview and one shared day panel. The same panel spans the selected
-   week's columns on small screens; a wide content area reserves a side column.
+/* Monthly overview and one shared day panel, never between two weeks (Nathan
+   2026-12-22): under the whole month, or beside it when the area is wide.
    No duplicate cards or second render for mobile. */
 .cal .cal-body{display:block;height:auto;container:monthly-calendar / inline-size}
 .cal .cal-main .cal-grid{grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:auto;grid-auto-rows:auto;overflow:visible}
 .cal .cal-main .cal-day{min-height:76px}
 .cal .cal-main .cal-day:is(.is-busy-week,.is-crowded-week){min-height:150px}
-.cal .cal-side{grid-column:1/-1;grid-row:var(--detail-row);position:static;max-height:none;min-width:0;overflow:visible;align-self:start;margin:5px;border-radius:var(--em-radius-md);scroll-margin-block:var(--em-space-3)}
+.cal .cal-side{grid-column:1/-1;grid-row:var(--detail-row);position:static;max-height:none;min-width:0;overflow:visible;align-self:start;margin:5px;border-radius:var(--em-radius-md);scroll-margin-block:var(--em-space-3) 88px}
 .cal .cal-side h3{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px}
 .cal .cal-side h3 small{font-size:var(--em-text-xs);color:var(--em-muted);font-weight:600}
 .cal .cal-pending{margin-top:var(--em-space-3);min-width:0}
@@ -344,8 +344,8 @@ main:not(.charte):has(.cal){max-width:2400px}
   .cal .cal-dots.is-multiple .cal-line.is-endurance b{overflow:visible;text-overflow:clip}
 }
 
-/* Temporary dev-only Mois V4. The full grid stays intact; the existing shared
-   day panel is placed below the last week when there is no side column. */
+/* Temporary dev-only Mois V4. The full grid stays intact; the shared
+   day panel is the same as in the month. */
 .cal-preview-switch{display:flex;justify-content:flex-end;align-items:center;margin-block:var(--em-space-2)}
 .cal.cal-v4 .cal-v4-card{display:flex;flex-direction:column;align-items:stretch;gap:0;padding:0;min-height:0}
 .cal.cal-v4 .cal-v4-art{height:42px}

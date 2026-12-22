@@ -20,8 +20,8 @@ const sourceLabels = {
   'season-thread':'Fil officiel Championnats',
   discord:'Salon Discord suivi'
 };
-const fieldLabels = {name:'Nom', circuit:'Circuit', durationMinutes:'Durée', categories:'Catégories', starts:'Départs'};
-const reasonLabels = {manual:'Correction locale', occupied:'Course avec inscrits', lookalike:'Course existante proche', missing:'Retirée du calendrier officiel'};
+const fieldLabels = {name:'Nom', circuit:'Circuit', durationMinutes:'Durée', categories:'Catégories', starts:'Départs', entries:'Inscriptions'};
+const reasonLabels = {manual:'Correction locale', occupied:'Course avec inscrits', lookalike:'Course existante proche', missing:'Retirée du calendrier officiel', community:'Course d’une communauté'};
 
 const formatValue = (field, v) => {
   if (v == null) return '—';
@@ -33,7 +33,7 @@ const formatValue = (field, v) => {
 };
 
 export const LMU_PANEL = `<section class="settings-card"><h2>Synchronisation Le Mans Ultimate</h2>
-  <p class="members-help">Vérification automatique le mardi et le jeudi à 20 h, ou à la demande (aucun appel vers racecontrol.gg). Importe les <strong>endurances équipe</strong> et le <strong>championnat équipe</strong> dans le calendrier LMU, et alimente la page d’information <strong>Courses de la semaine Solo</strong>.</p>
+  <p class="members-help">Vérification automatique le mardi et le jeudi à 20 h, ou à la demande (aucun appel vers racecontrol.gg). Importe les <strong>endurances équipe</strong> et le <strong>championnat équipe</strong> dans le calendrier LMU.</p>
   <details class="discord-diagnostic" data-lmu-supervision><summary>Ouvrir le suivi et la synchronisation LMU</summary>
     <div class="setup-actions">
       <button type="button" class="secondary-button" data-lmu-control="load">Actualiser</button>
@@ -43,7 +43,27 @@ export const LMU_PANEL = `<section class="settings-card"><h2>Synchronisation Le 
     <div data-lmu-body></div>
   </details></section>`;
 
+// A race of a community that looks like an official one: what differs, then one choice.
+function communityMarkup(item) {
+  const {officialName, blocked, fields = []} = item.details;
+  const lines = fields.map(({field, local, incoming}) => field === 'entries'
+    ? `<li><strong>Inscriptions en double</strong> : ${local - incoming} (même pilote, même départ), une seule gardée</li>`
+    : `<li><strong>${esc(fieldLabels[field])}</strong> : ${esc(formatValue(field, local))}<br>Officiel : ${esc(formatValue(field, incoming))}</li>`).join('');
+  return `<details class="discord-diagnostic"><summary>${esc(item.name)} · ${item.registrations} inscription(s) · ${item.crews} équipage(s)</summary>
+    <p class="members-help">Cette course de communauté ressemble à l’officielle « ${esc(officialName)} ».</p>
+    ${blocked ? `<p class="members-help">${esc(blocked)}</p>` : `<ul class="members-help">${lines}</ul>
+    <p class="members-help">Fusionner garde les inscrits et les équipages, sur le départ officiel le plus proche.</p>`}
+    <div class="setup-actions">
+    <a class="secondary-button" href="/lmu/#event=${encodeURIComponent(item.event_id)}">Ouvrir la course</a>
+    ${item.canApply ? `<button type="button" class="primary-button" data-lmu-control="resolve" data-decision="apply" data-key="${esc(item.source_key)}"
+      data-revision="${item.updated_at}">Fusionner</button>` : ''}
+    <button type="button" class="secondary-button" data-lmu-control="resolve" data-decision="keep" data-key="${esc(item.source_key)}"
+      data-revision="${item.updated_at}">Garder séparée</button></div>
+  </details>`;
+}
+
 function conflictMarkup(item) {
+  if (item.details.reason === 'community') return communityMarkup(item);
   const entries = item.details.fields || [{reason:item.details.reason, previous:item.details.previous, incoming:item.details.incoming}];
   const occupied = Boolean(item.registrations || item.crews);
   const changes = entries.map(entry => `<li><strong>${esc(fieldLabels[entry.field] || reasonLabels[entry.reason] || 'Vérification')}</strong>
@@ -124,7 +144,7 @@ function render(result, pasteText = '', preview = null) {
     return `<li>Semaine du <strong>${esc(w.week_start)}</strong>${esc(summary)} · mis à jour le ${esc(when(w.updated_at))}</li>`;
   }).join('');
   const history = (result.history || []).map(run =>
-    `<li>${esc(when(run.started_at))} · ${run.mode === 'paste' ? 'Copier-coller' : run.mode === 'auto' ? 'Synchro automatique' : 'Synchro sources'} · ${esc(states[run.status] || run.status)} · ${run.summary.created ?? 0} ajout(s) · ${run.summary.updated ?? 0} mise(s) à jour · ${run.summary.weeklyWeeks ?? 0} semaine(s) solo${run.summary.errors?.length ? `<small> · ${esc(run.summary.errors.join(' · '))}</small>` : ''}</li>`
+    `<li>${esc(when(run.started_at))} · ${run.mode === 'paste' ? 'Copier-coller' : run.mode === 'auto' ? 'Synchro automatique' : 'Synchro sources'} · ${esc(states[run.status] || run.status)} · ${run.summary.created ?? 0} ajout(s) · ${run.summary.updated ?? 0} mise(s) à jour${run.summary.merged ? ` · ${run.summary.merged} fusion(s)` : ''} · ${run.summary.weeklyWeeks ?? 0} semaine(s) solo${run.summary.errors?.length ? `<small> · ${esc(run.summary.errors.join(' · '))}</small>` : ''}</li>`
   ).join('');
 
   return `<form class="settings-appearance" data-lmu-config-form>
@@ -144,7 +164,7 @@ function render(result, pasteText = '', preview = null) {
     <ul class="members-help">${teamEvents || '<li>Aucune endurance équipe LMU synchronisée.</li>'}</ul>
     <h3>Courses de la semaine Solo (${(result.weeklySoloWeeks || []).length})</h3>
     <ul class="members-help">${soloWeeks || '<li>Aucune semaine solo enregistrée.</li>'}</ul>
-    <p class="members-help"><a href="/lmu/#courses-solo">Ouvrir la page Courses de la semaine Solo →</a></p>
+    ${result.soloAvailable ? '<p class="members-help"><a href="/lmu/#courses-solo">Ouvrir la page Courses de la semaine Solo →</a></p>' : '<p class="members-help">Enregistrées pour la future page Courses Solo, pas encore ouverte.</p>'}
     <details class="discord-diagnostic" ${pasteText ? 'open' : ''}><summary>Importer manuellement par copier-coller (secours Discord / Forum)</summary>
       <p class="members-help">Colle ici un message du salon Discord officiel LMU, le texte du fil Championnats (forum officiel) ou le calendrier Special Events de lemansultimate.com.</p>
       <textarea data-lmu-paste rows="5" maxlength="60000" placeholder="Daily Race Schedule from: 15th December 2026...">${esc(pasteText)}</textarea>
@@ -185,7 +205,7 @@ export function installLmuSupervision(app, api) {
           });
         }
         const res = await api(endpoint, 'POST', {});
-        const base = `${res.created ?? 0} ajout, ${res.updated ?? 0} mise à jour, ${res.weeklyWeeks ?? 0} semaine(s) solo`;
+        const base = `${res.created ?? 0} ajout, ${res.updated ?? 0} mise à jour, ${res.merged ?? 0} fusion, ${res.weeklyWeeks ?? 0} semaine(s) solo`;
         outcome = res.errors?.length
           ? `Synchronisation partielle (${base}) — ${res.errors.join(' · ')}`
           : `Synchronisation terminée (${base}).`;
@@ -203,11 +223,11 @@ export function installLmuSupervision(app, api) {
         }
         lastPreview = null;
         lastPaste = '';
-        outcome = `Import terminé (${res.created ?? 0} ajout, ${res.updated ?? 0} mise à jour, ${res.weeklyWeeks ?? 0} semaine(s) solo).`;
+        outcome = `Import terminé (${res.created ?? 0} ajout, ${res.updated ?? 0} mise à jour, ${res.merged ?? 0} fusion, ${res.weeklyWeeks ?? 0} semaine(s) solo).`;
       }
       if (action === 'resolve') {
         await api(endpoint, 'PATCH', {key:button.dataset.key, revision:Number(button.dataset.revision), action:button.dataset.decision});
-        outcome = button.dataset.decision === 'apply' ? 'Valeurs officielles appliquées.' : 'Signalement clos.';
+        outcome = button.dataset.decision === 'apply' ? (button.dataset.key.startsWith('community:') ? 'Course fusionnée avec l’officielle.' : 'Valeurs officielles appliquées.') : 'Signalement clos.';
       }
     } catch (error) {
       outcome = error.message;
