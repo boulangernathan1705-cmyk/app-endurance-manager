@@ -118,10 +118,13 @@ for(const game of ['lmu','iracing'])test('endurance-detail-'+game,async({page})=
   expect(m.width).toBeGreaterThan(70);
   expect(c.y).toBeGreaterThanOrEqual(a.y);
   expect(c.y+c.height).toBeLessThanOrEqual(a.y+a.height+1);
-  expect(m.y).toBeGreaterThanOrEqual(a.y+a.height-1);
   await expect(hero.locator('.endurance-detail-content')).toBeVisible();
   expect(await art.evaluate((el: any)=>getComputedStyle(el,'::before').display)).toBe('none');
   const mapImage=map.locator('img'),picture=await mapImage.boundingBox();
+  // In the low header, the circuit, the game's label, the duration and the race's link and menu never overlap.
+  const corners=[picture,...await Promise.all([caption.locator('.endurance-card-label'),caption.locator('.endurance-card-duration'),page.locator('.race-hero .race-controls-actions')].map(item=>item.boundingBox()))];
+  for(const [index,one] of corners.entries())for(const other of corners.slice(index+1))
+    expect(one.x>=other.x+other.width||one.x+one.width<=other.x||one.y>=other.y+other.height||one.y+one.height<=other.y).toBe(true);
   expect(picture.x).toBeGreaterThan(m.x+3);
   expect(picture.x+picture.width).toBeLessThan(m.x+m.width-3);
   expect(Math.abs(picture.x+picture.width/2-m.x-m.width/2)).toBeLessThan(5);

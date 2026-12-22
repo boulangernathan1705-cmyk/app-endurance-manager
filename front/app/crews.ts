@@ -1,5 +1,6 @@
 import type {Crew, Departure, RaceEvent, Registration, Row} from '../types.ts';
-import {state,esc,pilotNameTip,button,logo,crewColorClass,sortedCrews,api,pickableSlots,communityTag,carLabel} from './core.ts';
+import {state,esc,pilotNameTip,button,logo,sortedCrews,api,pickableSlots,communityTag,carLabel} from './core.ts';
+import {crewColors} from './crew-colors.ts';
 import {shortDateLabel,timeLabel as clockLabel} from '../dates.ts';
 import {renderRegistration} from './registration.ts';
 import {hoursAxis,hoursBar,coverage as hoursCoverage,absenceText,pilotAbsence,uncoveredText} from './crews-page.ts';
@@ -43,10 +44,10 @@ function crewActions(crew: Crew,departure: Departure,entered: string,ownMember: 
     const managerActions=[];
     actions.push(button('edit-crew','Gérer',`data-id="${crew.id}" data-departure="${departure.id}" aria-label="Gérer l’équipage ${esc(crew.name)}"`,'link-button crew-manage-button'));
     if(slots&&!departure.tbd)managerActions.push(slots);
-    // « Inscrit dans LMU »: said once the crew is really entered in the game, taken back from the menu.
+    // « Inscrit dans LMU »: said, or taken back, from the menu.
     const mark=(label: string,css: string)=>button('crew-entered',label,`data-id="${crew.id}" data-departure="${departure.id}" data-version="${crew.version}"`,css);
     if(crew.gameEntered)managerActions.push(mark(`Retirer « ${entered} »`,'link-button'));
-    else if(crew.registrationIds?.length)actions.push(mark(`Marquer « ${entered} »`,'link-button crew-entered-button'));
+    else if(crew.registrationIds?.length)managerActions.push(mark(`Marquer « ${entered} »`,'link-button'));
     managerActions.push(button('delete-crew','<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg><span>Supprimer</span>',`data-id="${crew.id}" data-departure="${departure.id}" data-version="${crew.version}" aria-label="Supprimer l’équipage ${esc(crew.name)}"`,'danger-link crew-delete-button'));
     actions.push(`<details class="crew-event-menu" id="crew-menu-${esc(crew.id)}"><summary aria-label="Actions de ${esc(crew.name)}">⋯</summary><div class="crew-event-menu-items">${managerActions.join('')}</div></details>`);
   }
@@ -61,7 +62,7 @@ function assignControl(departure: Departure,regs: Registration[],crews: Crew[]){
   });
   return targets.length?`<label class="crew-event-pilot-control"><span class="sr-only">Affecter ${esc(regs[0].name)} à un équipage</span><select data-event-crew-pilot data-departure="${departure.id}"><option value="">Affecter à…</option>${targets.join('')}</select></label>`:'';
 }
-function crewCard(event: RaceEvent,departure: Departure,crew: Crew,index: number,unassigned: Registration[],allCrews: Crew[]){
+function crewCard(event: RaceEvent,departure: Departure,crew: Crew,color: string,unassigned: Registration[],allCrews: Crew[]){
   const regs=(crew.registrationIds||[]).map(id=>departure.availability.find(reg=>reg.id===id)).filter(reg=>reg!==undefined);
   const names=regs.map((reg: Registration)=>reg.name).join(' · ')||'Aucun pilote affecté';
   const ownMember=regs.find((reg: Registration)=>reg.mine)||null;
@@ -75,7 +76,7 @@ function crewCard(event: RaceEvent,departure: Departure,crew: Crew,index: number
   const entered=gameEnteredLabel(gameForEvent(event)),missing=regs.length?uncoveredText(event,departure,regs):'';
   const ownerBadge=crew.ownedByMe?'<span class="crew-owner-badge" data-tip="Tu as créé cet équipage : tu gères ses pilotes, sa voiture et son inscription dans le jeu.">Responsable</span>':'';
   const actions=crewActions(crew,departure,entered,ownMember,joinRegistration,memberElsewhere,event,otherCommunity);
-  return `<div class="crew-card-shell ${crewColorClass(crew.id,index)}${crew.gameEntered?' is-entered':''}${ownMember?' is-mine':''}">
+  return `<div class="crew-card-shell ${color}${crew.gameEntered?' is-entered':''}${ownMember?' is-mine':''}">
     <article id="crew-card-${esc(crew.id)}" class="crew-tile" data-crew-id="${crew.id}" aria-label="${esc(crew.name)} · ${esc(names)} · ${esc(crew.car||'Voiture à choisir')}">
       <div class="crew-tile-head">${communityTag(crew)}<span class="crew-compact-category" aria-hidden="true">${logo(crew.category)}</span><span class="crew-compact-team"><strong>${esc(crew.name)}</strong></span></div>
       ${ownMember||ownerBadge?`<div class="crew-tile-badges">${ownMember?'<span class="crew-mine-badge">Ton équipage</span>':''}${ownerBadge}</div>`:''}
@@ -118,11 +119,11 @@ const freeCategory=new Map<string, string>();
 export function filterFreePilots(departureId: string,category: string){freeCategory.set(departureId,category);}
 
 export function renderPilots(event: RaceEvent,departure: Departure,options: {crewAction?: {attrs: string; label: string} | null}={}){
-  const crews=sortedCrews(event,departure);
+  const colorOf=crewColors(event),crews=sortedCrews(event,departure);
   const assigned=new Set(crews.flatMap(crew=>crew.registrationIds||[]));
   const unassigned=(departure.availability||[]).filter((reg: Registration)=>reg.status!=='unavailable'&&!assigned.has(reg.id)).sort((a: Row,b: Row)=>event.categories.indexOf(a.category)-event.categories.indexOf(b.category)||String(a.name).localeCompare(String(b.name),'fr',{sensitivity:'base'}));
   const unavailable=(departure.availability||[]).filter((reg: Registration)=>reg.status==='unavailable');
-  const crewCards=crews.length?crews.map((crew,index)=>crewCard(event,departure,crew,index,unassigned,crews)).join(''):'<p class="empty">Aucun équipage pour ce départ.</p>';
+  const crewCards=crews.length?crews.map(crew=>crewCard(event,departure,crew,colorOf(crew),unassigned,crews)).join(''):'<p class="empty">Aucun équipage pour ce départ.</p>';
   const free=byPilot(unassigned).sort(([a],[b])=>Number(Boolean(b.mine))-Number(Boolean(a.mine))||String(a.name).localeCompare(String(b.name),'fr',{sensitivity:'base'}));
   const present=event.categories.filter((category: string)=>unassigned.some(reg=>reg.category===category));
   const filterable=free.length>=FILTER_FROM&&present.length>1,wanted=freeCategory.get(departure.id)||'',category=filterable&&present.includes(wanted)?wanted:'';
@@ -137,8 +138,8 @@ export function renderPilots(event: RaceEvent,departure: Departure,options: {cre
     ?'Horaires connus : le responsable de chaque équipage choisit son horaire, un pilote sans équipage choisit le sien.'
     :'Horaire pas encore connu : inscris-toi et forme ton équipage ici. Quand les horaires seront publiés, chaque équipage choisira son départ.'}</p>`:'';
   return `<div class="pilot-section">${tbdNotice}<div class="ux-course-overview ux-course-split-overview">
-    <section class="ux-course-crews-block"><div class="ux-course-crews-heading"><span class="ux-course-crews-title">Équipages <strong>${crews.length}</strong></span>${createCrew}</div><div class="ux-course-crews-body">${crewCards}</div></section>
-    <section class="ux-course-pilots" id="pilots-${departure.id}"><div class="ux-course-crews-heading"><span class="ux-course-crews-title">Pilotes sans équipage <strong>${free.length}</strong></span></div>${pilots}${unavailableHtml}</section>
+    <section class="ux-course-crews-block"><div class="ux-course-crews-heading"><span class="ux-course-crews-title" role="heading" aria-level="4">Équipages <strong>${crews.length}</strong></span>${createCrew}</div><div class="ux-course-crews-body">${crewCards}</div></section>
+    <section class="ux-course-pilots" id="pilots-${departure.id}"><div class="ux-course-crews-heading"><span class="ux-course-crews-title" role="heading" aria-level="4">Pilotes sans équipage <strong>${free.length}</strong></span></div>${pilots}${unavailableHtml}</section>
   </div></div>`;
 }
 

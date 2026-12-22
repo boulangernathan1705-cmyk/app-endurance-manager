@@ -386,14 +386,14 @@ html[data-game] #app .race-header.endurance-pano .endurance-detail-hero > .endur
 .endurance-pano.endurance-sim-iracing .endurance-card-caption .endurance-card-brand { background: var(--em-kind-iracing); }
 .endurance-pano .endurance-card-caption .endurance-card-duration { background: rgba(8,13,19,.8); padding: 4px 7px; border-radius: 5px; }
 html[data-game] #app .race-header.endurance-pano .endurance-detail-hero {
-  grid-template-columns: minmax(0,7fr) minmax(0,3fr); grid-template-rows: auto minmax(0,1fr);
-  min-height: 0; height: clamp(220px,23vw,280px); align-items: stretch;
+  grid-template-columns: minmax(0,1fr) 252px 178px; grid-template-rows: auto minmax(0,1fr);
+  min-height: 150px; height: auto; align-items: stretch;
   background-image: var(--panorama-shade), linear-gradient(0deg,rgba(7,12,17,.65),transparent 70%), var(--endurance-panorama);
   background-size: cover; background-position: var(--panorama-focus); background-repeat: no-repeat;
 }
 html[data-game] #app .race-header.endurance-pano .endurance-detail-hero > .endurance-card-head { grid-column: 1/-1; grid-row: 1; padding: 3px 8px; }
 html[data-game] #app .race-header.endurance-pano .endurance-detail-hero > .endurance-detail-content {
-  grid-column: 1; grid-row: 2; display: flex; align-items: center; padding: 10px 14px 14px;
+  grid-column: 1; grid-row: 2; display: flex; align-items: center; padding: 0 14px var(--em-space-3);
   background: none; min-width: 0;
 }
 html[data-game] #app .race-header.endurance-pano .endurance-detail-content .race-head { width: 100%; }
@@ -402,12 +402,13 @@ html[data-game] #app .race-header.endurance-pano .endurance-detail-content .even
 html[data-game] #app .race-header.endurance-pano .endurance-detail-meta { justify-content: flex-start; }
 html[data-game] #app .race-header.endurance-pano .race-info-chips { border-top-color: rgba(255,255,255,.24); }
 html[data-game] #app .race-header.endurance-pano .endurance-detail-hero > .circuit-visual {
-  grid-column: 2; grid-row: 2; align-self: stretch; background: none; min-height: 0 !important; height: auto !important; overflow: hidden;
+  grid-column: 2; grid-row: 1 / -1; align-self: center; background: none; min-height: 0 !important; height: 150px !important; overflow: hidden;
+  padding: var(--em-space-2); /* the third column is left to the link and the menu of the race */
 }
 html[data-game] #app .race-header.endurance-pano .endurance-detail-hero > .circuit-visual img { filter: grayscale(1) invert(1) brightness(1.12) contrast(1.14) drop-shadow(0 1px 3px #000); }
 @media (max-width:760px) {
-html[data-game] #app .race-header.endurance-pano .endurance-detail-hero { height: auto; min-height: 186px; grid-template-rows: auto auto; }
-html[data-game] #app .race-header.endurance-pano .endurance-detail-hero > .circuit-visual { height: 130px !important; align-self: center; }
+html[data-game] #app .race-header.endurance-pano .endurance-detail-hero { grid-template-columns: minmax(0,7fr) minmax(0,3fr); grid-template-rows: auto auto; }
+html[data-game] #app .race-header.endurance-pano .endurance-detail-hero > .circuit-visual { grid-row: 2; height: 130px !important; padding: 7px; }
 html[data-game] #app .race-header.endurance-pano .endurance-detail-hero > .endurance-detail-content { padding: 5px 8px 12px; }
 }
 
