@@ -17,7 +17,10 @@ async function boot(page,game,events,combos=false,home=false){
   await page.goto(`/${game}/${home?'#accueil':''}`);
   await page.waitForFunction(async()=>{const {state}=await import('/front/app/core.mjs');return state.access==='member'&&state.events.length>0;});
   // The app's own first display done (Firefox may finish it after the events): it would otherwise redraw over the test's.
-  await page.waitForLoadState('networkidle');
+  await page.waitForFunction(()=>document.documentElement.dataset.view);
+  // Then what is still loading. Firefox never ends the request of a picture taken off the page while it loads: a bounded
+  // wait, each test then checks what it needs.
+  await page.waitForLoadState('networkidle',{timeout:5000}).catch(()=>{});
 }
 
 test('Endurance month shows all starts for the selected day', async ({page}) => {
