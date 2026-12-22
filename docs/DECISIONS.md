@@ -130,6 +130,12 @@ Le bloc d’avis embarqué reprend la présentation compacte des discussions d�
 - Un event publié se modifie sur la même page que sa création.
 - **Refusé (F)** : duplication rapide, glisser-déposer, menu d’actions rapides, déplacement rapide.
 
+### 22 décembre 2026 — Planning vierge et mois entier (demandes de Nathan)
+- **Les filtres du Calendrier**, mêmes noms, couleurs et ordre. Une seule différence : ils peuvent tous être éteints. Le mois est alors vierge et se remplit avec ce que tu ajoutes. Au départ : « Events » et « Streams ». Le choix reste sur le navigateur.
+- **Un event pas publié est toujours affiché**, quel que soit le filtre. Ce qui vient d’être publié ou streamé rallume son filtre.
+- **Mois entier sur un grand écran** : les jours de la semaine une seule fois en haut, colonnes égales, cartes plus basses (sans compteur de pilotes). Seul un event pas publié porte une étiquette d’état.
+- **Jours passés** cachés partout, un lien les montre.
+
 ### 22 décembre 2026 — Étiquettes des courses et des streams (demandes de Nathan)
 - **Course officielle** : « Officielle » disparaît des cartes et des fiches, remplacé par le mot du jeu. « Special Event » en rouge, « Championnat » en orange (championnats LMU et séries iRacing). Une seule étiquette par course.
 - **Stream** : le logo de la plateforme devant les heures, partout où le Planning en parle. Sans lien connu, c’est Twitch ; le petit écran ne sert plus que pour une autre plateforme (Kick).

@@ -5,13 +5,13 @@ import type {Community, Env, Row, Statement} from './types.ts';
 import {id, now, parisTimestamp, baseDomain} from './core.ts';
 import {currentCommunity} from './community.ts';
 
-const DEMO_USER = 'system:demo';
+export const DEMO_USER = 'system:demo';
 const DAY = 86_400_000;
 const PILOTS = ['Alex Moreau', 'Léa Fontaine', 'Tom Weber', 'Sara Lopes', 'Nico Varga', 'Jules Martin', 'Eva Kowal', 'Rafa Ortiz',
   'Hugo Leclair', 'Maya Chen', 'Ben Carter', 'Yann Duret', 'Inès Roy', 'Paul Novak'];
 
 // "YYYY-MM-DD" in Paris, `days` after today.
-function parisDay(days: number) {
+export function parisDay(days: number) {
   const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {timeZone:'Europe/Paris', year:'numeric', month:'2-digit', day:'2-digit'})
     .formatToParts(Date.now() + days * DAY).map(part => [part.type, part.value]));
   return `${parts.year}-${parts.month}-${parts.day}`;
@@ -24,7 +24,7 @@ function daysUntil(weekday: number, min = 1) {
   return days;
 }
 // A start as the site stores it: its date and time in Paris (shown on the cards) and its timestamp.
-const start = (days: number, time: string) => ({date:parisDay(days), time, startsAt:parisTimestamp(parisDay(days), time)});
+export const start = (days: number, time: string) => ({date:parisDay(days), time, startsAt:parisTimestamp(parisDay(days), time)});
 
 // The fictional content: endurances with crews, a race with its times to confirm, a solo race, a past race.
 function races(): Row[] {
@@ -54,7 +54,7 @@ function races(): Row[] {
 }
 
 // SQL literal of a value of the showcase (our own constants, ids and JSON: never a visitor's input).
-const literal = (value: unknown) => value === null ? 'NULL' : typeof value === 'number' ? String(value) : `'${String(value).replaceAll("'", "''")}'`;
+export const literal = (value: unknown) => value === null ? 'NULL' : typeof value === 'number' ? String(value) : `'${String(value).replaceAll("'", "''")}'`;
 
 // Scheduled task: every Monday morning (Paris), the showcase starts again with fresh dates. Only where the main
 // address is the platform's own (production) and its community is the showcase (no Discord server): never on

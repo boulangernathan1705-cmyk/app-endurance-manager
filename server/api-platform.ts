@@ -6,6 +6,7 @@ import {allCommunities, communityUrl, communitySlug} from './community.ts';
 import {isDevelopment} from './dev-environment.ts';
 import {discordGuild} from './access.ts';
 import {resetShowcase, makeOfficial} from './demo.ts';
+import {fillTdzCopy, removeTdzCopy} from './demo-tdz.ts';
 import {setupOfficialServer} from './official-discord.ts';
 import {botInvite} from './api-community.ts';
 import {syncIracingEvents} from './iracing-import.ts';
@@ -95,6 +96,12 @@ export async function platformApi({path, method, request, env, actor, community,
     const result = await resetShowcase(env, community);
     // The official iRacing calendar comes back with the next scheduled import (within 15 minutes).
     return json({ok:true, ...result});
+  }
+  // The development site only: weeks like those of the TDZ, fictional, in the community shown (server/demo-tdz.ts).
+  if (path === '/api/platform/tdz-copy' && ['POST', 'DELETE'].includes(method)) {
+    if (!isDevelopment(env)) fail(404, 'Fonction indisponible.');
+    if (!actor.manager) fail(403, 'Réservé aux gestionnaires de la plateforme.');
+    return json({ok:true, ...await (method === 'POST' ? fillTdzCopy : removeTdzCopy)(env, community)});
   }
   // The showcase becomes the official community, linked to the official Discord server (its fictional data goes).
   if (path === '/api/platform/official' && method === 'POST') {

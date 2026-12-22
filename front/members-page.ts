@@ -296,7 +296,9 @@ async function platformMarkup() {
   return `${SUPERVISION_PANEL}${LMU_PANEL}${IRACING_PANEL}${requestsMarkup(requests, baseDomain, testSite)}<section class="settings-card"><h2>Communautés (${communities.length})</h2><div class="platform-list">${rows}</div></section>
     <section class="settings-card"><h2>Plugin SimHub</h2><p class="members-help">Ouvre l’onglet Plugin SimHub d’une communauté. Ses administrateurs donnent ensuite l’autorisation « Plugin SimHub » aux rôles.</p><div class="platform-list">${plugin}</div></section>
     ${reports ? reportsMarkup(reports) : ''}
-    ${testSite ? `<section class="settings-card"><h2>Nouvelle communauté</h2><p class="members-help">Ce site est la version de test : une communauté créée ici n’est pas accessible à son adresse. Crée-la depuis <a href="https://endurance-manager.app/members.html">endurance-manager.app</a>.</p></section>` : `<section class="settings-card"><h2>Nouvelle communauté</h2>
+    ${testSite ? `<section class="settings-card"><h2>Nouvelle communauté</h2><p class="members-help">Ce site est la version de test : une communauté créée ici n’est pas accessible à son adresse. Crée-la depuis <a href="https://endurance-manager.app/members.html">endurance-manager.app</a>.</p></section>
+    <section class="settings-card"><h2>Copie de TDZ (fictive)</h2><p class="members-help">Remplit cette communauté de six semaines d’events comme chez TDZ : trois passées, celle-ci et deux à venir. Courses et pilotes sont inventés. Tes propres events ne bougent pas, et rien ne part sur Discord.</p>
+      <div class="settings-actions"><button type="button" class="primary-button" data-tdz-copy="POST">Remplir</button><button type="button" class="secondary-button" data-tdz-copy="DELETE">Tout retirer</button><span class="settings-status" aria-live="polite"></span></div></section>` : `<section class="settings-card"><h2>Nouvelle communauté</h2>
       <p class="members-help">Les administrateurs du serveur Discord deviennent automatiquement administrateurs de la communauté. Ils terminent ensuite l’installation dans « Administration → Vue d’ensemble ».</p>
       <form class="settings-appearance" data-new-community>
         <label>Nom de la communauté<input name="name" maxlength="80" required placeholder="Ex. : Team Rookie Racing"></label>
@@ -467,6 +469,15 @@ app.addEventListener('click', async (event: any) => {
     return;
   }
   if (event.target.closest('[data-setup-refresh]')) { await reload('overview'); return; }
+  const tdzCopy = event.target.closest('[data-tdz-copy]');
+  if (tdzCopy) {
+    const box = tdzCopy.parentElement, status = box.querySelector('.settings-status'), buttons = box.querySelectorAll('button');
+    buttons.forEach((item: HTMLButtonElement) => { item.disabled = true; }); status.textContent = 'En cours…';
+    try { const {events} = await api('/api/platform/tdz-copy', tdzCopy.dataset.tdzCopy, {}); status.textContent = events ? `✓ ${events} events fictifs dans le calendrier.` : '✓ Copie retirée.'; }
+    catch (error: any) { status.textContent = error.message; }
+    buttons.forEach((item: HTMLButtonElement) => { item.disabled = false; });
+    return;
+  }
   const officialSetup = event.target.closest('[data-official-setup]');
   if (officialSetup) {
     const status = officialSetup.parentElement.querySelector('.settings-status');
