@@ -126,7 +126,8 @@ export function showPlanningDay(date,message=''){
 }
 // Reads the prepared events again, then shows the month of `date` on that day.
 export async function openPlanning({date='',message=''}={}){
-  await loadPlanning();
+  // Its buttons answer from plan-sheets.mjs: there before the page, whichever way it is opened (its tab, its address).
+  await Promise.all([loadPlanning(),import('./plan-sheets.mjs')]);
   if(date)state.planning.month=date.slice(0,7);
   if(state.planning.month<parisMonth())state.planning.month=parisMonth();
   renderPlanning(message);
