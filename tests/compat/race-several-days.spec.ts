@@ -48,8 +48,11 @@ test('a crew keeps its colour from one day to the next',async({page})=>{
 
 for(const width of [390,1366])test(`the race's link and menu sit in the header at ${width}px`,async({page})=>{
   await open(page,width);
-  const hero=await page.locator('.race-hero .race-header').boundingBox();
-  const link=await page.locator('.race-controls [data-action="share-event"]').boundingBox();
+  // Both measured at the same instant: the page still settles after the starts show (Safari).
+  const {hero,link}=await page.locator('.race-hero').evaluate((node: any)=>{
+    const box=(selector: string)=>{const {y,height}=node.querySelector(selector).getBoundingClientRect();return {y,height};};
+    return {hero:box('.race-header'),link:box('.race-controls [data-action="share-event"]')};
+  });
   expect(link.y).toBeGreaterThanOrEqual(hero.y);
   expect(link.y+link.height).toBeLessThanOrEqual(hero.y+hero.height);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(0);
