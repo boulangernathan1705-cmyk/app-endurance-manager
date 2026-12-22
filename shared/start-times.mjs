@@ -6,6 +6,13 @@ export function addDays(date, days) {
   const [y, m, d] = date.split('-').map(Number);
   return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
 }
+// A Paris date and hour as a moment (previews, publication time; the server resolves what is saved). The offset is read
+// again at the result: the night the clocks change, the first guess can fall on the other side.
+const parisOffset = at => Date.parse(`${new Date(at).toLocaleString('en-US', {timeZone:'Europe/Paris'})} UTC`) - at;
+export function parisStart(date, time) {
+  const guess = Date.parse(`${date}T${time || '12:00'}:00Z`);
+  return guess - parisOffset(guess - parisOffset(guess));
+}
 // The seven days (Monday to Sunday) of the week of a date.
 export function weekDates(date) {
   const [y, m, d] = date.split('-').map(Number);

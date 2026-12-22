@@ -59,7 +59,7 @@ for(const width of [1440,390])test(`stream creation, live card and edit preserve
   await expect.poll(()=>store.saved.event.details.activity).toBe('Discussion');expect(store.saved.version).toBe(1);expect(store.saved.event.details).toMatchObject({logoUrl:'',description:''});
   expect(store.errors).toEqual([]);
 });
-test('a published stream shows its page and changes step by step',async({page})=>{
+test('a published stream shows its page and changes on the page that made it',async({page})=>{
   const published={id:EVENT,name:'Découverte avec le chat',format:'solo',sim:'stream',access:'open',eventType:'private',version:1,createdByMe:true,rounds:[{circuit:'',durationMinutes:60,categories:[]}],categories:[],
     details:{streamerName:'Ma chaîne',activity:'Euro Truck Simulator 2',description:'On découvre ensemble.\nTous les jeux sont bienvenus.',streamTime:'19:45',isRace:false},
     departures:[{id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',date:'2030-11-15',time:'19:45',startsAt:Date.parse('2030-11-15T18:45:00Z'),crews:[],availability:[]}]};
@@ -68,11 +68,9 @@ test('a published stream shows its page and changes step by step',async({page})=
   await expect(page.locator('.race-header .stream-description')).toContainText('Tous les jeux sont bienvenus.');
   await page.evaluate(async()=>{const {state}=await import('/front/app/core.mjs');const {renderStreamForm}=await import('/front/app/stream-form.mjs');renderStreamForm(state.events[0]);});
   const form=page.locator('form[data-kind="stream-event"]');
-  // Editing opens on the preview; Retour leads to the fields, Continuer checks them.
-  await expect(form.locator('[data-stream-step-label]')).toHaveText('Étape 3 sur 3 · Aperçu');
-  await form.locator('[data-stream-step="back"]').click();
+  await expect(form.locator('[data-stream-card-preview]')).toContainText('Découverte avec le chat');
+  await form.locator('[data-plan-fold="about"] summary').click();
   await form.locator('[name="activity"]').fill('Discussion');
-  await form.locator('[data-stream-step="next"]').click();
   await form.locator('[type="submit"]').click();
   await expect.poll(()=>saved?.details.activity).toBe('Discussion');expect(saved.version).toBe(1);
   expect(store.errors).toEqual([]);

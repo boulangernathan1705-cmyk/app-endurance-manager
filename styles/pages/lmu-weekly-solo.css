@@ -53,7 +53,6 @@ html[data-game] #app :is(.lmu-solo-page .tdz-agenda,.week-day-list,.home-list-pa
 .solo-card .solo-card-cadence { display: grid; gap: 2px; }
 .solo-card .solo-card-cadence small { font-size: var(--em-text-xs); color: var(--em-muted); overflow-wrap: anywhere; }
 .solo-card .solo-card-cadence b { font-family: var(--em-font-condensed); font-size: var(--em-text-lg); line-height: 1.05; text-transform: uppercase; color: var(--solo-rank); overflow-wrap: anywhere; }
-.solo-card.is-joined .solo-card-cadence b { color: var(--em-text-strong); }
 .lmu-solo-page .solo-art { position: relative; display: grid; align-self: stretch; min-width: 0; background: var(--em-border); clip-path: var(--em-compact-race-shape); }
 .lmu-solo-page .solo-art > .endurance-card-head { display: block; width: 100%; height: 100%; min-height: 100%; border: 0; border-radius: 0; padding: 0; clip-path: polygon(0 0,calc(100% - 2px) 0,calc(100% - var(--em-compact-race-cut) - 2px) 100%,0 100%); }
 .lmu-solo-page .solo-track { color: var(--em-muted); font-size: var(--em-text-sm); line-height: 1.3; overflow-wrap: anywhere; }

@@ -214,7 +214,7 @@ export function translateRaceName(raw) {
 }
 
 
-function dailyCadence(race, group) {
+export function dailyCadence(race, group) {
   return translateCadence('', race.every) || (!/\//.test(group?.cadence || '') ? translateCadence(group?.cadence) : '');
 }
 

@@ -74,8 +74,8 @@ function streamJoinBlock(event) {
   const open = Number(departure.startsAt) > Date.now() && state.user;
   const action = !open ? '' : own ? button('delete-registration', 'Me désinscrire', `data-id="${own.id}" data-departure="${departure.id}"`, 'danger-button')
     : button('my-registration', 'Rouler avec le streamer', `data-departure="${departure.id}"`, 'primary-button');
-  const info = [join.circuit, join.category].filter(Boolean).join(' · ');
-  return `<section class="stream-join"><p class="stream-block-copy"><strong>🏁 ${esc(join.label)}</strong>${info ? `<small>${esc(info)}</small>` : ''}</p>
+  const {raceTime} = streamDetails(event), info = [join.circuit, join.category].filter(Boolean).join(' · ');
+  return `<section class="stream-join"><p class="stream-block-copy"><strong>🏁 ${esc(join.label)}</strong>${raceTime ? `<b>Départ officiel ${esc(hourLabel(raceTime))}</b>` : ''}${info ? `<small>${esc(info)}</small>` : ''}<small>Ici, tu dis à la commu que tu roules. L’inscription à la course se fait dans le jeu.</small></p>
     <p class="stream-join-pilots">${pilots.length ? `${pilots.length} pilote${pilots.length > 1 ? 's' : ''} : ${pilots.map(reg => `<span ${pilotNameTip(reg)}>${esc(reg.name)}</span>`).join(', ')}` : 'Personne pour l’instant.'}</p>${action ? `<span class="stream-block-actions">${action}</span>` : ''}</section>`;
 }
 

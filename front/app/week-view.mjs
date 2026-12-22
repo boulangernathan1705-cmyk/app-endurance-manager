@@ -99,6 +99,8 @@ const logoOf=event=>isStream(event)?streamPanel(event):isGrindfest(event)?'<img 
 // link; an event the community streams (« Début du stream ») takes the community's stream link. The card is a button: the
 // link is a span that opens the stream in a new tab without opening the race.
 function eventStreamUrl(event){
+  // Streamed on another channel than the community's.
+  if(event.details?.streamUrl)return event.details.streamUrl;
   return event.site&&event.site.id!==state.community?.id?(event.site.streamUrl||''):state.communityStreamUrl;
 }
 function streamLine(event,starts=[]){
@@ -151,7 +153,7 @@ function planOf(item,{rich=false,selectedDeparture=false}={}){
     const url=streamUrl(entry.streamUrl||(entry.foreign?'':(stream?info.streamUrl:eventStreamUrl(event))))||'';
     const community=showCommunityTag&&entry.community?communityTag({community:entry.community}):'';
     rows.push({key:clockMinutes(entry.streamTime||entry.streamEnd),cls:'is-stream',icon:'📺',label:'Stream',from:shortClock(entry.streamTime),to:shortClock(entry.streamEnd),
-      community,name:entry.name||'',crew:entry.calendarCrewLabel||'',crewPilots:entry.calendarCrewPilots||[],departure:entry.calendarDeparture||'',
+      community,name:entry.name||entry.streamerName||'',crew:entry.calendarCrewLabel||'',crewPilots:entry.calendarCrewPilots||[],departure:entry.calendarDeparture||'',
       link:calendarStreamLink(url),url});
   }
   if(stream){if(info.raceTime)rows.push({key:clockMinutes(info.raceTime),icon:'🏁',label:'Course',from:shortClock(info.raceTime),to:''});}
@@ -251,15 +253,16 @@ function enduranceCrewHint(starts){
 // card, as on Courses Solo, with his stream and the pilots who come along (Nathan 2026-12-21). Its outline is the game's,
 // as every event's; the SR asked is written on it (Nathan 2026-12-22).
 function joinedRaceCard({event,startsAt,endsAt,mine,pilots},join,now){
-  const {streamTime,streamEnd,streamerName,raceTime}=streamDetails(event),end=endsAt||startsAt;
+  const {streamTime,streamEnd,streamerName,raceTime,streamUrl:channel}=streamDetails(event),end=endsAt||startsAt,url=streamUrl(channel)||'';
   const label=`${hour(startsAt)} · ${event.name}${mine?' · tu es inscrit':''}`;
-  return calCard({item:{circuit:join.circuitId||''},rank:join.rank,kind:join.kind==='daily'?'Daily':'Championnat',sr:RANK_LABEL[join.rank]||'',pill:'📺',
+  return calCard({item:{circuit:join.circuitId||''},rank:join.rank,kind:JOIN_KINDS[join.kind],sr:RANK_LABEL[join.rank]||'',pill:'📺',
     extra:` is-joined${mine?' is-mine':''}${end<now?' is-past':startsAt<=now?' is-live':''}`,attrs:`data-action="open" data-id="${esc(event.id)}" aria-label="${esc(label)}"`,
     name:join.race||event.name,track:join.circuit||'Circuit à voir en stream',list:String(join.category||'').split(', ').filter(Boolean),meta:[],
-    when:raceTime?`<small>Départ</small><b>${esc(shortClock(raceTime))}</b><small>📺 ${esc([streamTime,streamEnd].filter(Boolean).map(shortClock).join('–'))}</small>`
-      :`<small>Stream${streamerName?` de ${esc(streamerName)}`:''}</small><b>${esc(streamSpan(streamTime,streamEnd))}</b>`,
+    // His stream, violet and clickable as on every card, then the official start he takes.
+    when:`<span class="calendar-stream-line${url?' week-stream-link':''}"${calendarStreamAttrs(url)} title="${esc(`Stream${streamerName?` de ${streamerName}`:''}`)}"><span class="week-plan-row is-stream">${calendarStreamIcon(url)}<span class="week-plan-time"><b>${esc([streamTime,streamEnd].filter(Boolean).map(shortClock).join(' – '))}</b></span></span></span>${raceTime?`<span class="calendar-race-line"><span class="calendar-race-label">🏁 Départ officiel</span><span class="week-plan-time"><b>${esc(shortClock(raceTime))}</b></span></span>`:''}`,stream:true,
     after:`${pilots} pilote${pilots!==1?'s':''} avec ${streamerName?esc(streamerName):'le streamer'}${mine?'<span class="week-chip is-ok">✓ Inscrit</span>':''}`});
 }
+const JOIN_KINDS={daily:'Daily',weekly:'Hebdo',championship:'Championnat'};
 
 export function block(item,now,{rich=false,selectedDeparture=false}={}){
   const {event,startsAt,endsAt,kind,mine,pilots,pending,starts}=item;

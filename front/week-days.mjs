@@ -1,6 +1,7 @@
 // The week of the « Accueil » page (front/app/week-view.mjs), Monday to Sunday in Paris time, without any page code
 // (tested on its own).
 import {eventMinutes,raceFinishAt} from '../shared/duration.mjs';
+import {isStream,streamMinutes} from '../shared/stream.mjs';
 
 const DAY=86400000;
 const paris=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -33,7 +34,7 @@ export function calendarDayItems(events,{includeArchived=false,from=-Infinity,to
       const known=original.startsAt!=null&&Number.isFinite(Number(original.startsAt));
       const departure=known?original:{...original,hideClock:true};
       const startsAt=known?Number(departure.startsAt):day*DAY+12*3600000;
-      const minutes=eventMinutes(event);
+      const minutes=isStream(event)&&streamMinutes(event)||eventMinutes(event);
       const endsAt=!departure.hideClock&&minutes>0?(event.format==='solo'?startsAt+minutes*60000:raceFinishAt(startsAt,minutes)):null;
       if(!days.has(day))days.set(day,new Map());
       const groups=days.get(day),key=event.id??event;

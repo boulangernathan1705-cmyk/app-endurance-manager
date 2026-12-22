@@ -42,8 +42,7 @@ for (const width of [1440, 390]) test(`Gridfest cards and password configuration
  await expect(password).toBeVisible();await expect(password).toHaveValue('existing-password');await expect(password).toBeFocused();
  await expect(page.locator('form[data-kind="registration"]')).toHaveCount(0);expect(registrations).toBe(0);
  await password.fill('updated-password');
- for(let step=2;step<5;step++){await expect(form).toHaveAttribute('data-step',String(step));await form.locator('[data-solo-step="next"]').click();}
- await form.locator('[data-solo-submit]').click();
+ await form.locator('[type="submit"]').click();
  await expect.poll(()=>saved?.details.password).toBe('updated-password');
  expect(saved.details.streamers).toEqual(race.details.streamers.map(streamer=>({...streamer,twitchUrl:'',logoUrl:''})));
  expect(saved.version).toBe(1);expect(registrations).toBe(0);

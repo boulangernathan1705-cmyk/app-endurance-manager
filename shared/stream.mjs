@@ -24,7 +24,7 @@ export function isStreamLogo(value) {
 export const isStream = event => event?.sim === STREAM_SIM;
 // « Je streame une course publique » (Nathan 2026-12-21): a Daily or a championship round of LMU has no entry on the site;
 // its stream becomes the case where the community's pilots enter to race with the streamer. details.join says which race.
-export const STREAM_JOIN_KINDS = ['daily', 'championship'];
+export const STREAM_JOIN_KINDS = ['daily', 'weekly', 'championship'];
 export const STREAM_JOIN_RANKS = ['bronze', 'silver', 'gold', 'platinum'];
 const parseDetails = details => { if (typeof details !== 'string') return details || {}; try { return JSON.parse(details) || {}; } catch { return {}; } };
 export const streamJoin = event => {
@@ -41,6 +41,17 @@ export const streamDetails = event => {
   return {streamTime:details.streamTime || '', streamEnd:details.streamEnd || '', raceSim, raceTime:isRace ? details.raceTime || '' : '', streamUrl:streamUrl(details.streamUrl) || '',
     isRace, activity, description:details.description || '', streamerName:details.streamerName || '', logoUrl:isStreamLogo(details.logoUrl) ? details.logoUrl : ''};
 };
+const minutesOf = time => { const [hours, minutes] = String(time).split(':').map(Number); return hours * 60 + minutes; };
+// « Stream 23h30, départ 0h15 »: the race is the next morning.
+export const raceNextDay = (streamTime, raceTime) => Boolean(streamTime && raceTime) && minutesOf(streamTime) - minutesOf(raceTime) > 12 * 60;
+// The first of the two times, on the day of the stream.
+export const streamStart = (streamTime, raceTime) => raceNextDay(streamTime, raceTime) ? streamTime : [streamTime, raceTime].filter(Boolean).sort()[0] || '';
+// From the start of the stream to its race, and to its end (0: unknown).
+export const minutesToRace = (from, raceTime) => minutesOf(raceTime) - minutesOf(from) + (raceNextDay(from, raceTime) ? 1440 : 0);
+export function streamMinutes(event) {
+  const {streamTime, streamEnd, raceTime} = streamDetails(event), from = streamStart(streamTime, raceTime);
+  return from && streamEnd ? (minutesOf(streamEnd) - minutesOf(from) + 1440) % 1440 || 1440 : 0;
+}
 // « 19h45 ».
 export const hourLabel = time => String(time || '').replace(':', 'h');
 // « 19h45–23h », « 21h », « jusqu’à 23h »: when a stream is live, short (Nathan 2026-11-02: start and end on the calendar).
