@@ -266,7 +266,7 @@ for(const width of [320,1440])test('Solo LMU : avis compact et note modifiable Ã
   });
   const root=page.locator('.lmu-solo-page');
   await root.locator('[data-lmu-open-race]').first().click();
-  await root.locator('.topic-review-details > summary').click();
+  // Open from the start.
   const panel=root.locator('[data-topic-review]');
   await expect(panel.getByRole('button',{name:'Donner une note'})).toBeVisible();
   expect((await panel.boundingBox()).width).toBeLessThanOrEqual(900);

@@ -128,9 +128,13 @@ export async function mountEventReview(panel: HTMLElement,eventId: string,{refre
 }
 
 // Every event (including a standalone stream) uses the same endpoint.
-// The discussion opened at the bottom of the race's page (Nathan 2026-12-22), until he closes it or leaves the race.
-let inline: {key: string; panel: HTMLElement} | null=null;
+// The discussions are open from the start, on a race and on the other pages (Nathan 2026-12-22). One that he closes
+// stays closed until the site is loaded again.
+const closedDiscussions=new Set<string>();
+// The discussion at the bottom of the race's page: kept when the page is drawn again, draft included.
+let inline: {key: string; panel: HTMLElement; comments?: number} | null=null;
 let lastLink: {key: string; data: any} | null=null;
+export const unsentMessage='[data-review-dirty],[data-review-pending]';
 const coursePath=(eventId: string)=>'/api/events/'+encodeURIComponent(eventId)+'/review';
 const readable=(data: any)=>!!data?.available;
 const pilotTag=(row: Row)=>row.pilot?' <span class="review-kind-tag review-kind-course">Pilote</span>':'';
@@ -148,14 +152,18 @@ export async function syncReviewLink(root: HTMLElement,eventId: string){
   if(event.ctrlKey||event.metaKey||event.shiftKey||event.button)return;
   event.preventDefault();
   if(inline){
-   if(inline.panel.querySelector('[data-review-dirty],[data-review-pending]')&&!confirm('Fermer sans publier ton message ?'))return;
-   inline.panel.remove();inline=null;label();return;
+   if(inline.panel.querySelector(unsentMessage)&&!confirm('Fermer sans publier ton message ?'))return;
+   inline.panel.remove();inline=null;closedDiscussions.add(key);label();return;
   }
+  closedDiscussions.delete(key);
+  // Once drawn, the page is long enough to bring the discussion on screen.
+  void open().then(()=>{if(bar.isConnected)bar.scrollIntoView({behavior:scrollBehavior(),block:'start'});});
+ };
+ const open=(data?: any)=>{
   const panel=document.createElement('div');panel.className='event-review-panel';panel.dataset.topicReview='';
   panel.innerHTML='<p role="status">Chargement…</p>';
-  inline={key,panel};bar.append(panel);label();
-  // Once drawn, the page is long enough to bring the discussion on screen.
-  void mountReviewPage(panel,eventId).then(()=>{if(panel.isConnected)panel.parentElement!.scrollIntoView({behavior:scrollBehavior(),block:'start'});});
+  inline={key,panel,comments:data?.comments};bar.append(panel);label();
+  return mountReviewPage(panel,eventId,{data});
  };
  function render(data: any){
   bar.hidden=!readable(data);
@@ -168,6 +176,12 @@ export async function syncReviewLink(root: HTMLElement,eventId: string){
  const data=await api(coursePath(eventId)).catch(()=>null);
  if(!link.isConnected||key!==JSON.stringify([state.community?.id,state.user?.id,eventId]))return;
  lastLink={key,data};render(data);
+ if(!readable(data)||closedDiscussions.has(key))return;
+ if(!inline)void open(data);
+ // Someone wrote since it was drawn: read again, unless he is writing there himself.
+ else if(inline.comments!==data.comments&&!inline.panel.contains(document.activeElement)&&!inline.panel.querySelector(unsentMessage)){
+  inline.comments=data.comments;void mountReviewPage(inline.panel,eventId,{data});
+ }
 }
 
 // The community score is a separate card. Updating a rating never replaces the discussion
@@ -177,10 +191,10 @@ function communityStars(value: unknown){
  return '<span class="event-review-stars review-average-stars" aria-hidden="true">'+[1,2,3,4,5].map(n=>starMarkup(n).replace('data-star="'+n+'"','style="--star-fill:'+Math.max(0,Math.min(1,fill-n+1))*100+'%"')).join('')+'</span>';
 }
 
-export async function mountReviewPage(root: HTMLElement,eventId: string,{focus=false,message='',path=coursePath(eventId)}={}){
+export async function mountReviewPage(root: HTMLElement,eventId: string,{focus=false,message='',path=coursePath(eventId),data=null as any}={}){
  const panel=root.matches?.('[data-topic-review]')?root:root.querySelector('#event-reviews');
  const token={};if(panel)renders.set(panel,token);
- const data=await api(path).catch(()=>null);
+ data??=await api(path).catch(()=>null);
  if(!panel?.isConnected||renders.get(panel)!==token)return;
  if(!readable(data)){panel.innerHTML='<p class="review-empty">Les commentaires et avis ne sont pas disponibles pour cet événement.</p>';return;}
  panel.innerHTML='<div class="review-rating-card"></div>';
@@ -373,7 +387,7 @@ export function reviewCommunityLinks(){
 export function topicReviewMarkup(key: string, {eventId=''}={}){
  if(state.access!=='member'||!state.user||(!key&&!eventId))return '';
  const scope=state.community?.name||'Communauté actuelle';
- return '<section class="solo-panel topic-discussion"><h2>Commentaires et avis</h2><p class="review-event-meta">Discussion privée · '+esc(scope)+'</p>'+((eventId||!key.startsWith('["ta"'))?'<div data-topic-community></div>':'')+'<details class="topic-review-details"><summary>Voir la discussion</summary><div class="event-review-panel" data-topic-review="'+esc(key||'')+'" data-topic-event="'+esc(eventId)+'"><p role="status">Chargement…</p></div></details></section>';
+ return '<section class="solo-panel topic-discussion"><h2>Commentaires et avis</h2><p class="review-event-meta">Discussion privée · '+esc(scope)+'</p>'+((eventId||!key.startsWith('["ta"'))?'<div data-topic-community></div>':'')+'<details class="topic-review-details" data-topic-key="'+esc(key||eventId)+'"'+(closedDiscussions.has(key||eventId)?'':' open')+'><summary><span>Voir la discussion</span><span>Fermer</span></summary><div class="event-review-panel" data-topic-review="'+esc(key||'')+'" data-topic-event="'+esc(eventId)+'"><p role="status">Chargement…</p></div></details></section>';
 }
 export function mountTopicReviews(root: HTMLElement){
  for(const section of root.querySelectorAll('[data-topic-review]')){
@@ -384,7 +398,11 @@ export function mountTopicReviews(root: HTMLElement){
    const path=eventId?coursePath(eventId):'/api/feedback-topics/'+encodeURIComponent(section.dataset.topicReview)+'/review';
    void mountReviewPage(section,eventId,{path});
   };
-  details.addEventListener('toggle',load);load();
+  details.addEventListener('toggle',()=>{
+   const id=details.dataset.topicKey;
+   if(details.open)closedDiscussions.delete(id);else closedDiscussions.add(id);
+   load();
+  });load();
  }
 }
 

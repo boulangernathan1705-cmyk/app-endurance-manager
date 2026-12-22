@@ -177,7 +177,7 @@ export interface RaceEvent {
   createdByMe: boolean;
   categories: string[];
   version: number;
-  absences: {name: string; mine: boolean}[];
+  absences: {name: string; mine: boolean; avatarUrl?: string; roleColor?: string}[];
   departures: Departure[];
 }
 

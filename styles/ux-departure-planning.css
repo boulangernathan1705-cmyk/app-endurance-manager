@@ -302,14 +302,10 @@ html[data-game="iracing"] .race-filter-chip .category-logo { border-radius: 50%;
 .solo-category-chip > span { font-size: 10px; font-weight: 800; color: var(--em-text-soft); white-space: nowrap; }
 .solo-single-category { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; }
 .solo-single-category .category-logo { width: 40px; height: 30px; object-fit: contain; }
-.event-absences { margin: 18px 0 8px; padding: 14px 16px; border: 1px solid rgba(255, 255, 255, .1); border-radius: 10px; background: rgba(255, 255, 255, .02); }
-.event-absences-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.event-absences h2 { margin: 0; font-size: 14px; letter-spacing: .06em; text-transform: uppercase; color: var(--em-text-soft); }
-.event-absences h2 span { margin-left: 6px; color: var(--em-muted); }
-.event-absences ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
-.event-absences li { padding: 3px 10px; border-radius: 999px; background: rgba(255, 255, 255, .06); font-size: 13px; color: var(--em-text); }
-.event-absences li.is-mine { outline: 1px solid var(--em-accent-soft); }
-.event-absences p { margin: 8px 0 0; font-size: 13px; color: var(--em-muted); }
+.event-absences { display: grid; gap: var(--em-space-3); margin: var(--em-space-4) 0 var(--em-space-2); padding: var(--em-space-3); border: 1px solid var(--em-line); border-radius: var(--em-radius-card); background: var(--em-panel-2); }
+.event-absences h2 { margin: 0; }
+.event-absences ul { display: flex; flex-wrap: wrap; gap: var(--em-space-2); margin: 0; padding: 0; list-style: none; }
+.event-absences li.is-mine { border-color: var(--em-accent); }
 .solo-random-category { margin: 0; padding: 8px 12px; border: 1px dashed rgba(255, 255, 255, .18); border-radius: 8px; color: var(--em-text-soft); font-size: 13px; }
 
 /* EVENT TDZ card: one bottom line (start, places, my situation), the circuit only when there is a map. */
