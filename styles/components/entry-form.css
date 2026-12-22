@@ -1,4 +1,4 @@
-/* The entry of a pilot (Nathan 2026-12-22): several categories at once, their cars one line each, his hours away. */
+/* The entry of a pilot (Nathan 2026-12-22): several categories at once, the cars of each in view, his hours away. */
 .entry-categories-head { display: flex; align-items: center; justify-content: space-between; gap: var(--em-space-3); margin-bottom: var(--em-space-2); }
 .entry-categories-head .form-label { margin: 0; }
 .entry-categories-head .race-filter-chip { flex: none; }
@@ -7,11 +7,14 @@
 .registration-sheet .registration-stepper .save-button.registration-next { font-size: var(--em-text-md); }
 
 .entry-cars { display: flex; flex-direction: column; }
-.entry-cars-line { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: var(--em-space-3); min-height: 48px; padding: var(--em-space-2) 0; border-top: 1px solid var(--em-border); }
+.entry-cars-line { display: grid; grid-template-columns: 28px minmax(0, 1fr); align-items: start; gap: var(--em-space-3); padding: var(--em-space-3) 0; border-top: 1px solid var(--em-border); }
 .entry-cars-line > .category-logo { width: 28px; height: auto; }
-.entry-cars-wanted, .entry-summary-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--em-space-1) var(--em-space-3); min-width: 0; font-size: var(--em-text-md); }
+.entry-summary-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--em-space-1) var(--em-space-3); min-width: 0; font-size: var(--em-text-md); }
 .entry-summary-line { flex-basis: 100%; }
-.entry-car-list { display: flex; flex-wrap: wrap; gap: var(--em-space-2); padding-bottom: var(--em-space-3); }
+.entry-car-list { display: flex; flex-wrap: wrap; gap: var(--em-space-2); }
+/* Brand logos whole, not cut into the chips' round images. */
+.entry-car-list .race-filter-chip { gap: 0; min-height: 36px; }
+.entry-car-list .race-filter-chip img { width: 24px; height: 18px; border-radius: 0; object-fit: contain; }
 
 /* Hours away: hatched, the rest stays filled. */
 .presence-timeline.is-absence .presence-track > .presence-segment:not(.is-present),

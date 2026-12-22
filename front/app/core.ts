@@ -4,14 +4,14 @@ import {eventHref} from '../event-links.ts';
 import {api,reportClientError} from './api-client.ts';
 import {readGameSession} from '../initial-session.ts';
 import {createRaceService} from './race-service.ts';
-import {CATEGORIES, EVENT_TYPES, CIRCUITS, categories, CARS, gameForEvent, catalogForGame} from '../../shared/catalog.ts';
+import {CATEGORIES, EVENT_TYPES, CIRCUITS, categories, CARS, lmp2Car, gameForEvent, catalogForGame} from '../../shared/catalog.ts';
 import {countdown, dateLabel, groupEvents} from '../schedule.ts';
 import {renderAvailabilityTimeline} from '../timeline.ts';
 import {circuitMapConfig, circuitMapSource} from '../../shared/circuit-maps.ts';
 import {officialBadge} from './official-badge.ts';
 import {carBrand, carModelName} from '../../shared/car-brands.ts';
 
-export {api,CATEGORIES, EVENT_TYPES, CIRCUITS, categories, CARS, countdown, dateLabel, groupEvents, renderAvailabilityTimeline, officialBadge};
+export {api,CATEGORIES, EVENT_TYPES, CIRCUITS, categories, CARS, lmp2Car, countdown, dateLabel, groupEvents, renderAvailabilityTimeline, officialBadge};
 
 export const app = document.getElementById('app');
 export const nav = document.getElementById('navigation');
@@ -65,8 +65,6 @@ export const siteBadge = (event: RaceEvent, {official = false} = {}) => event?.o
 export const tdzEvent = (event: RaceEvent) => event?.official ? false : event?.site ? event.site.eventTdz === true : state.eventTdz;
 export const foreignSite = (event: RaceEvent) => event?.site && !event.official && event.site.id !== state.community?.id && /^https?:\/\//.test(event.site.url || '') ? event.site : null;
 export const siteEventHref = (event: RaceEvent, game: string, focus: EventFocus = {}) => (foreignSite(event)?.url || '').replace(/\/$/, '') + eventHref(game, event.id, focus);
-// Short label of a community in a text (tooltip): « [FMT] Leo ».
-export const communityPrefix = (item: Row) => item?.community ? `[${String(item.community.shortName || item.community.name).slice(0, 4)}] ` : '';
 // Communities the player may enter an official race with (the site's first).
 export const entryCommunities = (event=state.events.find((item: Row)=>item.id===state.currentEventId)) => {
   const list = (state.communities || []).filter((item: Row) => item.id && (!(event?.official&&event?.format==='solo'&&gameForEvent(event)==='iracing') || item.iracingSolo!==false));
@@ -151,6 +149,7 @@ export function button(action: string,label: string,extra='',css='secondary-butt
 
 
 export function carPreferenceChoices(category: string, selected: string | string[]=[], any=false, title='Voiture(s) souhaitée(s)') {
+  if (lmp2Car(category)) return '';
   const values = Array.isArray(selected) ? selected : selected ? [selected] : [];
   return `<fieldset class="car-preference-panel"><legend class="form-label">${title}</legend><label class="car-any-option" data-tip="Tu t’adaptes à la voiture que choisira ton équipage."><input type="checkbox" name="carAny" ${any?'checked':''}><span>Peu importe la voiture</span></label><div class="car-preference-grid">${(CARS[category]||[]).map(car => `<label class="car-preference-option"><input type="checkbox" name="carPreference" value="${esc(car)}" ${values.includes(car)&&!any?'checked':''} ${any?'disabled':''}><span>${esc(car)}</span></label>`).join('')}</div><p class="car-preference-help">Choisis un ou plusieurs modèles, ou coche « Peu importe la voiture ». Ces souhaits aident à former les équipages.</p></fieldset>`;
 }

@@ -6,7 +6,8 @@ import type {Crew, Departure, RaceEvent, Registration, Row} from '../types.ts';
 import {timeLabel,timeAt,weekdayLabel,weekdayLong,dayMonthLong,dayMonthShort,dateRangeBlock} from '../dates.ts';
 import {eventMinutes,raceFinishAt} from '../../shared/duration.ts';
 import {raceDays,parisDayKey as dayKey} from '../../shared/start-times.ts';
-import {state,esc,categories,logo,sortedCrews,crewColorClass,pilotCount,communityTag,communityPrefix,pickableSlots} from './core.ts';
+import {state,esc,categories,logo,sortedCrews,crewColorClass,carLabel,pilotCount,communityTag,pickableSlots} from './core.ts';
+import {pilotName,byPilot} from './pilot-card.ts';
 import {gameForEvent,gameEnteredLabel} from '../../shared/catalog.ts';
 import {isSolo,soloFill} from './solo.ts';
 import {scrollBehavior} from '../motion.ts';
@@ -36,6 +37,9 @@ export function raceRangeBlock(event: RaceEvent){
   return dateRangeBlock(days[0].items[0].departure.startsAt,days.at(-1)!.items[0].departure.startsAt);
 }
 
+// The pilots of a closed start, as on their cards: Discord photo and colour (Nathan 2026-12-22).
+const pilotNames=(regs: Registration[])=>`<span class="planning-pilot-names">${regs.map(reg=>pilotName(reg)).join('')}</span>`;
+
 function startCard(event: RaceEvent,departure: Departure,body: any,{minutes,now,open,quick='',tableRow=0}: Row){
   const start=Number(departure.startsAt),end=raceFinishAt(start,minutes),done=end<=now,live=!departure.tbd&&start<=now&&!done;
   const crews=sortedCrews(event,departure),assigned=new Set(crews.flatMap(crew=>crew.registrationIds||[]));
@@ -49,39 +53,27 @@ function startCard(event: RaceEvent,departure: Departure,body: any,{minutes,now,
   const waiting=departure.tbd&&pickableSlots(event,departure).length>0;
   const tags=compact?'':`${mine?`<span class="planning-tag is-mine">${waiting?'Horaire à choisir':pending?'Dispo':'Ton départ'}</span>`:''}${live?'<span class="planning-tag is-live">En cours</span>':''}`;
   const head=`<span class="planning-start-head"><strong>${waiting?'Sans horaire':`<span class="planning-start-word">Départ </span>${esc(timeLabel(departure.time))}`}</strong>${compact?(done?'<span class="planning-start-state">Terminé</span>':''):(isSolo(event)||departure.tbd?'':`<span class="planning-start-end">fin ${esc(timeAt(end))}${esc(endDay)}</span>`)}${tags}</span>`;
-  // Pilots without a crew, by category (« 2 GT3 » « 1 Hypercar »): where a pilot can find a crew. The crews
-  // follow, by name.
-  const free=event.categories.map((category: string)=>{const regs=present.filter((reg: Registration)=>!assigned.has(reg.id)&&reg.category===category);return [category,regs.length,regs.map(reg=>communityPrefix(reg)+reg.name)] as const;}).filter(([,count])=>count);
+  // Pilots without a crew: one small card per pilot, his name then the logos of all his categories. Opening
+  // the start shows the full cards, with the cars they want (Nathan 2026-12-22).
+  const free=byPilot(present.filter((reg: Registration)=>!assigned.has(reg.id)))
+    .map(regs=>({pilot:regs[0],own:event.categories.filter((category: string)=>regs.some(reg=>reg.category===category))}))
+    .filter(({own})=>own.length)
+    .sort((a,b)=>event.categories.indexOf(a.own[0])-event.categories.indexOf(b.own[0])||a.own.length-b.own.length);
   // Who takes part, without opening the start (Nathan 2026-11-03): one line per crew (name in its colour,
-  // then its pilots), then the pilots without a crew, by category.
+  // then its pilots), then the pilots without a crew.
   const row=(content: string,extra='',palette='')=>`<span class="planning-row${palette?` ${palette}`:''}"${extra}>${content}</span>`;
-  const names=(list: unknown[])=>`<span class="planning-pilot-names">${list.map(esc).join(' · ')}</span>`;
-  const byId=new Map(present.map((reg: Registration)=>[reg.id,communityPrefix(reg)+reg.name]));
+  const byId=new Map(present.map((reg: Registration)=>[reg.id,reg]));
   // A crew entered in the game shows a green tick.
   const mineIds=new Set(present.filter((reg: Registration)=>reg.mine).map((reg: Registration)=>reg.id));
   // The pilot's own crew says so (« Ton équipage »), in the table of a race over several days.
   const own=(crew: Crew)=>tableRow&&(crew.registrationIds||[]).some((id: string)=>mineIds.has(id))?'<span class="planning-crew-mine">Ton équipage</span>':'';
-  const crewLine=crews.map((crew,index)=>row(`<span class="planning-crew ${crewColorClass(crew.id,index)}">${communityTag(crew)}${logo(crew.category)}<span>${esc(crew.name)}</span>${crew.gameEntered?ENTERED_ICON.replaceAll('$label',gameEnteredLabel(gameForEvent(event))):''}${own(crew)}</span>${names([...new Set((crew.registrationIds||[]).map((id: string)=>byId.get(id)).filter(Boolean))])}`,' data-crew-line',crewColorClass(crew.id,index))).join('');
-  const freeLine=free.length?row(NO_CREW_ICON+free.map(([category,,list])=>`<span class="planning-free-group">${logo(category)}${names(list)}</span>`).join(''),' data-free-pilots'):'';
+  const crewLine=crews.map((crew,index)=>row(`<span class="planning-crew ${crewColorClass(crew.id,index)}">${communityTag(crew)}${logo(crew.category)}<span>${esc(crew.name)}</span>${crew.gameEntered?ENTERED_ICON.replaceAll('$label',gameEnteredLabel(gameForEvent(event))):''}${own(crew)}</span>${crew.car?`<span class="planning-crew-car">${carLabel(crew.car,'')}</span>`:''}${pilotNames((crew.registrationIds||[]).map((id: string)=>byId.get(id)).filter(reg=>reg!==undefined))}`,' data-crew-line',crewColorClass(crew.id,index))).join('');
+  const freeLine=free.length?row(`${NO_CREW_ICON}<span class="planning-pilot-names">${free.map(({pilot,own: pilotCategories})=>`<span class="planning-free-pilot">${pilotName(pilot)}${pilotCategories.map(category=>logo(category)).join('')}</span>`).join('')}</span>`,' data-free-pilots'):'';
   // Solo event: no crews, the number of participants (and places) instead.
-  // In the table of a race over several days (computer), they sit under the day's starts instead (dayFree).
   const details=compact?'':isSolo(event)?row(soloFill(event,departure)):`${crewLine}${freeLine}`;
-  // Table of a race over several days: who is there in a few words, on the right of the names.
-  const count=isSolo(event)?'':`<span class="planning-count">${pilots?`${crews.length?`${crews.length} équipage${crews.length>1?'s':''} · `:''}${pilots} pilote${pilots>1?'s':''}`:'Personne'}</span>`;
-  return `<details class="planning-start${compact?' is-compact':''}${done?' is-done':''}${mine?' is-mine':''}${!pilots?' is-empty':''}${quick?' has-quick':''}" id="departure-${departure.id}"${tableRow?` style="--row:${tableRow}"`:''} ${open?'open':''}><summary>${head}${details}${count}${quick}${CHEVRON}</summary><div class="departure-fold planning-body">${body}</div></details>`;
-}
-
-// Table of a race over several days (Nathan 2026-11-10): the pilots without a crew sit under the day's starts,
-// one line per start, so a start's row only holds its crews. A line opens its start on that list.
-function dayFree(event: RaceEvent,day: Row){
-  const lines=day.items.map(({departure}: Row)=>{
-    const assigned=new Set((departure.crews||[]).flatMap((crew: Crew)=>crew.registrationIds||[]));
-    const regs=(departure.availability||[]).filter((reg: Registration)=>reg.status!=='unavailable'&&!assigned.has(reg.id));
-    const groups=event.categories.map((category: string)=>[category,regs.filter((reg: Registration)=>reg.category===category)]).filter(([,list])=>list.length);
-    if(!groups.length)return '';
-    return `<button type="button" class="planning-day-free-line" data-free-pilots data-departure="${departure.id}"><strong>${departure.tbd?'Sans horaire':esc(timeLabel(departure.time))}</strong><span>${groups.map(([category,list])=>`<span class="planning-free-group">${logo(category)}<span class="planning-pilot-names">${list.map((reg: Registration)=>esc(communityPrefix(reg)+reg.name)).join(' · ')}</span></span>`).join('')}</span></button>`;
-  }).join('');
-  return lines?`<div class="planning-day-free"><span class="planning-day-free-title">${NO_CREW_ICON}Sans équipage</span>${lines}</div>`:'';
+  // Table of a race over several days: how many, on the right of the crews (without a crew, the names are enough).
+  const count=isSolo(event)||(pilots&&!crews.length&&!compact)?'':`<span class="planning-count">${pilots?`${crews.length?`${crews.length} équipage${crews.length>1?'s':''} · `:''}${pilots} pilote${pilots>1?'s':''}`:'Personne'}</span>`;
+  return `<details class="planning-start${compact?' is-compact':''}${done?' is-done':''}${mine?' is-mine':''}${!pilots?' is-empty':''}${tableRow&&!crews.length?' is-short':''}${quick?' has-quick':''}" id="departure-${departure.id}"${tableRow?` style="--row:${tableRow}"`:''} ${open?'open':''}><summary>${head}${details}${count}${quick}${CHEVRON}</summary><div class="departure-fold planning-body">${body}</div></details>`;
 }
 
 // `body(departure, index)`: what an opened start shows (buttons, registration, crews and pilots), as in the list.
@@ -102,7 +94,7 @@ export function renderPlanning(event: RaceEvent,days: PlanningDay[],body: (depar
   const tabs=days.map(day=>{const first=day.items[0].departure.startsAt,mine=day.items.some(({departure}: Row)=>(departure.availability||[]).some((reg: Registration)=>reg.mine&&reg.status!=='unavailable'));
     return `<button type="button" class="planning-tab${day===active?' is-active':''}" data-action="planning-day" data-day="${day.key}" aria-pressed="${day===active}"><small>${esc(weekdayLabel(first))}</small><strong>${esc(dayMonthShort(first))}</strong><small>${finished(day)?'terminé':`${day.items.length} départ${day.items.length>1?'s':''}`}</small>${mine?'<i class="planning-tab-mine" aria-label="ton départ"></i>':''}</button>`;}).join('');
   const columns=days.map(day=>{const first=day.items[0].departure.startsAt,pilots=pilotCount(day.items.flatMap(({departure}: Row)=>departure.availability||[])),today=dayKey(now)===day.key;
-    return `<section class="planning-day${finished(day)?' is-past':''}${day===active?' is-active':''}" data-day="${day.key}" aria-label="${esc(weekdayLong(first))} ${esc(dayMonthLong(first))}"><div class="planning-day-head"><span class="planning-day-name"><strong>${esc(weekdayLong(first))}</strong><span>${esc(dayMonthLong(first))}</span></span>${today?'<span class="planning-today">Aujourd’hui</span>':`<small>${finished(day)?'Terminé':`${day.items.length} départ${day.items.length>1?'s':''} · ${pilots} pilote${pilots>1?'s':''}`}</small>`}</div>${day.items.map(({departure,index}: Row)=>custom.get(departure.id)||startCard(event,departure,body(departure,index),{minutes,now,open:departure.id===openId,quick:quick(departure),tableRow:rowOf(departure)})).join('')}${table?dayFree(event,day):''}</section>`;}).join('');
+    return `<section class="planning-day${finished(day)?' is-past':''}${day===active?' is-active':''}" data-day="${day.key}" aria-label="${esc(weekdayLong(first))} ${esc(dayMonthLong(first))}"><div class="planning-day-head"><span class="planning-day-name"><strong>${esc(weekdayLong(first))}</strong><span>${esc(dayMonthLong(first))}</span></span>${today?'<span class="planning-today">Aujourd’hui</span>':`<small>${finished(day)?'Terminé':`${day.items.length} départ${day.items.length>1?'s':''} · ${pilots} pilote${pilots>1?'s':''}`}</small>`}</div>${day.items.map(({departure,index}: Row)=>custom.get(departure.id)||startCard(event,departure,body(departure,index),{minutes,now,open:departure.id===openId,quick:quick(departure),tableRow:rowOf(departure)})).join('')}</section>`;}).join('');
   const span=planningSpan(days.length);
   // More than three days: three on screen by default, or five or seven at once (remembered on this browser).
   const spans=days.length>3?[...new Set([...SPANS.filter(count=>count<days.length),days.length])]:[];
@@ -216,7 +208,7 @@ globalThis.addEventListener?.('resize',()=>syncPlanning());
 // The line of the pilots without a crew opens the start on that list, under the crews.
 globalThis.document?.addEventListener('click',event=>{
   const line=event.target?.closest?.('[data-free-pilots]');
-  const start=line?.closest('.planning-start')||(line?.dataset.departure?document.getElementById(`departure-${line.dataset.departure}`):null);
+  const start=line?.closest('.planning-start');
   if(!start)return;
   event.preventDefault();
   start.open=true;

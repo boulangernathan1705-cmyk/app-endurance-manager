@@ -6,7 +6,7 @@ import {isSolo,ANY_CATEGORY,soloCounts,eventCircuitName} from './solo.ts';
 import {raceHourLabel,raceEndLabel,raceDayGroups,LONG_RACE_HOURS} from '../timeline.ts';
 import {shortDateLabel,timeLabel,weekdayLabel} from '../dates.ts';
 import {durationLabel,eventMinutes,driverChangeRequired} from '../../shared/duration.ts';
-import {CARS,carLabel,isAdmin,state,esc,pilotNameTip,button,carPreferenceChoices,registrationCarLabel,renderAvailabilityTimeline,notifyRender,logo,categories,communityTag,entryCommunities,communityChoice,linkEventId} from './core.ts';
+import {CARS,lmp2Car,carLabel,isAdmin,state,esc,pilotNameTip,button,carPreferenceChoices,registrationCarLabel,renderAvailabilityTimeline,notifyRender,logo,categories,communityTag,entryCommunities,communityChoice,linkEventId} from './core.ts';
 import {getLocale} from '../i18n.ts';
 import {timeInput} from './solo-form-fields.ts';
 import {streamIcon} from './stream-mark.ts';
@@ -87,14 +87,14 @@ export function prepareEntries(departure: Departure,draft: Row){
   return draft;
 }
 // The first category stands for the entry where only one is read (stream card of « Planning », crew join).
-function syncEntryDraft(draft: Row){draft.category=draft.categories[0]||'';draft.cars=draft.carsBy[draft.category]||[];draft.carAny=!draft.cars.length;}
+const carsOf=(draft: Row,category: string): string[]=>{const only=lmp2Car(category);return only?[only]:draft.carsBy[category]||[];};
+function syncEntryDraft(draft: Row){draft.category=draft.categories[0]||'';draft.cars=carsOf(draft,draft.category);draft.carAny=!draft.cars.length;}
 export function toggleEntryCategory(event: RaceEvent,draft: Row,category: string){
   if(draft.locked)return;
   const chosen=new Set<string>(draft.categories);
   if(category==='*'){const all=event.categories.every((item: string)=>chosen.has(item));chosen.clear();if(!all)event.categories.forEach((item: string)=>chosen.add(item));}
   else if(!chosen.delete(category))chosen.add(category);
   draft.categories=event.categories.filter((item: string)=>chosen.has(item));
-  if(draft.openCars&&!chosen.has(draft.openCars))draft.openCars='';
   syncEntryDraft(draft);
 }
 export function toggleEntryCar(draft: Row,category: string,car: string){
@@ -102,14 +102,16 @@ export function toggleEntryCar(draft: Row,category: string,car: string){
   draft.carsBy[category]=!car?[]:cars.includes(car)?cars.filter((item: string)=>item!==car):[...cars,car];
   syncEntryDraft(draft);
 }
-const wantedCars=(draft: Row,category: string)=>{const cars=draft.carsBy[category]||[];return cars.length?cars.map((car: string)=>`<span class="pilot-cars-item">${carLabel(car,'')}</span>`).join(''):'<span class="pilot-any-car">Peu importe la voiture</span>';};
-// Under the categories: one line each, « Peu importe la voiture » unless he opens the list and picks some.
-function entryCars(departure: Departure,draft: Row){
-  if(!draft.categories.length)return '';
-  return `<div class="entry-cars">${draft.categories.map((category: string)=>{
-    const open=draft.openCars===category,cars=draft.carsBy[category]||[],attrs=`data-departure="${departure.id}" data-category="${esc(category)}"`;
-    const list=open?`<div class="entry-car-list" role="group" aria-label="Voitures en ${esc(category)}">${button('entry-car','Peu importe',`${attrs} data-value="" aria-pressed="${!cars.length}"`,`race-filter-chip${cars.length?'':' active'}`)}${(CARS[category]||[]).map((car: string)=>button('entry-car',esc(car),`${attrs} data-value="${esc(car)}" aria-pressed="${cars.includes(car)}"`,`race-filter-chip${cars.includes(car)?' active':''}`)).join('')}</div>`:'';
-    return `<div class="entry-cars-line">${logo(category)}<span class="entry-cars-wanted">${wantedCars(draft,category)}</span>${(CARS[category]||[]).length?button('entry-cars',open?'Fermer':cars.length?'Modifier':'Choisir',`${attrs} aria-expanded="${open}" aria-label="${open?'Fermer':'Choisir'} les voitures en ${esc(category)}"`,'link-button'):''}</div>${list}`;
+const wantedCars=(draft: Row,category: string)=>{const cars=carsOf(draft,category);return cars.length?cars.map((car: string)=>`<span class="pilot-cars-item">${carLabel(car,'')}</span>`).join(''):'<span class="pilot-any-car">Peu importe la voiture</span>';};
+// Under the categories: the cars of each one, all in view (Nathan 2026-12-22), « Peu importe » until he picks some.
+// None in LMP2, a single car.
+export function entryCars(departure: Departure,draft: Row){
+  const choices=draft.categories.filter((category: string)=>!lmp2Car(category)&&(CARS[category]||[]).length);
+  if(!choices.length)return '';
+  return `<div class="entry-cars">${choices.map((category: string)=>{
+    const cars=carsOf(draft,category);
+    const chip=(car: string,label: string,on: boolean)=>button('entry-car',label,`data-departure="${departure.id}" data-category="${esc(category)}" data-value="${esc(car)}" aria-pressed="${on}"${car?` aria-label="${esc(car)}"`:''}`,`race-filter-chip${on?' active':''}`);
+    return `<div class="entry-cars-line">${logo(category)}<div class="entry-car-list" role="group" aria-label="Voitures en ${esc(category)}">${chip('','Peu importe',!cars.length)}${CARS[category].map((car: string)=>chip(car,carLabel(car,''),cars.includes(car))).join('')}</div></div>`;
   }).join('')}</div>`;
 }
 
@@ -408,7 +410,8 @@ export async function submitRegistration(form: HTMLFormElement,api: any) {
   }
   if(draft.categories)return submitEntries(form,api,event,departure,draft);
   if(!draft.status)throw Error('Choisis ta disponibilité.'); if(draft.status!=='unavailable'&&!draft.category)throw Error('Choisis ta catégorie.');
-  draft.cars=[...form.querySelectorAll('[name="carPreference"]:checked')].map(input=>input.value); draft.carAny=!!form.elements.carAny?.checked;
+  const only=lmp2Car(draft.category);
+  draft.cars=only?[only]:[...form.querySelectorAll('[name="carPreference"]:checked')].map(input=>input.value); draft.carAny=!!form.elements.carAny?.checked;
   if(draft.status!=='unavailable'&&!draft.carAny&&!draft.cars.length)throw Error('Choisis au moins une voiture, ou coche « Peu importe la voiture ».');
   const entry=form.elements.preferredPilotEntry;
   if(entry?.value.trim()&&!addPreferred(entry))throw Error('Coéquipiers souhaités : liste trop longue.');
@@ -428,7 +431,7 @@ async function submitEntries(form: HTMLFormElement,api: any,event: RaceEvent,dep
   const streamed=canStream(event,draft);
   if(streamed){const box=form.querySelector('[data-registration-stream]');if(box)syncStreamDraft(box);checkEntryStream(event,draft);}
   const base={status:draft.status,preferredPilot:draft.soloDriver?'':draft.preferredPilot||'',comment:(draft.comment||'').trim(),soloDriver:!!draft.soloDriver};
-  const one=(category: string)=>{const cars=draft.carsBy[category]||[];return {...base,category,cars,carAny:!cars.length};};
+  const one=(category: string)=>{const cars=carsOf(draft,category);return {...base,category,cars,carAny:!cars.length};};
   // The stream is said once, on the first category of this start; the other starts ticked are entered without it.
   const items: Row[]=draft.categories.map((category: string,index: number)=>{
     const saved=draft.entries.find((item: Row)=>item.category===category);

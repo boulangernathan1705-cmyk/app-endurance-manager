@@ -35,7 +35,8 @@ for(const identity of ['member','external'])test(`crew registration: category ca
   const crew=page.locator('[data-crew-builder-panel]');
   await crew.getByRole('textbox',{name:'Nom de l’équipage'}).fill('Team test');
   await crew.locator('[data-crew-builder-category="LMP2 ELMS"]').click();
-  await crew.getByRole('radio',{name:'Oreca 07 Gibson ELMS',exact:true}).check();
+  // LMP2: a single car, nothing to choose, for the crew as for the pilot.
+  await expect(crew.locator('[name="builderCar"]')).toHaveCount(0);
   await crew.getByRole('button',{name:'Continuer',exact:true}).click();
   await crew.getByRole('button',{name:'Inscrire un autre pilote',exact:true}).click();
   const modal=page.locator('[data-registration-modal]');
@@ -50,7 +51,7 @@ for(const identity of ['member','external'])test(`crew registration: category ca
   await expect(modal.getByRole('button',{name:'Retirer Max',exact:true})).toHaveCount(0);
   await modal.getByRole('button',{name:'TOUTE LA COURSE',exact:true}).click();
   await expect(modal.getByRole('button',{name:'Retirer Bob',exact:true})).toBeVisible();
-  await modal.getByRole('checkbox',{name:'Oreca 07 Gibson ELMS',exact:true}).check();
+  await expect(modal.locator('[name="carPreference"]')).toHaveCount(0);
   await modal.getByRole('textbox',{name:'Commentaire (facultatif)'}).fill('With Bob');
   await modal.getByRole('button',{name:'INSCRIRE LE PILOTE',exact:true}).click();
   await expect.poll(()=>saved).toMatchObject({name:identity==='member'?'Alex':'External driver',preferredPilot:'Bob',comment:'With Bob',category:'LMP2 ELMS',cars:['Oreca 07 Gibson ELMS'],forOther:true});

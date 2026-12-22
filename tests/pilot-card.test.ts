@@ -90,3 +90,38 @@ test('a pilot’s entry: several categories, present unless he says otherwise',a
   assert.deepEqual([saved.categories,saved.status,saved.comment,saved.locked],[['GT3','Hypercar'],'h1,h2','Nuit',false]);
   assert.equal((prepareEntries({...departure,availability:[regs[0]],crews:[{registrationIds:['a']}]} as any,{id:'a',participantId:'p',category:'GT3',status:'whole'}) as any).locked,true);
 });
+
+test('a closed start shows its pilots with their Discord photo and colour, as on their cards',async()=>{
+  const {renderPlanning,planningDays}=await import('../front/app/planning.ts');
+  const pilot=reg('r1','Nathan','GT3','whole',{avatarUrl:'https://cdn.discordapp.com/avatars/100000000000000001/'+'a'.repeat(32)+'.png?size=128',roleColor:'#e91e63'});
+  const race={...event,departures:[{...start([pilot,reg('r2','Leo','GT3')],[{id:'c',name:'Apex',category:'GT3',registrationIds:['r2']}]),date:'2090-12-02'}]};
+  const html=renderPlanning(race,planningDays(race),()=>'');
+  assert.match(html,/data-free-pilots.*cdn\.discordapp\.com\/avatars.*pilot-id-name"[^>]*style="color:#[0-9a-f]{6}"[^>]*>Nathan</s);
+  assert.match(html,/data-crew-line.*pilot-id-name"[^>]*>Leo</s);
+  // Several categories: one card, with the logos of all of them.
+  const both={...race,departures:[{...race.departures[0],crews:[],availability:[reg('r1','Nathan','Hypercar'),reg('r2','Nathan','GT3'),reg('r3','Leo','GT3')]}]};
+  const several=renderPlanning(both,planningDays(both),()=>'');
+  assert.equal(several.match(/>Nathan</g)?.length,1);
+  assert.equal(several.match(/class="planning-free-pilot"/g)?.length,2);
+  assert.match(several,/>Nathan<\/strong><\/span><img[^>]*><img[^>]*GT3[^>]*><\/span>/);
+  // The crew's car, without opening the start.
+  const crewed=renderPlanning({...race,departures:[{...race.departures[0],crews:[{...race.departures[0].crews[0],car:'BMW M4 LMGT3'}]}]} as any,planningDays({...race,departures:[{...race.departures[0],crews:[{...race.departures[0].crews[0],car:'BMW M4 LMGT3'}]}]} as any),()=>'');
+  assert.match(crewed,/planning-crew-car">.*bmw.*M4/i);
+});
+
+test('LMP2 only: a single car, so no car to choose (Nathan 2026-12-22)',async()=>{
+  const {lmp2Car}=await import('../shared/catalog.ts');
+  const {carPreferenceChoices}=await import('../front/app/core.ts');
+  assert.equal(lmp2Car('LMP2 ELMS'),'Oreca 07 Gibson ELMS');assert.equal(lmp2Car('LMP2 WEC'),'Oreca 07 Gibson');
+  assert.equal(lmp2Car('Innovative'),'','another category with one car keeps its choice');assert.equal(lmp2Car('GT3'),'');
+  assert.equal(carPreferenceChoices('LMP2 ELMS'),'');assert.match(carPreferenceChoices('GT3'),/Peu importe/);
+});
+
+test('step 1 shows the cars of every category chosen, « Peu importe » first; none in LMP2 (Nathan 2026-12-22)',async()=>{
+  const {entryCars}=await import('../front/app/registration.ts');
+  const html=entryCars(start([]),{categories:['LMP2 ELMS','GT3'],carsBy:{GT3:['BMW M4 LMGT3']}});
+  assert.match(html,/data-category="GT3" data-value="" aria-pressed="false"/);
+  assert.match(html,/data-category="GT3" data-value="BMW M4 LMGT3" aria-pressed="true"/);
+  assert.match(html,/data-value="Ferrari 296 LMGT3" aria-pressed="false"/);
+  assert.doesNotMatch(html,/data-action="entry-car"[^>]*LMP2/);
+});
