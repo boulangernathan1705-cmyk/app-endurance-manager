@@ -1,3 +1,4 @@
+import type {Departure, RaceEvent, Registration, Row} from '../types.ts';
 import {afterRaceBox,afterRaceCard,loadAfterRace} from './after-race.ts';
 import {commitStaticHtml, invalidateStaticHtml} from './static-render.ts';
 import {eventCategoryCounts} from '../event-category-counts.ts';
@@ -16,41 +17,41 @@ import {app,nav,state,activeGame,esc,button,can,circuitLabel,EVENT_TYPES,CATEGOR
 import {raceRangeBlock} from './planning.ts';
 import {calendarType,seasonCalendar,calendarMonths} from './season-calendar.ts';
 import {loadArchive,siteBadge,tdzEvent} from './core.ts';
-import {crewsTodoCount} from './crews-page.mjs';
+import {crewsTodoCount} from './crews-page.ts';
 import {dateBlock,dayLabel,timeLabel} from '../dates.ts';
 import {isGrindfest,streamersOf} from '../../shared/grindfest.ts';
 import {streamerLogo} from './grindfest.ts';
 import {isStream,streamDetails,streamPlatform} from '../../shared/stream.ts';
 import {streamedStarts,mergedStream} from './solo.ts';
 import {calendarEventsWithStreams} from '../calendar-streams.ts';
-import {otherEndurances,renderWeek,configureTdzViews,weekStarts,block,kindOf,pendingCalendarCard,fitCalendarCards,soonOf,homeSideBox,weekQuietBanner} from './week-view.mjs';
+import {otherEndurances,renderWeek,configureTdzViews,weekStarts,block,kindOf,pendingCalendarCard,fitCalendarCards,soonOf,homeSideBox,weekQuietBanner} from './week-view.ts';
 import {isSolo,isOfficialSolo,streamPanel,eventAccessLogo,accessBadge,soloCardMeta,soloCardInfo,streamTimes,soloFill,ANY_CATEGORY} from './solo.ts';
 
 const dayKeyFormatter=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'});
-function datedDepartures(event){return (event.departures||[]).filter(d=>Number.isFinite(Number(d.startsAt))).sort((a,b)=>Number(a.startsAt)-Number(b.startsAt));}
+function datedDepartures(event: RaceEvent){return (event.departures||[]).filter((d: Row)=>Number.isFinite(Number(d.startsAt))).sort((a: Row,b: Row)=>Number(a.startsAt)-Number(b.startsAt));}
 // Date block of a race card: the day of the next start (the last one for archived races); times are listed below.
-export function raceDateBlock(event,archived){
+export function raceDateBlock(event: RaceEvent,archived: boolean){
   // A race over several days: the span of its days ("ven. → dim. 16–18 oct.").
   const range=raceRangeBlock(event);
   if(range)return range;
-  const dated=datedDepartures(event),upcoming=dated.filter(d=>Number(d.startsAt)>Date.now());
+  const dated=datedDepartures(event),upcoming=dated.filter((d: Row)=>Number(d.startsAt)>Date.now());
   const shown=archived||!upcoming.length?dated.at(-1):upcoming[0];
   return dateBlock(shown?.startsAt);
 }
 // Start times grouped by day ("sam. 26 · 05h 12h 16h"), all shown alike.
-export function raceStarts(event,archived,allStarts=false){
+export function raceStarts(event: RaceEvent,archived: boolean,allStarts=false){
   const dated=datedDepartures(event),now=Date.now();
-  const shown=archived||allStarts?dated:dated.filter(d=>Number(d.startsAt)>now);
+  const shown=archived||allStarts?dated:dated.filter((d: Row)=>Number(d.startsAt)>now);
   if(!shown.length)return '';
   const days=new Map();
   for(const departure of shown){const key=dayKeyFormatter.format(new Date(Number(departure.startsAt)));if(!days.has(key))days.set(key,[]);days.get(key).push(departure);}
   const entries=[...days.values()],visible=entries.slice(0,3),hidden=entries.length-visible.length;
-  const time=departure=>`<span class="race-start">${isSolo(event)?'':enduranceStartIcon}${esc(timeLabel(departure.time))}</span>`;
+  const time=(departure: Departure)=>`<span class="race-start">${isSolo(event)?'':enduranceStartIcon}${esc(timeLabel(departure.time))}</span>`;
   return `<span class="race-starts">${visible.map(list=>`<span class="race-day"><em>${esc(dayLabel(list[0].startsAt))}</em>${list.map(time).join('')}</span>`).join('')}${hidden>0?`<span class="race-day race-more">+ ${hidden} jour${hidden>1?'s':''}</span>`:''}</span>`;
 }
 // Where the current pilot stands on a race: their next start with a registration, and their crew if any.
 
-function situationBadge(event,archived){
+function situationBadge(event: RaceEvent,archived: boolean){
   const mine=mySituation(event,{includePast:archived});
   if(!mine)return '';
   const when=(event.departures||[]).length>1?` · ${esc(timeLabel(mine.departure.time))}`:'';
@@ -64,13 +65,13 @@ function situationBadge(event,archived){
     ?`<span class="event-situation is-crew">✓ Équipage ${esc(mine.crew.name)} · ${esc(mine.reg.category)}${when}</span>`
     :`<span class="event-situation is-registered">Inscrit · ${esc((mine.categories||[mine.reg.category]).join(' / '))}${when} · sans équipage</span>`;
 }
-function hasRegisteredPilot(departure){return (departure?.availability||[]).some(reg=>reg.status!=='unavailable');}
-function registeredRaceStatus(event,now=Date.now()){
+function hasRegisteredPilot(departure: Departure){return (departure?.availability||[]).some((reg: Registration)=>reg.status!=='unavailable');}
+function registeredRaceStatus(event: RaceEvent,now=Date.now()){
   const departures=[...(event.departures||[])].filter(d=>Number.isFinite(Number(d.startsAt))&&hasRegisteredPilot(d)).sort((a,b)=>Number(a.startsAt)-Number(b.startsAt));
   return {next:departures.find(d=>Number(d.startsAt)>now)||null};
 }
 function renderScope(){return JSON.stringify([state.access,state.user?.id,state.community?.id,state.lmuWeeklySolo===true]);}
-function syncNavSection(page){for(const item of nav.querySelectorAll('.nav-section-button')){const action=item.dataset.action;const current=action==='week'?['week','event','home'].includes(page)||(page==='form'&&Boolean(state.currentEventId)):action==='planning'?page==='planning'||(page==='form'&&!state.currentEventId):action==='crews-page'?page==='crews':action===page;const value=current?'page':'false';if(item.getAttribute('aria-current')!==value)item.setAttribute('aria-current',value);}}
+function syncNavSection(page: any){for(const item of nav.querySelectorAll('.nav-section-button')){const action=item.dataset.action;const current=action==='week'?['week','event','home'].includes(page)||(page==='form'&&Boolean(state.currentEventId)):action==='planning'?page==='planning'||(page==='form'&&!state.currentEventId):action==='crews-page'?page==='crews':action===page;const value=current?'page':'false';if(item.getAttribute('aria-current')!==value)item.setAttribute('aria-current',value);}}
 export function renderNav(){commitStaticHtml(nav,'<div class="nav-sections" role="group" aria-label="Sections">'+mainNavigation(state,activeGame).map(({href,label,css,action})=>action==='crews-page'?crewsTab():action?button(action,esc(label),'','nav-section-button '+css):`<a class="nav-section-button ${css}" href="${href}">${esc(label)}</a>`).join('')+'</div>',renderScope());syncNavSection(state.page);notifyNav();}
 document.addEventListener('endurance:render',event=>syncNavSection(event.detail?.page));
 // « Équipages » for the organisers, with the number of pilots waiting for a crew and of requests.
@@ -81,7 +82,7 @@ function crewsTab(){
 }
 document.addEventListener('endurance:crews-count',()=>{const tab=nav.querySelector('.nav-crews-button');if(tab){invalidateStaticHtml(nav);tab.outerHTML=crewsTab();}syncNavSection(state.page);});
 // Solo event card: one bottom line with the start (« 21h »), the places and where the pilot stands.
-function soloCardFoot(event,archived,situation,agenda=false){
+function soloCardFoot(event: RaceEvent,archived: boolean,situation: string,agenda=false){
   const dated=datedDepartures(event),shown=archived?dated.at(-1):dated.find(d=>Number(d.startsAt)>Date.now())||dated.at(-1);
   const start=shown?`<span class="solo-card-start"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>${esc(timeLabel(shown.time))}</span>`:'';
   // A stream: its times are above, nobody enters.
@@ -90,21 +91,21 @@ function soloCardFoot(event,archived,situation,agenda=false){
 }
 // EVENT TDZ card: no circuit map; the panel is kept for the logo of the event type (OPEN, SAFE, BOULOULES…),
 // using the simulator-specific OPEN/SAFE artwork.
-function soloCircuit(event){
+function soloCircuit(event: RaceEvent){
   // Gridfest: its own wordmark and the streamers' logos.
   if(isGrindfest(event))return `<span class="race-card-circuit race-card-type-logo gridfest-card-panel" aria-hidden="true"><img class="gridfest-card-logo" src="/images/event-access/gridfest-stacked.png" alt="Gridfest" width="308" height="320"></span>`;
   if(isStream(event))return `<span class="race-card-circuit race-card-type-logo is-stream" aria-hidden="true">${streamPanel(event)}</span>`;
   return `<span class="race-card-circuit race-card-type-logo" data-type="${esc(event.details?.type||'')}" aria-hidden="true">${eventAccessLogo(event)}</span>`;
 }
 // The same native card is used in the calendar and the stream form's live preview.
-export function streamEventCard(event,{preview=false,archived=false}={}) {
+export function streamEventCard(event: RaceEvent,{preview=false,archived=false}={}) {
   const details=streamDetails(event),title=esc(event.name || 'Le titre de ton stream');
   const open=preview ? `<span class="event-name">${title}</span>` : `<button type="button" class="event-name stream-card-title" data-action="open" data-id="${esc(event.id)}">${title}</button>`;
   const watch=details.streamUrl ? `<a class="primary-button stream-button" href="${esc(details.streamUrl)}" target="_blank" rel="noopener noreferrer">Regarder sur ${esc(streamPlatform(details.streamUrl))} →</a>` : '';
   return `<article class="event-card event-card-harmonized race-card event-type-private is-solo is-solo-open sim-stream stream-event-card tdz-event-artwork${archived?' archived':''}" data-race-kind="stream"><div class="event-card-body race-card-body"><div class="race-card-content"><div class="race-card-top">${raceDateBlock(event,archived)}<div class="race-head">${open}${details.streamerName?`<span class="race-meta">Avec ${esc(details.streamerName)}</span>`:''}${accessBadge(event)}</div></div>${details.description?`<p class="stream-description">${esc(details.description)}</p>`:''}<div class="stream-card-times">${esc(streamTimes(event))}</div>${soloCardInfo(event)}${archived||watch?`<div class="stream-card-actions">${archived?'<small>Stream passé</small>':''}${watch}</div>`:''}</div><div class="race-card-circuit race-card-type-logo is-stream">${streamPanel(event)}</div></div></article>`;
 }
-function eventCard(item,options){return afterRaceCard(item.event,eventCardMarkup(item,options));}
-function eventCardMarkup({event,next,running,archived,end},{agenda=false}={}){
+function eventCard(item: Row,options?: {agenda?: boolean}){return afterRaceCard(item.event,eventCardMarkup(item,options));}
+function eventCardMarkup({event,next,running,archived,end}: Row,{agenda=false}={}){
   if(isStream(event))return streamEventCard(event,{archived});
   const registered=registeredRaceStatus(event);const displayNext=registered.next;
   const untilNext=displayNext?displayNext.startsAt-Date.now():Infinity,statusClass=archived&&!running?'finished':displayNext&&untilNext<=3600000?'soon':'upcoming';
@@ -119,8 +120,8 @@ function eventCardMarkup({event,next,running,archived,end},{agenda=false}={}){
   const classification=solo?officialBadge(event)+accessBadge(event):`<span class="race-endurance-meta"><span class="race-endurance-types">${officialBadge(event)}${eventTypeBadge(event.eventType,game)}</span>${enduranceCardDuration(event)}</span>`;
   // A real two-column layout for the agenda. Nested display:contents grid items
   // spanning several rows can be measured taller than their button in iOS WebKit.
-  if(agenda&&!solo)return `<button class="event-card event-card-harmonized race-card event-type-${event.eventType||'private'} is-endurance endurance-sim-${game}${endurancePreviewClass(event)} agenda-endurance ${archived?'archived':''}" data-action="open" data-id="${event.id}"><span class="event-card-body race-card-body"><span class="race-card-top">${enduranceArtwork(event)}</span><span class="race-card-content"><span class="race-head">${enduranceDate}<span class="event-name">${siteBadge(event)}${event.streamedBy?`📺 Stream ${esc(String(event.streamedBy.streamTime||'').replace(':','h'))} · `:''}${esc(event.name)}</span><span class="race-meta">${esc(circuitLabel(event.circuit,game))}</span>${classification}</span>${raceStarts(event,archived,true)}${situation?`<span class="race-situation">${situation}</span>`:''}<span class="race-fill"><span class="event-category-badges">${(event.categories||[]).map(category=>eventBadge(category,categoryCounts.get(category),game)).join('')}</span></span><span class="event-card-status"><span class="event-countdown ${statusClass}" ${displayNext&&!archived?`data-status-time="${displayNext.startsAt}"`:''}>${status}</span></span></span></span></button>`;
-  return `<button class="event-card event-card-harmonized race-card event-type-${event.eventType||'private'}${solo?` is-solo is-solo-${event.access||'open'} sim-${simForEvent(event)}`:` is-endurance endurance-sim-${enduranceSim(event)}${endurancePreviewClass(event)}`}${isGrindfest(event)?' is-gridfest':''}${tdzArtwork} ${archived?'archived':''}"${solo?` data-race-kind="${calendarType(event)}"`:''} data-action="open" data-id="${event.id}"><span class="event-card-body race-card-body"><span class="race-card-content"><span class="race-card-top">${solo?calendarDate:enduranceArtwork(event)}<span class="race-head">${enduranceDate}<span class="event-name">${siteBadge(event)}${event.streamedBy?`📺 Stream ${esc(String(event.streamedBy.streamTime||'').replace(':','h'))} · `:''}${esc(event.name)}</span><span class="race-meta">${solo?soloCardMeta(event):esc(circuitLabel(event.circuit,game))}</span>${classification}</span></span>${isGrindfest(event)?`<span class="gridfest-avatars" aria-hidden="true">${streamersOf(event).map(streamer=>streamerLogo(streamer)).join('')}</span>`:''}${solo?`${soloCardInfo(event)}${soloCardFoot(event,archived,situation,agenda)}</span>${soloCircuit(event)}`:`${raceStarts(event,archived,agenda)}${situation?`<span class="race-situation">${situation}</span>`:''}<span class="race-fill"><span class="event-category-badges">${(event.categories||[]).map(category=>eventBadge(category,categoryCounts.get(category),game)).join('')}</span></span></span>`}<span class="event-card-status"><span class="event-countdown ${statusClass}" ${displayNext&&!archived?`data-status-time="${displayNext.startsAt}"`:''}>${status}</span></span></span></button>`;
+  if(agenda&&!solo)return `<button class="event-card event-card-harmonized race-card event-type-${event.eventType||'private'} is-endurance endurance-sim-${game}${endurancePreviewClass(event)} agenda-endurance ${archived?'archived':''}" data-action="open" data-id="${event.id}"><span class="event-card-body race-card-body"><span class="race-card-top">${enduranceArtwork(event)}</span><span class="race-card-content"><span class="race-head">${enduranceDate}<span class="event-name">${siteBadge(event)}${event.streamedBy?`📺 Stream ${esc(String(event.streamedBy.streamTime||'').replace(':','h'))} · `:''}${esc(event.name)}</span><span class="race-meta">${esc(circuitLabel(event.circuit,game))}</span>${classification}</span>${raceStarts(event,archived,true)}${situation?`<span class="race-situation">${situation}</span>`:''}<span class="race-fill"><span class="event-category-badges">${(event.categories||[]).map((category: string)=>eventBadge(category,categoryCounts!.get(category),game)).join('')}</span></span><span class="event-card-status"><span class="event-countdown ${statusClass}" ${displayNext&&!archived?`data-status-time="${displayNext.startsAt}"`:''}>${status}</span></span></span></span></button>`;
+  return `<button class="event-card event-card-harmonized race-card event-type-${event.eventType||'private'}${solo?` is-solo is-solo-${event.access||'open'} sim-${simForEvent(event)}`:` is-endurance endurance-sim-${enduranceSim(event)}${endurancePreviewClass(event)}`}${isGrindfest(event)?' is-gridfest':''}${tdzArtwork} ${archived?'archived':''}"${solo?` data-race-kind="${calendarType(event)}"`:''} data-action="open" data-id="${event.id}"><span class="event-card-body race-card-body"><span class="race-card-content"><span class="race-card-top">${solo?calendarDate:enduranceArtwork(event)}<span class="race-head">${enduranceDate}<span class="event-name">${siteBadge(event)}${event.streamedBy?`📺 Stream ${esc(String(event.streamedBy.streamTime||'').replace(':','h'))} · `:''}${esc(event.name)}</span><span class="race-meta">${solo?soloCardMeta(event):esc(circuitLabel(event.circuit,game))}</span>${classification}</span></span>${isGrindfest(event)?`<span class="gridfest-avatars" aria-hidden="true">${streamersOf(event).map(streamer=>streamerLogo(streamer)).join('')}</span>`:''}${solo?`${soloCardInfo(event)}${soloCardFoot(event,archived,situation,agenda)}</span>${soloCircuit(event)}`:`${raceStarts(event,archived,agenda)}${situation?`<span class="race-situation">${situation}</span>`:''}<span class="race-fill"><span class="event-category-badges">${(event.categories||[]).map((category: string)=>eventBadge(category,categoryCounts!.get(category),game)).join('')}</span></span></span>`}<span class="event-card-status"><span class="event-countdown ${statusClass}" ${displayNext&&!archived?`data-status-time="${displayNext.startsAt}"`:''}>${status}</span></span></span></button>`;
 }
 // Filters of the race list (communities, type, category, dates, situation), kept in the browser.
 const emptyFilters=emptyRaceFilters;
@@ -131,35 +132,35 @@ export function raceFilters(){
   state.raceFiltersBy??={};const key=filterKey();
   state.raceFiltersBy[key]=normalizeRaceFilters(state.raceFiltersBy[key]??readFilterState(key),{game:activeGame,format:state.listFormat,
     communityIds:(state.communities||[]).map(item=>item.id).filter(Boolean),
-    kindIds:[...new Set([...(state.eventTypes||[]),...state.events.filter(event=>event.format==='solo').map(event=>event.details?.type).filter(Boolean)])]});
+    kindIds:[...new Set([...(state.eventTypes||[]),...state.events.filter(event=>event.format==='solo').map(event=>event.details?.type||'').filter(Boolean)])]});
   return state.raceFiltersBy[key];
 }
 export function saveRaceFilters(){writeFilterState(filterKey(),raceFilters());}
 export function resetRaceFilters(){state.raceFiltersBy??={};state.raceFiltersBy[filterKey()]=emptyFilters();saveRaceFilters();}
 // A filter group toggles its values (several may be chosen); the situation is a single choice.
-export function toggleRaceFilter(group,value){
+export function toggleRaceFilter(group: string,value: unknown){
   const filters=raceFilters();
   if(group==='situation')filters.situation=filters.situation===value?'':value;
   else if(Array.isArray(filters[group]))filters[group]=filters[group].includes(value)?filters[group].filter(item=>item!==value):[...filters[group],value];
   saveRaceFilters();
 }
-const activeFilterCount=filters=>filters.communities.length+filters.types.length+filters.categories.length+filters.sims.length+filters.kinds.length+(filters.from||filters.to?1:0)+(filters.situation?1:0);
+const activeFilterCount=(filters: Row)=>filters.communities.length+filters.types.length+filters.categories.length+filters.sims.length+filters.kinds.length+(filters.from||filters.to?1:0)+(filters.situation?1:0);
 // Communities offered: the player's ones (only when he has several).
 const filterCommunities=()=>(state.communities||[]).filter(item=>item.id);
 
-function filterChip(group,value,label,active,extra=''){return button('race-filter',label,`data-group="${group}" data-value="${esc(value)}" aria-pressed="${active}" ${extra}`,`race-filter-chip${active?' active':''}`);}
-function filterPanel(events,filters){
+function filterChip(group: string,value: string,label: string,active: boolean,extra=''){return button('race-filter',label,`data-group="${group}" data-value="${esc(value)}" aria-pressed="${active}" ${extra}`,`race-filter-chip${active?' active':''}`);}
+function filterPanel(events: RaceEvent[],filters: Row){
   const communities=filterCommunities();
   // LMU: its six categories, always; iRacing (many classes): the ones its races use, in the catalog's order.
-  const used=new Set(events.flatMap(event=>event.categories||[]));
+  const used=new Set(events.flatMap((event: RaceEvent)=>event.categories||[]));
   const categoriesShown=[...new Set([...CATEGORIES.filter(category=>activeGame==='lmu'||used.has(category)),...used,...filters.categories])].filter(category=>category!==ANY_CATEGORY);
-  const group=(title,content)=>`<div class="race-filter-group"><span class="race-filter-title">${title}</span><div class="race-filter-chips">${content}</div></div>`;
-  const mark=item=>item.logoUrl?`<img src="${esc(item.logoUrl)}" alt="">`:'';
+  const group=(title: string,content: string)=>`<div class="race-filter-group"><span class="race-filter-title">${title}</span><div class="race-filter-chips">${content}</div></div>`;
+  const mark=(item: Row)=>item.logoUrl?`<img src="${esc(item.logoUrl)}" alt="">`:'';
   const parts=[];
   const dates=group('Dates',`<label class="race-filter-date"><span>Du</span><input type="date" data-race-filter-date="from" value="${esc(filters.from)}"></label><label class="race-filter-date"><span>Au</span><input type="date" data-race-filter-date="to" value="${esc(filters.to)}"></label>`);
   if(state.listFormat==='solo'){
     // Events calendar: simulator, event type of the community, dates, entered or not.
-    const kinds=[...new Set([...state.eventTypes,...events.map(event=>event.details?.type).filter(Boolean)])];
+    const kinds=[...new Set([...state.eventTypes,...events.map((event: RaceEvent)=>event.details?.type||'').filter(Boolean)])];
     parts.push(group('Simu',SIMS.map(sim=>filterChip('sims',sim.id,`<span class="event-sim-badge sim-${sim.id}">${esc(sim.short)}</span>`,filters.sims.includes(sim.id))).join('')));
     if(kinds.length)parts.push(group('Type',kinds.map(kind=>filterChip('kinds',kind,esc(kind),filters.kinds.includes(kind))).join('')));
     parts.push(dates);
@@ -227,34 +228,34 @@ export function communityGate(){
     <div class="welcome-hero"><p class="welcome-kicker">${kicker}</p><h1 id="community-gate-title">${title}</h1><p class="welcome-lead">${lead}</p>${actions}</div>
     <ul class="welcome-features">${features}</ul></section>`;
 }
-const filterButton=filtered=>button('race-filter-toggle',`<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 5h18l-7 8v6l-4 2v-8z"/></svg><span>Filtres</span>${filtered?`<em>${filtered}</em>`:''}`,`aria-expanded="${!!state.raceFilterOpen}" data-tip="Simu, type, dates, ta situation"`,`event-filter-button race-filter-toggle${filtered?' has-filters':''}`);
+const filterButton=(filtered: boolean)=>button('race-filter-toggle',`<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 5h18l-7 8v6l-4 2v-8z"/></svg><span>Filtres</span>${filtered?`<em>${filtered}</em>`:''}`,`aria-expanded="${!!state.raceFilterOpen}" data-tip="Simu, type, dates, ta situation"`,`event-filter-button race-filter-toggle${filtered?' has-filters':''}`);
 // EVENT TDZ: the season's calendar (season-calendar.mjs). Past events of the season come from the archive, loaded once.
 // Month or list (Nathan 2026-11-07): EVENT TDZ opens on its month, the endurances on their list; the choice is kept.
-const viewKey=solo=>`calendar-view:${solo?'solo':'endurance'}`;
-export function calendarView(solo){
+const viewKey=(solo: boolean)=>`calendar-view:${solo?'solo':'endurance'}`;
+export function calendarView(solo: boolean){
   state.calendarViews??={};
   if(state.calendarViews[viewKey(solo)]===undefined){let saved='';try{saved=localStorage.getItem(viewKey(solo))||'';}catch{}state.calendarViews[viewKey(solo)]=saved==='month'||saved==='list'?saved:'';}
   return state.calendarViews[viewKey(solo)]||(solo&&state.eventTdz&&state.tdzSeason?'month':'list');
 }
-export function setCalendarView(solo,view){state.calendarViews??={};state.calendarViews[viewKey(solo)]=view;state.calendarDay=null;try{localStorage.setItem(viewKey(solo),view);}catch{}}
-const viewSwitch=solo=>{const view=calendarView(solo);return `<div class="cal-view" role="group" aria-label="Affichage">${[['list','Liste'],['month','Mois']].map(([key,label])=>button('cal-view',label,`data-view="${key}" aria-pressed="${view===key}"`,'event-filter-button')).join('')}</div>`;};
+export function setCalendarView(solo: boolean,view: string){state.calendarViews??={};state.calendarViews[viewKey(solo)]=view;state.calendarDay=null;try{localStorage.setItem(viewKey(solo),view);}catch{}}
+const viewSwitch=(solo: boolean)=>{const view=calendarView(solo);return `<div class="cal-view" role="group" aria-label="Affichage">${[['list','Liste'],['month','Mois']].map(([key,label])=>button('cal-view',label,`data-view="${key}" aria-pressed="${view===key}"`,'event-filter-button')).join('')}</div>`;};
 // The events' list and month also show the endurance starts the community streams (« Je streame ce départ »), as
 // streams; a stream announced during one of them is that start's (Nathan, 2026-11-08). The other endurances stay in
 // Endurance. upcoming: only the starts not over yet (the list); otherwise all of them (the month).
-function withStreamedEndurances(events,{upcoming=false}={}){
+function withStreamedEndurances(events: RaceEvent[],{upcoming=false}={}){
   const starts=streamedStarts([...state.events,...otherEndurances(()=>{if(state.page==='home')renderHome();})]);
   const now=Date.now(),shown=upcoming?starts.filter(start=>Number(start.endsAt||start.startsAt)>now):starts;
-  return [...events.filter(event=>!mergedStream(event,starts)),...shown.map(({event,departure,reg})=>({...event,departures:[departure],streamedBy:reg}))];
+  return [...events.filter((event: RaceEvent)=>!mergedStream(event,starts)),...shown.map(({event,departure,reg})=>({...event,departures:[departure],streamedBy:reg}))];
 }
 // The month view (season-calendar.mjs). Past events of the season come from the archive, loaded once.
 function monthCardRenderers(){
   const now=Date.now();
   return {
-    renderEntry:item=>afterRaceCard(item.event,block({...item,kind:kindOf(item.event),pending:item.starts.every(start=>start.departure.hideClock===true)},now,{rich:true,selectedDeparture:true}),{departures:item.departures,now}),
-    renderPending:event=>pendingCalendarCard(event,now,{rich:true})
+    renderEntry:(item: Row)=>afterRaceCard(item.event,block({...item,kind:kindOf(item.event),pending:item.starts.every((start: Row)=>start.departure.hideClock===true)},now,{rich:true,selectedDeparture:true}),{departures:item.departures,now}),
+    renderPending:(event: RaceEvent)=>pendingCalendarCard(event,now,{rich:true})
   };
 }
-function renderSeasonCalendar(formatEvents,raceFilter,filtered,message,solo){
+function renderSeasonCalendar(formatEvents: RaceEvent[],raceFilter: any,filtered: boolean,message: string,solo: boolean){
   if(!state.archiveLoaded&&!state.archiveLoading){state.archiveLoading=true;loadArchive().then(()=>{state.archiveLoading=false;if(state.page==='home')renderHome();}).catch(()=>{state.archiveLoading=false;});}
   const options={communityId:state.community?.id};
   const events=[...filteredCalendarEvents(formatEvents,raceFilter,{...options,archived:false}),...filteredCalendarEvents(formatEvents,raceFilter,{...options,archived:true})];
@@ -308,7 +309,7 @@ export function renderTdzCalendar(message=''){
     const days=weekStarts(visible,monday).filter(day=>day.items.length),now=Date.now(),today=parisDay(now);
     const weekday=new Intl.DateTimeFormat('fr-FR',{timeZone:'UTC',weekday:'long'});
     const date=new Intl.DateTimeFormat('fr-FR',{timeZone:'UTC',day:'numeric',month:'long'});
-    const formatDay=label=>date.format(label).replace(/^1 /,'1er ');
+    const formatDay=(label: Date)=>date.format(label).replace(/^1 /,'1er ');
     const list=days.map(({day,items})=>{
       const label=new Date(day*86400000);
       items.sort((a,b)=>(state.soloVisible?homePriority({...a.event,departures:a.starts.map(s=>s.departure)})-homePriority({...b.event,departures:b.starts.map(s=>s.departure)}):0)||a.startsAt-b.startsAt);

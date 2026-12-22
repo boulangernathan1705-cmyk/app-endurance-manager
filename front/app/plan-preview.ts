@@ -2,7 +2,7 @@
 // (Nathan 2026-12-22, for AC Rally and the endurances too).
 import type {RaceEvent, Row} from '../types.ts';
 import {parisStart} from '../../shared/start-times.ts';
-import {block,kindOf} from './week-view.mjs';
+import {block,kindOf} from './week-view.ts';
 import {calendarDayItems} from '../week-days.ts';
 
 export const previewBox=(css='')=>`<div class="plan-preview event-agenda tdz-agenda${css}" data-plan-preview inert></div>`;

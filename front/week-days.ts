@@ -1,4 +1,4 @@
-// The week of the « Accueil » page (front/app/week-view.mjs), Monday to Sunday in Paris time, without any page code
+// The week of the « Accueil » page (front/app/week-view.ts), Monday to Sunday in Paris time, without any page code
 // (tested on its own).
 import type {Departure, RaceEvent} from './types.ts';
 import {eventMinutes,raceFinishAt} from '../shared/duration.ts';

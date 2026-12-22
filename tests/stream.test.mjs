@@ -87,7 +87,7 @@ test('a stream and an event keep the end of their stream, shown « 19h45–23h �
   assert.equal(streamSpan('21:00', ''), '21h');
   assert.equal(streamSpan('', '23:30'), 'jusqu’à 23h30');
   assert.equal(streamSpan('', ''), '');
-  const week = readFileSync(new URL('../front/app/week-view.mjs', import.meta.url), 'utf8');
+  const week = readFileSync(new URL('../front/app/week-view.ts', import.meta.url), 'utf8');
   // The link opens the stream without opening the race (the card is a button).
   assert.match(week, /data-stream-url=/);
   assert.match(week, /stopPropagation\(\);\s*window\.open\(link\.dataset\.streamUrl,'_blank','noopener,noreferrer'\)/);

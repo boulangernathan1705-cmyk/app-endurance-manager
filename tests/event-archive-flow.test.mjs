@@ -29,7 +29,7 @@ test('un départ déjà lancé ne crée plus de groupe événement En cours s’
 });
 
 test('la liste des courses n’affiche plus les équipages (trop d’horaires différents pour s’y retrouver)',()=>{
-  const home=read('front/app/home-view.mjs');
+  const home=read('front/app/home-view.ts');
   assert.doesNotMatch(home,/crewSummary|event-card-crews/);
 });
 

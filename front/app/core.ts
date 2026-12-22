@@ -130,10 +130,10 @@ export function schedulePendingBadge(event: RaceEvent) {
   return event?.schedulePending ? '<span class="event-schedule-badge" data-tip="Les horaires officiels ne sont pas encore connus : inscris-toi et forme ton équipage, chacun choisira son départ quand ils seront publiés.">Horaires à confirmer</span>' : ''; }
 // Pilots of a category on the whole race: a pilot entered on several starts counts once.
 export function eventCategoryCount(event: RaceEvent, category: string) { return pilotCount(event.departures.flatMap((departure: Departure) => departure.availability.filter((reg: Registration) => reg.category === category))); }
-export function eventBadge(category: string,count: number,game=activeGame) {
+export function eventBadge(category: string,count: number | undefined,game=activeGame) {
   const config=catalogForGame(game).categories[category];
   const {label,alt,mark}=categoryBadgePresentation(category,game);
-  return `<span class="event-category-badge ${config?.css || ''}${mark?' lmu-category-mark':''}" data-tip="${count} pilote${count > 1 ? 's' : ''} inscrit${count > 1 ? 's' : ''} en ${esc(category)}, tous départs confondus.">${config?.image?logo(category,game,alt):''}<span class="event-category-copy">${label?`<strong>${esc(label)}</strong>`:''}<small>${count} inscrit${count > 1 ? 's' : ''}</small></span></span>`;
+  return `<span class="event-category-badge ${config?.css || ''}${mark?' lmu-category-mark':''}" data-tip="${count} pilote${count! > 1 ? 's' : ''} inscrit${count! > 1 ? 's' : ''} en ${esc(category)}, tous départs confondus.">${config?.image?logo(category,game,alt):''}<span class="event-category-copy">${label?`<strong>${esc(label)}</strong>`:''}<small>${count} inscrit${count! > 1 ? 's' : ''}</small></span></span>`;
 }
 export function pilotCount(registrations: Registration[]) { return new Set(registrations.filter((reg: Registration) => reg.status !== 'unavailable').map((reg: Registration) => reg.participantId || reg.id)).size; }
 export function circuitInfo(id: string,game=activeGame) { return catalogForGame(game).circuits.find(circuit => circuit.id === id) || null; }

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
-const page=await readFile(new URL('../front/app/crews-page.mjs',import.meta.url),'utf8');
+const page=await readFile(new URL('../front/app/crews-page.ts',import.meta.url),'utf8');
 
 test('Équipages page: the padlock opens and closes a crew in one click, without confirmation',()=>{
   const lock=page.slice(page.indexOf("if(action==='crews-lock')"),page.indexOf("if(action==='crews-lock')")+400);

@@ -22,7 +22,7 @@ Les dépendances, contrats et tests ciblés sont dans la [cartographie de l’ar
 | Domaine | À lire en premier | Tests à cibler |
 | --- | --- | --- |
 | Sessions, droits et courses | `server/worker.ts`, `server/access.ts`, `docs/DISCORD_ROLES.md` | `access`, `communities`, `event-refresh` |
-| Équipages et demandes | `server/api-crews.ts`, `front/app/crews-page.mjs` | `crew-requests`, `crews-page-v3` |
+| Équipages et demandes | `server/api-crews.ts`, `front/app/crews-page.ts` | `crew-requests`, `crews-page-v3` |
 | Récaps, fils et vocaux Discord | `server/worker-with-migrations.ts`, `server/discord-weekly.ts`, `server/recap-discord.ts`, `server/crew-discord.ts` | `recap-discord`, `crew-discord`, tests des droits et limites Discord |
 | Administration | `front/members-page.mjs`, `server/api-community.ts`, `server/api-platform.ts` | `admin-todo`, parcours navigateur `admin-roles` |
 | Charte et CSS | `styles/tokens.css`, `styles/ux-refresh.css`, `charte.html` | `tests/visual`, `scripts/css-compare.mjs` |

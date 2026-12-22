@@ -5,7 +5,7 @@ import type {Crew, RaceEvent, Route, Row} from '../types.ts';
 import {fusedTdzHome,setHomeView,setHomeFilters,resetHomeDate,homeView,homeFilters} from './tdz-home-state.ts';
 import {app,state,activeGame,loadArchive,showError,can,ensureTimeAttackFresh,foreignSite,siteEventHref} from './core.ts';
 
-import {renderTopicDiscussion} from './event-review.mjs';
+import {renderTopicDiscussion} from './event-review.ts';
 import {eventTarget,eventHash} from '../event-links.ts';
 const ENTRIES_HASH='#inscriptions';
 const SOLO_HASH='#solo';

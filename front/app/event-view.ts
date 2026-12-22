@@ -1,7 +1,7 @@
 import type {Crew, Departure, RaceEvent, Registration, Row} from '../types.ts';
-import {reviewCommunityLinks} from './event-review.mjs';
+import {reviewCommunityLinks} from './event-review.ts';
 import {commitStaticHtml,invalidateStaticHtml} from './static-render.ts';
-import {mountReviewPage,syncReviewLink} from './event-review.mjs';
+import {mountReviewPage,syncReviewLink} from './event-review.ts';
 import {eventHash} from '../event-links.ts';
 import {memoHrefForEvent} from '../../shared/memo-links.ts';
 import {contextHelpMarker as helpContext} from './core.ts';
@@ -18,7 +18,7 @@ import {ownRegistration,renderRegistrationWorkspace,soloRounds} from './registra
 import {renderPilots} from './crews.ts';
 import {isStream,streamDetails,streamSpan,streamPlatform} from '../../shared/stream.ts';
 import {isSolo,isOfficialSolo,streamBlock,streamPanel,eventAccessLogo,accessBadge,soloCardMeta,soloEventDetails,soloPasswordBlock,soloHeaderChips,roundTiles,roundPilots,soloEntryList,eventCircuitName,soloEntryBlock,safeGuideLink} from './solo.ts';
-import {renderHome,raceDateBlock} from './home-view.mjs';
+import {renderHome,raceDateBlock} from './home-view.ts';
 import {planningDays,renderPlanning,syncPlanning} from './planning.ts';
 import {raceInfoChips} from './race-info.ts';
 import {categoryEntryOn,categoryEntryBar,categoryEntryGate,categoryEntryBoard} from './category-entry.ts';

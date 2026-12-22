@@ -19,7 +19,7 @@ test('without a choice: the calendar quarter; only valid settings are kept', () 
 
 test('the endurances get a month view too, with a Liste / Mois switch (Nathan 2026-11-07)', async () => {
   const {readFileSync} = await import('node:fs');
-  const home = readFileSync(new URL('../front/app/home-view.mjs', import.meta.url), 'utf8');
+  const home = readFileSync(new URL('../front/app/home-view.ts', import.meta.url), 'utf8');
   const calendar = readFileSync(new URL('../front/app/season-calendar.ts', import.meta.url), 'utf8');
   const actions = readFileSync(new URL('../front/app/actions.ts', import.meta.url), 'utf8');
   assert.match(home, /if\(calendarView\(solo\)==='month'\)\{renderSeasonCalendar\(/);
@@ -33,7 +33,7 @@ test('month view keeps 760/761px breakpoints, partial-stream endurances, past ch
   const css = readFileSync(new URL('../styles/season-calendar.css', import.meta.url), 'utf8');
   const pilotCss = readFileSync(new URL('../styles/pilot-calendar.css', import.meta.url), 'utf8');
   const calendar = readFileSync(new URL('../front/app/season-calendar.ts', import.meta.url), 'utf8');
-  const home = readFileSync(new URL('../front/app/home-view.mjs', import.meta.url), 'utf8');
+  const home = readFileSync(new URL('../front/app/home-view.ts', import.meta.url), 'utf8');
   const actions = readFileSync(new URL('../front/app/actions.ts', import.meta.url), 'utf8');
   assert.doesNotMatch(css, /max-width:\s*700px|min-width:\s*701px/);
   assert.match(pilotCss, /\.cal-cell b > \.community-tag/);

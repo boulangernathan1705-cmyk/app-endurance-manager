@@ -10,7 +10,7 @@ import {longDay} from './plan-page.ts';
 import {planActions,planError} from './plan-sheets.ts';
 import {myChannel,streamerField,streamerIn} from './plan-streamer.ts';
 import {logoField,showLogo} from './stream-logo.ts';
-import {streamEventCard} from './home-view.mjs';
+import {streamEventCard} from './home-view.ts';
 import {streamDetails,streamStart,isStream} from '../../shared/stream.ts';
 
 export function renderStreamForm(event: RaceEvent | null=null,{date=''}={}){
@@ -59,7 +59,7 @@ function sync(form: HTMLFormElement){
   // The preview needs a date tile only; the server resolves the actual Paris start time on save.
   departure.startsAt=departure.date?Date.parse(`${departure.date}T12:00:00Z`):null;
   form.querySelector('.stream-race').hidden=!details.isRace;
-  form.querySelector('[data-stream-card-preview]').innerHTML=streamEventCard(event,{preview:true});
+  form.querySelector('[data-stream-card-preview]').innerHTML=streamEventCard(event as RaceEvent,{preview:true});
   showLogo(form);
   const say=(name: string,text: string,small: string)=>{const box=form.querySelector(`[data-plan-fold="${name}"] summary`);box.querySelector('strong').textContent=text;box.querySelector('small').textContent=small;};
   say('about',details.activity||'Jeu, description',details.description.split('\n')[0]||'Facultatif');say('identity',details.streamerName||'Nom du streamer','Nom, lien, logo');

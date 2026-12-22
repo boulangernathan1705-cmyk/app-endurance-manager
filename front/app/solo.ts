@@ -220,7 +220,7 @@ export function soloCounts(event: RaceEvent, departure: Departure) {
 }
 
 // Places taken / places available, and the waiting list.
-export function soloFill(event: RaceEvent, departure = event.departures?.[0], counts = soloCounts(event, departure)) {
+export function soloFill(event: RaceEvent, departure = event.departures?.[0], counts: {confirmed: number; waiting: number; capacity: number | null} = soloCounts(event, departure)) {
   const {confirmed, waiting, capacity} = counts;
   const full = capacity && confirmed >= capacity;
   return `<span class="solo-fill${full ? ' is-full' : ''}"><span class="solo-fill-copy"><strong>${confirmed}${capacity ? ` / ${capacity}` : ''}</strong> ${confirmed > 1 ? 'inscrits' : 'inscrit'}${waiting ? ` · <em>${waiting} en attente</em>` : ''}${full && !waiting ? ' · <em>complet</em>' : ''}</span></span>`;

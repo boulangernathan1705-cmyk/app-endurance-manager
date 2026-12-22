@@ -8,7 +8,7 @@ import {crewReady,availableMinutes} from '../crews-overview.ts';
 import {eventMinutes,raceFinishAt,durationLabel} from '../../shared/duration.ts';
 import {categoryEntryOn} from './category-entry.ts';
 import {simForEvent,catalogForGame} from '../../shared/catalog.ts';
-import {renderHome} from './home-view.mjs';
+import {renderHome} from './home-view.ts';
 import {isSolo,eventAccessLogo,accessBadge,soloCardMeta,ANY_CATEGORY} from './solo.ts';
 import {dateBlock,timeLabel} from '../dates.ts';
 

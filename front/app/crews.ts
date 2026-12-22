@@ -2,7 +2,7 @@ import type {Crew, Departure, RaceEvent, Registration, Row} from '../types.ts';
 import {state,esc,pilotNameTip,button,logo,registrationCarLabel,crewColorClass,sortedCrews,pilotCount,api,pickableSlots,communityTag,carLabel} from './core.ts';
 import {shortDateLabel,timeLabel as clockLabel} from '../dates.ts';
 import {renderRegistration} from './registration.ts';
-import {hoursAxis,hoursBar,coverage as hoursCoverage} from './crews-page.mjs';
+import {hoursAxis,hoursBar,coverage as hoursCoverage} from './crews-page.ts';
 
 function contentSummary(title: string,count: number){return `<summary class="ux-content-accordion-summary"><span class="ux-content-accordion-title">${esc(title)}</span><span class="ux-content-accordion-count">${count}</span><span class="ux-content-accordion-chevron" aria-hidden="true">›</span></summary>`;}
 function statusPill(crew: Crew){return `<span class="crew-compact-status ${crew.locked?'is-complete':'is-open'}" data-tip="${crew.locked?'Les pilotes ne peuvent plus rejoindre librement cet équipage. Le responsable peut toujours le modifier.':'Équipage ouvert ; les affectations respectent le mode d’inscription de la communauté.'}">${crew.locked?'Fermé':'Ouvert'}</span>`;}

@@ -1,18 +1,18 @@
 import type {Crew, Departure, RaceEvent, Registration, Route, Row} from '../types.ts';
-import {renderTimeAttack} from './time-attack-preview.mjs';
-import {renderLmuWeeklySolo} from './lmu-weekly-solo.mjs';
+import {renderTimeAttack} from './time-attack-preview.ts';
+import {renderLmuWeeklySolo} from './lmu-weekly-solo.ts';
 import {parisMonth} from '../../shared/season.ts';
 import {fusedTdzHome,setHomeView,resetHomeDate,toggleHomeAdvanced,resetHomeAdvanced,clearAllHomeFilters} from './tdz-home-state.ts';
-import {renderTdzCalendar} from './home-view.mjs';
+import {renderTdzCalendar} from './home-view.ts';
 import {entryCommunities,ensureTimeAttackFresh,foreignSite,siteEventHref} from './core.ts';
 import {app,state,api,load,loadArchive,showError,countdown,CARS,inCommunity,can,activeGame} from './core.ts';
-import {renderNav,renderHome,setCalendarView,toggleRaceFilter,resetRaceFilters,simChosen,openSimChooser} from './home-view.mjs';
+import {renderNav,renderHome,setCalendarView,toggleRaceFilter,resetRaceFilters,simChosen,openSimChooser} from './home-view.ts';
 import {renderEvent,togglePlanningCommunity} from './event-view.ts';
 import {showPlanningDay,scrollPlanning,goToDeparture,setPlanningSpan,toggleQuickMenu} from './planning.ts';
 import {renderMyEntries} from './entries-view.ts';
 import {renderReviewsPage} from './after-race.ts';
-import {renderWeek,toggleWeekFilter,otherGameEvent} from './week-view.mjs';
-import {renderCrewsPage,crewsAction} from './crews-page.mjs';
+import {renderWeek,toggleWeekFilter,otherGameEvent} from './week-view.ts';
+import {renderCrewsPage,crewsAction} from './crews-page.ts';
 import {openCrewRequest,cancelCrewRequest} from './crew-request.ts';
 import {readRaceInfo} from './race-info.ts';
 

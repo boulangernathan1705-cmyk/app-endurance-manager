@@ -11,7 +11,7 @@ import {getLocale} from '../i18n.ts';
 import {timeInput} from './solo-form-fields.ts';
 import {entryStreamEndWrong,streamSpan,streamUrl} from '../../shared/stream.ts';
 import {raceFinishAt} from '../../shared/duration.ts';
-import {hoursAxis,hoursBar,hoursText} from './crews-page.mjs';
+import {hoursAxis,hoursBar,hoursText} from './crews-page.ts';
 import {addPreferred,preferredPilotField} from './registration-preferences.ts';
 
 // The player's own entries (on an official race, possibly made with another of his communities).

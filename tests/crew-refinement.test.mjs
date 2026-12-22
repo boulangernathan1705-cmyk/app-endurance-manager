@@ -62,7 +62,7 @@ test('la responsabilité d’équipage vient de la migration 0016, jamais d’un
 
 test('le rendu principal publie des événements explicites au lieu d’observer le DOM', () => {
   const core = read('front/app/core.ts');
-  const homeView = read('front/app/home-view.mjs');
+  const homeView = read('front/app/home-view.ts');
   const router = read('front/app/router.ts');
   const timeline = read('front/timeline-colors.ts');
   assert.match(core, /endurance:render/);

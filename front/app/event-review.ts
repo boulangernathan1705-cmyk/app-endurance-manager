@@ -1,19 +1,20 @@
+import type {Row} from '../types.ts';
 import {api} from './api-client.ts';
 import {app,esc,state,notifyRender} from './core.ts';
 import {initials,roleTextStyle,reviewAvatarUrl} from '../discord-display-identity.ts';
 import {reviewMetrics,discussionIcon,chevronIcon,starIcon} from './review-summary.ts';
-function reviewIdentity(row,tag='') {
-  const src=reviewAvatarUrl(row,state.user);
+function reviewIdentity(row: Row,tag='') {
+  const src=reviewAvatarUrl(row,state.user!);
   return '<span class="review-identity"><span class="review-avatar" aria-hidden="true"><span>'+esc(initials(row.author))+'</span>'+(src?'<img loading="lazy" decoding="async" src="'+esc(src)+'" alt="" referrerpolicy="no-referrer">':'')+'</span><strong'+roleTextStyle(row)+'>'+esc(row.author)+'</strong>'+tag+'</span>';
 }
-document.addEventListener('error',event=>{if(event.target.matches?.('.review-avatar img'))event.target.remove();},true);
+document.addEventListener('error',event=>{if(event.target!.matches?.('.review-avatar img'))event.target!.remove();},true);
 
-const formatRating = value => Number(value).toLocaleString('fr-FR',{maximumFractionDigits:1});
+const formatRating = (value: unknown) => Number(value).toLocaleString('fr-FR',{maximumFractionDigits:1});
 const starPath = 'M16 2.5 20 11 29.5 12.4 22.7 19 24.3 28.3 16 24 7.7 28.3 9.3 19 2.5 12.4 12 11Z';
-const starMarkup = n => `<span class="event-review-star" data-star="${n}" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="${starPath}"/></svg><span class="event-review-star-fill"><svg viewBox="0 0 32 32"><path d="${starPath}"/></svg></span></span>`;
+const starMarkup = (n: number) => `<span class="event-review-star" data-star="${n}" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="${starPath}"/></svg><span class="event-review-star-fill"><svg viewBox="0 0 32 32"><path d="${starPath}"/></svg></span></span>`;
 
 // A new review starts without a preset score: the pilot picks it (a preset would steer the vote).
-export function bindRatingPicker(form, initial=null) {
+export function bindRatingPicker(form: HTMLFormElement, initial=null) {
   const slider=form.elements.rating, output=form.querySelector('[data-rating-value]');
   const stars=[...form.querySelectorAll('[data-star]')];
   const submit=form.querySelector('[type=submit]');
@@ -29,7 +30,7 @@ export function bindRatingPicker(form, initial=null) {
   slider.value=String(initial??0.5);
   slider.addEventListener('input',pick);
   slider.addEventListener('change',pick);
-  stars.forEach((star,index)=>star.addEventListener('click',event=>{
+  stars.forEach((star,index)=>star.addEventListener('click',(event: PointerEvent)=>{
     const rect=star.getBoundingClientRect();
     slider.value=String(index+(event.clientX-rect.left<rect.width/2?0.5:1));
     pick();
@@ -43,17 +44,17 @@ export function bindRatingPicker(form, initial=null) {
 const renders=new WeakMap();
 // Keep thread pages only for the current race visit. The existing summary read
 // still revalidates access on each render, but does not poll the full threads.
-let threadCache=null;
-const threadScope=(path,data)=>JSON.stringify([path,state.user?.id,state.community?.id,state.permissions,state.manager,data.count,data.average,data.replyClosed,data.discussionEndsAt]);
+let threadCache: {scope: string; path: string; pages: Map<string, any>} | null=null;
+const threadScope=(path: string,data: any)=>JSON.stringify([path,state.user?.id,state.community?.id,state.permissions,state.manager,data.count,data.average,data.replyClosed,data.discussionEndsAt]);
 if(typeof document!=='undefined')document.addEventListener('endurance:render',e=>{
-  if(e.detail?.page!=='event'||!threadCache?.path.endsWith('/'+encodeURIComponent(e.detail?.eventId)+'/review'))threadCache=null;
+  if(e.detail?.page!=='event'||!threadCache?.path.endsWith('/'+encodeURIComponent(e.detail?.eventId||'')+'/review'))threadCache=null;
 });
-const done={PUT:'Ta note a été enregistrée.',DELETE:'Ta note a été supprimée.'};
+const done: Record<string, string>={PUT:'Ta note a été enregistrée.',DELETE:'Ta note a été supprimée.'};
 
 // Renders the panel. With refresh, a failed read is thrown to the caller (the action itself succeeded);
 // otherwise the panel stays empty. Every outcome replaces the previous content: nothing stale stays on screen.
 // With onDone (the Avis page), only the form is drawn: the page shows the marks and the comments itself.
-export async function mountEventReview(panel,eventId,{refresh=false,onDone=null,path='/api/events/'+encodeURIComponent(eventId)+'/review'}={}) {
+export async function mountEventReview(panel: HTMLElement,eventId: string,{refresh=false,onDone,path='/api/events/'+encodeURIComponent(eventId)+'/review'}: {refresh?: boolean; onDone?: (method: string) => unknown; path?: string}={}) {
   if(refresh)threadCache=null;
   const token={};renders.set(panel,token);
   let data;
@@ -68,7 +69,7 @@ export async function mountEventReview(panel,eventId,{refresh=false,onDone=null,
   else panel.innerHTML=(data.average!=null?`<p class="event-review-average"><span aria-hidden="true">★</span> <strong>${Number(data.average).toFixed(1).replace('.',',')}/5</strong> · ${data.count} avis</p>`:'');
   if(data.archived&&!onDone)panel.insertAdjacentHTML('beforeend','<p>Discussion archivée. Seules les statistiques anonymes sont conservées.</p>');
   // After a change, the panel is drawn again; the outcome is said below it, also when the read failed.
-  const after=async(method)=>{
+  const after=async(method: string)=>{
     if(onDone)return onDone(method);
     let message=done[method];
     try {await mountEventReview(panel,eventId,{refresh:true,path});}
@@ -104,7 +105,7 @@ export async function mountEventReview(panel,eventId,{refresh=false,onDone=null,
   const form=panel.querySelector('form'), status=form.querySelector('[role=status]');
   const picker=bindRatingPicker(form,data.own?.rating??null);
   form.addEventListener('input',()=>{form.dataset.reviewDirty='true';});
-  const save=async(method)=>{
+  const save=async(method: string)=>{
     form.dataset.reviewPending='true';
     const buttons=[...form.querySelectorAll('button')]; buttons.forEach(b=>b.disabled=true);
     status.textContent='';
@@ -119,21 +120,21 @@ export async function mountEventReview(panel,eventId,{refresh=false,onDone=null,
     }
     await after(method);
   };
-  form.addEventListener('submit',e=>{e.preventDefault();if(picker.chosen())void save('PUT');});
+  form.addEventListener('submit',(e: any)=>{e.preventDefault();if(picker.chosen())void save('PUT');});
   form.querySelector('[data-delete-review]')?.addEventListener('click',()=>{if(confirm('Supprimer ta note ? Tes commentaires sont conservés.'))void save('DELETE');});
   if(!onDone)mountThreads(panel,path,data);
 }
 
 // Every event (including a standalone stream) uses the same endpoint.
-let lastLink=null;
-const coursePath=eventId=>'/api/events/'+encodeURIComponent(eventId)+'/review';
-const readable=data=>!!data?.available;
-const pilotTag=row=>row.pilot?' <span class="review-kind-tag review-kind-course">Pilote</span>':'';
-export async function syncReviewLink(root,eventId){
+let lastLink: {key: string; data: any} | null=null;
+const coursePath=(eventId: string)=>'/api/events/'+encodeURIComponent(eventId)+'/review';
+const readable=(data: any)=>!!data?.available;
+const pilotTag=(row: Row)=>row.pilot?' <span class="review-kind-tag review-kind-course">Pilote</span>':'';
+export async function syncReviewLink(root: HTMLElement,eventId: string){
  const link=root.querySelector('[data-review-link]'),bar=root.querySelector('[data-review-bar]');
  if(!link||!bar)return;
  const key=JSON.stringify([state.community?.id,state.user?.id,eventId]);
- function render(data){
+ function render(data: any){
   bar.hidden=!readable(data);
   if(!readable(data))return;
   bar.querySelector('[data-review-metrics]').innerHTML=reviewMetrics(data);
@@ -147,12 +148,12 @@ export async function syncReviewLink(root,eventId){
 
 // The community score is a separate card. Updating a rating never replaces the discussion
 // or an in-progress comment/reply. Only the score is refreshed after a rating mutation.
-function communityStars(value){
+function communityStars(value: unknown){
  const fill=Number(value)||0;
  return '<span class="event-review-stars review-average-stars" aria-hidden="true">'+[1,2,3,4,5].map(n=>starMarkup(n).replace('data-star="'+n+'"','style="--star-fill:'+Math.max(0,Math.min(1,fill-n+1))*100+'%"')).join('')+'</span>';
 }
 
-export async function mountReviewPage(root,eventId,{focus=false,message='',path=coursePath(eventId)}={}){
+export async function mountReviewPage(root: HTMLElement,eventId: string,{focus=false,message='',path=coursePath(eventId)}={}){
  const panel=root.matches?.('[data-topic-review]')?root:root.querySelector('#event-reviews');
  const token={};if(panel)renders.set(panel,token);
  const data=await api(path).catch(()=>null);
@@ -161,7 +162,7 @@ export async function mountReviewPage(root,eventId,{focus=false,message='',path=
  panel.innerHTML='<div class="review-rating-card"></div>';
  const ratingCard=panel.firstElementChild;
  const valid=()=>panel.isConnected&&renders.get(panel)===token;
- function renderRating(summary,notice=''){
+ function renderRating(summary: any,notice=''){
   const count=Number(summary.count)||0;
   const score=summary.average==null?'—':formatRating(summary.average);
   ratingCard.innerHTML='<div class="review-marks"><div class="review-mark"><span class="review-rating-label">Note de la communauté</span>'
@@ -172,7 +173,7 @@ export async function mountReviewPage(root,eventId,{focus=false,message='',path=
   if(summary.archived)ratingCard.insertAdjacentHTML('beforeend','<p class="review-archived">Discussion archivée. Seules les statistiques anonymes sont conservées.</p>');
   const host=ratingCard.querySelector('.review-form-host'),button=ratingCard.querySelector('[data-review-form]');
   if(notice){const note=document.createElement('p');note.className='review-rating-status';note.setAttribute('role','status');note.textContent=notice;ratingCard.append(note);}
-  const reload=async method=>{
+  const reload=async (method: string)=>{
    threadCache=null;
    const fresh=await api(path).catch(()=>null);
    if(!valid())return;
@@ -194,7 +195,7 @@ export async function mountReviewPage(root,eventId,{focus=false,message='',path=
  if(focus){panel.tabIndex=-1;panel.focus({preventScroll:true});}
 }
 
-function mountThreads(panel,path,data,{direct=false}={}){
+function mountThreads(panel: HTMLElement,path: string,data: any,{direct=false}={}){
  if(!data.canReadThreads)return;
  const scope=threadScope(path,data);
  if(threadCache?.scope!==scope)threadCache={scope,path,pages:new Map()};
@@ -202,18 +203,18 @@ function mountThreads(panel,path,data,{direct=false}={}){
  const section=document.createElement('section');section.className='event-review-threads';
  section.innerHTML=(direct?'<div class="review-discussion-head"><h3>Discussion</h3><span data-discussion-count></span></div>':'<h3>Commentaires</h3>')+(data.replyClosed?'<p class="review-closed">Les commentaires sont clos.</p>':'')+'<div class="review-comment-host"></div><div class="event-review-thread-list"></div>';
  panel.append(section);
- const list=section.lastElementChild, composer=section.querySelector('.review-comment-host');
- const date=value=>new Intl.DateTimeFormat('fr-FR',{dateStyle:'short',timeStyle:'short'}).format(new Date(value));
- const action=(label,run,cls='link-button')=>{const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=label;b.onclick=run;return b;};
- const messageUrl=row=>path+'/messages/'+encodeURIComponent(row.id||row.key);
- async function mutate(url,method,input,refresh,button){
+ const list=section.lastElementChild!, composer=section.querySelector('.review-comment-host');
+ const date=(value: number)=>new Intl.DateTimeFormat('fr-FR',{dateStyle:'short',timeStyle:'short'}).format(new Date(value));
+ const action=(label: string,run: (event: MouseEvent) => unknown,cls='link-button')=>{const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=label;b.onclick=run;return b;};
+ const messageUrl=(row: Row)=>path+'/messages/'+encodeURIComponent(row.id||row.key);
+ async function mutate(url: string,method: string,input: any,refresh: () => unknown,button: HTMLElement){
   if(button){button.disabled=true;button.dataset.reviewPending='true';}
   try{await api(url,method,input);cache.pages.clear();await refresh();}
   catch(error){alert(error.message);}
   finally{if(button){button.disabled=false;delete button.dataset.reviewPending;}}
  }
   // Update just the message controls; never remount a thread or lose a draft.
-  function heart(host,url,item){
+  function heart(host: any,url: string,item: Row){
     const wrap=document.createElement('span');wrap.className='review-heart-controls';
     const toggle=action('',async()=>{
       toggle.disabled=true;toggle.dataset.reviewPending='true';status.textContent='';
@@ -243,13 +244,13 @@ function mountThreads(panel,path,data,{direct=false}={}){
       toggle.setAttribute('aria-pressed',String(!!item.hearted));
       toggle.setAttribute('aria-label',item.hearted?'Retirer mon cœur':'Ajouter un cœur');
       toggle.title=item.hearted?'Retirer mon cœur':'Ajouter un cœur';
-      toggle.lastElementChild.textContent=String(item.heartCount||0);
+      toggle.lastElementChild!.textContent=String(item.heartCount||0);
       toggle.disabled=!!toggle.dataset.reviewPending||(!data.canReact&&!item.hearted);
       people.hidden=!item.heartCount;
     }
     sync();wrap.append(toggle,people,names,status);host.prepend(wrap);
   }
-  function editor(host,url,method,refresh,{comment='',replyTo}={}){
+  function editor(host: any,url: string,method: string,refresh: () => unknown,{comment='',replyTo}: {comment?: string; replyTo?: string}={}){
     host.querySelector('form.event-review-reply-form')?.remove();
     const form=document.createElement('form');form.className='event-review-reply-form';
     form.innerHTML='<label>Ton message<textarea name="comment" maxlength="1000" rows="3" required></textarea></label><small>Ton pseudo est visible par la communauté.</small><div class="event-review-actions"><button class="primary-button" type="submit">Envoyer</button><button type="button" class="link-button" data-cancel>Annuler</button></div>';
@@ -258,7 +259,7 @@ function mountThreads(panel,path,data,{direct=false}={}){
     form.onsubmit=e=>{e.preventDefault();void mutate(url,method,{comment:form.elements.comment.value,...(replyTo?{replyTo}:{})},refresh,form.querySelector('[type=submit]'));};
   }
 
- function article(row,depth=0){
+ function article(row: Row,depth=0){
   const element=document.createElement('article');
   element.className=depth?'event-review-reply':'event-review-thread';
   element.innerHTML='<div class="event-review-thread-head">'+(row.deleted?'<strong>Message supprimé</strong>':reviewIdentity(row,pilotTag(row)))+'<small class="review-message-date">'+esc(date(row.createdAt))+'</small></div>'
@@ -269,9 +270,9 @@ function mountThreads(panel,path,data,{direct=false}={}){
    heart(buttons,url+'/heart',row);
    if(row.mine||row.canModerate){
     const menu=document.createElement('details');menu.className='review-message-menu';menu.innerHTML='<summary aria-label="Actions du message">•••</summary><div></div>';
-    const choices=menu.lastElementChild;
+    const choices=menu.lastElementChild!;
     if(row.mine&&data.canReply)choices.append(action('Modifier',()=>{menu.open=false;editor(element,url,'PUT',()=>load(),{comment:row.comment});}));
-    choices.append(action('Supprimer',e=>{if(confirm('Supprimer ce message ? Les réponses sont conservées.'))void mutate(url,'DELETE',undefined,()=>load(),e.currentTarget);}));
+    choices.append(action('Supprimer',e=>{if(confirm('Supprimer ce message ? Les réponses sont conservées.'))void mutate(url,'DELETE',undefined,()=>load(),e.currentTarget as HTMLElement);}));
     element.querySelector('.event-review-thread-head').append(menu);
    }
   }
@@ -283,7 +284,7 @@ function mountThreads(panel,path,data,{direct=false}={}){
   }
   return element;
  }
- async function showReplies(host,row,offset,depth){
+ async function showReplies(host: any,row: Row,offset: number,depth: number){
   const url=messageUrl(row)+'/replies';host.textContent='Chargement…';
   try{
    const page=await api(url+'?offset='+offset);if(!host.isConnected)return;host.replaceChildren();
@@ -343,14 +344,14 @@ function mountThreads(panel,path,data,{direct=false}={}){
 export function reviewCommunityLinks(){
  const here=state.community?.id;
  const options=(state.communities||[]).filter(c=>c.id!==here&&c.member!==false&&/^https:\/\//.test(c.url||''));
- return options.length?'<div class="review-community-links"><span>Autre communauté :</span> '+options.map(c=>'<a class="secondary-button" href="'+esc(c.url.replace(/\/$/,'')+location.pathname+(state.page==='lmu-solo'&&state.lmuSoloTarget?'#courses-solo='+(state.lmuSoloTab==='championships'?'championnats':'daily')+'&detail='+encodeURIComponent(state.lmuSoloTarget):location.hash))+'">'+esc(c.shortName||c.name)+'</a>').join(' ')+'</div>':'';
+ return options.length?'<div class="review-community-links"><span>Autre communauté :</span> '+options.map(c=>'<a class="secondary-button" href="'+esc(c.url!.replace(/\/$/,'')+location.pathname+(state.page==='lmu-solo'&&state.lmuSoloTarget?'#courses-solo='+(state.lmuSoloTab==='championships'?'championnats':'daily')+'&detail='+encodeURIComponent(state.lmuSoloTarget):location.hash))+'">'+esc(c.shortName||c.name)+'</a>').join(' ')+'</div>':'';
 }
-export function topicReviewMarkup(key, {eventId=''}={}){
+export function topicReviewMarkup(key: string, {eventId=''}={}){
  if(state.access!=='member'||!state.user||(!key&&!eventId))return '';
  const scope=state.community?.name||'Communauté actuelle';
  return '<section class="solo-panel topic-discussion"><h2>Commentaires et avis</h2><p class="review-event-meta">Discussion privée · '+esc(scope)+'</p>'+((eventId||!key.startsWith('["ta"'))?'<div data-topic-community></div>':'')+'<details class="topic-review-details"><summary>Voir la discussion</summary><div class="event-review-panel" data-topic-review="'+esc(key||'')+'" data-topic-event="'+esc(eventId)+'"><p role="status">Chargement…</p></div></details></section>';
 }
-export function mountTopicReviews(root){
+export function mountTopicReviews(root: HTMLElement){
  for(const section of root.querySelectorAll('[data-topic-review]')){
   const details=section.closest('details');
   const links=details.parentElement.querySelector('[data-topic-community]');if(links)queueMicrotask(()=>{if(links.isConnected)links.innerHTML=reviewCommunityLinks();});
@@ -363,7 +364,7 @@ export function mountTopicReviews(root){
  }
 }
 
-export async function renderTopicDiscussion(key){
+export async function renderTopicDiscussion(key: string){
  state.page='topic-discussion';state.topicDiscussion=key;state.currentEventId=null;
  const path='/api/feedback-topics/'+encodeURIComponent(key)+'/review';
  app.innerHTML='<div class="page-head"><h1 class="page-title">Commentaires et avis</h1><a class="secondary-button" href="#avis">Retour aux discussions</a></div><p class="review-event-meta">Discussion privée · '+esc(state.community?.name||'Communauté actuelle')+'</p><p data-topic-title role="status">Chargement…</p><section class="event-review-panel" data-topic-review></section>';
@@ -372,5 +373,5 @@ export async function renderTopicDiscussion(key){
  const data=await api(path).catch(()=>null);
  if(!panel.isConnected)return;
  title.textContent=data?.name||'Discussion indisponible';
- if(data?.available)void mountReviewPage(panel,null,{path});
+ if(data?.available)void mountReviewPage(panel,'',{path});
 }

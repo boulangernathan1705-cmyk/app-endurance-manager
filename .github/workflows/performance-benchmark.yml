@@ -13,7 +13,7 @@ on:
       - '.github/workflows/performance-benchmark.yml'
       - 'front/app/static-render.ts'
       - 'front/app/event-view.ts'
-      - 'front/app/crews-page.mjs'
+      - 'front/app/crews-page.ts'
       - 'front/app/entries-view.ts'
       - 'front/app/refresh.ts'
   workflow_dispatch:

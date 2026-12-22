@@ -10,7 +10,7 @@ test('le build produit les deux espaces simulateurs et Cloudflare conserve les U
     read('wrangler.jsonc'),
     read('index.html'),
     read('front/game-hub.ts'),
-    read('front/app/home-view.mjs')
+    read('front/app/home-view.ts')
   ]);
 
   assert.match(build, /lmu\/index\.html/);

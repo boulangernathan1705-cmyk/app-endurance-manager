@@ -1,3 +1,4 @@
+import type {Row} from './types.ts';
 import {state,api,CARS} from './app/core.ts';
 import {renderRegistrationForm,submitRegistration} from './app/registration.ts';
 
@@ -59,7 +60,7 @@ function renderModalForm({focusSelector='',preserveScroll=true}={}){
     .replaceAll(`preferred-entry-${departure.id}`,`preferred-modal-entry-${departure.id}`)
     .replaceAll(`preferred-list-${departure.id}`,`preferred-modal-list-${departure.id}`);
   content.scrollTop=scrollTop;
-  content.querySelectorAll('.presence-timeline').forEach((timeline,index)=>{if(Number.isFinite(timelineOffsets[index]))timeline.scrollLeft=timelineOffsets[index];});
+  content.querySelectorAll('.presence-timeline').forEach((timeline: HTMLElement,index: number)=>{if(Number.isFinite(timelineOffsets[index]))timeline.scrollLeft=timelineOffsets[index];});
   if(focusSelector)content.querySelector(focusSelector)?.focus({preventScroll:true});
 }
 
@@ -72,7 +73,7 @@ function closeModal({discardDraft=true}={}){
   modalSubmitting=false;
 }
 
-function openModal(trigger){
+function openModal(trigger: HTMLElement){
   const event=currentEvent();
   const departure=event?.departures.find(item=>item.id===trigger.dataset.departure);
   if(!event||!departure||departure.startsAt<=Date.now())return;
@@ -100,7 +101,7 @@ function openModal(trigger){
   renderModalForm({preserveScroll:false});
 }
 
-function toggleAvailability(action){
+function toggleAvailability(action: Row){
   const event=currentEvent(),departure=currentDeparture(),draft=departure?state.drafts[departure.id]:null;
   if(!event||!departure||!draft)return;
   const value=action.dataset.value;
@@ -114,16 +115,16 @@ function toggleAvailability(action){
   renderModalForm({focusSelector:`[data-action="availability"][data-value="${value}"]`});
 }
 
-function selectCategory(action){
+function selectCategory(action: Row){
   const departure=currentDeparture(),draft=departure?state.drafts[departure.id]:null;
   if(!draft)return;
   draft.category=action.dataset.value;
-  draft.cars=(draft.cars||[]).filter(car=>CARS[draft.category]?.includes(car));
+  draft.cars=(draft.cars||[]).filter((car: string)=>CARS[draft.category]?.includes(car));
   draft.carAny=false;
   renderModalForm();
 }
 
-async function saveModal(form){
+async function saveModal(form: HTMLFormElement){
   if(modalSubmitting)return;
   modalSubmitting=true;
   const submit=form.querySelector('[type="submit"]');
@@ -144,7 +145,7 @@ async function saveModal(form){
 }
 
 document.addEventListener('click',event=>{
-  const trigger=event.target.closest?.('[data-crew-builder-register-pilot]');
+  const trigger=event.target!.closest?.('[data-crew-builder-register-pilot]');
   if(trigger){
     event.preventDefault();
     event.stopPropagation();
@@ -152,15 +153,15 @@ document.addEventListener('click',event=>{
     return;
   }
 
-  const modal=event.target.closest?.('[data-registration-modal]');
+  const modal=event.target!.closest?.('[data-registration-modal]');
   if(modal){
     event.stopPropagation();
-    if(event.target===modal||event.target.closest?.('[data-registration-modal-close]')){
+    if(event.target===modal||event.target!.closest?.('[data-registration-modal-close]')){
       event.preventDefault();
       closeModal();
       return;
     }
-    const action=event.target.closest?.('[data-action]');
+    const action=event.target!.closest?.('[data-action]');
     if(!action)return;
     event.preventDefault();
     if(action.dataset.action==='availability')toggleAvailability(action);
@@ -168,26 +169,26 @@ document.addEventListener('click',event=>{
     return;
   }
 
-  const create=event.target.closest?.('[data-crew-builder-open]');
+  const create=event.target!.closest?.('[data-crew-builder-open]');
   if(create){
     activeBuilder={mode:'create',departureId:create.dataset.departure||''};
     decorateWhenReady();
     return;
   }
-  const edit=event.target.closest?.('[data-action="edit-crew"]');
+  const edit=event.target!.closest?.('[data-action="edit-crew"]');
   if(edit){
     activeBuilder={mode:'edit',departureId:edit.dataset.departure||''};
     decorateWhenReady();
     return;
   }
-  if(event.target.closest?.('[data-crew-builder-cancel]')){
+  if(event.target!.closest?.('[data-crew-builder-cancel]')){
     activeBuilder={mode:'',departureId:''};
     closeModal();
   }
 },true);
 
 document.addEventListener('input',event=>{
-  const field=event.target;
+  const field=event.target!;
   if(!field.closest?.('[data-registration-modal]'))return;
   event.stopPropagation();
   const draft=state.drafts[field.dataset.departure];
@@ -197,7 +198,7 @@ document.addEventListener('input',event=>{
 },true);
 
 document.addEventListener('change',event=>{
-  const field=event.target;
+  const field=event.target!;
   if(field.closest?.('[data-registration-modal]')){
     event.stopPropagation();
     const departure=currentDeparture(),draft=departure?state.drafts[departure.id]:null;
@@ -225,7 +226,7 @@ document.addEventListener('change',event=>{
 },true);
 
 document.addEventListener('submit',event=>{
-  const form=event.target.closest?.('[data-registration-modal] form[data-kind="registration"]');
+  const form=event.target!.closest?.('[data-registration-modal] form[data-kind="registration"]');
   if(!form)return;
   event.preventDefault();
   event.stopPropagation();

@@ -73,7 +73,7 @@ const catalog = Object.values(GAME_CATALOGS).flatMap(game=>game.circuits);
 const byId = new Map(catalog.map(track=>[track.id,track]));
 const byName = new Map(catalog.map(track=>[normalize(track.name),track]));
 
-export function shortCircuitName(id: string, fullName: string) {
+export function shortCircuitName(id: string, fullName: string | undefined) {
   // Free-text tracks on other simulators can use a known exact catalogue name.
   // Never guess or discard a custom layout, rally stage, or unknown circuit.
   const track=byId.get(id)||byName.get(normalize(fullName));

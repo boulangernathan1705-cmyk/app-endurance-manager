@@ -1,7 +1,7 @@
 import {helpContext} from './front/context-help.ts';
 import {CARS,categories as categoryCatalog} from './shared/catalog.ts';
 import {shortDateLabel,timeLabel} from './front/dates.ts';
-import {hoursAxis,hoursBar,hoursText,coverage as hoursCoverage} from './front/app/crews-page.mjs';
+import {hoursAxis,hoursBar,hoursText,coverage as hoursCoverage} from './front/app/crews-page.ts';
 import {communityTag} from './front/app/core.ts';
 import {introduceCommunitiesOnce} from './front/community-intro.ts';
 
@@ -12,7 +12,7 @@ let builderState = null;
 let builderPanel = null;
 let pendingMessage = null;
 let submitting = false;
-// Opened from the organisers' « Équipages » page (front/app/crews-page.mjs): the race and its simulator, as the
+// Opened from the organisers' « Équipages » page (front/app/crews-page.ts): the race and its simulator, as the
 // page lists several races of both simulators.
 let context = null;
 

@@ -1,4 +1,4 @@
-// "/" leads to the « Accueil » of the site (front/app/week-view.mjs): the next race, a card for each part of the
+// "/" leads to the « Accueil » of the site (front/app/week-view.ts): the next race, a card for each part of the
 // site and the week's planning, every simulator together. It opens in the space of the simulator the pilot chose
 // (cookie em_sim), LMU otherwise. The former simulator choice stays reachable at /?accueil.
 import type {Env} from './types.ts';

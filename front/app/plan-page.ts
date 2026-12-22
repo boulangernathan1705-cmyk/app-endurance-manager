@@ -6,7 +6,7 @@ import type {Departure, RaceEvent, Registration, Row} from '../types.ts';
 import {monthWeeks,parisDay} from '../week-days.ts';
 import {app,state,button,contextHelpMarker as helpContext,esc,foreignSite,loadArchive,notifyRender,otherGameEndurances} from './core.ts';
 import {commitStaticHtml} from './static-render.ts';
-import {block,fitCalendarCards,otherEndurances,weekStarts} from './week-view.mjs';
+import {block,fitCalendarCards,otherEndurances,weekStarts} from './week-view.ts';
 import {drafts,loadPlanning} from './plan-data.ts';
 import {timeAt} from '../dates.ts';
 import {calendarEventsWithStreams} from '../calendar-streams.ts';
