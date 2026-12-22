@@ -109,9 +109,13 @@ relay/*, server/live.ts, server/fail.ts, shared/live.ts, shared/relay-pass.ts
 `tests/relay-pass.test.ts` refuse un import du relais absent de cette liste : la mettre à jour ici, puis dans Cloudflare.
 Le fichier `wrangler.relay*.jsonc` du relais s'y ajoute. Cloudflare ignore ce filtre pour un envoi de 20 commits ou plus.
 
-Installer un relais (Workers Builds, dépôt du site) : build vide, déploiement
-`npx wrangler deploy --config <fichier du tableau>`, branche du tableau, filtre ci-dessus, puis la variable secrète
-`RELAY_SECRET` (32 caractères au moins), la même sur le relais et sur son site.
+Installer un relais (Workers Builds, dépôt du site) :
+1. Créer le Worker du tableau : build vide, déploiement `npx wrangler deploy --config <fichier du tableau>`, builds d'aperçu
+   désactivés. La branche n'est pas demandée : le premier build part de `main`.
+2. Dans ses réglages, choisir la branche du tableau. Laisser `*` jusqu'au premier déploiement réussi, puis poser le filtre
+   ci-dessus, **une étiquette par chemin** (collés ensemble, ils n'en font qu'un et rien ne se reconstruit).
+3. Poser la variable secrète `RELAY_SECRET` (32 caractères au moins), la même sur le relais et sur son site.
+Ne pas fusionner la PR que Cloudflare propose pour changer `name` dans `wrangler.jsonc` : elle vise le mauvais fichier.
 
 Le site donne l'adresse `RELAY_URL` (variable de son `wrangler.*.jsonc`), ou `RELAY_ORIGIN` sans elle : ne la poser qu'une
 fois le relais en ligne. Revenir en arrière : retirer `RELAY_URL`. Sans relais ou sans `RELAY_SECRET`, le plugin et les
