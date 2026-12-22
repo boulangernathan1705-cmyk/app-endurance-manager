@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {isCommunityPage, freshPageRequest, withCommunityLook} from '../server/community-look.mjs';
+import {isCommunityPage, freshPageRequest, withCommunityLook} from '../server/community-look.ts';
 
 // Records the handlers and runs them on fake elements: enough to check what the page would get.
 class FakeRewriter {

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {planIracingEvents, circuitFor, categoriesFor, cleanName, weekStarts} from '../server/iracing-import.mjs';
-import {validateEvent} from '../server/core.mjs';
+import {validateEvent} from '../server/core.ts';
 import {SEASON} from './fixtures/iracing-season.mjs';
 
 const NOW = Date.parse('2026-09-28T12:00:00Z');

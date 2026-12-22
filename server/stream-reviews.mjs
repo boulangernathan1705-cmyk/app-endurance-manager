@@ -1,9 +1,9 @@
-import {publicIdentity} from './discord-display-identity.mjs';
-import {body, fail, json, id, rateLimit} from './core.mjs';
-import {eventById, eventVisible, can} from './api-shared.mjs';
+import {publicIdentity} from './discord-display-identity.ts';
+import {body, fail, json, id, rateLimit} from './core.ts';
+import {eventById, eventVisible, can} from './api-shared.ts';
 import {isStream, streamMinutes} from '../shared/stream.ts';
 import {simForEvent} from '../shared/catalog.ts';
-import {reviewOpensAt, validateReview, REVIEW_WINDOW, REVIEW_RETENTION} from './review-rules.mjs';
+import {reviewOpensAt, validateReview, REVIEW_WINDOW, REVIEW_RETENTION} from './review-rules.ts';
 
 // « Avis sur le stream » (Nathan, 2026-12-09): every member of the community, the streamer too, rates a stream, a
 // « stream » event or a race a crew streamed (registrations.stream_time). Kept apart from the pilots' reviews: no bell,

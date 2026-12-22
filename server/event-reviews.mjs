@@ -1,15 +1,15 @@
-import {publicIdentity} from './discord-display-identity.mjs';
-import {body, fail, json, id, communityName, rateLimit} from './core.mjs';
-import {eventById, eventVisible, can} from './api-shared.mjs';
-import {requirePermission} from './access.mjs';
+import {publicIdentity} from './discord-display-identity.ts';
+import {body, fail, json, id, communityName, rateLimit} from './core.ts';
+import {eventById, eventVisible, can} from './api-shared.ts';
+import {requirePermission} from './access.ts';
 import {isGrindfest, streamersOf, assignStreamerWaitlist} from '../shared/grindfest.ts';
 import {simForEvent} from '../shared/catalog.ts';
-import {isDevelopment} from './dev-environment.mjs';
+import {isDevelopment} from './dev-environment.ts';
 import {streamFeed} from './stream-reviews.mjs';
 import {purgeUnifiedFeedback} from './event-feedback.mjs';
 
-export {REVIEW_WINDOW, REVIEW_GRACE, REVIEW_REPLY_WINDOW, REVIEW_RETENTION, reviewOpensAt, validateReview} from './review-rules.mjs';
-import {REVIEW_WINDOW, REVIEW_GRACE, REVIEW_REPLY_WINDOW, REVIEW_RETENTION, reviewOpensAt, validateReview} from './review-rules.mjs';
+export {REVIEW_WINDOW, REVIEW_GRACE, REVIEW_REPLY_WINDOW, REVIEW_RETENTION, reviewOpensAt, validateReview} from './review-rules.ts';
+import {REVIEW_WINDOW, REVIEW_GRACE, REVIEW_REPLY_WINDOW, REVIEW_RETENTION, reviewOpensAt, validateReview} from './review-rules.ts';
 const PAGE_SIZE=20;
 const SOLICIT_BATCH=5, SOLICIT_SCAN=25;
 const pageOffset = request => Math.max(0,Math.min(100000,Math.floor(Number(new URL(request.url).searchParams.get('offset'))||0)));

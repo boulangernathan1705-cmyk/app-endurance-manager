@@ -1,25 +1,25 @@
 // The community's own settings: members, season, look, modules and its Discord (called by server/worker.mjs).
-import {saveCommunitySeason} from './season.mjs';
-import {discordDiagnostic} from './discord-diagnostic.mjs';
+import {saveCommunitySeason} from './season.ts';
+import {discordDiagnostic} from './discord-diagnostic.ts';
 import {grindfestAvailable, grindfestEnabled} from '../shared/grindfest.ts';
 import {
   discordRequest, botRecapSettings, recapDestinations, recapError, validateRecapDestinations, validateDiscordLayout, previewBotRecap,
   saveBotRecap, syncBotRecaps, repairBotRecap, removeBotDiscord, serverRights, checkBotRights, missingRights, RECAP_BOT_PERMISSIONS
-} from './recap-discord.mjs';
-import {siteOf} from './discord-weekly-snapshot.mjs';
-import {announceStream, sendAnnouncementPreview} from './discord-announce.mjs';
-import {HttpError, fail, now, json, administrators, body, rateLimit, text} from './core.mjs';
+} from './recap-discord.ts';
+import {siteOf} from './discord-weekly-snapshot.ts';
+import {announceStream, sendAnnouncementPreview} from './discord-announce.ts';
+import {HttpError, fail, now, json, administrators, body, rateLimit, text} from './core.ts';
 import {TDZ_EVENT_TYPES, tdzOnly, eventsLabel} from '../shared/catalog.ts';
-import {appearanceOf, communityUrl, soloRacesEnabled} from './community.mjs';
-import {isDevelopment, lmuSoloAvailable} from './dev-environment.mjs';
+import {appearanceOf, communityUrl, soloRacesEnabled} from './community.ts';
+import {isDevelopment, lmuSoloAvailable} from './dev-environment.ts';
 import {
   requirePermission, PERMISSIONS, DEFAULT_EVERYONE, normalizePermissions, discordGuild, keepDiscordLook, memberPermissions,
   refreshCommunityMembers
-} from './access.mjs';
+} from './access.ts';
 import {syncIracingEvents} from './iracing-import.mjs';
 import {combosEnabled} from './combos.mjs';
-import {parseLayout} from './discord-layout.mjs';
-import {checkCrewAccess, validateCrewAccess, serverCategories, CREW_BOT_PERMISSIONS} from './crew-discord.mjs';
+import {parseLayout} from './discord-layout.ts';
+import {checkCrewAccess, validateCrewAccess, serverCategories, CREW_BOT_PERMISSIONS} from './crew-discord.ts';
 // Body of an image upload (the banner), read up to `limit` bytes.
 async function imageBody(request, limit) {
   const reader = request.body?.getReader();
@@ -40,7 +40,7 @@ function imageType(bytes) {
 }
 // Invitation of the bot (the site's Discord application) to a community's server: it only reads members and roles.
 // Without permissions the bot only reads the members and their roles; the crews on Discord need more
-// (server/crew-discord.mjs): the admins invite it again with them.
+// (server/crew-discord.ts): the admins invite it again with them.
 export function botInvite(env, guildId, permissions = '0') {
   if (!env.DISCORD_CLIENT_ID) return null;
   return `https://discord.com/oauth2/authorize?client_id=${encodeURIComponent(env.DISCORD_CLIENT_ID)}&scope=bot&permissions=${permissions}${guildId ? `&guild_id=${guildId}&disable_guild_select=true` : ''}`;
@@ -56,7 +56,7 @@ async function crewDiscordState(env, community) {
     lastError:on ? saved?.last_error || null : null, voiceCategoryId:saved?.voice_category_id || null,
     categories:on ? bot.categories || null : null};
 }
-// Crews on Discord (server/crew-discord.mjs): turned on only once the bot has the rights to make the channels;
+// Crews on Discord (server/crew-discord.ts): turned on only once the bot has the rights to make the channels;
 // crewCategory: where their voice channels are made, a category of the server or '' for the top of the server.
 async function crewModuleStatements(env, community, modules, input) {
   const statements = [];

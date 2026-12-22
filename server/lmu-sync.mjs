@@ -3,9 +3,9 @@
 // - Stores Daily, Weekly Solo, and Solo Championships separately in lmu_weekly_solo (read-only info page, never in events).
 // - Zero RaceControl scraping, zero user credentials, zero aggressive Cron.
 
-import {fail, id, validateEvent} from './core.mjs';
-import {discordFetch as botDiscordFetch, botToken} from './discord-api.mjs';
-import {lmuSoloAvailable} from './dev-environment.mjs';
+import {fail, id, validateEvent} from './core.ts';
+import {discordFetch as botDiscordFetch, botToken} from './discord-api.ts';
+import {lmuSoloAvailable} from './dev-environment.ts';
 import {sameRace} from '../shared/official-match.ts';
 import {COMMUNITY_KEY, mergeCommunityRaces, mergeReportedRace} from './lmu-community-merge.mjs';
 import {

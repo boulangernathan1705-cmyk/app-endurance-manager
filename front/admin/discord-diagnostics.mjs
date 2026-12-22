@@ -1,4 +1,4 @@
-// « Diagnostic » (server/discord-diagnostic.mjs): what the bot should have made now, and where it stands. Loaded when opened.
+// « Diagnostic » (server/discord-diagnostic.ts): what the bot should have made now, and where it stands. Loaded when opened.
 export const DIAGNOSTIC_PANEL = `<details class="discord-diagnostic" data-discord-diagnostic><summary>Diagnostic : ce que le bot a fait sur Discord</summary><div data-diagnostic-body><p class="members-help">Chargement…</p></div></details>`;
 const DIAG_STATES = {ok:['ok','✓ En place'], waiting:['wait','En attente'], missing:['bad','Introuvable sur Discord']};
 export const diagWhen = value => value ? new Date(value).toLocaleString('fr-FR',{timeZone:'Europe/Paris',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) : '';

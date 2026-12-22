@@ -21,7 +21,7 @@ import {
   LMU_IMPORT_AUTHOR,
   lmuAutoSyncDue
 } from '../server/lmu-sync.mjs';
-import {lmuSoloAvailable} from '../server/dev-environment.mjs';
+import {lmuSoloAvailable} from '../server/dev-environment.ts';
 import {mainNavigation} from '../front/main-navigation.mjs';
 import {mergeCommunityRaces} from '../server/lmu-community-merge.mjs';
 import {officialMatch, makeOfficial} from '../server/official-match.mjs';

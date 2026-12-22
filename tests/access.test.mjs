@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync, readdirSync} from 'node:fs';
-import {communityAccess, refreshMemberships, discoverMemberships, refreshCommunityMembers, refreshPrivateDisplayIdentity, forgetGuild, PERMISSIONS, ALL_PERMISSIONS, DEFAULT_EVERYONE} from '../server/access.mjs';
+import {communityAccess, refreshMemberships, discoverMemberships, refreshCommunityMembers, refreshPrivateDisplayIdentity, forgetGuild, PERMISSIONS, ALL_PERMISSIONS, DEFAULT_EVERYONE} from '../server/access.ts';
 import worker from '../server/worker.mjs';
-import {appearanceOf} from '../server/community.mjs';
+import {appearanceOf} from '../server/community.ts';
 import {GUILD, ORGA_ROLE, SAFE_ROLE, DEV_COMMUNITY, linkTestServer} from './fixtures/discord-server.mjs';
 
 // Access through the community's Discord server, with a fake Discord answering the bot like the real one.
@@ -180,7 +180,7 @@ test('community admins set the permissions of each Discord role and the modules'
   assert.equal((await as(BOSS,`roles/${SAFE_ROLE}`,'PUT',{permissions:['create_race']})).status,400,'creating races comes with « admin » only');
   assert.equal((await as(BOSS,`roles/${SAFE_ROLE}`,'PUT',{permissions:['everything']})).status,400);
   assert.equal((await as(BOSS,'roles/999999999999999999','PUT',{permissions:[]})).status,404,'only roles of the server');
-  assert.ok((await communityAccess(env,{user:{id:PILOT}},{...(await import('../server/community.mjs')).DEFAULT_COMMUNITY_SLUG&&{id:DEV_COMMUNITY,slug:'commu-dev',discordGuildId:GUILD,modules:{}}})).permissions.has('crews'));
+  assert.ok((await communityAccess(env,{user:{id:PILOT}},{...(await import('../server/community.ts')).DEFAULT_COMMUNITY_SLUG&&{id:DEV_COMMUNITY,slug:'commu-dev',discordGuildId:GUILD,modules:{}}})).permissions.has('crews'));
   assert.equal((await as(BOSS,`roles/${SAFE_ROLE}`,'PUT',{permissions:['time_attack']})).status,200);
   const taAccess=await communityAccess(env,{user:{id:PILOT}},{id:DEV_COMMUNITY,slug:'commu-dev',discordGuildId:GUILD,modules:{}});
   assert.ok(taAccess.permissions.has('time_attack'));
@@ -354,7 +354,7 @@ test('private DEV tester session can use both sites but administrative APIs deny
   Object.assign(env,{APP_ORIGIN:root,BASE_DOMAIN:'endurance-manager.app',SITE_ENV:'development',DEV_PRIVATE:'on',
     DEV_ALLOWED_DISCORD_IDS:MANAGER+','+BOSS,DEV_TESTER_DISCORD_IDS:PILOT,COMMUNITY:'commu-dev',DISCORD_BOT_TOKEN:''});
   DB.db.prepare("INSERT INTO communities(id,slug,name,short_name,created_at) VALUES('second-test','dev2','Dev 2','Dev2',0)").run();
-  const raw='a'.repeat(64), {hash}=await import('../server/core.mjs');
+  const raw='a'.repeat(64), {hash}=await import('../server/core.ts');
   DB.db.prepare('INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,?)').run(await hash(raw),PILOT,4102444800);
   const deployed=(await import('../server/worker-with-migrations.mjs')).default;
   const call=(host,path,method='GET',body)=>deployed.fetch(new Request(host+path,{method,headers:{Cookie:`__Secure-em_dev_session=${raw}`,'CF-Connecting-IP':'test-ip',...(method==='GET'?{}:{Origin:host,'Content-Type':'application/json'})},body:body?JSON.stringify(body):undefined}),env,{});

@@ -1,10 +1,10 @@
 // The LMU sync meets a race a community had already created (Nathan 2026-12-22): one race, not two. The same race
 // (circuit, length, starts) merges by itself into the official one, entries and crews included; when something
 // differs, nothing moves: a report with « Fusionner » or « Conserver » for the platform managers.
-import {fail} from './core.mjs';
-import {OFFICIAL} from './api-shared.mjs';
+import {fail} from './core.ts';
+import {OFFICIAL} from './api-shared.ts';
 import {mergePlan, mergeIntoOfficial} from './official-match.mjs';
-import {eventPilots, notify} from './notifications.mjs';
+import {eventPilots, notify} from './notifications.ts';
 import {sameRace} from '../shared/official-match.ts';
 
 export const COMMUNITY_KEY = 'community:';

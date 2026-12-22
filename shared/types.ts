@@ -123,6 +123,20 @@ export interface EventDetails {
   streamerName?: string;
   logoUrl?: string;
   join?: StreamJoin;
+  note?: string;
+  // Soirée rallye (Assetto Corsa Rally).
+  rallyHost?: string;
+  rallyCarMode?: 'all' | 'category' | 'car';
+  rallyStages?: string[];
+  rallyEstimatedMinutes?: number;
+  // Informations d'une endurance, montrées en pictogrammes.
+  trackLimits?: string;
+  tyres?: number;
+  grid?: number;
+  fairShare?: boolean;
+  weather?: string;
+  weatherSlots?: string[];
+  weatherNote?: string;
 }
 
 export interface Round {

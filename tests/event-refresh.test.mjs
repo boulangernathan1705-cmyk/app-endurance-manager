@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync,readdirSync} from 'node:fs';
 import worker from '../server/worker.mjs';
-import {hash} from '../server/core.mjs';
-import {eventListTag} from '../server/event-revision.mjs';
+import {hash} from '../server/core.ts';
+import {eventListTag} from '../server/event-revision.ts';
 import {linkTestServer,setMember,DEV_COMMUNITY,GUILD} from './fixtures/discord-server.mjs';
 
 const ROOT='https://site.example', USER='222222222222222222', OTHER='333333333333333333';

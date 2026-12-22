@@ -1,52 +1,52 @@
-import {communitySeason} from './season.mjs';
+import {communitySeason} from './season.ts';
 import {grindfestAvailable, grindfestEnabled, isGrindfest} from '../shared/grindfest.ts';
-import {discordInteraction} from './discord-interactions.mjs';
-import {oauthCallback, oauthStart} from './discord-oauth.mjs';
-import {announceStream} from './discord-announce.mjs';
-import {gridfestPasswordStatus, sendGridfestPasswords} from './gridfest-discord.mjs';
+import {discordInteraction} from './discord-interactions.ts';
+import {oauthCallback, oauthStart} from './discord-oauth.ts';
+import {announceStream} from './discord-announce.ts';
+import {gridfestPasswordStatus, sendGridfestPasswords} from './gridfest-discord.ts';
 import {
   HttpError, fail, now, id, token, hash, cookie, setCookie, cookieNames, siteOrigin, communityLabel,
   baseDomain, json, jsonText, origin, administrators, identity, registrationSelect,
   registrationParticipant, communityName, body, rateLimit, validateEvent, validateRegistration
-} from './core.mjs';
-import {ingestClientError, clientErrorsApi} from './telemetry.mjs';
-import {communityRequestsApi} from './community-requests.mjs';
-import {racesPath} from './races-path.mjs';
-import {eventListTag, matchesEventTag} from './event-revision.mjs';
-import {measureRequest} from './request-metrics.mjs';
+} from './core.ts';
+import {ingestClientError, clientErrorsApi} from './telemetry.ts';
+import {communityRequestsApi} from './community-requests.ts';
+import {racesPath} from './races-path.ts';
+import {eventListTag, matchesEventTag} from './event-revision.ts';
+import {measureRequest} from './request-metrics.ts';
 import {TDZ_EVENT_TYPES, normalizeTdzDetails, tdzOnly, eventsLabel} from '../shared/catalog.ts';
 import {
   soloRacesEnabled, currentCommunity, appearanceOf, allCommunities, communityUrl, communitySlug, communityById, communityFromRow
-} from './community.mjs';
-import {isDevelopment, lmuSoloAvailable} from './dev-environment.mjs';
+} from './community.ts';
+import {isDevelopment, lmuSoloAvailable} from './dev-environment.ts';
 import {STREAM_SIM, entryStreamEndWrong, joinableStream} from '../shared/stream.ts';
 import {eventMinutes} from '../shared/duration.ts';
-import {communityAccess, requirePermission, displayRole, ALL_PERMISSIONS, membershipsPermissions, refreshPrivateDisplayIdentity} from './access.mjs';
+import {communityAccess, requirePermission, displayRole, ALL_PERMISSIONS, membershipsPermissions, refreshPrivateDisplayIdentity} from './access.ts';
 // Solo races: a module each community turns on or off (settings of the members page).
-import {iracingSoloEnabled} from './iracing-visibility.mjs';
+import {iracingSoloEnabled} from './iracing-visibility.ts';
 import {communityApi} from './api-community.mjs';
-import {platformApi} from './api-platform.mjs';
+import {platformApi} from './api-platform.ts';
 import {crewsApi, listCrewRequests} from './api-crews.mjs';
-import {OFFICIAL, eventById, actingCommunity, departureById, slotFor, can, canManageRegistration} from './api-shared.mjs';
+import {OFFICIAL, eventById, actingCommunity, departureById, slotFor, can, canManageRegistration} from './api-shared.ts';
 import {listEvents, listPilotCalendar} from './event-list.mjs';
-import {plainSoloInput, checkNewEvent, insertEvent, tellManagersOfficialLookalike} from './event-create.mjs';
+import {plainSoloInput, checkNewEvent, insertEvent, tellManagersOfficialLookalike} from './event-create.ts';
 import {planningApi} from './planning.mjs';
 import {combosApi, combosPlugin, combosEnabled} from './combos.mjs';
 import {pitCatalogueDownload} from './pit-catalogue.mjs';
 
 
-import {botRecapSettings} from './recap-discord.mjs';
-import {parseLayout} from './discord-layout.mjs';
+import {botRecapSettings} from './recap-discord.ts';
+import {parseLayout} from './discord-layout.ts';
 import {eventReviewsApi} from './event-reviews.mjs';
 import {unifiedFeedbackApi} from './event-feedback.mjs';
 import {getLmuWeeklySolo} from './lmu-sync.mjs';
 import {timeAttackApi,timeAttackAvailable} from './time-attack.mjs';
-import {notify, notificationsApi, departurePilots, eventPilots, crewPilots} from './notifications.mjs';
+import {notify, notificationsApi, departurePilots, eventPilots, crewPilots} from './notifications.ts';
 import {officialCheck, makeOfficial} from './official-match.mjs';
-import {dropEmptyCommonStart, waitingMoves, askToChooseStart} from './event-departures.mjs';
+import {dropEmptyCommonStart, waitingMoves, askToChooseStart} from './event-departures.ts';
 // "Mes communautés": the communities where the player is a member (managers: all of them), with the address of
 // each site. A feature of the platform (not a community module): empty unless the player has several communities.
-// His permissions in all of them are read at once (server/access.mjs, membershipsPermissions).
+// His permissions in all of them are read at once (server/access.ts, membershipsPermissions).
 // The showcase (community of the main address, when that address is the platform's domain) is never one of them.
 function showcaseSlug(env) {
   const domain = baseDomain(env);
@@ -117,8 +117,8 @@ async function api(request, env) {
     return new Response(new Uint8Array(row.image), {headers:{'Content-Type':row.content_type, 'Cache-Control':'public, max-age=31536000, immutable', 'X-Content-Type-Options':'nosniff'}});
   }
   const actor = await identity(request, env);
-  // Every request below works inside one community (separation entry point, server/community.mjs), with
-  // the permissions the player's Discord roles give in it (server/access.mjs).
+  // Every request below works inside one community (separation entry point, server/community.ts), with
+  // the permissions the player's Discord roles give in it (server/access.ts).
   const community = await currentCommunity(env, request);
   // The main address of the platform (endurance-manager.app) is a showcase: fictional races anyone can look at.
   // Once the official Discord server is linked to it, it is the official community, like any other.
@@ -131,7 +131,7 @@ async function api(request, env) {
   if (path === '/api/session' && method === 'GET' && actor.user && access.status === 'member') actor.user.name = await communityName(env, actor.user.id, community.id) || actor.user.name;
   const diagnostics = await clientErrorsApi(path,method,env,actor,community);
   if (diagnostics) return diagnostics;
-  // Requests for a new community: sent by anyone signed in with Discord, from any site (server/community-requests.mjs).
+  // Requests for a new community: sent by anyone signed in with Discord, from any site (server/community-requests.ts).
   const requests = await communityRequestsApi(path, method, request, env, actor);
   if (requests) return requests;
   // Each opening of the site renews the sign-in (once a day at most), so it never runs out for a pilot who comes back.
@@ -199,7 +199,7 @@ async function api(request, env) {
   if (access.status !== 'member') fail(403, access.status === 'not-member'
     ? `Cette communauté est réservée aux membres du serveur Discord « ${community.name} ».`
     : 'L’accès à cette communauté ne peut pas être vérifié pour le moment. Réessaie plus tard.');
-  // The bell next to the account (server/notifications.mjs).
+  // The bell next to the account (server/notifications.ts).
   const notifications = await notificationsApi(path, method, env, actor, community);
   if (notifications) return notifications;
   // Private DEV access is not conditioned on Discord. Only these screens need the optional decoration.
@@ -504,7 +504,7 @@ async function api(request, env) {
     }
     return json({ok:true});
   }
-  // The community's settings (server/api-community.mjs), then the platform managers' actions (server/api-platform.mjs).
+  // The community's settings (server/api-community.mjs), then the platform managers' actions (server/api-platform.ts).
   const settings = await communityApi({path, method, request, env, actor, community}) || await platformApi({path, method, request, env, actor, community, mainAddress, openSite});
   if (settings) return settings;
   if (path.startsWith('/api/members/')) fail(410, 'Les rôles se gèrent maintenant sur le serveur Discord de la communauté.');
@@ -524,7 +524,7 @@ export default {
       try { return await ingestClientError(request,env); }
       catch { return new Response(null,{status:204}); }
     }
-    // The buttons of the races' threads on Discord (server/discord-interactions.mjs).
+    // The buttons of the races' threads on Discord (server/discord-interactions.ts).
     if (pathname === '/discord/interactions') return discordInteraction(request, env);
     if (!pathname.startsWith('/api/')) {
       if (pathname.startsWith('/downloads/simhub/pits/v1/')) {

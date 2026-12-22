@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {body, validateEvent, validateRegistration} from '../server/core.mjs';
+import {body, validateEvent, validateRegistration} from '../server/core.ts';
 import {assignStreamerWaitlist, grindfestEnabled, normalizeStreamers} from '../shared/grindfest.ts';
 
 const streamers = [{id:'a',name:'Alpha',capacity:1,twitchUrl:'https://www.twitch.tv/alpha'}, {id:'b',name:'Bravo',capacity:2,twitchUrl:'https://www.twitch.tv/bravo'}];

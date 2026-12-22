@@ -1,4 +1,4 @@
-import {validateEvent, id, now} from './core.mjs';
+import {validateEvent, id, now} from './core.ts';
 import {sourceSnapshot, synchronizeKnown} from './iracing-sync.mjs';
 import {GRID_SCHEDULE, IRJA_NEWS, corroboratedSlots} from './iracing-secondary.mjs';
 import {OFFICIAL_SPECIAL_SUPPLEMENTS} from './iracing-special-supplements.mjs';

@@ -4,8 +4,8 @@ import {DatabaseSync} from 'node:sqlite';
 import {readFileSync, readdirSync} from 'node:fs';
 import worker from '../server/worker.mjs';
 import {linkTestServer, setMember, ORGA_ROLE} from './fixtures/discord-server.mjs';
-import {crewRequestCard, requestsChannel, cleanCrewRequestCards} from '../server/crew-request-discord.mjs';
-import {layoutInput} from '../server/discord-layout.mjs';
+import {crewRequestCard, requestsChannel, cleanCrewRequestCards} from '../server/crew-request-discord.ts';
+import {layoutInput} from '../server/discord-layout.ts';
 
 // « Demander un équipage » (migration 0091): a pilot without « Équipages » proposes a crew, the organisers are told on
 // the site, check it on the « Équipages » page, create it or refuse it. The pilot never becomes its manager.

@@ -1,7 +1,7 @@
 // « Annoncer un stream » of a race: when the streamer (who announced it) is in a crew of an endurance of that day on
 // the same sim, the stream says so, with the crew's name and the team-mates (the site's calendar, the week's message
 // and the morning announcement).
-import {parisDay} from './discord-weekly-format.mjs';
+import {parisDay} from './discord-weekly-format.ts';
 import {STREAM_SIM, minutesToRace, streamDetails} from '../shared/stream.ts';
 
 const parse = (value, fallback) => { try { return JSON.parse(value) ?? fallback; } catch { return fallback; } };

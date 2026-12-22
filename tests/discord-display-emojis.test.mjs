@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {brandEmojiAsset,brandMark,categoryEmojiAsset,readDisplayEmojis,registerOneDisplayEmoji,knownDisplayEmojis} from '../server/discord-display-emojis.mjs';
+import {brandEmojiAsset,brandMark,categoryEmojiAsset,readDisplayEmojis,registerOneDisplayEmoji,knownDisplayEmojis} from '../server/discord-display-emojis.ts';
 test('application logos are optional, bounded and shared by application, not guild',async()=>{
   const env={DISCORD_CLIENT_ID:'display-test-1',ASSETS:{fetch:async request=>new Response(readFileSync(new URL('..'+new URL(request.url).pathname,import.meta.url)))}};
   const calls=[];

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {returnPath, readLimitedText, body} from '../server/core.mjs';
+import {returnPath, readLimitedText, body} from '../server/core.ts';
 
 test('local return paths keep their grammar and length limits', () => {
   for (const path of ['/', '/lmu/', '/iracing', '/foo/bar~_-.', '/#inscriptions', '/lmu/#event=12345678-1234-1234-1234-123456789abc', '/' + 'a'.repeat(199), '/simhub.html?track=Spa#memo', '/fiches-combo?car=BMW#memo']) assert.equal(returnPath(path), path);

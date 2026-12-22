@@ -25,7 +25,7 @@ import {overlappingEntries} from './overlap.mjs';
 
 function canCreateCrewOnDeparture(departure,event=null){
   if(!state.user||isSolo(event)||event?.officialScheduleStatus||departure.startsAt<=Date.now())return false;
-  // Creating crews is the « Équipages » permission (server/access.mjs); a pilot without it joins one.
+  // Creating crews is the « Équipages » permission (server/access.ts); a pilot without it joins one.
   if(can('crews'))return true;
   // Official race: a crew may be created for any community where the player manages the crews.
   return Boolean(event?.official&&(state.communities||[]).some(item=>item.manageCrews));

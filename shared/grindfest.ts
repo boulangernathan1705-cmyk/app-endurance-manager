@@ -1,16 +1,18 @@
-import type {Community, EventDetails, EventDraft, Registration, Streamer} from './types.ts';
+import type {Community, EventDetails, Registration, Streamer} from './types.ts';
 import {tdzOnly} from './catalog.ts';
 // Entitlement comes from the community row in the database (its `event_tdz` flag), never from a client-supplied flag.
 export const grindfestAvailable = tdzOnly;
 export const grindfestEnabled = (community?: Community | null, development = false): boolean => grindfestAvailable(community, development) && community?.modules?.grindfest === true;
-export function eventDetails(event?: EventDraft | null): EventDetails {
+// Une course, ou une ligne de la base où details est un texte JSON.
+type HasDetails = {details?: EventDetails | string | null};
+export function eventDetails(event?: HasDetails | null): EventDetails {
   return typeof event?.details === 'string' ? JSON.parse(event.details || '{}') : event?.details || {};
 }
 // Keep the historical type and module key readable: existing entries and queues keep their identity.
-export const isGrindfest = (event?: EventDraft | null): boolean => ['Gridfest', 'Grindfest'].includes(eventDetails(event).type || '');
+export const isGrindfest = (event?: HasDetails | null): boolean => ['Gridfest', 'Grindfest'].includes(eventDetails(event).type || '');
 // The organizer picks the password: up to 30 characters, no spaces.
 export const gridfestPasswordValid = (value: unknown): value is string => typeof value === 'string' && /^\S{1,30}$/.test(value);
-export const streamersOf = (event?: EventDraft | null): Streamer[] => eventDetails(event).streamers || [];
+export const streamersOf = (event?: HasDetails | null): Streamer[] => eventDetails(event).streamers || [];
 
 export function normalizeStreamers(raw: unknown): Streamer[] {
   if (!Array.isArray(raw) || raw.length < 2 || raw.length > 12) throw Error('Ajoute entre 2 et 12 streamers.');

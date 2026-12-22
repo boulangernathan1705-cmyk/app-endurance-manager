@@ -1,5 +1,5 @@
 import {CAR_BRAND_LOGOS} from '../shared/car-brands.ts';
-import {CATEGORY_EMOJI_NAMES} from '../server/discord-weekly-format.mjs';
+import {CATEGORY_EMOJI_NAMES} from '../server/discord-weekly-format.ts';
 import {MEMO_CAR_IMAGE_IDS} from '../shared/memo-links.ts';
 import {access, readdir, readFile, stat} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
@@ -97,7 +97,7 @@ for (const circuit of CIRCUITS) {
 const app = searchable.find(item => item.path === 'app.js')?.content || '';
 const appCore = searchable.find(item => item.path === 'front/app/core.mjs')?.content || '';
 const worker = searchable.find(item => item.path === 'server/worker.mjs')?.content || '';
-const workerCore = searchable.find(item => item.path === 'server/core.mjs')?.content || '';
+const workerCore = searchable.find(item => item.path === 'server/core.ts')?.content || '';
 const gameTemplate = searchable.find(item => item.path === 'game.html')?.content || '';
 const hub = searchable.find(item => item.path === 'index.html')?.content || '';
 const accountMenu = searchable.find(item => item.path === 'front/account-menu.mjs')?.content || '';
@@ -131,7 +131,7 @@ const insecureReferences = searchable
   // The local development server (wrangler dev) has no HTTPS; the Worker accepts http only for localhost too.
   .filter(item => !/^http:\/\/localhost(?::\d+)?(?:\/|$)/.test(item.url));
 for (const item of insecureReferences) warnings.push(`Référence HTTP non chiffrée : ${item.path} -> ${item.url}`);
-const oauth = searchable.find(item => item.path === 'server/discord-oauth.mjs')?.content || '';
+const oauth = searchable.find(item => item.path === 'server/discord-oauth.ts')?.content || '';
 if (!oauth.includes("scope:'identify'") && !oauth.includes("scope: 'identify'")) warnings.push('Discord OAuth doit rester limité au scope identify.');
 if (!workerCore.includes("const COOKIE_SESSION = '__Host-em_session'")) warnings.push('Le cookie de session doit conserver le préfixe __Host-.');
 if (!workerCore.includes('HttpOnly; Secure; SameSite=Lax')) warnings.push('Les cookies sensibles doivent rester HttpOnly, Secure et SameSite=Lax.');

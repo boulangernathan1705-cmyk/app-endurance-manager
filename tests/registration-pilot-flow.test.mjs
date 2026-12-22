@@ -7,10 +7,10 @@ const actions=fs.readFileSync('front/app/actions.mjs','utf8');
 const clientCore=fs.readFileSync('front/app/core.mjs','utf8');
 const eventView=fs.readFileSync('front/app/event-view.mjs','utf8');
 const crews=fs.readFileSync('front/app/crews.mjs','utf8');
-const core=fs.readFileSync('server/core.mjs','utf8');
+const core=fs.readFileSync('server/core.ts','utf8');
 const worker=fs.readFileSync('server/worker.mjs','utf8');
 const eventList=fs.readFileSync('server/event-list.mjs','utf8');
-const apiShared=fs.readFileSync('server/api-shared.mjs','utf8');
+const apiShared=fs.readFileSync('server/api-shared.ts','utf8');
 const game=fs.readFileSync('game.html','utf8');
 
 test('all logged in pilots can use the Discord pilot picker',()=>{
@@ -34,7 +34,7 @@ test('Discord identity is authoritative when another pilot is selected',()=>{
 
 test('external pilots stay owned by the account that created them',()=>{
   assert.match(core,/user_id IS NULL AND guest_hash IS NULL AND created_by=\? AND lower\(name\)=lower\(\?\)/);
-  assert.match(core,/\.bind\(cid,actor\.user\.id,data\.name\)/, 'and scoped to the community of the race');
+  assert.match(core,/\.bind\(cid,actor\.user!?\.id,data\.name\)/, 'and scoped to the community of the race');
   assert.match(core,/Connecte-toi avec Discord pour inscrire un autre pilote/);
 });
 
@@ -65,7 +65,7 @@ test('personal registration and crew creation stay contextualized in the same de
 
 test('a registration is editable by its pilot and the managers, not by whoever entered him',()=>{
   assert.match(core,/reg\.participant_user_id === actor\.user\.id/);
-  assert.match(apiShared,/function canManageRegistration\(reg, actor\)/);
+  assert.match(apiShared,/function canManageRegistration\(reg: Row, actor: Actor\)/);
   assert.match(apiShared,/return personal\(reg, actor\) \|\| isRegistrationManager\(actor\)/);
   assert.match(eventList,/canManageRegistration\(reg, actor\)/);
 });

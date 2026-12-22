@@ -82,7 +82,7 @@ test('memo links use the LMU circuit and never default to another circuit',()=>{
  assert.equal(memoCandidates(combos,new URLSearchParams('circuit=spa&car=BMW')).length,0);
 });
 
-import {returnPath} from '../server/core.mjs';
+import {returnPath} from '../server/core.ts';
 test('OAuth memo return preserves safe filters, never an external redirect',()=>{
  assert.equal(returnPath('/simhub.html?circuit=spa&car=Ferrari+499P#memo'),'/simhub.html?circuit=spa&car=Ferrari+499P#memo');
  assert.equal(returnPath('//other.example/simhub.html'),'/');

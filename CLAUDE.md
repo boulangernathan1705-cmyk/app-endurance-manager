@@ -12,16 +12,16 @@ Devise : « La simplicité, c'est la sophistication suprême » : interface la p
 
 | Sujet | Fichiers |
 | --- | --- |
-| API, routes `/api/*` | `server/worker.mjs` (session, courses, inscriptions), `server/api-crews.mjs` (équipages, demandes), `server/api-community.mjs` (réglages, Discord), `server/api-platform.mjs` ; aides communes `server/api-shared.mjs`. Chercher la route avec Grep, lire seulement la section |
+| API, routes `/api/*` | `server/worker.mjs` (session, courses, inscriptions), `server/api-crews.mjs` (équipages, demandes), `server/api-community.mjs` (réglages, Discord), `server/api-platform.ts` ; aides communes `server/api-shared.ts`. Chercher la route avec Grep, lire seulement la section |
 | Entrée Worker, en-têtes, migrations | `server/worker-with-migrations.mjs` |
-| Accès, rôles, communautés | `server/access.mjs`, `server/community.mjs`, `server/core.mjs` |
-| Discord : affiche du jour, calendrier, fils, vocaux | `server/discord-*.mjs`, `server/recap-discord.mjs`, `server/crew-discord.mjs` |
+| Accès, rôles, communautés | `server/access.ts`, `server/community.ts`, `server/core.ts` |
+| Discord : affiche du jour, calendrier, fils, vocaux | `server/discord-*.mjs`, `server/recap-discord.ts`, `server/crew-discord.ts` |
 | Pages endurance/events (front) | `front/app/*.mjs` (point d'entrée `app.js`), vues `*-view.mjs`, formulaires `*-form.mjs` |
-| Page Planning (créer, « Pas publié », publier) | `front/app/plan-page.mjs` (mois), `plan-sheets.mjs` (fenêtres), `plan-event-form.mjs` (event, publié ou non), `plan-solo-form.mjs`, `plan-official.mjs` (programme LMU du jour, changements), `plan-streamer.mjs` (« Ma chaîne »), `plan-entry.mjs` (inscription du streamer, par-dessus le planning), `plan-preview.mjs` (carte en haut des formulaires), `plan-data.mjs` ; `server/planning.mjs`, création commune `server/event-create.mjs` |
+| Page Planning (créer, « Pas publié », publier) | `front/app/plan-page.mjs` (mois), `plan-sheets.mjs` (fenêtres), `plan-event-form.mjs` (event, publié ou non), `plan-solo-form.mjs`, `plan-official.mjs` (programme LMU du jour, changements), `plan-streamer.mjs` (« Ma chaîne »), `plan-entry.mjs` (inscription du streamer, par-dessus le planning), `plan-preview.mjs` (carte en haut des formulaires), `plan-data.mjs` ; `server/planning.mjs`, création commune `server/event-create.ts` |
 | Administration | `front/members-page.mjs` |
 | Données partagées front/serveur | `shared/` (catalogue voitures/circuits, durées, stream) |
 | Styles | `styles/tokens.css` (valeurs de la charte), `styles/*.css` ; `ux-refresh.css` est la grosse couche finale : y retirer plutôt qu'y ajouter ; vérifier un changement avec `scripts/css-compare.mjs` (styles calculés avant/après) |
-| Cloche (notifications du site) | `server/notifications.mjs`, `front/notifications.mjs` |
+| Cloche (notifications du site) | `server/notifications.ts`, `front/notifications.mjs` |
 | Page Équipages des responsables | `front/app/crews-page.mjs` ; assistant d'équipage `crew-builder.js` |
 | Plugin SimHub | Dépôt à part `endurance-manager-plugin` (seule source du code, jamais une copie locale) ; ici seulement `connectors/simhub-plugin/` (DLL, `plugin.json` et installeur servis pour la mise à jour, voir son `README.md`) et le côté serveur (`server/combos.mjs`, `server/live.ts`, `shared/live.ts`) |
 | Base D1 | `migrations/NNNN_nom.sql` (numéro suivant le dernier) |

@@ -4,12 +4,12 @@
 // optionally narrowed to one setup.
 //
 // Private to the communities where a platform manager turned the module on, and there to the Discord roles given
-// the « combos » permission (server/access.mjs). The plugin's key is checked against those rights at every call.
-import {fail, json, now, id, token, hash, rateLimit, body, siteOrigin, administrators} from './core.mjs';
+// the « combos » permission (server/access.ts). The plugin's key is checked against those rights at every call.
+import {fail, json, now, id, token, hash, rateLimit, body, siteOrigin, administrators} from './core.ts';
 import {publishPitCatalogue} from './pit-catalogue.mjs';
-import {communityAccess, requirePermission} from './access.mjs';
-import {communityById} from './community.mjs';
-import {OFFICIAL} from './api-shared.mjs';
+import {communityAccess, requirePermission} from './access.ts';
+import {communityById} from './community.ts';
+import {OFFICIAL} from './api-shared.ts';
 import {memoCandidates, NOTE_THEMES} from '../shared/memo-links.ts';
 import {simForEvent} from '../shared/catalog.ts';
 import {openLive} from './live.ts';

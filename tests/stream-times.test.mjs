@@ -4,7 +4,7 @@ import {entryStreamEndWrong, minutesToRace, raceNextDay, streamMinutes, streamSt
 import {weeklyRaceStarts} from '../shared/lmu-schedule.ts';
 import {parisStart} from '../shared/start-times.ts';
 import {calendarDayItems} from '../front/week-days.mjs';
-import {validateEvent} from '../server/core.mjs';
+import {validateEvent} from '../server/core.ts';
 
 const stream = details => ({sim:'stream', details:{isRace:Boolean(details.raceTime), ...details}});
 

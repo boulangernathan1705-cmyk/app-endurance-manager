@@ -4,7 +4,7 @@ import {esc, row, tip} from './markup.mjs';
 
 export const MODE_NAMES = {events:'Catégorie du bot', general:'Dans tes salons'};
 
-// « Discord »: the setting asked question by question (server/discord-layout.mjs): each answer shows the questions it
+// « Discord »: the setting asked question by question (server/discord-layout.ts): each answer shows the questions it
 // needs; on a phone, one question per screen, the server's sketch last.
 const DISCORD_MODES = {
   events:[MODE_NAMES.events, 'Le bot crée sa propre catégorie et y range tout : les courses de la semaine (un fil par course), puis les vocaux d’équipage juste en dessous.'],
@@ -76,12 +76,12 @@ const PING_DAYS = ['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Diman
 const discordSims = answers => answers.sims === 'all' ? ['lmu','iracing'] : [answers.sims];
 const discordApart = answers => answers.sims === 'all' && answers.split;
 const SIM_NAMES = {lmu:'LMU', iracing:'iRacing'};
-// The bot's own names on Discord (as server/discord-layout.mjs): an emoji in front makes them stand out.
+// The bot's own names on Discord (as server/discord-layout.ts): an emoji in front makes them stand out.
 const BOT_NAMES = {main:'🏆 Endurance Manager', lmu:'🔴 LMU', iracing:'🔵 iRacing'};
 // Where the events go: apart, the bot's category is the one of a sim (« LMU » or « iRacing »).
 const discordEvents = answers => discordApart(answers) && answers.events === 'bot' ? `bot-${discordSims(answers).find(sim => answers.week?.[sim] === 'bot') || 'lmu'}`
   : !discordApart(answers) && answers.events?.startsWith('bot-') ? 'bot' : answers.events || '';
-// The categories the bot makes for the races and the week's channels (as server/discord-layout.mjs).
+// The categories the bot makes for the races and the week's channels (as server/discord-layout.ts).
 function discordBotCategories(answers) {
   if (answers.mode === 'events') return discordApart(answers) ? [BOT_NAMES.lmu,BOT_NAMES.iracing] : [BOT_NAMES.main];
   if (discordApart(answers)) return discordSims(answers).filter(sim => answers.week?.[sim] === 'bot' || discordEvents(answers) === `bot-${sim}`).map(sim => BOT_NAMES[sim]);

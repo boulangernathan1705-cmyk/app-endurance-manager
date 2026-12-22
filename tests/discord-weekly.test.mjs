@@ -9,8 +9,8 @@ import {
   isInParisWeek,
   isWeeklyDiscordMutation,
   parisWeek
-} from '../server/discord-weekly-format.mjs';
-import {loadWeeklyDiscordSnapshot, syncWeeklyDiscord} from '../server/discord-weekly.mjs';
+} from '../server/discord-weekly-format.ts';
+import {loadWeeklyDiscordSnapshot, syncWeeklyDiscord} from '../server/discord-weekly.ts';
 
 const uuid='11111111-1111-4111-8111-111111111111';
 const departureUuid='22222222-2222-4222-8222-222222222222';

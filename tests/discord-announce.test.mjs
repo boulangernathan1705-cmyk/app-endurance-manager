@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync,readdirSync} from 'node:fs';
 import worker from '../server/worker.mjs';
-import {announceCommunity,announceItems,parisDayStart} from '../server/discord-announce.mjs';
+import {announceCommunity,announceItems,parisDayStart} from '../server/discord-announce.ts';
 
-import {layoutInput} from '../server/discord-layout.mjs';
-import {posterModel,posterHtml,posterText,shortNote} from '../server/discord-poster.mjs';
+import {layoutInput} from '../server/discord-layout.ts';
+import {posterModel,posterHtml,posterText,shortNote} from '../server/discord-poster.ts';
 import {linkTestServer,DEV_COMMUNITY,GUILD} from './fixtures/discord-server.mjs';
 
 const ANNOUNCES='555555555555555555', PILOT='777777777777777777';

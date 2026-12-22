@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {setupOfficialServer, OFFICIAL_LAYOUT, OFFICIAL_ROLES, sameName} from '../server/official-discord.mjs';
+import {setupOfficialServer, OFFICIAL_LAYOUT, OFFICIAL_ROLES, sameName} from '../server/official-discord.ts';
 
 const GUILD='900000000000000001', BOT='444444444444444444';
 function fakeDiscord(t,{channels=[],roles=[{id:GUILD,name:'@everyone'}],features=[],refuse=null}={}){

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {measuredDatabase,measureRequest} from '../server/request-metrics.mjs';
+import {measuredDatabase,measureRequest} from '../server/request-metrics.ts';
 
 function database() {
   const calls=[];
