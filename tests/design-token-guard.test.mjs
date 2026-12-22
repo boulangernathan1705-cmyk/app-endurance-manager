@@ -38,7 +38,6 @@ const budgets = {
   'styles/combos.css': {hex: 26, functions: 10, important: 14},
   'styles/community-request.css': {hex: 16, functions: 4, important: 4},
   'styles/components/bottom-navigation.css': {hex: 1, functions: 0, important: 3},
-  'styles/components/create-menu.css': {hex: 0, functions: 0, important: 5},
   'styles/context-help.css': {hex: 18, functions: 1, important: 0},
   'styles/crew-builder-registration-shortcut.css': {hex: 2, functions: 5, important: 0},
   'styles/crew-controls.css': {hex: 29, functions: 4, important: 42},

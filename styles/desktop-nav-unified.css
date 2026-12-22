@@ -22,7 +22,6 @@
   }
 
   .site-nav-shell.is-events-home + #app > .page-title,
-  .site-nav-shell.is-events-home + #app > .home-create-event,
   .site-nav-shell.is-events-home + #app > .event-filter {
     display:none !important;
   }

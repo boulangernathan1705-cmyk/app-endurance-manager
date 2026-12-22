@@ -1,11 +1,11 @@
 import {app,state,esc,button,contextHelpMarker as helpContext} from './core.mjs';
-import {renderHome} from './home-view.mjs';
+import {renderPlanning} from './plan-page.mjs';
 import {renderEvent} from './event-view.mjs';
 
-// Creating or editing a race or an event: a step-by-step window over the page, as entering a race. The page
-// behind stays the list (or the event being edited); « Fermer » goes back to it. Returns where the form goes.
+// Preparing an event or changing a race: a window over the page, as entering a race. The page behind stays the planning
+// (or the race being changed); « Fermer » goes back to it. Returns where the form goes.
 export function formSheet(event,title,helpTopic='create-race'){
-  if(event&&state.events.some(item=>item.id===event.id)){state.currentEventId=event.id;renderEvent();}else renderHome();
+  if(event&&state.events.some(item=>item.id===event.id)){state.currentEventId=event.id;renderEvent();}else{const editing=state.editingEvent;renderPlanning();state.editingEvent=editing;}
   state.page='form';
   const overlay=document.createElement('section');
   overlay.className='form-sheet-overlay';

@@ -326,7 +326,7 @@ test('TDZ logo and endurance photo share compact geometry in the home on desktop
 });
 
 
-// The mobile unified header must not reserve a creation slot for ordinary pilots.
+// Nothing is created from the calendar, whoever looks at it: its head holds the view and the period only.
 for(const canCreate of [false,true])test(`compact calendar toolbar with creation=${canCreate}`,async({page})=>{
   await page.clock.setFixedTime(new Date('2026-12-16T10:00:00Z'));
   await page.route('**/api/**',route=>{
@@ -344,19 +344,17 @@ for(const canCreate of [false,true])test(`compact calendar toolbar with creation
     for(const view of ['Semaine','Liste','Mois']){
       await page.getByRole('button',{name:view,exact:true}).click();
       const head=page.locator('.page-head').filter({has:page.locator('[data-action="tdz-home-view"]')});
-      const tabs=head.locator('.cal-view'),period=head.locator(view==='Mois'?'.cal-tabs':'.week-nav'),create=head.locator('.home-create');
+      const tabs=head.locator('.cal-view'),period=head.locator(view==='Mois'?'.cal-tabs':'.week-nav');
       await expect(tabs).toBeVisible();await expect(period).toBeVisible();
       await expect(tabs.locator('button')).toHaveText(['Semaine','Mois','Liste']);
       const preview=page.getByRole('button',{name:'Mois V4',exact:true});
       await expect(preview).toHaveCount(view==='Mois'?1:0);
       if(view==='Mois')await expect(preview).toBeVisible();
       expect(await tabs.locator('button').evaluateAll(buttons=>buttons.every(b=>b.scrollWidth<=b.clientWidth+1))).toBe(true);
-      await expect(create).toHaveCount(canCreate?1:0);
       const a=await tabs.boundingBox(),b=await period.boundingBox();
       expect(Math.abs(a.y+a.height/2-b.y-b.height/2)).toBeLessThan(3);
       expect(a.x+a.width).toBeLessThanOrEqual(b.x+1);
       expect(b.x+b.width).toBeLessThanOrEqual(width+1);
-      if(canCreate){const c=await create.boundingBox();expect(b.x+b.width).toBeLessThanOrEqual(c.x+1);expect(Math.abs(c.y+c.height/2-b.y-b.height/2)).toBeLessThan(3);}
       expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
       if(view!=='Mois'){
         const reset=head.getByRole('button',{name:'Revenir à cette semaine',exact:true});

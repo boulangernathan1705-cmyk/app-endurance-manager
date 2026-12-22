@@ -3,6 +3,8 @@ import {button,esc} from './core.mjs';
 // A start = a date (native calendar, opened on click) and a time chosen from hour / minute lists
 // (5-minute steps, 00 by default). The hidden "time" input keeps the HH:MM value submitEvent reads.
 export const MINUTES=Array.from({length:12},(_,index)=>String(index*5).padStart(2,'0'));
+// The moment of a Paris date and time (previews; the server resolves the saved one).
+export const parisStart=(date,time)=>{const guess=Date.parse(`${date}T${time||'12:00'}:00Z`);const paris=Date.parse(`${new Date(guess).toLocaleString('en-US',{timeZone:'Europe/Paris'})} UTC`);return guess-(paris-guess);};
 export function parisToday(){return new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());}
 // Common start whose time is not known yet: only its day. Everyone enters there; the real starts are
 // added later by editing the race, and each crew then picks its start.

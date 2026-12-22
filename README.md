@@ -30,7 +30,7 @@ Les horaires sont interprétés en heure de Paris. Les inscriptions se verrouill
 
 ## Annonces de stream
 
-Les organisateurs autorisés à créer un événement peuvent annoncer un stream dans le calendrier. Le nom du streamer, le simulateur/jeu/activité et la description sont libres et facultatifs. Une course peut préciser son heure de départ indépendamment du début du stream. Les anciens streams LMU et iRacing conservent leurs horaires et leur recherche d’équipage.
+Les organisateurs autorisés à créer un événement ont l’onglet **Planning** : le mois exact, « ＋ » sur chaque jour, et des events « Pas publié » (visibles des seuls admins) mis en ligne par semaine, tout de suite ou à l’heure choisie. Les organisateurs autorisés à créer un événement peuvent annoncer un stream sans course ou une course LMU Solo faite avec la communauté. Le nom du streamer, le simulateur/jeu/activité et la description sont libres et facultatifs. Une course peut préciser son heure de départ indépendamment du début du stream. Les anciens streams LMU et iRacing conservent leurs horaires et leur recherche d’équipage.
 
 Le streamer peut importer, remplacer ou retirer un logo PNG, JPEG ou WebP de 5 Mo maximum. Le navigateur le redimensionne sans recadrage et le compresse ; le serveur vérifie le format et la taille avant de le conserver dans les détails de l’événement. Aucune nouvelle table ni migration n’est nécessaire. Les initiales remplacent un logo absent ; les anciens streams sans nom gardent leur micro. La carte native du calendrier sert aussi d’aperçu dans le formulaire.
 

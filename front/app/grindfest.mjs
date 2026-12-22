@@ -2,6 +2,7 @@ import {esc, state, api, isAdmin} from './core.mjs';
 import {isGrindfest, streamersOf} from '../../shared/grindfest.mjs';
 import {soloEntryList} from './solo.mjs';
 import {isTrainingType} from '../../shared/catalog.mjs';
+import {typeOf} from './solo-form-fields.mjs';
 
 // The streamer's logo, or its initial on a coloured tile when it has none.
 export function streamerLogo(streamer, extra = '') {
@@ -25,7 +26,7 @@ export function streamerData(form) {
 export function syncStreamerFields(form) {
   const section = form.querySelector('[data-grindfest-fields]');
   if (!section) return;
-  const active = isGrindfest({details:{type:form.querySelector('[name="eventType"]:checked')?.value}});
+  const active = isGrindfest({details:{type:typeOf(form)}});
   section.hidden = !active;
   section.querySelectorAll('input').forEach(field => { field.disabled = !active; });
   const streamers = streamerData(form), total = streamers.reduce((sum, item) => sum + item.capacity, 0);
@@ -41,7 +42,7 @@ export function syncStreamerFields(form) {
   }
   const addRound = form.querySelector('[data-add-round]');
   // A training has one circuit and no places (solo-form.mjs).
-  const training = isTrainingType(form.querySelector('[name="eventType"]:checked')?.value);
+  const training = isTrainingType(typeOf(form));
   if (addRound) addRound.hidden = training || form.querySelectorAll('.solo-round').length >= 4;
   form.querySelectorAll('[name="roundCapacity"]').forEach(field => { field.disabled = active || training; if (active) field.value = ''; });
 }

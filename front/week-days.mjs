@@ -60,3 +60,13 @@ export function weekDays(events,monday,{includeArchived=false}={}){
   const grouped=calendarDayItems(events,{includeArchived,from:monday,to:monday+6});
   return Array.from({length:7},(_,index)=>({day:monday+index,items:grouped.get(monday+index)||[]}));
 }
+// From the 1st to the last day, one row per week (Monday to Sunday).
+export function monthWeeks(value){
+  const [year,number]=value.split('-').map(Number),days=new Date(Date.UTC(year,number,0)).getUTCDate(),weeks=[];
+  for(let day=1;day<=days;day++){
+    const date=`${value}-${String(day).padStart(2,'0')}`;
+    if(!weeks.length||new Date(`${date}T00:00:00Z`).getUTCDay()===1)weeks.push([]);
+    weeks.at(-1).push(date);
+  }
+  return weeks;
+}

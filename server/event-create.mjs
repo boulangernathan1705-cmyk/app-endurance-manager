@@ -1,0 +1,55 @@
+// Creating an event, at once (POST /api/events) or when the planning publishes it (server/planning.mjs): same checks,
+// same row.
+import {administrators, fail, now, validateEvent} from './core.mjs';
+import {communityUrl, soloRacesEnabled} from './community.mjs';
+import {isDevelopment} from './dev-environment.mjs';
+import {OFFICIAL} from './api-shared.mjs';
+import {notify} from './notifications.mjs';
+import {officialMatch} from './official-match.mjs';
+import {dropEmptyCommonStart} from './event-departures.mjs';
+import {grindfestEnabled, isGrindfest} from '../shared/grindfest.mjs';
+import {tdzOnly} from '../shared/catalog.mjs';
+import {STREAM_SIM} from '../shared/stream.mjs';
+
+// « EVENT SOLO » (every community but the TDZ): no type, no SAFE access.
+export const plainSoloInput = (env, community, input) => {
+  if (input?.format !== 'solo' || tdzOnly(community, isDevelopment(env))) return input;
+  const details = input.details && typeof input.details === 'object' ? {...input.details} : {};
+  delete details.type;
+  return {...input, access:'open', details};
+};
+
+// The event as it will be saved, or the reason it cannot be.
+export function checkNewEvent(env, community, raw, {manager = false} = {}) {
+  const input = plainSoloInput(env, community, raw);
+  if (input.format === 'solo' && !soloRacesEnabled(env, community)) fail(400, 'Les événements ne sont pas activés sur ce site.');
+  const data = validateEvent(input);
+  if (isGrindfest(data) && (!grindfestEnabled(community, isDevelopment(env)) || input.official === true)) fail(403, 'Gridfest est réservé aux TDZ et doit être activé dans les modules.');
+  // « Course officielle (toutes les communautés) »: the platform managers only.
+  if (input.official === true && !manager) fail(403, 'Seuls les gestionnaires de la plateforme créent des courses officielles.');
+  if (input.official === true && data.sim === STREAM_SIM) fail(400, 'Un stream reste dans sa communauté.');
+  return {data, owner:input.official === true ? OFFICIAL : community.id};
+}
+
+const COLUMNS = ['id','name','duration_hours','duration_minutes','event_type','circuit','schedule_pending','driver_change_required','format','access','capacity',
+  'rounds','categories','departures','created_by','created_at','community_id','sim','details'];
+// `draftVersion`: the row is only added while this draft of the planning still stands at that version (published once).
+export async function insertEvent(env, {eventId, data, owner, userId, draftVersion = null}) {
+  await dropEmptyCommonStart(env, null, data);
+  const values = [eventId, data.name, data.durationHours, data.durationMinutes, data.eventType, data.circuit, data.schedulePending ? 1 : 0,
+    data.driverChangeRequired == null ? null : data.driverChangeRequired ? 1 : 0, data.format, data.access, data.capacity,
+    JSON.stringify(data.rounds), JSON.stringify(data.categories), JSON.stringify(data.departures), userId, now(), owner, data.sim, JSON.stringify(data.details)];
+  const marks = COLUMNS.map(() => '?').join(',');
+  if (draftVersion == null) return env.DB.prepare(`INSERT INTO events(${COLUMNS.join(',')}) VALUES(${marks})`).bind(...values);
+  return env.DB.prepare(`INSERT INTO events(${COLUMNS.join(',')}) SELECT ${marks} WHERE EXISTS(SELECT 1 FROM event_drafts WHERE id=? AND version=?)`).bind(...values, eventId, draftVersion);
+}
+
+// A community made a race that looks like an official one: the platform managers get it in their bell, on any address.
+export async function tellManagersOfficialLookalike(env, community, eventId, by) {
+  const row = await env.DB.prepare('SELECT * FROM events WHERE id=?').bind(eventId).first();
+  const match = await officialMatch(env, row);
+  if (!match) return;
+  const managers = administrators(env).map(user_id => ({user_id, community_id:community.id}));
+  await notify(env, managers, 'official_lookalike', row, {skip:[by], official:match.name, by:community.shortName || community.name,
+    site:{url:communityUrl(env, community), shortName:community.shortName || community.name}});
+}

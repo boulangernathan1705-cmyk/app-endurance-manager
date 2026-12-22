@@ -1,7 +1,7 @@
 import {shortCircuitName,calendarWeather,calendarOwnEntry} from '../calendar-card-labels.mjs';
 import {afterRaceBox,afterRaceCard,loadAfterRace} from './after-race.mjs';
 import {commitStaticHtml} from './static-render.mjs';
-import {fusedTdzHome,homeView,homeViewSwitch,homeWeekNav,homeFilters,homeFilterBar,selectHomeFilter,filterHomeEvents,homePriority,homeCreateMenu,homeAdvanced,homeAdvancedPanel,shortWeekRange,hasActiveHomeFilters} from './tdz-home-state.mjs';
+import {fusedTdzHome,homeView,homeViewSwitch,homeWeekNav,homeFilters,homeFilterBar,selectHomeFilter,filterHomeEvents,homePriority,homeAdvanced,homeAdvancedPanel,shortWeekRange,hasActiveHomeFilters} from './tdz-home-state.mjs';
 import {timeAttackHomeCard} from './time-attack-preview.mjs';
 import {memoHref} from '../../shared/memo-links.mjs';
 import {enduranceArtwork, enduranceCardDuration, enduranceCardIdentity, enduranceSim, endurancePreviewClass, enduranceStartIcon} from '../endurance-card.mjs';
@@ -11,11 +11,12 @@ import {enduranceArtwork, enduranceCardDuration, enduranceCardIdentity, enduranc
 // (the other simulator's races in its own space), nothing is entered here. On a phone the days follow each other in
 // a list.
 import {calendarType} from './season-calendar.mjs';
-import {app,state,esc,button,addMenu,notifyRender,activeGame,coversHour,can,otherGameEndurances,loadArchive,siteBadge,tdzEvent} from './core.mjs';
+import {app,state,esc,button,notifyRender,activeGame,coversHour,can,otherGameEndurances,loadArchive,siteBadge,tdzEvent} from './core.mjs';
 import {gameForEvent} from '../../shared/catalog.mjs';
 import {isSolo,isOfficialSolo,eventAccessLogo,soloCardMeta,streamPanel,eventCircuitName} from './solo.mjs';
 import {calendarEventsWithStreams,departureCalendarStreams} from '../calendar-streams.mjs';
-import {isStream,streamDetails,streamSpan,streamPlatform,streamUrl} from '../../shared/stream.mjs';
+import {isStream,streamDetails,streamJoin,streamSpan,streamPlatform,streamUrl} from '../../shared/stream.mjs';
+import {calCard,RANK_LABEL} from './race-card.mjs';
 import {isGrindfest} from '../../shared/grindfest.mjs';
 import {simForEvent,SIMS,simCatalog,isTraining,trainingSpan} from '../../shared/catalog.mjs';
 import {parisDay,weekStart,weekDays} from '../week-days.mjs';
@@ -246,8 +247,22 @@ function enduranceCrewHint(starts){
   return parts.length?`<span class="calendar-list-crew-hint">${esc(parts.join(' · '))}</span>`:'';
 }
 
+// A Daily or a championship round the streamer races with the community (shared/stream.mjs, details.join): the race's own
+// card, as on Courses Solo, with his stream and the pilots who come along (Nathan 2026-12-21).
+function joinedRaceCard({event,startsAt,endsAt,mine,pilots},join,now){
+  const {streamTime,streamEnd,streamerName}=streamDetails(event),end=endsAt||startsAt;
+  const label=`${hour(startsAt)} · ${event.name}${mine?' · tu es inscrit':''}`;
+  return calCard({item:{circuit:join.circuitId||''},rank:join.rank,kind:join.kind==='daily'?'Daily':'Championnat',sr:RANK_LABEL[join.rank]||'',pill:'📺',
+    extra:` is-joined${mine?' is-mine':''}${end<now?' is-past':startsAt<=now?' is-live':''}`,attrs:`data-action="open" data-id="${esc(event.id)}" aria-label="${esc(label)}"`,
+    name:join.race||event.name,track:join.circuit||'Circuit à voir en stream',list:String(join.category||'').split(', ').filter(Boolean),meta:[],
+    when:`<small>Stream${streamerName?` de ${esc(streamerName)}`:''}</small><b>${esc(streamSpan(streamTime,streamEnd))}</b>`,
+    after:`${pilots} pilote${pilots!==1?'s':''} avec ${streamerName?esc(streamerName):'le streamer'}${mine?'<span class="week-chip is-ok">✓ Inscrit</span>':''}`});
+}
+
 export function block(item,now,{rich=false,selectedDeparture=false}={}){
   const {event,startsAt,endsAt,kind,mine,pilots,pending,starts}=item;
+  const join=streamJoin(event);
+  if(join?.rank)return joinedRaceCard(item,join,now);
   const past=!pending&&!starts.some(start=>start.departure.hideClock)&&(endsAt||startsAt)<now,solo=isSolo(event),officialSolo=isOfficialSolo(event),trackCard=!solo||officialSolo,stream=isStream(event);
   const live=!pending&&starts.some(start=>start.departure.hideClock!==true&&start.startsAt<=now&&(start.endsAt||start.startsAt)>=now);
   // Several starts the same day: one card with every start time, no end time (Nathan 2026-11-01).
@@ -489,13 +504,11 @@ export function renderWeek(message=''){
   const filteredQuiet=!hasItems&&(tdz?hasActiveHomeFilters():chosen.size>0);
   const quietBanner=hasItems?'':weekQuietBanner(filteredQuiet);
   const name=String(state.user?.name||'').trim().split(/\s+/)[0],box=homeSideBox(all,now);
-  // Admins create an event or announce a stream from here too (Nathan 2026-11-01), as on the events page.
-  const create=homeCreateMenu();
   const pending=offset===0?filterHomeEvents(all).filter(event=>event.schedulePending||!(event.departures||[]).some(d=>!d.tbd&&d.date)):[];
   const pendingBlock=pending.length?`<section class="tdz-agenda-day tdz-agenda tdz-agenda-pending"><h2 class="tdz-agenda-date">Dates à confirmer</h2><div class="event-list">${pending.map(event=>pendingCalendarCard(event,now)).join('')}</div></section>`:'';
   const weekLabel=offset===0?'Cette semaine':offset===1?'La semaine prochaine':offset===-1?'La semaine dernière':`Semaine du ${monthDay.format(dateOf(monday))}`;
   commitStaticHtml(app,`<div class="page-head home-head"><h1 class="page-title">${name?`SALUT ${esc(name.toLocaleUpperCase('fr-FR'))}`:'CALENDRIER'}</h1>${fusedTdzHome()?homeViewSwitch():''}
-      ${fusedTdzHome()?homeWeekNav():`<div class="week-nav" role="group" aria-label="Changer de semaine">${button('week','‹','data-offset="-1" aria-label="Semaine précédente"','secondary-button week-step')}<span class="week-label">${esc(weekLabel)}<small>${esc(range)}</small><small class="week-range-short">${esc(shortWeekRange(monday))}</small></span>${button('week','›','data-offset="1" aria-label="Semaine suivante"','secondary-button week-step')}${offset?button('week','Revenir à cette semaine','data-offset="0"','link-button week-back'):''}</div>`}${create}</div>
+      ${fusedTdzHome()?homeWeekNav():`<div class="week-nav" role="group" aria-label="Changer de semaine">${button('week','‹','data-offset="-1" aria-label="Semaine précédente"','secondary-button week-step')}<span class="week-label">${esc(weekLabel)}<small>${esc(range)}</small><small class="week-range-short">${esc(shortWeekRange(monday))}</small></span>${button('week','›','data-offset="1" aria-label="Semaine suivante"','secondary-button week-step')}${offset?button('week','Revenir à cette semaine','data-offset="0"','link-button week-back'):''}</div>`}</div>
     ${message?`<p class="creation-success" role="status">${esc(message)}</p>`:''}<div class="home-layout${box?'':' is-full'}">
       <section class="home-week" aria-label="${esc(weekLabel)}">
         ${fusedTdzHome()?homeFilterBar()+homeAdvancedPanel():`<div class="event-filter week-filters" role="group" aria-label="Filtrer la semaine">${filters}</div>`}

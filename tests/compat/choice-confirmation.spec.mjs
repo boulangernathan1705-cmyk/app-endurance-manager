@@ -2,7 +2,7 @@ import {test} from '@playwright/test';
 import assert from 'node:assert/strict';
 
 // All API calls are mocked: no real events or registrations are changed.
-test('simulator and community choices require Continue and retain the selected event type',async({page})=>{
+test('the rally form keeps the event type, and the community choice requires Continue',async({page})=>{
 const errors=[];page.on('pageerror',error=>errors.push(error.message));
 // Keep all three starts inside the currently visible week, regardless of the CI day.
 // A Sunday run otherwise places tomorrow in the next week and the fixture is invisible.
@@ -16,11 +16,11 @@ await page.route('**/api/**',async route=>{const path=new URL(route.request().ur
 await page.goto('/lmu/');await page.waitForFunction(async()=>{const {state}=await import('/front/app/core.mjs');return state.user?.name==='Nathan';});
 // The list renders once the races arrive: open the form after it, or that render replaces the form.
 await page.getByText('Official endurance').first().waitFor();
-await page.evaluate(async()=>{const {state}=await import('/front/app/core.mjs');state.listFormat='solo';state.eventTypes=['OPEN','SAFE','BOULOULES'];const {renderSoloEventForm}=await import('/front/app/solo-form.mjs');renderSoloEventForm();});
-await page.locator('[name="eventName"]').fill('Rally test');await page.locator('label').filter({has:page.locator('[name="eventSim"][value="acrally"]')}).click();assert.equal(await page.locator('[data-kind="solo-event"]').count(),1);assert.equal(await page.locator('[data-kind="rally-event"]').count(),0);
-await page.locator('label').filter({has:page.locator('[name="eventType"][value="BOULOULES"]')}).click();await page.locator('[data-solo-step="next"]').click();assert.equal(await page.locator('[data-kind="rally-event"]').count(),1);assert.equal(await page.locator('input[type="hidden"][name="eventType"]').inputValue(),'BOULOULES');assert.equal(await page.locator('[name="eventType"][type="radio"]').count(),0);
-await page.locator('[data-action="close-form"]').click();
-await page.evaluate(async({race,communities})=>{const {state}=await import('/front/app/core.mjs');state.events=[race];state.communities=communities;state.currentEventId=race.id;state.drafts={};state.registrationOpen.add(race.departures[0].id);const {renderEvent}=await import('/front/app/event-view.mjs');renderEvent();},{race,communities});
+await page.evaluate(async()=>{const {state}=await import('/front/app/core.mjs');state.eventTypes=['OPEN','SAFE','BOULOULES'];const {renderPlanEvent}=await import('/front/app/plan-event-form.mjs');renderPlanEvent(null,{date:'2026-12-18',type:'BOULOULES'});});
+assert.equal(await page.locator('[data-kind="solo-event"]').count(),1);await page.locator('label').filter({has:page.locator('[name="eventSim"][value="acrally"]')}).click();
+assert.equal(await page.locator('[data-kind="rally-event"]').count(),1);assert.equal(await page.locator('input[type="hidden"][name="eventType"]').inputValue(),'BOULOULES');assert.equal(await page.locator('[name="eventType"][type="radio"]').count(),0);
+await page.locator('[data-action="close-form"]').click();await page.locator('.form-sheet-overlay').waitFor({state:'detached'});
+await page.evaluate(async({race,communities})=>{const {state}=await import('/front/app/core.mjs');state.events=[race];state.communities=communities;state.page='event';state.currentEventId=race.id;state.drafts={};state.registrationOpen.add(race.departures[0].id);const {renderEvent}=await import('/front/app/event-view.mjs');renderEvent();},{race,communities});
 // Vision pilote: on an official race nothing is chosen for him: the community step comes first, Continue waits for a choice.
 assert.equal(await page.evaluate(async(id)=>{const {state}=await import('/front/app/core.mjs');return state.drafts[id].communityId||'';},departure.id),'');assert.equal(await page.locator('[data-step="0"][data-kind="registration"] [data-action="registration-community-confirm"]').first().isDisabled(),true);const chooser=page.locator('[data-step="0"][data-kind="registration"]');await chooser.waitFor();await chooser.locator('[data-community="alpha"]').click();assert.equal(await chooser.count(),1);assert.equal(await page.evaluate(async(id)=>{const {state}=await import('/front/app/core.mjs');return state.drafts[id].communityId||'';},departure.id),'');await chooser.locator('[data-community="beta"]').click();assert.equal(await chooser.locator('[data-community="beta"]').getAttribute('aria-pressed'),'true');await chooser.locator('[data-action="registration-community-confirm"]').click();assert.equal(await page.evaluate(async(id)=>{const {state}=await import('/front/app/core.mjs');return state.drafts[id].communityId;},departure.id),'beta');assert.equal(await page.locator('[data-step="0"][data-kind="registration"]').count(),0);
 assert.equal(await page.locator('.planning-heading h2').count(),0);assert.equal(await page.locator('.race-controls [data-action="share-event"]').count(),1);assert.equal(await page.locator('.race-community-filter [data-community="alpha"]').count(),1);

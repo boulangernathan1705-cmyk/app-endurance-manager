@@ -17,6 +17,7 @@ Devise : « La simplicité, c'est la sophistication suprême » : interface la p
 | Accès, rôles, communautés | `server/access.mjs`, `server/community.mjs`, `server/core.mjs` |
 | Discord : affiche du jour, calendrier, fils, vocaux | `server/discord-*.mjs`, `server/recap-discord.mjs`, `server/crew-discord.mjs` |
 | Pages endurance/events (front) | `front/app/*.mjs` (point d'entrée `app.js`), vues `*-view.mjs`, formulaires `*-form.mjs` |
+| Page Planning (créer, « Pas publié », publier) | `front/app/plan-page.mjs` (mois), `plan-sheets.mjs` (fenêtres), `plan-event-form.mjs`, `plan-solo-form.mjs`, `plan-data.mjs` ; `server/planning.mjs`, création commune `server/event-create.mjs` |
 | Administration | `front/members-page.mjs` |
 | Données partagées front/serveur | `shared/` (catalogue voitures/circuits, durées, stream) |
 | Styles | `styles/tokens.css` (valeurs de la charte), `styles/*.css` ; `ux-refresh.css` est la grosse couche finale : y retirer plutôt qu'y ajouter ; vérifier un changement avec `scripts/css-compare.mjs` (styles calculés avant/après) |

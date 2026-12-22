@@ -29,11 +29,9 @@ for(const manager of [true,false]){
           const rect=el=>{const r=el?.getBoundingClientRect();return r?{top:r.top,bottom:r.bottom,left:r.left,right:r.right}:null;};
           const view=rect(head?.querySelector('.cal-view'));
           const period=rect(head?.querySelector('.week-nav,.cal-tabs'));
-          const create=rect(head?.querySelector('.home-create'));
           const filters=rect(document.querySelector('#app .week-filters'));
-          return Boolean(view&&period&&filters&&Math.abs((view.top+view.bottom)/2-(period.top+period.bottom)/2)<3&&view.right<=period.left+1&&Math.max(view.bottom,period.bottom,create?.bottom||0)<=filters.top+1&&(!create||(Math.abs((create.top+create.bottom)/2-(period.top+period.bottom)/2)<3&&create.left>=period.right-1&&create.right<=innerWidth+1))&&period.right<=innerWidth+1);
+          return Boolean(view&&period&&filters&&Math.abs((view.top+view.bottom)/2-(period.top+period.bottom)/2)<3&&view.right<=period.left+1&&Math.max(view.bottom,period.bottom)<=filters.top+1&&period.right<=innerWidth+1);
         })).toBe(true);
-        await expect(head.locator('.home-create')).toHaveCount(manager?1:0);
         const y=await switcher.evaluate(el=>el.getBoundingClientRect().top-el.closest('.page-head').getBoundingClientRect().top);
         if(firstY===undefined)firstY=y;
         else expect(Math.abs(y-firstY)).toBeLessThan(10);

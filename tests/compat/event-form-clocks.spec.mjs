@@ -12,11 +12,10 @@ test('training defaults use the departure time selected in the same change event
   await page.waitForFunction(async () => (await import('/front/app/core.mjs')).state.user?.name === 'Pilote test');
   const times = await page.evaluate(async () => {
     const {state} = await import('/front/app/core.mjs');
-    const {renderSoloEventForm} = await import('/front/app/solo-form.mjs');
+    const {renderPlanEvent} = await import('/front/app/plan-event-form.mjs');
     state.eventTypes = ['TONDEUZ TRAINING'];
-    renderSoloEventForm();
+    renderPlanEvent(null, {date:'2090-10-15', type:'TONDEUZ TRAINING'});
     const form = document.querySelector('form[data-kind="solo-event"]');
-    form.elements.eventType.checked = true;
     form.elements.eventEnd.value = '';
     form.elements.timeHour.value = '18';
     form.elements.timeHour.dispatchEvent(new Event('change', {bubbles:true}));
