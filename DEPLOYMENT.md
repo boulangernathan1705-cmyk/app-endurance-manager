@@ -135,6 +135,7 @@ Le cookie de session de la prod vaut pour tout le domaine (`Domain=.endurance-ma
 
 ## Règles de maintenance
 
+- Outils à version fixée : Wrangler et les autres dans `package.json` (`npx wrangler` prend donc celui du dépôt, dans la CI comme dans Cloudflare), actions GitHub par leur empreinte. Dependabot propose les mises à jour vers `dev`, une fois par mois.
 - Ne pas ajouter une nouvelle feuille ou un nouveau module seulement pour corriger une couche précédente : corriger la source active. `styles/ux-refresh.css` reste la dernière couche du build.
 - Réutiliser les données déjà affichées avant d’ajouter un nouvel appel `/api/events`.
 - Charger à la demande ce qui n’est pas sur le parcours principal (l’aide par exemple).
