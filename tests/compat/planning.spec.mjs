@@ -157,7 +157,7 @@ test('a race of the day is found by its simulator; its start opens the entry wit
 test('the streamer enters a race over the planning, sees its card, and comes back to that day', async ({page}) => {
   // 12 h from 20h: the stream ends at 8h30 the next morning.
   const race = {id:'11111111-1111-4111-8111-111111111111', name:'12h de Spa', format:'endurance', eventType:'special', official:true, circuit:'spa', durationHours:12, durationMinutes:720, categories:['LMGT3', 'HYPERCAR'], version:1, rounds:[], details:{},
-    departures:[{id:'22222222-2222-4222-8222-222222222222', date:'2030-12-07', time:'20:00', startsAt:Date.parse('2030-12-07T20:00:00+01:00'), availability:[], crews:[]}]};
+    departures:[{id:'22222222-2222-4222-8222-222222222222', date:'2030-12-28', time:'20:00', startsAt:Date.parse('2030-12-28T20:00:00+01:00'), availability:[], crews:[]}]};
   const store = await openPlanning(page, {events:[race]}), sheet = page.locator('.fold-registration'), card = sheet.locator('[data-plan-preview] .week-block'), next = sheet.locator('.registration-next');
   await page.route('**/api/races/*/departures/*/registrations', route => {
     const sent = store.entry = route.request().postDataJSON();
@@ -165,7 +165,7 @@ test('the streamer enters a race over the planning, sees its card, and comes bac
     return route.fulfill({json:{ok:true, id:'33333333-3333-4333-8333-333333333333'}});
   });
   const open = async () => {
-    await page.locator('[data-plan-new="2030-12-07"]').click();
+    await page.locator('[data-plan-new="2030-12-28"]').click();
     await page.locator('[data-plan-kind="races-lmu"]').click();
     await page.locator('.plan-race [data-plan-stream]').click();
   };
@@ -177,7 +177,8 @@ test('the streamer enters a race over the planning, sees its card, and comes bac
   await expect(page.locator('.plan-page')).toHaveCount(1);
   await page.keyboard.press('Escape');
   await expect(sheet).toHaveCount(0);
-  await expect(page.locator('.week-day[data-date="2030-12-07"]')).toBeInViewport();
+  await expect(page.locator('.week-day[data-date="2030-12-28"]')).toBeInViewport();
+  await expect(page.locator('[data-plan-new="2030-12-28"]')).toBeFocused();
   await open();
   await sheet.locator('[data-action="category"][data-value="LMGT3"]').click();
   await sheet.locator('[name="carAny"]').check();
@@ -196,7 +197,7 @@ test('the streamer enters a race over the planning, sees its card, and comes bac
   await expect(sheet.locator('.registration-summary')).toContainText('20h–23h30');
   await next.click();
   // Back on that day, with what was done and the stream on the card.
-  const day = page.locator('.week-day[data-date="2030-12-07"]');
+  const day = page.locator('.week-day[data-date="2030-12-28"]');
   await expect(day.locator('.creation-success')).toHaveText('Inscription enregistrée.');
   await expect(day).toContainText('20h – 23h30');
   await expect(day).toBeInViewport();

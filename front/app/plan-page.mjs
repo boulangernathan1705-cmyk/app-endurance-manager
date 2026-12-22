@@ -121,6 +121,7 @@ export function renderPlanning(message='',date=''){
 export function showPlanningDay(date,message=''){
   state.planning??={};state.planning.month=date.slice(0,7);
   renderPlanning(message,date);
+  app.querySelector(`[data-plan-new="${date}"]`)?.focus({preventScroll:true});
   app.querySelector(`.week-day[data-date="${date}"]`)?.scrollIntoView({block:'center'});
 }
 // Reads the prepared events again, then shows the month of `date` on that day.
