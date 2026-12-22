@@ -160,6 +160,7 @@ html[data-game] #app :is(.lmu-solo-page .tdz-agenda,.week-day-list,.home-list-pa
 .topic-discussion { margin-block-start: var(--em-space-3); min-width: 0; display: grid; gap: var(--em-space-2); padding: var(--em-space-3); background: var(--em-panel); border: 1px solid var(--em-border); border-radius: var(--em-radius-card); }
 .review-community-links { display: flex; flex-wrap: wrap; align-items: center; gap: var(--em-space-2); }
 .topic-review-details { min-width: 0; }
+.topic-review-details:not([open]) > summary > span + span, .topic-review-details[open] > summary > span:first-child { display: none; }
 .topic-review-details > summary { cursor: pointer; padding-block: var(--em-space-2); font-weight: 600; }
 
 /* Same neutral panel as the rules; only Solo discussions are affected. */

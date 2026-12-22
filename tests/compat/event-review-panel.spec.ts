@@ -97,14 +97,15 @@ test('after the votes close, deleting the last review clears the panel even when
 for(const width of [390,1440])test('direct review links hide the race banner at '+width+'px',async({page})=>{
   const id='12345678-1234-4234-8234-123456789abc',start=Date.now()-86400000;
   const event={id,name:'2H de Spa',format:'endurance',eventType:'private',sim:'lmu',circuit:'spa',access:'open',durationHours:2,durationMinutes:120,categories:['GT3'],communityId:'alpha',details:{},departures:[{id:'12345678-1234-4234-8234-123456789abd',date:new Date(start).toISOString().slice(0,10),time:'19:00',startsAt:start,availability:[],crews:[]}]};
+  let comments=1;
   await page.setViewportSize({width,height:844});
   await page.route('**/api/**',route=>{
     const url=new URL(route.request().url()),path=url.pathname;
     let data: any={ok:true};
     if(path==='/api/session')data=session;
     else if(['/api/events','/api/races'].includes(path))data={events:[event]};
-    else if(path==='/api/events/'+id+'/review')data={...voted,canReply:true,average:4.5,count:4};
-    else if(path==='/api/events/'+id+'/review/threads')data={reviews:[{key:'a',author:'Alice',rating:4,comment:'Une discussion visible',createdAt:Date.now(),replyCount:0}],more:false};
+    else if(path==='/api/events/'+id+'/review')data={...voted,canReply:true,average:4.5,count:4,comments};
+    else if(path==='/api/events/'+id+'/review/threads')data={reviews:[{key:'a',author:'Alice',rating:4,comment:'Une discussion visible',createdAt:Date.now(),replyCount:0},...(comments>1?[{key:'b',author:'Bob',comment:'Un nouveau message',createdAt:Date.now(),replyCount:0}]:[])],more:false};
     else if(path.includes('notifications'))data={notifications:[],unread:0};
     return route.fulfill({json:data});
   });
@@ -121,17 +122,15 @@ for(const width of [390,1440])test('direct review links hide the race banner at 
   await expect(page.locator('header.site-hero')).toBeVisible();
   await expect(page.locator('#app .review-page-head')).toHaveCount(0);
   expect(new URL(page.url()).hash).not.toContain('view=reviews');
-  // The race page keeps the summary link at the bottom, not the full discussion panel.
-  await expect(page.locator('#app .event-review-panel')).toHaveCount(0);
   await expect(page.locator('#app > [data-review-bar]:last-child')).toBeVisible();
   const link=page.locator('[data-review-bar] [data-review-link]');
-  await expect(link).toContainText('Voir la discussion');
   await expect(page.locator('[data-review-bar] .review-social-score')).toContainText('4,5');
-  // The discussion opens at the bottom of the race's page, without leaving it, and stays when the page is drawn again.
-  await link.click();
+  // The discussion is open from the start at the bottom of the race's page, without scrolling to it, and stays when
+  // the page is drawn again.
   const inline=page.locator('#app > [data-review-bar] .event-review-panel');
   await expect(inline).toContainText('Une discussion visible');
   await expect(link).toHaveText('Fermer');
+  expect(await page.evaluate(()=>scrollY)).toBe(0);
   await expect(page.locator('#app .event-header')).toBeVisible();
   expect(new URL(page.url()).hash).not.toContain('view=reviews');
   await inline.locator('.review-composer-form textarea').fill('Un brouillon');
@@ -139,9 +138,19 @@ for(const width of [390,1440])test('direct review links hide the race banner at 
   await expect(inline.locator('.review-composer-form textarea')).toHaveValue('Un brouillon');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
   await inline.locator('.review-composer-form textarea').fill('');
+  // Someone else writes: the open discussion is read again with the page.
+  comments=2;
+  await page.evaluate(async()=>{(document.activeElement as any)?.blur();const {renderEvent}=await import('/front/app/event-view.mjs');renderEvent('Relu encore');});
+  await expect(inline).toContainText('Un nouveau message');
   await link.click();
   await expect(inline).toHaveCount(0);
   await expect(link).toContainText('Voir la discussion');
+  // Closed by the pilot: it stays closed when the page is drawn again.
+  await page.evaluate(async()=>{const {renderEvent}=await import('/front/app/event-view.mjs');renderEvent('Encore');});
+  await page.waitForLoadState('networkidle');
+  await expect(inline).toHaveCount(0);
+  await link.click();
+  await expect(inline).toContainText('Une discussion visible');
 });
 
 test('the Avis box links each race to its page and « Tout voir » opens the list page',async({page})=>{
@@ -261,7 +270,7 @@ for(const width of [390,1440])test('review summary follows all event content at 
     const bar=page.locator('#app > [data-review-bar]');
     await expect(bar).toHaveCount(1);
     await expect(bar).toBeVisible();
-    await expect(bar).toHaveCSS('display','flex');
+    await expect(bar.locator('.event-review-panel')).toBeVisible();
     expect(await bar.evaluate((el: any)=>{
       const siblings=[...el.parentElement.children];
       return siblings.at(-1)===el && siblings.slice(0,-1).filter(node=>node.getClientRects().length).every(node=>node.getBoundingClientRect().bottom<=el.getBoundingClientRect().top+1);

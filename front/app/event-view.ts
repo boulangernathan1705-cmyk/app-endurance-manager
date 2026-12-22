@@ -19,6 +19,7 @@ import {renderPilots} from './crews.ts';
 import {isStream,streamDetails,streamSpan,streamPlatform} from '../../shared/stream.ts';
 import {isSolo,isOfficialSolo,streamBlock,streamPanel,eventAccessLogo,accessBadge,soloCardMeta,soloEventDetails,soloPasswordBlock,soloHeaderChips,roundTiles,roundPilots,soloEntryList,eventCircuitName,soloEntryBlock,safeGuideLink} from './solo.ts';
 import {renderHome,raceDateBlock} from './home-view.ts';
+import {pilotName} from './pilot-card.ts';
 import {planningDays,renderPlanning,syncPlanning} from './planning.ts';
 import {raceInfoChips} from './race-info.ts';
 import {categoryEntryOn,categoryEntryBar,categoryEntryGate,categoryEntryBoard} from './category-entry.ts';
@@ -227,11 +228,11 @@ function communityFilter(present: any,chosen: string[]){
 function absencesSection(event: RaceEvent,open: boolean){
   const names=new Map();
   for(const item of event.absences||[])names.set(item.name.toLowerCase(),item);
-  for(const departure of event.departures||[])for(const reg of departure.availability||[])if(reg.status==='unavailable'&&!names.has(String(reg.name).toLowerCase()))names.set(String(reg.name).toLowerCase(),{name:reg.name,mine:reg.mine});
+  for(const departure of event.departures||[])for(const reg of departure.availability||[])if(reg.status==='unavailable'&&!names.has(String(reg.name).toLowerCase()))names.set(String(reg.name).toLowerCase(),reg);
   const list=[...names.values()];
   // « Je serai absent » sits next to « M'inscrire » on each start; here, only the list.
   if(!list.length)return '';
-  return `<section class="event-absences" aria-label="Pilotes absents"><div class="event-absences-head"><h2>Absents <span>${list.length}</span></h2></div><ul>${list.map(item=>`<li class="${item.mine?'is-mine':''}">${esc(item.name)}</li>`).join('')}</ul></section>`;
+  return `<section class="event-absences" aria-label="Pilotes absents"><h2 class="ux-course-crews-title">Absents <strong>${list.length}</strong></h2><ul>${list.map(item=>`<li class="planning-free-pilot${item.mine?' is-mine':''}">${pilotName(item,{tag:false})}</li>`).join('')}</ul></section>`;
 }
 // EVENT TDZ: the event type where an endurance shows its circuit (its logo will take this place).
 // EVENT TDZ: the time of the event, large, under its name (« 21h »).

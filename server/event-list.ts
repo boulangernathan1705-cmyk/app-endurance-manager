@@ -137,7 +137,7 @@ export async function listEvents(env: Env, actor: Actor, game='', scope='', comm
   // Batch the pilots' identities, never one Discord/API/database request per inscription.
   // The access filter also prevents leaking nicknames from another community.
   const pilotNames = new Map();
-  const pilotIds = [...new Set(registrations.map(reg => reg.participant_user_id).filter(Boolean))];
+  const pilotIds = [...new Set([...registrations.map(reg => reg.participant_user_id), ...absenceRows.map(item => item.user_id)].filter(Boolean))];
   for (let offset = 0; offset < pilotIds.length; offset += 90) {
     const ids = pilotIds.slice(offset, offset + 90);
     const identities = (await env.DB.prepare(`SELECT m.user_id, m.community_id AS communityId,
@@ -153,7 +153,8 @@ export async function listEvents(env: Env, actor: Actor, game='', scope='', comm
   const absences = new Map();
   for (const item of absenceRows) {
     if (!absences.has(item.event_id)) absences.set(item.event_id, []);
-    absences.get(item.event_id).push({name:item.name, mine:item.user_id === player});
+    const identity = pilotNames.get(item.user_id)?.find((row: Row) => row.communityId === community.id);
+    absences.get(item.event_id).push({name:item.name, mine:item.user_id === player, ...(identity ? publicIdentity(identity) : {})});
   }
   const grouped = new Map();
   for (const reg of registrations) { const key = `${reg.event_id}:${reg.departure_id}`; if (!grouped.has(key)) grouped.set(key, []); grouped.get(key).push(publicRegistration(reg, actor, userNames, community, names, perms, official, pilotNames, streamUrls)); }

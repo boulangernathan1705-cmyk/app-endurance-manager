@@ -318,12 +318,13 @@ test('TDZ weekly list keeps full cards and natural page scrolling on all screens
 });
 
 test('community choices update the whole race view and never hide a private event',async({page})=>{
-  const event=race('lmu',{absences:[{name:'Absent Alpha'},{name:'Absent Beta',communityId:'beta'}],departures:[start(),{...start('next'),date:'2090-10-16',startsAt:Date.parse('2090-10-16T12:00:00Z')}]});
+  const event=race('lmu',{absences:[{name:'Absent Alpha',roleColor:'#ffcc66'},{name:'Absent Beta',communityId:'beta'}],departures:[start(),{...start('next'),date:'2090-10-16',startsAt:Date.parse('2090-10-16T12:00:00Z')}]});
   for(const departure of event.departures)departure.availability=[{id:`a-${departure.id}`,participantId:'a',name:'Pilot Alpha',mine:true,status:'whole',category:'GT3',carAny:true,community:alpha},{id:`b-${departure.id}`,participantId:'b',name:'Pilot Beta',status:'whole',category:'GT3',carAny:true,community:beta}];
   await boot(page,'lmu',[event]);
   await page.evaluate(async id=>{const {state}=await import('/front/app/core.mjs');state.categoryEntry=true;state.categoryEntryPeek=id;state.currentEventId=id;const {renderEvent}=await import('/front/app/event-view.mjs');renderEvent();},event.id);
   await expect(page.locator('.ce-board-name')).toHaveCount(1);await expect(page.locator('.ce-board-name')).toContainText('Pilot Alpha');
   await expect(page.locator('.event-absences')).toContainText('Absent Alpha');await expect(page.locator('.event-absences')).not.toContainText('Absent Beta');
+  await expect(page.locator('.event-absences .pilot-avatar')).toHaveText('AA');await expect(page.locator('.event-absences .pilot-id-name')).toHaveCSS('color','rgb(255, 204, 102)');
   await page.locator('.race-community-filter [data-community=""]').click();
   await expect(page.locator('.ce-board-name')).toHaveCount(2);await expect(page.locator('.event-absences')).toContainText('Absent Beta');
   await page.locator('.race-community-filter [data-community="beta"]').click();

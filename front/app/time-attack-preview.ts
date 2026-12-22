@@ -1,6 +1,6 @@
 import type {Row} from '../types.ts';
 import {timeAttackTopic} from '../../shared/feedback-topics.ts';
-import {topicReviewMarkup,mountTopicReviews} from './event-review.ts';
+import {topicReviewMarkup,mountTopicReviews,unsentMessage} from './event-review.ts';
 // Monthly TDZ challenge. The old local preview is retained for isolated design fixtures only.
 import {app,state,esc,notifyRender,can,api} from './core.ts';
 import {EVENT_SIMS} from '../../shared/catalog.ts';
@@ -488,9 +488,9 @@ app.addEventListener('submit',async (e: any)=>{
 // Refresh only visible, idle challenge pages; never discard an open entry, wizard or gallery.
 let refreshingTimeAttack=false;
 async function refreshTimeAttack(){
- if(refreshingTimeAttack||liveSaving||!state.timeAttackLive||state.page!=='time-attack'||!isActiveView()||liveLapOpen||document.visibilityState==='hidden'||app.querySelector('[data-ta-wizard-overlay],dialog[open],.ta-gallery[open],.topic-review-details[open]'))return;
+ if(refreshingTimeAttack||liveSaving||!state.timeAttackLive||state.page!=='time-attack'||!isActiveView()||liveLapOpen||document.visibilityState==='hidden'||app.querySelector('[data-ta-wizard-overlay],dialog[open],.ta-gallery[open],'+unsentMessage))return;
  const own=liveScope,source=state.timeAttackData;refreshingTimeAttack=true;
- try{const raw=await api('/api/time-attack'+(source?.month?'?active=1&knownMonth='+encodeURIComponent(source.month):''));const {activeOnly,...fresh}=raw;const result=activeOnly?{...source,...fresh}:raw;if(own!==liveScope||source!==state.timeAttackData||liveSaving||liveLapOpen||!isActiveView()||state.page!=='time-attack'||app.querySelector('dialog[open],.ta-gallery[open],.topic-review-details[open]'))return;
+ try{const raw=await api('/api/time-attack'+(source?.month?'?active=1&knownMonth='+encodeURIComponent(source.month):''));const {activeOnly,...fresh}=raw;const result=activeOnly?{...source,...fresh}:raw;if(own!==liveScope||source!==state.timeAttackData||liveSaving||liveLapOpen||!isActiveView()||state.page!=='time-attack'||app.querySelector('dialog[open],.ta-gallery[open],'+unsentMessage))return;
  if(JSON.stringify(result)!==JSON.stringify(source)){state.timeAttackData=result;renderLiveTimeAttack();}}
  catch{/* Keep last confirmed standings on transient network failures. */}
  finally{refreshingTimeAttack=false;}

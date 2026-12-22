@@ -651,13 +651,17 @@ test('events calendar: every simulator, typed circuit on AMS2 / ACE, no limit an
  assert.deepEqual(session.eventTypes,['OPEN','SAFE','BOULOULES','TONDEUZ TRAINING']);assert.equal(session.soloLabel,'EVENT TDZ');
 });
 test('a pilot says he will miss an event, and entering it withdraws the absence',async()=>{
- const {req,login}=harness();await login(ADMIN,'admin');await login(PILOT,'pilot');
+ const {DB,req,login}=harness();await login(ADMIN,'admin');await login(PILOT,'pilot');
  const created=await req('/api/events','POST',{...soloInput,categories:[],rounds:[{circuit:soloInput.rounds?.[0]?.circuit||'spa',durationMinutes:30}]},'admin');assert.equal(created.status,201,JSON.stringify(created.data));
  const find=async()=>(await req('/api/events','GET',null,'pilot')).data.events.find(e=>e.id===created.data.id);
  assert.deepEqual((await find()).absences,[]);
  assert.equal((await req(`/api/events/${created.data.id}/absence`,'PUT',{},'pilot')).status,200);
  assert.deepEqual((await find()).absences.map(a=>[a.mine]),[[true]]);
  assert.equal((await req('/api/events','GET',null,'admin')).data.events.find(e=>e.id===created.data.id).absences[0].mine,false);
+ // Shown like the other pilots: his Discord photo and the colour of his role on this server.
+ DB.db.prepare('UPDATE memberships SET discord_avatar=?,discord_role_color=? WHERE user_id=?').run('a'.repeat(32),'#e91e63',PILOT);
+ const [absent]=(await find()).absences;
+ assert.equal(absent.roleColor,'#e91e63');assert.match(absent.avatarUrl,new RegExp(`/avatars/${PILOT}/a{32}\\.png`));
  const event=await find(),path=`/api/events/${event.id}/departures/${event.departures[0].id}/registrations`;
  assert.equal((await req(path,'POST',{name:'Pilote',choices:[]},'pilot')).status,201);
  assert.deepEqual((await find()).absences,[],'entering withdraws the absence');
