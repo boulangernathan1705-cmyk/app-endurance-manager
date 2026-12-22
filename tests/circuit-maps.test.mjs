@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {GAME_CATALOGS} from '../shared/catalog.mjs';
-import {circuitMapConfig} from '../shared/circuit-maps.mjs';
+import {GAME_CATALOGS} from '../shared/catalog.ts';
+import {circuitMapConfig} from '../shared/circuit-maps.ts';
 
 // Alternate geometries without a verified dedicated map must show the neutral placeholder.
 const LMU_WITHOUT_MAP = new Set(['bahrain-endurance','bahrain-outer','bahrain-paddock','cota-national','fuji-classic','le-mans-mulsanne','monza-curva-grande','paul-ricard-1a','paul-ricard-1a-v2-short','paul-ricard-3a','sebring-school','silverstone-national','silverstone-international']);

@@ -10,11 +10,11 @@ import {publishPitCatalogue} from './pit-catalogue.mjs';
 import {communityAccess, requirePermission} from './access.mjs';
 import {communityById} from './community.mjs';
 import {OFFICIAL} from './api-shared.mjs';
-import {memoCandidates, NOTE_THEMES} from '../shared/memo-links.mjs';
-import {simForEvent} from '../shared/catalog.mjs';
+import {memoCandidates, NOTE_THEMES} from '../shared/memo-links.ts';
+import {simForEvent} from '../shared/catalog.ts';
 import {openLive} from './live.mjs';
 import {signPass, relaySocketUrl, RELAY_ORIGIN} from '../shared/relay-pass.ts';
-import {cleanSession, CONDITIONS, CONDITION_SQL, CLEAN_RATIO, STINT_MIN, WHEELS, SETUP_MAX, NIGHT_BELOW, linkCode} from '../shared/combos.mjs';
+import {cleanSession, CONDITIONS, CONDITION_SQL, CLEAN_RATIO, STINT_MIN, WHEELS, SETUP_MAX, NIGHT_BELOW, linkCode} from '../shared/combos.ts';
 
 export const combosEnabled = community => community?.modules?.combos === true;
 

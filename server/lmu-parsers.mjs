@@ -55,7 +55,7 @@ export function parisDeparture(startsAt, tbd = false) {
   return {date:`${parts.year}-${parts.month}-${parts.day}`, time:`${parts.hour}:${parts.minute}`, startsAt, ...(tbd ? {tbd:true} : {})};
 }
 
-// Track names + layouts -> LMU circuit ids in shared/catalog.mjs (specific variants first).
+// Track names + layouts -> LMU circuit ids in shared/catalog.ts (specific variants first).
 const LMU_TRACK_PATTERNS = [
   [/bahrain.*endurance/, 'bahrain-endurance'],
   [/bahrain.*outer/, 'bahrain-outer'],

@@ -1,4 +1,4 @@
-import {tdzOnly} from '../shared/catalog.mjs';
+import {tdzOnly} from '../shared/catalog.ts';
 import {isDevelopment} from './dev-environment.mjs';
 
 export const iracingSoloEnabled=(env,community)=>community?.modules?.iracingImport===true&&community?.modules?.soloRaces===true&&!tdzOnly(community,isDevelopment(env));

@@ -2,7 +2,7 @@
 // OPEN / SAFE access. They reuse the race cards, the race page and the registration window; this module
 // only holds what differs from endurance events.
 import {state,tdzEvent,esc,pilotNameTip,button,can,logo,badge,categories} from './core.mjs';
-import {SIMS,simCatalog,simForEvent,eventLogoName,isTraining,trainingSpan} from '../../shared/catalog.mjs';
+import {SIMS,simCatalog,simForEvent,eventLogoName,isTraining,trainingSpan} from '../../shared/catalog.ts';
 import {isGrindfest} from '../../shared/grindfest.ts';
 import {isStream,streamDetails,hourLabel,streamPlatform,streamSpan,streamDuringEndurance,streamJoin,joinableStream} from '../../shared/stream.ts';
 

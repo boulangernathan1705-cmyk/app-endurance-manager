@@ -14,7 +14,7 @@ import {communityRequestsApi} from './community-requests.mjs';
 import {racesPath} from './races-path.mjs';
 import {eventListTag, matchesEventTag} from './event-revision.mjs';
 import {measureRequest} from './request-metrics.mjs';
-import {TDZ_EVENT_TYPES, normalizeTdzDetails, tdzOnly, eventsLabel} from '../shared/catalog.mjs';
+import {TDZ_EVENT_TYPES, normalizeTdzDetails, tdzOnly, eventsLabel} from '../shared/catalog.ts';
 import {
   soloRacesEnabled, currentCommunity, appearanceOf, allCommunities, communityUrl, communitySlug, communityById, communityFromRow
 } from './community.mjs';

@@ -1,5 +1,5 @@
 import {assignStreamerWaitlist, grindfestEnabled, isGrindfest, streamersOf} from '../shared/grindfest.ts';
-import {normalizeTdzDetails, simForEvent} from '../shared/catalog.mjs';
+import {normalizeTdzDetails, simForEvent} from '../shared/catalog.ts';
 import {LEGACY_CAR_ALIASES, NAME_IN_COMMUNITY, owned, personal, registrationSelect} from './core.mjs';
 import {appearanceOf, communityFromRow, soloRacesEnabled} from './community.mjs';
 import {membershipsPermissions} from './access.mjs';

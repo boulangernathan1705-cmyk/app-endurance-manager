@@ -1,5 +1,5 @@
 import {helpContext} from './front/context-help.mjs';
-import {CARS,categories as categoryCatalog} from './shared/catalog.mjs';
+import {CARS,categories as categoryCatalog} from './shared/catalog.ts';
 import {shortDateLabel,timeLabel} from './front/dates.mjs';
 import {hoursAxis,hoursBar,hoursText,coverage as hoursCoverage} from './front/app/crews-page.mjs';
 import {communityTag} from './front/app/core.mjs';

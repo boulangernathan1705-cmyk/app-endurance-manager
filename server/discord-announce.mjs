@@ -9,7 +9,7 @@ import {posterModel, posterHtml, posterText, renderPoster} from './discord-poste
 import {discordRequest} from './recap-discord.mjs';
 import {discordAbsentButton} from './discord-interactions.mjs';
 import {parseLayout} from './discord-layout.mjs';
-import {simForEvent, tdzOnly, normalizeTdzEventType, eventLogoName, isTrainingType} from '../shared/catalog.mjs';
+import {simForEvent, tdzOnly, normalizeTdzEventType, eventLogoName, isTrainingType} from '../shared/catalog.ts';
 import {grindfestEnabled, isGrindfest, streamersOf} from '../shared/grindfest.ts';
 import {isDevelopment} from './dev-environment.mjs';
 import {isStream, joinableStream, streamDetails, streamDuringEndurance, streamIsRace, isEnduranceTwin} from '../shared/stream.ts';

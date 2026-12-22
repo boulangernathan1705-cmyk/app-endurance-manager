@@ -282,7 +282,7 @@ test('endurance-lmu-artwork-catalog',async({page},testInfo)=>{
     }));
     return {count:circuits.length,audit};
   },{sizes:[homeSize,listSize,detailSize]});
-  const {GAME_CATALOGS}=await import('../../shared/catalog.mjs');
+  const {GAME_CATALOGS}=await import('../../shared/catalog.ts');
   const expected=GAME_CATALOGS.lmu.circuits.filter(c=>!c.random&&!c.id.endsWith('-tbd')).length;
   expect(result.count).toBe(expected);
   expect(result.audit).toHaveLength(expected*3);
@@ -296,7 +296,7 @@ test('endurance-lmu-artwork-catalog',async({page},testInfo)=>{
 test('endurance-lmu-panoramas',async({page},testInfo)=>{
   test.setTimeout(120000);
   await mockSite(page);
-  const {GAME_CATALOGS}=await import('../../shared/catalog.mjs');
+  const {GAME_CATALOGS}=await import('../../shared/catalog.ts');
   const circuits=GAME_CATALOGS.lmu.circuits.filter(c=>!c.random&&!c.id.endsWith('-tbd'));
   const events=circuits.map((c,i)=>({...SPA,id:'aaaaaaa'+(i%10)+'-aaaa-4aaa-8aaa-aaaaaaaa'+String(i).padStart(4,'0'),name:c.name,circuit:c.id,departures:[{...SPA.departures[0],availability:[],crews:[]}]}));
   await page.route('**/api/races?**',route=>route.fulfill({contentType:'application/json',body:JSON.stringify({events})}));

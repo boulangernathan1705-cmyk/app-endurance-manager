@@ -1,6 +1,6 @@
-import {carBrand} from '../shared/car-brands.mjs';
-import {catalogForGame} from '../shared/catalog.mjs';
-import {memoTrackImage,memoCarImage} from '../shared/memo-links.mjs';
+import {carBrand} from '../shared/car-brands.ts';
+import {catalogForGame} from '../shared/catalog.ts';
+import {memoTrackImage,memoCarImage} from '../shared/memo-links.ts';
 
 const catalog = catalogForGame('lmu');
 const fold = value => value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('fr');

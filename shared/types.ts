@@ -4,6 +4,13 @@
 
 export type Sim = 'lmu' | 'iracing';
 
+// Ce que les règles du site lisent d'une communauté : son adresse, l'accès EVENT TDZ et ses modules allumés.
+export interface Community {
+  slug?: string;
+  eventTdz?: boolean;
+  modules?: Record<string, unknown>;
+}
+
 // Communauté affichée à côté d'un équipage ou d'une inscription, sur une course officielle.
 export interface CommunityBadge {
   id: string;

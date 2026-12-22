@@ -1,5 +1,5 @@
 import {app,state,esc,notifyRender,logo} from './core.mjs';
-import {catalogForGame} from '../../shared/catalog.mjs';
+import {catalogForGame} from '../../shared/catalog.ts';
 import {buildWorkshop,compatiblePairs,teamPreview,freePilots,movePilot,pairKey,assessPilot,workshopProgress} from '../crew-workshop-model.mjs';
 import {availableMinutes} from '../crews-overview.mjs';
 import {workshopExamples} from '../crew-workshop-examples.mjs';

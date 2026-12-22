@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {GAME_CATALOGS} from '../shared/catalog.mjs';
+import {GAME_CATALOGS} from '../shared/catalog.ts';
 import {shortCircuitName,calendarWeather,calendarOwnEntry} from '../front/calendar-card-labels.mjs';
 
 test('calendar circuit names stay compact, readable and unambiguous',()=>{

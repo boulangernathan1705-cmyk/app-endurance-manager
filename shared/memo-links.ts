@@ -1,8 +1,9 @@
-import {catalogForGame, simForEvent} from './catalog.mjs';
+import type {EventDraft, Registration} from './types.ts';
+import {catalogForGame, simForEvent} from './catalog.ts';
 
 // Deliberately conservative: never send a pilot to a different circuit or car.
-const normal = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
-const aliases = {
+const normal = (value: unknown): string => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const aliases: Record<string, string[]> = {
   'le-mans':['Le Mans','Circuit de la Sarthe','Le Mans 24h','24 Heures du Mans'],
   spa:['Spa','Spa-Francorchamps','Circuit de Spa Francorchamps'],
   monza:['Monza'], imola:['Imola','Autodromo Internazionale Enzo e Dino Ferrari'],
@@ -19,7 +20,7 @@ const aliases = {
 // Artwork only: these observed LMU names share a venue photo, never memo data.
 // TrackCourse names checked against local LMU results; keep exact aliases rather
 // than prefix matching so unknown layouts still use the empty artwork fallback.
-const imageAliases = {
+const imageAliases: Record<string, string[]> = {
   monza:['Monza Curva Grande Circuit'],
   'paul-ricard':['Paul Ricard Circuit','Paul Ricard - ELMS','Paul Ricard - 1A','Paul Ricard - 1A-V2'],
   sebring:['Sebring School Circuit'],
@@ -33,9 +34,9 @@ const imageAliases = {
 };
 const trackImages = new Map(catalogForGame('lmu').circuits.filter(item => !item.random).flatMap(item =>
   [item.id,item.name,...(aliases[item.id] || []),...(imageAliases[item.id] || [])]
-    .map(name => [normal(name),'/images/endurance/lmu-pano/'+(item.assetId||item.id)+'.webp'])
+    .map((name): [string, string] => [normal(name),'/images/endurance/lmu-pano/'+(item.assetId||item.id)+'.webp'])
 ));
-export function memoTrackImage(track, game = 'lmu') {
+export function memoTrackImage(track?: string | null, game = 'lmu'): string {
   return game === 'lmu' ? trackImages.get(normal(track)) || '' : '';
 }
 
@@ -79,23 +80,28 @@ const MEMO_CAR_IMAGE_ROWS = [
   ["camaro-zl1", "Chevrolet Camaro ZL1"],
 ];
 export const MEMO_CAR_IMAGE_IDS = MEMO_CAR_IMAGE_ROWS.map(([id]) => id);
-const carImages = new Map(MEMO_CAR_IMAGE_ROWS.flatMap(([id,...names]) => names.map(name => [normal(name),'/images/memo-cars/'+id+'.webp'])));
-export function memoCarImage(car, game = 'lmu') {
+const carImages = new Map(MEMO_CAR_IMAGE_ROWS.flatMap(([id,...names]) => names.map((name): [string, string] => [normal(name),'/images/memo-cars/'+id+'.webp'])));
+export function memoCarImage(car?: string | null, game = 'lmu'): string {
   return game === 'lmu' ? carImages.get(normal(car)) || '' : '';
 }
 
-export function memoHref(event, car = '', crew = '') {
+type MemoEvent = Pick<EventDraft, 'id' | 'sim' | 'format' | 'circuit'>;
+export function memoHref(event?: MemoEvent | null, car = '', crew = ''): string {
   if (!event || simForEvent(event) !== 'lmu' || event.format === 'solo' || !catalogForGame('lmu').circuits.some(item => item.id === event.circuit && !item.random)) return '';
-  const q = new URLSearchParams({circuit:event.circuit});
+  const q = new URLSearchParams({circuit:event.circuit as string});
   if (car) q.set('car', car);
-  if (/^[a-f0-9-]{36}$/i.test(event.id || '')) q.set('race',event.id);
+  if (/^[a-f0-9-]{36}$/i.test(event.id || '')) q.set('race',event.id!);
   if (/^[a-f0-9-]{36}$/i.test(crew || '')) q.set('crew', crew);
   return '/simhub.html?' + q.toString() + '#memo';
 }
 // Resolve the same personal crew/car context as the race header, without
 // rescanning every registration for each crew member. Only compare within a start.
-export function memoHrefForEvent(event) {
-  const crews=[];
+interface MemoDeparture {
+  availability?: Pick<Registration, 'id' | 'mine'>[];
+  crews?: {id: string; car?: string; registrationIds?: string[]}[];
+}
+export function memoHrefForEvent(event: MemoEvent & {departures?: MemoDeparture[]}): string {
+  const crews: NonNullable<MemoDeparture['crews']>=[];
   for(const departure of event.departures||[]){
     if(!departure.crews?.length)continue;
     const mine=new Set((departure.availability||[]).filter(reg=>reg.mine).map(reg=>String(reg.id)));
@@ -105,18 +111,18 @@ export function memoHrefForEvent(event) {
     }
   }
   const cars=[...new Set(crews.map(crew=>crew.car).filter(Boolean))];
-  return memoHref(event,cars.length===1?cars[0]:'',crews.length===1?crews[0].id:'');
+  return memoHref(event,cars.length===1?cars[0]!:'',crews.length===1?crews[0]!.id:'');
 }
-export function memoCandidates(combos, params) {
+export function memoCandidates<Combo extends {track: string; car: string}>(combos: Combo[], params: URLSearchParams): Combo[] {
   const circuit = params.get('circuit'), track = params.get('track'), car = params.get('car');
   const item = catalogForGame('lmu').circuits.find(c => c.id === circuit && !c.random);
   const names = circuit ? new Set([item?.name, ...(aliases[circuit] || [])].filter(Boolean).map(normal)) : null;
-  return combos.filter(combo => (!circuit || names.has(normal(combo.track))) && (!track || combo.track === track) && (!car || normal(combo.car) === normal(car)));
+  return combos.filter(combo => (!names || names.has(normal(combo.track))) && (!track || combo.track === track) && (!car || normal(combo.car) === normal(car)));
 }
-export function memoRequestLabel(params) {
+export function memoRequestLabel(params: URLSearchParams): string {
   const circuit = params.get('circuit');
   const item = catalogForGame('lmu').circuits.find(c => c.id === circuit);
   return [item?.name || circuit || params.get('track'), params.get('car')].filter(Boolean).join(' · ');
 }
 
-export const NOTE_THEMES = {strategy:'Stratégie',tyres:'Pneus',consumption:'Consommation',track:'Circuit',pit:'Stands',setup:'Réglages'};
+export const NOTE_THEMES: Record<string, string> = {strategy:'Stratégie',tyres:'Pneus',consumption:'Consommation',track:'Circuit',pit:'Stands',setup:'Réglages'};

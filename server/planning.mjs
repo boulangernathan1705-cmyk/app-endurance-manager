@@ -7,7 +7,7 @@ import {communityById} from './community.mjs';
 import {OFFICIAL} from './api-shared.mjs';
 import {DRAFTS_STAND, checkNewEvent, insertPrepared, tellManagersOfficialLookalike} from './event-create.mjs';
 import {notify} from './notifications.mjs';
-import {eventCatalog, normalizeTdzDetails, simForEvent} from '../shared/catalog.mjs';
+import {eventCatalog, normalizeTdzDetails, simForEvent} from '../shared/catalog.ts';
 import {isGrindfest} from '../shared/grindfest.ts';
 import {isStream, isStreamLogo, streamJoin, streamMinutes, streamUrl} from '../shared/stream.ts';
 

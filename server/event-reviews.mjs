@@ -3,7 +3,7 @@ import {body, fail, json, id, communityName, rateLimit} from './core.mjs';
 import {eventById, eventVisible, can} from './api-shared.mjs';
 import {requirePermission} from './access.mjs';
 import {isGrindfest, streamersOf, assignStreamerWaitlist} from '../shared/grindfest.ts';
-import {simForEvent} from '../shared/catalog.mjs';
+import {simForEvent} from '../shared/catalog.ts';
 import {isDevelopment} from './dev-environment.mjs';
 import {streamFeed} from './stream-reviews.mjs';
 import {purgeUnifiedFeedback} from './event-feedback.mjs';

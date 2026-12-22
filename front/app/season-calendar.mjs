@@ -7,7 +7,7 @@ import {enduranceSim, enduranceArtwork, enduranceDuration} from '../endurance-ca
 import {state,esc,button,siteBadge,foreignSite,siteEventHref,circuitLabel,badge as categoryBadge,communityTag} from './core.mjs';
 import {eventHref} from '../event-links.mjs';
 import {mySituation} from '../race-filters.mjs';
-import {gameForEvent, normalizeTdzEventType, simForEvent, SIMS} from '../../shared/catalog.mjs';
+import {gameForEvent, normalizeTdzEventType, simForEvent, SIMS} from '../../shared/catalog.ts';
 import {isGrindfest} from '../../shared/grindfest.ts';
 import {isStream,streamDetails,streamJoin,hourLabel} from '../../shared/stream.ts';
 import {eventAccessLogo,isSolo,isOfficialSolo,streamPanel} from './solo.mjs';

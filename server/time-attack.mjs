@@ -3,7 +3,7 @@ import {body, fail, json, communityName} from './core.mjs';
 import {requirePermission} from './access.mjs';
 import {soloRacesEnabled} from './community.mjs';
 import {isDevelopment} from './dev-environment.mjs';
-import {EVENT_SIMS, tdzOnly} from '../shared/catalog.mjs';
+import {EVENT_SIMS, tdzOnly} from '../shared/catalog.ts';
 import {parisMonth, validStart} from '../shared/season.ts';
 import {discordRequest} from './recap-discord.mjs';
 

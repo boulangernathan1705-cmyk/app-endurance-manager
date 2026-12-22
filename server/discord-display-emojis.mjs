@@ -1,5 +1,5 @@
 // Optional application-owned emojis, shared by recaps and voice cards. No guild setting or permission changes.
-import {carBrand,CAR_BRAND_LOGOS} from '../shared/car-brands.mjs';
+import {carBrand,CAR_BRAND_LOGOS} from '../shared/car-brands.ts';
 const HOUR=3600000, REFRESH=HOUR, RETRY=30*60000, MAX_BYTES=256*1024;
 const cache=new Map(), brandLogos=new Set(CAR_BRAND_LOGOS);
 function stateOf(env){

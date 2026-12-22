@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
-import {eventLogoName} from '../shared/catalog.mjs';
+import {eventLogoName} from '../shared/catalog.ts';
 
 test('TDZ Training events show their own logo on LMU and iRacing, others keep OPEN / SAFE', () => {
   assert.equal(eventLogoName({sim:'lmu', access:'open', type:'TONDEUZ TRAINING'}), 'training-lmu');

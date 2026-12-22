@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {memoHref,memoHrefForEvent,memoCandidates,memoTrackImage,memoCarImage} from '../shared/memo-links.mjs';
-import {catalogForGame} from '../shared/catalog.mjs';
+import {memoHref,memoHrefForEvent,memoCandidates,memoTrackImage,memoCarImage} from '../shared/memo-links.ts';
+import {catalogForGame} from '../shared/catalog.ts';
 import {existsSync,readFileSync} from 'node:fs';
 const combos=[{track:'Circuit de la Sarthe',car:'Ferrari 499P'},{track:'Spa-Francorchamps',car:'Toyota GR010 Hybrid'},{track:'Spa-Francorchamps',car:'Ferrari 499P'}];
 

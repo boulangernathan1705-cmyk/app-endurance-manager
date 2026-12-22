@@ -6,7 +6,7 @@ import {createHash} from 'node:crypto';
 import worker from '../server/worker.mjs';
 import {linkTestServer, setMember, ORGA_ROLE, DEV_COMMUNITY} from './fixtures/discord-server.mjs';
 import {prepare, zones} from '../front/combos-analysis.mjs';
-import {cleanSession, cleanService, cleanTrace, conditionOf, installerFor, LINK_PREFIX} from '../shared/combos.mjs';
+import {cleanSession, cleanService, cleanTrace, conditionOf, installerFor, LINK_PREFIX} from '../shared/combos.ts';
 
 const ROOT = 'https://site.example';
 const MANAGER = '111111111111111111', NATHAN = '222222222222222222', LUCAS = '333333333333333333', GUEST = '444444444444444444';

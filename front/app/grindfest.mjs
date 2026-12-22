@@ -1,7 +1,7 @@
 import {esc, state, api, isAdmin} from './core.mjs';
 import {isGrindfest, streamersOf} from '../../shared/grindfest.ts';
 import {soloEntryList} from './solo.mjs';
-import {isTrainingType} from '../../shared/catalog.mjs';
+import {isTrainingType} from '../../shared/catalog.ts';
 import {typeOf} from './solo-form-fields.mjs';
 
 // The streamer's logo, or its initial on a coloured tile when it has none.

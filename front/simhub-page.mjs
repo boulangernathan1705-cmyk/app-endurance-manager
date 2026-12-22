@@ -2,7 +2,7 @@
 // and « Mur des stands » (front/pit-wall.mjs, also alone in full screen at mur.html) load the first time they are shown.
 // The plugin's install and link to the site sit in a pill at the top right that opens them. The testers' reports are in
 // Administration › Plateforme.
-import {installerFor} from '../shared/combos.mjs';
+import {installerFor} from '../shared/combos.ts';
 import {scrollBehavior} from './motion.mjs';
 
 const body = document.getElementById('simhub-body');

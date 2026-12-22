@@ -3,7 +3,7 @@
 // the standings (session times in practice), the map, our car, and in a race the race panel (time and energy to the
 // flag, where we would rejoin after a stop, LMU's fair share, stints and stops). Raw numbers only, no advice.
 import {bindMapMarkers, moveMapMarkers} from './live-map-markers.mjs';
-import {COLORS, conditionOf} from '../shared/combos.mjs';
+import {COLORS, conditionOf} from '../shared/combos.ts';
 import {addToPath, fairShare, isRace, lapsLeft, median, outlineLines, patch, readFeed, rejoin, stationary, LIVE_FOR} from '../shared/live.mjs';
 
 const app = document.getElementById('live-app');

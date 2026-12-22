@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync, readFileSync} from 'node:fs';
-import {GAME_CATALOGS,CIRCUIT_IDS,CATEGORIES,CARS,gameForEvent} from '../shared/catalog.mjs';
-import {circuitMapConfig} from '../shared/circuit-maps.mjs';
-import {carBrand,carShortName} from '../shared/car-brands.mjs';
+import {GAME_CATALOGS,CIRCUIT_IDS,CATEGORIES,CARS,gameForEvent} from '../shared/catalog.ts';
+import {circuitMapConfig} from '../shared/circuit-maps.ts';
+import {carBrand,carShortName} from '../shared/car-brands.ts';
 
 test('LMU 1.5 circuits are separate from iRacing and each other',()=>{
   const ids=['indianapolis','watkins-glen','watkins-glen-short'];
