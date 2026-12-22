@@ -6,7 +6,8 @@ import type {Crew, Departure, RaceEvent, Registration, Row} from '../types.ts';
 import {timeLabel,timeAt,weekdayLabel,weekdayLong,dayMonthLong,dayMonthShort,dateRangeBlock} from '../dates.ts';
 import {eventMinutes,raceFinishAt} from '../../shared/duration.ts';
 import {raceDays,parisDayKey as dayKey} from '../../shared/start-times.ts';
-import {state,esc,categories,logo,sortedCrews,crewColorClass,pilotCount,communityTag,communityPrefix,pickableSlots} from './core.ts';
+import {state,esc,categories,logo,sortedCrews,crewColorClass,pilotCount,communityTag,pickableSlots} from './core.ts';
+import {pilotName} from './pilot-card.ts';
 import {gameForEvent,gameEnteredLabel} from '../../shared/catalog.ts';
 import {isSolo,soloFill} from './solo.ts';
 import {scrollBehavior} from '../motion.ts';
@@ -36,6 +37,9 @@ export function raceRangeBlock(event: RaceEvent){
   return dateRangeBlock(days[0].items[0].departure.startsAt,days.at(-1)!.items[0].departure.startsAt);
 }
 
+// The pilots of a closed start, as on their cards: Discord photo and colour (Nathan 2026-12-22).
+const pilotNames=(regs: Registration[])=>`<span class="planning-pilot-names">${regs.map(reg=>pilotName(reg)).join('')}</span>`;
+
 function startCard(event: RaceEvent,departure: Departure,body: any,{minutes,now,open,quick='',tableRow=0}: Row){
   const start=Number(departure.startsAt),end=raceFinishAt(start,minutes),done=end<=now,live=!departure.tbd&&start<=now&&!done;
   const crews=sortedCrews(event,departure),assigned=new Set(crews.flatMap(crew=>crew.registrationIds||[]));
@@ -51,18 +55,17 @@ function startCard(event: RaceEvent,departure: Departure,body: any,{minutes,now,
   const head=`<span class="planning-start-head"><strong>${waiting?'Sans horaire':`<span class="planning-start-word">Départ </span>${esc(timeLabel(departure.time))}`}</strong>${compact?(done?'<span class="planning-start-state">Terminé</span>':''):(isSolo(event)||departure.tbd?'':`<span class="planning-start-end">fin ${esc(timeAt(end))}${esc(endDay)}</span>`)}${tags}</span>`;
   // Pilots without a crew, by category (« 2 GT3 » « 1 Hypercar »): where a pilot can find a crew. The crews
   // follow, by name.
-  const free=event.categories.map((category: string)=>{const regs=present.filter((reg: Registration)=>!assigned.has(reg.id)&&reg.category===category);return [category,regs.length,regs.map(reg=>communityPrefix(reg)+reg.name)] as const;}).filter(([,count])=>count);
+  const free=event.categories.map((category: string)=>{const regs=present.filter((reg: Registration)=>!assigned.has(reg.id)&&reg.category===category);return [category,regs.length,regs] as const;}).filter(([,count])=>count);
   // Who takes part, without opening the start (Nathan 2026-11-03): one line per crew (name in its colour,
   // then its pilots), then the pilots without a crew, by category.
   const row=(content: string,extra='',palette='')=>`<span class="planning-row${palette?` ${palette}`:''}"${extra}>${content}</span>`;
-  const names=(list: unknown[])=>`<span class="planning-pilot-names">${list.map(esc).join(' · ')}</span>`;
-  const byId=new Map(present.map((reg: Registration)=>[reg.id,communityPrefix(reg)+reg.name]));
+  const byId=new Map(present.map((reg: Registration)=>[reg.id,reg]));
   // A crew entered in the game shows a green tick.
   const mineIds=new Set(present.filter((reg: Registration)=>reg.mine).map((reg: Registration)=>reg.id));
   // The pilot's own crew says so (« Ton équipage »), in the table of a race over several days.
   const own=(crew: Crew)=>tableRow&&(crew.registrationIds||[]).some((id: string)=>mineIds.has(id))?'<span class="planning-crew-mine">Ton équipage</span>':'';
-  const crewLine=crews.map((crew,index)=>row(`<span class="planning-crew ${crewColorClass(crew.id,index)}">${communityTag(crew)}${logo(crew.category)}<span>${esc(crew.name)}</span>${crew.gameEntered?ENTERED_ICON.replaceAll('$label',gameEnteredLabel(gameForEvent(event))):''}${own(crew)}</span>${names([...new Set((crew.registrationIds||[]).map((id: string)=>byId.get(id)).filter(Boolean))])}`,' data-crew-line',crewColorClass(crew.id,index))).join('');
-  const freeLine=free.length?row(NO_CREW_ICON+free.map(([category,,list])=>`<span class="planning-free-group">${logo(category)}${names(list)}</span>`).join(''),' data-free-pilots'):'';
+  const crewLine=crews.map((crew,index)=>row(`<span class="planning-crew ${crewColorClass(crew.id,index)}">${communityTag(crew)}${logo(crew.category)}<span>${esc(crew.name)}</span>${crew.gameEntered?ENTERED_ICON.replaceAll('$label',gameEnteredLabel(gameForEvent(event))):''}${own(crew)}</span>${pilotNames((crew.registrationIds||[]).map((id: string)=>byId.get(id)).filter(reg=>reg!==undefined))}`,' data-crew-line',crewColorClass(crew.id,index))).join('');
+  const freeLine=free.length?row(NO_CREW_ICON+free.map(([category,,list])=>`<span class="planning-free-group">${logo(category)}${pilotNames(list)}</span>`).join(''),' data-free-pilots'):'';
   // Solo event: no crews, the number of participants (and places) instead.
   // In the table of a race over several days (computer), they sit under the day's starts instead (dayFree).
   const details=compact?'':isSolo(event)?row(soloFill(event,departure)):`${crewLine}${freeLine}`;
@@ -79,7 +82,7 @@ function dayFree(event: RaceEvent,day: Row){
     const regs=(departure.availability||[]).filter((reg: Registration)=>reg.status!=='unavailable'&&!assigned.has(reg.id));
     const groups=event.categories.map((category: string)=>[category,regs.filter((reg: Registration)=>reg.category===category)]).filter(([,list])=>list.length);
     if(!groups.length)return '';
-    return `<button type="button" class="planning-day-free-line" data-free-pilots data-departure="${departure.id}"><strong>${departure.tbd?'Sans horaire':esc(timeLabel(departure.time))}</strong><span>${groups.map(([category,list])=>`<span class="planning-free-group">${logo(category)}<span class="planning-pilot-names">${list.map((reg: Registration)=>esc(communityPrefix(reg)+reg.name)).join(' · ')}</span></span>`).join('')}</span></button>`;
+    return `<button type="button" class="planning-day-free-line" data-free-pilots data-departure="${departure.id}"><strong>${departure.tbd?'Sans horaire':esc(timeLabel(departure.time))}</strong><span>${groups.map(([category,list])=>`<span class="planning-free-group">${logo(category)}${pilotNames(list)}</span>`).join('')}</span></button>`;
   }).join('');
   return lines?`<div class="planning-day-free"><span class="planning-day-free-title">${NO_CREW_ICON}Sans équipage</span>${lines}</div>`:'';
 }

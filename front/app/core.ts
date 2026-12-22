@@ -65,8 +65,6 @@ export const siteBadge = (event: RaceEvent, {official = false} = {}) => event?.o
 export const tdzEvent = (event: RaceEvent) => event?.official ? false : event?.site ? event.site.eventTdz === true : state.eventTdz;
 export const foreignSite = (event: RaceEvent) => event?.site && !event.official && event.site.id !== state.community?.id && /^https?:\/\//.test(event.site.url || '') ? event.site : null;
 export const siteEventHref = (event: RaceEvent, game: string, focus: EventFocus = {}) => (foreignSite(event)?.url || '').replace(/\/$/, '') + eventHref(game, event.id, focus);
-// Short label of a community in a text (tooltip): « [FMT] Leo ».
-export const communityPrefix = (item: Row) => item?.community ? `[${String(item.community.shortName || item.community.name).slice(0, 4)}] ` : '';
 // Communities the player may enter an official race with (the site's first).
 export const entryCommunities = (event=state.events.find((item: Row)=>item.id===state.currentEventId)) => {
   const list = (state.communities || []).filter((item: Row) => item.id && (!(event?.official&&event?.format==='solo'&&gameForEvent(event)==='iracing') || item.iracingSolo!==false));

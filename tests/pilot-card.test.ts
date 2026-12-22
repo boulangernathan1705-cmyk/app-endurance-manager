@@ -90,3 +90,12 @@ test('a pilot’s entry: several categories, present unless he says otherwise',a
   assert.deepEqual([saved.categories,saved.status,saved.comment,saved.locked],[['GT3','Hypercar'],'h1,h2','Nuit',false]);
   assert.equal((prepareEntries({...departure,availability:[regs[0]],crews:[{registrationIds:['a']}]} as any,{id:'a',participantId:'p',category:'GT3',status:'whole'}) as any).locked,true);
 });
+
+test('a closed start shows its pilots with their Discord photo and colour, as on their cards',async()=>{
+  const {renderPlanning,planningDays}=await import('../front/app/planning.ts');
+  const pilot=reg('r1','Nathan','GT3','whole',{avatarUrl:'https://cdn.discordapp.com/avatars/100000000000000001/'+'a'.repeat(32)+'.png?size=128',roleColor:'#e91e63'});
+  const race={...event,departures:[{...start([pilot,reg('r2','Leo','GT3')],[{id:'c',name:'Apex',category:'GT3',registrationIds:['r2']}]),date:'2090-12-02'}]};
+  const html=renderPlanning(race,planningDays(race),()=>'');
+  assert.match(html,/data-free-pilots.*cdn\.discordapp\.com\/avatars.*pilot-id-name"[^>]*style="color:#[0-9a-f]{6}"[^>]*>Nathan</s);
+  assert.match(html,/data-crew-line.*pilot-id-name"[^>]*>Leo</s);
+});

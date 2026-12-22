@@ -14,6 +14,12 @@
 .pilot-any-car { color: var(--em-muted); }
 .pilot-note { margin: 0; color: var(--em-muted); font-size: var(--em-text-xs); overflow-wrap: anywhere; }
 
+/* On a closed start: the same pilots, smaller, one after the other. */
+.planning-pilot-names { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--em-space-1) var(--em-space-3); min-width: 0; }
+.planning-pilot-names .pilot-id { gap: var(--em-space-1); max-width: 100%; }
+.planning-pilot-names .pilot-id-name { font-weight: 600; }
+.planning-pilot-names .pilot-avatar { width: 20px; height: 20px; font-size: 8px; }
+
 /* Pilots without a crew, one card each. */
 html[data-game] #app .ux-course-pilots { display: grid; gap: var(--em-space-3); margin-top: var(--em-space-3); padding-top: var(--em-space-3); border-top: 1px solid var(--em-border); }
 .free-pilots { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: var(--em-space-3); }
