@@ -37,6 +37,12 @@ const EVENTS = [
   },
 ];
 
+// The window changes, then the page draws itself: a measure taken in between leaves Safari on the former layout.
+async function resize(page, width, height) {
+  await page.setViewportSize({width, height});
+  await page.waitForTimeout(100);
+}
+
 test('month view aligns 760/761px breakpoints, shows year and Ce mois-ci, keeps partial-stream endurances and past checkmarks', async ({page}) => {
   await page.clock.setFixedTime(NOW);
   await page.route('**/api/**', route => {
@@ -116,10 +122,9 @@ test('month view aligns 760/761px breakpoints, shows year and Ce mois-ci, keeps 
   await expect(day.locator('.calendar-universal-card')).toHaveCount(2);
   await expect(day.locator('.calendar-stream-line').filter({hasText:'12h45 – 18h'})).toBeVisible();
   for(const width of [1024,760,390,320]){
-    await page.setViewportSize({width,height:844});
+    await resize(page,width,844);
     const lastDate=page.locator('.cal-num[data-day="2026-12-31"]');
-    // Safari lays the page out again just after the window changed.
-    await expect.poll(async()=>(await day.boundingBox()).y-(await lastDate.boundingBox()).y).toBeGreaterThan(0);
+    expect((await day.boundingBox()).y).toBeGreaterThan((await lastDate.boundingBox()).y);
     if(width<=760){
       const mobile=page.locator('.cal-v4-mobile-card',{hasText:'12h de Fuji'});
       await expect(mobile.locator('.cal-v4-mobile-title')).toBeVisible();
@@ -131,7 +136,7 @@ test('month view aligns 760/761px breakpoints, shows year and Ce mois-ci, keeps 
   await current.click();
   await expect(page.locator('.cal-v4')).toHaveCount(0);
   await expect(page.locator('.cal-num[data-day="2026-12-19"]')).toHaveAttribute('aria-pressed','true');
-  await page.setViewportSize({width:1440,height:900});
+  await resize(page,1440,900);
 
   // Navigate to next month (Jan 2027) and return with « Ce mois-ci ».
   await page.getByRole('button', {name: 'Mois suivant'}).click();
@@ -142,12 +147,12 @@ test('month view aligns 760/761px breakpoints, shows year and Ce mois-ci, keeps 
   await expect(page.locator('.cal-year')).toHaveText('2026');
 
   // Breakpoint boundary: 761px uses desktop cells, 760px and 730px switch cleanly to mobile lines + visible legend.
-  await page.setViewportSize({width: 761, height: 900});
+  await resize(page, 761, 900);
   await expect(page.locator('.cal-cell').first()).toBeVisible();
   await expect(page.locator('.cal-line').first()).toBeHidden();
 
   for (const width of [760, 730, 390, 320]) {
-    await page.setViewportSize({width, height: 844});
+    await resize(page, width, 844);
     await expect(page.locator('.cal-line').first()).toBeVisible();
     await expect(page.locator('.cal-cell').first()).toBeHidden();
     await expect(page.locator('.cal-legend')).toBeVisible();
