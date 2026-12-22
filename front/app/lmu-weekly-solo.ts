@@ -9,7 +9,7 @@ import {RACE_INFO_ICONS} from './race-info.ts';
 import {eventHref} from '../event-links.ts';
 
 import {raceTopic,roundTopic} from '../../shared/feedback-topics.ts';
-import {roundStartsFromRules, LMU_ROUND_OPENS_MINUTES} from '../../shared/lmu-schedule.ts';
+import {dailyInterval, roundStartsFromRules, LMU_ROUND_OPENS_MINUTES} from '../../shared/lmu-schedule.ts';
 import {topicReviewMarkup,mountTopicReviews} from './event-review.ts';
 import {calCard, rankStyle, RANK_LABEL, RANK_TOKEN} from './race-card.ts';
 
@@ -199,14 +199,6 @@ function translateTyresRaw(raw: string, singleTyres: any, durationMinutes: any) 
   return s;
 }
 
-function translateCadence(raw: string, every?: any) {
-  const token = String(every || '').trim();
-  if (token) return `Toutes les ${token.replace(/\s*(min|m|h|hr)$/i, (_, unit) => /^h/i.test(unit) ? ' h' : ' min')}`;
-  const s = String(raw || '').trim();
-  if (!s) return '';
-  return s.replace(/^(?:starts\s+)?every\s+/i, 'Toutes les ').replace(/Toutes les\s*/i, 'Toutes les ').replace(/(\d+)\s*(min|m|h)\b/gi, (_, n, unit) => n + (unit.toLowerCase() === 'h' ? ' h' : ' min'));
-}
-
 export function translateRaceName(raw: string) {
   return String(raw || '')
     .replace(/\bFixed\b/g, 'Fixe')
@@ -216,7 +208,8 @@ export function translateRaceName(raw: string) {
 
 
 export function dailyCadence(race: Row, group: Row | null) {
-  return translateCadence('', race.every) || (!/\//.test(group?.cadence || '') ? translateCadence(group?.cadence) : '');
+  const minutes = dailyInterval(race, group);
+  return minutes === 60 ? 'Toutes les heures' : minutes ? `Toutes les ${formatDuration(minutes)}` : '';
 }
 
 
@@ -330,8 +323,8 @@ function cadence(race: Row, group: Row | null, weekStart: string, hebdo: boolean
     const n = dated ? rows.reduce((t,r) => t+r.times.length,0) : 0;
     return {label:'Cette semaine', value: n ? countLabel(n,'départ','départs') : '—', sub: rows.map(r => dated ? `${dayOnly(r.dayLabel)} ${r.times.join(', ')}` : `${r.dayLabel} : ${r.times.join(', ')}`).join(' · ')};
   }
-  const text = dailyCadence(race,group), every = text.match(/^Toutes les (.+)$/);
-  return every ? {label:'Départ toutes les', value:every[1]} : text ? {label:'Départs', value:text} : {label:'Fréquence non renseignée', value:'—'};
+  const minutes = dailyInterval(race,group);
+  return minutes ? {label:'Départ toutes les', value:formatDuration(minutes)} : {label:'Fréquence non renseignée', value:'—'};
 }
 const whenMarkup = (label: string, value: unknown, sub = '') => `<small>${esc(label)}</small><b>${esc(value)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}`;
 function raceCard(race: Row, key: string, group: Row | null, weekStart: string, rank: string, common: Fact[] = []) {

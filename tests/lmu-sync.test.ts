@@ -21,6 +21,7 @@ import {
   LMU_IMPORT_AUTHOR,
   lmuAutoSyncDue
 } from '../server/lmu-sync.ts';
+import {dailyInterval} from '../shared/lmu-schedule.ts';
 import {lmuSoloAvailable} from '../server/dev-environment.ts';
 import {mainNavigation} from '../front/main-navigation.ts';
 import {mergeCommunityRaces} from '../server/lmu-community-merge.ts';
@@ -175,6 +176,16 @@ test('Discord weekly parser separates Team Special Events from Daily and Weekly 
   assert.equal(dec15.weeklySolo.daily.silver.races.length, 3);
   assert.equal(dec15.weeklySolo.daily.gold.races.length, 4);
   assert.equal(dec15.weeklySolo.weekly.length, 0);
+  // « starts every 12min » is shared by the races of the block (RaceControl: each bronze race every 48 min), and it is
+  // not the race length: the silver races last 30 min.
+  const {bronze, silver, gold} = dec15.weeklySolo.daily;
+  const intervals = (group: any) => group.races.map((race: any) => dailyInterval(race, group));
+  assert.deepEqual(intervals(bronze), [48, 48, 48, 48]);
+  assert.deepEqual(intervals(silver), [60, 60, 60]);
+  assert.deepEqual(intervals(gold), [60, 60, 90, 90]);
+  assert.deepEqual(silver.races.map((race: any) => race.durationMinutes), [30, 30, 30]);
+  assert.deepEqual(gold.races.map((race: any) => race.durationMinutes), [30, 40, 60, 60]);
+  assert.equal(dailyInterval({}, {cadence:'Toutes les 30min / 45min', races:[{}, {}]}), 0);
   assert.equal(dec15.teamEvents.length, 1);
 
   const glen = dec15.teamEvents[0];

@@ -4,6 +4,8 @@
 // (Nathan, 21/12/2026).
 export interface StartRule {days?: number[]; times?: {h: number; min: number}[]}
 export interface WeeklyRace {starts?: number[]; cadence?: string; scheduleSummary?: string; scheduleDays?: number[]}
+export interface DailyRace {every?: string}
+export interface DailyGroup {cadence?: string; races?: DailyRace[]}
 
 const DAY = 86_400_000;
 export const LMU_ROUND_OPENS_MINUTES = 14 * 60;
@@ -36,4 +38,17 @@ export function weeklyRaceStarts(race: WeeklyRace | null | undefined, weekStart:
   for (let h = Number(every[2]); h < 24; h += Number(every[1])) times.push({h, min:Number(every[3])});
   // The Solo week turns at 10:00 UTC on Tuesday (docs/DECISIONS.md).
   return roundStartsFromRules([{days:race.scheduleDays, times}], weekStart, 600);
+}
+const everyMinutes = (text: string | undefined) => {
+  const every = String(text || '').match(/(\d+)\s*(min|m|h)/i);
+  return every ? Number(every[1]) * (/^h/i.test(every[2]!) ? 60 : 1) : 0;
+};
+// Minutes between two starts of one Daily, 0 when unknown. LMU's « starts every 12min » is for the whole block: its races
+// take turns, so with four races each one comes back every 48 min (checked on RaceControl, Nathan, 22/12/2026).
+export function dailyInterval(race: DailyRace | null | undefined, group: DailyGroup | null | undefined): number {
+  const cadence = group?.cadence || '';
+  // Two blocks in a level (« 30min / 45min ») give no answer for a race without its own.
+  const of = (item: DailyRace | null | undefined) => everyMinutes(item?.every) || (cadence.includes('/') ? 0 : everyMinutes(cadence));
+  const every = of(race);
+  return every * Math.max(1, (group?.races || []).filter(item => of(item) === every).length);
 }
