@@ -135,6 +135,6 @@ Le bloc d’avis embarqué reprend la présentation compacte des discussions d�
 - **Vue Mois** : le détail du jour ne coupe plus le mois. À côté sur un écran large, sous le mois entier sinon (remplace « sous sa semaine » du 18/12).
 
 ### 22 décembre 2026 — Passage à TypeScript par petits lots (choix de Nathan)
-- Un seul langage pour tout le code du site, tests, scripts et petits fichiers compris. Un autre langage seulement pour une raison écrite.
+- Un seul langage pour tout le code du site, tests, scripts et petits fichiers compris. Ce n'est pas une limite : un autre langage ou outil peut s'ajouter s'il est pertinent pour Endurance Manager, avec l'accord de Nathan et une raison écrite.
 - Conversion dans des PR séparées vers `dev`, sans changement visible ni pour le plugin. Pas de gros bloc unique.
 - Règles, exceptions et étapes : [LANGUAGES.md](LANGUAGES.md).

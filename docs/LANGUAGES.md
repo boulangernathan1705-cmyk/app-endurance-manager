@@ -1,6 +1,6 @@
 # Langages du projet
 
-Règle de Nathan (22 décembre 2026) : **un seul langage pour tout le code du site, TypeScript, même pour les petits fichiers peu utilisés.** Un autre langage n'est accepté que si un outil l'impose ou s'il est clairement meilleur pour ce travail, et la raison est écrite ici. But : un code sûr, facile à lire, à optimiser et à modifier, pour Nathan comme pour toutes les IA.
+Règle de Nathan (22 décembre 2026) : **un seul langage pour tout le code du site, TypeScript, même pour les petits fichiers peu utilisés.** Ce n'est pas une limite : un autre langage, une bibliothèque ou un outil est bienvenu s'il apporte un vrai plus à Endurance Manager. La raison est alors écrite ici. But : un code sûr, facile à lire, à optimiser et à modifier, pour Nathan comme pour toutes les IA.
 
 ## Cible
 
@@ -21,9 +21,15 @@ Dépôts voisins, hors de cette conversion :
 
 Le navigateur ne lit que le JavaScript : il est fabriqué par `npm run build:workers` et ne s'écrit jamais à la main une fois la conversion finie.
 
+## Ajouter un langage ou un outil
+
+C'est possible à tout moment si c'est pertinent pour Endurance Manager : une fonction impossible autrement, un gain mesuré, ou un code nettement plus simple. Une IA peut le proposer d'elle-même.
+
+1. Dire à Nathan, en français simple, ce que ça apporte, ce que ça coûte et ce qu'il faudra entretenir.
+2. Après son accord, l'ajouter au tableau avec sa raison.
+
 ## Règles
 
-- Ne pas ajouter de nouveau langage, de framework ou d'étape de construction sans l'accord de Nathan.
 - Une donnée partagée (course, équipage, inscription, message du mur) est décrite une seule fois, puis réutilisée partout.
 - Écrire du TypeScript simple : pas de `any` pour faire taire une erreur, pas de type compliqué quand un type court suffit.
 - Pendant la conversion, un fichier `.mjs` se modifie normalement. Ne pas mélanger, dans une même PR, conversion et changement de comportement.
