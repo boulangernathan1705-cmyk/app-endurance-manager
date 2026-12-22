@@ -5,7 +5,7 @@
 import {streamerData, syncStreamerFields} from './grindfest.mjs';
 import {isGrindfest} from '../../shared/grindfest.ts';
 import {esc} from './core.mjs';
-import {simCatalog,eventCatalog,isRandomCircuit,isTrainingType} from '../../shared/catalog.mjs';
+import {simCatalog,eventCatalog,isRandomCircuit,isTrainingType} from '../../shared/catalog.ts';
 import {setClock,addMinutes,clockState,minutesBetween,syncStream,fold,typeOf} from './solo-form-fields.mjs';
 import {WEATHERS} from './solo.mjs';
 

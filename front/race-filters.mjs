@@ -1,4 +1,4 @@
-import {simForEvent,GAME_CATALOGS,EVENT_TYPE_IDS,SIM_IDS} from '../shared/catalog.mjs';
+import {simForEvent,GAME_CATALOGS,EVENT_TYPE_IDS,SIM_IDS} from '../shared/catalog.ts';
 import {filterStorageKey,filterSelection,filterValue,filterDate} from './filter-state.mjs';
 import {filterEventCommunities,entryCommunityId} from './community-filters.mjs';
 import {eventSchedule} from './schedule.mjs';

@@ -3,7 +3,7 @@
 
 import {app, state, activeGame, api, esc, badge, circuitLabel, circuitVisual, notifyRender} from './core.mjs';
 import {enduranceArtworkClass, enduranceArtwork, endurancePanoramaClass} from '../endurance-card.mjs';
-import {RACE_WEATHERS, RACE_SKIES} from '../../shared/catalog.mjs';
+import {RACE_WEATHERS, RACE_SKIES} from '../../shared/catalog.ts';
 import {RACE_INFO_ICONS} from './race-info.mjs';
 import {eventHref} from '../event-links.mjs';
 

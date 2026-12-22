@@ -7,7 +7,7 @@
 // - A day without a stream: the day on top, then the races, no banner.
 // - Per race: its sim, OPEN / SAFE / type, its logo (EVENT TDZ), circuit, start, entries (places, waiting list); an
 //   endurance gets one line per crew with its pilots (6 at most, then « + N autres »), a Gridfest its streamers.
-import {catalogForGame, normalizeTdzEventType} from '../shared/catalog.mjs';
+import {catalogForGame, normalizeTdzEventType} from '../shared/catalog.ts';
 import {durationLabel} from '../shared/duration.ts';
 import {streamPlatform} from '../shared/stream.ts';
 

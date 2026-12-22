@@ -3,7 +3,7 @@ import {afterRaceBox,afterRaceCard,loadAfterRace} from './after-race.mjs';
 import {commitStaticHtml} from './static-render.mjs';
 import {fusedTdzHome,homeView,homeViewSwitch,homeWeekNav,homeFilters,homeFilterBar,selectHomeFilter,filterHomeEvents,homePriority,homeAdvanced,homeAdvancedPanel,shortWeekRange,hasActiveHomeFilters} from './tdz-home-state.mjs';
 import {timeAttackHomeCard} from './time-attack-preview.mjs';
-import {memoHref} from '../../shared/memo-links.mjs';
+import {memoHref} from '../../shared/memo-links.ts';
 import {enduranceArtwork, enduranceCardDuration, enduranceCardIdentity, enduranceSim, endurancePreviewClass, enduranceStartIcon} from '../endurance-card.mjs';
 // « Accueil » (audit R25 + R26): the week at a glance, the pilot's next race beside it (none if signed up nowhere), and
 // for those who may create races the « event » and « stream » buttons. The week: Monday to Sunday (Paris), every start of the community: its events (every simulator,
@@ -12,16 +12,16 @@ import {enduranceArtwork, enduranceCardDuration, enduranceCardIdentity, enduranc
 // a list.
 import {calendarType} from './season-calendar.mjs';
 import {app,state,esc,button,notifyRender,activeGame,coversHour,can,otherGameEndurances,loadArchive,siteBadge,tdzEvent} from './core.mjs';
-import {gameForEvent} from '../../shared/catalog.mjs';
+import {gameForEvent} from '../../shared/catalog.ts';
 import {isSolo,isOfficialSolo,eventAccessLogo,soloCardMeta,streamPanel,eventCircuitName} from './solo.mjs';
 import {calendarEventsWithStreams,departureCalendarStreams} from '../calendar-streams.mjs';
 import {isStream,streamDetails,streamJoin,streamSpan,streamPlatform,streamUrl} from '../../shared/stream.ts';
 import {calCard,RANK_LABEL} from './race-card.mjs';
 import {isGrindfest} from '../../shared/grindfest.ts';
-import {simForEvent,SIMS,simCatalog,isTraining,trainingSpan} from '../../shared/catalog.mjs';
+import {simForEvent,SIMS,simCatalog,isTraining,trainingSpan} from '../../shared/catalog.ts';
 import {parisDay,weekStart,weekDays} from '../week-days.mjs';
 import {eventMinutes,raceFinishAt,durationLabel} from '../../shared/duration.ts';
-import {RACE_WEATHERS,TRACK_LIMITS} from '../../shared/catalog.mjs';
+import {RACE_WEATHERS,TRACK_LIMITS} from '../../shared/catalog.ts';
 import {crewStarts} from './crews-page.mjs';
 import {eventHref} from '../event-links.mjs';
 import {communityTag,foreignSite,siteEventHref,badge as categoryBadge} from './core.mjs';

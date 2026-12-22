@@ -12,7 +12,7 @@ Endurance Manager utilise un seul moteur pour Le Mans Ultimate et iRacing.
 
 ## Catalogues
 
-`shared/catalog.mjs` contient les catalogues propres à chaque simulateur. Le navigateur choisit le catalogue actif grâce à `front/game-context.js`, chargé avant les modules de l’application.
+`shared/catalog.ts` contient les catalogues propres à chaque simulateur. Le navigateur choisit le catalogue actif grâce à `front/game-context.js`, chargé avant les modules de l’application.
 
 Les identifiants de circuits iRacing sont préfixés par `iracing-`. Ce namespace sert aussi de marqueur de jeu pour les événements et permet de conserver le schéma D1 actuel :
 

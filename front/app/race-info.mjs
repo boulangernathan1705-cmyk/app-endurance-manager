@@ -1,5 +1,5 @@
 import {esc} from './core.mjs';
-import {TRACK_LIMITS,RACE_WEATHERS,RACE_SKIES,WEATHER_SLOTS} from '../../shared/catalog.mjs';
+import {TRACK_LIMITS,RACE_WEATHERS,RACE_SKIES,WEATHER_SLOTS} from '../../shared/catalog.ts';
 
 // Endurance settings (all optional): track limits, tyres available, cars on track, fair share, forecast weather. On the race
 // page each one is an icon with its value; its name is in the info bubble.

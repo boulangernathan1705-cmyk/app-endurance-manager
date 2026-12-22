@@ -1,8 +1,8 @@
-import {catalogForGame} from '../shared/catalog.mjs';
+import {catalogForGame} from '../shared/catalog.ts';
 import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {IRACING_ARTWORK} from '../front/endurance-card.mjs';
-import {GAME_CATALOGS} from '../shared/catalog.mjs';
+import {GAME_CATALOGS} from '../shared/catalog.ts';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
 

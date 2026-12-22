@@ -2,8 +2,8 @@
 // track, sent by each pilot's SimHub plugin. Raw numbers only, no advice: each pilot in his colour, the white
 // « Équipage » row is the plain mean of the pilots shown (each counts once). Conditions are framed blocks.
 import {memoPicker} from './combos-picker.mjs';
-import {memoCandidates, memoRequestLabel, NOTE_THEMES} from '../shared/memo-links.mjs';
-import {COLORS, CONDITIONS, NIGHT_BELOW} from '../shared/combos.mjs';
+import {memoCandidates, memoRequestLabel, NOTE_THEMES} from '../shared/memo-links.ts';
+import {COLORS, CONDITIONS, NIGHT_BELOW} from '../shared/combos.ts';
 import {known, paceStats, tyreStats, bestOf, isBest, localDayEnd, stintProjection, refuelDuration, availableLaps, tyreRemaining} from './combos-stats.mjs';
 import {analysisBody, distanceUnder, prepare, showCursor} from './combos-analysis.mjs?v=8';
 

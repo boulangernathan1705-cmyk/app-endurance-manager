@@ -1,8 +1,8 @@
-import type {EventDetails, EventDraft, Registration, Streamer} from './types.ts';
-import {tdzOnly} from './catalog.mjs';
+import type {Community, EventDetails, EventDraft, Registration, Streamer} from './types.ts';
+import {tdzOnly} from './catalog.ts';
 // Entitlement comes from the community row in the database (its `event_tdz` flag), never from a client-supplied flag.
 export const grindfestAvailable = tdzOnly;
-export const grindfestEnabled = (community?: {modules?: Record<string, unknown>; [key: string]: unknown} | null, development = false): boolean => grindfestAvailable(community, development) && community?.modules?.grindfest === true;
+export const grindfestEnabled = (community?: Community | null, development = false): boolean => grindfestAvailable(community, development) && community?.modules?.grindfest === true;
 export function eventDetails(event?: EventDraft | null): EventDetails {
   return typeof event?.details === 'string' ? JSON.parse(event.details || '{}') : event?.details || {};
 }

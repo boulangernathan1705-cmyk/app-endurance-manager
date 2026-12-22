@@ -1,6 +1,6 @@
-import {CAR_BRAND_LOGOS} from '../shared/car-brands.mjs';
+import {CAR_BRAND_LOGOS} from '../shared/car-brands.ts';
 import {CATEGORY_EMOJI_NAMES} from '../server/discord-weekly-format.mjs';
-import {MEMO_CAR_IMAGE_IDS} from '../shared/memo-links.mjs';
+import {MEMO_CAR_IMAGE_IDS} from '../shared/memo-links.ts';
 import {access, readdir, readFile, stat} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {extname, relative, resolve} from 'node:path';
@@ -48,7 +48,7 @@ const allText = searchable.map(item => item.content).join('\n');
 const assets = rows.filter(item => assetExtensions.has(item.ext));
 
 const warnings = [];
-const catalogPath = resolve(root, 'shared/catalog.mjs');
+const catalogPath = resolve(root, 'shared/catalog.ts');
 const {CATEGORIES, EVENT_TYPES, CIRCUITS, CIRCUIT_IDS, categories, CARS, GAME_CATALOGS, GAME_IDS, EVENT_SIMS, eventLogoName} = await import(pathToFileURL(catalogPath).href + `?audit=${Date.now()}`);
 
 const helpSource = searchable.find(item => item.path === 'help.js')?.content || '';
@@ -103,13 +103,13 @@ const hub = searchable.find(item => item.path === 'index.html')?.content || '';
 const accountMenu = searchable.find(item => item.path === 'front/account-menu.mjs')?.content || '';
 const trustPage = searchable.find(item => item.path === 'about.html')?.content || '';
 if (!app.includes("./front/app/actions.mjs")) warnings.push('app.js doit rester le point d’entrée de la base front modulaire.');
-if (!appCore.includes("../../shared/catalog.mjs")) warnings.push('La base front commune n’utilise pas le catalogue partagé.');
+if (!appCore.includes("../../shared/catalog.ts")) warnings.push('La base front commune n’utilise pas le catalogue partagé.');
 if (!appCore.includes("../schedule.mjs")) warnings.push('La base front commune n’utilise pas le module de calendrier partagé.');
 if (!hub.includes('href="/lmu/"') || !hub.includes('href="/iracing/"')) warnings.push('Le portail doit proposer les espaces LMU et iRacing.');
 if (!gameTemplate.includes('/front/game-context.js') || !gameTemplate.includes('/app.js')) warnings.push('Le gabarit de jeu doit charger le contexte puis l’application partagée.');
 const rootCss = searchable.find(item => item.path === 'styles.css')?.content || '';
 if (!rootCss.includes("/styles/foundation.css") || !rootCss.includes("/styles/application.css")) warnings.push('Les feuilles CSS modulaires ne sont pas chargées dans le bon point d’entrée.');
-if (!worker.includes("from '../shared/catalog.mjs'") && !workerCore.includes("from '../shared/catalog.mjs'")) {
+if (!worker.includes("from '../shared/catalog.ts'") && !workerCore.includes("from '../shared/catalog.ts'")) {
   warnings.push('Le serveur n’utilise pas le catalogue partagé.');
 }
 

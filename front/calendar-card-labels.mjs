@@ -1,4 +1,4 @@
-import {GAME_CATALOGS,RACE_SKIES,RACE_WEATHERS} from '../shared/catalog.mjs';
+import {GAME_CATALOGS,RACE_SKIES,RACE_WEATHERS} from '../shared/catalog.ts';
 
 // Familiar names rather than sponsors / administrative names; keep explicit layouts.
 const SHORT_NAMES = Object.freeze({

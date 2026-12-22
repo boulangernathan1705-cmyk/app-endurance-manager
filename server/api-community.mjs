@@ -9,7 +9,7 @@ import {
 import {siteOf} from './discord-weekly-snapshot.mjs';
 import {announceStream, sendAnnouncementPreview} from './discord-announce.mjs';
 import {HttpError, fail, now, json, administrators, body, rateLimit, text} from './core.mjs';
-import {TDZ_EVENT_TYPES, tdzOnly, eventsLabel} from '../shared/catalog.mjs';
+import {TDZ_EVENT_TYPES, tdzOnly, eventsLabel} from '../shared/catalog.ts';
 import {appearanceOf, communityUrl, soloRacesEnabled} from './community.mjs';
 import {isDevelopment, lmuSoloAvailable} from './dev-environment.mjs';
 import {

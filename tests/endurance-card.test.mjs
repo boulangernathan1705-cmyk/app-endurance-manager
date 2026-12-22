@@ -14,7 +14,7 @@ test('the endurance header only shows a real duration absent from the title',()=
  assert.match(enduranceHeader({name:'IMSA Sportscar Endurance Challenge',official:true,format:'solo',durationMinutes:120},'iracing'),/Solo<\/span><span class="endurance-card-brand">iRacing[\s\S]*2H/);
 });
 
-import {GAME_CATALOGS} from '../shared/catalog.mjs';
+import {GAME_CATALOGS} from '../shared/catalog.ts';
 import {existsSync,readFileSync} from 'node:fs';
 test('all named LMU circuits have local artwork; other games and unknown circuits keep their fallback',()=>{
  for(const c of GAME_CATALOGS.lmu.circuits.filter(c=>!c.random&&!c.id.endsWith('-tbd'))){

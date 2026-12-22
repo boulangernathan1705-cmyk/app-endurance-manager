@@ -6,7 +6,7 @@
 import {discordRequest, botRecapSettings} from './recap-discord.mjs';
 import {parseLayout} from './discord-layout.mjs';
 import {communityUrl} from './community.mjs';
-import {catalogForGame} from '../shared/catalog.mjs';
+import {catalogForGame} from '../shared/catalog.ts';
 import {startTimeLabel} from './discord-weekly-format.mjs';
 import {isDevelopment} from './dev-environment.mjs';
 

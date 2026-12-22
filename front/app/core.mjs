@@ -3,11 +3,11 @@ import {eventHref} from '../event-links.mjs';
 import {api,reportClientError} from './api-client.mjs';
 import {readGameSession} from '../initial-session.mjs';
 import {createRaceService} from './race-service.mjs';
-import {CATEGORIES, EVENT_TYPES, CIRCUITS, categories, CARS, gameForEvent, catalogForGame} from '../../shared/catalog.mjs';
+import {CATEGORIES, EVENT_TYPES, CIRCUITS, categories, CARS, gameForEvent, catalogForGame} from '../../shared/catalog.ts';
 import {countdown, dateLabel, groupEvents} from '../schedule.mjs';
 import {renderAvailabilityTimeline} from '../timeline.mjs';
-import {circuitMapConfig, circuitMapSource} from '../../shared/circuit-maps.mjs';
-import {carBrand, carShortName} from '../../shared/car-brands.mjs';
+import {circuitMapConfig, circuitMapSource} from '../../shared/circuit-maps.ts';
+import {carBrand, carShortName} from '../../shared/car-brands.ts';
 
 export {api,CATEGORIES, EVENT_TYPES, CIRCUITS, categories, CARS, countdown, dateLabel, groupEvents, renderAvailabilityTimeline};
 

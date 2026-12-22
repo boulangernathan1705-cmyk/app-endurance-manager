@@ -10,11 +10,11 @@ import {publishPitCatalogue} from './pit-catalogue.mjs';
 import {communityAccess, requirePermission} from './access.mjs';
 import {communityById} from './community.mjs';
 import {OFFICIAL} from './api-shared.mjs';
-import {memoCandidates, NOTE_THEMES} from '../shared/memo-links.mjs';
-import {simForEvent} from '../shared/catalog.mjs';
-import {openLive} from './live.mjs';
+import {memoCandidates, NOTE_THEMES} from '../shared/memo-links.ts';
+import {simForEvent} from '../shared/catalog.ts';
+import {openLive} from './live.ts';
 import {signPass, relaySocketUrl, RELAY_ORIGIN} from '../shared/relay-pass.ts';
-import {cleanSession, CONDITIONS, CONDITION_SQL, CLEAN_RATIO, STINT_MIN, WHEELS, SETUP_MAX, NIGHT_BELOW, linkCode} from '../shared/combos.mjs';
+import {cleanSession, CONDITIONS, CONDITION_SQL, CLEAN_RATIO, STINT_MIN, WHEELS, SETUP_MAX, NIGHT_BELOW, linkCode} from '../shared/combos.ts';
 
 export const combosEnabled = community => community?.modules?.combos === true;
 
@@ -512,8 +512,8 @@ export async function combosPlugin(path, request, env) {
     const name = await env.DB.prepare('SELECT nickname FROM memberships WHERE community_id=? AND user_id=?').bind(community.id, user.id).first();
     return json({pilot:name?.nickname || user.name, community:community.name});
   }
-  // Mur des stands: the pilot at the wheel shares his car live with the team (server/live.mjs). With a relay (a second
-  // Cloudflare account, relay/worker.mjs), the plugin asks here for a pass and connects there; else straight here.
+  // Mur des stands: the pilot at the wheel shares his car live with the team (server/live.ts). With a relay (a second
+  // Cloudflare account, relay/worker.ts), the plugin asks here for a pass and connects there; else straight here.
   if (path === '/api/combos/plugin/live' || path === '/api/combos/plugin/live/pass') {
     const {community, user} = await pluginAccess(request, env);
     const row = await env.DB.prepare(`SELECT NULLIF(m.nickname,'') AS nickname, c.color FROM users u LEFT JOIN memberships m ON m.user_id=u.id AND m.community_id=?

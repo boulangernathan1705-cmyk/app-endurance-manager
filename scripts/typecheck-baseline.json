@@ -84,8 +84,6 @@
   "server/iracing-import.mjs TS2339": 9,
   "server/iracing-sync.mjs TS2339": 1,
   "server/iracing-sync.mjs TS2345": 1,
-  "server/live.mjs TS2339": 1,
-  "server/live.mjs TS2353": 1,
   "server/lmu-community-merge.mjs TS2362": 1,
   "server/lmu-community-merge.mjs TS2363": 1,
   "server/lmu-parsers.mjs TS2339": 1,
@@ -101,6 +99,5 @@
   "server/worker-with-migrations.mjs TS2339": 3,
   "server/worker-with-migrations.mjs TS2554": 2,
   "server/worker-with-migrations.mjs TS2769": 1,
-  "server/worker.mjs TS2353": 6,
-  "shared/combos.mjs TS2345": 2
+  "server/worker.mjs TS2353": 6
 }

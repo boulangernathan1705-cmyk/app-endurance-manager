@@ -23,7 +23,7 @@ import {cleanCrewRequestCards} from './crew-request-discord.mjs';
 import {retryGridfestPasswords} from './gridfest-discord.mjs';
 import {publishDue, purgeDrafts, remindUnpublished} from './planning.mjs';
 // The team's live room of the mur des stands (Durable Object, binding LIVE in the wrangler files).
-export {LiveRoom} from './live.mjs';
+export {LiveRoom} from './live.ts';
 
 async function runWeeklySync(env, community = null, eventId = null) {
   return syncWeeklyDiscord(env, Date.now(), community, eventId);

@@ -3,9 +3,10 @@ const COMMONS = 'https://commons.wikimedia.org/wiki/Special:Redirect/file/';
 // Registre unique des cartes utilisées par Endurance Manager.
 // Toute modification de source ou de cadrage se fait ici, circuit par circuit.
 // Les valeurs mobile* permettent d'ajuster le rendu téléphone indépendamment du desktop.
-const BASE = {scale:0.9,x:0,y:0,mobileScale:1.02,mobileX:0,mobileY:0};
+interface MapFrame {scale: number; x: number; y: number; mobileScale: number; mobileX: number; mobileY: number}
+const BASE: MapFrame = {scale:0.9,x:0,y:0,mobileScale:1.02,mobileX:0,mobileY:0};
 
-export const CIRCUIT_MAPS = Object.freeze({
+export const CIRCUIT_MAPS: Readonly<Record<string, Partial<MapFrame> & {file: string}>> = Object.freeze({
   bahrain:{file:'Circuit Bahrain.svg',mobileScale:1.12},
   barcelona:{file:'Circuit Catalunya.svg',mobileScale:1.12},
   cota:{file:'Austin Formula One circuit (2).svg',scale:0.82,mobileScale:1.08,mobileX:-2,mobileY:0},
@@ -83,7 +84,7 @@ export const CIRCUIT_MAPS = Object.freeze({
   'iracing-winton':{file:'Winton Motor Raceway (Australia) track map -- with extension.svg',scale:0.84,mobileScale:1.08}
 });
 
-export const CIRCUIT_MAP_ALIASES = Object.freeze({
+export const CIRCUIT_MAP_ALIASES: Readonly<Record<string, string>> = Object.freeze({
   // Share a map only for configurations that keep the same racing route.
   'imola-elms':'imola',
   'portimao-elms':'portimao',
@@ -108,14 +109,14 @@ export const CIRCUIT_MAP_ALIASES = Object.freeze({
   'iracing-paul-ricard':'paul-ricard'
 });
 
-export function circuitMapConfig(id) {
+export function circuitMapConfig(id: string) {
   const key = CIRCUIT_MAP_ALIASES[id] || id;
   const config = CIRCUIT_MAPS[key];
   if (!config) return null;
   return {...BASE,...config,key};
 }
 
-export function circuitMapSource(file) {
+export function circuitMapSource(file?: string | null): string {
   return file ? COMMONS + encodeURIComponent(file).replace(/%2F/g,'/') : '';
 }
 

@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
-import {carBrand} from '../shared/car-brands.mjs';
-import {GAME_CATALOGS} from '../shared/catalog.mjs';
+import {carBrand} from '../shared/car-brands.ts';
+import {GAME_CATALOGS} from '../shared/catalog.ts';
 
 test('every catalogue car has a brand, and every logo file exists', () => {
   for(const game of Object.values(GAME_CATALOGS)) for(const cars of Object.values(game.cars)) for(const car of cars) {
@@ -29,7 +29,7 @@ test('on phones the car name is not capped by the old 125-150 px width', async (
 });
 
 test('short names: every catalogue car has one, and two different cars of one game never share it', async () => {
-  const {carShortName} = await import('../shared/car-brands.mjs');
+  const {carShortName} = await import('../shared/car-brands.ts');
   for(const [game, catalog] of Object.entries(GAME_CATALOGS)) {
     const seen = new Map();
     for(const cars of Object.values(catalog.cars)) for(const car of cars) {

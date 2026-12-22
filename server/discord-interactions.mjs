@@ -7,7 +7,7 @@
 import {communityById, communityUrl} from './community.mjs';
 import {memberPermissions} from './access.mjs';
 import {now} from './core.mjs';
-import {tdzOnly} from '../shared/catalog.mjs';
+import {tdzOnly} from '../shared/catalog.ts';
 import {isDevelopment} from './dev-environment.mjs';
 
 const PING = 1, COMPONENT = 3;

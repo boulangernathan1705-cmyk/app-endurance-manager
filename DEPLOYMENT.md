@@ -90,8 +90,8 @@ La base D1 PROD est `endurance-manager-prod` et `APP_ORIGIN=https://endurance-ma
 ## Relais du mur des stands (second compte Cloudflare)
 
 Le direct du mur des stands (plugin SimHub du pilote au volant, pages des coéquipiers) passe par un relais déployé seul,
-sur un **second compte Cloudflare gratuit**, pour ne jamais consommer le quota du site : `relay/worker.mjs`,
-configuration `wrangler.relay.jsonc`. Il ne garde que les salons (`LiveRoom`, `server/live.mjs`) et n'ouvre la porte
+sur un **second compte Cloudflare gratuit**, pour ne jamais consommer le quota du site : `relay/worker.ts`,
+configuration `wrangler.relay.jsonc`. Il ne garde que les salons (`LiveRoom`, `server/live.ts`) et n'ouvre la porte
 qu'avec un laissez-passer de quelques minutes signé par le site (`shared/relay-pass.ts`).
 
 1. Créer le second compte Cloudflare, puis y importer le dépôt (Workers Builds) : Worker `app-endurance-manager-relais`,

@@ -1,12 +1,12 @@
 import {commitStaticHtml,invalidateStaticHtml} from './static-render.mjs';
-import {memoHref} from '../../shared/memo-links.mjs';
+import {memoHref} from '../../shared/memo-links.ts';
 import {enduranceHeader, enduranceSim} from '../endurance-card.mjs';
 import {contextHelpMarker as helpContext,carLabel,activeGame} from './core.mjs';
 import {eventHref} from '../event-links.mjs';
 import {crewReady,availableMinutes} from '../crews-overview.mjs';
 import {eventMinutes,raceFinishAt,durationLabel} from '../../shared/duration.ts';
 import {categoryEntryOn} from './category-entry.mjs';
-import {simForEvent,catalogForGame} from '../../shared/catalog.mjs';
+import {simForEvent,catalogForGame} from '../../shared/catalog.ts';
 import {renderHome} from './home-view.mjs';
 import {isSolo,eventAccessLogo,accessBadge,soloCardMeta,ANY_CATEGORY} from './solo.mjs';
 import {dateBlock,timeLabel} from '../dates.mjs';

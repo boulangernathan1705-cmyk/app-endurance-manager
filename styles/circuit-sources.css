@@ -1,5 +1,5 @@
 /* Système de rendu des cartes de circuits.
-   Les sources et presets sont centralisés dans /shared/circuit-maps.mjs.
+   Les sources et presets sont centralisés dans /shared/circuit-maps.ts.
    Sources et licences : /circuit-credits.html. */
 
 .circuit-visual {

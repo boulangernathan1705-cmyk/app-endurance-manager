@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {GAME_CATALOGS, catalogForGame, gameForEvent} from '../shared/catalog.mjs';
+import {GAME_CATALOGS, catalogForGame, gameForEvent} from '../shared/catalog.ts';
 import {validateEvent, validateRegistration} from '../server/core.mjs';
 
 test('AC Rally events accept OPEN and SAFE with a typed stage and car', () => {

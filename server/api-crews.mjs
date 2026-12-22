@@ -1,6 +1,6 @@
 // Crews and crew requests: « Demander un équipage », create, join, edit, delete (called by server/worker.mjs).
 import {LEGACY_CAR_ALIASES, fail, now, id, json, personal, registrationSelect, body, text} from './core.mjs';
-import {catalogForGame, gameForEvent} from '../shared/catalog.mjs';
+import {catalogForGame, gameForEvent} from '../shared/catalog.ts';
 import {requirePermission, crewOrganisers} from './access.mjs';
 import {postCrewRequestCard, decideCrewRequestCard, deleteCrewRequestCard} from './crew-request-discord.mjs';
 import {notify, crewPilots} from './notifications.mjs';

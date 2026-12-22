@@ -1,6 +1,7 @@
 // Car brand of a catalogue car name, for the small logo before the car.
 // Colour logos in /images/brands/<id>.webp (brand trademarks, used only to name the car). No logo: initials.
-const BRANDS = [
+// [début du nom, logo, marque affichée]
+const BRANDS = ([
   ['Acura','acura'],['Adess'],['Alpine','alpine'],['Aston Martin','astonmartin'],['Audi','audi'],['BMW','bmw'],
   ['Cadillac','cadillac'],['Chevrolet','chevrolet'],['Corvette','corvette','Chevrolet Corvette'],['Dallara','dallara'],['Duqueine','duqueine'],
   ['Ferrari','ferrari'],['Ford','ford'],['Genesis','genesis'],['Ginetta','ginetta'],['Glickenhaus','glickenhaus'],['Global Mazda','mazda','Mazda'],
@@ -8,13 +9,13 @@ const BRANDS = [
   ['Lamborghini','lamborghini'],['Lexus','lexus'],['Ligier','ligier'],['McLaren','mclaren'],['Mercedes','mercedes','Mercedes-AMG'],
   ['Nissan','nissan'],['Oreca','oreca'],['Peugeot','peugeot'],['Porsche','porsche'],['Renault','renault'],
   ['Supercars Chevrolet','chevrolet','Chevrolet'],['Supercars Ford','ford','Ford'],['Toyota','toyota'],['Vanwall','vanwall']
-].sort((a,b) => b[0].length - a[0].length);
+] as [string, string?, string?][]).sort((a,b) => b[0].length - a[0].length);
 
-export const CAR_BRAND_LOGOS = [...new Set(BRANDS.map(([, logo]) => logo).filter(Boolean))];
+export const CAR_BRAND_LOGOS = [...new Set(BRANDS.map(([, logo]) => logo).filter(logo => logo !== undefined))];
 
-const initials = name => { const words = name.split(/\s+/).filter(Boolean); return (words.length > 1 ? words[0][0] + words[1][0] : name.slice(0,2)).toUpperCase(); };
+const initials = (name: string): string => { const words = name.split(/\s+/).filter(Boolean); return (words.length > 1 ? words[0][0] + words[1][0] : name.slice(0,2)).toUpperCase(); };
 
-export function carBrand(car) {
+export function carBrand(car?: string | null): {name: string; logo: string | null; initials: string} | null {
   const text = String(car || '').trim().toLowerCase();
   if(!text) return null;
   const found = BRANDS.find(([prefix]) => text === prefix.toLowerCase() || text.startsWith(prefix.toLowerCase() + ' ') || text.startsWith(prefix.toLowerCase() + '-'));
@@ -25,7 +26,7 @@ export function carBrand(car) {
 
 // Short car names for display (validated by Nathan 2026-11-10): brand dropped when the logo and the model
 // speak for themselves, kept before a bare number or code. Registrations keep the full name.
-const SHORT_NAMES = {
+const SHORT_NAMES: Record<string, string> = {
   "Alpine A424": "Alpine A424",
   "Aston Martin Valkyrie AMR LMH": "Valkyrie",
   "BMW M Hybrid V8": "M Hybrid V8",
@@ -105,4 +106,4 @@ const SHORT_NAMES = {
   "Supercars Chevrolet Camaro Gen 3": "Camaro",
   "Supercars Ford Mustang Gen 3": "Mustang Supercars"
 };
-export const carShortName = car => SHORT_NAMES[String(car || '').trim()] || String(car || '');
+export const carShortName = (car?: string | null): string => SHORT_NAMES[String(car || '').trim()] || String(car || '');

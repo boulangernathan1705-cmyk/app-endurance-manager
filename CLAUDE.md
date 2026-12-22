@@ -23,7 +23,7 @@ Devise : « La simplicité, c'est la sophistication suprême » : interface la p
 | Styles | `styles/tokens.css` (valeurs de la charte), `styles/*.css` ; `ux-refresh.css` est la grosse couche finale : y retirer plutôt qu'y ajouter ; vérifier un changement avec `scripts/css-compare.mjs` (styles calculés avant/après) |
 | Cloche (notifications du site) | `server/notifications.mjs`, `front/notifications.mjs` |
 | Page Équipages des responsables | `front/app/crews-page.mjs` ; assistant d'équipage `crew-builder.js` |
-| Plugin SimHub | Dépôt à part `endurance-manager-plugin` (seule source du code, jamais une copie locale) ; ici seulement `connectors/simhub-plugin/` (DLL, `plugin.json` et installeur servis pour la mise à jour, voir son `README.md`) et le côté serveur (`server/combos.mjs`, `server/live.mjs`, `shared/live.mjs`) |
+| Plugin SimHub | Dépôt à part `endurance-manager-plugin` (seule source du code, jamais une copie locale) ; ici seulement `connectors/simhub-plugin/` (DLL, `plugin.json` et installeur servis pour la mise à jour, voir son `README.md`) et le côté serveur (`server/combos.mjs`, `server/live.ts`, `shared/live.ts`) |
 | Base D1 | `migrations/NNNN_nom.sql` (numéro suivant le dernier) |
 | Build | `scripts/build.mjs` (toute nouvelle page `.html` s'y ajoute, et dans `run_worker_first` de `wrangler.prod.jsonc`) |
 | Vérification TypeScript | `docs/LANGUAGES.md`, `tsconfig.json`, `types/`, `scripts/typescript.mjs` (construction), `scripts/typecheck.mjs` (signalements connus dans `typecheck-baseline.json` : ils ne font que baisser) |

@@ -6,7 +6,7 @@ import {commitStaticHtml,invalidateStaticHtml} from './static-render.mjs';
 // pilots and creates a crew (the usual crew window, filled in), puts a pilot in an open crew (« Ajouter à… »), or
 // checks a pilot's request (« Demander un équipage ») before creating it. Pilots only see their race pages.
 import {app,state,esc,button,api,coversHour,can,logo,notifyRender,showError,registrationCarLabel,communityTag,carLabel,otherGameEndurances,invalidateOtherEndurances,foreignSite} from './core.mjs';
-import {gameForEvent} from '../../shared/catalog.mjs';
+import {gameForEvent} from '../../shared/catalog.ts';
 import {eventHref} from '../event-links.mjs';
 import {eventMinutes,raceFinishAt} from '../../shared/duration.ts';
 import {raceDayGroups,LONG_RACE_HOURS} from '../timeline.mjs';

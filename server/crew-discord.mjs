@@ -15,9 +15,9 @@ import {effectivePermissions,guildPermissions,missingVoicePermissions,withPublic
 import {allCommunities, communityById, communityUrl} from './community.mjs';
 import {bellReminders, BELL_REMINDER_WINDOW} from './race-bell-reminders.mjs';
 import {durationLabel,raceFinishAt,POSTPONED_HOLD} from '../shared/duration.ts';
-import {memoHref} from '../shared/memo-links.mjs';
-import {catalogForGame} from '../shared/catalog.mjs';
-import {carShortName} from '../shared/car-brands.mjs';
+import {memoHref} from '../shared/memo-links.ts';
+import {catalogForGame} from '../shared/catalog.ts';
+import {carShortName} from '../shared/car-brands.ts';
 import {conditionFields, raceWeekOpen, startTimeLabel, clockLabel, categoryDisplay, categoryEmojiName} from './discord-weekly-format.mjs';
 import {brandMark,brandEmojiAsset,categoryEmojiAsset,knownDisplayEmojis,readDisplayEmojis,registerOneDisplayEmoji} from './discord-display-emojis.mjs';
 

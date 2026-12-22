@@ -11,7 +11,7 @@ import {enduranceArtwork, enduranceCardDuration, enduranceCardIdentity, enduranc
 import {raceFilterKey,mySituation,emptyRaceFilters,normalizeRaceFilters,filteredCalendarEvents} from '../race-filters.mjs';
 import {readFilterState,writeFilterState,setFilterDate} from '../filter-state.mjs';
 import {contextHelpMarker as helpContext} from './core.mjs';
-import {simForEvent,SIMS} from '../../shared/catalog.mjs';
+import {simForEvent,SIMS} from '../../shared/catalog.ts';
 import {app,nav,state,activeGame,esc,button,can,circuitLabel,EVENT_TYPES,CATEGORIES,eventTypeBadge,officialBadge,schedulePendingBadge,eventBadge,logo,dateLabel,countdown,groupEvents,notifyRender,notifyNav,otherGameEndurances} from './core.mjs';
 import {raceRangeBlock} from './planning.mjs';
 import {calendarType,seasonCalendar,calendarMonths} from './season-calendar.mjs';

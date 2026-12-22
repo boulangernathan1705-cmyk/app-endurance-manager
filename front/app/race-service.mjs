@@ -1,4 +1,4 @@
-import {gameForEvent} from '../../shared/catalog.mjs';
+import {gameForEvent} from '../../shared/catalog.ts';
 import {api} from './api-client.mjs';
 
 export function createRaceService(activeGame) {

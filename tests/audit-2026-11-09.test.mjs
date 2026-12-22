@@ -85,7 +85,7 @@ test('a race over several days is a table: one row per start time, one button on
 });
 
 test('EVENT TDZ is a flag of the community in the database, no longer only its name',async()=>{
-  const {tdzOnly}=await import('../shared/catalog.mjs');
+  const {tdzOnly}=await import('../shared/catalog.ts');
   assert.equal(tdzOnly({slug:'autre',eventTdz:true}),true);
   assert.equal(tdzOnly({slug:'autre',eventTdz:false}),false);
   assert.equal(tdzOnly({slug:'tdz'}),true);

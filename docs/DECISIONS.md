@@ -58,7 +58,7 @@ Ne pas inventer de comportement à partir de ce résumé : pour les détails d'u
   - Direction : après finalisation des derniers réglages en cours, **stabiliser et geler le calendrier** hors anomalies avérées. Voir [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
 
 - **17/12/2026 · Noms précis des circuits et variantes officielles** — *Statut : En production (`v3.0.11`, PR #1116). Remplace la décision antérieure de raccourcissement agressif des noms de circuits.*
-  - Modules : `shared/catalog.mjs`, `front/app/week-view.mjs`, `front/endurance-card.mjs`.
+  - Modules : `shared/catalog.ts`, `front/app/week-view.mjs`, `front/endurance-card.mjs`.
   - Justification : les sigles courts (ex. « VIR ») nuisaient à l’identification immédiate du tracé. Les libellés restent explicites et distinguent chaque variante officielle du jeu (LMU et iRacing) sans modifier les identifiants techniques de synchronisation.
 
 - **17/12/2026 · Time Attack : pas de couleurs de rôles Discord dans les classements** — *Statut : En production (piste testée puis abandonnée).*

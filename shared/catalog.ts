@@ -1,12 +1,26 @@
-export const GAME_IDS = ['lmu','iracing'];
+import type {Community, EventDetails, Sim} from './types.ts';
+export const GAME_IDS: string[] = ['lmu','iracing'];
 
-const SHARED_EVENT_TYPES = {
+export interface EventTypeInfo {label: string; css: string}
+export interface CategoryInfo {image: string; badgeImage?: string; css: string}
+export interface Circuit {id: string; name: string; file: string; assetId?: string; random?: boolean}
+export interface GameCatalog {
+  id: Sim;
+  name: string;
+  shortName: string;
+  eventTypes: Record<string, EventTypeInfo>;
+  circuits: Circuit[];
+  categories: Record<string, CategoryInfo>;
+  cars: Record<string, string[]>;
+}
+
+const SHARED_EVENT_TYPES: Record<string, EventTypeInfo> = {
   special:{label:'Événement spécial',css:'special'},
   lmu:{label:'Championnat LMU',css:'lmu'},
   private:{label:'Championnat privé',css:'private'}
 };
 
-const LMU_CIRCUITS = [
+const LMU_CIRCUITS: Circuit[] = [
   {id:'bahrain',name:'Bahrain International Circuit (Grand Prix)',file:'track-placeholder.svg'},
   {id:'bahrain-endurance',name:'Bahrain International Circuit (Endurance)',assetId:'bahrain',file:'track-placeholder.svg'},
   {id:'bahrain-outer',name:'Bahrain International Circuit (Outer)',assetId:'bahrain',file:'track-placeholder.svg'},
@@ -49,7 +63,7 @@ const LMU_CIRCUITS = [
   {id:'random',name:'Circuit aléatoire',file:'track-placeholder.svg',random:true}
 ];
 
-const IRACING_CIRCUITS = [
+const IRACING_CIRCUITS: Circuit[] = [
   // Road and street circuits of iRacing, in alphabetical order (official schedules 2026 S4 and 2027 S1; no ovals,
   // dirt or rallycross: Bark River and Firebird stay out). A new one also needs its pattern in
   // server/iracing-import.mjs, a free map if any and its photo (docs/IRACING_ARTWORK.md).
@@ -130,7 +144,7 @@ const IRACING_CIRCUITS = [
   {id:'iracing-random',name:'Circuit aléatoire',file:'track-placeholder.svg',random:true}
 ];
 
-const LMU_CATEGORIES = {
+const LMU_CATEGORIES: Record<string, CategoryInfo> = {
   Hypercar:{image:'HC.png',css:'hyper'},
   'LMP2 ELMS':{image:'LMP2.png',css:'lmp2'},
   'LMP2 WEC':{image:'LMP2.png',css:'lmp2'},
@@ -140,7 +154,7 @@ const LMU_CATEGORIES = {
   'Innovative':{image:'innovative.webp',badgeImage:'category-small/innovative.webp',css:'innovative'}
 };
 
-const IRACING_CATEGORIES = {
+const IRACING_CATEGORIES: Record<string, CategoryInfo> = {
   GTP:{image:'iracing-gtp.svg',css:'hyper'},
   'LMP2 P217':{image:'iracing-lmp2.svg',css:'lmp2'},
   'LMP3 P320':{image:'iracing-lmp3.svg',css:'lmp3'},
@@ -158,7 +172,7 @@ const IRACING_CATEGORIES = {
   Supercars:{image:'iracing-supercars.svg',css:'gt3'}
 };
 
-const LMU_CARS = {
+const LMU_CARS: Record<string, string[]> = {
   Hypercar: ['Alpine A424','Aston Martin Valkyrie AMR LMH','BMW M Hybrid V8','Cadillac V-Series.R','Ferrari 499P','Genesis GMR-001 LMDh','Glickenhaus SCG 007','Isotta Fraschini Tipo 6-C','Lamborghini SC63','Peugeot 9X8','Peugeot 9X8 Evo','Porsche 963','Toyota GR010 Hybrid','Vanwall Vandervell 680'],
   'LMP2 ELMS': ['Oreca 07 Gibson ELMS'],
   'LMP2 WEC': ['Oreca 07 Gibson'],
@@ -168,7 +182,7 @@ const LMU_CARS = {
   'Innovative': ['Chevrolet Camaro ZL1']
 };
 
-const IRACING_CARS = {
+const IRACING_CARS: Record<string, string[]> = {
   GTP: ['Acura ARX-06 GTP','Aston Martin Valkyrie AMR-LMH','BMW M Hybrid V8 (EVO)','Cadillac V-Series.R GTP','Ferrari 499P','Porsche 963 GTP'],
   'LMP2 P217': ['Dallara P217 LMP2'],
   'LMP3 P320': ['Ligier JS P320'],
@@ -186,46 +200,46 @@ const IRACING_CARS = {
   Supercars: ['Supercars Chevrolet Camaro Gen 3','Supercars Ford Mustang Gen 3']
 };
 
-export const GAME_CATALOGS = {
+export const GAME_CATALOGS: Record<Sim, GameCatalog> = {
   lmu:{id:'lmu',name:'Le Mans Ultimate',shortName:'LMU',eventTypes:SHARED_EVENT_TYPES,circuits:LMU_CIRCUITS,categories:LMU_CATEGORIES,cars:LMU_CARS},
   iracing:{id:'iracing',name:'iRacing',shortName:'iRacing',eventTypes:{...SHARED_EVENT_TYPES,lmu:{label:'Championnat iRacing',css:'lmu'}},circuits:IRACING_CIRCUITS,categories:IRACING_CATEGORIES,cars:IRACING_CARS}
 };
 
-export function catalogForGame(game='lmu') { return GAME_CATALOGS[GAME_IDS.includes(game) ? game : 'lmu']; }
+export function catalogForGame(game: string = 'lmu'): GameCatalog { return GAME_CATALOGS[(GAME_IDS.includes(game) ? game : 'lmu') as Sim]; }
 // Circuit announced at the last minute (solo races).
 // EVENT TDZ (Tondeuz): the event types, set here (their logos will come with them).
 // Track limits of an endurance (race page icon).
-export const TRACK_LIMITS = {strict:'Strictes', normal:'Normales'};
+export const TRACK_LIMITS: Record<string, string> = {strict:'Strictes', normal:'Normales'};
 // Forecast sky of each of LMU's 5 weather slots (RaceControl's list); the old single forecast is still shown.
-export const RACE_SKIES = {clear:'Dégagé', lightClouds:'Quelques nuages', partlyCloudy:'Partiellement nuageux', mostlyCloudy:'Très nuageux', overcast:'Couvert', cloudyDrizzle:'Nuageux, bruine', cloudyLightRain:'Nuageux, pluie légère', overcastLightRain:'Couvert, pluie légère', overcastRain:'Couvert, pluie', overcastHeavyRain:'Couvert, forte pluie', overcastStorm:'Couvert, orage'};
+export const RACE_SKIES: Record<string, string> = {clear:'Dégagé', lightClouds:'Quelques nuages', partlyCloudy:'Partiellement nuageux', mostlyCloudy:'Très nuageux', overcast:'Couvert', cloudyDrizzle:'Nuageux, bruine', cloudyLightRain:'Nuageux, pluie légère', overcastLightRain:'Couvert, pluie légère', overcastRain:'Couvert, pluie', overcastHeavyRain:'Couvert, forte pluie', overcastStorm:'Couvert, orage'};
 export const WEATHER_SLOTS = 5;
-export const RACE_WEATHERS = {dry:'Sec', mixed:'Variable', rain:'Pluie'};
+export const RACE_WEATHERS: Record<string, string> = {dry:'Sec', mixed:'Variable', rain:'Pluie'};
 // Keep older saved event types readable while presenting the current label.
-export const normalizeTdzEventType = value => /^(?:bouboules?|bouloules?)$/i.test(String(value || '')) ? 'BOULOULES' : value;
-export const normalizeTdzDetails = details => details?.type ? {...details,type:normalizeTdzEventType(details.type)} : details;
+export const normalizeTdzEventType = <Value>(value: Value): Value | 'BOULOULES' => /^(?:bouboules?|bouloules?)$/i.test(String(value || '')) ? 'BOULOULES' : value;
+export const normalizeTdzDetails = <Details extends EventDetails | null | undefined>(details: Details): Details => details?.type ? {...details,type:normalizeTdzEventType(details.type)} : details;
 export const TDZ_EVENT_TYPES = ['OPEN', 'SAFE', 'BOULOULES', 'TONDEUZ TRAINING'];
 // A TONDEUZ TRAINING: a circuit, categories and a time window (« 20h–22h »), no rounds (Nathan 2026-11-02).
-export const isTrainingType = type => normalizeTdzEventType(type) === 'TONDEUZ TRAINING';
-export const isTraining = event => event?.sim !== 'stream' && isTrainingType(event?.details?.type);
+export const isTrainingType = (type?: string | null): boolean => normalizeTdzEventType(type) === 'TONDEUZ TRAINING';
+export const isTraining = (event?: {sim?: string; details?: EventDetails | null} | null): boolean => event?.sim !== 'stream' && isTrainingType(event?.details?.type);
 // « 20h », « 20h30 », « 0h30 »: an hour of Paris.
-export const parisHour = at => new Intl.DateTimeFormat('fr-FR', {timeZone:'Europe/Paris', hour:'2-digit', minute:'2-digit', hourCycle:'h23'})
+export const parisHour = (at: number | Date): string => new Intl.DateTimeFormat('fr-FR', {timeZone:'Europe/Paris', hour:'2-digit', minute:'2-digit', hourCycle:'h23'})
   .format(at).replace(':', 'h').replace(/h00$/, 'h').replace(/^0(?=\d)/, '');
 // « 20h–22h »: the window of a training from its start and its length.
-export const trainingSpan = (startsAt, minutes) => Number.isFinite(Number(startsAt)) ? `${parisHour(Number(startsAt))}–${parisHour(Number(startsAt) + (Number(minutes) || 0) * 60000)}` : '';
+export const trainingSpan = (startsAt: number | string | null | undefined, minutes?: number | string | null): string => Number.isFinite(Number(startsAt)) ? `${parisHour(Number(startsAt))}–${parisHour(Number(startsAt) + (Number(minutes) || 0) * 60000)}` : '';
 export const TDZ_EVENTS_LABEL = 'EVENT TDZ';
 // The artwork of a TDZ event (images/event-access/<name>.png): TONDEUZ TRAINING has its own on LMU and iRacing,
 // otherwise OPEN or SAFE of its sim.
-export const eventLogoName = ({sim, access, type}) => normalizeTdzEventType(type) === 'TONDEUZ TRAINING' && ['lmu', 'iracing'].includes(sim)
+export const eventLogoName = ({sim, access, type}: {sim: string; access?: string | null; type?: string | null}): string => normalizeTdzEventType(type) === 'TONDEUZ TRAINING' && ['lmu', 'iracing'].includes(sim)
   ? `training-${sim}` : `${access === 'safe' ? 'safe' : 'open'}-${sim}`;
 // The events module (modules.soloRaces) is « EVENT TDZ » for the TDZ community (plus « test » on the dev site),
 // with its types and OPEN / SAFE access; everywhere else it is « EVENT SOLO »: no type, open to the « Endurances » permission.
 export const SOLO_EVENTS_LABEL = 'EVENT SOLO';
 // EVENT TDZ and Gridfest: the community's `event_tdz` flag in the database (migration 0097). The TDZ slug still
 // counts, for a community object built without the flag.
-export const tdzOnly = (community, development = false) => community?.eventTdz === true || community?.slug === 'tdz' || (development && community?.slug === 'test');
-export const eventsLabel = (community, development = false) => tdzOnly(community, development) ? TDZ_EVENTS_LABEL : SOLO_EVENTS_LABEL;
-export function isRandomCircuit(id) { return id === 'random' || id === 'iracing-random'; }
-export function gameForEvent(event) { return String(event?.circuit || '').startsWith('iracing-') ? 'iracing' : 'lmu'; }
+export const tdzOnly = (community?: Community | null, development = false): boolean => community?.eventTdz === true || community?.slug === 'tdz' || (development && community?.slug === 'test');
+export const eventsLabel = (community?: Community | null, development = false): string => tdzOnly(community, development) ? TDZ_EVENTS_LABEL : SOLO_EVENTS_LABEL;
+export function isRandomCircuit(id?: string | null): boolean { return id === 'random' || id === 'iracing-random'; }
+export function gameForEvent(event?: {sim?: string | null; circuit?: string | null} | null): Sim { return String(event?.circuit || '').startsWith('iracing-') ? 'iracing' : 'lmu'; }
 // Simulators of the events calendar (solo format).
 export const SIMS = [
   {id:'lmu',name:'Le Mans Ultimate',short:'LMU'},
@@ -240,21 +254,23 @@ export const SIM_IDS = SIMS.map(sim => sim.id);
 // The simulators offered in the event form and the filters (a stream has its own form).
 export const EVENT_SIMS = SIMS.filter(sim => sim.id !== 'stream');
 // Older events have no simulator saved: it follows their circuit.
-export function simForEvent(event) { return SIM_IDS.includes(event?.sim) ? event.sim : gameForEvent(event); }
-export function simCatalog(sim) { return GAME_IDS.includes(sim) ? GAME_CATALOGS[sim] : null; }
+export function simForEvent(event?: {sim?: string | null; circuit?: string | null} | null): string { return SIM_IDS.includes(event?.sim as string) ? event!.sim as string : gameForEvent(event); }
+export function simCatalog(sim?: string | null): GameCatalog | null { return GAME_IDS.includes(sim as string) ? GAME_CATALOGS[sim as Sim] : null; }
 // Events of the calendar: only LMU picks its circuits and categories from the site's lists; on the other
 // simulators (AMS2, iRacing, ACE) the circuit, category and car are typed.
-export function eventCatalog(sim) { return sim === 'lmu' ? GAME_CATALOGS.lmu : null; }
+export function eventCatalog(sim?: string | null): GameCatalog | null { return sim === 'lmu' ? GAME_CATALOGS.lmu : null; }
 export const LEGACY_CIRCUIT_IDS = ['nurburgring'];
 export const EVENT_TYPE_IDS = Object.keys(SHARED_EVENT_TYPES);
-const browserGame = GAME_IDS.includes(globalThis?.__ENDURANCE_GAME__) ? globalThis.__ENDURANCE_GAME__ : 'lmu';
+// Jeu choisi par la page (front/game-context.js) ; vide côté serveur.
+const page = globalThis as {__ENDURANCE_GAME__?: string};
+const browserGame: string = GAME_IDS.includes(page?.__ENDURANCE_GAME__ as string) ? page.__ENDURANCE_GAME__ as string : 'lmu';
 const browserCatalog = catalogForGame(browserGame);
 const serverCatalog = typeof document === 'undefined';
-const unique = values => [...new Set(values)];
-const mergeCars = () => { const output={}; for(const catalog of Object.values(GAME_CATALOGS)) for(const [category,list] of Object.entries(catalog.cars)) output[category]=unique([...(output[category]||[]),...list]); return output; };
+const unique = (values: string[]): string[] => [...new Set(values)];
+const mergeCars = () => { const output: Record<string, string[]>={}; for(const catalog of Object.values(GAME_CATALOGS)) for(const [category,list] of Object.entries(catalog.cars)) output[category]=unique([...(output[category]||[]),...list]); return output; };
 export const EVENT_TYPES = browserCatalog.eventTypes;
 export const CATEGORIES = serverCatalog ? unique(Object.values(GAME_CATALOGS).flatMap(catalog => Object.keys(catalog.categories))) : Object.keys(browserCatalog.categories);
 export const CIRCUITS = serverCatalog ? Object.values(GAME_CATALOGS).flatMap(catalog => catalog.circuits) : browserCatalog.circuits;
 export const CIRCUIT_IDS = unique([...CIRCUITS.map(circuit => circuit.id),...LEGACY_CIRCUIT_IDS]);
-export const categories = serverCatalog ? Object.assign({},...Object.values(GAME_CATALOGS).map(catalog => catalog.categories)) : browserCatalog.categories;
+export const categories: Record<string, CategoryInfo> = serverCatalog ? Object.assign({},...Object.values(GAME_CATALOGS).map(catalog => catalog.categories)) : browserCatalog.categories;
 export const CARS = serverCatalog ? mergeCars() : browserCatalog.cars;

@@ -1,5 +1,5 @@
 import {test, expect} from '@playwright/test';
-import {cleanSnapshot, FIELD, ingest, publicFeed} from '../../shared/live.mjs';
+import {cleanSnapshot, FIELD, ingest, publicFeed} from '../../shared/live.ts';
 
 const frames = [
   ['/mur.html', '.pw-map', true],

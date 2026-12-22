@@ -8,7 +8,7 @@ const read = path => readFileSync(new URL(`../${path}`, import.meta.url),'utf8')
 
 function scheduleHarness() {
   const context=vm.createContext({Intl,Date,console,globalThis:{}});
-  const catalog=read('shared/catalog.mjs').replace(/\bexport\s+/g,'');
+  const catalog=toJavaScript(read('shared/catalog.ts')).replace(/\bexport\s+/g,'');
   const duration=toJavaScript(read('shared/duration.ts')).replace(/\bexport\s+/g,'');
   const schedule=read('front/schedule.mjs').replace(/^import .*?;\s*/gm,'').replace(/\bexport\s+/g,'');
   const localeHelpers="const getLocale=()=> 'fr'; const localeTag=()=> 'fr-FR';";
