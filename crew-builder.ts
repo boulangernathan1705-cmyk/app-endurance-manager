@@ -1,6 +1,6 @@
 import type {Crew, Departure, RaceEvent, Registration, Row, Session} from './front/types.ts';
 import {helpContext} from './front/context-help.ts';
-import {CARS,categories as categoryCatalog} from './shared/catalog.ts';
+import {CARS,lmp2Car,categories as categoryCatalog} from './shared/catalog.ts';
 import {shortDateLabel,timeLabel} from './front/dates.ts';
 import {hoursAxis,hoursBar,hoursText,coverage as hoursCoverage} from './front/app/crews-page.ts';
 import {communityTag} from './front/app/core.ts';
@@ -207,7 +207,7 @@ function panelMarkup(event: RaceEvent) {
   if (!departure) return `<section class="crew-builder-panel"><div class="crew-builder-heading"><div><span class="creation-kicker">FORMATION D’ÉQUIPAGE</span><h2>Aucun départ disponible</h2></div><button type="button" class="secondary-button" data-crew-builder-cancel>Fermer</button></div><p class="creation-help">Ce départ est déjà passé.</p></section>`;
   const categories = editMode ? event.categories : createCategories(event,departure);
   if (!categories.includes(builderState.category)) builderState.category = categories[0] || '';
-  if (!(CARS[builderState.category] || []).includes(builderState.car)) builderState.car = '';
+  if (!(CARS[builderState.category] || []).includes(builderState.car)) builderState.car = lmp2Car(builderState.category);
   if (!builderState.category) return `<section class="crew-builder-panel"><div class="crew-builder-heading"><div><span class="creation-kicker">FORMATION D’ÉQUIPAGE</span><h2>Inscription nécessaire</h2><p>Inscris-toi d’abord sur ce départ${builderState.communityId && builderState.communityOptions?.length > 1 ? ' avec cette communauté' : ''} pour pouvoir créer ton équipage.</p></div>${builderState.communityOptions?.length > 1 ? '<button type="button" class="secondary-button" data-crew-builder-community="">Changer de communauté</button>' : ''}<button type="button" class="secondary-button" data-crew-builder-cancel>Fermer</button></div></section>`;
   const candidates = availableCandidates(event, departure, builderState.category, editMode ? builderState.crewId : null);
   const ownerRegistration = !builderState.manager && !editMode ? candidates.find((reg: Registration) => reg.mine) : null;
@@ -253,7 +253,7 @@ function panelMarkup(event: RaceEvent) {
         <div class="crew-builder-fields">
           <div class="category-area"><span class="form-label">Catégorie</span><input type="hidden" name="builderCategory" value="${esc(builderState.category)}"><div class="categories registration-category-list">${categoryCards}</div></div>
           <label>Nom de l’équipage${gamePrefix(`<input name="builderName" maxlength="60" required value="${esc(builderState.name)}" placeholder="Ex. Équipage Alpha">`)}</label>
-          <fieldset class="car-preference-panel"><legend class="form-label">Voiture</legend><div class="car-preference-grid">${carCards}</div></fieldset>
+          ${lmp2Car(builderState.category)?'':`<fieldset class="car-preference-panel"><legend class="form-label">Voiture</legend><div class="car-preference-grid">${carCards}</div></fieldset>`}
         </div>${categoryNote}`)}
       ${pane(2, `${enteredNote}<p class="registration-step-help">${editMode ? 'Coche ou décoche les pilotes que tu veux dans cet équipage.' : 'Choisis les pilotes inscrits en ' + esc(builderState.category) + ' sur ce départ. Tu peux aussi le faire plus tard.'}</p>
         <div class="crew-builder-pilots">${candidates.length ? candidates.map((registration: Registration) => pilotCard(event,departure,registration,false,registration.id===builderState.ownerRegistrationId)).join('') : '<p class="crew-builder-empty">Aucun pilote disponible dans cette catégorie.</p>'}</div>

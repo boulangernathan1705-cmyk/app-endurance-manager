@@ -17,7 +17,7 @@ import {allCommunities, communityById, communityUrl} from './community.ts';
 import {bellReminders, BELL_REMINDER_WINDOW} from './race-bell-reminders.ts';
 import {durationLabel,raceFinishAt,POSTPONED_HOLD} from '../shared/duration.ts';
 import {memoHref} from '../shared/memo-links.ts';
-import {catalogForGame, gameEnteredLabel} from '../shared/catalog.ts';
+import {catalogForGame, gameEnteredLabel, lmp2Car} from '../shared/catalog.ts';
 import {carShortName} from '../shared/car-brands.ts';
 import {conditionFields, raceWeekOpen, startTimeLabel, clockLabel, categoryDisplay, categoryEmojiName} from './discord-weekly-format.ts';
 import {brandMark,brandEmojiAsset,categoryEmojiAsset,knownDisplayEmojis,readDisplayEmojis,registerOneDisplayEmoji} from './discord-display-emojis.ts';
@@ -112,7 +112,7 @@ export function recapPayload(env: Env, community: Community, row: Row, start: St
     '',
     `🟢 **${startTimeLabel(start.startsAt, start.pending)}**`,
     start.minutes && `⏱️ ${durationLabel(start.minutes)}${start.pending ? '' : ` · arrivée ${clockLabel(start.endsAt)}`}`,
-    `${brandMark(row.car,emojis)||'🚗'} ${[safeText(row.car) || 'Voiture à choisir', row.category&&categoryDisplay(row.category,sim,emojis)].filter(Boolean).join(' · ')}`,
+    `${brandMark(row.car,emojis)||'🚗'} ${[safeText(row.car || lmp2Car(row.category)) || 'Voiture à choisir', row.category&&categoryDisplay(row.category,sim,emojis)].filter(Boolean).join(' · ')}`,
     weather && `🌦️ ${weather}`,
     '',
     `👥 **Pilotes · ${names.length}**`,

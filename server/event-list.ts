@@ -1,6 +1,6 @@
 import type {Actor, Community, Env, Row} from './types.ts';
 import {assignStreamerWaitlist, grindfestEnabled, isGrindfest, streamersOf} from '../shared/grindfest.ts';
-import {normalizeTdzDetails, simForEvent} from '../shared/catalog.ts';
+import {lmp2Car, normalizeTdzDetails, simForEvent} from '../shared/catalog.ts';
 import {LEGACY_CAR_ALIASES, NAME_IN_COMMUNITY, owned, personal, registrationSelect} from './core.ts';
 import {appearanceOf, communityFromRow, soloRacesEnabled} from './community.ts';
 import {membershipsPermissions} from './access.ts';
@@ -25,6 +25,8 @@ function publicRegistration(reg: Row, actor: Actor, userNames = new Map(), commu
   try { cars = JSON.parse(reg.car_preferences || '[]'); } catch {}
   if (!Array.isArray(cars) || !cars.length) cars = reg.car ? [reg.car] : [];
   cars = cars.map(car => LEGACY_CAR_ALIASES.get(car) || car);
+  const onlyCar = lmp2Car(reg.category);
+  if (onlyCar) cars = [onlyCar];
   const participantUserId = reg.participant_user_id || reg.user_id || '';
   const foreign = Boolean(community && reg.community_id && reg.community_id !== community.id);
   const creatorId = reg.owner_user_id || '';
@@ -50,7 +52,7 @@ function publicRegistration(reg: Row, actor: Actor, userNames = new Map(), commu
     category:reg.category,
     car:cars[0] || reg.car || '',
     cars,
-    carAny:Boolean(reg.car_any),
+    carAny:Boolean(reg.car_any) && !onlyCar,
     roundChoices:JSON.parse(reg.round_choices||'[]'),
     streamerId:reg.streamer_id || null,
     ...(reg.streamer_id ? {gameName:reg.game_name || ''} : {}),
@@ -168,7 +170,7 @@ export async function listEvents(env: Env, actor: Actor, game='', scope='', comm
       id:crew.id,
       name:crew.name,
       category:crew.category,
-      car:crew.car,
+      car:crew.car || lmp2Car(crew.category),
       gameEntered:Boolean(crew.game_entered),
       selfJoinAllowed: !categoryCrewManaged(eventsById.get(crew.event_id)!,communitySettings.get(crew.community_id)!,at) || (crew.community_id===community.id ? canManageCrew(crew,actor) : perms.has(crew.community_id) && canManageCrew(crew,{...actor,permissions:perms.get(crew.community_id)})),
       version:crew.version,

@@ -3,7 +3,7 @@ import type {EventDetails} from '../shared/types.ts';
 import {fail, HttpError} from './fail.ts';
 import {isGrindfest, streamersOf, normalizeStreamers, gridfestPasswordValid} from '../shared/grindfest.ts';
 import {STREAM_SIM, STREAM_RACE_SIMS, STREAM_JOIN_KINDS, STREAM_JOIN_RANKS, streamStart, streamUrl, streamRaceSim, isStreamLogo} from '../shared/stream.ts';
-import {catalogForGame, gameForEvent, CATEGORIES, EVENT_TYPE_IDS as EVENT_TYPES, CIRCUIT_IDS as CIRCUITS, CARS, SIM_IDS, eventCatalog, simForEvent, isRandomCircuit, TDZ_EVENT_TYPES, normalizeTdzEventType, isTrainingType, TRACK_LIMITS, RACE_WEATHERS, RACE_SKIES, WEATHER_SLOTS} from '../shared/catalog.ts';
+import {catalogForGame, gameForEvent, CATEGORIES, EVENT_TYPE_IDS as EVENT_TYPES, CIRCUIT_IDS as CIRCUITS, CARS, lmp2Car, SIM_IDS, eventCatalog, simForEvent, isRandomCircuit, TDZ_EVENT_TYPES, normalizeTdzEventType, isTrainingType, TRACK_LIMITS, RACE_WEATHERS, RACE_SKIES, WEATHER_SLOTS} from '../shared/catalog.ts';
 const LEGACY_CAR_ALIASES = new Map([
   ['BMW M Hybrid V8 Evo (2026)','BMW M Hybrid V8'],['Cadillac V-Series.R Evo (2026)','Cadillac V-Series.R'],['Peugeot 9X8 2023','Peugeot 9X8'],['Peugeot 9X8 2024','Peugeot 9X8'],['Toyota TR010 Hybrid (2026)','Toyota GR010 Hybrid'],['Ginetta G61-LT-P3 Evo','Ginetta G61-LT-P3'],['Ferrari 488 GTE Evo','Ferrari 488 GTE'],['Aston Martin Vantage AMR LMGT3 Evo','Aston Martin Vantage AMR LMGT3'],['BMW M4 LMGT3 Evo','BMW M4 LMGT3'],['Ferrari 296 LMGT3 Evo','Ferrari 296 LMGT3'],['Ford Mustang LMGT3 Evo','Ford Mustang LMGT3'],['Lamborghini Huracán LMGT3 Evo 2','Lamborghini Huracán LMGT3'],['McLaren 720S LMGT3 Evo','McLaren 720S LMGT3'],['Porsche 911 LMGT3 R (992)','Porsche 911 GT3 R LMGT3'],['Porsche 911 LMGT3 R (992) 2026','Porsche 911 GT3 R LMGT3']
 ]);
@@ -575,11 +575,13 @@ function validateRegistration(input: Form, event: Row): CleanRegistration {
   if (category && !JSON.parse(event.categories).includes(category) || input.status !== 'unavailable' && !category) fail(400, 'Choisis une catégorie de cet événement.');
   const rawCars = input.status === 'unavailable' ? [] : Array.isArray(input.cars) ? input.cars : (input.car ? [input.car] : []);
   const cars = [...new Set(rawCars.filter((car: string) => typeof car === 'string' && car.trim()).map((car: string) => text(car, 100, 'Voiture')))];
-  const carAny = input.status !== 'unavailable' && input.carAny === true;
+  const onlyCar = lmp2Car(category);
+  const carAny = input.status !== 'unavailable' && input.carAny === true && !onlyCar;
   const normalizedCars = cars.map(car => LEGACY_CAR_ALIASES.get(car) || car);
   const allowedCars=event.circuit?catalogForGame(gameForEvent(event)).cars:CARS;
   if (normalizedCars.some(car => !allowedCars[category]?.includes(car))) fail(400, 'Choisis uniquement des voitures proposées pour cette catégorie.');
   cars.splice(0, cars.length, ...normalizedCars);
+  if (onlyCar) cars.splice(0, cars.length, onlyCar);
   if (carAny) cars.length = 0;
   const car = cars[0] || '';
   // "Je la fais tout seul": the driver races the whole race without a team-mate.

@@ -276,3 +276,6 @@ export const CIRCUITS = serverCatalog ? Object.values(GAME_CATALOGS).flatMap(cat
 export const CIRCUIT_IDS = unique([...CIRCUITS.map(circuit => circuit.id),...LEGACY_CIRCUIT_IDS]);
 export const categories: Record<string, CategoryInfo> = serverCatalog ? Object.assign({},...Object.values(GAME_CATALOGS).map(catalog => catalog.categories)) : browserCatalog.categories;
 export const CARS = serverCatalog ? mergeCars() : browserCatalog.cars;
+// LMP2 only (Nathan 2026-12-22): a single car in the category, so entering it is enough: no car to choose, no
+// « Peu importe ». Every other category keeps its choice, even with one car.
+export function lmp2Car(category?: string | null): string { const cars = /LMP2/.test(category || '') ? CARS[category!] || [] : []; return cars.length === 1 ? cars[0] : ''; }

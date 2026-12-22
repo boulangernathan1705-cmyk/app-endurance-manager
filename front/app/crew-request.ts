@@ -2,7 +2,7 @@
 // without a crew proposes one (name, category, car, teammates among the pilots alone); every organiser is told on
 // the site (no Discord ping), checks it on the « Équipages » page and creates it. The pilot does not manage it.
 import type {Crew, Departure, RaceEvent, Registration, Row} from '../types.ts';
-import {state,esc,api,CARS,showError} from './core.ts';
+import {state,esc,api,CARS,lmp2Car,showError} from './core.ts';
 import {refreshAfterSave} from './refresh.ts';
 import {timeLabel} from '../dates.ts';
 
@@ -25,7 +25,7 @@ function markup(){
   const free=freeRegs(departure),mine=free.filter((reg: Registration)=>reg.mine);
   const categories=[...new Set(mine.map((reg: Registration)=>reg.category))];
   if(!categories.includes(open.category))open.category=categories[0]||'';
-  const cars=CARS[open.category]||[];
+  const cars=lmp2Car(open.category)?[]:CARS[open.category]||[];
   if(!cars.includes(open.car))open.car='';
   const mates=free.filter((reg: Registration)=>!reg.mine&&reg.category===open.category);
   const sent=(state.crewRequests||[]).find(item=>item.mine&&item.departureId===departure.id);
@@ -35,7 +35,7 @@ function markup(){
       ${sent?`<p class="registration-step-help">Ta demande « ${esc(sent.name)} » attend un organisateur. En envoyer une autre la remplace.</p>`:''}
       <label>Nom de l’équipage<input name="requestName" maxlength="60" required value="${esc(open.name)}" placeholder="Ex. Équipage Alpha"></label>
       ${categories.length>1?`<fieldset class="crew-request-field"><legend class="form-label">Catégorie</legend><div class="crew-request-choices">${categories.map(category=>`<label><input type="radio" name="requestCategory" value="${esc(category)}" ${category===open.category?'checked':''}><span>${esc(category)}</span></label>`).join('')}</div></fieldset>`:''}
-      <label>Voiture<select name="requestCar"><option value="">À choisir plus tard</option>${cars.map(car=>`<option value="${esc(car)}" ${car===open.car?'selected':''}>${esc(car)}</option>`).join('')}</select></label>
+      ${cars.length?`<label>Voiture<select name="requestCar"><option value="">À choisir plus tard</option>${cars.map(car=>`<option value="${esc(car)}" ${car===open.car?'selected':''}>${esc(car)}</option>`).join('')}</select></label>`:''}
       <fieldset class="crew-request-field"><legend class="form-label">Avec qui ? <small>facultatif</small></legend>
         ${mates.length?mates.map((reg: Registration)=>`<label class="crew-request-mate"><input type="checkbox" name="requestMate" value="${esc(reg.id)}" ${open.mates.has(reg.id)?'checked':''}><strong>${esc(reg.name)}</strong></label>`).join(''):`<p class="registration-step-help">Aucun autre pilote seul en ${esc(open.category)} sur ce départ.</p>`}
       </fieldset>

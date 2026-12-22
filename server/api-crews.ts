@@ -1,15 +1,15 @@
 // Crews and crew requests: « Demander un équipage », create, join, edit, delete (called by server/worker.ts).
 import type {Actor, ApiCall, Community, Env, Form, Row} from './types.ts';
 import {LEGACY_CAR_ALIASES, fail, now, id, json, personal, registrationSelect, body, text} from './core.ts';
-import {catalogForGame, gameForEvent} from '../shared/catalog.ts';
+import {catalogForGame, gameForEvent, lmp2Car} from '../shared/catalog.ts';
 import {requirePermission, crewOrganisers} from './access.ts';
 import {postCrewRequestCard, decideCrewRequestCard, deleteCrewRequestCard} from './crew-request-discord.ts';
 import {notify, crewPilots} from './notifications.ts';
 import {closeDeletedCrewDiscord} from './crew-discord.ts';
 import {eventById, actingCommunity, departureById, slotFor, can} from './api-shared.ts';
-// Car of a crew: none, or one of the catalog's cars of its category (older names accepted and renamed).
+// Car of a crew: none (in LMP2: its only car), or one of the catalog's cars of its category (older names accepted and renamed).
 function crewCar(input: Form,event: Row) {
-  if (input.car==null || input.car==='') return '';
+  if (input.car==null || input.car==='') return lmp2Car(input.category);
   const car=LEGACY_CAR_ALIASES.get(input.car) || text(input.car,100,'Voiture');
   if (!catalogForGame(gameForEvent(event)).cars[input.category]?.includes(car)) fail(400,'Choisis une voiture proposée pour cette catégorie.');
   return car;
@@ -321,7 +321,7 @@ export async function crewsApi({path, method, request, env, actor, community}: A
       const result=await env.DB.prepare('UPDATE crews SET name=?,category=?,car=?,version=version+1 WHERE id=? AND version=?').bind(name,input.category,car,crew.id,input.version).run();
       if (!result.meta.changes) fail(409,'Cet équipage a changé. Actualise avant de réessayer.');
       // A new car: the crew's pilots are told (not a change of name or category alone).
-      if ((crew.car||'')!==(car||'')) await notify(env,await crewPilots(env,crew.id),'crew_car',event,{departure,skip:[actor.user!.id],crewName:name,car:car||'',by:actor.user!.name});
+      if ((crew.car||lmp2Car(crew.category))!==(car||'')) await notify(env,await crewPilots(env,crew.id),'crew_car',event,{departure,skip:[actor.user!.id],crewName:name,car:car||'',by:actor.user!.name});
       return json({id:crew.id});
     }
     const name=text(input.name,60,'Nom de l’équipage');

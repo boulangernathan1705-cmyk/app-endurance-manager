@@ -99,3 +99,11 @@ test('a closed start shows its pilots with their Discord photo and colour, as on
   assert.match(html,/data-free-pilots.*cdn\.discordapp\.com\/avatars.*pilot-id-name"[^>]*style="color:#[0-9a-f]{6}"[^>]*>Nathan</s);
   assert.match(html,/data-crew-line.*pilot-id-name"[^>]*>Leo</s);
 });
+
+test('LMP2 only: a single car, so no car to choose (Nathan 2026-12-22)',async()=>{
+  const {lmp2Car}=await import('../shared/catalog.ts');
+  const {carPreferenceChoices}=await import('../front/app/core.ts');
+  assert.equal(lmp2Car('LMP2 ELMS'),'Oreca 07 Gibson ELMS');assert.equal(lmp2Car('LMP2 WEC'),'Oreca 07 Gibson');
+  assert.equal(lmp2Car('Innovative'),'','another category with one car keeps its choice');assert.equal(lmp2Car('GT3'),'');
+  assert.equal(carPreferenceChoices('LMP2 ELMS'),'');assert.match(carPreferenceChoices('GT3'),/Peu importe/);
+});

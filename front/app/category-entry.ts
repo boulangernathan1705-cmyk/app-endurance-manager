@@ -6,7 +6,7 @@ import {contextHelpMarker as helpContext} from './core.ts';
 // then makes the crews on a start.
 import {weekdayLong,weekdayLabel,dayMonthShort,timeLabel,timeAt} from '../dates.ts';
 import {eventMinutes,raceFinishAt} from '../../shared/duration.ts';
-import {state,esc,pilotNameTip,button,logo,categories,api,can,CARS,communityTag,registrationCarLabel,renderAvailabilityTimeline} from './core.ts';
+import {state,esc,pilotNameTip,button,logo,categories,api,can,CARS,lmp2Car,communityTag,registrationCarLabel,renderAvailabilityTimeline} from './core.ts';
 import {groupByPilot} from './crews.ts';
 import {hoursAxis,hoursBar} from './crews-page.ts';
 
@@ -91,7 +91,7 @@ export function renderCategoryEntry(event: RaceEvent){
   const tally=`<div class="ce-tally${found.length?'':' is-empty'}"><b>${found.length}</b><span><strong>départ${found.length>1?'s':''} possible${found.length>1?'s':''}</strong><em>${partial?`dont ${partial} en partie · `:''}${draft.categories.map(esc).join(' ou ')}</em></span></div>`;
   const ready=step===1?draft.categories.length>0:found.length>0;
   const next=step<3?button('category-entry-step',step===1?'Continuer':'Voir le récapitulatif',`data-step="${step+1}" ${ready?'':'disabled'}`,'primary-button registration-next'):`<button type="button" class="primary-button registration-next" data-action="category-entry-save" ${ready?'':'disabled'}>Confirmer mon inscription</button>`;
-  const carChoice=draft.categories.filter((category: string)=>(CARS[category]||[]).length).map((category: string)=>`<div class="ce-cars"><p class="ce-cars-title">${logo(category)}<strong>Voiture souhaitée en ${esc(category)}</strong><span>${draft.cars[category].length?`${draft.cars[category].length} choisie${draft.cars[category].length>1?'s':''}`:'Peu importe'}</span></p><div class="ce-car-list">${button('category-entry-car','Peu importe',`data-category="${esc(category)}" data-value="" aria-pressed="${!draft.cars[category].length}"`,`race-filter-chip${draft.cars[category].length?'':' active'}`)}${CARS[category].map(car=>button('category-entry-car',esc(car),`data-category="${esc(category)}" data-value="${esc(car)}" aria-pressed="${draft.cars[category].includes(car)}"`,`race-filter-chip${draft.cars[category].includes(car)?' active':''}`)).join('')}</div></div>`).join('');
+  const carChoice=draft.categories.filter((category: string)=>(CARS[category]||[]).length&&!lmp2Car(category)).map((category: string)=>`<div class="ce-cars"><p class="ce-cars-title">${logo(category)}<strong>Voiture souhaitée en ${esc(category)}</strong><span>${draft.cars[category].length?`${draft.cars[category].length} choisie${draft.cars[category].length>1?'s':''}`:'Peu importe'}</span></p><div class="ce-car-list">${button('category-entry-car','Peu importe',`data-category="${esc(category)}" data-value="" aria-pressed="${!draft.cars[category].length}"`,`race-filter-chip${draft.cars[category].length?'':' active'}`)}${CARS[category].map(car=>button('category-entry-car',esc(car),`data-category="${esc(category)}" data-value="${esc(car)}" aria-pressed="${draft.cars[category].includes(car)}"`,`race-filter-chip${draft.cars[category].includes(car)?' active':''}`)).join('')}</div></div>`).join('');
   const body=step===1?`<div class="ce-intro"><h3>Dans quelles catégories veux-tu rouler ?</h3><p>Une ou plusieurs. Ce choix vaut pour tous tes départs.</p></div><div class="categories category-entry-categories">${cats}</div>${carChoice}`:step===2?startsPane(event):summary;
   const overlay=document.createElement('div');
   overlay.className='crew-builder-overlay';overlay.dataset.categoryEntry='true';
@@ -131,7 +131,7 @@ export async function saveCategoryEntry(event: RaceEvent){
   for(const departure of future(event))for(const category of event.categories){
     const status=draft.categories.includes(category)?statusOf(departure):'';
     const reg=own.find((item: Row)=>item.departure.id===departure.id&&item.reg.category===category)?.reg;
-    const cars=draft.cars[category]||[],item={departureId:departure.id,category,status,cars,carAny:!cars.length,preferredPilot:reg?.preferredPilot||'',comment:reg?.comment||'',soloDriver:!!reg?.soloDriver&&status==='whole'};
+    const only=lmp2Car(category),cars=only?[only]:draft.cars[category]||[],item={departureId:departure.id,category,status,cars,carAny:!cars.length,preferredPilot:reg?.preferredPilot||'',comment:reg?.comment||'',soloDriver:!!reg?.soloDriver&&status==='whole'};
     if(status&&!reg)items.push(item);
     else if(status&&reg&&(reg.status!==status||String(reg.cars||[])!==String(cars)||Boolean(reg.carAny)!==!cars.length))items.push({...item,id:reg.id,version:reg.version});
     else if(!status&&reg&&!placed(event,reg))remove.push(reg);

@@ -198,6 +198,23 @@ test('one request saves every category and start of a pilot, all or nothing, and
  assert.equal((await mine(two)).length,0);
  assert.equal((await req(path,'PUT',{},'pilot')).status,400);
 });
+test('LMP2: its only car is the one of the entry and of the crew, without choosing it',async()=>{
+ const {DB,req,login}=harness();
+ await login(ADMIN,'admin');await login(PILOT,'pilot');
+ const created=await req('/api/events','POST',{...eventInput,categories:['LMP2 ELMS','GT3']},'admin');
+ const event=async()=>(await req('/api/events','GET',null,'pilot')).data.events.find(e=>e.id===created.data.id),start=(await event()).departures[0];
+ const items=['LMP2 ELMS','GT3'].map(category=>({departureId:start.id,category,status:'whole',carAny:true,cars:[]}));
+ assert.equal((await req(`/api/races/${created.data.id}/entries`,'PUT',{name:'Leo',items},'pilot')).status,200);
+ const cars=async()=>Object.fromEntries((await event()).departures.find(d=>d.id===start.id).availability.map(r=>[r.category,[r.carAny,r.cars]]));
+ const expected={'LMP2 ELMS':[false,['Oreca 07 Gibson ELMS']],GT3:[true,[]]};
+ assert.deepEqual(await cars(),expected);
+ const base=`/api/events/${created.data.id}/departures/${start.id}/crews`;
+ assert.equal((await req(base,'POST',{name:'Sans voiture dite',category:'LMP2 ELMS',car:''},'admin')).status,201);
+ // Saved before the rule: read the same way.
+ DB.db.exec("UPDATE registrations SET car='',car_preferences='[]',car_any=1; UPDATE crews SET car=''");
+ assert.deepEqual(await cars(),expected);
+ assert.equal((await event()).departures.find(d=>d.id===start.id).crews[0].car,'Oreca 07 Gibson ELMS');
+});
 test('full path: two categories, a crew, a change of category, the crew deleted, then the entry withdrawn',async()=>{
  const {req,login,DB}=harness();
  await login(ADMIN,'admin');await login(PILOT,'pilot');
