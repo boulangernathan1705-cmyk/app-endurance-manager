@@ -1,7 +1,8 @@
 // A community whose planning answers as server/planning.mjs does, for the specs that prepare events.
+const ME = '111111111111111111';
 export const NOW = Date.parse('2030-11-04T09:00:00Z');
-export async function openPlanning(page, {session = {}, events = [], models = [], weekly = null, path = '/lmu/#planning'} = {}) {
-  const store = {drafts:[], published:[], events, saved:null, errors:[]};
+export async function openPlanning(page, {session = {}, events = [], models = [], streamers = [], weekly = null, path = '/lmu/#planning'} = {}) {
+  const store = {drafts:[], published:[], events, saved:null, channel:null, streamers, errors:[]};
   page.on('pageerror', error => store.errors.push(error.message));
   await page.clock.setFixedTime(NOW);
   const at = start => Date.parse(`${start.date}T${start.time || '12:00'}:00+01:00`);
@@ -13,17 +14,20 @@ export async function openPlanning(page, {session = {}, events = [], models = []
     else if (['/api/events','/api/races'].includes(pathname) && method === 'GET') data = {events:store.events};
     else if (pathname === '/api/lmu/weekly-solo') data = weekly || {weeks:[], season:{}};
     else if (pathname === '/api/planning/publish') {
-      const {ids, at:when} = request.postDataJSON();
+      const {events, at:when} = store.sent = request.postDataJSON(), ids = events.map(event => event.id);
+      if (store.conflict) { store.conflict = false; return route.fulfill({status:409, json:{error:'Le planning a changé. Actualise avant de réessayer.'}}); }
       if (when === 'now') { store.published.push(...ids); store.drafts = store.drafts.filter(draft => !ids.includes(draft.id)); }
       else for (const draft of store.drafts) if (ids.includes(draft.id)) draft.publishAt = when;
     }
+    else if (pathname === '/api/planning/streamer') { store.channel = request.postDataJSON(); store.streamers = [...store.streamers.filter(item => !item.mine), {...store.channel, id:ME, mine:true}]; }
     else if (pathname.startsWith('/api/planning')) {
       const id = pathname.split('/')[3];
-      if (method === 'GET') data = {drafts:store.drafts, models};
+      if (method === 'GET') data = {drafts:store.drafts, models, streamers:store.streamers, lmuSolo:true};
       else if (method === 'DELETE') store.drafts = store.drafts.filter(draft => draft.id !== id);
       else {
-        const {event} = store.saved = request.postDataJSON(), old = store.drafts.find(draft => draft.id === id);
-        const draft = {id:id || `draft-${store.drafts.length + 1}`, version:(old?.version || 0) + 1, publishAt:old?.publishAt || null, official:false, mine:true,
+        const {event, streamerId} = store.saved = request.postDataJSON(), old = store.drafts.find(draft => draft.id === id);
+        const draft = {id:id || `draft-${store.drafts.length + 1}`, version:(old?.version || 0) + 1, publishAt:old?.publishAt || null, official:false, mine:(streamerId || old?.streamer.id || ME) === ME, createdByMe:old?.createdByMe ?? true, creator:old?.creator || 'Max',
+          streamer:old && !streamerId ? old.streamer : {id:streamerId || ME, name:store.streamers.find(item => item.id === streamerId)?.name || 'Max'},
           missing:event.sim !== 'stream' && event.format === 'solo' && event.rounds.some(round => !round.circuit) ? 'Circuit à choisir' : '',
           event:{...event, departures:event.departures.map((start, index) => ({...start, id:`start-${index}`, startsAt:at(start)}))}};
         store.drafts = [...store.drafts.filter(item => item !== old), draft]; data = {id:draft.id};

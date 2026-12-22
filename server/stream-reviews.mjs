@@ -1,7 +1,7 @@
 import {publicIdentity} from './discord-display-identity.mjs';
 import {body, fail, json, id, rateLimit} from './core.mjs';
 import {eventById, eventVisible, can} from './api-shared.mjs';
-import {isStream} from '../shared/stream.mjs';
+import {isStream, streamMinutes} from '../shared/stream.mjs';
 import {simForEvent} from '../shared/catalog.mjs';
 import {reviewOpensAt, validateReview, REVIEW_WINDOW, REVIEW_RETENTION} from './review-rules.mjs';
 
@@ -12,7 +12,6 @@ const PAGE_SIZE=20;
 const displayName=`COALESCE(NULLIF(m.nickname,''),u.name,'Membre')`;
 const parse=(value,fallback)=>{try{return typeof value==='string'?JSON.parse(value):value??fallback;}catch{return fallback;}};
 const all=async(env,sql,...params)=>(await env.DB.prepare(sql).bind(...params).all()).results||[];
-const clock=time=>{const [h,m]=String(time||'').split(':').map(Number);return Number.isFinite(h)&&Number.isFinite(m)?h*60+m:null;};
 const pageOffset=request=>Math.max(0,Math.min(100000,Math.floor(Number(new URL(request.url).searchParams.get('offset'))||0)));
 const stats=(row,admin)=>{const count=Number(row?.count||0);return {average:count&&(count>=3||admin)?row.average:null,count:count>=3||admin?count:null};};
 
@@ -20,10 +19,7 @@ const stats=(row,admin)=>{const count=Number(row?.count||0);return {average:coun
 export function streamEventEnd(event){
   const starts=parse(event.departures,[]).filter(d=>!d.tbd&&Number.isFinite(d.startsAt)&&d.startsAt>0).map(d=>d.startsAt);
   if(!starts.length)return null;
-  const details=parse(event.details,{})||{}, start=Math.max(...starts);
-  const from=clock([details.streamTime,details.raceTime].filter(Boolean).sort()[0]), to=clock(details.streamEnd);
-  const minutes=from!==null&&to!==null?((to-from)%1440+1440)%1440||1440:120;
-  return start+minutes*60000;
+  return Math.max(...starts)+(streamMinutes({details:parse(event.details,{})||{}})||120)*60000;
 }
 async function streamersOf(env,event,community){
   if(isStream(event))return new Set([event.created_by]);

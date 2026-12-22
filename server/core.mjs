@@ -1,5 +1,5 @@
 import {isGrindfest, streamersOf, normalizeStreamers, gridfestPasswordValid} from '../shared/grindfest.mjs';
-import {STREAM_SIM, STREAM_RACE_SIMS, STREAM_JOIN_KINDS, STREAM_JOIN_RANKS, streamUrl, streamRaceSim, isStreamLogo} from '../shared/stream.mjs';
+import {STREAM_SIM, STREAM_RACE_SIMS, STREAM_JOIN_KINDS, STREAM_JOIN_RANKS, streamStart, streamUrl, streamRaceSim, isStreamLogo} from '../shared/stream.mjs';
 import {catalogForGame, gameForEvent, CATEGORIES, EVENT_TYPE_IDS as EVENT_TYPES, CIRCUIT_IDS as CIRCUITS, CARS, SIM_IDS, eventCatalog, simForEvent, isRandomCircuit, TDZ_EVENT_TYPES, normalizeTdzEventType, isTrainingType, TRACK_LIMITS, RACE_WEATHERS, RACE_SKIES, WEATHER_SLOTS} from '../shared/catalog.mjs';
 const LEGACY_CAR_ALIASES = new Map([
   ['BMW M Hybrid V8 Evo (2026)','BMW M Hybrid V8'],['Cadillac V-Series.R Evo (2026)','Cadillac V-Series.R'],['Peugeot 9X8 2023','Peugeot 9X8'],['Peugeot 9X8 2024','Peugeot 9X8'],['Toyota TR010 Hybrid (2026)','Toyota GR010 Hybrid'],['Ginetta G61-LT-P3 Evo','Ginetta G61-LT-P3'],['Ferrari 488 GTE Evo','Ferrari 488 GTE'],['Aston Martin Vantage AMR LMGT3 Evo','Aston Martin Vantage AMR LMGT3'],['BMW M4 LMGT3 Evo','BMW M4 LMGT3'],['Ferrari 296 LMGT3 Evo','Ferrari 296 LMGT3'],['Ford Mustang LMGT3 Evo','Ford Mustang LMGT3'],['Lamborghini Huracán LMGT3 Evo 2','Lamborghini Huracán LMGT3'],['McLaren 720S LMGT3 Evo','McLaren 720S LMGT3'],['Porsche 911 LMGT3 R (992)','Porsche 911 GT3 R LMGT3'],['Porsche 911 LMGT3 R (992) 2026','Porsche 911 GT3 R LMGT3']
@@ -302,7 +302,7 @@ function validateStream(input) {
     if (STREAM_JOIN_RANKS.includes(raw.join.rank)) details.join.rank = raw.join.rank;
   }
   return {sim:STREAM_SIM, access:'open', rounds:[{circuit:'', durationMinutes:60, categories:[]}], capacity:null, categories:[], details, circuit:'', durationMinutes:60,
-    startTime:[streamTime, raceTime].filter(Boolean).sort()[0]};
+    startTime:streamStart(streamTime, raceTime)};
 }
 function validateSoloRace(input, existing) {
   const stream = existing ? existing.sim === STREAM_SIM : input.sim === STREAM_SIM;
@@ -380,6 +380,9 @@ function validateSoloRace(input, existing) {
   if (raw.streamEnd) { if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(raw.streamEnd)) fail(400, 'Heure de fin du stream invalide.'); details.streamEnd = raw.streamEnd; }
   // An end needs a start; an end before the start is the next morning (until 6h), otherwise a mistake.
   if (details.streamEnd && !details.streamTime) fail(400, 'Indique le début du stream.');
+  // Streamed by someone else than the community's channel: his name and his link go with the event.
+  if (details.streamTime && raw.streamerName) details.streamerName = text(raw.streamerName, 60, 'Nom du streamer');
+  if (details.streamTime && raw.streamUrl) { const url = streamUrl(raw.streamUrl); if (!url) fail(400, 'Lien du stream : une chaîne Twitch, YouTube ou Kick.'); details.streamUrl = url; }
   if (details.streamEnd && (details.streamEnd === details.streamTime || (details.streamEnd < details.streamTime && details.streamEnd > '06:00'))) fail(400, 'La fin du stream doit être après son début.');
   if(rally){
     if(isGrindfest({details})) fail(400, 'Le format Gridfest ne correspond pas à une soirée rallye.');

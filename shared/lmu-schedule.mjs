@@ -22,3 +22,15 @@ export function roundStartsFromRules(rules, weekStart, opensMinutes = LMU_ROUND_
   }
   return [...starts].sort((a, b) => a - b);
 }
+// The starts of an « Hebdo » race over its week: those the forum gives, else « every 3h from 0100 UTC » on its days. A race
+// that starts every hour or more often has no start worth choosing: its frequency is enough.
+export function weeklyRaceStarts(race, weekStart) {
+  const dated = (race?.starts || []).filter(Number.isFinite);
+  if (dated.length) return [...dated].sort((a, b) => a - b);
+  const every = String(race?.cadence || race?.scheduleSummary || '').match(/every\s+(\d+)\s*h\s+from\s+(\d{2}):?(\d{2})/i);
+  if (!every || Number(every[1]) < 2 || !race.scheduleDays?.length) return [];
+  const times = [];
+  for (let h = Number(every[2]); h < 24; h += Number(every[1])) times.push({h, min:Number(every[3])});
+  // The Solo week turns at 10:00 UTC on Tuesday (docs/DECISIONS.md).
+  return roundStartsFromRules([{days:race.scheduleDays, times}], weekStart, 600);
+}

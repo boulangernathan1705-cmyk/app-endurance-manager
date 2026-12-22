@@ -33,15 +33,22 @@ export function checkNewEvent(env, community, raw, {manager = false} = {}) {
 
 const COLUMNS = ['id','name','duration_hours','duration_minutes','event_type','circuit','schedule_pending','driver_change_required','format','access','capacity',
   'rounds','categories','departures','created_by','created_at','community_id','sim','details'];
-// `draftVersion`: the row is only added while this draft of the planning still stands at that version (published once).
-export async function insertEvent(env, {eventId, data, owner, userId, draftVersion = null}) {
+async function eventRow(env, {eventId, data, owner, userId}) {
   await dropEmptyCommonStart(env, null, data);
-  const values = [eventId, data.name, data.durationHours, data.durationMinutes, data.eventType, data.circuit, data.schedulePending ? 1 : 0,
+  return [eventId, data.name, data.durationHours, data.durationMinutes, data.eventType, data.circuit, data.schedulePending ? 1 : 0,
     data.driverChangeRequired == null ? null : data.driverChangeRequired ? 1 : 0, data.format, data.access, data.capacity,
-    JSON.stringify(data.rounds), JSON.stringify(data.categories), JSON.stringify(data.departures), userId, now(), owner, data.sim, JSON.stringify(data.details)];
-  const marks = COLUMNS.map(() => '?').join(',');
-  if (draftVersion == null) return env.DB.prepare(`INSERT INTO events(${COLUMNS.join(',')}) VALUES(${marks})`).bind(...values);
-  return env.DB.prepare(`INSERT INTO events(${COLUMNS.join(',')}) SELECT ${marks} WHERE EXISTS(SELECT 1 FROM event_drafts WHERE id=? AND version=?)`).bind(...values, eventId, draftVersion);
+    JSON.stringify(data.rounds), JSON.stringify(data.categories), JSON.stringify(data.departures), userId, now(), owner, data.sim, JSON.stringify(data.details)]
+    .map(value => value ?? null);
+}
+export const insertEvent = async (env, event) => env.DB.prepare(`INSERT INTO events(${COLUMNS.join(',')}) VALUES(${COLUMNS.map(() => '?').join(',')})`).bind(...await eventRow(env, event));
+// The prepared events [{id, version}] still stand as they were read: changed or published meanwhile, nothing is written.
+export const DRAFTS_STAND = `(SELECT COUNT(*) FROM json_each(?) j JOIN event_drafts d ON d.id=json_extract(j.value,'$.id') AND d.version=json_extract(j.value,'$.version'))=?`;
+// Statements for one transaction, all or none: 20 events each, as one parameter has a size limit.
+export async function insertPrepared(env, events, drafts) {
+  const rows = [];
+  for (const event of events) rows.push(await eventRow(env, event));
+  const sql = `INSERT INTO events(${COLUMNS.join(',')}) SELECT ${COLUMNS.map((_, index) => `json_extract(value,'$[${index}]')`).join(',')} FROM json_each(?) WHERE ${DRAFTS_STAND}`;
+  return Array.from({length:Math.ceil(rows.length / 20)}, (_, index) => env.DB.prepare(sql).bind(JSON.stringify(rows.slice(index * 20, index * 20 + 20)), JSON.stringify(drafts), drafts.length));
 }
 
 // A community made a race that looks like an official one: the platform managers get it in their bell, on any address.

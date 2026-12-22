@@ -100,6 +100,8 @@ async function eventSnapshot(env, community, id, timestamp) {
   const gridfest = isGrindfest(row), site = siteOf(env, community).url || '';
   return {id:row.id, name:row.name, sim, type:normalizeTdzEventType(details.type) || '', access:tdz ? row.access || 'open' : '', tdz, note:details.note || '',
     startsAt:Number(start.startsAt), timePending:Boolean(row.schedule_pending) || start.tbd === true,
+    // Its own channel, when it is not the community's.
+    ...(details.streamUrl ? {streamUrl:details.streamUrl, streamerName:details.streamerName || ''} : {}),
     training:isTrainingType(details.type), rounds:parse(row.rounds, []), capacity:row.capacity == null ? null : Number(row.capacity), entered,
     streamers:gridfest ? streamersOf(row).map(streamer => ({name:streamer.name, twitchUrl:streamer.twitchUrl, logoUrl:streamer.logoUrl || '', capacity:streamer.capacity, entered:Number(startEntries.find(item => item.streamer_id === streamer.id)?.entered || 0)})) : [],
     rally:sim === 'acrally' ? {stages:details.rallyStages || [], host:details.rallyHost || '', carMode:details.rallyCarMode || '', minutes:details.rallyEstimatedMinutes || 0} : null,

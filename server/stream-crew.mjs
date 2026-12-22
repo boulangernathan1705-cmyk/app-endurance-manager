@@ -2,17 +2,16 @@
 // the same sim, the stream says so, with the crew's name and the team-mates (the site's calendar, the week's message
 // and the morning announcement).
 import {parisDay} from './discord-weekly-format.mjs';
-import {STREAM_SIM, streamDetails} from '../shared/stream.mjs';
+import {STREAM_SIM, minutesToRace, streamDetails} from '../shared/stream.mjs';
 
 const parse = (value, fallback) => { try { return JSON.parse(value) ?? fallback; } catch { return fallback; } };
-const minutes = time => { const [hours, mins] = String(time).split(':').map(Number); return hours * 60 + mins; };
 
 // Resolve the same candidates for a set of streams in the current request only.
 function streamTarget(row, now) {
   const details = streamDetails({details:parse(row.details, {})}), start = parse(row.departures, [])[0];
   if (row.sim !== STREAM_SIM || !details.raceSim || !row.created_by || !Number.isFinite(Number(start?.startsAt))) return null;
   if (Number(start.startsAt) < now - 86400000) return null;
-  const target = Number(start.startsAt) + (details.raceTime && start.time ? (minutes(details.raceTime) - minutes(start.time)) * 60000 : 0);
+  const target = Number(start.startsAt) + (details.raceTime && start.time ? minutesToRace(start.time, details.raceTime) * 60000 : 0);
   return {row,sim:details.raceSim,target};
 }
 

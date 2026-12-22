@@ -1,22 +1,13 @@
-import {renderRallyEventForm} from './rally-form.mjs';
-import {renderStreamForm} from './stream-form.mjs';
-import {isStream,streamSpan} from '../../shared/stream.mjs';
-import {streamerFields, streamerData, syncStreamerFields} from './grindfest.mjs';
-import {isGrindfest} from '../../shared/grindfest.mjs';
-// Changing a published event of the community calendar (solo format), step by step, for every simulator. A new one is
-// prepared on one page of the planning (plan-event-form.mjs), with the same fields.
-// The fields follow the community’s calendar: start time, server password, and per round the
-// circuit, categories, practice / qualifying / race minutes, weather, fuel and tyre multipliers.
+// The fields of a community event (solo format), for every simulator: start time, server password, and per round the
+// circuit, categories, practice / qualifying / race minutes, weather, fuel and tyre multipliers. The page itself, for a
+// prepared event as for a published one, is plan-event-form.mjs.
 // LMU takes its circuits and categories from the catalog; on AMS2, iRacing and ACE they are typed, with the car.
-import {formSheet} from './event-form-shell.mjs';
-import {app,state,esc,button,notifyRender} from './core.mjs';
-import {SIMS,EVENT_SIMS,simCatalog,eventCatalog,simForEvent,isRandomCircuit,isTrainingType} from '../../shared/catalog.mjs';
-import {departureFields} from './event-departure-fields.mjs';
-import {typeField,timeInput,setClock,addMinutes,clockState,streamChoice,minutesBetween,syncStream,fold,typeOf} from './solo-form-fields.mjs';
-
-export {typeField,timeInput,addMinutes,streamChoice,endBefore,syncStream} from './solo-form-fields.mjs';
-import {saveEvent} from './plan-data.mjs';
-import {WEATHERS,roundFormat,roundExtras} from './solo.mjs';
+import {streamerData, syncStreamerFields} from './grindfest.mjs';
+import {isGrindfest} from '../../shared/grindfest.mjs';
+import {esc} from './core.mjs';
+import {simCatalog,eventCatalog,isRandomCircuit,isTrainingType} from '../../shared/catalog.mjs';
+import {setClock,addMinutes,clockState,minutesBetween,syncStream,fold,typeOf} from './solo-form-fields.mjs';
+import {WEATHERS} from './solo.mjs';
 
 const MAX_ROUNDS=4;
 export const simChoice=(sim,selected)=>`<label class="sim-option sim-${sim.id}"><input type="radio" name="eventSim" value="${sim.id}" ${sim.id===selected?'checked':''} required><span>${esc(sim.short)}</span></label>`;
@@ -24,7 +15,6 @@ export const simChoice=(sim,selected)=>`<label class="sim-option sim-${sim.id}">
 export const accessType=type=>['open','safe'].includes(String(type||'').toLowerCase());
 const categoryLogo=config=>config?.image?`<img class="category-logo" src="/images/${esc(config.image)}" alt="">`:'';
 const numberField=(name,label,value,max,extra='')=>`<label class="form-label">${label}<input name="${name}" type="number" min="0" max="${max}" step="1" value="${esc(value??'')}" ${extra}></label>`;
-const hours=Array.from({length:24},(_,hour)=>String(hour).padStart(2,'0'));
 
 function circuitField(sim,round={}){
   const catalog=eventCatalog(sim);
@@ -42,12 +32,13 @@ function categoryField(sim,round={}){
   if(isRandomCircuit(round.circuit))return '<p class="solo-random-category"><span aria-hidden="true">❓</span> Circuit aléatoire : la catégorie sera aléatoire aussi.</p>';
   return `<span class="form-label">Catégories <small>(facultatif)</small></span><div class="solo-round-categories" role="group" aria-label="Catégories">${Object.entries(catalog.categories).map(([name,config])=>`<label class="solo-category-chip ${esc(config.css||'')}" title="${esc(name)}"><input type="checkbox" name="roundCategory" value="${esc(name)}" ${chosen.includes(name)?'checked':''}>${categoryLogo(config)}<span>${esc(name)}</span></label>`).join('')}</div>`;
 }
+// An event of the community has no limit of places; one that already had one keeps it until it is emptied.
 const roundFormatFields=round=>`<div class="solo-round-format">${numberField('roundPractice','Essais (min)',round.practice,600)}${numberField('roundQualifying','Qualifs (min)',round.qualifying,600)}${numberField('roundMinutes','Course (min)',round.durationMinutes||30,600,'min="5" required')}</div>
-    ${weatherField(round)}<div class="solo-round-format">${numberField('roundFuel','Conso carburant ×',round.fuel,10)}${numberField('roundTyres','Usure pneus ×',round.tyres,10)}${numberField('roundCapacity','Places <small>(vide = illimité)</small>',round.capacity,120,'placeholder="∞"')}</div>`;
-export function roundField(sim,round={},page=false){
+    ${weatherField(round)}<div class="solo-round-format">${numberField('roundFuel','Conso carburant ×',round.fuel,10)}${numberField('roundTyres','Usure pneus ×',round.tyres,10)}${round.capacity?numberField('roundCapacity','Places <small>(vide = illimité)</small>',round.capacity,120,'placeholder="∞"'):''}</div>`;
+export function roundField(sim,round={}){
   return `<div class="solo-round"><div class="solo-round-head"><span class="solo-round-title"></span><button type="button" class="link-button" data-remove-round>Retirer</button></div>
     ${circuitField(sim,round)}<div data-round-categories>${categoryField(sim,round)}</div>
-    ${page?fold('round',roundFormatFields(round)):roundFormatFields(round)}</div>`;
+    ${fold('round',roundFormatFields(round))}</div>`;
 }
 // Weather as icons; touching the chosen one again clears it.
 function weatherField(round){
@@ -61,10 +52,8 @@ function syncRounds(form){
   form.querySelector('[data-add-round]').hidden=rounds.length>=MAX_ROUNDS||trainingOf(form);
   syncStreamerFields(form);
 }
-const STEPS=['Événement','Horaire','Manches','Inscriptions','Récapitulatif'],LAST=STEPS.length;
-const stepName=(form,n)=>n===3&&trainingOf(form)?'Circuit':STEPS[n-1];
 const trainingOf=form=>isTrainingType(typeOf(form));
-// A training: an end time in « Horaire », only the circuit and categories in « Circuit » (no rounds, sessions, places).
+// A training: an end time, only the circuit and categories (no rounds, sessions, places).
 function syncTraining(form){
   const training=trainingOf(form),end=form.elements.eventEnd;
   const start=form.querySelector('.departure-field [name="time"]')?.value||'';
@@ -83,34 +72,6 @@ function syncTraining(form){
 export function syncEventForm(form){syncRounds(form);syncStreamerFields(form);syncTraining(form);syncStream(form);}
 // A training's end, from its start and its length.
 export const trainingEnd=(type,time,minutes)=>isTrainingType(type)&&time?addMinutes(time,Number(minutes)||0):'';
-export function renderSoloEventForm(event,{focusPassword=false}={}){
-  if(simForEvent(event)==='acrally')return renderRallyEventForm(event);
-  if(isStream(event))return renderStreamForm(event);
-  const sim=simForEvent(event),rounds=(event.rounds?.length?event.rounds:[{circuit:event.circuit,durationMinutes:event.durationMinutes}]).map((round,index,list)=>list.length===1&&!round.capacity&&event.capacity?{...round,capacity:event.capacity}:round);
-  const details=event.details||{},access=event.access||'open',departure=event.departures[0],first=focusPassword?2:LAST;
-  const start=departureFields(departure).replace(/<button[^>]*data-action="remove-departure"[^>]*>.*?<\/button>/,'');
-  const end=trainingEnd(details.type,departure.time,rounds[0]?.durationMinutes);
-  const step=(n,content)=>`<section class="creation-card solo-form-step" data-solo-step-pane="${n}" ${n===first?'':'hidden'}>${content}</section>`;
-  formSheet(event,'Modifier l’événement','create-event').innerHTML=`<form class="form-panel event-creation solo-event-form" data-kind="solo-event" data-step="${first}">
-  <div class="registration-progress" aria-hidden="true" data-solo-progress>${STEPS.map((_,index)=>`<span class="${index<first?'done':''}"></span>`).join('')}</div>
-  <p class="registration-step-label" data-solo-step-label>Étape ${first} sur ${LAST} · ${STEPS[first-1]}</p>
-  ${step(1,`<label class="form-label">Nom de l’événement<input name="eventName" maxlength="100" value="${esc(event.name)}" required></label>
-    <fieldset class="sim-options"><legend class="form-label">Simulateur</legend><div class="sim-option-row">${EVENT_SIMS.map(item=>simChoice(item,sim)).join('')}</div></fieldset>${typeField(details.type)}
-    ${state.eventTdz?'':`<div class="solo-form-row"><label class="form-label">Début du stream <small>(facultatif)</small><input name="eventStreamTime" type="time" value="${esc(details.streamTime||'')}"></label><label class="form-label">Fin du stream <small>(facultatif)</small><input name="eventStreamEnd" type="time" value="${esc(details.streamEnd||'')}"></label></div>`}`)}
-  ${step(2,`<div class="solo-form-start">${start}${timeInput('eventEnd','Fin (Paris)',end)}</div>${streamChoice(details,true)}
-    <div class="solo-form-row"><label class="form-label">Mot de passe du serveur <small>(facultatif)</small><input name="eventPassword" maxlength="30" value="${esc(details.password||'')}" autocomplete="off"></label></div><div data-gridfest-password-tools hidden><p class="creation-help">30 caractères maximum, sans espace. Envoyé par MP Discord aux pilotes confirmés.</p></div>`)}
-  ${step(3,`<div class="solo-rounds" data-rounds>${rounds.map(round=>roundField(sim,round)).join('')}</div><button type="button" class="secondary-button" data-add-round>+ Ajouter une manche</button>`)}
-  ${step(4,`${streamerFields(details)}<div class="solo-form-row"><fieldset class="solo-access" ${accessType(details.type)||!state.eventTdz?'hidden':''}><legend class="form-label">Accès</legend><div class="sim-option-row">${['open','safe'].map(value=>`<label class="sim-option access-${value}"><input type="radio" name="eventAccess" value="${value}" ${access===value?'checked':''}><span>${value.toUpperCase()}</span></label>`).join('')}</div></fieldset></div>
-    <label class="form-label">Info <small>(facultatif)</small><input name="eventNote" maxlength="120" value="${esc(details.note||'')}" placeholder="Special event, BoP…"></label>`)}
-  ${step(LAST,'<div class="registration-summary" data-solo-recap></div>')}
-  <div class="creation-actions registration-step-nav"><button type="button" class="secondary-button registration-back" data-solo-step="back" ${first>1?'':'hidden'}>Retour</button><button type="button" class="primary-button registration-next" data-solo-step="next" ${first<LAST?'':'hidden'}>Continuer</button><button type="submit" class="primary-button registration-next" data-solo-submit ${first===LAST?'':'hidden'}>ENREGISTRER</button></div>
-</form>`;
-  const form=app.querySelector('form[data-kind="solo-event"]');
-  syncEventForm(form);showStep(form,first,false);
-  notifyRender();
-  if(focusPassword)requestAnimationFrame(()=>form.elements.eventPassword.focus());
-}
-
 // The form as the API wants it.
 export function formData(form){
   const value=(row,name)=>row.querySelector(`[name="${name}"]`)?.value.trim()??'';
@@ -128,43 +89,6 @@ export function formData(form){
     rounds,categories:[],details,
     departures:[{id:start.dataset.id||undefined,date:start.querySelector('[name="date"]').value,time:start.querySelector('[name="time"]').value,tbd:false}]};
 }
-function fillRecap(form){
-  const data=formData(form),sim=SIMS.find(item=>item.id===data.sim),catalog=eventCatalog(data.sim);
-  const circuitName=id=>catalog?(catalog.circuits.find(item=>item.id===id)?.name||'—'):id||'—';
-  const date=data.departures[0].date,day=date?new Intl.DateTimeFormat('fr-FR',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(`${date}T00:00:00Z`)):'—';
-  const line=(n,label,value)=>`<button type="button" class="registration-summary-row" data-solo-step="${n}"><span>${label}</span><strong>${esc(value)}</strong><em>Modifier</em></button>`;
-  const time=data.departures[0].time,training=isTrainingType(data.details.type);
-  const stream=data.details.streamTime?`📺 ${streamSpan(data.details.streamTime,data.details.streamEnd)}`:state.eventTdz?'sans stream':'';
-  form.querySelector('[data-solo-recap]').innerHTML=line(1,'Événement',[data.name||'—',sim.short,data.details.type].filter(Boolean).join(' · '))
-    +line(2,'Horaire',[day,training?`${streamSpan(time,form.elements.eventEnd.value)}`:time,stream,data.details.password&&`mdp : ${data.details.password}`].filter(Boolean).join(' · '))
-    +data.rounds.map((round,index)=>line(3,training?'Circuit':data.rounds.length>1?`Manche ${index+1}`:'Manche',[circuitName(round.circuit),isRandomCircuit(round.circuit)&&eventCatalog(data.sim)?'catégorie aléatoire':round.categories.join(' ')||round.category,round.car,!training&&roundFormat(round),!training&&roundExtras(round)].filter(Boolean).join(' · '))).join('')
-    +line(4,'Inscriptions',[accessType(data.details.type)||!state.eventTdz?'':data.access==='safe'?'SAFE':'OPEN',isGrindfest(data)?`${data.details.streamers.length} streamers · ${data.details.streamers.reduce((sum,item)=>sum+item.capacity,0)} places`:data.rounds.some(round=>round.capacity)?data.rounds.map(round=>round.capacity?`${round.capacity} places`:'illimité').join(' / '):'places illimitées',data.details.note].filter(Boolean).join(' · '));
-}
-function goToStep(form,target){
-  const current=Number(form.dataset.step)||1;
-  const wanted=target==='next'?current+1:target==='back'?current-1:Number(target);
-  if(!(wanted>=1&&wanted<=LAST))return;
-  // Moving forward checks the steps in between.
-  for(let n=current;n<wanted;n++)for(const field of form.querySelectorAll(`[data-solo-step-pane="${n}"] input,[data-solo-step-pane="${n}"] select`))if(!field.checkValidity()){
-    form.dataset.step=String(n);showStep(form,n);field.reportValidity();return;
-  }
-  if(current===1&&wanted>1&&form.elements.eventSim.value==='acrally'){
-    const start=form.querySelector('.departure-field');
-    renderRallyEventForm(state.editingEvent,{name:form.elements.eventName.value,type:typeOf(form),access:form.querySelector('[name="eventAccess"]:checked')?.value,departure:{date:start.querySelector('[name="date"]').value,time:start.querySelector('[name="time"]').value}});return;
-  }
-  form.dataset.step=String(wanted);showStep(form,wanted);
-}
-function showStep(form,n,scroll=true){
-  form.querySelectorAll('[data-solo-step-pane]').forEach(pane=>{pane.hidden=Number(pane.dataset.soloStepPane)!==n;});
-  form.querySelectorAll('[data-solo-progress] span').forEach((bar,index)=>bar.classList.toggle('done',index<n));
-  form.querySelector('[data-solo-step-label]').textContent=`Étape ${n} sur ${LAST} · ${stepName(form,n)}`;
-  form.querySelector('[data-solo-step="back"]').hidden=n===1;
-  form.querySelector('[data-solo-step="next"]').hidden=n===LAST;
-  form.querySelector('[data-solo-submit]').hidden=n!==LAST;
-  if(n===LAST)fillRecap(form);
-  if(scroll)form.scrollIntoView({block:'start',behavior:'auto'});
-}
-
 if(typeof document!=='undefined'){
   document.addEventListener('change',event=>{
     const field=event.target,form=field.closest?.('form[data-kind="solo-event"]');
@@ -191,19 +115,12 @@ if(typeof document!=='undefined'){
     const form=event.target.closest?.('form[data-kind="solo-event"]');if(!form)return;
     const weather=event.target.closest('.solo-weather-chip input');
     if(weather&&weather.dataset.was==='true'){weather.checked=false;weather.dataset.was='false';return;}
-    const target=event.target.closest('[data-solo-step]');
-    if(target){goToStep(form,target.dataset.soloStep);return;}
     if(event.target.closest('[data-add-round]')){
       // A new round keeps the lengths and multipliers of the previous one; circuit and categories are chosen again.
       const previous=formData(form).rounds.pop()||{};
-      form.querySelector('[data-rounds]').insertAdjacentHTML('beforeend',roundField(form.elements.eventSim.value,{...previous,circuit:'',categories:[],category:'',car:''},form.classList.contains('plan-sheet')));syncRounds(form);form.dispatchEvent(new CustomEvent('plan:sync'));return;
+      form.querySelector('[data-rounds]').insertAdjacentHTML('beforeend',roundField(form.elements.eventSim.value,{...previous,circuit:'',categories:[],category:'',car:''}));syncRounds(form);form.dispatchEvent(new CustomEvent('plan:sync'));return;
     }
     const remove=event.target.closest('[data-remove-round]');
     if(remove){remove.closest('.solo-round').remove();syncRounds(form);form.dispatchEvent(new CustomEvent('plan:sync'));}
   });
-}
-
-export async function submitSoloEvent(form){
-  if(form.classList.contains('plan-sheet'))return (await import('./plan-event-form.mjs')).submitPlanEvent(form);
-  await saveEvent(formData(form),'Événement modifié.');
 }

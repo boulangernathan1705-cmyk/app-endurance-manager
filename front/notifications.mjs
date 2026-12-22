@@ -43,7 +43,7 @@ function sentence(item) {
     case 'event_review': return 'L’événement est terminé ! Donne-nous ton avis.';
     case 'race_official': return 'La course est devenue officielle : toutes les communautés peuvent s’y inscrire';
     case 'official_lookalike': return `${b(item.by)} a créé une course qui ressemble à l’officielle ${b(item.official)} : vérifie-la et rends-la officielle si besoin`;
-    case 'planning_unpublished': return 'Pas encore publié : les pilotes ne le voient pas';
+    case 'planning_unpublished': return item.reason ? `Pas publié à l’heure prévue : ${esc(item.reason)}` : 'Pas encore publié : les pilotes ne le voient pas';
     case 'race_reminder': return `Rappel : ta course commence dans moins de 24 h${item.crewName ? ` avec ton équipage ${crew}` : ''}${discordChannel(item) ? ' · ouvre le salon de l’équipage sur Discord' : ''}`;
     default: return 'Du nouveau sur une de tes courses';
   }

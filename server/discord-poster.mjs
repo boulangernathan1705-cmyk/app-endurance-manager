@@ -109,9 +109,10 @@ function raceBlock(race, url) {
 // The poster of the day. items: [{kind:'event'|'stream'|'race', data, url}]. site: {name, url, bannerUrl, streamUrl,
 // streamName, streams:[{item, time}]}. live: items are the stream's; rest: the day's other races, below them.
 export function posterModel(items, site, {live = false, timestamp = Date.now(), rest = []} = {}) {
-  const streamUrl = items.find(item => item.kind === 'stream' && item.data.stream?.streamUrl)?.data.stream.streamUrl || site.streamUrl || '';
+  const own = items.find(item => item.kind === 'event' && item.data.streamUrl)?.data;
+  const streamUrl = items.find(item => item.kind === 'stream' && item.data.stream?.streamUrl)?.data.stream.streamUrl || own?.streamUrl || site.streamUrl || '';
   const channel = URL.canParse(streamUrl) ? new URL(streamUrl).pathname.split('/').filter(Boolean)[0] || '' : '';
-  const streamer = text(items.find(item => item.kind === 'stream' && item.data.stream?.streamerName)?.data.stream.streamerName || site.streamName || channel);
+  const streamer = text(items.find(item => item.kind === 'stream' && item.data.stream?.streamerName)?.data.stream.streamerName || own?.streamerName || (own ? '' : site.streamName) || channel);
   const block = item => item.kind === 'race' ? raceBlock(item.data, item.url)
     : item.kind === 'stream' ? streamBlock(item.data, item.url, streamer) : eventBlock(item.data, item.url);
   // A streamed race below the stream keeps its live time (no stream link set: it is not one of the stream's races).

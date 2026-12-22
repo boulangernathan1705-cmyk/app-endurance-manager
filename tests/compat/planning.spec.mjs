@@ -1,6 +1,8 @@
 import {test, expect} from '@playwright/test';
 import {add, openPlanning} from './planning-mock.mjs';
 
+// « Course officielle »: straight to the LMU programme on a day without endurance.
+const official = (page, date) => add(page, date, '[data-plan-kind="official"]');
 const weekly = {weeks:[{weekStart:'2030-11-05', daily:{silver:{races:[{name:'Garage 56 Sprint', circuit:'spa', categories:['GT3']}]}}}], season:{}};
 for (const width of [1440, 390]) test(`the planning is prepared, then published at the chosen time at ${width}px`, async ({page}) => {
   test.setTimeout(60000);
@@ -25,11 +27,11 @@ for (const width of [1440, 390]) test(`the planning is prepared, then published 
   await form.locator('[type="submit"]').click();
   const cards = page.locator('.plan-draft');
   await expect(cards).toHaveCount(1);
-  await expect(cards.locator('.plan-draft-tag')).toHaveText('Circuit à choisir');
+  await expect(cards.locator('.plan-tag b')).toHaveText('Circuit à choisir');
   expect(store.saved.event).toMatchObject({access:'safe', departures:[{date:'2030-11-06', time:'21:00'}], details:{type:'SAFE'}});
 
   // A Daily raced with the community becomes its card.
-  await add(page, '2030-11-07', '[data-plan-kind="lmu-solo"]');
+  await official(page, '2030-11-07');
   const solo = page.locator('form[data-kind="plan-solo"]');
   await solo.locator('label:has([value="silver"])').click();
   await expect(solo.locator('[name="soloRace"]')).toHaveCount(2);
@@ -42,19 +44,29 @@ for (const width of [1440, 390]) test(`the planning is prepared, then published 
   await expect(page.locator('.plan-bar')).toContainText('2 events pas publiés');
   await page.locator('[data-plan-publish]').click();
   const publish = page.locator('form[data-kind="plan-publish"]');
-  await expect(publish.locator('.plan-tick')).toContainText('1 event prêt · 1 à compléter (circuit)');
+  await expect(publish.locator('.plan-tick').first()).toContainText('Circuit à choisir');
+  await expect(publish.locator('[name="planEvent"]:checked')).toHaveCount(1);
+  await expect(publish.locator('[data-plan-send]')).toHaveText('Publier 1 event');
   await publish.locator('label:has([value="later"])').click();
+  // Never after the first start of what is chosen.
+  await expect(publish.locator('[name="planDate"]')).toHaveValue('2030-11-05');
+  await publish.locator('[name="planDate"]').fill('2030-11-10');
   await publish.locator('[type="submit"]').click();
-  await expect(page.locator('.plan-bar')).toContainText('1 event en ligne dimanche 10 à 18h');
-  await expect(cards.last().locator('.plan-draft-tag')).toHaveText('Dimanche 10 · 18h');
-  expect(store.drafts.find(draft => draft.publishAt).publishAt).toBe(Date.parse('2030-11-10T17:00:00Z'));
+  await expect(publish.locator('[data-plan-error]')).toContainText('Commence avant la publication');
+  await publish.locator('[name="planDate"]').fill('2030-11-05');
+  await publish.locator('[type="submit"]').click();
+  await expect(page.locator('.plan-bar')).toContainText('1 event en ligne mardi 5 à 18h');
+  await expect(cards.last().locator('.plan-tag b')).toHaveText('Mardi 5 · 18h');
+  expect(store.drafts.find(draft => draft.publishAt).publishAt).toBe(Date.parse('2030-11-05T17:00:00Z'));
 
   // Completed, then everything goes online now.
   await cards.first().locator('[data-plan-edit]').click();
   await form.locator('[name="roundCircuit"]').selectOption('monza');
   await form.locator('[type="submit"]').click();
-  await expect(cards.first().locator('.plan-draft-tag')).toHaveText('Pas publié');
+  await expect(cards.first().locator('.plan-tag b')).toHaveText('Prêt');
   await page.locator('[data-plan-publish]').click();
+  await publish.locator('.plan-week-tick').click();
+  await expect(publish.locator('[data-plan-send]')).toHaveText('Publier 2 events');
   await publish.locator('label:has([value="now"])').click();
   await publish.locator('[type="submit"]').click();
   await expect(page.locator('.creation-success')).toHaveText('2 events en ligne.');
@@ -67,7 +79,7 @@ test('a championship is offered only on the days it races, and a prepared event 
   // Thursdays at 18:00 UTC only.
   const golden = {name:'Golden Hour', durationMinutes:50, requirement:'Gold', categories:['GT3'], opensMinutes:840, scheduleRules:[{days:[4], times:[{h:18, min:0}]}], rounds:[{weekNumber:2, weekStart:'2030-11-05', circuit:'monza'}]};
   const store = await openPlanning(page, {weekly:{weeks:[], season:{soloChampionships:[golden]}}});
-  await add(page, '2030-11-07', '[data-plan-kind="lmu-solo"]');
+  await official(page, '2030-11-07');
   await expect(page.locator('[value^="championship"]')).toHaveCount(1);
   await expect(page.locator('form[data-kind="plan-solo"]')).toContainText('Golden Hour');
   // Its only start that day is taken: the stream follows it.
@@ -76,12 +88,12 @@ test('a championship is offered only on the days it races, and a prepared event 
   await expect(solo.locator('[name="soloStart"]')).toBeChecked();
   await expect(solo.locator('[name="streamStart"]')).toHaveValue('18:30');
   await page.locator('[data-action="close-form"]').click();
-  await add(page, '2030-11-06', '[data-plan-kind="lmu-solo"]');
+  await official(page, '2030-11-06');
   await expect(page.locator('form[data-kind="plan-solo"] [name="streamStart"]')).toHaveCount(1);
   await expect(page.locator('[value^="championship"]')).toHaveCount(0);
   // Nothing chosen: said under the title.
   await page.locator('form[data-kind="plan-solo"] [type="submit"]').click();
-  await expect(page.locator('[data-plan-error]')).toHaveText('Choisis un Daily ou un championnat.');
+  await expect(page.locator('[data-plan-error]')).toHaveText('Choisis une course.');
   await page.locator('[data-action="close-form"]').click();
   await add(page, '2030-11-08', '[data-plan-kind="stream"]');
   await page.locator('[name="eventName"]').fill('Téléthon');
@@ -95,12 +107,12 @@ test('a championship is offered only on the days it races, and a prepared event 
 test('a championship asks which start; the card is red as every LMU race and says the SR', async ({page}) => {
   const golden = {name:'Golden Hour', durationMinutes:50, requirement:'Gold', categories:['GT3'], opensMinutes:840, scheduleRules:[{days:[4], times:[{h:16, min:0},{h:19, min:0}]}], rounds:[{weekNumber:2, weekStart:'2030-11-05', circuit:'monza'}]};
   const store = await openPlanning(page, {weekly:{weeks:[], season:{soloChampionships:[golden]}}});
-  await add(page, '2030-11-07', '[data-plan-kind="lmu-solo"]');
+  await official(page, '2030-11-07');
   const solo = page.locator('form[data-kind="plan-solo"]');
   await solo.locator('label:has([value^="championship"])').click();
   await expect(solo.locator('[name="soloStart"]')).toHaveCount(2);
   await solo.locator('[type="submit"]').click();
-  await expect(solo.locator('[data-plan-error]')).toHaveText('Choisis ton départ.');
+  await expect(solo.locator('[data-plan-error]')).toHaveText('Choisis ton départ officiel.');
   await solo.locator('label:has([value="20:00"])').click();
   await expect(solo.locator('[data-plan-error]')).toBeHidden();
   await expect(solo.locator('[data-plan-preview]')).toContainText('20h');
@@ -124,8 +136,12 @@ test('an endurance of the day is offered to stream, and opens the entry with the
   await expect(page.locator('[data-plan-stream]')).toHaveCount(0);
   await page.locator('[data-action="close-form"]').click();
   await page.locator('[data-plan-new="2030-11-09"]').click();
-  await expect(page.locator('[data-plan-kind="endurance"]')).toContainText('Streamer 6h de Spa');
-  await page.locator('[data-plan-kind="endurance"]').click();
+  // An official race: its endurances first, then the LMU solo programme.
+  await page.locator('[data-plan-kind="official"]').click();
+  await expect(page.locator('[data-plan-stream]')).toContainText('6h de Spa');
+  await expect(page.locator('[data-plan-kind="lmu-solo"]')).toHaveCount(1);
+  await page.locator('[data-action="close-form"]').click();
+  await add(page, '2030-11-09', '[data-plan-kind="endurance"]');
   await expect(page.locator('[data-plan-stream]')).toContainText('départ 15h');
   await expect(page.locator('.plan-sheet [data-plan-kind]')).toHaveCount(2);
   await page.locator('[data-plan-stream]').click();
@@ -172,13 +188,142 @@ test('a Gridfest asks for its streamers; a stream starts like one\'s own only; t
 
   // Another admin's stream shows by itself, and is not the model of the next one.
   const other = {name:'Stream de Leo', format:'solo', sim:'stream', categories:[], rounds:[{circuit:'Discussion', durationMinutes:120}], details:{type:'', streamTime:'20:00', streamEnd:'22:00', streamerName:'Leo'}, departures:[{id:'leo', date:'2030-11-08', time:'20:00', startsAt:Date.parse('2030-11-08T19:00:00Z')}]};
-  store.drafts.push({id:'draft-leo', version:1, publishAt:null, official:false, mine:false, missing:'', event:other});
+  store.drafts.push({id:'draft-leo', version:1, publishAt:null, official:false, mine:false, createdByMe:false, creator:'Leo', streamer:{id:'222', name:'Leo'}, missing:'', event:other});
   expect(await page.evaluate(async () => (await import('/front/app/auto-refresh.mjs')).pilotIsBusy())).toBe(false);
   await page.evaluate(async () => (await import('/front/app/refresh.mjs')).refresh({background:true}));
   await expect(page.locator('.plan-draft')).toHaveCount(2);
   await add(page, '2030-11-09', '[data-plan-kind="stream"]');
   await expect(page.locator('form.plan-event [name="eventName"]')).not.toHaveValue('Stream de Leo');
   expect(await page.evaluate(async () => (await import('/front/app/auto-refresh.mjs')).pilotIsBusy())).toBe(true);
+  expect(store.errors).toEqual([]);
+});
+test('the month is filtered by state and by creator, each with its count', async ({page}) => {
+  const store = await openPlanning(page), chip = text => page.locator('.plan-chip').filter({hasText:new RegExp(`^${text}( \\d+)?$`)});
+  for (const [date, circuit] of [['2030-11-06', 'spa'], ['2030-11-07', ''], ['2030-11-08', 'monza']]) {
+    await add(page, date, '[data-type="OPEN"]');
+    await page.locator('[name="roundCircuit"]').selectOption(circuit);
+    await page.locator('form.plan-event [type="submit"]').click();
+  }
+  Object.assign(store.drafts.find(draft => draft.event.departures[0].date === '2030-11-08'), {mine:false, createdByMe:false, creator:'Leo', streamer:{id:'222', name:'Leo'}});
+  await page.evaluate(async () => (await import('/front/app/plan-page.mjs')).openPlanning());
+  const cards = page.locator('.plan-draft');
+  await expect(chip('Tout')).toContainText('3');
+  await expect(chip('Prêts')).toContainText('2');
+  // No event planned: nothing to filter by it.
+  await expect(chip('Programmés')).toHaveCount(0);
+  await chip('À compléter').click();
+  await expect(cards).toHaveCount(1);
+  await chip('Tout').click();
+  await expect(cards.last().locator('.plan-tag')).toContainText('Leo');
+  await chip('Mes événements').click();
+  await expect(cards).toHaveCount(2);
+  await chip('Toute la communauté').click();
+  // Taking away what Leo prepared is asked twice, on the button.
+  await cards.last().locator('[data-plan-edit]').click();
+  const remove = page.locator('[data-plan-remove]');
+  await remove.click();
+  await expect(remove).toHaveText('Retirer l’event de Leo ?');
+  await expect(page.locator('form.plan-event')).toBeVisible();
+  await remove.click();
+  await expect(cards).toHaveCount(2);
+  expect(store.errors).toEqual([]);
+});
+test('each streamer keeps his channel; another one\'s name, link and hours come with him', async ({page}) => {
+  const leo = {id:'222222222222222222', name:'Leo TV', streamUrl:'https://www.twitch.tv/leotv', streamUrl2:'', logoUrl:'', streamTime:'19:00', streamEnd:'21:00', mine:false};
+  const store = await openPlanning(page, {streamers:[leo]});
+  await page.locator('[data-plan-channel]').click();
+  const channel = page.locator('form[data-kind="plan-channel"]');
+  await channel.locator('[name="streamerName"]').fill('Max TV');
+  await channel.locator('[name="streamTime"]').fill('20:45');
+  await channel.locator('[name="streamEnd"]').fill('23:15');
+  await channel.locator('[type="submit"]').click();
+  await expect(page.locator('.creation-success')).toHaveText('Ta chaîne est enregistrée.');
+  expect(store.channel).toMatchObject({name:'Max TV', streamTime:'20:45', streamEnd:'23:15'});
+  await add(page, '2030-11-08', '[data-plan-kind="stream"]');
+  const form = page.locator('form[data-kind="stream-event"]');
+  await expect(form.locator('[name="streamerName"]')).toHaveValue('Max TV');
+  await expect(form.locator('[name="streamTime"]')).toHaveValue('20:45');
+  await form.locator('[name="streamerId"]').selectOption(leo.id);
+  await expect(form.locator('[name="streamerName"]')).toHaveValue('Leo TV');
+  await expect(form.locator('[name="streamUrl"]')).toHaveValue(leo.streamUrl);
+  await expect(form.locator('[name="streamTime"]')).toHaveValue('19:00');
+  await form.locator('[name="eventName"]').fill('Soirée Leo');
+  await form.locator('[type="submit"]').click();
+  await expect(page.locator('.plan-tag')).toContainText('Leo TV');
+  expect(store.saved).toMatchObject({streamerId:leo.id, event:{details:{streamerName:'Leo TV'}}});
+  // An OPEN he streams on his channel, not the community's.
+  await add(page, '2030-11-09', '[data-type="OPEN"]');
+  const event = page.locator('form.plan-event');
+  await event.locator('[data-plan-fold="stream"] summary').click();
+  await event.locator('[name="streamerId"]').selectOption(leo.id);
+  await expect(event.locator('[data-plan-fold="stream"] summary')).toContainText('19h–21h');
+  await event.locator('[type="submit"]').click();
+  await expect(page.locator('.plan-draft')).toHaveCount(2);
+  expect(store.saved.event.details).toMatchObject({streamUrl:leo.streamUrl, streamerName:'Leo TV'});
+  expect(store.errors).toEqual([]);
+});
+test('a race around midnight, then moved by the official programme', async ({page}) => {
+  // Fridays at 23:15 UTC: 0h15 on Saturday in Paris.
+  const golden = {name:'Golden Hour', durationMinutes:50, requirement:'Gold', categories:['GT3'], opensMinutes:840, scheduleRules:[{days:[5], times:[{h:23, min:15}]}], rounds:[{weekNumber:2, weekStart:'2030-11-05', circuit:'monza'}]};
+  const store = await openPlanning(page, {weekly:{weeks:[], season:{soloChampionships:[golden]}}});
+  await official(page, '2030-11-09');
+  const solo = page.locator('form[data-kind="plan-solo"]');
+  await solo.locator('label:has([value^="championship"])').click();
+  await expect(solo.locator('[name="streamStart"]')).toHaveValue('23:45');
+  await solo.locator('[type="submit"]').click();
+  // The stream starts the evening before.
+  const card = page.locator('.week-day[data-date="2030-11-08"] .plan-draft');
+  await expect(card).toContainText('Départ officiel');
+  await expect(card.locator('.calendar-stream-line')).toContainText('23h45');
+  expect(store.saved.event).toMatchObject({departures:[{date:'2030-11-08', time:'23:45'}], details:{raceTime:'00:15'}});
+  await card.locator('[data-plan-edit]').click();
+  await expect(solo.locator('[name="soloStart"][value="00:15"]')).toBeChecked();
+  golden.scheduleRules[0].times[0].min = 45;
+  await page.reload();
+  await expect(card.locator('.plan-tag b')).toHaveText('Départ officiel changé : 0h45');
+  expect(store.errors).toEqual([]);
+});
+test('a published event changes on the page that made it; another organiser first is said in the window', async ({page}) => {
+  const id = '11111111-1111-4111-8111-111111111111';
+  const published = {id, name:'OPEN LMU', format:'solo', sim:'lmu', access:'open', eventType:'private', version:3, createdByMe:true, capacity:20, categories:['GT3'], circuit:'spa', durationMinutes:60, rounds:[{circuit:'spa', durationMinutes:60, categories:['GT3']}],
+    details:{type:'OPEN'}, departures:[{id:'22222222-2222-4222-8222-222222222222', date:'2030-11-07', time:'21:00', startsAt:Date.parse('2030-11-07T20:00:00Z'), crews:[], availability:[]}]};
+  const store = await openPlanning(page, {events:[published]});let saved = null;
+  await page.route(`**/api/races/${id}`, route => { saved = route.request().postDataJSON(); return route.fulfill({json:{id}}); });
+  await expect(page.locator('.plan-online .plan-tag b')).toHaveText('En ligne');
+  await page.evaluate(async () => { const {state} = await import('/front/app/core.mjs'); (await import('/front/app/event-form.mjs')).renderEventForm(state.events[0]); });
+  const form = page.locator('form.plan-event');
+  await expect(form.locator('[data-plan-remove]')).toHaveCount(0);
+  // Its old limit stays until it is emptied; no other event has the field.
+  await form.locator('[data-plan-fold="round"] summary').click();
+  await expect(form.locator('[name="roundCapacity"]')).toHaveValue('20');
+  await form.locator('[name="roundCircuit"]').selectOption('monza');
+  await form.locator('[type="submit"]').click();
+  await expect.poll(() => saved?.version).toBe(3);
+  expect(saved.rounds[0]).toMatchObject({circuit:'monza', capacity:20});
+  // Same start: those who entered stay on it.
+  expect(saved.departures[0].id).toBe('22222222-2222-4222-8222-222222222222');
+
+  await page.evaluate(async () => (await import('/front/app/plan-page.mjs')).openPlanning());
+  await add(page, '2030-11-08', '[data-type="OPEN"]');
+  await expect(form.locator('[name="roundCapacity"]')).toHaveCount(0);
+  await form.locator('[name="roundCircuit"]').selectOption('spa');
+  await form.locator('[type="submit"]').click();
+  await expect(page.locator('.plan-draft')).toHaveCount(1);
+  await add(page, '2030-11-09', '[data-type="OPEN"]');
+  await form.locator('[name="roundCircuit"]').selectOption('spa');
+  await form.locator('[type="submit"]').click();
+  await expect(page.locator('.plan-draft')).toHaveCount(2);
+  await page.locator('[data-plan-publish]').click();
+  await page.locator('[name="planEvent"]').last().uncheck();
+  store.conflict = true; store.drafts[0].version = 2;
+  await page.locator('[data-plan-send]').click();
+  await expect(page.locator('[data-plan-error]')).toContainText('Le planning a changé');
+  // Read again, the choice kept.
+  await expect(page.locator('[data-plan-send]')).toHaveText('Publier 1 event');
+  await expect(page.locator('[name="planEvent"]').last()).not.toBeChecked();
+  await page.locator('[data-plan-send]').click();
+  await expect(page.locator('.creation-success')).toHaveText('1 event en ligne.');
+  expect(store.sent).toMatchObject({events:[{version:2}], at:'now'});
   expect(store.errors).toEqual([]);
 });
 test('pilots have neither the tab nor the page', async ({page}) => {

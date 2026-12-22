@@ -13,8 +13,20 @@
 .plan-draft .week-block { border-style: dashed; }
 .plan-draft-open { position: absolute; inset: 0; width: 100%; padding: 0; border: 0; border-radius: var(--em-radius-card); background: transparent; cursor: pointer; }
 .plan-draft-open:hover { background: color-mix(in srgb, var(--em-accent) 8%, transparent); }
-.plan-draft-tag { display: block; width: fit-content; margin: var(--em-space-1) 0 0 auto; padding: 2px var(--em-space-2); border-radius: var(--em-radius-pill); background: color-mix(in srgb, var(--em-accent) 18%, transparent); color: var(--em-accent); font-size: var(--em-text-xs); font-weight: 800; }
-.plan-draft-tag.is-missing { background: color-mix(in srgb, var(--em-warn) 20%, transparent); color: var(--em-warn); }
+.plan-tag { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--em-space-1) var(--em-space-2); margin-top: var(--em-space-1); color: var(--em-accent); font-size: var(--em-text-xs); }
+.plan-tag small { min-width: 0; color: var(--em-muted); font-size: inherit; overflow-wrap: anywhere; }
+.plan-tag b { padding: 2px var(--em-space-2); border-radius: var(--em-radius-pill); background: color-mix(in srgb, currentColor 18%, transparent); font-weight: 800; }
+.plan-tag.is-missing, .plan-chip.is-todo b { color: var(--em-warn); }
+.plan-tag.is-online, .plan-chip.is-online b { color: var(--em-ok); }
+.plan-tag.is-ready { color: var(--em-text); }
+
+/* What to look at: each state with its count, then whose. */
+.plan-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--em-space-2) var(--em-space-4); margin-bottom: var(--em-space-4); }
+.plan-chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--em-space-1); min-width: 0; }
+.plan-chip { min-height: 36px; padding: 0 var(--em-space-3); border: 1px solid var(--em-border); border-radius: var(--em-radius-pill); background: var(--em-panel); color: var(--em-text); font: inherit; font-size: var(--em-text-sm); font-weight: 700; white-space: nowrap; cursor: pointer; }
+.plan-chip b { color: var(--em-muted); }
+.plan-chip:hover, .plan-chip:focus-visible { border-color: var(--em-accent); }
+.plan-chip[aria-pressed="true"] { border-color: var(--em-accent); background: color-mix(in srgb, var(--em-accent) 14%, var(--em-panel)); color: var(--em-text-strong); }
 
 .plan-bar { position: sticky; bottom: var(--em-space-3); z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: var(--em-space-3); margin-top: var(--em-space-4); padding: var(--em-space-3) var(--em-space-4); border: 1px solid var(--em-accent); border-radius: var(--em-radius-md); background: var(--em-bg); }
 .plan-bar span { display: grid; min-width: 0; }
@@ -23,7 +35,7 @@
 /* The forms. */
 .plan-sheet { display: grid; gap: var(--em-space-3); }
 .plan-sheet [hidden] { display: none; }
-.plan-error { margin: 0; color: var(--em-danger-text); font-weight: 700; }
+.plan-error { margin: 0; white-space: pre-line; color: var(--em-danger-text); font-weight: 700; }
 .plan-types { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--em-space-2); }
 .plan-types.is-levels { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .plan-types .sim-option { width: 100%; }
@@ -40,6 +52,11 @@
 .plan-tick input { flex: none; width: 20px; height: 20px; min-height: 0; margin: 0; padding: 0; accent-color: var(--em-accent); }
 .plan-tick:has(input:checked) { border-color: var(--em-accent); }
 .plan-tick:has(input:disabled) { cursor: default; }
+.plan-publish-week { display: grid; gap: var(--em-space-2); min-width: 0; margin: 0; padding: 0; border: 0; }
+.plan-publish-week legend { padding: 0 0 var(--em-space-2); }
+.plan-week-tick { display: flex; align-items: center; gap: var(--em-space-3); padding: 0 var(--em-space-3); cursor: pointer; }
+.plan-week-tick input { flex: none; width: 20px; height: 20px; min-height: 0; margin: 0; padding: 0; accent-color: var(--em-accent); }
+.is-sure { border-color: var(--em-danger); color: var(--em-danger-text); }
 .plan-same { margin: 0; color: var(--em-muted); font-size: var(--em-text-sm); }
 .plan-more, .plan-remove { justify-self: start; }
 .plan-fold { border: 1px solid var(--em-border); border-radius: var(--em-radius-md); background: var(--em-panel); }
@@ -52,9 +69,14 @@
 .plan-fold[open] > summary em { visibility: hidden; }
 .plan-fold-body { display: grid; gap: var(--em-space-3); padding: 0 var(--em-space-3) var(--em-space-3); }
 
+.plan-past { display: none; }
+
 @media (max-width: 760px) {
+  /* The month starts today; its past days stay one touch away. A filter leaves the days it empties out. */
+  .plan-past { display: inline-block; margin-bottom: var(--em-space-3); }
+  .plan-page:not(.has-past) :is(.plan-week.is-past, .week-day.is-past), .plan-page.is-filtered .week-day.is-empty { display: none; }
   /* The empty days stay, on one line, with their « ＋ ». */
-  .plan-page .week-day.is-empty { display: block; }
+  .plan-page:not(.is-filtered) .week-day.is-empty:not(.is-past), .plan-page.has-past:not(.is-filtered) .week-day.is-empty { display: block; }
   .plan-page .week-day.is-empty .week-day-list, .plan-page .plan-void { display: none; }
   .plan-page .week-day.is-empty .week-day-head { padding-bottom: var(--em-space-2); border-bottom: 1px solid var(--em-border); color: var(--em-muted); }
   .plan-page .plan-day-add { float: right; width: 32px; height: 32px; }

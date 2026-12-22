@@ -322,7 +322,7 @@ export async function loadCalendarSnapshot(env, timestamp, community, sim = null
       startsAt, timePending:Boolean(row.schedule_pending) || start.tbd === true, capacity:row.capacity == null ? null : Number(row.capacity),
       entered:counts.get(`${row.id}:${start.id}`) || 0, access:row.access || '',
       // A streamed event: the stream it was announced with, or the stream time given on the event.
-      ...(streamed || parseJson(row.details, {})?.streamTime ? {streamed:streamed || {time:parseJson(row.details, {}).streamTime, url:link}} : {}),
+      ...(streamed || parseJson(row.details, {})?.streamTime ? {streamed:streamed || {time:parseJson(row.details, {}).streamTime, url:parseJson(row.details, {}).streamUrl || link}} : {}),
       ...(isStream(row) ? {stream:{...streamDetails({details:parseJson(row.details, {})}), crew:crews.get(row.id) || null}} : {})};
   })};
 }
