@@ -1,18 +1,17 @@
 // An event of the community prepared on one page (Nathan 2026-12-21): its real card on top, the simulator, circuit and
 // categories to choose; the rest is filled like the last event of the same type and folded.
 import {formSheet} from './event-form-shell.mjs';
-import {departureFields,parisStart} from './event-departure-fields.mjs';
+import {departureFields} from './event-departure-fields.mjs';
 import {state,esc,notifyRender} from './core.mjs';
 import {accessType,formData,roundField,simChoice,syncEventForm,trainingEnd} from './solo-form.mjs';
 import {fold,streamChoice,timeInput} from './solo-form-fields.mjs';
 import {streamerFields} from './grindfest.mjs';
 import {renderRallyEventForm} from './rally-form.mjs';
-import {block,kindOf} from './week-view.mjs';
+import {previewBox,showPreview} from './plan-preview.mjs';
 import {lastLike,saveEvent} from './plan-data.mjs';
 import {longDay} from './plan-page.mjs';
 import {planActions,planError} from './plan-sheets.mjs';
 import {roundExtras} from './solo.mjs';
-import {calendarDayItems} from '../week-days.mjs';
 import {timeLabel} from '../dates.mjs';
 import {EVENT_SIMS,SIMS,isTrainingType} from '../../shared/catalog.mjs';
 import {durationLabel} from '../../shared/duration.mjs';
@@ -37,7 +36,7 @@ export function renderPlanEvent(event=null,{date='',type='',sim='lmu'}={}){
   const body=formSheet(null,`${kind||'Event'} · ${longDay(departure.date)}`,'planning');
   state.editingEvent=event;
   body.innerHTML=`<form class="form-panel event-creation solo-event-form plan-sheet plan-event" data-kind="solo-event" data-type="${esc(kind)}" novalidate><p class="plan-error" role="alert" data-plan-error hidden></p>
-    <div class="plan-preview event-agenda tdz-agenda" data-plan-preview inert></div>
+    ${previewBox()}
     <input type="hidden" name="eventType" value="${esc(kind)}">
     <fieldset class="sim-options"><legend class="form-label">Jeu</legend><div class="sim-option-row">${EVENT_SIMS.filter(item=>!event||item.id!=='acrally').map(item=>simChoice(item,shown.sim)).join('')}</div></fieldset>
     <div class="solo-rounds" data-rounds>${shown.rounds.map(round=>roundField(shown.sim,round.capacity||shown.rounds.length>1?round:{...round,capacity:event?.capacity},true)).join('')}</div>
@@ -75,14 +74,7 @@ function sync(form){
   say(folds('start'),training?`De ${timeLabel(departure.time)} à ${timeLabel(form.elements.eventEnd.value)}`:`Départ ${timeLabel(departure.time)}`,departure.date?longDay(departure.date):'');
   say(folds('stream'),details.streamTime?`📺 Stream ${streamSpan(details.streamTime,details.streamEnd)}`:'Sans stream');
   say(folds('more'),data.name||'Nom à indiquer',[details.password?'Avec mot de passe':'',details.note].filter(Boolean).join(' · ')||'Mot de passe, info');
-  if(departure.date&&departure.time)form.querySelector('[data-plan-preview]').innerHTML=previewCard(data);
-}
-function previewCard(data){
-  const minutes=data.rounds.reduce((sum,round)=>sum+(round.practice||0)+(round.qualifying||0)+(round.durationMinutes||0),0);
-  const event={...data,id:'preview',circuit:data.rounds[0].circuit,durationMinutes:minutes,categories:[...new Set(data.rounds.flatMap(round=>round.categories))],
-    departures:data.departures.map(departure=>({...departure,id:'preview',startsAt:parisStart(departure.date,departure.time),availability:[],crews:[]}))};
-  const [item]=[...calendarDayItems([event]).values()].flat();
-  return item?block({...item,kind:kindOf(event),pending:false},Date.now()):'';
+  showPreview(form,data);
 }
 export async function submitPlanEvent(form){
   planError(form,'');

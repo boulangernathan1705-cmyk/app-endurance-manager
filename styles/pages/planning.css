@@ -28,7 +28,7 @@
 .plan-types.is-levels { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .plan-types .sim-option { width: 100%; }
 .plan-types .sim-option > span { width: 100%; justify-content: center; }
-.plan-sheet > .sim-options { min-width: 0; margin: 0; padding: 0; border: 0; }
+.plan-sheet .sim-options { min-width: 0; margin: 0; padding: 0; border: 0; }
 .plan-type { padding: var(--em-space-4) var(--em-space-2); border: 1px solid var(--em-border); border-radius: var(--em-radius-md); background: var(--em-panel); color: var(--em-text); font: inherit; font-size: var(--em-text-md); font-weight: 800; cursor: pointer; overflow-wrap: anywhere; }
 .plan-type:hover, .plan-type:focus-visible, .plan-row:hover, .plan-row:focus-visible { border-color: var(--em-accent); }
 .plan-rows, .plan-folds { display: grid; gap: var(--em-space-2); }

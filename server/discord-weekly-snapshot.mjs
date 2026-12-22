@@ -5,7 +5,7 @@ import {simForEvent} from '../shared/catalog.mjs';
 import {raceFinishAt} from '../shared/duration.mjs';
 import {grindfestEnabled} from '../shared/grindfest.mjs';
 import {isDevelopment} from './dev-environment.mjs';
-import {isStream, streamDetails, streamDuringEndurance, streamIsRace, isEnduranceTwin} from '../shared/stream.mjs';
+import {isStream, joinableStream, streamDetails, streamDuringEndurance, streamIsRace, isEnduranceTwin} from '../shared/stream.mjs';
 import {streamCrews} from './stream-crew.mjs';
 import {parseLayout} from './discord-layout.mjs';
 
@@ -274,7 +274,8 @@ export async function loadCalendarSnapshot(env, timestamp, community, sim = null
   const crews = new Map();
   for (let index = starts.length - 1; index >= 0; index--) {
     const {row, startsAt} = starts[index];
-    if (!isStream(row)) continue;
+    // A Daily or a championship round to join stays its own entry.
+    if (!isStream(row) || joinableStream(row)) continue;
     if (streamDuringEndurance(startsAt, streamed)) { starts.splice(index, 1); continue; }
     // The streamer's own endurance that day (his crew in it): the stream goes into its entry (Nathan, 2026-11-11).
     const crew = associatedCrews.get(row.id) || null;

@@ -282,7 +282,7 @@ function validateStream(input) {
   const streamEnd = time(raw.streamEnd, 'Heure de fin du stream');
   if (streamEnd) details.streamEnd = streamEnd;
   const crewSim = raw.activity != null ? streamRaceSim(details.activity) : raceSim;
-  if (isRace && crewSim) details.raceSim = crewSim;
+  if (isRace && crewSim && raw.join == null) details.raceSim = crewSim;
   if (raceTime) details.raceTime = raceTime;
   if (raw.logoUrl) {
     if (!isStreamLogo(raw.logoUrl)) fail(400, 'Logo invalide : importe une image PNG, JPEG ou WebP.');

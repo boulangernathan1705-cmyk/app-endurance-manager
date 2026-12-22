@@ -926,6 +926,11 @@ test('a streamed Daily is a case pilots enter to race with the streamer', async 
  assert.deepEqual(event.details.join,{kind:'daily',label:'Daily Silver',circuit:'Spa',category:'GT3'});
  const entry=await req(`/api/events/${event.id}/departures/${event.departures[0].id}/registrations`,'POST',{name:'Pilote',choices:[]},'pilot');
  assert.equal(entry.status,201,JSON.stringify(entry.data));
+ // A championship round keeps the start he takes, without looking for an endurance crew.
+ const round=await req('/api/events','POST',{...input,name:'GOLDEN HOUR',details:{...input.details,isRace:true,raceTime:'20:30',join:{kind:'championship',label:'Golden Hour · Manche 2',rank:'gold'}}},'admin');
+ assert.equal(round.status,201,JSON.stringify(round.data));
+ const saved=(await req('/api/events','GET',null,'pilot')).data.events.find(e=>e.id===round.data.id);
+ assert.equal(saved.details.raceTime,'20:30');assert.equal(saved.details.raceSim,undefined);assert.equal(saved.departures[0].time,'20:00');
 });
 
 test('stream identity, free content and logo persist; unauthorized members cannot edit', async()=>{

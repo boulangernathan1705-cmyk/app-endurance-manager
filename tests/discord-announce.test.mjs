@@ -620,6 +620,17 @@ test('a stream announced for an event of today (a race) is that event’s stream
   assert.equal(posts.length,1);assert.equal(posts[0].body.embeds[0].description.match(/Coupe GT3/g).length,1,'the event once');
 });
 
+test('a championship round streamed to race with the community stays its own announcement (Nathan, 2026-12-22)',async t=>{
+  const {DB,env,calls,settings}=setup(t);unstream(DB);
+  // Same start as Coupe GT3 (21h00), another race.
+  DB.db.prepare(`INSERT INTO events(id,name,circuit,duration_hours,duration_minutes,categories,departures,created_by,created_at,community_id,format,sim,rounds,access,details,event_type)
+    VALUES('stream-1','Golden Hour','',1,60,'[]',?,'111111111111111111',0,?,'solo','stream','[]','open',?,'special')`)
+    .run(JSON.stringify([{id:'s1',startsAt:Date.parse('2026-10-28T19:30:00Z'),time:'20:30'}]),DEV_COMMUNITY,JSON.stringify({streamTime:'20:30',activity:'Le Mans Ultimate',isRace:true,raceTime:'21:00',join:{kind:'championship',label:'Golden Hour'}}));
+  await announceCommunity(env,TDZ,settings(),MORNING);
+  const live=JSON.stringify(sent(calls).map(post=>post.body));
+  assert.match(live,/Golden Hour/);assert.match(live,/Coupe GT3/);
+});
+
 test('an event of the calendar for the same race as an endurance of today is told once, by the endurance (Nathan, 2026-11-13)',async t=>{
   const {DB,env,calls,settings}=setup(t);
   // TDZ, 13 Nov.: « Production Endurance Challenge » both as an iRacing event (OPEN, streamed) and as the endurance.

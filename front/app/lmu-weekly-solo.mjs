@@ -390,7 +390,7 @@ function hero(item, kicker, title, extra, withMap = true) {
 }
 const stats = list => `<div class="solo-stats">${list.map(([label,value,hot]) => `<span${hot ? ' class="is-hot"' : ''}><small>${esc(label)}</small><b>${esc(value)}</b></span>`).join('')}</div>`;
 const block = (title, content, note = '') => `<section class="solo-block"><h2 class="solo-block-title">${esc(title)}${note ? ` <small>${esc(note)}</small>` : ''}</h2>${content}</section>`;
-function sessionMinutes(item) {
+export function sessionMinutes(item) {
   const raw = textValue(item.sessionLengths);
   return {
     practice: item.practiceMinutes ?? raw.match(/(\d+)\s*min\s*practice/i)?.[1],

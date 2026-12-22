@@ -65,11 +65,16 @@ for (const width of [1440, 390]) test(`the planning is prepared, then published 
 });
 test('a championship is offered only on the days it races, and a prepared event can be taken out', async ({page}) => {
   // Thursdays at 18:00 UTC only.
-  const golden = {name:'Golden Hour', requirement:'Gold', categories:['GT3'], opensMinutes:840, scheduleRules:[{days:[4], times:[{h:18, min:0}]}], rounds:[{weekNumber:2, weekStart:'2030-11-05', circuit:'monza'}]};
+  const golden = {name:'Golden Hour', durationMinutes:50, requirement:'Gold', categories:['GT3'], opensMinutes:840, scheduleRules:[{days:[4], times:[{h:18, min:0}]}], rounds:[{weekNumber:2, weekStart:'2030-11-05', circuit:'monza'}]};
   const store = await openPlanning(page, {weekly:{weeks:[], season:{soloChampionships:[golden]}}});
   await add(page, '2030-11-07', '[data-plan-kind="lmu-solo"]');
   await expect(page.locator('[value^="championship"]')).toHaveCount(1);
   await expect(page.locator('form[data-kind="plan-solo"]')).toContainText('Golden Hour');
+  // Its only start that day is taken: the stream follows it.
+  const solo = page.locator('form[data-kind="plan-solo"]');
+  await solo.locator('label:has([value^="championship"])').click();
+  await expect(solo.locator('[name="soloStart"]')).toBeChecked();
+  await expect(solo.locator('[name="streamStart"]')).toHaveValue('18:30');
   await page.locator('[data-action="close-form"]').click();
   await add(page, '2030-11-06', '[data-plan-kind="lmu-solo"]');
   await expect(page.locator('form[data-kind="plan-solo"] [name="streamStart"]')).toHaveCount(1);
@@ -85,6 +90,69 @@ test('a championship is offered only on the days it races, and a prepared event 
   await page.locator('[data-plan-edit]').click();
   await page.locator('[data-plan-remove]').click();
   await expect(page.locator('.plan-draft')).toHaveCount(0);
+  expect(store.errors).toEqual([]);
+});
+test('a championship asks which start; the card is red as every LMU race and says the SR', async ({page}) => {
+  const golden = {name:'Golden Hour', durationMinutes:50, requirement:'Gold', categories:['GT3'], opensMinutes:840, scheduleRules:[{days:[4], times:[{h:16, min:0},{h:19, min:0}]}], rounds:[{weekNumber:2, weekStart:'2030-11-05', circuit:'monza'}]};
+  const store = await openPlanning(page, {weekly:{weeks:[], season:{soloChampionships:[golden]}}});
+  await add(page, '2030-11-07', '[data-plan-kind="lmu-solo"]');
+  const solo = page.locator('form[data-kind="plan-solo"]');
+  await solo.locator('label:has([value^="championship"])').click();
+  await expect(solo.locator('[name="soloStart"]')).toHaveCount(2);
+  await solo.locator('[type="submit"]').click();
+  await expect(solo.locator('[data-plan-error]')).toHaveText('Choisis ton départ.');
+  await solo.locator('label:has([value="20:00"])').click();
+  await expect(solo.locator('[data-plan-error]')).toBeHidden();
+  await expect(solo.locator('[data-plan-preview]')).toContainText('20h');
+  await solo.locator('[type="submit"]').click();
+  const card = page.locator('.plan-draft .solo-card.is-joined');
+  await expect(card.locator('.solo-card-sr')).toHaveText('SR Or');
+  expect(store.saved.event).toMatchObject({details:{isRace:true, raceTime:'20:00', streamTime:'19:30', streamEnd:'21:00', join:{kind:'championship'}}, departures:[{time:'19:30'}]});
+  const [border, lmu] = await card.evaluate(node => { const probe = document.createElement('i'); probe.style.color = 'var(--em-kind-lmu)'; node.append(probe); const colors = [getComputedStyle(node).borderLeftColor, getComputedStyle(probe).color]; probe.remove(); return colors; });
+  expect(border).toBe(lmu);
+  // Changed later: the start is still there.
+  await page.locator('[data-plan-edit]').click();
+  await expect(solo.locator('[name="soloStart"][value="20:00"]')).toBeChecked();
+  expect(store.errors).toEqual([]);
+});
+test('an endurance of the day is offered to stream, and opens the entry with the stream ticked', async ({page}) => {
+  const id = '11111111-1111-4111-8111-111111111111', start = '22222222-2222-4222-8222-222222222222';
+  const race = {id, name:'6h de Spa', format:'endurance', eventType:'special', official:true, circuit:'spa', durationHours:6, durationMinutes:360, categories:['GT3'], version:1, rounds:[], details:{}, departures:[{id:start, date:'2030-11-09', time:'15:00', startsAt:Date.parse('2030-11-09T14:00:00Z'), availability:[], crews:[]}]};
+  const store = await openPlanning(page, {events:[race]});
+  // Another day: only a new one can be created.
+  await add(page, '2030-11-08', '[data-plan-kind="endurance"]');
+  await expect(page.locator('[data-plan-stream]')).toHaveCount(0);
+  await page.locator('[data-action="close-form"]').click();
+  await page.locator('[data-plan-new="2030-11-09"]').click();
+  await expect(page.locator('[data-plan-kind="endurance"]')).toContainText('Streamer 6h de Spa');
+  await page.locator('[data-plan-kind="endurance"]').click();
+  await expect(page.locator('[data-plan-stream]')).toContainText('départ 15h');
+  await expect(page.locator('.plan-sheet [data-plan-kind]')).toHaveCount(2);
+  await page.locator('[data-plan-stream]').click();
+  await expect(page.locator('.fold-registration:not([hidden])')).toBeVisible();
+  await expect(page.locator('[name="registrationStream"]')).toBeChecked();
+  await expect(page.locator('[name="registrationStreamStart"]')).toHaveValue('15:00');
+  expect(store.errors).toEqual([]);
+});
+test('the endurance and AC Rally forms show their card as they are filled', async ({page}) => {
+  const store = await openPlanning(page), card = page.locator('[data-plan-preview] .week-block');
+  await add(page, '2030-11-09', '[data-plan-kind="endurance"]');
+  await page.locator('[data-plan-kind="lmu"]').click();
+  await page.locator('[name="eventName"]').fill('6h de Monza');
+  await page.locator('[name="eventCircuit"]').selectOption('monza');
+  await expect(card).toContainText('6h de Monza');
+  await expect(card.locator('.week-block-circuit')).toContainText('Monza');
+  await page.locator('[data-action="event-step"][data-step="next"]').click();
+  await page.locator('label:has([name="eventCategory"][value="GT3"])').click();
+  await expect(card.locator('.calendar-card-categories')).toHaveAttribute('title', 'GT3');
+  await page.locator('[data-action="close-form"]').click();
+  await add(page, '2030-11-09', '[data-type="OPEN"]');
+  await page.locator('label:has([value="acrally"])').click();
+  await expect(page.locator('[data-kind="rally-event"]')).toBeVisible();
+  await page.locator('[name="eventName"]').fill('Soirée Monte-Carlo');
+  await page.locator('[name="timeHour"]').selectOption('20');
+  await expect(card).toContainText('Soirée Monte-Carlo');
+  await expect(card).toContainText('20h');
   expect(store.errors).toEqual([]);
 });
 test('a Gridfest asks for its streamers; a stream starts like one\'s own only; the page follows the others', async ({page}) => {

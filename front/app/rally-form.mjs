@@ -5,6 +5,7 @@ import {formSheet} from './event-form-shell.mjs';
 import {departureFields} from './event-departure-fields.mjs';
 import {saveEvent} from './plan-data.mjs';
 import {removeDraft} from './plan-sheets.mjs';
+import {livePreview,previewBox} from './plan-preview.mjs';
 import {WEATHERS} from './solo.mjs';
 
 const STEPS=['Rendez-vous','Lobby et voitures','Programme','Récapitulatif'];
@@ -17,7 +18,7 @@ export function renderRallyEventForm(event=null,draft={}){
   const start=departureFields(event?.departures?.[0]||draft.departure||{time:'21:00'}).replace(/<button[^>]*data-action="remove-departure"[^>]*>.*?<\/button>/,'');
   const first=event?4:1;
   formSheet(event,event?'Modifier la soirée rallye':'Nouvelle soirée rallye','create-event').innerHTML=`<form class="form-panel event-creation solo-event-form rally-event-form" data-kind="rally-event" data-step="${first}">
-    <div class="registration-progress" aria-hidden="true">${STEPS.map(()=>'<span></span>').join('')}</div><p class="registration-step-label" data-rally-label></p>
+    <div class="registration-progress" aria-hidden="true">${STEPS.map(()=>'<span></span>').join('')}</div><p class="registration-step-label" data-rally-label></p>${previewBox(" is-stepped")}
     <section class="creation-card solo-form-step" data-rally-pane="1"><p class="creation-kicker">ASSETTO CORSA RALLY</p><h2>Le rendez-vous</h2><label class="form-label">Nom de l’événement<input name="eventName" maxlength="100" value="${esc(draft.name??event?.name??'')}" required></label>${draft.type!==undefined?`<input type="hidden" name="eventType" value="${esc(draft.type)}">`:typeField(details.type)}<div class="solo-form-start">${start}</div><p class="creation-help">L’heure du rendez-vous est indiquée à l’heure de Paris. Les pilotes participent ensemble à la soirée.</p>${streamChoice(details,Boolean(event))}</section>
     <section class="creation-card solo-form-step" data-rally-pane="2"><h2>Lobby et voitures</h2><p class="registration-community-line" data-rally-access-summary hidden></p><fieldset class="sim-options" data-rally-access-choice><legend class="form-label">Accès au lobby</legend><div class="sim-option-row">${card('rallyAccess','open','OPEN · Public','Lobby ouvert',access)}${card('rallyAccess','safe','SAFE · Privé','Lobby protégé par mot de passe',access)}</div></fieldset>
     <label class="form-label" data-rally-password>Mot de passe <small>(facultatif, à ajouter plus tard)</small><input name="eventPassword" maxlength="30" value="${esc(details.password||'')}" autocomplete="off"></label>
@@ -28,7 +29,7 @@ export function renderRallyEventForm(event=null,draft={}){
     <div class="solo-form-row"><label class="form-label">Météo prévue <small>(facultatif)</small><select name="rallyWeather"><option value="">À définir</option>${WEATHERS.map(([value,icon,label])=>`<option value="${value}" ${round.weather===value?'selected':''}>${icon} ${label}</option>`).join('')}</select></label><label class="form-label">Durée estimée de la soirée <small>(min, facultatif)</small><input name="rallyMinutes" type="number" min="5" max="600" step="1" value="${details.rallyEstimatedMinutes||''}" placeholder="Ex. 60"></label></div><label class="form-label">Consignes <small>(facultatif)</small><input name="eventNote" maxlength="120" value="${esc(details.note||'')}" placeholder="Discord, accueil des débutants, déroulement…"></label></section>
     <section class="creation-card solo-form-step" data-rally-pane="4"><h2>Vérifier la soirée</h2><div class="registration-summary" data-rally-recap></div></section>
     <div class="creation-actions registration-step-nav"><button type="button" class="secondary-button" data-rally-step="back">Retour</button><button type="button" class="primary-button" data-rally-step="next">Continuer</button><button type="submit" class="primary-button" data-rally-submit>${event?'ENREGISTRER':'AJOUTER AU PLANNING'}</button></div>${removeDraft(event)}</form>`;
-  const form=app.querySelector('[data-kind="rally-event"]');syncChoices(form);syncStream(form);showStep(form,first);notifyRender();
+  const form=app.querySelector('[data-kind="rally-event"]');syncChoices(form);syncStream(form);showStep(form,first);livePreview(form,rallyFormData);notifyRender();
 }
 function syncChoices(form){
   for(const [selector,active] of [['[data-rally-password]',form.elements.rallyAccess.value==='safe'],['[data-rally-category]',form.elements.rallyCarMode.value==='category'],['[data-rally-car]',form.elements.rallyCarMode.value==='car']]){
