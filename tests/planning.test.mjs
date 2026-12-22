@@ -244,20 +244,21 @@ test('streamers: each his channel; an event prepared for another one is his once
   assert.deepEqual((await call(LEO,'/api/planning')).data.streamers,[]);
 });
 
-test('an official race to join: with its module only, and announced once per streamer', async () => {
-  const {call,db}=await setup();
-  assert.match((await call(LEO,'/api/planning','POST',{event:daily()})).data.error,/désactivé/);
-  modules(db,{soloRaces:true,lmuWeeklySolo:true});
+test('an official race to join: without the « Courses Solo LMU » module too, and announced once per streamer', async () => {
+  const {call,db,names}=await setup();
+  modules(db,{soloRaces:true,lmuWeeklySolo:false});
+  // The programme to choose from: his too, never a simple pilot's.
+  assert.equal((await call(LEO,'/api/lmu/weekly-solo')).status,200);
+  assert.equal((await call(PILOT,'/api/lmu/weekly-solo')).status,403);
   const first=await call(LEO,'/api/planning','POST',{event:daily()});assert.equal(first.status,201,JSON.stringify(first.data));
   const at=time=>daily({details:{...daily().details,streamTime:time,streamEnd:'23:30'},departures:[{date:'2090-10-16',time}]});
   assert.equal((await call(LEO,'/api/planning','POST',{event:at('21:00')})).status,409);
   assert.equal((await call(LEO,'/api/planning','POST',{event:at('22:00')})).status,201,'later that evening');
   assert.equal((await call(MAX,'/api/planning','POST',{event:at('21:00')})).status,201,'another streamer');
   assert.equal((await call(LEO,'/api/planning/publish','POST',{ids:[first.data.id],at:'now'})).status,200);
+  assert.deepEqual(await names(PILOT),[daily().name],'his community sees it');
   assert.equal((await call(LEO,'/api/planning','POST',{event:at('21:00')})).status,409,'already online');
-  // The module goes off: what waits says why it cannot go online.
-  modules(db,{soloRaces:true});
-  assert.ok((await drafts(call)).every(item=>/désactivé/.test(item.missing)));
+  assert.ok((await drafts(call)).every(item=>!item.missing));
 });
 
 test('another community neither sees nor touches this planning', async () => {

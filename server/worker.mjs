@@ -216,7 +216,8 @@ async function api(request, env) {
   const combos = await combosApi(path, method, request, env, actor, community);
   if (combos) return combos;
   if (path === '/api/lmu/weekly-solo' && method === 'GET') {
-    const allowed = actor.manager === true
+    // Without the module, the page is off but the streamer still finds his race in the planning (Nathan 2026-12-22).
+    const allowed = actor.manager === true || can(actor, 'create_race')
       || community.modules?.lmuWeeklySolo === true
       || (await myCommunities(env, actor, community)).some(item => item.member !== false && item.lmuWeeklySolo === true);
     if (!allowed) fail(403, 'Le module Courses Solo LMU n’est pas activé sur cette communauté.');
