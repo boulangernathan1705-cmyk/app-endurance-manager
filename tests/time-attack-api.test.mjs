@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
-import {timeAttackApi,timeAttackAvailable} from '../server/time-attack.mjs';
+import {timeAttackApi,timeAttackAvailable} from '../server/time-attack.ts';
 
 const at=Date.parse('2026-12-01T00:01:00+01:00'),month='2026-12',next='2027-01';
 const manager={user:{id:'m',name:'Manager'},permissions:new Set(['access','time_attack'])};

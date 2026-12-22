@@ -14,7 +14,7 @@ import {simForEvent, tdzOnly, normalizeTdzEventType, eventLogoName, isTrainingTy
 import {grindfestEnabled, isGrindfest, streamersOf} from '../shared/grindfest.ts';
 import {isDevelopment} from './dev-environment.ts';
 import {isStream, joinableStream, streamDetails, streamDuringEndurance, streamIsRace, isEnduranceTwin} from '../shared/stream.ts';
-import {streamCrew} from './stream-crew.mjs';
+import {streamCrew} from './stream-crew.ts';
 
 const MINUTE = 60000;
 // Only the first morning evaluation can ping (7h30–9h Paris). Later publications are silent.

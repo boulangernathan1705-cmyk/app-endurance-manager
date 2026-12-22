@@ -7,7 +7,7 @@ import {raceFinishAt} from '../shared/duration.ts';
 import {grindfestEnabled} from '../shared/grindfest.ts';
 import {isDevelopment} from './dev-environment.ts';
 import {isStream, joinableStream, streamDetails, streamDuringEndurance, streamIsRace, isEnduranceTwin} from '../shared/stream.ts';
-import {streamCrews} from './stream-crew.mjs';
+import {streamCrews} from './stream-crew.ts';
 import {parseLayout} from './discord-layout.ts';
 
 // Race and event data for the Discord recaps.

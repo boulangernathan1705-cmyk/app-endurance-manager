@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync, readdirSync} from 'node:fs';
 import app from '../server/worker-with-migrations.mjs';
-import {purgeUnifiedFeedback} from '../server/event-feedback.mjs';
-import {solicitEventReviews, purgeEventDiscussions, REVIEW_GRACE, REVIEW_WINDOW, REVIEW_REPLY_WINDOW, REVIEW_RETENTION} from '../server/event-reviews.mjs';
+import {purgeUnifiedFeedback} from '../server/event-feedback.ts';
+import {solicitEventReviews, purgeEventDiscussions, REVIEW_GRACE, REVIEW_WINDOW, REVIEW_REPLY_WINDOW, REVIEW_RETENTION} from '../server/event-reviews.ts';
 
 // « Avis et discussions » end to end through the Worker, with every kind of account: entered pilot, absent pilot,
 // waiting list, member not entered, admin, a member of another community, on two community sites.

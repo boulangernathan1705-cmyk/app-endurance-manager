@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {planIracingEvents,specialStarts,articleFor} from '../server/iracing-import.mjs';
-import {gridSlots,irjaSlots,corroboratedSlots} from '../server/iracing-secondary.mjs';
+import {planIracingEvents,specialStarts,articleFor} from '../server/iracing-import.ts';
+import {gridSlots,irjaSlots,corroboratedSlots} from '../server/iracing-secondary.ts';
 const at=Date.parse('2026-12-16T05:00:00Z');
 const special={name:'THE Production Car Challenge @ViR',slug:'pcc-vir',dateStart:'2026-12-18',dateEnd:'2026-12-19'};
 const expected=['2026-12-18T22:00:00Z','2026-12-19T07:00:00Z','2026-12-19T12:00:00Z','2026-12-19T16:00:00Z','2026-12-20T00:00:00Z'].map(Date.parse);

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync, readdirSync} from 'node:fs';
-import {syncIracingEvents} from '../server/iracing-import.mjs';
+import {syncIracingEvents} from '../server/iracing-import.ts';
 
 // The official calendar replayed against a local database: each scenario changes the fixture feed, then checks
 // that the site keeps its entries, crews and start ids, raises conflicts and tells only the pilots concerned.

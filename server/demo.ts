@@ -1,6 +1,7 @@
 // Showcase of the main address (endurance-manager.app): no Discord server, no real person, only fictional
 // races, crews and pilots that show what the site can do. A platform manager resets it from the
 // « Plateforme » tab: the data of the main community is replaced by a fresh set, dated from today.
+import type {Community, Env, Row, Statement} from './types.ts';
 import {id, now, parisTimestamp, baseDomain} from './core.ts';
 import {currentCommunity} from './community.ts';
 
@@ -10,23 +11,23 @@ const PILOTS = ['Alex Moreau', 'Léa Fontaine', 'Tom Weber', 'Sara Lopes', 'Nico
   'Hugo Leclair', 'Maya Chen', 'Ben Carter', 'Yann Duret', 'Inès Roy', 'Paul Novak'];
 
 // "YYYY-MM-DD" in Paris, `days` after today.
-function parisDay(days) {
+function parisDay(days: number) {
   const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {timeZone:'Europe/Paris', year:'numeric', month:'2-digit', day:'2-digit'})
     .formatToParts(Date.now() + days * DAY).map(part => [part.type, part.value]));
   return `${parts.year}-${parts.month}-${parts.day}`;
 }
 // Days until the next given weekday (0 = Sunday … 6 = Saturday), at least `min` days from today.
-function daysUntil(weekday, min = 1) {
+function daysUntil(weekday: number, min = 1) {
   const today = new Date(`${parisDay(0)}T12:00:00Z`).getUTCDay();
   let days = (weekday - today + 7) % 7;
   while (days < min) days += 7;
   return days;
 }
 // A start as the site stores it: its date and time in Paris (shown on the cards) and its timestamp.
-const start = (days, time) => ({date:parisDay(days), time, startsAt:parisTimestamp(parisDay(days), time)});
+const start = (days: number, time: string) => ({date:parisDay(days), time, startsAt:parisTimestamp(parisDay(days), time)});
 
 // The fictional content: endurances with crews, a race with its times to confirm, a solo race, a past race.
-function races() {
+function races(): Row[] {
   const saturday = daysUntil(6), sunday = daysUntil(0, 2);
   return [
     {name:'6h de Spa', circuit:'spa', hours:6, type:'lmu', categories:['Hypercar', 'LMP2 ELMS', 'GT3'], starts:[[saturday, '15:00'], [saturday, '21:00']],
@@ -53,12 +54,12 @@ function races() {
 }
 
 // SQL literal of a value of the showcase (our own constants, ids and JSON: never a visitor's input).
-const literal = value => value === null ? 'NULL' : typeof value === 'number' ? String(value) : `'${String(value).replaceAll("'", "''")}'`;
+const literal = (value: unknown) => value === null ? 'NULL' : typeof value === 'number' ? String(value) : `'${String(value).replaceAll("'", "''")}'`;
 
 // Scheduled task: every Monday morning (Paris), the showcase starts again with fresh dates. Only where the main
 // address is the platform's own (production) and its community is the showcase (no Discord server): never on
 // the development site, whose main community is a real team.
-export async function refreshShowcaseIfDue(env, at = new Date()) {
+export async function refreshShowcaseIfDue(env: Env, at = new Date()) {
   const domain = baseDomain(env);
   let host = '';
   try { host = new URL(env.APP_ORIGIN).hostname; } catch { return false; }
@@ -70,7 +71,7 @@ export async function refreshShowcaseIfDue(env, at = new Date()) {
 }
 
 // Everything of a community goes (races with their entries and crews, pilots, members, settings).
-function clearCommunity(env, cid) {
+function clearCommunity(env: Env, cid: string) {
   return ['DELETE FROM crew_members WHERE crew_id IN (SELECT id FROM crews WHERE community_id=?)',
     ...['crews', 'registrations', 'events', 'participants', 'iracing_imports', 'memberships', 'community_role_permissions', 'community_recaps',
       'discord_weekly_state', 'community_banners'].map(table => `DELETE FROM ${table} WHERE community_id=?`)].map(sql => env.DB.prepare(sql).bind(cid));
@@ -78,7 +79,7 @@ function clearCommunity(env, cid) {
 
 // The main address becomes the official community of Endurance Manager: the fictional data goes and the
 // official Discord server is linked (the showcase ends: it only exists while no server is linked).
-export async function makeOfficial(env, community, guildId) {
+export async function makeOfficial(env: Env, community: Community, guildId: string) {
   await env.DB.batch([...clearCommunity(env, community.id),
     env.DB.prepare(`UPDATE communities SET name='Endurance Manager', short_name='EM', discord_guild_id=?, discord_invite_url=NULL, appearance='{}',
       modules='{"iracingImport":true}' WHERE id=?`).bind(guildId, community.id)]);
@@ -86,12 +87,12 @@ export async function makeOfficial(env, community, guildId) {
 
 // Replaces the data of the main community by the showcase, in a few statements (D1 counts every statement
 // of a request: 50 at most on the free plan). Returns what was created.
-export async function resetShowcase(env, community) {
-  const cid = community.id, time = now(), statements = [];
-  const run = (sql, ...values) => statements.push(env.DB.prepare(sql).bind(...values));
+export async function resetShowcase(env: Env, community: Community) {
+  const cid = community.id, time = now(), statements: Statement[] = [];
+  const run = (sql: string, ...values: any[]) => statements.push(env.DB.prepare(sql).bind(...values));
   // Rows of each table, inserted together at the end (one statement per table).
-  const rows = {participants:[], events:[], crews:[], registrations:[], crew_members:[]};
-  const add = (table, ...values) => rows[table].push(`(${values.map(literal).join(',')})`);
+  const rows: Record<string, string[]> = {participants:[], events:[], crews:[], registrations:[], crew_members:[]};
+  const add = (table: string, ...values: any[]) => rows[table].push(`(${values.map(literal).join(',')})`);
   statements.push(...clearCommunity(env, cid));
   // No Discord server, no recap; iRacing's official calendar and the EVENT SOLO calendar show what the site offers.
   run(`UPDATE communities SET name='Endurance Manager', short_name='EM', discord_guild_id=NULL, discord_invite_url=NULL, appearance='{}',
@@ -100,7 +101,7 @@ export async function resetShowcase(env, community) {
 
   const pilotIds = new Map(PILOTS.map(name => [name, id()]));
   for (const [name, pilotId] of pilotIds) add('participants', pilotId, name, `demo-${pilotId}`, time, cid);
-  const entry = (eventId, departureId, name, category, status, car = '', roundChoices = []) => {
+  const entry = (eventId: string, departureId: string, name: string, category: string, status: string, car = '', roundChoices: Row[] = []) => {
     const regId = id(), pilotId = pilotIds.get(name);
     add('registrations', regId, eventId, departureId, `demo-${regId}`, name, name.toLocaleLowerCase('fr-FR'), category, car,
       JSON.stringify(car ? [car] : []), car ? 0 : 1, status, time, pilotId, JSON.stringify(roundChoices), cid);
@@ -109,7 +110,7 @@ export async function resetShowcase(env, community) {
 
   let count = 0;
   for (const race of races()) {
-    const eventId = id(), departures = race.starts.map(([days, clock]) => ({id:id(), ...start(days, clock), ...(race.pending ? {tbd:true} : {})}));
+    const eventId = id(), departures = race.starts.map(([days, clock]: [number, string]) => ({id:id(), ...start(days, clock), ...(race.pending ? {tbd:true} : {})}));
     add('events', eventId, race.name, race.hours, race.hours * 60, race.type, race.circuit, race.pending ? 1 : 0, 'endurance', 'open', null, '[]',
       JSON.stringify(race.categories), JSON.stringify(departures), DEMO_USER, time + count++, cid);
     for (const crew of race.crews) {
@@ -129,7 +130,7 @@ export async function resetShowcase(env, community) {
     entry(soloId, soloStart.id, name, 'GT3', 'whole', car, [choice, {category:'GT3', cars:[], carAny:true}]);
   }
   // Parents before children (the database checks each row's community and crew).
-  const columns = {participants:'id,name,guest_hash,created_at,community_id',
+  const columns: Record<string, string> = {participants:'id,name,guest_hash,created_at,community_id',
     events:'id,name,duration_hours,duration_minutes,event_type,circuit,schedule_pending,format,access,capacity,rounds,categories,departures,created_by,created_at,community_id',
     crews:'id,event_id,departure_id,name,category,car,locked,created_at,community_id',
     registrations:'id,event_id,departure_id,guest_hash,name,name_key,category,car,car_preferences,car_any,status,created_at,participant_id,round_choices,community_id',

@@ -28,21 +28,21 @@ import {communityApi} from './api-community.mjs';
 import {platformApi} from './api-platform.ts';
 import {crewsApi, listCrewRequests} from './api-crews.mjs';
 import {OFFICIAL, eventById, actingCommunity, departureById, slotFor, can, canManageRegistration} from './api-shared.ts';
-import {listEvents, listPilotCalendar} from './event-list.mjs';
+import {listEvents, listPilotCalendar} from './event-list.ts';
 import {plainSoloInput, checkNewEvent, insertEvent, tellManagersOfficialLookalike} from './event-create.ts';
 import {planningApi} from './planning.mjs';
 import {combosApi, combosPlugin, combosEnabled} from './combos.mjs';
-import {pitCatalogueDownload} from './pit-catalogue.mjs';
+import {pitCatalogueDownload} from './pit-catalogue.ts';
 
 
 import {botRecapSettings} from './recap-discord.ts';
 import {parseLayout} from './discord-layout.ts';
-import {eventReviewsApi} from './event-reviews.mjs';
-import {unifiedFeedbackApi} from './event-feedback.mjs';
-import {getLmuWeeklySolo} from './lmu-sync.mjs';
-import {timeAttackApi,timeAttackAvailable} from './time-attack.mjs';
+import {eventReviewsApi} from './event-reviews.ts';
+import {unifiedFeedbackApi} from './event-feedback.ts';
+import {getLmuWeeklySolo} from './lmu-sync.ts';
+import {timeAttackApi,timeAttackAvailable} from './time-attack.ts';
 import {notify, notificationsApi, departurePilots, eventPilots, crewPilots} from './notifications.ts';
-import {officialCheck, makeOfficial} from './official-match.mjs';
+import {officialCheck, makeOfficial} from './official-match.ts';
 import {dropEmptyCommonStart, waitingMoves, askToChooseStart} from './event-departures.ts';
 // "Mes communautés": the communities where the player is a member (managers: all of them), with the address of
 // each site. A feature of the platform (not a community module): empty unless the player has several communities.

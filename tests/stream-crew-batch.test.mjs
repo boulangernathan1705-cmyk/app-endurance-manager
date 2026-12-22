@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
-import {streamCrew,streamCrews} from '../server/stream-crew.mjs';
+import {streamCrew,streamCrews} from '../server/stream-crew.ts';
 
 test('bulk stream lookup preserves community, simulator, nearest start and teammate visibility',async()=>{
   const db=new DatabaseSync(':memory:');

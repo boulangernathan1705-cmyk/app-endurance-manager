@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync, readdirSync} from 'node:fs';
 import app from '../server/worker-with-migrations.mjs';
-import {solicitEventReviews, REVIEW_GRACE, REVIEW_RETENTION} from '../server/event-reviews.mjs';
-import {purgeUnifiedFeedback} from '../server/event-feedback.mjs';
-import {streamEventEnd} from '../server/stream-reviews.mjs';
+import {solicitEventReviews, REVIEW_GRACE, REVIEW_RETENTION} from '../server/event-reviews.ts';
+import {purgeUnifiedFeedback} from '../server/event-feedback.ts';
+import {streamEventEnd} from '../server/stream-reviews.ts';
 
 // « Avis sur le stream » end to end through the Worker: viewers, pilots and the streamer rate,
 // another community sees nothing, nothing is kept after 90 days.

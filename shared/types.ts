@@ -1,4 +1,4 @@
-// Les données du site, décrites une seule fois : ce que le serveur envoie aux pages (server/event-list.mjs) et ce que
+// Les données du site, décrites une seule fois : ce que le serveur envoie aux pages (server/event-list.ts) et ce que
 // les deux lisent. Fichier de description seulement : rien n'est envoyé au navigateur.
 // Une donnée ajoutée ou renommée se change ici d'abord ; le contrôle montre ensuite les fichiers à suivre.
 

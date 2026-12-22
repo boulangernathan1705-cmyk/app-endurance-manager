@@ -1,9 +1,9 @@
 // Local demo data for the help screenshots (scripts/help-screenshots.mjs): the showcase's fictional races
-// (server/demo.mjs) in the local `wrangler dev` database, and the two seed accounts as members of the community.
+// (server/demo.ts) in the local `wrangler dev` database, and the two seed accounts as members of the community.
 // Usage: stop `wrangler dev`, `npx wrangler d1 migrations apply DB --local`, `npm run seed:local`, restart it.
 import {DatabaseSync} from 'node:sqlite';
 import {readdirSync, statSync} from 'node:fs';
-import {resetShowcase} from '../server/demo.mjs';
+import {resetShowcase} from '../server/demo.ts';
 
 const folder = new URL('../.wrangler/state/v3/d1/miniflare-D1DatabaseObject/', import.meta.url);
 const file = readdirSync(folder).filter(name => name.endsWith('.sqlite') && name !== 'metadata.sqlite')

@@ -6,7 +6,7 @@ import {communityUrl, soloRacesEnabled} from './community.ts';
 import {isDevelopment} from './dev-environment.ts';
 import {OFFICIAL} from './api-shared.ts';
 import {notify} from './notifications.ts';
-import {officialMatch} from './official-match.mjs';
+import {officialMatch} from './official-match.ts';
 import {dropEmptyCommonStart} from './event-departures.ts';
 import {grindfestEnabled, isGrindfest} from '../shared/grindfest.ts';
 import {tdzOnly} from '../shared/catalog.ts';

@@ -16,7 +16,7 @@ import {
   requirePermission, PERMISSIONS, DEFAULT_EVERYONE, normalizePermissions, discordGuild, keepDiscordLook, memberPermissions,
   refreshCommunityMembers
 } from './access.ts';
-import {syncIracingEvents} from './iracing-import.mjs';
+import {syncIracingEvents} from './iracing-import.ts';
 import {combosEnabled} from './combos.mjs';
 import {parseLayout} from './discord-layout.ts';
 import {checkCrewAccess, validateCrewAccess, serverCategories, CREW_BOT_PERMISSIONS} from './crew-discord.ts';

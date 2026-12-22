@@ -5,12 +5,12 @@ import {closeCommunityRequest} from './community-requests.ts';
 import {allCommunities, communityUrl, communitySlug} from './community.ts';
 import {isDevelopment} from './dev-environment.ts';
 import {discordGuild} from './access.ts';
-import {resetShowcase, makeOfficial} from './demo.mjs';
+import {resetShowcase, makeOfficial} from './demo.ts';
 import {setupOfficialServer} from './official-discord.ts';
 import {botInvite} from './api-community.mjs';
-import {syncIracingEvents} from './iracing-import.mjs';
-import {iracingSupervision, resolveIracingConflict} from './iracing-supervision.mjs';
-import {lmuSupervision, saveLmuConfig, syncLmuEvents, importPastedLmu, resolveLmuConflict} from './lmu-sync.mjs';
+import {syncIracingEvents} from './iracing-import.ts';
+import {iracingSupervision, resolveIracingConflict} from './iracing-supervision.ts';
+import {lmuSupervision, saveLmuConfig, syncLmuEvents, importPastedLmu, resolveLmuConflict} from './lmu-sync.ts';
 import {checkClosedDiscordThread, discordSupervision} from './discord-supervision.ts';
 import {discordPreviewAvailable,diagnoseDiscordPreview} from './discord-test-preview.ts';
 import {realDiscordPreview} from './discord-real-preview.ts';
@@ -86,7 +86,7 @@ export async function platformApi({path, method, request, env, actor, community,
     return json(result);
   }
   // Platform managers: the communities, and a new one (its admins then set it up on its « Mise en place » page).
-  // Showcase of the main address: its data replaced by fictional races, crews and pilots (server/demo.mjs).
+  // Showcase of the main address: its data replaced by fictional races, crews and pilots (server/demo.ts).
   if (path === '/api/platform/showcase' && method === 'POST') {
     if (!actor.manager) fail(403, 'Réservé aux gestionnaires de la plateforme.');
     if (!mainAddress) fail(400, 'La vitrine se réinitialise depuis l’adresse principale du site.');

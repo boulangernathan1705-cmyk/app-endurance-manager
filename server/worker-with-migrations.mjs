@@ -3,13 +3,13 @@ import {homeRedirect, homePage} from './home.ts';
 import {isWeeklyDiscordMutation, mutationTarget} from './discord-weekly-format.ts';
 import {syncWeeklyDiscord, syncDueRecaps} from './discord-weekly.ts';
 import {cleanup, communityLabel, origin, privateDevelopment, devAccountAllowed, identity} from './core.ts';
-import {importNextCommunity, syncIracingEvents} from './iracing-import.mjs';
-import {lmuAutoSyncDue, syncLmuEvents} from './lmu-sync.mjs';
-import {refreshShowcaseIfDue} from './demo.mjs';
+import {importNextCommunity, syncIracingEvents} from './iracing-import.ts';
+import {lmuAutoSyncDue, syncLmuEvents} from './lmu-sync.ts';
+import {refreshShowcaseIfDue} from './demo.ts';
 import {refreshMemberships} from './access.ts';
-import {solicitEventReviews, purgeEventDiscussions} from './event-reviews.mjs';
-import {purgeStreamReviews} from './stream-reviews.mjs';
-import {purgeUnifiedFeedback} from './event-feedback.mjs';
+import {solicitEventReviews, purgeEventDiscussions} from './event-reviews.ts';
+import {purgeStreamReviews} from './stream-reviews.ts';
+import {purgeUnifiedFeedback} from './event-feedback.ts';
 import {purgeNotifications} from './notifications.ts';
 import {cleanupEventRecaps,addThreadMembers} from './recap-discord.ts';
 import {syncCrewDiscord, cleanupOrphanCrewDiscord} from './crew-discord.ts';
@@ -313,7 +313,7 @@ export default {
     if (slot === 3 && env.IRACING_IMPORT !== 'off') run('iRacing special event times failed',
       () => syncIracingEvents(env,{timestamp:at.getTime(),scheduled:true,specialOnly:true}));
     if (slot === 3) run('Showcase refresh failed', () => refreshShowcaseIfDue(env, at));
-    // Official LMU calendar: Tuesday and Thursday at 20:00 Paris time (server/lmu-sync.mjs).
+    // Official LMU calendar: Tuesday and Thursday at 20:00 Paris time (server/lmu-sync.ts).
     if (env.LMU_SYNC !== 'off') run('LMU calendar failed', async () => {
       if (await lmuAutoSyncDue(env, at.getTime())) await syncLmuEvents(env, {timestamp:at.getTime(), mode:'auto'});
     });
