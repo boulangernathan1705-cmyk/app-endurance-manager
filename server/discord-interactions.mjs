@@ -13,12 +13,15 @@ import {isDevelopment} from './dev-environment.mjs';
 const PING = 1, COMPONENT = 3;
 const REPLY = 4, UPDATE = 7, EPHEMERAL = 64;
 const ADMINISTRATOR = 0x8n;
+const SIGNATURE_FOR = 5 * 60; // seconds
 
 const hex = value => new Uint8Array((String(value || '').match(/[0-9a-f]{2}/gi) || []).map(byte => parseInt(byte, 16)));
 async function signed(request, env, body) {
   const key = String(env.DISCORD_PUBLIC_KEY || '').trim(), signature = request.headers.get('X-Signature-Ed25519') || '';
   const timestamp = request.headers.get('X-Signature-Timestamp') || '';
-  if (!/^[0-9a-f]{64}$/i.test(key) || !/^[0-9a-f]{128}$/i.test(signature) || !timestamp) return false;
+  if (!/^[0-9a-f]{64}$/i.test(key) || !/^[0-9a-f]{128}$/i.test(signature) || !/^\d{1,12}$/.test(timestamp)) return false;
+  // An old click, signed or not, is never played again.
+  if (Math.abs(now() - Number(timestamp)) > SIGNATURE_FOR) return false;
   try {
     const publicKey = await crypto.subtle.importKey('raw', hex(key), {name:'Ed25519'}, false, ['verify']);
     return await crypto.subtle.verify('Ed25519', publicKey, hex(signature), new TextEncoder().encode(timestamp + body));

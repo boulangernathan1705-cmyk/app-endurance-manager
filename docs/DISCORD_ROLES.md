@@ -26,7 +26,7 @@ Sans accès, le compte peut se connecter avec Discord mais voit « Accès réser
 
 Le bot lit les rôles uniquement sur le Discord lié à la communauté. Lors d’une visite, les rôles sont revérifiés après dix minutes ; la tâche planifiée vérifie aussi les membres quotidiennement. **Actualiser depuis Discord** permet une vérification immédiate. Une modification des cases sur le site s’applique dès la prochaine requête, sans nouvelle connexion.
 
-Retirer l’accès ne supprime pas les inscriptions ni les équipages existants. En cas d’indisponibilité de Discord, les rôles déjà connus sont conservés ; un membre jamais vérifié ne peut pas entrer.
+Retirer l’accès ne supprime pas les inscriptions ni les équipages existants. Des rôles que le site n’a pas pu vérifier depuis 7 jours n’ouvrent plus rien, calendrier commun et cloche compris. Un ancien administrateur garde sa propre inscription, pas celles qu’il avait faites pour d’autres. En cas d’indisponibilité de Discord, les rôles déjà connus sont conservés ; un membre jamais vérifié ne peut pas entrer.
 
 ## Mise en service
 

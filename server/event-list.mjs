@@ -36,6 +36,7 @@ function publicRegistration(reg, actor, userNames = new Map(), community = null,
   const canSeeCreator = canSeeRegistrationCreator(reg, actor);
   const showStream = Boolean(reg.stream_time && ((!foreign && (!community || reg.community_id === community.id)) || (foreign && streamUrls instanceof Map && streamUrls.has(reg.community_id))));
   const foreignStreamUrl = foreign && streamUrls instanceof Map ? (streamUrls.get(reg.community_id) || '') : '';
+  const canEdit = foreign ? perms.has(reg.community_id) && canManageRegistration(reg, {...actor, permissions:perms.get(reg.community_id)}) : canManageRegistration(reg, actor);
   return {
     id:reg.id,
     participantId:reg.participant_id,
@@ -57,8 +58,8 @@ function publicRegistration(reg, actor, userNames = new Map(), community = null,
     version:reg.version,
     discordLinked:Boolean(reg.participant_user_id),
     mine:personal(reg, actor),
-    managed:owned(reg,actor)&&!personal(reg,actor),
-    canEdit:foreign ? perms.has(reg.community_id) && canManageRegistration(reg, {...actor, permissions:perms.get(reg.community_id)}) : canManageRegistration(reg, actor),
+    managed:canEdit&&owned(reg,actor)&&!personal(reg,actor),
+    canEdit,
     ...(foreign ? {foreign:true} : {}),
     ...(official.has(reg.event_id) ? {community:names.get(reg.community_id) || null} : {}),
     addedByName:canSeeCreator ? (userNames.get(creatorId) || '') : ''

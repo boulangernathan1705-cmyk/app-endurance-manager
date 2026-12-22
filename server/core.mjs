@@ -135,6 +135,12 @@ async function registrationParticipant(env, actor, input, data, community) {
     if (!/^\d{15,22}$/.test(input.participantUserId)) fail(400,'Compte Discord invalide.');
     const discordUser=await env.DB.prepare('SELECT id,name FROM users WHERE id=?').bind(input.participantUserId).first();
     if (!discordUser) fail(404,'Ce pilote Discord est introuvable. Actualise la page.');
+    // The pilots of the list only (/api/participants): the members of this community's Discord server; without a server,
+    // those who already have a pilot entry here. Never another account of the platform, nor its name.
+    const listed=community.discordGuildId
+      ? await env.DB.prepare("SELECT 1 FROM memberships WHERE community_id=? AND user_id=? AND status='member'").bind(cid,discordUser.id).first()
+      : await env.DB.prepare('SELECT 1 FROM participants WHERE community_id=? AND user_id=?').bind(cid,discordUser.id).first();
+    if (!listed) fail(404,'Ce pilote Discord est introuvable. Actualise la page.');
     data.name=await communityName(env,discordUser.id,cid)||discordUser.name;
     data.nameKey=data.name.normalize('NFKC').toLocaleLowerCase('fr-FR');
     await env.DB.prepare(`INSERT INTO participants(id,name,user_id,created_by,created_at,community_id) VALUES(?,?,?,?,?,?)
@@ -144,9 +150,8 @@ async function registrationParticipant(env, actor, input, data, community) {
   if (input.participantId) {
     const participant=await env.DB.prepare('SELECT * FROM participants WHERE id=? AND community_id=?').bind(input.participantId,cid).first();
     if (!participant) fail(404,'Ce pilote est introuvable. Actualise la page.');
-    const existing=await env.DB.prepare(registrationSelect+' WHERE r.participant_id=?').bind(participant.id).all();
     const self=!!(actor.user && participant.user_id===actor.user.id);
-    if (!manager && !self && !existing.results.some(r=>owned(r,actor))) fail(403,'Tu ne peux pas inscrire ce pilote.');
+    if (!manager && !self) fail(403,'Tu ne peux pas inscrire ce pilote.');
     return participant;
   }
   if (input.forOther===true && !actor.user) fail(401,'Connecte-toi avec Discord pour inscrire un autre pilote.');
