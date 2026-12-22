@@ -41,7 +41,7 @@ La synchronisation LMU tourne **automatiquement le mardi et le jeudi à 20 h (he
 - **Course retirée** : une course importée à venir, dans une semaine (Special Events) ou une saison (Championnat Équipe) que la source a lue en entier, mais qu’aucune source n’annonce plus, ouvre un signalement « Retirée du calendrier officiel ». Rien n’est supprimé. « Conserver » le clôt ; une course de nouveau annoncée efface son signalement.
 - **Discord** : les messages sont lus du plus ancien au plus récent, le plus récent d’une semaine l’emporte. Pour les Courses Solo, un message ne remplace que ce qu’il liste (un message Daily seul garde les Weekly ; un niveau sans course garde les siennes).
 - Les URL configurées sont strictement limitées à `https://community.lemansultimate.com/` et `https://lemansultimate.com/`.
-- Tests unitaires et d’intégration D1 : `node --test tests/lmu-sync.test.mjs`.
+- Tests unitaires et d’intégration D1 : `node --test tests/lmu-sync.test.ts`.
 
 ### Présentation Solo — décisions validées le 19 décembre 2026
 

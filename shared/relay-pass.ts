@@ -11,7 +11,7 @@ const base64url = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).rep
 const unbase64url = (text: string) => Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), char => char.charCodeAt(0));
 
 // The relay's address (its workers.dev on the second Cloudflare account), written here once it is deployed: the site
-// hands it out with the passes and lets the pages connect to it (connect-src, scripts/build.mjs). Empty: no relay.
+// hands it out with the passes and lets the pages connect to it (connect-src, scripts/build.ts). Empty: no relay.
 export const RELAY_ORIGIN = 'https://app-endurance-manager-relais.espritcanin02.workers.dev';
 export const relaySocketOrigin = (origin = RELAY_ORIGIN): string => origin ? origin.replace(/^http/, 'ws').replace(/\/+$/, '') : '';
 

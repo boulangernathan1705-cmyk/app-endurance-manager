@@ -1,5 +1,5 @@
 // « Nouveautés » page: each pilot sees what concerns him. A line marked for a community shows to its pilots,
-// a line "Pour les admins" to its admins (scripts/changelog.mjs marks them); a heading or a day left empty hides.
+// a line "Pour les admins" to its admins (scripts/changelog.ts marks them); a heading or a day left empty hides.
 const page = document.querySelector('.changelog-page');
 const same = (value: unknown) => String(value || '').normalize('NFC').toLocaleLowerCase('fr-FR').trim();
 

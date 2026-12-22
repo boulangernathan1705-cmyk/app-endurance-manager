@@ -305,7 +305,7 @@ Ligne sombre avec liseré coloré à gauche (vert, ambre, rouge), titre en gras,
 - **Do** garder une couleur par type de course, identique sur le site et dans Discord.
 - **Do** passer l'accent par `var(--em-accent)` pour suivre la couleur de chaque communauté.
 - **Do** aligner les cartes sur la même grille et les actions dans la même colonne.
-- **Do** vérifier un changement de style avec `scripts/css-compare.mjs` et les tests visuels.
+- **Do** vérifier un changement de style avec `scripts/css-compare.ts` et les tests visuels.
 - **Do** utiliser les vitesses `--em-motion-*` pour les transitions et respecter la réduction des animations.
 
 ### Don't:

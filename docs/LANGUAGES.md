@@ -19,7 +19,7 @@ Dépôts voisins, hors de cette conversion :
 - `endurance-manager-plugin` : C#, imposé par SimHub.
 - `lmu-setup` : Python, application Windows séparée.
 
-Le navigateur ne lit que le JavaScript : il est fabriqué par `npm run build:workers` et ne s'écrit jamais à la main une fois la conversion finie.
+Le navigateur ne lit que le JavaScript : il est fabriqué par `npm run build:workers` et ne s'écrit jamais à la main.
 
 ## Ajouter un langage ou un outil
 
@@ -32,23 +32,20 @@ C'est possible à tout moment si c'est pertinent pour Endurance Manager : une fo
 
 - Une donnée partagée (course, équipage, inscription) est décrite une seule fois, dans `shared/types.ts`, puis réutilisée partout. Les messages du mur sont décrits dans `shared/live.ts`.
 - Écrire du TypeScript simple : pas de `any` pour faire taire une erreur, pas de type compliqué quand un type court suffit.
-- Pendant la conversion, un fichier `.mjs` se modifie normalement. Ne pas mélanger, dans une même PR, conversion et changement de comportement.
-- Un nouveau fichier de `server/`, `front/` ou `shared/` s'écrit en `.ts`. Ailleurs, suivre l'étape de conversion en cours.
-- Dans le code, importer le vrai fichier (`./duration.ts`). Dans une page HTML, l'adresse publique reste en `.mjs` (`.js` pour `app`, `crew-builder`, `help`, `sw`, `compat` et `game-context`) : `scripts/typescript.mjs` retire les types et adapte les imports.
-- Le navigateur (`tsconfig.json`) et le serveur (`server/tsconfig.json`) sont contrôlés à part. Ce que Cloudflare fournit vient du paquet officiel `@cloudflare/workers-types` ; un nouveau réglage Cloudflare s'ajoute à `Env` dans `server/types.ts` (un test le vérifie), un nouveau droit à `PERMISSIONS` dans `server/access.ts`.
-- Un fichier `.ts` passe le contrôle strict, sans aucun signalement. Les types s'écrivent avec `import type`, sans `enum` ni syntaxe qui produit du code.
-- `npm run typecheck` doit passer. Ne jamais augmenter `scripts/typecheck-baseline.json`.
+- Un nouveau fichier de code s'écrit en `.ts`, tests et scripts compris.
+- Dans le code, importer le vrai fichier (`./duration.ts`). Dans une page HTML, l'adresse publique reste en `.mjs` (`.js` pour `app`, `crew-builder`, `help`, `sw`, `compat` et `game-context`) : `scripts/typescript.ts` retire les types et adapte les imports.
+- Le navigateur (`tsconfig.json`), le serveur (`server/tsconfig.json`) et les outils (`scripts/tsconfig.json`) sont contrôlés à part. Ce que Cloudflare fournit vient du paquet officiel `@cloudflare/workers-types` ; un nouveau réglage Cloudflare s'ajoute à `Env` dans `server/types.ts` (un test le vérifie), un nouveau droit à `PERMISSIONS` dans `server/access.ts`.
+- Le code du site, du relais et des scripts passe le contrôle strict. Les tests (`tests/tsconfig.json`) ont un contrôle plus souple : ils fabriquent de fausses données, où `any` est accepté. Les types s'écrivent avec `import type`, sans `enum` ni syntaxe qui produit du code.
+- `npm run typecheck` doit passer : aucun signalement.
 
-## Conversion en cours
+## Conversion (décembre 2026)
 
-Par petits lots vers `dev`, sans changement visible, chaque lot pouvant être annulé seul.
+Faite par petits lots vers `dev`, sans changement visible. Il ne reste que l'étape 3.
 
 1. Vérification automatique à chaque PR (#1185) : fait.
 2. Construction capable de lire TypeScript : fait (#1186). Données communes décrites dans `shared/types.ts` : course, départ, inscription, équipage. Messages du mur : `shared/live.ts`, qui les vérifie et en déduit les types.
 3. Mise en forme automatique et code envoyé aux pilotes compressé. Seulement quand Planning et Courses Solo sont en prod, sans autre PR ouverte.
 4. `shared/`, relais et serveur : fait.
 5. Pages du site et petits fichiers : fait. Ce que les pages reçoivent est décrit dans `front/types.ts`.
-6. Tests et scripts.
-7. Contrôle strict obligatoire, plus aucun fichier `.mjs` ou `.js` écrit à la main.
-
-Mettre cette liste à jour dans chaque PR de conversion.
+6. Scripts de construction et tests : fait.
+7. Contrôle strict obligatoire : fait. Plus aucun fichier `.mjs` ou `.js` écrit à la main : un test le vérifie.

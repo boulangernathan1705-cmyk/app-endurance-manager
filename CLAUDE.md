@@ -15,19 +15,19 @@ Devise : « La simplicité, c'est la sophistication suprême » : interface la p
 | API, routes `/api/*` | `server/worker.ts` (session, courses, inscriptions), `server/api-crews.ts` (équipages, demandes), `server/api-community.ts` (réglages, Discord), `server/api-platform.ts` ; aides communes `server/api-shared.ts`. Chercher la route avec Grep, lire seulement la section |
 | Entrée Worker, en-têtes, migrations | `server/worker-with-migrations.ts` |
 | Accès, rôles, communautés | `server/access.ts`, `server/community.ts`, `server/core.ts` |
-| Discord : affiche du jour, calendrier, fils, vocaux | `server/discord-*.mjs`, `server/recap-discord.ts`, `server/crew-discord.ts` |
+| Discord : affiche du jour, calendrier, fils, vocaux | `server/discord-*.ts`, `server/recap-discord.ts`, `server/crew-discord.ts` |
 | Pages endurance/events (front) | `front/app/*.ts` (point d'entrée `app.ts`), vues `*-view.ts`, formulaires `*-form.ts` |
-| Page Planning (créer, « Pas publié », publier) | `front/app/plan-page.ts` (mois), `plan-sheets.mjs` (fenêtres), `plan-event-form.mjs` (event, publié ou non), `plan-solo-form.mjs`, `plan-official.mjs` (programme LMU du jour, changements), `plan-streamer.mjs` (« Ma chaîne »), `plan-entry.mjs` (inscription du streamer, par-dessus le planning), `plan-preview.mjs` (carte en haut des formulaires), `plan-data.mjs` ; `server/planning.ts`, création commune `server/event-create.ts` |
+| Page Planning (créer, « Pas publié », publier) | `front/app/plan-page.ts` (mois), `plan-sheets.ts` (fenêtres), `plan-event-form.ts` (event, publié ou non), `plan-solo-form.ts`, `plan-official.ts` (programme LMU du jour, changements), `plan-streamer.ts` (« Ma chaîne »), `plan-entry.ts` (inscription du streamer, par-dessus le planning), `plan-preview.ts` (carte en haut des formulaires), `plan-data.ts` ; `server/planning.ts`, création commune `server/event-create.ts` |
 | Administration | `front/members-page.ts` |
 | Données partagées front/serveur | `shared/` (catalogue voitures/circuits, durées, stream) |
-| Styles | `styles/tokens.css` (valeurs de la charte), `styles/*.css` ; `ux-refresh.css` est la grosse couche finale : y retirer plutôt qu'y ajouter ; vérifier un changement avec `scripts/css-compare.mjs` (styles calculés avant/après) |
+| Styles | `styles/tokens.css` (valeurs de la charte), `styles/*.css` ; `ux-refresh.css` est la grosse couche finale : y retirer plutôt qu'y ajouter ; vérifier un changement avec `scripts/css-compare.ts` (styles calculés avant/après) |
 | Cloche (notifications du site) | `server/notifications.ts`, `front/notifications.ts` |
 | Page Équipages des responsables | `front/app/crews-page.ts` ; assistant d'équipage `crew-builder.ts` |
 | Plugin SimHub | Dépôt à part `endurance-manager-plugin` (seule source du code, jamais une copie locale) ; ici seulement `connectors/simhub-plugin/` (DLL, `plugin.json` et installeur servis pour la mise à jour, voir son `README.md`) et le côté serveur (`server/combos.ts`, `server/live.ts`, `shared/live.ts`) |
 | Base D1 | `migrations/NNNN_nom.sql` (numéro suivant le dernier) |
-| Build | `scripts/build.mjs` (toute nouvelle page `.html` s'y ajoute, et dans `run_worker_first` de `wrangler.prod.jsonc`) |
-| Vérification TypeScript | `docs/LANGUAGES.md`, `tsconfig.json` (navigateur), `server/tsconfig.json` (serveur et relais), `types/`, `scripts/typescript.mjs` (construction), `scripts/typecheck.mjs` (signalements connus dans `typecheck-baseline.json` : ils ne font que baisser) |
-| Tests | `tests/<sujet>.test.mjs` (même nom que le module), navigateur `tests/compat/`, visuels `tests/visual/` |
+| Build | `scripts/build.ts` (toute nouvelle page `.html` s'y ajoute, et dans `run_worker_first` de `wrangler.prod.jsonc`) |
+| Vérification TypeScript | `docs/LANGUAGES.md`, `tsconfig.json` (navigateur), `server/tsconfig.json` (serveur et relais), `types/`, `scripts/typescript.ts` (construction), `scripts/tsconfig.json` (outils), `scripts/typecheck.ts` (contrôle strict, aucun signalement) |
+| Tests | `tests/<sujet>.test.ts` (même nom que le module), navigateur `tests/compat/`, visuels `tests/visual/` |
 
 À ne pas lire en entier : `CHANGELOG.md` (lire seulement la dernière version), `public/` (généré),
 `images/`, `tests/visual/__screenshots__/`, `docs/archive/`, `package-lock.json`.
@@ -44,7 +44,7 @@ Devise : « La simplicité, c'est la sophistication suprême » : interface la p
 
 ## Commandes
 
-- Un test : `node --test tests/<sujet>.test.mjs`
+- Un test : `node --test tests/<sujet>.test.ts`
 - Avant chaque push : `npm run check` (TypeScript + tests + build Workers + audit strict ; c'est le contrôle `check` de la CI)
 - Tests navigateur et visuels : tournent dans la CI (`browser-compatibility`) ; refaire les références visuelles
   seulement sur GitHub (voir `DEPLOYMENT.md`).
