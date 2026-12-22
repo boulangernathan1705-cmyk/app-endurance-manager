@@ -252,7 +252,7 @@ function eventTypePanel(event){
 }
 // A « stream » event, or a race a crew streamed (« Je streame ce départ »): its stream can be rated.
 export function renderEvent(message=''){
-  state.page='event';state.eventSection='race';const full=state.events.find(item=>item.id===state.currentEventId);if(!full){renderHome('Cet événement n’est plus disponible.');return;}
+  state.page='event';state.planEntry=null;state.eventSection='race';const full=state.events.find(item=>item.id===state.currentEventId);if(!full){renderHome('Cet événement n’est plus disponible.');return;}
   // A direct review link is a discussion-only view. Keep the ordinary race
   // detail (and its artwork) unchanged when the pilot opens the race itself.
   if(state.eventLinkFocus?.view==='reviews'){

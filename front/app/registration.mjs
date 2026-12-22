@@ -7,8 +7,8 @@ import {shortDateLabel,timeLabel,weekdayLabel} from '../dates.mjs';
 import {durationLabel,eventMinutes,driverChangeRequired} from '../../shared/duration.mjs';
 import {isAdmin,state,esc,pilotNameTip,button,carPreferenceChoices,registrationCarLabel,renderAvailabilityTimeline,notifyRender,logo,categories,communityTag,entryCommunities,communityChoice,linkEventId} from './core.mjs';
 import {getLocale} from '../i18n.mjs';
-import {timeInput,endBefore} from './solo-form-fields.mjs';
-import {streamSpan,streamUrl} from '../../shared/stream.mjs';
+import {timeInput} from './solo-form-fields.mjs';
+import {entryStreamEndWrong,streamSpan,streamUrl} from '../../shared/stream.mjs';
 import {raceFinishAt} from '../../shared/duration.mjs';
 import {hoursAxis,hoursBar,hoursText} from './crews-page.mjs';
 import {addPreferred,preferredPilotField} from './registration-preferences.mjs';
@@ -117,6 +117,8 @@ export function renderRegistrationForm(event,departure,stateDraft=draftFor(depar
 // 1 identity + category and its cars (Nathan 2026-12-21: the cars of the category show under it), 2 hours, 3 summary. Every field stays in the form (hidden steps
 // are only hidden), so submitRegistration reads it exactly like the one-page form.
 // A race with other starts open to the same entry gets one more step before the summary: 4 other starts, 5 summary.
+// Opened from the « Planning » page (plan-entry.mjs): the streamer's own window, the card on top, his stream with his hours.
+const fromPlanning=departure=>state.page==='form'&&state.planEntry?.departureId===departure.id;
 export const REGISTRATION_STEPS=['Catégorie et voiture','Heures de présence','Récapitulatif'];
 export function registrationStep(stateDraft,last=3){
   const step=Number(stateDraft.step)||(stateDraft.id?last:1);
@@ -249,7 +251,7 @@ function otherStartsField(event,departure,stateDraft){
 // the finish by default; the morning poster then pings @everyone, and the week shows 📺 with the community's link.
 const paris=at=>new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(at);
 // The community's streamer (« Nom du streamer » in Admin › Discord) too, admin or not.
-const canStream=(event,stateDraft)=>Boolean(state.user&&(isAdmin()||state.mayStream)&&!stateDraft.forOther&&!isSolo(event));
+export const canStream=(event,stateDraft)=>Boolean(state.user&&(isAdmin()||state.mayStream)&&!stateDraft.forOther&&!isSolo(event));
 export function defaultStream(event,departure){
   const start=Number(departure.startsAt);
   return Number.isFinite(start)?{start:paris(start),end:paris(raceFinishAt(start,eventMinutes(event)))}:{start:'21:00',end:''};
@@ -261,6 +263,7 @@ function streamField(event,departure,stateDraft){
     <div data-registration-stream-times ${on?'':'hidden'}><div class="solo-form-row">${timeInput('registrationStreamStart','Début du stream',times.start)}${timeInput('registrationStreamEnd','Fin du stream',times.end)}</div>
     <p class="registration-step-help stream-choice-link">${url?`Lien : <a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(url.replace(/^https:\/\/(www\.)?/,''))}</a>`:'Aucun lien de stream réglé : ajoute-le dans Administration › Discord.'}</p></div></div>`;
 }
+export function checkEntryStream(event,draft){if(draft.stream&&entryStreamEndWrong(draft.stream.start,draft.stream.end,eventMinutes(event)))throw Error('La fin du stream doit être après son début.');}
 const clockValue=(box,name)=>{const clock=box.querySelector(`[name="${name}"]`)?.closest('[data-clock]');return clock?`${clock.querySelector('[data-clock-hour]').value}:${clock.querySelector('[data-clock-minute]').value}`:'';};
 function syncStreamDraft(box){
   const draft=state.drafts[box.dataset.departure];if(!draft)return;
@@ -276,7 +279,7 @@ export function renderSteppedRegistration(event,departure,stateDraft=draftFor(de
   if(isSolo(event))return renderSoloStepper(event,departure,stateDraft);
   const last=lastRegistrationStep(event,departure,stateDraft);
   const duration=event.durationHours||6,step=registrationStep(stateDraft,last);
-  const steps=REGISTRATION_STEPS;
+  const planning=fromPlanning(departure)&&canStream(event,stateDraft),steps=planning?[REGISTRATION_STEPS[0],'Stream et présence',REGISTRATION_STEPS[2]]:REGISTRATION_STEPS;
   const {same,assigned}=registrationContext(event,departure,stateDraft);
   const categoryMode=stateDraft.mode==='category';
   const linkedOther=stateDraft.forOther&&!!(stateDraft.participantUserId||stateDraft.discordLinked);
@@ -297,8 +300,8 @@ export function renderSteppedRegistration(event,departure,stateDraft=draftFor(de
 <div class="registration-progress" aria-hidden="true">${steps.map((_,index)=>`<span class="${index<step?'done':''}"></span>`).join('')}</div>
 <p class="registration-step-label">Étape ${step} sur ${last} · ${step===1&&identity?'Pilote et catégorie':steps[step-1]}</p>
 ${pane(1,`${communityLine(event,departure,stateDraft)}${identity}<div class="category-area"><span class="form-label">Dans quelle catégorie ${stateDraft.forOther?'ce pilote veut-il':'veux-tu'} rouler ?</span><div class="categories registration-category-list is-compact">${categoryButtons}</div></div>${stateDraft.category?`<div class="registration-category-cars">${carPreferenceChoices(stateDraft.category,stateDraft.cars,stateDraft.carAny,`Voiture(s) en ${esc(stateDraft.category)}`)}</div>`:''}`)}
-${pane(2,`<div class="registration-choices"><span class="form-label">Heures de présence (${durationLabel(eventMinutes(event))})</span><p class="availability-hint">Touche les heures où tu seras là.</p>${renderAvailabilityTimeline({departure,duration,status:stateDraft.status,interactive:true,label:'Heures de présence'})}<div class="special-availability">${button('availability','TOUTE LA COURSE',`data-departure="${departure.id}" data-value="whole" aria-pressed="${stateDraft.status==='whole'}"`,`special-button whole ${stateDraft.status==='whole'&&!stateDraft.soloDriver?'active':''}`)}${button('solo-driver','JE LA FAIS TOUT SEUL',`data-departure="${departure.id}" aria-pressed="${!!stateDraft.soloDriver}"`,`special-button solo-driver ${stateDraft.soloDriver?'active':''}`)}</div><p class="registration-step-help">${esc(hoursSummary(stateDraft.status,departure,duration))}${stateDraft.soloDriver?'<span class="solo-driver-tag">en solo</span>':''}</p>${soloDriverNotice(event,stateDraft)}</div>`)}
-${pane(last,`<div class="registration-summary">${pilot?`<div class="registration-summary-row is-static"><span>Pilote</span><strong>${esc(pilot)}</strong></div>`:''}${summaryRow(1,'Catégorie',stateDraft.category?`${logo(stateDraft.category)} ${esc(stateDraft.category)}`:'—')}${summaryRow(1,'Voiture(s)',cars)}${summaryRow(2,'Présence',esc(hoursSummary(stateDraft.status,departure,duration))+(stateDraft.soloDriver?'<span class="solo-driver-tag">en solo</span>':''))}</div>${otherStartsField(event,departure,stateDraft)}${soloDriverNotice(event,stateDraft)}${streamField(event,departure,stateDraft)}${preferredPilotField(stateDraft,departure)}${stateDraft.id?`<div class="registration-danger-zone">${button('delete-registration',stateDraft.forOther?'Supprimer l’inscription':'Se désinscrire',`data-id="${stateDraft.id}" data-departure="${departure.id}"`,'danger-button')}</div>`:''}`)}
+${pane(2,`${planning?streamField(event,departure,stateDraft):''}<div class="registration-choices"><span class="form-label">Heures de présence (${durationLabel(eventMinutes(event))})</span><p class="availability-hint">Touche les heures où tu seras là.</p>${renderAvailabilityTimeline({departure,duration,status:stateDraft.status,interactive:true,label:'Heures de présence'})}<div class="special-availability">${button('availability','TOUTE LA COURSE',`data-departure="${departure.id}" data-value="whole" aria-pressed="${stateDraft.status==='whole'}"`,`special-button whole ${stateDraft.status==='whole'&&!stateDraft.soloDriver?'active':''}`)}${button('solo-driver','JE LA FAIS TOUT SEUL',`data-departure="${departure.id}" aria-pressed="${!!stateDraft.soloDriver}"`,`special-button solo-driver ${stateDraft.soloDriver?'active':''}`)}</div><p class="registration-step-help">${esc(hoursSummary(stateDraft.status,departure,duration))}${stateDraft.soloDriver?'<span class="solo-driver-tag">en solo</span>':''}</p>${soloDriverNotice(event,stateDraft)}</div>`)}
+${pane(last,`<div class="registration-summary">${pilot?`<div class="registration-summary-row is-static"><span>Pilote</span><strong>${esc(pilot)}</strong></div>`:''}${summaryRow(1,'Catégorie',stateDraft.category?`${logo(stateDraft.category)} ${esc(stateDraft.category)}`:'—')}${summaryRow(1,'Voiture(s)',cars)}${summaryRow(2,'Présence',esc(hoursSummary(stateDraft.status,departure,duration))+(stateDraft.soloDriver?'<span class="solo-driver-tag">en solo</span>':''))}${planning?summaryRow(2,'Stream',stateDraft.stream?esc(streamSpan(stateDraft.stream.start,stateDraft.stream.end).replace(/\b0(?=\d)/g,'')):'Non'):''}</div>${otherStartsField(event,departure,stateDraft)}${soloDriverNotice(event,stateDraft)}${planning?'':streamField(event,departure,stateDraft)}${preferredPilotField(stateDraft,departure)}${stateDraft.id?`<div class="registration-danger-zone">${button('delete-registration',stateDraft.forOther?'Supprimer l’inscription':'Se désinscrire',`data-id="${stateDraft.id}" data-departure="${departure.id}"`,'danger-button')}</div>`:''}`)}
 <div class="registration-step-nav">${step>1?button('registration-step','Retour',`data-departure="${departure.id}" data-step="${step-1}"`,'secondary-button registration-back'):''}${next}</div>
 </form>`;
 }
@@ -313,11 +316,11 @@ function registrationTitle(event,departure,stateDraft){
 
 export function renderRegistrationWorkspace(event,departure) {
   const stateDraft=draftFor(departure);
-  const addCategory=renderAddCategoryAction(event,departure,stateDraft);
+  const planning=fromPlanning(departure),addCategory=planning?'':renderAddCategoryAction(event,departure,stateDraft);
   const last=lastRegistrationStep(event,departure,stateDraft),step=registrationStep(stateDraft,last);
   const helpTopic=isGrindfest(event)?'grindfest':event.sim==='acrally'?'rally':isSolo(event)?'solo':step===last?'entry-summary':['entry-category','entry-hours'][step-1];
   const when=`${esc(event.name)} · ${esc(shortDateLabel(departure.startsAt))} · ${esc(timeLabel(departure.time))}`;
-  return `<div class="registration-sheet" role="dialog" aria-modal="true" aria-labelledby="registration-title-${departure.id}"><div class="registration-workspace-head"><div class="registration-workspace-title"><h2 id="registration-title-${departure.id}" tabindex="-1">${registrationTitle(event,departure,stateDraft)}</h2><p>${when}</p></div><span class="registration-workspace-actions">${helpContext(helpTopic)}${addCategory}${button('close-registration','Fermer',`data-departure="${departure.id}" aria-label="Fermer l’inscription"`,'secondary-button registration-close-button')}</span></div>${renderSteppedRegistration(event,departure,stateDraft)}</div>`;
+  return `<div class="registration-sheet" role="dialog" aria-modal="true" aria-labelledby="registration-title-${departure.id}"><div class="registration-workspace-head"><div class="registration-workspace-title"><h2 id="registration-title-${departure.id}" tabindex="-1">${registrationTitle(event,departure,stateDraft)}</h2><p>${when}</p></div><span class="registration-workspace-actions">${helpContext(helpTopic)}${addCategory}${button('close-registration','Fermer',`data-departure="${departure.id}" aria-label="Fermer l’inscription"`,'secondary-button registration-close-button')}</span></div>${planning?'<div class="plan-preview event-agenda tdz-agenda" data-plan-preview inert></div>':''}${renderSteppedRegistration(event,departure,stateDraft)}</div>`;
 }
 
 export function rerenderRegistrationSection(event,departure,focusSelector='',fallback=()=>{}) {
@@ -379,7 +382,7 @@ export async function submitRegistration(form,api) {
   // Only an admin's own entry carries the stream; the other starts ticked are entered without it.
   if(canStream(event,draft)){
     const box=form.querySelector('[data-registration-stream]');if(box)syncStreamDraft(box);
-    if(draft.stream&&endBefore(draft.stream.start,draft.stream.end))throw Error('La fin du stream doit être après son début.');
+    checkEntryStream(event,draft);
     payload.stream=draft.stream||null;
   }
   const copies=new Set([...form.querySelectorAll('[name="copyDeparture"]:checked')].map(input=>input.value));

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {minutesToRace, raceNextDay, streamMinutes, streamStart} from '../shared/stream.mjs';
+import {entryStreamEndWrong, minutesToRace, raceNextDay, streamMinutes, streamStart} from '../shared/stream.mjs';
 import {weeklyRaceStarts} from '../shared/lmu-schedule.mjs';
 import {parisStart} from '../shared/start-times.mjs';
 import {calendarDayItems} from '../front/week-days.mjs';
@@ -43,4 +43,11 @@ test('an Hebdo has real starts when the forum dates them or gives a step in hour
   // A frequency alone never becomes an invented start.
   assert.deepEqual(weeklyRaceStarts({cadence:'every hour', scheduleDays:[4]}, '2026-12-22'), []);
   assert.deepEqual(weeklyRaceStarts({cadence:'every 12min'}, '2026-12-22'), []);
+});
+test('« Je streame ce départ »: the end follows the race, however long, and a mistake is refused', () => {
+  assert.equal(entryStreamEndWrong('20:00', '08:30', 720), false, '12 h from 20h');
+  assert.equal(entryStreamEndWrong('21:00', '03:30', 360), false);
+  assert.equal(entryStreamEndWrong('21:00', '', 360), false, 'no end');
+  assert.equal(entryStreamEndWrong('21:00', '21:00', 360), true);
+  assert.equal(entryStreamEndWrong('21:00', '20:00', 360), true, 'a mistake on a 6 h race');
 });

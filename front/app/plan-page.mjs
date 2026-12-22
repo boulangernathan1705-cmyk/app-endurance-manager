@@ -50,7 +50,7 @@ function planCard(item,now){
   const foot=`<span class="plan-tag ${tag.css}">${tag.who?`<small>${esc(tag.who)}</small>`:''}<b>${esc(tag.text)}</b></span>`;
   return event.draft?`<div class="plan-draft"><div inert>${block(item,now)}</div>${foot}<button type="button" class="plan-draft-open" data-plan-edit="${esc(event.id)}" aria-label="Modifier ${esc([event.name,tag.who,tag.text].filter(Boolean).join(', '))}"></button></div>`:`<div class="plan-online">${block(item,now)}${foot}</div>`;
 }
-function weekMarkup(week,events,now){
+function weekMarkup(week,events,now,said={}){
   const today=parisDay(now),known=new Map(weekStarts(events,mondayOf(week[0])).map(day=>[day.day,day.items]));
   const items=date=>known.get(numberOf(date))||[],busy=week.some(date=>items(date).length);
   // The days of the other months are left out: the first and last weeks keep their place in the grid.
@@ -61,10 +61,11 @@ function weekMarkup(week,events,now){
     const day=numberOf(date),list=items(date);
     return `<section class="week-day${day===today?' is-today':''}${day<today?' is-past':''}${list.length?'':' is-empty'}" data-date="${date}" aria-labelledby="plan-day-${date}">
       <h3 class="week-day-head" id="plan-day-${date}"><span class="week-day-top"><span class="week-day-name">${esc(format(date,{weekday:'long'}))}</span>${day>=today?`<button type="button" class="plan-day-add" data-plan-new="${date}" aria-label="Ajouter un event ${esc(longDay(date).toLowerCase())}">＋</button>`:''}</span><span class="week-day-sub"><small>${esc(dayMonth(date))}</small></span></h3>
-      <div class="week-day-list">${list.map(item=>planCard(item,now)).join('')}</div></section>`;
+      ${said.date===date?done(said.message):''}<div class="week-day-list">${list.map(item=>planCard(item,now)).join('')}</div></section>`;
   }).join('');
   return `<section class="plan-week${numberOf(week.at(-1))<today?' is-past':''}"><h2 class="plan-week-title">${week.length>1?`Du ${esc(dayMonth(week[0]).split(' ')[0])} au ${esc(dayMonth(week.at(-1)))}`:esc(dayMonth(week[0]))}</h2><div class="week-grid" style="--week-columns:${widths}">${gap.repeat(lead)}${days}${gap.repeat(tail)}</div></section>`;
 }
+const done=message=>message?`<p class="creation-success" role="status">${esc(message)}</p>`:'';
 // One line above the month: what to look at (each state with its count, those of the month), whose, and one's channel.
 function toolbar(events){
   const {filter='',mineOnly=false}=state.planning,shown=mineOnly?events.filter(isMine):events,count=key=>shown.filter(event=>statusOf(event)===key).length;
@@ -93,9 +94,11 @@ async function checkOfficial(events,rerender){
   if(changes.size||before)rerender();
 }
 
-export function renderPlanning(message=''){
+// `date`: the message is said on that day, else above the month.
+export function renderPlanning(message='',date=''){
+  if(state.planEntry){state.registrationOpen.delete(state.planEntry.departureId);state.planEntry=null;}
   state.planning??={};state.page='planning';state.currentEventId=null;state.editingEvent=null;
-  const now=Date.now(),value=month(),current=parisMonth(),rerender=()=>{if(state.page==='planning')renderPlanning();};
+  const now=Date.now(),value=month(),current=parisMonth(),rerender=()=>{if(state.page==='planning')renderPlanning(message,date);};
   // The finished races of the month stay in place.
   const past=value<=current;
   if(past&&!state.archiveLoaded&&!state.archiveLoading){state.archiveLoading=true;loadArchive().then(()=>{state.archiveLoading=false;rerender();}).catch(()=>{state.archiveLoading=false;});}
@@ -107,12 +110,18 @@ export function renderPlanning(message=''){
   const inMonth=everything.filter(event=>(event.departures||[]).some(start=>(start.date||(start.startsAt&&parisDate(start.startsAt))||'').startsWith(value)));
   const step=(by,symbol,label)=>button('plan-month',symbol,`data-by="${by}" aria-label="${label}"${by<0&&value<=current?' disabled':''}`,'secondary-button week-step');
   commitStaticHtml(app,`<div class="page-head home-head plan-head"><h1 class="page-title">PLANNING</h1><div class="week-nav" role="group" aria-label="Changer de mois">${step(-1,'‹','Mois précédent')}<span class="week-label">${esc(capital(format(`${value}-01`,{month:'long',year:'numeric'})))}</span>${step(1,'›','Mois suivant')}</div>${helpContext('planning')}</div>
-    ${message?`<p class="creation-success" role="status">${esc(message)}</p>`:''}
+    ${date?'':done(message)}
     ${toolbar(inMonth)}
     ${value===current&&parisDay(now)!==numberOf(`${value}-01`)?`<button type="button" class="link-button plan-past" data-plan-past aria-expanded="${Boolean(state.planning.showPast)}">${state.planning.showPast?'Masquer':'Voir'} les jours passés</button>`:''}
-    <div class="home-week plan-page${filter||mineOnly?' is-filtered':''}${state.planning.showPast?' has-past':''}">${monthWeeks(value).map(week=>weekMarkup(week,events,now)).join('')}</div>${bar()}`,JSON.stringify([state.access,state.user?.id,state.community?.id]));
+    <div class="home-week plan-page${filter||mineOnly?' is-filtered':''}${state.planning.showPast?' has-past':''}">${monthWeeks(value).map(week=>weekMarkup(week,events,now,{date,message})).join('')}</div>${bar()}`,JSON.stringify([state.access,state.user?.id,state.community?.id]));
   notifyRender();fitCalendarCards();
   checkOfficial(everything,rerender).catch(()=>{});
+}
+// Back on a day of the planning: where he was, with what was just done.
+export function showPlanningDay(date,message=''){
+  state.planning??={};state.planning.month=date.slice(0,7);
+  renderPlanning(message,date);
+  app.querySelector(`.week-day[data-date="${date}"]`)?.scrollIntoView({block:'center'});
 }
 // Reads the prepared events again, then shows the month of `date` on that day.
 export async function openPlanning({date='',message=''}={}){

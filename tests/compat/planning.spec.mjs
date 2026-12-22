@@ -1,5 +1,5 @@
 import {test, expect} from '@playwright/test';
-import {add, openPlanning} from './planning-mock.mjs';
+import {add, openPlanning, clock} from './planning-mock.mjs';
 
 // « Course officielle »: straight to the LMU programme on a day without endurance.
 const official = (page, date) => add(page, date, '[data-plan-kind="races-lmu"]');
@@ -149,9 +149,59 @@ test('a race of the day is found by its simulator; its start opens the entry wit
   await expect(sheet.locator('.plan-race .week-block-name')).toHaveText(['Notre endurance', '6h de Spa', 'Championnat WEC']);
   await expect(sheet.locator('[data-plan-kind="lmu-solo"]')).toHaveCount(1);
   await sheet.getByRole('button', {name:'6h de Spa, départ 21h'}).click();
-  await expect(page.locator('.fold-registration:not([hidden])')).toBeVisible();
+  await expect(page.locator('.fold-registration')).toBeVisible();
   await expect(page.locator('[name="registrationStream"]')).toBeChecked();
   await expect(page.locator('[name="registrationStreamStart"]')).toHaveValue('21:00');
+  expect(store.errors).toEqual([]);
+});
+test('the streamer enters a race over the planning, sees its card, and comes back to that day', async ({page}) => {
+  // 12 h from 20h: the stream ends at 8h30 the next morning.
+  const race = {id:'11111111-1111-4111-8111-111111111111', name:'12h de Spa', format:'endurance', eventType:'special', official:true, circuit:'spa', durationHours:12, durationMinutes:720, categories:['LMGT3', 'HYPERCAR'], version:1, rounds:[], details:{},
+    departures:[{id:'22222222-2222-4222-8222-222222222222', date:'2030-12-07', time:'20:00', startsAt:Date.parse('2030-12-07T20:00:00+01:00'), availability:[], crews:[]}]};
+  const store = await openPlanning(page, {events:[race]}), sheet = page.locator('.fold-registration'), card = sheet.locator('[data-plan-preview] .week-block'), next = sheet.locator('.registration-next');
+  await page.route('**/api/races/*/departures/*/registrations', route => {
+    const sent = store.entry = route.request().postDataJSON();
+    race.departures[0].availability = [{...sent, id:'33333333-3333-4333-8333-333333333333', mine:true, canEdit:true, version:1, streamTime:sent.stream.start, streamEnd:sent.stream.end}];
+    return route.fulfill({json:{ok:true, id:'33333333-3333-4333-8333-333333333333'}});
+  });
+  const open = async () => {
+    await page.locator('[data-plan-new="2030-12-07"]').click();
+    await page.locator('[data-plan-kind="races-lmu"]').click();
+    await page.locator('.plan-race [data-plan-stream]').click();
+  };
+  await page.locator('[data-action="plan-month"][data-by="1"]').click();
+  await open();
+  // Over the planning, never the race's page; closed, the planning is there, on the same month.
+  await expect(card).toContainText('12h de Spa');
+  await expect(card).toContainText('20h – 8h30');
+  await expect(page.locator('.plan-page')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(sheet).toHaveCount(0);
+  await expect(page.locator('.week-day[data-date="2030-12-07"]')).toBeInViewport();
+  await open();
+  await sheet.locator('[data-action="category"][data-value="LMGT3"]').click();
+  await sheet.locator('[name="carAny"]').check();
+  await next.click();
+  await expect(sheet.locator('.registration-step-label')).toHaveText('Étape 2 sur 3 · Stream et présence');
+  // The card follows the stream; what is wrong is said under the title.
+  const end = clock(sheet, 'registrationStreamEnd');
+  await end.set('20:00');
+  await sheet.locator('[data-action="availability"][data-value="whole"]').click();
+  await next.click();
+  await expect(sheet.locator('.registration-step-error')).toHaveText('La fin du stream doit être après son début.');
+  await end.set('23:30');
+  await expect(card).toContainText('20h – 23h30');
+  await next.click();
+  await expect(card).toContainText('20h – 23h30');
+  await expect(sheet.locator('.registration-summary')).toContainText('20h–23h30');
+  await next.click();
+  // Back on that day, with what was done and the stream on the card.
+  const day = page.locator('.week-day[data-date="2030-12-07"]');
+  await expect(day.locator('.creation-success')).toHaveText('Inscription enregistrée.');
+  await expect(day).toContainText('20h – 23h30');
+  await expect(day).toBeInViewport();
+  await expect(page).toHaveURL(/#planning$/);
+  expect(store.entry).toMatchObject({category:'LMGT3', status:'whole', stream:{start:'20:00', end:'23:30'}});
   expect(store.errors).toEqual([]);
 });
 test('the other simulator arrives late: its races join the open window', async ({page}) => {

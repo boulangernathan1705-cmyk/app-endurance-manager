@@ -60,10 +60,11 @@ function renderDayRaces(sim,date){
     ${groups.map(([title,list])=>`<p class="form-label">${title}</p>${list.map(card).join('')}`).join('')}
     <button type="button" class="link-button plan-more" data-plan-new="${date}">‹ Retour</button>`);
 }
-function streamEndurance(eventId,departureId){
+// His entry, over the planning; the other simulator's races are entered from its own space, on the same planning.
+async function streamEndurance(eventId,departureId){
   const event=otherGameEvent(eventId);
   if(event){location.href=`/${event.otherGame}/#planning=stream:${eventId}:${departureId}`;return;}
-  document.dispatchEvent(new CustomEvent('endurance:stream-entry',{detail:{eventId,departureId}}));
+  return (await import('./plan-entry.mjs')).openPlanEntry(eventId,departureId);
 }
 async function startKind(kind,date,type=''){
   if(kind.startsWith('races-'))return renderDayRaces(kind.slice(6),date);
@@ -180,7 +181,7 @@ if(typeof document!=='undefined'){
     if(!target||!app.contains(target)||!can('create_race'))return;
     const {planNew,planStream,planEdit,planKind,type}=target.dataset;
     if(planNew)renderPlanNew(planNew);
-    else if(planStream)streamEndurance(...planStream.split(':'));
+    else if(planStream)run(()=>streamEndurance(...planStream.split(':')));
     else if(planEdit)run(()=>editDraft(planEdit));
     else if(planKind)run(()=>startKind(planKind,target.closest('[data-plan-date]').dataset.planDate,type));
     else if('planPublish' in target.dataset)renderPlanPublish();
