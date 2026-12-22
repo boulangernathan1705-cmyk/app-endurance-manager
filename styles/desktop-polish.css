@@ -72,9 +72,6 @@
     align-self: flex-end;
   }
 
-  /* Compact crews share one consistent height in Course and Équipages. */
-  .crew-compact-team strong { font-size: 13.5px; }
-
   /* Timelines stay readable without becoming visually dominant. */
   .presence-timeline { margin-top: 7px; }
   .presence-track > .presence-segment { height: 34px; }
@@ -89,4 +86,3 @@
   .creation-actions button { width: auto; }
   .event-category-option { min-height: 50px; }
 }
-

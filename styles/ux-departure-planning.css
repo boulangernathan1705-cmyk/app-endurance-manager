@@ -29,12 +29,12 @@ html[data-game] #app .planning-race-actions .race-header-actions > .secondary-bu
 .planning-span button { border: 0; border-radius: 7px; padding: 5px 11px; background: none; color: var(--em-text-soft); font-size: 13px; font-weight: 700; cursor: pointer; }
 .planning-span button[aria-pressed="true"] { background: color-mix(in srgb, var(--em-accent) 16%, transparent); color: var(--em-text); box-shadow: inset 0 0 0 1px var(--em-accent); }
 .planning-day { display: grid; gap: 10px; min-width: 0; }
-/* A day is a heading, not a card: its name in the accent colour, the date in large, a line underneath. */
-.planning-day-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; padding: 2px 4px 10px; border-bottom: 3px solid var(--em-accent); }
+/* A day is a heading, not a card: its name in small, the date in large, a line underneath. */
+.planning-day-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; padding: 2px 0 var(--em-space-2); border-bottom: 1px solid var(--em-line-strong); }
 .planning-day-name { display: grid; gap: 1px; min-width: 0; }
-.planning-day-name strong { font-size: 12.5px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--em-accent); }
-.planning-day-name span { font-size: 24px; font-weight: 800; line-height: 1.1; color: var(--em-text); white-space: nowrap; }
-.planning-day-head small { color: var(--em-muted); font-size: 13px; white-space: nowrap; padding-bottom: 3px; }
+.planning-day-name strong { font-size: var(--em-text-xs); font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--em-muted); }
+.planning-day-name span { font-size: var(--em-text-xl); font-weight: 800; line-height: 1.1; color: var(--em-text); white-space: nowrap; }
+.planning-day-head small { color: var(--em-muted); font-size: var(--em-text-sm); white-space: nowrap; padding-bottom: 3px; }
 .planning-today { margin-bottom: 3px; padding: 2px 9px; border-radius: 999px; background: color-mix(in srgb, var(--em-accent) 16%, transparent); color: var(--em-accent); font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
 .planning-day.is-past .planning-day-head { opacity: .55; border-bottom-color: var(--em-line-strong); }
 
@@ -58,22 +58,12 @@ html[data-game] #app .planning-race-actions .race-header-actions > .secondary-bu
 .planning-start-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 9px; }
 .planning-start-head strong { font-size: 18px; color: var(--em-text); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .planning-start-end, .planning-start-state { color: var(--em-muted); font-size: 13px; font-weight: 600; white-space: nowrap; }
-.planning-tag { align-self: center; padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
 .planning-tag.is-mine { background: var(--em-accent); color: var(--em-bg); }
 .planning-tag.is-live { background: #2f6e3f; color: #e6ffec; }
-.planning-free-pill { padding: 1px 8px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--category-color, var(--em-muted)) 65%, transparent); background: color-mix(in srgb, var(--category-color, var(--em-muted)) 12%, transparent); color: color-mix(in srgb, var(--category-color, var(--em-text-soft)) 55%, var(--em-text-strong)); font-size: 12.5px; font-weight: 700; white-space: nowrap; }
-.planning-crew { display: inline-flex; align-items: center; gap: 7px; min-width: 0; color: var(--crew-color, var(--em-text-soft)); font-size: 14px; font-weight: 700; }
-.planning-crew .category-logo { width: 24px; height: auto; flex: none; }
-.planning-crew .category-text-logo { font-size: 10px; color: var(--em-text-soft); }
-.planning-row { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 14px; min-width: 0; }
-.planning-row .planning-free-pill + .planning-free-pill { margin-left: -8px; }
-.planning-row[data-free-pilots] { cursor: pointer; border-radius: 6px; }
-.planning-row[data-free-pilots]:hover .planning-free-pill { filter: brightness(1.25); }
-.planning-row + .planning-row { padding-top: 8px; border-top: 1px solid var(--em-line-strong); }
-.planning-start[open] .planning-row { display: none; }
+
 /* Quick actions of a start (« Inscription », « Créer un équipage »): small squares with an icon and a +. */
 .planning-start.has-quick > summary { padding-right: 118px; }
-.planning-start.has-quick .planning-row { margin-right: -74px; }
+
 .planning-quick { position: absolute; top: 9px; right: 40px; display: flex; gap: 6px; }
 .planning-start.is-compact .planning-quick { top: 7px; }
 .planning-start.is-compact.has-quick > summary { min-height: 46px; align-content: center; }
@@ -85,7 +75,7 @@ html[data-game] #app .planning-race-actions .race-header-actions > .secondary-bu
    is too narrow for them). */
 .planning-start[open].has-quick > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding-right: 44px; }
 .planning-start[open] .planning-quick { position: static; margin-left: auto; gap: 8px; flex-wrap: wrap; justify-content: flex-end; max-width: 100%; }
-.planning-start[open] .planning-quick-button { width: auto !important; gap: 9px; grid-auto-flow: column; padding: 0 14px 0 11px !important; }
+.planning-start[open]:not(.race-start) .planning-quick-button { width: auto !important; gap: 9px; grid-auto-flow: column; padding: 0 14px 0 11px !important; }
 .planning-start[open] .planning-quick-label { display: inline; font-size: 13.5px; font-weight: 700; white-space: nowrap; }
 .planning-quick-button:hover, .planning-quick-button[aria-expanded="true"] { border-color: var(--em-accent); color: var(--em-accent); background: color-mix(in srgb, var(--em-accent) 10%, var(--em-surface-raised)); }
 .planning-quick-menu-wrap { position: relative; }
@@ -98,12 +88,8 @@ html[data-game] #app .planning-race-actions .race-header-actions > .secondary-bu
 html[data-game] #app .planning-body.departure-fold { margin: 0; padding: 0 16px 16px; border: 0; border-radius: 0 !important; background: none; box-shadow: none; opacity: 1; }
 /* The three buttons on one line (the opened day is wide enough for them). */
 html[data-game] #app .planning-body .departure-fold-body { padding: 0 !important; }
-html[data-game] #app .planning-body .ux-course-crews-body { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
-/* Pilots without a crew on the same grid as the crews above: same left edge, same columns, same gap. */
-html[data-game] #app .planning-body .ux-course-crews-body { gap: 10px; }
-
 /* « Ton équipage » / your own entry: the white ring drawn inside the card, so every card keeps the same edges. */
-html[data-game] #app .planning-body .crew-card-shell.is-mine { outline: 2px solid rgba(255, 255, 255, .55); outline-offset: -2px; }
+
 html[data-game] #app .planning-body .pilot-row { min-width: 0; }
 /* Crews of a start: no empty room kept under the pilots. */
 
@@ -123,15 +109,15 @@ html[data-game] #app .race-card .race-date.is-range strong { font-size: 23px; }
   .planning-quick-button { width: 44px !important; height: 44px !important; }
   .planning-start.has-quick > summary { padding-right: 126px; }
   .planning-start.is-compact.has-quick > summary { min-height: 52px; }
-  .planning-start.has-quick .planning-row { margin-right: -82px; }
+
   html[data-game] #app .planning-race-actions .race-header-actions { flex-wrap: wrap; gap: 6px 16px; }
   html[data-game] #app .planning-race-actions .race-header-actions > * { min-height: 32px !important; font-size: 13px !important; }
   html[data-game] #app .planning-race-actions .race-header-actions > .secondary-button { padding: 0 10px !important; }
   .planning-tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
   .planning-tab { flex: 1 0 70px; position: relative; display: grid; gap: 1px; padding: 8px 4px; border: 1px solid var(--em-line-strong); border-radius: 11px; background: var(--em-surface); color: var(--em-text); line-height: 1.2; cursor: pointer; }
-  .planning-tab small { color: var(--em-muted); font-size: 11px; }
-  .planning-tab strong { font-size: 15px; }
-  .planning-tab.is-active { border-color: var(--em-accent); background: color-mix(in srgb, var(--em-accent) 12%, var(--em-surface)); }
+  .planning-tab small { color: var(--em-muted); font-size: var(--em-text-xs); }
+  .planning-tab strong { font-size: var(--em-text-md); }
+  .planning-tab.is-active { border-color: var(--em-text-soft); background: var(--em-surface-raised); }
   .planning-tab-mine { width: 6px; height: 6px; border-radius: 50%; background: var(--em-accent); justify-self: center; }
   .planning-scroll { overflow: visible; }
   .planning-days, .departure-planning.is-fit .planning-days { grid-template-columns: minmax(0, 1fr) !important; }
@@ -169,7 +155,7 @@ html[data-game] #app .departure-planning { margin-top: 12px; }
 .em-tip { position: fixed; z-index: 10000; max-width: min(280px, calc(100vw - 16px)); padding: 7px 11px; border: 1px solid var(--em-line-strong); border-radius: 9px; background: var(--em-surface-raised); color: var(--em-text); font-size: 13px; font-weight: 500; line-height: 1.4; text-align: left; box-shadow: 0 8px 22px rgba(0, 0, 0, .45); pointer-events: none; }
 .em-tip[hidden] { display: none; }
 [data-tip]:not(button):not(a):not(summary):not(label) { cursor: help; }
-.planning-row[data-free-pilots], .planning-start [data-tip] { cursor: pointer; }
+.planning-start [data-tip] { cursor: pointer; }
 .tip-info { display: inline-grid; place-items: center; width: 17px; height: 17px; margin-left: 4px; border: 1px solid var(--em-line-strong); border-radius: 50%; color: var(--em-muted); font-size: 11px; font-style: normal; line-height: 1; vertical-align: 1px; cursor: help; }
 .tip-info:hover { color: var(--em-accent); border-color: var(--em-accent); }
 
@@ -229,10 +215,9 @@ html[data-game] #app .departure-planning { margin-top: 12px; }
 .community-tag.has-logo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 /* Bigger in front of a pilot's or a crew's name, well visible: 30 px. */
 .pilot-name:has(> .community-tag) { display: inline-flex; align-items: center; gap: 8px; }
-.pilot-name > .community-tag, .crew-compact-team > .community-tag { height: 30px; min-width: 30px; font-size: 12px; }
-.pilot-name > .community-tag.has-logo, .crew-compact-team > .community-tag.has-logo { width: 30px; }
-.planning-crew > .community-tag { height: 24px; min-width: 24px; }
-.planning-crew > .community-tag.has-logo { width: 24px; }
+.pilot-name > .community-tag { height: 30px; min-width: 30px; font-size: 12px; }
+.pilot-name > .community-tag.has-logo { width: 30px; }
+
 .official-badge { display: inline-flex; align-items: center; padding: 2px 9px; border: 1px solid color-mix(in srgb, var(--tag) 75%, transparent); border-radius: var(--em-radius-pill); color: var(--tag); background: color-mix(in srgb, var(--tag) 10%, transparent); font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
 html[data-game] .race-card .race-head .official-badge { font-size: 10.5px; padding: 2px 8px; margin: 2px 6px 0 0; }
 .community-choice { display: grid; gap: 8px; }
@@ -354,7 +339,6 @@ html[data-game] #app .race-header .event-type-panel span { font-weight: 900; let
 @container (max-width: 520px) {
   .planning-start:not([open]) .planning-quick { position: static; grid-row: 2; flex-direction: row; flex-wrap: wrap; align-items: center; }
   .planning-start.has-quick:not([open]) > summary { padding-right: 44px; }
-  .planning-start.has-quick:not([open]) .planning-row { margin-right: 0; }
 }
 
 /* Participants of a solo event: compact cards, several per row. */
@@ -561,7 +545,9 @@ body:has([data-category-entry]) { overflow: hidden; }
 .ce-start-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 7px; min-width: 0; }
 .ce-start-top strong { font-size: 17px; color: var(--em-text); font-variant-numeric: tabular-nums; }
 .ce-start-info { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.planning-free-pill { padding: 1px 8px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--category-color, var(--em-muted)) 65%, transparent); background: color-mix(in srgb, var(--category-color, var(--em-muted)) 12%, transparent); color: color-mix(in srgb, var(--category-color, var(--em-text-soft)) 55%, var(--em-text-strong)); font-size: 12.5px; font-weight: 700; white-space: nowrap; }
 .ce-start-info .planning-free-pill { padding: 0 6px; font-size: 11.5px; }
+
 .ce-start-crews { color: var(--em-muted); font-size: 12px; font-weight: 600; }
 .ce-start-choice { display: flex; gap: 6px; }
 .ce-start-choice .planning-quick-button.is-labelled { width: auto !important; height: 32px !important; gap: 5px; padding: 0 9px 0 7px !important; grid-auto-flow: column; }
@@ -681,7 +667,7 @@ body:has([data-category-entry]) { overflow: hidden; }
 /* « Mon inscription » and the red « Me désinscrire » side by side, with the « … » menu, on a phone. */
 @media (max-width: 440px) {
   .planning-start[open] .planning-quick { gap: 6px; flex-basis: calc(100% + 30px); max-width: none; margin-right: -30px; }
-  .planning-start[open] .planning-quick-button.is-labelled { gap: 6px; padding: 0 10px 0 8px !important; }
+  .planning-start[open]:not(.race-start) .planning-quick-button.is-labelled { gap: 6px; padding: 0 10px 0 8px !important; }
 }
 
 /* Error pages (access, diagnostics): the button stays inside its card. */
@@ -708,7 +694,7 @@ html[data-game] #app .race-header .event-title { flex-basis: auto; }
 html[data-game] #app .race-header .race-card-top > .circuit-visual { width: 100%; height: 145px; }
 html[data-game] #app .race-header .race-header-actions { display: flex; align-items: center; justify-content: flex-start; gap: 12px; flex-wrap: wrap; }
 .race-actions-menu { position: relative; }
-.race-actions-menu > summary { display: grid; place-items: center; width: 36px; height: 30px; border: 1px solid var(--em-line-strong); border-radius: 8px; cursor: pointer; list-style: none; font-size: 24px; }
+.race-actions-menu > summary { display: grid; place-items: center; width: var(--em-control-height); height: var(--em-control-height); border: 1px solid var(--em-line-strong); border-radius: var(--em-radius-sm); cursor: pointer; list-style: none; font-size: var(--em-text-xl); }
 .race-actions-menu > summary::-webkit-details-marker { display: none; }
 .race-actions-popover { position: absolute; left: 0; top: calc(100% + 6px); z-index: 30; display: grid; gap: 8px; padding: 12px; min-width: 210px; background: var(--em-surface-raised); border: 1px solid var(--em-line-strong); border-radius: 10px; box-shadow: 0 8px 24px #0008; }
 .planning-heading[hidden] { display: none; }

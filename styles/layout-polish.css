@@ -104,15 +104,6 @@
   padding-bottom: 14px;
 }
 
-.ux-course-crews-body {
-  margin-top: 8px;
-}
-
-.ux-course-crews-body {
-  display: grid;
-  gap: 10px;
-}
-
 /* Équipages : pilotes restants en cartes, tout en bas. */
 
 @media (max-width: 1100px) {

@@ -41,87 +41,7 @@
 }
 .departure-participation-section .ux-course-overview{gap:11px}
 
-/* Compact heading, same rhythm as the home event cards. */
-.ux-course-crews-heading{
-  min-height:34px;
-  padding:0 1px 3px!important;
-}
-.ux-course-crews-title{
-  gap:7px!important;
-  color:#f1e7d5!important;
-  font-size:15px!important;
-  line-height:1.15;
-}
-.ux-course-crews-title strong{
-  min-width:25px!important;
-  height:25px!important;
-  padding:0 7px!important;
-  border-color:#35545b!important;
-  background:#142024!important;
-  color:#dce8e5!important;
-  font-size:10.5px!important;
-}
-.crew-section-create{
-  min-height:31px!important;
-  padding:5px 10px!important;
-  border-color:rgba(80,128,133,.72)!important;
-  background:linear-gradient(180deg,rgba(24,34,37,.96),rgba(14,20,22,.96))!important;
-  color:#dce6e3!important;
-  font-size:10.5px!important;
-}
-.crew-section-create:hover{border-color:rgba(89,207,212,.72)!important}
-
-/* Crew identity is primarily its color: visible frame, quiet interior. */
-.crew-card-shell{
-  margin:7px 0!important;
-  border-width:1px!important;
-  border-left-width:5px!important;
-  border-color:color-mix(in srgb,var(--crew-color) 60%,#334348)!important;
-  border-left-color:var(--crew-color)!important;
-  border-radius:9px!important;
-  background:color-mix(in srgb,var(--crew-color) 4%,#101617)!important;
-  box-shadow:0 5px 14px rgba(0,0,0,.10),inset 0 1px color-mix(in srgb,var(--crew-color) 7%,transparent)!important;
-}
-
-.crew-compact-team strong{
-  color:var(--crew-color)!important;
-  font-size:14px!important;
-}
-
-.crew-owner-badge{margin-top:2px!important}
-
 /* The actions belong to the colored crew card, not to a separate big button zone. */
-.crew-self-actions{
-  gap:6px!important;
-  padding:6px 8px 7px!important;
-  border-top:1px solid color-mix(in srgb,var(--crew-color) 24%,transparent)!important;
-  background:color-mix(in srgb,var(--crew-color) 5%,#0f1516)!important;
-}
-.crew-self-actions>button{
-  min-height:36px!important;
-  padding:0 14px!important;
-  border-radius:7px!important;
-  font-size:var(--em-text-md)!important;
-  line-height:1!important;
-}
-.crew-self-actions .crew-join-button{
-  border:1px solid color-mix(in srgb,var(--crew-color) 88%,#8df5f7)!important;
-  background:linear-gradient(180deg,color-mix(in srgb,var(--crew-color) 68%,#35c7ce),color-mix(in srgb,var(--crew-color) 46%,#176d73))!important;
-  color:#071012!important;
-  text-shadow:0 1px rgba(255,255,255,.16);
-  box-shadow:inset 0 1px rgba(255,255,255,.22),0 2px 8px color-mix(in srgb,var(--crew-color) 16%,transparent)!important;
-}
-.crew-self-actions .crew-join-button:hover{filter:brightness(1.08)}
-.crew-self-actions .crew-manage-button,
-.crew-self-actions .crew-leave-button{
-  border-color:color-mix(in srgb,var(--crew-color) 46%,#59686c)!important;
-  background:color-mix(in srgb,var(--crew-color) 8%,#172124)!important;
-  color:#e6efed!important;
-}
-.crew-self-actions .crew-delete-button{
-  margin-left:auto!important;
-  padding-inline:9px!important;
-}
 
 @media (max-width:760px){
   .departure-fold>summary{
@@ -146,32 +66,11 @@
   .departure-participation-section{
     padding:11px 12px 13px!important;
   }
-  .ux-course-crews-heading{min-height:32px}
-  .ux-course-crews-title{font-size:14px!important}
-  .crew-section-create{
-    min-height:30px!important;
-    padding:5px 9px!important;
-    font-size:10px!important;
-  }
-
-  .crew-compact-category{
-    grid-column:1!important;
-    grid-row:1 / 4!important;
-    align-self:center;
-    width:36px!important;
-    min-width:36px!important;
-  }
-  .crew-compact-team{grid-column:2 / 4!important;grid-row:1!important}
-
-  .crew-self-actions{gap:5px!important;padding:6px 7px!important}
-  .crew-self-actions>button{min-height:44px!important}
-  .crew-self-actions .crew-delete-button{margin-left:auto!important}
 }
 
 @media (max-width:380px){
   .ux-summary-registration-actions{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px!important}
   .ux-summary-registration-actions>button{padding-inline:3px!important;font-size:9.5px!important}
-  .crew-self-actions .crew-delete-button{margin-left:0!important}
 }
 
 /* Desktop departure summary: reserve separate columns for metadata and the three actions.

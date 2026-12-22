@@ -132,7 +132,7 @@ test('Équipages est intégré directement dans chaque départ avec actions pilo
   assert.match(crews,/button\('leave-crew','Quitter'/);
   assert.match(crews,/button\('edit-crew','Gérer'/);
   assert.doesNotMatch(crews,/crew\.ownedByMe\?'Gérer':'Modifier'/);
-  assert.match(crews,/logo\(crew\.category\)/);
+  assert.match(read('front/app/crew-head.ts'),/logo\(crew\.category\)/);
 });
 
 test('l’aide décrit les 5 autorisations et les écrans actuels',()=>{
@@ -165,7 +165,7 @@ test('les cartes pilotes et équipages utilisent les vrais logos de catégorie',
   const css=read('styles/registration-sharing.css');
   assert.match(registration,/pilot-category-logo[^`]*\$\{cats\.length\?cats\.map\(\(category: string\)=>logo\(category\)\)\.join\(''\):'—'\}/);
   assert.doesNotMatch(registration,/pilot-category-text/);
-  assert.match(crews,/crew-compact-category[^`]*\$\{logo\(crew\.category\)\}/);
+  assert.match(read('front/app/crew-head.ts'),/\$\{logo\(crew\.category\)\}/);
   assert.match(css,/\.pilot-main \.pilot-category-logo \.category-logo/);
 });
 
