@@ -1,4 +1,4 @@
-import type {Actor, Community, Env, Row, Waiter} from './types.ts';
+import type {Actor, Community, Env, Row} from './types.ts';
 import worker from './worker.ts';
 import {homeRedirect, homePage} from './home.ts';
 import {isWeeklyDiscordMutation, mutationTarget} from './discord-weekly-format.ts';
@@ -34,7 +34,7 @@ export async function discordMutationTarget(env: Env, request: Request) {
   const target=mutationTarget(request);
   if(!target){
     if(request.method==='POST' && /\/api\/(?:events|races)$/.test(new URL(request.url).pathname)) {
-      try { if((await request.clone().json()).official===true) return {eventId:null,communityId:null,shared:true}; } catch {}
+      try { if((await request.clone().json<Row>()).official===true) return {eventId:null,communityId:null,shared:true}; } catch {}
     }
     return null;
   }
@@ -42,7 +42,7 @@ export async function discordMutationTarget(env: Env, request: Request) {
     // Official race entries can belong to a different community than the current site.
     let communityId=null;
     if(request.method==='POST'&&/\/(registrations|crews)$/.test(new URL(request.url).pathname)){
-      try{communityId=(await request.clone().json()).communityId||null;}catch{}
+      try{communityId=(await request.clone().json<Row>()).communityId||null;}catch{}
     }
     const direct = /\/api\/(?:events|races)\/[^/]+(?:\/official)?$/.test(new URL(request.url).pathname);
     if(direct) {
@@ -59,7 +59,7 @@ export async function discordMutationTarget(env: Env, request: Request) {
 }
 
 // After a change of races or entries: this community's Discord is noted, and followed within 2 minutes (flushDiscord).
-export function queueWeeklySync(env: Env, ctx: Waiter, request: Request, eventId: string | null = null, communityId: string | null = null, shared = false) {
+export function queueWeeklySync(env: Env, ctx: ExecutionContext, request: Request, eventId: string | null = null, communityId: string | null = null, shared = false) {
   if (!env?.DB || !ctx?.waitUntil) return;
   // Official race changes affect every configured Discord, not just the editing site.
   if(shared) {
@@ -146,7 +146,7 @@ async function appIcon(request: Request, env: Env) {
   const url = new URL(request.url), size = [180, 512].includes(Number(url.searchParams.get('size'))) ? Number(url.searchParams.get('size')) : 192;
   const {logo} = await communityLogo(request, env);
   if (logo) {
-    const image = await fetch(logo.replace('size=256', `size=${size > 256 ? 512 : 256}`), {cf:{cacheTtl:86400, cacheEverything:true}} as RequestInit).catch(() => null);
+    const image = await fetch(logo.replace('size=256', `size=${size > 256 ? 512 : 256}`), {cf:{cacheTtl:86400, cacheEverything:true}}).catch(() => null);
     if (image?.ok) return new Response(image.body, {headers:{'Content-Type':'image/png', 'Cache-Control':'public, max-age=86400'}});
   }
   return env.ASSETS.fetch(new Request(new URL(`/images/app-icon-${size}.png`, url)));
@@ -198,7 +198,7 @@ export function privateDevDenied(request: Request, user: Actor['user']) {
   return Response.json({error:message}, {status, headers});
 }
 export default {
-  async fetch(request: Request, env: Env, ctx: Waiter) {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext) {
     const pathname = new URL(request.url).pathname;
     const development = isDevelopment(env);
     if (development) request = withoutProductionCookies(request);
@@ -250,7 +250,7 @@ export default {
 
   // One Cron Trigger, every minute (Cloudflare's free plan allows 5 for the whole account, shared with other Workers).
   // Each minute runs at most one job, so each run keeps its own request budget.
-  async scheduled(controller: {scheduledTime?: number} | undefined, env: Env, ctx: Waiter) {
+  async scheduled(controller: ScheduledController | undefined, env: Env, ctx: ExecutionContext) {
     if (!env?.DB) return;
     const at = new Date(controller?.scheduledTime || Date.now());
     const job = scheduledJob(at.getUTCMinutes());

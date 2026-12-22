@@ -35,6 +35,7 @@ C'est possible à tout moment si c'est pertinent pour Endurance Manager : une fo
 - Pendant la conversion, un fichier `.mjs` se modifie normalement. Ne pas mélanger, dans une même PR, conversion et changement de comportement.
 - Un nouveau fichier de `server/`, `front/` ou `shared/` s'écrit en `.ts`. Ailleurs, suivre l'étape de conversion en cours.
 - Dans le code, importer le vrai fichier (`./duration.ts`). Dans une page HTML, l'adresse publique reste en `.mjs` : `scripts/typescript.mjs` retire les types et adapte les imports.
+- Le navigateur (`tsconfig.json`) et le serveur (`server/tsconfig.json`) sont contrôlés à part. Ce que Cloudflare fournit vient du paquet officiel `@cloudflare/workers-types` ; un nouveau réglage Cloudflare s'ajoute à `Env` dans `server/types.ts` (un test le vérifie), un nouveau droit à `PERMISSIONS` dans `server/access.ts`.
 - Un fichier `.ts` passe le contrôle strict, sans aucun signalement. Les types s'écrivent avec `import type`, sans `enum` ni syntaxe qui produit du code.
 - `npm run typecheck` doit passer. Ne jamais augmenter `scripts/typecheck-baseline.json`.
 

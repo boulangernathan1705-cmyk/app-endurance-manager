@@ -14,7 +14,7 @@ import {discordFetch, botToken, type DiscordAnswer} from './discord-api.ts';
 import {discordAvatarHash, discordRoleColor} from './discord-display-identity.ts';
 import {communityFromRow, allCommunities} from './community.ts';
 
-export const PERMISSIONS: readonly string[] = Object.freeze([
+export const PERMISSIONS = Object.freeze([
   'access',               // accéder à l’espace Endurance Manager de la communauté
   'endurance',            // s'inscrire aux endurances (et rejoindre un équipage existant)
   'solo_open',            // s'inscrire aux événements OPEN (module EVENT TDZ)
@@ -23,20 +23,23 @@ export const PERMISSIONS: readonly string[] = Object.freeze([
   'combos',               // consulter et alimenter les fiches combo (module privé « combos », server/combos.ts)
   'time_attack',          // gérer les combos du Time Attack TDZ (sans administrer le site)
   'admin'                 // administrer le site de la communauté : réglages, rôles, courses, inscriptions
-]);
+] as const);
 // What « admin » brings besides the administration (never ticked on their own): enter any pilot, create races
 // and events, change and delete every race.
-const ADMIN_ALSO = ['manage_registrations', 'create_race', 'manage_races'];
+const ADMIN_ALSO = ['manage_registrations', 'create_race', 'manage_races'] as const;
+// Every right there is: a misspelt one anywhere in the server is refused by the TypeScript check.
+export type Permission = typeof PERMISSIONS[number] | typeof ADMIN_ALSO[number];
+const isPermission = (name: string): name is typeof PERMISSIONS[number] => (PERMISSIONS as readonly string[]).includes(name);
 const DEV_TESTER_PERMISSIONS = Object.freeze(PERMISSIONS.filter(permission => permission !== 'admin'));
-export const ALL_PERMISSIONS = Object.freeze([...PERMISSIONS, ...ADMIN_ALSO]);
-export const withImplied = (permissions: Set<string>): Set<string> => permissions.has('admin') ? new Set(ALL_PERMISSIONS) : permissions;
-export const DEFAULT_EVERYONE = Object.freeze(['endurance', 'solo_open']);
+export const ALL_PERMISSIONS: readonly Permission[] = Object.freeze([...PERMISSIONS, ...ADMIN_ALSO]);
+export const withImplied = (permissions: Set<Permission>): Set<Permission> => permissions.has('admin') ? new Set(ALL_PERMISSIONS) : permissions;
+export const DEFAULT_EVERYONE: readonly Permission[] = Object.freeze(['endurance', 'solo_open']);
 // Names used before the permissions were redefined (settings saved with them keep their meaning). Since
 // 2026-10-05 creating races and entering other pilots belong to « admin »; composing crews is « crews ».
 const LEGACY: Record<string, string[]> = {register:['endurance', 'solo_open'], create_crew:[], register_others:['crews'],
   manage_crews:['crews'], safe_races:['solo_safe'], manage_registrations:['crews'], create_race:[], manage_races:[]};
-export const normalizePermissions = (list?: string[] | null): string[] => [...new Set((list || []).flatMap(permission => LEGACY[permission] || [permission]))]
-  .filter(permission => PERMISSIONS.includes(permission));
+export const normalizePermissions = (list?: string[] | null): Permission[] => [...new Set((list || []).flatMap(permission => LEGACY[permission] || [permission]))]
+  .filter(isPermission);
 
 const CHECK_EVERY = 24 * 3600; // seconds, the daily check of every member
 // The player on the site: roles asked again after 10 minutes, so a role given on Discord soon counts here.
@@ -131,14 +134,14 @@ function permissionsFromRows(community: Community, roles: string[], rows: Row[],
   const granted = new Set(byRole.has(everyone) ? byRole.get(everyone) : DEFAULT_EVERYONE);
   for (const role of roles) for (const permission of byRole.get(role) || []) granted.add(permission);
   if (!allowAdmin) granted.delete('admin');
-  const permissions = withImplied(new Set([...granted].filter(permission => PERMISSIONS.includes(permission))));
+  const permissions = withImplied(new Set([...granted].filter(isPermission)));
   // Action permissions alone never open the community. An admin always keeps access to configure roles.
-  return permissions.has('access') ? permissions : new Set<string>();
+  return permissions.has('access') ? permissions : new Set<Permission>();
 }
 
 // The organisers of a community: its members whose roles give « Équipages » (or « Administrer »), told on the site
 // when a pilot asks for a crew. [{user_id, community_id}]
-async function membersAllowed(env: Env, community: Community, allowed: (granted: Set<string>) => boolean) {
+async function membersAllowed(env: Env, community: Community, allowed: (granted: Set<Permission>) => boolean) {
   const everyone = community.discordGuildId;
   const rows = (await env.DB.prepare('SELECT discord_role_id, permissions FROM community_role_permissions WHERE community_id=?').bind(community.id).all()).results || [];
   const byRole = new Map(rows.map(row => [row.discord_role_id, normalizePermissions(JSON.parse(row.permissions || '[]'))]));
@@ -220,7 +223,7 @@ export async function refreshPrivateDisplayIdentity(env: Env,community: Communit
 // Access of the actor to the community: {status, permissions, manager}.
 //   status: 'member' (access), 'anonymous' (not signed in), 'not-member' (not on the Discord server),
 //   'forbidden' (member without site access), 'unavailable' (the server or the bot cannot be checked).
-export interface Access {status: string; permissions: Set<string>; manager: boolean}
+export interface Access {status: string; permissions: Set<Permission>; manager: boolean}
 export async function communityAccess(env: Env, actor: Actor, community: Community, {open = false, write = false} = {}): Promise<Access> {
   const none = (status: string): Access => ({status, permissions:new Set(), manager:false});
   if (privateDevelopment(env)) {
@@ -258,7 +261,7 @@ export async function communityAccess(env: Env, actor: Actor, community: Communi
   return permissions.has('access') ? {status:'member', permissions, manager:false} : none('forbidden');
 }
 
-export function requirePermission(actor: Actor, permission: string, message = 'Tu n’as pas l’autorisation de faire cette action dans cette communauté.') {
+export function requirePermission(actor: Actor, permission: Permission, message = 'Tu n’as pas l’autorisation de faire cette action dans cette communauté.') {
   if (!actor.user) fail(401, 'Connecte-toi avec Discord.');
   if (!actor.permissions?.has(permission)) fail(403, message);
 }

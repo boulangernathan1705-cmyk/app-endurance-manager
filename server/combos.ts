@@ -476,7 +476,7 @@ async function pluginAccess(request: Request, env: Env) {
 // SHEET_CACHE seconds (the current race or game version can move on). Without a cache (tests), computed each time.
 const SHEET_CACHE = 1800;
 async function pluginSheet(env: Env, community: Community, userId: string, url: URL) {
-  const combo = comboOf(url), cache = (globalThis.caches as CacheStorage & {default?: Cache} | undefined)?.default;
+  const combo = comboOf(url), cache = typeof caches === 'undefined' ? null : caches.default;
   if (!cache) return json(await sheet(env, community, userId, combo, url, true));
   const rev = await env.DB.prepare('SELECT rev FROM combo_revisions WHERE community_id=? AND track=? AND car=?').bind(community.id, combo.track, combo.car).first();
   const list = await periods(env, community);

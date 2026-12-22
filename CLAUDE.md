@@ -26,7 +26,7 @@ Devise : « La simplicité, c'est la sophistication suprême » : interface la p
 | Plugin SimHub | Dépôt à part `endurance-manager-plugin` (seule source du code, jamais une copie locale) ; ici seulement `connectors/simhub-plugin/` (DLL, `plugin.json` et installeur servis pour la mise à jour, voir son `README.md`) et le côté serveur (`server/combos.ts`, `server/live.ts`, `shared/live.ts`) |
 | Base D1 | `migrations/NNNN_nom.sql` (numéro suivant le dernier) |
 | Build | `scripts/build.mjs` (toute nouvelle page `.html` s'y ajoute, et dans `run_worker_first` de `wrangler.prod.jsonc`) |
-| Vérification TypeScript | `docs/LANGUAGES.md`, `tsconfig.json`, `types/`, `scripts/typescript.mjs` (construction), `scripts/typecheck.mjs` (signalements connus dans `typecheck-baseline.json` : ils ne font que baisser) |
+| Vérification TypeScript | `docs/LANGUAGES.md`, `tsconfig.json` (navigateur), `server/tsconfig.json` (serveur et relais), `types/`, `scripts/typescript.mjs` (construction), `scripts/typecheck.mjs` (signalements connus dans `typecheck-baseline.json` : ils ne font que baisser) |
 | Tests | `tests/<sujet>.test.mjs` (même nom que le module), navigateur `tests/compat/`, visuels `tests/visual/` |
 
 À ne pas lire en entier : `CHANGELOG.md` (lire seulement la dernière version), `public/` (généré),

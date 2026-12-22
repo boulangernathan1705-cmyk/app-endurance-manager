@@ -12,8 +12,8 @@
     "module": "ESNext",
     "moduleResolution": "bundler",
     "lib": ["ES2024", "DOM", "DOM.Iterable"],
-    "types": ["node"],
+    "types": [],
     "skipLibCheck": true
   },
-  "include": ["server", "front", "shared", "relay", "app.js", "crew-builder.js", "types"]
+  "include": ["front", "shared", "app.js", "crew-builder.js", "types/browser.d.ts"]
 }

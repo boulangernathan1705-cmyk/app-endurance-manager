@@ -32,7 +32,7 @@ async function encode(s: Row) {
 async function seed(request: Request,env: Env) {
   const asset=async (file: string)=>env.ASSETS.fetch(new Request(new URL(ROOT+file,request.url)));
   const response=await asset('revision.json'); if(!response.ok)fail(503,'Catalogue initial indisponible.');
-  const manifest=await response.json();
+  const manifest=await response.json<Row>();
   if(!/^[a-f0-9]{64}$/.test(manifest.sha256))fail(503,'Manifeste initial invalide.');
   const res=await asset('catalogue-'+manifest.sha256+'.json');if(!res.ok)fail(503,'Catalogue initial indisponible.');
   const body=await res.text();
