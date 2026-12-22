@@ -102,3 +102,8 @@ export function streamIsRace(stream, race) {
   return Number.isFinite(near) && ((sameRaceName(stream.name, race.name) && near <= 12 * 3600000)
     || (Boolean(stream.raceSim) && stream.raceSim === race.sim && near <= 3600000) || (Boolean(stream.raceTime) && near <= 15 * 60000));
 }
+
+// « Je streame ce départ »: an end before the start is the next morning. After 6h it is a mistake, unless the race itself
+// lasts that long (12 h from 20h: until 8h30).
+export const entryStreamEndWrong = (start, end, raceMinutes) => Boolean(start && end) && (end === start
+  || (end < start && end > '06:00' && minutesOf(end) - minutesOf(start) + 1440 > raceMinutes + 180));

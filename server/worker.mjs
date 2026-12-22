@@ -19,7 +19,8 @@ import {
   soloRacesEnabled, currentCommunity, appearanceOf, allCommunities, communityUrl, communitySlug, communityById, communityFromRow
 } from './community.mjs';
 import {isDevelopment} from './dev-environment.mjs';
-import {STREAM_SIM, joinableStream} from '../shared/stream.mjs';
+import {STREAM_SIM, entryStreamEndWrong, joinableStream} from '../shared/stream.mjs';
+import {eventMinutes} from '../shared/duration.mjs';
 import {communityAccess, requirePermission, displayRole, ALL_PERMISSIONS, membershipsPermissions, refreshPrivateDisplayIdentity} from './access.mjs';
 // Solo races: a module each community turns on or off (settings of the members page).
 import {iracingSoloEnabled} from './iracing-visibility.mjs';
@@ -76,13 +77,12 @@ async function myCommunities(env, actor, community, granted = null) {
       iracingSolo:iracingSoloEnabled(env, item), manageCrews:permissions.has('crews'), soloRaces:soloRacesEnabled(env, item), timeAttack:timeAttackAvailable(env, item), lmuWeeklySolo:item.modules?.lmuWeeklySolo === true};
   }).filter(Boolean);
 }
-// « Je streame ce départ »: {stream:{start:'20:00', end:'23:00'}} or {stream:null}. An end before the start is the next
-// morning until 6h, otherwise a mistake.
-function registrationStream(input) {
+// « Je streame ce départ »: {stream:{start:'20:00', end:'23:00'}} or {stream:null}.
+function registrationStream(input, event) {
   const raw = input?.stream, clock = /^([01]\d|2[0-3]):[0-5]\d$/;
   if (!raw) return {time:'', end:''};
   if (!clock.test(raw.start || '') || (raw.end && !clock.test(raw.end))) fail(400, 'Heures du stream invalides.');
-  if (raw.end && (raw.end === raw.start || (raw.end < raw.start && raw.end > '06:00'))) fail(400, 'La fin du stream doit être après son début.');
+  if (entryStreamEndWrong(raw.start, raw.end, eventMinutes(event))) fail(400, 'La fin du stream doit être après son début.');
   return {time:raw.start, end:raw.end || ''};
 }
 // « Je streame ce départ »: an admin, or the community's streamer (his name here = « Nom du streamer » of Admin › Discord).
@@ -422,7 +422,7 @@ async function api(request, env) {
     else if (solo) { if (!can(who,'solo_safe')) requirePermission(who,'solo_open','Tu n’as pas l’autorisation de t’inscrire aux événements de cette communauté.'); }
     else requirePermission(who,'endurance','Tu n’as pas l’autorisation de t’inscrire aux endurances de cette communauté.');
     const data = validateRegistration(input, event);
-    const stream = !solo && !forOther && await mayStream(env, who, here, actor) ? registrationStream(input) : {time:'', end:''};
+    const stream = !solo && !forOther && await mayStream(env, who, here, actor) ? registrationStream(input, event) : {time:'', end:''};
     const participant=await registrationParticipant(env,who,input,data,here);
     if (solo && await env.DB.prepare('SELECT 1 FROM registrations WHERE event_id=? AND departure_id=? AND participant_id=? LIMIT 1').bind(event.id,departure.id,participant.id).first()) fail(409, 'Ce pilote est déjà inscrit à cette course. Modifie son inscription.');
     const userId=participant.user_id;
@@ -478,7 +478,7 @@ async function api(request, env) {
     else {
       const data = validateRegistration(input,event);
       const ownStream = input.stream !== undefined && (event.format || 'endurance') !== 'solo' && reg.participant_user_id && reg.participant_user_id === actor.user?.id && await mayStream(env, who, regCommunity, actor);
-      const stream = ownStream ? registrationStream(input) : null;
+      const stream = ownStream ? registrationStream(input, event) : null;
       // A pilot linked to Discord keeps his Discord name: an edit cannot show him as another member.
       if (reg.participant_user_id) {
         data.name=await communityName(env, reg.participant_user_id, reg.community_id) || reg.participant_name || data.name;

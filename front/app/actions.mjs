@@ -26,7 +26,7 @@ const renderEventFormLazy=async(...args)=>(await loadEventForm()).renderEventFor
 import {refresh,refreshAfterSave} from './refresh.mjs';
 import {saveEvent} from './plan-data.mjs';
 import {confirmMakeOfficial} from './make-official.mjs';
-import {draftFor,registrationDraft,ownRegistrations,rerenderRegistrationSection,submitRegistration,registrationStep,lastRegistrationStep,canEnterInOneClick,enterInOneClick,enterRound,editRound,skipRound,defaultStream} from './registration.mjs';
+import {draftFor,registrationDraft,ownRegistrations,rerenderRegistrationSection,submitRegistration,registrationStep,lastRegistrationStep,canEnterInOneClick,enterInOneClick,enterRound,editRound,skipRound,checkEntryStream} from './registration.mjs';
 import {updateCrewState,pickSlot} from './crews.mjs';
 import {openCategoryEntry,categoryEntryAction,saveCategoryEntry,withdrawCategoryEntry,categoryEntryBoardFilter} from './category-entry.mjs';
 import {installRouter,routeFromLocation,applyRoute} from './router.mjs';
@@ -50,7 +50,7 @@ function revealRegistration(departureId){
 }
 
 // Moving forward in the step-by-step registration checks the current step first.
-function validateRegistrationStep(draft,step){
+function validateRegistrationStep(event,draft,step){
   if(draft.soloEvent){
     // Solo race: steps 1..rounds are the rounds (category + car), then the summary.
     if(step===1&&draft.forOther&&!draft.id&&!draft.participantUserId&&!draft.manualOther)throw Error('Choisis un pilote.');
@@ -71,6 +71,7 @@ function validateRegistrationStep(draft,step){
     if(!draft.category)throw Error('Choisis une catégorie.');
   }
   if(step===1&&!draft.carAny&&!(draft.cars||[]).length)throw Error('Choisis au moins une voiture, ou « Peu importe la voiture ».');
+  if(step===2)checkEntryStream(event,draft);
   if(step===2&&!draft.status)throw Error('Choisis au moins une heure de présence.');
 }
 function goToRegistrationStep(event,departure,target){
@@ -79,7 +80,7 @@ function goToRegistrationStep(event,departure,target){
   // Something missing in the step: said under its title, not in a window over the page (audit 2026-11-09).
   const sheet=document.getElementById(`departure-${departure.id}`)?.querySelector('.registration-stepper');
   sheet?.querySelector('.registration-step-error')?.remove();
-  try{if(wanted>soloCurrent)for(let step=soloCurrent;step<Math.min(wanted,solo?solo+1:last);step++)validateRegistrationStep(draft,step);}
+  try{if(wanted>soloCurrent)for(let step=soloCurrent;step<Math.min(wanted,solo?solo+1:last);step++)validateRegistrationStep(event,draft,step);}
   catch(error){
     const label=sheet?.querySelector('.registration-step-label');
     if(!label)throw error;
@@ -212,7 +213,7 @@ async function perform(action,target){
     }
     case 'registration-step': { const departure=event.departures.find(item=>item.id===target.dataset.departure); goToRegistrationStep(event,departure,target); break; }
     case 'event-step': (await loadEventForm()).goToEventStep(target.closest('form'),target.dataset.step); break;
-    case 'close-registration': if(state.pendingCrewJoin?.departureId===target.dataset.departure)state.pendingCrewJoin=null;state.registrationOpen.delete(target.dataset.departure); renderEvent(); break;
+    case 'close-registration': if(state.pendingCrewJoin?.departureId===target.dataset.departure)state.pendingCrewJoin=null;state.registrationOpen.delete(target.dataset.departure); if(state.page==='form'&&state.planEntry){opener=null;(await loadPlanPage()).showPlanningDay(state.planEntry.date);}else renderEvent(); break;
     case 'new-registration': {
       state.pendingCrewJoin=null;state.selectedDepartureId=target.dataset.departure; const departure=event.departures.find(item=>item.id===target.dataset.departure); const categoryMode=target.dataset.mode==='category'; const existing=departure.availability.find(reg=>reg.id===target.dataset.registration)||ownRegistrations(departure)[0];
       state.drafts[departure.id]={...(categoryMode&&existing?registrationDraft(existing):{name:'',status:'',preferredPilot:'',forOther:!!state.user,participantUserId:null}),category:'',cars:[],carAny:false,id:null,version:null,mode:categoryMode?'category':'pilot'}; if(target.dataset.round){const round=Number(target.dataset.round);state.roundFocus={...(state.roundFocus||{}),[departure.id]:round};const draft=state.drafts[departure.id],count=(event.rounds||[]).length;draft.onlyRound=round;draft.choices=Array.from({length:count},(_,index)=>index===round?{category:(event.rounds[round]?.randomCategory||!(event.rounds[round]?.categories?.length||event.categories.length))?'*':'',cars:[],carAny:true}:{skip:true});} state.registrationOpen.add(departure.id); renderEvent(); revealRegistration(departure.id); break;
@@ -384,17 +385,3 @@ async function start(){
   try{const authError=new URLSearchParams(location.search).get('auth');if(authError){history.replaceState(null,'',location.pathname);state.flash='La connexion Discord n’a pas abouti. Tu peux réessayer.';}await load();renderNav();installRouter({renderReviewsPage,renderHome,renderEvent,renderMyEntries,renderWeek,renderCrewsPage,renderTimeAttack,renderLmuWeeklySolo,renderEventForm:renderEventFormLazy,focusEventTarget});await applyRoute(routeFromLocation(),state.flash);installAutoRefresh(refresh);}catch(error){app.innerHTML='<h1 class="page-title">ENDURANCE MANAGER</h1>';showError(error);}
 }
 start();
-
-// « Je streame » on an endurance of the planning (plan-sheets.mjs): the streamer's own entry opens, « Je streame ce
-// départ » already ticked, from the start to the finish unless he had chosen his times.
-document.addEventListener('endurance:stream-entry',({detail:{eventId,departureId}})=>{
-  const event=state.events.find(item=>item.id===eventId),departure=event?.departures?.find(item=>item.id===departureId);
-  if(!event||!departure)return showError(Error('Cette endurance n’est plus disponible.'));
-  state.page='event';state.currentEventId=event.id;state.selectedDepartureId=departure.id;state.eventSection='race';state.pendingCrewJoin=null;
-  // « Inscription par catégorie »: past its two-button gate, straight to this start.
-  state.categoryEntryPeek=event.id;
-  // Always his own entry: a form left open for another pilot is dropped, as « M'inscrire » does.
-  delete state.drafts[departure.id];
-  const draft=draftFor(departure);draft.stream||=defaultStream(event,departure);
-  state.registrationOpen.add(departure.id);renderEvent();revealRegistration(departure.id);
-});

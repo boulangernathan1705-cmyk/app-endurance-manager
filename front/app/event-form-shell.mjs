@@ -11,6 +11,6 @@ export function formSheet(event,title,helpTopic='create-race'){
   overlay.className='form-sheet-overlay';
   overlay.innerHTML=`<div class="registration-sheet form-sheet" role="dialog" aria-modal="true" aria-labelledby="form-sheet-title"><div class="registration-workspace-head"><div class="registration-workspace-title"><h2 id="form-sheet-title" tabindex="-1">${esc(title)}</h2></div><span class="registration-workspace-actions">${helpContext(helpTopic)}${button('close-form','Fermer',event?`data-id="${event.id}" aria-label="Fermer"`:'aria-label="Fermer"','secondary-button registration-close-button')}</span></div><div class="form-sheet-body"></div></div>`;
   app.append(overlay);
-  requestAnimationFrame(()=>overlay.querySelector('h2')?.focus({preventScroll:true}));
+  requestAnimationFrame(()=>{if(!overlay.contains(document.activeElement))overlay.querySelector('h2').focus({preventScroll:true});});
   return overlay.querySelector('.form-sheet-body');
 }
