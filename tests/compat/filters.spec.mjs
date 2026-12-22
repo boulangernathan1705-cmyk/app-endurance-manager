@@ -518,6 +518,8 @@ test('unified home for endurance-only communities, seven-day list and standalone
 });
 
 test('calendar short circuit labels, weather and the duration stay readable in both views',async({page},testInfo)=>{
+  // Two views at four widths with eight captures: 24 to 31 s on GitHub's emulated iPhone, for a default limit of 30 s.
+  test.setTimeout(90_000);
   await page.clock.setFixedTime(Date.parse('2090-10-13T08:00:00Z'));
   await page.addInitScript(()=>localStorage.setItem('endurance_manager_locale','fr'));
   const events=[
