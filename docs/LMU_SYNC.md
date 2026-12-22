@@ -20,6 +20,8 @@ La synchronisation LMU tourne **automatiquement le mardi et le jeudi à 20 h (he
 
 ## Module activable par communauté : « Courses Solo LMU »
 
+**Ouvert sur dev seulement** (`lmuSoloAvailable`, `server/dev-environment.mjs`) : en production, le module, l’onglet et l’API n’existent pas encore (décision de Nathan du 22/12/2026).
+
 - **Calendrier Endurance (`events`, `community_id = 'official'`, `created_by = 'system:lmu'`)** : reçoit **uniquement** les endurances équipe (**Special Events Team**) et le **Championnat Équipe** (`TEAM CHAMPIONSHIP`).
 - **Module « Courses Solo LMU » (`modules.lmuWeeklySolo`, désactivé par défaut)** : activable librement par chaque administrateur de communauté dans **Administration → Modules**.
   - En Vision pilote (multi-communautés), le pilote accède au module dès qu’au moins une de ses communautés l’active.

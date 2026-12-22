@@ -88,7 +88,7 @@ export async function applyRoute(route,message=''){
   }
   if(route.page==='new-endurance'&&state.access==='member'&&can('create_race')){history.replaceState(null,'',`/${activeGame}/${location.search}${WEEK_HASH}`);state.listFormat='endurance';await views.renderEventForm();return;}
   if(route.page==='time-attack'){if(state.timeAttackPreview){views.renderTimeAttack();return;}views.renderHome(message);return;}
-  if(route.page==='lmu-solo'&&state.access==='member'&&activeGame==='lmu'&&(state.lmuWeeklySolo===true||state.manager===true)){await views.renderLmuWeeklySolo({tab:route.tab==='championnats'?'championships':'weekly',target:route.target});return;}
+  if(route.page==='lmu-solo'&&state.access==='member'&&activeGame==='lmu'&&(state.lmuWeeklySolo===true||state.manager===true&&state.lmuSoloAvailable===true)){await views.renderLmuWeeklySolo({tab:route.tab==='championnats'?'championships':'weekly',target:route.target});return;}
   if(route.page==='my-entries'){views.renderMyEntries();return;}
   if(route.page==='topic-discussion'&&state.access==='member'&&state.eventReviews&&route.target){await renderTopicDiscussion(route.target);return;}
   if(route.page==='reviews'&&state.access==='member'&&state.eventReviews){views.renderReviewsPage();return;}
