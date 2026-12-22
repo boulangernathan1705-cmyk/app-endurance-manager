@@ -129,3 +129,7 @@ Le bloc d’avis embarqué reprend la présentation compacte des discussions d�
 - **Places** : pas de limite pour un event communautaire (sauf Gridfest et lobby AC Rally) ; une limite déjà posée reste jusqu’à ce qu’on l’efface.
 - Un event publié se modifie sur la même page que sa création.
 - **Refusé (F)** : duplication rapide, glisser-déposer, menu d’actions rapides, déplacement rapide.
+
+### 22 décembre 2026 — Synchro LMU et vue Mois (demandes de Nathan)
+- **Synchro LMU** : une course déjà créée par une communauté fusionne avec l’officielle au lieu de faire doublon. Seule si c’est exactement la même (circuit, durée, départs occupés) ; sinon un signalement « Fusionner / Garder séparée », et rien ne bouge avant le choix.
+- **Vue Mois** : le détail du jour ne coupe plus le mois. À côté sur un écran large, sous le mois entier sinon (remplace « sous sa semaine » du 18/12).

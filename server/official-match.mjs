@@ -112,10 +112,10 @@ function departureMap(row, official) {
 }
 
 // What moves to the official race: the entries (a pilot already entered there keeps that entry), the crews with their
-// members, crew requests, absences and sent reminders. A category the official race does not have stops it.
-async function mergePlan(env, row, official) {
+// members, crew requests, absences, sent reminders and comments. A category the official race does not have stops it.
+export async function mergePlan(env, row, official) {
   const all = (sql, ...values) => env.DB.prepare(sql).bind(...values).all().then(result => result.results || []);
-  const [crews, registrations, members, requests, absences, reminders, bellReminders, present] = await Promise.all([
+  const [crews, registrations, members, requests, absences, reminders, bellReminders, feedback, messages, ratings, hearts, present] = await Promise.all([
     all('SELECT * FROM crews WHERE event_id=?', row.id),
     all('SELECT * FROM registrations WHERE event_id=?', row.id),
     all('SELECT m.* FROM crew_members m JOIN crews c ON c.id=m.crew_id WHERE c.event_id=?', row.id),
@@ -123,6 +123,11 @@ async function mergePlan(env, row, official) {
     all('SELECT * FROM event_absences WHERE event_id=?', row.id),
     all('SELECT * FROM race_reminders WHERE event_id=?', row.id),
     all('SELECT * FROM race_bell_reminders WHERE event_id=?', row.id),
+    all('SELECT * FROM event_feedback_sessions WHERE event_id=?', row.id),
+    // The comments before their answers (parent_id refers to them).
+    all('SELECT * FROM event_feedback_messages WHERE event_id=? ORDER BY parent_id IS NOT NULL,created_at', row.id),
+    all('SELECT * FROM event_feedback_ratings WHERE event_id=?', row.id),
+    all('SELECT * FROM event_feedback_hearts WHERE event_id=?', row.id),
     all('SELECT departure_id,participant_id FROM registrations WHERE event_id=?', official.id)
   ]);
   const map = departureMap(row, official), categories = new Set(JSON.parse(official.categories || '[]'));
@@ -146,12 +151,12 @@ async function mergePlan(env, row, official) {
     placed.add(key);
     return true;
   });
-  return {blocked, map, crews, kept, keptIds, members:keptMembers, requests, absences, reminders, bellReminders};
+  return {blocked, map, crews, kept, keptIds, members:keptMembers, requests, absences, reminders, bellReminders, feedback, messages, ratings, hearts};
 }
 
 // The community race merges into the official copy: everything moves (same ids, so the crews keep their Discord
 // channels), then the community race is deleted. One batch: all of it or nothing.
-async function mergeIntoOfficial(env, row, officialId) {
+export async function mergeIntoOfficial(env, row, officialId) {
   const official = await env.DB.prepare('SELECT * FROM events WHERE id=? AND community_id=?').bind(officialId, OFFICIAL).first();
   if (!official) fail(409, 'L’officielle a changé. Actualise avant de réessayer.');
   const plan = await mergePlan(env, row, official);
@@ -167,6 +172,8 @@ async function mergeIntoOfficial(env, row, officialId) {
     ...inserts(env, 'event_absences', plan.absences, () => ({event_id:official.id}), {ignore:true}),
     ...inserts(env, 'race_reminders', plan.reminders, reminder => ({event_id:official.id, departure_id:to(reminder.departure_id)}), {ignore:true}),
     ...inserts(env, 'race_bell_reminders', plan.bellReminders, reminder => ({event_id:official.id, departure_id:to(reminder.departure_id)}), {ignore:true}),
+    ...[['event_feedback_sessions', plan.feedback], ['event_feedback_messages', plan.messages], ['event_feedback_ratings', plan.ratings], ['event_feedback_hearts', plan.hearts]]
+      .flatMap(([table, rows]) => inserts(env, table, rows, () => ({event_id:official.id}), {ignore:true})),
     env.DB.prepare('UPDATE combo_notes SET event_id=? WHERE event_id=?').bind(official.id, row.id),
     env.DB.prepare('UPDATE events SET version=version+1 WHERE id=?').bind(official.id)
   ];
