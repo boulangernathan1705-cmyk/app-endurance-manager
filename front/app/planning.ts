@@ -37,8 +37,9 @@ export function raceRangeBlock(event: RaceEvent){
   return dateRangeBlock(days[0].items[0].departure.startsAt,days.at(-1)!.items[0].departure.startsAt);
 }
 
-// The pilots of a closed start, as on their cards: Discord photo and colour (Nathan 2026-12-22).
-const pilotNames=(regs: Registration[])=>`<span class="planning-pilot-names">${regs.map(reg=>pilotName(reg)).join('')}</span>`;
+// The pilots of a crew on a closed start: Discord photo and colour, without their community, already written
+// before the crew's name (Nathan 2026-12-22).
+const pilotNames=(regs: Registration[])=>`<span class="planning-pilot-names">${regs.map(reg=>pilotName(reg,{tag:false})).join('')}</span>`;
 
 function startCard(event: RaceEvent,departure: Departure,body: any,{minutes,now,open,quick='',tableRow=0}: Row){
   const start=Number(departure.startsAt),end=raceFinishAt(start,minutes),done=end<=now,live=!departure.tbd&&start<=now&&!done;

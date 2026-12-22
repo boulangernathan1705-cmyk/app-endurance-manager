@@ -11,7 +11,7 @@ Module optionnel par communauté (`modules.eventReviews`, Administration → Mod
 
 ## Navigation
 
-Lien « Commentaires et avis » dans la course, sous les cartes calendrier et page `#event=<id>&view=reviews`. Encart calendrier : les trois événements ayant les messages les plus récents, y compris les événements en cours. `#avis` : Récentes, Mes courses, Archivées. Feed communautaire paginé, sans polling. Une seule moyenne ; plus de séparation Course/Stream.
+Lien « Commentaires et avis » dans la course, sous les cartes calendrier et page `#event=<id>&view=reviews`. Dans la course, la discussion s’ouvre en bas de la page, sans la quitter (Nathan, 22/12/2026) ; la page à part reste pour les liens de la cloche, du calendrier et de `#avis`. Encart calendrier : les trois événements ayant les messages les plus récents, y compris les événements en cours. `#avis` : Récentes, Mes courses, Archivées. Feed communautaire paginé, sans polling. Une seule moyenne ; plus de séparation Course/Stream.
 
 ## Migration et vérification
 
