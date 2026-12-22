@@ -36,7 +36,8 @@ export const streamDetails = event => {
   const details = event?.details || {};
   const isRace = typeof details.isRace === 'boolean' ? details.isRace : Boolean(details.raceSim);
   const activity = details.activity ?? ({lmu:'Le Mans Ultimate', iracing:'iRacing'}[details.raceSim] || '');
-  const raceSim = isRace ? streamRaceSim(activity) : '';
+  // A race to join is its own case: no endurance crew to look for.
+  const raceSim = isRace && !details.join ? streamRaceSim(activity) : '';
   return {streamTime:details.streamTime || '', streamEnd:details.streamEnd || '', raceSim, raceTime:isRace ? details.raceTime || '' : '', streamUrl:streamUrl(details.streamUrl) || '',
     isRace, activity, description:details.description || '', streamerName:details.streamerName || '', logoUrl:isStreamLogo(details.logoUrl) ? details.logoUrl : ''};
 };

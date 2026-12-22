@@ -26,7 +26,7 @@ const renderEventFormLazy=async(...args)=>(await loadEventForm()).renderEventFor
 import {refresh,refreshAfterSave} from './refresh.mjs';
 import {saveEvent} from './plan-data.mjs';
 import {confirmMakeOfficial} from './make-official.mjs';
-import {draftFor,registrationDraft,ownRegistrations,rerenderRegistrationSection,submitRegistration,registrationStep,lastRegistrationStep,canEnterInOneClick,enterInOneClick,enterRound,editRound,skipRound} from './registration.mjs';
+import {draftFor,registrationDraft,ownRegistrations,rerenderRegistrationSection,submitRegistration,registrationStep,lastRegistrationStep,canEnterInOneClick,enterInOneClick,enterRound,editRound,skipRound,defaultStream} from './registration.mjs';
 import {updateCrewState,pickSlot} from './crews.mjs';
 import {openCategoryEntry,categoryEntryAction,saveCategoryEntry,withdrawCategoryEntry,categoryEntryBoardFilter} from './category-entry.mjs';
 import {installRouter,routeFromLocation,applyRoute} from './router.mjs';
@@ -384,3 +384,15 @@ async function start(){
   try{const authError=new URLSearchParams(location.search).get('auth');if(authError){history.replaceState(null,'',location.pathname);state.flash='La connexion Discord n’a pas abouti. Tu peux réessayer.';}await load();renderNav();installRouter({renderReviewsPage,renderHome,renderEvent,renderMyEntries,renderWeek,renderCrewsPage,renderTimeAttack,renderLmuWeeklySolo,renderEventForm:renderEventFormLazy,focusEventTarget});await applyRoute(routeFromLocation(),state.flash);installAutoRefresh(refresh);}catch(error){app.innerHTML='<h1 class="page-title">ENDURANCE MANAGER</h1>';showError(error);}
 }
 start();
+
+// « Je streame » on an endurance of the planning (plan-sheets.mjs): the streamer's own entry opens, « Je streame ce
+// départ » already ticked, from the start to the finish unless he had chosen his times.
+document.addEventListener('endurance:stream-entry',({detail:{eventId,departureId}})=>{
+  const event=state.events.find(item=>item.id===eventId),departure=event?.departures?.find(item=>item.id===departureId);
+  if(!event||!departure)return showError(Error('Cette endurance n’est plus disponible.'));
+  state.page='event';state.currentEventId=event.id;state.selectedDepartureId=departure.id;state.eventSection='race';state.pendingCrewJoin=null;
+  // « Inscription par catégorie »: past its two-button gate, straight to this start.
+  state.categoryEntryPeek=event.id;
+  const draft=draftFor(departure);draft.stream||=defaultStream(event,departure);
+  state.registrationOpen.add(departure.id);renderEvent();revealRegistration(departure.id);
+});

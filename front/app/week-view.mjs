@@ -248,21 +248,23 @@ function enduranceCrewHint(starts){
 }
 
 // A Daily or a championship round the streamer races with the community (shared/stream.mjs, details.join): the race's own
-// card, as on Courses Solo, with his stream and the pilots who come along (Nathan 2026-12-21).
+// card, as on Courses Solo, with his stream and the pilots who come along (Nathan 2026-12-21). Its outline is the game's,
+// as every event's; the SR asked is written on it (Nathan 2026-12-22).
 function joinedRaceCard({event,startsAt,endsAt,mine,pilots},join,now){
-  const {streamTime,streamEnd,streamerName}=streamDetails(event),end=endsAt||startsAt;
+  const {streamTime,streamEnd,streamerName,raceTime}=streamDetails(event),end=endsAt||startsAt;
   const label=`${hour(startsAt)} · ${event.name}${mine?' · tu es inscrit':''}`;
   return calCard({item:{circuit:join.circuitId||''},rank:join.rank,kind:join.kind==='daily'?'Daily':'Championnat',sr:RANK_LABEL[join.rank]||'',pill:'📺',
     extra:` is-joined${mine?' is-mine':''}${end<now?' is-past':startsAt<=now?' is-live':''}`,attrs:`data-action="open" data-id="${esc(event.id)}" aria-label="${esc(label)}"`,
     name:join.race||event.name,track:join.circuit||'Circuit à voir en stream',list:String(join.category||'').split(', ').filter(Boolean),meta:[],
-    when:`<small>Stream${streamerName?` de ${esc(streamerName)}`:''}</small><b>${esc(streamSpan(streamTime,streamEnd))}</b>`,
+    when:raceTime?`<small>Départ</small><b>${esc(shortClock(raceTime))}</b><small>📺 ${esc([streamTime,streamEnd].filter(Boolean).map(shortClock).join('–'))}</small>`
+      :`<small>Stream${streamerName?` de ${esc(streamerName)}`:''}</small><b>${esc(streamSpan(streamTime,streamEnd))}</b>`,
     after:`${pilots} pilote${pilots!==1?'s':''} avec ${streamerName?esc(streamerName):'le streamer'}${mine?'<span class="week-chip is-ok">✓ Inscrit</span>':''}`});
 }
 
 export function block(item,now,{rich=false,selectedDeparture=false}={}){
   const {event,startsAt,endsAt,kind,mine,pilots,pending,starts}=item;
   const join=streamJoin(event);
-  if(join?.rank)return joinedRaceCard(item,join,now);
+  if(join)return joinedRaceCard(item,join,now);
   const past=!pending&&!starts.some(start=>start.departure.hideClock)&&(endsAt||startsAt)<now,solo=isSolo(event),officialSolo=isOfficialSolo(event),trackCard=!solo||officialSolo,stream=isStream(event);
   const live=!pending&&starts.some(start=>start.departure.hideClock!==true&&start.startsAt<=now&&(start.endsAt||start.startsAt)>=now);
   // Several starts the same day: one card with every start time, no end time (Nathan 2026-11-01).

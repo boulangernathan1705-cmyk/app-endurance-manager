@@ -9,7 +9,7 @@ import {eventHref} from '../event-links.mjs';
 import {mySituation} from '../race-filters.mjs';
 import {gameForEvent, normalizeTdzEventType, simForEvent, SIMS} from '../../shared/catalog.mjs';
 import {isGrindfest} from '../../shared/grindfest.mjs';
-import {isStream,streamDetails,hourLabel} from '../../shared/stream.mjs';
+import {isStream,streamDetails,streamJoin,hourLabel} from '../../shared/stream.mjs';
 import {eventAccessLogo,isSolo,isOfficialSolo,streamPanel} from './solo.mjs';
 import {parisMonth,seasonMonths} from '../../shared/season.mjs';
 import {calendarDayItems,calendarDepartureDay} from '../week-days.mjs';
@@ -42,7 +42,8 @@ export function calendarType(event) {
   return event.access === 'safe' || type === 'SAFE' ? 'safe' : 'open';
 }
 // Colour identity is independent of the event type.
-const calendarColor = event => calendarType(event) === 'stream' ? 'stream' : isGrindfest(event) ? 'gridfest' : isSolo(event) ? simForEvent(event) : enduranceSim(event);
+// A Daily or a championship round raced with the community takes the game's colour.
+const calendarColor = event => streamJoin(event) ? 'lmu' : calendarType(event) === 'stream' ? 'stream' : isGrindfest(event) ? 'gridfest' : isSolo(event) ? simForEvent(event) : enduranceSim(event);
 const colorClass = event => `cal-color sim-${calendarColor(event)}`;
 const undated = event => event.schedulePending || !(event.departures || []).some(departure => calendarDepartureDay(departure)!==null);
 // Use the same starts and counts as the other calendar views; view-specific decoration is day-scoped.
