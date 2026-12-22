@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {buildWorkshop,compatiblePairs,movePilot,freePilots,teamPreview} from '../front/crew-workshop-model.mjs';
+import {buildWorkshop,compatiblePairs,movePilot,freePilots,teamPreview} from '../front/crew-workshop-model.ts';
 const reg=(id,participantId,category,status='whole')=>({id,participantId,name:participantId,category,status});
 const event={durationMinutes:360,categories:['Hypercar','GT3']};
 const group={event,starts:[{departure:{id:'a',availability:[reg('1','Nathan','Hypercar','h1,h2,h3'),reg('2','Hugo','GT3')],crews:[]},crews:[]},{departure:{id:'b',availability:[reg('3','Nathan','Hypercar','h1,h2,h3,h4'),reg('4','Alex','Hypercar','h3,h4,h5,h6')],crews:[{id:'t',name:'Team',category:'Hypercar',car:'Toyota',canManage:true,registrationIds:['3']}]},crews:[{id:'t',name:'Team',category:'Hypercar',car:'Toyota',canManage:true,registrationIds:['3']}]}]};

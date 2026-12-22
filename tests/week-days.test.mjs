@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {monthWeeks} from '../front/week-days.mjs';
+import {monthWeeks} from '../front/week-days.ts';
 
 test('the planning shows the exact month, cut in weeks from Monday to Sunday', () => {
   const january = monthWeeks('2027-01');

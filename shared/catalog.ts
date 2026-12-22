@@ -261,7 +261,7 @@ export function simCatalog(sim?: string | null): GameCatalog | null { return GAM
 export function eventCatalog(sim?: string | null): GameCatalog | null { return sim === 'lmu' ? GAME_CATALOGS.lmu : null; }
 export const LEGACY_CIRCUIT_IDS = ['nurburgring'];
 export const EVENT_TYPE_IDS = Object.keys(SHARED_EVENT_TYPES);
-// Jeu choisi par la page (front/game-context.js) ; vide côté serveur.
+// Jeu choisi par la page (front/game-context.ts) ; vide côté serveur.
 const page = globalThis as {__ENDURANCE_GAME__?: string};
 const browserGame: string = GAME_IDS.includes(page?.__ENDURANCE_GAME__ as string) ? page.__ENDURANCE_GAME__ as string : 'lmu';
 const browserCatalog = catalogForGame(browserGame);

@@ -2,7 +2,7 @@ import type {EventDraft} from './types.ts';
 
 // « Rendre officielle » (Nathan 2026-12-16): does a race made by a community look like an official one? Same circuit,
 // and a start within 3 h of an official start, or a day of an official special event (a window of one to three days).
-// Shared by the creation form (front/app/event-form.mjs) and the server (server/official-match.ts).
+// Shared by the creation form (front/app/event-form.ts) and the server (server/official-match.ts).
 const HOUR = 3600000, DAY = 24 * HOUR, NEAR = 3 * HOUR;
 
 export const startsOf = (event?: EventDraft | null): number[] => (event?.departures || [])

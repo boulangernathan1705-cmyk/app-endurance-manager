@@ -26,6 +26,8 @@ export interface RoundChoice {
   skip?: boolean;
   category?: string;
   car?: string;
+  cars?: string[];
+  carAny?: boolean;
 }
 
 // Inscription d'un pilote à un départ.
@@ -140,6 +142,12 @@ export interface EventDetails {
 }
 
 export interface Round {
+  circuit?: string;
+  category?: string;
+  categories?: string[];
+  randomCategory?: boolean;
+  car?: string;
+  durationMinutes?: number;
   capacity?: number | null;
   [key: string]: unknown;
 }

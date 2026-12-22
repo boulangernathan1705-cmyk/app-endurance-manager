@@ -66,7 +66,7 @@ function publicRegistration(reg: Row, actor: Actor, userNames = new Map(), commu
     addedByName:canSeeCreator ? (userNames.get(creatorId) || '') : ''
   };
 }
-// Archived = every start is in the past (same rule as front/schedule.mjs). "upcoming" keeps a
+// Archived = every start is in the past (same rule as front/schedule.ts). "upcoming" keeps a
 // one-day margin so a race that just started stays visible, and undated races stay upcoming.
 // last_start (the latest departure's start, the far future when undated; kept by triggers, migrations 0057-0058)
 // is indexed: only the races asked for are read.

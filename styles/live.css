@@ -1,4 +1,4 @@
-/* Mur des stands (mur-des-stands.html, front/live-page.mjs): the team's cars live, for the teammates watching.
+/* Mur des stands (mur-des-stands.html, front/live-page.ts): the team's cars live, for the teammates watching.
    On a wide screen everything at once (standings and map on top, our car and the race below); narrower, one tab at a
    time. Tables fit the width at 390 px: columns drop, never a horizontal scrollbar. */
 .live-page {

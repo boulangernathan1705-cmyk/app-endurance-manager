@@ -4,6 +4,9 @@ interface ParentNode {
   querySelector(selectors: string): any;
   querySelectorAll(selectors: string): NodeListOf<any>;
 }
+interface Document {
+  getElementById(elementId: string): any;
+}
 interface Element {
   closest(selectors: string): any;
 }
@@ -32,4 +35,13 @@ interface EventTarget {
   type?: any;
   validity?: any;
   value?: any;
+}
+// Les champs d'un formulaire se lisent par leur nom : form.elements.eventName.
+interface HTMLFormControlsCollection {
+  [name: string]: any;
+}
+// Annonces entre les modules du site (front/app/core).
+interface DocumentEventMap {
+  'endurance:render': CustomEvent<{page?: string; eventId?: string | null; list?: string}>;
+  'endurance:nav': CustomEvent<undefined>;
 }

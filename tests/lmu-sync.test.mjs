@@ -22,7 +22,7 @@ import {
   lmuAutoSyncDue
 } from '../server/lmu-sync.ts';
 import {lmuSoloAvailable} from '../server/dev-environment.ts';
-import {mainNavigation} from '../front/main-navigation.mjs';
+import {mainNavigation} from '../front/main-navigation.ts';
 import {mergeCommunityRaces} from '../server/lmu-community-merge.ts';
 import {officialMatch, makeOfficial} from '../server/official-match.ts';
 

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {parisDay,weekStart,weekDays,calendarDayItems,calendarDepartureDay} from '../front/week-days.mjs';
+import {parisDay,weekStart,weekDays,calendarDayItems,calendarDepartureDay} from '../front/week-days.ts';
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url),'utf8');
 const day = text => Date.parse(text+'T00:00:00Z')/86400000;
@@ -43,16 +43,16 @@ test('each start of the week is on its day, in time order, with the pilot\'s own
 });
 
 test('« Accueil » is reached from the bar and its own address, and shows both simulators\' endurances', () => {
-  const view = read('front/app/week-view.mjs'), router = read('front/app/router.mjs');
+  const view = read('front/app/week-view.ts'), router = read('front/app/router.ts');
   assert.match(router, /WEEK_HASH='#accueil'/);
   // Its first address (#semaine) still leads there.
   assert.match(router, /OLD_WEEK_HASH='#semaine'/);
-  assert.match(read('front/app/home-view.mjs'), /mainNavigation\(state,activeGame\)/);
-  assert.match(read('front/account-menu.mjs'), /mainNavigation\(session,sim\)/);
-  assert.match(read('front/main-navigation.mjs'), /href:base\+'#accueil',label:'Calendrier'/);
+  assert.match(read('front/app/home-view.ts'), /mainNavigation\(state,activeGame\)/);
+  assert.match(read('front/account-menu.ts'), /mainNavigation\(session,sim\)/);
+  assert.match(read('front/main-navigation.ts'), /href:base\+'#accueil',label:'Calendrier'/);
   // No cards repeating the bar (Nathan 2026-11-01): the week, and the pilot's next race beside it; endurances filtered by sim.
   assert.doesNotMatch(view, /home-card/);
-  assert.match(view, /function nextBox\(all,now\)/);
+  assert.match(view, /function nextBox\(all: RaceEvent\[\],now: number\)/);
   // Signed up nowhere: no box, the week takes the whole width.
   assert.match(view, /if\(!next\)return '';/);
   assert.match(view, /home-layout\$\{box\?'':' is-full'\}/);
@@ -60,17 +60,17 @@ test('« Accueil » is reached from the bar and its own address, and shows both 
   assert.match(view, /kind\.key==='event'\?` sim-\$\{simForEvent\(event\)\}`/);
   assert.match(read('styles/pages/weekly-calendar.css'), /\.week-block\.is-event \{ --kind: var\(--sim, var\(--em-kind-event\)\); \}/);
   // Nothing is created from the calendar: those who may do it have their « Planning » tab (Nathan 2026-12-21).
-  assert.doesNotMatch(view+read('front/app/home-view.mjs'), /homeCreateMenu|addMenu/);
+  assert.doesNotMatch(view+read('front/app/home-view.ts'), /homeCreateMenu|addMenu/);
   assert.doesNotMatch(view, /départ\$\{count/);
   assert.match(view, /\['lmu','Endurance LMU'\],\['iracing','Endurance iRacing'\]/);
   // The other simulator's endurances open in its own space.
-  assert.match(read('front/app/race-service.mjs'), /\/api\/races\?game=\$\{otherGame\}&scope=\$\{scope\}/);
-  assert.match(read('front/app/race-service.mjs'), /otherGameEndurances\(view, onLoad, scope='upcoming'\)/);
+  assert.match(read('front/app/race-service.ts'), /\/api\/races\?game=\$\{otherGame\}&scope=\$\{scope\}/);
+  assert.match(read('front/app/race-service.ts'), /otherGameEndurances\(view: string, onLoad: \(\) => void, scope='upcoming'\)/);
   assert.match(view, /eventHref\(event\.otherGame,event\.id,destination\)/);
 });
 
 test('a week card shows its simulator on top, its start time(s), the name and its circuit, never its end', () => {
-  const view = read('front/app/week-view.mjs');
+  const view = read('front/app/week-view.ts');
   assert.match(view, /<span class="week-block-sim">/);
   // No end time (Nathan 2026-11-01): the circuit tells the weekend's endurances apart.
   assert.doesNotMatch(view, /fin \$\{/);
@@ -84,7 +84,7 @@ test('a week card shows its simulator on top, its start time(s), the name and it
 });
 
 test('community cards retain logos while endurances share a compact header', () => {
-  const view = read('front/app/week-view.mjs');
+  const view = read('front/app/week-view.ts');
   const css = read('styles/pages/weekly-calendar.css') + read('styles/pages/endurance-cards.css');
   assert.match(view, /<span class="week-block-body">/);
   assert.match(view, /enduranceArtwork\(event,enduSim\)/);
@@ -104,7 +104,7 @@ test('community cards retain logos while endurances share a compact header', () 
 });
 
 test('finished races remain visible, busy days are wider, the home takes the width', () => {
-  const view = read('front/app/week-view.mjs'), css = read('styles/pages/weekly-calendar.css'), pilotCss = read('styles/pilot-calendar.css'), actions = read('front/app/actions.mjs');
+  const view = read('front/app/week-view.ts'), css = read('styles/pages/weekly-calendar.css'), pilotCss = read('styles/pilot-calendar.css'), actions = read('front/app/actions.ts');
   assert.doesNotMatch(view, /week-done/);
   assert.doesNotMatch(actions, /case 'week-done':/);
   assert.match(view, /weight:day\.items\.length\?1:\.3/);
@@ -128,14 +128,14 @@ test('finished races remain visible, busy days are wider, the home takes the wid
   assert.match(view, /export function weekQuietBanner\(/);
   assert.match(view, /function listRaceMeta\(/);
   assert.match(view, /function enduranceCrewHint\(/);
-  const homeView = read('front/app/home-view.mjs');
+  const homeView = read('front/app/home-view.ts');
   assert.match(homeView, /block\(item,now,\{rich:true\}\)/);
   assert.match(homeView, /homeSideBox\(all,now\)/);
   assert.match(homeView, /replace\(\/\^1 \/,'1er '\)/);
 });
 
 test('on a phone a week card shows its schedule, start → end, the stream first when it starts first (Nathan 2026-11-02, option G)', () => {
-  const view = read('front/app/week-view.mjs'), css = read('styles/pages/weekly-calendar.css');
+  const view = read('front/app/week-view.ts'), css = read('styles/pages/weekly-calendar.css');
   // One line per moment: the stream with its link, then the race, each start of an endurance without its end.
   assert.match(view, /function planOf\(item/);
   assert.match(view, /icon:'📺',label:'Stream'/);
@@ -146,26 +146,26 @@ test('on a phone a week card shows its schedule, start → end, the stream first
   assert.match(view, /class="week-block-band/);
   assert.match(view, /class="week-block-live"/);
   // « Aujourd’hui · dans 3 h » on today's heading.
-  assert.match(view, /function soonOf\(items,now\)/);
+  assert.match(view, /function soonOf\(items: Row\[\],now: number\)/);
   // The schedule replaces the start time and the stream line, on a computer too.
   assert.match(css, /\.week-block \.week-block-time, \.week-block \.week-block-stream, \.week-block-sim \{ display: none; \}/);
   assert.match(css, /\.week-block-plan \{ grid-column: 2;/);
 });
 
 test('multi-community calendar: official solo races stay distinct from community events, solo/streams sort first everywhere, and visual polish holds', () => {
-  const core = read('front/app/core.mjs'), solo = read('front/app/solo.mjs'), state = read('front/app/tdz-home-state.mjs');
-  const view = read('front/app/week-view.mjs'), home = read('front/app/home-view.mjs'), month = read('front/app/season-calendar.mjs');
-  const crews = read('front/app/crews-page.mjs'), entries = read('front/app/entries-view.mjs'), eventView = read('front/app/event-view.mjs');
+  const core = read('front/app/core.ts'), solo = read('front/app/solo.ts'), state = read('front/app/tdz-home-state.ts');
+  const view = read('front/app/week-view.ts'), home = read('front/app/home-view.ts'), month = read('front/app/season-calendar.ts');
+  const crews = read('front/app/crews-page.ts'), entries = read('front/app/entries-view.ts'), eventView = read('front/app/event-view.ts');
   // Official races never take TDZ branding or OPEN/SAFE logos.
-  assert.match(core, /export const tdzEvent = event => event\?\.official \? false : event\?\.site \? event\.site\.eventTdz === true : state\.eventTdz;/);
-  assert.match(solo, /export const isOfficialSolo = event => Boolean\(event\?\.official && isSolo\(event\)\);/);
+  assert.match(core, /export const tdzEvent = \(event: RaceEvent\) => event\?\.official \? false : event\?\.site \? event\.site\.eventTdz === true : state\.eventTdz;/);
+  assert.match(solo, /export const isOfficialSolo = \(event: RaceEvent\) => Boolean\(event\?\.official && isSolo\(event\)\);/);
   assert.match(solo, /if \(\(!header && !tdzEvent\(event\)\) \|\| !isSolo\(event\) \|\| isOfficialSolo\(event\)/);
   assert.match(eventView, /if\(isOfficialSolo\(event\)\)return circuitVisual\(event\.circuit\);/);
   // Official solo iRacing races filter under their simulator, not community Events, and use track artwork.
-  assert.match(state, /const isCommunitySolo=event=>event\?\.format==='solo'&&!event\?\.official;/);
+  assert.match(state, /const isCommunitySolo=\(event: RaceEvent\)=>event\?\.format==='solo'&&!event\?\.official;/);
   assert.match(view, /if\(isOfficialSolo\(event\)\)return \{key:'endurance',label:'Solo'\};/);
   assert.match(home, /const solo=isSolo\(event\)&&!isOfficialSolo\(event\);/);
-  assert.match(month, /const usesTrackArtwork = event => !isSolo\(event\) \|\| isOfficialSolo\(event\);/);
+  assert.match(month, /const usesTrackArtwork = \(event: RaceEvent\) => !isSolo\(event\) \|\| isOfficialSolo\(event\);/);
   // Community events and streams prioritize at the top of days on every community with soloVisible.
   assert.match(view, /if\(state\.soloVisible\)items\.sort\(\(a,b\)=>priority\(a\)-priority\(b\)\);/);
   assert.match(home, /state\.soloVisible\?homePriority/);
@@ -180,7 +180,7 @@ test('multi-community calendar: official solo races stay distinct from community
   assert.match(read('styles/pages/weekly-calendar.css'), /\.week-filters \.is-stream \{ --kind: var\(--em-kind-stream\); \}/);
   assert.match(read('styles/pilot-calendar.css'), /\.calendar-race-label \{flex:none;white-space:nowrap;\}/);
   assert.match(read('styles/pilot-calendar.css'), /\.week-block-logo \{width:100%;max-width:var\(--calendar-logo-max,96px\)/);
-  assert.match(read('front/community-filters.mjs'), /calendarStreams:departure\.calendarStreams\.filter\(keep\)/);
+  assert.match(read('front/community-filters.ts'), /calendarStreams:departure\.calendarStreams\.filter\(keep\)/);
   assert.match(state, /\(use\|\|chosenCommunities\.length\)&&!isCommunitySolo\(event\)\?raceFilterView/);
   assert.match(read('styles/pilot-calendar.css'), /\.week-plan-row \{display:inline-flex;justify-content:flex-start;align-items:center;/);
   assert.match(read('server/planning.ts'), /sim === 'stream' && row\.created_by !== userId/);

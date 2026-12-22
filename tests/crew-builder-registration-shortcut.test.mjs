@@ -11,7 +11,7 @@ test('le compte Discord mobile occupe exactement une colonne de navigation',()=>
 });
 
 test('la création et la gestion d’équipage ouvrent l’inscription pilote dans une fenêtre superposée',()=>{
-  const script=read('front/crew-builder-registration-shortcut.mjs');
+  const script=read('front/crew-builder-registration-shortcut.ts');
   const css=read('styles/crew-builder-registration-shortcut.css');
   const html=read('game.html');
   assert.match(script,/dataset\.crewBuilderRegisterPilot='true'/);

@@ -2,11 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-const registration=fs.readFileSync('front/app/registration.mjs','utf8');
-const actions=fs.readFileSync('front/app/actions.mjs','utf8');
-const clientCore=fs.readFileSync('front/app/core.mjs','utf8');
-const eventView=fs.readFileSync('front/app/event-view.mjs','utf8');
-const crews=fs.readFileSync('front/app/crews.mjs','utf8');
+const registration=fs.readFileSync('front/app/registration.ts','utf8');
+const actions=fs.readFileSync('front/app/actions.ts','utf8');
+const clientCore=fs.readFileSync('front/app/core.ts','utf8');
+const eventView=fs.readFileSync('front/app/event-view.ts','utf8');
+const crews=fs.readFileSync('front/app/crews.ts','utf8');
 const core=fs.readFileSync('server/core.ts','utf8');
 const worker=fs.readFileSync('server/worker.ts','utf8');
 const eventList=fs.readFileSync('server/event-list.ts','utf8');
@@ -39,8 +39,8 @@ test('external pilots stay owned by the account that created them',()=>{
 });
 
 test('adding and editing another pilot use the same native registration form',()=>{
-  assert.match(registration,/function renderRegistrationWorkspace\(event,departure\)/);
-  assert.match(registration,/function renderRegistrationForm\(event,departure,stateDraft=draftFor\(departure\)\)/);
+  assert.match(registration,/function renderRegistrationWorkspace\(event: RaceEvent,departure: Departure\)/);
+  assert.match(registration,/function renderRegistrationForm\(event: RaceEvent,departure: Departure,stateDraft=draftFor\(departure\)\)/);
   assert.match(registration,/renderAvailabilityTimeline\(\{departure,duration,status:stateDraft\.status,interactive:true/);
   assert.match(actions,/case 'new-registration'/);
   assert.match(actions,/forOther:!!state\.user/);
@@ -99,7 +99,7 @@ test('the summary offers the same entry on the other starts of the race', () => 
   assert.match(registration,/Ajouter d’autres horaires \?/);
   // Only a new entry of one's own, on future starts where this category is not entered yet.
   assert.match(registration,/if\(stateDraft\.id\|\|stateDraft\.forOther\|\|stateDraft\.mode==='category'\|\|stateDraft\.status==='unavailable'\|\|!stateDraft\.category\)return \[\];/);
-  assert.match(registration,/!\(item\.availability\|\|\[\]\)\.some\(reg=>reg\.mine&&reg\.category===stateDraft\.category\)/);
+  assert.match(registration,/!\(item\.availability\|\|\[\]\)\.some\(\(reg: Registration\)=>reg\.mine&&reg\.category===stateDraft\.category\)/);
   assert.match(registration,/await api\(`\/api\/races\/\$\{event\.id\}\/departures\/\$\{other\.id\}\/registrations`,'POST',\{\.\.\.payload,stream:undefined,version:undefined\}\)/);
   assert.match(actions,/refreshAfterSave\(result\.notice\|\|'Inscription enregistrée\.'\)/);
   // Offered in the summary (3 steps: category and cars, hours, summary); Enter only submits on the last step.
@@ -109,7 +109,7 @@ test('the summary offers the same entry on the other starts of the race', () => 
 });
 
 test('no choice moves on by itself: « Continuer » on every step (Nathan 2026-12-21); a category shows its cars', () => {
-  const actions=fs.readFileSync('front/app/actions.mjs','utf8');
+  const actions=fs.readFileSync('front/app/actions.ts','utf8');
   assert.doesNotMatch(actions,/advanceRegistration/);
   assert.match(actions,/draft\.carAny=false; rerenderRegistrationSection\(event,departure,'\[data-action="category"\]\[aria-pressed="true"\]',renderEvent\);/);
   assert.match(registration,/const next=step<last\?button\('registration-step'/);
@@ -125,7 +125,7 @@ test('step 1 shows the cars of the chosen category under the categories (Nathan 
 });
 
 test('a closed start shows its pilots: after each crew, then without a crew', () => {
-  const planning=fs.readFileSync('front/app/planning.mjs','utf8');
+  const planning=fs.readFileSync('front/app/planning.ts','utf8');
   assert.match(planning,/data-tip="Sans équipage"/);
   assert.match(planning,/list\.map\(esc\)\.join\(' · '\)/);
   assert.match(planning,/' data-crew-line'/);

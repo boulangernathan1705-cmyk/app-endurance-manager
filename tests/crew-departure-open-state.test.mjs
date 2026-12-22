@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {rememberDepartureForCrewAction} from '../front/crew-departure-open-state.mjs';
+import {rememberDepartureForCrewAction} from '../front/crew-departure-open-state.ts';
 
 test('rejoindre un équipage garde le départ ouvert au prochain rendu',()=>{
   const state={selectedDepartureId:null};

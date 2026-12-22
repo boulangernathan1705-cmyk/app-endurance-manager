@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {workshopExamples} from '../front/crew-workshop-examples.mjs';
-import {buildWorkshop,assessPilot,workshopProgress,movePilot} from '../front/crew-workshop-model.mjs';
+import {workshopExamples} from '../front/crew-workshop-examples.ts';
+import {buildWorkshop,assessPilot,workshopProgress,movePilot} from '../front/crew-workshop-model.ts';
 test('gain preview compares the same departure, never mutates the draft, and progress deduplicates pilots',()=>{
  const m=buildWorkshop(workshopExamples(1700000000000,'test')[0],'test'),id='cw-demo-spa-hc1';
  const a=assessPilot(m,m.teams,'cw-demo-spa-alex',id);

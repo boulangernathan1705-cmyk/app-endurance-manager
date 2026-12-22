@@ -5,8 +5,8 @@ import {readFileSync} from 'node:fs';
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
 test('Course rend directement les équipages et pilotes du départ sur une seule page', () => {
-  const crews = read('front/app/crews.mjs');
-  const eventView = read('front/app/event-view.mjs');
+  const crews = read('front/app/crews.ts');
+  const eventView = read('front/app/event-view.ts');
   assert.match(crews, /crew-pilot-accordion-summary/);
   assert.match(crews, /crew-unified-card/);
   assert.match(crews, /'Fermé'/);
@@ -19,8 +19,8 @@ test('Course rend directement les équipages et pilotes du départ sur une seule
 });
 
 test('un pilote peut rejoindre quitter gérer et supprimer son équipage depuis la vue course', () => {
-  const crews = read('front/app/crews.mjs');
-  const actions = read('front/app/actions.mjs');
+  const crews = read('front/app/crews.ts');
+  const actions = read('front/app/actions.ts');
   assert.match(crews, /button\('join-crew','Rejoindre'/);
   assert.match(crews, /button\('leave-crew','Quitter'/);
   assert.match(crews, /button\('edit-crew','Gérer'/);
@@ -35,9 +35,9 @@ test('un pilote peut rejoindre quitter gérer et supprimer son équipage depuis 
 });
 
 test('création et modification utilisent le même éditeur équipage contextualisé au départ', () => {
-  const builder = read('crew-builder.js');
-  const crews = read('front/app/crews.mjs');
-  assert.match(builder, /async function openBuilder\(crewId = null, preferredDepartureId = '', preset = \{\}\)/);
+  const builder = read('crew-builder.ts');
+  const crews = read('front/app/crews.ts');
+  assert.match(builder, /async function openBuilder\(crewId = null, preferredDepartureId = '', preset: Row = \{\}\)/);
   assert.match(builder, /mode:'edit'/);
   assert.match(builder, /mode:'create'/);
   assert.match(builder, /Créer mon équipage/);
@@ -61,10 +61,10 @@ test('la responsabilité d’équipage vient de la migration 0016, jamais d’un
 });
 
 test('le rendu principal publie des événements explicites au lieu d’observer le DOM', () => {
-  const core = read('front/app/core.mjs');
-  const homeView = read('front/app/home-view.mjs');
-  const router = read('front/app/router.mjs');
-  const timeline = read('front/timeline-colors.mjs');
+  const core = read('front/app/core.ts');
+  const homeView = read('front/app/home-view.ts');
+  const router = read('front/app/router.ts');
+  const timeline = read('front/timeline-colors.ts');
   assert.match(core, /endurance:render/);
   assert.match(core, /endurance:nav/);
   assert.match(homeView, /addEventListener\('endurance:render'/);

@@ -1,4 +1,4 @@
-/* EVENT TDZ calendar (front/app/season-calendar.mjs, Nathan 2026-11-07): the season's months as tabs, the month as a
+/* EVENT TDZ calendar (front/app/season-calendar.ts, Nathan 2026-11-07): the season's months as tabs, the month as a
    grid, the frame colour by type. On a phone, a day shows its logos and opens under its week. */
 .cal{--cal-open:var(--em-kind-open);--cal-safe:var(--em-kind-safe);--cal-bouloules:var(--em-kind-bouloules);--cal-training:var(--em-muted);--cal-stream:var(--em-kind-stream);--cal-gridfest:var(--em-kind-gridfest);margin-top:4px}
 .t-special{--c:#e7b653}.t-championnat{--c:#e4483d}.t-prive{--c:#3fc1c9}.t-open{--c:var(--cal-open)}.t-safe{--c:var(--cal-safe)}.t-bouloules{--c:var(--cal-bouloules)}.t-training{--c:var(--cal-training)}.t-stream{--c:var(--cal-stream)}.t-gridfest{--c:var(--cal-gridfest)}

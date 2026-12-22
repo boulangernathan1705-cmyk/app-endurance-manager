@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {todoItems} from '../front/admin-todo.mjs';
+import {todoItems} from '../front/admin-todo.ts';
 
 const NOW = Date.parse('2026-11-02T08:00:00Z'), DAY = 86400000;
 
@@ -28,7 +28,7 @@ test('the administration excludes foreign registrations, foreign empty crews, an
 });
 
 test('a line says the day and the time as on the rest of the site', async () => {
-  const {todoWhen} = await import('../front/admin-todo.mjs');
+  const {todoWhen} = await import('../front/admin-todo.ts');
   assert.equal(todoWhen({startsAt:Date.parse('2026-11-07T14:00:00Z')}), 'sam. 7 nov. à 15h');
   assert.equal(todoWhen({startsAt:Date.parse('2026-11-07T08:30:00Z')}), 'sam. 7 nov. à 9h30');
 });

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {eventSchedule,groupEvents} from '../front/schedule.mjs';
+import {eventSchedule,groupEvents} from '../front/schedule.ts';
 
 const read=path=>readFileSync(new URL(`../${path}`,import.meta.url),'utf8');
 const departure=(id,startsAt)=>({id,startsAt,time:'20:00',availability:[],crews:[]});
@@ -29,12 +29,12 @@ test('un départ déjà lancé ne crée plus de groupe événement En cours s’
 });
 
 test('la liste des courses n’affiche plus les équipages (trop d’horaires différents pour s’y retrouver)',()=>{
-  const home=read('front/app/home-view.mjs');
+  const home=read('front/app/home-view.ts');
   assert.doesNotMatch(home,/crewSummary|event-card-crews/);
 });
 
 test('la vue événement garde les départs fermés par défaut et range les départs passés en bas',()=>{
-  const view=read('front/app/event-view.mjs');
+  const view=read('front/app/event-view.ts');
   const css=read('styles/past-departures.css');
   const html=read('game.html');
   assert.match(view,/class="past-departures-fold"/);

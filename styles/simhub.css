@@ -1,4 +1,4 @@
-/* Module « Plugin SimHub » (simhub.html, front/simhub-page.mjs): one page, two tabs (Fiche mémo, Mur des stands).
+/* Module « Plugin SimHub » (simhub.html, front/simhub-page.ts): one page, two tabs (Fiche mémo, Mur des stands).
    The plugin's install and link open from a pill at the top right. */
 .members-main.simhub-page { margin-bottom: 0; padding-bottom: 0; display: grid; gap: var(--em-space-3); }
 .sh-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--em-space-3); }

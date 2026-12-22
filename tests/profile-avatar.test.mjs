@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {avatarUrl} from '../front/profile-avatar.mjs';
+import {avatarUrl} from '../front/profile-avatar.ts';
 
 test('real avatars reuse profile fields or the matching Discord session, without a generic fallback',()=>{
  const previous=globalThis.document;globalThis.document={cookie:'em_discord_avatar=111111111111111111%3Aavatar_hash'};

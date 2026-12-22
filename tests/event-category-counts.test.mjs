@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {eventCategoryCounts} from '../front/event-category-counts.mjs';
+import {eventCategoryCounts} from '../front/event-category-counts.ts';
 
 const original=(event,category)=>new Set(event.departures.flatMap(d=>d.availability.filter(r=>r.category===category)).filter(r=>r.status!=='unavailable').map(r=>r.participantId||r.id)).size;
 

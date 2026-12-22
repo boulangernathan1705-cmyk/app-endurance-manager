@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {availableMinutes,crewReady,groupStarts,overviewStats,groupMatches,compareAvailability,compositionPreview,crewSuggestions,remainingAvailability,concurrentEntries,departureCoverage,proposeComposition,movePreview} from '../front/crews-overview.mjs';
+import {availableMinutes,crewReady,groupStarts,overviewStats,groupMatches,compareAvailability,compositionPreview,crewSuggestions,remainingAvailability,concurrentEntries,departureCoverage,proposeComposition,movePreview} from '../front/crews-overview.ts';
 const event={id:'race',durationMinutes:150,categories:['GT3','Hypercar']};
 const reg=(id,name,status,category='GT3',foreign=false)=>({id,participantId:id,name,status,category,foreign});
 const a=reg('a','Alex','whole'),b=reg('b','Bob','h2,h3'),c=reg('c','Camille','unavailable'),foreign=reg('f','Foreign','whole','GT3',true);

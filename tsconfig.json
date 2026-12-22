@@ -15,5 +15,5 @@
     "types": [],
     "skipLibCheck": true
   },
-  "include": ["front", "shared", "app.js", "crew-builder.js", "types/browser.d.ts"]
+  "include": ["front", "shared", "app.ts", "crew-builder.ts", "help.ts", "sw.ts", "types/browser.d.ts"]
 }

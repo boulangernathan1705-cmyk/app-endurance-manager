@@ -301,7 +301,7 @@
   }
 }
 
-/* Notifications : la cloche à côté du compte (front/notifications.mjs). */
+/* Notifications : la cloche à côté du compte (front/notifications.ts). */
 .account-bar:has(.notif-wrap) {
   align-items: center;
   gap: 6px;

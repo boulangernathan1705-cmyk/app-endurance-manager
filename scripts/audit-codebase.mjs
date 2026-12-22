@@ -51,7 +51,7 @@ const warnings = [];
 const catalogPath = resolve(root, 'shared/catalog.ts');
 const {CATEGORIES, EVENT_TYPES, CIRCUITS, CIRCUIT_IDS, categories, CARS, GAME_CATALOGS, GAME_IDS, EVENT_SIMS, eventLogoName} = await import(pathToFileURL(catalogPath).href + `?audit=${Date.now()}`);
 
-const helpSource = searchable.find(item => item.path === 'help.js')?.content || '';
+const helpSource = searchable.find(item => item.path === 'help.ts')?.content || '';
 const helpShots = [...helpSource.matchAll(/\bhelpScreenshot\(\s*['"]([^'"]+)['"]/g)].map(match => `images/help/${match[1]}.jpg`);
 const eventAccessLogos = [
   ...EVENT_SIMS.flatMap(sim => ['open', 'safe'].map(access => `images/event-access/${eventLogoName({sim:sim.id, access})}.png`)),
@@ -94,17 +94,17 @@ for (const circuit of CIRCUITS) {
   catch { warnings.push(`Image de circuit manquante : ${circuit.id} -> ${circuit.file}`); }
 }
 
-const app = searchable.find(item => item.path === 'app.js')?.content || '';
-const appCore = searchable.find(item => item.path === 'front/app/core.mjs')?.content || '';
+const app = searchable.find(item => item.path === 'app.ts')?.content || '';
+const appCore = searchable.find(item => item.path === 'front/app/core.ts')?.content || '';
 const worker = searchable.find(item => item.path === 'server/worker.ts')?.content || '';
 const workerCore = searchable.find(item => item.path === 'server/core.ts')?.content || '';
 const gameTemplate = searchable.find(item => item.path === 'game.html')?.content || '';
 const hub = searchable.find(item => item.path === 'index.html')?.content || '';
-const accountMenu = searchable.find(item => item.path === 'front/account-menu.mjs')?.content || '';
+const accountMenu = searchable.find(item => item.path === 'front/account-menu.ts')?.content || '';
 const trustPage = searchable.find(item => item.path === 'about.html')?.content || '';
-if (!app.includes("./front/app/actions.mjs")) warnings.push('app.js doit rester le point d’entrée de la base front modulaire.');
+if (!app.includes("./front/app/actions.ts")) warnings.push('app.ts doit rester le point d’entrée de la base front modulaire.');
 if (!appCore.includes("../../shared/catalog.ts")) warnings.push('La base front commune n’utilise pas le catalogue partagé.');
-if (!appCore.includes("../schedule.mjs")) warnings.push('La base front commune n’utilise pas le module de calendrier partagé.');
+if (!appCore.includes("../schedule.ts")) warnings.push('La base front commune n’utilise pas le module de calendrier partagé.');
 if (!hub.includes('href="/lmu/"') || !hub.includes('href="/iracing/"')) warnings.push('Le portail doit proposer les espaces LMU et iRacing.');
 if (!gameTemplate.includes('/front/game-context.js') || !gameTemplate.includes('/app.js')) warnings.push('Le gabarit de jeu doit charger le contexte puis l’application partagée.');
 const rootCss = searchable.find(item => item.path === 'styles.css')?.content || '';

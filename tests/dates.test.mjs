@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {timeLabel,timeAt,dateBlock,shortDateLabel} from '../front/dates.mjs';
-import {countdown} from '../front/schedule.mjs';
+import {timeLabel,timeAt,dateBlock,shortDateLabel} from '../front/dates.ts';
+import {countdown} from '../front/schedule.ts';
 
 test('hours use one format everywhere: 22h, 8h30', () => {
   assert.equal(timeLabel('22:00'), '22h');

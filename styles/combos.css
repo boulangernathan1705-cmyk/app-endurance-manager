@@ -1,4 +1,4 @@
-/* Fiches combo (fiches-combo.html, front/combos-page.mjs): a timing-screen sheet per car and track. Conditions are
+/* Fiches combo (fiches-combo.html, front/combos-page.ts): a timing-screen sheet per car and track. Conditions are
    framed blocks; each pilot has his colour, the white « Équipage » row is the mean of the pilots shown. */
 .combos-page {
   --cb-dry: #35b978;
@@ -254,7 +254,7 @@ tr.cb-crew td { font-weight: 700; background: rgba(255,255,255,.035); border-bot
 .cb-tabs button { background: none; border: 0; border-bottom: 3px solid transparent; color: var(--muted); padding: 8px 14px; font: inherit; font-weight: 600; font-size: 15px; cursor: pointer; margin-bottom: -1px; }
 .cb-tabs button[aria-pressed="true"] { color: var(--text); border-bottom-color: var(--text); }
 
-/* « Mon analyse » (front/combos-analysis.mjs) */
+/* « Mon analyse » (front/combos-analysis.ts) */
 .an-choices { display: flex; flex-wrap: wrap; gap: 10px 16px; }
 .an-choices label { display: grid; gap: 4px; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; flex: 1 1 280px; max-width: 460px; }
 .an-choices select { font-size: 14px; padding: 6px 8px; text-transform: none; letter-spacing: 0; }

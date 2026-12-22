@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {discordRoleColor,publicIdentity} from '../server/discord-display-identity.ts';
-import {roleTextStyle,initials,reviewAvatarUrl} from '../front/discord-display-identity.mjs';
+import {roleTextStyle,initials,reviewAvatarUrl} from '../front/discord-display-identity.ts';
 test('highest colored role wins, including Discord snowflake tie-break',()=>{
   const roles=[{id:'10',position:5,color:0},{id:'12',position:4,color:0x123456},{id:'11',position:4,color:0xff8800},{id:'9',position:3,color:0xabcdef}];
   assert.equal(discordRoleColor(roles,['10','12','11','9']),'#ff8800');

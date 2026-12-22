@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {calendarEventsWithStreams,departureCalendarStreams} from '../front/calendar-streams.mjs';
+import {calendarEventsWithStreams,departureCalendarStreams} from '../front/calendar-streams.ts';
 const date='2026-12-16',at=Date.parse(date+'T19:00:00Z');
 const race={id:'race',name:'Endurance',format:'endurance',circuit:'spa',site:{id:'tdz'},departures:[{id:'d1',startsAt:at,date,availability:[],crews:[]},{id:'d2',startsAt:at+3600000,date,availability:[],crews:[]}]};
 const stream={id:'stream',format:'solo',sim:'stream',site:{id:'tdz'},details:{isRace:true,activity:'LMU',streamTime:'19:30',streamEnd:'23:00',raceTime:'20:00',streamUrl:'https://www.twitch.tv/tondeuz'},departures:[{id:'s',startsAt:at-1800000,date}],streamCrew:{eventId:'race',departureId:'d1',crew:'A'}};

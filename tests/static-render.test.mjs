@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {commitStaticHtml,invalidateStaticHtml} from '../front/app/static-render.mjs';
+import {commitStaticHtml,invalidateStaticHtml} from '../front/app/static-render.ts';
 function root() {
   return {childNodes:[], writes:0, set innerHTML(value){this.writes++;this.childNodes=[{value}];}};
 }

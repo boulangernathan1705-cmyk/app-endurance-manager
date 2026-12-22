@@ -9,8 +9,8 @@ test('le build produit les deux espaces simulateurs et Cloudflare conserve les U
     read('scripts/build.mjs'),
     read('wrangler.jsonc'),
     read('index.html'),
-    read('front/game-hub.mjs'),
-    read('front/app/home-view.mjs')
+    read('front/game-hub.ts'),
+    read('front/app/home-view.ts')
   ]);
 
   assert.match(build, /lmu\/index\.html/);
@@ -19,43 +19,43 @@ test('le build produit les deux espaces simulateurs et Cloudflare conserve les U
   assert.match(home, /href="\/lmu\/"/);
   assert.match(home, /href="\/iracing\/"/);
   assert.match(homeView, /mainNavigation\(state,activeGame\)/);
-  assert.match(await read('front/account-menu.mjs'), /mainNavigation\(session,sim\)/);
+  assert.match(await read('front/account-menu.ts'), /mainNavigation\(session,sim\)/);
   assert.doesNotMatch(homeView, /function gameLink/);
 });
 
 test('la base commune rend les inscriptions sans interface parallèle', async () => {
   const [app, game, registration, eventView] = await Promise.all([
-    read('app.js'),
+    read('app.ts'),
     read('game.html'),
-    read('front/app/registration.mjs'),
-    read('front/app/event-view.mjs')
+    read('front/app/registration.ts'),
+    read('front/app/event-view.ts')
   ]);
 
-  assert.match(app, /front\/app\/actions\.mjs/);
-  assert.match(registration, /function renderRegistrationWorkspace\(event,departure\)/);
-  assert.match(registration, /function renderRegistrationForm\(event,departure,stateDraft=draftFor\(departure\)\)/);
+  assert.match(app, /front\/app\/actions\.ts/);
+  assert.match(registration, /function renderRegistrationWorkspace\(event: RaceEvent,departure: Departure\)/);
+  assert.match(registration, /function renderRegistrationForm\(event: RaceEvent,departure: Departure,stateDraft=draftFor\(departure\)\)/);
   assert.match(eventView, /Inscrire un autre pilote/);
   assert.doesNotMatch(game, /front\/registration-sharing\.mjs|ux-refinement\.js|crew-accordion\.js|front\/crew-controls\.mjs|front\/layout-polish\.mjs|front\/course-crew-flatten\.mjs|front\/my-entries-native\.mjs/);
 });
 
 test('les scripts actifs ne dépendent plus de MutationObserver ni d’un proxy global fetch', async () => {
   const paths = [
-    'app.js',
-    'front/app/actions.mjs',
-    'front/app/core.mjs',
-    'front/app/registration.mjs',
-    'front/app/crews.mjs',
-    'front/app/event-view.mjs',
-    'front/app/router.mjs',
-    'front/app/auto-refresh.mjs',
-    'front/timeline-colors.mjs',
-    'crew-builder.js'
+    'app.ts',
+    'front/app/actions.ts',
+    'front/app/core.ts',
+    'front/app/registration.ts',
+    'front/app/crews.ts',
+    'front/app/event-view.ts',
+    'front/app/router.ts',
+    'front/app/auto-refresh.ts',
+    'front/timeline-colors.ts',
+    'crew-builder.ts'
   ];
   const sources = await Promise.all(paths.map(read));
   for (const [index, source] of sources.entries()) {
     assert.doesNotMatch(source, /MutationObserver/, `${paths[index]} ne doit pas observer le DOM`);
   }
-  const context = await read('front/game-context.js');
+  const context = await read('front/game-context.ts');
   assert.doesNotMatch(context, /globalThis\.fetch\s*=/);
 });
 

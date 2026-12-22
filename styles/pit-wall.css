@@ -1,4 +1,4 @@
-/* Mur des stands (mur.html, front/pit-wall.mjs): full screen, PitData's organisation and look in five tabs. Dark
+/* Mur des stands (mur.html, front/pit-wall.ts): full screen, PitData's organisation and look in five tabs. Dark
    framed cards with a title bar, bright colours for what counts, Chakra Petch for the words and JetBrains Mono for the
    figures. Fits 360 px: columns drop, never a horizontal page scroll (wide tables scroll inside their card).
    Scoped to .pw-body: app.css holds every page. */

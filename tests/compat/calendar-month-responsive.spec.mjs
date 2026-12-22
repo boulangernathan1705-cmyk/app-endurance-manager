@@ -37,7 +37,7 @@ const EVENTS = [
   },
 ];
 
-// Safari draws the new layout shortly after the window changed (front/safari-resize.mjs).
+// Safari draws the new layout shortly after the window changed (front/safari-resize.ts).
 async function resize(page, width, height) {
   await page.setViewportSize({width, height});
   await page.waitForTimeout(250);

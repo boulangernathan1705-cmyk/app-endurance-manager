@@ -1,5 +1,5 @@
 /* =====================================================================
-   « Accueil » (front/app/week-view.mjs): the week of the community, Monday to Sunday (7 columns on a computer, the
+   « Accueil » (front/app/week-view.ts): the week of the community, Monday to Sunday (7 columns on a computer, the
    days one under the other on a phone), and the pilot's next race beside it. One colour per kind of race.
    ===================================================================== */
 .home-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--em-space-3) var(--em-space-4); margin-bottom: var(--em-space-4); }

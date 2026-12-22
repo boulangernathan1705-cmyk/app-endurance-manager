@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 // Render the real browser templates without starting OAuth, auto-refresh or a real API request.
 globalThis.document={readyState:'loading',getElementById(){return null;},addEventListener(){}};
 globalThis.addEventListener=()=>{};
-const {state}=await import('../front/app/core.mjs');
-const {renderSteppedRegistration,submitRegistration}=await import('../front/app/registration.mjs');
+const {state}=await import('../front/app/core.ts');
+const {renderSteppedRegistration,submitRegistration}=await import('../front/app/registration.ts');
 
 const DEPARTURE='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const EVENT='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';

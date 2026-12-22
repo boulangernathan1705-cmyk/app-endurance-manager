@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {bestOf, paceStats, tyreStats} from '../front/combos-stats.mjs';
+import {bestOf, paceStats, tyreStats} from '../front/combos-stats.ts';
 
 const pilots = new Map([['a', {name:'A'}], ['b', {name:'B'}], ['c', {name:'C'}]]);
 
@@ -33,7 +33,7 @@ test('the tyre summary averages each wheel independently and preserves missing d
 
 // Memo reliability: unknown values cannot produce a confident pit estimate.
 test('memo projections keep the reserve and unknown refuelling times', async () => {
-  const {stintProjection, refuelDuration, localDayEnd} = await import('../front/combos-stats.mjs');
+  const {stintProjection, refuelDuration, localDayEnd} = await import('../front/combos-stats.ts');
   assert.equal(stintProjection(100, 4.2, 3), 23);
   assert.equal(stintProjection(100, null, 3), null);
   assert.equal(refuelDuration({fuel:40, energy:60, fuelRate:2, energyRate:3, connect:2}), 22);
@@ -43,7 +43,7 @@ test('memo projections keep the reserve and unknown refuelling times', async () 
 });
 
 test('memo autonomy uses measured fuel and energy limits, and tyres may start used', async()=>{
- const {availableLaps,tyreRemaining}=await import('../front/combos-stats.mjs');
+ const {availableLaps,tyreRemaining}=await import('../front/combos-stats.ts');
  assert.equal(availableLaps(75,3,null,3),24);
  assert.equal(availableLaps(90,4,4.2,3),21);
  assert.equal(availableLaps(null,null,null,3),null);
@@ -52,7 +52,7 @@ test('memo autonomy uses measured fuel and energy limits, and tyres may start us
 });
 
 test('fuel-only pit estimates do not require virtual energy',async()=>{
- const {refuelDuration}=await import('../front/combos-stats.mjs');
+ const {refuelDuration}=await import('../front/combos-stats.ts');
  assert.equal(refuelDuration({fuel:75,fuelRate:1.5,connect:2,fuelOnly:true}),52);
  assert.equal(refuelDuration({fuel:75,fuelRate:null,connect:2,fuelOnly:true}),null);
  assert.equal(refuelDuration({fuel:null,fuelRate:1.5,connect:2,fuelOnly:true}),null);

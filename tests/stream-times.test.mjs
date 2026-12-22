@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {entryStreamEndWrong, minutesToRace, raceNextDay, streamMinutes, streamStart} from '../shared/stream.ts';
 import {weeklyRaceStarts} from '../shared/lmu-schedule.ts';
 import {parisStart} from '../shared/start-times.ts';
-import {calendarDayItems} from '../front/week-days.mjs';
+import {calendarDayItems} from '../front/week-days.ts';
 import {validateEvent} from '../server/core.ts';
 
 const stream = details => ({sim:'stream', details:{isRace:Boolean(details.raceTime), ...details}});

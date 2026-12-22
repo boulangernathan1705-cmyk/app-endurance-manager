@@ -11,11 +11,11 @@ on:
     paths:
       - 'scripts/benchmark-browser.mjs'
       - '.github/workflows/performance-benchmark.yml'
-      - 'front/app/static-render.mjs'
-      - 'front/app/event-view.mjs'
-      - 'front/app/crews-page.mjs'
-      - 'front/app/entries-view.mjs'
-      - 'front/app/refresh.mjs'
+      - 'front/app/static-render.ts'
+      - 'front/app/event-view.ts'
+      - 'front/app/crews-page.ts'
+      - 'front/app/entries-view.ts'
+      - 'front/app/refresh.ts'
   workflow_dispatch:
     inputs:
       baseline_ref:
