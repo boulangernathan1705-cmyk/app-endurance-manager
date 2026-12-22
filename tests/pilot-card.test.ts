@@ -104,6 +104,10 @@ test('a closed start shows its pilots with their Discord photo and colour, as on
   assert.equal(several.match(/>Nathan</g)?.length,1);
   assert.equal(several.match(/class="planning-free-pilot"/g)?.length,2);
   assert.match(several,/>Nathan<\/strong><\/span><img[^>]*><img[^>]*GT3[^>]*><\/span>/);
+  // Several communities: a crew says its own once, not again before each of its pilots.
+  const community={name:'Alpha',shortName:'ALP'};
+  const shared={...race,departures:[{...race.departures[0],crews:[{...race.departures[0].crews[0],community}],availability:race.departures[0].availability.map((item: any)=>({...item,community}))}]} as any;
+  assert.equal(renderPlanning(shared,planningDays(shared),()=>'').match(/data-crew-line.*?(?=<span class="planning-row)/s)![0].match(/community-tag/g)?.length,1);
   // The crew's car, without opening the start.
   const crewed=renderPlanning({...race,departures:[{...race.departures[0],crews:[{...race.departures[0].crews[0],car:'BMW M4 LMGT3'}]}]} as any,planningDays({...race,departures:[{...race.departures[0],crews:[{...race.departures[0].crews[0],car:'BMW M4 LMGT3'}]}]} as any),()=>'');
   assert.match(crewed,/planning-crew-car">.*bmw.*M4/i);
