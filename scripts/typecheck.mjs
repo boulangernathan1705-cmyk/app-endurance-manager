@@ -1,5 +1,5 @@
 // Vérification TypeScript du code (npm run typecheck). Le code existant a des signalements connus, comptés par
-// fichier et par type dans typecheck-baseline.json : ils peuvent baisser, jamais augmenter.
+// fichier et par type dans typecheck-baseline.json : ils peuvent baisser, jamais augmenter, même avec --update.
 // Après une baisse : npm run typecheck -- --update
 import {spawnSync} from 'node:child_process';
 import {existsSync, readFileSync, writeFileSync} from 'node:fs';
@@ -40,11 +40,6 @@ function run() {
     return 1;
   }
   const counts = countReports(reports);
-  if (process.argv.includes('--update')) {
-    writeFileSync(baselineFile, JSON.stringify(counts, null, 2) + '\n');
-    console.log(`TypeScript : ${reports.length} signalements connus enregistrés.`);
-    return 0;
-  }
   const baseline = existsSync(baselineFile) ? JSON.parse(readFileSync(baselineFile, 'utf8')) : {};
   const {worse, better} = compareCounts(counts, baseline);
   if (worse.length) {
@@ -54,6 +49,11 @@ function run() {
       for (const report of reports.filter(report => report.key === key)) console.error(`  ${report.text}`);
     }
     return 1;
+  }
+  if (process.argv.includes('--update')) {
+    writeFileSync(baselineFile, JSON.stringify(counts, null, 2) + '\n');
+    console.log(`TypeScript : ${reports.length} signalements connus enregistrés.`);
+    return 0;
   }
   console.log(`TypeScript : aucun nouveau signalement (${reports.length} connus).`);
   if (better.length) console.log(`${sum(baseline) - reports.length} de moins qu'avant : lancer « npm run typecheck -- --update » pour l'enregistrer.`);
