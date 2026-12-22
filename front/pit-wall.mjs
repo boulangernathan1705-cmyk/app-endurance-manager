@@ -5,7 +5,7 @@
 // every car's tank. Raw numbers only, no advice.
 import {bindMapMarkers, moveMapMarkers} from './live-map-markers.mjs';
 import {COLORS} from '../shared/combos.ts';
-import {addToPath, isRace, lapsLeft, median, outlineLines, patch, readFeed, stationary, timeAt, LIVE_FOR} from '../shared/live.mjs';
+import {addToPath, isRace, lapsLeft, median, outlineLines, patch, readFeed, stationary, timeAt, LIVE_FOR} from '../shared/live.ts';
 
 const app = document.getElementById('pw-app');
 // Inside the « Plugin SimHub » page (simhub.html, tab « Mur des stands »), or alone in full screen (mur.html).

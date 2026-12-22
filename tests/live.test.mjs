@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {addToPath, cleanFrames, cleanPositions, cleanSnapshot, diff, ingest, mergeSnapshot, outlineLines, patch, publicFeed, raceGaps, readFeed, fairShare, rejoin, stationary, lapsLeft, timeAt, FIELD, prune, STALE_DROP} from '../shared/live.mjs';
+import {addToPath, cleanFrames, cleanPositions, cleanSnapshot, diff, ingest, mergeSnapshot, outlineLines, patch, publicFeed, raceGaps, readFeed, fairShare, rejoin, stationary, lapsLeft, timeAt, FIELD, prune, STALE_DROP} from '../shared/live.ts';
 import {LiveRoom, liveBudget} from '../server/live.mjs';
 
 const TRACK = 'Circuit de la Sarthe';
-// A field row in the plugin's order (shared/live.mjs FIELD).
+// A field row in the plugin's order (shared/live.ts FIELD).
 function row(car) {
   const base = {place:1, cls:'Hypercar', driver:'R. Rival', vehicle:'Rival #7', num:'7', laps:10, dist:0, pit:0, stops:0, pen:0, last:210, best:209,
     ls1:40, ls2:120, bs1:39.8, bs2:119.5, cs1:null, cs2:null, behind:0, lapsBehind:0, next:0, lapsNext:0, finish:0, x:0, z:0, ...car};
@@ -448,7 +448,7 @@ test('the outline is cut where a stretch of the lap is unknown, and joined over 
 });
 
 test('gaps on track: seconds since the car ahead was here, laps once a whole lap down', async () => {
-  const {addToTrail, trackGap, runOf} = await import('../shared/live.mjs');
+  const {addToTrail, trackGap, runOf} = await import('../shared/live.ts');
   const L = 10000, trail = [];
   // The car ahead runs 50 m/s: at et 100 it is 500 m in lap 3.
   for (let et = 0; et <= 100; et++) addToTrail(trail, et, 2 * L + et * 50 - 4500 + 4500);

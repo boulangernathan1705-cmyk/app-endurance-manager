@@ -5,7 +5,7 @@
 // within the free plan however many drivers are on track. The room keeps each car's history (laps, stops, stints,
 // laps per driver) and writes it aside every 30 s, so a restart of the object loses at most that much.
 //
-// As little as possible goes over the network: plugin 1.6 sends only what changed (shared/live.mjs mergeSnapshot), the
+// As little as possible goes over the network: plugin 1.6 sends only what changed (shared/live.ts mergeSnapshot), the
 // pages get a complete feed once then only what changed (diff), the cars' positions only while they show the map, and
 // nothing while hidden. The room tells the plugins whether anyone watches ({type:'mode', watch, map}): with nobody,
 // they send only what the history needs. Plugin 1.5 and earlier never hear from the room (they would close on it).
@@ -13,7 +13,7 @@
 // Rights are checked when a socket opens and again by making it reconnect after RECHECK. The object is never
 // reachable from outside: only these two routes forward to it, with who is connecting in X-Live-* headers.
 import {fail} from './core.mjs';
-import {cleanFrames, cleanPositions, cleanSnapshot, diff, ingest, mergeSnapshot, positionsOf, prune, publicFeed, raceGaps, DELTA_VERSION, LIVE_FOR} from '../shared/live.mjs';
+import {cleanFrames, cleanPositions, cleanSnapshot, diff, ingest, mergeSnapshot, positionsOf, prune, publicFeed, raceGaps, DELTA_VERSION, LIVE_FOR} from '../shared/live.ts';
 
 const MESSAGE_LIMIT = 256_000;
 // A per-connection budget, with a generous burst; never silently drop a delta.

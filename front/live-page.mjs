@@ -1,10 +1,10 @@
-// « Mur des stands » (server/live.mjs, shared/live.mjs): the team's cars live, for the teammates watching (never for
+// « Mur des stands » (server/live.mjs, shared/live.ts): the team's cars live, for the teammates watching (never for
 // the pilot at the wheel). Each car whose pilot shares from the SimHub plugin is a feed; the page shows one at a time:
 // the standings (session times in practice), the map, our car, and in a race the race panel (time and energy to the
 // flag, where we would rejoin after a stop, LMU's fair share, stints and stops). Raw numbers only, no advice.
 import {bindMapMarkers, moveMapMarkers} from './live-map-markers.mjs';
 import {COLORS, conditionOf} from '../shared/combos.ts';
-import {addToPath, fairShare, isRace, lapsLeft, median, outlineLines, patch, readFeed, rejoin, stationary, LIVE_FOR} from '../shared/live.mjs';
+import {addToPath, fairShare, isRace, lapsLeft, median, outlineLines, patch, readFeed, rejoin, stationary, LIVE_FOR} from '../shared/live.ts';
 
 const app = document.getElementById('live-app');
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
