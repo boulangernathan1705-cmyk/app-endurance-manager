@@ -3,6 +3,7 @@ import {mkdir, copyFile, cp, writeFile, rm, readFile, access} from 'node:fs/prom
 import {createHash} from 'node:crypto';
 import {buildPitCatalogue} from './pit-catalog.mjs';
 import {assertPublicPlugin} from './plugin-edition.mjs';
+import {checkedPluginManifest} from './plugin-manifest.mjs';
 import {posix} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {changelogHtml} from './changelog.mjs';
@@ -214,6 +215,7 @@ for (const folder of ['front/', 'shared/']) await publishModules(fileURLToPath(n
 //   « Ce qui change »; checked here against the DLL so a wrong pair never ships: the plugins would loop on it);
 // - /downloads/simhub/: the same DLL announced as 2.99.0, so the old 2.x plugins update themselves to the 0.x once
 //   (a 0.x reads only v0/ afterwards: no loop). The installer is the 0.x one in both places.
+// A release signed by the plugin CI also brings manifeste.json, served as is in v0/ only (scripts/plugin-manifest.mjs).
 const pluginDir = root + 'connectors/simhub-plugin/v0/';
 if (await access(pluginDir + 'EnduranceManager.SimHub.dll').then(() => true, () => false)) {
   const dll = await readFile(pluginDir + 'EnduranceManager.SimHub.dll');
@@ -229,6 +231,10 @@ if (await access(pluginDir + 'EnduranceManager.SimHub.dll').then(() => true, () 
     await writeFile(new URL(folder + 'EnduranceManager.SimHub.dll', out), dll);
     await writeFile(new URL(folder + 'installer.cmd', out), installer);
     await writeFile(new URL(folder + 'plugin.json', out), JSON.stringify(json) + '\n');
+  }
+  if (await access(pluginDir + 'manifeste.json').then(() => true, () => false)) {
+    const manifest = checkedPluginManifest(await readFile(pluginDir + 'manifeste.json', 'utf8'), {version: info.version, size: dll.length, sha256});
+    await writeFile(new URL('downloads/simhub/v0/manifeste.json', out), manifest);
   }
 }
 
