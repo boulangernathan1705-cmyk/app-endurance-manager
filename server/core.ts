@@ -1,5 +1,6 @@
 import type {Actor, Community, Env, Form, Row} from './types.ts';
 import type {EventDetails} from '../shared/types.ts';
+import {fail, HttpError} from './fail.ts';
 import {isGrindfest, streamersOf, normalizeStreamers, gridfestPasswordValid} from '../shared/grindfest.ts';
 import {STREAM_SIM, STREAM_RACE_SIMS, STREAM_JOIN_KINDS, STREAM_JOIN_RANKS, streamStart, streamUrl, streamRaceSim, isStreamLogo} from '../shared/stream.ts';
 import {catalogForGame, gameForEvent, CATEGORIES, EVENT_TYPE_IDS as EVENT_TYPES, CIRCUIT_IDS as CIRCUITS, CARS, SIM_IDS, eventCatalog, simForEvent, isRandomCircuit, TDZ_EVENT_TYPES, normalizeTdzEventType, isTrainingType, TRACK_LIMITS, RACE_WEATHERS, RACE_SKIES, WEATHER_SLOTS} from '../shared/catalog.ts';
@@ -12,11 +13,6 @@ const COOKIE_RETURN = '__Host-em_return';
 const DAY = 86400;
 // A sign-in lasts 30 days and is renewed (at most once a day) by every visit: a pilot who comes back is never asked again.
 const SESSION_DAYS = 30;
-class HttpError extends Error {
-  declare status: number;
-  constructor(status: number, message: string) { super(message); this.status = status; }
-}
-const fail: (status: number, message: string) => never = (status, message) => { throw new HttpError(status, message); };
 const now = () => Math.floor(Date.now() / 1000);
 const id = () => crypto.randomUUID();
 function token() { return Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join(''); }

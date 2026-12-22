@@ -8,7 +8,7 @@ const WEBHOOK_URL = /^https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/api\/
 const GAMES: Record<string, string> = {lmu:'Le Mans Ultimate', iracing:'iRacing', both:'LMU et iRacing'};
 const MEMBERS = ['moins de 20', '20 à 50', '50 à 150', 'plus de 150'];
 const STATUSES = ['pending', 'done', 'rejected'];
-const RESERVED = ['www', 'app', 'api', 'admin', 'dev', 'auth'];
+const RESERVED = ['www', 'app', 'api', 'admin', 'dev', 'auth', 'relais', 'relais-dev'];
 // Pending requests one account may have at once (a typo is fixed by a new request, not by twenty).
 const MAX_PENDING = 3;
 

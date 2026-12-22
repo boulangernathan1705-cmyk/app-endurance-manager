@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {signPass, readPass, relaySocketUrl, PASS_FOR} from '../shared/relay-pass.ts';
+import {readFileSync} from 'node:fs';
+import {signPass, readPass, relaySocketUrl, relaySocketOrigins, PASS_FOR, RELAY_SITES} from '../shared/relay-pass.ts';
 
 const secret = 'x'.repeat(40);
 
@@ -32,4 +33,29 @@ test('a short secret is never used to sign', async () => {
 
 test('the relay address becomes its WebSocket door with the pass', () => {
   assert.equal(relaySocketUrl('https://relais.example.workers.dev/', 'a.b'), 'wss://relais.example.workers.dev/socket?pass=a.b');
+});
+
+test('each site has its own relay, that the pages may reach and no community may take the address of', () => {
+  const read = file => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
+  for (const [file, origin] of [['wrangler.relay-prod.jsonc', RELAY_SITES[0]], ['wrangler.relay-dev.jsonc', RELAY_SITES[1]]]) {
+    const host = new URL(origin).host;
+    assert.match(host, /\.endurance-manager\.app$/, 'the plugin accepts only this domain');
+    assert.ok(read(file).includes(`"pattern": "${host}/*"`), file);
+    assert.ok(read('server/community-requests.ts').includes(`'${host.split('.')[0]}'`), host);
+    assert.ok(relaySocketOrigins().includes(`wss://${host}`), host);
+  }
+});
+
+// A relay deployment may cut a race: Cloudflare rebuilds it only for the files listed in DEPLOYMENT.md.
+test('the files that rebuild the relay are all those it runs, and only those', () => {
+  const root = new URL('../', import.meta.url), seen = new Set();
+  const visit = url => {
+    const path = url.href.slice(root.href.length);
+    if (seen.has(path)) return;
+    seen.add(path);
+    for (const [, type, from] of readFileSync(url, 'utf8').matchAll(/^(?:import|export)(\s+type)?\s[^'"]*?from '(\.[^']+)'/gm)) if (!type) visit(new URL(from, url));
+  };
+  visit(new URL('relay/worker.ts', root));
+  const listed = readFileSync(new URL('DEPLOYMENT.md', root), 'utf8').match(/^relay\/\*, (.+)$/m)[1].split(', ');
+  assert.deepEqual([...seen].filter(path => !path.startsWith('relay/')).sort(), listed.sort());
 });
