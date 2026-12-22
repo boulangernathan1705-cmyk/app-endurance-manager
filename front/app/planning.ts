@@ -7,7 +7,7 @@ import {timeLabel,timeAt,weekdayLabel,weekdayLong,dayMonthLong,dayMonthShort,dat
 import {eventMinutes,raceFinishAt} from '../../shared/duration.ts';
 import {raceDays,parisDayKey as dayKey} from '../../shared/start-times.ts';
 import {state,esc,categories,logo,sortedCrews,crewColorClass,carLabel,pilotCount,communityTag,pickableSlots} from './core.ts';
-import {pilotName,pilotCars,byPilot} from './pilot-card.ts';
+import {pilotName,byPilot} from './pilot-card.ts';
 import {gameForEvent,gameEnteredLabel} from '../../shared/catalog.ts';
 import {isSolo,soloFill} from './solo.ts';
 import {scrollBehavior} from '../motion.ts';
@@ -37,13 +37,6 @@ export function raceRangeBlock(event: RaceEvent){
   return dateRangeBlock(days[0].items[0].departure.startsAt,days.at(-1)!.items[0].departure.startsAt);
 }
 
-// The small cards opened on their wanted cars: they stay open when the page refreshes.
-const openCards=new Set<string>();
-function freePilotCard(departure: Departure,regs: Registration[],own: string[]){
-  const key=`${departure.id}|${regs[0].id}`;
-  return `<button type="button" class="planning-free-pilot" data-free-pilot="${esc(key)}" aria-expanded="${openCards.has(key)}"><span class="planning-free-pilot-head">${pilotName(regs[0])}<span class="planning-free-pilot-categories">${own.map(category=>logo(category)).join('')}</span></span><span class="planning-free-pilot-cars">${pilotCars(regs)}</span></button>`;
-}
-
 // The pilots of a closed start, as on their cards: Discord photo and colour (Nathan 2026-12-22).
 const pilotNames=(regs: Registration[])=>`<span class="planning-pilot-names">${regs.map(reg=>pilotName(reg)).join('')}</span>`;
 
@@ -60,10 +53,10 @@ function startCard(event: RaceEvent,departure: Departure,body: any,{minutes,now,
   const waiting=departure.tbd&&pickableSlots(event,departure).length>0;
   const tags=compact?'':`${mine?`<span class="planning-tag is-mine">${waiting?'Horaire à choisir':pending?'Dispo':'Ton départ'}</span>`:''}${live?'<span class="planning-tag is-live">En cours</span>':''}`;
   const head=`<span class="planning-start-head"><strong>${waiting?'Sans horaire':`<span class="planning-start-word">Départ </span>${esc(timeLabel(departure.time))}`}</strong>${compact?(done?'<span class="planning-start-state">Terminé</span>':''):(isSolo(event)||departure.tbd?'':`<span class="planning-start-end">fin ${esc(timeAt(end))}${esc(endDay)}</span>`)}${tags}</span>`;
-  // Pilots without a crew: one small card per pilot, his name then the logos of all his categories; a click
-  // shows the cars he wants (Nathan 2026-12-22).
+  // Pilots without a crew: one small card per pilot, his name then the logos of all his categories. Opening
+  // the start shows the full cards, with the cars they want (Nathan 2026-12-22).
   const free=byPilot(present.filter((reg: Registration)=>!assigned.has(reg.id)))
-    .map(regs=>({regs,own:event.categories.filter((category: string)=>regs.some(reg=>reg.category===category))}))
+    .map(regs=>({pilot:regs[0],own:event.categories.filter((category: string)=>regs.some(reg=>reg.category===category))}))
     .filter(({own})=>own.length)
     .sort((a,b)=>event.categories.indexOf(a.own[0])-event.categories.indexOf(b.own[0])||a.own.length-b.own.length);
   // Who takes part, without opening the start (Nathan 2026-11-03): one line per crew (name in its colour,
@@ -75,7 +68,7 @@ function startCard(event: RaceEvent,departure: Departure,body: any,{minutes,now,
   // The pilot's own crew says so (« Ton équipage »), in the table of a race over several days.
   const own=(crew: Crew)=>tableRow&&(crew.registrationIds||[]).some((id: string)=>mineIds.has(id))?'<span class="planning-crew-mine">Ton équipage</span>':'';
   const crewLine=crews.map((crew,index)=>row(`<span class="planning-crew ${crewColorClass(crew.id,index)}">${communityTag(crew)}${logo(crew.category)}<span>${esc(crew.name)}</span>${crew.gameEntered?ENTERED_ICON.replaceAll('$label',gameEnteredLabel(gameForEvent(event))):''}${own(crew)}</span>${crew.car?`<span class="planning-crew-car">${carLabel(crew.car,'')}</span>`:''}${pilotNames((crew.registrationIds||[]).map((id: string)=>byId.get(id)).filter(reg=>reg!==undefined))}`,' data-crew-line',crewColorClass(crew.id,index))).join('');
-  const freeLine=free.length?row(`${NO_CREW_ICON}<span class="planning-pilot-names">${free.map(({regs,own: pilotCategories})=>freePilotCard(departure,regs,pilotCategories)).join('')}</span>`,' data-free-pilots'):'';
+  const freeLine=free.length?row(`${NO_CREW_ICON}<span class="planning-pilot-names">${free.map(({pilot,own: pilotCategories})=>`<span class="planning-free-pilot">${pilotName(pilot)}${pilotCategories.map(category=>logo(category)).join('')}</span>`).join('')}</span>`,' data-free-pilots'):'';
   // Solo event: no crews, the number of participants (and places) instead.
   const details=compact?'':isSolo(event)?row(soloFill(event,departure)):`${crewLine}${freeLine}`;
   // Table of a race over several days: how many, on the right of the crews (without a crew, the names are enough).
@@ -213,16 +206,7 @@ globalThis.document?.addEventListener('toggle',event=>{
 },true);
 globalThis.addEventListener?.('resize',()=>syncPlanning());
 // The line of the pilots without a crew opens the start on that list, under the crews.
-// A pilot's own card only grows, with the cars he wants.
 globalThis.document?.addEventListener('click',event=>{
-  const card=event.target?.closest?.('[data-free-pilot]');
-  if(card){
-    event.preventDefault();
-    const key=card.dataset.freePilot!,opening=!openCards.has(key);
-    if(opening)openCards.add(key);else openCards.delete(key);
-    card.setAttribute('aria-expanded',String(opening));
-    return;
-  }
   const line=event.target?.closest?.('[data-free-pilots]');
   const start=line?.closest('.planning-start');
   if(!start)return;

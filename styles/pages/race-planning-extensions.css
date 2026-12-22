@@ -3,16 +3,11 @@
 .planning-pilot-names { color: #cfd6d4; font-size: 13.5px; font-weight: 500; line-height: 1.35; }
 .planning-no-crew { display: inline-flex; color: #f0b44c; }
 .planning-no-crew svg { width: 18px; height: 18px; }
-html body .planning-row .planning-free-pilot { display: inline-grid; gap: 0; width: auto; max-width: 100%; min-height: 0; padding: 3px var(--em-space-2) 3px 3px; border: 1px solid var(--em-border); border-radius: var(--em-radius-sm); background: var(--em-panel-2); color: var(--em-text); font: inherit; text-align: left; box-shadow: none; cursor: pointer; }
-html body .planning-row .planning-free-pilot:hover, html body .planning-row .planning-free-pilot[aria-expanded="true"] { border-color: var(--em-accent); }
-.planning-free-pilot-head, .planning-free-pilot-categories { display: inline-flex; align-items: center; gap: var(--em-space-1); min-width: 0; }
-.planning-free-pilot-categories .category-logo { width: 18px; height: auto; flex: none; }
-.planning-free-pilot-cars { display: none; }
-.planning-free-pilot[aria-expanded="true"] .planning-free-pilot-categories { display: none; }
-.planning-free-pilot[aria-expanded="true"] .planning-free-pilot-cars { display: grid; gap: var(--em-space-1); padding: var(--em-space-2) 0 var(--em-space-1) 3px; }
+.planning-free-pilot { display: inline-flex; align-items: center; gap: var(--em-space-1); max-width: 100%; padding: 3px var(--em-space-2) 3px 3px; border: 1px solid var(--em-border); border-radius: var(--em-radius-sm); background: var(--em-panel-2); }
+.planning-row .planning-free-pilot .category-logo { width: 18px; height: auto; flex: none; }
 .planning-crew-car { display: inline-flex; align-items: center; color: var(--em-text); font-size: var(--em-text-sm); }
 .planning-row[data-free-pilots] { flex-wrap: nowrap; align-items: flex-start; }
-.planning-row[data-free-pilots] .planning-pilot-names { align-items: flex-start; gap: var(--em-space-1); }
+.planning-row[data-free-pilots] .planning-pilot-names { gap: var(--em-space-1); }
 .planning-row[data-free-pilots] .planning-no-crew { padding-top: var(--em-space-1); }
 .planning-row[data-free-pilots] { gap: 4px 14px; }
 .planning-row[data-free-pilots]:hover .planning-no-crew { color: var(--community-accent, #52d3d8); }

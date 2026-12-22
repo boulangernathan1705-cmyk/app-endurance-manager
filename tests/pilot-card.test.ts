@@ -99,13 +99,11 @@ test('a closed start shows its pilots with their Discord photo and colour, as on
   assert.match(html,/data-free-pilots.*cdn\.discordapp\.com\/avatars.*pilot-id-name"[^>]*style="color:#[0-9a-f]{6}"[^>]*>Nathan</s);
   assert.match(html,/data-crew-line.*pilot-id-name"[^>]*>Leo</s);
   // Several categories: one card, with the logos of all of them.
-  const both={...race,departures:[{...race.departures[0],crews:[],availability:[reg('r1','Nathan','Hypercar'),reg('r2','Nathan','GT3','whole',{carAny:false,cars:['BMW M4 LMGT3']}),reg('r3','Leo','GT3')]}]};
+  const both={...race,departures:[{...race.departures[0],crews:[],availability:[reg('r1','Nathan','Hypercar'),reg('r2','Nathan','GT3'),reg('r3','Leo','GT3')]}]};
   const several=renderPlanning(both,planningDays(both),()=>'');
   assert.equal(several.match(/>Nathan</g)?.length,1);
-  assert.equal(several.match(/data-free-pilot="/g)?.length,2);
-  assert.match(several,/planning-free-pilot-head">.*?>Nathan<\/strong><\/span><span class="planning-free-pilot-categories"><img[^>]*><img[^>]*GT3[^>]*><\/span><\/span>/);
-  assert.match(several,/aria-expanded="false"/);
-  assert.match(several,/planning-free-pilot-cars">.*bmw.*M4/i);
+  assert.equal(several.match(/class="planning-free-pilot"/g)?.length,2);
+  assert.match(several,/>Nathan<\/strong><\/span><img[^>]*><img[^>]*GT3[^>]*><\/span>/);
   // The crew's car, without opening the start.
   const crewed=renderPlanning({...race,departures:[{...race.departures[0],crews:[{...race.departures[0].crews[0],car:'BMW M4 LMGT3'}]}]} as any,planningDays({...race,departures:[{...race.departures[0],crews:[{...race.departures[0].crews[0],car:'BMW M4 LMGT3'}]}]} as any),()=>'');
   assert.match(crewed,/planning-crew-car">.*bmw.*M4/i);
