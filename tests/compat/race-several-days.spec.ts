@@ -102,3 +102,19 @@ for(const width of [390,1366])test(`opening a start moves nothing on its title l
   expect(closed.title).toBe('15h');
   expect(closed.head).toMatch(/Alpha.*Ton équipage.*499P.*✓ Inscrit$/);
 });
+
+test('every line of a crew starts on the left, the hours nobody drives included',async({page})=>{
+  const race={...structuredClone(event),departures:[structuredClone(event.departures[0])]} as any;
+  race.departures[0].availability[0].status='h1,h2,h3,h4';
+  race.departures[0].crews=[race.departures[0].crews[0]];
+  await open(page,1366,race);
+  const first=page.locator('.planning-start').first();
+  await first.evaluate((node: any)=>{node.open=true;});
+  const missing=first.locator('.crew-tile-missing').first();
+  await expect(missing).toContainText('Personne');
+  const lefts=await missing.evaluate((node: any)=>{
+    const words=document.createRange();words.selectNodeContents(node);
+    return [words.getBoundingClientRect().left,node.closest('.crew-tile').querySelector('.crew-head').getBoundingClientRect().left].map(Math.round);
+  });
+  expect(lefts[0]).toBe(lefts[1]);
+});
