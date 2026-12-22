@@ -37,10 +37,10 @@ const EVENTS = [
   },
 ];
 
-// The window changes, then the page draws itself: a measure taken in between leaves Safari on the former layout.
+// Safari draws the new layout shortly after the window changed (front/safari-resize.mjs).
 async function resize(page, width, height) {
   await page.setViewportSize({width, height});
-  await page.waitForTimeout(100);
+  await page.waitForTimeout(250);
 }
 
 test('month view aligns 760/761px breakpoints, shows year and Ce mois-ci, keeps partial-stream endurances and past checkmarks', async ({page}) => {

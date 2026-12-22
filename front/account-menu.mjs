@@ -7,6 +7,7 @@ import {installNotifications} from './notifications.mjs?v=1';
 import {mainNavigation} from './main-navigation.mjs';
 // On a phone, the main sections go to a bar at the bottom of the screen.
 import './tab-bar.mjs?v=3-unified-home';
+import './safari-resize.mjs';
 const root = document.getElementById('account-menu-root');
 
 const roleLabel = role => ({admin:'Administrateur',organizer:'Organisateur',pilot:'Pilote'}[role] || 'Pilote');
