@@ -85,11 +85,14 @@ test('live updates refresh data without replacing the focused tab', async ({page
 });
 
 test('quick messages move the speed and the curves without redrawing the tab', async ({page}) => {
+  // The page redraws the whole tab every second for its clocks: with time stopped, only the messages can redraw it.
+  await page.clock.install();
   await page.route('**/api/**', route => route.fulfill({json:{}}));
   let socket;
   await page.routeWebSocket('**/api/combos/live', route => { socket = route; });
   await page.goto('/mur.html#car');
   await expect.poll(() => Boolean(socket)).toBe(true);
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
   const now = await page.evaluate(() => Date.now());
   const feed = snapshot(now);
   // One frame of our car: distance, speed, throttle, brake, wheel, gear.
