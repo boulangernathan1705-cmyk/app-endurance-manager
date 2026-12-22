@@ -348,7 +348,8 @@ export const IRACING_NEWS = 'https://www.iracing.com/wp-json/wp/v2/posts?per_pag
 const WEEKDAYS = ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
 const decode = value => String(value || '').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
   .replace(/<[^>]+>/g, ' ').replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code))).replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&');
-const slotLabel = /time\s*slot\s*#?\s*(\d+)\s*:/gi;
+// « Time Slot #1: Friday at 22:00 GMT » and « Timeslot #1 – Friday 22:00 GMT » (PCC @ViR, 2026-12-17).
+const slotLabel = /time\s*slot\s*#?\s*(\d+)\s*(?::|[–—-])/gi;
 
 function articleSlots(text, dateStart, dateEnd) {
   if (!validWindow(dateStart, dateEnd)) return {starts:[], complete:false};
@@ -358,7 +359,7 @@ function articleSlots(text, dateStart, dateEnd) {
   let ambiguous = false;
   labels.forEach((label, index) => {
     const part = content.slice(label.index + label[0].length, labels[index + 1]?.index);
-    const match = /^\s*(sunday|monday|tuesday|wednesday|thursday|friday|saturday)\s+at\s+(\d{1,2}):(\d{2})\s*(?:gmt|utc)\b/i.exec(part);
+    const match = /^\s*(sunday|monday|tuesday|wednesday|thursday|friday|saturday)\s+(?:at\s+)?(\d{1,2}):(\d{2})\s*(?:gmt|utc)\b/i.exec(part);
     if (!match) return;
     const [, weekday, hour, minute] = match;
     if (Number(hour) > 23 || Number(minute) > 59) return;

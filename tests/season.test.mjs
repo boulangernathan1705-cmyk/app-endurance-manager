@@ -37,12 +37,27 @@ test('month view keeps 760/761px breakpoints, partial-stream endurances, past ch
   const actions = readFileSync(new URL('../front/app/actions.mjs', import.meta.url), 'utf8');
   assert.doesNotMatch(css, /max-width:\s*700px|min-width:\s*701px/);
   assert.match(pilotCss, /\.cal-cell b > \.community-tag/);
-  assert.match(calendar, /isStreamedCard/);
-  assert.match(calendar, /hasPartialStream/);
+  assert.match(calendar, /hasMonthStream/);
+  assert.match(calendar, /calendarDayItems\(events,\{includeArchived:true\}\)/);
+  assert.match(calendar, /function monthShowsDuration\(event\) \{ return usesTrackArtwork\(event\); \}/);
   assert.match(calendar, /includePast:\s*true/);
   assert.match(calendar, /gridfest-stacked\.png[\s\S]*streamPanel\(event\)/);
   assert.match(calendar, /data-action="cal-today"|button\('cal-today'/);
-  assert.match(home, /if\(isSolo\(event\)\|\|!\(event\.departures\|\|\[\]\)\.length\)return \[event\];/);
+  assert.match(home, /seasonCalendar\(visible,\{\.\.\.monthCardRenderers\(\)/);
+  assert.match(home, /block\(\{\.\.\.item,kind:kindOf/);
   assert.match(actions, /case 'cal-today':/);
-  assert.match(actions, /max-width:\s*1100px/);
+  assert.match(actions, /getComputedStyle\(side\)\.gridColumnStart/);
+  assert.match(css, /grid-row:var\(--detail-row\)/);
+});
+
+test('Mois V4 is a temporary opt-in comparison scoped to dev hosts', async () => {
+  const {readFileSync}=await import('node:fs');
+  const prefs=readFileSync(new URL('../front/app/tdz-home-state.mjs',import.meta.url),'utf8');
+  const month=readFileSync(new URL('../front/app/season-calendar.mjs',import.meta.url),'utf8');
+  assert.match(prefs,/\['dev\.endurance-manager\.app','dev2\.endurance-manager\.app','localhost','127\.0\.0\.1'\]\.includes\(hostname\)/);
+  assert.match(prefs,/if\(preview&&!monthPreviewAvailable\(\)\)return/);
+  assert.match(prefs,/const views=\['week','month','list'\]/);
+  assert.match(month,/detailRow=preview\?weeks\+2:/);
+  assert.match(month,/preview\?previewCellHtml:cellHtml/);
+  assert.match(month,/preview\?previewDots\(list\):dots\(list\)/);
 });

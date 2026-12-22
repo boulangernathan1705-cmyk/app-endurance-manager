@@ -1,4 +1,5 @@
 import {renderTimeAttack} from './time-attack-preview.mjs';
+import {renderLmuWeeklySolo} from './lmu-weekly-solo.mjs';
 import {parisMonth} from '../../shared/season.mjs';
 import {fusedTdzHome,setHomeView,resetHomeDate,toggleHomeAdvanced,resetHomeAdvanced,clearAllHomeFilters} from './tdz-home-state.mjs';
 import {renderTdzCalendar} from './home-view.mjs';
@@ -67,8 +68,8 @@ function validateRegistrationStep(draft,step){
     if((draft.manualOther||(!draft.forOther&&!state.user))&&!String(draft.name||'').trim())throw Error(draft.forOther?'Indique le pseudo du pilote.':'Indique ton pseudo pilote.');
     if(!draft.category)throw Error('Choisis une catégorie.');
   }
-  if(step===2&&!draft.carAny&&!(draft.cars||[]).length)throw Error('Choisis au moins une voiture, ou « Peu importe la voiture ».');
-  if(step===3&&!draft.status)throw Error('Choisis au moins une heure de présence.');
+  if(step===1&&!draft.carAny&&!(draft.cars||[]).length)throw Error('Choisis au moins une voiture, ou « Peu importe la voiture ».');
+  if(step===2&&!draft.status)throw Error('Choisis au moins une heure de présence.');
 }
 function goToRegistrationStep(event,departure,target){
   const draft=draftFor(departure),last=lastRegistrationStep(event,departure,draft),current=registrationStep(draft,last),wanted=Number(target.dataset.step);
@@ -91,19 +92,6 @@ function goToRegistrationStep(event,departure,target){
   const section=document.getElementById(`departure-${departure.id}`)?.querySelector('.fold-registration');
   section?.querySelector('.registration-sheet')?.scrollTo?.(0,0);
   section?.querySelector('h2[tabindex]')?.focus({preventScroll:true});
-}
-
-// A choice that answers its step on its own (a category, « Peu importe la voiture », « Toute la course ») moves on by
-// itself (Nathan 2026-11-03): no « Continuer » to press. Back to the summary when the pilot came from it to change it.
-// Nothing moves while the step still misses something (another pilot not chosen yet).
-function advanceRegistration(event,departure,from,to=from+1){
-  const draft=draftFor(departure);
-  if(!event||draft.solo)return false;
-  const last=lastRegistrationStep(event,departure,draft);
-  if(registrationStep(draft,last)!==from)return false;
-  try{for(let step=from;step<Math.min(to,last);step++)validateRegistrationStep(draft,step);}catch{return false;}
-  goToRegistrationStep(event,departure,{dataset:{step:String(draft.returnToSummary?last:Math.min(to,last))}});
-  return true;
 }
 
 async function submitEvent(form){
@@ -163,6 +151,7 @@ async function perform(action,target){
       break;
     }
     case 'time-attack': if(state.timeAttackPreview)renderTimeAttack();break;
+    case 'lmu-solo': if(state.access==='member'&&activeGame==='lmu'&&(state.lmuWeeklySolo===true||state.manager===true))await renderLmuWeeklySolo();break;
     case 'home': if(target.dataset.list==='solo'&&fusedTdzHome()){resetHomeDate();renderWeek();break;} if(target.dataset.list==='endurance'&&state.soloRaces&&!simChosen()){openSimChooser();break;} if(target.dataset.list)state.listFormat=target.dataset.list; renderHome(); break;
     case 'planning-community': togglePlanningCommunity(target.dataset.community||''); renderEvent(); break;
     // EVENT TDZ calendar (season-calendar.mjs): a month of the season, another season, a day on the phone, my entries.
@@ -172,11 +161,11 @@ async function perform(action,target){
     case 'cal-day': {
       state.calendarDay = target.dataset.day;
       if(fusedTdzHome()&&state.page==='week')renderTdzCalendar();else renderHome();
-      if (matchMedia('(max-width: 1100px)').matches) {
-        const side = app.querySelector('.cal-side');
+      const side = app.querySelector('.cal-side');
+      if (side && getComputedStyle(side).gridColumnStart !== '8') {
         const dayHeading = side?.querySelector('h3');
         dayHeading?.focus({preventScroll:true});
-        (side || dayHeading)?.scrollIntoView({block:'nearest', behavior:scrollBehavior()});
+        (dayHeading || side)?.scrollIntoView({block:'nearest', behavior:scrollBehavior()});
       } else {
         app.querySelector('.cal-num[aria-pressed="true"]')?.focus({preventScroll:true});
       }
@@ -239,12 +228,11 @@ async function perform(action,target){
       const departure=event.departures.find(item=>item.id===target.dataset.departure),draft=draftFor(departure),value=target.dataset.value; state.registrationOpen.add(departure.id);
       draft.soloDriver=false;
       if(value==='whole')draft.status='whole'; else {const duration=event.durationHours||6,parts=new Set(draft.status==='whole'?Array.from({length:duration},(_,i)=>`h${i+1}`):String(draft.status||'').split(',').filter(part=>/^h\d+$/.test(part)));parts.has(value)?parts.delete(value):parts.add(value);draft.status=parts.size===duration?'whole':[...parts].sort((a,b)=>Number(a.slice(1))-Number(b.slice(1))).join(',');}
-      if(value==='whole'&&advanceRegistration(event,departure,3,lastRegistrationStep(event,departure,draft)))break;
       rerenderRegistrationSection(event,departure,`[data-action="availability"][data-value="${value}"]`,renderEvent); break;
     }
     case 'solo-skip': { const departure=event.departures.find(item=>item.id===target.dataset.departure),draft=draftFor(departure),choice=draft.choices?.[Number(target.dataset.round)]; if(!choice)break; choice.skip=target.dataset.value==='1'; rerenderRegistrationSection(event,departure,'',renderEvent); break; }
     case 'solo-category': { const departure=event.departures.find(item=>item.id===target.dataset.departure),draft=draftFor(departure),choice=draft.choices?.[Number(target.dataset.round)]; if(!choice)break; choice.category=target.dataset.value; choice.cars=[]; choice.carAny=true; rerenderRegistrationSection(event,departure,'',renderEvent); break; }
-    case 'category': { const departure=event.departures.find(item=>item.id===target.dataset.departure),draft=draftFor(departure); draft.category=target.dataset.value; draft.cars=(draft.cars||[]).filter(car=>CARS[draft.category]?.includes(car)); draft.carAny=false; if(!advanceRegistration(event,departure,1))rerenderRegistrationSection(event,departure,'',renderEvent); break; }
+    case 'category': { const departure=event.departures.find(item=>item.id===target.dataset.departure),draft=draftFor(departure); draft.category=target.dataset.value; draft.cars=(draft.cars||[]).filter(car=>CARS[draft.category]?.includes(car)); draft.carAny=false; rerenderRegistrationSection(event,departure,'[data-action="category"][aria-pressed="true"]',renderEvent); break; }
     case 'delete-registration': { state.pendingCrewJoin=null; const departure=event.departures.find(item=>item.id===target.dataset.departure),reg=departure.availability.find(item=>item.id===target.dataset.id); if(!reg)throw Error('Inscription introuvable.'); if(!confirm(`Supprimer l’inscription de ${reg.name} pour ce départ ?${inCommunity()}`))return; await api(`/api/registrations/${reg.id}`,'DELETE',{version:reg.version}); delete state.drafts[departure.id]; state.registrationOpen.delete(departure.id); await refreshAfterSave('Inscription supprimée.'); break; }
     case 'category-entry-open': openCategoryEntry(event); break;
     case 'category-entry-board': categoryEntryBoardFilter(event,target); renderEvent(); break;
@@ -355,7 +343,7 @@ document.addEventListener('change',async event=>{
   if(field.matches?.('[data-slot-picker]')){try{if(await pickSlot(field))await refreshAfterSave('Départ choisi.');}catch(error){showError(error);}return;}
   if(field.matches?.('[data-crew-state-select]')){try{await updateCrewState(field);await refreshAfterSave('Équipage mis à jour.');}catch(error){showError(error);}return;}
   if(field.name==='participant'){const draft=state.drafts[field.dataset.departure],participant=state.participants.find(item=>item.id===field.value);if(draft){draft.participantUserId=participant?.id||null;draft.participantId=participant?.participantId||null;draft.name=participant?.name||'';draft.category='';draft.cars=[];draft.carAny=false;state.registrationOpen.add(field.dataset.departure);renderEvent();}return;}
-  const departureId=field.form?.dataset.departure;if(departureId&&state.drafts[departureId]&&(field.name==='carPreference'||field.name==='carAny')){const draft=state.drafts[departureId];draft.cars=[...field.form.querySelectorAll('[name="carPreference"]:checked')].map(input=>input.value);draft.carAny=!!field.form.elements.carAny?.checked;if(draft.carAny)draft.cars=[];for(const input of field.form.querySelectorAll('[name="carPreference"]')){input.disabled=draft.carAny;if(draft.carAny)input.checked=false;}if(field.name==='carAny'&&draft.carAny){const event=state.events.find(item=>item.id===state.currentEventId),departure=event?.departures.find(item=>item.id===departureId);if(departure)advanceRegistration(event,departure,2);}}
+  const departureId=field.form?.dataset.departure;if(departureId&&state.drafts[departureId]&&(field.name==='carPreference'||field.name==='carAny')){const draft=state.drafts[departureId];draft.cars=[...field.form.querySelectorAll('[name="carPreference"]:checked')].map(input=>input.value);draft.carAny=!!field.form.elements.carAny?.checked;if(draft.carAny)draft.cars=[];for(const input of field.form.querySelectorAll('[name="carPreference"]')){input.disabled=draft.carAny;if(draft.carAny)input.checked=false;}}
 });
 document.addEventListener('endurance:refresh',()=>{refresh().catch(showError);});
 // Registration panel: Enter moves to the next step, Escape or a click beside the panel closes it.
@@ -404,7 +392,7 @@ async function focusEventTarget(event,departure,route){
 }
 
 async function start(){
-  try{const authError=new URLSearchParams(location.search).get('auth');if(authError){history.replaceState(null,'',location.pathname);state.flash='La connexion Discord n’a pas abouti. Tu peux réessayer.';}await load();renderNav();installRouter({renderReviewsPage,renderHome,renderEvent,renderMyEntries,renderWeek,renderCrewsPage,renderTimeAttack,renderEventForm:renderEventFormLazy,focusEventTarget});await applyRoute(routeFromLocation(),state.flash);installAutoRefresh(refresh);}catch(error){app.innerHTML='<h1 class="page-title">ENDURANCE MANAGER</h1>';showError(error);}
+  try{const authError=new URLSearchParams(location.search).get('auth');if(authError){history.replaceState(null,'',location.pathname);state.flash='La connexion Discord n’a pas abouti. Tu peux réessayer.';}await load();renderNav();installRouter({renderReviewsPage,renderHome,renderEvent,renderMyEntries,renderWeek,renderCrewsPage,renderTimeAttack,renderLmuWeeklySolo,renderEventForm:renderEventFormLazy,focusEventTarget});await applyRoute(routeFromLocation(),state.flash);installAutoRefresh(refresh);}catch(error){app.innerHTML='<h1 class="page-title">ENDURANCE MANAGER</h1>';showError(error);}
 }
 start();
 
