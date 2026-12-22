@@ -394,7 +394,7 @@ test('the plugin and the pages reach the room only through their checks', async 
   const entry = readFileSync(new URL('../server/worker-with-migrations.ts', import.meta.url), 'utf8');
   assert.match(entry, /export \{LiveRoom\} from '\.\/live\.ts';/);
   assert.match(entry, /if \(response\.status === 101\) return response;\n\s+const page = withoutEdgeScripts\(response\);/);
-  for (const file of ['wrangler.jsonc', 'wrangler.dev.jsonc', 'wrangler.prod.jsonc', 'wrangler.relay.jsonc']) {
+  for (const file of ['wrangler.jsonc', 'wrangler.dev.jsonc', 'wrangler.prod.jsonc', 'wrangler.relay.jsonc', 'wrangler.relay-dev.jsonc', 'wrangler.relay-prod.jsonc']) {
     const config = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
     assert.match(config, /"durable_objects": \{ "bindings": \[\{ "name": "LIVE", "class_name": "LiveRoom" \}\] \}/, file);
     assert.match(config, /"new_sqlite_classes": \["LiveRoom"\]/, file);

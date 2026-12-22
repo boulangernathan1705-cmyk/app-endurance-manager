@@ -1,0 +1,19 @@
+// Relais du mur des stands du site de dev (relay/worker.ts), sur le compte du site. Workers Builds le déploie depuis la
+// branche dev, seulement quand un de ses fichiers change (DEPLOYMENT.md, « Relais du mur des stands »).
+// Secret à poser dans le tableau de bord, jamais ici : RELAY_SECRET, le même que sur le site de dev.
+{
+  "name": "endurance-manager-relais-dev",
+  "main": "relay/worker.ts",
+  "compatibility_date": "2026-09-07",
+  "account_id": "880b4cbe0740cbc099a25c17773c0ec7",
+  "keep_vars": true,
+  "minify": true,
+  "workers_dev": false,
+  // La route, plus précise que *.endurance-manager.app/* (site de prod), garde cette adresse sur le relais.
+  "routes": [
+    { "pattern": "relais-dev.endurance-manager.app", "custom_domain": true },
+    { "pattern": "relais-dev.endurance-manager.app/*", "zone_name": "endurance-manager.app" }
+  ],
+  "durable_objects": { "bindings": [{ "name": "LIVE", "class_name": "LiveRoom" }] },
+  "migrations": [{ "tag": "v1-live-room", "new_sqlite_classes": ["LiveRoom"] }]
+}

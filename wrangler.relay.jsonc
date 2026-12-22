@@ -1,4 +1,5 @@
-// Relais du mur des stands (relay/worker.ts), sur un second compte Cloudflare gratuit, séparé du site.
+// Ancien relais du mur des stands (relay/worker.ts), commun au dev et à la prod, sur un second compte Cloudflare. À retirer
+// quand wrangler.relay-dev.jsonc et wrangler.relay-prod.jsonc sont en ligne (DEPLOYMENT.md).
 // Déployer : npx wrangler deploy --config wrangler.relay.jsonc
 // Secret partagé avec le site (le même dans les deux) : npx wrangler secret put RELAY_SECRET --config wrangler.relay.jsonc
 {
