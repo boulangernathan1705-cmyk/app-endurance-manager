@@ -30,6 +30,8 @@ html[data-game] #app .ux-course-pilots { display: grid; gap: var(--em-space-3); 
 .free-pilot.is-mine { border-color: var(--em-accent); }
 .free-pilot:has(> .free-pilot-menu) .free-pilot-head { padding-right: 36px; }
 .free-pilot-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--em-space-1) var(--em-space-2); min-width: 0; }
+/* Always on its own line, under the name: beside it, a long name or a narrow card pushed it down to the right. */
+.free-pilot-head > .pilot-absence { flex-basis: 100%; margin-left: 0; padding-left: calc(26px + var(--em-space-2)); text-align: left; }
 .free-pilot-you { color: var(--em-accent); font-size: var(--em-text-xs); font-weight: 700; }
 .free-pilot-menu:not([open]) { position: absolute; top: var(--em-space-2); right: var(--em-space-2); }
 .free-pilot-menu > summary { display: grid; place-items: center; min-width: 36px; min-height: 36px; border-radius: var(--em-radius-sm); color: var(--em-muted); font-weight: 800; list-style: none; cursor: pointer; }
