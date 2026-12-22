@@ -102,7 +102,6 @@ async function openRace(page, name, list = '') {
 
   await page.goto(`${BASE}/lmu/#planning`, {waitUntil:'networkidle'});
   await page.locator('[data-plan-new]').last().click();
-  await page.locator('[data-plan-kind="endurance"]').click();
   await page.locator('[data-plan-kind="lmu"]').click();
   const form = page.locator('.form-sheet').first();
   await page.locator('form[data-kind="event"]').waitFor();

@@ -32,6 +32,11 @@
 .plan-bar span { display: grid; min-width: 0; }
 .plan-bar small { color: var(--em-muted); font-size: var(--em-text-sm); }
 
+/* A race of the day: its card, and its starts right under it. */
+.plan-race { display: grid; gap: var(--em-space-2); min-width: 0; }
+.plan-race .plan-chips small { color: var(--em-muted); font-size: var(--em-text-sm); }
+.plan-race .plan-chip b { color: var(--em-ok); }
+
 /* The forms. */
 .plan-sheet { display: grid; gap: var(--em-space-3); }
 .plan-sheet [hidden] { display: none; }

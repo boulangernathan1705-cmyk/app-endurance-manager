@@ -2,7 +2,7 @@ import {test, expect} from '@playwright/test';
 import {add, openPlanning} from './planning-mock.mjs';
 
 // « Course officielle »: straight to the LMU programme on a day without endurance.
-const official = (page, date) => add(page, date, '[data-plan-kind="official"]');
+const official = (page, date) => add(page, date, '[data-plan-kind="races-lmu"]');
 const weekly = {weeks:[{weekStart:'2030-11-05', daily:{silver:{races:[{name:'Garage 56 Sprint', circuit:'spa', categories:['GT3']}]}}}], season:{}};
 for (const width of [1440, 390]) test(`the planning is prepared, then published at the chosen time at ${width}px`, async ({page}) => {
   test.setTimeout(60000);
@@ -15,7 +15,7 @@ for (const width of [1440, 390]) test(`the planning is prepared, then published 
 
   // One question, by names only, then one page filled like the last SAFE.
   await page.locator('[data-plan-new="2030-11-06"]').click();
-  await expect(page.locator('.plan-type')).toHaveText(['OPEN', 'SAFE', 'BOULOULES', 'TONDEUZ TRAINING']);
+  await expect(page.locator('.plan-type')).toHaveText(['OPEN', 'SAFE', 'BOULOULES', 'TONDEUZ TRAINING', 'Endurance LMU', 'Endurance iRacing']);
   await expect(page.locator('.plan-types img')).toHaveCount(0);
   await page.locator('[data-type="SAFE"]').click();
   const form = page.locator('form.plan-event');
@@ -127,33 +127,50 @@ test('a championship asks which start; the card is red as every LMU race and say
   await expect(solo.locator('[name="soloStart"][value="20:00"]')).toBeChecked();
   expect(store.errors).toEqual([]);
 });
-test('an endurance of the day is offered to stream, and opens the entry with the stream ticked', async ({page}) => {
-  const id = '11111111-1111-4111-8111-111111111111', start = '22222222-2222-4222-8222-222222222222';
-  const race = {id, name:'6h de Spa', format:'endurance', eventType:'special', official:true, circuit:'spa', durationHours:6, durationMinutes:360, categories:['GT3'], version:1, rounds:[], details:{}, departures:[{id:start, date:'2030-11-09', time:'15:00', startsAt:Date.parse('2030-11-09T14:00:00Z'), availability:[], crews:[]}]};
-  const store = await openPlanning(page, {events:[race]});
-  // Another day: only a new one can be created.
-  await add(page, '2030-11-08', '[data-plan-kind="endurance"]');
-  await expect(page.locator('[data-plan-stream]')).toHaveCount(0);
+test('a race of the day is found by its simulator; its start opens the entry with the stream ticked', async ({page}) => {
+  const race = (key, name, times, extra = {}) => ({id:`${key}1111111-1111-4111-8111-111111111111`, name, format:'endurance', eventType:'lmu', official:true, circuit:'spa', durationHours:6, durationMinutes:360, categories:['GT3'], version:1, rounds:[], details:{}, ...extra,
+    departures:times.map((time, index) => ({id:`${key}2222222-2222-4222-8222-22222222222${index}`, date:'2030-11-09', time, startsAt:Date.parse(`2030-11-09T${time}:00+01:00`), availability:[], crews:[]}))});
+  const store = await openPlanning(page, {events:[race(1, 'Championnat WEC', ['09:00']), race(2, '6h de Spa', ['15:00', '21:00'], {eventType:'special'}), race(3, 'Notre endurance', ['20:00'], {official:false, eventType:'private'}),
+    race(4, 'Global Endurance Tour', ['19:00'], {circuit:'iracing-spa'})]}), sheet = page.locator('.plan-sheet');
+  // Another day: nothing to take part in but the LMU solo programme; creating never lists the races that exist.
+  await page.locator('[data-plan-new="2030-11-08"]').click();
+  await expect(sheet.locator('[data-plan-kind="races-iracing"]')).toHaveCount(0);
+  await expect(sheet.locator('[data-plan-kind="races-lmu"]')).toHaveText(/^LMUDaily, Hebdo, championnats/);
   await page.locator('[data-action="close-form"]').click();
   await page.locator('[data-plan-new="2030-11-09"]').click();
-  // An official race: its endurances first, then the LMU solo programme.
-  await page.locator('[data-plan-kind="official"]').click();
-  await expect(page.locator('[data-plan-stream]')).toContainText('6h de Spa');
-  await expect(page.locator('[data-plan-kind="lmu-solo"]')).toHaveCount(1);
-  await page.locator('[data-action="close-form"]').click();
-  await add(page, '2030-11-09', '[data-plan-kind="endurance"]');
-  await expect(page.locator('[data-plan-stream]')).toContainText('départ 15h');
-  await expect(page.locator('.plan-sheet [data-plan-kind]')).toHaveCount(2);
-  await page.locator('[data-plan-stream]').click();
+  await expect(sheet.locator('[data-plan-kind="races-lmu"]')).toContainText('3 endurances · Daily, Hebdo, championnats');
+  await sheet.locator('[data-plan-kind="races-iracing"]').click();
+  await expect(sheet.locator('.plan-race')).toHaveCount(1);
+  await expect(sheet.locator('.plan-race')).toContainText('Global Endurance Tour');
+  await expect(sheet.locator('[data-plan-kind="lmu-solo"]')).toHaveCount(0);
+  await sheet.locator('[data-plan-new]').click();
+  await sheet.locator('[data-plan-kind="races-lmu"]').click();
+  // Each race once, the community's first, then the special ones, then the championships.
+  await expect(sheet.locator('.plan-race .week-block-name')).toHaveText(['Notre endurance', '6h de Spa', 'Championnat WEC']);
+  await expect(sheet.locator('[data-plan-kind="lmu-solo"]')).toHaveCount(1);
+  await sheet.getByRole('button', {name:'6h de Spa, départ 21h'}).click();
   await expect(page.locator('.fold-registration:not([hidden])')).toBeVisible();
   await expect(page.locator('[name="registrationStream"]')).toBeChecked();
-  await expect(page.locator('[name="registrationStreamStart"]')).toHaveValue('15:00');
+  await expect(page.locator('[name="registrationStreamStart"]')).toHaveValue('21:00');
+  expect(store.errors).toEqual([]);
+});
+test('the other simulator arrives late: its races join the open window', async ({page}) => {
+  let release;const late = new Promise(resolve => { release = resolve; });
+  const race = {id:'11111111-1111-4111-8111-111111111111', name:'Global Endurance Tour', format:'endurance', eventType:'lmu', official:true, circuit:'iracing-spa', durationHours:4, durationMinutes:240, categories:['GT3'], version:1, rounds:[], details:{},
+    departures:[{id:'22222222-2222-4222-8222-222222222222', date:'2030-11-09', time:'19:00', startsAt:Date.parse('2030-11-09T18:00:00Z'), availability:[], crews:[]}]};
+  await page.addInitScript(() => { const send = window.fetch; window.fetch = (url, options) => send(String(url).includes('game=iracing') ? String(url).replace('/api/races', '/late/races') : url, options); });
+  await page.route('**/late/races**', async route => { await late; return route.fulfill({json:{events:[race]}}); });
+  const store = await openPlanning(page);
+  await page.locator('[data-plan-new="2030-11-09"]').click();
+  await expect(page.locator('[data-plan-kind="races-lmu"]')).toBeVisible();
+  await expect(page.locator('[data-plan-kind="races-iracing"]')).toHaveCount(0);
+  release();
+  await expect(page.locator('[data-plan-kind="races-iracing"]')).toContainText('1 endurance');
   expect(store.errors).toEqual([]);
 });
 test('the endurance and AC Rally forms show their card as they are filled', async ({page}) => {
   const store = await openPlanning(page), card = page.locator('[data-plan-preview] .week-block');
-  await add(page, '2030-11-09', '[data-plan-kind="endurance"]');
-  await page.locator('[data-plan-kind="lmu"]').click();
+  await add(page, '2030-11-09', '[data-plan-kind="lmu"]');
   await page.locator('[name="eventName"]').fill('6h de Monza');
   await page.locator('[name="eventCircuit"]').selectOption('monza');
   await expect(card).toContainText('6h de Monza');

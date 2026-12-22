@@ -1,64 +1,72 @@
 // The windows of the « Planning » page: « ＋ » on a day, « Publier », and what the forms of its events share.
 import {formSheet} from './event-form-shell.mjs';
 import {parisToday} from './event-departure-fields.mjs';
-import {app,state,activeGame,esc,api,can,foreignSite,load,notifyRender,showError} from './core.mjs';
-import {otherEndurances} from './week-view.mjs';
+import {app,state,activeGame,esc,api,can,foreignSite,load,notifyRender,otherGameEndurances,otherGameEvent,showError} from './core.mjs';
 import {isSolo} from './solo.mjs';
 import {timeAt} from '../dates.mjs';
 import {timeInput} from './solo-form-fields.mjs';
 import {draftById,loadPlanning} from './plan-data.mjs';
+import {raceCard} from './plan-preview.mjs';
 import {dateOf,dayMonth,firstStart,longDay,mondayOf,month,openPlanning,parisDate,plural,renderPlanning,shiftMonth,upcoming} from './plan-page.mjs';
 import {addDays,parisStart} from '../../shared/start-times.mjs';
 import {simForEvent} from '../../shared/catalog.mjs';
 import {isStream,streamJoin} from '../../shared/stream.mjs';
 
-// « ＋ »: one question, four answers.
-export function renderPlanNew(date){
-  const row=(kind,title,text)=>`<button type="button" class="plan-row" data-plan-kind="${kind}"><span><strong>${title}</strong><small>${text}</small></span><i aria-hidden="true">›</i></button>`;
-  if(!state.soloRaces)return renderPlanEndurance(date);
-  const types=state.eventTdz?state.eventTypes:[];
-  formSheet(null,longDay(date),'planning').innerHTML=`<div class="form-panel event-creation plan-sheet" data-plan-date="${date}"><p class="form-label">${types.length?'Événement communautaire':'Tu prévois quoi ?'}</p>
-    ${types.length?`<div class="plan-types">${types.map(type=>`<button type="button" class="plan-type" data-plan-kind="event" data-type="${esc(type)}">${esc(type)}</button>`).join('')}</div>`:''}
-    <div class="plan-rows">${types.length?'':row('event','Événement communautaire','Une soirée de course, une inscription par pilote')}${row('endurance','Endurance communautaire','Avec équipages')}${row('official','Course officielle',state.planning.lmuSolo?'Endurance, Daily, Hebdo ou championnat du jour':'Une endurance du jour')}${row('stream','Stream libre','Sans course : anniversaire, Téléthon, discussion…')}</div></div>`;
-  notifyRender();
-}
-// The endurances of a day that can still be entered, both simulators, one row per start.
-function endurancesOf(date){
-  // Those of the other simulator may still be loading: the open window is drawn again with them.
-  const races=[...state.events,...otherEndurances(()=>{const day=app.querySelector(`[data-plan-day][data-plan-date="${date}"]`)?.dataset.planDay;if(day)(day==='official'?renderPlanOfficial:renderPlanEndurance)(date);})];
-  return [...new Map(races.map(event=>[event.id,event])).values()].filter(event=>!isSolo(event)&&!event.schedulePending&&!foreignSite(event))
-    .flatMap(event=>(event.departures||[]).filter(start=>!start.tbd&&start.startsAt>Date.now()&&parisDate(start.startsAt)===date).map(departure=>({event,departure})))
-    .sort((a,b)=>a.departure.startsAt-b.departure.startsAt);
-}
 const SIM_SHORT={lmu:'LMU',iracing:'iRacing'};
-// The day's endurances to stream: his entry opens, the stream ticked.
-function dayRaces(date){
-  const entered=start=>(start.availability||[]).some(reg=>reg.mine&&reg.status!=='unavailable'),races=endurancesOf(date);
-  const row=({event,departure})=>`<button type="button" class="plan-row" data-plan-stream="${esc(event.id)}:${esc(departure.id)}"><span><strong>${esc(event.name)}</strong><small>${[SIM_SHORT[event.otherGame||activeGame],departure.hideClock?'horaire à définir':`départ ${timeAt(departure.startsAt)}`,entered(departure)&&'tu es inscrit'].filter(Boolean).join(' · ')}</small></span><i aria-hidden="true">›</i></button>`;
-  return races.length?`<p class="form-label">Streamer une endurance du jour</p><div class="plan-rows">${races.map(row).join('')}</div><p class="creation-help">Ton inscription s’ouvre, stream déjà coché.</p>`:'';
+const row=(kind,title,text)=>`<button type="button" class="plan-row" data-plan-kind="${kind}"><span><strong>${title}</strong><small>${text}</small></span><i aria-hidden="true">›</i></button>`;
+const type=(kind,label,data='')=>`<button type="button" class="plan-type" data-plan-kind="${kind}" ${data}>${esc(label)}</button>`;
+// A window about one day; `kind` tells what to draw again when the other simulator's races arrive.
+const daySheet=(date,title,kind,content)=>{formSheet(null,title,'planning').innerHTML=`<div class="form-panel event-creation plan-sheet" data-plan-day="${kind}" data-plan-date="${date}">${content}</div>`;notifyRender();};
+function redrawDay(){
+  const {planDay,planDate}=app.querySelector('[data-plan-day]')?.dataset||{};
+  if(planDay==='new')renderPlanNew(planDate);else if(planDay)renderDayRaces(planDay,planDate);
 }
-const daySheet=(date,title,kind,content)=>{formSheet(null,`${title} · ${longDay(date)}`,'planning').innerHTML=`<div class="form-panel event-creation plan-sheet" data-plan-day="${kind}" data-plan-date="${date}">${content}</div>`;notifyRender();};
-// The community's own endurance is created in its simulator's space, where its circuits and categories are; the day's
-// endurances stay at hand (Nathan 2026-12-22).
-function renderPlanEndurance(date){
-  const races=dayRaces(date);
-  daySheet(date,'Endurance','endurance',`${races}<p class="form-label">${races?'Ou créer la vôtre':'Sur quel jeu ?'}</p>
-    <div class="plan-types"><button type="button" class="plan-type" data-plan-kind="lmu">LMU</button><button type="button" class="plan-type" data-plan-kind="iracing">iRacing</button></div>`);
+// « ＋ »: one creates for the community, or takes part in a race that exists already (Nathan 2026-12-22: never both under
+// the same name). The simulator is said at once.
+export function renderPlanNew(date){
+  const types=state.soloRaces&&state.eventTdz?state.eventTypes:[];
+  const races=sim=>{
+    const count=endurancesOf(date,sim).length,solo=sim==='lmu'&&hasSolo();
+    return count||solo?row(`races-${sim}`,SIM_SHORT[sim],[count&&plural(count,'endurance'),solo&&'Daily, Hebdo, championnats'].filter(Boolean).join(' · ')):'';
+  };
+  const rows=races('lmu')+races('iracing');
+  daySheet(date,longDay(date),'new',`<p class="form-label">Créer pour ta communauté</p>
+    <div class="plan-types">${types.map(name=>type('event',name,`data-type="${esc(name)}"`)).join('')}${type('lmu','Endurance LMU')}${type('iracing','Endurance iRacing')}</div>
+    ${state.soloRaces&&!types.length?`<div class="plan-rows">${row('event','Événement communautaire','Une soirée de course, une inscription par pilote')}</div>`:''}
+    ${rows?`<p class="form-label">Participer à une course du jour</p><div class="plan-rows">${rows}</div>`:''}
+    ${state.soloRaces?`<p class="form-label">Sans course</p><div class="plan-rows">${row('stream','Stream libre','Anniversaire, Téléthon, discussion…')}</div>`:''}`);
 }
-// An official race of the day: its endurances and, with the module, the LMU solo programme.
-function renderPlanOfficial(date){
-  const races=dayRaces(date),solo=state.planning.lmuSolo;
-  if(solo&&!races)return startKind('lmu-solo',date);
-  daySheet(date,'Course officielle','official',`${races||'<p class="creation-help">Aucune endurance ce jour-là.</p>'}${solo?'<p class="form-label">LMU Solo</p><div class="plan-rows"><button type="button" class="plan-row" data-plan-kind="lmu-solo"><span><strong>Daily, Hebdo ou championnat</strong><small>Ta commu s’inscrit pour rouler avec toi</small></span><i aria-hidden="true">›</i></button></div>':''}`);
+const hasSolo=()=>state.soloRaces&&state.planning.lmuSolo;
+// The endurances of a day in one simulator, each once with the starts that can still be entered.
+function endurancesOf(date,sim){
+  // Under its own name: the month drawn behind the window waits for the same list.
+  const races=[...new Map([...state.events,...otherGameEndurances('planning-day',redrawDay)].map(event=>[event.id,event])).values()];
+  return races.filter(event=>(event.otherGame||activeGame)===sim&&!isSolo(event)&&!event.schedulePending&&!foreignSite(event))
+    .map(event=>({...event,departures:(event.departures||[]).filter(start=>!start.tbd&&start.startsAt>Date.now()&&parisDate(start.startsAt)===date).sort((a,b)=>a.startsAt-b.startsAt)}))
+    .filter(event=>event.departures.length).sort((a,b)=>a.departures[0].startsAt-b.departures[0].startsAt);
+}
+// The community's own first, then the rare ones, then the championships that come back every week.
+const RACE_GROUPS=[['De ta communauté',event=>!event.official],['Événements spéciaux',event=>event.official&&event.eventType==='special'],['Championnats',event=>event.official&&event.eventType!=='special']];
+// The races of one simulator that day: the calendar's card, and its starts to choose from. His entry opens, the stream ticked.
+function renderDayRaces(sim,date){
+  const races=endurancesOf(date,sim),solo=sim==='lmu'&&hasSolo();
+  if(solo&&!races.length)return startKind('lmu-solo',date);
+  const entered=start=>(start.availability||[]).some(reg=>reg.mine&&reg.status!=='unavailable');
+  const start=event=>departure=>`<button type="button" class="plan-chip" data-plan-stream="${esc(event.id)}:${esc(departure.id)}" aria-label="${esc(`${event.name}, départ ${departure.hideClock?'à définir':timeAt(departure.startsAt)}`)}">${departure.hideClock?'Horaire à définir':timeAt(departure.startsAt)}${entered(departure)?' <b>inscrit</b>':''}</button>`;
+  const card=event=>`<div class="plan-race"><div class="plan-preview event-agenda tdz-agenda" inert>${raceCard(event)}</div><div class="plan-chips" role="group" aria-label="Départs"><small>Départ</small>${event.departures.map(start(event)).join('')}</div></div>`;
+  const groups=RACE_GROUPS.map(([title,of])=>[title,races.filter(of)]).filter(([,list])=>list.length);
+  daySheet(date,`${SIM_SHORT[sim]} · ${longDay(date)}`,sim,`${solo?`<div class="plan-rows">${row('lmu-solo','Daily, Hebdo ou championnat solo','Ta commu s’inscrit pour rouler avec toi')}</div>`:''}
+    ${races.length?`<p class="creation-help">Endurance : choisis ton départ. Ton inscription s’ouvre, stream déjà coché.</p>`:''}
+    ${groups.map(([title,list])=>`<p class="form-label">${title}</p>${list.map(card).join('')}`).join('')}
+    <button type="button" class="link-button plan-more" data-plan-new="${date}">‹ Retour</button>`);
 }
 function streamEndurance(eventId,departureId){
-  const event=otherEndurances().find(item=>item.id===eventId);
-  if(event?.otherGame&&event.otherGame!==activeGame){location.href=`/${event.otherGame}/#planning=stream:${eventId}:${departureId}`;return;}
+  const event=otherGameEvent(eventId);
+  if(event){location.href=`/${event.otherGame}/#planning=stream:${eventId}:${departureId}`;return;}
   document.dispatchEvent(new CustomEvent('endurance:stream-entry',{detail:{eventId,departureId}}));
 }
 async function startKind(kind,date,type=''){
-  if(kind==='endurance')return renderPlanEndurance(date);
-  if(kind==='official')return renderPlanOfficial(date);
+  if(kind.startsWith('races-'))return renderDayRaces(kind.slice(6),date);
   if(kind==='lmu'||kind==='iracing'){
     if(kind!==activeGame){location.href=`/${kind}/#planning=endurance:${date}`;return;}
     state.listFormat='endurance';return (await import('./event-form.mjs')).renderEventForm(null,{date});

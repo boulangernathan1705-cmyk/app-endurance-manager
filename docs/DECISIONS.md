@@ -120,7 +120,8 @@ Nathan valide les propositions B à G et refuse A : garder l'identité Solo, not
 Le bloc d’avis embarqué reprend la présentation compacte des discussions d’événements (étoiles bornées, formulaire et commentaires indépendants). Pour les Daily LMU sans départ individuel daté, une note est possible dès le début de la semaine officielle, pas seulement après sa fin ; les semaines futures restent non notables. Les règles des Hebdo, manches datées et événements communautaires ne changent pas, ni le cloisonnement des avis. DEV uniquement.
 
 ### 22 décembre 2026 — Planning des streamers : consolidation (A, B, C, D, E, G, H validés par Nathan)
-- **＋** : quatre choix (événement communautaire, endurance communautaire, course officielle, stream libre) ; les types TDZ restent en texte seul et propres aux TDZ.
+- **＋** : trois parties, jamais mélangées : créer pour sa communauté (types, Endurance LMU, Endurance iRacing), participer à une course du jour (LMU ou iRacing, avec leur nombre), stream libre. Les types TDZ restent en texte seul et propres aux TDZ.
+- Les courses du jour d’un jeu : une carte par course avec ses départs à choisir ; d’abord celles de la communauté, puis les événements spéciaux, puis les championnats.
 - **Publication** : par event ou par semaine, plusieurs dates possibles. Un event non coché ne change jamais. La date se compare au premier départ. Tout ou rien : un event modifié entre-temps arrête la publication. Un event programmé qui ne peut pas partir revient « pas publié » et la cloche dit pourquoi.
 - **Streamers** : chacun sa chaîne ; rien n’est repris d’un autre (nom, lien, logo, heures). Retirer l’event d’un autre se confirme sur le bouton.
 - **Courses officielles LMU** : horaires réels proposés quand ils existent (championnats, Hebdo) ; Daily sans horaire inventé. Un changement du programme après l’annonce est signalé, jamais appliqué tout seul. Le module reste activable par communauté.

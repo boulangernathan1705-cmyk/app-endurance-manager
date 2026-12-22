@@ -48,8 +48,8 @@ async function noOverflow(page,width) {
 const rule = (root,label) => root.locator('.solo-rules > span').filter({has:root.page().locator('small',{hasText:new RegExp(`^${label}$`)})}).locator('b');
 for (const width of [320,390,768,1024,1440,3440]) test('Solo LMU : semaine, fiches, championnats et manches à '+width+'px', async ({page}) => {
   // This scenario navigates all four screens, multiple weeks and every round. On
-  // emulated iPhone at an ultrawide viewport the complete journey can exceed 30s.
-  test.setTimeout(60_000);
+  // emulated iPhone at an ultrawide viewport the complete journey takes 40 to 66s.
+  test.setTimeout(120_000);
   await setup(page,width);
   const root=page.locator('.lmu-solo-page');
   const cards=root.locator('[data-lmu-open-race]');
