@@ -123,9 +123,16 @@ export function categoryEntryAction(event: RaceEvent,action: string,target: any)
   renderCategoryEntry(event);
   return true;
 }
-// The entries follow the choice: added where missing, hours updated, withdrawn where no longer wanted. All of it in
-// one request (server/entries.ts): saved together or not at all.
-const saveEntries=(event: RaceEvent,items: Row[],remove: Registration[])=>items.length||remove.length?api(`/api/races/${event.id}/entries`,'PUT',{name:(state.user?.name||'').slice(0,32),items,remove:remove.map(({id,version})=>({id,version}))}):null;
+// The entries follow the choice: added where missing, hours updated, withdrawn where no longer wanted, in one request
+// (server/entries.ts). On an official race the pilot may have entered his starts through several of his communities: the
+// server takes one community at a time, so each has its own request. A start stays with the community it was entered with.
+async function saveEntries(event: RaceEvent,own: Row[],items: Row[],remove: Registration[]){
+  const site=state.community?.id||'',batches=new Map<string,{items: Row[],remove: Row[]}>();
+  const batch=(reg?: Registration)=>{const id=reg?.community?.id||site;if(!batches.has(id))batches.set(id,{items:[],remove:[]});return batches.get(id)!;};
+  for(const item of items)batch(own.find(entry=>entry.departure.id===item.departureId)?.reg).items.push(item);
+  for(const reg of remove)batch(reg).remove.push({id:reg.id,version:reg.version});
+  for(const [id,changes] of batches)await api(`/api/races/${event.id}/entries`,'PUT',{name:(state.user?.name||'').slice(0,32),...changes,...(id!==site?{communityId:id}:{})});
+}
 export async function saveCategoryEntry(event: RaceEvent){
   const own=mine(event),items: Row[]=[],remove: Registration[]=[];
   for(const departure of future(event))for(const category of event.categories){
@@ -136,7 +143,7 @@ export async function saveCategoryEntry(event: RaceEvent){
     else if(status&&reg&&(reg.status!==status||String(reg.cars||[])!==String(cars)||Boolean(reg.carAny)!==!cars.length))items.push({...item,id:reg.id,version:reg.version});
     else if(!status&&reg&&!placed(event,reg))remove.push(reg);
   }
-  await saveEntries(event,items,remove);
+  await saveEntries(event,own,items,remove);
   closeCategoryEntry();
 }
 
@@ -144,7 +151,7 @@ export async function saveCategoryEntry(event: RaceEvent){
 export async function withdrawCategoryEntry(event: RaceEvent){
   const own=mine(event).filter((item: Row)=>!placed(event,item.reg));
   if(!own.length||!confirm(`Retirer ton inscription sur les ${new Set(own.map((item: Row)=>item.departure.id)).size} départ(s) de ${event.name} ?`))return false;
-  await saveEntries(event,[],own.map(item=>item.reg));
+  await saveEntries(event,own,[],own.map(item=>item.reg));
   closeCategoryEntry();
   return true;
 }
