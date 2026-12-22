@@ -364,7 +364,8 @@ export function parseDiscordWeeklyMessage(rawText: string, {publishedAt = Date.n
       if (/^starts\s+every\b/i.test(heading)) {
         const every = heading.match(/starts\s+every\s+([0-9]+\s*(?:min|m|h|hr))/i)?.[1] || '';
         const grid = Number(heading.match(/\b(\d{1,3})\s*car\s*splits?\b/i)?.[1]) || defaults.grid || null;
-        const durationMinutes = parseDurationMinutes(heading) || defaults.durationMinutes || null;
+        // « starts every 20min, 30m races »: the first number is the frequency, never the race length.
+        const durationMinutes = parseDurationMinutes(heading.replace(/starts\s+every\s+\d+\s*(?:min|m|h|hr)\b/i, '')) || defaults.durationMinutes || null;
         const tyres = Number(heading.match(/\btyres?\s*:\s*(\d{1,2})\b/i)?.[1]) || defaults.tyres || null;
         const tyreWarmers = /\bno\s*tyre\s*warmers?\b/i.test(heading) ? false : /\btyre\s*warmers?\s*enabled\b/i.test(heading) ? true : defaults.tyreWarmers ?? null;
         const assists = /\bhigh\s+assists?\b/i.test(heading) ? 'high' : /\blow\s+assists?\b/i.test(heading) ? 'low' : /\bno\s+assists?\b/i.test(heading) ? 'none' : (defaults.assists || '');
