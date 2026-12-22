@@ -31,7 +31,7 @@ async function setup(){
   const env={DB,APP_ORIGIN:SITE,BASE_DOMAIN:'endurance-manager.app',SITE_ENV:'development',COMMUNITY:'commu-dev',ADMIN_DISCORD_IDS:'100000000000000009',
     DISCORD_CLIENT_ID:'app-id',DISCORD_CLIENT_SECRET:'secret',ASSETS:{fetch:async()=>new Response('static')}};
   async function call(user,path,method='GET',data,site=SITE){
-    const headers={'CF-Connecting-IP':user,Cookie:`__Secure-em_dev_session=${tokens[user]}`};
+    const headers={'CF-Connecting-IP':user,Cookie:`${env.SITE_ENV==="production"?"__Secure-em_session":"__Secure-em_dev_session"}=${tokens[user]}`};
     if(method!=='GET'){headers.Origin=site;headers['Content-Type']='application/json';}
     const response=await app.fetch(new Request(site+path,{method,headers,body:method==='GET'?undefined:JSON.stringify(data||{})}),env,{waitUntil(){}});
     return {status:response.status,data:await response.json().catch(()=>null)};
@@ -245,11 +245,16 @@ test('streamers: each his channel; an event prepared for another one is his once
 });
 
 test('an official race to join: without the « Courses Solo LMU » module too, and announced once per streamer', async () => {
-  const {call,db,names}=await setup();
+  const {call,db,env,names}=await setup();
   modules(db,{soloRaces:true,lmuWeeklySolo:false});
   // The programme to choose from: his too, never a simple pilot's.
   assert.equal((await call(LEO,'/api/lmu/weekly-solo')).status,200);
   assert.equal((await call(PILOT,'/api/lmu/weekly-solo')).status,403);
+  // The page closed in production changes nothing for him.
+  env.SITE_ENV='production';
+  assert.equal((await call(LEO,'/api/lmu/weekly-solo')).status,200);
+  assert.equal((await call(PILOT,'/api/lmu/weekly-solo')).status,403);
+  env.SITE_ENV='development';
   const first=await call(LEO,'/api/planning','POST',{event:daily()});assert.equal(first.status,201,JSON.stringify(first.data));
   const at=time=>daily({details:{...daily().details,streamTime:time,streamEnd:'23:30'},departures:[{date:'2090-10-16',time}]});
   assert.equal((await call(LEO,'/api/planning','POST',{event:at('21:00')})).status,409);
