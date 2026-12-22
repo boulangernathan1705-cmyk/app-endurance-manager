@@ -31,7 +31,9 @@ function timingOf(event,community,session){
   return {opensAt:0,ratingEndsAt:0,replyEndsAt:expiry-REVIEW_RETENTION+REVIEW_REPLY_WINDOW,discussionEndsAt:expiry};
  }
 
- return {...timing,discussionEndsAt:session?.expires_at??timing.discussionEndsAt};
+ // A session opened before the date was known (or the race was postponed) follows the real dates.
+ const early=session&&session.expires_at<timing.opensAt+REVIEW_RETENTION;
+ return {...timing,discussionEndsAt:early?timing.discussionEndsAt:session?.expires_at??timing.discussionEndsAt};
 }
 async function ensureSession(env,event,community,timing){
  if(event.topicTiming){await stmt(env,'INSERT OR IGNORE INTO topic_feedback_sessions(event_id,community_id,expires_at,title,opens_at,rating_ends_at,reply_ends_at) VALUES(?,?,?,?,?,?,?)',event.id,community.id,timing.discussionEndsAt,event.name,timing.opensAt,timing.ratingEndsAt,timing.replyEndsAt).run();return;}
@@ -128,9 +130,14 @@ function legacyMessageEdit(env,args,key,comment,at){
  return [];
 }
 export async function purgeUnifiedFeedback(env,at=Date.now()){
- const rows=await all(env,'SELECT event_id,community_id FROM event_feedback_sessions WHERE archived_count IS NULL AND expires_at<=? ORDER BY expires_at LIMIT 10',at);
+ const rows=await all(env,'SELECT event_id,community_id,expires_at FROM event_feedback_sessions WHERE archived_count IS NULL AND expires_at<=? ORDER BY expires_at LIMIT 10',at);
  for(const row of rows){
   const args=[row.event_id,row.community_id];
+  // Discussed before its date was known: nothing is deleted before the race, then its own deadline applies.
+  const event=await first(env,'SELECT * FROM events WHERE id=?',row.event_id);
+  const timing=event&&feedbackTiming(event),undated=event&&(!timing||event.schedule_pending);
+  const until=undated?at+REVIEW_REPLY_WINDOW:timing&&row.expires_at<timing.opensAt+REVIEW_RETENTION?timing.discussionEndsAt:0;
+  if(until>at){await stmt(env,'UPDATE event_feedback_sessions SET expires_at=? WHERE event_id=? AND community_id=?',until,...args).run();continue;}
   await env.DB.batch([
    stmt(env,`UPDATE event_feedback_sessions SET archived_count=(SELECT COUNT(*) FROM event_feedback_ratings WHERE event_id=? AND community_id=?),
      archived_sum=(SELECT COALESCE(SUM(rating),0) FROM event_feedback_ratings WHERE event_id=? AND community_id=?) WHERE event_id=? AND community_id=? AND archived_count IS NULL`,...args,...args,...args),

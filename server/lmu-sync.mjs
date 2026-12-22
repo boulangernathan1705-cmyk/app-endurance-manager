@@ -381,8 +381,10 @@ async function syncSingleTeamEvent(env, plan, at) {
   const currentFuture = futureStarts(current.starts, at);
   const startsChanged = !equal(currentFuture, incomingFuture);
   const missingOldOccupied = row.occupied && currentFuture.some(t => !incomingFuture.includes(t));
-  if (missingOldOccupied) {
-    fields.push({field:'starts', reason:'occupied', local:currentFuture, previous:futureStarts(baseline.starts, at), incoming:incomingFuture});
+  // Starts corrected by hand (they differ from the last import) wait for a decision too.
+  const startsByHand = startsChanged && !row.schedule_pending && Array.isArray(baseline.starts) && !equal(currentFuture, futureStarts(baseline.starts, at));
+  if (missingOldOccupied || startsByHand) {
+    fields.push({field:'starts', reason:startsByHand ? 'manual' : 'occupied', local:currentFuture, previous:futureStarts(baseline.starts, at), incoming:incomingFuture});
   }
 
   if (fields.length) {

@@ -284,3 +284,21 @@ test('published event with undated departures accepts comments but not ratings',
  assert.equal((await call(DEV,DAN,path+'/threads')).data.total,1);
  assert.equal((await call(DEV,DAN,'/api/event-reviews/feed?mode=comments')).data.items[0].id,'pending');
 });
+
+test('comments written before the date is known stay until the race, then follow its own deadlines',async()=>{
+ const T=Date.parse('2026-12-22T09:00:00Z'),{db,env,call}=await setup(T);at(T);
+ race(db,{id:'99999999-9999-4999-8999-999999999999',community:C1,starts:[T+3600000]});
+ db.prepare('UPDATE events SET schedule_pending=1 WHERE id=?').run('99999999-9999-4999-8999-999999999999');
+ const path='/api/events/'+'99999999-9999-4999-8999-999999999999'+'/review';
+ assert.equal((await call(DEV,DAN,path+'/messages','POST',{comment:'Présent'})).status,200);
+ // Still no date 90 days later: kept.
+ const later=T+REVIEW_RETENTION;await purgeUnifiedFeedback(env,later);
+ assert.equal(db.prepare('SELECT COUNT(*) n FROM event_feedback_messages').get().n,1);
+ // Dated much later: the first comment no longer sets the end.
+ const start=T+200*86400000;
+ db.prepare('UPDATE events SET schedule_pending=0,departures=? WHERE id=?').run(JSON.stringify([{id:'x',startsAt:start}]),'99999999-9999-4999-8999-999999999999');
+ await purgeUnifiedFeedback(env,start);
+ at(start+3600000);
+ const view=(await call(DEV,DAN,path)).data;
+ assert.equal(view.canVote,true);assert.equal(view.comments,1);
+});
