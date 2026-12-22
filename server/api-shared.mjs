@@ -1,6 +1,6 @@
 // Helpers the API files share: finding a race or a start, the acting community, a permission (server/worker.mjs, server/api-crews.mjs).
 import {grindfestEnabled, isGrindfest} from '../shared/grindfest.mjs';
-import {fail, owned} from './core.mjs';
+import {fail, personal} from './core.mjs';
 import {soloRacesEnabled, communityById} from './community.mjs';
 import {isDevelopment} from './dev-environment.mjs';
 import {communityAccess} from './access.mjs';
@@ -52,6 +52,8 @@ export const can = (actor, permission) => Boolean(actor.permissions?.has(permiss
 export function isRegistrationManager(actor) {
   return can(actor, 'manage_registrations');
 }
+// One's own entry, or any entry with the right to enter other pilots. Having entered a pilot gives nothing once that
+// right is withdrawn (an administrator who no longer is one).
 export function canManageRegistration(reg, actor) {
-  return owned(reg, actor) || isRegistrationManager(actor);
+  return personal(reg, actor) || isRegistrationManager(actor);
 }

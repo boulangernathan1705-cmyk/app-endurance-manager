@@ -63,11 +63,10 @@ test('personal registration and crew creation stay contextualized in the same de
   assert.doesNotMatch(registration,/\+ Ajouter un pilote/);
 });
 
-test('Discord registrations are editable by both creator and participant',()=>{
+test('a registration is editable by its pilot and the managers, not by whoever entered him',()=>{
   assert.match(core,/reg\.participant_user_id === actor\.user\.id/);
-  assert.match(core,/reg\.owner_user_id === actor\.user\.id/);
   assert.match(apiShared,/function canManageRegistration\(reg, actor\)/);
-  assert.match(apiShared,/owned\(reg, actor\) \|\| isRegistrationManager\(actor\)/);
+  assert.match(apiShared,/return personal\(reg, actor\) \|\| isRegistrationManager\(actor\)/);
   assert.match(eventList,/canManageRegistration\(reg, actor\)/);
 });
 

@@ -373,3 +373,20 @@ test('private DEV tester session can use both sites but administrative APIs deny
   env.DEV_TESTER_DISCORD_IDS='';
   assert.equal((await call(root,'/api/session')).status,403,'revocation takes effect even with an existing session');
 });
+
+test('daily check: a server the bot has left never holds up the members of the others', async t => {
+  const {DB,env,community}=setup(), now=Math.floor(Date.now()/1000), GONE='900000000000000077';
+  DB.db.prepare("INSERT INTO communities(id,slug,name,short_name,discord_guild_id,created_at) VALUES('c-gone','sans-bot','Sans bot','SB',?,0)").run(GONE);
+  const add=(user,community_id,days)=>{
+    DB.db.prepare('INSERT OR IGNORE INTO users(id,name,created_at) VALUES(?,?,0)').run(user,user);
+    DB.db.prepare("INSERT INTO memberships(community_id,user_id,discord_roles,status,checked_at,created_at) VALUES(?,?,'[]','member',?,0)").run(community_id,user,now-days*86400);
+  };
+  for(let i=0;i<30;i++)add(String(500000000000000000n+BigInt(i)),'c-gone',i<15?30:5);
+  add('600000000000000001',community.id,2);
+  const realFetch=globalThis.fetch;
+  globalThis.fetch=async url=>new Response(JSON.stringify({code:String(url).includes(GONE)?10004:10007}),{status:404});
+  t.after(()=>{globalThis.fetch=realFetch;});
+  await refreshMemberships(env,[community,{id:'c-gone',discordGuildId:GONE}],12);
+  assert.equal(DB.db.prepare('SELECT status FROM memberships WHERE user_id=?').get('600000000000000001').status,'left');
+  assert.equal(DB.db.prepare("SELECT COUNT(*) AS n FROM memberships WHERE community_id='c-gone' AND status='member'").get().n,30,'nobody marked as gone without an answer');
+});

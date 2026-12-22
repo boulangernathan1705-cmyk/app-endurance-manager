@@ -161,7 +161,8 @@ export async function memberPermissions(env, community, membership) {
 }
 
 // The pilot's permissions in each community where he is a member, read at once (two queries whatever the number
-// of communities): Map community id -> {row, permissions}. Only the communities that give him « Accès ».
+// of communities): Map community id -> {row, permissions}. Only the communities that give him « Accès », and whose roles
+// were checked in the last week, as communityAccess asks (a platform manager's access never depends on it).
 export async function membershipsPermissions(env, userId, {manager = false} = {}) {
   const result = new Map();
   if (!userId) return result;
@@ -174,8 +175,9 @@ export async function membershipsPermissions(env, userId, {manager = false} = {}
     }
     return result;
   }
-  const rows = (await env.DB.prepare(`SELECT c.*,m.discord_roles,m.discord_admin FROM communities c JOIN memberships m ON m.community_id=c.id WHERE m.user_id=? AND m.status='member' ORDER BY c.id`)
-    .bind(userId).all()).results || [];
+  const checkedSince = manager || administrators(env).includes(userId) ? 0 : now() - STALE_ROLES;
+  const rows = (await env.DB.prepare(`SELECT c.*,m.discord_roles,m.discord_admin FROM communities c JOIN memberships m ON m.community_id=c.id WHERE m.user_id=? AND m.status='member' AND m.checked_at>=? ORDER BY c.id`)
+    .bind(userId, checkedSince).all()).results || [];
   if (!rows.length) return result;
   const roleRows = manager ? [] : (await env.DB.prepare('SELECT community_id, discord_role_id, permissions FROM community_role_permissions WHERE community_id IN (SELECT value FROM json_each(?))')
     .bind(JSON.stringify(rows.map(row => row.id))).all()).results || [];
@@ -282,11 +284,14 @@ export async function refreshCommunityMembers(env, community, limit = 40) {
   return checked;
 }
 
+// The communities take turns, and the members nobody could check for a week (no access any more, checked again at their
+// next visit) come last: a server the bot has left never holds up the members of the others.
 export async function refreshMemberships(env, communities, limit = 40) {
   const byId = new Map(communities.filter(community => community.discordGuildId).map(community => [community.id, community]));
   if (!byId.size) return 0;
-  const rows = (await env.DB.prepare(`SELECT community_id, user_id FROM memberships WHERE status='member' AND checked_at < ? ORDER BY checked_at LIMIT ?`)
-    .bind(now() - CHECK_EVERY, limit).all()).results || [];
+  const rows = (await env.DB.prepare(`SELECT community_id, user_id FROM memberships WHERE status='member' AND checked_at < ?
+    ORDER BY checked_at < ?, ROW_NUMBER() OVER (PARTITION BY community_id, checked_at < ? ORDER BY checked_at), checked_at LIMIT ?`)
+    .bind(now() - CHECK_EVERY, now() - STALE_ROLES, now() - STALE_ROLES, limit).all()).results || [];
   let checked = 0;
   for (const row of rows) {
     const community = byId.get(row.community_id);

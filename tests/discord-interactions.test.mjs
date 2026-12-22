@@ -20,8 +20,8 @@ async function setup(){
     .run(EVENT,JSON.stringify([{id:'start-a',startsAt:Date.now()+86400000}]),DEV_COMMUNITY);
   DB.db.prepare(`INSERT INTO discord_recap_publications(community_id,event_id,guild_id,channel_id,marker,in_thread) VALUES(?,?,?,?,'m',1)`).run(DEV_COMMUNITY,EVENT,GUILD,THREAD);
   const env={DB,APP_ORIGIN:'https://site.example',DISCORD_PUBLIC_KEY:hex(await crypto.subtle.exportKey('raw',keys.publicKey))};
-  const click=async(body,{sign=true}={})=>{
-    const text=JSON.stringify(body),timestamp=String(Math.floor(Date.now()/1000));
+  const click=async(body,{sign=true,age=0}={})=>{
+    const text=JSON.stringify(body),timestamp=String(Math.floor(Date.now()/1000)-age);
     const signature=sign?hex(await crypto.subtle.sign('Ed25519',keys.privateKey,new TextEncoder().encode(timestamp+text))):'0'.repeat(128);
     const response=await worker.fetch(new Request('https://site.example/discord/interactions',{method:'POST',body:text,headers:{'X-Signature-Ed25519':signature,'X-Signature-Timestamp':timestamp}}),env);
     return {status:response.status,body:response.status===200?await response.json():null};
@@ -71,4 +71,13 @@ test('« Absent » from Discord follows the site\'s rules: entered pilots, no ac
 test('the threads get « Absent » only once Discord sends the clicks to the site (its key is set)',()=>{
   assert.equal(discordAbsentButton({}),null);
   assert.deepEqual(discordAbsentButton({DISCORD_PUBLIC_KEY:'a'.repeat(64)})(EVENT),{type:2,style:4,label:'Absent',emoji:{name:'❌'},custom_id:`absent:${EVENT}`});
+});
+
+test('a signed click is refused once it is more than five minutes old', async () => {
+  const {DB,click,button}=await setup();
+  const absent=()=>DB.db.prepare('SELECT COUNT(*) AS n FROM event_absences').get().n;
+  assert.equal((await click(button(`absent:${EVENT}`),{age:360})).status,401);
+  assert.equal((await click(button(`absent:${EVENT}`),{age:-360})).status,401);
+  assert.equal(absent(),0);
+  assert.equal((await click(button(`absent:${EVENT}`),{age:120})).status,200);
 });

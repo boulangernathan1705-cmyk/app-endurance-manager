@@ -90,3 +90,37 @@ test('an admin of another community cannot read or change a private race, its en
   // Control: the owner still reaches his data on his site.
   assert.equal((await call(B,BOBBY,`/api/combos/notes/${NOTE}`,'PATCH',{body:'mine'})).status,200);
 });
+
+test('roles nobody could check for a week no longer open a community from another address',async()=>{
+  const {db,call}=await setup(), now=Math.floor(Date.now()/1000);
+  db.prepare("INSERT INTO memberships(community_id,user_id,discord_roles,status,checked_at,created_at) VALUES(?,?,'[]','member',?,0)").run(CB,MALLORY,now-86400);
+  const races=async()=>JSON.parse((await call(A,MALLORY,'/api/events?everywhere=1')).text).events;
+  const entries=list=>list.find(event=>event.id===OFF).departures[0].availability.length;
+  let list=await races();
+  assert.ok(list.some(event=>event.id===EV));assert.equal(entries(list),1);
+  db.prepare('UPDATE memberships SET checked_at=? WHERE community_id=? AND user_id=?').run(now-8*86400,CB,MALLORY);
+  list=await races();
+  assert.ok(!list.some(event=>event.id===EV));assert.equal(entries(list),0);
+});
+
+test('an admin enters the members of his community only, and keeps nothing on them once he is no longer admin',async()=>{
+  const {db,call}=await setup(), race=uuid(20), start=uuid(21), MATE='300000000000000003';
+  db.prepare(`INSERT INTO events(id,name,categories,departures,version,created_by,created_at,duration_hours,event_type,circuit,schedule_pending,format,access,rounds,duration_minutes,community_id,details,sim)
+    VALUES(?,'Race A','["GT3","LMP2"]',?,1,?,0,6,'private','spa',0,'endurance','open','[]',360,?,'{}','lmu')`).run(race,JSON.stringify([{id:start,startsAt:Date.now()+5*86400000}]),MALLORY,CA);
+  db.prepare('INSERT INTO users(id,name,created_at) VALUES(?,?,0)').run(MATE,'Mate');
+  db.prepare("INSERT INTO memberships(community_id,user_id,discord_roles,status,checked_at,created_at) VALUES(?,?,'[]','member',4102444800,0)").run(CA,MATE);
+  const url=`/api/events/${race}/departures/${start}/registrations`, entry={name:'x',category:'GT3',status:'whole',cars:[],carAny:true};
+  const outsider=await call(A,MALLORY,url,'POST',{...entry,participantUserId:BOBBY});
+  assert.equal(outsider.status,404);assert.ok(!outsider.text.includes('Bobby'));
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM participants WHERE community_id=? AND user_id=?').get(CA,BOBBY).n,0);
+  const mate=await call(A,MALLORY,url,'POST',{...entry,participantUserId:MATE});
+  assert.equal(mate.status,201);
+  const {id}=JSON.parse(mate.text), participantId=db.prepare('SELECT participant_id AS p FROM registrations WHERE id=?').get(id).p;
+  const shown=async()=>JSON.parse((await call(A,MALLORY,'/api/events')).text).events.find(event=>event.id===race).departures[0].availability[0];
+  assert.deepEqual([(await shown()).canEdit,(await shown()).managed],[true,true]);
+  db.prepare("UPDATE community_role_permissions SET permissions='[\"access\",\"endurance\"]' WHERE community_id=?").run(CA);
+  assert.deepEqual([(await shown()).canEdit,(await shown()).managed],[false,false]);
+  assert.equal((await call(A,MALLORY,`/api/registrations/${id}`,'DELETE',{version:1})).status,403);
+  assert.equal((await call(A,MALLORY,url,'POST',{...entry,category:'LMP2',participantId})).status,403);
+  assert.equal((await call(A,MALLORY,url,'POST',entry)).status,201,'his own entry');
+});
