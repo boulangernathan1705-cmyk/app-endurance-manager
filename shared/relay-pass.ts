@@ -15,7 +15,7 @@ const unbase64url = (text: string) => Uint8Array.from(atob(text.replace(/-/g, '+
 export const RELAY_ORIGIN = 'https://app-endurance-manager-relais.espritcanin02.workers.dev';
 // Un relais par site, sur le compte du site : wrangler.relay-prod.jsonc et wrangler.relay-dev.jsonc.
 export const RELAY_SITES = ['https://relais.endurance-manager.app', 'https://relais-dev.endurance-manager.app'];
-// Les relais auxquels les pages ont le droit de se connecter (connect-src, scripts/build.mjs).
+// Les relais auxquels les pages ont le droit de se connecter (connect-src, scripts/build.ts).
 export const relaySocketOrigins = (): string[] => [RELAY_ORIGIN, ...RELAY_SITES].filter(Boolean).map(origin => relaySocketOrigin(origin));
 export const relaySocketOrigin = (origin = RELAY_ORIGIN): string => origin ? origin.replace(/^http/, 'ws').replace(/\/+$/, '') : '';
 

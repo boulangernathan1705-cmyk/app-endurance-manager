@@ -19,7 +19,7 @@ Sur `dev`, utiliser **Administration → Plateforme → Synchronisation iRacing*
 
 Avant une publication, vérifier que les migrations 0105 et 0106 sont appliquées sur la base de dev, que le calendrier répond dans les deux communautés de test et que le bouton est réservé à un gestionnaire de plateforme. Le Cron de dev reste vide.
 
-Les scénarios de synchronisation (nouvelle course, relecture sans changement, horaires ajoutés ou retirés avec ou sans inscrits et équipages de plusieurs communautés, circuit, durée et catégories sur une course occupée, correction manuelle, source partielle, report puis confirmation, horaires publiés après inscription, inscription concurrente) sont rejoués sur une base locale dans `tests/iracing-sync-scenarios.test.mjs`.
+Les scénarios de synchronisation (nouvelle course, relecture sans changement, horaires ajoutés ou retirés avec ou sans inscrits et équipages de plusieurs communautés, circuit, durée et catégories sur une course occupée, correction manuelle, source partielle, report puis confirmation, horaires publiés après inscription, inscription concurrente) sont rejoués sur une base locale dans `tests/iracing-sync-scenarios.test.ts`.
 
 
 ## V2 — départs des Special Events (test dev)
@@ -28,4 +28,4 @@ Le calendrier conserve ses identités et ses protections D1. Les créneaux d'une
 
 Le mode `IRACING_SECONDARY_SOURCES=on` (dev, puis prod depuis la v3.0.8 à la demande de Nathan après essai sur dev) interroge le calendrier public GridUnion et les articles publics iRJA. Il exige un événement officiel déjà connu, une publication récente liée au forum iRacing et la concordance exacte des instants UTC des deux sources. Les listes contradictoires, partielles ou périmées, les horaires provisoires, les erreurs HTTP et les sources de moindre autorité ne doivent pas remplacer une publication officielle. La provenance est enregistrée dans les métadonnées. Le cache ETag et le suivi existant sont réutilisés.
 
-Cas de référence: THE Production Car Challenge @ViR, 18–19 décembre 2026, cinq instants UTC dont le dernier le 20 décembre à 00:00. Tests de parsing dans `tests/iracing-secondary.test.mjs`; les fixtures reproduisent les informations publiques et non une réponse HTTP capturée. L'accès OAuth officiel et le forum authentifié ne sont pas intégrés par ce changement.
+Cas de référence: THE Production Car Challenge @ViR, 18–19 décembre 2026, cinq instants UTC dont le dernier le 20 décembre à 00:00. Tests de parsing dans `tests/iracing-secondary.test.ts`; les fixtures reproduisent les informations publiques et non une réponse HTTP capturée. L'accès OAuth officiel et le forum authentifié ne sont pas intégrés par ce changement.
