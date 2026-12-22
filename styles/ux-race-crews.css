@@ -167,7 +167,7 @@ html[data-game] #app .crew-self-actions > .danger-link { margin-left: auto !impo
 
 /* Tuiles d’équipage : jusqu’à quatre colonnes, avec des emplacements réservés même si la rangée est incomplète. */
 html[data-game] #app .ux-course-crews-body {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(240px, calc((100% - 30px) / 4))), 1fr)) !important;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(280px, calc((100% - 30px) / 4))), 1fr)) !important;
   align-items: stretch;
 }
 

@@ -9,13 +9,13 @@ const start=(day,crews)=>{const startsAt=Date.parse(`2030-11-${day}T14:00:00Z`);
 const event={id,name:'6h de Spa',sim:'lmu',format:'endurance',eventType:'private',createdByMe:true,categories:['Hypercar'],circuit:'spa',durationMinutes:360,durationHours:6,version:1,
   departures:[start('08',['Alpha','Bravo','Zoulou']),start('09',['Zoulou'])]};
 
-async function open(page,width){
+async function open(page,width,race: any=event){
   await page.setViewportSize({width,height:844});
   await page.clock.setFixedTime(Date.parse('2030-11-06T09:00:00Z'));
   await page.route('**/api/**',route=>{
     const url=new URL(route.request().url()),path=url.pathname;
     if(path==='/api/session')return route.fulfill({json:{access:'member',user:{id:'1',name:'Pilote',communityIntroSeen:true},permissions:['access','endurance','crews'],community:{id:'test',name:'Test',slug:'test',appearance:{}},crewRequests:[]}});
-    if(['/api/races','/api/events'].includes(path))return route.fulfill({json:{events:url.searchParams.get('game')==='iracing'||url.searchParams.get('scope')==='archived'?[]:[event]}});
+    if(['/api/races','/api/events'].includes(path))return route.fulfill({json:{events:url.searchParams.get('game')==='iracing'||url.searchParams.get('scope')==='archived'?[]:[race]}});
     if(path==='/api/notifications')return route.fulfill({json:{notifications:[],unread:0}});
     return route.fulfill({json:{ok:true,participants:[]}});
   });
@@ -44,6 +44,12 @@ test('a crew keeps its colour from one day to the next',async({page})=>{
   expect(zoulou).toHaveLength(2);
   expect(new Set(zoulou).size).toBe(1);
   expect(new Set(colours.map(([,colour])=>colour)).size).toBe(3);
+  // Closed or opened, a start shows the same colour for a crew.
+  const start=page.locator('.planning-start').first();
+  await start.evaluate((node: any)=>{node.open=true;});
+  await expect(start.locator('.crew-card-shell')).toHaveCount(3);
+  const opened=await start.locator('.crew-card-shell').evaluateAll(cards=>cards.map((card: any)=>[card.querySelector('.crew-tile-head').textContent.match(/Zoulou|Bravo|Alpha/)[0],card.className.match(/crew-palette-\d/)[0]]));
+  expect(Object.fromEntries(opened)).toEqual(Object.fromEntries(colours));
 });
 
 for(const width of [390,1366])test(`the race's link and menu sit in the header at ${width}px`,async({page})=>{
@@ -61,4 +67,20 @@ for(const width of [390,1366])test(`the race's link and menu sit in the header a
     expect(Math.round(link.height)).toBeGreaterThanOrEqual(44);
     expect(Math.round((await page.locator('.planning-day.is-active .planning-toggle').first().boundingBox()).height)).toBeGreaterThanOrEqual(44);
   }else expect(hero.height).toBeLessThan(200);
+});
+
+for(const width of [390,1366])test(`the hours away stay beside the pilot's name at ${width}px, even a long one`,async({page})=>{
+  const race=structuredClone(event),day=race.departures[0];
+  const away=(id,name)=>({...day.availability[0],id,name,participantId:id,status:'h1,h2,h3,h4'});
+  day.availability=[away('08-0','Camille Durand'),away('free','Pseudo_Discord_Interminable_2030')];
+  day.crews=[{...day.crews[0]}];
+  await open(page,width,race);
+  const first=page.locator('.planning-day.is-active .planning-start').first();
+  await first.evaluate((node: any)=>{node.open=true;});
+  await expect(first.locator('.pilot-absence')).toHaveCount(2);
+  const rows=await first.locator('.crew-tile-pilot, .free-pilot-head').evaluateAll(nodes=>nodes.map((node: any)=>{
+    const name=node.querySelector('.pilot-id-name').getBoundingClientRect(),text=node.querySelector('.pilot-absence').getBoundingClientRect(),box=node.getBoundingClientRect();
+    return {beside:text.left>=name.right&&Math.abs((name.top+name.bottom)-(text.top+text.bottom))<8,inside:text.right<=box.right+1};
+  }));
+  expect(rows).toEqual([{beside:true,inside:true},{beside:true,inside:true}]);
 });

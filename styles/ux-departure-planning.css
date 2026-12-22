@@ -98,7 +98,6 @@ html[data-game] #app .planning-race-actions .race-header-actions > .secondary-bu
 html[data-game] #app .planning-body.departure-fold { margin: 0; padding: 0 16px 16px; border: 0; border-radius: 0 !important; background: none; box-shadow: none; opacity: 1; }
 /* The three buttons on one line (the opened day is wide enough for them). */
 html[data-game] #app .planning-body .departure-fold-body { padding: 0 !important; }
-html[data-game] #app .planning-body .ux-course-crews-body { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
 /* Pilots without a crew on the same grid as the crews above: same left edge, same columns, same gap. */
 html[data-game] #app .planning-body .ux-course-crews-body { gap: 10px; }
 
