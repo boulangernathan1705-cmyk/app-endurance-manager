@@ -34,6 +34,11 @@
   --em-kind-acrally: #c45ad6;
   --em-kind-ams2: #f0892a;
   --em-record: #e9c46a;
+  /* Safety Rating & Championship tiers (LMU Solo module) */
+  --em-rank-bronze: #cd7f32;
+  --em-rank-silver: #c2ced6;
+  --em-rank-gold: #e7b653;
+  --em-rank-platinum: #8be0ec;
   /* Compact artwork: one fixed height and diagonal; text may grow independently. */
   --em-compact-race-panel: clamp(82px, 29%, 132px);
   --em-compact-race-panel-desktop: clamp(86px, 28%, 132px);
@@ -51,6 +56,12 @@
   --em-text-xl: 19px;
   /* Condensed display face for timing figures (self-hosted Barlow Condensed, OFL) */
   --em-font-condensed: "Barlow Condensed", "Arial Narrow", Arial, sans-serif;
+  /* Big condensed figures (Courses Solo: durations, cadences, rules, titles) */
+  --em-figure-sm: 21px;
+  --em-figure-md: 24px;
+  --em-figure-lg: 28px;
+  --em-figure-xl: 34px;
+  --em-figure-title: 44px;
   --em-radius-sm: 9px;
   --em-radius-md: 12px;
   --em-radius-lg: 14px;

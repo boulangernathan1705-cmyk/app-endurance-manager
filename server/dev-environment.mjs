@@ -5,6 +5,9 @@ const BANNER=`<div class="dev-site-banner" role="note" style="position:relative;
 export function isDevelopment(env) {
   return env?.SITE_ENV==='development';
 }
+// « Courses Solo LMU » is still being checked: dev only, whatever the module says (Nathan 2026-12-22). To open it in
+// production, answer true here.
+export const lmuSoloAvailable = env => isDevelopment(env);
 // The production's session cookies are set for the whole domain (Domain=.endurance-manager.app, so that every
 // community's address shares them): the browser sends them to dev.endurance-manager.app too. The dev site never
 // needs them: they are taken off the request before anything reads, forwards or logs it.

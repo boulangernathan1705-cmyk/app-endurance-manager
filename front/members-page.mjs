@@ -4,6 +4,7 @@ import {diagWhen, installCommunityDiagnostics} from './admin/discord-diagnostics
 import {bannerImage, botImage, closeCropper, cropCanvas, openCropper, resetCropper, setZoom} from './admin/image-cropper.mjs';
 import {SUPERVISION_PANEL,installDiscordSupervision} from './admin/discord-supervision.mjs';
 import {IRACING_PANEL,installIracingSupervision} from './admin/iracing-supervision.mjs';
+import {LMU_PANEL,installLmuSupervision} from './admin/lmu-supervision.mjs';
 import {helpContext} from './context-help.mjs';
 import {todoItems} from './admin-todo.mjs';
 import {scrollBehavior} from './motion.mjs';
@@ -73,6 +74,7 @@ const ICONS = {
   platform:'<path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="m3 13 9 5 9-5"/>',
   discord:'<path d="M4 5h16v10H9l-5 4V5Z"/><path d="M14 19h1l4 3v-3"/>',
   iracingImport:'<path d="M4 21V4M4 4h13l-2 4 2 4H4"/>',
+  lmuWeeklySolo:'<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/>',
   grindfest:'<path d="M4 21V4M4 4h13l-2 4 2 4H4"/>',
   soloRaces:'<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
   categoryEntry:'<path d="M4 6h16M4 12h10M4 18h7"/><path d="m15 17 2 2 4-4"/>',
@@ -84,7 +86,7 @@ const copyButton = target => `<button type="button" class="secondary-button setu
 // What is on, for the overview and the modules.
 function moduleStates(settings, setup) {
   return {discord:Boolean(setup.botRecap?.enabled),
-    iracingImport:settings.modules.iracingImport === true, soloRaces:settings.modules.soloRaces === true, grindfest:settings.modules.grindfest === true, categoryEntry:settings.modules.categoryEntry === true, combos:settings.modules.combos === true, eventReviews:settings.modules.eventReviews === true};
+    iracingImport:settings.modules.iracingImport === true, lmuWeeklySolo:settings.modules.lmuWeeklySolo === true, soloRaces:settings.modules.soloRaces === true, grindfest:settings.modules.grindfest === true, categoryEntry:settings.modules.categoryEntry === true, combos:settings.modules.combos === true, eventReviews:settings.modules.eventReviews === true};
 }
 
 // A ⓘ that explains in a bubble (front/tooltip.mjs).
@@ -183,7 +185,7 @@ function membersMarkup(result, settings) {
 
 // Short names of the permissions (the chips) and of the modules (overview).
 const PERMISSION_SHORT = {access:'Accès au site', endurance:'Endurances', solo_open:'Events OPEN', solo_safe:'Events SAFE', crews:'Équipages', combos:'Plugin SimHub', time_attack:'Gestionnaire Time Attack', admin:'Administrer'};
-const MODULE_NAMES = [['iracingImport', 'iRacing officiel'], ['soloRaces', 'Events'], ['categoryEntry', 'Inscription par catégorie'], ['combos', 'Plugin SimHub'], ['grindfest', 'Gridfest'], ['eventReviews', 'Avis et discussions']];
+const MODULE_NAMES = [['iracingImport', 'iRacing officiel'], ['lmuWeeklySolo', 'Courses Solo LMU'], ['soloRaces', 'Events'], ['categoryEntry', 'Inscription par catégorie'], ['combos', 'Plugin SimHub'], ['grindfest', 'Gridfest'], ['eventReviews', 'Avis et discussions']];
 
 // « Modules »: one line each, its switch on the right (saved at once), its settings below when it has some.
 function modulesMarkup(settings, setup) {
@@ -192,12 +194,13 @@ function modulesMarkup(settings, setup) {
   const tdz = settings.modules.eventTdzAvailable === true;
   const items = [
     {key:'iracingImport', name:'Endurances iRacing officielles', sub:'Importées toutes seules dans ton calendrier.', tip:tdz ? 'Les séries en équipe et les événements spéciaux d’iRacing arrivent seuls, avec leurs horaires.' : 'Les séries en équipe et les événements spéciaux d’iRacing arrivent seuls, avec leurs horaires. Avec EVENT SOLO activé, les endurances solo apparaissent aussi dans son calendrier.'},
+    ...(settings.modules.lmuSoloAvailable ? [{key:'lmuWeeklySolo', name:'Courses Solo LMU', sub:'Onglet dédié sur LMU : courses de la semaine (Daily / Hebdo) et championnats de la saison complète.', tip:'Active l’onglet d’information « Courses Solo » sur Le Mans Ultimate (en lecture seule, sans inscription ni encart dans le calendrier). Désactivé par défaut.'}] : []),
     tdz ? {key:'soloRaces', name:'EVENT TDZ', sub:'Un calendrier d’events : places limitées, liste d’attente, OPEN ou SAFE.', tip:'Les events de toutes les simus. L’accès OPEN ou SAFE se donne par rôle, dans « Rôles ».',
       settings:`<form class="settings-safe-guide" data-safe-guide><label>Salon Discord « Comment devenir SAFE » ${tip('Lien du salon où les pilotes apprennent à passer SAFE. Il s’affiche aux pilotes qui n’ont que l’accès OPEN.')}<input name="url" type="url" maxlength="200" placeholder="https://discord.com/channels/…" value="${esc(settings.modules.safeGuideUrl || '')}"></label>
         <div class="settings-actions"><button class="primary-button" type="submit">Enregistrer</button><span class="settings-status" aria-live="polite"></span></div></form>`}
       : {key:'soloRaces', name:'EVENT SOLO', sub:'Un calendrier d’events : inscription en un clic, liste d’attente.', tip:'Les events de toutes les simus, avec des places limitées si besoin et une liste d’attente.'},
     {key:'categoryEntry', name:'Inscription par catégorie', sub:'Le pilote choisit ses catégories, les responsables forment les équipages.', tip:'Sur une course à plusieurs départs, le pilote coche ses catégories et ses départs possibles. Seuls les responsables d’équipage (autorisation « Équipages ») forment les équipages.'},
-    {key:'eventReviews', name:'Avis et discussions', sub:'Notes, commentaires et réponses sur les événements terminés.', tip:'Les avis publiés sont nominatifs et visibles par la communauté. Les réponses sont ouvertes aux participants et aux admins pendant 30 jours.'},
+    {key:'eventReviews', name:'Rappels d’avis', sub:'Les discussions sont disponibles dans toutes les communautés.', tip:'Les échanges restent privés à la communauté. Ce réglage active les anciens rappels de notation, non les commentaires.'},
     ...(settings.modules.grindfestAvailable ? [{key:'grindfest', name:'Gridfest', sub:'Inscription par streamer.', tip:'Le pilote choisit le streamer qu’il représente et donne son nom en jeu ; le mot de passe arrive par message privé Discord.'}] : [])];
   const line = item => `<article class="adm-module${states[item.key] ? ' is-on' : ''}" data-module-tile="${item.key}">
     <div class="adm-module-line"><span class="admin-module-icon">${icon(item.key)}</span>
@@ -277,6 +280,7 @@ function reportsMarkup(reports) {
 
 installDiscordSupervision(app, {api, esc, diagWhen});
 installIracingSupervision(app, api);
+installLmuSupervision(app, api);
 
 async function platformMarkup() {
   // The testers' reports sent from the plugin to this community (module Plugin SimHub open here), else nothing.
@@ -287,7 +291,7 @@ async function platformMarkup() {
     <span>${item.discordServer ? `Discord « ${esc(item.discordServer)} »` : item.guildId ? `Serveur ${esc(item.guildId)}` : 'Aucun serveur'}</span>
     <span class="${item.botPresent ? 'platform-ok' : 'platform-ko'}">${item.botPresent ? '✓ Bot présent' : item.botInviteUrl ? `<a href="${esc(item.botInviteUrl)}" target="_blank" rel="noopener">Bot absent : lien d’invitation</a>` : 'Bot absent'}</span><button type="button" class="danger-link platform-delete" data-delete-community="${esc(item.slug)}" data-name="${esc(item.name)}">Supprimer</button></article>`).join('');
   const plugin = communities.map(item => `<label class="platform-row platform-plugin"><strong>${esc(item.name)}</strong><span class="admin-switch"><input type="checkbox" role="switch" data-platform-plugin="${esc(item.slug)}" aria-label="Plugin SimHub pour ${esc(item.name)}" ${item.plugin ? 'checked' : ''}><i aria-hidden="true"></i></span></label>`).join('');
-  return `${SUPERVISION_PANEL}${IRACING_PANEL}${requestsMarkup(requests, baseDomain, testSite)}<section class="settings-card"><h2>Communautés (${communities.length})</h2><div class="platform-list">${rows}</div></section>
+  return `${SUPERVISION_PANEL}${LMU_PANEL}${IRACING_PANEL}${requestsMarkup(requests, baseDomain, testSite)}<section class="settings-card"><h2>Communautés (${communities.length})</h2><div class="platform-list">${rows}</div></section>
     <section class="settings-card"><h2>Plugin SimHub</h2><p class="members-help">Ouvre l’onglet Plugin SimHub d’une communauté. Ses administrateurs donnent ensuite l’autorisation « Plugin SimHub » aux rôles.</p><div class="platform-list">${plugin}</div></section>
     ${reports ? reportsMarkup(reports) : ''}
     ${testSite ? `<section class="settings-card"><h2>Nouvelle communauté</h2><p class="members-help">Ce site est la version de test : une communauté créée ici n’est pas accessible à son adresse. Crée-la depuis <a href="https://endurance-manager.app/members.html">endurance-manager.app</a>.</p></section>` : `<section class="settings-card"><h2>Nouvelle communauté</h2>
@@ -333,7 +337,7 @@ async function load() {
     const overview = overviewMarkup(setup, settings, members);
     // The showcase (main address) has no Discord server and nobody real: only modules and appearance there.
     const sections = SECTIONS.filter(([key]) => !session.openSite || !['overview', 'roles', 'members', 'discord'].includes(key));
-    if (settings.modules.eventReviews && !session.openSite) sections.push(['eventReviews','Avis et discussions']);
+    if (!session.openSite) sections.push(['eventReviews','Avis et discussions']);
     if (platform) sections.push(['platform', 'Plateforme']);
     const panels = {overview:overview.html, roles:rolesMarkup(settings), members:membersMarkup(result, settings), discord:discordTabMarkup(setup, settings, settings.community),
       eventReviews:'<div data-event-review-admin></div>', modules:modulesMarkup(settings, setup), look:lookMarkup(settings), platform:platform ? `<p class="adm-intro">Visible seulement des gestionnaires d’Endurance Manager : les demandes, les communautés et le Discord officiel.</p>${platform}` : ''};
@@ -798,4 +802,5 @@ app.addEventListener('keydown', event => {
 addEventListener('hashchange', () => { const key = TAB_ALIASES[location.hash.slice(1)] || location.hash.slice(1) || 'overview'; if (app.querySelector(`[data-tab="${key}"]`)) selectTab(key); });
 
 void load();
+
 

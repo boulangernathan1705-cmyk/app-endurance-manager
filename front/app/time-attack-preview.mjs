@@ -1,3 +1,5 @@
+import {timeAttackTopic} from '../../shared/feedback-topics.mjs';
+import {topicReviewMarkup,mountTopicReviews} from './event-review.mjs';
 // Monthly TDZ challenge. The old local preview is retained for isolated design fixtures only.
 import {app,state,esc,notifyRender,can,api} from './core.mjs';
 import {EVENT_SIMS} from '../../shared/catalog.mjs';
@@ -221,7 +223,7 @@ function simPage(c){
  const sheet='<div class="ta-poster-over ta-sheet"><h2 data-ta-detail="'+place+'">'+taIcon(place,taLocationLabel(c.sim))+'<span>'+esc(circuit)+'</span></h2>'+specList([...comboSpecs(c,{conditions:true}),['flag','Période',period],['people','Pilotes',pilotCount(rows.length)]])+worldRecordLine(c)+'</div>';
  const extras=c.description||pictures(c).length||canManageTimeAttack()?'<div class="ta-sim-extras">'+(c.description?'<p class="ta-note" data-ta-detail="note">'+taIcon('note','Le mot de l’organisateur')+'<span>'+esc(c.description)+'</span></p>':'')+liveGallery(c)+(canManageTimeAttack()?'<button type="button" class="ta-text-button" data-ta-edit="'+esc(key)+'">Modifier ce défi</button>':'')+'</div>':'';
  const board='<section class="ta-board"><div class="ta-board-head"><h2>Classement</h2><span class="ta-board-meta">'+pilotCount(rows.length)+'</span><span class="ta-mine">'+(self?'Toi <strong>P'+self.rank+'</strong>'+(target?' à '+seconds(target.gap)+' de '+esc(target.name):' en tête'):'Pas encore de chrono')+'</span><button type="button" class="primary-button ta-submit" data-ta-live-open="'+esc(key)+'" aria-expanded="'+open+'">'+(self?'Améliorer mon chrono':'Ajouter mon chrono')+'</button></div>'+(open?lapForm(c):'')+messageLine()+standings(c,rows,{full:true})+'</section>';
- return '<section id="'+esc(challengeId(c))+'" tabindex="-1" class="ta-sim ta-challenge sim-'+esc(c.sim)+'" style="'+simStyle(c.sim)+'" aria-label="Défi '+esc(simLabel(c.sim))+'">'+poster(c,{over:false,hero:true,sheet})+extras+board+'</section>';
+ return '<section id="'+esc(challengeId(c))+'" tabindex="-1" class="ta-sim ta-challenge sim-'+esc(c.sim)+'" style="'+simStyle(c.sim)+'" aria-label="Défi '+esc(simLabel(c.sim))+'">'+poster(c,{over:false,hero:true,sheet})+extras+board+topicReviewMarkup(timeAttackTopic(c))+'</section>';
 }
 
 const TA_STEPS=['Simulateur et mois','Voiture et circuit','Images et informations','Récapitulatif'];
@@ -360,13 +362,14 @@ function renderLiveTimeAttack(){
  const empty=(title,text='')=>'<div class="ta-empty-state"><h2>'+title+'</h2>'+(text?'<p>'+text+'</p>':'')+'</div>';
  let content;
  if(managing)content=liveManagement();
- else if(historical)content='<section class="ta-tool-page"><h2 class="ta-tool-title">Archives</h2>'+picker+(archived?tower(archived,{historical:true}):empty(filtered.length?(liveMessage?'Archive indisponible':'Chargement de l’archive…'):'Aucune archive pour le moment',filtered.length&&liveMessage?'<button type="button" class="secondary-button" data-ta-retry-archive>Réessayer</button>':''))+'</section>';
+ else if(historical)content='<section class="ta-tool-page"><h2 class="ta-tool-title">Archives</h2>'+picker+(archived?tower(archived,{historical:true})+topicReviewMarkup(timeAttackTopic(archived)):empty(filtered.length?(liveMessage?'Archive indisponible':'Chargement de l’archive…'):'Aucune archive pour le moment',filtered.length&&liveMessage?'<button type="button" class="secondary-button" data-ta-retry-archive>Réessayer</button>':''))+'</section>';
  else if(liveView.startsWith('sim:')){const sim=liveView.slice(4),challenge=active.find(c=>c.sim===sim);content=challenge?simPage(challenge):empty(esc(simLabel(sim)),'Aucun combo publié ce mois-ci pour ce simulateur.');}
  else content=active.length?ownStrip(active)+'<div class="ta-towers">'+active.map(c=>tower(c)).join('')+'</div>'+lastChallenges(archives):empty('Aucun combo publié ce mois-ci',esc(state.timeAttackData?.error||'Les prochains défis seront annoncés ici.'))+lastChallenges(archives);
  const tab=([value,label,sim])=>'<button type="button" class="ta-tab" data-ta-live-view="'+value+'" aria-pressed="'+(liveView===value)+'"'+(sim?' style="'+simStyle(sim)+'"':'')+'>'+(sim?'<i aria-hidden="true"></i>':'')+esc(label)+'</button>';
  const tool=(value,icon,label)=>'<button type="button" class="ta-tool" data-ta-live-view="'+value+'" aria-pressed="'+(liveView===value)+'" aria-label="'+label+'">'+taIcon(icon)+'<span>'+label+'</span></button>';
  const tabs='<nav class="ta-tabs" aria-label="Time Attack">'+[['current','Récapitulatif'],...simulatorTabs(active)].map(tab).join('')+'<span class="ta-tabs-gap"></span>'+tool('archive','archive','Archives')+(canManageTimeAttack()?tool('manage','key','Gestion'):'')+'</nav>';
  app.innerHTML='<section id="ta-top" tabindex="-1" class="ta-page ta-live '+(liveView.startsWith('sim:')?'ta-sim-page':historical?'ta-archive-page':managing?'ta-manage-page':'ta-recap-page')+'">'+header(active)+tabs+(liveView.startsWith('sim:')||(liveView==='current'&&active.length)?'':messageLine())+content+'<dialog class="ta-image-dialog"><form method="dialog"><button type="submit" class="secondary-button" data-ta-close-image aria-label="Fermer">Fermer ×</button></form><img alt="Capture du combo agrandie"></dialog></section>';
+ mountTopicReviews(app);
  notifyRender();
  if(historical&&liveArchive&&!archived&&!liveMessage)void loadLiveArchive();
  return true;
@@ -483,9 +486,9 @@ app.addEventListener('submit',async e=>{
 // Refresh only visible, idle challenge pages; never discard an open entry, wizard or gallery.
 let refreshingTimeAttack=false;
 async function refreshTimeAttack(){
- if(refreshingTimeAttack||liveSaving||!state.timeAttackLive||state.page!=='time-attack'||!isActiveView()||liveLapOpen||document.visibilityState==='hidden'||app.querySelector('[data-ta-wizard-overlay],dialog[open],.ta-gallery[open]'))return;
+ if(refreshingTimeAttack||liveSaving||!state.timeAttackLive||state.page!=='time-attack'||!isActiveView()||liveLapOpen||document.visibilityState==='hidden'||app.querySelector('[data-ta-wizard-overlay],dialog[open],.ta-gallery[open],.topic-review-details[open]'))return;
  const own=liveScope,source=state.timeAttackData;refreshingTimeAttack=true;
- try{const raw=await api('/api/time-attack'+(source?.month?'?active=1&knownMonth='+encodeURIComponent(source.month):''));const {activeOnly,...fresh}=raw;const result=activeOnly?{...source,...fresh}:raw;if(own!==liveScope||source!==state.timeAttackData||liveSaving||liveLapOpen||!isActiveView()||state.page!=='time-attack'||app.querySelector('dialog[open],.ta-gallery[open]'))return;
+ try{const raw=await api('/api/time-attack'+(source?.month?'?active=1&knownMonth='+encodeURIComponent(source.month):''));const {activeOnly,...fresh}=raw;const result=activeOnly?{...source,...fresh}:raw;if(own!==liveScope||source!==state.timeAttackData||liveSaving||liveLapOpen||!isActiveView()||state.page!=='time-attack'||app.querySelector('dialog[open],.ta-gallery[open],.topic-review-details[open]'))return;
  if(JSON.stringify(result)!==JSON.stringify(source)){state.timeAttackData=result;renderLiveTimeAttack();}}
  catch{/* Keep last confirmed standings on transient network failures. */}
  finally{refreshingTimeAttack=false;}
@@ -494,3 +497,4 @@ async function refreshTimeAttack(){
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void refreshTimeAttack();});
 
 window.addEventListener('hashchange',()=>setTimeout(()=>void refreshTimeAttack(),0));
+

@@ -66,8 +66,8 @@ test('all members can rate and comment from the first start; reminder only for e
  const {db,env,call}=await setup(T);
  const {opens}=race(db,{id:'solo',community:C1,starts:[T],capacity:2,format:'solo',entries:[[ALICE,C1],[BOB,C1],[CHLOE,C1]],absent:[[BOB,C1]]});
  const path='/api/events/solo/review',view=user=>call(DEV,user,path),feed=user=>call(DEV,user,'/api/event-reviews/feed?mode=recent');
- at(T-1);assert.deepEqual((await view(ALICE)).data,{available:false});
- assert.equal((await call(DEV,DAN,path+'/messages','POST',{comment:'Too early'})).status,403);
+ at(T-1);assert.equal((await view(ALICE)).data.available,true);assert.equal((await view(ALICE)).data.canVote,false);
+ assert.equal((await call(DEV,DAN,path,'PUT',{rating:4,public:true})).status,403);
  at(T);assert.equal(await solicitEventReviews(env,T),0);
  for(const user of [ALICE,BOB,CHLOE,DAN,ADMIN]){const data=(await view(user)).data;assert.equal(data.canVote,true);assert.equal(data.canReply,true);assert.equal(data.canReadThreads,true);}
  assert.equal((await call(DEV,EVE,path)).status,403);
@@ -234,4 +234,71 @@ test('admin can remove public and legacy anonymous comments without exposing ano
  assert.equal(db.prepare("SELECT user_id FROM event_feedback_messages WHERE id='course:legacy-private'").get().user_id,null);
  assert.equal((await call(DEV,BOB,path+'/messages/'+post.data.id+'/replies')).data.replies.length,1);
  assert.equal((await call(DEV,ALICE,path)).data.average,4.5);
+});
+
+
+
+test('published official solo discussions are private per community and available before departure',async()=>{
+ const T=Date.UTC(2026,10,20,12),{db,call}=await setup(T);at(T);
+ const week='2026-11-24',race={name:'Sprint test',circuit:'spa',durationMinutes:30};
+ db.prepare('INSERT INTO lmu_weekly_solo(week_start,payload,updated_at) VALUES(?,?,?)').run(week,JSON.stringify({daily:{bronze:{races:[race]}}}),T);
+ const key=JSON.stringify(['lmu',week,'bronze','sprint test','spa']);
+ const path='/api/feedback-topics/'+encodeURIComponent(key)+'/review';
+ const data=await call(DEV,ALICE,path);assert.equal(data.status,200);assert.equal(data.data.canVote,false);assert.equal(data.data.canReply,true);
+ const posted=await call(DEV,ALICE,path+'/messages','POST',{comment:'Discussion privée'});assert.equal(posted.status,200);
+ assert.equal((await call(DEV,BOB,path+'/threads')).data.total,1);
+ assert.equal((await call(OTHER,EVE,path+'/threads')).data.total,0);
+ assert.equal((await call(DEV,BOB,'/api/event-reviews/feed?mode=comments')).data.items[0].topic,key);
+ assert.equal((await call(OTHER,EVE,'/api/event-reviews/feed?mode=comments')).data.items.length,0);
+ assert.equal((await call(OTHER,EVE,path+'/messages/'+posted.data.id+'/heart','PUT')).status,404);
+ assert.equal((await call(OTHER,ALICE,path+'/threads')).status,403);
+ assert.equal((await call(DEV,ALICE,path,'PUT',{rating:5,public:true})).status,403);
+ assert.equal(data.data.ratingStatus,'pending');
+ // No exact Daily departure is known, but members may rate during the published week.
+ const start=Date.parse(week+'T10:00:00Z');
+ at(start-1);assert.equal((await call(DEV,ALICE,path)).data.canVote,false);
+ at(start);assert.equal((await call(DEV,ALICE,path)).data.canVote,true);
+ assert.equal((await call(DEV,ALICE,path,'PUT',{rating:4.5,public:true})).status,200);
+ const review=await call(DEV,BOB,path);
+ assert.equal(review.data.average,4.5);assert.equal(review.data.ratingStatus,'open');
+ assert.equal((await call(OTHER,EVE,path)).data.count,0);
+ at(start+14*86400000);assert.equal((await call(DEV,ALICE,path)).data.canVote,false);
+ assert.equal((await call(DEV,ALICE,path)).data.ratingStatus,'closed');
+});
+test('comments before first departure even when reminders are disabled',async()=>{
+ const T=Date.UTC(2026,10,20,12),{db,call}=await setup(T);at(T);
+ db.prepare('UPDATE communities SET modules=? WHERE id=?').run('{}',C1);
+ race(db,{id:'future',community:C1,starts:[T+3600000]});
+ const path='/api/events/future/review';
+ assert.equal((await call(DEV,ALICE,path)).data.canVote,false);
+ assert.equal((await call(DEV,ALICE,path+'/messages','POST',{comment:'On prépare la course'})).status,200);
+ assert.equal((await call(DEV,DAN,path+'/threads')).data.total,1);
+});
+
+test('published event with undated departures accepts comments but not ratings',async()=>{
+ const T=Date.UTC(2026,10,20,12),{db,call}=await setup(T);at(T);
+ race(db,{id:'pending',community:C1,starts:[]});
+ const path='/api/events/pending/review';
+ assert.equal((await call(DEV,ALICE,path)).data.canVote,false);
+ assert.equal((await call(DEV,ALICE,path+'/messages','POST',{comment:'En attente des horaires'})).status,200);
+ assert.equal((await call(DEV,DAN,path+'/threads')).data.total,1);
+ assert.equal((await call(DEV,DAN,'/api/event-reviews/feed?mode=comments')).data.items[0].id,'pending');
+});
+
+test('comments written before the date is known stay until the race, then follow its own deadlines',async()=>{
+ const T=Date.parse('2026-12-22T09:00:00Z'),{db,env,call}=await setup(T);at(T);
+ race(db,{id:'99999999-9999-4999-8999-999999999999',community:C1,starts:[T+3600000]});
+ db.prepare('UPDATE events SET schedule_pending=1 WHERE id=?').run('99999999-9999-4999-8999-999999999999');
+ const path='/api/events/'+'99999999-9999-4999-8999-999999999999'+'/review';
+ assert.equal((await call(DEV,DAN,path+'/messages','POST',{comment:'Présent'})).status,200);
+ // Still no date 90 days later: kept.
+ const later=T+REVIEW_RETENTION;await purgeUnifiedFeedback(env,later);
+ assert.equal(db.prepare('SELECT COUNT(*) n FROM event_feedback_messages').get().n,1);
+ // Dated much later: the first comment no longer sets the end.
+ const start=T+200*86400000;
+ db.prepare('UPDATE events SET schedule_pending=0,departures=? WHERE id=?').run(JSON.stringify([{id:'x',startsAt:start}]),'99999999-9999-4999-8999-999999999999');
+ await purgeUnifiedFeedback(env,start);
+ at(start+3600000);
+ const view=(await call(DEV,DAN,path)).data;
+ assert.equal(view.canVote,true);assert.equal(view.comments,1);
 });

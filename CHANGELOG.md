@@ -1,5 +1,18 @@
 # Nouveautés d'Endurance Manager
 
+## v3.0.14 — 22 décembre 2026
+
+### ✨ Améliorations
+
+- **Endurances LMU officielles** : les événements spéciaux et le championnat en équipe de Le Mans Ultimate arrivent seuls dans le calendrier, vérifiés le mardi et le jeudi à 20 h. Si ta communauté avait déjà créé la même course, les deux n'en font plus qu'une : inscriptions, équipages et commentaires sont gardés.
+- **Vue Mois** : le détail du jour s'affiche sous le mois, ou à côté sur un grand écran. Il ne coupe plus le calendrier.
+- **Inscription** : catégorie et voitures sur le même écran, et un bouton « Continuer » à chaque étape.
+- **Commentaires** : ouverts à toutes les communautés, dès l'annonce de la course et en bas de sa fiche.
+
+### 🐛 Corrections
+
+- **iRacing** : les horaires de certains événements spéciaux, comme le PCC, sont de nouveau lus correctement.
+
 ## v3.0.13 — 17 décembre 2026
 
 ### ✨ Améliorations

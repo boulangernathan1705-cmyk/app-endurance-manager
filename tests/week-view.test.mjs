@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {parisDay,weekStart,weekDays} from '../front/week-days.mjs';
+import {parisDay,weekStart,weekDays,calendarDayItems,calendarDepartureDay} from '../front/week-days.mjs';
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url),'utf8');
 const day = text => Date.parse(text+'T00:00:00Z')/86400000;
@@ -69,7 +69,7 @@ test('« Accueil » is reached from the bar and its own address, and shows both 
   // The other simulator's endurances open in its own space.
   assert.match(read('front/app/race-service.mjs'), /\/api\/races\?game=\$\{otherGame\}&scope=\$\{scope\}/);
   assert.match(read('front/app/race-service.mjs'), /otherGameEndurances\(view, onLoad, scope='upcoming'\)/);
-  assert.match(view, /href="\/\$\{event\.otherGame\}\/#event=\$\{event\.id\}"/);
+  assert.match(view, /eventHref\(event\.otherGame,event\.id,destination\)/);
 });
 
 test('a week card shows its simulator on top, its start time(s), the name and its circuit, never its end', () => {
@@ -189,4 +189,26 @@ test('multi-community calendar: official solo races stay distinct from community
   assert.match(read('front/app/stream-form.mjs'), /isStream\(item\)&&item\.createdByMe&&!foreignSite\(item\)/);
   assert.match(eventView, /class="linked-streams-bar"/);
   assert.match(read('styles/application.css'), /border: 1px solid var\(--category-color, var\(--em-border\)\);/);
+});
+
+test('month and week share Paris days, date-only starts, archives and unique pilot counts',()=>{
+  const d=day('2026-12-19'), start=Date.parse('2026-12-18T23:30:00Z');
+  const event={id:'race',name:'Endurance',durationMinutes:360,departures:[
+    {id:'one',startsAt:start,date:'2026-12-19',availability:[{id:'a',participantId:'p1',status:'whole'}]},
+    {id:'two',startsAt:null,date:'2026-12-19',availability:[{id:'b',participantId:'p1',status:'whole'},{id:'c',participantId:'p2',status:'whole'}]},
+    {id:'no-date',startsAt:null,tbd:true, date:'2026-12-19'},
+    {id:'next',startsAt:Date.parse('2026-12-20T11:00:00Z'),date:'2026-12-20'}
+  ]};
+  assert.equal(calendarDepartureDay(event.departures[0]),d);
+  assert.equal(calendarDepartureDay(event.departures[1]),d);
+  assert.equal(calendarDepartureDay(event.departures[2]),null);
+  const items=calendarDayItems([event]);
+  assert.equal(items.get(d).length,1);
+  assert.deepEqual(items.get(d)[0].starts.map(s=>s.departure.id),['one','two']);
+  assert.equal(items.get(d)[0].starts[1].departure.hideClock,true);
+  assert.equal(items.get(d)[0].pilots,2);
+  assert.equal(items.get(d+1)[0].starts.length,1);
+  assert.equal(calendarDayItems([{...event,archived:true}]).size,0);
+  assert.deepEqual(calendarDayItems([{...event,archived:true}],{includeArchived:true}).get(d)[0].starts,items.get(d)[0].starts);
+  assert.deepEqual(weekDays([event],d-5)[5].items,items.get(d));
 });
