@@ -1,6 +1,6 @@
 // Mur des stands (mur.html), organised like PitData: the team's car live, in full screen, on a phone or a second
 // screen, for the pilot who is not driving. Five tabs: Classement (général, relatif, opposants), Chrono, Véhicule &
-// énergie, Télémétrie, Carte. The feeds come from the team's room (server/live.mjs, through the relay when the site has
+// énergie, Télémétrie, Carte. The feeds come from the team's room (server/live.ts, through the relay when the site has
 // one), the same as the old page front/live-page.mjs; plugin 2.0 adds the car ten times a second (tm), its settings and
 // every car's tank. Raw numbers only, no advice.
 import {bindMapMarkers, moveMapMarkers} from './live-map-markers.mjs';

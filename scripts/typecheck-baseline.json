@@ -84,8 +84,6 @@
   "server/iracing-import.mjs TS2339": 9,
   "server/iracing-sync.mjs TS2339": 1,
   "server/iracing-sync.mjs TS2345": 1,
-  "server/live.mjs TS2339": 1,
-  "server/live.mjs TS2353": 1,
   "server/lmu-community-merge.mjs TS2362": 1,
   "server/lmu-community-merge.mjs TS2363": 1,
   "server/lmu-parsers.mjs TS2339": 1,

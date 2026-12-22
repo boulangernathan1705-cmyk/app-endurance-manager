@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {addToPath, cleanFrames, cleanPositions, cleanSnapshot, diff, ingest, mergeSnapshot, outlineLines, patch, publicFeed, raceGaps, readFeed, fairShare, rejoin, stationary, lapsLeft, timeAt, FIELD, prune, STALE_DROP} from '../shared/live.ts';
-import {LiveRoom, liveBudget} from '../server/live.mjs';
+import {LiveRoom, liveBudget} from '../server/live.ts';
 
 const TRACK = 'Circuit de la Sarthe';
 // A field row in the plugin's order (shared/live.ts FIELD).
@@ -382,17 +382,17 @@ test('two of us in the same car, each in a session of his own, keep a feed each;
 });
 
 test('the plugin and the pages reach the room only through their checks', async () => {
-  const live = readFileSync(new URL('../server/live.mjs', import.meta.url), 'utf8');
+  const live = readFileSync(new URL('../server/live.ts', import.meta.url), 'utf8');
   const combos = readFileSync(new URL('../server/combos.mjs', import.meta.url), 'utf8');
   assert.match(combos, /path === '\/api\/combos\/plugin\/live' \|\| path === '\/api\/combos\/plugin\/live\/pass'\) \{\n\s+const \{community, user\} = await pluginAccess\(request, env\);/);
   // The relay (second Cloudflare account) opens a room only with a pass the site signed after those same checks.
-  const relay = readFileSync(new URL('../relay/worker.mjs', import.meta.url), 'utf8');
+  const relay = readFileSync(new URL('../relay/worker.ts', import.meta.url), 'utf8');
   assert.match(relay, /const pass = await readPass\(env\.RELAY_SECRET, url\.searchParams\.get\('pass'\)\);\n\s+if \(!pass\) return text\(/);
   assert.match(relay, /openLive\(request, env, pass\.c, \{Role:pass\.r/);
   assert.match(combos, /path === '\/api\/combos\/live'\) \{\n\s+if \(request\.headers\.get\('Origin'\) !== siteOrigin\(request, env\)\) fail\(403/);
   assert.match(live, /env\.LIVE\.idFromName\(communityId\)/);
   const entry = readFileSync(new URL('../server/worker-with-migrations.mjs', import.meta.url), 'utf8');
-  assert.match(entry, /export \{LiveRoom\} from '\.\/live\.mjs';/);
+  assert.match(entry, /export \{LiveRoom\} from '\.\/live\.ts';/);
   assert.match(entry, /if \(response\.status === 101\) return response;\n\s+const page = withoutEdgeScripts\(response\);/);
   for (const file of ['wrangler.jsonc', 'wrangler.dev.jsonc', 'wrangler.prod.jsonc', 'wrangler.relay.jsonc']) {
     const config = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');

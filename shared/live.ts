@@ -1,4 +1,4 @@
-// Mur des stands (server/live.mjs, page mur-des-stands.html): what the SimHub plugin of the pilot at the wheel sends
+// Mur des stands (server/live.ts, page mur-des-stands.html): what the SimHub plugin of the pilot at the wheel sends
 // about once a second, and what the site works out of it for the teammates watching. Shared by the server (the team's
 // live room keeps the history) and the page (rejoin estimate), so both read the same numbers.
 //
@@ -7,8 +7,8 @@
 
 // Types: a received message is `unknown` until cleaned; Snapshot, Stop, PublicFeed… follow the functions that build
 // them, so a value added there is known everywhere at once.
-type Raw = Record<string, unknown>;
-type Num = number | null;
+export type Raw = Record<string, unknown>;
+export type Num = number | null;
 export type Point = [x: number, z: number];
 
 // One car of the field (its row, FIELD below, once read).
@@ -27,7 +27,7 @@ interface RivalLap {n: number; t: number; s: Num[] | null; pit: boolean; e: Num}
 interface OurLap {n: number; t: Num; s: Num[] | null; pit: boolean; driver: string; ve: Num; fuel: Num; wear: Num[]}
 interface Stint {driver: string; from: number; laps: number; start: number; end: number}
 interface CarState {laps: RivalLap[]; pitIn: Num; stop: Num; stopLap: Num; lapPit: boolean; best: Num[]; lapTank: Num}
-type Path = (Point | null)[];
+export type Path = (Point | null)[];
 // What the room keeps of one of our cars in one session.
 export interface Feed {
   key: string; base?: string; since: number; track: string; session: number; vehicle: string; cls: string; startEt: number; updated: number;
@@ -37,7 +37,8 @@ export interface Feed {
   ours: {laps: OurLap[]; stops: Stop[]; stints: Stint[]; drivers: Record<string, number>; start: {laps: number; ve: Num; fuel: Num; wheels: Num[]; pit: boolean} | null};
   outline: Point[]; mapFromGame?: boolean; path: Path | null;
 }
-type LiveFeed = Feed & {snap: Snapshot};
+// The same once a first message arrived.
+export type LiveFeed = Feed & {snap: Snapshot};
 type Feeds = Record<string, Feed>;
 export type PublicFeed = ReturnType<typeof publicFeed>;
 // The same feed once read by a page: rows back into cars.
@@ -288,7 +289,7 @@ function feedFor(feeds: Feeds, snap: Snapshot, at: number, pilot: Pilot | null):
 // driver), our stints and stops. pilot: who sent it (name and colour on the site). Only the session under way counts:
 // a new one drops the feeds of the same car in earlier sessions, but not those another of us is sending to. paths:
 // the field's path per track, kept by the room from one session to the next, so the outline does not start over.
-export function ingest(feeds: Feeds, snap: Snapshot, at: number, pilot: Pilot | null = null, paths: Record<string, Path> | null = null): Feed {
+export function ingest(feeds: Feeds, snap: Snapshot, at: number, pilot: Pilot | null = null, paths: Record<string, Path> | null = null): LiveFeed {
   let feed = feedFor(feeds, snap, at, pilot);
   if (feeds[feed.key] !== feed) {
     for (const [other, item] of Object.entries(feeds)) if (item.vehicle === feed.vehicle && !heldByOther(item, pilot, at)) delete feeds[other];
@@ -360,7 +361,7 @@ export function ingest(feeds: Feeds, snap: Snapshot, at: number, pilot: Pilot | 
     if (paths && feed.path) paths[snap.track] = feed.path;
   }
   feed.snap = {...snap, map:null};
-  return feed;
+  return feed as LiveFeed;
 }
 
 // The feeds still worth keeping (persisted by the room), the oldest dropped.

@@ -1,16 +1,17 @@
 // Relais du mur des stands, déployé seul sur un second compte Cloudflare (wrangler.relay.jsonc) : le direct (le plugin
 // du pilote au volant, les pages des coéquipiers) ne touche jamais le quota du site. Il ne garde que le salon de chaque
-// communauté (LiveRoom, server/live.mjs, le même que sur le site) et n'ouvre la porte qu'avec un laissez-passer signé par
+// communauté (LiveRoom, server/live.ts, le même que sur le site) et n'ouvre la porte qu'avec un laissez-passer signé par
 // le site (shared/relay-pass.ts). Aucune base de données, aucun compte : le site reste le seul à savoir qui a le droit.
-import {openLive} from '../server/live.mjs';
+import {openLive} from '../server/live.ts';
+import type {Env} from '../server/types.ts';
 import {readPass} from '../shared/relay-pass.ts';
 
-export {LiveRoom} from '../server/live.mjs';
+export {LiveRoom} from '../server/live.ts';
 
-const text = (body, status = 200) => new Response(body, {status, headers:{'Content-Type':'text/plain; charset=utf-8', 'Cache-Control':'no-store'}});
+const text = (body: string, status = 200): Response => new Response(body, {status, headers:{'Content-Type':'text/plain; charset=utf-8', 'Cache-Control':'no-store'}});
 
 export default {
-  async fetch(request, env) {
+  async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname === '/') return text('Endurance Manager · relais du mur des stands');
     if (url.pathname !== '/socket') return text('Introuvable.', 404);
@@ -18,7 +19,8 @@ export default {
     if (!pass) return text('Laissez-passer refusé ou expiré.', 403);
     try {
       return await openLive(request, env, pass.c, {Role:pass.r, User:pass.u || '', Name:pass.n || '', Color:pass.col || ''});
-    } catch (error) {
+    } catch (caught) {
+      const error = caught as {message?: string; status?: number};
       return text(error.message || 'Erreur du relais.', error.status || 500);
     }
   }

@@ -26,7 +26,7 @@ Les dépendances, contrats et tests ciblés sont dans la [cartographie de l’ar
 | Récaps, fils et vocaux Discord | `server/worker-with-migrations.mjs`, `server/discord-weekly.mjs`, `server/recap-discord.mjs`, `server/crew-discord.mjs` | `recap-discord`, `crew-discord`, tests des droits et limites Discord |
 | Administration | `front/members-page.mjs`, `server/api-community.mjs`, `server/api-platform.mjs` | `admin-todo`, parcours navigateur `admin-roles` |
 | Charte et CSS | `styles/tokens.css`, `styles/ux-refresh.css`, `charte.html` | `tests/visual`, `scripts/css-compare.mjs` |
-| Muret, relais et SimHub | `front/pit-wall.mjs`, `front/live-page.mjs`, `server/live.mjs`, `relay/worker.mjs`, `server/combos.mjs` | `live`, `relay-pass`, `combos` |
+| Muret, relais et SimHub | `front/pit-wall.mjs`, `front/live-page.mjs`, `server/live.ts`, `relay/worker.ts`, `server/combos.mjs` | `live`, `relay-pass`, `combos` |
 | Mesures D1 et Workers | `docs/REQUEST_USAGE.md`, `wrangler.prod.jsonc`, `migrations/` | `migrations`, `request-metrics` |
 
 Les tests unitaires du tableau se lancent avec `node --test tests/<nom>.test.mjs`. La cartographie complémentaire et le démarrage local sont dans [CLAUDE.md](CLAUDE.md). Lire les sections utiles au lot en cours.

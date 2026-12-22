@@ -1,4 +1,4 @@
-// Laissez-passer du relais en direct (relay/worker.mjs) : le site, qui sait qui est connecté et ce qu'il a le droit de
+// Laissez-passer du relais en direct (relay/worker.ts) : le site, qui sait qui est connecté et ce qu'il a le droit de
 // voir, signe pour quelques minutes qui ouvre quel salon ; le relais, sur un autre compte Cloudflare, le vérifie avec le
 // même secret (RELAY_SECRET) sans rien demander au site. Format : <données en base64url>.<signature HMAC-SHA256>.
 
