@@ -72,16 +72,16 @@ test('a 24 h race groups its hours by Paris day',async()=>{
   assert.equal(raceDayGroups({...departure,tbd:true} as any,24).length,1);
 });
 
-test('a race over several days is a table: one row per start time, one button on a closed start, « Absent » above, the pilots without a crew under the day’s starts',()=>{
+test('a race over several days is a table: one row per start time, one button on a closed start, « Absent » above, the pilots without a crew in their start like over one day',()=>{
   const planning=read('front/app/planning.ts');
   assert.match(planning,/const table=days\.length>1&&!isSolo\(event\)/);
   assert.match(planning,/--rows:\$\{times\.length\}/);
-  assert.match(planning,/table\?dayFree\(event,day\):''/);
+  assert.doesNotMatch(planning,/dayFree/);
   assert.match(read('front/app/event-view.ts'),/absence:absenceButton\(event,'Absent pour cette course'\)/);
   const css=read('styles/pages/race-planning-extensions.css');
   assert.match(css,/\.departure-planning\.is-table \.planning-day \{[^}]*grid-template-rows: subgrid/);
   assert.match(css,/\.planning-quick > :not\(\.is-primary\) \{ display: none; \}/);
-  assert.match(css,/\.is-table \.planning-day-free \{ grid-row: calc\(var\(--rows, 1\) \+ 2\)/);
+  assert.doesNotMatch(css,/planning-day-free|\[data-free-pilots\] \{ display: none/);
 });
 
 test('EVENT TDZ is a flag of the community in the database, no longer only its name',async()=>{
