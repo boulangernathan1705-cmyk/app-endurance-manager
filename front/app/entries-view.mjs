@@ -4,7 +4,7 @@ import {enduranceHeader, enduranceSim} from '../endurance-card.mjs';
 import {contextHelpMarker as helpContext,carLabel,activeGame} from './core.mjs';
 import {eventHref} from '../event-links.mjs';
 import {crewReady,availableMinutes} from '../crews-overview.mjs';
-import {eventMinutes,raceFinishAt,durationLabel} from '../../shared/duration.mjs';
+import {eventMinutes,raceFinishAt,durationLabel} from '../../shared/duration.ts';
 import {categoryEntryOn} from './category-entry.mjs';
 import {simForEvent,catalogForGame} from '../../shared/catalog.mjs';
 import {renderHome} from './home-view.mjs';

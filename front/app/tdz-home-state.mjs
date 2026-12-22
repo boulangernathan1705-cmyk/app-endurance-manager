@@ -4,9 +4,9 @@ import {filterStorageKey,readFilterState,writeFilterState} from '../filter-state
 import {weekStart,parisDay} from '../week-days.mjs';
 import {simForEvent,GAME_CATALOGS,EVENT_TYPE_IDS} from '../../shared/catalog.mjs';
 import {raceMatches,raceFilterView,emptyRaceFilters} from '../race-filters.mjs';
-import {isStream} from '../../shared/stream.mjs';
+import {isStream} from '../../shared/stream.ts';
 import {departureCalendarStreams} from '../calendar-streams.mjs';
-import {parisMonth,seasonMonths} from '../../shared/season.mjs';
+import {parisMonth,seasonMonths} from '../../shared/season.ts';
 export const fusedTdzHome=()=>state.access==='member';
 const key=()=>filterStorageKey('tdz-home',{communityId:state.community?.id,userId:state.user?.id});
 const advancedKey=()=>filterStorageKey('unified-home-advanced',{communityId:state.community?.id,userId:state.user?.id});

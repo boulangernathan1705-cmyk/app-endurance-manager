@@ -3,7 +3,7 @@
 // are still there.
 import {botRecapSettings, expectedRaceThreads, scopeOf, discordRequest} from './recap-discord.mjs';
 import {raceWeekOpen, parisDay} from './discord-weekly-format.mjs';
-import {raceFinishAt} from '../shared/duration.mjs';
+import {raceFinishAt} from '../shared/duration.ts';
 
 const parse = (value, fallback) => { try { return JSON.parse(value) ?? fallback; } catch { return fallback; } };
 const sim = circuit => String(circuit || '').startsWith('iracing-') ? 'iracing' : 'lmu';

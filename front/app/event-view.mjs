@@ -5,7 +5,7 @@ import {eventHash} from '../event-links.mjs';
 import {memoHrefForEvent} from '../../shared/memo-links.mjs';
 import {contextHelpMarker as helpContext} from './core.mjs';
 import {calendarType} from './season-calendar.mjs';
-import {isGrindfest} from '../../shared/grindfest.mjs';
+import {isGrindfest} from '../../shared/grindfest.ts';
 import {streamerColumns, gridfestPasswordPanel} from './grindfest.mjs';
 import {simForEvent} from '../../shared/catalog.mjs';
 import {dateBlock,timeLabel} from '../dates.mjs';
@@ -15,7 +15,7 @@ import {filterStorageKey,filterSelection,readFilterState,writeFilterState} from 
 import {eventCommunities,filterEventCommunities} from '../community-filters.mjs';
 import {ownRegistration,renderRegistrationWorkspace,soloRounds} from './registration.mjs';
 import {renderPilots} from './crews.mjs';
-import {isStream,streamDetails,streamSpan,streamPlatform} from '../../shared/stream.mjs';
+import {isStream,streamDetails,streamSpan,streamPlatform} from '../../shared/stream.ts';
 import {isSolo,isOfficialSolo,streamBlock,streamPanel,eventAccessLogo,accessBadge,soloCardMeta,soloEventDetails,soloPasswordBlock,soloHeaderChips,roundTiles,roundPilots,soloEntryList,eventCircuitName,soloEntryBlock,safeGuideLink} from './solo.mjs';
 import {renderHome,raceDateBlock} from './home-view.mjs';
 import {planningDays,renderPlanning,syncPlanning} from './planning.mjs';

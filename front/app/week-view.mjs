@@ -15,18 +15,18 @@ import {app,state,esc,button,notifyRender,activeGame,coversHour,can,otherGameEnd
 import {gameForEvent} from '../../shared/catalog.mjs';
 import {isSolo,isOfficialSolo,eventAccessLogo,soloCardMeta,streamPanel,eventCircuitName} from './solo.mjs';
 import {calendarEventsWithStreams,departureCalendarStreams} from '../calendar-streams.mjs';
-import {isStream,streamDetails,streamJoin,streamSpan,streamPlatform,streamUrl} from '../../shared/stream.mjs';
+import {isStream,streamDetails,streamJoin,streamSpan,streamPlatform,streamUrl} from '../../shared/stream.ts';
 import {calCard,RANK_LABEL} from './race-card.mjs';
-import {isGrindfest} from '../../shared/grindfest.mjs';
+import {isGrindfest} from '../../shared/grindfest.ts';
 import {simForEvent,SIMS,simCatalog,isTraining,trainingSpan} from '../../shared/catalog.mjs';
 import {parisDay,weekStart,weekDays} from '../week-days.mjs';
-import {eventMinutes,raceFinishAt,durationLabel} from '../../shared/duration.mjs';
+import {eventMinutes,raceFinishAt,durationLabel} from '../../shared/duration.ts';
 import {RACE_WEATHERS,TRACK_LIMITS} from '../../shared/catalog.mjs';
 import {crewStarts} from './crews-page.mjs';
 import {eventHref} from '../event-links.mjs';
 import {communityTag,foreignSite,siteEventHref,badge as categoryBadge} from './core.mjs';
 import {soloEventCounts} from '../solo-card-counts.mjs';
-import {streamersOf} from '../../shared/grindfest.mjs';
+import {streamersOf} from '../../shared/grindfest.ts';
 import {streamerLogo} from './grindfest.mjs';
 
 const DAY=86400000;
@@ -249,7 +249,7 @@ function enduranceCrewHint(starts){
   return parts.length?`<span class="calendar-list-crew-hint">${esc(parts.join(' · '))}</span>`:'';
 }
 
-// A Daily or a championship round the streamer races with the community (shared/stream.mjs, details.join): the race's own
+// A Daily or a championship round the streamer races with the community (shared/stream.ts, details.join): the race's own
 // card, as on Courses Solo, with his stream and the pilots who come along (Nathan 2026-12-21). Its outline is the game's,
 // as every event's; the SR asked is written on it (Nathan 2026-12-22).
 function joinedRaceCard({event,startsAt,endsAt,mine,pilots},join,now){

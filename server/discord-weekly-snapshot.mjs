@@ -2,10 +2,10 @@ import {iracingSoloSql} from './iracing-visibility.mjs';
 import {communityUrl, appearanceOf} from './community.mjs';
 import {isInParisWeek, parisWeek, parisDay} from './discord-weekly-format.mjs';
 import {simForEvent} from '../shared/catalog.mjs';
-import {raceFinishAt} from '../shared/duration.mjs';
-import {grindfestEnabled} from '../shared/grindfest.mjs';
+import {raceFinishAt} from '../shared/duration.ts';
+import {grindfestEnabled} from '../shared/grindfest.ts';
 import {isDevelopment} from './dev-environment.mjs';
-import {isStream, joinableStream, streamDetails, streamDuringEndurance, streamIsRace, isEnduranceTwin} from '../shared/stream.mjs';
+import {isStream, joinableStream, streamDetails, streamDuringEndurance, streamIsRace, isEnduranceTwin} from '../shared/stream.ts';
 import {streamCrews} from './stream-crew.mjs';
 import {parseLayout} from './discord-layout.mjs';
 

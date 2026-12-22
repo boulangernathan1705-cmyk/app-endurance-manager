@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {validateEvent} from '../server/core.mjs';
 import {buildCalendarPayload} from '../server/discord-weekly-format.mjs';
-import {streamUrl,streamDetails,isStreamLogo,STREAM_LOGO_MAX_LENGTH,streamSpan} from '../shared/stream.mjs';
+import {streamUrl,streamDetails,isStreamLogo,STREAM_LOGO_MAX_LENGTH,streamSpan} from '../shared/stream.ts';
 import {readFileSync} from 'node:fs';
 
 const stream = details => ({name:'LES 6H DE SPA', format:'solo', sim:'stream', details, departures:[{date:'2090-10-15', time:'00:00'}]});
@@ -94,7 +94,7 @@ test('a stream and an event keep the end of their stream, shown « 19h45–23h �
 });
 
 test('une seule règle « même course » pour le calendrier et l’affiche du jour', async () => {
-  const {isEnduranceTwin, sameRaceName} = await import('../shared/stream.mjs');
+  const {isEnduranceTwin, sameRaceName} = await import('../shared/stream.ts');
   const at = Date.parse('2026-11-13T19:00:00Z');
   assert.equal(sameRaceName(' Production Endurance Challenge ', 'production endurance challenge'), true);
   assert.equal(sameRaceName('', ''), false);

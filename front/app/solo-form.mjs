@@ -3,7 +3,7 @@
 // prepared event as for a published one, is plan-event-form.mjs.
 // LMU takes its circuits and categories from the catalog; on AMS2, iRacing and ACE they are typed, with the car.
 import {streamerData, syncStreamerFields} from './grindfest.mjs';
-import {isGrindfest} from '../../shared/grindfest.mjs';
+import {isGrindfest} from '../../shared/grindfest.ts';
 import {esc} from './core.mjs';
 import {simCatalog,eventCatalog,isRandomCircuit,isTrainingType} from '../../shared/catalog.mjs';
 import {setClock,addMinutes,clockState,minutesBetween,syncStream,fold,typeOf} from './solo-form-fields.mjs';

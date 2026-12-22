@@ -9,8 +9,8 @@ import {block,fitCalendarCards,otherEndurances,weekStarts} from './week-view.mjs
 import {drafts,loadPlanning} from './plan-data.mjs';
 import {timeAt} from '../dates.mjs';
 import {calendarEventsWithStreams} from '../calendar-streams.mjs';
-import {parisMonth} from '../../shared/season.mjs';
-import {streamJoin} from '../../shared/stream.mjs';
+import {parisMonth} from '../../shared/season.ts';
+import {streamJoin} from '../../shared/stream.ts';
 
 const DAY=86400000;
 const numberOf=date=>Date.parse(`${date}T00:00:00Z`)/DAY;

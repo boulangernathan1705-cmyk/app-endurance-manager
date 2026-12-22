@@ -8,7 +8,7 @@ import {communityAdmins} from './access.mjs';
 import {loadWeeklyDiscordSnapshot, loadCalendarSnapshot, siteOf} from './discord-weekly-snapshot.mjs';
 import {CALENDAR_FORMAT, raceWeekOpen, lastWeekTurn, weekTurnAfter, buildWeeklyDiscordPayload, buildWeekHeadPayload, buildCalendarPayload, CATEGORY_EMOJI_NAMES, nextStartsRecap} from './discord-weekly-format.mjs';
 import {tdzOnly} from '../shared/catalog.mjs';
-import {eventMinutes,raceFinishAt,POSTPONED_HOLD} from '../shared/duration.mjs';
+import {eventMinutes,raceFinishAt,POSTPONED_HOLD} from '../shared/duration.ts';
 import {isDevelopment} from './dev-environment.mjs';
 import {crewVoiceName} from './crew-discord.mjs';
 import {brandEmojiAsset,knownDisplayEmojis,rememberDisplayEmojis,registerOneDisplayEmoji} from './discord-display-emojis.mjs';

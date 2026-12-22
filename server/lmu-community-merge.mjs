@@ -5,7 +5,7 @@ import {fail} from './core.mjs';
 import {OFFICIAL} from './api-shared.mjs';
 import {mergePlan, mergeIntoOfficial} from './official-match.mjs';
 import {eventPilots, notify} from './notifications.mjs';
-import {sameRace} from '../shared/official-match.mjs';
+import {sameRace} from '../shared/official-match.ts';
 
 export const COMMUNITY_KEY = 'community:';
 const all = async (env, sql, ...args) => (await env.DB.prepare(sql).bind(...args).all()).results || [];

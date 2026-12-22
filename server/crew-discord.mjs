@@ -14,7 +14,7 @@ import {effectivePermissions,guildPermissions,missingVoicePermissions,withPublic
 // after a change on a crew, a few requests at a time (a run of the Worker may make 50).
 import {allCommunities, communityById, communityUrl} from './community.mjs';
 import {bellReminders, BELL_REMINDER_WINDOW} from './race-bell-reminders.mjs';
-import {durationLabel,raceFinishAt,POSTPONED_HOLD} from '../shared/duration.mjs';
+import {durationLabel,raceFinishAt,POSTPONED_HOLD} from '../shared/duration.ts';
 import {memoHref} from '../shared/memo-links.mjs';
 import {catalogForGame} from '../shared/catalog.mjs';
 import {carShortName} from '../shared/car-brands.mjs';

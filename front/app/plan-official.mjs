@@ -3,9 +3,9 @@
 import {api,circuitLabel} from './core.mjs';
 import {championshipStarts,dailyCadence,rankFromRequirement,sessionMinutes,trackTitle,translateRaceName} from './lmu-weekly-solo.mjs';
 import {timeAt,timeLabel} from '../dates.mjs';
-import {addDays} from '../../shared/start-times.mjs';
-import {weeklyRaceStarts} from '../../shared/lmu-schedule.mjs';
-import {raceNextDay} from '../../shared/stream.mjs';
+import {addDays} from '../../shared/start-times.ts';
+import {weeklyRaceStarts} from '../../shared/lmu-schedule.ts';
+import {raceNextDay} from '../../shared/stream.ts';
 
 export const LEVELS=[['bronze','Bronze'],['silver','Argent'],['gold','Or']];
 const parisDate=at=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'}).format(at);

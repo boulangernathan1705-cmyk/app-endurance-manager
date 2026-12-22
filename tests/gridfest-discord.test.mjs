@@ -6,7 +6,7 @@ import worker from '../server/worker.mjs';
 import {hash, now} from '../server/core.mjs';
 import {retryGridfestPasswords} from '../server/gridfest-discord.mjs';
 import {validateEvent, validateRegistration} from '../server/core.mjs';
-import {gridfestPasswordValid, isGrindfest} from '../shared/grindfest.mjs';
+import {gridfestPasswordValid, isGrindfest} from '../shared/grindfest.ts';
 import {linkTestServer, setMember, GUILD, DEV_COMMUNITY} from './fixtures/discord-server.mjs';
 
 const ROOT = 'https://site.example', CID = '90a193bc-9029-437c-a1e6-8e39f09033a3';

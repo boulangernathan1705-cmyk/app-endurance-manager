@@ -1,7 +1,7 @@
 // The community's own settings: members, season, look, modules and its Discord (called by server/worker.mjs).
 import {saveCommunitySeason} from './season.mjs';
 import {discordDiagnostic} from './discord-diagnostic.mjs';
-import {grindfestAvailable, grindfestEnabled} from '../shared/grindfest.mjs';
+import {grindfestAvailable, grindfestEnabled} from '../shared/grindfest.ts';
 import {
   discordRequest, botRecapSettings, recapDestinations, recapError, validateRecapDestinations, validateDiscordLayout, previewBotRecap,
   saveBotRecap, syncBotRecaps, repairBotRecap, removeBotDiscord, serverRights, checkBotRights, missingRights, RECAP_BOT_PERMISSIONS

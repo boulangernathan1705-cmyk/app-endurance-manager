@@ -13,7 +13,7 @@ import {OFFICIAL} from './api-shared.mjs';
 import {memoCandidates, NOTE_THEMES} from '../shared/memo-links.mjs';
 import {simForEvent} from '../shared/catalog.mjs';
 import {openLive} from './live.mjs';
-import {signPass, relaySocketUrl, RELAY_ORIGIN} from '../shared/relay-pass.mjs';
+import {signPass, relaySocketUrl, RELAY_ORIGIN} from '../shared/relay-pass.ts';
 import {cleanSession, CONDITIONS, CONDITION_SQL, CLEAN_RATIO, STINT_MIN, WHEELS, SETUP_MAX, NIGHT_BELOW, linkCode} from '../shared/combos.mjs';
 
 export const combosEnabled = community => community?.modules?.combos === true;

@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {entryStreamEndWrong, minutesToRace, raceNextDay, streamMinutes, streamStart} from '../shared/stream.mjs';
-import {weeklyRaceStarts} from '../shared/lmu-schedule.mjs';
-import {parisStart} from '../shared/start-times.mjs';
+import {entryStreamEndWrong, minutesToRace, raceNextDay, streamMinutes, streamStart} from '../shared/stream.ts';
+import {weeklyRaceStarts} from '../shared/lmu-schedule.ts';
+import {parisStart} from '../shared/start-times.ts';
 import {calendarDayItems} from '../front/week-days.mjs';
 import {validateEvent} from '../server/core.mjs';
 

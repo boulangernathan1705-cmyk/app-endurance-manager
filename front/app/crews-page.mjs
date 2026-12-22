@@ -8,7 +8,7 @@ import {commitStaticHtml,invalidateStaticHtml} from './static-render.mjs';
 import {app,state,esc,button,api,coversHour,can,logo,notifyRender,showError,registrationCarLabel,communityTag,carLabel,otherGameEndurances,invalidateOtherEndurances,foreignSite} from './core.mjs';
 import {gameForEvent} from '../../shared/catalog.mjs';
 import {eventHref} from '../event-links.mjs';
-import {eventMinutes,raceFinishAt} from '../../shared/duration.mjs';
+import {eventMinutes,raceFinishAt} from '../../shared/duration.ts';
 import {raceDayGroups,LONG_RACE_HOURS} from '../timeline.mjs';
 import {waitingCrewEntries,belongsToCommunity} from '../admin-todo.mjs';
 import {scrollBehavior} from '../motion.mjs';

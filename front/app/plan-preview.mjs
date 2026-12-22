@@ -1,6 +1,6 @@
 // The calendar's real card on top of every creation form: a wrong day, circuit or category shows at once
 // (Nathan 2026-12-22, for AC Rally and the endurances too).
-import {parisStart} from '../../shared/start-times.mjs';
+import {parisStart} from '../../shared/start-times.ts';
 import {block,kindOf} from './week-view.mjs';
 import {calendarDayItems} from '../week-days.mjs';
 

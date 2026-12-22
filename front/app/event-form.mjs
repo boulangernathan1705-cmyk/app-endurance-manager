@@ -1,13 +1,13 @@
 import {timeLabel} from '../dates.mjs';
-import {durationLabel,eventMinutes,driverChangeRequired,SOLO_DRIVER_LIMIT_MINUTES} from '../../shared/duration.mjs';
+import {durationLabel,eventMinutes,driverChangeRequired,SOLO_DRIVER_LIMIT_MINUTES} from '../../shared/duration.ts';
 import {app,state,activeGame,esc,button,can,canEditRace,CATEGORIES,EVENT_TYPES,CIRCUITS,categories,logo,notifyRender} from './core.mjs';
 import {raceInfoFields,raceInfoRecap} from './race-info.mjs';
-import {weekDates,addDays,bulkStarts, parisStart} from '../../shared/start-times.mjs';
+import {weekDates,addDays,bulkStarts, parisStart} from '../../shared/start-times.ts';
 import {departureFields, MINUTES, parisToday} from './event-departure-fields.mjs';
 import {formSheet} from './event-form-shell.mjs';
 import {removeDraft,editSoloEvent} from './plan-sheets.mjs';
 import {livePreview,previewBox,showPreview} from './plan-preview.mjs';
-import {sameRace} from '../../shared/official-match.mjs';
+import {sameRace} from '../../shared/official-match.ts';
 
 export {departureFields, parisToday} from './event-departure-fields.mjs';
 export {formSheet} from './event-form-shell.mjs';

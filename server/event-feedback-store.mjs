@@ -1,7 +1,7 @@
 import {fail} from './core.mjs';
 import {REVIEW_WINDOW, REVIEW_REPLY_WINDOW, REVIEW_RETENTION, reviewOpensAt, validateReview} from './review-rules.mjs';
 import {streamEventEnd} from './stream-reviews.mjs';
-import {isStream} from '../shared/stream.mjs';
+import {isStream} from '../shared/stream.ts';
 
 const parse=(value)=>{try{return typeof value==='string'?JSON.parse(value):value;}catch{return null;}};
 const startsOf=event=>{

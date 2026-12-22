@@ -1,5 +1,5 @@
 import {fail} from './core.mjs';
-import {isStream} from '../shared/stream.mjs';
+import {isStream} from '../shared/stream.ts';
 
 // Rules shared by the pilots' reviews (event-reviews.mjs) and the stream's (stream-reviews.mjs).
 export const REVIEW_WINDOW = 7 * 86400000;

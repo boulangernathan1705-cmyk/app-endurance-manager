@@ -1,5 +1,5 @@
 import {esc, state, api, isAdmin} from './core.mjs';
-import {isGrindfest, streamersOf} from '../../shared/grindfest.mjs';
+import {isGrindfest, streamersOf} from '../../shared/grindfest.ts';
 import {soloEntryList} from './solo.mjs';
 import {isTrainingType} from '../../shared/catalog.mjs';
 import {typeOf} from './solo-form-fields.mjs';

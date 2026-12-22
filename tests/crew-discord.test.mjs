@@ -442,7 +442,7 @@ test('a deleted crew is closed at once, and nothing happens without the module',
 });
 
 test('a race postponed by iRacing keeps its voice for two weeks after its old finish, then closes it', async () => {
-  const {POSTPONED_HOLD}=await import('../shared/duration.mjs');
+  const {POSTPONED_HOLD}=await import('../shared/duration.ts');
   const {DB,req,login,sync}=harness();
   await login(ADMIN,'admin','Orga');await login(PILOT,'pilot','Alice');
   assert.equal((await req('/api/events','POST',race,'admin')).status,201);

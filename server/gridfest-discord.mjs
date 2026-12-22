@@ -1,4 +1,4 @@
-import {assignStreamerWaitlist, streamersOf, eventDetails, gridfestPasswordValid} from '../shared/grindfest.mjs';
+import {assignStreamerWaitlist, streamersOf, eventDetails, gridfestPasswordValid} from '../shared/grindfest.ts';
 import {HttpError, fail, hash, id, now} from './core.mjs';
 import {discordFetch, pause} from './discord-api.mjs';
 import {eventById} from './api-shared.mjs';

@@ -1,15 +1,15 @@
 import {contextHelpMarker as helpContext} from './core.mjs';
-import {isGrindfest,streamersOf} from '../../shared/grindfest.mjs';
+import {isGrindfest,streamersOf} from '../../shared/grindfest.ts';
 import {streamerChoice} from './grindfest.mjs';
 import {isSolo,ANY_CATEGORY,soloCounts,eventCircuitName} from './solo.mjs';
 import {raceHourLabel,raceEndLabel,raceDayGroups,LONG_RACE_HOURS} from '../timeline.mjs';
 import {shortDateLabel,timeLabel,weekdayLabel} from '../dates.mjs';
-import {durationLabel,eventMinutes,driverChangeRequired} from '../../shared/duration.mjs';
+import {durationLabel,eventMinutes,driverChangeRequired} from '../../shared/duration.ts';
 import {isAdmin,state,esc,pilotNameTip,button,carPreferenceChoices,registrationCarLabel,renderAvailabilityTimeline,notifyRender,logo,categories,communityTag,entryCommunities,communityChoice,linkEventId} from './core.mjs';
 import {getLocale} from '../i18n.mjs';
 import {timeInput} from './solo-form-fields.mjs';
-import {entryStreamEndWrong,streamSpan,streamUrl} from '../../shared/stream.mjs';
-import {raceFinishAt} from '../../shared/duration.mjs';
+import {entryStreamEndWrong,streamSpan,streamUrl} from '../../shared/stream.ts';
+import {raceFinishAt} from '../../shared/duration.ts';
 import {hoursAxis,hoursBar,hoursText} from './crews-page.mjs';
 import {addPreferred,preferredPilotField} from './registration-preferences.mjs';
 

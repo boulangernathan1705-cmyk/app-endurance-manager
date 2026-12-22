@@ -1,7 +1,7 @@
 import {racesPath} from './races-path.mjs';
-import {durationLabel} from '../shared/duration.mjs';
+import {durationLabel} from '../shared/duration.ts';
 import {catalogForGame, SIMS, TRACK_LIMITS} from '../shared/catalog.mjs';
-import {hourLabel as streamHour,streamPlatform} from '../shared/stream.mjs';
+import {hourLabel as streamHour,streamPlatform} from '../shared/stream.ts';
 import {brandMark} from './discord-display-emojis.mjs';
 
 const DAY_MS=86_400_000,HOUR_MS=3_600_000,TIME_ZONE='Europe/Paris';

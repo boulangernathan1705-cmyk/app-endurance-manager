@@ -15,8 +15,8 @@ import {myChannel,ownChannel,streamerField,streamerIn} from './plan-streamer.mjs
 import {roundExtras} from './solo.mjs';
 import {timeLabel} from '../dates.mjs';
 import {EVENT_SIMS,SIMS,isTrainingType,simForEvent} from '../../shared/catalog.mjs';
-import {durationLabel} from '../../shared/duration.mjs';
-import {streamSpan} from '../../shared/stream.mjs';
+import {durationLabel} from '../../shared/duration.ts';
+import {streamSpan} from '../../shared/stream.ts';
 
 const shortSim=id=>SIMS.find(item=>item.id===id)?.short||'';
 // A new event of this type: the last one's settings, its circuit and categories left to choose.

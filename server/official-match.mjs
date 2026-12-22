@@ -4,7 +4,7 @@
 import {fail, now} from './core.mjs';
 import {OFFICIAL} from './api-shared.mjs';
 import {planIracingEvents, IMPORT_AUTHOR} from './iracing-import.mjs';
-import {sameRace, sameName} from '../shared/official-match.mjs';
+import {sameRace, sameName} from '../shared/official-match.ts';
 
 const DAY = 86400000;
 const minutesOf = row => Number(row.duration_minutes) || Number(row.duration_hours) * 60 || 0;

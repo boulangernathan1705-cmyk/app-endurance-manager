@@ -3,8 +3,8 @@
 // only holds what differs from endurance events.
 import {state,tdzEvent,esc,pilotNameTip,button,can,logo,badge,categories} from './core.mjs';
 import {SIMS,simCatalog,simForEvent,eventLogoName,isTraining,trainingSpan} from '../../shared/catalog.mjs';
-import {isGrindfest} from '../../shared/grindfest.mjs';
-import {isStream,streamDetails,hourLabel,streamPlatform,streamSpan,streamDuringEndurance,streamJoin,joinableStream} from '../../shared/stream.mjs';
+import {isGrindfest} from '../../shared/grindfest.ts';
+import {isStream,streamDetails,hourLabel,streamPlatform,streamSpan,streamDuringEndurance,streamJoin,joinableStream} from '../../shared/stream.ts';
 
 export const ANY_CATEGORY = '*';
 export const isSolo = event => event?.format === 'solo';
@@ -41,7 +41,7 @@ export function accessBadge(event) {
   return `<span class="event-badge-row">${simBadge(event)}${typeBadge}<span class="event-access-badge ${safe ? 'is-safe' : 'is-open'}" title="${safe ? 'Réservé aux pilotes SAFE' : 'Ouvert à tous les pilotes connectés'}">${safe ? 'SAFE' : 'OPEN'}</span></span>`;
 }
 
-// « Annoncer un stream » (shared/stream.mjs): its times (« Stream 19h45 · Départ 20h00 »), the streamer's crew when he
+// « Annoncer un stream » (shared/stream.ts): its times (« Stream 19h45 · Départ 20h00 »), the streamer's crew when he
 // races it, its uploaded logo (or initials/microphone), and on its page the links to the stream and to the
 // endurances.
 export function streamTimes(event) {

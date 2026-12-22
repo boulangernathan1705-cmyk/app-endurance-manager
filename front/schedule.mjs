@@ -1,5 +1,5 @@
 import {getLocale,localeTag} from './i18n.mjs';
-import {eventMinutes,raceFinishAt} from '../shared/duration.mjs';
+import {eventMinutes,raceFinishAt} from '../shared/duration.ts';
 
 export function countdown(timestamp) {
   const seconds=Math.max(0,Math.floor((timestamp-Date.now())/1000));

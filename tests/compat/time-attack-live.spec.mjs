@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {parisMonth} from '../../shared/season.mjs';
+import {parisMonth} from '../../shared/season.ts';
 
 const session=(permissions=['access','time_attack'])=>({user:{id:'111111111111111111',name:'Pilote test',communityIntroSeen:true},access:'member',permissions,soloRaces:true,eventTdz:true,timeAttackPreview:true,timeAttackLive:true,community:{id:'tdz',slug:'tdz',name:'TDZ'}});
 const common=(path)=>['/api/events','/api/races'].includes(path)?{events:[]}:path==='/api/participants'?{participants:[]}:path.includes('notifications')?{notifications:[],unread:0}:{ok:true};

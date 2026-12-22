@@ -1,7 +1,7 @@
 // The week of the « Accueil » page (front/app/week-view.mjs), Monday to Sunday in Paris time, without any page code
 // (tested on its own).
-import {eventMinutes,raceFinishAt} from '../shared/duration.mjs';
-import {isStream,streamMinutes} from '../shared/stream.mjs';
+import {eventMinutes,raceFinishAt} from '../shared/duration.ts';
+import {isStream,streamMinutes} from '../shared/stream.ts';
 
 const DAY=86400000;
 const paris=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'});

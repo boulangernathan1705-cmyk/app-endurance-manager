@@ -1,5 +1,5 @@
 // Helpers the API files share: finding a race or a start, the acting community, a permission (server/worker.mjs, server/api-crews.mjs).
-import {grindfestEnabled, isGrindfest} from '../shared/grindfest.mjs';
+import {grindfestEnabled, isGrindfest} from '../shared/grindfest.ts';
 import {fail, personal} from './core.mjs';
 import {soloRacesEnabled, communityById} from './community.mjs';
 import {isDevelopment} from './dev-environment.mjs';

@@ -6,7 +6,7 @@
 import {fail, id, validateEvent} from './core.mjs';
 import {discordFetch as botDiscordFetch, botToken} from './discord-api.mjs';
 import {lmuSoloAvailable} from './dev-environment.mjs';
-import {sameRace} from '../shared/official-match.mjs';
+import {sameRace} from '../shared/official-match.ts';
 import {COMMUNITY_KEY, mergeCommunityRaces, mergeReportedRace} from './lmu-community-merge.mjs';
 import {
   discoverOfficialLmuLinks,

@@ -5,7 +5,7 @@ import {state,esc,api,notifyRender} from './core.mjs';
 import {openPlanning} from './plan-page.mjs';
 import {planError} from './plan-sheets.mjs';
 import {logoField,showLogo} from './stream-logo.mjs';
-import {streamUrl} from '../../shared/stream.mjs';
+import {streamUrl} from '../../shared/stream.ts';
 
 export const streamers=()=>state.planning?.streamers||[];
 // Without a saved channel: his name, and the community's link.

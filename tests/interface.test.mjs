@@ -2,13 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
+import {toJavaScript} from '../scripts/typescript.mjs';
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url),'utf8');
 
 function scheduleHarness() {
   const context=vm.createContext({Intl,Date,console,globalThis:{}});
   const catalog=read('shared/catalog.mjs').replace(/\bexport\s+/g,'');
-  const duration=read('shared/duration.mjs').replace(/\bexport\s+/g,'');
+  const duration=toJavaScript(read('shared/duration.ts')).replace(/\bexport\s+/g,'');
   const schedule=read('front/schedule.mjs').replace(/^import .*?;\s*/gm,'').replace(/\bexport\s+/g,'');
   const localeHelpers="const getLocale=()=> 'fr'; const localeTag=()=> 'fr-FR';";
   vm.runInContext(catalog+'\n'+duration+'\n'+localeHelpers+'\n'+schedule,context);
@@ -221,7 +222,7 @@ test('no remains of the entries without an account (personal link) in the site',
 });
 
 test('several starts at once: the ticked days of a week times the ticked hours', async () => {
-  const {weekDates, bulkStarts, addDays} = await import('../shared/start-times.mjs');
+  const {weekDates, bulkStarts, addDays} = await import('../shared/start-times.ts');
   assert.deepEqual(weekDates('2026-10-30'), ['2026-10-26','2026-10-27','2026-10-28','2026-10-29','2026-10-30','2026-10-31','2026-11-01'], 'Monday to Sunday');
   assert.deepEqual(weekDates('2026-11-01')[0], '2026-10-26', 'a Sunday belongs to the week before');
   assert.equal(addDays('2026-10-30', 7), '2026-11-06');
@@ -232,7 +233,7 @@ test('several starts at once: the ticked days of a week times the ticked hours',
 });
 
 test('race page: a race over several days shows its starts as a planning, one column per day', async () => {
-  const {raceDays} = await import('../shared/start-times.mjs');
+  const {raceDays} = await import('../shared/start-times.ts');
   const at = (date, time) => Date.parse(`${date}T${time}:00+02:00`);
   const starts = [['2026-10-17', '14:00'], ['2026-10-16', '22:00'], ['2026-10-16', '02:00'], ['2026-10-18', '00:30'], ['2026-10-17', '02:00']]
     .map(([date, time], index) => ({id:`d${index}`, date, time, startsAt:at(date, time)}));

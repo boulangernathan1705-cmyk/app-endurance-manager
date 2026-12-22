@@ -7,9 +7,9 @@ import {OFFICIAL} from './api-shared.mjs';
 import {notify} from './notifications.mjs';
 import {officialMatch} from './official-match.mjs';
 import {dropEmptyCommonStart} from './event-departures.mjs';
-import {grindfestEnabled, isGrindfest} from '../shared/grindfest.mjs';
+import {grindfestEnabled, isGrindfest} from '../shared/grindfest.ts';
 import {tdzOnly} from '../shared/catalog.mjs';
-import {STREAM_SIM} from '../shared/stream.mjs';
+import {STREAM_SIM} from '../shared/stream.ts';
 
 // « EVENT SOLO » (every community but the TDZ): no type, no SAFE access.
 export const plainSoloInput = (env, community, input) => {
