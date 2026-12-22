@@ -138,3 +138,16 @@ Le bloc d’avis embarqué reprend la présentation compacte des discussions d�
 - Un seul langage pour tout le code du site, tests, scripts et petits fichiers compris. Ce n'est pas une limite : un autre langage ou outil peut s'ajouter s'il est pertinent pour Endurance Manager, avec l'accord de Nathan et une raison écrite.
 - Conversion dans des PR séparées vers `dev`, sans changement visible ni pour le plugin. Pas de gros bloc unique.
 - Règles, exceptions et étapes : [LANGUAGES.md](LANGUAGES.md).
+
+### 22 décembre 2026 — Quatre pistes techniques écartées (choix de Nathan)
+Statut : `Validé`. Ne plus les proposer sans la mesure qui rouvre le sujet, faite sur le vrai code et non sur un essai isolé.
+
+| Piste | Pourquoi non | À rouvrir si |
+| --- | --- | --- |
+| Rust ou WebAssembly | Relais : 4 ms par message complet, un par seconde, avec 104 voitures. Le JavaScript corrigé (2,3 ms) bat l'essai WebAssembly (3,5 ms). | Un calcul déjà corrigé en TypeScript dépasse 50 ms et tourne souvent |
+| Lit, Web Components | Ils isolent les styles ; la charte est commune à tout le site. | Un composant doit vivre sur un autre site |
+| Kysely, Drizzle | 649 requêtes et 55 déclencheurs SQL : une migration générée peut perdre une règle en silence. Décrire les lignes lues suffit. | Un module neuf, avec sa propre base |
+| Canvas, Web Workers pour le mur | La page calcule 0,8 ms par message ; la carte en Canvas était plus lourde qu'en SVG. | Une image dépasse 16 ms sur le PC de Nathan, en course |
+
+Mesures du 22 décembre 2026, sur un serveur cloud sans carte graphique, jamais sur le PC de Nathan ni en course.
+[Rapport complet](https://claude.ai/artifact/Wo2WVfUk4Dp5AMwHuLMPBa) (accès de Nathan).
