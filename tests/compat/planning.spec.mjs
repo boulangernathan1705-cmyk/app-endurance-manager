@@ -408,6 +408,13 @@ test('a window that opens never takes the focus back from a field already being 
   });
   expect(focused).toEqual(['first', 'form-sheet-title']);
 });
+test('opened from its tab, coming from another page, the planning answers at once', async ({page}) => {
+  const store = await openPlanning(page, {path:'/lmu/'});
+  await page.locator('[data-action="planning"], [data-tab="nav-planning-button"]').filter({visible:true}).click();
+  await page.locator('[data-plan-new="2030-11-08"]').click();
+  await expect(page.locator('.plan-sheet')).toBeVisible();
+  expect(store.errors).toEqual([]);
+});
 test('pilots have neither the tab nor the page', async ({page}) => {
   await openPlanning(page, {session:{permissions:['access','endurance','solo_open']}});
   await expect(page.locator('#app .page-head')).toBeVisible();
