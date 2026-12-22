@@ -61,7 +61,7 @@ Devise : « La simplicité, c'est la sophistication suprême » : interface la p
 
 ## Tester en local (sans toucher au dev)
 
-`npm ci`, `LOCAL_HTTP=1 npm run build:workers`, `npx wrangler@4.138.0 d1 migrations apply DB --local`,
-`npm run seed:local`, puis `LOCAL_HTTP=1 npx wrangler@4.138.0 dev --port 8787 --var APP_ORIGIN:http://localhost:8787
+`npm ci`, `LOCAL_HTTP=1 npm run build:workers`, `npx wrangler d1 migrations apply DB --local`,
+`npm run seed:local`, puis `LOCAL_HTTP=1 npx wrangler dev --port 8787 --var APP_ORIGIN:http://localhost:8787
 --var ADMIN_DISCORD_IDS:100000000000000001`. Sessions de démonstration : cookie `__Host-em_session` = 64 × `a`
 (Max, admin) ou 64 × `b` (Leo, pilote), posé avec `document.cookie` depuis une page du site.
