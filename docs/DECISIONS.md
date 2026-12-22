@@ -21,7 +21,7 @@ Ne pas inventer de comportement à partir de ce résumé : pour les détails d'u
 
 ## Équipages – fiche événement (2 décembre 2026)
 - Création depuis le départ, y compris sans pilote ; gestion et suppression accessibles au responsable depuis la fiche. Préserver la présentation existante PC/mobile.
-- Inscription classique : rejoindre un équipage ouvert. Inscription par catégorie (plusieurs départs futurs) : composition réservée aux responsables, contrôlée côté API. Le pilote peut quitter son équipage sans perdre son inscription. Un équipage fermé reste modifiable par son responsable.
+- Inscription classique : rejoindre un équipage ouvert. Inscription par catégorie (plusieurs départs futurs) : composition réservée aux responsables, contrôlée côté API. Le pilote peut quitter son équipage sans perdre son inscription. Un équipage fermé reste modifiable par son responsable. (Ouvert / fermé : remplacé le 22 décembre par « Inscrit dans LMU ».)
 - Suite validée à implémenter : transfert atomique d'un pilote, déplacement d'un équipage vers un autre départ avec contrôle des disponibilités, affectations rapides et confirmation des inscriptions concurrentes retirées. Refonte de la page responsables et des raccourcis dans des lots séparés.
 
 ## Équipages – tableau des responsables (2 décembre 2026)
@@ -143,6 +143,16 @@ Le bloc d’avis embarqué reprend la présentation compacte des discussions d�
 ### 22 décembre 2026 — Synchro LMU et vue Mois (demandes de Nathan)
 - **Synchro LMU** : une course déjà créée par une communauté fusionne avec l’officielle au lieu de faire doublon. Seule si c’est exactement la même (circuit, durée, départs occupés) ; sinon un signalement « Fusionner / Garder séparée », et rien ne bouge avant le choix.
 - **Vue Mois** : le détail du jour ne coupe plus le mois. À côté sur un écran large, sous le mois entier sinon (remplace « sous sa semaine » du 18/12).
+
+### 22 décembre 2026 — Page d’un event endurance, 9 choix (demandes de Nathan)
+Statut : `En test`. Remplace « équipage ouvert / fermé » du 2 décembre et la règle de novembre sur le nom complet des voitures.
+- **Les pilotes** : une carte par pilote (photo et couleur Discord, sinon ses initiales), toutes ses catégories dedans, le pilote connecté en premier (« Toi »). Aucune barre d’heures dans la fiche : seules les absences s’écrivent (« Absent 15h–18h »), et une heure sans personne s’écrit en rouge. Filtre par catégorie à partir de 12 pilotes sans équipage. Les barres d’heures restent sur la page Équipages.
+- **Voitures** : la marque disparaît partout où son logo est là ; sans logo, elle reste. Nom complet dans les listes de choix et au survol.
+- **« Inscrit dans LMU / iRacing »** remplace Ouvert et Fermé partout, Discord compris. Le responsable le marque quand l’équipage est vraiment inscrit dans le jeu : ses pilotes le lisent sur la carte, et plus personne ne le rejoint tout seul. Rien ne s’affiche avant. Nouvelle colonne `crews.game_entered` (migration 0128) ; l’ancienne `locked` n’est plus lue, un équipage « fermé » avant redevient donc à rejoindre.
+- **Choisir son départ** déplace toutes ses catégories d’un coup.
+- **L’inscription** : une, plusieurs ou « Toutes » les catégories d’un coup, « Peu importe la voiture » d’office. Présent toute la course d’office, on touche ses heures d’absence. « Modifier » et « Me désinscrire » valent pour toutes ses catégories.
+- **Un seul envoi** : `PUT /api/races/:id/entries` (`server/entries.ts`) enregistre tout ou rien, et prévient chaque autre pilote une seule fois. L’« Inscription par catégorie » s’en sert aussi.
+- **TDZ, nom d’équipage** : « TONDEUZ AGAZON - » est écrit devant le champ, comme rappel du nom à mettre dans le jeu. Jamais enregistré, ni affiché sur le site ou Discord.
 
 ### 22 décembre 2026 — Passage à TypeScript par petits lots (choix de Nathan)
 - Un seul langage pour tout le code du site, tests, scripts et petits fichiers compris. Ce n'est pas une limite : un autre langage ou outil peut s'ajouter s'il est pertinent pour Endurance Manager, avec l'accord de Nathan et une raison écrite.

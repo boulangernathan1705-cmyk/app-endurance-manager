@@ -171,6 +171,13 @@ function communityOptions(event: RaceEvent, departure: Departure, session: Sessi
     ...(departure?.availability || []).filter((reg: Registration) => reg.mine && reg.status !== 'unavailable').map(communityOf)]);
   return [...ids].filter(Boolean).map(id => ({id, name:session.community?.id === id ? session.community.name : 'Communauté'}));
 }
+// TDZ enters its crews in the game as « TONDEUZ AGAZON - name »: a reminder in front of the field, for whoever fills it in.
+// Never saved, nor shown on the site or Discord (Nathan 2026-12-22).
+function gamePrefix(field: string) {
+  const id = builderState.communityId, site = sessionCache?.community?.id || '';
+  const tdz = !id || id === site ? sessionCache?.eventTdz === true : (sessionCache?.communities || []).some((item: Row) => item.id === id && item.slug === 'tdz');
+  return tdz ? `<span class="crew-game-prefix" data-tip="À écrire devant le nom dans le jeu. Pas affiché sur le site ni sur Discord."><span>TONDEUZ AGAZON -</span>${field}</span>` : field;
+}
 function chooseCommunity(event: RaceEvent, departure: Departure, id: string) {
   const siteManager = builderState.siteManager;
   const site = sessionCache?.community?.id || '';
@@ -221,7 +228,7 @@ function panelMarkup(event: RaceEvent) {
     : builderState.manager
       ? 'Crée l’équipage sur ce départ puis choisis les pilotes déjà inscrits.'
       : 'Tu deviens responsable de l’équipage et tu y es ajouté automatiquement.';
-  const lockedNote = builderState.locked ? '<p class="crew-builder-warning">Cet équipage est fermé aux inscriptions libres. Tu peux modifier sa composition sans le rouvrir.</p>' : '';
+  const enteredNote = builderState.gameEntered ? '<p class="crew-builder-warning">Cet équipage est déjà inscrit dans le jeu : pense à y faire aussi tes changements.</p>' : '';
   const categoryNote = memberCategoryLocked ? '<p class="crew-builder-help">Pour changer de catégorie, retire d’abord tous les pilotes de cet équipage.</p>' : '';
 
   const step = Math.min(3, Math.max(1, Number(builderState.step) || 1));
@@ -245,13 +252,13 @@ function panelMarkup(event: RaceEvent) {
       ${pane(1, `<p class="registration-step-help">${description}</p>
         <div class="crew-builder-fields">
           <div class="category-area"><span class="form-label">Catégorie</span><input type="hidden" name="builderCategory" value="${esc(builderState.category)}"><div class="categories registration-category-list">${categoryCards}</div></div>
-          <label>Nom de l’équipage<input name="builderName" maxlength="60" required value="${esc(builderState.name)}" placeholder="Ex. Équipage Alpha"></label>
+          <label>Nom de l’équipage${gamePrefix(`<input name="builderName" maxlength="60" required value="${esc(builderState.name)}" placeholder="Ex. Équipage Alpha">`)}</label>
           <fieldset class="car-preference-panel"><legend class="form-label">Voiture</legend><div class="car-preference-grid">${carCards}</div></fieldset>
         </div>${categoryNote}`)}
-      ${pane(2, `${lockedNote}<p class="registration-step-help">${editMode ? 'Coche ou décoche les pilotes que tu veux dans cet équipage.' : 'Choisis les pilotes inscrits en ' + esc(builderState.category) + ' sur ce départ. Tu peux aussi le faire plus tard.'}</p>
+      ${pane(2, `${enteredNote}<p class="registration-step-help">${editMode ? 'Coche ou décoche les pilotes que tu veux dans cet équipage.' : 'Choisis les pilotes inscrits en ' + esc(builderState.category) + ' sur ce départ. Tu peux aussi le faire plus tard.'}</p>
         <div class="crew-builder-pilots">${candidates.length ? candidates.map((registration: Registration) => pilotCard(event,departure,registration,false,registration.id===builderState.ownerRegistrationId)).join('') : '<p class="crew-builder-empty">Aucun pilote disponible dans cette catégorie.</p>'}</div>
         <section class="crew-builder-coverage" data-crew-builder-coverage>${coverageMarkup(event,departure)}</section>
-        ${!builderState.locked ? '<p class="registration-step-help">Un pilote ne peut appartenir qu’à un équipage sur un même départ. Son affectation remplace ses autres inscriptions de catégorie sur ce départ.</p>' : ''}`)}
+        ${!builderState.gameEntered ? '<p class="registration-step-help">Un pilote ne peut appartenir qu’à un équipage sur un même départ. Son affectation remplace ses autres inscriptions de catégorie sur ce départ.</p>' : ''}`)}
       ${pane(3, `<div class="registration-summary">${summaryRow(1, 'Équipage', esc(builderState.name || '—'))}${summaryRow(1, 'Catégorie', esc(builderState.category || '—'))}${summaryRow(1, 'Voiture', esc(builderState.car || 'À définir'))}${summaryRow(2, 'Pilotes', selected.length ? esc(selected.map((reg: Registration) => reg.name).join(', ')) : 'Aucun pour l’instant')}${summaryRow(2, 'Couverture', `${coverage.covered}/${coverage.duration} h`)}</div>
         <p class="registration-step-help">Les inscriptions des pilotes restent conservées lorsqu’ils quittent un équipage.</p>`)}
       <p class="creation-error crew-builder-error" data-crew-builder-error hidden></p>
@@ -369,7 +376,7 @@ async function openBuilder(crewId = null, preferredDepartureId = '', preset: Row
       builderState = {
         mode:'edit', eventId, manager, siteManager:manager, communityId:found.crew.community?.id || '', crewId:found.crew.id, version:found.crew.version,
         departureId:found.departure.id, category:found.crew.category, car:found.crew.car || '',
-        name:found.crew.name, locked:!!found.crew.locked, ownerRegistrationId:null,
+        name:found.crew.name, gameEntered:!!found.crew.gameEntered, ownerRegistrationId:null,
         registrationIds:[...(found.crew.registrationIds || [])], originalRegistrationIds:[...(found.crew.registrationIds || [])], step:3
       };
     } else {
@@ -378,7 +385,7 @@ async function openBuilder(crewId = null, preferredDepartureId = '', preset: Row
       const own=ownAvailableRegistrations(departure);
       const options=communityOptions(event,departure,session);
       if (!manager && !own.length && !options.some((item: Row) => item.manageCrews)) throw new Error('Inscris-toi d’abord sur ce départ avant de créer ton équipage.');
-      builderState = {mode:'create',eventId,manager,siteManager:manager,communityOptions:options,communityId:'',departureId:departure.id,category:'',car:'',name:'',locked:false,ownerRegistrationId:null,registrationIds:[],originalRegistrationIds:[],step:1};
+      builderState = {mode:'create',eventId,manager,siteManager:manager,communityOptions:options,communityId:'',departureId:departure.id,category:'',car:'',name:'',gameEntered:false,ownerRegistrationId:null,registrationIds:[],originalRegistrationIds:[],step:1};
       const prefilled = Boolean(preset.registrationIds?.length || preset.category);
       // Only one possible community (always, on a race of the site's community): chosen already. Prefilled from the
       // « Équipages » page: the site's community, whose pilots they are (asking would wipe the request).

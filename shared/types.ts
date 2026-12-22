@@ -36,6 +36,9 @@ export interface Registration {
   participantId: string;
   name: string;
   otherNames?: {communityId: string; communityName: string; name: string}[];
+  // Photo Discord et couleur du rôle, dans la communauté de l’inscription.
+  avatarUrl?: string;
+  roleColor?: string;
   category: string;
   car: string;
   cars: string[];
@@ -68,7 +71,8 @@ export interface Crew {
   name: string;
   category: string;
   car: string;
-  locked: boolean;
+  // « Inscrit dans LMU » : validé par le responsable, plus personne ne rejoint l’équipage tout seul.
+  gameEntered: boolean;
   selfJoinAllowed: boolean;
   version: number;
   registrationIds: string[];

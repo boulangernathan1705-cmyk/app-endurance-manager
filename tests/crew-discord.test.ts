@@ -246,7 +246,7 @@ test('a crew gets a voice channel « LMU · race · name » outside any category
   assert.deepEqual(recap.body.allowed_mentions,{parse:[]});assert.equal(recap.body.flags,4096);
   // A card: the race, the crew, a button to its page on the site (no preview of the site under it).
   const card=recap.body.embeds[0];
-  assert.equal(recap.body.content,'');assert.match(card.description,/^Équipage \*\*Les Tondeuz\*\* · 🔓/);
+  assert.equal(recap.body.content,'');assert.match(card.description,/^Équipage \*\*Les Tondeuz\*\*\n/);
   // One column for the narrow chat of a voice: no side-by-side boxes, no side picture, the start in Paris words.
   assert.match(card.description,/\nAlice(?:\n|$)/);assert.doesNotMatch(card.description,/responsable/);assert.equal(card.fields,undefined);assert.equal(card.thumbnail,undefined);
   assert.match(card.description,/🟢 \*\*\S+ \d+ \S+ · \d+h\d\d\*\*/);assert.doesNotMatch(card.description,/<t:\d+:F>/);

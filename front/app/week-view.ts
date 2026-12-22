@@ -228,7 +228,7 @@ function enduranceCrewHint(starts: EventStart[]){
   for(const {departure} of starts){
     const assignedRegIds=new Set();
     for(const crew of departure.crews||[]){
-      if(!crew.locked)openCrews++;
+      if(!crew.gameEntered)openCrews++;
       for(const id of crew.registrationIds||[])assignedRegIds.add(String(id));
     }
     for(const reg of departure.availability||[]){
@@ -239,7 +239,7 @@ function enduranceCrewHint(starts: EventStart[]){
     }
   }
   const soloPilots=[...allPilots].filter(key=>!assigned.has(key)).length;
-  const parts=[openCrews?`${openCrews} équipage${openCrews>1?'s':''} ouvert${openCrews>1?'s':''}`:'',soloPilots?`${soloPilots} pilote${soloPilots>1?'s':''} seul${soloPilots>1?'s':''}`:''].filter(Boolean);
+  const parts=[openCrews?`${openCrews} équipage${openCrews>1?'s':''} à rejoindre`:'',soloPilots?`${soloPilots} pilote${soloPilots>1?'s':''} seul${soloPilots>1?'s':''}`:''].filter(Boolean);
   return parts.length?`<span class="calendar-list-crew-hint">${esc(parts.join(' · '))}</span>`:'';
 }
 

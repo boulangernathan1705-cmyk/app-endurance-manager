@@ -29,56 +29,6 @@
   background:color-mix(in srgb,var(--crew-color) 5%,#101617);
   box-shadow:0 0 0 1px color-mix(in srgb,var(--crew-color) 12%,transparent), inset 0 1px color-mix(in srgb,var(--crew-color) 8%,transparent);
 }
-.crew-card-shell.is-complete{border-color:color-mix(in srgb,#7a8489 60%,#3e4a4e)}
-.crew-unified-card{
-  width:100%;
-  min-width:0;
-  margin:0!important;
-  padding:0!important;
-  overflow:hidden;
-  border:0!important;
-  border-radius:0!important;
-  background:transparent!important;
-}
-.crew-unified-card>.crew-pilot-accordion-summary{
-  margin:0;
-  min-width:0;
-  background:color-mix(in srgb,var(--crew-color) 9%,#151c1f);
-}
-.crew-unified-card>.crew-pilot-accordion-summary:hover{background:color-mix(in srgb,var(--crew-color) 15%,#151c1f)}
-.crew-unified-card[open]>.crew-pilot-accordion-summary{border-bottom:1px solid color-mix(in srgb,var(--crew-color) 30%,transparent)}
-.crew-unified-body{
-  display:grid;
-  min-width:0;
-  overflow:hidden;
-  background:rgba(7,12,13,.35);
-}
-.crew-unified-body>*{min-width:0;max-width:100%}
-.crew-unified-body>.presence-timeline,
-.crew-member-grid .presence-timeline{
-  width:100%;
-  min-width:0;
-  max-width:100%;
-  overflow-x:auto;
-  overscroll-behavior-inline:contain;
-}
-.crew-inline-management{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:8px 14px;
-  min-width:0;
-  border-bottom:1px solid var(--border);
-}
-.crew-inline-management.is-readonly{justify-content:flex-end}
-.crew-state-control{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:0}
-.crew-state-label{display:inline-flex;align-items:center;gap:5px;color:#dce8e5;font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:.5px}
-.crew-state-lock{display:inline-grid;place-items:center;width:18px;height:18px;font-size:13px;line-height:1}
-.crew-state-select-wrap{position:relative;display:inline-flex;align-items:center;min-width:0}
-.crew-state-select{appearance:none;-webkit-appearance:none;min-height:32px;max-width:100%;padding:5px 30px 5px 10px;border:1px solid #46565c;border-radius:7px;background:#111719;color:var(--text);font:inherit;font-size:11px;font-weight:850;cursor:pointer;outline:none}
-.crew-state-select:hover,.crew-state-select:focus{border-color:var(--green)}
-.crew-state-select:disabled{cursor:wait;opacity:.65}
-.crew-state-chevron{position:absolute;right:10px;top:50%;transform:translateY(-52%);pointer-events:none;color:#9feab0;font-size:14px;font-weight:900}
 
 .crew-owner-badge{
   display:inline-flex;
@@ -93,23 +43,7 @@
   letter-spacing:.45px;
   line-height:1.1;
 }
-.crew-member-grid{
-  display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
-  gap:8px;
-  min-width:0;
-}
-.crew-member-grid>.pilot-row{
-  min-width:0;
-  margin:0!important;
-  padding:9px!important;
-  border:1px solid var(--border);
-  border-radius:8px;
-  background:rgba(255,255,255,.018);
-  overflow:hidden;
-}
-.crew-member-grid>.pilot-row .pilot-main{min-width:0}
-.crew-member-grid>.pilot-row .ux-pilot-edit{display:none!important}
+
 .crew-empty-roster{margin:0}
 
 /* Actions stay visible, but compact like the former highlighted crew controls. */
@@ -140,30 +74,12 @@
   border-color:color-mix(in srgb,var(--crew-color) 60%,#56676d)!important;
   background:color-mix(in srgb,var(--crew-color) 11%,#172124)!important;
 }
-.crew-action-hint{margin:0;color:var(--muted);font-size:11px;line-height:1.4}
 
 /* Legacy management styles kept harmless for old cached markup. */
-.crew-card-header>.crew-card-status[hidden]{display:none!important}
-.crew-list{display:grid!important;grid-template-columns:1fr!important;gap:10px!important}
-.crew-management-accordion{padding:0!important;overflow:hidden;opacity:1!important}
-.crew-member-action{min-width:76px;flex:0 0 auto;text-align:center}
-.crew-candidate-action-card{display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;min-width:0;padding:10px;border:1px solid var(--border);border-radius:9px;background:var(--panel2);color:var(--text);text-align:left;cursor:default;transform:none!important}
-.crew-candidate-action-card:hover{border-color:var(--border)!important;background:var(--panel2)!important;transform:none!important}
-.crew-candidate-info{min-width:0}.crew-add-pilot-button{min-width:76px;flex:0 0 auto;text-align:center}
-
-@media(max-width:980px){
-  .crew-member-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
 
 @media(max-width:760px){
   .ux-course-crews-heading{padding-inline:0}
   .crew-card-shell{margin:8px 0;border-left-width:4px}
-  .crew-unified-body{gap:9px}
-  .crew-inline-management,.crew-inline-management.is-readonly{align-items:flex-start;flex-direction:column;justify-content:flex-start}
-  .crew-state-control{align-items:center;flex-direction:row;width:auto}
-  .crew-member-grid{grid-template-columns:1fr}
-  .crew-capacity-message{margin:0}
-  .crew-add-pilot-button,.crew-member-action{width:100%}
 }
 
 @media(max-width:420px){
@@ -171,7 +87,6 @@
   .ux-course-crews-title{gap:6px}
   .ux-course-crews-title strong{min-width:24px;height:24px;font-size:10px}
   .crew-section-create{max-width:48%;white-space:normal!important;text-align:center}
-  .crew-unified-body{padding:8px!important}
   .crew-self-actions{display:flex;flex-wrap:wrap}
   .crew-self-actions>button{flex:0 0 auto;width:auto!important}
   .crew-self-actions .crew-delete-button{margin-left:0!important}

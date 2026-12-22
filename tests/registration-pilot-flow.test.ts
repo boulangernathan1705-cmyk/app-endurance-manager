@@ -82,12 +82,11 @@ test('creator metadata is only exposed to creator participant or managers',()=>{
   assert.match(registration,/Inscription ajoutée par/);
 });
 
-test('self and managed pilots can still add another category',()=>{
-  assert.match(registration,/function renderAddCategoryAction/);
-  assert.match(registration,/Ajouter une catégorie/);
-  assert.match(registration,/const canAdd=!!source&&!assigned&&stateDraft\.mode!=='category'&&event\.categories/);
-  assert.match(registration,/registration-workspace-actions/);
-  assert.match(registration,/category-add-button/);
+test('all the categories of a pilot are in one entry, saved and withdrawn together (Nathan 2026-12-22)',()=>{
+  assert.doesNotMatch(registration+eventView,/autre catégorie|Ajouter une catégorie/);
+  assert.match(registration,/api\(`\/api\/races\/\$\{event\.id\}\/entries`,'PUT'/);
+  assert.match(eventView,/if\(mine\.length\)\{main=\{action:'delete-registration',label:'Me désinscrire'/);
+  assert.match(actions,/entries=event\.format==='solo'\?\[reg\]:pilotEntries\(departure,reg\)/);
 });
 
 test('crew assignment still locks extra categories',()=>{
@@ -97,10 +96,10 @@ test('crew assignment still locks extra categories',()=>{
 
 test('the summary offers the same entry on the other starts of the race', () => {
   assert.match(registration,/Ajouter d’autres horaires \?/);
-  // Only a new entry of one's own, on future starts where this category is not entered yet.
-  assert.match(registration,/if\(stateDraft\.id\|\|stateDraft\.forOther\|\|stateDraft\.mode==='category'\|\|stateDraft\.status==='unavailable'\|\|!stateDraft\.category\)return \[\];/);
-  assert.match(registration,/!\(item\.availability\|\|\[\]\)\.some\(\(reg: Registration\)=>reg\.mine&&reg\.category===stateDraft\.category\)/);
-  assert.match(registration,/await api\(`\/api\/races\/\$\{event\.id\}\/departures\/\$\{other\.id\}\/registrations`,'POST',\{\.\.\.payload,stream:undefined,version:undefined\}\)/);
+  // Only a new entry of one's own, on future starts where he is not entered yet.
+  assert.match(registration,/if\(stateDraft\.id\|\|stateDraft\.forOther\|\|stateDraft\.locked\|\|!stateDraft\.category\)return \[\];/);
+  assert.match(registration,/!\(item\.availability\|\|\[\]\)\.some\(\(reg: Registration\)=>reg\.mine\)/);
+  assert.match(registration,/for\(const other of others\)for\(const category of draft\.categories\)items\.push/);
   assert.match(actions,/refreshAfterSave\(result\.notice\|\|'Inscription enregistrée\.'\)/);
   // Offered in the summary (3 steps: category and cars, hours, summary); Enter only submits on the last step.
   assert.match(registration,/export function lastRegistrationStep\(\)\{return 3;\}/);
@@ -108,20 +107,16 @@ test('the summary offers the same entry on the other starts of the race', () => 
   assert.match(registration,/data-last-step="\$\{last\}"/);
 });
 
-test('no choice moves on by itself: « Continuer » on every step (Nathan 2026-12-21); a category shows its cars', () => {
+test('no choice moves on by itself: « Continuer » on every step (Nathan 2026-12-21)', () => {
   const actions=fs.readFileSync('front/app/actions.ts','utf8');
   assert.doesNotMatch(actions,/advanceRegistration/);
-  assert.match(actions,/draft\.carAny=false; rerenderRegistrationSection\(event,departure,'\[data-action="category"\]\[aria-pressed="true"\]',renderEvent\);/);
   assert.match(registration,/const next=step<last\?button\('registration-step'/);
   // Back to the summary when coming from it.
   assert.match(registration,/stateDraft\.returnToSummary\?last:step\+1/);
 });
 
-test('step 1 shows the cars of the chosen category under the categories (Nathan 2026-12-21)', () => {
-  assert.match(registration,/export const REGISTRATION_STEPS=\['Catégorie et voiture','Heures de présence','Récapitulatif'\];/);
-  assert.match(registration,/<div class="registration-category-cars">\$\{carPreferenceChoices\(stateDraft\.category,stateDraft\.cars,stateDraft\.carAny,`Voiture\(s\) en \$\{esc\(stateDraft\.category\)\}`\)\}<\/div>/);
-  assert.match(registration,/\$\{summaryRow\(1,'Voiture\(s\)',cars\)\}\$\{summaryRow\(2,'Présence',/);
-  assert.match(actions,/if\(step===1&&!draft\.carAny&&!\(draft\.cars\|\|\[\]\)\.length\)throw Error/);
+test('step 1: several categories, « Peu importe la voiture » unless the pilot picks some (Nathan 2026-12-22)', () => {
+  assert.match(registration,/export const REGISTRATION_STEPS=\['Catégories et voitures','Heures de présence','Récapitulatif'\];/);
 });
 
 test('a closed start shows its pilots: after each crew, then without a crew', () => {

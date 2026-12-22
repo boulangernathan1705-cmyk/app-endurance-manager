@@ -6,8 +6,9 @@ import {commitStaticHtml,invalidateStaticHtml} from './static-render.ts';
 // crews on one side, its pilots without a crew on the other, each with the bar of their hours. The organiser ticks
 // pilots and creates a crew (the usual crew window, filled in), puts a pilot in an open crew (« Ajouter à… »), or
 // checks a pilot's request (« Demander un équipage ») before creating it. Pilots only see their race pages.
-import {app,state,esc,button,api,coversHour,can,logo,notifyRender,showError,registrationCarLabel,communityTag,carLabel,otherGameEndurances,invalidateOtherEndurances,foreignSite} from './core.ts';
-import {gameForEvent} from '../../shared/catalog.ts';
+import {pilotName,pilotCars,pilotNote} from './pilot-card.ts';
+import {app,state,esc,button,api,coversHour,can,logo,notifyRender,showError,communityTag,carLabel,otherGameEndurances,invalidateOtherEndurances,foreignSite} from './core.ts';
+import {gameForEvent,gameEnteredLabel} from '../../shared/catalog.ts';
 import {eventHref} from '../event-links.ts';
 import {eventMinutes,raceFinishAt} from '../../shared/duration.ts';
 import {raceDayGroups,LONG_RACE_HOURS} from '../timeline.ts';
@@ -136,22 +137,39 @@ export function hoursBar(event: RaceEvent,departure: Departure,reg: Registration
 }
 export function hoursText(event: RaceEvent,departure: Departure,reg: Registration){
   if(reg.status==='whole')return 'Toute la course';
+  return hourRanges(event,departure,index=>coversHour(reg,index)).map(range=>`${range.day}${range.from}–${range.to}`).join(', ')||'Aucune heure';
+}
+// Only what the crew must know (Nathan 2026-12-22): « Absent 17h–19h », nothing for a pilot there all along. A pilot
+// there for a short while in a long race reads better the other way round: « Présent 20h–22h ».
+export function absenceText(event: RaceEvent,departure: Departure,reg: Registration){
+  if(reg.status==='whole')return '';
+  const away=hourRanges(event,departure,index=>!coversHour(reg,index)),there=hourRanges(event,departure,index=>coversHour(reg,index));
+  if(!away.length)return '';
+  if(!there.length)return 'Absent toute la course';
+  const [word,ranges]=there.length<away.length?['Présent',there]:['Absent',away];
+  return `${word} ${ranges.map(range=>`${range.day}${range.from}–${range.to}`).join(', ')}`;
+}
+// One pilot entered in several categories: said once, or category by category when his hours differ.
+export function pilotAbsence(event: RaceEvent,departure: Departure,regs: Registration[]){
+  const texts=regs.map(reg=>absenceText(event,departure,reg));
+  return new Set(texts).size<2?texts[0]||'':regs.flatMap((reg,index)=>texts[index]?[`${reg.category} : ${texts[index]}`]:[]).join(' · ');
+}
+// The hours nobody of a crew drives: « Personne 18h–19h », nothing when the race is covered.
+export function uncoveredText(event: RaceEvent,departure: Departure,regs: Registration[]){
+  const holes=hourRanges(event,departure,index=>!regs.some(reg=>coversHour(reg,index)));
+  return holes.length?`Personne ${holes.map(range=>`${range.day}${range.from}–${range.to}`).join(', ')}`:'';
+}
+// The hours that match, in a row: « sam. 16h–20h » (the day is named on a race over several days).
+function hourRanges(event: RaceEvent,departure: Departure,keep: (index: number)=>boolean){
   const ranges: HourRange[]=[];
-  for(let index=0;index<hoursOf(event);index++){if(!coversHour(reg,index))continue;const last=ranges.at(-1);if(last&&last.end===index)last.end=index+1;else ranges.push({start:index,end:index+1});}
-  const at=(offset: number)=>raceOffset(event,departure,offset);
-  // A race over several days names the day of each range: « sam. 16h–20h, dim. 8h–12h ».
+  for(let index=0;index<hoursOf(event);index++){if(!keep(index))continue;const last=ranges.at(-1);if(last&&last.end===index)last.end=index+1;else ranges.push({start:index,end:index+1});}
   const groups=dayGroups(event,departure);
   const dayOf=(offset: number)=>groups.length>1?`${groups.find(group=>group.hours.includes(offset))?.short||''} `:'';
-  return ranges.length?ranges.map(range=>`${dayOf(range.start)}${at(range.start)}–${at(range.end)}`).join(', '):'Aucune heure';
+  return ranges.map(range=>({day:dayOf(range.start),from:raceOffset(event,departure,range.start),to:raceOffset(event,departure,range.end)}));
 }
 // The hours nobody of a group drives: « de 19h à 21h30 ».
 function gaps(event: RaceEvent,departure: Departure,regs: Registration[]){
-  const total=hoursOf(event),list: HourRange[]=[];
-  for(let index=0;index<total;index++){if(regs.some((reg: Registration)=>coversHour(reg,index)))continue;const last=list.at(-1);if(last&&last.end===index)last.end=index+1;else list.push({start:index,end:index+1});}
-  const at=(offset: number)=>raceOffset(event,departure,offset);
-  const groups=dayGroups(event,departure);
-  const dayOf=(offset: number)=>groups.length>1?`${groups.find(group=>group.hours.includes(offset))?.short||''} `:'';
-  return list.map(range=>`de ${dayOf(range.start)}${at(range.start)} à ${at(range.end)}`);
+  return hourRanges(event,departure,index=>!regs.some(reg=>coversHour(reg,index))).map(range=>`de ${range.day}${range.from} à ${range.to}`);
 }
 // The hours of the race over the bars, one label every few hours on long races.
 export function hoursAxis(event: RaceEvent,departure: Departure){
@@ -181,9 +199,9 @@ function gauge(start: CrewStart){
   const waiting=alone.filter((pilot: Row)=>pilot.regs.some((reg: Registration)=>asked.has(String(reg.id)))).length;
   const placed=inCrew.size,total=placed+alone.length;
   const pct=(value: number)=>total?Math.round(value*100/total):0;
-  const open=crews.filter((crew: Crew)=>!crew.locked).length;
+  const entered=crews.filter((crew: Crew)=>crew.gameEntered).length;
   const parts=[`<strong>${placed} / ${total}</strong> pilotes placés`,
-    crews.length?`<strong>${crews.length}</strong> ${crews.length>1?'équipages':'équipage'}${open&&open<crews.length?`, dont ${open} ${open>1?'ouverts':'ouvert'}`:(open?` ${open>1?'ouverts':'ouvert'}`:` ${crews.length>1?'fermés':'fermé'}`)}`:'aucun équipage',
+    crews.length?`<strong>${crews.length}</strong> ${crews.length>1?'équipages':'équipage'}${entered?`, dont ${entered} ${entered>1?'inscrits':'inscrit'} dans ${SIM_NAME[start.game]}`:''}`:'aucun équipage',
     requests.length?`<span class="is-ask"><strong>${requests.length}</strong> ${requests.length>1?'demandes':'demande'}</span>`:'',
     alone.length?`<span class="is-alert"><strong>${alone.length}</strong> sans équipage</span>`:'<span class="is-ok">✓ Tout le monde a un équipage</span>'].filter(Boolean);
   return `<div class="crews-gauge"><span class="crews-gauge-bar" role="img" aria-label="${placed} pilotes placés sur ${total}"><i style="width:${pct(placed)}%"></i><u style="width:${pct(waiting)}%"></u></span><span class="crews-gauge-text">${parts.join('<span class="crews-dot" aria-hidden="true">·</span>')}</span></div>`;
@@ -193,12 +211,11 @@ const plural=(count: number,word: string)=>`${count} ${word}${count>1?'s':''}`;
 function crewCard(start: CrewStart,crew: Crew){
   const {event,game,departure}=start;
   const regs=(crew.registrationIds||[]).map((id: string)=>(departure.availability||[]).find((reg: Registration)=>String(reg.id)===String(id))).filter(reg=>reg!==undefined);
-  // The padlock opens and closes the crew in one click, no confirmation (Nathan 2026-11-01).
-  const label=crew.locked?'🔒 Fermé':'🔓 Ouvert';
-  const status=crew.canManage
-    ?`<button type="button" class="crews-chip crews-lock ${crew.locked?'is-ok':'is-warn'}" data-action="crews-lock" data-id="${esc(crew.id)}" data-version="${esc(crew.version)}" data-locked="${crew.locked?'1':'0'}" aria-pressed="${crew.locked?'true':'false'}" data-tip="${crew.locked?'Rouvrir l’équipage':'Fermer aux inscriptions libres'}" aria-label="${esc(`${crew.name} : ${crew.locked?'fermé, cliquer pour le rouvrir':'ouvert, cliquer pour le fermer'}`)}">${label}</button>`
-    :`<span class="crews-chip ${crew.locked?'is-ok':'is-warn'}">${label}</span>`;
-  const manage=crew.canManage?`<button type="button" class="link-button crews-manage" data-action="edit-crew" data-id="${esc(crew.id)}" data-event="${esc(event.id)}" data-game="${game}" aria-label="Gérer l’équipage ${esc(crew.name)}">Gérer</button><details class="crews-more"><summary aria-label="Autres actions pour ${esc(crew.name)}">⋯</summary><button type="button" class="danger-link crews-manage" data-action="crews-delete" data-id="${esc(crew.id)}" data-version="${esc(crew.version)}" data-name="${esc(crew.name)}" aria-label="Supprimer l’équipage ${esc(crew.name)}">Supprimer</button></details>`:'';
+  // « Inscrit dans LMU » (Nathan 2026-12-22): the manager says it in one click, and can take it back in « ⋯ ».
+  const entered=gameEnteredLabel(game),enteredData=`data-action="crews-entered" data-id="${esc(crew.id)}" data-version="${esc(crew.version)}" data-entered="${crew.gameEntered?'1':'0'}"`;
+  const status=crew.gameEntered?`<span class="crews-chip is-ok">✓ ${entered}</span>`
+    :crew.canManage&&regs.length?`<button type="button" class="link-button crews-manage" ${enteredData} aria-label="${esc(`Marquer ${crew.name} : ${entered}`)}">Marquer « ${entered} »</button>`:'';
+  const manage=crew.canManage?`<button type="button" class="link-button crews-manage" data-action="edit-crew" data-id="${esc(crew.id)}" data-event="${esc(event.id)}" data-game="${game}" aria-label="Gérer l’équipage ${esc(crew.name)}">Gérer</button><details class="crews-more"><summary aria-label="Autres actions pour ${esc(crew.name)}">⋯</summary>${crew.gameEntered?`<button type="button" class="link-button crews-manage" ${enteredData}>Retirer « ${entered} »</button>`:''}<button type="button" class="danger-link crews-manage" data-action="crews-delete" data-id="${esc(crew.id)}" data-version="${esc(crew.version)}" data-name="${esc(crew.name)}" aria-label="Supprimer l’équipage ${esc(crew.name)}">Supprimer</button></details>`:'';
   // A complete crew that covers the race is done: on a phone it keeps its names and « Couverture », without the bars.
   const done=crewReady(event,departure,crew);
   const readiness=`<span class="crews-chip ${done?'is-ok':'is-warn'}">${done?'Prêt':'À compléter'}</span>`;
@@ -209,7 +226,7 @@ function crewCard(start: CrewStart,crew: Crew){
   const transferEnabled=typeof crew.selfJoinAllowed==='boolean'&&crew.canManage&&!event.officialScheduleStatus;
   const targets=start.crews.filter((target: any)=>target.id!==crew.id&&target.canManage&&target.category===crew.category);
   const transfer=(reg: Registration)=>transferEnabled?`<label class="crews-add crews-roster-action"><span class="crews-roster-name"> ${esc(reg.name)}</span><select aria-label="Affectation de ${esc(reg.name)}" data-crews-transfer data-source="${esc(crew.id)}" data-version="${crew.version}" data-registration="${esc(reg.id)}"><option value="">Actions pilote…</option><option value="remove">Retirer de l’équipage</option>${targets.map((target: any)=>`<option value="${esc(target.id)}|${target.version}">Transférer vers ${esc(target.name)}</option>`).join('')}</select></label>`:'';
-  return `<article class="crews-crew${done?' is-done':''}" ${crew.canManage&&!event.officialScheduleStatus&&(!crew.locked||transferEnabled)?`data-crews-drop="${esc(crew.id)}"`:''}>
+  return `<article class="crews-crew${done?' is-done':''}" ${crew.canManage&&!event.officialScheduleStatus&&(!crew.gameEntered||transferEnabled)?`data-crews-drop="${esc(crew.id)}"`:''}>
     <div class="crews-crew-head">${communityTag(crew)}<span class="crews-cat">${logo(crew.category,game)}</span><strong>${esc(crew.name)}</strong><small>${carLabel(crew.car,'Voiture à choisir')}</small>${status}${readiness}${manage}</div>
     ${done?`<p class="crews-names">${esc(regs.map((reg: Registration)=>reg.name).join(' · '))}</p>`:''}
     ${reasons.length?`<p class="crews-work-note">${esc(reasons.join(' · '))}</p>`:''}
@@ -219,22 +236,18 @@ function crewCard(start: CrewStart,crew: Crew){
 }
 function pilotCard(start: CrewStart,{main,regs}: Row){
   const {event,departure,crews}=start;
-  const categories=regs.map((reg: Registration)=>reg.category);
+  const categories=regs.map((reg: Registration)=>reg.category),absence=pilotAbsence(event,departure,regs);
   // « Ajouter à… »: the open crews of one of his categories.
-  const open=event.officialScheduleStatus?[]:crews.filter((crew: Crew)=>(!crew.locked||typeof crew.selfJoinAllowed==='boolean')&&crew.canManage&&categories.includes(crew.category));
+  const open=event.officialScheduleStatus?[]:crews.filter((crew: Crew)=>(!crew.gameEntered||typeof crew.selfJoinAllowed==='boolean')&&crew.canManage&&categories.includes(crew.category));
   const add=open.length?`<label class="crews-add"><span class="sr-only">Ajouter ${esc(main.name)} à un équipage</span><select data-crews-add>${['<option value="">Ajouter à…</option>',...open.map((crew: Crew)=>{const reg=regs.find((item: Row)=>item.category===crew.category);return `<option value="${esc(crew.id)}|${esc(reg.id)}|${crew.version}">${esc(crew.name)} · ${esc(crew.category)}</option>`;})].join('')}</select></label>`:'';
   return `<div class="crews-pilot" ${open.length?'draggable="true" data-crews-drag':''}>
-    <label class="crews-pick"><input type="checkbox" ${event.officialScheduleStatus?'disabled':''} data-crews-pick value="${esc(regs.map((reg: Registration)=>reg.id).join(','))}" data-category="${esc(main.category)}" data-categories="${esc(JSON.stringify(categories))}" data-crews-options="${esc(JSON.stringify(regs.map((reg: Registration)=>({id:reg.id,participantId:reg.participantId,category:reg.category,status:reg.status,carAny:reg.carAny,cars:reg.cars,car:reg.car,name:reg.name,preferredPilot:reg.preferredPilot,community:reg.community}))))}"><span>${communityTag(main)}<strong>${esc(main.name)}</strong> ${categories.map((category: string)=>`<span class="crews-cat">${logo(category,start.game)}</span>`).join('')}</span></label>
+    <label class="crews-pick"><input type="checkbox" ${event.officialScheduleStatus?'disabled':''} data-crews-pick value="${esc(regs.map((reg: Registration)=>reg.id).join(','))}" data-category="${esc(main.category)}" data-categories="${esc(JSON.stringify(categories))}" data-crews-options="${esc(JSON.stringify(regs.map((reg: Registration)=>({id:reg.id,participantId:reg.participantId,category:reg.category,status:reg.status,carAny:reg.carAny,cars:reg.cars,car:reg.car,name:reg.name,preferredPilot:reg.preferredPilot,community:reg.community}))))}">${pilotName(main)}</label>
     ${add}
-    ${pilotMeta(event,departure,main)}
+    ${absence?`<span class="pilot-absence">${esc(absence)}</span>`:''}
+    <div class="crews-pilot-cars">${pilotCars(regs,start.game as 'lmu'|'iracing')}</div>
     ${hoursBar(event,departure,main)}
-    ${main.comment?`<p class="crews-comment">« ${esc(main.comment)} »</p>`:''}
+    ${pilotNote(regs)}
   </div>`;
-}
-// What the organiser needs to place a pilot: wanted cars (the first in bold), hours, wished teammate.
-function pilotMeta(event: RaceEvent,departure: Departure,reg: Registration){
-  const list=reg.carAny||!reg.cars?.length?`<span>${esc(registrationCarLabel(reg))}</span>`:`<span><strong>${esc(reg.cars[0])}</strong>${reg.cars.length>1?`, ${esc(reg.cars.slice(1).join(', '))}`:''}</span>`;
-  return `<p class="crews-meta"><span class="crews-meta-item"><span aria-hidden="true">🚗</span> ${list}</span><span class="crews-meta-item"><span aria-hidden="true">🕒</span> ${esc(hoursText(event,departure,reg))}</span>${reg.preferredPilot?`<span class="crews-meta-item is-wish"><span aria-hidden="true">🤝</span> Veut rouler avec <strong>${esc(reg.preferredPilot)}</strong></span>`:''}</p>`;
 }
 // A pilot's request, to check before creating it: its crew, its pilots' hours, the hours nobody drives and the
 // pilots of the start who would stay alone (Nathan: « qu'on puisse vérifier que personne n'est oublié »).
@@ -372,9 +385,9 @@ export async function crewsAction(action: string,target: any){
   if(action==='crews-view'){state.crewsView=target.dataset.view;state.crewsFocus='';renderCrewsPage('');return true;}
   if(action==='crews-sim'){toggleSim(target.dataset.sim);renderCrewsPage('');return true;}
   if(action==='crews-category'){toggleCategory(target.dataset.category||'');renderCrewsPage('');return true;}
-  if(action==='crews-lock'){
+  if(action==='crews-entered'){
     target.disabled=true;
-    try{await api(`/api/crews/${target.dataset.id}`,'PATCH',{locked:target.dataset.locked!=='1',version:Number(target.dataset.version)});}
+    try{await api(`/api/crews/${target.dataset.id}`,'PATCH',{gameEntered:target.dataset.entered!=='1',version:Number(target.dataset.version)});}
     catch(error){target.disabled=false;throw error;}
     invalidateOtherEndurances();
     return 'refresh';

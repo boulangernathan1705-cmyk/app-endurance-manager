@@ -10,7 +10,7 @@
 
 /* Race page: the crews' and the pilots' hours as thin bars, as on the « Équipages » page. */
 .crews-line.is-mine > span:first-child { font-weight: 800; color: var(--em-accent); }
-html[data-game] #app .crews-line .link-button.crews-line-edit { min-height: 0; height: auto; padding: 0; font: inherit; color: inherit; }
+
 .crews-line .solo-driver-badge { margin-left: var(--em-space-1); }
 .pilot-hours { display: grid; gap: var(--em-space-1); min-width: 0; }
 .pilot-hours .crews-axis { display: block; margin: 0; }
@@ -96,15 +96,6 @@ html body .presence-day-grid .presence-hour.is-present { border-color: var(--em-
 html[data-game] #app .crew-tile-head .crew-compact-category .category-logo { width: 30px; height: 30px; object-fit: contain; }
 html[data-game] #app .crew-tile-head > .community-tag { height: 30px; min-width: 30px; font-size: 12px; }
 html[data-game] #app .crew-tile-head > .community-tag.has-logo { width: 30px; }
-
-/* Pilots without a crew in an opened start: the crews' thin lines, by category. */
-.free-pilots-group + .free-pilots-group { margin-top: var(--em-space-4); }
-.free-pilots-title { display: flex; align-items: center; gap: var(--em-space-2); margin: 0; font-size: var(--em-text-sm); font-weight: 800; }
-.free-pilots-title .category-logo { width: 24px; }
-.free-pilots-title small { color: var(--em-muted); font-weight: 700; }
-.crews-line-note { grid-column: 2; margin-top: -2px; color: var(--em-muted); font-size: var(--em-text-xs); }
-.free-pilots-group > .crews-line { grid-template-columns: 164px minmax(0, 1fr); }
-@media (max-width: 760px) { .free-pilots-group > .crews-line { grid-template-columns: 128px minmax(0, 1fr); } }
 
 /* An iRacing category can be a text label (Production, etc.), not a square
    icon. Reserve its real width so it cannot cover the driver's name. */

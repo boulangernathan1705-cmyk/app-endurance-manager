@@ -1,8 +1,4 @@
-/* Course : sous "Pilotes inscrits", afficher directement les cartes. */
-.ux-unassigned-section {
-  border: 0;
-  background: transparent;
-}
+
 
 /* Le seul compte à rebours conservé est celui de l'en-tête de l'événement. */
 .event-card .event-countdown:not(.running) {
@@ -17,10 +13,6 @@
   padding: 10px 14px !important;
   column-gap: 14px !important;
   row-gap: 3px !important;
-}
-
-.crew-page-accordion .departure-fold > summary {
-  grid-template-columns: 34px minmax(220px, 1fr) max-content !important;
 }
 
 .departure-fold > summary > .fold-index {
@@ -108,73 +100,10 @@
   gap: 12px;
 }
 
-.ux-course-split-overview > .ux-course-pilots-accordion {
-  padding: 0 14px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--panel2);
-}
-
 .ux-course-split-overview > details[open] {
   padding-bottom: 14px;
 }
 
-.ux-content-accordion-summary {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto 24px;
-  align-items: center;
-  gap: 10px;
-  min-height: 42px;
-  padding: 0;
-  cursor: pointer;
-  list-style: none;
-}
-
-.ux-course-split-overview > details > .ux-content-accordion-summary {
-  min-height: 52px;
-}
-
-.ux-content-accordion-summary::-webkit-details-marker {
-  display: none;
-}
-
-.ux-content-accordion-title {
-  min-width: 0;
-  color: #f1e9da;
-  font-size: 20px;
-  font-weight: 900;
-  line-height: 1.2;
-}
-
-.ux-content-accordion-count {
-  display: grid;
-  place-items: center;
-  min-width: 34px;
-  height: 34px;
-  padding: 0 9px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--panel3);
-  color: #f1e9da;
-  font-size: 14px;
-  font-weight: 900;
-}
-
-.ux-content-accordion-chevron {
-  display: grid;
-  place-items: center;
-  color: #8ea0a3;
-  font-size: 25px;
-  line-height: 1;
-  transform: rotate(0deg);
-  transition: transform var(--em-motion-moderate) var(--em-ease);
-}
-
-.ux-course-pilots-accordion[open] > .ux-content-accordion-summary .ux-content-accordion-chevron {
-  transform: rotate(90deg);
-}
-
-.ux-course-pilots-body,
 .ux-course-crews-body {
   margin-top: 8px;
 }
@@ -191,18 +120,13 @@
     grid-template-columns: 34px minmax(190px, 1fr) max-content 155px !important;
   }
 
-  .crew-page-accordion .departure-fold > summary {
-    grid-template-columns: 34px minmax(190px, 1fr) max-content !important;
-  }
-
   .departure-fold[id^="departure-"] > summary > .ux-summary-registration-toggle {
     width: 155px !important;
   }
 }
 
 @media (max-width: 760px) {
-  .departure-fold > summary,
-  .crew-page-accordion .departure-fold > summary {
+  .departure-fold > summary {
     grid-template-columns: 30px minmax(0, 1fr) !important;
     grid-template-rows: auto auto auto !important;
     gap: 5px 10px !important;
@@ -245,9 +169,5 @@
     width: auto !important;
     min-width: 140px !important;
     justify-self: start !important;
-  }
-
-  .ux-course-split-overview > .ux-course-pilots-accordion {
-    padding-inline: 11px;
   }
 }

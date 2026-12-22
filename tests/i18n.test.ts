@@ -12,7 +12,7 @@ test('les libellés principaux existent en anglais',()=>{
   assert.equal(translateTextForLocale('Événements','en'),'Events');
   assert.equal(translateTextForLocale('Départs passés','en'),'Past starts');
   assert.equal(translateTextForLocale('3 pilotes inscrits','en'),'3 registered drivers');
-  assert.equal(translateTextForLocale('Équipage complet','en'),'Crew complete');
+  assert.equal(translateTextForLocale('Inscrit dans LMU','en'),'Entered in LMU');
   assert.equal(translateTextForLocale('Événements','fr'),'Événements');
 });
 
@@ -34,7 +34,8 @@ test('la version française normalise les libellés incohérents ou fautifs',()=
 });
 
 test('les dialogues dynamiques sont traduisibles en anglais',()=>{
-  assert.equal(translateTextForLocale('Marquer « ALPHA01 » comme équipage complet et verrouiller sa composition ?','en'),'Mark “ALPHA01” as complete and lock its lineup?');
+  assert.equal(translateTextForLocale('Marquer « Inscrit dans LMU »','en'),'Mark “Entered in LMU”');
+  assert.equal(translateTextForLocale('Absent 15h–18h','en').startsWith('Away '),true);
   assert.equal(translateTextForLocale('Supprimer « ALPHA01 » et toutes ses inscriptions ? Cette suppression est définitive.','en'),'Delete “ALPHA01” and all its entries? This action is permanent.');
 });
 

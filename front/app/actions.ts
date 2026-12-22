@@ -28,8 +28,8 @@ const renderEventFormLazy=async(...args: Parameters<typeof import('./event-form.
 import {refresh,refreshAfterSave} from './refresh.ts';
 import {saveEvent} from './plan-data.ts';
 import {confirmMakeOfficial} from './make-official.ts';
-import {draftFor,registrationDraft,ownRegistrations,rerenderRegistrationSection,submitRegistration,registrationStep,lastRegistrationStep,canEnterInOneClick,enterInOneClick,enterRound,editRound,skipRound,checkEntryStream} from './registration.ts';
-import {updateCrewState,pickSlot} from './crews.ts';
+import {draftFor,registrationDraft,ownRegistrations,rerenderRegistrationSection,submitRegistration,registrationStep,lastRegistrationStep,pilotEntries,prepareEntries,toggleEntryCategory,toggleEntryCar,canEnterInOneClick,enterInOneClick,enterRound,editRound,skipRound,checkEntryStream} from './registration.ts';
+import {toggleCrewEntered,filterFreePilots,pickSlot} from './crews.ts';
 import {openCategoryEntry,categoryEntryAction,saveCategoryEntry,withdrawCategoryEntry,categoryEntryBoardFilter} from './category-entry.ts';
 import {installRouter,routeFromLocation,applyRoute} from './router.ts';
 import {eventHref} from '../event-links.ts';
@@ -68,11 +68,10 @@ function validateRegistrationStep(event: RaceEvent,draft: Row,step: number){
     return;
   }
   if(step===1){
-    if(draft.forOther&&!draft.id&&draft.mode!=='category'&&!draft.participantUserId&&!draft.manualOther)throw Error('Choisis un pilote.');
+    if(draft.forOther&&!draft.id&&!draft.participantUserId&&!draft.manualOther)throw Error('Choisis un pilote.');
     if((draft.manualOther||(!draft.forOther&&!state.user))&&!String(draft.name||'').trim())throw Error(draft.forOther?'Indique le pseudo du pilote.':'Indique ton pseudo pilote.');
-    if(!draft.category)throw Error('Choisis une catégorie.');
+    if(!draft.categories?.length)throw Error('Choisis au moins une catégorie.');
   }
-  if(step===1&&!draft.carAny&&!(draft.cars||[]).length)throw Error('Choisis au moins une voiture, ou « Peu importe la voiture ».');
   if(step===2)checkEntryStream(event,draft);
   if(step===2&&!draft.status)throw Error('Choisis au moins une heure de présence.');
 }
@@ -114,8 +113,11 @@ function beginCrewJoin(event: RaceEvent,departure: Departure,crew: Crew){
   state.pendingCrewJoin={eventId:event.id,departureId:departure.id,crewId:crew.id};
   state.selectedDepartureId=departure.id;
   state.drafts[departure.id]=source
-    ? {...registrationDraft(source),category:crew.category,cars:[],carAny:false,id:null,version:null,mode:'category',forOther:false}
-    : {name:state.user.name?.slice(0,32)||state.pilotName,status:'',preferredPilot:'',forOther:false,participantUserId:null,participantId:null,category:crew.category,cars:[],carAny:false,id:null,version:null,mode:'pilot',communityId:crew.community?.id||''};
+    ? {...registrationDraft(source),step:1}
+    : {name:state.user.name?.slice(0,32)||state.pilotName,status:'',preferredPilot:'',forOther:false,participantUserId:null,participantId:null,category:'',cars:[],carAny:false,id:null,version:null,mode:'pilot',communityId:crew.community?.id||''};
+  // The crew's category only: joining it withdraws the others.
+  const draft=prepareEntries(departure,state.drafts[departure.id]);
+  draft.categories=[crew.category];draft.category=crew.category;draft.locked=true;
   state.registrationOpen.add(departure.id);
   renderEvent();
   document.getElementById(`departure-${departure.id}`)?.scrollIntoView({block:'start',behavior:scrollBehavior()});
@@ -132,7 +134,7 @@ async function finishPendingCrewJoin(departureId: string,registrationId: string)
     const crew=departure?.crews.find(item=>item.id===pending.crewId);
     if(!crew)throw Error('Cet équipage n’existe plus.');
     await api(`/api/crews/${crew.id}/members`,'POST',{registrationId,version:crew.version,selfJoin:true});
-    state.crewManagementOpen.add(crew.id);
+    
     state.pendingCrewJoin=null;
     await refreshAfterSave(`Inscription enregistrée · équipage « ${crew.name} » rejoint.`);
     return true;
@@ -195,7 +197,7 @@ async function perform(action: string,target: any){
     case 'round-enter': { const departure=event.departures.find(item=>item.id===target.dataset.departure)!; state.selectedDepartureId=departure.id; if(await enterRound(event,departure,Number(target.dataset.round),api)){await refreshAfterSave(()=>enteredMessage(event.id,departure.id,Number(target.dataset.round),'Tu es inscrit à cette manche.'));break;} renderEvent(); revealRegistration(departure.id); break; }
     case 'round-edit': { const departure=event.departures.find(item=>item.id===target.dataset.departure)!; state.selectedDepartureId=departure.id; editRound(event,departure,Number(target.dataset.round)); renderEvent(); revealRegistration(departure.id); break; }
     case 'round-skip': { const departure=event.departures.find(item=>item.id===target.dataset.departure)!; if(await skipRound(event,departure,Number(target.dataset.round),api))await refreshAfterSave('Tu es désinscrit de cette manche.'); break; }
-    case 'event-absence': await api(`/api/events/${target.dataset.id}/absence`,'PUT'); await refreshAfterSave('C’est noté : tu seras absent.'); break;
+    case 'event-absence': await api(`/api/events/${target.dataset.id}/absence`,'PUT'); state.registrationOpen.clear(); await refreshAfterSave('C’est noté : tu seras absent.'); break;
     case 'event-absence-cancel': await api(`/api/events/${target.dataset.id}/absence`,'DELETE'); await refreshAfterSave('Tu n’es plus noté absent.'); break;
     case 'make-official': { if(!event||!state.manager)break; const made=await confirmMakeOfficial(event); if(!made)return; if(made.mergedInto)state.currentEventId=made.mergedInto; await refreshAfterSave(made.mergedInto?'Course fusionnée avec l’officielle.':'Course rendue officielle.'); break; }
     case 'registration-community': {
@@ -217,8 +219,8 @@ async function perform(action: string,target: any){
     case 'event-step': (await loadEventForm()).goToEventStep(target.closest('form'),target.dataset.step); break;
     case 'close-registration': if(state.pendingCrewJoin?.departureId===target.dataset.departure)state.pendingCrewJoin=null;state.registrationOpen.delete(target.dataset.departure); if(state.page==='form'&&state.planEntry){opener=null;(await loadPlanPage()).showPlanningDay(state.planEntry.date);}else renderEvent(); break;
     case 'new-registration': {
-      state.pendingCrewJoin=null;state.selectedDepartureId=target.dataset.departure; const departure=event.departures.find(item=>item.id===target.dataset.departure)!; const categoryMode=target.dataset.mode==='category'; const existing=departure.availability.find(reg=>reg.id===target.dataset.registration)||ownRegistrations(departure)[0];
-      state.drafts[departure.id]={...(categoryMode&&existing?registrationDraft(existing):{name:'',status:'',preferredPilot:'',forOther:!!state.user,participantUserId:null}),category:'',cars:[],carAny:false,id:null,version:null,mode:categoryMode?'category':'pilot'}; if(target.dataset.round){const round=Number(target.dataset.round);state.roundFocus={...(state.roundFocus||{}),[departure.id]:round};const draft=state.drafts[departure.id],count=(event.rounds||[]).length;draft.onlyRound=round;draft.choices=Array.from({length:count},(_,index)=>index===round?{category:(event.rounds[round]?.randomCategory||!(event.rounds[round]?.categories?.length||event.categories.length))?'*':'',cars:[],carAny:true}:{skip:true});} state.registrationOpen.add(departure.id); renderEvent(); revealRegistration(departure.id); break;
+      state.pendingCrewJoin=null;state.selectedDepartureId=target.dataset.departure; const departure=event.departures.find(item=>item.id===target.dataset.departure)!;
+      state.drafts[departure.id]={name:'',status:'',preferredPilot:'',forOther:!!state.user,participantUserId:null,category:'',cars:[],carAny:false,id:null,version:null,mode:'pilot'}; if(target.dataset.round){const round=Number(target.dataset.round);state.roundFocus={...(state.roundFocus||{}),[departure.id]:round};const draft=state.drafts[departure.id],count=(event.rounds||[]).length;draft.onlyRound=round;draft.choices=Array.from({length:count},(_,index)=>index===round?{category:(event.rounds[round]?.randomCategory||!(event.rounds[round]?.categories?.length||event.categories.length))?'*':'',cars:[],carAny:true}:{skip:true});} state.registrationOpen.add(departure.id); renderEvent(); revealRegistration(departure.id); break;
     }
     case 'edit-registration': { state.pendingCrewJoin=null; const departure=event.departures.find(item=>item.id===target.dataset.departure)!,reg=departure.availability.find(item=>item.id===target.dataset.id); if(!reg?.canEdit)throw Error('Tu n’as pas l’autorisation de modifier cette inscription.'); state.selectedDepartureId=departure.id; state.drafts[departure.id]=registrationDraft(reg); state.registrationOpen.add(departure.id); state.eventSection='race'; renderEvent(); revealRegistration(departure.id); break; }
     case 'solo-driver': {
@@ -235,34 +237,42 @@ async function perform(action: string,target: any){
     }
     case 'solo-skip': { const departure=event.departures.find(item=>item.id===target.dataset.departure)!,draft=draftFor(departure),choice=draft.choices?.[Number(target.dataset.round)]; if(!choice)break; choice.skip=target.dataset.value==='1'; rerenderRegistrationSection(event,departure,'',renderEvent); break; }
     case 'solo-category': { const departure=event.departures.find(item=>item.id===target.dataset.departure)!,draft=draftFor(departure),choice=draft.choices?.[Number(target.dataset.round)]; if(!choice)break; choice.category=target.dataset.value; choice.cars=[]; choice.carAny=true; rerenderRegistrationSection(event,departure,'',renderEvent); break; }
-    case 'category': { const departure=event.departures.find(item=>item.id===target.dataset.departure)!,draft=draftFor(departure); draft.category=target.dataset.value; draft.cars=(draft.cars||[]).filter((car: string)=>CARS[draft.category]?.includes(car)); draft.carAny=false; rerenderRegistrationSection(event,departure,'[data-action="category"][aria-pressed="true"]',renderEvent); break; }
-    case 'delete-registration': { state.pendingCrewJoin=null; const departure=event.departures.find(item=>item.id===target.dataset.departure)!,reg=departure.availability.find(item=>item.id===target.dataset.id); if(!reg)throw Error('Inscription introuvable.'); if(!confirm(`Supprimer l’inscription de ${reg.name} pour ce départ ?${inCommunity()}`))return; await api(`/api/registrations/${reg.id}`,'DELETE',{version:reg.version}); delete state.drafts[departure.id]; state.registrationOpen.delete(departure.id); await refreshAfterSave('Inscription supprimée.'); break; }
+    case 'category': { const departure=event.departures.find(item=>item.id===target.dataset.departure)!,value=target.dataset.value; toggleEntryCategory(event,prepareEntries(departure,draftFor(departure)),value); rerenderRegistrationSection(event,departure,`[data-action="category"][data-value="${CSS.escape(value)}"]`,renderEvent); break; }
+    case 'entry-cars': { const departure=event.departures.find(item=>item.id===target.dataset.departure)!,draft=prepareEntries(departure,draftFor(departure)),category=target.dataset.category; draft.openCars=draft.openCars===category?'':category; rerenderRegistrationSection(event,departure,`[data-action="entry-cars"][data-category="${CSS.escape(category)}"]`,renderEvent); break; }
+    case 'entry-car': { const departure=event.departures.find(item=>item.id===target.dataset.departure)!,{category,value}=target.dataset; toggleEntryCar(prepareEntries(departure,draftFor(departure)),category,value); rerenderRegistrationSection(event,departure,`[data-action="entry-car"][data-value="${CSS.escape(value)}"]`,renderEvent); break; }
+    case 'delete-registration': { state.pendingCrewJoin=null; const departure=event.departures.find(item=>item.id===target.dataset.departure)!,reg=departure.availability.find(item=>item.id===target.dataset.id); if(!reg)throw Error('Inscription introuvable.'); const entries=event.format==='solo'?[reg]:pilotEntries(departure,reg),names=entries.length>1?` (${entries.map(item=>item.category).join(', ')})`:''; if(!confirm(`Supprimer l’inscription de ${reg.name} pour ce départ${names} ?${inCommunity()}`))return; if(entries.length>1)await api(`/api/races/${event.id}/entries`,'PUT',{remove:entries.map(({id,version})=>({id,version}))}); else await api(`/api/registrations/${reg.id}`,'DELETE',{version:reg.version}); delete state.drafts[departure.id]; state.registrationOpen.delete(departure.id); await refreshAfterSave('Inscription supprimée.'); break; }
     case 'category-entry-open': openCategoryEntry(event); break;
     case 'category-entry-board': categoryEntryBoardFilter(event,target); renderEvent(); break;
     case 'category-entry-peek': categoryEntryAction(event,action,target); renderEvent(); break;
     case 'category-entry-close': case 'category-entry-step': case 'category-entry-category': case 'category-entry-start': case 'category-entry-whole': case 'category-entry-hour': case 'category-entry-car': categoryEntryAction(event,action,target); break;
     case 'category-entry-save': await saveCategoryEntry(event); await refreshAfterSave('Inscription enregistrée.'); break;
     case 'category-entry-withdraw': if(await withdrawCategoryEntry(event))await refreshAfterSave('Inscription retirée de tous les départs.'); break;
+    case 'crew-entered': {
+      const departure=event?.departures.find(item=>item.id===target.dataset.departure),crew=departure?.crews.find(item=>item.id===target.dataset.id);
+      if(!crew?.canManage)throw Error('Équipage introuvable. Actualise la page.');
+      state.selectedDepartureId=departure!.id;await toggleCrewEntered(crew);await refreshAfterSave('Équipage mis à jour.');break;
+    }
+    case 'free-category': filterFreePilots(target.dataset.departure||'',target.dataset.value||''); renderEvent(); break;
     case 'join-crew': {
       const departure=event?.departures.find(item=>item.id===target.dataset.departure);const crew=departure?.crews.find(item=>item.id===target.dataset.id);const reg=departure?.availability.find(item=>item.id===target.dataset.registration);
-      if(!crew||crew.locked||crew.selfJoinAllowed===false)throw Error('Cet équipage ne peut plus être rejoint librement. Actualise la page.');
+      if(!crew||crew.gameEntered||crew.selfJoinAllowed===false)throw Error('Cet équipage ne peut plus être rejoint librement. Actualise la page.');
       state.selectedDepartureId=departure!.id;
       if(!reg){beginCrewJoin(event,departure!,crew);break;}
-      const result=await api(`/api/crews/${crew.id}/members`,'POST',{registrationId:reg.id,version:crew.version,selfJoin:true});state.crewManuallyClosed?.delete(crew.id);state.crewManagementOpen.add(crew.id);
+      const result=await api(`/api/crews/${crew.id}/members`,'POST',{registrationId:reg.id,version:crew.version,selfJoin:true});
       await refreshAfterSave(`Tu as rejoint « ${crew.name} ».`);break;
     }
     case 'leave-crew': {
       const departure=event?.departures.find(item=>item.id===target.dataset.departure);const crew=departure?.crews.find(item=>item.id===target.dataset.id);const reg=departure?.availability.find(item=>item.id===target.dataset.registration);
       if(!crew||!reg)throw Error('Équipage ou inscription introuvable. Actualise la page.');
       if(!confirm(`Quitter « ${crew.name} » ? Ton inscription à la course sera conservée.${inCommunity()}`))return;
-      await api(`/api/crews/${crew.id}/members/${reg.id}`,'DELETE',{version:crew.version});state.crewManagementOpen.delete(crew.id);await refreshAfterSave(`Tu as quitté « ${crew.name} ».`);break;
+      await api(`/api/crews/${crew.id}/members/${reg.id}`,'DELETE',{version:crew.version});await refreshAfterSave(`Tu as quitté « ${crew.name} ».`);break;
     }
     case 'add-crew-pilot': case 'remove-crew-pilot': case 'delete-crew': {
       const departure=event.departures.find(item=>item.id===target.dataset.departure)!; const crew=departure.crews.find(item=>item.id===target.dataset.id); if(!crew)throw Error('Équipage introuvable.');
       state.selectedDepartureId=departure.id;
       if(action==='delete-crew'){if(!confirm(`Supprimer « ${crew.name} » ? Les inscriptions des pilotes seront conservées.${inCommunity()}`))return; await api(`/api/crews/${crew.id}`,'DELETE',{version:crew.version});}
-      else if(action==='add-crew-pilot'){const registrationId=target.dataset.registration;if(!registrationId)throw Error('Choisis un pilote.');const result=await api(`/api/crews/${crew.id}/members`,'POST',{registrationId,version:crew.version});state.crewManagementOpen.add(crew.id);await refreshAfterSave(`Pilote affecté. ${result.removedRegistrations||0} autre(s) inscription(s) retirée(s) pour ce départ.`);return;}
-      else {if(!confirm(`Retirer ce pilote de l’équipage ? Son inscription sera conservée.${inCommunity()}`))return;await api(`/api/crews/${crew.id}/members/${target.dataset.registration}`,'DELETE',{version:crew.version});state.crewManagementOpen.add(crew.id);}
+      else if(action==='add-crew-pilot'){const registrationId=target.dataset.registration;if(!registrationId)throw Error('Choisis un pilote.');const result=await api(`/api/crews/${crew.id}/members`,'POST',{registrationId,version:crew.version});await refreshAfterSave(`Pilote affecté. ${result.removedRegistrations||0} autre(s) inscription(s) retirée(s) pour ce départ.`);return;}
+      else {if(!confirm(`Retirer ce pilote de l’équipage ? Son inscription sera conservée.${inCommunity()}`))return;await api(`/api/crews/${crew.id}/members/${target.dataset.registration}`,'DELETE',{version:crew.version});}
       await refreshAfterSave('Équipages mis à jour.'); break;
     }
     case 'planning': if(can('create_race'))await (await loadPlanPage()).openPlanning(); break;
@@ -299,7 +309,7 @@ async function perform(action: string,target: any){
     case 'crews-page': await load();renderNav();if(target.dataset.departure&&target.dataset.game&&target.dataset.game!==activeGame){location.href=`/${target.dataset.game}/#equipages=${target.dataset.departure}`;break;}renderCrewsPage(target.dataset.departure||'');break;
     case 'crews-view': case 'crews-sim': case 'crews-category': case 'crews-see': case 'crew-request-refuse': if(await crewsAction(action,target)==='refresh')await refreshAfterSave('Demande refusée. Le pilote est prévenu.');break;
     case 'crews-delete': if(await crewsAction(action,target)==='refresh')await refreshAfterSave('Équipage supprimé.');break;
-    case 'crews-lock': if(await crewsAction(action,target)==='refresh')await refreshAfterSave(target.dataset.locked==='1'?'Équipage rouvert.':'Équipage marqué complet.');break;
+    case 'crews-entered': if(await crewsAction(action,target)==='refresh')await refreshAfterSave('Équipage mis à jour.');break;
     // « Demander un équipage » (pilots).
     case 'crew-request': openCrewRequest(event,target.dataset.departure);break;
     case 'crew-request-cancel': if(await cancelCrewRequest(target.dataset.id))await refreshAfterSave('Demande annulée.');break;
@@ -310,30 +320,22 @@ async function perform(action: string,target: any){
 document.addEventListener('input',event=>{const field=event.target!;if(field.dataset.departure&&state.drafts[field.dataset.departure]){if(field.name==='pilotName')state.drafts[field.dataset.departure].name=field.value;}});
 document.addEventListener('change',async event=>{
   const field=event.target!;
-  if(field.matches?.('[data-event-crew-pilot],[data-event-crew-add]')){
+  if(field.matches?.('[data-event-crew-pilot]')){
     if(!field.value||state.busy)return;
     const event=state.events.find(item=>item.id===state.currentEventId),departure=event?.departures.find(item=>item.id===field.dataset.departure);
-    const add=field.matches('[data-event-crew-add]'),source=departure?.crews.find(item=>item.id===field.dataset.source);
-    const registrationId=add?field.value:field.dataset.registration;
-    const target=departure?.crews.find(item=>item.id===(add?field.dataset.crewId:field.value));
+    const target=departure?.crews.find(item=>item.id===field.value),registrationId=(field as unknown as HTMLSelectElement).selectedOptions[0].dataset.registration;
     const reg=departure?.availability.find(item=>item.id===registrationId);
-    if(!reg||(!source&&!target)||(source&&!source.canManage)||(target&&!target.canManage)){field.value='';showError(Error('Affectation indisponible. Actualise la page.'));return;}
-    const question=source?(target?`Transférer ${reg.name} vers « ${target.name} » ?`:`Retirer ${reg.name} de « ${source.name} » ? Son inscription sera conservée.`):`Affecter ${reg.name} à « ${target!.name} » ? Ses autres inscriptions concurrentes pourront être retirées.`;
-    if(!confirm(question)){field.value='';return;}
+    if(!reg||!target?.canManage){field.value='';showError(Error('Affectation indisponible. Actualise la page.'));return;}
+    if(!confirm(`Affecter ${reg.name} à « ${target.name} » ? Ses autres inscriptions concurrentes pourront être retirées.`)){field.value='';return;}
     state.busy=true;field.disabled=true;
     try{
-      if(source&&target)await api(`/api/crews/${source.id}/members/${registrationId}`,'PATCH',{version:source.version,targetCrewId:target.id,targetVersion:target.version});
-      else if(source)await api(`/api/crews/${source.id}/members/${registrationId}`,'DELETE',{version:source.version});
-      else await api(`/api/crews/${target!.id}/members`,'POST',{registrationId,version:target!.version});
+      await api(`/api/crews/${target.id}/members`,'POST',{registrationId,version:target.version});
       state.selectedDepartureId=departure!.id;
-      if(target)state.crewManagementOpen.add(target.id);
-      if(source)state.crewManagementOpen.add(source.id);
       await refreshAfterSave('Équipages mis à jour.');
     }catch(error){showError(error);}finally{state.busy=false;if(field.isConnected){field.value='';field.disabled=false;}}
     return;
   }
   if(field.matches?.('[data-slot-picker]')){try{if(await pickSlot(field))await refreshAfterSave('Départ choisi.');}catch(error){showError(error);}return;}
-  if(field.matches?.('[data-crew-state-select]')){try{await updateCrewState(field);await refreshAfterSave('Équipage mis à jour.');}catch(error){showError(error);}return;}
   if(field.name==='participant'){const draft=state.drafts[field.dataset.departure],participant=state.participants.find(item=>item.id===field.value);if(draft){draft.participantUserId=participant?.id||null;draft.participantId=participant?.participantId||null;draft.name=participant?.name||'';draft.category='';draft.cars=[];draft.carAny=false;state.registrationOpen.add(field.dataset.departure);renderEvent();}return;}
   const departureId=field.form?.dataset.departure;if(departureId&&state.drafts[departureId]&&(field.name==='carPreference'||field.name==='carAny')){const draft=state.drafts[departureId];draft.cars=[...field.form.querySelectorAll('[name="carPreference"]:checked')].map(input=>input.value);draft.carAny=!!field.form.elements.carAny?.checked;if(draft.carAny)draft.cars=[];for(const input of field.form.querySelectorAll('[name="carPreference"]')){input.disabled=draft.carAny;if(draft.carAny)input.checked=false;}}
 });
@@ -342,7 +344,6 @@ document.addEventListener('endurance:refresh',()=>{refresh().catch(showError);})
 document.addEventListener('submit',event=>{const form=event.target!;if(form.dataset.kind==='rally-event'&&form.dataset.step!=='4'){event.preventDefault();event.stopImmediatePropagation();form.querySelector('[data-rally-step="next"]')?.click();return;}if(form.matches?.('[data-kind="registration"].registration-stepper,[data-kind="event"].event-stepper')&&form.dataset.step!==(form.dataset.lastStep||'4')){event.preventDefault();event.stopImmediatePropagation();form.querySelector('.registration-next')?.click();}},true);
 document.addEventListener('click',event=>{if(event.target!.matches?.('.fold-registration'))event.target!.querySelector('.registration-close-button')?.click();});
 document.addEventListener('keydown',event=>{if(event.key!=='Escape'||document.querySelector('[data-ux-error-modal]'))return;document.querySelector('.fold-registration:not([hidden]) .registration-close-button, .form-sheet [data-action="close-form"]')?.click();});
-document.addEventListener('toggle',event=>{const details=event.target;if(!(details instanceof HTMLDetailsElement)||!details.isConnected||!details.matches('.crew-unified-card[data-crew],.crew-management-accordion[data-crew]'))return;state.crewManuallyClosed??=new Set();if(details.open){state.crewManuallyClosed.delete(details.dataset.crew);state.crewManagementOpen.add(details.dataset.crew);}else{state.crewManuallyClosed.add(details.dataset.crew);state.crewManagementOpen.delete(details.dataset.crew);}},true);
 // Keyboard on a button of a start's heading (inside <summary>): the button acts, the start does not fold or unfold.
 const inSummary=(target: any)=>target?.matches?.('summary button, summary [role="button"]');
 document.addEventListener('keydown',event=>{if((event.key===' '||event.key==='Enter')&&inSummary(event.target)){event.preventDefault();if(!event.repeat)(event.target as HTMLElement).click();}},true);
@@ -378,7 +379,6 @@ async function focusEventTarget(event: RaceEvent,departure: Departure,route: Rou
     for(let fold=start.closest('details');fold;fold=fold.parentElement?.closest('details'))fold.open=true;
     goToDeparture(departure.id);
     const crew=route.crewId?start.querySelector('[data-crew-id="'+CSS.escape(route.crewId)+'"]'):null;
-    if(crew?.matches('details'))crew.open=true;
     (crew||(route.view==='crews'?start.querySelector('.ux-course-crews-block'):null)||start).scrollIntoView({block:'center',behavior:scrollBehavior()});
   });
 }

@@ -316,7 +316,7 @@ test('a recap channel made by the first version moves into its new race category
 test('large recaps remain within every Discord embed limit and retain a link to full details',async t=>{
   const {buildWeeklyDiscordPayload}=await import('../server/discord-weekly-format.ts');
   const departures=Array.from({length:180},(_,i)=>({eventId:'event-'+Math.floor(i/20),eventName:'Endurance '+('x'.repeat(250)),eventType:'lmu',circuit:'spa',durationMinutes:360,startsAt:NOW+i*3600000,departureId:'start-'+i,
-    crews:[{name:'Équipe '+i,category:'GT3',car:'Voiture',locked:false,pilots:Array(12).fill('Un pilote avec un nom très long')}],unassignedPilots:['Libre'],absentPilots:['Absent']}));
+    crews:[{name:'Équipe '+i,category:'GT3',car:'Voiture',gameEntered:false,pilots:Array(12).fill('Un pilote avec un nom très long')}],unassignedPilots:['Libre'],absentPilots:['Absent']}));
   const payload=buildWeeklyDiscordPayload({currentDepartures:[],futureDepartures:departures,periodLabel:'Semaine'}, {url:'https://site.example',name:'Communauté'},NOW,'all');
   assert.ok(payload.embeds.length<=10);
   const total=payload.embeds.reduce((sum,embed)=>sum+[embed.title,embed.description,embed.author?.name,embed.footer?.text,...(embed.fields||[]).flatMap(field=>[field.name,field.value])].reduce((n,item)=>n+String(item||'').length,0),0);

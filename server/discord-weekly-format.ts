@@ -2,7 +2,7 @@ import type {Emojis, Message, Row, Site} from './types.ts';
 import type {EventDetails} from '../shared/types.ts';
 import {racesPath} from './races-path.ts';
 import {durationLabel} from '../shared/duration.ts';
-import {catalogForGame, SIMS, TRACK_LIMITS} from '../shared/catalog.ts';
+import {catalogForGame, gameEnteredLabel, SIMS, TRACK_LIMITS} from '../shared/catalog.ts';
 import {hourLabel as streamHour,streamPlatform} from '../shared/stream.ts';
 import {brandMark} from './discord-display-emojis.ts';
 
@@ -105,9 +105,9 @@ export function startTimeLabel(startsAt: number,timePending=false){return `${cap
 function departureTitle(departure: Row){return startTimeLabel(departure.startsAt,departure.timePending);}
 // One crew per block, separated by a blank line: name, then its car, then one pilot per line.
 function crewBlock(crew: Row,sim: string,emojis: Emojis){
-  const marker=categoryMark(crew.category,sim,emojis),status=crew.locked?'🔒':'🔓';
+  const marker=categoryMark(crew.category,sim,emojis);
   const category=emojis?.[categoryEmojiName(sim,crew.category)] ? `${categoryDisplay(crew.category,sim,emojis)} **${clean(crew.name)}**` : `${marker} **${clean(crew.name)}** · ${clean(crew.category)}`;
-  return [`${category} ${status}`,crew.car&&`${brandMark(crew.car,emojis)||'🏎️'} ${clean(crew.car)}`,
+  return [category,crew.gameEntered&&`✅ ${gameEnteredLabel(sim)}`,crew.car&&`${brandMark(crew.car,emojis)||'🏎️'} ${clean(crew.car)}`,
     ...(crew.pilots.length?crew.pilots.map((name: string)=>`👤 ${clean(name)}`):['*Aucun pilote*'])].filter(Boolean).join('\n');
 }
 const asPilot=(pilot: Row|string): Row=>typeof pilot==='string'?{name:pilot,categories:[]}:pilot;
@@ -419,7 +419,8 @@ export function isWeeklyDiscordMutation(request: Request){
   if(new RegExp(`^/api/events/${uuid}$`).test(path)&&['PATCH','DELETE'].includes(method))return true;
   if(new RegExp(`^/api/events/${uuid}/departures/${uuid}/registrations$`).test(path)&&method==='POST')return true;
   if(new RegExp(`^/api/events/${uuid}/departures/${uuid}/crews$`).test(path)&&method==='POST')return true;
-  if(new RegExp(`^/api/registrations/${uuid}$`).test(path))return true;
+  if(new RegExp(`^/api/events/${uuid}/entries$`).test(path)&&method==='PUT')return true;
+  if(new RegExp(`^/api/registrations/${uuid}(?:/departure)?$`).test(path))return true;
   if(new RegExp(`^/api/crews/${uuid}(?:/members(?:/${uuid})?)?$`).test(path))return true;
   return false;
 }

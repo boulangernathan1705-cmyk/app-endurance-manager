@@ -64,9 +64,8 @@ test('Course produit directement l’interface finale',()=>{
   assert.match(eventView,/Modifier mon inscription/);
   assert.match(eventView,/Inscrire un autre pilote/);
   assert.match(eventView,/departure-participation-section/);
-  assert.match(crews,/ux-course-pilots-accordion/);
+  assert.match(crews,/ux-course-pilots/);
   assert.match(crews,/ux-course-crews-block/);
-  assert.match(crews,/crew-pilot-accordion/);
 });
 
 test('la page événement garde les actions événement séparées des actions équipage',()=>{
@@ -118,18 +117,6 @@ test('inscrire un autre pilote reste réservé à un compte connecté',()=>{
   assert.match(eventView,/can\('manage_registrations'\)\?button\('new-registration','Inscrire un autre pilote'/);
 });
 
-test('Ajouter une catégorie est placé à côté de Fermer dans l’en-tête inscription',()=>{
-  const registration=read('front/app/registration.ts');
-  const css=read('styles/registration-sharing.css');
-  const game=read('game.html');
-  assert.match(registration,/function renderAddCategoryAction/);
-  assert.match(registration,/registration-workspace-actions/);
-  assert.match(registration,/Ajouter une catégorie/);
-  assert.match(registration,/stateDraft\.mode!=='category'/);
-  assert.match(css,/\.registration-workspace-actions\{[^}]*display:flex/s);
-  assert.match(game,/registration-sharing\.css\?v=\d+-[a-z0-9-]+/i);
-});
-
 test('Équipages est intégré directement dans chaque départ avec actions pilote contextuelles',()=>{
   const crews=read('front/app/crews.ts');
   const eventView=read('front/app/event-view.ts');
@@ -137,10 +124,10 @@ test('Équipages est intégré directement dans chaque départ avec actions pilo
   assert.match(eventView,/renderPilots\(event,departure,\{crewAction:crewButton/);
   assert.match(eventView,/Créer un équipage/);
   assert.match(eventView,/data-crew-builder-open/);
-  assert.match(crews,/crew-unified-card/);
+  assert.match(crews,/crew-tile/);
   assert.match(crews,/crew-card-shell/);
   assert.match(crews,/crew\.canManage/);
-  assert.match(crews,/data-crew-state-select/);
+  assert.match(crews,/button\('crew-entered'/);
   assert.match(crews,/button\('join-crew','Rejoindre'/);
   assert.match(crews,/button\('leave-crew','Quitter'/);
   assert.match(crews,/button\('edit-crew','Gérer'/);
@@ -199,7 +186,7 @@ test('Mes inscriptions reprend la carte de course et les frises d’équipage',(
   assert.match(entries,/Inscriptions que je gère/);
   assert.doesNotMatch(entries,/Pilotes sans équipage/);
   assert.match(entries,/departureDateBlock\(departure\)/);
-  assert.match(entries,/crewAvailability\(event,departure,members,\{editable:false\}\)/);
+  assert.match(entries,/crewAvailability\(event,departure,members\)/);
   assert.match(entries,/my-entry-availability/);
   assert.match(entries,/categories\[crew\.category\]\?\.css/);
 });
@@ -208,7 +195,7 @@ test('les blocs dépliables ont un identifiant pour que le rafraîchissement aut
   const refresh=read('front/app/auto-refresh.ts');
   assert.match(refresh,/\[selector,details\.open\]/);
   assert.match(read('front/app/entries-view.ts'),/<details class="my-entry-availability" id="entry-hours-\$\{esc\(reg\.id\)\}"/);
-  assert.match(read('front/app/crews.ts'),/<details class="ux-course-pilots-accordion" id="pilots-\$\{departure\.id\}"/);
+  assert.match(read('front/app/crews.ts'),/<details class="free-pilot-menu" id="pilot-menu-/);
   assert.match(read('front/app/event-view.ts'),/<details class="departure-fold[^>]*id="departure-\$\{departure\.id\}"/);
 });
 

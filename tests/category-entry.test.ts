@@ -15,7 +15,7 @@ const MIGRATIONS=[
   '0005_registration_preference.sql','0006_registration_car.sql','0007_registration_car_preferences.sql',
   '0008_event_circuit.sql','0009_registration_owner.sql','0011_multi_category_registrations.sql',
   '0012_participants.sql','0013_allow_assigned_category_interests.sql','0014_lock_categories_after_crew_assignment.sql',
-  '0015_crew_lock.sql','0016_crew_ownership.sql','0016_client_errors.sql','0017_discord_weekly.sql','0026_event_schedule_pending.sql','0027_solo_races.sql','0028_solo_round_choices.sql','0029_event_duration_minutes.sql','0030_iracing_import.sql','0031_solo_driver.sql','0054_event_sim.sql','0055_event_absences.sql','0032_tbd_imported_specials.sql','0033_lmu_pending_common_start.sql','0034_communities.sql','0035_memberships.sql','0036_commu_dev_discord.sql','0057_event_last_start.sql','0058_event_last_start_undated.sql','0059_grindfest.sql','0063_registration_comment.sql','0065_gridfest_registration.sql'
+  '0015_crew_lock.sql','0016_crew_ownership.sql','0016_client_errors.sql','0017_discord_weekly.sql','0026_event_schedule_pending.sql','0027_solo_races.sql','0028_solo_round_choices.sql','0029_event_duration_minutes.sql','0030_iracing_import.sql','0031_solo_driver.sql','0054_event_sim.sql','0055_event_absences.sql','0032_tbd_imported_specials.sql','0033_lmu_pending_common_start.sql','0034_communities.sql','0035_memberships.sql','0036_commu_dev_discord.sql','0057_event_last_start.sql','0058_event_last_start_undated.sql','0059_grindfest.sql','0063_registration_comment.sql','0065_gridfest_registration.sql','0118_discord_display_identity.sql','0128_crew_game_entered.sql'
 ];
 
 class D1 {
@@ -105,7 +105,7 @@ test('category mode blocks self-join, but managers can add pilots to a closed cr
   const created=await req(`/api/events/${event.id}/departures/${first.id}/crews`,'POST',{name:'Crew',category:'Hypercar',car:''},'admin');
   const path=`/api/crews/${created.data.id}`;
   assert.equal((await req(path+'/members','POST',{registrationId:registration.data.id,version:1,selfJoin:true},'pilot')).status,403);
-  assert.equal((await req(path,'PATCH',{locked:true,version:1},'admin')).status,200);
+  assert.equal((await req(path,'PATCH',{gameEntered:true,version:1},'admin')).status,200);
   assert.equal((await req(path+'/members','POST',{registrationId:registration.data.id,version:2},'admin')).status,200);
   assert.equal((await req(path+'/members/'+registration.data.id,'DELETE',{version:3},'pilot')).status,200);
   assert.deepEqual(await entriesOf(req,event.id),[['Hypercar'],[]]);
@@ -119,7 +119,7 @@ test('managers can transfer a pilot between compatible closed crews without losi
   const b=await req(root,'POST',{name:'B',category:'Hypercar',car:''},'admin');
   const pathA=`/api/crews/${a.data.id}`,pathB=`/api/crews/${b.data.id}`;
   assert.equal((await req(pathA+'/members','POST',{registrationId:reg.data.id,version:1},'admin')).status,200);
-  assert.equal((await req(pathB,'PATCH',{locked:true,version:1},'admin')).status,200);
+  assert.equal((await req(pathB,'PATCH',{gameEntered:true,version:1},'admin')).status,200);
   const move=pathA+'/members/'+reg.data.id;
   assert.equal((await req(move,'PATCH',{version:2,targetCrewId:b.data.id,targetVersion:2},'pilot')).status,403);
   assert.equal((await req(move,'PATCH',{version:2,targetCrewId:b.data.id,targetVersion:1},'admin')).status,409);
@@ -127,7 +127,7 @@ test('managers can transfer a pilot between compatible closed crews without losi
   const crews=(await req('/api/events','GET',null,'admin')).data.events[0].departures[0].crews;
   assert.deepEqual(crews.find(c=>c.id===a.data.id).registrationIds,[]);
   assert.deepEqual(crews.find(c=>c.id===b.data.id).registrationIds,[reg.data.id]);
-  assert.equal(crews.find(c=>c.id===b.data.id).locked,true);
+  assert.equal(crews.find(c=>c.id===b.data.id).gameEntered,true);
   assert.deepEqual(await entriesOf(req,event.id),[['Hypercar'],[]]);
 });
 

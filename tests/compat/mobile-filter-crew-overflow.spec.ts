@@ -56,12 +56,12 @@ for(const category of ['Production','Catégorie personnalisée très longue'])te
   await page.evaluate(async(event)=>{const {state}=await import('/front/app/core.mjs');const {renderCrewsPage}=await import('/front/app/crews-page.mjs');state.events=[event];renderCrewsPage();},{...event,categories:[category],departures:[{...departure,availability:departure.availability.map(reg=>({...reg,category}))}]});
   const pilot=page.locator('.crews-pilot').filter({hasText:'La Praline'}).first();
   await expect(pilot).toBeVisible();
-  if(category==='Production')await expect(pilot.locator('.crews-cat img.category-logo')).toHaveAttribute('src',/iracing-production\.svg$/);
-  else await expect(pilot.locator('.crews-cat .category-text-logo')).toHaveText(category);
+  if(category==='Production')await expect(pilot.locator('.pilot-cars-categories img.category-logo')).toHaveAttribute('src',/iracing-production\.svg$/);
+  else await expect(pilot.locator('.pilot-cars-categories .category-text-logo')).toHaveText(category);
   for(const width of [320,375,390,430]){
     await page.setViewportSize({width,height:844});
     await expect.poll(()=>pilot.evaluate((el: any)=>{
-      const name=el.querySelector('.crews-pick strong'),badge=el.querySelector('.crews-cat .category-text-logo,.crews-cat img.category-logo'),outer=el.getBoundingClientRect();
+      const name=el.querySelector('.pilot-id-name'),badge=el.querySelector('.pilot-cars-categories .category-text-logo,.pilot-cars-categories img.category-logo'),outer=el.getBoundingClientRect();
       if(!name||!badge)return false;
       const a=name.getBoundingClientRect(),b=badge.getBoundingClientRect();
       const overlap=Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1;

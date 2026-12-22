@@ -1,10 +1,4 @@
 @media (max-width: 760px) {
-  /* Mobile timeline sizing. */
-  .crew-pilot-accordion-body > .pilot-row {
-    padding-top: 6px !important;
-    padding-bottom: 6px !important;
-    gap: 3px !important;
-  }
 
   /* Keep pilot actions and category marks secondary to the availability itself. */
   .pilot-row > .edit-button,
@@ -31,14 +25,10 @@
     object-fit: contain !important;
   }
 
-  .crew-pilot-accordion-body .presence-timeline,
-  .crew-management-accordion-body .presence-timeline,
   :is(.pilot-row, .crew-card) .presence-timeline {
     margin-top: 0 !important;
   }
 
-  .crew-pilot-accordion-body .presence-scale,
-  .crew-management-accordion-body .presence-scale,
   :is(.pilot-row, .crew-card) .presence-scale {
     height: 15px !important;
   }
@@ -57,16 +47,12 @@
     border-radius: 4px;
   }
 
-  .crew-pilot-accordion-body .presence-track > .presence-segment,
-  .crew-management-accordion-body .presence-track > .presence-segment,
   :is(.pilot-row, .crew-card) .presence-track > .presence-segment {
     height: 16px !important;
     min-height: 16px !important;
     font-size: 9px !important;
   }
 
-  .crew-pilot-accordion-body .presence-edges,
-  .crew-management-accordion-body .presence-edges,
   :is(.pilot-row, .crew-card) .presence-edges {
     margin-top: 1px !important;
     font-size: 8px !important;
@@ -94,21 +80,6 @@
   .departure-fold[id^="departure-"] > summary .fold-meta { grid-column: 2 !important; grid-row: 2 !important; }
   .departure-fold[id^="departure-"] > summary > .ux-summary-registration-actions { grid-column: 1 / -1 !important; grid-row: 3 !important; }
   .departure-fold[id^="departure-"] > summary > .ux-summary-registration-actions button { min-height: 38px !important; padding: 6px 7px !important; font-size: 10.5px !important; }
-
-  /* Course accordions: less vertical chrome on a phone. */
-  .ux-content-accordion-title { font-size: 15px !important; }
-  .ux-content-accordion-count { min-width: 30px !important; height: 30px !important; font-size: 11px !important; }
-
-  /* Two pilot cards per row in organizer candidate lists. */
-  .crew-candidate-action-card { display: grid !important; grid-template-columns: minmax(0,1fr) !important; align-content: start !important; gap: 6px !important; min-width: 0 !important; padding: 8px !important; border-radius: 9px !important; }
-  .crew-candidate-info { min-width: 0 !important; }
-  .crew-candidate-info > small { display: block; margin-top: 2px; font-size: 9.5px !important; line-height: 1.25 !important; overflow-wrap: anywhere; }
-  .crew-candidate-action-card .presence-timeline { margin-top: 5px !important; overflow: hidden !important; }
-  .crew-candidate-action-card .presence-scale { height: 20px !important; }
-  .crew-candidate-action-card .presence-time { font-size: 8px !important; }
-  .crew-candidate-action-card .presence-track > .presence-segment { height: 27px !important; min-height: 27px !important; font-size: 9px !important; }
-  .crew-candidate-action-card .presence-edges { font-size: 8px !important; }
-  .crew-candidate-action-card .crew-add-pilot-button { width: 100% !important; min-height: 34px !important; padding: 5px 6px !important; font-size: 12px !important; }
 
   /* Pilot cards: keep two columns but let every useful field breathe and wrap. */
 

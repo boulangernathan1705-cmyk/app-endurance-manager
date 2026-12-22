@@ -17,7 +17,7 @@ import {allCommunities, communityById, communityUrl} from './community.ts';
 import {bellReminders, BELL_REMINDER_WINDOW} from './race-bell-reminders.ts';
 import {durationLabel,raceFinishAt,POSTPONED_HOLD} from '../shared/duration.ts';
 import {memoHref} from '../shared/memo-links.ts';
-import {catalogForGame} from '../shared/catalog.ts';
+import {catalogForGame, gameEnteredLabel} from '../shared/catalog.ts';
 import {carShortName} from '../shared/car-brands.ts';
 import {conditionFields, raceWeekOpen, startTimeLabel, clockLabel, categoryDisplay, categoryEmojiName} from './discord-weekly-format.ts';
 import {brandMark,brandEmojiAsset,categoryEmojiAsset,knownDisplayEmojis,readDisplayEmojis,registerOneDisplayEmoji} from './discord-display-emojis.ts';
@@ -108,7 +108,7 @@ export function recapPayload(env: Env, community: Community, row: Row, start: St
   const names = ordered.map(pilot => safeText(pilot.name)).filter(Boolean);
   const weather = weatherOf(row);
   const lines = [
-    `Équipage **${safeText(row.crew_name)}** · ${row.locked ? '🔒 Complet' : '🔓 Il reste de la place'}`,
+    `Équipage **${safeText(row.crew_name)}**${row.game_entered ? ` · ✅ ${gameEnteredLabel(sim)}` : ''}`,
     '',
     `🟢 **${startTimeLabel(start.startsAt, start.pending)}**`,
     start.minutes && `⏱️ ${durationLabel(start.minutes)}${start.pending ? '' : ` · arrivée ${clockLabel(start.endsAt)}`}`,
@@ -166,7 +166,7 @@ async function voiceRecap(env: Env,community: Community,row: Row,start: Start,pi
 const discordIds = (pilots: Row[]) => [...new Set(pilots.map((pilot: Row) => pilot.user_id).filter((id: string) => /^\d{15,22}$/.test(id || '')))];
 
 // The crews with their race (rows of crew_discord, or crews about to get one).
-const CREW_COLUMNS = `c.id AS crew_id, c.community_id, c.name AS crew_name, c.car, c.category, c.departure_id, c.event_id, c.locked, c.owner_user_id,
+const CREW_COLUMNS = `c.id AS crew_id, c.community_id, c.name AS crew_name, c.car, c.category, c.departure_id, c.event_id, c.game_entered, c.owner_user_id,
   e.name AS event_name, e.sim AS event_sim, e.format AS event_format, e.details AS event_details, e.departures, e.duration_hours, e.duration_minutes, e.circuit, e.schedule_pending, e.official_schedule_status`;
 const TRACKED_CREWS = `SELECT d.crew_id AS row_id, d.community_id AS row_community, d.guild_id, d.category_id, d.text_id, d.voice_id, d.message_id,
   d.recap_hash, d.members, d.starts_at, d.reminded, d.created_at, d.parent_id, ${CREW_COLUMNS},
@@ -439,7 +439,7 @@ export async function cleanupOrphanCrewDiscord(env: Env, timestamp = Date.now())
     // The text recap of before, or the card (its title links to the race).
     const card = ours.find(message => (links.some(link => String(message.content || '').split('\n').includes(`🔗 Inscriptions et équipage : ${link}`))
         || links.includes(message.embeds?.[0]?.url)));
-    const name = (card?.content?.match(/^👥 Équipage \*\*([^\n]+)\*\* : /m) || card?.embeds?.[0]?.description?.match(/^Équipage \*\*([^\n]+)\*\* · /))?.[1];
+    const name = (card?.content?.match(/^👥 Équipage \*\*([^\n]+)\*\* : /m) || card?.embeds?.[0]?.description?.match(/^Équipage \*\*([^\n]+)\*\*(?: · [^\n]*)?(?:\n|$)/))?.[1];
     // Identify the simulator from the bot's exact race link, not from the voice name.
     const cardLink = links.find(link => card?.embeds?.[0]?.url === link || String(card?.content || '').split('\n').includes(`🔗 Inscriptions et équipage : ${link}`));
     const carLine = card?.embeds?.[0]?.description?.split('\n').find((line: string)=>/^(?:🚗|<:em_brand_[a-z0-9_]+:\d+>) /.test(line));

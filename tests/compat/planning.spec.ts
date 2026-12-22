@@ -159,10 +159,10 @@ test('the streamer enters a race over the planning, sees its card, and comes bac
   const race = {id:'11111111-1111-4111-8111-111111111111', name:'12h de Spa', format:'endurance', eventType:'special', official:true, circuit:'spa', durationHours:12, durationMinutes:720, categories:['LMGT3', 'HYPERCAR'], version:1, rounds:[], details:{},
     departures:[{id:'22222222-2222-4222-8222-222222222222', date:'2030-12-28', time:'20:00', startsAt:Date.parse('2030-12-28T20:00:00+01:00'), availability:[], crews:[]}]};
   const store: any = await openPlanning(page, {events:[race]}), sheet = page.locator('.fold-registration'), card = sheet.locator('[data-plan-preview] .week-block'), next = sheet.locator('.registration-next');
-  await page.route('**/api/races/*/departures/*/registrations', route => {
-    const sent = store.entry = route.request().postDataJSON();
+  await page.route('**/api/races/*/entries', route => {
+    const sent = store.entry = route.request().postDataJSON().items[0];
     race.departures[0].availability = [{...sent, id:'33333333-3333-4333-8333-333333333333', mine:true, canEdit:true, version:1, streamTime:sent.stream.start, streamEnd:sent.stream.end}];
-    return route.fulfill({json:{ok:true, id:'33333333-3333-4333-8333-333333333333'}});
+    return route.fulfill({json:{ok:true, ids:['33333333-3333-4333-8333-333333333333']}});
   });
   const open = async () => {
     await page.locator('[data-plan-new="2030-12-28"]').click();
@@ -181,13 +181,11 @@ test('the streamer enters a race over the planning, sees its card, and comes bac
   await expect(page.locator('[data-plan-new="2030-12-28"]')).toBeFocused();
   await open();
   await sheet.locator('[data-action="category"][data-value="LMGT3"]').click();
-  await sheet.locator('[name="carAny"]').check();
   await next.click();
   await expect(sheet.locator('.registration-step-label')).toHaveText('Étape 2 sur 3 · Stream et présence');
   // The card follows the stream; what is wrong is said under the title.
   const end = clock(sheet, 'registrationStreamEnd');
   await end.set('20:00');
-  await sheet.locator('[data-action="availability"][data-value="whole"]').click();
   await next.click();
   await expect(sheet.locator('.registration-step-error')).toHaveText('La fin du stream doit être après son début.');
   await end.set('23:30');

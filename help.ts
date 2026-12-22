@@ -68,18 +68,18 @@ const enduranceListSection = () => [L('Les endurances', 'Endurance races'), `
 const enduranceEntrySection = () => [L('S’inscrire à une endurance', 'Entering an endurance race'), `
   <p>${L('Sur la page de la course, chaque départ a ses boutons :', 'On the race page, each start has its buttons:')}</p>
   <ul>
-    <li>${L('<strong>M’inscrire</strong> : une fenêtre en 4 étapes (catégorie, voitures, heures de présence ou <strong>Je la fais tout seul</strong>, récapitulatif). Au récapitulatif, tes coéquipiers souhaités et un commentaire, si tu veux ;', '<strong>Enter</strong>: a 4-step window (category, cars, hours present or <strong>I’ll do it alone</strong>, summary). In the summary, the teammates you wish for and a comment, if you like;')}</li>
+    <li>${L('<strong>M’inscrire</strong> : une fenêtre en 3 étapes : tes catégories (une, plusieurs ou toutes) et tes voitures, tes heures d’absence ou <strong>Je la fais tout seul</strong>, le récapitulatif. Au récapitulatif, tes coéquipiers souhaités et un commentaire, si tu veux ;', '<strong>Enter</strong>: a 3-step window: your categories (one, several or all) and cars, the hours you are away or <strong>I’ll do it alone</strong>, the summary. In the summary, the teammates you wish for and a comment, if you like;')}</li>
     <li>${L('<strong>Absent</strong> : tu préviens que tu ne seras pas là. Ton nom va dans la liste <strong>Absents</strong>, en bas de la page ; un clic de plus l’enlève ;', '<strong>Absent</strong>: you say you won’t be there. Your name goes in the <strong>Absent</strong> list at the bottom of the page; one more click removes it;')}</li>
-    <li>${L('une fois inscrit, <strong>Me désinscrire</strong> (en rouge) ; <strong>…</strong> pour modifier ton inscription ou t’inscrire dans une autre catégorie.', 'once entered, <strong>Withdraw</strong> (in red); <strong>…</strong> to edit your entry or enter another category.')}</li>
+    <li>${L('une fois inscrit, <strong>Me désinscrire</strong> (en rouge) retire toutes tes catégories ; <strong>…</strong> pour modifier ton inscription.', 'once entered, <strong>Withdraw</strong> (in red) removes all your categories; <strong>…</strong> to edit your entry.')}</li>
   </ul>
   <div class="help-tip">${L('<strong>Conseil :</strong> ne coche que les heures où tu es vraiment là, c’est ce qui sert à organiser les relais.', '<strong>Tip:</strong> only tick the hours you are really there; that is what relay planning relies on.')}</div>
   ${helpScreenshot('endurance-starts', L('Les départs d’une endurance', 'Starts of an endurance race'))}
-  ${helpScreenshot('register-hours', L('Les heures de présence', 'Hours present'))}`];
+  ${helpScreenshot('register-hours', L('Tes heures d’absence', 'The hours you are away'))}`];
 
 const crewsSection = () => [L('Les équipages', 'Crews'), `
-  <p>${L('Dans un départ, chaque équipage a sa carte : sa couleur, sa catégorie, ses pilotes et sa voiture. Ouvre-le pour voir qui roule quand ; un message rouge signale une période sans pilote.', 'In a start, each crew has its card: colour, category, drivers and car. Open it to see who drives when; a red message flags a period with no driver.')}</p>
+  <p>${L('Dans un départ, chaque équipage a sa carte : sa couleur, sa catégorie, ses pilotes et sa voiture. Les heures d’absence sont à côté des noms ; une ligne rouge « Personne 18h–19h » signale une période sans pilote.', 'In a start, each crew has its card: colour, category, drivers and car. Hours away are beside the names; a red “Nobody 18h–19h” line flags a period with no driver.')}</p>
   <ul>
-    <li>${L('<strong>Rejoindre</strong> : un équipage de ta catégorie avec des <strong>places libres</strong> ;', '<strong>Join</strong>: a crew of your category with <strong>open seats</strong>;')}</li>
+    <li>${L('<strong>Rejoindre</strong> : un équipage de ta catégorie pas encore <strong>inscrit dans le jeu</strong> ;', '<strong>Join</strong>: a crew of your category not yet <strong>entered in the game</strong>;')}</li>
     <li>${L('<strong>Quitter</strong> : tu restes inscrit, sans équipage ;', '<strong>Leave</strong>: you stay entered, without a crew;')}</li>
     <li>${L('le carré <strong>Créer un équipage</strong> et <strong>Gérer</strong> : avec l’autorisation Équipages.', 'the <strong>Create a crew</strong> square and <strong>Manage</strong>: with the Crews permission.')}</li>
   </ul>
@@ -131,7 +131,7 @@ const createEventSection = () => [L('Préparer ton planning', 'Preparing your sc
 
 const otherPilotsSection = () => [L('Inscrire un pilote, gérer les équipages', 'Entering a driver, managing crews'), `
   <p>${L('Dans un départ, le menu <strong>…</strong> → <strong>Inscrire un autre pilote</strong> : choisis son compte Discord parmi les membres. Tu peux aussi modifier son inscription tant que le départ n’a pas commencé.', 'In a start, the <strong>…</strong> menu → <strong>Enter another driver</strong>: pick their Discord account among the members. You can also edit their entry until the start begins.')}</p>
-  <p>${L('Sur chaque équipage, <strong>Gérer</strong> change le nom, la voiture et les pilotes ; <strong>Ouvert / Complet</strong> décide si on peut encore le rejoindre ; <strong>Supprimer</strong> garde les inscriptions de ses pilotes. Une fois le départ commencé, tout est figé.', 'On each crew, <strong>Manage</strong> changes the name, car and drivers; <strong>Open / Complete</strong> decides whether it can still be joined; <strong>Delete</strong> keeps its drivers’ entries. Once the start has begun, everything is frozen.')}</p>`];
+  <p>${L('Sur chaque équipage, <strong>Gérer</strong> change le nom, la voiture et les pilotes ; <strong>Marquer « Inscrit dans LMU »</strong> dit aux pilotes que l’équipage est bien inscrit dans le jeu, et plus personne ne le rejoint tout seul ; <strong>Supprimer</strong> garde les inscriptions de ses pilotes. Une fois le départ commencé, tout est figé.', 'On each crew, <strong>Manage</strong> changes the name, car and drivers; <strong>Mark “Entered in LMU”</strong> tells drivers the crew is really entered in the game, and nobody joins it on their own any more; <strong>Delete</strong> keeps its drivers’ entries. Once the start has begun, everything is frozen.')}</p>`];
 
 const administrationSection = () => [L('Administration', 'Administration'), `
   <p>${L('Menu du compte → <strong>Administration</strong>, en 4 parties :', 'Account menu → <strong>Administration</strong>, in 4 parts:')}</p>

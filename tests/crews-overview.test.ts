@@ -13,14 +13,14 @@ test('availability compares exact minutes, category, unknown and unavailable wit
  assert.deepEqual(result.totals,[{pilots:2,minutes:240},{pilots:1,minutes:60}]);
 });
 test('readiness requires a selected car and full coverage, independently of recruitment',()=>{
- const crew: any={locked:true,car:'Ferrari',registrationIds:['a']};
+ const crew: any={gameEntered:true,car:'Ferrari',registrationIds:['a']};
  assert.equal(crewReady(event,d1,crew),true);
- assert.equal(crewReady(event,d1,{...crew,locked:false} as any),true);
+ assert.equal(crewReady(event,d1,{...crew,gameEntered:false} as any),true);
  assert.equal(crewReady(event,d1,{...crew,car:''} as any),false);
  assert.equal(crewReady(event,d1,{...crew,registrationIds:['b']} as any),false);
 });
 test('grouping counts a waiting pilot once per event and keeps incomplete crews in todo',()=>{
- const group=groupStarts([{event,game:'lmu',departure:d1,alone:[{main:a}],requests:[],crews:[]} as any,{event,game:'lmu',departure:d2,alone:[{main:a}],requests:[],crews:[{locked:true,car:'',registrationIds:[]} as any]} as any])[0];
+ const group=groupStarts([{event,game:'lmu',departure:d1,alone:[{main:a}],requests:[],crews:[]} as any,{event,game:'lmu',departure:d2,alone:[{main:a}],requests:[],crews:[{gameEntered:true,car:'',registrationIds:[]} as any]} as any])[0];
  assert.equal(group.starts.length,2);
  assert.deepEqual(overviewStats([group]),{pilots:1,requests:0,incomplete:1,ready:0});
  assert.equal(groupMatches(group,'todo'),true);

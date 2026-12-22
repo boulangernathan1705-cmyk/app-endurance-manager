@@ -15,10 +15,13 @@ export const CAR_BRAND_LOGOS = [...new Set(BRANDS.map(([, logo]) => logo).filter
 
 const initials = (name: string): string => { const words = name.split(/\s+/).filter(Boolean); return (words.length > 1 ? words[0][0] + words[1][0] : name.slice(0,2)).toUpperCase(); };
 
-export function carBrand(car?: string | null): {name: string; logo: string | null; initials: string} | null {
+function findBrand(car?: string | null) {
   const text = String(car || '').trim().toLowerCase();
-  if(!text) return null;
-  const found = BRANDS.find(([prefix]) => text === prefix.toLowerCase() || text.startsWith(prefix.toLowerCase() + ' ') || text.startsWith(prefix.toLowerCase() + '-'));
+  if(!text) return undefined;
+  return BRANDS.find(([prefix]) => text === prefix.toLowerCase() || text.startsWith(prefix.toLowerCase() + ' ') || text.startsWith(prefix.toLowerCase() + '-'));
+}
+export function carBrand(car?: string | null): {name: string; logo: string | null; initials: string} | null {
+  const found = findBrand(car);
   if(!found) return null;
   const [prefix, logo = null, name = prefix] = found;
   return {name, logo, initials: initials(name)};
@@ -107,3 +110,10 @@ const SHORT_NAMES: Record<string, string> = {
   "Supercars Ford Mustang Gen 3": "Mustang Supercars"
 };
 export const carShortName = (car?: string | null): string => SHORT_NAMES[String(car || '').trim()] || String(car || '');
+// The name beside a brand logo: the logo already says the brand (« 499P », Nathan 2026-12-22). A brand without a logo keeps it.
+export function carModelName(car?: string | null): string {
+  const short = carShortName(car), [prefix, logo] = findBrand(car) || [];
+  if(!prefix || !logo) return short;
+  const brand = [prefix, prefix.split(' ')[0]].find(name => short.startsWith(name + ' '));
+  return brand ? short.slice(brand.length + 1) : short;
+}

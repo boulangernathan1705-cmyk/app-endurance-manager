@@ -1,0 +1,92 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+Object.assign(globalThis, {
+  addEventListener(){},
+  document:{readyState:'loading', getElementById:()=>null, addEventListener(){}, querySelector:()=>null, querySelectorAll:()=>[], cookie:'', documentElement:{dataset:{}}, body:{dataset:{}}},
+  location:{pathname:'/lmu/', hostname:'localhost', search:'', hash:'', href:'http://localhost/lmu/', origin:'http://localhost'},
+  localStorage:{getItem:()=>null, setItem(){}, removeItem(){}}
+});
+const {absenceText,pilotAbsence,uncoveredText}=await import('../front/app/crews-page.ts');
+const {renderPilots,filterFreePilots}=await import('../front/app/crews.ts');
+const {pilotName}=await import('../front/app/pilot-card.ts');
+const {state}=await import('../front/app/core.ts');
+
+const startsAt=Date.parse('2090-12-02T14:00:00Z');
+const event: any={id:'e',name:'6h de Spa',circuit:'spa',format:'endurance',durationMinutes:360,durationHours:6,categories:['Hypercar','LMP2 ELMS','GT3'],departures:[]};
+const reg=(id,name,category,status='whole',extra={}): any=>({id,name,participantId:name,category,status,cars:[],carAny:true,version:1,...extra});
+const start=(availability,crews=[]): any=>({id:'d',startsAt,time:'15:00',availability,crews});
+
+test('only the hours away are written, up to the real finish; nothing for a pilot there all along',()=>{
+  const departure=start([]);
+  assert.equal(absenceText(event,departure,reg('1','A','GT3')),'');
+  assert.equal(absenceText(event,departure,reg('1','A','GT3','h1,h2,h3,h4,h5,h6')),'');
+  assert.equal(absenceText(event,departure,reg('1','A','GT3','h1,h2,h5,h6')),'Absent 17h–19h');
+  assert.equal(absenceText(event,departure,reg('1','A','GT3','h1,h2,h3')),'Absent 18h–21h30');
+  // There in the middle only: one present range reads better than two absences.
+  assert.equal(absenceText(event,departure,reg('1','A','GT3','h3,h4')),'Présent 17h–19h');
+  assert.equal(pilotAbsence(event,departure,[reg('1','A','GT3','h1,h2,h3'),reg('2','A','Hypercar','h1,h2,h3')]),'Absent 18h–21h30');
+  assert.equal(pilotAbsence(event,departure,[reg('1','A','GT3','h1,h2,h3'),reg('2','A','Hypercar')]),'GT3 : Absent 18h–21h30');
+});
+
+test('a race over several days names the day of each absence',()=>{
+  const long={...event,durationMinutes:1440,durationHours:24},hours=Array.from({length:24},(_,i)=>i+1).filter(i=>i<13||i>18).map(i=>`h${i}`).join(',');
+  assert.match(absenceText(long,start([]),reg('1','A','GT3',hours)),/^Absent \S+ 3h–9h$/);
+});
+
+test('a crew says the hours nobody drives, nothing when the race is covered',()=>{
+  const departure=start([]);
+  assert.equal(uncoveredText(event,departure,[reg('1','A','GT3','h1,h2,h3'),reg('2','B','GT3','h5,h6')]),'Personne 18h–19h');
+  assert.equal(uncoveredText(event,departure,[reg('1','A','GT3','h1,h2,h3'),reg('2','B','GT3','h4,h5,h6')]),'');
+});
+
+test('free pilots: one card per pilot with every category, the viewer first, no bar of hours',()=>{
+  const html=renderPilots(event,start([reg('1','Kevin','Hypercar','whole',{carAny:false,cars:['Ferrari 499P']}),reg('2','Kevin','GT3','whole',{carAny:false,cars:['Ferrari 296 LMGT3']}),reg('3','Kevin','LMP2 ELMS'),reg('4','Zoé','GT3','h1,h2',{mine:true,canEdit:true})]));
+  assert.equal(html.match(/<article class="free-pilot/g)!.length,2);
+  assert.ok(html.indexOf('Zoé')<html.indexOf('Kevin'));
+  assert.equal(html.match(/<div class="pilot-cars">/g)!.length,4);
+  assert.match(html,/>499P</);assert.match(html,/>296</);assert.doesNotMatch(html,/crews-bar|free-pilots-filter/);
+  assert.equal(html.match(/free-pilot-menu"/g)!.length,1,'no menu on the entries the viewer cannot change');
+});
+
+test('from 12 free pilots a category filter appears, a pilot in two categories is in both',()=>{
+  const many=Array.from({length:12},(_,i)=>reg(`r${i}`,`Pilote ${i}`,i<6?'GT3':'Hypercar')),departure=start([...many,reg('x','Pilote 0','Hypercar')]);
+  const all=renderPilots(event,departure);
+  assert.match(all,/data-value="" [^>]*aria-pressed="true">Toutes <small>12<\/small>/);
+  assert.match(all,/data-value="Hypercar"[^>]*>Hypercar <small>7<\/small>/);
+  filterFreePilots('d','GT3');
+  assert.equal(renderPilots(event,departure).match(/<article class="free-pilot/g)!.length,6);
+  filterFreePilots('d','');
+});
+
+test('a crew: absences beside the names, « Inscrit dans LMU » once validated, never open or closed',()=>{
+  state.user={id:'100000000000000001',name:'Max'} as any;
+  const availability=[reg('1','A','GT3','h1,h2,h3',{addedByName:'Max'}),reg('2','B','GT3','h1,h2,h3')];
+  const crew=(gameEntered): any=>({id:'c',name:'Apex',category:'GT3',car:'BMW M4 LMGT3',gameEntered,version:1,canManage:true,registrationIds:['1','2']});
+  const before=renderPilots(event,start(availability,[crew(false)] as any)),after=renderPilots(event,start(availability,[crew(true)] as any));
+  assert.match(before,/Personne 18h–21h30/);assert.match(before,/data-action="join-crew"/);assert.match(before,/Marquer « Inscrit dans LMU »/);
+  assert.match(after,/✓ Inscrit dans LMU/);assert.doesNotMatch(after,/data-action="join-crew"/);assert.match(after,/Retirer « Inscrit dans LMU »/);
+  assert.doesNotMatch(before+after,/Ouvert|Fermé|crews-bar/);
+});
+
+test('a pilot shows his Discord photo and role colour, else his initials',()=>{
+  const photo=`https://cdn.discordapp.com/avatars/100000000000000009/${'a'.repeat(32)}.png?size=128`;
+  const html=pilotName(reg('1','Alex Moreau','GT3','whole',{avatarUrl:photo,roleColor:'#ff8800'}));
+  assert.ok(html.includes(photo));assert.match(html,/style="color:#/);assert.match(html,/>AM</);
+  assert.doesNotMatch(pilotName(reg('1','Alex','GT3','whole',{avatarUrl:'https://evil.example/a.png'})),/<img/);
+});
+
+test('a pilot’s entry: several categories, present unless he says otherwise',async()=>{
+  const {prepareEntries,toggleEntryCategory,toggleEntryCar}=await import('../front/app/registration.ts');
+  const event: any={categories:['Hypercar','GT3']},departure: any={id:'d',availability:[],crews:[]};
+  const draft: any=prepareEntries(departure,{status:'',category:'',cars:[]});
+  assert.equal(draft.status,'whole','there all along unless he says otherwise');
+  toggleEntryCategory(event,draft,'*');assert.deepEqual(draft.categories,['Hypercar','GT3']);
+  toggleEntryCategory(event,draft,'Hypercar');assert.deepEqual([draft.categories,draft.category,draft.carAny],[['GT3'],'GT3',true]);
+  toggleEntryCar(draft,'GT3','BMW M4 LMGT3');assert.deepEqual([draft.cars,draft.carAny],[['BMW M4 LMGT3'],false]);
+  // An existing entry keeps its hours and opens with all its categories; in a crew, the category is locked.
+  const regs=[{id:'a',version:2,participantId:'p',category:'GT3',cars:['BMW M4 LMGT3'],status:'h1,h2',mine:true},{id:'b',version:1,participantId:'p',category:'Hypercar',carAny:true,comment:'Nuit',status:'h1,h2',mine:true}];
+  const saved: any=prepareEntries({...departure,availability:regs},{id:'a',participantId:'p',category:'GT3',status:'h1,h2'});
+  assert.deepEqual([saved.categories,saved.status,saved.comment,saved.locked],[['GT3','Hypercar'],'h1,h2','Nuit',false]);
+  assert.equal((prepareEntries({...departure,availability:[regs[0]],crews:[{registrationIds:['a']}]} as any,{id:'a',participantId:'p',category:'GT3',status:'whole'}) as any).locked,true);
+});

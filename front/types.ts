@@ -162,8 +162,6 @@ export interface AppState {
   drafts: Record<string, any>;
   pilotName: string;
   registrationOpen: Set<string>;
-  crewManagementOpen: Set<string>;
-  crewManuallyClosed?: any;
   pendingCrewJoin: any;
   categoryEntryBoard?: any;
   categoryEntryPeek?: any;

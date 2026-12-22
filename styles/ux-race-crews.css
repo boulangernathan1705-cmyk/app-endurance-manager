@@ -14,35 +14,12 @@ html[data-game] #app .ux-course-crews-body {
 }
 html[data-game] #app .ux-course-crews-body > .empty { grid-column: 1 / -1; }
 html[data-game] #app .crew-card-shell { margin: 0 !important; border-left-width: 1px !important; border-top: 3px solid var(--crew-color) !important; box-shadow: none !important; }
-html[data-game] #app .crew-card-shell:has(> details[open]) { grid-column: 1 / -1; }
+
 html[data-game] #app .crew-card-shell.is-mine { outline: 2px solid rgba(255, 255, 255, .55); outline-offset: 2px; }
 
-html[data-game] #app .crew-tile-summary {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
-  padding: 12px 14px;
-  min-height: 0 !important;
-  grid-template-columns: none !important;
-}
 html[data-game] #app .crew-tile-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
 html[data-game] #app .crew-tile-head .crew-compact-team { flex: 1; min-width: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 html[data-game] #app .crew-tile-head .crew-compact-team strong { color: var(--crew-color); font-size: 17px !important; }
-html[data-game] #app .crew-card-shell details[open] .crew-compact-chevron { transform: rotate(90deg); }
-html[data-game] #app .crew-tile-summary .crew-compact-pilots {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  font-size: 14.5px !important;
-  font-weight: 400;
-  color: #e6ecea !important;
-  white-space: normal;
-  text-align: left;
-}
-html[data-game] #app .crew-tile-summary .crew-compact-pilots .is-empty { color: var(--muted, #92979c); font-style: italic; }
-html[data-game] #app .crew-tile-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-html[data-game] #app .crew-tile-foot .crew-compact-car { color: var(--muted, #92979c) !important; font-size: 13px !important; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* « Ton équipage » and « Responsable » side by side, on one line under the crew's name. */
 .crew-tile-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: -2px; }
@@ -59,25 +36,6 @@ html[data-game] #app .crew-tile-badges .crew-owner-badge { margin: 0 !important;
   text-transform: uppercase;
 }
 html[data-game] #app .crew-owner-badge { text-transform: none !important; letter-spacing: 0 !important; font-weight: 700 !important; }
-
-/* État : « Places libres » en orange (à compléter), « Complet » en gris neutre. */
-.crew-compact-status { text-transform: none; letter-spacing: 0; }
-.crew-compact-status.is-open { color: #f3b33d; border-color: rgba(243, 179, 61, .6); background: rgba(243, 179, 61, .1); }
-.crew-compact-status.is-complete { color: #b7bfbc; border-color: #3e4649; background: transparent; }
-
-/* Intérieur d'une tuile ouverte : des lignes, plus de cartes dans les cartes. */
-html[data-game] #app .crew-unified-body { border: 0; background: none; }
-html[data-game] #app .crew-unified-body .pilot-row {
-  border: 0 !important;
-  border-top: 1px solid var(--border, #292d31) !important;
-  border-radius: 0 !important;
-  background: none !important;
-  box-shadow: none !important;
-  margin: 0 !important;
-}
-html[data-game] #app .crew-inline-management { border: 0 !important; background: none !important; padding: 6px 0 !important; }
-html[data-game] #app .ux-course-pilots-accordion { border: 0 !important; border-top: 1px solid var(--border, #292d31) !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; margin-top: 14px; }
-html[data-game] #app .ux-course-pilots-accordion > summary { padding-left: 2px !important; padding-right: 2px !important; }
 
 /* Actions d'une tuile : Rejoindre en bouton, Quitter / Gérer en liens, Supprimer isolé en rouge. */
 html[data-game] #app .crew-self-actions {
@@ -212,28 +170,15 @@ html[data-game] #app .ux-course-crews-body {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, max(240px, calc((100% - 30px) / 4))), 1fr)) !important;
   align-items: stretch;
 }
-@media (min-width: 761px) {
-  html[data-game] #app .ux-course-crews-body:has(> .crew-card-shell > .crew-self-actions) > .crew-card-shell:has(> details:not([open])):not(:has(> .crew-self-actions))::after {
-    content: "";
-    display: block;
-    min-height: 51px;
-  }
-  html[data-game] #app .crew-card-shell > details:not([open]) > .crew-tile-summary {
-    height: 100%;
-    box-sizing: border-box;
-  }
-}
+
 html[data-game] #app .crew-card-shell { grid-template-rows: 1fr auto; }
-html[data-game] #app .crew-card-shell > details { height: 100%; }
+
 html[data-game] #app .crew-card-shell.is-mine,
 html[data-game] .event-card .crew-summary-card.is-mine { outline: 2px solid rgba(255, 255, 255, .5) !important; outline-offset: -2px !important; }
 html[data-game] .event-card .crew-summary-list {
   grid-template-columns: repeat(auto-fill, minmax(max(220px, calc((100% - 24px) / 4)), 1fr)) !important;
   align-items: stretch !important;
 }
-html[data-game] #app .crew-card-shell > details:not([open]) { display: flex; flex-direction: column; }
-html[data-game] #app .crew-card-shell > details:not([open]) > .crew-tile-summary { flex: 1; }
-html[data-game] #app .crew-tile-foot { margin-top: auto; }
 
 /* ---------- Fenêtres en étapes : équipage et événement ---------- */
 body:has([data-crew-builder-overlay]) { overflow: hidden; }
@@ -271,38 +216,13 @@ body:has([data-crew-builder-overlay]) { overflow: hidden; }
 }
 
 /* ---------- Équipage ouvert : deux colonnes, heures lisibles ---------- */
-@media (min-width: 900px) {
-  html[data-game] #app .crew-card-shell:has(> details[open]) { grid-column: span 2 !important; }
-}
-@media (max-width: 899px) {
-  html[data-game] #app .crew-card-shell:has(> details[open]) { grid-column: 1 / -1 !important; }
-}
+
 html[data-game] #app .ux-course-crews-body:has(details[open]) { align-items: start !important; }
-/* Tuiles fermées : même hauteur (place pour trois pilotes), même quand une autre est ouverte. */
-html[data-game] #app .crew-tile-summary .crew-compact-pilots { min-height: calc(3 * 1.45em); }
-html[data-game] #app .crew-card-shell > details[open] .crew-tile-summary .crew-compact-pilots { display: none !important; }
-
-html[data-game] #app .crew-unified-body { display: flex; flex-direction: column; gap: 6px; padding: 2px 16px 12px !important; }
-html[data-game] #app .crew-unified-body .crew-inline-management { display: flex !important; align-items: center; gap: 8px; padding: 4px 0 !important; font-size: 13px; }
-html[data-game] #app .crew-unified-body .crew-state-select { min-height: 32px !important; padding: 0 26px 0 10px !important; font-size: 13px !important; }
-
-/* Une ligne par pilote : nom, puis sa frise avec les heures. */
-html[data-game] #app .crew-unified-body .pilot-row { display: grid !important; gap: 4px !important; padding: 8px 0 !important; grid-template-columns: minmax(0, 1fr) !important; }
-html[data-game] #app .crew-unified-body .pilot-main { display: flex !important; align-items: center; gap: 6px; min-width: 0; }
-html[data-game] #app .crew-unified-body .pilot-name { font-size: 14.5px !important; color: #e6ecea; }
-html[data-game] #app .crew-unified-body .pilot-category-logo { display: none !important; }
-html[data-game] #app .crew-unified-body .presence-timeline { margin: 0 !important; }
-html[data-game] #app .crew-unified-body .presence-edges { display: none !important; }
-html[data-game] #app .crew-unified-body .presence-track { height: 14px !important; min-height: 0 !important; border-radius: 4px !important; }
-html[data-game] #app .crew-unified-body .presence-timeline:not(.is-coverage) .presence-segment { min-height: 0 !important; height: 14px !important; font-size: 0 !important; }
-html[data-game] #app .crew-unified-body .presence-timeline.is-coverage .presence-track,
-html[data-game] #app .crew-unified-body .presence-timeline.is-coverage .presence-segment { height: 22px !important; min-height: 0 !important; font-size: 11px !important; }
 
 /* =====================================================================
    Carte de course dans la liste : trois zones côte à côte
    course (nom en valeur) | équipages | circuit
    ===================================================================== */
-
 
 /* Le nom de la course en valeur. */
 
@@ -316,14 +236,12 @@ html[data-game] .event-card .event-name {
 
 /* Équipages : un petit titre, puis les tuiles. */
 
-
 @media (max-width: 900px) {
   html[data-game] .event-card .event-name { font-size: 22px; }
 }
 /* L'ancienne carte réservait 292 px à droite pour le circuit : il fait maintenant partie de la grille. */
 html[data-game] .event-card.event-card-harmonized { padding: 0 !important; min-height: 0; }
 /* Les équipages ne figurent plus dans la liste : la course, puis le circuit. */
-
 
 /* =====================================================================
    Carte de course (liste) : quand, quoi, ta situation, remplissage.
@@ -508,7 +426,6 @@ html[data-game] .race-card .race-card-circuit > .circuit-visual img { width: 100
   html[data-game] .race-card .race-card-content { padding: 10px 12px 12px; }
 }
 
-
 html[data-game] #app .crew-planning-row:has(.pilot-timeline-tone-0) .pilot-name { color: #8fb6c9 !important; }
 
 /* Discreet event crew actions; preserve the existing tile and responsive grid. */
@@ -521,13 +438,10 @@ html[data-game] #app .crew-event-pilot-control { display:block; grid-column:1 / 
 html[data-game] #app .crew-event-pilot-control select { max-width:100%; min-width:0; font-size:12px; padding:4px 8px; }
 
 /* Event cards are for consultation; management stays in the action menu. */
-html[data-game] #app .crew-card-shell:has(> details[open]){grid-column:auto!important}
+
 html[data-game] #app .crew-event-menu-items{display:grid;justify-content:stretch;min-width:0}
 html[data-game] #app .crew-event-menu-items .slot-picker{width:100%;min-width:0}
 html[data-game] #app .crew-event-menu-items select{max-width:100%;min-height:44px}
 html[data-game] #app .crew-self-actions .crew-manage-button,html[data-game] #app .crew-event-menu>summary,html[data-game] #app .crew-section-create{min-height:44px!important}
-html[data-game] #app .crew-pilot-options{grid-column:1/-1;min-width:0}
-html[data-game] #app .crew-pilot-options>summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
-@media(max-width:760px){html[data-game] #app .crew-card-shell:has(> details[open]){grid-column:1/-1!important}}
 
 html[data-game] #app .ux-course-crews-heading > .crew-section-create{display:inline-flex!important;align-items:center;justify-content:center;visibility:visible;min-height:44px!important;font-size:13px!important}

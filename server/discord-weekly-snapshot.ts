@@ -139,7 +139,7 @@ export async function loadWeeklyDiscordSnapshot(env: Env, timestamp: number, com
     registrationsById.set(registration.id, registration);
   }
 
-  const crewRows = (await env.DB.prepare(`SELECT c.id,c.event_id,c.departure_id,c.name,c.category,c.car,c.locked,c.created_at,
+  const crewRows = (await env.DB.prepare(`SELECT c.id,c.event_id,c.departure_id,c.name,c.category,c.car,c.game_entered,c.created_at,
       cm.registration_id,COALESCE(p.name,r.name) AS pilot_name,r.created_at AS registration_created_at
     FROM crews c
     LEFT JOIN crew_members cm ON cm.crew_id=c.id
@@ -156,7 +156,7 @@ export async function loadWeeklyDiscordSnapshot(env: Env, timestamp: number, com
     if (!departure) continue;
     let crew = crews.get(row.id);
     if (!crew) {
-      crew = {id:row.id,name:row.name,category:row.category,car:row.car || '',locked:Boolean(row.locked),pilots:[]};
+      crew = {id:row.id,name:row.name,category:row.category,car:row.car || '',gameEntered:Boolean(row.game_entered),pilots:[]};
       crews.set(row.id,crew);
       departure.crews.push(crew);
     }
