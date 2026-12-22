@@ -18,6 +18,7 @@ import {isSolo,isOfficialSolo,eventAccessLogo,soloCardMeta,streamPanel,eventCirc
 import {calendarEventsWithStreams,departureCalendarStreams} from '../calendar-streams.ts';
 import {isStream,streamDetails,streamJoin,streamSpan,streamPlatform,streamUrl} from '../../shared/stream.ts';
 import {calCard,RANK_LABEL} from './race-card.ts';
+import {streamMark} from './stream-mark.ts';
 import {isGrindfest} from '../../shared/grindfest.ts';
 import {simForEvent,SIMS,simCatalog,isTraining,trainingSpan} from '../../shared/catalog.ts';
 import {parisDay,weekStart,weekDays} from '../week-days.ts';
@@ -121,16 +122,8 @@ function streamLine(event: RaceEvent,starts: EventStart[]=[]){
 const parisMinutes=(timestamp: number)=>{const [h,m]=clock.format(timestamp).split(':').map(Number);return h*60+m;};
 const clockMinutes=(time: string)=>{const [h,m]=String(time||'').split(':').map(Number);return Number.isFinite(h)?h*60+(m||0):0;};
 const shortClock=(time: string)=>String(time||'').replace(':','h').replace(/h00$/,'h').replace(/^0(?=\d)/,'');
-// Brand marks for the compact endurance schedule. The existing delegated link
-// handler still opens the validated URL, including by keyboard.
-const calendarPlatformMarks: Record<string, string>={
-  Twitch:'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor"><path d="M11.571 4.714h1.715v5.143h-1.715zm4.715 0H18v5.143h-1.714zM6 0 1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg>',
-  YouTube:'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor"><path fill-rule="evenodd" d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.376.505A3.016 3.016 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.376-.505a3.016 3.016 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814ZM9.545 15.568V8.432L15.818 12l-6.273 3.568Z"/></svg>'
-};
-const genericStreamMark='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="m10 8 5 3-5 3zM8 21h8"/></svg>';
 function calendarStreamIcon(url: string){
-  const mark=calendarPlatformMarks[streamPlatform(url)]||genericStreamMark;
-  return `<span class="calendar-platform-link" aria-hidden="true">${mark}</span>`;
+  return `<span class="calendar-platform-link" aria-hidden="true">${streamMark(url)}</span>`;
 }
 function calendarStreamAttrs(url: string){
   return url?` role="link" tabindex="0" aria-label="Ouvrir ${esc(streamPlatform(url))}" data-stream-url="${esc(url)}"`:'';
@@ -256,7 +249,7 @@ function enduranceCrewHint(starts: EventStart[]){
 function joinedRaceCard({event,startsAt,endsAt,mine,pilots}: Row,join: any,now: number){
   const {streamTime,streamEnd,streamerName,raceTime,streamUrl:channel}=streamDetails(event),end=endsAt||startsAt,url=streamUrl(channel)||'';
   const label=`${hour(startsAt)} · ${event.name}${mine?' · tu es inscrit':''}`;
-  return calCard({item:{circuit:join.circuitId||''},rank:join.rank,kind:JOIN_KINDS[join.kind],sr:RANK_LABEL[join.rank]||'',pill:'📺',
+  return calCard({item:{circuit:join.circuitId||''},rank:join.rank,kind:JOIN_KINDS[join.kind],sr:RANK_LABEL[join.rank]||'',
     extra:` is-joined${mine?' is-mine':''}${end<now?' is-past':startsAt<=now?' is-live':''}`,attrs:`data-action="open" data-id="${esc(event.id)}" aria-label="${esc(label)}"`,
     name:join.race||event.name,track:join.circuit||'Circuit à voir en stream',list:String(join.category||'').split(', ').filter(Boolean),meta:[],
     // His stream, violet and clickable as on every card, then the official start he takes.
@@ -329,7 +322,7 @@ export function block(item: Row,now: number,{rich=false,selectedDeparture=false}
   const rally=simForEvent(event)==='acrally'&&event.details?.rallyEstimatedMinutes?`~${event.details.rallyEstimatedMinutes} min`:'';
   const extra=[roundsChip,rally,past&&'Terminé',stream&&streamDetails(event).description].filter(Boolean).join(' · ');
   const liveStatus=live?'<span class="week-chip is-live">● En cours</span>':'';
-  const listEventType=rich&&trackCard&&LIST_EVENT_TYPES[event.eventType]?`<span class="calendar-list-event-type is-${esc(event.eventType)}">${esc(LIST_EVENT_TYPES[event.eventType])}</span>`:'';
+  const listEventType=rich&&trackCard&&!event.official&&LIST_EVENT_TYPES[event.eventType]?`<span class="calendar-list-event-type is-${esc(event.eventType)}">${esc(LIST_EVENT_TYPES[event.eventType])}</span>`:'';
   const richMeta=rich?listRaceMeta(event,solo,stream):'';
   const crewHint=rich&&!solo&&!past?enduranceCrewHint(starts):'';
   const mark=logo?`<span class="week-block-logo">${logo}</span>`:badge?`<span class="week-badge">${esc(badge)}</span>`:'';

@@ -8,9 +8,10 @@ import {CATEGORIES, EVENT_TYPES, CIRCUITS, categories, CARS, gameForEvent, catal
 import {countdown, dateLabel, groupEvents} from '../schedule.ts';
 import {renderAvailabilityTimeline} from '../timeline.ts';
 import {circuitMapConfig, circuitMapSource} from '../../shared/circuit-maps.ts';
+import {officialBadge} from './official-badge.ts';
 import {carBrand, carShortName} from '../../shared/car-brands.ts';
 
-export {api,CATEGORIES, EVENT_TYPES, CIRCUITS, categories, CARS, countdown, dateLabel, groupEvents, renderAvailabilityTimeline};
+export {api,CATEGORIES, EVENT_TYPES, CIRCUITS, categories, CARS, countdown, dateLabel, groupEvents, renderAvailabilityTimeline, officialBadge};
 
 export const app = document.getElementById('app');
 export const nav = document.getElementById('navigation');
@@ -55,9 +56,9 @@ export const communityTag = (item: Row) => {
     : `<span class="community-tag" style="--tag:${esc(community.accent || '#8e9996')}" ${tip}>${esc(String(community.shortName || community.name).slice(0, 4))}</span>`;
 };
 // Vision pilote: the community of a race in the pilot's calendar (several communities): its logo or short name.
-// An official race (common to every community, visible everywhere) gets its own frame where the card has no « Officielle » badge.
+// An official race (common to every community, visible everywhere) says its kind instead (officialBadge).
 export const siteBadge = (event: RaceEvent, {official = false} = {}) => event?.official
-  ? (official ? '<span class="community-tag is-official" data-tip="Course officielle : elle dépend du jeu, pas d’une communauté. Visible partout." aria-label="Course officielle">Officielle</span>' : '')
+  ? (official ? officialBadge(event, 'community-tag') : '')
   : event?.site && (state.communities || []).length > 1 ? communityTag({community:event.site}) : '';
 // A race of another of his communities opens on its own address (its rights, its crews, its administration there).
 // TDZ events (artwork, OPEN/SAFE, types) follow the race's own community, never official races.
@@ -76,7 +77,6 @@ export const entryCommunities = (event=state.events.find((item: Row)=>item.id===
 export function communityChoice(options: Row[], {action, attrs = '', selected = '', title = 'Avec quelle communauté ?', help = ''}: Row) {
   return `<div class="community-choice"><span class="form-label">${esc(title)}</span>${help ? `<p class="registration-step-help">${esc(help)}</p>` : ''}<div class="community-choice-list">${options.map((item: Row) => `<button type="button" class="community-choice-button${item.id === selected ? ' active' : ''}" data-action="${action}" data-community="${esc(item.id)}" ${attrs} aria-pressed="${item.id === selected}">${item.logoUrl ? `<img src="${esc(item.logoUrl)}" alt="">` : `<span class="community-choice-short" style="--tag:${esc(item.accent || '#8e9996')}">${esc(String(item.shortName || item.name).slice(0, 4))}</span>`}<strong>${esc(item.name)}</strong></button>`).join('')}</div></div>`;
 }
-export const officialBadge = (event: RaceEvent) => event?.official ? '<span class="official-badge" data-tip="Course officielle : commune à toutes les communautés. Tu y vois les inscrits de toutes tes communautés.">Officielle</span>' : '';
 
 export function notifyRender() {
   // The page shown (home, event, my-entries) on <html>: the race page has a thin banner.

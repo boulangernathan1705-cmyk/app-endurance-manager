@@ -110,12 +110,17 @@ export function selectHomeFilter(k: string){
 }
 // No selection: the TDZ programme. Explicit 'Tout': all types. A selected simulator replaces the implicit default.
 // A pilot of several communities sees everything by default (his calendar), never only the events of one of them.
-export function homeFilters(){const filters=homePrefs().filters.filter((k: string)=>state.soloVisible||!['event','stream'].includes(k));return new Set(filters.includes('all')?[]:filters.length?filters:state.eventTdz&&state.soloRaces&&!(state.communities||[]).length?['event']:[]);}
+export function homeFilters(){const filters: string[]=homePrefs().filters.filter((k: string)=>state.soloVisible||!['event','stream'].includes(k));return new Set<string>(filters.includes('all')?[]:filters.length?filters:state.eventTdz&&state.soloRaces&&!(state.communities||[]).length?['event']:[]);}
 export function setHomeFilters(filters: string[]){homePrefs().filters=filters.length?[...filters]:['all'];save();}
+// The kinds a calendar is filtered by, named and coloured once: the home's bar and the planning's (plan-page.ts).
+export function kindFilters(): string[][]{
+  const eventLabel=state.eventTdz?'Events TDZ':state.soloLabel==='EVENT SOLO'?'Events solo':esc(state.soloLabel||'Événements');
+  return [['all','Tout'],['lmu','Endurance LMU'],['iracing','Endurance iRacing'],['event',eventLabel],['stream','Streams'],['mine','Mes courses']].filter(([k])=>state.soloVisible||!['event','stream'].includes(k));
+}
+export const kindChip=(action: string,[k,label]: string[],on: boolean)=>button(action,(k==='all'?'':'<i aria-hidden="true"></i>')+label,'data-filter="'+k+'" aria-pressed="'+on+'"','event-filter-button week-filter is-'+k);
 export function homeFilterBar(){
   const chosen=homeFilters(),count=advancedCount(homeAdvanced());
-  const eventLabel=state.eventTdz?'Events TDZ':state.soloLabel==='EVENT SOLO'?'Events solo':esc(state.soloLabel||'Événements');
-  return '<div class="event-filter week-filters" role="group" aria-label="Filtrer les événements">'+[['all','Tout'],['lmu','Endurance LMU'],['iracing','Endurance iRacing'],['event',eventLabel],['stream','Streams'],['mine','Mes courses']].filter(([k])=>state.soloVisible||!['event','stream'].includes(k)).map(([k,label])=>button('week-filter',(k==='all'?'':'<i aria-hidden="true"></i>')+label,'data-filter="'+k+'" aria-pressed="'+(k==='all'?!chosen.size:chosen.has(k))+'"','event-filter-button week-filter is-'+k)).join('')+communityChips()+(advancedAvailable()?button('home-advanced-toggle','Filtres'+(count?' ('+count+')':''),'aria-expanded="'+Boolean(state.homeAdvancedOpen)+'"','event-filter-button race-filter-toggle'):'')+'</div>';
+  return '<div class="event-filter week-filters" role="group" aria-label="Filtrer les événements">'+kindFilters().map(kind=>kindChip('week-filter',kind,kind[0]==='all'?!chosen.size:chosen.has(kind[0]))).join('')+communityChips()+(advancedAvailable()?button('home-advanced-toggle','Filtres'+(count?' ('+count+')':''),'aria-expanded="'+Boolean(state.homeAdvancedOpen)+'"','event-filter-button race-filter-toggle'):'')+'</div>';
 }
 // Vision pilote: one chip per community of the pilot (his calendar mixes them); none pressed = all of them.
 // They sit in the filter bar, after a separator, so the top of the calendar keeps a single row (Nathan 2026-12-15).
@@ -146,8 +151,8 @@ export function weekContains(departure: Departure,monday: number){
 }
 
 // Shared filtering by departure: a registration or stream on another day must not leak into the selected week.
-export function homeMatches(event: RaceEvent,departure: Partial<Departure>){
-  const chosen=homeFilters(),types=[...chosen].filter(k=>k!=='mine');
+export function homeMatches(event: RaceEvent,departure: Partial<Departure>,chosen: Set<string>=homeFilters()){
+  const types=[...chosen].filter(k=>k!=='mine');
   const communitySolo=isCommunitySolo(event),game=event.otherGame||simForEvent(event);
   const regs=(departure.availability||[]).filter((reg: Registration)=>reg.status!=='unavailable');
   const mine=regs.some((reg: Registration)=>reg.mine),streamed=departureCalendarStreams(departure as Departure).length>0;

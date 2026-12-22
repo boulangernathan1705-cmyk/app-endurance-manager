@@ -18,6 +18,7 @@ import {timeLabel} from '../dates.ts';
 import {EVENT_SIMS,SIMS,isTrainingType,simForEvent} from '../../shared/catalog.ts';
 import {durationLabel} from '../../shared/duration.ts';
 import {streamSpan} from '../../shared/stream.ts';
+import {streamIcon} from './stream-mark.ts';
 
 const shortSim=(id: string)=>SIMS.find(item=>item.id===id)?.short||'';
 // A new event of this type: the last one's settings, its circuit and categories left to choose.
@@ -85,7 +86,8 @@ function sync(form: HTMLFormElement){
     say(box,[`Course ${durationLabel(round.durationMinutes)}`,round.practice&&`essais ${round.practice} min`,round.qualifying&&`qualifs ${round.qualifying} min`].filter(Boolean).join(' · '),[roundExtras(round),round.capacity&&`${round.capacity} places`].filter(Boolean).join(' · '));
   });
   say(folds('start'),training?`De ${timeLabel(departure.time)} à ${timeLabel(form.elements.eventEnd.value)}`:`Départ ${timeLabel(departure.time)}`,departure.date?longDay(departure.date):'');
-  say(folds('stream'),details.streamTime?`📺 Stream ${streamSpan(details.streamTime,details.streamEnd)}`:'Sans stream',form.elements.streamerId?`Avec ${form.elements.streamerId.selectedOptions[0].text}`:'');
+  say(folds('stream'),details.streamTime?`Stream ${streamSpan(details.streamTime,details.streamEnd)}`:'Sans stream',form.elements.streamerId?`Avec ${form.elements.streamerId.selectedOptions[0].text}`:'');
+  if(details.streamTime)folds('stream').querySelector('summary strong').insertAdjacentHTML('afterbegin',streamIcon(details.streamUrl||state.communityStreamUrl));
   say(folds('more'),data.name||'Nom à indiquer',[details.password?'Avec mot de passe':'',details.note].filter(Boolean).join(' · ')||'Mot de passe, info');
   showPreview(form,data);
 }

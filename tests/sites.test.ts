@@ -155,6 +155,38 @@ test('the main address is a showcase: anyone looks without signing in, only the 
   assert.equal(DB.db.prepare("SELECT COUNT(*) n FROM registrations WHERE user_id IS NOT NULL").get().n,0,'no real person');
 });
 
+test('the development site can be filled with fictional weeks like those of the TDZ; what is real stays', async () => {
+  const MANAGER='111111111111111111';
+  const {DB,env,call}=setup({ADMIN_DISCORD_IDS:MANAGER});
+  const raw='1'.repeat(64),hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+  DB.db.prepare("INSERT INTO users(id,name,role,created_at) VALUES(?,'Joueur','pilot',0)").run(MANAGER);DB.db.prepare('INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,?)').run(hash,MANAGER,4102444800);
+  const send=(method,headers: any={Cookie:`__Secure-em_dev_session=${raw}`})=>call(`${MAIN}/api/platform/tdz-copy`,{method,headers:{...headers,Origin:MAIN,'Content-Type':'application/json'},body:'{}'});
+  const cid=DB.db.prepare("SELECT id FROM communities WHERE slug='commu-dev'").get().id,count=(sql,...values)=>DB.db.prepare(`SELECT COUNT(*) n FROM ${sql}`).get(...values).n;
+  DB.db.prepare("INSERT INTO events(id,name,categories,departures,created_by,created_at,community_id) VALUES('mine','Mon event','[]','[]',?,0,?)").run(MANAGER,cid);
+  assert.equal((await send('POST',{})).status,401,'managers only');
+  // With a Discord module on, the races would be posted on a real server.
+  assert.equal((await send('POST')).status,409);assert.equal(count('events WHERE community_id=?',cid),1);
+  DB.db.prepare("UPDATE communities SET modules='{\"soloRaces\":true}' WHERE id=?").run(cid);
+  let statements=0;const prepare=DB.prepare.bind(DB);DB.prepare=sql=>{statements++;return prepare(sql);};
+  let first;try{first=await send('POST');}finally{DB.prepare=prepare;}
+  assert.equal(first.status,200,await first.clone().text());assert.ok(statements<=35,`${statements} statements`);
+  const {events}=await first.json(),mine="events WHERE community_id=? AND created_by='system:demo'";
+  assert.ok(events>=40);assert.equal(count(mine,cid),events);
+  assert.deepEqual(DB.db.prepare(`SELECT DISTINCT json_extract(details,'$.type') type FROM ${mine} AND format='solo' ORDER BY type`).all(cid).map(row=>row.type),['','BOULOULES','Gridfest','OPEN','SAFE','TONDEUZ TRAINING']);
+  assert.ok(count('registrations WHERE community_id=?',cid)>300);assert.equal(count('registrations WHERE user_id IS NOT NULL'),0,'no real person');
+  // Made again: the same weeks, once, in the calendar.
+  const pilots=count('participants WHERE community_id=?',cid);
+  assert.equal((await (await send('POST')).json()).events,events);
+  assert.equal(count(mine,cid),events);assert.equal(count('participants WHERE community_id=?',cid),pilots);
+  const seen=(await (await call(`${MAIN}/api/races`,{headers:{Cookie:`__Secure-em_dev_session=${raw}`}})).json()).events;
+  assert.ok(seen.some(event=>event.name==='OPEN LMU'&&event.departures[0].availability.length));
+  assert.equal((await send('DELETE')).status,200);
+  assert.equal(count('events WHERE community_id=?',cid),1);assert.equal(count('registrations WHERE community_id=?',cid),0);assert.equal(count('participants WHERE community_id=?',cid),0);
+  env.SITE_ENV='production';
+  const production=await call(`${MAIN}/api/platform/tdz-copy`,{method:'POST',headers:{Cookie:`__Secure-em_session=${raw}`,Origin:MAIN,'Content-Type':'application/json'},body:'{}'});
+  assert.notEqual(production.status,200);assert.equal(count('events WHERE community_id=?',cid),1,'never in production');
+});
+
 test('the showcase becomes the official community once the official Discord server is linked', async () => {
   const APEX='https://endurance-manager.app', MANAGER='111111111111111111', GUILD='900000000000000009';
   const {DB,call}=setup({APP_ORIGIN:APEX,ADMIN_DISCORD_IDS:MANAGER});

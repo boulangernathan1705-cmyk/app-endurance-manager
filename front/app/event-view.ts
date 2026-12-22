@@ -290,7 +290,7 @@ export function renderEvent(message=''){
     :`<section class="departure-accordion" aria-label="Départs de la course">${upcoming}${renderPastDepartures(event,past)}</section>`;
   // Endurances: the badges sit under the date, the race settings (icons) under the circuit.
   const game=enduranceSim(event,event.otherGame||activeGame);
-  const badges=`<span class="race-badges">${officialBadge(event)}${isSolo(event)?accessBadge(event):eventTypeBadge(event.eventType,game)}${schedulePendingBadge(event)}</span>`;
+  const badges=`<span class="race-badges">${officialBadge(event)}${isSolo(event)?accessBadge(event):event.official?'':eventTypeBadge(event.eventType,game)}${schedulePendingBadge(event)}</span>`;
   app.eventViewData={eventId:event.id,events:state.events,message};
   // Already entered elsewhere at the same time (another of his communities included): told, never blocked.
   const overlap=state.user?overlappingEntries(full,state.events).slice(0,3).map(item=>`« ${esc(item.event.name)} »${item.event.site&&!item.event.official?` (${esc(item.event.site.shortName)})`:''}`).join(', '):'';

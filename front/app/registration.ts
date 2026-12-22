@@ -9,6 +9,7 @@ import {durationLabel,eventMinutes,driverChangeRequired} from '../../shared/dura
 import {isAdmin,state,esc,pilotNameTip,button,carPreferenceChoices,registrationCarLabel,renderAvailabilityTimeline,notifyRender,logo,categories,communityTag,entryCommunities,communityChoice,linkEventId} from './core.ts';
 import {getLocale} from '../i18n.ts';
 import {timeInput} from './solo-form-fields.ts';
+import {streamIcon} from './stream-mark.ts';
 import {entryStreamEndWrong,streamSpan,streamUrl} from '../../shared/stream.ts';
 import {raceFinishAt} from '../../shared/duration.ts';
 import {hoursAxis,hoursBar,hoursText} from './crews-page.ts';
@@ -260,7 +261,7 @@ export function defaultStream(event: RaceEvent,departure: Departure){
 function streamField(event: RaceEvent,departure: Departure,stateDraft: Row){
   if(!canStream(event,stateDraft))return '';
   const on=Boolean(stateDraft.stream),times=stateDraft.stream||defaultStream(event,departure),url=streamUrl(state.communityStreamUrl);
-  return `<div class="registration-stream" data-registration-stream data-departure="${departure.id}"><label class="registration-other-start"><input type="checkbox" name="registrationStream" data-departure="${departure.id}" ${on?'checked':''}><span>📺 Je streame ce départ</span></label>
+  return `<div class="registration-stream" data-registration-stream data-departure="${departure.id}"><label class="registration-other-start"><input type="checkbox" name="registrationStream" data-departure="${departure.id}" ${on?'checked':''}><span>${streamIcon(url||'')}Je streame ce départ</span></label>
     <div data-registration-stream-times ${on?'':'hidden'}><div class="solo-form-row">${timeInput('registrationStreamStart','Début du stream',times.start)}${timeInput('registrationStreamEnd','Fin du stream',times.end)}</div>
     <p class="registration-step-help stream-choice-link">${url?`Lien : <a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(url.replace(/^https:\/\/(www\.)?/,''))}</a>`:'Aucun lien de stream réglé : ajoute-le dans Administration › Discord.'}</p></div></div>`;
 }

@@ -265,27 +265,43 @@ test('a Gridfest asks for its streamers; a stream starts like one\'s own only; t
   expect(await page.evaluate(async () => (await import('/front/app/auto-refresh.mjs')).pilotIsBusy())).toBe(true);
   expect(store.errors).toEqual([]);
 });
-test('the month is filtered by state and by creator, each with its count', async ({page}) => {
-  const store = await openPlanning(page), chip = text => page.locator('.plan-chip').filter({hasText:new RegExp(`^${text}( \\d+)?$`)});
+test('the calendar\'s filters, that can all be off: a blank month that fills with what is prepared', async ({page}) => {
+  const day = (date, time) => [{id:`${date}-start`, date, time, startsAt:Date.parse(`${date}T${time}:00+01:00`), availability:[], crews:[]}];
+  const race = {name:'ELMS Spa', format:'endurance', eventType:'lmu', official:true, circuit:'spa', durationMinutes:240, categories:['GT3'], version:1, rounds:[], details:{}};
+  const streamed = day('2030-11-10', '15:00').map(start => ({...start, availability:[{id:'reg', name:'Leo', status:'whole', streamTime:'15:00', streamEnd:'19:00'}]}));
+  const store = await openPlanning(page, {events:[
+    {...race, id:'11111111-1111-4111-8111-111111111111', departures:day('2030-11-09', '15:00')},
+    {...race, id:'22222222-2222-4222-8222-222222222222', name:'Spa en stream', departures:streamed},
+    {...race, id:'33333333-3333-4333-8333-333333333333', name:'OPEN LMU', format:'solo', sim:'lmu', access:'open', official:false, eventType:'private', rounds:[{circuit:'spa', durationMinutes:60, categories:['GT3']}], details:{type:'OPEN'}, departures:day('2030-11-16', '21:00')}]});
+  const filter = key => page.locator(`[data-action="plan-filter"][data-filter="${key}"]`), names = page.locator('.plan-page .week-block-name'), cards = page.locator('.plan-draft');
+  await expect(page.locator('[data-action="plan-filter"]')).toHaveText(['Tout', 'Endurance LMU', 'Endurance iRacing', 'Events TDZ', 'Streams', 'Mes courses']);
+  // At first: the community's events and streams, not every race of the games.
+  await expect(names).toHaveText(['Spa en stream', 'OPEN LMU']);
+  await filter('lmu').click();
+  await expect(names).toHaveText(['ELMS Spa', 'Spa en stream', 'OPEN LMU']);
+  for (const key of ['lmu', 'event', 'stream']) await filter(key).click();
+  await expect(names).toHaveCount(0);
+  await expect(page.locator('.plan-page .week-day')).toHaveCount(30);
+  await filter('all').click();
+  await expect(names).toHaveCount(3);
+  await filter('all').click();
+  // Kept from one visit to the next.
+  await page.reload();
+  await expect(filter('event')).toHaveAttribute('aria-pressed', 'false');
+  await expect(names).toHaveCount(0);
   for (const [date, circuit] of [['2030-11-06', 'spa'], ['2030-11-07', ''], ['2030-11-08', 'monza']]) {
     await add(page, date, '[data-type="OPEN"]');
     await page.locator('[name="roundCircuit"]').selectOption(circuit);
     await page.locator('form.plan-event [type="submit"]').click();
   }
+  await expect(cards).toHaveCount(3);
+  await expect(names).toHaveCount(3);
   Object.assign(store.drafts.find(draft => draft.event.departures[0].date === '2030-11-08'), {mine:false, createdByMe:false, creator:'Leo', streamer:{id:'222', name:'Leo'}});
   await page.evaluate(async () => (await import('/front/app/plan-page.mjs')).openPlanning());
-  const cards = page.locator('.plan-draft');
-  await expect(chip('Tout')).toContainText('3');
-  await expect(chip('Prêts')).toContainText('2');
-  // No event planned: nothing to filter by it.
-  await expect(chip('Programmés')).toHaveCount(0);
-  await chip('À compléter').click();
-  await expect(cards).toHaveCount(1);
-  await chip('Tout').click();
   await expect(cards.last().locator('.plan-tag')).toContainText('Leo');
-  await chip('Mes événements').click();
+  await filter('mine').click();
   await expect(cards).toHaveCount(2);
-  await chip('Toute la communauté').click();
+  await filter('mine').click();
   // Taking away what Leo prepared is asked twice, on the button.
   await cards.last().locator('[data-plan-edit]').click();
   const remove = page.locator('[data-plan-remove]');
@@ -357,7 +373,7 @@ test('a published event changes on the page that made it; another organiser firs
     details:{type:'OPEN'}, departures:[{id:'22222222-2222-4222-8222-222222222222', date:'2030-11-07', time:'21:00', startsAt:Date.parse('2030-11-07T20:00:00Z'), crews:[], availability:[]}]};
   const store: any = await openPlanning(page, {events:[published]});let saved = null;
   await page.route(`**/api/races/${id}`, route => { saved = route.request().postDataJSON(); return route.fulfill({json:{id}}); });
-  await expect(page.locator('.plan-online .plan-tag b')).toHaveText('En ligne');
+  await expect(page.locator('.plan-page .week-block-name')).toHaveText('OPEN LMU');
   await page.evaluate(async () => { const {state} = await import('/front/app/core.mjs'); (await import('/front/app/event-form.mjs')).renderEventForm(state.events[0]); });
   const form = page.locator('form.plan-event');
   await expect(form.locator('[data-plan-remove]')).toHaveCount(0);
@@ -415,6 +431,13 @@ test('opened from its tab, coming from another page, the planning answers at onc
   await page.locator('[data-plan-new="2030-11-08"]').click();
   await expect(page.locator('.plan-sheet')).toBeVisible();
   expect(store.errors).toEqual([]);
+});
+test('a large screen shows the whole month at once', async ({page}) => {
+  test.skip(page.viewportSize().width <= 760, 'computer only');
+  await page.setViewportSize({width:2560, height:1240});
+  await openPlanning(page);
+  await expect(page.locator('.week-day[data-date="2030-11-05"]')).toBeInViewport({ratio:1});
+  await expect(page.locator('.week-day[data-date="2030-11-30"]')).toBeInViewport({ratio:1});
 });
 test('pilots have neither the tab nor the page', async ({page}) => {
   await openPlanning(page, {session:{permissions:['access','endurance','solo_open']}});

@@ -8,7 +8,7 @@ import {timeAt} from '../dates.ts';
 import {timeInput} from './solo-form-fields.ts';
 import {draftById,loadPlanning} from './plan-data.ts';
 import {raceCard} from './plan-preview.ts';
-import {dateOf,dayMonth,firstStart,longDay,mondayOf,month,openPlanning,parisDate,plural,renderPlanning,shiftMonth,upcoming} from './plan-page.ts';
+import {dateOf,dayMonth,firstStart,longDay,mondayOf,month,openPlanning,parisDate,plural,renderPlanning,reveal,shiftMonth,togglePlanFilter,upcoming} from './plan-page.ts';
 import {addDays,parisStart} from '../../shared/start-times.ts';
 import {simForEvent} from '../../shared/catalog.ts';
 import {isStream,streamJoin} from '../../shared/stream.ts';
@@ -158,7 +158,10 @@ async function sendPublish(form: HTMLFormElement,events: RaceEvent[],at: number 
     }
     return planError(form,error.message);
   }
-  if(at==='now')await load();
+  if(at==='now'){
+    await load();
+    for(const {id} of events)reveal(state.events.find(event=>event.id===id));
+  }
   await openPlanning({message});
 }
 export async function submitPublish(form: HTMLFormElement){
@@ -179,7 +182,7 @@ function removePlanned(button: HTMLElement){
 if(typeof document!=='undefined'){
   const run=(task: () => unknown)=>Promise.resolve().then(task).catch(showError);
   document.addEventListener('click',event=>{
-    const target=event.target!.closest?.('[data-plan-new],[data-plan-stream],[data-plan-edit],[data-plan-kind],[data-plan-publish],[data-plan-unplan],[data-plan-remove],[data-plan-filter],[data-plan-whose],[data-plan-channel],[data-plan-past],[data-action="plan-month"]');
+    const target=event.target!.closest?.('[data-plan-new],[data-plan-stream],[data-plan-edit],[data-plan-kind],[data-plan-publish],[data-plan-unplan],[data-plan-remove],[data-action="plan-filter"],[data-plan-channel],[data-plan-past],[data-action="plan-month"]');
     if(!target||!app.contains(target)||!can('create_race'))return;
     const {planNew,planStream,planEdit,planKind,type}=target.dataset;
     if(planNew)renderPlanNew(planNew);
@@ -189,8 +192,7 @@ if(typeof document!=='undefined'){
     else if('planPublish' in target.dataset)renderPlanPublish();
     else if('planUnplan' in target.dataset)run(()=>{const form=target.form;return sendPublish(form,ticked(form).filter(item=>item.draft.publishAt),null,'Programmation annulée.');});
     else if('planRemove' in target.dataset)run(()=>removePlanned(target));
-    else if('planFilter' in target.dataset){state.planning.filter=target.dataset.planFilter;renderPlanning();}
-    else if(target.dataset.planWhose){state.planning.mineOnly=target.dataset.planWhose==='mine';renderPlanning();}
+    else if(target.dataset.action==='plan-filter'){togglePlanFilter(target.dataset.filter);renderPlanning();}
     else if('planPast' in target.dataset){state.planning.showPast=!state.planning.showPast;renderPlanning();}
     else if('planChannel' in target.dataset)run(async()=>(await import('./plan-streamer.ts')).renderChannel());
     else {state.planning.month=shiftMonth(month(),Number(target.dataset.by));renderPlanning();}
