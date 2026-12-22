@@ -107,10 +107,10 @@ for(const width of [1440,1024,430,390,360,320])test(`EVENT TDZ month: streamed e
   await expect(race.locator('.calendar-card-count')).toContainText('2 pilotes');
   await expect(dayCell.locator(width>760?'.cal-more':'.cal-dots > em')).toHaveText(width>760?'+3 de plus':'+3');
   if(await detail.evaluate(el=>getComputedStyle(el).gridColumnStart!=='8')){
-    const selectedBox=await dayCell.boundingBox(),panelBox=await detail.boundingBox();
-    expect(panelBox.y).toBeGreaterThanOrEqual(selectedBox.y+selectedBox.height-1);
-    const nextWeek=await grid.locator(`.cal-num[data-day="${month}-15"]`).boundingBox();
-    expect(nextWeek.y).toBeGreaterThanOrEqual(panelBox.y+panelBox.height-1);
+    // Under the whole month, never between two weeks (Nathan 2026-12-22).
+    // Read at once: the page is scrolling to the panel.
+    const gap=await detail.evaluate(el=>{const last=[...el.closest('.cal-grid').querySelectorAll('.cal-num')].at(-1).closest('.cal-day');return el.getBoundingClientRect().top-last.getBoundingClientRect().bottom;});
+    expect(gap).toBeGreaterThanOrEqual(-1);
   }
   if(info.project.name.startsWith('chromium'))await page.screenshot({path:test.info().outputPath(`calendrier-${width}.png`),fullPage:true});
   await page.getByRole('button',{name:'Events TDZ',exact:true}).click();

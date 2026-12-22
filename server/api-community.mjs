@@ -11,7 +11,7 @@ import {announceStream, sendAnnouncementPreview} from './discord-announce.mjs';
 import {HttpError, fail, now, json, administrators, body, rateLimit, text} from './core.mjs';
 import {TDZ_EVENT_TYPES, tdzOnly, eventsLabel} from '../shared/catalog.mjs';
 import {appearanceOf, communityUrl, soloRacesEnabled} from './community.mjs';
-import {isDevelopment} from './dev-environment.mjs';
+import {isDevelopment, lmuSoloAvailable} from './dev-environment.mjs';
 import {
   requirePermission, PERMISSIONS, DEFAULT_EVERYONE, normalizePermissions, discordGuild, keepDiscordLook, memberPermissions,
   refreshCommunityMembers
@@ -125,7 +125,7 @@ export async function communityApi({path, method, request, env, actor, community
       administrator:role.administrator, permissions:saved.has(role.id) ? normalizePermissions(saved.get(role.id)) : (role.id === community.discordGuildId ? [...DEFAULT_EVERYONE] : [])}));
     await keepDiscordLook(env, community, discord);
     return json({community:{name:community.name, shortName:community.shortName, discordServer:discord?.name || null, ...appearanceOf(community), botAvatarUrl:community.appearance?.botAvatarUrl || null}, roles, permissions:PERMISSIONS,
-      modules:{iracingImport:community.modules.iracingImport === true, lmuWeeklySolo:community.modules.lmuWeeklySolo === true, discordWeekly:community.modules.discordWeekly === true, soloRaces:soloRacesEnabled(env, community), eventTdzAvailable:tdzOnly(community, isDevelopment(env)), eventsLabel:eventsLabel(community, isDevelopment(env)), eventTypes:!tdzOnly(community, isDevelopment(env)) ? [] : grindfestEnabled(community, isDevelopment(env)) ? [...TDZ_EVENT_TYPES, 'Gridfest'] : TDZ_EVENT_TYPES, grindfest:grindfestEnabled(community, isDevelopment(env)), grindfestAvailable:grindfestAvailable(community, isDevelopment(env)),
+      modules:{iracingImport:community.modules.iracingImport === true, lmuWeeklySolo:lmuSoloAvailable(env) && community.modules.lmuWeeklySolo === true, lmuSoloAvailable:lmuSoloAvailable(env), discordWeekly:community.modules.discordWeekly === true, soloRaces:soloRacesEnabled(env, community), eventTdzAvailable:tdzOnly(community, isDevelopment(env)), eventsLabel:eventsLabel(community, isDevelopment(env)), eventTypes:!tdzOnly(community, isDevelopment(env)) ? [] : grindfestEnabled(community, isDevelopment(env)) ? [...TDZ_EVENT_TYPES, 'Gridfest'] : TDZ_EVENT_TYPES, grindfest:grindfestEnabled(community, isDevelopment(env)), grindfestAvailable:grindfestAvailable(community, isDevelopment(env)),
         eventReviews:community.modules.eventReviews === true, crewChannels:community.modules.crewChannels === true, raceReminders:community.modules.raceReminders === true, categoryEntry:community.modules.categoryEntry === true, combos:combosEnabled(community), combosManager:actor.manager === true},
       crews:await crewDiscordState(env, community)});
   }

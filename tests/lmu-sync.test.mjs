@@ -21,7 +21,9 @@ import {
   LMU_IMPORT_AUTHOR,
   lmuAutoSyncDue
 } from '../server/lmu-sync.mjs';
+import {lmuSoloAvailable} from '../server/dev-environment.mjs';
 import {mainNavigation} from '../front/main-navigation.mjs';
+import {mergeCommunityRaces} from '../server/lmu-community-merge.mjs';
 import {officialMatch, makeOfficial} from '../server/official-match.mjs';
 
 const MIGRATIONS = readdirSync(new URL('../migrations/', import.meta.url)).filter(n => n.endsWith('.sql')).sort();
@@ -770,4 +772,140 @@ test('Automatic LMU check: Tuesday and Thursday at 20:00 Paris time, once', asyn
   assert.equal(await lmuAutoSyncDue(env, Date.parse('2026-12-22T19:23:00Z')), true);
   await syncLmuEvents(env, {fetchImpl:async () => Response.json([]), timestamp:Date.parse('2026-12-22T19:23:00Z'), mode:'auto'});
   assert.equal(await lmuAutoSyncDue(env, Date.parse('2026-12-22T19:37:00Z')), false);
+});
+
+// A community race at Watkins Glen the same weekend, with one pilot in a crew and a comment.
+function communityGlen(DB, {starts = ['2026-12-19T13:00:00Z'], minutes = 360, type = 'special', category = 'GT3'} = {}) {
+  const community = DB.db.prepare('SELECT id FROM communities LIMIT 1').get().id;
+  DB.db.prepare("INSERT INTO users(id,name,created_at) VALUES('u1','Pilote',0)").run();
+  DB.db.prepare("INSERT INTO participants(id,name,user_id,created_by,created_at,community_id) VALUES('p1','Pilote','u1','u1',0,?)").run(community);
+  const departures = starts.map((iso, index) => ({id:`d${index}`, date:iso.slice(0, 10), time:'14:00', startsAt:Date.parse(iso)}));
+  DB.db.prepare(`INSERT INTO events(id,community_id,name,format,details,access,rounds,duration_hours,duration_minutes,event_type,circuit,schedule_pending,driver_change_required,categories,departures,created_by,created_at)
+    VALUES('ev-comm',?,'6H WATKINS','endurance','{}','open','[]',?,?,?,'watkins-glen',0,1,?,?,'u1',1)`)
+    .run(community, minutes / 60, minutes, type, JSON.stringify([category]), JSON.stringify(departures));
+  DB.db.prepare(`INSERT INTO registrations(id,event_id,departure_id,user_id,owner_user_id,name,name_key,category,car,car_preferences,car_any,status,created_at,participant_id,community_id)
+    VALUES('reg','ev-comm','d0','u1','u1','Pilote','pilote',?,'','[]',1,'whole',1,'p1',?)`).run(category, community);
+  DB.db.prepare("INSERT INTO crews(id,event_id,departure_id,name,category,car,created_at,community_id) VALUES('crew','ev-comm','d0','#1',?,'',1,?)").run(category, community);
+  DB.db.prepare("INSERT INTO crew_members(registration_id,crew_id) VALUES('reg','crew')").run();
+  for (const [id, parent] of [['m1', null], ['m2', 'm1']]) DB.db.prepare(`INSERT INTO event_feedback_messages(event_id,community_id,id,user_id,parent_id,comment,created_at,updated_at)
+    VALUES('ev-comm',?,?,'u1',?,'Présent',1,1)`).run(community, id, parent);
+  return community;
+}
+const glenRaces = DB => DB.db.prepare("SELECT id,community_id,departures FROM events WHERE circuit='watkins-glen'").all();
+
+test('A race a community had already created merges into the official one with its entries, crews and comments', async () => {
+  const DB = new D1(), env = {DB};
+  const community = communityGlen(DB);
+  const result = await importPastedLmu(env, DISCORD_DEC_15, {timestamp:NOW});
+  assert.equal(result.created, 1);
+  assert.equal(result.merged, 1);
+  assert.equal(result.conflicts, 0);
+  const [race, ...others] = glenRaces(DB);
+  assert.equal(others.length, 0);
+  assert.equal(race.community_id, 'official');
+  const start = JSON.parse(race.departures).find(d => d.startsAt === Date.parse('2026-12-19T13:00:00Z')).id;
+  assert.deepEqual({...DB.db.prepare("SELECT event_id,departure_id,community_id FROM registrations WHERE id='reg'").get()}, {event_id:race.id, departure_id:start, community_id:community});
+  assert.equal(DB.db.prepare("SELECT departure_id FROM crews WHERE id='crew'").get().departure_id, start);
+  assert.equal(DB.db.prepare("SELECT crew_id FROM crew_members WHERE registration_id='reg'").get().crew_id, 'crew');
+  assert.equal(DB.db.prepare('SELECT COUNT(*) AS n FROM event_feedback_messages WHERE event_id=?').get(race.id).n, 2);
+  assert.equal(DB.db.prepare("SELECT event_id FROM notifications WHERE user_id='u1' AND kind='race_official'").get().event_id, race.id);
+  // Replayed: nothing more to do.
+  const again = await importPastedLmu(env, DISCORD_DEC_15, {timestamp:NOW + 60_000});
+  assert.equal(again.merged + again.conflicts + again.created, 0);
+});
+
+test('A community race that differs is reported, and merges only when a manager says so', async () => {
+  const DB = new D1(), env = {DB};
+  communityGlen(DB, {starts:['2026-12-17T13:00:00Z', '2026-12-19T13:00:00Z']});
+  const result = await importPastedLmu(env, DISCORD_DEC_15, {timestamp:NOW});
+  assert.equal(result.merged, 0);
+  assert.equal(result.conflicts, 1);
+  assert.equal(glenRaces(DB).length, 2);
+  assert.equal((await importPastedLmu(env, DISCORD_DEC_15, {timestamp:NOW + 60_000})).conflicts, 0);
+  const [report] = (await lmuSupervision(env)).conflicts;
+  assert.equal(report.canApply, true);
+  assert.equal(report.registrations, 1);
+  assert.deepEqual(report.details.fields.map(item => item.field), ['starts']);
+  assert.deepEqual(report.details.fields[0].local, [Date.parse('2026-12-17T13:00:00Z')]);
+  await resolveLmuConflict(env, report.source_key, report.updated_at, 'apply', {at:NOW});
+  const races = glenRaces(DB);
+  assert.equal(races.length, 1);
+  assert.equal(DB.db.prepare("SELECT event_id FROM registrations WHERE id='reg'").get().event_id, races[0].id);
+  assert.equal((await lmuSupervision(env)).conflicts.length, 0);
+});
+
+test('A community race kept separate, private, or in a missing category is never merged by the sync', async () => {
+  const kept = new D1();
+  communityGlen(kept, {minutes:240});
+  await importPastedLmu({DB:kept}, DISCORD_DEC_15, {timestamp:NOW});
+  const [report] = (await lmuSupervision({DB:kept})).conflicts;
+  assert.deepEqual(report.details.fields.map(item => item.field), ['durationMinutes']);
+  await resolveLmuConflict({DB:kept}, report.source_key, report.updated_at, 'keep', {at:NOW});
+  kept.db.prepare("UPDATE events SET duration_minutes=360,duration_hours=6 WHERE id='ev-comm'").run();
+  assert.equal((await importPastedLmu({DB:kept}, DISCORD_DEC_15, {timestamp:NOW + 60_000})).merged, 0);
+  assert.equal(glenRaces(kept).length, 2);
+
+  const closed = new D1();
+  communityGlen(closed, {type:'private'});
+  const result = await importPastedLmu({DB:closed}, DISCORD_DEC_15, {timestamp:NOW});
+  assert.equal(result.merged + result.conflicts, 0);
+
+  const missing = new D1();
+  communityGlen(missing, {category:'LMP3'});
+  assert.equal((await importPastedLmu({DB:missing}, DISCORD_DEC_15, {timestamp:NOW})).merged, 0);
+  const [blocked] = (await lmuSupervision({DB:missing})).conflicts;
+  assert.equal(blocked.canApply, false);
+  assert.match(blocked.details.blocked, /LMP3/);
+});
+
+test('Courses Solo exist on the dev site only (Nathan 2026-12-22)', () => {
+  assert.equal(lmuSoloAvailable({SITE_ENV:'development'}), true);
+  assert.equal(lmuSoloAvailable({SITE_ENV:'production'}), false);
+  assert.equal(lmuSoloAvailable({}), false);
+});
+
+test('A report no longer true (race made private or started) cannot be merged', async () => {
+  const DB = new D1(), env = {DB};
+  communityGlen(DB, {minutes:240});
+  await importPastedLmu(env, DISCORD_DEC_15, {timestamp:NOW});
+  const [report] = (await lmuSupervision(env)).conflicts;
+  const apply = at => resolveLmuConflict(env, report.source_key, report.updated_at, 'apply', {at});
+  await assert.rejects(apply(Date.parse('2026-12-19T14:00:00Z')), /a changé/);
+  DB.db.prepare("UPDATE events SET event_type='private' WHERE id='ev-comm'").run();
+  await assert.rejects(apply(NOW), /a changé/);
+  assert.equal(glenRaces(DB).length, 2);
+});
+
+test('Two official races on the circuit the same weekend: the community race goes to the exact one', async () => {
+  const DB = new D1(), env = {DB};
+  await importPastedLmu(env, DISCORD_DEC_15, {timestamp:NOW});
+  const exact = glenRaces(DB)[0].id;
+  // A shorter Special Event on the Friday, listed first.
+  DB.db.prepare(`INSERT INTO events(id,community_id,name,format,details,access,rounds,duration_hours,duration_minutes,event_type,circuit,schedule_pending,driver_change_required,categories,departures,created_by,created_at)
+    VALUES('aa-special','official','4H','endurance','{}','open','[]',4,240,'special','watkins-glen',0,1,'["GT3"]',?,'system:lmu',1)`)
+    .run(JSON.stringify([{id:'s1', date:'2026-12-18', time:'14:00', startsAt:Date.parse('2026-12-18T13:00:00Z')}]));
+  DB.db.prepare("INSERT INTO lmu_imports(community_id,external_id,event_id) VALUES('official','lmu:special:x','aa-special')").run();
+  communityGlen(DB);
+  assert.equal((await mergeCommunityRaces(env, NOW)).merged, 1);
+  assert.equal(DB.db.prepare("SELECT event_id FROM registrations WHERE id='reg'").get().event_id, exact);
+});
+
+test('Starts corrected by hand on an empty imported race are reported, not overwritten', async () => {
+  const DB = new D1(), env = {DB};
+  await importPastedLmu(env, DISCORD_DEC_15, {timestamp:NOW});
+  const [race] = glenRaces(DB), starts = JSON.parse(race.departures);
+  starts[0].startsAt += 60_000;
+  DB.db.prepare('UPDATE events SET departures=? WHERE id=?').run(JSON.stringify(starts), race.id);
+  const again = await importPastedLmu(env, DISCORD_DEC_15, {timestamp:NOW + 60_000});
+  assert.equal(again.updated, 0);
+  assert.equal(again.conflicts, 1);
+  assert.equal(JSON.parse(glenRaces(DB)[0].departures)[0].startsAt, starts[0].startsAt);
+  const [report] = (await lmuSupervision(env)).conflicts;
+  assert.equal(report.details.fields[0].reason, 'manual');
+});
+
+test('A message that only says « None this week » empties the Weekly races', () => {
+  const parsed = parseDiscordWeeklyMessage('Daily Race Schedule from: 22nd December 2026\n\n**Weekly Races (Solo)**\nNone this week', {publishedAt:NOW});
+  assert.deepEqual(parsed.weeklySolo.sections, ['weekly']);
+  assert.equal(parsed.weeklySolo.weekly.length, 0);
 });
