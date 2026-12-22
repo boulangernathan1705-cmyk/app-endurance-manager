@@ -52,6 +52,12 @@ test('free pilots: one card per pilot with every category, the viewer first, no 
   assert.equal(html.match(/free-pilot-menu"/g)!.length,1,'no menu on the entries the viewer cannot change');
 });
 
+test('free pilots: a category with a single car (LMP2) shows its logo alone, even on an old entry that names the car',()=>{
+  const html=renderPilots(event,start([reg('1','Kevin','LMP2 ELMS','whole',{carAny:false,cars:['Oreca 07 ELMS']})]));
+  assert.equal(html.match(/class="pilot-cars-category"/g)!.length,1);
+  assert.doesNotMatch(html,/pilot-cars-list|Oreca/);
+});
+
 test('from 12 free pilots a category filter appears, a pilot in two categories is in both',()=>{
   const many=Array.from({length:12},(_,i)=>reg(`r${i}`,`Pilote ${i}`,i<6?'GT3':'Hypercar')),departure=start([...many,reg('x','Pilote 0','Hypercar')]);
   const all=renderPilots(event,departure);
