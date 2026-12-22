@@ -1,4 +1,4 @@
-import {durationLabel} from '../shared/duration.mjs';
+import {durationLabel} from '../shared/duration.ts';
 import {gameForEvent,catalogForGame} from '../shared/catalog.mjs';
 
 const storedDuration = event => Number(event?.durationMinutes) || Number(event?.durationHours) * 60;

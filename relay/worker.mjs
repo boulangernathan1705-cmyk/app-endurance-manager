@@ -1,9 +1,9 @@
 // Relais du mur des stands, déployé seul sur un second compte Cloudflare (wrangler.relay.jsonc) : le direct (le plugin
 // du pilote au volant, les pages des coéquipiers) ne touche jamais le quota du site. Il ne garde que le salon de chaque
 // communauté (LiveRoom, server/live.mjs, le même que sur le site) et n'ouvre la porte qu'avec un laissez-passer signé par
-// le site (shared/relay-pass.mjs). Aucune base de données, aucun compte : le site reste le seul à savoir qui a le droit.
+// le site (shared/relay-pass.ts). Aucune base de données, aucun compte : le site reste le seul à savoir qui a le droit.
 import {openLive} from '../server/live.mjs';
-import {readPass} from '../shared/relay-pass.mjs';
+import {readPass} from '../shared/relay-pass.ts';
 
 export {LiveRoom} from '../server/live.mjs';
 

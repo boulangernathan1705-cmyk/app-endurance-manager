@@ -7,8 +7,8 @@ import {RACE_WEATHERS, RACE_SKIES} from '../../shared/catalog.mjs';
 import {RACE_INFO_ICONS} from './race-info.mjs';
 import {eventHref} from '../event-links.mjs';
 
-import {raceTopic,roundTopic} from '../../shared/feedback-topics.mjs';
-import {roundStartsFromRules, LMU_ROUND_OPENS_MINUTES} from '../../shared/lmu-schedule.mjs';
+import {raceTopic,roundTopic} from '../../shared/feedback-topics.ts';
+import {roundStartsFromRules, LMU_ROUND_OPENS_MINUTES} from '../../shared/lmu-schedule.ts';
 import {topicReviewMarkup,mountTopicReviews} from './event-review.mjs';
 import {calCard, rankStyle, RANK_LABEL, RANK_TOKEN} from './race-card.mjs';
 

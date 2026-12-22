@@ -1,6 +1,6 @@
 // Calendar display only: the API already resolves a stream's endurance crew.
 // Keep original events/registrations immutable and never link by a coincidental time alone.
-import {isStream,streamDetails,streamRaceSim,streamDuringEndurance,joinableStream} from '../shared/stream.mjs';
+import {isStream,streamDetails,streamRaceSim,streamDuringEndurance,joinableStream} from '../shared/stream.ts';
 import {simForEvent} from '../shared/catalog.mjs';
 import {parisDay} from './week-days.mjs';
 

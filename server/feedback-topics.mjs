@@ -1,8 +1,8 @@
 import {getLmuWeeklySolo} from './lmu-sync.mjs';
-import {raceTopic,roundTopic,timeAttackTopic} from '../shared/feedback-topics.mjs';
+import {raceTopic,roundTopic,timeAttackTopic} from '../shared/feedback-topics.ts';
 import {fail} from './core.mjs';
 import {lmuSoloAvailable} from './dev-environment.mjs';
-import {roundStartsFromRules} from '../shared/lmu-schedule.mjs';
+import {roundStartsFromRules} from '../shared/lmu-schedule.ts';
 import {REVIEW_WINDOW,REVIEW_REPLY_WINDOW,REVIEW_RETENTION} from './review-rules.mjs';
 import {timeAttackAvailable} from './time-attack.mjs';
 const DAY=86400000;

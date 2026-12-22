@@ -8,8 +8,8 @@
 // - Per race: its sim, OPEN / SAFE / type, its logo (EVENT TDZ), circuit, start, entries (places, waiting list); an
 //   endurance gets one line per crew with its pilots (6 at most, then « + N autres »), a Gridfest its streamers.
 import {catalogForGame, normalizeTdzEventType} from '../shared/catalog.mjs';
-import {durationLabel} from '../shared/duration.mjs';
-import {streamPlatform} from '../shared/stream.mjs';
+import {durationLabel} from '../shared/duration.ts';
+import {streamPlatform} from '../shared/stream.ts';
 
 const TIME_ZONE = 'Europe/Paris';
 const SIMS = {lmu:['LMU', '#d8322c'], iracing:['iRacing', '#2f6fd6'], ams2:['AMS2', '#f08a24'], ace:['AC EVO', '#2fae5b'], acrally:['AC Rally', '#8b5cf6'], stream:['Stream', '#9146ff']};

@@ -4,7 +4,7 @@ import {requirePermission} from './access.mjs';
 import {soloRacesEnabled} from './community.mjs';
 import {isDevelopment} from './dev-environment.mjs';
 import {EVENT_SIMS, tdzOnly} from '../shared/catalog.mjs';
-import {parisMonth, validStart} from '../shared/season.mjs';
+import {parisMonth, validStart} from '../shared/season.ts';
 import {discordRequest} from './recap-discord.mjs';
 
 const sims = new Set([...EVENT_SIMS.map(s=>s.id),'ac','acc','other']);

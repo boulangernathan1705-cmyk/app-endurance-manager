@@ -203,7 +203,7 @@ const residualImports = publicCss.split(/\r?\n/).filter(line => /^\s*@import\s+u
 if (residualImports.length) warnings.push(`public/app.css contient encore de vrais imports CSS : ${residualImports.slice(0,5).join(' | ')}`);
 if (await exists(resolve(publicDir, 'styles'))) warnings.push('Le dossier CSS source ne doit pas être publié séparément dans public/.');
 if (await exists(resolve(publicDir, 'styles.css'))) warnings.push('styles.css est une source de build et ne doit pas être publié séparément.');
-if (await exists(resolve(publicDir, 'shared/relay-pass.mjs'))) warnings.push('Le module de signature du relais doit rester côté serveur.');
+if (await exists(resolve(publicDir, 'shared/relay-pass.ts'))) warnings.push('Le module de signature du relais doit rester côté serveur.');
 // Only content-versioned circuit artwork, immutable fonts and fingerprinted CSS may override the native static cache.
 const circuitCacheBlock = /^\/images\/endurance\/\*\r?\n  ! Cache-Control\r?\n  Cache-Control: public, max-age=2592000\r?\n(?=\r?\n|$)/m;
 const fontCacheBlock = /^\/images\/fonts\/\*\r?\n  ! Cache-Control\r?\n  Cache-Control: public, max-age=2592000, immutable\r?\n(?=\r?\n|$)/m;

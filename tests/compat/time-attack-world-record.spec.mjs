@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {parisMonth} from '../../shared/season.mjs';
+import {parisMonth} from '../../shared/season.ts';
 
 test('manager can add, edit and clear the optional world record without changing standings',async({page})=>{
   const month=parisMonth();

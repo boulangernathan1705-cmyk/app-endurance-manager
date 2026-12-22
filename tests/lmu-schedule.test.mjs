@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {roundStartsFromRules} from '../shared/lmu-schedule.mjs';
+import {roundStartsFromRules} from '../shared/lmu-schedule.ts';
 
 const iso = list => list.map(ms => new Date(ms).toISOString().slice(0, 16));
 const rule = (days, ...hours) => ({days, times:hours.map(h => ({h, min:0}))});

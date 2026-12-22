@@ -1,7 +1,7 @@
 import {publicIdentity} from './discord-display-identity.mjs';
 import {body, fail, json, id, rateLimit} from './core.mjs';
 import {eventById, eventVisible, can} from './api-shared.mjs';
-import {isStream, streamMinutes} from '../shared/stream.mjs';
+import {isStream, streamMinutes} from '../shared/stream.ts';
 import {simForEvent} from '../shared/catalog.mjs';
 import {reviewOpensAt, validateReview, REVIEW_WINDOW, REVIEW_RETENTION} from './review-rules.mjs';
 

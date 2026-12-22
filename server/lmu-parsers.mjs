@@ -3,7 +3,7 @@
 // Only Team Special Events and Team Championships ever map to calendar endurance events;
 // Daily, Weekly Solo, and Solo Championships stay strictly in the read-only weekly solo view.
 
-import {roundStartsFromRules, LMU_ROUND_OPENS_MINUTES} from '../shared/lmu-schedule.mjs';
+import {roundStartsFromRules, LMU_ROUND_OPENS_MINUTES} from '../shared/lmu-schedule.ts';
 
 const DAY_MS = 86_400_000;
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];

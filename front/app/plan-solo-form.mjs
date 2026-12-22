@@ -1,6 +1,6 @@
 // « Course officielle » of LMU solo (Nathan 2026-12-21): a Daily, a Hebdo or a championship race that the streamer runs
 // with his community. It becomes a card of the calendar that the pilots enter (a stream with details.join,
-// shared/stream.mjs); the entry in the game itself stays theirs to make.
+// shared/stream.ts); the entry in the game itself stays theirs to make.
 import {formSheet} from './event-form-shell.mjs';
 import {state,esc,notifyRender} from './core.mjs';
 import {addMinutes,endBefore,setClock,timeInput} from './solo-form-fields.mjs';
@@ -11,8 +11,8 @@ import {longDay} from './plan-page.mjs';
 import {planActions,planError} from './plan-sheets.mjs';
 import {myChannel,streamerField,streamerIn} from './plan-streamer.mjs';
 import {timeLabel} from '../dates.mjs';
-import {addDays} from '../../shared/start-times.mjs';
-import {raceNextDay,streamStart} from '../../shared/stream.mjs';
+import {addDays} from '../../shared/start-times.ts';
+import {raceNextDay,streamStart} from '../../shared/stream.ts';
 
 const KINDS={weekly:'Hebdo',championship:'Championnat'};
 let races={daily:{},timed:[]};

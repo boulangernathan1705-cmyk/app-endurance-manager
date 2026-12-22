@@ -10,9 +10,9 @@ import {discordRequest} from './recap-discord.mjs';
 import {discordAbsentButton} from './discord-interactions.mjs';
 import {parseLayout} from './discord-layout.mjs';
 import {simForEvent, tdzOnly, normalizeTdzEventType, eventLogoName, isTrainingType} from '../shared/catalog.mjs';
-import {grindfestEnabled, isGrindfest, streamersOf} from '../shared/grindfest.mjs';
+import {grindfestEnabled, isGrindfest, streamersOf} from '../shared/grindfest.ts';
 import {isDevelopment} from './dev-environment.mjs';
-import {isStream, joinableStream, streamDetails, streamDuringEndurance, streamIsRace, isEnduranceTwin} from '../shared/stream.mjs';
+import {isStream, joinableStream, streamDetails, streamDuringEndurance, streamIsRace, isEnduranceTwin} from '../shared/stream.ts';
 import {streamCrew} from './stream-crew.mjs';
 
 const MINUTE = 60000;

@@ -7,7 +7,7 @@ import {posix} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {changelogHtml} from './changelog.mjs';
 import {createCircuitPhotoVersioner,staticAssetInventory,checkStaticAssetBudget} from './static-asset-budget.mjs';
-import {relaySocketOrigin} from '../shared/relay-pass.mjs';
+import {relaySocketOrigin} from '../shared/relay-pass.ts';
 import {publicImports, publishModules} from './typescript.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -203,7 +203,7 @@ await cp(root + 'front', new URL('front/', out), {recursive: true, filter: publi
 await writeFile(new URL('front/version.json', out), JSON.stringify({build: BUILD_ID}) + '\n');
 await cp(root + 'shared', new URL('shared/', out), {
   recursive: true,
-  filter: path => !/shared[\\/]relay-pass\.(?:mjs|ts)$/.test(path) && publicModuleAsset(path)
+  filter: path => !/shared[\\/](?:relay-pass|types)\.(?:mjs|ts)$/.test(path) && publicModuleAsset(path)
 });
 
 for (const folder of ['front/', 'shared/']) await publishModules(fileURLToPath(new URL(folder, out)));

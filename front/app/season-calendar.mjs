@@ -3,15 +3,15 @@ import {enduranceSim, enduranceArtwork, enduranceDuration} from '../endurance-ca
 // as a grid. Each event sits in its day: logo, name, time, entries, ✓ when you are in, the stream in violet. The frame
 // colour follows the simulator, except streams and Gridfest which retain their own identity. On a phone a day shows its logos and its
 // time; a touch opens the day under its week. Events without a date go to « Date à confirmer ». The organisers set the
-// season (first month, length); seasons then follow each other on their own (shared/season.mjs).
+// season (first month, length); seasons then follow each other on their own (shared/season.ts).
 import {state,esc,button,siteBadge,foreignSite,siteEventHref,circuitLabel,badge as categoryBadge,communityTag} from './core.mjs';
 import {eventHref} from '../event-links.mjs';
 import {mySituation} from '../race-filters.mjs';
 import {gameForEvent, normalizeTdzEventType, simForEvent, SIMS} from '../../shared/catalog.mjs';
-import {isGrindfest} from '../../shared/grindfest.mjs';
-import {isStream,streamDetails,streamJoin,hourLabel} from '../../shared/stream.mjs';
+import {isGrindfest} from '../../shared/grindfest.ts';
+import {isStream,streamDetails,streamJoin,hourLabel} from '../../shared/stream.ts';
 import {eventAccessLogo,isSolo,isOfficialSolo,streamPanel} from './solo.mjs';
-import {parisMonth,seasonMonths} from '../../shared/season.mjs';
+import {parisMonth,seasonMonths} from '../../shared/season.ts';
 import {calendarDayItems,calendarDepartureDay} from '../week-days.mjs';
 import {departureCalendarStreams} from '../calendar-streams.mjs';
 import {homePriority} from './tdz-home-state.mjs';

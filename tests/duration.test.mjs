@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {durationLabel, eventMinutes, raceFinishAt} from '../shared/duration.mjs';
+import {durationLabel, eventMinutes, raceFinishAt} from '../shared/duration.ts';
 
 test('race durations read in hours and minutes', () => {
   assert.equal(durationLabel(360), '6 h');
@@ -12,7 +12,7 @@ test('race durations read in hours and minutes', () => {
 });
 
 test('driver change required: always on LMU; on iRacing the organizer decides, over 4 h by default', async () => {
-  const {driverChangeRequired} = await import('../shared/duration.mjs');
+  const {driverChangeRequired} = await import('../shared/duration.ts');
   assert.equal(driverChangeRequired({circuit:'spa', durationMinutes:120}), true);
   assert.equal(driverChangeRequired({circuit:'iracing-spa', durationMinutes:240}), false);
   assert.equal(driverChangeRequired({circuit:'iracing-spa', durationMinutes:360}), true);

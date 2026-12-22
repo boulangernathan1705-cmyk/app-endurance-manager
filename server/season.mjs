@@ -1,8 +1,8 @@
 import {requirePermission} from './access.mjs';
 import {fail} from './core.mjs';
-import {defaultSeason, validStart, validMonths} from '../shared/season.mjs';
+import {defaultSeason, validStart, validMonths} from '../shared/season.ts';
 
-// The community's EVENT TDZ season: its first month and its length (shared/season.mjs).
+// The community's EVENT TDZ season: its first month and its length (shared/season.ts).
 export async function communitySeason(env, community) {
   const row = await env.DB.prepare('SELECT start_month,months,version FROM community_seasons WHERE community_id=?').bind(community.id).first();
   return row ? {start:row.start_month, months:Number(row.months) || 3, version:row.version} : {...defaultSeason(), version:0};

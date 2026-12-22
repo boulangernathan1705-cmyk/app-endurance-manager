@@ -233,7 +233,7 @@ export const SIMS = [
   {id:'ams2',name:'Automobilista 2',short:'AMS2'},
   {id:'ace',name:'Assetto Corsa EVO',short:'ACE'},
   {id:'acrally',name:'Assetto Corsa Rally',short:'AC Rally'},
-  // « Annoncer un stream » (shared/stream.mjs): not a simulator, only a stream in the calendar.
+  // « Annoncer un stream » (shared/stream.ts): not a simulator, only a stream in the calendar.
   {id:'stream',name:'Stream',short:'Stream'}
 ];
 export const SIM_IDS = SIMS.map(sim => sim.id);

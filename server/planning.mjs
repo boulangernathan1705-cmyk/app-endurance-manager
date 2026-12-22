@@ -8,8 +8,8 @@ import {OFFICIAL} from './api-shared.mjs';
 import {DRAFTS_STAND, checkNewEvent, insertPrepared, tellManagersOfficialLookalike} from './event-create.mjs';
 import {notify} from './notifications.mjs';
 import {eventCatalog, normalizeTdzDetails, simForEvent} from '../shared/catalog.mjs';
-import {isGrindfest} from '../shared/grindfest.mjs';
-import {isStream, isStreamLogo, streamJoin, streamMinutes, streamUrl} from '../shared/stream.mjs';
+import {isGrindfest} from '../shared/grindfest.ts';
+import {isStream, isStreamLogo, streamJoin, streamMinutes, streamUrl} from '../shared/stream.ts';
 
 const DAY = 86400000;
 const MAX_DRAFTS = 200;

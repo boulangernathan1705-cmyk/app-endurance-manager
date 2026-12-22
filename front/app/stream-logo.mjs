@@ -1,7 +1,7 @@
 // The logo of a streamer, imported from his device: on a stream and on « Ma chaîne ».
 import {esc} from './core.mjs';
 import {streamPanel} from './solo.mjs';
-import {isStreamLogo,STREAM_LOGO_MAX_LENGTH,STREAM_LOGO_MAX_FILE_SIZE} from '../../shared/stream.mjs';
+import {isStreamLogo,STREAM_LOGO_MAX_LENGTH,STREAM_LOGO_MAX_FILE_SIZE} from '../../shared/stream.ts';
 
 export const logoField=logoUrl=>`<div class="stream-logo-upload"><div class="stream-logo-preview" data-stream-logo-preview></div><div><strong>Ton logo, ton identité</strong><p class="creation-help">Importe le visuel de ton choix. Il conserve ses proportions.</p><label class="secondary-button stream-logo-pick">Importer un logo<input type="file" name="streamLogoFile" accept="image/png,image/jpeg,image/webp" data-stream-logo-file></label><button type="button" class="link-button" data-stream-logo-remove>Retirer</button><small>PNG, JPG ou WebP · 5 Mo max</small></div></div>
     <input type="hidden" name="logoUrl" value="${esc(logoUrl)}"><p class="stream-logo-status" data-stream-logo-status role="status"></p>`;

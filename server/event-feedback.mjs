@@ -2,7 +2,7 @@ import {body,fail,json,id,rateLimit,communityName} from './core.mjs';
 import {eventById,eventVisible,can} from './api-shared.mjs';
 import {publicIdentity} from './discord-display-identity.mjs';
 import {simForEvent} from '../shared/catalog.mjs';
-import {isStream} from '../shared/stream.mjs';
+import {isStream} from '../shared/stream.ts';
 import {isDevelopment} from './dev-environment.mjs';
 import {requirePermission} from './access.mjs';
 import {REVIEW_WINDOW,REVIEW_REPLY_WINDOW,REVIEW_RETENTION} from './review-rules.mjs';

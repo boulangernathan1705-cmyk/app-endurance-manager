@@ -1,5 +1,5 @@
 import {state,esc} from './core.mjs';
-import {streamUrl} from '../../shared/stream.mjs';
+import {streamUrl} from '../../shared/stream.ts';
 
 // On the planning's page, what rarely changes is folded behind one line that says it.
 export const fold=(name,content)=>`<details class="plan-fold" data-plan-fold="${name}"><summary><span><strong></strong><small></small></span><em>Changer</em></summary><div class="plan-fold-body">${content}</div></details>`;

@@ -3,7 +3,7 @@ import {allCommunities} from './community.mjs';
 import {eventDeletionTime} from './recap-discord.mjs';
 import {parseLayout} from './discord-layout.mjs';
 import {raceWeekOpen} from './discord-weekly-format.mjs';
-import {raceFinishAt} from '../shared/duration.mjs';
+import {raceFinishAt} from '../shared/duration.ts';
 import {isDevelopment} from './dev-environment.mjs';
 import {botToken, discordFetch} from './discord-api.mjs';
 

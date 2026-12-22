@@ -1,5 +1,5 @@
 // Pure calculations shared by the organiser overview and its tests. No network or browser access.
-import {eventMinutes} from '../shared/duration.mjs';
+import {eventMinutes} from '../shared/duration.ts';
 
 export const pilotKey=reg=>reg.participantId||`reg:${reg.id}`;
 export const isOurRegistration=reg=>!reg.foreign;

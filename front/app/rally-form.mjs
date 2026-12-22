@@ -1,5 +1,5 @@
 import {typeField,streamChoice,syncStream,typeOf} from './solo-form-fields.mjs';
-import {streamSpan} from '../../shared/stream.mjs';
+import {streamSpan} from '../../shared/stream.ts';
 import {app,esc,notifyRender} from './core.mjs';
 import {formSheet} from './event-form-shell.mjs';
 import {departureFields} from './event-departure-fields.mjs';

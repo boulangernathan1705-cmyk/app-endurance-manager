@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {parisMonth} from '../../shared/season.mjs';
+import {parisMonth} from '../../shared/season.ts';
 const month=parisMonth();
 const png='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4////fwAJ+wP9KobjigAAAABJRU5ErkJggg==';
 async function fixture(page,{count=2,pilots=50,manager=false}={}){

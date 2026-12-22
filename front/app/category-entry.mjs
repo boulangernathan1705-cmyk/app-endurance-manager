@@ -4,7 +4,7 @@ import {contextHelpMarker as helpContext} from './core.mjs';
 // for the whole race or some hours; he is entered on each of them. The TM
 // then makes the crews on a start.
 import {weekdayLong,weekdayLabel,dayMonthShort,timeLabel,timeAt} from '../dates.mjs';
-import {eventMinutes,raceFinishAt} from '../../shared/duration.mjs';
+import {eventMinutes,raceFinishAt} from '../../shared/duration.ts';
 import {state,esc,pilotNameTip,button,logo,categories,api,can,CARS,communityTag,registrationCarLabel,renderAvailabilityTimeline} from './core.mjs';
 import {groupByPilot} from './crews.mjs';
 import {hoursAxis,hoursBar} from './crews-page.mjs';

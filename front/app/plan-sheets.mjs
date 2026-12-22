@@ -8,9 +8,9 @@ import {timeInput} from './solo-form-fields.mjs';
 import {draftById,loadPlanning} from './plan-data.mjs';
 import {raceCard} from './plan-preview.mjs';
 import {dateOf,dayMonth,firstStart,longDay,mondayOf,month,openPlanning,parisDate,plural,renderPlanning,shiftMonth,upcoming} from './plan-page.mjs';
-import {addDays,parisStart} from '../../shared/start-times.mjs';
+import {addDays,parisStart} from '../../shared/start-times.ts';
 import {simForEvent} from '../../shared/catalog.mjs';
-import {isStream,streamJoin} from '../../shared/stream.mjs';
+import {isStream,streamJoin} from '../../shared/stream.ts';
 
 const SIM_SHORT={lmu:'LMU',iracing:'iRacing'};
 const row=(kind,title,text)=>`<button type="button" class="plan-row" data-plan-kind="${kind}"><span><strong>${title}</strong><small>${text}</small></span><i aria-hidden="true">›</i></button>`;

@@ -1,5 +1,5 @@
 import {communitySeason} from './season.mjs';
-import {grindfestAvailable, grindfestEnabled, isGrindfest} from '../shared/grindfest.mjs';
+import {grindfestAvailable, grindfestEnabled, isGrindfest} from '../shared/grindfest.ts';
 import {discordInteraction} from './discord-interactions.mjs';
 import {oauthCallback, oauthStart} from './discord-oauth.mjs';
 import {announceStream} from './discord-announce.mjs';
@@ -19,8 +19,8 @@ import {
   soloRacesEnabled, currentCommunity, appearanceOf, allCommunities, communityUrl, communitySlug, communityById, communityFromRow
 } from './community.mjs';
 import {isDevelopment, lmuSoloAvailable} from './dev-environment.mjs';
-import {STREAM_SIM, entryStreamEndWrong, joinableStream} from '../shared/stream.mjs';
-import {eventMinutes} from '../shared/duration.mjs';
+import {STREAM_SIM, entryStreamEndWrong, joinableStream} from '../shared/stream.ts';
+import {eventMinutes} from '../shared/duration.ts';
 import {communityAccess, requirePermission, displayRole, ALL_PERMISSIONS, membershipsPermissions, refreshPrivateDisplayIdentity} from './access.mjs';
 // Solo races: a module each community turns on or off (settings of the members page).
 import {iracingSoloEnabled} from './iracing-visibility.mjs';

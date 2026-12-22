@@ -3,8 +3,8 @@
 // window (three by default, five or seven by choice, fewer when the window is narrow); the arrows move them by
 // one day. A start opens where it is and its day widens so its crews sit side by side.
 import {timeLabel,timeAt,weekdayLabel,weekdayLong,dayMonthLong,dayMonthShort,dateRangeBlock} from '../dates.mjs';
-import {eventMinutes,raceFinishAt} from '../../shared/duration.mjs';
-import {raceDays,parisDayKey as dayKey} from '../../shared/start-times.mjs';
+import {eventMinutes,raceFinishAt} from '../../shared/duration.ts';
+import {raceDays,parisDayKey as dayKey} from '../../shared/start-times.ts';
 import {state,esc,categories,logo,sortedCrews,crewColorClass,pilotCount,communityTag,communityPrefix,pickableSlots} from './core.mjs';
 import {isSolo,soloFill} from './solo.mjs';
 import {scrollBehavior} from '../motion.mjs';

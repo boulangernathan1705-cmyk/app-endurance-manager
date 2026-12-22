@@ -1,6 +1,6 @@
 import {renderTimeAttack} from './time-attack-preview.mjs';
 import {renderLmuWeeklySolo} from './lmu-weekly-solo.mjs';
-import {parisMonth} from '../../shared/season.mjs';
+import {parisMonth} from '../../shared/season.ts';
 import {fusedTdzHome,setHomeView,resetHomeDate,toggleHomeAdvanced,resetHomeAdvanced,clearAllHomeFilters} from './tdz-home-state.mjs';
 import {renderTdzCalendar} from './home-view.mjs';
 import {entryCommunities,ensureTimeAttackFresh,foreignSite,siteEventHref} from './core.mjs';

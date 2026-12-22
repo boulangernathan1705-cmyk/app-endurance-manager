@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {seasonMonths,defaultSeason,validStart,validMonths} from '../shared/season.mjs';
+import {seasonMonths,defaultSeason,validStart,validMonths} from '../shared/season.ts';
 
 // EVENT TDZ seasons (Nathan, 2026-11-07): the organisers choose the first month and the length; seasons follow each other.
 test('a season: its first month and length, then the next ones on their own', () => {

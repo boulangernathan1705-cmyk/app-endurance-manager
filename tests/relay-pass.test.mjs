@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {signPass, readPass, relaySocketUrl, PASS_FOR} from '../shared/relay-pass.mjs';
+import {signPass, readPass, relaySocketUrl, PASS_FOR} from '../shared/relay-pass.ts';
 
 const secret = 'x'.repeat(40);
 

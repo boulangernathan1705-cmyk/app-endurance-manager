@@ -10,7 +10,7 @@ import {planActions,planError} from './plan-sheets.mjs';
 import {myChannel,streamerField,streamerIn} from './plan-streamer.mjs';
 import {logoField,showLogo} from './stream-logo.mjs';
 import {streamEventCard} from './home-view.mjs';
-import {streamDetails,streamStart,isStream} from '../../shared/stream.mjs';
+import {streamDetails,streamStart,isStream} from '../../shared/stream.ts';
 
 export function renderStreamForm(event=null,{date=''}={}){
   const mine=myChannel(),last=event?null:lastLike('','stream')?.details;

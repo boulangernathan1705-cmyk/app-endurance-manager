@@ -4,7 +4,7 @@ import {siteOf} from './discord-weekly-snapshot.mjs';
 import {isDevelopment} from './dev-environment.mjs';
 import {timeAttackAvailable} from './time-attack.mjs';
 import {EVENT_SIMS} from '../shared/catalog.mjs';
-import {parisMonth} from '../shared/season.mjs';
+import {parisMonth} from '../shared/season.ts';
 
 const clock=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Paris',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 export function timeAttackAnnouncementDue(timestamp){
