@@ -2,6 +2,7 @@
 
 Endurances LMU et iRacing. Répondre à Nathan en français.
 
+- Tout le code du site passe à TypeScript, petits fichiers et tests compris. Un autre langage demande une raison écrite : lire [docs/LANGUAGES.md](docs/LANGUAGES.md) avant de créer un fichier.
 - Partir de `dev`, travailler sur une branche dédiée et ouvrir une PR vers `dev`. Fusionner après les contrôles. La publication `dev → main` nécessite l'accord explicite de Nathan.
 - Préserver les contrats, les droits par communauté, le rendu et la compatibilité du plugin SimHub. Aucune migration destructive ni activation du bot Discord réel sur `dev`.
 - Préserver le fonctionnement du relais du muret. Lire la section Relais de [DEPLOYMENT.md](DEPLOYMENT.md) avant toute modification du relais, de son protocole ou de ses dépendances partagées.

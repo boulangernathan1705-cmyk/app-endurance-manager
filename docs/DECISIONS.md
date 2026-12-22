@@ -135,6 +135,6 @@ Le bloc d’avis embarqué reprend la présentation compacte des discussions d�
 - **Vue Mois** : le détail du jour ne coupe plus le mois. À côté sur un écran large, sous le mois entier sinon (remplace « sous sa semaine » du 18/12).
 
 ### 22 décembre 2026 — Passage à TypeScript par petits lots (choix de Nathan)
-- Tout le site passe à TypeScript, dans des PR séparées vers `dev`, sans changement visible ni pour le plugin. Pas de gros bloc unique.
-- Ordre : vérification automatique ; description des données (course, équipage, inscription, mur) ; mise en forme automatique, seulement quand Planning et Courses Solo sont en prod et sans autre PR ouverte ; `shared`, relais et serveur ; pages ; contrôle strict obligatoire.
-- Tant qu'un fichier n'est pas converti, il reste en `.mjs` et la vérification le lit tel quel. Le nombre de signalements connus ne fait que baisser.
+- Un seul langage pour tout le code du site, tests, scripts et petits fichiers compris. Un autre langage seulement pour une raison écrite.
+- Conversion dans des PR séparées vers `dev`, sans changement visible ni pour le plugin. Pas de gros bloc unique.
+- Règles, exceptions et étapes : [LANGUAGES.md](LANGUAGES.md).
