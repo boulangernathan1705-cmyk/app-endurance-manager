@@ -21,7 +21,7 @@ La synchronisation LMU tourne **automatiquement le mardi et le jeudi à 20 h (he
 ## Module activable par communauté : « Courses Solo LMU »
 
 - **Calendrier Endurance (`events`, `community_id = 'official'`, `created_by = 'system:lmu'`)** : reçoit **uniquement** les endurances équipe (**Special Events Team**) et le **Championnat Équipe** (`TEAM CHAMPIONSHIP`).
-- **Module « Courses Solo LMU » (`modules.lmuWeeklySolo`, désactivé par défaut)** : activable librement par chaque administrateur de communauté dans **Administration → Modules**.
+- **Module « Courses Solo LMU » (`modules.lmuWeeklySolo`, désactivé par défaut)** : activable librement par chaque administrateur de communauté dans **Administration → Modules**. Il n’ouvre que l’onglet des pilotes : sans lui, un organisateur (`create_race`) lit quand même ce programme pour annoncer une course depuis le Planning.
   - En Vision pilote (multi-communautés), le pilote accède au module dès qu’au moins une de ses communautés l’active.
   - Accessible via un onglet dédié dans le menu principal (**Courses Solo** sur PC, **Solo LMU** dans la barre mobile), **sans encart supplémentaire dans le calendrier**.
   - **2 onglets distincts** (`/lmu/#courses-solo` et `/lmu/#courses-solo=championnats`, API `GET /api/lmu/weekly-solo`) :

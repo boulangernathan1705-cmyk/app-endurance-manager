@@ -130,9 +130,9 @@ test('a championship asks which start; the card is red as every LMU race and say
 test('a race of the day is found by its simulator; its start opens the entry with the stream ticked', async ({page}) => {
   const race = (key, name, times, extra = {}) => ({id:`${key}1111111-1111-4111-8111-111111111111`, name, format:'endurance', eventType:'lmu', official:true, circuit:'spa', durationHours:6, durationMinutes:360, categories:['GT3'], version:1, rounds:[], details:{}, ...extra,
     departures:times.map((time, index) => ({id:`${key}2222222-2222-4222-8222-22222222222${index}`, date:'2030-11-09', time, startsAt:Date.parse(`2030-11-09T${time}:00+01:00`), availability:[], crews:[]}))});
-  const store = await openPlanning(page, {events:[race(1, 'Championnat WEC', ['09:00']), race(2, '6h de Spa', ['15:00', '21:00'], {eventType:'special'}), race(3, 'Notre endurance', ['20:00'], {official:false, eventType:'private'}),
+  const store = await openPlanning(page, {session:{lmuWeeklySolo:false}, events:[race(1, 'Championnat WEC', ['09:00']), race(2, '6h de Spa', ['15:00', '21:00'], {eventType:'special'}), race(3, 'Notre endurance', ['20:00'], {official:false, eventType:'private'}),
     race(4, 'Global Endurance Tour', ['19:00'], {circuit:'iracing-spa'})]}), sheet = page.locator('.plan-sheet');
-  // Another day: nothing to take part in but the LMU solo programme; creating never lists the races that exist.
+  // Another day: nothing to take part in but the LMU solo programme, there without its module (the pilots' tab); creating never lists the races that exist.
   await page.locator('[data-plan-new="2030-11-08"]').click();
   await expect(sheet.locator('[data-plan-kind="races-iracing"]')).toHaveCount(0);
   await expect(sheet.locator('[data-plan-kind="races-lmu"]')).toHaveText(/^LMUDaily, Hebdo, championnats/);

@@ -22,7 +22,7 @@ export async function openPlanning(page, {session = {}, events = [], models = []
     else if (pathname === '/api/planning/streamer') { store.channel = request.postDataJSON(); store.streamers = [...store.streamers.filter(item => !item.mine), {...store.channel, id:ME, mine:true}]; }
     else if (pathname.startsWith('/api/planning')) {
       const id = pathname.split('/')[3];
-      if (method === 'GET') data = {drafts:store.drafts, models, streamers:store.streamers, lmuSolo:true};
+      if (method === 'GET') data = {drafts:store.drafts, models, streamers:store.streamers};
       else if (method === 'DELETE') store.drafts = store.drafts.filter(draft => draft.id !== id);
       else {
         const {event, streamerId} = store.saved = request.postDataJSON(), old = store.drafts.find(draft => draft.id === id);

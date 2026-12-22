@@ -9,8 +9,8 @@ const shape=({id,event,...draft})=>{
     departures:(event.departures||[]).map(departure=>({...departure,availability:[],crews:[]}))};
 };
 export async function loadPlanning(){
-  const {drafts,models,streamers=[],lmuSolo=false,published}=await api('/api/planning');
-  state.planning={...state.planning,drafts:drafts.map(shape),models,streamers,lmuSolo};
+  const {drafts,models,streamers=[],published}=await api('/api/planning');
+  state.planning={...state.planning,drafts:drafts.map(shape),models,streamers};
   // Their time had come: they are now among the races.
   if(published)await load({background:true});
 }

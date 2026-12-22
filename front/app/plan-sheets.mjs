@@ -26,7 +26,7 @@ function redrawDay(){
 export function renderPlanNew(date){
   const types=state.soloRaces&&state.eventTdz?state.eventTypes:[];
   const races=sim=>{
-    const count=endurancesOf(date,sim).length,solo=sim==='lmu'&&hasSolo();
+    const count=endurancesOf(date,sim).length,solo=sim==='lmu'&&state.soloRaces;
     return count||solo?row(`races-${sim}`,SIM_SHORT[sim],[count&&plural(count,'endurance'),solo&&'Daily, Hebdo, championnats'].filter(Boolean).join(' · ')):'';
   };
   const rows=races('lmu')+races('iracing');
@@ -36,7 +36,6 @@ export function renderPlanNew(date){
     ${rows?`<p class="form-label">Participer à une course du jour</p><div class="plan-rows">${rows}</div>`:''}
     ${state.soloRaces?`<p class="form-label">Sans course</p><div class="plan-rows">${row('stream','Stream libre','Anniversaire, Téléthon, discussion…')}</div>`:''}`);
 }
-const hasSolo=()=>state.soloRaces&&state.planning.lmuSolo;
 // The endurances of a day in one simulator, each once with the starts that can still be entered.
 function endurancesOf(date,sim){
   // Under its own name: the month drawn behind the window waits for the same list.
@@ -49,7 +48,7 @@ function endurancesOf(date,sim){
 const RACE_GROUPS=[['De ta communauté',event=>!event.official],['Événements spéciaux',event=>event.official&&event.eventType==='special'],['Championnats',event=>event.official&&event.eventType!=='special']];
 // The races of one simulator that day: the calendar's card, and its starts to choose from. His entry opens, the stream ticked.
 function renderDayRaces(sim,date){
-  const races=endurancesOf(date,sim),solo=sim==='lmu'&&hasSolo();
+  const races=endurancesOf(date,sim),solo=sim==='lmu'&&state.soloRaces;
   if(solo&&!races.length)return startKind('lmu-solo',date);
   const entered=start=>(start.availability||[]).some(reg=>reg.mine&&reg.status!=='unavailable');
   const start=event=>departure=>`<button type="button" class="plan-chip" data-plan-stream="${esc(event.id)}:${esc(departure.id)}" aria-label="${esc(`${event.name}, départ ${departure.hideClock?'à définir':timeAt(departure.startsAt)}`)}">${departure.hideClock?'Horaire à définir':timeAt(departure.startsAt)}${entered(departure)?' <b>inscrit</b>':''}</button>`;

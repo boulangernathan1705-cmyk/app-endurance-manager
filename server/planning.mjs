@@ -17,7 +17,6 @@ const KEEP_DAYS = 30;
 const all = async (env, sql, ...params) => (await env.DB.prepare(sql).bind(...params).all()).results || [];
 
 const missingCircuit = round => typeof round?.circuit !== 'string' || !round.circuit.trim();
-const NO_LMU_SOLO = 'Module Courses Solo LMU désactivé';
 // What a draft becomes on the site. A round without its circuit is checked with any circuit of its simulator, then
 // shown without: everything else has to be right from the start.
 export function readDraft(env, community, input, options) {
@@ -27,7 +26,7 @@ export function readDraft(env, community, input, options) {
   const holes = solo ? raw.rounds.map(missingCircuit) : [];
   if (!holes.some(Boolean)) {
     const checked = checkNewEvent(env, community, raw, options);
-    return {...checked, raw, missing:streamJoin(checked.data) && community.modules?.lmuWeeklySolo !== true ? NO_LMU_SOLO : ''};
+    return {...checked, raw, missing:''};
   }
   const catalog = eventCatalog(raw.sim), any = catalog ? catalog.circuits.find(circuit => !circuit.random).id : 'À choisir';
   const checked = checkNewEvent(env, community, {...raw, rounds:raw.rounds.map((round, index) => holes[index] ? {...round, circuit:any} : round)}, options);
@@ -221,8 +220,7 @@ export async function planningApi({path, method, request, env, actor, community}
         WHERE u.id IN (SELECT created_by FROM event_drafts WHERE community_id=? UNION SELECT streamer_id FROM event_drafts WHERE community_id=?)`, community.id, community.id, community.id),
       models(env, community, me)]);
     const names = new Map(people.map(row => [row.id, row.name]));
-    return json({drafts:rows.map(row => shownDraft(env, community, row, me, names)), models:known, streamers:profiles.map(row => shownProfile(row, me)),
-      lmuSolo:community.modules?.lmuWeeklySolo === true, published});
+    return json({drafts:rows.map(row => shownDraft(env, community, row, me, names)), models:known, streamers:profiles.map(row => shownProfile(row, me)), published});
   }
   // His channel in this community: his own only.
   if (path === '/api/planning/streamer' && method === 'PUT') { await saveProfile(env, community, me, readProfile(input), at); return json({ok:true}); }
@@ -255,9 +253,8 @@ export async function planningApi({path, method, request, env, actor, community}
     // The page gives the identifier: sent twice (a lost answer), it is prepared once.
     const draftId = /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(input.id || '') ? input.id : id();
     if (input.id && await env.DB.prepare('SELECT 1 FROM event_drafts WHERE id=? AND community_id=? AND created_by=? UNION SELECT 1 FROM events WHERE id=? AND community_id=?').bind(draftId, community.id, me, draftId, community.id).first()) return json({id:draftId});
-    const {data, raw, missing} = readDraft(env, community, input.event, {manager:actor.manager}), streamer = await streamerFor(env, community, input.streamerId, me);
+    const {data, raw} = readDraft(env, community, input.event, {manager:actor.manager}), streamer = await streamerFor(env, community, input.streamerId, me);
     if (lastStart(data.departures) <= at) fail(400, 'Choisis un jour et une heure à venir.');
-    if (missing === NO_LMU_SOLO) fail(400, `${NO_LMU_SOLO} dans cette communauté.`);
     await refuseTwice(env, community, data, streamer);
     const count = (await env.DB.prepare('SELECT COUNT(*) AS n FROM event_drafts WHERE community_id=?').bind(community.id).first())?.n || 0;
     if (count >= MAX_DRAFTS) fail(400, `Le planning garde au plus ${MAX_DRAFTS} events pas publiés.`);

@@ -125,7 +125,7 @@ Le bloc d’avis embarqué reprend la présentation compacte des discussions d�
 - Les courses du jour d’un jeu : une carte par course avec ses départs à choisir ; d’abord celles de la communauté, puis les événements spéciaux, puis les championnats.
 - **Publication** : par event ou par semaine, plusieurs dates possibles. Un event non coché ne change jamais. La date se compare au premier départ. Tout ou rien : un event modifié entre-temps arrête la publication. Un event programmé qui ne peut pas partir revient « pas publié » et la cloche dit pourquoi.
 - **Streamers** : chacun sa chaîne ; rien n’est repris d’un autre (nom, lien, logo, heures). Retirer l’event d’un autre se confirme sur le bouton.
-- **Courses officielles LMU** : horaires réels proposés quand ils existent (championnats, Hebdo) ; Daily sans horaire inventé. Un changement du programme après l’annonce est signalé, jamais appliqué tout seul. Le module reste activable par communauté.
+- **Courses officielles LMU** : horaires réels proposés quand ils existent (championnats, Hebdo) ; Daily sans horaire inventé. Un changement du programme après l’annonce est signalé, jamais appliqué tout seul. Le module « Courses Solo LMU » ne règle que l’onglet des pilotes : sans lui, le streamer annonce quand même un Daily, un Hebdo ou un championnat depuis le planning, et sa communauté s’y inscrit.
 - **Places** : pas de limite pour un event communautaire (sauf Gridfest et lobby AC Rally) ; une limite déjà posée reste jusqu’à ce qu’on l’efface.
 - Un event publié se modifie sur la même page que sa création.
 - **Refusé (F)** : duplication rapide, glisser-déposer, menu d’actions rapides, déplacement rapide.
