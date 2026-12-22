@@ -3,8 +3,11 @@
 .planning-pilot-names { color: #cfd6d4; font-size: 13.5px; font-weight: 500; line-height: 1.35; }
 .planning-no-crew { display: inline-flex; color: #f0b44c; }
 .planning-no-crew svg { width: 18px; height: 18px; }
-.planning-free-group { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
-.planning-free-group .category-logo { width: 22px; height: auto; flex: none; }
+.planning-free-pilot { display: inline-flex; align-items: center; gap: var(--em-space-1); max-width: 100%; padding: 3px var(--em-space-2) 3px 3px; border: 1px solid var(--em-border); border-radius: var(--em-radius-sm); background: var(--em-panel-2); }
+.planning-row .planning-free-pilot .category-logo { width: 18px; height: auto; flex: none; }
+.planning-row[data-free-pilots] { flex-wrap: nowrap; align-items: flex-start; }
+.planning-row[data-free-pilots] .planning-pilot-names { gap: var(--em-space-1); }
+.planning-row[data-free-pilots] .planning-no-crew { padding-top: var(--em-space-1); }
 .planning-row[data-free-pilots] { gap: 4px 14px; }
 .planning-row[data-free-pilots]:hover .planning-no-crew { color: var(--community-accent, #52d3d8); }
 

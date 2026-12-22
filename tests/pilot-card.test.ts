@@ -98,6 +98,11 @@ test('a closed start shows its pilots with their Discord photo and colour, as on
   const html=renderPlanning(race,planningDays(race),()=>'');
   assert.match(html,/data-free-pilots.*cdn\.discordapp\.com\/avatars.*pilot-id-name"[^>]*style="color:#[0-9a-f]{6}"[^>]*>Nathan</s);
   assert.match(html,/data-crew-line.*pilot-id-name"[^>]*>Leo</s);
+  // Several categories: one card, with the logos of all of them.
+  const both={...race,departures:[{...race.departures[0],crews:[],availability:[reg('r1','Nathan','Hypercar'),reg('r2','Nathan','GT3'),reg('r3','Leo','GT3')]}]};
+  const several=renderPlanning(both,planningDays(both),()=>'');
+  assert.equal(several.match(/>Nathan</g)?.length,1);
+  assert.match(several,/>Nathan<\/strong><\/span><img[^>]*><img[^>]*GT3[^>]*><\/span>[\s\S]*>Leo<\/strong><\/span><img[^>]*GT3[^>]*><\/span>/);
 });
 
 test('LMP2 only: a single car, so no car to choose (Nathan 2026-12-22)',async()=>{
