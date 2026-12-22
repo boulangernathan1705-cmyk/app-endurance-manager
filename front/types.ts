@@ -4,7 +4,7 @@
 import type * as Shared from '../shared/types.ts';
 import type {Crew} from '../shared/types.ts';
 
-export type {Registration, Crew, Sim, EventDetails, Streamer, CommunityBadge} from '../shared/types.ts';
+export type {Registration, Round, Crew, Sim, EventDetails, Streamer, CommunityBadge} from '../shared/types.ts';
 
 // Une réponse du serveur ou un brouillon dont les champs restent libres.
 export type Row = Record<string, any>;
@@ -38,6 +38,8 @@ export interface RaceEvent extends Omit<Shared.RaceEvent, 'departures'> {
   // Exemple de l'atelier d'équipages, jamais enregistré.
   demo?: boolean;
   archived?: boolean;
+  // Préparée dans le planning, pas encore publiée (server/planning.ts).
+  draft?: any;
   // Course lue pour l'autre simulateur (calendrier commun).
   otherGame?: string;
   // Équipage que diffuse une annonce de stream.

@@ -27,13 +27,13 @@ test('la base commune rend les inscriptions sans interface parallèle', async ()
   const [app, game, registration, eventView] = await Promise.all([
     read('app.js'),
     read('game.html'),
-    read('front/app/registration.mjs'),
-    read('front/app/event-view.mjs')
+    read('front/app/registration.ts'),
+    read('front/app/event-view.ts')
   ]);
 
-  assert.match(app, /front\/app\/actions\.mjs/);
-  assert.match(registration, /function renderRegistrationWorkspace\(event,departure\)/);
-  assert.match(registration, /function renderRegistrationForm\(event,departure,stateDraft=draftFor\(departure\)\)/);
+  assert.match(app, /front\/app\/actions\.ts/);
+  assert.match(registration, /function renderRegistrationWorkspace\(event: RaceEvent,departure: Departure\)/);
+  assert.match(registration, /function renderRegistrationForm\(event: RaceEvent,departure: Departure,stateDraft=draftFor\(departure\)\)/);
   assert.match(eventView, /Inscrire un autre pilote/);
   assert.doesNotMatch(game, /front\/registration-sharing\.mjs|ux-refinement\.js|crew-accordion\.js|front\/crew-controls\.mjs|front\/layout-polish\.mjs|front\/course-crew-flatten\.mjs|front\/my-entries-native\.mjs/);
 });
@@ -41,11 +41,11 @@ test('la base commune rend les inscriptions sans interface parallèle', async ()
 test('les scripts actifs ne dépendent plus de MutationObserver ni d’un proxy global fetch', async () => {
   const paths = [
     'app.js',
-    'front/app/actions.mjs',
+    'front/app/actions.ts',
     'front/app/core.ts',
-    'front/app/registration.mjs',
+    'front/app/registration.ts',
     'front/app/crews.ts',
-    'front/app/event-view.mjs',
+    'front/app/event-view.ts',
     'front/app/router.ts',
     'front/app/auto-refresh.ts',
     'front/timeline-colors.ts',

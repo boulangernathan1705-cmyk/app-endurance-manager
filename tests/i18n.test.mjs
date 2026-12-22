@@ -73,7 +73,7 @@ test('les dates applicatives utilisent la locale sélectionnée',()=>{
   assert.match(read('front/schedule.ts'),/localeTag\(\)/);
   // Dates are formatted in one module, with the selected locale, and used by every page.
   assert.match(read('front/dates.ts'),/Intl\.DateTimeFormat\(localeTag\(\)/);
-  for(const file of ['front/app/home-view.mjs','front/app/entries-view.mjs','front/app/event-view.mjs','crew-builder.js'])assert.match(read(file),/dates\.ts/);
+  for(const file of ['front/app/home-view.mjs','front/app/entries-view.ts','front/app/event-view.ts','crew-builder.js'])assert.match(read(file),/dates\.ts/);
 });
 
 test('le sélecteur traduit aussi les confirmations natives en anglais',()=>{

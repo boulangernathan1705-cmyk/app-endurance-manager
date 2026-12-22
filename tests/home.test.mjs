@@ -24,7 +24,7 @@ test('"/" opens the « Accueil » in the simulator the pilot chose, LMU otherwis
   assert.match(router, /const hash=location\.hash\.toLowerCase\(\);[\s\S]*if\(hash===SOLO_HASH\)\{history\.replaceState\(null,'',EVENTS_PATH\+location\.search\);return \{page:'home',list:'solo'\};\}/);
   assert.match(router, /if\(onEvents\(\)\)return \{page:'home',list:'solo'\}/);
   assert.match(context, /const game = events \? remembered \|\| 'lmu'/);
-  assert.match(readFileSync(new URL('../front/app/actions.mjs', import.meta.url), 'utf8'), /state\.soloRaces&&!simChosen\(\)\)\{openSimChooser\(\)/);
+  assert.match(readFileSync(new URL('../front/app/actions.ts', import.meta.url), 'utf8'), /state\.soloRaces&&!simChosen\(\)\)\{openSimChooser\(\)/);
 });
 
 test('the former simulator choice stays reachable with ?accueil', async () => {

@@ -34,7 +34,7 @@ test('la liste des courses n’affiche plus les équipages (trop d’horaires di
 });
 
 test('la vue événement garde les départs fermés par défaut et range les départs passés en bas',()=>{
-  const view=read('front/app/event-view.mjs');
+  const view=read('front/app/event-view.ts');
   const css=read('styles/past-departures.css');
   const html=read('game.html');
   assert.match(view,/class="past-departures-fold"/);

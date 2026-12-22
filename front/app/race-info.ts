@@ -39,7 +39,7 @@ export function raceInfoChips(event: RaceEvent){
 }
 
 // Event form, step 1: the settings in a grid, each optional.
-export function raceInfoFields(event: RaceEvent){
+export function raceInfoFields(event: RaceEvent | null){
   const info=event?.details||{};
   const option=(value: unknown,label: string,current?: string)=>`<option value="${value}" ${String(current??'')===value?'selected':''}>${label}</option>`;
   const fair=typeof info.fairShare==='boolean'?String(info.fairShare):'';

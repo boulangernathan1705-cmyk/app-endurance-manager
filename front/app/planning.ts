@@ -88,7 +88,7 @@ function dayFree(event: RaceEvent,day: Row){
 // `actions`: the race's own buttons (link, edit, delete), on the heading line of the planning.
 // `cards(departure)`: when it returns something, the start is shown as those cards (an event in rounds: one
 // card per round) instead of one start card.
-export function renderPlanning(event: RaceEvent,days: PlanningDay[],body: (departure: Departure, index: number) => string,{actions='',quick=(_departure: Departure)=>'',cards=(_departure: Departure)=>'',absence=''}={}){
+export function renderPlanning(event: RaceEvent,days: PlanningDay[],body: (departure: Departure, index: number) => string,{actions='',quick=(_departure: Departure): string=>'',cards=(_departure: Departure): string=>'',absence=''}={}){
   const minutes=eventMinutes(event),now=Date.now();
   // A race over several days is a table on a computer: one row per start time, aligned from one day to the next.
   const custom=new Map(days.flatMap(day=>day.items.map(({departure}: Row)=>[departure.id,cards(departure)])));

@@ -1,6 +1,6 @@
 import type {Row} from './types.ts';
 import {state} from './app/core.ts';
-import {renderEvent} from './app/event-view.mjs';
+import {renderEvent} from './app/event-view.ts';
 
 // The "Register another driver" shortcut must open the registration form without
 // programmatically focusing the driver <select>. On mobile Safari, focusing a

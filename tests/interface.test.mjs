@@ -54,7 +54,7 @@ test('agenda handles Paris midnight, Sunday to Monday, DST and new year',()=>{
 });
 
 test('Course produit directement l’interface finale',()=>{
-  const eventView=read('front/app/event-view.mjs');
+  const eventView=read('front/app/event-view.ts');
   const crews=read('front/app/crews.ts');
   assert.match(eventView,/race-head/);
   assert.match(eventView,/raceDateBlock\(event/);
@@ -70,7 +70,7 @@ test('Course produit directement l’interface finale',()=>{
 });
 
 test('la page événement garde les actions événement séparées des actions équipage',()=>{
-  const eventView=read('front/app/event-view.mjs');
+  const eventView=read('front/app/event-view.ts');
   const crews=read('front/app/crews.ts');
   assert.doesNotMatch(eventView,/Retour aux événements/);
   assert.match(eventView,/race-header-actions/);
@@ -88,7 +88,7 @@ test('la page événement garde les actions événement séparées des actions �
 });
 
 test('les actions du départ restent compactes et contextualisées',()=>{
-  const eventView=read('front/app/event-view.mjs');
+  const eventView=read('front/app/event-view.ts');
   const css=read('styles/event-polish.css');
   assert.match(eventView,/ux-summary-registration-actions/);
   assert.match(eventView,/ux-summary-registration-toggle/);
@@ -113,13 +113,13 @@ test('le compte déconnecté garde Aide et Discord alignés horizontalement et e
 });
 
 test('inscrire un autre pilote reste réservé à un compte connecté',()=>{
-  const eventView=read('front/app/event-view.mjs');
+  const eventView=read('front/app/event-view.ts');
   // "Inscrire un autre pilote": the Discord roles with this permission in the community.
   assert.match(eventView,/can\('manage_registrations'\)\?button\('new-registration','Inscrire un autre pilote'/);
 });
 
 test('Ajouter une catégorie est placé à côté de Fermer dans l’en-tête inscription',()=>{
-  const registration=read('front/app/registration.mjs');
+  const registration=read('front/app/registration.ts');
   const css=read('styles/registration-sharing.css');
   const game=read('game.html');
   assert.match(registration,/function renderAddCategoryAction/);
@@ -132,7 +132,7 @@ test('Ajouter une catégorie est placé à côté de Fermer dans l’en-tête in
 
 test('Équipages est intégré directement dans chaque départ avec actions pilote contextuelles',()=>{
   const crews=read('front/app/crews.ts');
-  const eventView=read('front/app/event-view.mjs');
+  const eventView=read('front/app/event-view.ts');
   assert.doesNotMatch(eventView,/event-section','Équipages'/);
   assert.match(eventView,/renderPilots\(event,departure,\{crewAction:crewButton/);
   assert.match(eventView,/Créer un équipage/);
@@ -173,17 +173,17 @@ test('chaque capture de l’aide existe et aucune ancienne capture ne traîne',a
 });
 
 test('les cartes pilotes et équipages utilisent les vrais logos de catégorie',()=>{
-  const registration=read('front/app/registration.mjs');
+  const registration=read('front/app/registration.ts');
   const crews=read('front/app/crews.ts');
   const css=read('styles/registration-sharing.css');
-  assert.match(registration,/pilot-category-logo[^`]*\$\{cats\.length\?cats\.map\(category=>logo\(category\)\)\.join\(''\):'—'\}/);
+  assert.match(registration,/pilot-category-logo[^`]*\$\{cats\.length\?cats\.map\(\(category: string\)=>logo\(category\)\)\.join\(''\):'—'\}/);
   assert.doesNotMatch(registration,/pilot-category-text/);
   assert.match(crews,/crew-compact-category[^`]*\$\{logo\(crew\.category\)\}/);
   assert.match(css,/\.pilot-main \.pilot-category-logo \.category-logo/);
 });
 
 test('le formulaire inscription est unique et compact',()=>{
-  const registration=read('front/app/registration.mjs');
+  const registration=read('front/app/registration.ts');
   assert.match(registration,/registration-identity-grid/);
   assert.match(registration,/Coéquipiers souhaités/);
   assert.match(registration,/TOUTE LA COURSE/);
@@ -193,7 +193,7 @@ test('le formulaire inscription est unique et compact',()=>{
 });
 
 test('Mes inscriptions reprend la carte de course et les frises d’équipage',()=>{
-  const entries=read('front/app/entries-view.mjs');
+  const entries=read('front/app/entries-view.ts');
   assert.match(entries,/native-my-entry-card race-card/);
   assert.match(entries,/Mes inscriptions personnelles/);
   assert.match(entries,/Inscriptions que je gère/);
@@ -207,9 +207,9 @@ test('Mes inscriptions reprend la carte de course et les frises d’équipage',(
 test('les blocs dépliables ont un identifiant pour que le rafraîchissement automatique les garde ouverts',()=>{
   const refresh=read('front/app/auto-refresh.ts');
   assert.match(refresh,/\[selector,details\.open\]/);
-  assert.match(read('front/app/entries-view.mjs'),/<details class="my-entry-availability" id="entry-hours-\$\{esc\(reg\.id\)\}"/);
+  assert.match(read('front/app/entries-view.ts'),/<details class="my-entry-availability" id="entry-hours-\$\{esc\(reg\.id\)\}"/);
   assert.match(read('front/app/crews.ts'),/<details class="ux-course-pilots-accordion" id="pilots-\$\{departure\.id\}"/);
-  assert.match(read('front/app/event-view.mjs'),/<details class="departure-fold[^>]*id="departure-\$\{departure\.id\}"/);
+  assert.match(read('front/app/event-view.ts'),/<details class="departure-fold[^>]*id="departure-\$\{departure\.id\}"/);
 });
 
 test('no remains of the entries without an account (personal link) in the site', async () => {
@@ -229,7 +229,7 @@ test('several starts at once: the ticked days of a week times the ticked hours',
   const starts = bulkStarts(['2026-10-31','2026-10-30'], ['22','10','14'], '30');
   assert.equal(starts.length, 6);
   assert.deepEqual(starts.slice(0, 3), [{date:'2026-10-30',time:'10:30'},{date:'2026-10-30',time:'14:30'},{date:'2026-10-30',time:'22:30'}]);
-  assert.match(read('front/app/actions.mjs'), /case 'bulk-departures'/);
+  assert.match(read('front/app/actions.ts'), /case 'bulk-departures'/);
 });
 
 test('race page: a race over several days shows its starts as a planning, one column per day', async () => {
@@ -244,7 +244,7 @@ test('race page: a race over several days shows its starts as a planning, one co
   assert.deepEqual(raceDays(starts.slice(1, 3)), [], 'a single day keeps the list of starts');
   assert.equal(raceDays(starts.slice(1, 3), {minDays:1}).length, 1, 'the event page shows a single day as a planning too');
   assert.deepEqual(raceDays([...starts, {id:'tbd', tbd:true, startsAt:null}]), [], 'a start to define keeps the list');
-  const view = readFileSync(new URL('../front/app/event-view.mjs', import.meta.url), 'utf8');
+  const view = readFileSync(new URL('../front/app/event-view.ts', import.meta.url), 'utf8');
   assert.match(view, /planningDays\(event\)/);
   const planning = readFileSync(new URL('../front/app/planning.ts', import.meta.url), 'utf8');
   assert.match(planning, /id="departure-\$\{departure\.id\}"/, 'a start keeps its id: registration, auto-refresh and links find it');

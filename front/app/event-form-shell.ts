@@ -1,12 +1,12 @@
-import type {RaceEvent, Row} from '../types.ts';
+import type {RaceEvent} from '../types.ts';
 import {app,state,esc,button,contextHelpMarker as helpContext} from './core.ts';
-import {renderPlanning} from './plan-page.mjs';
-import {renderEvent} from './event-view.mjs';
+import {renderPlanning} from './plan-page.ts';
+import {renderEvent} from './event-view.ts';
 
 // Preparing an event or changing a race: a window over the page, as entering a race. The page behind stays the planning
 // (or the race being changed); « Fermer » goes back to it. Returns where the form goes.
-export function formSheet(event: RaceEvent,title: string,helpTopic='create-race'){
-  if(event&&state.events.some((item: Row)=>item.id===event.id)){state.currentEventId=event.id;renderEvent();}else{const editing=state.editingEvent;renderPlanning();state.editingEvent=editing;}
+export function formSheet(event: RaceEvent | null,title: string,helpTopic='create-race'){
+  if(event&&state.events.some(item=>item.id===event.id)){state.currentEventId=event.id;renderEvent();}else{const editing=state.editingEvent;renderPlanning();state.editingEvent=editing;}
   state.page='form';
   const overlay=document.createElement('section');
   overlay.className='form-sheet-overlay';

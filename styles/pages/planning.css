@@ -1,5 +1,5 @@
 /* =====================================================================
-   « Planning » (front/app/plan-page.mjs): the exact month of those who create the races, with the calendar's cards;
+   « Planning » (front/app/plan-page.ts): the exact month of those who create the races, with the calendar's cards;
    what is not published is dashed. Its forms hold on one page: the card on top, what rarely changes folded.
    ===================================================================== */
 .plan-page { display: grid; gap: var(--em-space-5); }

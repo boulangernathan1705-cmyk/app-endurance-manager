@@ -6,7 +6,7 @@ const read=path=>readFileSync(new URL(`../${path}`,import.meta.url),'utf8');
 
 test('inscrire un autre pilote n’ouvre pas automatiquement la liste des pilotes',()=>{
   const behavior=read('front/registration-select-behavior.ts');
-  const registration=read('front/app/registration.mjs');
+  const registration=read('front/app/registration.ts');
   const html=read('game.html');
 
   assert.match(behavior,/ux-summary-registration-other\[data-action="new-registration"\]/);

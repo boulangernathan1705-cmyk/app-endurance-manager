@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 const read=path=>readFileSync(new URL(`../${path}`,import.meta.url),'utf8');
 
 test('la création d’équipage est disponible dans la section Équipages du départ',()=>{
-  const view=read('front/app/event-view.mjs');
+  const view=read('front/app/event-view.ts');
   const css=read('styles/event-polish.css');
   const desktop=read('styles/event-shell-alignment.css');
   const mobile=read('styles/mobile-density-v2.css');

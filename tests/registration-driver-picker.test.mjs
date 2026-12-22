@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
-const registration=readFileSync(new URL('../front/app/registration.mjs',import.meta.url),'utf8');
+const registration=readFileSync(new URL('../front/app/registration.ts',import.meta.url),'utf8');
 
 test('inscrire un autre pilote demande d’abord de choisir un pilote',()=>{
   assert.match(registration,/Choose a driver':'Choisir un pilote/);

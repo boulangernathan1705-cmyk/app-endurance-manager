@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url),'utf8');
 
 test('Mes inscriptions reste personnelle, avec disponibilités dépliables et accès ciblés',()=>{
-  const view=read('front/app/entries-view.mjs');
+  const view=read('front/app/entries-view.ts');
   assert.match(view,/my-entry-availability/);
   assert.match(view,/Mon équipage/);
   assert.match(view,/registrationId:reg.id/);
@@ -15,7 +15,7 @@ test('Mes inscriptions reste personnelle, avec disponibilités dépliables et ac
 });
 
 test('les modules internes sont importés sous une seule adresse (pas de doublon ?v=)',()=>{
-  const actions=read('front/app/actions.mjs');
-  assert.match(actions,/from '\.\/entries-view\.mjs'/);
-  assert.doesNotMatch(actions,/\.mjs\?v=/);
+  const actions=read('front/app/actions.ts');
+  assert.match(actions,/from '\.\/entries-view\.ts'/);
+  assert.doesNotMatch(actions,/\.(mjs|ts)\?v=/);
 });

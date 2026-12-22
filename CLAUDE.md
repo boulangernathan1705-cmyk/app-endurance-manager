@@ -17,7 +17,7 @@ Devise : « La simplicité, c'est la sophistication suprême » : interface la p
 | Accès, rôles, communautés | `server/access.ts`, `server/community.ts`, `server/core.ts` |
 | Discord : affiche du jour, calendrier, fils, vocaux | `server/discord-*.mjs`, `server/recap-discord.ts`, `server/crew-discord.ts` |
 | Pages endurance/events (front) | `front/app/*.mjs` (point d'entrée `app.js`), vues `*-view.mjs`, formulaires `*-form.mjs` |
-| Page Planning (créer, « Pas publié », publier) | `front/app/plan-page.mjs` (mois), `plan-sheets.mjs` (fenêtres), `plan-event-form.mjs` (event, publié ou non), `plan-solo-form.mjs`, `plan-official.mjs` (programme LMU du jour, changements), `plan-streamer.mjs` (« Ma chaîne »), `plan-entry.mjs` (inscription du streamer, par-dessus le planning), `plan-preview.mjs` (carte en haut des formulaires), `plan-data.mjs` ; `server/planning.ts`, création commune `server/event-create.ts` |
+| Page Planning (créer, « Pas publié », publier) | `front/app/plan-page.ts` (mois), `plan-sheets.mjs` (fenêtres), `plan-event-form.mjs` (event, publié ou non), `plan-solo-form.mjs`, `plan-official.mjs` (programme LMU du jour, changements), `plan-streamer.mjs` (« Ma chaîne »), `plan-entry.mjs` (inscription du streamer, par-dessus le planning), `plan-preview.mjs` (carte en haut des formulaires), `plan-data.mjs` ; `server/planning.ts`, création commune `server/event-create.ts` |
 | Administration | `front/members-page.mjs` |
 | Données partagées front/serveur | `shared/` (catalogue voitures/circuits, durées, stream) |
 | Styles | `styles/tokens.css` (valeurs de la charte), `styles/*.css` ; `ux-refresh.css` est la grosse couche finale : y retirer plutôt qu'y ajouter ; vérifier un changement avec `scripts/css-compare.mjs` (styles calculés avant/après) |

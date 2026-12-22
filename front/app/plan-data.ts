@@ -47,6 +47,6 @@ export async function saveEvent(data: Row,edited: string | (() => string),stream
     await api('/api/planning','POST',{...event,id:sending.id});sending={body:'',id:''};
   }
   state.editingEvent=null;
-  const {openPlanning}=await import('./plan-page.mjs');
+  const {openPlanning}=await import('./plan-page.ts');
   await openPlanning({date:data.departures[0].date,message:unplanned?'Publication annulée : l’event commence avant la date prévue. Choisis-en une autre.':''});
 }

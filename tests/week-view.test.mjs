@@ -104,7 +104,7 @@ test('community cards retain logos while endurances share a compact header', () 
 });
 
 test('finished races remain visible, busy days are wider, the home takes the width', () => {
-  const view = read('front/app/week-view.mjs'), css = read('styles/pages/weekly-calendar.css'), pilotCss = read('styles/pilot-calendar.css'), actions = read('front/app/actions.mjs');
+  const view = read('front/app/week-view.mjs'), css = read('styles/pages/weekly-calendar.css'), pilotCss = read('styles/pilot-calendar.css'), actions = read('front/app/actions.ts');
   assert.doesNotMatch(view, /week-done/);
   assert.doesNotMatch(actions, /case 'week-done':/);
   assert.match(view, /weight:day\.items\.length\?1:\.3/);
@@ -155,7 +155,7 @@ test('on a phone a week card shows its schedule, start → end, the stream first
 test('multi-community calendar: official solo races stay distinct from community events, solo/streams sort first everywhere, and visual polish holds', () => {
   const core = read('front/app/core.ts'), solo = read('front/app/solo.ts'), state = read('front/app/tdz-home-state.ts');
   const view = read('front/app/week-view.mjs'), home = read('front/app/home-view.mjs'), month = read('front/app/season-calendar.ts');
-  const crews = read('front/app/crews-page.mjs'), entries = read('front/app/entries-view.mjs'), eventView = read('front/app/event-view.mjs');
+  const crews = read('front/app/crews-page.mjs'), entries = read('front/app/entries-view.ts'), eventView = read('front/app/event-view.ts');
   // Official races never take TDZ branding or OPEN/SAFE logos.
   assert.match(core, /export const tdzEvent = \(event: RaceEvent\) => event\?\.official \? false : event\?\.site \? event\.site\.eventTdz === true : state\.eventTdz;/);
   assert.match(solo, /export const isOfficialSolo = \(event: RaceEvent\) => Boolean\(event\?\.official && isSolo\(event\)\);/);

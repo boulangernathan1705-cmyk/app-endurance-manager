@@ -1,7 +1,7 @@
 import type {Crew, Departure, RaceEvent, Registration, Row} from '../types.ts';
 import {state,esc,pilotNameTip,button,logo,registrationCarLabel,crewColorClass,sortedCrews,pilotCount,api,pickableSlots,communityTag,carLabel} from './core.ts';
 import {shortDateLabel,timeLabel as clockLabel} from '../dates.ts';
-import {renderRegistration} from './registration.mjs';
+import {renderRegistration} from './registration.ts';
 import {hoursAxis,hoursBar,coverage as hoursCoverage} from './crews-page.mjs';
 
 function contentSummary(title: string,count: number){return `<summary class="ux-content-accordion-summary"><span class="ux-content-accordion-title">${esc(title)}</span><span class="ux-content-accordion-count">${count}</span><span class="ux-content-accordion-chevron" aria-hidden="true">›</span></summary>`;}
@@ -122,7 +122,7 @@ export function groupByPilot(list: Row[],event: RaceEvent){
   });
 }
 
-export function renderPilots(event: RaceEvent,departure: Departure,options: {crewAction?: {attrs: string; label: string}}={}){
+export function renderPilots(event: RaceEvent,departure: Departure,options: {crewAction?: {attrs: string; label: string} | null}={}){
   const crews=sortedCrews(event,departure);
   const assigned=new Set(crews.flatMap(crew=>crew.registrationIds||[]));
   const unassigned=(departure.availability||[]).filter((reg: Registration)=>reg.status!=='unavailable'&&!assigned.has(reg.id)).sort((a: Row,b: Row)=>event.categories.indexOf(a.category)-event.categories.indexOf(b.category)||String(a.name).localeCompare(String(b.name),'fr',{sensitivity:'base'}));

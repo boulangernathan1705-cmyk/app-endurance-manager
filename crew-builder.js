@@ -337,7 +337,7 @@ function decorateEventView() {
 
 async function refreshMainView() {
   eventsCache = null;
-  // The race page reloads its data and re-renders (front/app/actions.mjs listens for this).
+  // The race page reloads its data and re-renders (front/app/actions.ts listens for this).
   document.dispatchEvent(new CustomEvent('endurance:refresh'));
 }
 

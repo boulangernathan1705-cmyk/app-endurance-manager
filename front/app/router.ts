@@ -91,7 +91,7 @@ export async function applyRoute(route: Route,message=''){
     await ensureTimeAttackFresh();views.renderHome(message||'Cette course n’est plus disponible.');
     return;
   }
-  if(route.page==='planning'&&state.access==='member'&&can('create_race')){await (await import('./plan-sheets.mjs')).openPlanningRoute(route.target);return;}
+  if(route.page==='planning'&&state.access==='member'&&can('create_race')){await (await import('./plan-sheets.ts')).openPlanningRoute(route.target);return;}
   if(route.page==='time-attack'){if(state.timeAttackPreview){views.renderTimeAttack();return;}views.renderHome(message);return;}
   if(route.page==='lmu-solo'&&state.access==='member'&&activeGame==='lmu'&&(state.lmuWeeklySolo===true||state.manager===true&&state.lmuSoloAvailable===true)){await views.renderLmuWeeklySolo({tab:route.tab==='championnats'?'championships':'weekly',target:route.target});return;}
   if(route.page==='my-entries'){views.renderMyEntries();return;}

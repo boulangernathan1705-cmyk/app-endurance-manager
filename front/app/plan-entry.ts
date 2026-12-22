@@ -2,11 +2,11 @@
 // month, « Je streame ce départ » already ticked, the race's card on top as the calendar will show it. Saved or closed,
 // he is back on that day of the planning. The form itself is the one of the race page (registration.mjs).
 import {app,state,entryCommunities,notifyRender} from './core.ts';
-import {canStream,defaultStream,draftFor,renderRegistrationWorkspace} from './registration.mjs';
-import {parisDate,showPlanningDay} from './plan-page.mjs';
-import {raceCard} from './plan-preview.mjs';
+import {canStream,defaultStream,draftFor,renderRegistrationWorkspace} from './registration.ts';
+import {parisDate,showPlanningDay} from './plan-page.ts';
+import {raceCard} from './plan-preview.ts';
 
-export function openPlanEntry(eventId,departureId){
+export function openPlanEntry(eventId: string,departureId: string){
   const event=state.events.find(item=>item.id===eventId),departure=event?.departures?.find(item=>item.id===departureId);
   if(!event||!departure||departure.startsAt<=Date.now())throw Error('Cette endurance n’est plus disponible.');
   const date=parisDate(departure.startsAt);
@@ -30,7 +30,7 @@ function drawCard(){
   if(!box)return;
   const {departureId,date}=state.planEntry,event=state.events.find(item=>item.id===state.currentEventId),draft=state.drafts[departureId];
   if(!event||!draft)return;
-  const mine={id:draft.id||'preview',mine:true,name:draft.name,status:draft.status||'whole',category:draft.category,cars:draft.cars||[],carAny:draft.carAny,
+  const mine: any={id:draft.id||'preview',mine:true,name:draft.name,status:draft.status||'whole',category:draft.category,cars:draft.cars||[],carAny:draft.carAny,
     streamTime:draft.stream?.start||'',streamEnd:draft.stream?.end||'',community:entryCommunities().find(item=>item.id===draft.communityId)};
   const departures=event.departures.filter(start=>start.startsAt&&parisDate(start.startsAt)===date)
     .map(start=>start.id===departureId?{...start,availability:[...(start.availability||[]).filter(reg=>reg.id!==draft.id),mine]}:start);

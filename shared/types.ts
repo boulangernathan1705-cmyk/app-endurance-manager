@@ -26,6 +26,8 @@ export interface RoundChoice {
   skip?: boolean;
   category?: string;
   car?: string;
+  cars?: string[];
+  carAny?: boolean;
 }
 
 // Inscription d'un pilote à un départ.
