@@ -8,8 +8,8 @@
    ===================================================================== */
 html[data-game] #app .departure-planning { display: grid; gap: 14px; }
 .planning-heading { display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; }
-.planning-heading h2 { margin: 0; font-size: 14px; letter-spacing: .08em; text-transform: uppercase; color: #c7d0d4; }
-.planning-heading small { color: #92999c; font-size: 13px; }
+.planning-heading h2 { margin: 0; font-size: 14px; letter-spacing: .08em; text-transform: uppercase; color: var(--em-text-soft); }
+.planning-heading small { color: var(--em-muted); font-size: 13px; }
 .planning-arrows { display: none; gap: 6px; }
 /* The race's buttons (link, edit, delete) on the heading line of the planning, the arrows after them. */
 .planning-race-actions { margin-left: auto; }
@@ -18,63 +18,58 @@ html[data-game] #app .planning-race-actions .race-header-actions > * { min-heigh
 html[data-game] #app .planning-race-actions .race-header-actions > .secondary-button { padding: 0 12px !important; }
 .departure-planning:not(:has(.planning-race-actions)) .planning-arrows { margin-left: auto; }
 .departure-planning.has-more .planning-arrows { display: flex; }
-.planning-arrows button { width: 36px; height: 32px; border: 1px solid #343c3f; border-radius: 9px; background: #111617; color: #f4f6f5; font-size: 18px; line-height: 1; cursor: pointer; }
+.planning-arrows button { width: 36px; height: 32px; border: 1px solid var(--em-line-strong); border-radius: 9px; background: var(--em-surface); color: var(--em-text); font-size: 18px; line-height: 1; cursor: pointer; }
 .planning-tabs { display: none; }
 .planning-scroll { min-width: 0; }
 .planning-arrows button:disabled { opacity: .35; cursor: default; }
 .planning-day.is-out { display: none; }
 .planning-days { display: grid; grid-template-columns: var(--cols, repeat(var(--days), minmax(230px, 1fr))); gap: 16px; align-items: start; transition: grid-template-columns var(--em-motion-slow) var(--em-ease); }
 /* Days shown at once when the race lasts more than three days: 3 (default), 5 or 7. */
-.planning-span { display: inline-flex; gap: 3px; padding: 3px; margin-left: 6px; border: 1px solid #2b3538; border-radius: 10px; background: #0f1415; }
-.planning-span button { border: 0; border-radius: 7px; padding: 5px 11px; background: none; color: #c7d0d4; font-size: 13px; font-weight: 700; cursor: pointer; }
-.planning-span button[aria-pressed="true"] { background: color-mix(in srgb, var(--community-accent, #52d3d8) 16%, transparent); color: #f4f6f5; box-shadow: inset 0 0 0 1px var(--community-accent, #52d3d8); }
+.planning-span { display: inline-flex; gap: 3px; padding: 3px; margin-left: 6px; border: 1px solid var(--em-line); border-radius: 10px; background: var(--em-surface); }
+.planning-span button { border: 0; border-radius: 7px; padding: 5px 11px; background: none; color: var(--em-text-soft); font-size: 13px; font-weight: 700; cursor: pointer; }
+.planning-span button[aria-pressed="true"] { background: color-mix(in srgb, var(--em-accent) 16%, transparent); color: var(--em-text); box-shadow: inset 0 0 0 1px var(--em-accent); }
 .planning-day { display: grid; gap: 10px; min-width: 0; }
 /* A day is a heading, not a card: its name in the accent colour, the date in large, a line underneath. */
-.planning-day-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; padding: 2px 4px 10px; border-bottom: 3px solid var(--community-accent, #52d3d8); }
+.planning-day-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; padding: 2px 4px 10px; border-bottom: 3px solid var(--em-accent); }
 .planning-day-name { display: grid; gap: 1px; min-width: 0; }
-.planning-day-name strong { font-size: 12.5px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--community-accent, #52d3d8); }
-.planning-day-name span { font-size: 24px; font-weight: 800; line-height: 1.1; color: #f4f6f5; white-space: nowrap; }
-.planning-day-head small { color: #92999c; font-size: 13px; white-space: nowrap; padding-bottom: 3px; }
-.planning-today { margin-bottom: 3px; padding: 2px 9px; border-radius: 999px; background: color-mix(in srgb, var(--community-accent, #52d3d8) 16%, transparent); color: var(--community-accent, #52d3d8); font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
-.planning-day.is-past .planning-day-head { opacity: .55; border-bottom-color: #3a4447; }
+.planning-day-name strong { font-size: 12.5px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--em-accent); }
+.planning-day-name span { font-size: 24px; font-weight: 800; line-height: 1.1; color: var(--em-text); white-space: nowrap; }
+.planning-day-head small { color: var(--em-muted); font-size: 13px; white-space: nowrap; padding-bottom: 3px; }
+.planning-today { margin-bottom: 3px; padding: 2px 9px; border-radius: 999px; background: color-mix(in srgb, var(--em-accent) 16%, transparent); color: var(--em-accent); font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
+.planning-day.is-past .planning-day-head { opacity: .55; border-bottom-color: var(--em-line-strong); }
 
 /* A start */
-.planning-start { position: relative; border: 1px solid #2b3538; border-radius: 12px; background: #111617; transition: border-color var(--em-motion-fast) var(--em-ease), background var(--em-motion-fast) var(--em-ease), box-shadow var(--em-motion-fast) var(--em-ease); }
+.planning-start { position: relative; border: 1px solid var(--em-line); border-radius: 12px; background: var(--em-surface); transition: border-color var(--em-motion-fast) var(--em-ease), background var(--em-motion-fast) var(--em-ease), box-shadow var(--em-motion-fast) var(--em-ease); }
 .planning-start > summary { display: grid; gap: 8px; padding: 14px 44px 15px 16px; cursor: pointer; list-style: none; }
 .planning-start > summary::-webkit-details-marker { display: none; }
-.planning-start:hover { border-color: #3f4b4e; background: #141a1c; }
-.planning-start.is-mine { border-color: var(--community-accent, #52d3d8); box-shadow: inset 0 0 0 1px var(--community-accent, #52d3d8); }
+.planning-start:hover { border-color: var(--em-line-strong); background: var(--em-surface-raised); }
+.planning-start.is-mine { border-color: var(--em-accent); box-shadow: inset 0 0 0 1px var(--em-accent); }
 .planning-start.is-compact { background: transparent; border-style: dashed; }
 .planning-start.is-compact > summary { padding-block: 11px; }
 .planning-start.is-done:not([open]) { opacity: .5; }
 /* Nobody on a start: greyed, no words needed (pilots, crews and « Ton départ » bring the colour). */
-.planning-start.is-empty:not([open]) { border-color: #232b2d; }
-.planning-start.is-empty:not([open]) .planning-start-head strong { color: #7d878a; }
-.planning-start.is-empty:not([open]) .planning-chevron { color: #5b6568; }
-.planning-start[open] { border-style: solid; border-color: var(--community-accent, #52d3d8); background: #141a1c; box-shadow: 0 14px 34px rgba(0, 0, 0, .45); opacity: 1; }
-.planning-chevron { position: absolute; top: 13px; right: 12px; width: 18px; height: 18px; color: #92999c; transition: transform var(--em-motion-moderate) var(--em-ease); }
+.planning-start.is-empty:not([open]) { border-color: var(--em-line); }
+.planning-start.is-empty:not([open]) .planning-start-head strong { color: var(--em-muted); }
+.planning-start.is-empty:not([open]) .planning-chevron { color: var(--em-faint); }
+.planning-start[open] { border-style: solid; border-color: var(--em-accent); background: var(--em-surface-raised); box-shadow: 0 14px 34px rgba(0, 0, 0, .45); opacity: 1; }
+.planning-chevron { position: absolute; top: 13px; right: 12px; width: 18px; height: 18px; color: var(--em-muted); transition: transform var(--em-motion-moderate) var(--em-ease); }
 .planning-start.is-compact .planning-chevron { top: 10px; }
-.planning-start[open] .planning-chevron { transform: rotate(180deg); color: var(--community-accent, #52d3d8); }
+.planning-start[open] .planning-chevron { transform: rotate(180deg); color: var(--em-accent); }
 .planning-start-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 9px; }
-.planning-start-head strong { font-size: 18px; color: #f4f6f5; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.planning-start-end, .planning-start-state { color: #92999c; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.planning-start-head strong { font-size: 18px; color: var(--em-text); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.planning-start-end, .planning-start-state { color: var(--em-muted); font-size: 13px; font-weight: 600; white-space: nowrap; }
 .planning-tag { align-self: center; padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
-.planning-tag.is-mine { background: var(--community-accent, #52d3d8); color: #062a2c; }
+.planning-tag.is-mine { background: var(--em-accent); color: var(--em-bg); }
 .planning-tag.is-live { background: #2f6e3f; color: #e6ffec; }
-.planning-free-pill { padding: 1px 8px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--category-color, #8e9996) 65%, transparent); background: color-mix(in srgb, var(--category-color, #8e9996) 12%, transparent); color: color-mix(in srgb, var(--category-color, #c7d0d4) 55%, #fff); font-size: 12.5px; font-weight: 700; white-space: nowrap; }
-.planning-crew { display: inline-flex; align-items: center; gap: 7px; min-width: 0; color: var(--crew-color, #c7d0d4); font-size: 14px; font-weight: 700; }
+.planning-free-pill { padding: 1px 8px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--category-color, var(--em-muted)) 65%, transparent); background: color-mix(in srgb, var(--category-color, var(--em-muted)) 12%, transparent); color: color-mix(in srgb, var(--category-color, var(--em-text-soft)) 55%, var(--em-text-strong)); font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+.planning-crew { display: inline-flex; align-items: center; gap: 7px; min-width: 0; color: var(--crew-color, var(--em-text-soft)); font-size: 14px; font-weight: 700; }
 .planning-crew .category-logo { width: 24px; height: auto; flex: none; }
-.planning-crew .category-text-logo { font-size: 10px; color: #c7d0d4; }
-.planning-crew.crew-palette-0, .planning-row.crew-palette-0 { --crew-color: #53d8ff; } .planning-crew.crew-palette-1, .planning-row.crew-palette-1 { --crew-color: #c58cff; }
-.planning-crew.crew-palette-2, .planning-row.crew-palette-2 { --crew-color: #ffae62; } .planning-crew.crew-palette-3, .planning-row.crew-palette-3 { --crew-color: #ff79aa; }
-.planning-crew.crew-palette-4, .planning-row.crew-palette-4 { --crew-color: #75a9ff; } .planning-crew.crew-palette-5, .planning-row.crew-palette-5 { --crew-color: #b5df62; }
-.planning-crew.crew-palette-6, .planning-row.crew-palette-6 { --crew-color: #ffd45e; } .planning-crew.crew-palette-7, .planning-row.crew-palette-7 { --crew-color: #66e0b1; }
-.planning-crew.crew-palette-8, .planning-row.crew-palette-8 { --crew-color: #ff7777; } .planning-crew.crew-palette-9, .planning-row.crew-palette-9 { --crew-color: #b99cff; }
+.planning-crew .category-text-logo { font-size: 10px; color: var(--em-text-soft); }
 .planning-row { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 14px; min-width: 0; }
 .planning-row .planning-free-pill + .planning-free-pill { margin-left: -8px; }
 .planning-row[data-free-pilots] { cursor: pointer; border-radius: 6px; }
 .planning-row[data-free-pilots]:hover .planning-free-pill { filter: brightness(1.25); }
-.planning-row + .planning-row { padding-top: 8px; border-top: 1px solid #343e41; }
+.planning-row + .planning-row { padding-top: 8px; border-top: 1px solid var(--em-line-strong); }
 .planning-start[open] .planning-row { display: none; }
 /* Quick actions of a start (« Inscription », « Créer un équipage »): small squares with an icon and a +. */
 .planning-start.has-quick > summary { padding-right: 118px; }
@@ -82,7 +77,7 @@ html[data-game] #app .planning-race-actions .race-header-actions > .secondary-bu
 .planning-quick { position: absolute; top: 9px; right: 40px; display: flex; gap: 6px; }
 .planning-start.is-compact .planning-quick { top: 7px; }
 .planning-start.is-compact.has-quick > summary { min-height: 46px; align-content: center; }
-.planning-quick-button { display: grid; place-items: center; width: 32px; height: 32px; min-width: 0; min-height: 0; padding: 0; border: 1px solid #3a4548; border-radius: 9px; background: #151b1d; color: #c7d0d4; cursor: pointer; transition: border-color var(--em-motion-fast) var(--em-ease), color var(--em-motion-fast) var(--em-ease), background var(--em-motion-fast) var(--em-ease); }
+.planning-quick-button { display: grid; place-items: center; width: 32px; height: 32px; min-width: 0; min-height: 0; padding: 0; border: 1px solid var(--em-line-strong); border-radius: 9px; background: var(--em-surface-raised); color: var(--em-text-soft); cursor: pointer; transition: border-color var(--em-motion-fast) var(--em-ease), color var(--em-motion-fast) var(--em-ease), background var(--em-motion-fast) var(--em-ease); }
 .planning-quick-button svg { width: 19px; height: 19px; }
 .planning-quick-icon { position: relative; display: grid; place-items: center; }
 .planning-quick-label { display: none; }
@@ -92,12 +87,12 @@ html[data-game] #app .planning-race-actions .race-header-actions > .secondary-bu
 .planning-start[open] .planning-quick { position: static; margin-left: auto; gap: 8px; flex-wrap: wrap; justify-content: flex-end; max-width: 100%; }
 .planning-start[open] .planning-quick-button { width: auto !important; gap: 9px; grid-auto-flow: column; padding: 0 14px 0 11px !important; }
 .planning-start[open] .planning-quick-label { display: inline; font-size: 13.5px; font-weight: 700; white-space: nowrap; }
-.planning-quick-button:hover, .planning-quick-button[aria-expanded="true"] { border-color: var(--community-accent, #52d3d8); color: var(--community-accent, #52d3d8); background: color-mix(in srgb, var(--community-accent, #52d3d8) 10%, #151b1d); }
+.planning-quick-button:hover, .planning-quick-button[aria-expanded="true"] { border-color: var(--em-accent); color: var(--em-accent); background: color-mix(in srgb, var(--em-accent) 10%, var(--em-surface-raised)); }
 .planning-quick-menu-wrap { position: relative; }
-.planning-quick-menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 20; display: grid; min-width: 250px; padding: 6px; border: 1px solid #3a4548; border-radius: 11px; background: #161c1e; box-shadow: 0 14px 32px rgba(0, 0, 0, .5); }
+.planning-quick-menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 20; display: grid; min-width: 250px; padding: 6px; border: 1px solid var(--em-line-strong); border-radius: 11px; background: var(--em-surface-raised); box-shadow: 0 14px 32px rgba(0, 0, 0, .5); }
 .planning-quick-menu[hidden] { display: none; }
-.planning-quick-item { padding: 9px 11px; border: 0; border-radius: 8px; background: none; color: #e6ecea; font-size: 14px; font-weight: 600; text-align: left; white-space: nowrap; cursor: pointer; }
-.planning-quick-item:hover, .planning-quick-item:focus-visible { background: color-mix(in srgb, var(--community-accent, #52d3d8) 14%, transparent); color: #fff; }
+.planning-quick-item { padding: 9px 11px; border: 0; border-radius: 8px; background: none; color: var(--em-text); font-size: 14px; font-weight: 600; text-align: left; white-space: nowrap; cursor: pointer; }
+.planning-quick-item:hover, .planning-quick-item:focus-visible { background: color-mix(in srgb, var(--em-accent) 14%, transparent); color: var(--em-text-strong); }
 
 /* Opened start: buttons first, then the crews (side by side when the day has widened) and the pilots. */
 html[data-game] #app .planning-body.departure-fold { margin: 0; padding: 0 16px 16px; border: 0; border-radius: 0 !important; background: none; box-shadow: none; opacity: 1; }
@@ -133,11 +128,11 @@ html[data-game] #app .race-card .race-date.is-range strong { font-size: 23px; }
   html[data-game] #app .planning-race-actions .race-header-actions > * { min-height: 32px !important; font-size: 13px !important; }
   html[data-game] #app .planning-race-actions .race-header-actions > .secondary-button { padding: 0 10px !important; }
   .planning-tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
-  .planning-tab { flex: 1 0 70px; position: relative; display: grid; gap: 1px; padding: 8px 4px; border: 1px solid #343c3f; border-radius: 11px; background: #111617; color: #f4f6f5; line-height: 1.2; cursor: pointer; }
-  .planning-tab small { color: #92999c; font-size: 11px; }
+  .planning-tab { flex: 1 0 70px; position: relative; display: grid; gap: 1px; padding: 8px 4px; border: 1px solid var(--em-line-strong); border-radius: 11px; background: var(--em-surface); color: var(--em-text); line-height: 1.2; cursor: pointer; }
+  .planning-tab small { color: var(--em-muted); font-size: 11px; }
   .planning-tab strong { font-size: 15px; }
-  .planning-tab.is-active { border-color: var(--community-accent, #52d3d8); background: color-mix(in srgb, var(--community-accent, #52d3d8) 12%, #111617); }
-  .planning-tab-mine { width: 6px; height: 6px; border-radius: 50%; background: var(--community-accent, #52d3d8); justify-self: center; }
+  .planning-tab.is-active { border-color: var(--em-accent); background: color-mix(in srgb, var(--em-accent) 12%, var(--em-surface)); }
+  .planning-tab-mine { width: 6px; height: 6px; border-radius: 50%; background: var(--em-accent); justify-self: center; }
   .planning-scroll { overflow: visible; }
   .planning-days, .departure-planning.is-fit .planning-days { grid-template-columns: minmax(0, 1fr) !important; }
   .planning-day:not(.is-active) { display: none; }
@@ -171,12 +166,12 @@ html[data-game] #app .departure-planning { margin-top: 12px; }
 /* =====================================================================
    Info bubbles (data-tip, front/tooltip.ts): a short explanation on hover (computer) or on a tap (phone).
    ===================================================================== */
-.em-tip { position: fixed; z-index: 10000; max-width: min(280px, calc(100vw - 16px)); padding: 7px 11px; border: 1px solid #3a4548; border-radius: 9px; background: #1a2123; color: #e6ecea; font-size: 13px; font-weight: 500; line-height: 1.4; text-align: left; box-shadow: 0 8px 22px rgba(0, 0, 0, .45); pointer-events: none; }
+.em-tip { position: fixed; z-index: 10000; max-width: min(280px, calc(100vw - 16px)); padding: 7px 11px; border: 1px solid var(--em-line-strong); border-radius: 9px; background: var(--em-surface-raised); color: var(--em-text); font-size: 13px; font-weight: 500; line-height: 1.4; text-align: left; box-shadow: 0 8px 22px rgba(0, 0, 0, .45); pointer-events: none; }
 .em-tip[hidden] { display: none; }
 [data-tip]:not(button):not(a):not(summary):not(label) { cursor: help; }
 .planning-row[data-free-pilots], .planning-start [data-tip] { cursor: pointer; }
-.tip-info { display: inline-grid; place-items: center; width: 17px; height: 17px; margin-left: 4px; border: 1px solid #4a5558; border-radius: 50%; color: #aab3b6; font-size: 11px; font-style: normal; line-height: 1; vertical-align: 1px; cursor: help; }
-.tip-info:hover { color: var(--community-accent, #52d3d8); border-color: var(--community-accent, #52d3d8); }
+.tip-info { display: inline-grid; place-items: center; width: 17px; height: 17px; margin-left: 4px; border: 1px solid var(--em-line-strong); border-radius: 50%; color: var(--em-muted); font-size: 11px; font-style: normal; line-height: 1; vertical-align: 1px; cursor: help; }
+.tip-info:hover { color: var(--em-accent); border-color: var(--em-accent); }
 
 /* ---------- Phone pass (≤ 760px): compact bar, race cards on fewer lines, categories on one row ---------- */
 @media (max-width: 760px) {
@@ -243,23 +238,23 @@ html[data-game] .race-card .race-head .official-badge { font-size: 10.5px; paddi
 .community-choice { display: grid; gap: 8px; }
 .community-choice-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }
 .community-choice-button { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 14px; border: 1px solid rgba(255, 255, 255, .16); border-radius: 10px; background: rgba(255, 255, 255, .04); color: inherit; font: inherit; font-size: 16px; text-align: left; cursor: pointer; }
-.community-choice-button:hover, .community-choice-button.active { border-color: #53d8ff; background: rgba(83, 216, 255, .1); }
+.community-choice-button:hover, .community-choice-button.active { border-color: var(--em-accent); background: rgba(83, 216, 255, .1); }
 .community-choice-button img, .community-choice-short { width: 36px; height: 36px; flex: none; border-radius: 50%; }
-.community-choice-short { display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--tag, #8e9996); color: var(--tag, #8e9996); background: color-mix(in srgb, var(--tag, #8e9996) 14%, transparent); font-size: 12px; font-weight: 900; }
+.community-choice-short { display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--tag, var(--em-muted)); color: var(--tag, var(--em-muted)); background: color-mix(in srgb, var(--tag, var(--em-muted)) 14%, transparent); font-size: 12px; font-weight: 900; }
 .registration-community-line { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 14px; }
-.registration-community-line > span:first-child { color: #8e9996; font-size: 12px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.registration-community-line > span:first-child { color: var(--em-muted); font-size: 12px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
 
 /* « Mes communautés », dans le menu du compte : le site de chacune, logo Discord ou nom court. */
-.account-menu-heading { display: block; padding: 4px 10px 2px; color: #99a3a0; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.account-menu-heading { display: block; padding: 4px 10px 2px; color: var(--em-muted); font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
 .account-community { gap: 10px; }
 .account-community > span:not(.account-community-logo) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .account-community.is-current { cursor: default; background: rgba(89, 211, 216, .09); }
-.account-community small { color: #52d3d8; font-size: 11px; font-weight: 800; text-transform: uppercase; }
+.account-community small { color: var(--em-accent); font-size: 11px; font-weight: 800; text-transform: uppercase; }
 .account-community-logo { width: 24px; height: 24px; flex: none; border-radius: 50%; object-fit: cover; }
 .account-community-logo.is-short { display: inline-flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, .1); font-size: 9.5px; font-weight: 900; }
 
 /* Community of the site, next to the language flag: its Discord logo and its short name. */
-.game-space-bar > .community-badge { display: inline-flex; align-items: center; gap: 7px; height: 32px; max-width: 120px; padding: 0 10px 0 5px; border: 1px solid var(--community-accent, rgba(82, 211, 216, .5)); border-radius: 8px; background: rgba(12, 18, 21, .78); color: #f4f6f5; font-size: 13px; font-weight: 900; letter-spacing: .05em; white-space: nowrap; }
+.game-space-bar > .community-badge { display: inline-flex; align-items: center; gap: 7px; height: 32px; max-width: 120px; padding: 0 10px 0 5px; border: 1px solid var(--community-accent, rgba(82, 211, 216, .5)); border-radius: 8px; background: rgba(12, 18, 21, .78); color: var(--em-text); font-size: 13px; font-weight: 900; letter-spacing: .05em; white-space: nowrap; }
 .game-space-bar > .community-badge:not(:has(img)) { padding-left: 10px; }
 .game-space-bar > .community-badge img { width: 22px; height: 22px; flex: none; border-radius: 50%; object-fit: cover; }
 .game-space-bar > .community-badge strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -268,20 +263,20 @@ html[data-game] .race-card .race-head .official-badge { font-size: 10.5px; paddi
 /* ---------- Filtres de la liste des courses ---------- */
 .race-filter-toggle { display: inline-flex; align-items: center; gap: 6px; }
 .race-filter-toggle svg { width: 15px; height: 15px; }
-.race-filter-toggle em { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--community-accent, #52d3d8); color: #061014; font-size: 11px; font-style: normal; font-weight: 900; line-height: 18px; text-align: center; }
+.race-filter-toggle em { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--em-accent); color: var(--em-bg); font-size: 11px; font-style: normal; font-weight: 900; line-height: 18px; text-align: center; }
 .race-filter-panel { display: grid; gap: 12px; margin: 0 0 18px; padding: 14px 16px; border: 1px solid rgba(255, 255, 255, .1); border-radius: 12px; background: rgba(12, 18, 21, .78); }
 .race-filter-group { display: grid; grid-template-columns: 130px minmax(0, 1fr); align-items: center; gap: 10px; }
-.race-filter-title { color: #99a3a0; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.race-filter-title { color: var(--em-muted); font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
 .race-filter-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.race-filter-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border: 1px solid rgba(255, 255, 255, .14); border-radius: 999px; background: transparent; color: #dfe6e4; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.race-filter-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border: 1px solid rgba(255, 255, 255, .14); border-radius: 999px; background: transparent; color: var(--em-text); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 .race-filter-chip:hover { border-color: rgba(82, 211, 216, .6); }
-.race-filter-chip.active { border-color: var(--community-accent, #52d3d8); background: color-mix(in srgb, var(--community-accent, #52d3d8) 16%, transparent); color: #fff; }
+.race-filter-chip.active { border-color: var(--em-accent); background: color-mix(in srgb, var(--em-accent) 16%, transparent); color: var(--em-text-strong); }
 .race-filter-chip img:not(.category-logo) { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; }
 /* Category logos as on the cars: square on LMU, round on iRacing. */
 .race-filter-chip .category-logo { width: 22px; height: auto; border-radius: 0; }
 html[data-game="iracing"] .race-filter-chip .category-logo { border-radius: 50%; }
-.race-filter-date { display: inline-flex; align-items: center; gap: 6px; color: #99a3a0; font-size: 13px; font-weight: 700; }
-.race-filter-date input { min-height: 32px; padding: 0 8px; border: 1px solid rgba(255, 255, 255, .14); border-radius: 8px; background: rgba(0, 0, 0, .25); color: #eef3f2; font: inherit; color-scheme: dark; }
+.race-filter-date { display: inline-flex; align-items: center; gap: 6px; color: var(--em-muted); font-size: 13px; font-weight: 700; }
+.race-filter-date input { min-height: 32px; padding: 0 8px; border: 1px solid rgba(255, 255, 255, .14); border-radius: 8px; background: rgba(0, 0, 0, .25); color: var(--em-text); font: inherit; color-scheme: dark; }
 .race-filter-foot { display: flex; justify-content: flex-end; }
 @media (max-width: 760px) {
   .race-filter-group { grid-template-columns: minmax(0, 1fr); gap: 6px; }
@@ -289,19 +284,19 @@ html[data-game="iracing"] .race-filter-chip .category-logo { border-radius: 50%;
 
 /* ---------- Comment fonctionnent les communautés (une fois, puis depuis le menu du compte) ---------- */
 .community-intro-overlay { position: fixed; inset: 0; z-index: 10050; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, .66); backdrop-filter: blur(3px); }
-.community-intro { width: min(560px, 100%); max-height: calc(100vh - 32px); overflow: auto; display: grid; gap: 14px; padding: 24px; border: 1px solid rgba(82, 211, 216, .35); border-radius: 16px; background: #0d1316; color: #e6ecea; box-shadow: 0 24px 60px rgba(0, 0, 0, .55); }
-.community-intro h2 { margin: 0; font-size: 21px; color: #f4f6f5; }
+.community-intro { width: min(560px, 100%); max-height: calc(100vh - 32px); overflow: auto; display: grid; gap: 14px; padding: 24px; border: 1px solid rgba(82, 211, 216, .35); border-radius: 16px; background: var(--em-surface); color: var(--em-text); box-shadow: 0 24px 60px rgba(0, 0, 0, .55); }
+.community-intro h2 { margin: 0; font-size: 21px; color: var(--em-text); }
 .community-intro ul { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
 .community-intro li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 10px; align-items: start; }
 .community-intro li > span { font-size: 19px; line-height: 1.3; text-align: center; }
-.community-intro li p { margin: 0; font-size: 14.5px; line-height: 1.5; color: #c7d0d4; }
-.community-intro li strong { color: #f4f6f5; }
-.community-intro-foot { margin: 0; color: #8e9996; font-size: 13px; }
+.community-intro li p { margin: 0; font-size: 14.5px; line-height: 1.5; color: var(--em-text-soft); }
+.community-intro li strong { color: var(--em-text); }
+.community-intro-foot { margin: 0; color: var(--em-muted); font-size: 13px; }
 .community-intro .primary-button { justify-self: end; min-width: 160px; }
 
 /* Official race: the communities shown on the planning (chips above the starts). */
 .race-community-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 12px; }
-.race-community-filter .race-filter-chip small { color: #99a3a0; font-size: 11.5px; font-weight: 800; }
+.race-community-filter .race-filter-chip small { color: var(--em-muted); font-size: 11.5px; font-weight: 800; }
 .race-community-filter .race-filter-chip.active small { color: inherit; }
 .race-community-filter .community-tag { height: 20px; min-width: 20px; font-size: 10px; }
 .race-community-filter .community-tag.has-logo { width: 20px; }
@@ -309,33 +304,33 @@ html[data-game="iracing"] .race-filter-chip .category-logo { border-radius: 50%;
 /* EVENT TDZ: the event's details on the calendar card, one line per round. */
 .solo-card-info { display: grid; gap: 6px; margin: 10px 0 2px; }
 .solo-info-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.solo-info-circuit { min-width: 0; margin-right: 2px; font-size: 12px; font-weight: 700; color: var(--text, #f2f4f7); }
-.solo-info-chip { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; padding: 3px 9px; border: 1px solid rgba(255, 255, 255, .14); border-radius: 999px; background: rgba(255, 255, 255, .04); font-size: 12px; font-weight: 700; line-height: 1.2; color: #dfe5ea; }
+.solo-info-circuit { min-width: 0; margin-right: 2px; font-size: 12px; font-weight: 700; color: var(--text); }
+.solo-info-chip { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; padding: 3px 9px; border: 1px solid rgba(255, 255, 255, .14); border-radius: 999px; background: rgba(255, 255, 255, .04); font-size: 12px; font-weight: 700; line-height: 1.2; color: var(--em-text); }
 .solo-info-chip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.solo-info-chip svg { flex: none; width: 14px; height: 14px; fill: none; stroke: #7fe3ea; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.solo-info-chip svg { flex: none; width: 14px; height: 14px; fill: none; stroke: var(--em-accent-soft); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .solo-info-weather { padding: 2px 8px; font-size: 14px; }
 
 /* EVENT TDZ: category logo on a round line, and the absents at the bottom of an event. */
 .solo-info-category { display: inline-flex; align-items: center; }
 .solo-info-category .category-logo, .solo-info-category img { width: 26px; height: 20px; object-fit: contain; }
 .solo-category-chip { flex-direction: column; gap: 2px; }
-.solo-category-chip > span { font-size: 10px; font-weight: 800; color: #c7d0d6; white-space: nowrap; }
+.solo-category-chip > span { font-size: 10px; font-weight: 800; color: var(--em-text-soft); white-space: nowrap; }
 .solo-single-category { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; }
 .solo-single-category .category-logo { width: 40px; height: 30px; object-fit: contain; }
 .event-absences { margin: 18px 0 8px; padding: 14px 16px; border: 1px solid rgba(255, 255, 255, .1); border-radius: 10px; background: rgba(255, 255, 255, .02); }
 .event-absences-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.event-absences h2 { margin: 0; font-size: 14px; letter-spacing: .06em; text-transform: uppercase; color: #c7d0d6; }
-.event-absences h2 span { margin-left: 6px; color: #8a959c; }
+.event-absences h2 { margin: 0; font-size: 14px; letter-spacing: .06em; text-transform: uppercase; color: var(--em-text-soft); }
+.event-absences h2 span { margin-left: 6px; color: var(--em-muted); }
 .event-absences ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
-.event-absences li { padding: 3px 10px; border-radius: 999px; background: rgba(255, 255, 255, .06); font-size: 13px; color: #dfe5ea; }
-.event-absences li.is-mine { outline: 1px solid #7fe3ea; }
-.event-absences p { margin: 8px 0 0; font-size: 13px; color: #8a959c; }
-.solo-random-category { margin: 0; padding: 8px 12px; border: 1px dashed rgba(255, 255, 255, .18); border-radius: 8px; color: #c7d0d6; font-size: 13px; }
+.event-absences li { padding: 3px 10px; border-radius: 999px; background: rgba(255, 255, 255, .06); font-size: 13px; color: var(--em-text); }
+.event-absences li.is-mine { outline: 1px solid var(--em-accent-soft); }
+.event-absences p { margin: 8px 0 0; font-size: 13px; color: var(--em-muted); }
+.solo-random-category { margin: 0; padding: 8px 12px; border: 1px dashed rgba(255, 255, 255, .18); border-radius: 8px; color: var(--em-text-soft); font-size: 13px; }
 
 /* EVENT TDZ card: one bottom line (start, places, my situation), the circuit only when there is a map. */
 html[data-game] .race-card.is-solo .solo-card-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: auto; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, .08); }
-html[data-game] .race-card.is-solo .solo-card-start { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid rgba(255, 255, 255, .16); border-radius: 8px; font-size: 15px; font-weight: 800; color: #f4f6f5; }
-html[data-game] .race-card.is-solo .solo-card-start svg { width: 15px; height: 15px; fill: none; stroke: #7fe3ea; stroke-width: 2; stroke-linecap: round; }
+html[data-game] .race-card.is-solo .solo-card-start { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid rgba(255, 255, 255, .16); border-radius: 8px; font-size: 15px; font-weight: 800; color: var(--em-text); }
+html[data-game] .race-card.is-solo .solo-card-start svg { width: 15px; height: 15px; fill: none; stroke: var(--em-accent-soft); stroke-width: 2; stroke-linecap: round; }
 html[data-game] .race-card.is-solo .solo-card-foot .solo-fill { flex: 1; min-width: 140px; max-width: 240px; }
 html[data-game] .race-card.is-solo .solo-card-foot .race-situation { margin-left: auto; }
 /* Panel kept for the event type logo (to come); on a phone an empty one takes no room. */
@@ -347,12 +342,12 @@ html[data-game] #app .my-entry-race .race-card-top > .event-access-logo { flex: 
   html[data-game] #app .my-entry-race .race-card-top > .event-access-logo { width: 48px; height: 48px; }
 }
 html[data-game] #app .race-header .event-type-panel { flex: none; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(255, 255, 255, .12); border-radius: 12px; background: rgba(255, 255, 255, .03); }
-html[data-game] #app .race-header .event-type-panel span { font-weight: 900; letter-spacing: .06em; text-transform: uppercase; color: var(--sim, #7fe3ea); text-align: center; padding: 0 10px; overflow-wrap: anywhere; }
+html[data-game] #app .race-header .event-type-panel span { font-weight: 900; letter-spacing: .06em; text-transform: uppercase; color: var(--sim, var(--em-accent-soft)); text-align: center; padding: 0 10px; overflow-wrap: anywhere; }
 /* « M'inscrire » is always unfolded: icon and label, one click enters the pilot. */
-.planning-quick-button.is-labelled { width: auto !important; grid-auto-flow: column; gap: 8px; padding: 0 12px 0 9px !important; border-color: var(--community-accent, #52d3d8); color: var(--community-accent, #52d3d8); }
+.planning-quick-button.is-labelled { width: auto !important; grid-auto-flow: column; gap: 8px; padding: 0 12px 0 9px !important; border-color: var(--em-accent); color: var(--em-accent); }
 .planning-quick-button.is-labelled .planning-quick-label { display: inline; font-size: 13px; font-weight: 800; white-space: nowrap; }
-.planning-quick-button.is-absence { border-color: #f3b33d; color: #f3b33d; }
-.planning-quick-button.is-absence:hover { border-color: #f3b33d; color: #f3b33d; background: rgba(243, 179, 61, .1); }
+.planning-quick-button.is-absence { border-color: var(--em-kind-event); color: var(--em-kind-event); }
+.planning-quick-button.is-absence:hover { border-color: var(--em-kind-event); color: var(--em-kind-event); background: rgba(243, 179, 61, .1); }
 .planning-quick-button.is-absence.is-active { background: rgba(243, 179, 61, .16); }
 /* A narrow start (a day among several): the buttons go on their own line under « Départ 15h ». */
 .planning-day { container-type: inline-size; }
@@ -364,12 +359,12 @@ html[data-game] #app .race-header .event-type-panel span { font-weight: 900; let
 
 /* Participants of a solo event: compact cards, several per row. */
 .solo-entry { background: linear-gradient(135deg, rgba(255, 255, 255, .05), rgba(255, 255, 255, .015)); }
-.solo-entry-rank { display: grid; place-items: center; border-radius: 50%; background: rgba(255, 255, 255, .08); color: #dfe5ea; }
-.solo-entry-name { font-weight: 800; color: #f4f6f5; }
-.solo-entry.is-mine { border-color: var(--community-accent, #52d3d8); background: color-mix(in srgb, var(--community-accent, #52d3d8) 10%, transparent); }
-.solo-entry.is-mine .solo-entry-rank { background: var(--community-accent, #52d3d8); color: #0b1012; }
-html[data-game] #app .race-header .race-header-time { display: inline-flex; align-items: center; gap: 7px; padding: 4px 12px; border: 1px solid rgba(255, 255, 255, .16); border-radius: 9px; font-size: 18px; font-weight: 800; color: #f4f6f5; }
-html[data-game] #app .race-header .race-header-time svg { width: 18px; height: 18px; fill: none; stroke: #7fe3ea; stroke-width: 2; stroke-linecap: round; }
+.solo-entry-rank { display: grid; place-items: center; border-radius: 50%; background: rgba(255, 255, 255, .08); color: var(--em-text); }
+.solo-entry-name { font-weight: 800; color: var(--em-text); }
+.solo-entry.is-mine { border-color: var(--em-accent); background: color-mix(in srgb, var(--em-accent) 10%, transparent); }
+.solo-entry.is-mine .solo-entry-rank { background: var(--em-accent); color: var(--em-bg); }
+html[data-game] #app .race-header .race-header-time { display: inline-flex; align-items: center; gap: 7px; padding: 4px 12px; border: 1px solid rgba(255, 255, 255, .16); border-radius: 9px; font-size: 18px; font-weight: 800; color: var(--em-text); }
+html[data-game] #app .race-header .race-header-time svg { width: 18px; height: 18px; fill: none; stroke: var(--em-accent-soft); stroke-width: 2; stroke-linecap: round; }
 
 /* EVENT TDZ page: every detail as an icon tile; several rounds side by side. */
 .solo-event-details { display: grid; gap: 10px; width: 100%; }
@@ -377,25 +372,25 @@ html[data-game] #app .race-header .race-header-time svg { width: 18px; height: 1
 .solo-detail { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 10px; border: 1px solid rgba(255, 255, 255, .1); border-radius: 10px; background: rgba(255, 255, 255, .03); }
 .solo-detail.is-wide { grid-column: 1 / -1; }
 .solo-detail-icon { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 8px; background: rgba(127, 227, 234, .1); }
-.solo-detail-icon svg { width: 18px; height: 18px; fill: none; stroke: #7fe3ea; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.solo-detail-icon svg { width: 18px; height: 18px; fill: none; stroke: var(--em-accent-soft); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .solo-detail-copy { display: grid; min-width: 0; }
-.solo-detail-label { font-size: 10.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #8c98a2; }
-.solo-detail-copy strong { overflow-wrap: anywhere; font-size: 15px; font-weight: 800; color: #f2f5f7; }
+.solo-detail-label { font-size: 10.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--em-muted); }
+.solo-detail-copy strong { overflow-wrap: anywhere; font-size: 15px; font-weight: 800; color: var(--em-text); }
 
 /* EVENT TDZ card, several rounds: one aligned line per round. */
 .solo-round-lines { display: grid; grid-template-columns: auto minmax(0, max-content) auto auto; align-items: center; justify-content: start; gap: 6px 10px; }
 .solo-round-line { display: contents; }
-.solo-round-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; color: #f2f5f7; }
+.solo-round-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; color: var(--em-text); }
 .solo-round-cats { display: inline-flex; gap: 4px; align-items: center; }
 /* Registration, several rounds: « Je la fais » / « Je ne la fais pas ». */
 .solo-round-toggle { display: inline-flex; gap: 0; margin: 4px 0 12px; border: 1px solid rgba(255, 255, 255, .14); border-radius: 10px; overflow: hidden; }
-.solo-round-toggle .secondary-button { margin: 0; border: 0; border-radius: 0; background: transparent; color: #9aa6b0; }
+.solo-round-toggle .secondary-button { margin: 0; border: 0; border-radius: 0; background: transparent; color: var(--em-muted); }
 .solo-round-toggle .secondary-button + .secondary-button { border-left: 1px solid rgba(255, 255, 255, .14); }
-.solo-round-toggle .secondary-button.active { background: var(--community-accent, #7fe3ea); color: #061014; }
+.solo-round-toggle .secondary-button.active { background: var(--community-accent, var(--em-accent-soft)); color: var(--em-bg); }
 /* EVENT TDZ in rounds: the rounds as starts (« Manche 1 »), opened on their details and pilots. */
 .solo-round-starts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; }
 .solo-round-start .solo-detail-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); margin-bottom: 12px; }
-.solo-round-label { font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--community-accent, #7fe3ea); white-space: nowrap; }
+.solo-round-label { font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--community-accent, var(--em-accent-soft)); white-space: nowrap; }
 .planning-quick-button.is-labelled.is-active { border-color: rgba(46, 204, 113, .6); color: #6fe3a1; }
 /* Solo pilots: small cards, by category (rank within its category). */
 .solo-entries { grid-template-columns: repeat(auto-fill, minmax(140px, 180px)); }
@@ -404,27 +399,27 @@ html[data-game] #app .race-header .race-header-time svg { width: 18px; height: 1
 .solo-entry-name { font-size: 13px; }
 .solo-entry-logo { display: inline-flex; }
 .solo-entry-logo .category-logo, .solo-entry-logo img { width: auto; height: 16px; }
-.solo-entry-edit { display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #9aa6b0; cursor: pointer; }
-.solo-entry-edit:hover { background: rgba(255, 255, 255, .08); color: #f2f5f7; }
+.solo-entry-edit { display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--em-muted); cursor: pointer; }
+.solo-entry-edit:hover { background: rgba(255, 255, 255, .08); color: var(--em-text); }
 .solo-entry-edit svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 @media (max-width: 600px) { .solo-entries { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* A round's format: one small frame per item, its icon on the left, then label and value. */
 .round-info { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 14px; }
 .round-item { display: inline-flex; align-items: center; gap: 10px; padding: 8px 14px 8px 8px; border: 1px solid rgba(255, 255, 255, .1); border-radius: 10px; background: rgba(255, 255, 255, .03); }
-.round-item-icon { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 8px; background: rgba(127, 227, 234, .1); color: #7fe3ea; }
+.round-item-icon { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 8px; background: rgba(127, 227, 234, .1); color: var(--em-accent-soft); }
 .round-item-icon svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .round-item-emoji { font-size: 16px; line-height: 1; }
 .round-item-copy { display: grid; line-height: 1.15; }
-.round-item-copy small { font-size: 10.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #8c98a2; }
-.round-item-copy strong { font-size: 15px; font-weight: 700; color: #eef2f4; }
+.round-item-copy small { font-size: 10.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--em-muted); }
+.round-item-copy strong { font-size: 15px; font-weight: 700; color: var(--em-text); }
 .round-item-categories { gap: 6px; padding: 8px 12px; }
 .round-item-categories .category-logo, .round-item-categories img { display: block; width: auto; height: 24px; }
 @media (max-width: 600px) {
   .round-info { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .round-item { padding-right: 8px; }
 }
-.solo-entry-logo.is-any { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 4px; background: rgba(255, 255, 255, .1); font-size: 11px; color: #dfe5ea; }
-.planning-quick-button.is-labelled.is-leave { border-color: rgba(255, 107, 107, .55); color: #ff8a8a; }
+.solo-entry-logo.is-any { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 4px; background: rgba(255, 255, 255, .1); font-size: 11px; color: var(--em-text); }
+.planning-quick-button.is-labelled.is-leave { border-color: rgba(255, 107, 107, .55); color: var(--em-danger-text); }
 /* Solo pilots: each card as wide as the full name (never cut). */
 .solo-entries { display: flex; flex-wrap: wrap; gap: 6px; }
 .solo-entry { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; }
@@ -435,14 +430,14 @@ html[data-game] #app .race-header .race-header-time svg { width: 18px; height: 1
 .solo-round-name { font-size: 14px; }
 
 /* EVENT TDZ: single-round event, the circuit name is the header's main info. */
-.race-meta .solo-header-circuit { font-size: 24px; font-weight: 800; color: var(--text, #fff); letter-spacing: 0; }
+.race-meta .solo-header-circuit { font-size: 24px; font-weight: 800; color: var(--text); letter-spacing: 0; }
 @media (max-width: 640px) { .race-meta .solo-header-circuit { font-size: 20px; } }
 .solo-round-start.is-single > summary { cursor: default; }
 /* Its pilot count sits in the frame's head, next to the buttons. */
 .solo-round-start.is-single .solo-round-head .solo-subtitle { margin: 0; font-size: 16px; font-weight: 800; }
 .solo-round-start.is-single .solo-participants > .solo-subtitle:first-child { display: none; }
 /* « Me désinscrire » is red everywhere (endurances and events). */
-.secondary-button.is-leave { border-color: rgba(255, 107, 107, .55) !important; color: #ff8a8a !important; }
+.secondary-button.is-leave { border-color: rgba(255, 107, 107, .55) !important; color: var(--em-danger-text) !important; }
 /* Header of an event: the type panel the size of an endurance's circuit, the title and its line kept together. */
 html[data-game] #app .race-header .event-type-panel { width: 150px; height: 84px; }
 html[data-game] #app .race-header .event-type-panel.has-access-logo { background: none; border: 0; }
@@ -458,7 +453,7 @@ body:has(.form-sheet-overlay) { overflow: hidden; }
 .form-sheet .creation-intro, .form-sheet .creation-card-heading { display: none; }
 .form-sheet .creation-card { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
 .form-sheet .form-label { font-size: 13px !important; }
-.form-sheet .registration-step-nav { position: sticky; bottom: -18px; margin: 12px -20px -18px; padding: 12px 20px 18px; background: var(--panel, #111315); border-top: 1px solid rgba(255, 255, 255, .08); }
+.form-sheet .registration-step-nav { position: sticky; bottom: -18px; margin: 12px -20px -18px; padding: 12px 20px 18px; background: var(--panel); border-top: 1px solid rgba(255, 255, 255, .08); }
 /* A long typed car or category wraps inside its tile instead of overflowing on a phone. */
 .round-item { min-width: 0; }
 .round-item-copy { min-width: 0; }
@@ -489,13 +484,13 @@ body:has(.form-sheet-overlay) { overflow: hidden; }
 .admin-module-foot { min-height: 32px; }
 /* Step windows: an opaque panel (the page no longer shows through), every field the same height and the
    fields of a row lined up on their bottom edge. */
-.registration-sheet.form-sheet { background-color: #0c1012; }
+.registration-sheet.form-sheet { background-color: var(--em-surface); }
 .form-sheet .creation-field-grid { align-items: end; }
 .form-sheet .creation-field-grid > .form-label, .form-sheet .creation-field-grid > .format-contents > .form-label { align-self: end; margin-bottom: 0; }
 .form-sheet input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]), .form-sheet select { min-height: 46px; box-sizing: border-box; }
 .solo-event-form .solo-form-step > .form-label > input { margin-top: 8px; }
 /* The simulator chooser also opens from « Endurance » (game pages do not load game-hub.css). */
-.hub-sim-choice .game-badge { display: inline-grid; place-items: center; width: 46px; height: 34px; flex: none; border: 1px solid color-mix(in srgb, var(--game-accent) 72%, var(--border, #292d31)); border-radius: 8px; background: color-mix(in srgb, var(--game-accent) 16%, var(--panel2, #171a1d)); color: var(--game-accent); font-size: 14px; font-weight: 950; }
+.hub-sim-choice .game-badge { display: inline-grid; place-items: center; width: 46px; height: 34px; flex: none; border: 1px solid color-mix(in srgb, var(--game-accent) 72%, var(--border)); border-radius: 8px; background: color-mix(in srgb, var(--game-accent) 16%, var(--panel2)); color: var(--game-accent); font-size: 14px; font-weight: 950; }
 /* Administration on a phone: the sections in two columns, all visible (no more sideways scrolling). */
 @media (max-width: 860px) {
   .admin-rail { flex-wrap: wrap; overflow: visible; }
@@ -508,21 +503,21 @@ html[data-game] #app .race-header .race-side .race-date { flex: none; width: aut
 html[data-game] #app .race-header .race-side .race-badges { flex-direction: column; align-items: stretch; gap: 5px; width: 100%; }
 html[data-game] #app .race-header .race-side .race-badges > * { box-sizing: border-box; width: 100%; margin: 0; justify-content: center; text-align: center; white-space: normal; line-height: 1.2; font-size: 10.5px; padding: 3px 6px; }
 .race-info-chips { display: flex; flex-wrap: wrap; flex-basis: 100%; gap: 6px; margin-top: 4px; }
-.race-info-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid rgba(255, 255, 255, .16); border-radius: 8px; background: rgba(255, 255, 255, .04); color: #e6ecea; font-size: 14px; cursor: help; }
-.race-info-chip svg { width: 18px; height: 18px; color: #7fe3ea; flex: none; }
+.race-info-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid rgba(255, 255, 255, .16); border-radius: 8px; background: rgba(255, 255, 255, .04); color: var(--em-text); font-size: 14px; cursor: help; }
+.race-info-chip svg { width: 18px; height: 18px; color: var(--em-accent-soft); flex: none; }
 .race-info-chip b { font-weight: 700; }
 .race-info-fields { display: flex; flex-direction: column; gap: 8px; }
-.race-info-fields > .form-label small { display: inline !important; margin: 0 !important; font-weight: 400; text-transform: none; color: #8f999d; }
+.race-info-fields > .form-label small { display: inline !important; margin: 0 !important; font-weight: 400; text-transform: none; color: var(--em-muted); }
 .race-info-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: 10px; }
 .race-info-grid .form-label > span:first-child { display: inline-flex; align-items: center; gap: 6px; min-height: 18px; }
-.race-info-grid svg { width: 16px; height: 16px; color: #7fe3ea; flex: none; }
+.race-info-grid svg { width: 16px; height: 16px; color: var(--em-accent-soft); flex: none; }
 .race-weather-fields { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
 .race-weather-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
 .race-weather-slot { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.race-weather-slot small { flex: none; width: 12px; color: #8f999d; font-weight: 700; }
+.race-weather-slot small { flex: none; width: 12px; color: var(--em-muted); font-weight: 700; }
 .race-weather-slot select { flex: 1; min-width: 0; }
 .race-weather-chip { gap: 4px; }
-.race-weather-chip i { font-style: normal; color: #8f999d; width: 18px; text-align: center; }
+.race-weather-chip i { font-style: normal; color: var(--em-muted); width: 18px; text-align: center; }
 @media (max-width: 760px) {
   html[data-game] #app .race-header .race-side { width: 88px; }
   html[data-game] #app .race-header .race-side .race-badges > * { font-size: 8.5px; padding: 3px 2px; letter-spacing: 0; }
@@ -530,70 +525,70 @@ html[data-game] #app .race-header .race-side .race-badges > * { box-sizing: bord
 }
 
 /* « Inscription par catégorie »: the pilot's entry for the whole race, above the starts. */
-.category-entry-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 16px 0; padding: 14px 16px; border: 1px solid #2b3336; border-radius: 12px; background: rgba(13, 17, 18, .82); font-size: 14px; color: var(--muted, #b7bfbc); }
+.category-entry-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 16px 0; padding: 14px 16px; border: 1px solid var(--em-line); border-radius: 12px; background: rgba(13, 17, 18, .82); font-size: 14px; color: var(--muted); }
 .category-entry-bar-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .category-entry-bar-actions > button { min-height: 44px; }
 .category-entry-bar-actions .danger-button { border-radius: 10px; font-weight: 700; }
 .category-entry-bar.is-entered { border-color: rgba(79, 209, 197, .6); }
-.category-entry-mine { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; color: var(--text, #f2f5f4); }
+.category-entry-mine { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; color: var(--text); }
 .category-entry-mine .category-logo { height: 20px; width: auto; }
-.category-entry-mine em { font-style: normal; color: var(--muted, #92979c); }
-.category-entry-mine em.is-waiting { color: #f3b33d; }
-.category-entry-gate { display: grid; justify-items: center; gap: 14px; margin: 28px 0; padding: 48px 16px; border: 1px solid #2b3336; border-radius: 14px; background: rgba(13, 17, 18, .82); }
+.category-entry-mine em { font-style: normal; color: var(--muted); }
+.category-entry-mine em.is-waiting { color: var(--em-kind-event); }
+.category-entry-gate { display: grid; justify-items: center; gap: 14px; margin: 28px 0; padding: 48px 16px; border: 1px solid var(--em-line); border-radius: 14px; background: rgba(13, 17, 18, .82); }
 .category-entry-gate > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
 .category-entry-gate > div > button { min-width: 180px; min-height: 52px; font-size: 17px; }
 .category-entry-categories { margin-top: 10px; }
 body:has([data-category-entry]) { overflow: hidden; }
 [data-category-entry].crew-builder-overlay { height: 100vh; height: 100dvh; bottom: auto; }
 .category-entry-sheet { max-width: 760px; max-height: min(94vh, 980px); max-height: min(94dvh, 980px); padding-bottom: 0; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
-.ce-tabs { display: flex; gap: 22px; margin: 2px 0 6px; border-bottom: 1px solid #2b3336; }
-.ce-tabs span { padding: 0 0 9px; color: var(--muted, #92979c); font-size: 14px; font-weight: 700; border-bottom: 2px solid transparent; margin-bottom: -1px; }
-.ce-tabs span.active { color: #4fd1c5; border-color: #4fd1c5; }
-.ce-tabs span.done { color: var(--text, #f2f5f4); }
-.ce-intro h3 { margin: 10px 0 4px; font-size: 22px; line-height: 1.25; color: var(--text, #f2f5f4); }
-.ce-intro p { margin: 0 0 14px; color: var(--muted, #b7bfbc); font-size: 15px; }
+.ce-tabs { display: flex; gap: 22px; margin: 2px 0 6px; border-bottom: 1px solid var(--em-line); }
+.ce-tabs span { padding: 0 0 9px; color: var(--muted); font-size: 14px; font-weight: 700; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.ce-tabs span.active { color: var(--em-present); border-color: var(--em-present); }
+.ce-tabs span.done { color: var(--text); }
+.ce-intro h3 { margin: 10px 0 4px; font-size: 22px; line-height: 1.25; color: var(--text); }
+.ce-intro p { margin: 0 0 14px; color: var(--muted); font-size: 15px; }
 .category-entry-categories { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
 .category-entry-categories .category-button { flex-direction: column; justify-content: center; gap: 6px; }
 .category-entry-categories .registration-category-copy { display: grid; justify-items: center; gap: 2px; }
-.category-entry-categories .registration-category-copy em { font-style: normal; color: var(--muted, #92979c); }
-.category-entry-categories .category-button.active .registration-category-copy em { color: #4fd1c5; font-weight: 700; }
+.category-entry-categories .registration-category-copy em { font-style: normal; color: var(--muted); }
+.category-entry-categories .category-button.active .registration-category-copy em { color: var(--em-present); font-weight: 700; }
 .ce-start-days { display: grid; gap: 12px; }
-.ce-start-day h4 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 6px; padding: 0 2px 5px; border-bottom: 2px solid var(--community-accent, #52d3d8); font-size: 15px; text-transform: capitalize; color: var(--text, #f2f5f4); }
-.ce-start-day h4 span { color: var(--muted, #92979c); font-weight: 600; text-transform: none; }
+.ce-start-day h4 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 6px; padding: 0 2px 5px; border-bottom: 2px solid var(--em-accent); font-size: 15px; text-transform: capitalize; color: var(--text); }
+.ce-start-day h4 span { color: var(--muted); font-weight: 600; text-transform: none; }
 .ce-start-list { display: grid; gap: 6px; }
-.ce-start { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 8px; padding: 8px 10px 8px 12px; border: 1px solid #2b3538; border-radius: 10px; background: #111617; }
-.ce-start.is-on { border-color: var(--community-accent, #52d3d8); box-shadow: inset 0 0 0 1px var(--community-accent, #52d3d8); }
+.ce-start { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 8px; padding: 8px 10px 8px 12px; border: 1px solid var(--em-line); border-radius: 10px; background: var(--em-surface); }
+.ce-start.is-on { border-color: var(--em-accent); box-shadow: inset 0 0 0 1px var(--em-accent); }
 .ce-start-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 7px; min-width: 0; }
-.ce-start-top strong { font-size: 17px; color: #f4f6f5; font-variant-numeric: tabular-nums; }
+.ce-start-top strong { font-size: 17px; color: var(--em-text); font-variant-numeric: tabular-nums; }
 .ce-start-info { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .ce-start-info .planning-free-pill { padding: 0 6px; font-size: 11.5px; }
-.ce-start-crews { color: #92999c; font-size: 12px; font-weight: 600; }
+.ce-start-crews { color: var(--em-muted); font-size: 12px; font-weight: 600; }
 .ce-start-choice { display: flex; gap: 6px; }
 .ce-start-choice .planning-quick-button.is-labelled { width: auto !important; height: 32px !important; gap: 5px; padding: 0 9px 0 7px !important; grid-auto-flow: column; }
 .ce-start-choice .planning-quick-button svg { width: 16px; height: 16px; }
 .ce-start-choice .planning-quick-button.is-labelled .planning-quick-label { font-size: 12.5px; }
-.ce-start-choice .planning-quick-button.is-labelled.is-active:not(.is-absence) { border-color: var(--community-accent, #52d3d8); background: var(--community-accent, #52d3d8); color: #062523; }
-.ce-start-choice .planning-quick-button.is-absence.is-active { border-color: #f3b33d; background: #f3b33d; color: #1b1302; }
-.ce-start-hours { grid-column: 1 / -1; display: grid; gap: 4px; padding-top: 6px; border-top: 1px solid #263033; }
+.ce-start-choice .planning-quick-button.is-labelled.is-active:not(.is-absence) { border-color: var(--em-accent); background: var(--em-accent); color: var(--em-bg); }
+.ce-start-choice .planning-quick-button.is-absence.is-active { border-color: var(--em-kind-event); background: var(--em-kind-event); color: var(--em-bg); }
+.ce-start-hours { grid-column: 1 / -1; display: grid; gap: 4px; padding-top: 6px; border-top: 1px solid var(--em-line); }
 .ce-start-hours-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.ce-start-hours-head span { color: #92999c; font-size: 12px; font-weight: 700; }
-.ce-start-hours-head .is-part { color: #f3b33d; }
-.ce-whole { flex: none; min-height: 26px !important; padding: 2px 10px; border: 1px solid var(--community-accent, #52d3d8); border-radius: 999px; background: none; color: var(--community-accent, #52d3d8); font-size: 13px; font-weight: 700; cursor: pointer; }
-.ce-whole.active { background: var(--community-accent, #52d3d8); color: #062523; }
+.ce-start-hours-head span { color: var(--em-muted); font-size: 12px; font-weight: 700; }
+.ce-start-hours-head .is-part { color: var(--em-kind-event); }
+.ce-whole { flex: none; min-height: 26px !important; padding: 2px 10px; border: 1px solid var(--em-accent); border-radius: 999px; background: none; color: var(--em-accent); font-size: 13px; font-weight: 700; cursor: pointer; }
+.ce-whole.active { background: var(--em-accent); color: var(--em-bg); }
 .ce-start-hours .presence-timeline { margin: 0; }
 .ce-start-hours .presence-scale { height: 18px; font-size: 11px; }
 .ce-start-hours .presence-track > .presence-segment { height: 26px; min-height: 26px; }
 .ce-start-hours .presence-edges { display: none; }
-.category-entry-sheet .registration-workspace-head { position: sticky; top: -18px; z-index: 3; margin: -18px -20px 0; padding: 16px 20px 10px; background: #111315; align-items: center; }
-.ce-footer { position: sticky; bottom: 0; margin: 12px -20px 0; padding: 14px 20px 12px; border-top: 1px solid #2b3336; background: var(--panel, #111315); }
+.category-entry-sheet .registration-workspace-head { position: sticky; top: -18px; z-index: 3; margin: -18px -20px 0; padding: 16px 20px 10px; background: var(--em-surface); align-items: center; }
+.ce-footer { position: sticky; bottom: 0; margin: 12px -20px 0; padding: 14px 20px 12px; border-top: 1px solid var(--em-line); background: var(--panel); }
 .category-entry-sheet[data-step="3"] .ce-footer { position: static; }
 .ce-footer .registration-step-nav { margin: 0; padding: 0; position: static; border: 0; background: none; }
 .ce-tally { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
-.ce-tally b { font-size: 34px; line-height: 1; color: #4fd1c5; }
-.ce-tally strong { display: block; font-size: 16px; color: var(--text, #f2f5f4); }
-.ce-tally em { display: block; font-style: normal; font-size: 13px; color: var(--muted, #92979c); }
-.ce-tally.is-empty b { color: #f3b33d; }
-.ce-footnote { margin: 8px 0 0; text-align: center; font-size: 12px; color: var(--muted, #92979c); }
+.ce-tally b { font-size: 34px; line-height: 1; color: var(--em-present); }
+.ce-tally strong { display: block; font-size: 16px; color: var(--text); }
+.ce-tally em { display: block; font-style: normal; font-size: 13px; color: var(--muted); }
+.ce-tally.is-empty b { color: var(--em-kind-event); }
+.ce-footnote { margin: 8px 0 0; text-align: center; font-size: 12px; color: var(--muted); }
 @media (max-width: 760px) {
   .category-entry-sheet { max-height: calc(100vh - 12px); max-height: calc(100dvh - 12px); }
   .category-entry-sheet .registration-workspace-head { top: -14px; margin: -14px -14px 0; padding: 12px 14px 8px; }
@@ -602,15 +597,15 @@ body:has([data-category-entry]) { overflow: hidden; }
 @media (max-width: 520px) { .category-entry-bar { flex-direction: column; align-items: stretch; } .category-entry-bar-actions > button { flex: 1; } .category-entry-gate > div > button { min-width: 140px; } }
 .category-entry-categories .category-button { width: 100% !important; max-width: none !important; min-height: 116px !important; padding: 14px 10px !important; }
 .category-entry-categories .category-button .category-logo, .category-entry-categories .category-button img { height: 38px !important; width: auto !important; }
-.category-entry-categories .registration-category-copy strong { font-size: 17px !important; color: var(--text, #f2f5f4); }
+.category-entry-categories .registration-category-copy strong { font-size: 17px !important; color: var(--text); }
 .category-entry-categories .registration-category-copy em { font-size: 14px !important; }
-.ce-subtitle { margin: 18px 0 8px; font-size: 15px; color: var(--text, #f2f5f4); }
+.ce-subtitle { margin: 18px 0 8px; font-size: 15px; color: var(--text); }
 .ce-concerned-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 3px; }
-.ce-concerned-list li { display: grid; grid-template-columns: minmax(130px, 210px) minmax(0, 1fr); align-items: center; gap: 12px; min-width: 0; padding: 5px 10px; border-radius: 6px; background: #121718; font-size: 12px; }
+.ce-concerned-list li { display: grid; grid-template-columns: minmax(130px, 210px) minmax(0, 1fr); align-items: center; gap: 12px; min-width: 0; padding: 5px 10px; border-radius: 6px; background: var(--em-surface); font-size: 12px; }
 .ce-concerned-heading { display: grid; gap: 2px; }
 .ce-concerned-heading strong { text-transform: capitalize; }
 .ce-concerned-heading span { font-weight: 700; }
-.ce-concerned-list li span.is-whole { color: #4fd1c5; } .ce-concerned-list li span.is-part { color: #f3b33d; }
+.ce-concerned-list li span.is-whole { color: var(--em-present); } .ce-concerned-list li span.is-part { color: var(--em-kind-event); }
 /* Compact final check: ten starts stay readable alongside their availability. */
 .category-entry-sheet[data-step="3"] .registration-stepper,
 .category-entry-sheet[data-step="3"] .registration-step { gap: 6px; }
@@ -633,56 +628,56 @@ body:has([data-category-entry]) { overflow: hidden; }
 @media (max-width: 520px) {
   .ce-concerned-list li { grid-template-columns: 120px minmax(0, 1fr); gap: 8px; padding: 5px 8px; font-size: 11px; }
 }
-.ce-empty { color: #f3b33d; }
+.ce-empty { color: var(--em-kind-event); }
 .ce-cars { margin-top: 16px; }
 .ce-cars-title { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 15px; }
 .ce-cars-title .category-logo { height: 20px; width: auto; }
-.ce-cars-title span { margin-left: auto; font-size: 13px; color: var(--muted, #92979c); }
+.ce-cars-title span { margin-left: auto; font-size: 13px; color: var(--muted); }
 .ce-car-list { display: flex; flex-wrap: wrap; gap: 6px; }
 .pilot-category-logo.is-several { width: auto !important; gap: 4px; }
 .pilot-category-logo.is-several img, .pilot-category-logo.is-several .category-logo { max-width: 30px; }
 /* A driver without a crew entered in several categories: the logos side by side, the logo column as wide as them. */
 /* In the narrow cards of the computer grid, the logos take their own line above the name. */
 /* Tableau des disponibilités (TM). */
-.ce-board { margin: 16px 0; border: 1px solid #2b3336; border-radius: 14px; background: rgba(13, 17, 18, .88); }
+.ce-board { margin: 16px 0; border: 1px solid var(--em-line); border-radius: 14px; background: rgba(13, 17, 18, .88); }
 .ce-board > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 14px 16px; cursor: pointer; list-style: none; }
 .ce-board > summary::-webkit-details-marker { display: none; }
-.ce-board-title { font-size: 15px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--text, #f2f5f4); }
-.ce-board-stat { padding: 3px 10px; border-radius: 999px; border: 1px solid #3a4346; font-size: 13px; font-weight: 700; color: var(--muted, #b7bfbc); }
-.ce-board-stat.is-waiting { border-color: #f3b33d; color: #f3b33d; }
-.ce-board-stat.is-done { border-color: #4fd1c5; color: #4fd1c5; }
+.ce-board-title { font-size: 15px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--text); }
+.ce-board-stat { padding: 3px 10px; border-radius: 999px; border: 1px solid var(--em-line-strong); font-size: 13px; font-weight: 700; color: var(--muted); }
+.ce-board-stat.is-waiting { border-color: var(--em-kind-event); color: var(--em-kind-event); }
+.ce-board-stat.is-done { border-color: var(--em-present); color: var(--em-present); }
 .ce-board-filters { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 16px 12px; }
 .ce-board-filters .category-logo { height: 16px; width: auto; margin-right: 6px; vertical-align: -3px; }
 .ce-board-scroll { overflow-x: auto; padding: 0 16px 6px; }
 .ce-board table { border-collapse: separate; border-spacing: 4px; min-width: 100%; font-size: 13px; }
-.ce-board thead th { min-width: 118px; padding: 10px 8px; border-radius: 10px; background: #121718; text-align: center; vertical-align: top; font-weight: 600; color: var(--muted, #b7bfbc); }
-.ce-board thead th.is-best { outline: 2px solid #4fd1c5; background: rgba(79, 209, 197, .1); }
+.ce-board thead th { min-width: 118px; padding: 10px 8px; border-radius: 10px; background: var(--em-surface); text-align: center; vertical-align: top; font-weight: 600; color: var(--muted); }
+.ce-board thead th.is-best { outline: 2px solid var(--em-present); background: rgba(79, 209, 197, .1); }
 .ce-board thead th.ce-board-corner { min-width: 190px; text-align: left; vertical-align: bottom; background: transparent; }
 .ce-board-day { display: block; text-transform: capitalize; font-size: 12px; }
-.ce-board thead th strong { display: block; margin: 2px 0 6px; font-size: 18px; color: var(--text, #f2f5f4); }
+.ce-board thead th strong { display: block; margin: 2px 0 6px; font-size: 18px; color: var(--text); }
 .ce-board-counts { display: flex; justify-content: center; align-items: center; gap: 4px 8px; flex-wrap: wrap; min-height: 20px; }
 .ce-board-counts .category-logo { height: 16px; width: auto; }
-.ce-board-counts b { color: var(--text, #f2f5f4); margin-left: -4px; }
-.ce-board-best { display: block; margin-top: 6px; font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: #4fd1c5; }
-.ce-board-create { margin-top: 8px; width: 100%; padding: 6px 4px; border: 1px solid #4fd1c5; border-radius: 8px; background: transparent; color: #4fd1c5; font-size: 12px; font-weight: 700; cursor: pointer; }
-.ce-board-create:hover { background: #4fd1c5; color: #062523; }
-.ce-board tbody th { padding: 8px 10px; border-radius: 10px; background: #121718; text-align: left; font-weight: 400; vertical-align: top; }
-.ce-board-name { display: block; font-size: 14px; font-weight: 800; color: var(--text, #f2f5f4); }
+.ce-board-counts b { color: var(--text); margin-left: -4px; }
+.ce-board-best { display: block; margin-top: 6px; font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--em-present); }
+.ce-board-create { margin-top: 8px; width: 100%; padding: 6px 4px; border: 1px solid var(--em-present); border-radius: 8px; background: transparent; color: var(--em-present); font-size: 12px; font-weight: 700; cursor: pointer; }
+.ce-board-create:hover { background: var(--em-present); color: var(--em-bg); }
+.ce-board tbody th { padding: 8px 10px; border-radius: 10px; background: var(--em-surface); text-align: left; font-weight: 400; vertical-align: top; }
+.ce-board-name { display: block; font-size: 14px; font-weight: 800; color: var(--text); }
 .ce-board-cats { display: inline-flex; gap: 4px; margin: 4px 8px 0 0; vertical-align: middle; }
 .ce-board-cats .category-logo { height: 18px; width: auto; }
-.ce-board-car { font-size: 12px; color: var(--muted, #92979c); }
-.ce-board-wish { display: block; font-size: 12px; color: var(--muted, #92979c); }
+.ce-board-car { font-size: 12px; color: var(--muted); }
+.ce-board-wish { display: block; font-size: 12px; color: var(--muted); }
 .ce-board tbody td { padding: 6px; border-radius: 10px; text-align: center; font-weight: 700; }
 .ce-board td.is-off { background: rgba(255, 255, 255, .02); }
 .ce-board td.is-whole { background: rgba(79, 209, 197, .22); color: #bff3ee; }
-.ce-board td.is-part { background: rgba(243, 179, 61, .16); color: #f3b33d; }
-.ce-board td.is-crew { background: #4fd1c5; color: #062523; }
+.ce-board td.is-part { background: rgba(243, 179, 61, .16); color: var(--em-kind-event); }
+.ce-board td.is-crew { background: var(--em-present); color: var(--em-bg); }
 .ce-board td.is-crew .category-logo { height: 14px; width: auto; margin-right: 4px; vertical-align: -2px; }
 .ce-board td.is-muted { opacity: .35; }
 .ce-board tr.is-placed th { opacity: .8; }
-.ce-board-legend { display: flex; flex-wrap: wrap; gap: 12px; margin: 0; padding: 4px 16px 14px; font-size: 12px; color: var(--muted, #92979c); }
+.ce-board-legend { display: flex; flex-wrap: wrap; gap: 12px; margin: 0; padding: 4px 16px 14px; font-size: 12px; color: var(--muted); }
 .ce-board-legend span::before { content: ''; display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 3px; vertical-align: -1px; }
-.ce-board-legend .is-whole::before { background: rgba(79, 209, 197, .4); } .ce-board-legend .is-part::before { background: rgba(243, 179, 61, .5); } .ce-board-legend .is-crew::before { background: #4fd1c5; }
+.ce-board-legend .is-whole::before { background: rgba(79, 209, 197, .4); } .ce-board-legend .is-part::before { background: rgba(243, 179, 61, .5); } .ce-board-legend .is-crew::before { background: var(--em-present); }
 /* « Mon inscription » and the red « Me désinscrire » side by side, with the « … » menu, on a phone. */
 @media (max-width: 440px) {
   .planning-start[open] .planning-quick { gap: 6px; flex-basis: calc(100% + 30px); max-width: none; margin-right: -30px; }
@@ -696,11 +691,11 @@ html[data-game] #app .race-header .race-side .event-type-badge { padding: 4px 3p
 /* Race list on a computer: three categories stay on one line next to the circuit drawing. */
 html[data-game] .race-card .race-fill .event-category-badge { min-width: 120px; }
 /* Administration: links inside help texts in the site colour, not the browser's blue. */
-.members-help a:not([class]) { color: var(--accent, #52d3d8); }
+.members-help a:not([class]) { color: var(--accent); }
 
 .rally-choice { flex: 1 1 180px; --sim: #bf18ce; }
 .rally-choice > span { width: 100%; min-height: 92px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; padding: 18px; letter-spacing: normal; }
-.rally-choice small { font-weight: 400; color: #c7d0d4; }
+.rally-choice small { font-weight: 400; color: var(--em-text-soft); }
 .rally-event-form [hidden] { display: none !important; }
 .rally-event-form [data-rally-stages] { display: grid; gap: 14px; }
 .rally-stage { align-items: end; }
@@ -713,9 +708,9 @@ html[data-game] #app .race-header .event-title { flex-basis: auto; }
 html[data-game] #app .race-header .race-card-top > .circuit-visual { width: 100%; height: 145px; }
 html[data-game] #app .race-header .race-header-actions { display: flex; align-items: center; justify-content: flex-start; gap: 12px; flex-wrap: wrap; }
 .race-actions-menu { position: relative; }
-.race-actions-menu > summary { display: grid; place-items: center; width: 36px; height: 30px; border: 1px solid #343c3f; border-radius: 8px; cursor: pointer; list-style: none; font-size: 24px; }
+.race-actions-menu > summary { display: grid; place-items: center; width: 36px; height: 30px; border: 1px solid var(--em-line-strong); border-radius: 8px; cursor: pointer; list-style: none; font-size: 24px; }
 .race-actions-menu > summary::-webkit-details-marker { display: none; }
-.race-actions-popover { position: absolute; left: 0; top: calc(100% + 6px); z-index: 30; display: grid; gap: 8px; padding: 12px; min-width: 210px; background: #151c1e; border: 1px solid #343c3f; border-radius: 10px; box-shadow: 0 8px 24px #0008; }
+.race-actions-popover { position: absolute; left: 0; top: calc(100% + 6px); z-index: 30; display: grid; gap: 8px; padding: 12px; min-width: 210px; background: var(--em-surface-raised); border: 1px solid var(--em-line-strong); border-radius: 10px; box-shadow: 0 8px 24px #0008; }
 .planning-heading[hidden] { display: none; }
 @media (max-width: 760px) {
   html[data-game] #app .race-header .race-card-top { grid-template-columns: 88px minmax(0, 1fr); gap: 12px; }
@@ -756,14 +751,14 @@ html[data-game] #app .race-header .event-type-panel.has-access-logo .event-acces
 /* Single-session settings use the endurance header's small icon pills. */
 html[data-game] #app .race-header .round-info { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; border: 0; }
 html[data-game] #app .race-header .round-item { display: inline-flex; flex: none; align-items: center; gap: 7px; min-height: 0; height: auto; padding: 5px 10px; border: 1px solid rgba(255,255,255,.16); border-radius: 8px; background: rgba(255,255,255,.04); }
-html[data-game] #app .race-header .round-item-icon { width: 18px; height: 18px; padding: 0; background: none; border: 0; color: #7fe3ea; }
+html[data-game] #app .race-header .round-item-icon { width: 18px; height: 18px; padding: 0; background: none; border: 0; color: var(--em-accent-soft); }
 html[data-game] #app .race-header .round-item-icon svg { width: 18px; height: 18px; }
 html[data-game] #app .race-header .round-item-copy small { display: none; }
 html[data-game] #app .race-header .round-item-copy strong { font-size: 14px; line-height: 1.2; }
 html[data-game] #app .race-header .round-item-categories .category-logo { height: 20px; }
 .solo-password-near-entry { display: flex; margin: 8px 0 12px; }
 
-html[data-game] #app .race-header .solo-header-circuit { font-size: 16px; font-weight: 400; color: #c7d0d4; }
+html[data-game] #app .race-header .solo-header-circuit { font-size: 16px; font-weight: 400; color: var(--em-text-soft); }
 
 /* Shared endurance / SOLO header positions and dimensions. */
 html[data-game] #app .race-header .race-side .event-badge-row { display: flex; flex-direction: column; align-items: stretch; gap: 5px; padding: 0; border: 0; background: none; }
@@ -780,16 +775,16 @@ html[data-game] #app .race-header .race-meta { display: flex; align-items: cente
 html[data-game] #app .race-header .race-meta .race-header-time { margin: 0; padding: 4px 8px; font-size: 13px; line-height: 1.2; }
 .solo-session-chips { display: grid; gap: 6px; justify-items: start; max-width: 100%; }
 .solo-session-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.solo-session-pill { flex: none; width: auto; padding: 5px 8px; border: 1px solid rgba(255,255,255,.16); border-radius: 7px; background: rgba(255,255,255,.04); color: #dbe3e4; font-size: 12px; line-height: 1.2; }
+.solo-session-pill { flex: none; width: auto; padding: 5px 8px; border: 1px solid rgba(255,255,255,.16); border-radius: 7px; background: rgba(255,255,255,.04); color: var(--em-text); font-size: 12px; line-height: 1.2; }
 
 /* Multiple entries in one race share a header; each start keeps its own crew details. */
-html[data-game] #app .my-entry-slot + .my-entry-slot { border-top: 1px solid var(--border, #39404a); }
+html[data-game] #app .my-entry-slot + .my-entry-slot { border-top: 1px solid var(--border); }
 html[data-game] #app .my-entry-slot-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0; padding: 14px 16px; font-size: 15px; }
 html[data-game] #app .my-entry-slot-heading .race-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 
 /* Keyboard: every button, link and fold of the site shows where the focus is (audit R07). */
 #app button:focus-visible, #app a:focus-visible, #app summary:focus-visible, #app [role="button"]:focus-visible,
 .site-nav-shell a:focus-visible, .site-nav-shell button:focus-visible {
-  outline: 2px solid var(--community-accent, #52d3d8) !important;
+  outline: 2px solid var(--em-accent) !important;
   outline-offset: 2px;
 }

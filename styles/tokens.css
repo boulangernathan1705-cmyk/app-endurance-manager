@@ -15,9 +15,18 @@
   --em-text-strong: #ffffff;
   --em-muted: #9aa6aa;
   --em-faint: #5f6a6e;
+  /* Boxes inside a page (a start, a day, a menu), whatever the community: always opaque */
+  --em-surface: #111617;
+  --em-surface-raised: #161c1e;
+  --em-line: #2b3538;
+  --em-line-strong: #3a4548;
+  --em-text-soft: #c7d0d4;
   /* The community's colour (its own on its subdomain), and the states */
   --em-accent: var(--community-accent, #52d3d8);
+  --em-accent-soft: #7fe3ea;
   --em-ok: #3ecf8e;
+  /* Present for the whole race: never the community's colour, it would look like « a part only » on an orange site */
+  --em-present: #4fd1c5;
   --em-warn: #e7b653;
   --em-danger: #e4483d;
   --em-danger-text: #ff8b82;
@@ -30,6 +39,17 @@
   --em-kind-bouloules: #ef8197;
   --em-kind-gridfest: #f47c57;
   --em-kind-stream: #a970ff;
+  /* A crew's own colour, the same everywhere (front/app/crew-colors.ts picks it from the name) */
+  --em-crew-0: #53d8ff;
+  --em-crew-1: #c58cff;
+  --em-crew-2: #ffae62;
+  --em-crew-3: #ff79aa;
+  --em-crew-4: #75a9ff;
+  --em-crew-5: #b5df62;
+  --em-crew-6: #ffd45e;
+  --em-crew-7: #66e0b1;
+  --em-crew-8: #ff7777;
+  --em-crew-9: #b99cff;
   /* An official race, by what the game calls it */
   --em-kind-special: #ff5a5a;
   --em-kind-series: #ff9f43;

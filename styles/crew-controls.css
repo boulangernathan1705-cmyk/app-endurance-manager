@@ -7,18 +7,6 @@
 .ux-course-crews-title strong{display:inline-grid;place-items:center;border:1px solid #35545b;border-radius:999px}
 .crew-section-create{width:auto!important;min-width:0!important;margin:0!important;border-radius:7px!important;font-weight:900!important;line-height:1.1!important;white-space:nowrap!important}
 
-/* Give each crew shell the same palette used by the historic crew cards. */
-.crew-card-shell.crew-palette-0{--crew-color:#53d8ff}
-.crew-card-shell.crew-palette-1{--crew-color:#c58cff}
-.crew-card-shell.crew-palette-2{--crew-color:#ffae62}
-.crew-card-shell.crew-palette-3{--crew-color:#ff79aa}
-.crew-card-shell.crew-palette-4{--crew-color:#75a9ff}
-.crew-card-shell.crew-palette-5{--crew-color:#b5df62}
-.crew-card-shell.crew-palette-6{--crew-color:#ffd45e}
-.crew-card-shell.crew-palette-7{--crew-color:#66e0b1}
-.crew-card-shell.crew-palette-8{--crew-color:#ff7777}
-.crew-card-shell.crew-palette-9{--crew-color:#b99cff}
-
 /* Compact crew cards: keep the old colored identity while exposing pilot actions. */
 .crew-card-shell{
   display:grid;
