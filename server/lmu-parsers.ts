@@ -4,6 +4,7 @@
 // Daily, Weekly Solo, and Solo Championships stay strictly in the read-only weekly solo view.
 
 import type {Row} from './types.ts';
+import {catalogForGame} from '../shared/catalog.ts';
 import {roundStartsFromRules, LMU_ROUND_OPENS_MINUTES} from '../shared/lmu-schedule.ts';
 
 const DAY_MS = 86_400_000;
@@ -113,6 +114,7 @@ export function matchLmuCircuit(raw: any) {
 
 export function matchLmuCategories(raw: any, context = '') {
   const text = normalize(`${raw || ''}`);
+  if (/\ball\s+(?:car\s+)?classes\b/.test(text)) return Object.keys(catalogForGame('lmu').categories);
   const ctx = normalize(`${context || ''}`);
   const found: string[] = [];
   const add = (cat: string) => { if (!found.includes(cat)) found.push(cat); };

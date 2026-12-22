@@ -167,6 +167,8 @@ test('circuit and category matchers handle LMU layouts and Garage 56 Innovative 
   assert.deepEqual(matchLmuCategories('Hypercar LMP2 (WEC) & LMGT3 Classes'), ['Hypercar', 'LMP2 WEC', 'GT3']);
   assert.deepEqual(matchLmuCategories('ELMS LMP2 & LMP3 & LMGT3'), ['LMP2 ELMS', 'LMP3', 'GT3']);
   assert.deepEqual(matchLmuCategories('Hypercar & Garage 56 NASCAR Classes'), ['Hypercar', 'Innovative']);
+  // « New Years Multiclass Madness », week of 29/12/2026.
+  assert.deepEqual(matchLmuCategories('Le Mans (Mulsanne), All Classes, 62 car splits, 90m races'), ['Hypercar', 'LMP2 ELMS', 'LMP2 WEC', 'LMP3', 'GT3', 'GTE', 'Innovative']);
 });
 
 test('Discord weekly parser separates Team Special Events from Daily and Weekly Solo races', () => {
