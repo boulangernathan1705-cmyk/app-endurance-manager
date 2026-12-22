@@ -300,6 +300,8 @@ test('a published event changes on the page that made it; another organiser firs
   await form.locator('[type="submit"]').click();
   await expect.poll(() => saved?.version).toBe(3);
   expect(saved.rounds[0]).toMatchObject({circuit:'monza', capacity:20});
+  // Same start: those who entered stay on it.
+  expect(saved.departures[0].id).toBe('22222222-2222-4222-8222-222222222222');
 
   await page.evaluate(async () => (await import('/front/app/plan-page.mjs')).openPlanning());
   await add(page, '2030-11-08', '[data-type="OPEN"]');
@@ -307,13 +309,21 @@ test('a published event changes on the page that made it; another organiser firs
   await form.locator('[name="roundCircuit"]').selectOption('spa');
   await form.locator('[type="submit"]').click();
   await expect(page.locator('.plan-draft')).toHaveCount(1);
-  store.conflict = true;
+  await add(page, '2030-11-09', '[data-type="OPEN"]');
+  await form.locator('[name="roundCircuit"]').selectOption('spa');
+  await form.locator('[type="submit"]').click();
+  await expect(page.locator('.plan-draft')).toHaveCount(2);
   await page.locator('[data-plan-publish]').click();
+  await page.locator('[name="planEvent"]').last().uncheck();
+  store.conflict = true; store.drafts[0].version = 2;
   await page.locator('[data-plan-send]').click();
   await expect(page.locator('[data-plan-error]')).toContainText('Le planning a changé');
+  // Read again, the choice kept.
+  await expect(page.locator('[data-plan-send]')).toHaveText('Publier 1 event');
+  await expect(page.locator('[name="planEvent"]').last()).not.toBeChecked();
   await page.locator('[data-plan-send]').click();
   await expect(page.locator('.creation-success')).toHaveText('1 event en ligne.');
-  expect(store.sent).toMatchObject({events:[{version:1}], at:'now'});
+  expect(store.sent).toMatchObject({events:[{version:2}], at:'now'});
   expect(store.errors).toEqual([]);
 });
 test('pilots have neither the tab nor the page', async ({page}) => {

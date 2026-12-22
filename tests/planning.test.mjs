@@ -284,5 +284,16 @@ test('a full week goes online in one bounded round of requests', async () => {
   const rows=db.prepare('SELECT * FROM event_drafts').all().map(row=>({...row}));assert.equal(rows.length,30);
   let statements=0;const {batch}=env.DB;env.DB.batch=function(list){statements+=list.length;return batch.call(this,list);};
   assert.equal((await publishDrafts(env,await communityById(env,C1),rows)).length,30);
-  assert.ok(statements<=4,`${statements} statements`);
+  assert.ok(statements<=5,`${statements} statements`);
+});
+
+test('a big selection is all or nothing: one event changed at the last moment and nothing goes online', async () => {
+  const {call,db,env}=await setup();
+  for(let index=0;index<41;index++)await call(LEO,'/api/planning','POST',{event:race({name:`Event ${index}`,departures:[{date:`2090-10-${String(10+index%20).padStart(2,'0')}`,time:'21:00'}]})});
+  const events=db.prepare('SELECT id,version FROM event_drafts ORDER BY starts_at').all().map(row=>({...row}));assert.equal(events.length,41);
+  const {batch}=env.DB;env.DB.batch=function(list){if(list.length>2)db.prepare('UPDATE event_drafts SET version=version+1 WHERE id=?').run(events[40].id);return batch.call(this,list);};
+  assert.equal((await call(MAX,'/api/planning/publish','POST',{events,at:'now'})).status,409);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM events').get().n,0);assert.equal(db.prepare('SELECT COUNT(*) n FROM event_drafts').get().n,41);
+  env.DB.batch=batch;events[40].version=db.prepare('SELECT version FROM event_drafts WHERE id=?').get(events[40].id).version;
+  assert.deepEqual((await call(MAX,'/api/planning/publish','POST',{events,at:'now'})).data,{published:41});
 });

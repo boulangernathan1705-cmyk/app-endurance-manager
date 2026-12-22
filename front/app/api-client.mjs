@@ -1,6 +1,8 @@
 // HTTP transport for the race workspace, including its conditional reads and diagnostics.
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 const tick = () => typeof performance !== 'undefined' ? performance.now() : Date.now();
+// Refused by the server: its words, and its status for the pages that act on it (409: changed meanwhile).
+const refusal = (result,status) => Object.assign(Error(result.error || `Cette action a échoué (${status}).`),{status});
 function networkFailure(error) {
   return error instanceof TypeError || /networkerror|failed to fetch|load failed/i.test(String(error?.message || error || ''));
 }
@@ -31,7 +33,7 @@ function xhrApi(path,method,data,priorDetail='') {
       let result;
       try { result=JSON.parse(request.responseText || '{}'); }
       catch { const error=Error(diagnosticMessage(path,method,'réponse XHR illisible',`statut ${request.status} · ${elapsed} ms · ${request.responseText?.length||0} caractères`)); reportClientError({path,method,message:error.message,detail:`${priorDetail}; xhr status ${request.status}; ${elapsed}ms; chars ${request.responseText?.length||0}`}); reject(error); return; }
-      if (request.status < 200 || request.status >= 300) { reject(Error(result.error || `Cette action a échoué (${request.status}).`)); return; }
+      if (request.status < 200 || request.status >= 300) { reject(refusal(result,request.status)); return; }
       resolve(result);
     };
     request.onerror=()=>{const elapsed=Math.round(tick()-started);const error=Error(diagnosticMessage(path,method,'fetch ×2 + secours XHR en échec',`statut XHR 0 · ${elapsed} ms`));reportClientError({path,method,message:error.message,detail:`${priorDetail}; xhr error status 0; ${elapsed}ms`});reject(error);};
@@ -56,7 +58,7 @@ export async function api(path,method='GET',data,conditional=null) {
       let result;
       try { result=JSON.parse(text); }
       catch { const bytes=new TextEncoder().encode(text).length; const error=Error(`Le service partagé ne répond pas correctement (${method} ${path}, statut ${response.status}, ${bytes} octets).`);reportClientError({path,method,message:error.message,detail:`fetch ${attempt+1}; ${elapsed}ms; status ${response.status}; ${bytes} bytes; server ${response.headers.get('X-Endurance-Approx-Bytes')||'n/a'}`});throw error; }
-      if (!response.ok) throw Error(result.error || `Cette action a échoué (${response.status}).`);
+      if (!response.ok) throw refusal(result,response.status);
       if (conditional && method==='GET') {
         conditional.tag=response.headers.get('ETag')||'';
         conditional.data=conditional.tag?structuredClone(result):null;

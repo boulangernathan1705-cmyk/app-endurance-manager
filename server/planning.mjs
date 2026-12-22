@@ -149,7 +149,8 @@ export async function publishDrafts(env, community, rows, at = Date.now()) {
     owners.set(owner, [...owners.get(owner) || [], row.id]);
     if (owner !== OFFICIAL && data.format !== 'solo') endurances.push(row);
   }
-  const statements = [await insertPrepared(env, events, drafts), env.DB.prepare('DELETE FROM event_drafts WHERE id IN (SELECT e.id FROM json_each(?) j JOIN events e ON e.id=j.value)').bind(JSON.stringify(rows.map(row => row.id)))];
+  // One transaction, whatever the number: every insert asks for the whole selection to still stand.
+  const statements = [...await insertPrepared(env, events, drafts), env.DB.prepare('DELETE FROM event_drafts WHERE id IN (SELECT e.id FROM json_each(?) j JOIN events e ON e.id=j.value)').bind(JSON.stringify(rows.map(row => row.id)))];
   for (const [owner, ids] of owners) statements.push(...pendingDiscord(env, ids, owner, at));
   const results = await env.DB.batch(statements);
   if (!results[0].meta.changes) return [];
@@ -240,9 +241,7 @@ export async function planningApi({path, method, request, env, actor, community}
       if (problems.length) return json({error:problems.map(item => `« ${item.name} » : ${item.reason.replace(/^./, letter => letter.toLowerCase())}`).join('\n'), problems}, 400);
     }
     if (input.at === 'now') {
-      const published = [];
-      // Bounded transactions; each one is all or nothing.
-      for (let start = 0; start < rows.length; start += 40) { const done = await publishDrafts(env, community, rows.slice(start, start + 40), at); if (!done.length) break; published.push(...done); }
+      const published = await publishDrafts(env, community, rows, at);
       if (!published.length) moved();
       return json({published:published.length});
     }

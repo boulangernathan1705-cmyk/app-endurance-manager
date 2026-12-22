@@ -32,7 +32,7 @@ export function renderPlanEvent(event=null,{date='',type='',sim='lmu',focusPassw
   const fresh=event?null:startingEvent(type,sim,date),shown=event||fresh.event,details=shown.details||{},departure=shown.departures[0],chosenSim=event?simForEvent(event):sim;
   if(!event&&sim==='acrally')return renderRallyEventForm(null,{name:shown.name,type,access:shown.access,departure});
   const kind=details.type||'';
-  const start=departureFields({date:departure.date,time:departure.time}).replace(/<button[^>]*data-action="remove-departure"[^>]*>.*?<\/button>/,'');
+  const start=departureFields({id:departure.id,date:departure.date,time:departure.time}).replace(/<button[^>]*data-action="remove-departure"[^>]*>.*?<\/button>/,'');
   const stream=state.eventTdz?streamChoice(details,true)
     :`<div class="solo-form-row"><label class="form-label">Début du stream <small>(facultatif)</small><input name="eventStreamTime" type="time" value="${esc(details.streamTime||'')}"></label><label class="form-label">Fin du stream <small>(facultatif)</small><input name="eventStreamEnd" type="time" value="${esc(details.streamEnd||'')}"></label></div>`;
   const access=accessType(kind)||!state.eventTdz?'hidden':'';

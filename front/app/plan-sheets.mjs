@@ -102,9 +102,9 @@ const stateLine=event=>{
   return [missing||(publishAt?`Programmé ${planMoment(publishAt)}`:'Prêt'),!missing&&state.planning.changes?.get(event.id),!mine&&streamer.name].filter(Boolean).join(' · ');
 };
 const planMoment=at=>`${dayMonth(parisDate(at))} à ${timeAt(at)}`;
-export function renderPlanPublish(){
-  // Already chosen: what is ready this month and has no date yet.
-  const preset=new Set(upcoming().filter(event=>!event.draft.missing&&!event.draft.publishAt&&parisDate(firstStart(event)).startsWith(month())).map(event=>event.id));
+export function renderPlanPublish(chosen=null){
+  // Already chosen: what is ready this month and has no date yet, or what was ticked before the planning was read again.
+  const preset=new Set(upcoming().filter(event=>!event.draft.missing&&(chosen?chosen.ids.has(event.id):!event.draft.publishAt&&parisDate(firstStart(event)).startsWith(month()))).map(event=>event.id));
   const first=Math.min(...upcoming().filter(event=>preset.has(event.id)).map(firstStart)),tomorrow=addDays(parisToday(),1);
   // The coming Sunday at 18h, or tomorrow when something starts before.
   const next=dateOf(mondayOf(parisToday())+6),sunday=next<tomorrow?addDays(next,7):next,date=parisStart(sunday,'18:00')<first?sunday:tomorrow;
@@ -113,11 +113,11 @@ export function renderPlanPublish(){
     return `<label class="plan-row plan-tick"><input type="checkbox" name="planEvent" value="${esc(event.id)}" ${preset.has(event.id)?'checked':''} ${missing?'disabled':''}><span><strong>${esc(event.name)}</strong><small>${esc(`${longDay(parisDate(start))} · ${timeAt(start)}`)}</small><small${missing||state.planning.changes?.get(event.id)?' class="is-warn"':''}>${esc(stateLine(event))}</small></span></label>`;
   };
   const week=([monday,events])=>`<fieldset class="plan-publish-week"><legend><label class="plan-week-tick"><input type="checkbox" data-plan-week ${events.some(event=>!event.draft.missing)?'':'disabled'}><strong>Du ${esc(dayMonth(monday))} au ${esc(dayMonth(addDays(monday,6)))}</strong></label></legend>${events.map(tick).join('')}</fieldset>`;
-  const when=(value,label)=>`<label class="sim-option"><input type="radio" name="planWhen" value="${value}" ${value==='now'?'checked':''}><span>${label}</span></label>`;
+  const when=(value,label)=>`<label class="sim-option"><input type="radio" name="planWhen" value="${value}" ${value===(chosen?.when||'now')?'checked':''}><span>${label}</span></label>`;
   formSheet(null,'Publier le planning','planning').innerHTML=`<form class="form-panel event-creation plan-sheet" data-kind="plan-publish" novalidate><p class="plan-error" role="alert" data-plan-error hidden></p>
     ${publishWeeks().map(week).join('')}
     <fieldset class="sim-options"><legend class="form-label">Quand ?</legend><div class="sim-option-row">${when('now','Maintenant')}${when('later','Plus tard')}</div></fieldset>
-    <div class="solo-form-row" data-plan-later><label class="form-label">Jour<input name="planDate" type="date" min="${parisToday()}" value="${date}" data-date-picker></label>${timeInput('planTime','Heure (Paris)','18:00')}</div>
+    <div class="solo-form-row" data-plan-later><label class="form-label">Jour<input name="planDate" type="date" min="${parisToday()}" value="${chosen?.date||date}" data-date-picker></label>${timeInput('planTime','Heure (Paris)',chosen?.time||'18:00')}</div>
     <div class="creation-actions registration-step-nav"><button type="button" class="secondary-button registration-back" data-plan-unplan hidden>Ne plus programmer</button><button type="submit" class="primary-button registration-next" data-plan-send></button></div></form>`;
   syncPublish(app.querySelector('form[data-kind="plan-publish"]'));notifyRender();
 }
@@ -140,8 +140,11 @@ const versions=events=>events.map(event=>({id:event.id,version:event.draft.versi
 async function sendPublish(form,events,at,message){
   try{await api('/api/planning/publish','POST',{events:versions(events),at});}
   catch(error){
-    // Another organiser was there first: what is on screen is read again.
-    if(error.status===409){await loadPlanning();renderPlanPublish();form=app.querySelector('form[data-kind="plan-publish"]');}
+    // Another organiser was there first: the planning is read again, with the same choices.
+    if(error.status===409){
+      const {planWhen,planDate,planTime}=form.elements,chosen={ids:new Set(events.map(event=>event.id)),when:planWhen.value,date:planDate.value,time:planTime.value};
+      await loadPlanning();renderPlanPublish(chosen);form=app.querySelector('form[data-kind="plan-publish"]');
+    }
     return planError(form,error.message);
   }
   if(at==='now')await load();
