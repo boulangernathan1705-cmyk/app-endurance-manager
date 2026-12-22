@@ -8,6 +8,8 @@ Ici, seulement ce que le site sert aux plugins installés, dans `v0/` :
 
 - `EnduranceManager.SimHub.dll` : la DLL de la dernière Release du plugin ;
 - `plugin.json` : celui de la Release, tel quel (version, taille, empreinte SHA-256, « Ce qui change ») ;
+- `manifeste.json` : la preuve signée de la Release, seulement quand la CI du plugin a une clé de signature. Servi tel
+  quel dans `/downloads/simhub/v0/` ; le plugin vérifie lui-même la signature ;
 - `installer.cmd` : l'installeur de la Release (la page Télémétrie Mémo y écrit l'adresse du site).
 
 `scripts/build.mjs` les sert deux fois :
@@ -16,7 +18,8 @@ Ici, seulement ce que le site sert aux plugins installés, dans `v0/` :
 - `/downloads/simhub/` : la même DLL annoncée en `2.99.0`, pour que les anciens plugins 2.x passent une fois à la 0.x.
   Une fois en 0.x, le plugin ne lit plus que `v0/` : pas de boucle.
 
-Le build refuse un `plugin.json` qui ne correspond pas à la DLL (taille ou empreinte).
+Le build refuse un `plugin.json` qui ne correspond pas à la DLL (taille ou empreinte), et un
+`manifeste.json` signé pour une autre version, une autre DLL ou un autre canal.
 
 ## Publier une version
 
