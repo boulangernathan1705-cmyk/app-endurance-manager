@@ -1,5 +1,5 @@
 // DEV-only verification of the dedicated test webhook. No publishing.
-import {isDevelopment} from './dev-environment.mjs';
+import {isDevelopment} from './dev-environment.ts';
 const DEV_ORIGIN='https://dev.endurance-manager.app';
 const safeId=id=>typeof id==='string'&&/^\d{15,22}$/.test(id);
 function webhook(env){

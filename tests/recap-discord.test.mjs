@@ -4,7 +4,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {readFileSync,readdirSync} from 'node:fs';
 import worker from '../server/worker.mjs';
 import {flushDiscord,queueWeeklySync,scheduledJob,discordPassOrder} from '../server/worker-with-migrations.mjs';
-import {withPublicVoiceAccess} from '../server/discord-permissions.mjs';
+import {withPublicVoiceAccess} from '../server/discord-permissions.ts';
 import {CREW_BOT_PERMISSIONS} from '../server/crew-discord.mjs';
 import {linkTestServer,DEV_COMMUNITY,GUILD} from './fixtures/discord-server.mjs';
 import {syncDueRecaps,syncWeeklyDiscord,loadCalendarSnapshot} from '../server/discord-weekly.mjs';

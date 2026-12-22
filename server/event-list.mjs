@@ -1,12 +1,12 @@
 import {assignStreamerWaitlist, grindfestEnabled, isGrindfest, streamersOf} from '../shared/grindfest.ts';
 import {normalizeTdzDetails, simForEvent} from '../shared/catalog.ts';
-import {LEGACY_CAR_ALIASES, NAME_IN_COMMUNITY, owned, personal, registrationSelect} from './core.mjs';
-import {appearanceOf, communityFromRow, soloRacesEnabled} from './community.mjs';
-import {membershipsPermissions} from './access.mjs';
-import {OFFICIAL, canManageRegistration, isRegistrationManager} from './api-shared.mjs';
+import {LEGACY_CAR_ALIASES, NAME_IN_COMMUNITY, owned, personal, registrationSelect} from './core.ts';
+import {appearanceOf, communityFromRow, soloRacesEnabled} from './community.ts';
+import {membershipsPermissions} from './access.ts';
+import {OFFICIAL, canManageRegistration, isRegistrationManager} from './api-shared.ts';
 import {canManageCrew, categoryCrewManaged} from './api-crews.mjs';
-import {isDevelopment} from './dev-environment.mjs';
-import {iracingSoloSql} from './iracing-visibility.mjs';
+import {isDevelopment} from './dev-environment.ts';
+import {iracingSoloSql} from './iracing-visibility.ts';
 import {streamCrews} from './stream-crew.mjs';
 
 // Keep the read decision and the serializer's visibility rule identical.

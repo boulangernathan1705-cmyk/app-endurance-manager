@@ -177,7 +177,7 @@ test('two organisers at once: an event changed meanwhile stops the whole publica
   assert.equal(db.prepare('SELECT COUNT(*) n FROM events').get().n,0);
   assert.equal(db.prepare('SELECT COUNT(*) n FROM event_drafts WHERE publish_at IS NOT NULL').get().n,0,'all or nothing');
   // Published while someone still has the old list: the reader's rows are stale, nothing is written nor announced.
-  const {publishDrafts}=await import('../server/planning.mjs'),{communityById}=await import('../server/community.mjs');
+  const {publishDrafts}=await import('../server/planning.mjs'),{communityById}=await import('../server/community.ts');
   const rows=db.prepare('SELECT * FROM event_drafts').all().map(row=>({...row})),community=await communityById(env,C1);
   db.prepare('UPDATE event_drafts SET version=version+1 WHERE id=?').run(a.id);
   assert.deepEqual(await publishDrafts(env,community,rows),[]);
@@ -285,7 +285,7 @@ test('another community neither sees nor touches this planning', async () => {
 });
 
 test('a full week goes online in one bounded round of requests', async () => {
-  const {call,db,env}=await setup(),{publishDrafts}=await import('../server/planning.mjs'),{communityById}=await import('../server/community.mjs');
+  const {call,db,env}=await setup(),{publishDrafts}=await import('../server/planning.mjs'),{communityById}=await import('../server/community.ts');
   for(let index=0;index<30;index++)await call(LEO,'/api/planning','POST',{event:race({name:`Event ${index}`,departures:[{date:'2090-10-15',time:`${String(8+index%14).padStart(2,'0')}:00`}]})});
   const rows=db.prepare('SELECT * FROM event_drafts').all().map(row=>({...row}));assert.equal(rows.length,30);
   let statements=0;const {batch}=env.DB;env.DB.batch=function(list){statements+=list.length;return batch.call(this,list);};

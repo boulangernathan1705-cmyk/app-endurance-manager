@@ -1,4 +1,4 @@
-import {fail, id, validateEvent} from './core.mjs';
+import {fail, id, validateEvent} from './core.ts';
 
 const MINUTE = 60_000;
 const DAY = 1_440 * MINUTE;

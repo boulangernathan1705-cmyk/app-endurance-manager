@@ -1,31 +1,32 @@
-import {crewOrganisers} from './access.mjs';
-import {communityById} from './community.mjs';
-import {id} from './core.mjs';
-import {crewPilots, notify} from './notifications.mjs';
+import type {Env, Row} from './types.ts';
+import {crewOrganisers} from './access.ts';
+import {communityById} from './community.ts';
+import {id} from './core.ts';
+import {crewPilots, notify} from './notifications.ts';
 
 // Real starts were added next to the common "Horaire à définir" start: nobody is on it (no entry, no
 // crew), so it is not needed any more and is left out.
-export async function dropEmptyCommonStart(env, eventId, data) {
-  const common = data.departures.find(departure => departure.tbd);
+export async function dropEmptyCommonStart(env: Env, eventId: string | null, data: Row) {
+  const common = data.departures.find((departure: Row) => departure.tbd);
   if (!common || data.departures.length < 2) return;
   const used = eventId && await env.DB.prepare('SELECT 1 FROM registrations WHERE event_id=? AND departure_id=? UNION SELECT 1 FROM crews WHERE event_id=? AND departure_id=? LIMIT 1')
     .bind(eventId, common.id, eventId, common.id).first();
-  if (!used) data.departures = data.departures.filter(departure => departure !== common);
+  if (!used) data.departures = data.departures.filter((departure: Row) => departure !== common);
 }
 // Real starts removed from a race while pilots are on them: their entries and crews go to the waiting start
 // ("Horaire à définir", added when missing), where each pilot or crew picks a time again. A pilot still entered
 // on another start keeps that one (the removed entry goes); a pilot can wait only once per category.
-export async function waitingMoves(env, event, data) {
-  const kept = new Set(data.departures.map(d => d.id));
-  const removed = JSON.parse(event.departures || '[]').filter(d => !d.tbd && !kept.has(d.id));
+export async function waitingMoves(env: Env, event: Row, data: Row) {
+  const kept = new Set(data.departures.map((d: Row) => d.id));
+  const removed = JSON.parse(event.departures || '[]').filter((d: Row) => !d.tbd && !kept.has(d.id));
   if (!removed.length) return null;
-  const all = async (sql, ...params) => (await env.DB.prepare(sql).bind(...params).all()).results || [];
-  const gone = JSON.stringify(removed.map(d => d.id));
+  const all = async (sql: string, ...params: unknown[]) => (await env.DB.prepare(sql).bind(...params).all()).results || [];
+  const gone = JSON.stringify(removed.map((d: Row) => d.id));
   const regs = await all(`SELECT r.id, r.departure_id, r.participant_id, r.category, cm.crew_id FROM registrations r
     LEFT JOIN crew_members cm ON cm.registration_id=r.id WHERE r.event_id=? AND r.departure_id IN (SELECT value FROM json_each(?))`, event.id, gone);
   const crews = await all('SELECT id FROM crews WHERE event_id=? AND departure_id IN (SELECT value FROM json_each(?))', event.id, gone);
   if (!regs.length && !crews.length) return null;
-  let waiting = data.departures.find(d => d.tbd), added = null;
+  let waiting = data.departures.find((d: Row) => d.tbd), added = null;
   if (!waiting) {
     const first = [...data.departures, ...removed].sort((a, b) => a.startsAt - b.startsAt)[0];
     waiting = added = {id:id(), date:first.date, time:first.time, startsAt:first.startsAt, tbd:true};
@@ -33,10 +34,10 @@ export async function waitingMoves(env, event, data) {
   }
   const others = await all(`SELECT r.id, r.departure_id, r.participant_id, r.category, cm.crew_id FROM registrations r
     LEFT JOIN crew_members cm ON cm.registration_id=r.id WHERE r.event_id=? AND r.departure_id NOT IN (SELECT value FROM json_each(?))`, event.id, gone);
-  const key = reg => `${reg.participant_id}|${reg.category}`;
+  const key = (reg: Row) => `${reg.participant_id}|${reg.category}`;
   const waitingByKey = new Map(others.filter(reg => reg.departure_id === waiting.id).map(reg => [key(reg), reg]));
   const elsewhere = new Set(others.filter(reg => reg.departure_id !== waiting.id && kept.has(reg.departure_id)).map(reg => reg.participant_id));
-  const move = [], drop = [], taken = new Set(waitingByKey.keys());
+  const move: Row[] = [], drop: string[] = [], taken = new Set(waitingByKey.keys());
   // Crew members first: their crew needs them. A plain waiting entry of the same pilot makes way.
   for (const reg of regs.filter(item => item.crew_id)) {
     const before = waitingByKey.get(key(reg));
@@ -49,8 +50,8 @@ export async function waitingMoves(env, event, data) {
     else { taken.add(key(reg)); move.push(reg); }
   }
   const members = move.filter(reg => reg.crew_id), crewIds = JSON.stringify(crews.map(crew => crew.id));
-  const list = items => JSON.stringify(items);
-  return {lossy:drop.length > 0, crewIds:crews.map(crew => crew.id), registrationIds:move.map(reg => reg.id), statements:version => {
+  const list = (items: string[]) => JSON.stringify(items);
+  return {lossy:drop.length > 0, crewIds:crews.map(crew => crew.id), registrationIds:move.map(reg => reg.id), statements:(version: number) => {
     const same = 'EXISTS(SELECT 1 FROM events WHERE id=? AND version=?)', at = [event.id, version];
     return [
       ...(added ? [env.DB.prepare("UPDATE events SET departures=json_insert(departures,'$[#]',json(?)) WHERE id=? AND version=?").bind(JSON.stringify(added), ...at)] : []),
@@ -64,10 +65,10 @@ export async function waitingMoves(env, event, data) {
 }
 // Pilots on the waiting start, once real times exist: a crew's manager picks its time, its pilots are told,
 // a pilot without a crew picks his own. Returns the players told.
-export async function askToChooseStart(env, event, waitingId, affected = null) {
-  const all = async (sql, ...params) => (await env.DB.prepare(sql).bind(...params).all()).results || [];
+export async function askToChooseStart(env: Env, event: Row, waitingId: string, affected: {crewIds: string[]; registrationIds: string[]} | null = null): Promise<string[]> {
+  const all = async (sql: string, ...params: unknown[]) => (await env.DB.prepare(sql).bind(...params).all()).results || [];
   const crews = await all('SELECT id, name, owner_user_id, community_id FROM crews WHERE event_id=? AND departure_id=?', event.id, waitingId);
-  const told = [], organisers = new Map();
+  const told: string[] = [], organisers = new Map();
   const crewIds = affected && new Set(affected.crewIds);
   for (const crew of crews) {
     if (crewIds && !crewIds.has(crew.id)) continue;

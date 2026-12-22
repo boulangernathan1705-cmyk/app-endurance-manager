@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync, readdirSync} from 'node:fs';
 import worker from '../server/worker.mjs';
-import {hash, now} from '../server/core.mjs';
+import {hash, now} from '../server/core.ts';
 import {retryGridfestPasswords} from '../server/gridfest-discord.mjs';
-import {validateEvent, validateRegistration} from '../server/core.mjs';
+import {validateEvent, validateRegistration} from '../server/core.ts';
 import {gridfestPasswordValid, isGrindfest} from '../shared/grindfest.ts';
 import {linkTestServer, setMember, GUILD, DEV_COMMUNITY} from './fixtures/discord-server.mjs';
 

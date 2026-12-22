@@ -1,15 +1,15 @@
-import {discordFetch, botToken} from './discord-api.mjs';
-import {effectivePermissions,withBotAccess,VOICE_ACCESS,PUBLIC_VOICE_ACCESS} from './discord-permissions.mjs';
-import {iracingSoloSql} from './iracing-visibility.mjs';
-import {administrators} from './core.mjs';
-import {notify} from './notifications.mjs';
-import {communityAdmins} from './access.mjs';
+import {discordFetch, botToken} from './discord-api.ts';
+import {effectivePermissions,withBotAccess,VOICE_ACCESS,PUBLIC_VOICE_ACCESS} from './discord-permissions.ts';
+import {iracingSoloSql} from './iracing-visibility.ts';
+import {administrators} from './core.ts';
+import {notify} from './notifications.ts';
+import {communityAdmins} from './access.ts';
 // Text recaps configured explicitly by an admin, published exclusively by the bot.
 import {loadWeeklyDiscordSnapshot, loadCalendarSnapshot, siteOf} from './discord-weekly-snapshot.mjs';
 import {CALENDAR_FORMAT, raceWeekOpen, lastWeekTurn, weekTurnAfter, buildWeeklyDiscordPayload, buildWeekHeadPayload, buildCalendarPayload, CATEGORY_EMOJI_NAMES, nextStartsRecap} from './discord-weekly-format.mjs';
 import {tdzOnly} from '../shared/catalog.ts';
 import {eventMinutes,raceFinishAt,POSTPONED_HOLD} from '../shared/duration.ts';
-import {isDevelopment} from './dev-environment.mjs';
+import {isDevelopment} from './dev-environment.ts';
 import {crewVoiceName} from './crew-discord.mjs';
 import {brandEmojiAsset,knownDisplayEmojis,rememberDisplayEmojis,registerOneDisplayEmoji} from './discord-display-emojis.mjs';
 import {discordAbsentButton} from './discord-interactions.mjs';

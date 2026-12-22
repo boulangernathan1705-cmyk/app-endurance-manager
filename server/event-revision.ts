@@ -1,11 +1,12 @@
-import {hash} from './core.mjs';
-import {isDevelopment} from './dev-environment.mjs';
+import type {Actor, Community, Env, Row} from './types.ts';
+import {hash} from './core.ts';
+import {isDevelopment} from './dev-environment.ts';
 
 // A database-wide revision is deliberately conservative: official races and pilots' alternate
 // communities can change any list. The indexed clocks also change without a write (archive,
 // end of the one-day upcoming margin, and the stream crew lookup's one-day lifetime).
-export async function eventListTag(env, actor, community, {game, scope, origin, at}) {
-  let row;
+export async function eventListTag(env: Env, actor: Actor, community: Pick<Community, 'id'>, {game, scope, origin, at}: {game: string | null; scope: string | null; origin: string; at: number}): Promise<string | null> {
+  let row: Row | null;
   // Only the time boundary used by the requested list can change its membership.
   // The unfiltered list has no date boundary; stream association expiry still applies to every scope.
   const archived = scope==='archived' ? '(SELECT MAX(last_start) FROM events WHERE last_start<=?)' : 'NULL';
@@ -25,10 +26,10 @@ export async function eventListTag(env, actor, community, {game, scope, origin, 
   }
   if (!row) return null;
   return `W/"${await hash(JSON.stringify(['events-v2', row, origin, community.id,
-    actor.user?.id || '', actor.manager, [...actor.permissions].sort(), game, scope, isDevelopment(env)]))}"`;
+    actor.user?.id || '', actor.manager, [...actor.permissions!].sort(), game, scope, isDevelopment(env)]))}"`;
 }
 
-export function matchesEventTag(header, tag) {
+export function matchesEventTag(header: string | null, tag: string | null) {
   // Never accept '*': the browser must already hold this particular, authorized representation.
   return Boolean(tag && header?.split(',').some(value => value.trim().replace(/^W\//, '') === tag.replace(/^W\//, '')));
 }

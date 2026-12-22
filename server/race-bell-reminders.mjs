@@ -1,5 +1,5 @@
-import {id, now} from './core.mjs';
-import {notificationPayload} from './notifications.mjs';
+import {id, now} from './core.ts';
+import {notificationPayload} from './notifications.ts';
 
 export const BELL_REMINDER_WINDOW = 24 * 3600_000;
 const MAX_STARTS_PER_RUN = 3;

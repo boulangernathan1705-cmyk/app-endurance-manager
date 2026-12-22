@@ -1,14 +1,14 @@
-import {body,fail,json,id,rateLimit,communityName} from './core.mjs';
-import {eventById,eventVisible,can} from './api-shared.mjs';
-import {publicIdentity} from './discord-display-identity.mjs';
+import {body,fail,json,id,rateLimit,communityName} from './core.ts';
+import {eventById,eventVisible,can} from './api-shared.ts';
+import {publicIdentity} from './discord-display-identity.ts';
 import {simForEvent} from '../shared/catalog.ts';
 import {isStream} from '../shared/stream.ts';
-import {isDevelopment} from './dev-environment.mjs';
-import {requirePermission} from './access.mjs';
-import {REVIEW_WINDOW,REVIEW_REPLY_WINDOW,REVIEW_RETENTION} from './review-rules.mjs';
-import {feedbackTiming,feedbackText,saveFeedbackRating,addFeedbackMessage} from './event-feedback-store.mjs';
+import {isDevelopment} from './dev-environment.ts';
+import {requirePermission} from './access.ts';
+import {REVIEW_WINDOW,REVIEW_REPLY_WINDOW,REVIEW_RETENTION} from './review-rules.ts';
+import {feedbackTiming,feedbackText,saveFeedbackRating,addFeedbackMessage} from './event-feedback-store.ts';
 
-import {resolveFeedbackTopic} from './feedback-topics.mjs';
+import {resolveFeedbackTopic} from './feedback-topics.ts';
 
 const all=async(env,sql,...params)=>(await env.DB.prepare(sql).bind(...params).all()).results||[];
 const first=(env,sql,...params)=>env.DB.prepare(sql).bind(...params).first();

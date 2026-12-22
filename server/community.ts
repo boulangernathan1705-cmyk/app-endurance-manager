@@ -3,43 +3,44 @@
 //
 // On the platform (BASE_DOMAIN), the address says it: <slug>.endurance-manager.app. Elsewhere (main
 // address, local preview, tests): the COMMUNITY variable (slug, "commu-dev" by default).
-import {fail, communityLabel, baseDomain, origin} from './core.mjs';
+import type {Community, Env, Row} from './types.ts';
+import {fail, communityLabel, baseDomain, origin} from './core.ts';
 
 export const DEFAULT_COMMUNITY_SLUG = 'commu-dev';
 
-function parseJson(value) {
+function parseJson(value: string | null) {
   try { const parsed = JSON.parse(value || '{}'); return parsed && typeof parsed === 'object' ? parsed : {}; } catch { return {}; }
 }
-function toCommunity(row) {
+function toCommunity(row: Row): Community {
   return {id:row.id, slug:row.slug, name:row.name, shortName:row.short_name, discordGuildId:row.discord_guild_id || null,
     appearance:parseJson(row.appearance), modules:parseJson(row.modules), discordInviteUrl:row.discord_invite_url || null, eventTdz:Number(row.event_tdz) === 1};
 }
 
-export function communitySlug(env, request) {
+export function communitySlug(env: Env, request: Request | null) {
   const label = request ? communityLabel(new URL(request.url), env) : '';
   return label || String(env?.COMMUNITY || DEFAULT_COMMUNITY_SLUG).toLowerCase();
 }
-export async function currentCommunity(env, request) {
+export async function currentCommunity(env: Env, request: Request | null) {
   const slug = communitySlug(env, request);
   const row = await env.DB.prepare('SELECT * FROM communities WHERE slug=?').bind(slug).first();
   if (!row) fail(404, 'Communauté introuvable.');
   return toCommunity(row);
 }
 
-export async function communityById(env, id) {
+export async function communityById(env: Env, id: string) {
   const row = await env.DB.prepare('SELECT * FROM communities WHERE id=?').bind(String(id || '')).first();
   return row ? toCommunity(row) : null;
 }
 export const communityFromRow = toCommunity;
 
-export async function allCommunities(env) {
+export async function allCommunities(env: Env) {
   return ((await env.DB.prepare('SELECT * FROM communities ORDER BY created_at, id').all()).results || []).map(toCommunity);
 }
 
 
 // Address of the site of a community: <slug>.BASE_DOMAIN, or the main address for the community of the main
 // address (COMMUNITY) and when there is a single site.
-export function communityUrl(env, community) {
+export function communityUrl(env: Env, community: Pick<Community, 'slug'>): string {
   const domain = baseDomain(env);
   if (!domain || community.slug === communitySlug(env, null)) return origin(env);
   return `https://${community.slug}.${domain}`;
@@ -47,7 +48,7 @@ export function communityUrl(env, community) {
 
 // Look of a community: its accent color and banner (set by its admins) and the icon of its Discord server
 // (kept by the settings page) on Discord's CDN (allowed by the site's CSP).
-export function appearanceOf(community) {
+export function appearanceOf(community: Community) {
   const appearance = community.appearance || {}, guild = community.discordGuildId;
   // Colours saved by the discarded theme experiment must not change the original site look.
   const accent = !appearance.palette && /^#[0-9a-f]{6}$/i.test(appearance.accent || '') ? appearance.accent : null;
@@ -58,4 +59,4 @@ export function appearanceOf(community) {
 }
 
 // Solo races: a module each community turns on or off (settings of the members page).
-export const soloRacesEnabled = (env, community) => community?.modules?.soloRaces === true;
+export const soloRacesEnabled = (env: Env, community: Community) => community?.modules?.soloRaces === true;

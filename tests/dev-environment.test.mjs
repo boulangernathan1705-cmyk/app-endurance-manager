@@ -60,7 +60,7 @@ test('an unknown page shows a "page introuvable" page, not a blank one', async (
 });
 
 test('the dev site takes the production session cookies off every request', async () => {
-  const {withoutProductionCookies} = await import('../server/dev-environment.mjs');
+  const {withoutProductionCookies} = await import('../server/dev-environment.ts');
   const request = new Request('https://dev.endurance-manager.app/api/session', {headers:{Cookie:'__Secure-em_session=prod; em_sim=lmu; __Secure-em_dev_session=dev; __Secure-em_oauth=x'}});
   assert.equal(withoutProductionCookies(request).headers.get('Cookie'), 'em_sim=lmu; __Secure-em_dev_session=dev');
   assert.equal(withoutProductionCookies(new Request('https://x.example/', {headers:{Cookie:'__Secure-em_session=prod'}})).headers.get('Cookie'), null);
@@ -73,8 +73,8 @@ test('the dev site takes the production session cookies off every request', asyn
 
 // The production and local environments are not affected by the private DEV gate.
 test('private DEV accepts only its two configured identities, independent of Discord roles', async () => {
-  const {privateDevelopment, devAccountAllowed, administrators} = await import('../server/core.mjs');
-  const {communityAccess, ALL_PERMISSIONS} = await import('../server/access.mjs');
+  const {privateDevelopment, devAccountAllowed, administrators} = await import('../server/core.ts');
+  const {communityAccess, ALL_PERMISSIONS} = await import('../server/access.ts');
   const a='111111111111111111', b='222222222222222222', outsider='333333333333333333';
   const env={SITE_ENV:'development',DEV_PRIVATE:'on',DEV_ALLOWED_DISCORD_IDS:a+','+b,ADMIN_DISCORD_IDS:outsider};
   assert.equal(privateDevelopment(env),true);
@@ -106,8 +106,8 @@ test('private DEV blocks anonymous HTML, APIs and assets on both hosts before da
 });
 
 test('private DEV testers have all non-admin permissions on both communities, without Discord membership', async () => {
-  const {devAccountAllowed, administrators} = await import('../server/core.mjs');
-  const {communityAccess, membershipsPermissions, memberPermissions, requirePermission, PERMISSIONS, displayRole} = await import('../server/access.mjs');
+  const {devAccountAllowed, administrators} = await import('../server/core.ts');
+  const {communityAccess, membershipsPermissions, memberPermissions, requirePermission, PERMISSIONS, displayRole} = await import('../server/access.ts');
   const a='111111111111111111', b='222222222222222222', tester='333333333333333333', outsider='444444444444444444';
   const rows=[{id:'dev',slug:'test',name:'Dev'},{id:'dev2',slug:'dev2',name:'Dev 2'}];
   const env={SITE_ENV:'development',DEV_PRIVATE:'on',DEV_ALLOWED_DISCORD_IDS:a+','+b,DEV_TESTER_DISCORD_IDS:tester,ADMIN_DISCORD_IDS:tester,

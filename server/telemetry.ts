@@ -1,19 +1,20 @@
-import {json, siteOrigin, fail, rateLimit, readLimitedText} from './core.mjs';
-import {currentCommunity} from './community.mjs';
+import type {Actor, Community, Env} from './types.ts';
+import {json, siteOrigin, fail, rateLimit, readLimitedText} from './core.ts';
+import {currentCommunity} from './community.ts';
 
 const DAY=86400;
-const clean=(value,max)=>String(value??'').replace(/[\u0000-\u001f\u007f]/g,' ').slice(0,max);
+const clean=(value: unknown,max: number)=>String(value??'').replace(/[\u0000-\u001f\u007f]/g,' ').slice(0,max);
 
 
 // Errors of one community only (its organizers and admins read them on the diagnostics page).
-async function readClientErrors(env, community) {
+async function readClientErrors(env: Env, community: Community) {
   const cutoff=Math.floor(Date.now()/1000)-14*DAY;
   await env.DB.prepare('DELETE FROM client_errors WHERE created_at < ?').bind(cutoff).run();
   return (await env.DB.prepare(`SELECT created_at,kind,page,api_path,method,message,detail,user_agent,viewport,online
     FROM client_errors WHERE community_id=? ORDER BY created_at DESC LIMIT 200`).bind(community.id).all()).results;
 }
 
-export async function ingestClientError(request,env) {
+export async function ingestClientError(request: Request,env: Env) {
   if (!env.DB) return request.method==='GET' ? json({error:'La base partagée n’est pas encore configurée.'},503) : new Response(null,{status:204});
   const url=new URL(request.url);
   const canonical=siteOrigin(request,env);
@@ -52,7 +53,7 @@ export async function ingestClientError(request,env) {
   return new Response(null,{status:204});
 }
 
-export async function clientErrorsApi(path,method,env,actor,community) {
+export async function clientErrorsApi(path: string,method: string,env: Env,actor: Actor,community: Community) {
   if (path!=='/api/client-errors') return null;
   if (method!=='GET') fail(405,'Méthode non autorisée.');
   if (!actor.user || !(actor.permissions?.has('admin') || actor.permissions?.has('manage_races'))) fail(403,'Accès réservé aux administrateurs.');

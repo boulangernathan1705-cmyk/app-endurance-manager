@@ -1,8 +1,8 @@
 // Showcase of the main address (endurance-manager.app): no Discord server, no real person, only fictional
 // races, crews and pilots that show what the site can do. A platform manager resets it from the
 // « Plateforme » tab: the data of the main community is replaced by a fresh set, dated from today.
-import {id, now, parisTimestamp, baseDomain} from './core.mjs';
-import {currentCommunity} from './community.mjs';
+import {id, now, parisTimestamp, baseDomain} from './core.ts';
+import {currentCommunity} from './community.ts';
 
 const DEMO_USER = 'system:demo';
 const DAY = 86_400_000;

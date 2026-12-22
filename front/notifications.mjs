@@ -10,7 +10,7 @@ const CHANGES = {starts:'horaires', circuit:'circuit', duration:'durée', name:'
 let wrap = null, items = [], unread = 0, loading = false;
 
 const b = value => `<strong>${esc(value)}</strong>`;
-// The sentence of each notification (server/notifications.mjs).
+// The sentence of each notification (server/notifications.ts).
 function sentence(item) {
   const crew = b(item.crewName || 'sans nom');
   switch (item.kind) {

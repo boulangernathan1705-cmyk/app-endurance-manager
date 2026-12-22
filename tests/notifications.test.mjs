@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync, readdirSync} from 'node:fs';
 import worker from '../server/worker.mjs';
-import {notify, purgeNotifications} from '../server/notifications.mjs';
+import {notify, purgeNotifications} from '../server/notifications.ts';
 import {linkTestServer, allowCrews, setMember, ORGA_ROLE} from './fixtures/discord-server.mjs';
 
 // Notifications of the bell (migration 0043), with every migration applied and two communities.

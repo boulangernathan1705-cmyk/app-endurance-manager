@@ -13,7 +13,7 @@ test('"/" opens the « Accueil » in the simulator the pilot chose, LMU otherwis
     assert.equal(response.headers.get('Location'), location, cookie);
     assert.equal(response.headers.get('Cache-Control'), 'no-store');
   }
-  const {homeRedirect} = await import('../server/home.mjs');
+  const {homeRedirect} = await import('../server/home.ts');
   // With EVENT TDZ too: the « Accueil » shows the events with the endurances.
   assert.equal(homeRedirect(new Request('https://site.example/')).headers.get('Location'), '/lmu/#accueil');
   const context = readFileSync(new URL('../front/game-context.js', import.meta.url), 'utf8');

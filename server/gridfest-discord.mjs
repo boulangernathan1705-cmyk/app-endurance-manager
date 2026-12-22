@@ -1,8 +1,8 @@
 import {assignStreamerWaitlist, streamersOf, eventDetails, gridfestPasswordValid} from '../shared/grindfest.ts';
-import {HttpError, fail, hash, id, now} from './core.mjs';
-import {discordFetch, pause} from './discord-api.mjs';
-import {eventById} from './api-shared.mjs';
-import {communityById} from './community.mjs';
+import {HttpError, fail, hash, id, now} from './core.ts';
+import {discordFetch, pause} from './discord-api.ts';
+import {eventById} from './api-shared.ts';
+import {communityById} from './community.ts';
 
 const BATCH_SIZE = 6; // At most 18 Discord calls, 36 with one retry each: within the Worker's subrequest budget.
 const LEASE_SECONDS = 120;

@@ -1,4 +1,4 @@
-import {racesPath} from './races-path.mjs';
+import {racesPath} from './races-path.ts';
 import {durationLabel} from '../shared/duration.ts';
 import {catalogForGame, SIMS, TRACK_LIMITS} from '../shared/catalog.ts';
 import {hourLabel as streamHour,streamPlatform} from '../shared/stream.ts';

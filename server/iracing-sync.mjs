@@ -1,5 +1,5 @@
-import {id} from './core.mjs';
-import {askToChooseStart, waitingMoves} from './event-departures.mjs';
+import {id} from './core.ts';
+import {askToChooseStart, waitingMoves} from './event-departures.ts';
 import {recordIracingConflict, clearIracingConflict} from './iracing-supervision.mjs';
 
 const equal = (left, right) => JSON.stringify(left) === JSON.stringify(right);

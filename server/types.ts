@@ -14,7 +14,7 @@ export interface Statement {
 export interface StatementResult {
   results: Row[];
   success: boolean;
-  meta: {changes: number; last_row_id: number; rows_read?: number; rows_written?: number};
+  meta: {changes: number; last_row_id: number; duration?: number; rows_read?: number; rows_written?: number};
 }
 export interface Database {
   prepare(sql: string): Statement;
@@ -76,3 +76,39 @@ export interface Env {
   REQUEST_METRICS?: string;
   TEST_BANNER?: string;
 }
+
+// Une communauté, lue en base (server/community.ts).
+export interface Community {
+  id: string;
+  slug: string;
+  name: string;
+  shortName: string;
+  discordGuildId: string | null;
+  appearance: Record<string, any>;
+  modules: Record<string, any>;
+  discordInviteUrl: string | null;
+  eventTdz: boolean;
+}
+
+// Le joueur qui fait la demande, avec ses droits dans la communauté (server/access.ts).
+export interface Actor {
+  user: {id: string; name: string; communityIntroSeen?: boolean; homeCommunityId?: string} | null;
+  permissions?: Set<string>;
+  manager?: boolean;
+}
+
+// Une demande à l'API, telle que server/worker.mjs la confie à chaque module.
+export interface ApiCall {
+  path: string;
+  method: string;
+  request: Request;
+  env: Env;
+  actor: Actor;
+  community: Community;
+  // Adresse principale du site, et vitrine ouverte à tous.
+  mainAddress?: boolean;
+  openSite?: boolean;
+}
+
+// Un formulaire reçu : chaque champ est vérifié par le serveur avant d'être utilisé.
+export type Form = Record<string, any>;

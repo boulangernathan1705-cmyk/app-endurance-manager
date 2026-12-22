@@ -1,5 +1,5 @@
-import {discordFetch} from './discord-api.mjs';
-import {effectivePermissions,guildPermissions,missingVoicePermissions,withPublicVoiceAccess,PUBLIC_VOICE_ACCESS,VOICE_ACCESS,EMBED} from './discord-permissions.mjs';
+import {discordFetch} from './discord-api.ts';
+import {effectivePermissions,guildPermissions,missingVoicePermissions,withPublicVoiceAccess,PUBLIC_VOICE_ACCESS,VOICE_ACCESS,EMBED} from './discord-permissions.ts';
 // Crews on Discord (migrations 0044, 0045). Two modules, each enabled by the admins of a community:
 // - crewChannels (« Salons d'équipage »): from the Monday of its race's week (at once if made during that week), every crew gets a voice
 //   channel named after its sim and crew (« LMU #Les Tondeuz · car · category »), made in the category the admins chose
@@ -12,7 +12,7 @@ import {effectivePermissions,guildPermissions,missingVoicePermissions,withPublic
 //   that names its pilots without mentions; 24 h before, a notification on the site's bell for every pilot entered on the start.
 // Everything is done by the bot (DISCORD_BOT_TOKEN) through Discord's REST API, by the scheduled task and right
 // after a change on a crew, a few requests at a time (a run of the Worker may make 50).
-import {allCommunities, communityById, communityUrl} from './community.mjs';
+import {allCommunities, communityById, communityUrl} from './community.ts';
 import {bellReminders, BELL_REMINDER_WINDOW} from './race-bell-reminders.mjs';
 import {durationLabel,raceFinishAt,POSTPONED_HOLD} from '../shared/duration.ts';
 import {memoHref} from '../shared/memo-links.ts';

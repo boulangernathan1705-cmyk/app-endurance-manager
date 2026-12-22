@@ -1,6 +1,6 @@
 // The static catalogue is the immutable initial seed; subsequent versions live in D1.
 // Keep the original public URLs and byte/hash contract so existing plugins need no change.
-import {fail,hash,now} from './core.mjs';
+import {fail,hash,now} from './core.ts';
 const ROOT='/downloads/simhub/pits/v1/', MAX=1024*1024;
 const roundEven=n=>{const f=Math.floor(n);return n-f===.5?f+(f%2):Math.round(n);};
 const key=g=>g.track+'|'+roundEven(g.length);

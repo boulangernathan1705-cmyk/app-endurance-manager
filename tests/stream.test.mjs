@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {validateEvent} from '../server/core.mjs';
+import {validateEvent} from '../server/core.ts';
 import {buildCalendarPayload} from '../server/discord-weekly-format.mjs';
 import {streamUrl,streamDetails,isStreamLogo,STREAM_LOGO_MAX_LENGTH,streamSpan} from '../shared/stream.ts';
 import {readFileSync} from 'node:fs';

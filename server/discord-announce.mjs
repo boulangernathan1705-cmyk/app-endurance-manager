@@ -1,8 +1,8 @@
 // At 7h30 (Paris), ONE message (Nathan, 2026-11-13: « ça me plaît pas d'avoir 2 annonces »): the stream of the day on
 // top, with the races it streams, then « Aussi aujourd'hui » with the day's other endurances and events. It pings
 // @everyone with a stream, otherwise it is a plain message alert. Older layouts are replaced without a ping.
-import {communityById} from './community.mjs';
-import {iracingSoloSql} from './iracing-visibility.mjs';
+import {communityById} from './community.ts';
+import {iracingSoloSql} from './iracing-visibility.ts';
 import {loadWeeklyDiscordSnapshot, siteOf} from './discord-weekly-snapshot.mjs';
 import {parisDay, raceUrl} from './discord-weekly-format.mjs';
 import {posterModel, posterHtml, posterText, renderPoster} from './discord-poster.mjs';
@@ -11,7 +11,7 @@ import {discordAbsentButton} from './discord-interactions.mjs';
 import {parseLayout} from './discord-layout.mjs';
 import {simForEvent, tdzOnly, normalizeTdzEventType, eventLogoName, isTrainingType} from '../shared/catalog.ts';
 import {grindfestEnabled, isGrindfest, streamersOf} from '../shared/grindfest.ts';
-import {isDevelopment} from './dev-environment.mjs';
+import {isDevelopment} from './dev-environment.ts';
 import {isStream, joinableStream, streamDetails, streamDuringEndurance, streamIsRace, isEnduranceTwin} from '../shared/stream.ts';
 import {streamCrew} from './stream-crew.mjs';
 

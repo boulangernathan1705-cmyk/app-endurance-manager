@@ -4,11 +4,11 @@
 // Discord sends each click here (the « Interactions Endpoint URL » of the application, Developer Portal), signed with
 // the application's key (DISCORD_PUBLIC_KEY): an unsigned or wrongly signed request is refused. Only the one who
 // clicked sees the answer (an ephemeral message). Without DISCORD_PUBLIC_KEY the threads have no « Absent » button.
-import {communityById, communityUrl} from './community.mjs';
-import {memberPermissions} from './access.mjs';
-import {now} from './core.mjs';
+import {communityById, communityUrl} from './community.ts';
+import {memberPermissions} from './access.ts';
+import {now} from './core.ts';
 import {tdzOnly} from '../shared/catalog.ts';
-import {isDevelopment} from './dev-environment.mjs';
+import {isDevelopment} from './dev-environment.ts';
 
 const PING = 1, COMPONENT = 3;
 const REPLY = 4, UPDATE = 7, EPHEMERAL = 64;

@@ -1,5 +1,5 @@
 // The community's own settings: members, season, look, modules and its Discord (called by server/worker.mjs).
-import {saveCommunitySeason} from './season.mjs';
+import {saveCommunitySeason} from './season.ts';
 import {discordDiagnostic} from './discord-diagnostic.mjs';
 import {grindfestAvailable, grindfestEnabled} from '../shared/grindfest.ts';
 import {
@@ -8,14 +8,14 @@ import {
 } from './recap-discord.mjs';
 import {siteOf} from './discord-weekly-snapshot.mjs';
 import {announceStream, sendAnnouncementPreview} from './discord-announce.mjs';
-import {HttpError, fail, now, json, administrators, body, rateLimit, text} from './core.mjs';
+import {HttpError, fail, now, json, administrators, body, rateLimit, text} from './core.ts';
 import {TDZ_EVENT_TYPES, tdzOnly, eventsLabel} from '../shared/catalog.ts';
-import {appearanceOf, communityUrl, soloRacesEnabled} from './community.mjs';
-import {isDevelopment, lmuSoloAvailable} from './dev-environment.mjs';
+import {appearanceOf, communityUrl, soloRacesEnabled} from './community.ts';
+import {isDevelopment, lmuSoloAvailable} from './dev-environment.ts';
 import {
   requirePermission, PERMISSIONS, DEFAULT_EVERYONE, normalizePermissions, discordGuild, keepDiscordLook, memberPermissions,
   refreshCommunityMembers
-} from './access.mjs';
+} from './access.ts';
 import {syncIracingEvents} from './iracing-import.mjs';
 import {combosEnabled} from './combos.mjs';
 import {parseLayout} from './discord-layout.mjs';

@@ -25,7 +25,7 @@ export function isStreamLogo(value: unknown): value is string {
       : bytes.startsWith('\xff\xd8\xff');
   } catch { return false; }
 }
-export const isStream = (event?: EventDraft | null): boolean => event?.sim === STREAM_SIM;
+export const isStream = (event?: {sim?: string | null} | null): boolean => event?.sim === STREAM_SIM;
 // « Je streame une course publique » (Nathan 2026-12-21): a Daily or a championship round of LMU has no entry on the site;
 // its stream becomes the case where the community's pilots enter to race with the streamer. details.join says which race.
 export const STREAM_JOIN_KINDS = ['daily', 'weekly', 'championship'];

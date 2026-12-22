@@ -1,24 +1,24 @@
 import worker from './worker.mjs';
-import {homeRedirect, homePage} from './home.mjs';
+import {homeRedirect, homePage} from './home.ts';
 import {isWeeklyDiscordMutation, mutationTarget} from './discord-weekly-format.mjs';
 import {syncWeeklyDiscord, syncDueRecaps} from './discord-weekly.mjs';
-import {cleanup, communityLabel, origin, privateDevelopment, devAccountAllowed, identity} from './core.mjs';
+import {cleanup, communityLabel, origin, privateDevelopment, devAccountAllowed, identity} from './core.ts';
 import {importNextCommunity, syncIracingEvents} from './iracing-import.mjs';
 import {lmuAutoSyncDue, syncLmuEvents} from './lmu-sync.mjs';
 import {refreshShowcaseIfDue} from './demo.mjs';
-import {refreshMemberships} from './access.mjs';
+import {refreshMemberships} from './access.ts';
 import {solicitEventReviews, purgeEventDiscussions} from './event-reviews.mjs';
 import {purgeStreamReviews} from './stream-reviews.mjs';
 import {purgeUnifiedFeedback} from './event-feedback.mjs';
-import {purgeNotifications} from './notifications.mjs';
+import {purgeNotifications} from './notifications.ts';
 import {cleanupEventRecaps,addThreadMembers} from './recap-discord.mjs';
 import {syncCrewDiscord, cleanupOrphanCrewDiscord} from './crew-discord.mjs';
 import {syncAnnouncements} from './discord-announce.mjs';
 import {syncTimeAttackAnnouncements} from './time-attack-discord.mjs';
 import {syncCalendarPings} from './discord-calendar-ping.mjs';
-import {allCommunities, currentCommunity, communityById, communitySlug, appearanceOf} from './community.mjs';
-import {isDevelopment,devRobots,markDevelopmentResponse,withoutProductionCookies} from './dev-environment.mjs';
-import {isCommunityPage, freshPageRequest, withCommunityLook} from './community-look.mjs';
+import {allCommunities, currentCommunity, communityById, communitySlug, appearanceOf} from './community.ts';
+import {isDevelopment,devRobots,markDevelopmentResponse,withoutProductionCookies} from './dev-environment.ts';
+import {isCommunityPage, freshPageRequest, withCommunityLook} from './community-look.ts';
 import {cleanCrewRequestCards} from './crew-request-discord.mjs';
 import {retryGridfestPasswords} from './gridfest-discord.mjs';
 import {publishDue, purgeDrafts, remindUnpublished} from './planning.mjs';
@@ -212,7 +212,7 @@ export default {
         if (!actor.user || !devAccountAllowed(env, actor.user.id)) return privateDevDenied(request, actor.user);
       }
     }
-    // A page of a community's site: its look is put in the page itself (server/community-look.mjs).
+    // A page of a community's site: its look is put in the page itself (server/community-look.ts).
     const lookOf = env?.DB && isCommunityPage(request, communityLabel(new URL(request.url), env)) ? await currentCommunity(env, request).catch(() => null) : null;
     if (lookOf) request = freshPageRequest(request);
     if (development && pathname === '/robots.txt') return devRobots();

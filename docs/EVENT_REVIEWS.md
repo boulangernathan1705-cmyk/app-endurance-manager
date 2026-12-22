@@ -1,6 +1,6 @@
 # Commentaires et avis
 
-Module optionnel par communauté (`modules.eventReviews`, Administration → Modules). API : `server/event-feedback.mjs`, stockage : `server/event-feedback-store.mjs`, interface : `front/app/event-review.mjs`. Migrations 0122 et 0123 (additives).
+Module optionnel par communauté (`modules.eventReviews`, Administration → Modules). API : `server/event-feedback.mjs`, stockage : `server/event-feedback-store.ts`, interface : `front/app/event-review.mjs`. Migrations 0122 et 0123 (additives).
 
 - Un espace par événement (endurance, solo, Gridfest, course streamée ou stream seul) et communauté, ouvert au premier départ daté, sans inscrit et sans Cron ; les dates à définir ne déclenchent pas l’ouverture.
 - Une note de 0,5 à 5 étoiles par demi-étoile et par membre, modifiable et supprimable, indépendante des commentaires. Les anciennes notes anonymes ne sont pas republiées nominativement.

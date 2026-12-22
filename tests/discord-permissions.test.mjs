@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {effectivePermissions,withPublicVoiceAccess,PUBLIC_VOICE_ACCESS,withBotAccess,VOICE_ACCESS,VIEW,CONNECT,ADMIN} from '../server/discord-permissions.mjs';
+import {effectivePermissions,withPublicVoiceAccess,PUBLIC_VOICE_ACCESS,withBotAccess,VOICE_ACCESS,VIEW,CONNECT,ADMIN} from '../server/discord-permissions.ts';
 const guild='100000000000000001',bot='100000000000000002',pilots='100000000000000003';
 
 test('a private category denies a globally capable bot until its member exception is allowed',()=>{

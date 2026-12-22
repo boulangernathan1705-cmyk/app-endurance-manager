@@ -1,12 +1,12 @@
 // The planning of the streamer (Nathan 2026-12-21): events prepared weeks ahead, « Pas publié », seen only by
 // those who create the races of the community. Published together, at once or at a chosen time. A draft holds the body of
 // POST /api/events; only its circuit may still be missing, and it is then never published.
-import {HttpError, body, fail, id, json, text} from './core.mjs';
-import {requirePermission} from './access.mjs';
-import {communityById} from './community.mjs';
-import {OFFICIAL} from './api-shared.mjs';
-import {DRAFTS_STAND, checkNewEvent, insertPrepared, tellManagersOfficialLookalike} from './event-create.mjs';
-import {notify} from './notifications.mjs';
+import {HttpError, body, fail, id, json, text} from './core.ts';
+import {requirePermission} from './access.ts';
+import {communityById} from './community.ts';
+import {OFFICIAL} from './api-shared.ts';
+import {DRAFTS_STAND, checkNewEvent, insertPrepared, tellManagersOfficialLookalike} from './event-create.ts';
+import {notify} from './notifications.ts';
 import {eventCatalog, normalizeTdzDetails, simForEvent} from '../shared/catalog.ts';
 import {isGrindfest} from '../shared/grindfest.ts';
 import {isStream, isStreamLogo, streamJoin, streamMinutes, streamUrl} from '../shared/stream.ts';

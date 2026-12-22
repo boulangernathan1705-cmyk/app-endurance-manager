@@ -1,7 +1,7 @@
 // DEV-only exercise: actual Discord channels and exact production renderers. No live race data or sync.
-import {isDevelopment} from './dev-environment.mjs';
+import {isDevelopment} from './dev-environment.ts';
 import {diagnoseDiscordPreview} from './discord-test-preview.mjs';
-import {discordFetch,botToken} from './discord-api.mjs';
+import {discordFetch,botToken} from './discord-api.ts';
 import {buildWeeklyDiscordPayload,buildWeekHeadPayload,categoryEmojiName,parisWeek} from './discord-weekly-format.mjs';
 import {flattenDepartures,siteOf} from './discord-weekly-snapshot.mjs';
 import {crewVoiceName,recapPayload} from './crew-discord.mjs';

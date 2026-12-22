@@ -4,7 +4,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {readFileSync, readdirSync} from 'node:fs';
 import {discordDiagnostic} from '../server/discord-diagnostic.mjs';
 import {discordSupervision} from '../server/discord-supervision.mjs';
-import {platformApi} from '../server/api-platform.mjs';
+import {platformApi} from '../server/api-platform.ts';
 
 // « Diagnostic Discord »: what the bot should have made this week (threads, crew voices) and where each one stands.
 const MIGRATIONS = readdirSync(new URL('../migrations/', import.meta.url)).filter(name => name.endsWith('.sql')).sort();

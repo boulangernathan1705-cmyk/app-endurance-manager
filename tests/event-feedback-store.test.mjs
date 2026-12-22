@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
-import {feedbackTiming,saveFeedbackRating,addFeedbackMessage} from '../server/event-feedback-store.mjs';
-import {REVIEW_WINDOW,REVIEW_RETENTION} from '../server/review-rules.mjs';
+import {feedbackTiming,saveFeedbackRating,addFeedbackMessage} from '../server/event-feedback-store.ts';
+import {REVIEW_WINDOW,REVIEW_RETENTION} from '../server/review-rules.ts';
 
 const sql=name=>readFileSync(new URL('../migrations/'+name,import.meta.url),'utf8');
 function fixture(){

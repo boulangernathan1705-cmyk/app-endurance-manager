@@ -1,11 +1,11 @@
 // Crews and crew requests: « Demander un équipage », create, join, edit, delete (called by server/worker.mjs).
-import {LEGACY_CAR_ALIASES, fail, now, id, json, personal, registrationSelect, body, text} from './core.mjs';
+import {LEGACY_CAR_ALIASES, fail, now, id, json, personal, registrationSelect, body, text} from './core.ts';
 import {catalogForGame, gameForEvent} from '../shared/catalog.ts';
-import {requirePermission, crewOrganisers} from './access.mjs';
+import {requirePermission, crewOrganisers} from './access.ts';
 import {postCrewRequestCard, decideCrewRequestCard, deleteCrewRequestCard} from './crew-request-discord.mjs';
-import {notify, crewPilots} from './notifications.mjs';
+import {notify, crewPilots} from './notifications.ts';
 import {closeDeletedCrewDiscord} from './crew-discord.mjs';
-import {eventById, actingCommunity, departureById, slotFor, can} from './api-shared.mjs';
+import {eventById, actingCommunity, departureById, slotFor, can} from './api-shared.ts';
 // Car of a crew: none, or one of the catalog's cars of its category (older names accepted and renamed).
 function crewCar(input,event) {
   if (input.car==null || input.car==='') return '';

@@ -8,12 +8,13 @@
 // - The bot checks membership and roles periodically, with a shorter window for administrative writes.
 //   The player's other servers are never looked at.
 // - No Discord server set for the community, or the bot cannot tell: no access (fail closed).
-import {administrators, devAccountAllowed, privateDevelopment, fail, now} from './core.mjs';
-import {discordFetch, botToken} from './discord-api.mjs';
-import {discordAvatarHash, discordRoleColor} from './discord-display-identity.mjs';
-import {communityFromRow, allCommunities} from './community.mjs';
+import type {Actor, Community, Env, Row} from './types.ts';
+import {administrators, devAccountAllowed, privateDevelopment, fail, now} from './core.ts';
+import {discordFetch, botToken, type DiscordAnswer} from './discord-api.ts';
+import {discordAvatarHash, discordRoleColor} from './discord-display-identity.ts';
+import {communityFromRow, allCommunities} from './community.ts';
 
-export const PERMISSIONS = Object.freeze([
+export const PERMISSIONS: readonly string[] = Object.freeze([
   'access',               // accéder à l’espace Endurance Manager de la communauté
   'endurance',            // s'inscrire aux endurances (et rejoindre un équipage existant)
   'solo_open',            // s'inscrire aux événements OPEN (module EVENT TDZ)
@@ -28,13 +29,13 @@ export const PERMISSIONS = Object.freeze([
 const ADMIN_ALSO = ['manage_registrations', 'create_race', 'manage_races'];
 const DEV_TESTER_PERMISSIONS = Object.freeze(PERMISSIONS.filter(permission => permission !== 'admin'));
 export const ALL_PERMISSIONS = Object.freeze([...PERMISSIONS, ...ADMIN_ALSO]);
-export const withImplied = permissions => permissions.has('admin') ? new Set(ALL_PERMISSIONS) : permissions;
+export const withImplied = (permissions: Set<string>): Set<string> => permissions.has('admin') ? new Set(ALL_PERMISSIONS) : permissions;
 export const DEFAULT_EVERYONE = Object.freeze(['endurance', 'solo_open']);
 // Names used before the permissions were redefined (settings saved with them keep their meaning). Since
 // 2026-10-05 creating races and entering other pilots belong to « admin »; composing crews is « crews ».
-const LEGACY = {register:['endurance', 'solo_open'], create_crew:[], register_others:['crews'],
+const LEGACY: Record<string, string[]> = {register:['endurance', 'solo_open'], create_crew:[], register_others:['crews'],
   manage_crews:['crews'], safe_races:['solo_safe'], manage_registrations:['crews'], create_race:[], manage_races:[]};
-export const normalizePermissions = list => [...new Set((list || []).flatMap(permission => LEGACY[permission] || [permission]))]
+export const normalizePermissions = (list?: string[] | null): string[] => [...new Set((list || []).flatMap(permission => LEGACY[permission] || [permission]))]
   .filter(permission => PERMISSIONS.includes(permission));
 
 const CHECK_EVERY = 24 * 3600; // seconds, the daily check of every member
@@ -46,32 +47,36 @@ const NOT_MEMBER_CHECK_EVERY = 60;
 const UNKNOWN_MEMBER = 10007; // Discord: this user is not on the server (a 404 can also mean the bot is not on it)
 const ADMINISTRATOR = 0x8n;
 
-async function bot(env, path) {
-  if (!botToken(env)) return {ok:false, status:0};
+async function bot(env: Env, path: string) {
+  if (!botToken(env)) return {ok:false, status:0} as DiscordAnswer;
   return discordFetch(env, 'GET', path);
 }
 
 // Server details (owner, roles with their Discord permissions), kept a few minutes per Worker instance.
-const guildCache = new Map();
-async function guild(env, guildId) {
+interface Guild {
+  ownerId: string; name: string; icon: string; banner: string;
+  roles: {id: string; name: string; position: number; color: number; administrator: boolean}[];
+}
+const guildCache = new Map<string, {value: Guild; until: number}>();
+async function guild(env: Env, guildId: string): Promise<Guild | null> {
   const cached = guildCache.get(guildId);
   if (cached && cached.until > Date.now()) return cached.value;
   const [info, roles] = await Promise.all([bot(env, `/guilds/${guildId}`), bot(env, `/guilds/${guildId}/roles`)]);
   if (!info.ok || !roles.ok) return null;
   const value = {ownerId:String(info.data.owner_id || ''), name:String(info.data.name || ''),
     icon:/^(a_)?[a-f0-9]{32}$/.test(info.data.icon || '') ? info.data.icon : '', banner:/^(a_)?[a-f0-9]{32}$/.test(info.data.banner || '') ? info.data.banner : '',
-    roles:(roles.data || []).map(role => ({id:String(role.id), name:String(role.name), position:Number(role.position) || 0, color:Number(role.colors?.primary_color ?? role.color) || 0,
+    roles:(roles.data || []).map((role: Row) => ({id:String(role.id), name:String(role.name), position:Number(role.position) || 0, color:Number(role.colors?.primary_color ?? role.color) || 0,
       administrator:(BigInt(role.permissions || '0') & ADMINISTRATOR) === ADMINISTRATOR}))};
   guildCache.set(guildId, {value, until:Date.now() + ADMIN_WRITE_CHECK_EVERY * 1000});
   return value;
 }
 export const discordGuild = guild;
 // The server's roles read again at the next request (a role renamed or created on Discord).
-export function forgetGuild(guildId) { guildCache.delete(guildId); }
+export function forgetGuild(guildId: string) { guildCache.delete(guildId); }
 
 // The logo and banner of the community follow its Discord server: a new icon on Discord replaces the stored one
 // (site header, installed app, weekly recap). Only these two keys change, the rest of the appearance stays.
-export async function keepDiscordLook(env, community, details) {
+export async function keepDiscordLook(env: Env, community: Community, details: Guild | null) {
   const appearance = community.appearance || {};
   if (!details || (details.icon === (appearance.discordIcon || '') && details.banner === (appearance.discordBanner || ''))) return false;
   community.appearance = {...appearance, discordIcon:details.icon, discordBanner:details.banner};
@@ -82,7 +87,7 @@ export async function keepDiscordLook(env, community, details) {
 
 // Asks Discord (bot) whether the player is on the server and with which roles; stores the answer.
 // Returns the membership row, or null when Discord could not answer (the previous row is kept).
-export async function checkMembership(env, community, userId, {presentationOnly=false} = {}) {
+export async function checkMembership(env: Env, community: Community, userId: string, {presentationOnly=false} = {}): Promise<Row | null> {
   const guildId = community.discordGuildId;
   if (!guildId) return null;
   const member = await bot(env, `/guilds/${guildId}/members/${userId}`);
@@ -99,8 +104,8 @@ export async function checkMembership(env, community, userId, {presentationOnly=
   const details = await guild(env, guildId);
   if (!presentationOnly) await keepDiscordLook(env, community, details);
   const roles = (member.data?.roles || []).map(String);
-  const adminRoles = new Set((details?.roles || []).filter(role => role.administrator).map(role => role.id));
-  const discordAdmin = details?.ownerId === userId || roles.some(role => adminRoles.has(role)) ? 1 : 0;
+  const adminRoles = new Set((details?.roles || []).filter((role: Row) => role.administrator).map((role: Row) => role.id));
+  const discordAdmin = details?.ownerId === userId || roles.some((role: Row) => adminRoles.has(role)) ? 1 : 0;
   const nickname = String(member.data?.nick || '').slice(0, 64);
   const avatar = member.data?.user && 'avatar' in member.data.user ? discordAvatarHash(member.data.user.avatar) : null;
   const roleColor = details ? discordRoleColor(details.roles, roles) : null;
@@ -116,24 +121,24 @@ export async function checkMembership(env, community, userId, {presentationOnly=
   return {status:'member', discord_roles:JSON.stringify(roles), discord_admin:discordAdmin, checked_at:time};
 }
 
-async function rolePermissions(env, community, roles, allowAdmin = true) {
+async function rolePermissions(env: Env, community: Community, roles: string[], allowAdmin = true) {
   const rows = (await env.DB.prepare('SELECT discord_role_id, permissions FROM community_role_permissions WHERE community_id=?').bind(community.id).all()).results || [];
   return permissionsFromRows(community, roles, rows, allowAdmin);
 }
-function permissionsFromRows(community, roles, rows, allowAdmin = true) {
+function permissionsFromRows(community: Community, roles: string[], rows: Row[], allowAdmin = true) {
   const everyone = community.discordGuildId;
-  const byRole = new Map(rows.map(row => [row.discord_role_id, normalizePermissions(JSON.parse(row.permissions || '[]'))]));
+  const byRole = new Map(rows.map((row: Row) => [row.discord_role_id, normalizePermissions(JSON.parse(row.permissions || '[]'))]));
   const granted = new Set(byRole.has(everyone) ? byRole.get(everyone) : DEFAULT_EVERYONE);
   for (const role of roles) for (const permission of byRole.get(role) || []) granted.add(permission);
   if (!allowAdmin) granted.delete('admin');
   const permissions = withImplied(new Set([...granted].filter(permission => PERMISSIONS.includes(permission))));
   // Action permissions alone never open the community. An admin always keeps access to configure roles.
-  return permissions.has('access') ? permissions : new Set();
+  return permissions.has('access') ? permissions : new Set<string>();
 }
 
 // The organisers of a community: its members whose roles give « Équipages » (or « Administrer »), told on the site
 // when a pilot asks for a crew. [{user_id, community_id}]
-async function membersAllowed(env, community, allowed) {
+async function membersAllowed(env: Env, community: Community, allowed: (granted: Set<string>) => boolean) {
   const everyone = community.discordGuildId;
   const rows = (await env.DB.prepare('SELECT discord_role_id, permissions FROM community_role_permissions WHERE community_id=?').bind(community.id).all()).results || [];
   const byRole = new Map(rows.map(row => [row.discord_role_id, normalizePermissions(JSON.parse(row.permissions || '[]'))]));
@@ -147,12 +152,12 @@ async function membersAllowed(env, community, allowed) {
     return granted.has('access') && allowed(granted);
   }).map(member => ({user_id:member.user_id, community_id:community.id}));
 }
-export const crewOrganisers = (env, community) => membersAllowed(env, community, granted => granted.has('crews') || granted.has('admin'));
+export const crewOrganisers = (env: Env, community: Community) => membersAllowed(env, community, granted => granted.has('crews') || granted.has('admin'));
 // The administrators of a community (told in the bell when its Discord bot can no longer publish).
-export const communityAdmins = (env, community) => membersAllowed(env, community, granted => granted.has('admin'));
+export const communityAdmins = (env: Env, community: Community) => membersAllowed(env, community, granted => granted.has('admin'));
 
 // Permissions of a stored membership (members page).
-export async function memberPermissions(env, community, membership) {
+export async function memberPermissions(env: Env, community: Community, membership: Row) {
   if (privateDevelopment(env) && membership.user_id && devAccountAllowed(env, membership.user_id)) {
     return new Set(administrators(env).includes(membership.user_id) ? ALL_PERMISSIONS : DEV_TESTER_PERMISSIONS);
   }
@@ -163,7 +168,7 @@ export async function memberPermissions(env, community, membership) {
 // The pilot's permissions in each community where he is a member, read at once (two queries whatever the number
 // of communities): Map community id -> {row, permissions}. Only the communities that give him « Accès », and whose roles
 // were checked in the last week, as communityAccess asks (a platform manager's access never depends on it).
-export async function membershipsPermissions(env, userId, {manager = false} = {}) {
+export async function membershipsPermissions(env: Env, userId: string, {manager = false} = {}) {
   const result = new Map();
   if (!userId) return result;
   // Private DEV testers can see both test communities without Discord membership or roles.
@@ -195,7 +200,7 @@ const STALE_ROLES = 7 * 24 * 3600;
 // viewer's presentation data on the relevant screens. Never require Discord for access.
 // A failed or empty answer is also throttled, so polling cannot hammer the bot.
 const privateIdentityAttempts=new WeakMap();
-export async function refreshPrivateDisplayIdentity(env,community,userId) {
+export async function refreshPrivateDisplayIdentity(env: Env,community: Community,userId: string) {
   if(!privateDevelopment(env)||!devAccountAllowed(env,userId)||!community.discordGuildId||!botToken(env)||!env.DB)return;
   try {
     let attempts=privateIdentityAttempts.get(env.DB);
@@ -215,15 +220,16 @@ export async function refreshPrivateDisplayIdentity(env,community,userId) {
 // Access of the actor to the community: {status, permissions, manager}.
 //   status: 'member' (access), 'anonymous' (not signed in), 'not-member' (not on the Discord server),
 //   'forbidden' (member without site access), 'unavailable' (the server or the bot cannot be checked).
-export async function communityAccess(env, actor, community, {open = false, write = false} = {}) {
-  const none = status => ({status, permissions:new Set(), manager:false});
+export interface Access {status: string; permissions: Set<string>; manager: boolean}
+export async function communityAccess(env: Env, actor: Actor, community: Community, {open = false, write = false} = {}): Promise<Access> {
+  const none = (status: string): Access => ({status, permissions:new Set(), manager:false});
   if (privateDevelopment(env)) {
     if (!actor.user) return none('anonymous');
     if (!devAccountAllowed(env, actor.user.id)) return none('forbidden');
     const manager = administrators(env).includes(actor.user.id);
     return {status:'member', permissions:new Set(manager ? ALL_PERMISSIONS : DEV_TESTER_PERMISSIONS), manager};
   }
-  const manager = Boolean(actor.user) && administrators(env).includes(actor.user.id);
+  const manager = Boolean(actor.user) && administrators(env).includes(actor.user!.id);
   // Showcase (main address): everyone looks, signed in or not; only the platform managers change it.
   if (open) return manager ? {status:'member', permissions:new Set(ALL_PERMISSIONS), manager} : none('member');
   if (!actor.user) return none('anonymous');
@@ -241,8 +247,8 @@ export async function communityAccess(env, actor, community, {open = false, writ
   // ...but not forever: roles nobody could check for a week (bot removed, Discord refusing) no longer open the site.
   if (!membership || membership.checked_at < now() - STALE_ROLES) return none('unavailable');
   if (membership.status !== 'member') return none('not-member');
-  const savedRoles = row => JSON.parse(row.discord_roles || '[]');
-  const permissionsFor = row => row.discord_admin ? new Set(ALL_PERMISSIONS) : rolePermissions(env, community, savedRoles(row));
+  const savedRoles = (row: Row) => JSON.parse(row.discord_roles || '[]');
+  const permissionsFor = (row: Row) => row.discord_admin ? new Set(ALL_PERMISSIONS) : rolePermissions(env, community, savedRoles(row));
   let permissions = await permissionsFor(membership);
   if (write && permissions.has('admin') && membership.checked_at < now() - ADMIN_WRITE_CHECK_EVERY) {
     const fresh = checked ? null : await checkMembership(env, community, actor.user.id).catch(() => null);
@@ -252,30 +258,30 @@ export async function communityAccess(env, actor, community, {open = false, writ
   return permissions.has('access') ? {status:'member', permissions, manager:false} : none('forbidden');
 }
 
-export function requirePermission(actor, permission, message = 'Tu n’as pas l’autorisation de faire cette action dans cette communauté.') {
+export function requirePermission(actor: Actor, permission: string, message = 'Tu n’as pas l’autorisation de faire cette action dans cette communauté.') {
   if (!actor.user) fail(401, 'Connecte-toi avec Discord.');
   if (!actor.permissions?.has(permission)) fail(403, message);
 }
 
 // Role shown on the site (account menu), from the permissions in this community.
-export function displayRole(access) {
+export function displayRole(access: Access): string {
   if (access.permissions.has('admin')) return 'admin';
   return 'pilot';
 }
 
 // At sign-in: the communities of the platform the player was never checked in (one bot call each, once), so
 // « Mes communautés » lists all theirs without having to open each site first.
-export async function discoverMemberships(env, communities, userId, limit = 15) {
+export async function discoverMemberships(env: Env, communities: Community[], userId: string, limit = 15) {
   const known = new Set(((await env.DB.prepare('SELECT community_id FROM memberships WHERE user_id=?').bind(userId).all()).results || []).map(row => row.community_id));
-  const unknown = communities.filter(community => community.discordGuildId && !known.has(community.id)).slice(0, limit);
-  await Promise.all(unknown.map(community => checkMembership(env, community, userId).catch(() => null)));
+  const unknown = communities.filter((community: Community) => community.discordGuildId && !known.has(community.id)).slice(0, limit);
+  await Promise.all(unknown.map((community: Community) => checkMembership(env, community, userId).catch(() => null)));
   return unknown.length;
 }
 
 // Daily task: memberships not checked for a day are checked again (a few at a time).
 // Administration → Membres → « Actualiser depuis Discord »: the members of one community checked now, the
 // longest unchecked first (a request may call Discord 50 times at most).
-export async function refreshCommunityMembers(env, community, limit = 40) {
+export async function refreshCommunityMembers(env: Env, community: Community, limit = 40) {
   if (!community.discordGuildId) return 0;
   forgetGuild(community.discordGuildId);
   const rows = (await env.DB.prepare(`SELECT user_id FROM memberships WHERE community_id=? AND status='member' ORDER BY checked_at LIMIT ?`).bind(community.id, limit).all()).results || [];
@@ -286,8 +292,8 @@ export async function refreshCommunityMembers(env, community, limit = 40) {
 
 // The communities take turns, and the members nobody could check for a week (no access any more, checked again at their
 // next visit) come last: a server the bot has left never holds up the members of the others.
-export async function refreshMemberships(env, communities, limit = 40) {
-  const byId = new Map(communities.filter(community => community.discordGuildId).map(community => [community.id, community]));
+export async function refreshMemberships(env: Env, communities: Community[], limit = 40) {
+  const byId = new Map(communities.filter((community: Community) => community.discordGuildId).map((community: Community) => [community.id, community]));
   if (!byId.size) return 0;
   const rows = (await env.DB.prepare(`SELECT community_id, user_id FROM memberships WHERE status='member' AND checked_at < ?
     ORDER BY checked_at < ?, ROW_NUMBER() OVER (PARTITION BY community_id, checked_at < ? ORDER BY checked_at), checked_at LIMIT ?`)

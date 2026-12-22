@@ -1,11 +1,11 @@
 // Platform-wide snapshot: a fixed number of database reads, zero Discord requests, no mutations.
-import {allCommunities} from './community.mjs';
+import {allCommunities} from './community.ts';
 import {eventDeletionTime} from './recap-discord.mjs';
 import {parseLayout} from './discord-layout.mjs';
 import {raceWeekOpen} from './discord-weekly-format.mjs';
 import {raceFinishAt} from '../shared/duration.ts';
-import {isDevelopment} from './dev-environment.mjs';
-import {botToken, discordFetch} from './discord-api.mjs';
+import {isDevelopment} from './dev-environment.ts';
+import {botToken, discordFetch} from './discord-api.ts';
 
 export async function checkClosedDiscordThread(env, slug, eventId) {
   const row = await env.DB.prepare(`SELECT p.channel_id, p.guild_id FROM discord_recap_publications p

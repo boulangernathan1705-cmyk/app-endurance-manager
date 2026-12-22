@@ -3,10 +3,10 @@
 // silent (edited in place); last week's ping is deleted. layout.calendarPing = {day:1 (Monday) … 7 (Sunday), time:'HH:MM', from}.
 import {discordRequest} from './recap-discord.mjs';
 import {parseLayout} from './discord-layout.mjs';
-import {effectivePermissions} from './discord-permissions.mjs';
-import {communityById} from './community.mjs';
-import {communityAdmins} from './access.mjs';
-import {notify} from './notifications.mjs';
+import {effectivePermissions} from './discord-permissions.ts';
+import {communityById} from './community.ts';
+import {communityAdmins} from './access.ts';
+import {notify} from './notifications.ts';
 import {parisDay} from './discord-weekly-format.mjs';
 
 const EVERYONE = 131072n, MINUTE = 60000;

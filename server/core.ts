@@ -1,3 +1,5 @@
+import type {Actor, Community, Env, Form, Row} from './types.ts';
+import type {EventDetails} from '../shared/types.ts';
 import {isGrindfest, streamersOf, normalizeStreamers, gridfestPasswordValid} from '../shared/grindfest.ts';
 import {STREAM_SIM, STREAM_RACE_SIMS, STREAM_JOIN_KINDS, STREAM_JOIN_RANKS, streamStart, streamUrl, streamRaceSim, isStreamLogo} from '../shared/stream.ts';
 import {catalogForGame, gameForEvent, CATEGORIES, EVENT_TYPE_IDS as EVENT_TYPES, CIRCUIT_IDS as CIRCUITS, CARS, SIM_IDS, eventCatalog, simForEvent, isRandomCircuit, TDZ_EVENT_TYPES, normalizeTdzEventType, isTrainingType, TRACK_LIMITS, RACE_WEATHERS, RACE_SKIES, WEATHER_SLOTS} from '../shared/catalog.ts';
@@ -10,57 +12,60 @@ const COOKIE_RETURN = '__Host-em_return';
 const DAY = 86400;
 // A sign-in lasts 30 days and is renewed (at most once a day) by every visit: a pilot who comes back is never asked again.
 const SESSION_DAYS = 30;
-class HttpError extends Error { constructor(status, message) { super(message); this.status = status; } }
-const fail = (status, message) => { throw new HttpError(status, message); };
+class HttpError extends Error {
+  declare status: number;
+  constructor(status: number, message: string) { super(message); this.status = status; }
+}
+const fail: (status: number, message: string) => never = (status, message) => { throw new HttpError(status, message); };
 const now = () => Math.floor(Date.now() / 1000);
 const id = () => crypto.randomUUID();
 function token() { return Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join(''); }
-async function hash(value) { return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))), b => b.toString(16).padStart(2, '0')).join(''); }
-function cookie(request, name) {
+async function hash(value: string) { return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))), b => b.toString(16).padStart(2, '0')).join(''); }
+function cookie(request: Request, name: string): string {
   return (request.headers.get('Cookie') || '').split(';').map(x => x.trim()).find(x => x.startsWith(name + '='))?.slice(name.length + 1) || '';
 }
-function setCookie(name, value, age, domain = '') { return `${name}=${value}; Path=/;${domain ? ` Domain=${domain};` : ''} HttpOnly; Secure; SameSite=Lax; Max-Age=${age}`; }
+function setCookie(name: string, value: unknown, age: number, domain = '') { return `${name}=${value}; Path=/;${domain ? ` Domain=${domain};` : ''} HttpOnly; Secure; SameSite=Lax; Max-Age=${age}`; }
 
 // Communities platform (BASE_DOMAIN set, e.g. "endurance-manager.app"): every <community>.BASE_DOMAIN is a
 // site of its own, one sign-in is shared by all of them (cookies on .BASE_DOMAIN, "__Secure-" instead of
 // "__Host-", which forbids a domain), and each environment has its own cookie names so the development
 // site never reads or overwrites the production session. Without BASE_DOMAIN: one site, host-only cookies.
 const SLUG_LABEL = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])$/;
-function baseDomain(env) {
+function baseDomain(env: Env) {
   const domain = String(env?.BASE_DOMAIN || '').toLowerCase();
   return /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(domain) ? domain : '';
 }
 // Names no community can take (the database refuses them too): dev.<domain> and the like are sites of their own.
 const RESERVED_LABELS = new Set(['www', 'app', 'api', 'admin', 'dev', 'auth']);
 // "<slug>" when the address is <slug>.BASE_DOMAIN (one level), otherwise ''.
-function communityLabel(url, env) {
+function communityLabel(url: URL, env: Env) {
   const domain = baseDomain(env);
   if (!domain || url.protocol !== 'https:' || !url.hostname.endsWith('.' + domain)) return '';
   const label = url.hostname.slice(0, -domain.length - 1);
   return SLUG_LABEL.test(label) && !RESERVED_LABELS.has(label) ? label : '';
 }
-function cookieNames(env) {
+function cookieNames(env: Env) {
   if (!baseDomain(env)) return {session:COOKIE_SESSION, state:COOKIE_STATE, ret:COOKIE_RETURN, domain:''};
   const prefix = `__Secure-em${env.SITE_ENV === 'development' ? '_dev' : ''}`;
   return {session:`${prefix}_session`, state:`${prefix}_oauth`, ret:`${prefix}_return`, domain:'.' + baseDomain(env)};
 }
 // The origin of the site the request was made on: a community address, or the main address.
-function siteOrigin(request, env) {
+function siteOrigin(request: Request, env: Env) {
   const url = new URL(request.url);
   return communityLabel(url, env) ? url.origin : origin(env);
 }
-function json(data, status = 200, cookies = []) {
+function json(data: Row, status = 200, cookies: string[] = []) {
   return jsonText(JSON.stringify(data), status, cookies);
 }
-function jsonText(serialized, status = 200, cookies = []) {
+function jsonText(serialized: string, status = 200, cookies: string[] = []) {
   const headers = new Headers({'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer'});
   for (const c of cookies) headers.append('Set-Cookie', c);
   return new Response(serialized, {status, headers});
 }
-function redirect(location, cookies = []) {
+function redirect(location: string, cookies: string[] = []) {
   const response = json({}, 302, cookies); response.headers.set('Location', location); return response;
 }
-function origin(env) {
+function origin(env: Env) {
   let parsed;
   try { parsed = new URL(env.APP_ORIGIN); } catch { fail(503, 'Le site attend sa configuration Cloudflare.'); }
   // Plain http is only accepted for a local `wrangler dev` preview.
@@ -68,26 +73,26 @@ function origin(env) {
   if (!secure || parsed.origin !== env.APP_ORIGIN) fail(503, 'L’adresse du site doit être une origine HTTPS sans barre finale.');
   return parsed.origin;
 }
-function requireDiscord(env) {
+function requireDiscord(env: Env) {
   if (!env.DISCORD_CLIENT_ID || !env.DISCORD_CLIENT_SECRET) fail(503, 'La connexion Discord n’est pas encore configurée.');
 }
 // The deployed test sites are private, unlike local development and production.
-const privateDevelopment = env => env?.SITE_ENV === 'development' && (env.DEV_PRIVATE === 'on' || env.APP_ORIGIN === 'https://dev.endurance-manager.app');
-function privateDevIds(env) {
+const privateDevelopment = (env: Env) => env?.SITE_ENV === 'development' && (env.DEV_PRIVATE === 'on' || env.APP_ORIGIN === 'https://dev.endurance-manager.app');
+function privateDevIds(env: Env) {
   const ids = String(env.DEV_ALLOWED_DISCORD_IDS || '').split(',').map(x => x.trim());
   return ids.length === 2 && new Set(ids).size === 2 && ids.every(x => /^\d{15,22}$/.test(x)) ? ids : [];
 }
-const administrators = env => privateDevelopment(env) ? privateDevIds(env) : String(env.ADMIN_DISCORD_IDS || '').split(',').map(x => x.trim()).filter(x => /^\d{15,22}$/.test(x));
+const administrators = (env: Env) => privateDevelopment(env) ? privateDevIds(env) : String(env.ADMIN_DISCORD_IDS || '').split(',').map(x => x.trim()).filter(x => /^\d{15,22}$/.test(x));
 // Testers are separate from the two managers. A malformed manager configuration still closes private DEV.
-function privateDevTesterIds(env) {
+function privateDevTesterIds(env: Env) {
   if (!privateDevIds(env).length) return [];
   const ids = String(env.DEV_TESTER_DISCORD_IDS || '').split(',').map(x => x.trim());
   return ids.every(x => /^\d{15,22}$/.test(x)) && new Set(ids).size === ids.length ? ids : [];
 }
-const devAccountAllowed = (env, id) => !privateDevelopment(env) || privateDevIds(env).includes(id) || privateDevTesterIds(env).includes(id);
-// The signed-in player (their role in the community is given by server/access.mjs).
-function publicUser(row) { return row ? {id: row.id, name: row.name} : null; }
-async function identity(request, env) {
+const devAccountAllowed = (env: Env, id: string) => !privateDevelopment(env) || privateDevIds(env).includes(id) || privateDevTesterIds(env).includes(id);
+// The signed-in player (their role in the community is given by server/access.ts).
+function publicUser(row: Row | null): Actor['user'] { return row ? {id: row.id, name: row.name} : null; }
+async function identity(request: Request, env: Env): Promise<Actor & {renew?: () => Promise<string[]>}> {
   const raw = cookie(request, cookieNames(env).session);
   let user = null;
   if (/^[a-f0-9]{64}$/.test(raw)) {
@@ -95,15 +100,15 @@ async function identity(request, env) {
     const row = await env.DB.prepare('SELECT u.*, s.expires_at AS session_expires_at FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?').bind(tokenHash, now()).first();
     user = publicUser(row);
     // The explanation of communities, already read by this account (migration 0041).
-    if (user) user.communityIntroSeen = Boolean(row.community_intro_seen);
+    if (user) user.communityIntroSeen = Boolean(row!.community_intro_seen);
     // His main community (migration 0120): its banner on every address.
-    if (user) user.homeCommunityId = row.home_community_id || '';
+    if (user) user.homeCommunityId = row!.home_community_id || '';
     if (row && row.session_expires_at < now() + (SESSION_DAYS - 1) * DAY) return {user, renew:() => renewSession(request, env, tokenHash, raw)};
   }
   return {user};
 }
 // Pushes the end of the sign-in back to 30 days from now: in the database and in the browser (avatar cookie too).
-async function renewSession(request, env, tokenHash, raw) {
+async function renewSession(request: Request, env: Env, tokenHash: string, raw: string) {
   const names = cookieNames(env), age = SESSION_DAYS * DAY;
   await env.DB.prepare('UPDATE sessions SET expires_at=? WHERE token_hash=?').bind(now() + age, tokenHash).run();
   const cookies = [setCookie(names.session, raw, age, names.domain)];
@@ -111,10 +116,10 @@ async function renewSession(request, env, tokenHash, raw) {
   if (avatar) cookies.push(`em_discord_avatar=${avatar}; Path=/;${names.domain ? ` Domain=${names.domain};` : ''} Secure; SameSite=Lax; Max-Age=${age}`);
   return cookies;
 }
-function owned(reg, actor) {
+function owned(reg: Row, actor: Actor) {
   return !!(actor.user && (reg.participant_user_id === actor.user.id || reg.user_id === actor.user.id || reg.owner_user_id === actor.user.id));
 }
-function personal(reg, actor) {
+function personal(reg: Row, actor: Actor) {
   return !!(actor.user && (reg.participant_user_id === actor.user.id || reg.user_id === actor.user.id));
 }
 const registrationSelect = `SELECT r.*,p.user_id AS participant_user_id,p.guest_hash AS participant_guest_hash,
@@ -122,13 +127,13 @@ const registrationSelect = `SELECT r.*,p.user_id AS participant_user_id,p.guest_
  (SELECT name FROM users WHERE id=p.user_id) AS participant_global_name FROM registrations r JOIN participants p ON p.id=r.participant_id`;
 // The name a Discord pilot shows in a community: his nickname on its Discord server, else his Discord name.
 const NAME_IN_COMMUNITY = `COALESCE(NULLIF((SELECT m.nickname FROM memberships m WHERE m.user_id=u.id AND m.community_id=? AND m.status='member'),''),u.name)`;
-async function communityName(env, userId, communityId) {
+async function communityName(env: Env, userId: string, communityId: string) {
   return (await env.DB.prepare(`SELECT ${NAME_IN_COMMUNITY} AS name FROM users u WHERE u.id=?`).bind(communityId, userId).first())?.name || '';
 }
 // Pilot entries (participants) belong to the community of the race: every lookup and creation is scoped to it.
-async function registrationParticipant(env, actor, input, data, community) {
+async function registrationParticipant(env: Env, actor: Actor, input: Form, data: Row, community: Community) {
   const cid = community.id;
-  // "Inscrire un autre pilote" in this community (server/access.mjs).
+  // "Inscrire un autre pilote" in this community (server/access.ts).
   const manager=Boolean(actor.permissions?.has('manage_registrations'));
   if (input.participantUserId) {
     if (!actor.user) fail(401,'Connecte-toi avec Discord pour inscrire un autre pilote.');
@@ -162,10 +167,10 @@ async function registrationParticipant(env, actor, input, data, community) {
     if (linkedUser) fail(409,'Ce pseudo correspond à un pilote Discord. Sélectionne son compte dans la liste.');
     const existing=await env.DB.prepare(`SELECT * FROM participants
       WHERE community_id=? AND user_id IS NULL AND guest_hash IS NULL AND created_by=? AND lower(name)=lower(?)
-      ORDER BY created_at,id LIMIT 1`).bind(cid,actor.user.id,data.name).first();
+      ORDER BY created_at,id LIMIT 1`).bind(cid,actor.user!.id,data.name).first();
     if (existing) return existing;
-    const participant={id:id(),name:data.name,user_id:null,guest_hash:null,created_by:actor.user.id,community_id:cid};
-    await env.DB.prepare('INSERT INTO participants(id,name,created_by,created_at,community_id) VALUES(?,?,?,?,?)').bind(participant.id,participant.name,actor.user.id,now(),cid).run();
+    const participant={id:id(),name:data.name,user_id:null,guest_hash:null,created_by:actor.user!.id,community_id:cid};
+    await env.DB.prepare('INSERT INTO participants(id,name,created_by,created_at,community_id) VALUES(?,?,?,?,?)').bind(participant.id,participant.name,actor.user!.id,now(),cid).run();
     return participant;
   }
   if (!actor.user) fail(401, 'Connecte-toi avec Discord pour t’inscrire.');
@@ -176,7 +181,7 @@ async function registrationParticipant(env, actor, input, data, community) {
   return env.DB.prepare('SELECT * FROM participants WHERE user_id=? AND community_id=?').bind(actor.user.id,cid).first();
 }
 // Read at most limit bytes even when Content-Length is absent or inaccurate.
-async function readLimitedText(request, limit) {
+async function readLimitedText(request: Request, limit: number) {
   const declared = request.headers.get('Content-Length');
   if (declared !== null && Number(declared) > limit) fail(413, 'Formulaire trop volumineux.');
   const reader = request.body?.getReader();
@@ -198,12 +203,12 @@ async function readLimitedText(request, limit) {
   for (const chunk of chunks) { all.set(chunk, offset); offset += chunk.length; }
   return new TextDecoder().decode(all);
 }
-async function body(request, limit = 24000) {
+async function body(request: Request, limit = 24000): Promise<Form> {
   if (!request.headers.get('Content-Type')?.startsWith('application/json')) fail(415, 'Format JSON requis.');
   const raw = await readLimitedText(request, limit);
   try { const value = JSON.parse(raw); if (!value || Array.isArray(value) || typeof value !== 'object') throw Error(); return value; } catch { fail(400, 'Formulaire invalide.'); }
 }
-async function rateLimit(request, env, kind, limit) {
+async function rateLimit(request: Request, env: Env, kind: string, limit: number) {
   const bucket = Math.floor(now() / 600);
   const ip = request.headers.get('CF-Connecting-IP') || 'local';
   // Optional edge prefilter for sustained excess. The exact D1 policy remains authoritative.
@@ -217,7 +222,7 @@ async function rateLimit(request, env, kind, limit) {
   const row = await env.DB.prepare('INSERT INTO rate_limits(key,count,expires_at) VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET count=count+1 WHERE rate_limits.count < ? RETURNING count').bind(key, (bucket + 1) * 600, limit).first();
   if (!row || row.count > limit) fail(429, 'Trop de tentatives. Réessaie dans quelques minutes.');
 }
-async function cleanup(env) {
+async function cleanup(env: Env) {
   const timestamp = now();
   await env.DB.batch([
     env.DB.prepare('DELETE FROM oauth_states WHERE state_hash IN (SELECT state_hash FROM oauth_states WHERE expires_at<? LIMIT 500)').bind(timestamp),
@@ -227,7 +232,7 @@ async function cleanup(env) {
 }
 // Same-site page to reopen after Discord login: a plain path, optionally with the open race or My entries.
 // Anything else (other hosts, protocol-relative URLs, query strings) falls back to the home page.
-function returnPath(value) {
+function returnPath(value: unknown) {
   const path = typeof value === 'string' ? value : '';
   // Allow only explicit memo parameters on these two local pages; never a host or redirect target.
   if (path.length <= 600 && /^\/(?:simhub|fiches-combo)(?:\.html)?(?:[?#]|$)/.test(path)) {
@@ -240,12 +245,12 @@ function returnPath(value) {
   }
   return path.length <= 200 && /^\/(?:[A-Za-z0-9._~-]+(?:\/[A-Za-z0-9._~-]+)*\/?)?(?:#event=[a-f0-9-]{36}|#inscriptions)?$/.test(path) ? path : '/';
 }
-function text(value, max, label) {
+function text(value: unknown, max: number, label: string): string {
   if (typeof value !== 'string' || !value.trim() || value.trim().length > max) fail(400, `${label} : indique de 1 à ${max} caractères.`);
   return value.trim();
 }
 // Convert a Europe/Paris local time explicitly, rejecting nonexistent DST times.
-function parisTimestamp(date, time) {
+function parisTimestamp(date: string, time: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) fail(400, 'Date ou heure invalide.');
   const [y, m, d] = date.split('-').map(Number), [h, min] = time.split(':').map(Number);
   if (y < 2020 || y > 2100 || h > 23 || min > 59) fail(400, 'Date ou heure invalide.');
@@ -269,17 +274,17 @@ const WEATHERS = ['random','sun','cloud','overcast','rain'];
 // « Annoncer un stream » (shared/stream.ts): a title, a day and at least one time, the stream's or the race's.
 // Its one start is the earliest of the two times.
 const HOUR = /^([01]\d|2[0-3]):[0-5]\d$/;
-function validateStream(input) {
+function validateStream(input: Form): CleanEvent {
   const raw = input.details && typeof input.details === 'object' ? input.details : {};
-  const time = (value, label) => { if (!value) return ''; if (!HOUR.test(value)) fail(400, `${label} invalide.`); return value; };
+  const time = (value: any, label: string): string => { if (!value) return ''; if (!HOUR.test(value)) fail(400, `${label} invalide.`); return value; };
   const raceSim = raw.raceSim || '';
   if (raceSim && !STREAM_RACE_SIMS.includes(raceSim)) fail(400, 'Choisis la simu de la course : LMU ou iRacing.');
   if (raw.isRace != null && typeof raw.isRace !== 'boolean') fail(400, 'Indique si le stream diffuse une course.');
   const isRace = raw.isRace ?? Boolean(raceSim);
   const streamTime = time(raw.streamTime, 'Heure du stream'), raceTime = isRace ? time(raw.raceTime, 'Heure du départ') : '';
   if (!streamTime && !raceTime) fail(400, isRace ? 'Indique l’heure du stream ou celle du départ de la course.' : 'Indique l’heure du stream.');
-  const details = {};
-  for (const [key, max, label] of [['streamerName',60,'Nom du streamer'],['activity',100,'Simulateur, jeu ou activité'],['description',1200,'Description']]) {
+  const details: EventDetails = {};
+  for (const [key, max, label] of [['streamerName',60,'Nom du streamer'],['activity',100,'Simulateur, jeu ou activité'],['description',1200,'Description']] as const) {
     if (raw[key] != null && raw[key] !== '') details[key] = text(raw[key], max, label);
   }
   if (raw.isRace != null) details.isRace = isRace;
@@ -298,7 +303,7 @@ function validateStream(input) {
   if (raw.join != null) {
     if (typeof raw.join !== 'object' || !STREAM_JOIN_KINDS.includes(raw.join.kind)) fail(400, 'Course du stream invalide.');
     details.join = {kind:raw.join.kind};
-    for (const [key, max, label] of [['label',100,'Course'],['race',100,'Course'],['circuit',60,'Circuit'],['category',60,'Catégorie']]) {
+    for (const [key, max, label] of [['label',100,'Course'],['race',100,'Course'],['circuit',60,'Circuit'],['category',60,'Catégorie']] as const) {
       if (raw.join[key] != null && raw.join[key] !== '') details.join[key] = text(raw.join[key], max, label);
     }
     if (!details.join.label) fail(400, 'Choisis la course du stream.');
@@ -309,7 +314,14 @@ function validateStream(input) {
   return {sim:STREAM_SIM, access:'open', rounds:[{circuit:'', durationMinutes:60, categories:[]}], capacity:null, categories:[], details, circuit:'', durationMinutes:60,
     startTime:streamStart(streamTime, raceTime)};
 }
-function validateSoloRace(input, existing) {
+type CleanRound = {
+  randomCategory?: boolean; practice?: number; qualifying?: number; fuel?: number; tyres?: number; capacity?: number; weather?: string; category?: string; car?: string;
+};
+interface CleanEvent {
+  sim: string; access: string; rounds: (CleanRound & {circuit: string; durationMinutes: number; categories: string[]})[]; capacity: number | null;
+  categories: string[]; details: EventDetails; circuit: string; durationMinutes: number; startTime?: string;
+}
+function validateSoloRace(input: Form, existing: Row | null): CleanEvent {
   const stream = existing ? existing.sim === STREAM_SIM : input.sim === STREAM_SIM;
   if (stream !== (input.sim === STREAM_SIM)) fail(400, 'Un stream reste un stream : crée plutôt un nouvel événement.');
   if (stream) return validateStream(input);
@@ -324,7 +336,7 @@ function validateSoloRace(input, existing) {
   // A training is one window (« de 20h à 22h »): one round whose length is that window, up to 24 hours.
   const training = !rally && isTrainingType(input.details?.type);
   if (training) rounds.splice(1);
-  const cleanRounds = rounds.map((round, index) => {
+  const cleanRounds: CleanEvent['rounds'] = rounds.map((round, index) => {
     const where = rounds.length > 1 ? ` de la manche ${index + 1}` : '';
     const circuit = catalog ? (typeof round?.circuit === 'string' ? round.circuit : '') : rally && !round?.circuit ? '' : text(round?.circuit, 60, `Circuit${where}`);
     if (catalog && (!CIRCUITS.includes(circuit) || circuit.startsWith('iracing-') !== (sim === 'iracing'))) fail(400, `Choisis le circuit${where}.`);
@@ -334,17 +346,17 @@ function validateSoloRace(input, existing) {
     // Categories: optional; none means a simple entry (no category or car to choose).
     // A random circuit (LMU) comes with a random category: nothing to choose.
     const randomCategory = Boolean(catalog && isRandomCircuit(circuit));
-    const roundCategories = randomCategory ? [] : Array.isArray(round.categories) && round.categories.length ? round.categories : Array.isArray(input.categories) ? input.categories : [];
-    if (roundCategories.length && (!catalog || roundCategories.some(c => !catalog.categories[c]))) fail(400, 'Catégorie inconnue pour ce simulateur.');
+    const roundCategories: string[] = randomCategory ? [] : Array.isArray(round.categories) && round.categories.length ? round.categories : Array.isArray(input.categories) ? input.categories : [];
+    if (roundCategories.length && (!catalog || roundCategories.some((c: string) => !catalog.categories[c]))) fail(400, 'Catégorie inconnue pour ce simulateur.');
     // As on the community's calendar: practice / qualifying minutes (race = durationMinutes), weather,
     // fuel and tyre wear multipliers. All optional.
-    const extras = randomCategory ? {randomCategory: true} : {};
-    for (const key of ['practice','qualifying']) if (round[key] != null && round[key] !== '') {
+    const extras: CleanRound = randomCategory ? {randomCategory: true} : {};
+    for (const key of ['practice','qualifying'] as const) if (round[key] != null && round[key] !== '') {
       const value = Number(round[key]);
       if (!Number.isInteger(value) || value < 0 || value > 600) fail(400, `Durée des essais ou qualifs${where} invalide.`);
       extras[key] = value;
     }
-    for (const key of ['fuel','tyres']) if (round[key] != null && round[key] !== '') {
+    for (const key of ['fuel','tyres'] as const) if (round[key] != null && round[key] !== '') {
       const value = Number(round[key]);
       if (!Number.isInteger(value) || value < 0 || value > 10) fail(400, `Multiplicateur essence ou pneus${where} invalide.`);
       extras[key] = value;
@@ -362,14 +374,14 @@ function validateSoloRace(input, existing) {
       if (round.car) extras.car = text(round.car, 60, `Voiture${where}`);
     }
     // A training keeps its circuit, categories and cars only.
-    if (training) for (const key of ['practice','qualifying','fuel','tyres','weather','capacity']) delete extras[key];
+    if (training) for (const key of ['practice','qualifying','fuel','tyres','weather','capacity'] as const) delete extras[key];
     return {circuit, durationMinutes, categories:[...new Set(roundCategories)], ...extras};
   });
   // Places are set round by round; one round: they are the event's places (one waiting list).
   let capacity = cleanRounds.length === 1 ? cleanRounds[0].capacity ?? null : null;
   // Event details: its type (OPEN, SAFE… which sets the access), the server password and a short note.
   const raw = input.details && typeof input.details === 'object' ? input.details : {};
-  const details = {};
+  const details: EventDetails = {};
   if (raw.type) { if (![...TDZ_EVENT_TYPES, 'Gridfest', 'Grindfest'].includes(normalizeTdzEventType(raw.type))) fail(400, 'Choisis un type d’événement de la liste.'); details.type = isGrindfest({details:raw}) ? 'Gridfest' : normalizeTdzEventType(raw.type); }
   if (isGrindfest({details})) {
     try { details.streamers = normalizeStreamers(raw.streamers); } catch (error) { fail(400, error.message); }
@@ -388,7 +400,7 @@ function validateSoloRace(input, existing) {
   // Streamed by someone else than the community's channel: his name and his link go with the event.
   if (details.streamTime && raw.streamerName) details.streamerName = text(raw.streamerName, 60, 'Nom du streamer');
   if (details.streamTime && raw.streamUrl) { const url = streamUrl(raw.streamUrl); if (!url) fail(400, 'Lien du stream : une chaîne Twitch, YouTube ou Kick.'); details.streamUrl = url; }
-  if (details.streamEnd && (details.streamEnd === details.streamTime || (details.streamEnd < details.streamTime && details.streamEnd > '06:00'))) fail(400, 'La fin du stream doit être après son début.');
+  if (details.streamEnd && (details.streamEnd === details.streamTime || (details.streamEnd < details.streamTime! && details.streamEnd > '06:00'))) fail(400, 'La fin du stream doit être après son début.');
   if(rally){
     if(isGrindfest({details})) fail(400, 'Le format Gridfest ne correspond pas à une soirée rallye.');
     if(raw.rallyHost) details.rallyHost=text(raw.rallyHost,60,'Hôte');
@@ -401,33 +413,33 @@ function validateSoloRace(input, existing) {
     }
     if(raw.rallyStages!=null){
       if(!Array.isArray(raw.rallyStages)||raw.rallyStages.length>20) fail(400,'Indique au maximum 20 spéciales.');
-      details.rallyStages=raw.rallyStages.map(stage=>text(stage,60,'Spéciale'));
-      cleanRounds[0].circuit=details.rallyStages[0]||'';
+      details.rallyStages=raw.rallyStages.map((stage: string)=>text(stage,60,'Spéciale'));
+      cleanRounds[0].circuit=details.rallyStages![0]||'';
     }
     if(raw.rallyEstimatedMinutes!=null){
       const minutes=Number(raw.rallyEstimatedMinutes);
       if(!Number.isInteger(minutes)||minutes<5||minutes>600) fail(400,'La durée estimée doit être comprise entre 5 et 600 minutes.');
       details.rallyEstimatedMinutes=minutes;
     }
-    cleanRounds.forEach(round=>{round.capacity=round.capacity||16;});capacity=cleanRounds[0].capacity;
-    if(({OPEN:'open',SAFE:'safe'}[details.type]||access)==='open')delete details.password;
+    cleanRounds.forEach(round=>{round.capacity=round.capacity||16;});capacity=cleanRounds[0].capacity!;
+    if((({OPEN:'open',SAFE:'safe'} as Record<string, string>)[details.type!]||access)==='open')delete details.password;
   }
   const totalMinutes = cleanRounds.reduce((sum, round) => sum + (round.practice || 0) + (round.qualifying || 0) + round.durationMinutes, 0);
   if (totalMinutes > 24 * 60) fail(400, 'Un événement ne peut pas dépasser 24 heures.');
   const categories = [...new Set(cleanRounds.flatMap(round => round.categories))];
-  const typedAccess = {OPEN:'open', SAFE:'safe'}[details.type];
+  const typedAccess = ({OPEN:'open', SAFE:'safe'} as Record<string, string>)[details.type!];
   return {sim, access:typedAccess || access, rounds:cleanRounds, capacity, categories, details, circuit:cleanRounds[0].circuit, durationMinutes:totalMinutes};
 }
 // Endurance settings shown as icons on the race page, all optional: track limits, tyres available, cars on
 // track and fair share. Left out by older pages and the import: the saved ones are kept.
-function validateRaceInfo(raw, existing) {
+function validateRaceInfo(raw: any, existing: Row | null): EventDetails {
   if (raw === undefined) { try { return JSON.parse(existing?.details || '{}'); } catch { return {}; } }
-  const input = raw && typeof raw === 'object' ? raw : {}, info = {};
+  const input = raw && typeof raw === 'object' ? raw : {}, info: EventDetails = {};
   if (input.trackLimits != null && input.trackLimits !== '') {
     if (!TRACK_LIMITS[input.trackLimits]) fail(400, 'Limites de piste invalides.');
     info.trackLimits = input.trackLimits;
   }
-  const count = (value, max, label) => {
+  const count = (value: unknown, max: number, label: string) => {
     if (value == null || value === '') return undefined;
     const number = Number(value);
     if (!Number.isInteger(number) || number < 1 || number > max) fail(400, `${label} : entre 1 et ${max}.`);
@@ -443,7 +455,7 @@ function validateRaceInfo(raw, existing) {
   }
   // LMU's 5 weather slots, each optional ('' when unknown); kept only when at least one is given.
   if (input.weatherSlots != null) {
-    if (!Array.isArray(input.weatherSlots) || input.weatherSlots.length > WEATHER_SLOTS || input.weatherSlots.some(sky => sky && !RACE_SKIES[sky])) fail(400, 'Météo des créneaux invalide.');
+    if (!Array.isArray(input.weatherSlots) || input.weatherSlots.length > WEATHER_SLOTS || input.weatherSlots.some((sky: string) => sky && !RACE_SKIES[sky])) fail(400, 'Météo des créneaux invalide.');
     const slots = Array.from({length:WEATHER_SLOTS}, (_, index) => input.weatherSlots[index] || '');
     if (slots.some(Boolean)) info.weatherSlots = slots;
   }
@@ -451,7 +463,7 @@ function validateRaceInfo(raw, existing) {
   if (weatherNote) info.weatherNote = weatherNote;
   return info;
 }
-function validateEvent(input, existing = null, {officialImport=false}={}) {
+function validateEvent(input: Form, existing: Row | null = null, {officialImport=false}={}) {
   const name = text(input.name, 100, 'Nom de l’événement');
   // The format is chosen at creation and never changes (crews and solo entries do not mix).
   const format = existing ? (existing.format || 'endurance') : (input.format == null ? 'endurance' : input.format);
@@ -471,14 +483,14 @@ function validateEvent(input, existing = null, {officialImport=false}={}) {
   if (!solo && (!Array.isArray(categoriesInput) || !categoriesInput.length || categoriesInput.some(c => !CATEGORIES.includes(c)))) fail(400, 'Choisis au moins une catégorie autorisée.');
   if (!Array.isArray(input.departures) || !input.departures.length || input.departures.length > 30) fail(400, 'Ajoute entre 1 et 30 départs.');
   // A stream starts at the earliest of its times.
-  if (solo?.startTime) input = {...input, departures:input.departures.map(item => ({...item, time:solo.startTime, tbd:false}))};
+  if (solo?.startTime) input = {...input, departures:input.departures.map((item: Row) => ({...item, time:solo.startTime, tbd:false}))};
   const importedSolo=solo?.sim==='iracing'&&(officialImport||(existing?.community_id==='official'&&existing?.created_by==='system:iracing'));
   if (solo && !importedSolo && input.departures.length !== 1) fail(400, 'Un événement a un seul départ.');
   const known = existing ? JSON.parse(existing.departures) : [];
   const seen = new Set(), ids = new Set();
-  const departures = input.departures.map(item => {
+  const departures = input.departures.map((item: Row) => {
     if (!item || typeof item !== 'object') fail(400, 'Départ invalide.');
-    const previous = item.id ? known.find(d => d.id === item.id) : null;
+    const previous = item.id ? known.find((d: Row) => d.id === item.id) : null;
     let startsAt;
     const exact=officialImport?item.startsAt:previous?.date===item.date&&previous?.time===item.time?previous.startsAt:null;
     if(Number.isFinite(exact)){
@@ -496,13 +508,13 @@ function validateEvent(input, existing = null, {officialImport=false}={}) {
     if (ids.has(departureId)) fail(400, 'Départ répété.'); ids.add(departureId);
     if (previous && previous.startsAt <= Date.now() && startsAt !== previous.startsAt) fail(400, 'Un départ passé ne peut plus être déplacé.');
     return {id: departureId, date: item.date, time: item.time, startsAt, ...(tbd ? {tbd:true} : {})};
-  }).sort((a, b) => a.startsAt - b.startsAt);
-  const common = departures.filter(departure => departure.tbd);
+  }).sort((a: Row, b: Row) => a.startsAt - b.startsAt);
+  const common = departures.filter((departure: Row) => departure.tbd);
   if (common.length > 1) fail(400, 'Un seul départ « à définir » par course.');
-  const timed = departures.filter(departure => !departure.tbd);
+  const timed = departures.filter((departure: Row) => !departure.tbd);
   // Real times known: the common start closes with the first of them (each crew then picks its start).
   if (common.length && timed.length && common[0].startsAt !== timed[0].startsAt) Object.assign(common[0], {date:timed[0].date, time:timed[0].time, startsAt:timed[0].startsAt});
-  departures.sort((a, b) => a.startsAt - b.startsAt || Number(Boolean(b.tbd)) - Number(Boolean(a.tbd)));
+  departures.sort((a: Row, b: Row) => a.startsAt - b.startsAt || Number(Boolean(b.tbd)) - Number(Boolean(a.tbd)));
   const schedulePending = input.schedulePending == null ? Boolean(existing?.schedule_pending) : input.schedulePending === true;
   // Driver change required (iRacing endurances; always on LMU): true / false, or null for the site rule.
   const driverChangeRequired = solo ? null : typeof input.driverChangeRequired === 'boolean' ? input.driverChangeRequired
@@ -514,16 +526,21 @@ const PILOT_NAME_MAX = 32;
 // Preferred team-mates ("A, B, C": a few names for a 24 h) and the pilot's optional comment.
 const PREFERRED_PILOTS_MAX = 100;
 const REGISTRATION_COMMENT_MAX = 200;
-const optionalText = (value, max, label) => typeof value === 'string' && value.trim() ? text(value, max, label) : '';
+const optionalText = (value: unknown, max: number, label: string): string => typeof value === 'string' && value.trim() ? text(value, max, label) : '';
 // Solo race entry: a category per round, possibly "Peu importe" (category '*'); no car, no hours.
 const ANY_CATEGORY = '*';
-function validateSoloChoice(choice, allowed, index, rounds) {
+interface SoloChoice {category?: string; cars?: string[]; carAny?: boolean; skip?: boolean}
+function validateSoloChoice(choice: Row, allowed: string[], index: number, rounds: number): SoloChoice {
   const category = choice?.category;
   const where = rounds > 1 ? ` pour la manche ${index + 1}` : '';
   if (category !== ANY_CATEGORY && !allowed.includes(category)) fail(400, `Choisis une catégorie${where}, ou « Peu importe ».`);
   return {category, cars: [], carAny: true};
 }
-function validateSoloRegistration(input, event) {
+interface CleanRegistration {
+  name: string; nameKey: string; status: string; category: string; car: string; cars: string[]; carAny: boolean; preferredPilot: string;
+  comment?: string; soloDriver?: boolean; streamerId?: string | null; gameName?: string; roundChoices?: SoloChoice[];
+}
+function validateSoloRegistration(input: Form, event: Row): CleanRegistration {
   const name = text(input.name, PILOT_NAME_MAX, 'Pseudo');
   const grindfest = isGrindfest(event);
   if (grindfest && Array.isArray(input.choices) && input.choices.some(choice => choice?.skip === true)) fail(400, 'L’inscription Gridfest couvre toutes les manches.');
@@ -533,20 +550,20 @@ function validateSoloRegistration(input, event) {
   if (grindfest && /[\u0000-\u001f\u007f]/.test(gameName)) fail(400, 'Nom en jeu : utilise une seule ligne sans caractères de contrôle.');
   const eventCategories = JSON.parse(event.categories);
   const rounds = JSON.parse(event.rounds || '[]');
-  const roundCategories = rounds.length ? rounds.map(round => round.randomCategory ? [] : round.categories?.length ? round.categories : eventCategories) : [eventCategories];
+  const roundCategories = rounds.length ? rounds.map((round: Row) => round.randomCategory ? [] : round.categories?.length ? round.categories : eventCategories) : [eventCategories];
   // Several rounds: a pilot may skip some of them ({skip:true}), not all.
   const multi = roundCategories.length > 1, skips = multi && Array.isArray(input.choices) && input.choices.length === roundCategories.length ? input.choices.map(choice => choice?.skip === true) : [];
   if (skips.length && skips.every(Boolean)) fail(400, 'Choisis au moins une manche.');
   // No category offered: a simple entry (every round, unless some are skipped).
-  if (roundCategories.every(list => !list.length)) return {name, streamerId, gameName, nameKey: name.normalize('NFKC').toLocaleLowerCase('fr-FR'), status: 'whole', category: '', car: '', cars: [], carAny: true, preferredPilot: '', roundChoices: skips.some(Boolean) ? skips.map(skip => skip ? {skip: true} : {category: '', cars: [], carAny: true}) : []};
+  if (roundCategories.every((list: string[]) => !list.length)) return {name, streamerId, gameName, nameKey: name.normalize('NFKC').toLocaleLowerCase('fr-FR'), status: 'whole', category: '', car: '', cars: [], carAny: true, preferredPilot: '', roundChoices: skips.some(Boolean) ? skips.map(skip => skip ? {skip: true} : {category: '', cars: [], carAny: true}) : []};
   // One choice per round; a single-round entry may still send category / cars directly.
   const rawChoices = Array.isArray(input.choices) ? input.choices : [{category:input.category, cars:input.cars, carAny:input.carAny}];
   if (rawChoices.length !== roundCategories.length) fail(400, 'Choisis une catégorie pour chaque manche.');
-  const choices = rawChoices.map((choice, index) => skips[index] ? {skip: true} : validateSoloChoice(choice, roundCategories[index], index, roundCategories.length));
-  const first = choices.find(choice => !choice.skip);
-  return {name, streamerId, gameName, nameKey: name.normalize('NFKC').toLocaleLowerCase('fr-FR'), status: 'whole', category: first.category, car: first.cars[0] || '', cars: first.cars, carAny: first.carAny, preferredPilot: '', roundChoices: choices};
+  const choices: SoloChoice[] = rawChoices.map((choice, index: number) => skips[index] ? {skip: true} : validateSoloChoice(choice, roundCategories[index], index, roundCategories.length));
+  const first = choices.find(choice => !choice.skip)!, firstCars = first.cars || [];
+  return {name, streamerId, gameName, nameKey: name.normalize('NFKC').toLocaleLowerCase('fr-FR'), status: 'whole', category: first.category!, car: firstCars[0] || '', cars: firstCars, carAny: first.carAny!, preferredPilot: '', roundChoices: choices};
 }
-function validateRegistration(input, event) {
+function validateRegistration(input: Form, event: Row): CleanRegistration {
   if ((event.format || 'endurance') === 'solo') return validateSoloRegistration(input, event);
   const name = text(input.name, PILOT_NAME_MAX, 'Pseudo');
   const comment = optionalText(input.comment, REGISTRATION_COMMENT_MAX, 'Commentaire');
@@ -561,7 +578,7 @@ function validateRegistration(input, event) {
   const category = input.status === 'unavailable' ? '' : input.category;
   if (category && !JSON.parse(event.categories).includes(category) || input.status !== 'unavailable' && !category) fail(400, 'Choisis une catégorie de cet événement.');
   const rawCars = input.status === 'unavailable' ? [] : Array.isArray(input.cars) ? input.cars : (input.car ? [input.car] : []);
-  const cars = [...new Set(rawCars.filter(car => typeof car === 'string' && car.trim()).map(car => text(car, 100, 'Voiture')))];
+  const cars = [...new Set(rawCars.filter((car: string) => typeof car === 'string' && car.trim()).map((car: string) => text(car, 100, 'Voiture')))];
   const carAny = input.status !== 'unavailable' && input.carAny === true;
   const normalizedCars = cars.map(car => LEGACY_CAR_ALIASES.get(car) || car);
   const allowedCars=event.circuit?catalogForGame(gameForEvent(event)).cars:CARS;

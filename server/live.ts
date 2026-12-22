@@ -14,7 +14,7 @@
 // reachable from outside: only these two routes forward to it, with who is connecting in X-Live-* headers.
 import type {Feed, LiveFeed, Num, Path, PublicFeed, Raw, Trail} from '../shared/live.ts';
 import type {Env, RoomSocket, RoomState} from './types.ts';
-import {fail} from './core.mjs';
+import {fail} from './core.ts';
 import {cleanFrames, cleanPositions, cleanSnapshot, diff, ingest, mergeSnapshot, positionsOf, prune, publicFeed, raceGaps, DELTA_VERSION, LIVE_FOR} from '../shared/live.ts';
 
 const MESSAGE_LIMIT = 256_000;

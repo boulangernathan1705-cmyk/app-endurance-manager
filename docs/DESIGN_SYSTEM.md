@@ -11,7 +11,7 @@ qui change ici se reporte dans `tools/charte/palette.txt` du plugin.
 | Couleurs, espaces, arrondis, tailles de texte | `styles/tokens.css` |
 | Styles du document et primitives globales | `styles/foundation.css` |
 | Composition du CSS commun | `styles.css`, liens des pages HTML, `scripts/build.mjs` |
-| Personnalisation d’une communauté | `server/community-look.mjs`, `styles/brand-theme.css`, variable `--community-accent` |
+| Personnalisation d’une communauté | `server/community-look.ts`, `styles/brand-theme.css`, variable `--community-accent` |
 | Compatibilité des dispositions historiques | `styles/ux-refresh.css`, dans l’ordre de ses imports |
 
 ## Faire évoluer la cascade

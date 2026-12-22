@@ -1,23 +1,24 @@
-import {discoverMemberships} from './access.mjs';
-import {allCommunities} from './community.mjs';
+import type {Env} from './types.ts';
+import {discoverMemberships} from './access.ts';
+import {allCommunities} from './community.ts';
 import {
   DAY, SESSION_DAYS, cleanup, communityLabel, cookie, cookieNames, devAccountAllowed, hash, now,
   origin, rateLimit, redirect, requireDiscord, returnPath, setCookie, siteOrigin, token
-} from './core.mjs';
+} from './core.ts';
 
-export async function oauthStart(request, env) {
+export async function oauthStart(request: Request, env: Env) {
   requireDiscord(env); await rateLimit(request, env, 'oauth', 20); await cleanup(env);
   const state = token();
   await env.DB.prepare('INSERT INTO oauth_states(state_hash,expires_at) VALUES(?,?)').bind(await hash(state), now() + 600).run();
   const auth = new URL('https://discord.com/oauth2/authorize');
-  auth.search = new URLSearchParams({client_id:env.DISCORD_CLIENT_ID, response_type:'code', redirect_uri:origin(env) + '/api/auth/discord/callback', scope:'identify', state}).toString();
+  auth.search = new URLSearchParams({client_id:env.DISCORD_CLIENT_ID!, response_type:'code', redirect_uri:origin(env) + '/api/auth/discord/callback', scope:'identify', state}).toString();
   // Discord knows one return address (the main one): the page to reopen afterwards, on the community site
   // where the sign-in started, is kept in a cookie shared by the sites of the platform.
   const back = siteOrigin(request, env) + returnPath(new URL(request.url).searchParams.get('return'));
   const names = cookieNames(env);
   return redirect(auth.href, [setCookie(names.state, state, 600, names.domain), setCookie(names.ret, encodeURIComponent(back), 600, names.domain)]);
 }
-export async function oauthCallback(request, env) {
+export async function oauthCallback(request: Request, env: Env) {
   requireDiscord(env);
   const url = new URL(request.url), state = url.searchParams.get('state');
   const names = cookieNames(env);
@@ -34,7 +35,7 @@ export async function oauthCallback(request, env) {
   const row = await env.DB.prepare('DELETE FROM oauth_states WHERE state_hash=? AND expires_at>? RETURNING state_hash').bind(await hash(state), now()).first();
   if (!row || !url.searchParams.get('code') || url.searchParams.has('error')) { console.error('Discord sign-in failed:', !row ? 'state expired or reused' : url.searchParams.get('error') || 'no code'); return failed(); }
   try {
-    const response = await fetch('https://discord.com/api/oauth2/token', {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:new URLSearchParams({client_id:env.DISCORD_CLIENT_ID, client_secret:env.DISCORD_CLIENT_SECRET, grant_type:'authorization_code', code:url.searchParams.get('code'), redirect_uri:origin(env) + '/api/auth/discord/callback'}), signal:AbortSignal.timeout(10000)});
+    const response = await fetch('https://discord.com/api/oauth2/token', {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:new URLSearchParams({client_id:env.DISCORD_CLIENT_ID!, client_secret:env.DISCORD_CLIENT_SECRET!, grant_type:'authorization_code', code:url.searchParams.get('code')!, redirect_uri:origin(env) + '/api/auth/discord/callback'}), signal:AbortSignal.timeout(10000)});
     if (!response.ok) { const detail = await response.json().catch(() => ({})); throw Error(`token ${response.status} ${String(detail.error || '').slice(0, 40)}`); }
     const auth = await response.json();
     const profileResponse = await fetch('https://discord.com/api/v10/users/@me', {headers:{Authorization:`Bearer ${auth.access_token}`}, signal:AbortSignal.timeout(10000)});

@@ -1,8 +1,8 @@
-import {publicIdentity} from './discord-display-identity.mjs';
-import {body, fail, json, communityName} from './core.mjs';
-import {requirePermission} from './access.mjs';
-import {soloRacesEnabled} from './community.mjs';
-import {isDevelopment} from './dev-environment.mjs';
+import {publicIdentity} from './discord-display-identity.ts';
+import {body, fail, json, communityName} from './core.ts';
+import {requirePermission} from './access.ts';
+import {soloRacesEnabled} from './community.ts';
+import {isDevelopment} from './dev-environment.ts';
 import {EVENT_SIMS, tdzOnly} from '../shared/catalog.ts';
 import {parisMonth, validStart} from '../shared/season.ts';
 import {discordRequest} from './recap-discord.mjs';

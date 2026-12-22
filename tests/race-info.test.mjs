@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {validateEvent} from '../server/core.mjs';
+import {validateEvent} from '../server/core.ts';
 
 const base = {name:'4h de Portimao', durationMinutes:240, eventType:'special', circuit:'portimao', categories:['GT3'], departures:[{date:'2030-10-16', time:'19:00'}]};
 

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {NOTIFICATION_KINDS} from '../server/notifications.mjs';
+import {NOTIFICATION_KINDS} from '../server/notifications.ts';
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
@@ -90,5 +90,5 @@ test('EVENT TDZ is a flag of the community in the database, no longer only its n
   assert.equal(tdzOnly({slug:'autre',eventTdz:false}),false);
   assert.equal(tdzOnly({slug:'tdz'}),true);
   assert.match(read('migrations/0097_community_event_tdz.sql'),/UPDATE communities SET event_tdz = 1 WHERE slug = 'tdz'/);
-  assert.match(read('server/community.mjs'),/eventTdz:Number\(row\.event_tdz\) === 1/);
+  assert.match(read('server/community.ts'),/eventTdz:Number\(row\.event_tdz\) === 1/);
 });

@@ -1,9 +1,10 @@
 // The platform managers' actions: showcase, official community, communities (called by server/worker.mjs).
-import {fail, now, baseDomain, json, body, text, rateLimit} from './core.mjs';
-import {closeCommunityRequest} from './community-requests.mjs';
-import {allCommunities, communityUrl, communitySlug} from './community.mjs';
-import {isDevelopment} from './dev-environment.mjs';
-import {discordGuild} from './access.mjs';
+import type {ApiCall, Form} from './types.ts';
+import {fail, now, baseDomain, json, body, text, rateLimit} from './core.ts';
+import {closeCommunityRequest} from './community-requests.ts';
+import {allCommunities, communityUrl, communitySlug} from './community.ts';
+import {isDevelopment} from './dev-environment.ts';
+import {discordGuild} from './access.ts';
 import {resetShowcase, makeOfficial} from './demo.mjs';
 import {setupOfficialServer} from './official-discord.mjs';
 import {botInvite} from './api-community.mjs';
@@ -14,7 +15,7 @@ import {checkClosedDiscordThread, discordSupervision} from './discord-supervisio
 import {discordPreviewAvailable,diagnoseDiscordPreview} from './discord-test-preview.mjs';
 import {realDiscordPreview} from './discord-real-preview.mjs';
 // Answers the request when it is one of the platform's actions, else null.
-export async function platformApi({path, method, request, env, actor, community, mainAddress, openSite}) {
+export async function platformApi({path, method, request, env, actor, community, mainAddress, openSite}: ApiCall): Promise<Response | null> {
   if (path === '/api/platform/iracing' && ['GET','POST','PATCH'].includes(method)) {
     if (!actor.manager) fail(403, 'Réservé aux gestionnaires de la plateforme.');
     if (method === 'GET') return json(await iracingSupervision(env));
@@ -45,7 +46,7 @@ export async function platformApi({path, method, request, env, actor, community,
         fail(400, 'Signalement invalide.');
       return json(await resolveLmuConflict(env, input.key, input.revision, input.action));
     }
-    const input = await body(request, 65_536).catch(() => ({}));
+    const input = await body(request, 65_536).catch((): Form => ({}));
     if (typeof input?.paste === 'string') {
       const result = await importPastedLmu(env, input.paste, {preview:input.preview === true});
       return json(result, result.busy ? 409 : 200);
@@ -66,7 +67,7 @@ export async function platformApi({path, method, request, env, actor, community,
     if (!['APERÇU','DIAGNOSTIC','PREPARER_LOGOS'].includes(input.confirm) || Object.keys(input).length !== 1) fail(400,'Confirme l’envoi du test.');
     const diagnose=input.confirm==='DIAGNOSTIC';
     await rateLimit(request,env,diagnose?'discord-test-diagnostic':'discord-test-preview',diagnose?8:4);
-    const result=diagnose?{...await diagnoseDiscordPreview(env),sent:0}:await realDiscordPreview(env,actor,input.confirm);
+    const result: Form=diagnose?{...await diagnoseDiscordPreview(env),sent:0}:await realDiscordPreview(env,actor,input.confirm);
     // Deliberately log only safe status fields: never the webhook URL, token, raw Discord response or user data.
     console.log('discord-test-preview',{action:diagnose?'diagnostic':input.confirm==='PREPARER_LOGOS'?'logos':'send',ok:result.ok,stage:result.stage||'finished',httpStatus:result.httpStatus||0,discordCode:result.discordCode||0,sent:result.sent||0});
     return json(result);

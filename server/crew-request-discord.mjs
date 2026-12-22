@@ -5,10 +5,10 @@
 // Never on the dev site (its communities share the production's Discord servers).
 import {discordRequest, botRecapSettings} from './recap-discord.mjs';
 import {parseLayout} from './discord-layout.mjs';
-import {communityUrl} from './community.mjs';
+import {communityUrl} from './community.ts';
 import {catalogForGame} from '../shared/catalog.ts';
 import {startTimeLabel} from './discord-weekly-format.mjs';
-import {isDevelopment} from './dev-environment.mjs';
+import {isDevelopment} from './dev-environment.ts';
 
 export const COLORS = {pending:0xe7b653, accepted:0x23a55a, refused:0x80848e};
 const clip = (value, size) => { const text = String(value || '').trim(); return text.length > size ? `${text.slice(0, size - 1)}…` : text; };

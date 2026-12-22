@@ -1,8 +1,8 @@
 // « Rendre officielle » (Nathan 2026-12-16): a race made by a community that looks like an official one. Only the
 // platform managers make it official, after a check against the official race already on the site or the iRacing
 // calendar (the TDZ admin had entered 6 h for a 4 h special event). Its entries and crews stay in their community.
-import {fail, now} from './core.mjs';
-import {OFFICIAL} from './api-shared.mjs';
+import {fail, now} from './core.ts';
+import {OFFICIAL} from './api-shared.ts';
 import {planIracingEvents, IMPORT_AUTHOR} from './iracing-import.mjs';
 import {sameRace, sameName} from '../shared/official-match.ts';
 

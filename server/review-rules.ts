@@ -1,4 +1,5 @@
-import {fail} from './core.mjs';
+import type {Form, Row} from './types.ts';
+import {fail} from './core.ts';
 import {isStream} from '../shared/stream.ts';
 
 // Rules shared by the pilots' reviews (event-reviews.mjs) and the stream's (stream-reviews.mjs).
@@ -6,18 +7,18 @@ export const REVIEW_WINDOW = 7 * 86400000;
 export const REVIEW_GRACE = 30 * 60000;
 export const REVIEW_REPLY_WINDOW = 30 * 86400000;
 export const REVIEW_RETENTION = 90 * 86400000;
-const parse = (value, fallback) => {try {return typeof value==='string'?JSON.parse(value):value??fallback;} catch {return fallback;}};
+const parse = (value: unknown, fallback: unknown): any => {try {return typeof value==='string'?JSON.parse(value):value??fallback;} catch {return fallback;}};
 
-export function reviewOpensAt(event) {
+export function reviewOpensAt(event: Row) {
   if (event.schedule_pending || event.official_schedule_status || isStream(event)) return null;
   const departures=parse(event.departures,[]);
-  const starts=departures.filter(d=>!d.tbd && Number.isFinite(d.startsAt) && d.startsAt>0).map(d=>d.startsAt);
+  const starts=departures.filter((d: Row)=>!d.tbd && Number.isFinite(d.startsAt) && d.startsAt>0).map((d: Row)=>d.startsAt);
   const duration=Number(event.duration_minutes)||Number(event.duration_hours)*60;
   if (!starts.length || !Number.isFinite(duration) || duration<=0) return null;
   return Math.max(...starts)+duration*60000+REVIEW_GRACE;
 }
 
-export function validateReview(input) {
+export function validateReview(input: Form) {
   if (typeof input?.rating!=='number' || !Number.isInteger(input.rating*2) || input.rating<0.5 || input.rating>5) fail(400,'Choisis une note de 0,5 à 5 étoiles, par demi-étoile.');
   if (input.comment!=null && typeof input.comment!=='string') fail(400,'Commentaire invalide.');
   const comment=(input.comment||'').trim();

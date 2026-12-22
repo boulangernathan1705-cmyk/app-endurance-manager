@@ -1,4 +1,4 @@
-import {allCommunities} from './community.mjs';
+import {allCommunities} from './community.ts';
 import {CALENDAR_FORMAT, lastWeekTurn} from './discord-weekly-format.mjs';
 import {syncBotRecaps, botRecapSettings} from './recap-discord.mjs';
 

@@ -5,12 +5,12 @@
 // « 📌 INFOS », its anchor.
 // The bot needs the Administrator right for this (taken back afterwards): channels, roles and the server's
 // Community mode (forums and the announcement channel need it).
-import {discordFetch} from './discord-api.mjs';
+import {discordFetch} from './discord-api.ts';
 const TEXT = 0, VOICE = 2, CATEGORY = 4, NEWS = 5, FORUM = 15;
 const VIEW = 1n << 10n, SEND = 1n << 11n, SEND_IN_THREADS = 1n << 38n, CREATE_THREADS = 1n << 35n;
 const STAFF_RIGHTS = (1n << 13n) | (1n << 34n) | (1n << 22n) | (1n << 23n) | (1n << 24n) | (1n << 40n); // messages, threads, mute, deafen, move, timeout
 
-// `site`: what the role may do on the site (server/access.mjs), set by the setup. The Staff moderates the server and
+// `site`: what the role may do on the site (server/access.ts), set by the setup. The Staff moderates the server and
 // the site; the Organisateur only the site; « @Fondateur » is made by hand, above the bot's own role.
 export const OFFICIAL_ROLES = [
   {name:'Staff', color:0x52d3d8, hoist:true, permissions:String(STAFF_RIGHTS), site:['access', 'admin']},

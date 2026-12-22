@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync, readdirSync} from 'node:fs';
 import app from '../server/worker-with-migrations.mjs';
-import {cookieNames} from '../server/core.mjs';
+import {cookieNames} from '../server/core.ts';
 
 // One site per community: <slug>.endurance-manager.app, one sign-in shared by all of them.
 const MAIN='https://commu-dev.endurance-manager.app', TEST_SITE='https://commu-test.endurance-manager.app';

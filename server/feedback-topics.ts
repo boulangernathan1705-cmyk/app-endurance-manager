@@ -1,24 +1,25 @@
+import type {Community, Env, Row} from './types.ts';
 import {getLmuWeeklySolo} from './lmu-sync.mjs';
 import {raceTopic,roundTopic,timeAttackTopic} from '../shared/feedback-topics.ts';
-import {fail} from './core.mjs';
-import {lmuSoloAvailable} from './dev-environment.mjs';
+import {fail} from './core.ts';
+import {lmuSoloAvailable} from './dev-environment.ts';
 import {roundStartsFromRules} from '../shared/lmu-schedule.ts';
-import {REVIEW_WINDOW,REVIEW_REPLY_WINDOW,REVIEW_RETENTION} from './review-rules.mjs';
+import {REVIEW_WINDOW,REVIEW_REPLY_WINDOW,REVIEW_RETENTION} from './review-rules.ts';
 import {timeAttackAvailable} from './time-attack.mjs';
 const DAY=86400000;
-function startsFor(item,week){
+function startsFor(item: Row,week: string): number[]{
  const dated=(item.starts||[]).filter(Number.isFinite);
  if(dated.length)return dated;
  const anchor=Date.parse(week+'T00:00:00Z');
  if(!Number.isFinite(anchor))return [];
  const dow=new Date(anchor).getUTCDay();
- return (item.scheduleRules||[]).flatMap(rule=>(rule.days||[]).flatMap(day=>(rule.times||[]).filter(t=>Number.isInteger(t.h)&&Number.isInteger(t.min)).map(t=>anchor+((day-dow+7)%7)*DAY+(t.h*60+t.min)*60000)));
+ return (item.scheduleRules||[]).flatMap((rule: Row)=>(rule.days||[]).flatMap((day: number)=>(rule.times||[]).filter((t: Row)=>Number.isInteger(t.h)&&Number.isInteger(t.min)).map((t: Row)=>anchor+((day-dow+7)%7)*DAY+(t.h*60+t.min)*60000)));
 }
-function period(start,end,name,key){
+function period(start: number,end: number,name: string,key: string){
  if(!Number.isFinite(start)||!Number.isFinite(end))fail(404,'Période non renseignée.');
  return {id:key,name,topicTiming:{opensAt:start,ratingEndsAt:end+REVIEW_WINDOW,replyEndsAt:end+REVIEW_REPLY_WINDOW,discussionEndsAt:end+REVIEW_RETENTION}};
 }
-export async function resolveFeedbackTopic(env,community,key){
+export async function resolveFeedbackTopic(env: Env,community: Community,key: string): Promise<Row>{
  let parts;try{parts=JSON.parse(key);}catch{fail(404,'Discussion introuvable.');}
  if(!Array.isArray(parts)||key.length>1000)fail(404,'Discussion introuvable.');
  if(parts[0]==='ta'&&parts.length===3&&timeAttackAvailable(env,community)){

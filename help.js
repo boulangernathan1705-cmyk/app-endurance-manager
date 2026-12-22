@@ -37,7 +37,7 @@ function helpItem(index, title, body, open = false) {
   </details>`;
 }
 
-// The five permissions a Discord role can give (server/access.mjs), as set in Administration.
+// The five permissions a Discord role can give (server/access.ts), as set in Administration.
 const PERMISSIONS = () => [
   ['access', L('Accès Endurance Manager', 'Endurance Manager access'), L('entrer sur le site de la communauté. Sans elle, tu vois « Accès réservé ».', 'enter the community’s site. Without it, you see “Restricted access”.')],
   ['endurance', L('Endurances', 'Endurance races'), L('s’inscrire aux endurances et rejoindre un équipage existant.', 'enter endurance races and join an existing crew.')],
