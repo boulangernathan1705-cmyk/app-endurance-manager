@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {parseLap,lapLabel,rankLaps,formatLapInput} from '../shared/time-attack.mjs';
+import {parseLap,lapLabel,rankLaps,formatLapInput} from '../shared/time-attack.ts';
 test('lap format and exact millisecond roundtrip',()=>{
   assert.equal(parseLap('01:20.817'),80817);
   assert.equal(parseLap('1:20,817'),80817);

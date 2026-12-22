@@ -42,7 +42,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: '22.13.0'
+          node-version-file: 'candidate/.node-version'
       - name: Build both versions locally
         run: |
           for version in baseline candidate; do

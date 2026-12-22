@@ -5,7 +5,7 @@ import {app,state,esc,notifyRender,can,api} from './core.mjs';
 import {EVENT_SIMS} from '../../shared/catalog.mjs';
 import {parisMonth} from '../../shared/season.mjs';
 import {parisDay} from '../week-days.mjs';
-import {parseLap,lapLabel,rankLaps,formatLapInput} from '../../shared/time-attack.mjs';
+import {parseLap,lapLabel,rankLaps,formatLapInput} from '../../shared/time-attack.ts';
 import {avatarUrl} from '../profile-avatar.mjs';
 import {roleTextStyle,initials} from '../discord-display-identity.mjs';
 import {previews,note,prepareFiles} from './time-attack-media.mjs';
