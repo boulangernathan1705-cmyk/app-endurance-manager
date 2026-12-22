@@ -72,9 +72,9 @@ function startCard(event: RaceEvent,departure: Departure,body: any,{minutes,now,
   const freeLine=free.length?row(`${NO_CREW_ICON}<span class="planning-pilot-names">${free.map(({pilot,own: pilotCategories})=>`<span class="planning-free-pilot">${pilotName(pilot)}${pilotCategories.map(category=>logo(category)).join('')}</span>`).join('')}</span>`,' data-free-pilots'):'';
   // Solo event: no crews, the number of participants (and places) instead.
   const details=compact?'':isSolo(event)?row(soloFill(event,departure)):`${crewLine}${freeLine}`;
-  // Table of a race over several days: how many, on the right of the crews (without a crew, the names are enough).
-  const count=isSolo(event)||(pilots&&!crews.length&&!compact)?'':`<span class="planning-count">${pilots?`${crews.length?`${crews.length} équipage${crews.length>1?'s':''} · `:''}${pilots} pilote${pilots>1?'s':''}`:'Personne'}</span>`;
-  return `<details class="planning-start${compact?' is-compact':''}${done?' is-done':''}${mine?' is-mine':''}${!pilots?' is-empty':''}${tableRow&&!crews.length?' is-short':''}${quick?' has-quick':''}" id="departure-${departure.id}"${tableRow?` style="--row:${tableRow}"`:''} ${open?'open':''}><summary>${head}${details}${count}${quick}${CHEVRON}</summary><div class="departure-fold planning-body">${body}</div></details>`;
+  // Table of a race over several days: a finished or empty start shows no names, only how many.
+  const count=isSolo(event)||!compact?'':`<span class="planning-count">${pilots?`${crews.length?`${crews.length} équipage${crews.length>1?'s':''} · `:''}${pilots} pilote${pilots>1?'s':''}`:'Personne'}</span>`;
+  return `<details class="planning-start${compact?' is-compact':''}${done?' is-done':''}${mine?' is-mine':''}${!pilots?' is-empty':''}${quick?' has-quick':''}" id="departure-${departure.id}"${tableRow?` style="--row:${tableRow}"`:''} ${open?'open':''}><summary>${head}${details}${count}${quick}${CHEVRON}</summary><div class="departure-fold planning-body">${body}</div></details>`;
 }
 
 // `body(departure, index)`: what an opened start shows (buttons, registration, crews and pilots), as in the list.
@@ -136,8 +136,6 @@ export function syncPlanning(root=globalThis.document){
     const narrowPast=shown.some(day=>!day.classList.contains('is-past')||day.querySelector('.planning-start[open]'));
     planning.querySelector('.planning-days').style.setProperty('--cols',shown.map(day=>day.querySelector('.planning-start[open]')?`minmax(${OPEN_MIN}px,1.8fr)`:day.classList.contains('is-past')?`minmax(170px,${narrowPast?'.75fr':'1fr'})`:`minmax(${DAY_MIN}px,1fr)`).join(' '));
     planning.classList.toggle('has-more',span<days.length);
-    // Narrow columns (five or seven days at once): the count and the button go under the names.
-    planning.classList.toggle('is-tight',planning.querySelector('.planning-scroll').clientWidth/span<560);
     const [previous,next]=planning.querySelectorAll('[data-action="planning-scroll"]');
     if(previous)previous.disabled=offset<=0;
     if(next)next.disabled=offset+span>=days.length;

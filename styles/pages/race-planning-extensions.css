@@ -40,32 +40,31 @@ html body .presence-day-grid .presence-hour.is-present { border-color: var(--em-
   .departure-planning.is-table .planning-days { grid-template-rows: auto repeat(var(--rows, 1), auto); gap: var(--em-space-2) var(--em-space-4); }
   .departure-planning.is-table .planning-day { container-type: normal; grid-row: 1 / -1; grid-template-rows: subgrid; gap: var(--em-space-2); }
   .departure-planning.is-table .planning-day-head { grid-row: 1; }
-  .departure-planning.is-table .planning-start { grid-row: var(--row); align-self: start; }
+  .departure-planning.is-table .planning-start { grid-row: var(--row); align-self: stretch; }
+  .departure-planning.is-table .planning-start:not([open]) { container-type: inline-size; }
+  /* Same height on a row, except next to an opened start, or when nobody is there. */
+  .departure-planning.is-table :is(.planning-start.is-compact, .planning-days:has(.planning-start[open]) .planning-start) { align-self: start; }
   .departure-planning.is-table .planning-absence { display: flex; justify-content: flex-end; margin-bottom: var(--em-space-2); }
-  .departure-planning.is-table .planning-start:not([open]) > summary { display: grid; grid-template-columns: minmax(64px, auto) minmax(0, 1fr) auto; gap: 0 var(--em-space-3); align-items: start; min-height: 0; padding: var(--em-space-2) var(--em-space-3) !important; }
-  .departure-planning.is-table .planning-start:not([open]) .planning-start-head { grid-column: 1; grid-row: 1 / span 12; display: grid; gap: 0; justify-items: start; }
-  .departure-planning.is-table .planning-start:not([open]) .planning-start-word { display: none; }
-  .departure-planning.is-table .planning-start:not([open]) :is(.planning-start-end, .planning-tag.is-mine) { display: none; }
+  /* Title line: the hours on the left, the button on the right, at the same place every day; crews under it, full width. */
+  .departure-planning.is-table .planning-start:not([open]) > summary { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr) auto auto; gap: 0 var(--em-space-2); align-items: center; min-height: 0; padding: var(--em-space-2) var(--em-space-3) !important; }
+  .departure-planning.is-table .planning-start:not([open]) .planning-start-head { grid-column: 1; grid-row: 1; align-items: center; min-height: 38px; gap: 0 var(--em-space-2); }
+  .departure-planning.is-table .planning-start:not([open]) :is(.planning-start-word, .planning-tag.is-mine) { display: none; }
+  .departure-planning.is-table .planning-start:not([open]) .planning-crew { flex-wrap: wrap; min-width: 0; }
   .departure-planning.is-table .planning-start:not([open]) .planning-crew-mine { display: inline-block; padding: 1px var(--em-space-2); border-radius: 999px; background: var(--em-accent); color: var(--em-bg); font-size: var(--em-text-xs); font-weight: 800; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
-  .departure-planning.is-table .planning-start:not([open]) .planning-row { grid-column: 2; margin-right: 0 !important; padding: 2px 0; border-top: 0; gap: var(--em-space-1) var(--em-space-2); }
+  .departure-planning.is-table .planning-start:not([open]) .planning-row { grid-column: 1 / -1; margin-right: 0 !important; padding: 2px 0; border-top: 0; gap: var(--em-space-1) var(--em-space-2); }
   /* A crew is a small frame in its colour; the pilots without a crew stay plain and smaller under it. */
   .departure-planning.is-table .planning-start:not([open]) .planning-row[data-crew-line] { margin: 2px 0; padding: var(--em-space-1) var(--em-space-2); border: 1px solid color-mix(in srgb, var(--crew-color, var(--em-border)) 55%, transparent); border-left: 3px solid var(--crew-color, var(--em-border)); border-radius: var(--em-radius-sm); background: color-mix(in srgb, var(--crew-color, transparent) 7%, transparent); }
+  .departure-planning.is-table .planning-start:not([open]) .planning-row[data-crew-line] > .planning-pilot-names { flex: 1 0 100%; }
   .departure-planning.is-table .planning-start:not([open]) .planning-row[data-free-pilots] { padding-left: var(--em-space-2); color: var(--em-muted); font-size: var(--em-text-xs); }
   .departure-planning.is-table .planning-start:not([open]) .planning-row[data-free-pilots] .category-logo { width: 18px; }
-  .departure-planning.is-table .planning-start:not([open]) .planning-count { display: block; grid-column: 3; grid-row: 1; justify-self: end; color: var(--em-muted); font-size: var(--em-text-xs); white-space: nowrap; }
-  .departure-planning.is-table .planning-start.is-short:not([open]) .planning-count { grid-column: 2; justify-self: start; align-self: center; font-size: var(--em-text-sm); }
-  .departure-planning.is-table .planning-start:not([open]) .planning-quick { position: static; grid-column: 3; grid-row: 2; justify-self: end; }
-  .departure-planning.is-table .planning-start.is-short:not([open]) .planning-quick { grid-row: 1; }
-  .departure-planning.is-table .planning-start.is-short:not([open]) .planning-row { align-self: center; }
+  .departure-planning.is-table .planning-start:not([open]) .planning-count { display: block; grid-column: 2; grid-row: 1; min-width: 0; overflow: hidden; color: var(--em-muted); font-size: var(--em-text-sm); text-overflow: ellipsis; white-space: nowrap; }
+  .departure-planning.is-table .planning-start:not([open]) .planning-quick { position: static; grid-column: 3; grid-row: 1; }
   .departure-planning.is-table .planning-start:not([open]) .planning-quick > :not(.is-primary) { display: none; }
-  .departure-planning.is-table .planning-start:not([open]) .planning-chevron { display: none; }
-  .departure-planning.is-table.is-tight .planning-start:not([open]) > summary { grid-template-columns: minmax(56px, auto) minmax(0, 1fr); }
-  .departure-planning.is-table.is-tight .planning-start:not([open]) :is(.planning-count, .planning-quick) { grid-column: 2; grid-row: auto; justify-self: start; }
-  .departure-planning.is-table.is-tight .planning-start:not([open]) .planning-quick { margin-top: var(--em-space-1); }
-  .departure-planning.is-table.is-tight .planning-start.is-short:not([open]) :is(.planning-count, .planning-quick) { grid-row: 1; margin-top: 0; }
-  .departure-planning.is-table.is-tight .planning-start.is-short:not([open]) > summary { grid-template-columns: minmax(56px, auto) minmax(0, 1fr) auto; }
-  .departure-planning.is-table.is-tight .planning-start.is-short:not([open]) .planning-quick { grid-column: 3; justify-self: end; }
-  .departure-planning.is-table.is-tight .planning-start.is-short:not([open]) .planning-count { justify-self: stretch; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .departure-planning.is-table .planning-start:not([open]) .planning-chevron { position: static; grid-column: 4; grid-row: 1; }
+  /* Five or seven days at once: no room beside the hours, the button goes under them. */
+  @container (max-width: 300px) {
+    .departure-planning.is-table .planning-start:not([open]) .planning-quick { grid-column: 1 / -1; grid-row: 2; justify-self: start; }
+  }
 }
 @media (min-width: 761px) {
   .departure-planning.is-table .planning-start:not([open]) .planning-row[data-free-pilots] .planning-pilot-names { color: var(--em-muted); font-size: var(--em-text-xs); }
