@@ -154,6 +154,20 @@ test('a race of the day is found by its simulator; its start opens the entry wit
   await expect(page.locator('[name="registrationStreamStart"]')).toHaveValue('21:00');
   expect(store.errors).toEqual([]);
 });
+test('the other simulator arrives late: its races join the open window', async ({page}) => {
+  let release;const late = new Promise(resolve => { release = resolve; });
+  const race = {id:'11111111-1111-4111-8111-111111111111', name:'Global Endurance Tour', format:'endurance', eventType:'lmu', official:true, circuit:'iracing-spa', durationHours:4, durationMinutes:240, categories:['GT3'], version:1, rounds:[], details:{},
+    departures:[{id:'22222222-2222-4222-8222-222222222222', date:'2030-11-09', time:'19:00', startsAt:Date.parse('2030-11-09T18:00:00Z'), availability:[], crews:[]}]};
+  await page.addInitScript(() => { const send = window.fetch; window.fetch = (url, options) => send(String(url).includes('game=iracing') ? String(url).replace('/api/races', '/late/races') : url, options); });
+  await page.route('**/late/races**', async route => { await late; return route.fulfill({json:{events:[race]}}); });
+  const store = await openPlanning(page);
+  await page.locator('[data-plan-new="2030-11-09"]').click();
+  await expect(page.locator('[data-plan-kind="races-lmu"]')).toBeVisible();
+  await expect(page.locator('[data-plan-kind="races-iracing"]')).toHaveCount(0);
+  release();
+  await expect(page.locator('[data-plan-kind="races-iracing"]')).toContainText('1 endurance');
+  expect(store.errors).toEqual([]);
+});
 test('the endurance and AC Rally forms show their card as they are filled', async ({page}) => {
   const store = await openPlanning(page), card = page.locator('[data-plan-preview] .week-block');
   await add(page, '2030-11-09', '[data-plan-kind="lmu"]');

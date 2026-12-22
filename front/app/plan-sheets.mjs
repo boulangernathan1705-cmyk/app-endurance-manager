@@ -1,8 +1,7 @@
 // The windows of the « Planning » page: « ＋ » on a day, « Publier », and what the forms of its events share.
 import {formSheet} from './event-form-shell.mjs';
 import {parisToday} from './event-departure-fields.mjs';
-import {app,state,activeGame,esc,api,can,foreignSite,load,notifyRender,showError} from './core.mjs';
-import {otherEndurances} from './week-view.mjs';
+import {app,state,activeGame,esc,api,can,foreignSite,load,notifyRender,otherGameEndurances,otherGameEvent,showError} from './core.mjs';
 import {isSolo} from './solo.mjs';
 import {timeAt} from '../dates.mjs';
 import {timeInput} from './solo-form-fields.mjs';
@@ -40,7 +39,8 @@ export function renderPlanNew(date){
 const hasSolo=()=>state.soloRaces&&state.planning.lmuSolo;
 // The endurances of a day in one simulator, each once with the starts that can still be entered.
 function endurancesOf(date,sim){
-  const races=[...new Map([...state.events,...otherEndurances(redrawDay)].map(event=>[event.id,event])).values()];
+  // Under its own name: the month drawn behind the window waits for the same list.
+  const races=[...new Map([...state.events,...otherGameEndurances('planning-day',redrawDay)].map(event=>[event.id,event])).values()];
   return races.filter(event=>(event.otherGame||activeGame)===sim&&!isSolo(event)&&!event.schedulePending&&!foreignSite(event))
     .map(event=>({...event,departures:(event.departures||[]).filter(start=>!start.tbd&&start.startsAt>Date.now()&&parisDate(start.startsAt)===date).sort((a,b)=>a.startsAt-b.startsAt)}))
     .filter(event=>event.departures.length).sort((a,b)=>a.departures[0].startsAt-b.departures[0].startsAt);
@@ -61,8 +61,8 @@ function renderDayRaces(sim,date){
     <button type="button" class="link-button plan-more" data-plan-new="${date}">‹ Retour</button>`);
 }
 function streamEndurance(eventId,departureId){
-  const event=otherEndurances().find(item=>item.id===eventId);
-  if(event?.otherGame&&event.otherGame!==activeGame){location.href=`/${event.otherGame}/#planning=stream:${eventId}:${departureId}`;return;}
+  const event=otherGameEvent(eventId);
+  if(event){location.href=`/${event.otherGame}/#planning=stream:${eventId}:${departureId}`;return;}
   document.dispatchEvent(new CustomEvent('endurance:stream-entry',{detail:{eventId,departureId}}));
 }
 async function startKind(kind,date,type=''){
