@@ -6,6 +6,7 @@
 
 - **Page d'une course** : ouvre plusieurs horaires à la fois, ils restent ouverts. Les jours gardent la même largeur, et un horaire fermé montre une ligne courte par équipage.
 - **Équipages** : les cartes ouvertes sont moins larges, avec un pilote par ligne.
+- **Events solo** : inscris-toi sur un seul écran et décoche les manches que tu ne fais pas. Chaque manche a sa carte, avec ses pilotes.
 - **Sur téléphone** : « M'inscrire » est à côté de l'heure du départ.
 - **Calendrier et cloche** : le site demande encore moins de travail à sa base de données. Rien ne change à l'écran.
 
