@@ -357,9 +357,12 @@ test('five simulator standings themes share the same ranked times, zebra rows an
   });
   await open(page);
   await expect(page.locator('.ta-tower')).toHaveCount(5);
+  // One tab per challenge of the month, after the recap: never a simulator without a challenge.
+  await expect(page.locator('.ta-tabs .ta-tab')).toHaveCount(1 + sims.length);
   const headers = [];
   for (const sim of sims) {
     const tower = page.locator('.ta-tower.sim-' + sim);
+    await expect(tower.locator('.ta-simulator-banner')).toHaveAttribute('src', '/images/time-attack/' + sim + '-time-attack.webp');
     await expect(tower.locator('.ta-row')).toHaveCount(4);
     await expect(tower.locator('.ta-row').nth(1).locator('.ta-time')).toHaveText('1:20.400');
     await expect(tower.locator('.ta-row').nth(2).locator('.ta-gap')).toHaveText('+0.900');

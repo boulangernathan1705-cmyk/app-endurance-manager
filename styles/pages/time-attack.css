@@ -218,6 +218,8 @@ html[data-game] #app .ta-home-card:is(:hover,:focus-visible) { border-color:var(
 #app .ta-wizard .ta-check {display:flex;align-items:center;gap:8px}
 #app .ta-wizard .ta-edit-gallery:empty {display:none}
 #app .ta-wizard .ta-edit-gallery label {min-width:0}
+#app :is(.ta-live,.ta-wizard) .ta-check input[type=checkbox] {flex:0 0 auto;width:20px;height:20px;min-height:0;margin:0}
+#app .ta-wizard .form-label textarea {display:block;width:100%;box-sizing:border-box;margin-top:8px;padding:10px 12px;border:1px solid var(--em-border);background:var(--em-panel);color:var(--em-text);font:inherit;text-transform:none;letter-spacing:0}
 #app .ta-wizard .form-label input[type=file] {max-width:100%;min-width:0}
 #app .ta-wizard .registration-summary-row strong {overflow-wrap:anywhere;min-width:0}
 @media(max-width:760px){#app .ta-organizer-head > button {width:100%}#app .ta-organizer-item > button {flex:0 0 auto}}
@@ -232,6 +234,7 @@ html[data-game] #app .ta-home-card:is(:hover,:focus-visible) { border-color:var(
 #app .ta-settings {display:grid;gap:10px;margin-top:16px;padding:12px;border:1px solid var(--em-border);border-radius:var(--em-radius-md)}
 #app .ta-settings h3 {margin:0}
 #app .ta-settings .form-label {min-width:0}
+#app .ta-settings .ta-check {display:flex;align-items:center;gap:8px}
 #app .ta-settings input:not([type=checkbox]) {width:100%;box-sizing:border-box}
 
 /* Time Attack « Feuille de temps » (2026-12-08): a timing sheet, the drivers at the centre.
@@ -305,7 +308,7 @@ html[data-game] #app .ta-live {--ta-sim:var(--em-accent);display:block;max-width
 #app .ta-live .ta-poster::after {content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 30%,color-mix(in srgb,var(--em-bg) 82%,transparent) 58%,color-mix(in srgb,var(--em-bg) 96%,transparent))}
 #app .ta-live .ta-poster-plain::after {display:none}
 #app .ta-live .ta-poster-sim {position:absolute;left:var(--em-space-3);bottom:var(--em-space-3);font:800 22px var(--em-font-condensed);text-transform:uppercase;color:var(--em-muted)}
-#app .ta-live .ta-poster-over {position:absolute;z-index:1;top:var(--em-space-3);right:var(--em-space-3);bottom:var(--em-space-3);width:46%;display:flex;flex-direction:column;justify-content:center;gap:var(--em-space-2)}
+#app .ta-live .ta-poster-over {position:absolute;z-index:1;top:var(--em-space-3);right:var(--em-space-3);bottom:var(--em-space-3);width:43%;display:flex;flex-direction:column;justify-content:center;gap:var(--em-space-2)}
 #app .ta-live .ta-poster-over h2,#app .ta-live .ta-sheet h2 {display:flex;align-items:center;gap:var(--em-space-2);margin:0;font:800 24px/1 var(--em-font-condensed);text-transform:uppercase;color:var(--em-text-strong);overflow-wrap:anywhere}
 #app .ta-live .ta-specs {display:grid;gap:5px;margin:0;padding:0;list-style:none}
 #app .ta-live .ta-specs li {display:flex;align-items:center;gap:var(--em-space-2);min-width:0;font-size:var(--em-text-sm);font-weight:700;color:var(--em-text);overflow-wrap:anywhere}
@@ -434,7 +437,7 @@ html:has(.ta-live),body:has(.ta-live) {overflow-x:clip}
 #app .ta-live .ta-challenge.sim-ams2 {--ta-row-a:#1a2226;--ta-row-b:#30393e;--ta-row-lead:#432c1d;--ta-row-head:#35291f;--ta-position:#3c474e}
 #app .ta-live .ta-challenge.sim-lmu {--ta-row-a:#191e22;--ta-row-b:#2d3539;--ta-row-lead:#49292d;--ta-row-head:#352529}
 #app .ta-live .ta-challenge.sim-iracing {--ta-row-a:#19212b;--ta-row-b:#2b3948;--ta-row-lead:#293f62;--ta-row-head:#2b4165;--ta-position:#354354}
-#app .ta-live .ta-challenge.sim-ace {--ta-row-a:#202020;--ta-row-b:#343434;--ta-row-lead:#493036;--ta-row-head:#e4e4e4;--ta-position:#414141}
+#app .ta-live .ta-challenge.sim-ace {--ta-row-a:#202020;--ta-row-b:#343434;--ta-row-lead:#25401f;--ta-row-head:#e4e4e4;--ta-position:#414141}
 #app .ta-live .ta-challenge .ta-cols,#app .ta-live .ta-challenge .ta-row {
   grid-template-columns:var(--ta-columns);
   gap:6px;min-width:0;box-sizing:border-box;padding-inline:4px 8px;
