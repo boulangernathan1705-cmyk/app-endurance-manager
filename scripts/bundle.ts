@@ -1,7 +1,7 @@
 // Le JavaScript de chaque page, regroupé et réduit par esbuild : quelques fichiers /assets/js/<nom>-<empreinte>.js au
 // lieu d'un fichier par module. Le nom change avec le contenu, le navigateur peut donc les garder longtemps.
 // Un script à part n'est chargé que si la page en a besoin (import()), comme avant.
-// Les modules un par un (/front/*.mjs, /shared/*.mjs) restent publiés : une page ouverte avant la mise en ligne les demande encore.
+// Les modules un par un (/front/*.mjs, /shared/*.mjs) ne sont plus publiés ensuite (scripts/build.ts).
 import {build, type Metafile, type Plugin} from 'esbuild';
 import {readFile, readdir, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
