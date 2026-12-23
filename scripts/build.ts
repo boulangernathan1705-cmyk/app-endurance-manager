@@ -120,6 +120,7 @@ function injectI18n(source: string) {
 // Each deployment gets its own id: an open page compares it with /front/version.json and reloads itself once
 // a newer version is online (front/app/auto-refresh.ts).
 const BUILD_ID = (process.env.WORKERS_CI_COMMIT_SHA || '').slice(0, 12) || Date.now().toString(36);
+const withBuildId = (html: string) => html.replace('</head>', `<meta name="em-build" content="${BUILD_ID}">\n</head>`);
 function productionHtml(source: string, stylesheets = ['/app.css']) {
   let firstStylesheet = true;
   const bundled = source.replace(new RegExp(stylesheetTagPattern.source, stylesheetTagPattern.flags), () => {
@@ -129,7 +130,7 @@ function productionHtml(source: string, stylesheets = ['/app.css']) {
       .map(href => `<link rel="stylesheet" href="${href}"${href.startsWith('/assets/css/app-') ? ' data-em-css-fallback="/app.css"' : ''}>`)
       .join('\n');
   });
-  return injectI18n(bundled).replace('</head>', `<meta name="em-build" content="${BUILD_ID}">\n</head>`);
+  return withBuildId(injectI18n(bundled));
 }
 
 await rm(out, {recursive: true, force: true});
@@ -231,7 +232,7 @@ await writeFile(new URL('events/index.html', out), gameHtml);
 
 for (const file of ['privacy.html', 'legal.html', 'about.html', 'circuit-credits.html']) {
   const source = await readFile(root + file, 'utf8');
-  await writeFile(new URL(file, out), injectI18n(source));
+  await writeFile(new URL(file, out), withBuildId(injectI18n(source)));
 }
 // "Nouveautés" page: its content is generated from CHANGELOG.md, the single source of the changelog.
 const changelogPlaceholder = '<!-- CHANGELOG: generated from CHANGELOG.md by scripts/build.ts -->';
@@ -239,7 +240,7 @@ const changelogTemplate = await readFile(root + 'changelog.html', 'utf8');
 if (!changelogTemplate.includes(changelogPlaceholder)) throw new Error('changelog.html doit contenir l’emplacement du changelog.');
 await writeFile(
   new URL('changelog.html', out),
-  injectI18n(changelogTemplate.replace(changelogPlaceholder, changelogHtml(await readFile(root + 'CHANGELOG.md', 'utf8'))))
+  withBuildId(injectI18n(changelogTemplate.replace(changelogPlaceholder, changelogHtml(await readFile(root + 'CHANGELOG.md', 'utf8')))))
 );
 for (const name of ['app', 'crew-builder', 'help', 'sw'])
   await writeFile(new URL(`${name}.js`, out), toJavaScript(await readFile(`${root}${name}.ts`, 'utf8')));

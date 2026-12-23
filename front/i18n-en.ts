@@ -158,6 +158,8 @@ const EN = new Map(
     '+ Ajouter une spéciale': '+ Add a stage',
     'Sans stream': 'No stream',
     'L’inscription couvre toutes les manches. Recharge la page.': 'The entry covers every round. Reload the page.',
+    'Une nouvelle version du site est en ligne. Termine ta saisie, puis recharge la page.':
+      'A new version of the site is online. Finish what you are typing, then reload the page.',
     engagé: 'entered',
     engagés: 'entered',
     'Ton équipage': 'Your crew',

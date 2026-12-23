@@ -57,7 +57,7 @@ test('a page gets one bundled script, its shared parts as preloads and the rest 
 });
 
 test('a missing on-demand script reloads the page once, only when a newer version is online', async t => {
-  const {lazyLoad} = await import('../front/lazy-load.ts');
+  const {lazyLoad, setBusyCheck} = await import('../front/lazy-load.ts');
   const kept = new Map(),
     saved = {
       document: globalThis.document,
@@ -85,6 +85,10 @@ test('a missing on-demand script reloads the page once, only when a newer versio
   await assert.rejects(lazyLoad(missing), /missing/);
   assert.equal(reloads, 0);
   online = 'new';
+  setBusyCheck(() => true);
+  await assert.rejects(lazyLoad(missing), /Termine ta saisie/);
+  assert.equal(reloads, 0, 'nothing being typed is lost');
+  setBusyCheck(() => false);
   void lazyLoad(missing);
   await new Promise(resolve => setTimeout(resolve, 10));
   assert.equal(reloads, 1);
