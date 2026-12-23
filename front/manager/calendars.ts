@@ -1,7 +1,7 @@
 // « Calendriers »: LMU and iRacing side by side, with the same drawing: last check, next races, sources.
 import type {Row} from '../types.ts';
 import {dayMonthShort, timeAt} from '../dates.ts';
-import {api, closeSheet, esc, openSheet, plural, say, sheetError, sheetHead, stamp} from './ui.ts';
+import {api, closeSheet, esc, openSheet, plural, say, sheetError, sheetHead, stamp} from '../space-ui.ts';
 import {state} from './state.ts';
 
 const SOURCES: Record<string, string> = {

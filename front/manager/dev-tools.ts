@@ -1,5 +1,5 @@
 // The test site only (dev.endurance-manager.app): fill the community with fictional weeks, send real test messages.
-import {api, esc, openSheet, sheetHead} from './ui.ts';
+import {api, esc, openSheet, sheetHead} from '../space-ui.ts';
 import {state} from './state.ts';
 
 const ask = (title: string, text: string, action: string) =>

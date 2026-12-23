@@ -433,8 +433,6 @@ body:has(.form-sheet-overlay) { overflow: hidden; }
 .round-item-copy strong { white-space: normal; overflow-wrap: anywhere; }
 /* « Comment devenir SAFE »: a link to the Discord channel, in the SAFE colour. */
 .planning-quick-button.is-safe-guide { width: auto !important; padding: 0 12px !important; border-color: rgba(240, 192, 64, .55); color: #f0c040; text-decoration: none; }
-.settings-safe-guide { display: grid; gap: 10px; }
-.settings-safe-guide label { display: grid; gap: 6px; font-weight: 700; }
 /* Site tour (2026-10-06). A duration (« 6 h ») never leaves its unit on the next line. */
 /* Countdown of a race header: « 4 j 8 h » stays together. */
 /* Entry window: the note under the categories is not glued to the last one. */

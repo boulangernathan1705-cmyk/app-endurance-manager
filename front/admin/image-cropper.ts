@@ -41,7 +41,7 @@ export async function openCropper(file: File, container: HTMLElement) {
     <label class="banner-crop-zoom">Zoom<input type="range" min="1" max="4" step="0.01" value="1" data-banner-zoom></label>
     <p class="members-help">Fais glisser l’image pour choisir la partie visible, et zoome si besoin.</p>
     <div class="settings-actions"><button type="button" class="primary-button" data-banner-save>${bot ? 'Enregistrer le logo' : 'Enregistrer la bannière'}</button><button type="button" class="secondary-button" data-banner-cancel>Annuler</button></div>`;
-  const shown = container.querySelector('.settings-bot-current') || container.querySelector('.settings-banner-preview');
+  const shown = container.querySelector('.settings-banner-preview');
   shown.after(box);
   shown.hidden = true;
   const canvas = box.querySelector('canvas');
@@ -76,7 +76,7 @@ export async function openCropper(file: File, container: HTMLElement) {
 }
 export function closeCropper(container: HTMLElement) {
   container.querySelector('.banner-cropper')?.remove();
-  const preview = container.querySelector('.settings-bot-current') || container.querySelector('.settings-banner-preview');
+  const preview = container.querySelector('.settings-banner-preview');
   if (preview) preview.hidden = false;
   cropper = null;
 }

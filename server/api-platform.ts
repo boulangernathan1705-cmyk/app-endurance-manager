@@ -168,6 +168,7 @@ export async function platformApi({path, method, request, env, actor, community,
         'iracing_imports',
         'memberships',
         'community_role_permissions',
+        'community_accesses',
         'community_recaps',
         'discord_weekly_state',
         'community_banners'

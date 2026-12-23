@@ -4,7 +4,7 @@ Le récap annonce les courses, départs, équipages, catégories, voitures, pilo
 
 ## Réglage « Discord »
 
-Dans **Administration → Modules → Discord → Régler**, le réglage se fait question par question (`server/discord-layout.ts`) : chaque réponse fait apparaître les questions qui en dépendent. Sur téléphone, une question par écran, le croquis du serveur à la fin.
+Dans **Administration → Discord → Modifier**, le réglage se fait question par question (`server/discord-layout.ts`) : chaque réponse fait apparaître les questions qui en dépendent. Sur téléphone, une question par écran, le croquis du serveur à la fin.
 
 1. **Comment ranger les courses ?**
    - **Un fil par course** : chaque course a son fil « 🏎️ LMU · 6h de Spa » dans `# endurances-de-la-semaine` (le bloc de la course seul, sans l’en-tête de la semaine ; un bouton « ✅ Présent » qui ouvre la course sur le site et, quand `DISCORD_PUBLIC_KEY` est réglée, un bouton « ❌ Absent » (voir plus bas) ; Discord archive un fil sans message depuis une semaine et le retire pour de bon de la liste de ses membres, même rouvert : avant le 7e jour sans message, si une course finit après l’archivage, le bot y renvoie la carte de la course en bas, sans ping, puis supprime l’ancienne (jamais une ligne nue), ce qui arrive aux courses sur deux week-ends ; un fil archivé quand même est rouvert dans l’heure), et les vocaux de ses équipages juste en dessous, dans la même catégorie du bot (« 🏎️ LMU · 6h de Spa · Équipage A » ; aucun vocal pour une simu non affichée). Plus de catégorie par course : celle d’un réglage fait avant perd son salon `infos-de-la-course` (remplacé par le fil), puis est supprimée une fois ses vocaux sortis. Une course a son fil 7 jours avant son départ (15 jours pour une course de 24 h ou plus), même sans inscrit (les courses officielles iRacing importées attendent un inscrit de la communauté). Plus de nouvelle catégorie quand le serveur approche les 500 salons de Discord.
@@ -92,7 +92,7 @@ Captures réalisées localement avec des réponses API fictives :
 
 ## Réparation par un administrateur
 
-Dans Administration → Modules → Récap, **Réparer le récap** vérifie les droits réels de la destination enregistrée et relance la publication. La réparation respecte le verrou de synchronisation et conserve mode, simulateurs, destination et activation. Un récap désactivé reste désactivé. Pour plusieurs courses, les lots restent limités à deux : relancer la réparation pour les suivantes.
+Dans Administration → Discord, **Réparer le récap** vérifie les droits réels de la destination enregistrée et relance la publication. La réparation respecte le verrou de synchronisation et conserve mode, simulateurs, destination et activation. Un récap désactivé reste désactivé. Pour plusieurs courses, les lots restent limités à deux : relancer la réparation pour les suivantes.
 
 - **Salon ou catégorie de course disparu** : la réparation le rétablit avec les permissions de la destination.
 - **Message supprimé** : le bot publie un nouveau message dans le salon existant ; les messages présents sont modifiés, sans doublon ni mentions.

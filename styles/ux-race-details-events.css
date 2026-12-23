@@ -52,15 +52,11 @@ html[data-game] #app .race-header-actions > .danger-link { width: auto !importan
 }
 
 /* ---------- Gestion des membres : recherche, rôle enregistré dès qu'il change ---------- */
-.members-toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
-.members-search { flex: 1; min-width: 0; }
-.members-search input { width: 100%; min-height: 42px; box-sizing: border-box; padding: 0 14px; border: 1px solid var(--border, #292d31); border-radius: 10px; background: rgba(0, 0, 0, .25); color: inherit; font: inherit; font-size: 15px; }
+
 .members-help { margin: 0 0 14px; color: var(--muted, #92979c); font-size: 14px; }
-.members-panel .members-row[hidden] { display: none !important; }
-.members-empty { margin: 12px 0 0; color: var(--muted, #92979c); }
 
 /* Accueil : équipages avec la même couleur et le même statut que sur la page course. */
-.members-toolbar > .members-help { flex: 1; margin: 0; }
+
 /* Fenêtre « Créer un équipage » : libellés d'étape lisibles. */
 
 /* ---------- Événements (format solo) ---------- */
@@ -146,10 +142,9 @@ html[data-game] .race-card .race-fill:has(.solo-fill) { display: flex; flex-wrap
 /* Formulaire : format, accès et manches */
 .format-contents { display: contents; }
 /* Gestion des membres : case « Pilote SAFE » */
-.members-panel .members-row { grid-template-columns: minmax(0, 1fr) auto minmax(160px, 220px) 150px !important; }
+
 @media (max-width: 760px) {
   .solo-entries { grid-template-columns: minmax(0, 1fr); }
-  .members-panel .members-row { grid-template-columns: minmax(0, 1fr) !important; }
 }
 /* Course solo à deux manches : catégorie et voiture de chaque manche. */
 .solo-round-heading { margin: 0 0 4px; font-weight: 800; color: #7fe3ea; font-size: 15px; }
@@ -338,37 +333,22 @@ body:has(.community-gate.welcome.is-visitor) .site-nav-shell { display: none !im
 .settings-appearance label small { font-weight: 400; color: #99a3a0; }
 .settings-appearance input:not([type]) { min-height: 40px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--border, #292d31); border-radius: 9px; background: rgba(0,0,0,.25); color: inherit; font: inherit; }
 .settings-appearance .members-help, .settings-actions { grid-column: 1 / -1; margin: 0; }
-.settings-accent { grid-column: 1 / -1; display: flex; align-items: flex-end; gap: 12px; }
 .settings-appearance input[type="color"] { width: 64px; height: 38px; padding: 0; border: 1px solid var(--border, #292d31); border-radius: 9px; background: none; cursor: pointer; }
 .settings-actions { display: flex; align-items: center; gap: 12px; }
 .settings-status { color: #7fe0a8; font-size: 13px; font-weight: 700; }
-.role-pill { position: relative; display: inline-flex; cursor: pointer; }
-.role-pill input { position: absolute; opacity: 0; pointer-events: none; }
-.role-pill span { padding: 5px 11px; border: 1px solid var(--border, #292d31); border-radius: 999px; color: #99a3a0; font-size: 12.5px; font-weight: 700; transition: background var(--em-motion-fast) var(--em-ease), color var(--em-motion-fast) var(--em-ease), border-color var(--em-motion-fast) var(--em-ease); }
-.role-pill input:checked + span { border-color: var(--community-accent, #52d3d8); background: rgba(82,211,216,.14); color: #f4f6f5; }
-.role-pill input:checked + span::before { content: "✓ "; }
-.role-pill input:focus-visible + span { outline: 2px solid var(--community-accent, #52d3d8); outline-offset: 2px; }
-.role-pill input:disabled + span { opacity: .6; cursor: default; }
 @media (max-width: 760px) {
   .community-settings { grid-template-columns: minmax(0, 1fr); }
   .settings-appearance { grid-template-columns: minmax(0, 1fr); }
   .settings-card { padding: 14px; }
 }
-
-.settings-banner-card { grid-column: 1 / -1; }
 .settings-banner { display: grid; gap: 10px; }
 .settings-banner-preview { width: 100%; aspect-ratio: 4 / 1; object-fit: cover; border: 1px solid var(--border, #292d31); border-radius: 10px; }
-.settings-banner-pick { cursor: pointer; }
 .settings-banner .members-help { margin: 0; }
 
 .banner-cropper { display: grid; gap: 10px; }
 .banner-crop-frame { overflow: hidden; border: 2px solid var(--community-accent, #52d3d8); border-radius: 10px; }
 .banner-crop-frame canvas { display: block; width: 100%; aspect-ratio: 4 / 1; cursor: grab; touch-action: none; }
 .banner-crop-frame canvas:active { cursor: grabbing; }
-.settings-bot-current { display: flex; align-items: center; gap: 16px; }
-.settings-bot-current[hidden] { display: none; }
-.settings-bot-current .settings-banner-preview { width: 84px; height: 84px; aspect-ratio: 1; border-radius: 50%; flex: none; }
-.settings-bot-current small { display: block; color: var(--muted, #9aa4a8); margin-top: 4px; }
 .bot-cropper .banner-crop-frame { width: min(320px, 100%); border-radius: 50%; }
 .bot-cropper .banner-crop-frame canvas { aspect-ratio: 1; }
 .banner-crop-zoom { display: flex; align-items: center; gap: 10px; color: #c7d0d4; font-size: 13px; font-weight: 700; }
@@ -382,9 +362,7 @@ body:has(.community-gate.welcome.is-visitor) .site-nav-shell { display: none !im
 .setup-error { color: #ffb4a8; }
 .setup-form { display: grid; gap: 12px; }
 .setup-form label { display: grid; gap: 5px; font-size: 13px; font-weight: 700; color: #c7d0d4; }
-.setup-form input:not([type=radio]), .setup-form select, .setup-inline input, .setup-created textarea, .platform-slug input { width: 100%; min-height: 40px; box-sizing: border-box; padding: 8px 12px; border: 1px solid var(--border, #292d31); border-radius: 9px; background: rgba(0,0,0,.25); color: inherit; font: inherit; font-size: 14px; }
-.setup-inline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
-.setup-inline input { flex: 1 1 260px; width: auto; }
+.setup-form input:not([type=radio]), .setup-form select, .setup-created textarea, .platform-slug input { width: 100%; min-height: 40px; box-sizing: border-box; padding: 8px 12px; border: 1px solid var(--border, #292d31); border-radius: 9px; background: rgba(0,0,0,.25); color: inherit; font: inherit; font-size: 14px; }
 .setup-created textarea { resize: vertical; line-height: 1.5; }
 .setup-created { margin-top: 16px; padding: 14px; border: 1px solid rgba(127,224,168,.45); border-radius: 12px; background: rgba(127,224,168,.06); }
 .setup-created strong { color: #7fe0a8; }

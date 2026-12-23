@@ -1,7 +1,7 @@
 // « Communautés »: a card per community with its banner, the requests first. A card opens its sheet; a request opens the
 // creation, already filled in.
 import type {Row} from '../types.ts';
-import {api, closeSheet, copyText, esc, openSheet, plural, say, sheetError, sheetHead, stamp} from './ui.ts';
+import {api, closeSheet, copyText, esc, openSheet, plural, say, sheetError, sheetHead, stamp} from '../space-ui.ts';
 import {state} from './state.ts';
 
 export const GAMES: Record<string, string> = {lmu: 'LMU', iracing: 'iRacing', both: 'LMU et iRacing'};

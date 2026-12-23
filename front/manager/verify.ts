@@ -1,6 +1,6 @@
 // « À vérifier »: one line per point that asks for a decision, and what is fine underneath.
 import type {Row} from '../types.ts';
-import {api, closeSheet, copyText, download, esc, openSheet, plural, say, sheetError, sheetHead, stamp} from './ui.ts';
+import {api, closeSheet, copyText, download, esc, openSheet, plural, say, sheetError, sheetHead, stamp} from '../space-ui.ts';
 import {state} from './state.ts';
 import {conflictTitle, openCompare} from './compare.ts';
 import {openCommunity, openRequest, GAMES} from './communities.ts';

@@ -110,7 +110,10 @@ async function mockAdmin(page, {permission = true, initialRecap = null, repairEr
     await route.fulfill({status, contentType: 'application/json', body: JSON.stringify(data)});
   });
   await page.goto('/members.html');
-  await page.getByRole('tab', {name: 'Discord', exact: true}).click();
+  await page
+    .locator('.sp-pages')
+    .getByRole('link', {name: /^Discord/})
+    .click();
   await page.locator('[data-discord-open]').click();
   return calls;
 }

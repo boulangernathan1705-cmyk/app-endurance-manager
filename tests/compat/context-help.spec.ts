@@ -130,7 +130,7 @@ test('mobile help fits the viewport and closes by touch', async ({page}) => {
   expect(errors).toEqual([]);
 });
 
-test('administration has one help, the same on every tab', async ({page}) => {
+test('administration has one help, the same on every page', async ({page}) => {
   const {errors} = await setup(page, {permissions: ['access', 'admin']});
   await page.route('**/api/members', route => route.fulfill({json: {members: [], permissions: ['access', 'admin']}}));
   await page.route('**/api/community/settings', route =>
@@ -153,11 +153,11 @@ test('administration has one help, the same on every tab', async ({page}) => {
   await expect(page.locator('.account-popover a[href="/help.html"]')).toHaveCount(0);
   await expect(page.locator('.site-footer a[href="/help.html"]')).toHaveCount(1);
   await page.keyboard.press('Escape');
-  await page.getByRole('tab', {name: 'Rôles', exact: true}).click();
+  await page.getByRole('link', {name: /^Rôles et membres/}).click();
   await page.locator('[data-context-help="admin"]').click();
-  await expect(page.locator('dialog.context-help-dialog')).toContainText('ce que chaque rôle Discord permet ici');
+  await expect(page.locator('dialog.context-help-dialog')).toContainText('range chaque rôle Discord dans un accès');
   await page.keyboard.press('Escape');
-  await page.getByRole('tab', {name: 'Modules', exact: true}).click();
+  await page.getByRole('link', {name: /^Modules/}).click();
   await expect(page.locator('[data-context-help="admin"]')).toBeVisible();
   expect(errors).toEqual([]);
 });

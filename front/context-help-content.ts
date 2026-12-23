@@ -115,7 +115,7 @@ const TOPICS: Record<string, HelpTopic> = {
   admin: [
     'Gérer ta communauté',
     [
-      '« Rôles » : ce que chaque rôle Discord permet ici.',
+      '« Rôles et membres » : range chaque rôle Discord dans un accès.',
       '« Modules » : ce que ta communauté utilise.',
       '« Apparence » : le nom, la couleur et la bannière.'
     ]
