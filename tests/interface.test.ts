@@ -184,7 +184,7 @@ test('Mes inscriptions reprend la carte de course et les frises d’équipage',(
   assert.match(entries,/native-my-entry-card race-card/);
   assert.match(entries,/Mes inscriptions personnelles/);
   assert.match(entries,/Inscriptions que je gère/);
-  assert.doesNotMatch(entries,/Pilotes sans équipage/);
+  assert.doesNotMatch(entries,/Cherchent un équipage/);
   assert.match(entries,/departureDateBlock\(departure\)/);
   assert.match(entries,/crewAvailability\(event,departure,members\)/);
   assert.match(entries,/my-entry-availability/);

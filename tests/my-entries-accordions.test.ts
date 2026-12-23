@@ -10,7 +10,7 @@ test('Mes inscriptions reste personnelle, avec disponibilités dépliables et ac
   assert.match(view,/Mon équipage/);
   assert.match(view,/registrationId:reg.id/);
   assert.match(view,/my-managed-entries/);
-  assert.doesNotMatch(view,/Autres équipages|Pilotes sans équipage|my-entry-collective/);
+  assert.doesNotMatch(view,/Autres équipages|Cherchent un équipage|my-entry-collective/);
   assert.doesNotMatch(view,/<details class="native-my-entry-card/);
 });
 

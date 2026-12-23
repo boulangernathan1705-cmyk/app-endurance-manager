@@ -137,7 +137,7 @@ export function renderPilots(event: RaceEvent,departure: Departure,options: {cre
     :'Horaire pas encore connu : inscris-toi et forme ton équipage ici. Quand les horaires seront publiés, chaque équipage choisira son départ.'}</p>`:'';
   return `<div class="pilot-section">${tbdNotice}<div class="ux-course-overview ux-course-split-overview">
     <section class="ux-course-crews-block"><div class="ux-course-crews-heading"><span class="ux-course-crews-title" role="heading" aria-level="4">Équipages <strong>${crews.length}</strong></span>${createCrew}</div><div class="ux-course-crews-body">${crewCards}</div></section>
-    <section class="ux-course-pilots" id="pilots-${departure.id}"><div class="ux-course-crews-heading"><span class="ux-course-crews-title" role="heading" aria-level="4">Pilotes sans équipage <strong>${free.length}</strong></span></div>${pilots}${unavailableHtml}</section>
+    <section class="ux-course-pilots" id="pilots-${departure.id}"><div class="ux-course-crews-heading"><span class="ux-course-crews-title" role="heading" aria-level="4">Cherchent un équipage <strong>${free.length}</strong></span></div>${pilots}${unavailableHtml}</section>
   </div></div>`;
 }
 
