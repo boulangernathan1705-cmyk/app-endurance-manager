@@ -7,11 +7,14 @@ import {stripTypeScriptTypes} from 'node:module';
 import {join} from 'node:path';
 
 const scripts = /(?:^|\/)(?:app|crew-builder|help|sw|compat|game-context)$/;
-const publicExtension = (path: string) => scripts.test(path) ? '.js' : '.mjs';
+const publicExtension = (path: string) => (scripts.test(path) ? '.js' : '.mjs');
 const importPattern = /(\b(?:from|import)\s*\(?\s*)(['"])((?:\.{1,2})?\/[^'"\n]+)\.ts(\?[^'"\n]*)?\2/g;
 
-export const publicImports = (source: string) => source.replace(importPattern,
-  (_, keyword, quote: string, path: string, query = '') => `${keyword}${quote}${path}${publicExtension(path)}${query}${quote}`);
+export const publicImports = (source: string) =>
+  source.replace(
+    importPattern,
+    (_, keyword, quote: string, path: string, query = '') => `${keyword}${quote}${path}${publicExtension(path)}${query}${quote}`
+  );
 export const toJavaScript = (source: string) => publicImports(stripTypeScriptTypes(source, {mode: 'strip'}));
 
 export async function publishModules(folder: string) {
@@ -25,7 +28,8 @@ export async function publishModules(folder: string) {
       if (output !== source) await writeFile(file, output);
       continue;
     }
-    const path = file.slice(0, -3), target = path + publicExtension(path.replaceAll('\\', '/'));
+    const path = file.slice(0, -3),
+      target = path + publicExtension(path.replaceAll('\\', '/'));
     if (existsSync(target)) throw new Error(`Deux sources pour le même fichier public : ${file} et ${target}`);
     await writeFile(target, toJavaScript(source));
     await rm(file);

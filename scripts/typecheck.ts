@@ -10,12 +10,18 @@ const tsc = join(dirname(createRequire(import.meta.url).resolve('typescript/pack
 // Le navigateur, le serveur avec le relais, puis les outils de construction.
 const projects = ['.', 'server', 'scripts'];
 
-const run = (project: string) => new Promise<{status: number | null; output: string}>((resolve, reject) => {
-  let output = '';
-  const child = spawn(process.execPath, [tsc, '--pretty', 'false', '-p', join(root, project)], {cwd: root, stdio: ['ignore', 'pipe', 'inherit']});
-  child.stdout.on('data', data => { output += data; });
-  child.on('error', reject).on('close', status => resolve({status, output}));
-});
+const run = (project: string) =>
+  new Promise<{status: number | null; output: string}>((resolve, reject) => {
+    let output = '';
+    const child = spawn(process.execPath, [tsc, '--pretty', 'false', '-p', join(root, project)], {
+      cwd: root,
+      stdio: ['ignore', 'pipe', 'inherit']
+    });
+    child.stdout.on('data', data => {
+      output += data;
+    });
+    child.on('error', reject).on('close', status => resolve({status, output}));
+  });
 async function check(project: string) {
   const {status, output} = await run(project);
   if (output) console.log(output.trimEnd());
@@ -24,7 +30,8 @@ async function check(project: string) {
 // Les tests chargent à la fois la page et le serveur, dont les types se contredisent : seuls les signalements des
 // fichiers de tests/ comptent ici, le code du site est déjà contrôlé au-dessus.
 async function checkTests() {
-  const {status, output} = await run('tests'), lines = output.split('\n').filter(line => line.includes('error TS'));
+  const {status, output} = await run('tests'),
+    lines = output.split('\n').filter(line => line.includes('error TS'));
   const own = lines.filter(line => !/^(?:front|server|shared|relay)\//.test(line));
   if (own.length) console.log(own.join('\n'));
   return !own.length && (status === 0 || lines.length > 0);

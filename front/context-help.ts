@@ -1,22 +1,37 @@
 import type {Session} from './types.ts';
 import {getLocale} from './i18n.ts';
 
-const esc = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, char => (({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'} as Record<string, string>)[char]));
+const esc = (value: unknown) =>
+  String(value ?? '').replace(
+    /[&<>"']/g,
+    char => (({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}) as Record<string, string>)[char]
+  );
 
 export function helpContext(topic: string, permissions: string[] = []) {
   return `<span hidden data-help-topic="${esc(topic)}" data-help-permissions="${esc(JSON.stringify(permissions))}"></span>`;
 }
 
-let launcher: HTMLButtonElement | null = null, observer: MutationObserver | null = null, scheduled = false, opening = false;
-let sessionPermissions: string[] = [], contentModule: Promise<typeof import('./context-help-content.ts')> | null = null;
+let launcher: HTMLButtonElement | null = null,
+  observer: MutationObserver | null = null,
+  scheduled = false,
+  opening = false;
+let sessionPermissions: string[] = [],
+  contentModule: Promise<typeof import('./context-help-content.ts')> | null = null;
 
 function loadContextHelp() {
-  return contentModule || (contentModule = import('./context-help-content.ts').catch(error => { contentModule = null; throw error; }));
+  return (
+    contentModule ||
+    (contentModule = import('./context-help-content.ts').catch(error => {
+      contentModule = null;
+      throw error;
+    }))
+  );
 }
 
 function currentContext() {
-  const markers = [...document.querySelectorAll('[data-help-topic]')].filter(marker =>
-    !marker.parentElement.closest('[hidden]') && marker.parentElement.getClientRects().length);
+  const markers = [...document.querySelectorAll('[data-help-topic]')].filter(
+    marker => !marker.parentElement.closest('[hidden]') && marker.parentElement.getClientRects().length
+  );
   const marker = markers.filter(marker => marker.closest('[role="dialog"]')).at(-1) || markers.at(-1);
   let topic = marker?.dataset.helpTopic || 'general';
   const workspace = marker?.closest('[role="dialog"]');
@@ -24,7 +39,9 @@ function currentContext() {
   const step = form?.dataset.step;
   if (form?.dataset.kind === 'event') topic = `create-race-${step}`;
   if (form?.dataset.kind === 'solo-event') {
-    const grid = /gridfest|grindfest/i.test(form.querySelector('[name="eventType"]:checked,input[type="hidden"][name="eventType"]')?.value || '');
+    const grid = /gridfest|grindfest/i.test(
+      form.querySelector('[name="eventType"]:checked,input[type="hidden"][name="eventType"]')?.value || ''
+    );
     topic = grid && step === '4' ? 'create-gridfest-4' : `create-event-${step}`;
   }
   if (form?.dataset.kind === 'rally-event') topic = 'create-rally';
@@ -36,7 +53,9 @@ function currentContext() {
     }
   }
   let permissions = sessionPermissions;
-  try { if (marker) permissions = JSON.parse(marker.dataset.helpPermissions); } catch {}
+  try {
+    if (marker) permissions = JSON.parse(marker.dataset.helpPermissions);
+  } catch {}
   return {topic, permissions, workspace};
 }
 
@@ -72,9 +91,12 @@ export function installContextHelp(session: Session | null = null) {
     observer = new MutationObserver(() => {
       if (scheduled) return;
       scheduled = true;
-      requestAnimationFrame(() => { scheduled = false; syncLauncher(); });
+      requestAnimationFrame(() => {
+        scheduled = false;
+        syncLauncher();
+      });
     });
-    observer.observe(document.body, {subtree:true, childList:true, attributes:true, attributeFilter:['hidden', 'data-step']});
+    observer.observe(document.body, {subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'data-step']});
   }
   syncLauncher();
 }
@@ -94,7 +116,9 @@ export async function openContextHelp(trigger: any) {
   }
   if (document.querySelector('dialog.context-help-dialog')) return;
   let permissions = [];
-  try { permissions = JSON.parse(trigger.dataset.helpPermissions || '[]'); } catch {}
+  try {
+    permissions = JSON.parse(trigger.dataset.helpPermissions || '[]');
+  } catch {}
   if (!Array.isArray(permissions)) permissions = [];
   const help = contextHelp(trigger.dataset.contextHelp, permissions, getLocale()) || contextHelp('general', permissions, getLocale());
   if (!help) return;
@@ -117,29 +141,43 @@ export async function openContextHelp(trigger: any) {
     // The close button is the only control: keep Tab in the help, even on browsers
     // that move focus to browser chrome after the last control of a native dialog.
     if (event.key === 'Tab') {
-      event.preventDefault(); event.stopImmediatePropagation(); dialog.querySelector('button').focus();
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      dialog.querySelector('button').focus();
     }
     // The underlying application also closes forms with Escape. Only the help closes here.
-    if (event.key === 'Escape') { event.preventDefault(); event.stopImmediatePropagation(); close(); }
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      close();
+    }
   };
   document.addEventListener('keydown', onKey, true);
-  dialog.addEventListener('close', () => {
-    document.removeEventListener('keydown', onKey, true);
-    dialog.remove();
-    syncLauncher();
-    if (trigger.isConnected) trigger.focus({preventScroll:true});
-  }, {once:true});
+  dialog.addEventListener(
+    'close',
+    () => {
+      document.removeEventListener('keydown', onKey, true);
+      dialog.remove();
+      syncLauncher();
+      if (trigger.isConnected) trigger.focus({preventScroll: true});
+    },
+    {once: true}
+  );
   document.body.append(dialog);
   dialog.showModal();
 }
 
 if (globalThis.document) {
-  document.addEventListener('click', event => {
-    const trigger = event.target!.closest?.('[data-context-help]');
-    if (!trigger) return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    syncLauncher();
-    openContextHelp(trigger);
-  }, true);
+  document.addEventListener(
+    'click',
+    event => {
+      const trigger = event.target!.closest?.('[data-context-help]');
+      if (!trigger) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      syncLauncher();
+      openContextHelp(trigger);
+    },
+    true
+  );
 }
