@@ -11,7 +11,7 @@ export function pilotLines(event: RaceEvent, departure: Departure, regs: Registr
     regs
       .map(
         (reg: Registration) =>
-          `<div class="crews-line${reg.mine ? ' is-mine' : ''}"><span>${(state.communities || []).length > 1 ? communityTag(reg) : ''}<span class="pilot-name" ${pilotNameTip(reg)}>${esc(reg.name)}</span>${reg.soloDriver ? SOLO_BADGE : ''}${originInfo(reg)}</span>${hoursBar(event, departure, reg)}</div>`
+          `<div class="crews-line${reg.mine ? ' is-mine' : ''}"><span>${(state.communities || []).length > 1 ? communityTag(reg) : ''}<span class="pilot-name" translate="no" ${pilotNameTip(reg)}>${esc(reg.name)}</span>${reg.soloDriver ? SOLO_BADGE : ''}${originInfo(reg)}</span>${hoursBar(event, departure, reg)}</div>`
       )
       .join('')
   );

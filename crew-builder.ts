@@ -161,7 +161,7 @@ function pilotLine(event: RaceEvent, departure: Departure, registration: Registr
     .join(' · ');
   return `<label class="crew-builder-pilot ${checked ? 'is-selected' : ''}${required ? ' is-locked' : ''}">
     <input type="checkbox" name="builderPilot" value="${registration.id}" ${checked ? 'checked' : ''} ${required ? 'disabled' : ''}>
-    <span class="crew-builder-pilot-who"><strong>${communityTag(registration)}${esc(registration.name)}</strong>${cars || wishes ? `<small>${cars}${wishes ? `<span>${esc(wishes)}</span>` : ''}</small>` : ''}</span>
+    <span class="crew-builder-pilot-who"><strong translate="no">${communityTag(registration)}${esc(registration.name)}</strong>${cars || wishes ? `<small>${cars}${wishes ? `<span>${esc(wishes)}</span>` : ''}</small>` : ''}</span>
     ${hoursBar(event, departure, registration)}
   </label>`;
 }

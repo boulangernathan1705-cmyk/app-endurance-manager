@@ -46,8 +46,8 @@ test('crew coverage is read-only and distinguishes two pilots, one pilot and gap
   assert.equal((html.match(/coverage-one/g) || []).length, 1);
   assert.equal((html.match(/coverage-none/g) || []).length, 1);
   assert.equal((html.match(/ is-present/g) || []).length, 3);
-  assert(html.includes('2 pilote(s) disponible(s)'));
-  assert(html.includes('0 pilote(s) disponible(s)'));
+  assert(html.includes('2 pilotes disponibles'));
+  assert(html.includes('0 pilote disponible'));
   assert(html.includes('>2</span>'));
   assert(html.includes('>1</span>'));
 });

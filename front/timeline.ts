@@ -144,7 +144,7 @@ export function renderAvailabilityTimeline({
     const timestamp = departure.startsAt + i * 3600000;
     const range = `${hours[i]} → ${hours[i + 1]}`;
     const detail = isCoverage
-      ? `${count} pilote(s) disponible(s)`
+      ? `${count} pilote${count > 1 ? 's' : ''} disponible${count > 1 ? 's' : ''}`
       : present
         ? absence
           ? 'Présent'

@@ -335,7 +335,7 @@ function crewCard(start: CrewStart, crew: Crew, color: string) {
         <button type="button" class="is-danger" data-crews-do="delete" data-id="${id}">Supprimer</button></div></details>`
     : '';
   return `<article class="crew-box crews-crew ${color}" ${open ? `data-crews-drop="${id}"` : ''}>
-    <div class="crews-crew-head">${logo(crew.category, game, crew.category)}${open ? `<input class="crews-name" data-crews-name="${id}" value="${name}" maxlength="60" aria-label="Nom de l’équipage" autocomplete="off">` : `<strong class="crews-name">${name}</strong>`}${crew.gameEntered ? `<span class="crew-entered" title="${entered}">✓ Inscrit</span>` : ''}${menu}</div>
+    <div class="crews-crew-head">${logo(crew.category, game, crew.category)}${open ? `<input class="crews-name" data-crews-name="${id}" value="${name}" maxlength="60" aria-label="Nom de l’équipage" autocomplete="off">` : `<strong class="crews-name" translate="no">${name}</strong>`}${crew.gameEntered ? `<span class="crew-entered" title="${entered}">✓ Inscrit</span>` : ''}${menu}</div>
     ${open ? carChoice(start, crew, regs) : `<span class="crew-car">${carLabel(crew.car || '', 'Voiture à choisir')}</span>`}
     <div class="crews-cards">${regs.map(reg => pilotCard(start, [reg], {inCrew: true, still: !open})).join('') || '<p class="crews-empty">Glisse un pilote ici</p>'}</div>
     <div data-crews-bar>${crewBar(event, departure, regs)}</div>
@@ -350,7 +350,7 @@ function requestCard(start: CrewStart, request: Row) {
   const regs = alone.flatMap((pilot: Row) => pilot.regs.filter((reg: Registration) => wanted.has(String(reg.id))));
   const [text, tone] = crewState(start, {...request, registrationIds: request.registrationIds} as unknown as Crew, regs);
   return `<article class="crews-crew crews-request" id="request-${esc(request.id)}">
-    <div class="crews-crew-head">${logo(request.category, game, request.category)}<strong class="crews-name">${esc(request.name)}</strong></div>
+    <div class="crews-crew-head">${logo(request.category, game, request.category)}<strong class="crews-name" translate="no">${esc(request.name)}</strong></div>
     <p class="crews-asked">Demande de ${esc(request.requester)}${request.car ? ` · ${esc(carModelName(request.car))}` : ''}</p>
     <div class="crews-cards">${regs.map((reg: Registration) => pilotCard(start, [reg], {inCrew: true, still: true})).join('')}</div>
     <div>${crewBar(event, departure, regs)}</div>
@@ -385,7 +385,7 @@ function placeBar(start: CrewStart | null) {
   return `<div class="crews-place" role="region" aria-label="Placer le pilote"><strong>Placer ${esc(regs[0].name)}</strong><div class="crews-place-list">${targets
     .map(
       crew =>
-        `<button type="button" class="secondary-button" data-crews-to="${esc(crew.id)}"><span>${esc(crew.name)}</span><small>${esc(
+        `<button type="button" class="secondary-button" data-crews-to="${esc(crew.id)}"><span translate="no">${esc(crew.name)}</span><small>${esc(
           gainText(
             start.event,
             start.departure,

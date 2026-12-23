@@ -121,7 +121,6 @@ for (const width of [2560, 1536, 1024, 768, 390, 320])
       return route.fulfill({contentType: 'application/json', body: JSON.stringify(data)});
     });
     await page.addInitScript(() => {
-      localStorage.setItem('endurance_manager_locale', 'fr');
       document.cookie = 'em_sim=lmu; Path=/';
     });
     await page.route('**/tdz-test-logo.png', route =>

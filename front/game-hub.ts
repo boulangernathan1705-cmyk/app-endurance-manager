@@ -3,7 +3,6 @@
 // A signed-in pilot who has not chosen yet picks their simulator on the page's own cards (no second window
 // asking the same question on top of them).
 // Translation (English) and the language button of the page.
-import './i18n.ts';
 
 const esc = (value: unknown) =>
   String(value ?? '').replace(
