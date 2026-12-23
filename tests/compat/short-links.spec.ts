@@ -91,17 +91,16 @@ test('the logo and the calendar change page without loading the site again', asy
   expect(await page.evaluate(() => (window as any).sameDocument)).toBe(true);
 });
 
-test('an older or closed address leads home, and « Back » does not come back to it', async ({page}) => {
-  await mock(page);
-  await page.goto('/help.html');
-  for (const path of ['/lmu/#accueil', '/lmu/#semaine', '/time-attack', '/solo', '/c/spa-ffffff']) {
+for (const path of ['/lmu/#accueil', '/lmu/#semaine', '/time-attack', '/solo', '/c/spa-ffffff'])
+  test(`${path} leads home when older or closed, and « Back » does not come back to it`, async ({page}) => {
+    await mock(page);
+    await page.goto('/help.html');
     await page.goto(path);
     await expect(page.locator('.week-block, .event-card, .page-title').filter({visible: true}).first()).toBeVisible();
     await expect(page).not.toHaveURL(/#|time-attack|solo|\/c\//);
     await page.goBack();
     await expect(page).toHaveURL(/\/help/);
-  }
-});
+  });
 
 test('a visitor comes back to the race once signed in', async ({page}) => {
   await mock(page, 'anonymous');
