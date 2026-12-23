@@ -2,6 +2,7 @@
 import type {ApiCall, Community, Env, Form, Row} from './types.ts';
 import {saveCommunitySeason} from './season.ts';
 import {discordDiagnostic} from './discord-diagnostic.ts';
+import {discordPlan} from './discord-plan.ts';
 import {grindfestAvailable, grindfestEnabled} from '../shared/grindfest.ts';
 import {
   discordRequest,
@@ -489,6 +490,16 @@ export async function communityApi(call: ApiCall) {
     } catch (error) {
       if (error instanceof HttpError) throw error;
       fail(error.status === 409 ? 409 : 400, error.message === 'Discord indisponible' ? recapError(error) : error.message);
+    }
+  }
+  // What saving these answers (or « Tout retirer », enabled: false) would do on the server: read only, nothing is sent.
+  if (path === '/api/community/discord/plan' && method === 'POST') {
+    requirePermission(actor, 'admin');
+    const input = await body(request);
+    try {
+      return json(await discordPlan(env, community, input.enabled === false ? null : input.layout));
+    } catch (error) {
+      fail(400, String(error.message).startsWith('Discord') ? recapError(error) : error.message);
     }
   }
   // « Tout retirer »: the bot takes off what it made (a few requests per pass, the next ones every 2 minutes).

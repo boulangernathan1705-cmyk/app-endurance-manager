@@ -31,8 +31,8 @@ test('the manager compares a race, settles an error and checks a closed thread',
       event_id: 'race-1',
       name: '6h de Watkins Glen',
       updated_at: 7,
-      registrations: 0,
-      crews: 0,
+      registrations: 2,
+      crews: 1,
       canApply: true,
       details: {fields: [{field: 'starts', reason: 'manual', local: [START], incoming: [START + 3600000]}]}
     }
@@ -74,7 +74,13 @@ test('the manager compares a race, settles an error and checks a closed thread',
         ]
       },
       '/api/platform/lmu': {history: [], sources: [], conflicts: [], upcomingTeamEvents: []},
-      '/api/platform/iracing': {history: [], sources: [], conflicts, upcoming: []},
+      '/api/platform/iracing': {
+        history: [],
+        sources: [],
+        conflicts,
+        upcoming: [],
+        announced: [{name: 'Daytona 24', dateStart: '2027-01-22'}]
+      },
       '/api/platform/discord/supervision': {
         communities: [
           {
@@ -96,6 +102,8 @@ test('the manager compares a race, settles an error and checks a closed thread',
     sheet = page.locator('.sp-sheet');
   await app.getByRole('button', {name: /6h de Watkins Glen : le départ officiel a changé/}).click();
   await expect(sheet.getByRole('button', {name: 'Garder 19h'})).toBeVisible();
+  await expect(sheet).toContainText('Les inscrits et les équipages passent sur le départ officiel le plus proche.');
+  await expect(sheet).not.toContainText('toi-même');
   expect(requests.every(item => item.method === 'GET')).toBe(true);
   await sheet.getByRole('button', {name: 'Passer à 20h'}).click();
   await expect(sheet).toBeHidden();
@@ -107,6 +115,9 @@ test('the manager compares a race, settles an error and checks a closed thread',
   await sheet.getByRole('button', {name: 'C’est réglé'}).click();
   await expect(app.getByText('Rien à vérifier.')).toBeVisible();
 
+  await app.getByRole('link', {name: /Calendriers/}).click();
+  await app.getByText('1 course annoncée, pas encore complète').click();
+  await expect(app.getByText('Daytona 24')).toBeVisible();
   await app.getByRole('link', {name: /Communautés/}).click();
   await app.getByRole('button', {name: /Exemple/}).click();
   await sheet.getByText('Derniers fils fermés').click();

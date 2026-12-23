@@ -944,7 +944,7 @@ test('legacy discrepancy survives unchanged runs and an explicit keep decision; 
   assert.ok(conflict().resolved_at);
 });
 
-test('conflict acceptance refuses an occupied race without changing its registration', async () => {
+test('the manager confirms the official value on a race with entries: they stay, and the pilots are told', async () => {
   const {DB, env, req, login} = harness(),
     season = syncFixture();
   await login(ADMIN, 'admin');
@@ -966,13 +966,21 @@ test('conflict acceptance refuses an occupied race without changing its registra
     'pilot'
   );
   assert.equal(entry.status, 201);
-  assert.equal(
-    (await req('/api/platform/iracing', 'PATCH', {key: conflict.source_key, revision: conflict.updated_at, action: 'apply'}, 'admin'))
-      .status,
-    409
+  const supervision = await req('/api/platform/iracing', 'GET', null, 'admin');
+  assert.equal(supervision.data.conflicts.find(item => item.event_id === row.id).canApply, true);
+  const apply = () =>
+    req('/api/platform/iracing', 'PATCH', {key: conflict.source_key, revision: conflict.updated_at, action: 'apply'}, 'admin');
+  assert.equal((await apply()).status, 200);
+  const saved = DB.db.prepare('SELECT duration_minutes,departures FROM events WHERE id=?').get(row.id);
+  assert.equal(saved.duration_minutes, row.duration_minutes);
+  assert.equal(saved.departures, row.departures);
+  assert.equal(DB.db.prepare('SELECT departure_id FROM registrations WHERE id=?').get(entry.data.id).departure_id, slot.id);
+  const told = DB.db.prepare("SELECT user_id,data FROM notifications WHERE event_id=? AND kind='race_changed'").all(row.id);
+  assert.deepEqual(
+    told.map(item => [item.user_id, JSON.parse(item.data).changes]),
+    [[PILOT, ['duration']]]
   );
-  assert.equal(DB.db.prepare('SELECT duration_minutes FROM events WHERE id=?').get(row.id).duration_minutes, 200);
-  assert.ok(DB.db.prepare('SELECT id FROM registrations WHERE id=?').get(entry.data.id));
+  assert.equal((await apply()).status, 409, 'confirmed once');
 });
 
 test('a cached cancellation cannot change a race while the official news endpoint is down', async () => {

@@ -5,6 +5,7 @@ import {allCommunities} from './community.ts';
 import {discordGuild} from './access.ts';
 import {botInvite} from './api-community.ts';
 import {fail} from './core.ts';
+import {applicableIssue, awaitsIracing} from './iracing-supervision.ts';
 
 const DAY = 86400;
 const ERROR_DAYS = 14;
@@ -55,14 +56,15 @@ export async function closeErrorGroup(env: Env, input: Row) {
   return {ok: true, removed: result.meta.changes};
 }
 
-// What the testers sent from the SimHub plugin and nobody has read yet; the text of one is read on its own.
-const unreadReports = (env: Env) =>
+// The problems the testers report from the SimHub plugin; the text of one is read on its own. The journals received before
+// 23/12/2026 are not shown: they go with their age (server/combos.ts).
+const pluginReports = (env: Env) =>
   all(
     env,
     `SELECT r.id, r.created_at AS at, r.version, r.kind, r.note, c.name AS community, COALESCE(NULLIF(m.nickname,''), u.name) AS pilot
     FROM plugin_reports r JOIN users u ON u.id=r.user_id JOIN communities c ON c.id=r.community_id
     LEFT JOIN memberships m ON m.user_id=r.user_id AND m.community_id=r.community_id
-    WHERE r.read_at IS NULL ORDER BY r.created_at DESC LIMIT 50`
+    WHERE r.read_at IS NULL AND r.kind<>'journal' ORDER BY r.created_at DESC LIMIT 50`
   );
 export async function pluginReport(env: Env, id: string) {
   const row = await env.DB.prepare('SELECT body FROM plugin_reports WHERE id=?').bind(id).first();
@@ -89,15 +91,21 @@ const conflicts = async (env: Env, table: 'lmu_sync_conflicts' | 'iracing_sync_c
       (SELECT COUNT(*) FROM registrations WHERE event_id=c.event_id) AS registrations
       FROM ${table} c WHERE c.resolved_at IS NULL ORDER BY c.updated_at DESC LIMIT 60`
     )
-  ).map(({details, ...row}) => ({...row, reason: reasonOf(details)}));
+  )
+    // What iRacing has not published yet asks for nothing: « Calendriers » shows it.
+    .filter(row => table === 'lmu_sync_conflicts' || !awaitsIracing(row.eventId, parsed(row.details)))
+    .map(({details, ...row}) => ({...row, reason: reasonOf(parsed(details))}));
 // What the line says about the race: the only field that differs, else the reason of the report.
-function reasonOf(raw: string) {
+function reasonOf(details: Row) {
+  const fields = Array.isArray(details.fields) ? details.fields : [],
+    decided = fields.filter(applicableIssue);
+  return {reason: details.reason || '', fields: (decided.length ? decided : fields).map((item: Row) => item.field).filter(Boolean)};
+}
+function parsed(raw: string): Row {
   try {
-    const details = JSON.parse(raw),
-      fields = Array.isArray(details.fields) ? details.fields : [];
-    return {reason: details.reason || '', fields: fields.map((item: Row) => item.field).filter(Boolean)};
+    return JSON.parse(raw) || {};
   } catch {
-    return {reason: '', fields: []};
+    return {};
   }
 }
 
@@ -143,7 +151,7 @@ export async function platformTodo(env: Env): Promise<{items: Row[]}> {
     conflicts(env, 'lmu_sync_conflicts'),
     conflicts(env, 'iracing_sync_conflicts'),
     errorGroups(env),
-    unreadReports(env)
+    pluginReports(env)
   ]);
   return {
     items: [

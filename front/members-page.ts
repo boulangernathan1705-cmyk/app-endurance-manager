@@ -8,11 +8,18 @@ import {accessesMarkup, installRoleDrag, openAccess, openRole, showPool} from '.
 import {memberCount, membersMarkup, openMember, refreshMembers} from './admin/members.ts';
 import {importIracing, modulesMarkup, modulesOn, saveModule} from './admin/modules.ts';
 import {cancelLook, chooseImage, lookInput, lookMarkup, removeImage, saveLook} from './admin/look.ts';
-import {keepProposal, openInvite, welcomeFirst, welcomeLeft, welcomeMarkup} from './admin/welcome.ts';
+import {
+  keepChannels,
+  keepProposal,
+  openInvite,
+  proposeChannels,
+  useChannels,
+  welcomeFirst,
+  welcomeLeft,
+  welcomeMarkup
+} from './admin/welcome.ts';
 import {openReviews} from './admin/reviews.ts';
-import {discordRefresh, discordTabMarkup} from './admin/discord-settings.ts';
-import {installCommunityDiagnostics} from './admin/discord-diagnostics.ts';
-import {installDiscordPage} from './admin/discord-page.ts';
+import {discordMarkup, installDiscordPage, mountDiscord} from './admin/discord-page.ts';
 import {helpContext} from './context-help.ts';
 
 const app: HTMLElement = document.getElementById('members-app');
@@ -27,7 +34,6 @@ const peopleMarkup = () => {
     <div data-people-list>${peopleList()}</div>`;
 };
 const peopleList = () => (everyone || query ? membersMarkup(query) : accessesMarkup());
-const discordMarkup = () => discordTabMarkup(state.setup, state.settings);
 const PAGES: Record<string, () => string> = {
   acces: peopleMarkup,
   discord: discordMarkup,
@@ -52,6 +58,14 @@ const problem = (title: string, text: string, action: string) =>
 const again = '<button type="button" class="sp-button" data-refresh>Vérifier</button>';
 const invite = (url: string, label: string) =>
   url ? `<a class="sp-button" href="${esc(url)}" target="_blank" rel="noopener">${label}</a>` : '';
+const crewProblem = (crews: Row) => {
+  const missing = (crews.botMissing || []).join(', ');
+  if (crews.botProblem === 'channel')
+    return `Dans « ${crews.botChannelName || 'le salon'} », un administrateur Discord doit autoriser Endurance Manager : ${missing}. Les autres accès ne changent pas.`;
+  if (crews.botProblem === 'absent') return 'Le bot n’est pas sur ton serveur.';
+  if (crews.botProblem === 'discord') return 'Discord ne répond pas pour l’instant.';
+  return missing ? `Il manque au bot : ${missing}.` : 'Le bot n’a pas ses droits pour les créer.';
+};
 function problems(current: string) {
   if (state.session.openSite) return [];
   const {setup, settings} = state,
@@ -79,7 +93,14 @@ function problems(current: string) {
     const [title, sub] = text[change.kind] || text.renamed;
     list.push(problem(title, sub, `<button type="button" class="sp-button" data-role-seen="${esc(change.id)}">C’est vu</button>`));
   }
-  if (recap?.lastError) list.push(problem('Le bot n’arrive plus à publier', esc(recap.lastError), discord('Voir')));
+  if (recap?.lastError)
+    list.push(
+      problem(
+        'Le bot n’arrive plus à publier',
+        esc(recap.lastError),
+        discord('Voir') || '<button type="button" class="sp-button" data-discord-repair>Réparer</button>'
+      )
+    );
   if (recap?.missingRights?.length)
     list.push(
       problem(
@@ -88,14 +109,14 @@ function problems(current: string) {
         invite(setup.recapBotInviteUrl, 'Réinviter le bot') + again
       )
     );
-  else if (setup.recapSetupRequired && setup.guild?.botPresent && current !== 'bienvenue')
+  else if (setup.recapSetupRequired && setup.guild?.botPresent && !['bienvenue', 'discord'].includes(current))
     list.push(problem('Discord attend son réglage', 'Choisis où le bot annonce tes courses.', discord('Régler')));
-  if (settings.modules?.crewChannels === true && (crews.botReady !== true || crews.lastError) && current !== 'discord')
+  if (settings.modules?.crewChannels === true && (crews.botReady !== true || crews.lastError))
     list.push(
       problem(
         'Les vocaux d’équipage ne marchent pas',
-        esc(crews.botReady === true ? crews.lastError : 'Le bot n’a pas ses droits pour les créer.'),
-        discord('Voir')
+        esc(crews.botReady === true ? crews.lastError : crewProblem(crews)),
+        discord('Voir') || (crews.botProblem === 'channel' ? '' : invite(crews.botInviteUrl, 'Donner les droits au bot')) + again
       )
     );
   return list;
@@ -125,8 +146,9 @@ function render() {
       })
       .join('')}</nav>
     ${issues.length ? `<ul class="sp-lines sp-problems-list" data-problems>${issues.join('')}</ul>` : ''}
-    <div class="sp-page${current === 'discord' ? ' adm-panel' : ''}" data-page="${current}">${PAGES[current]()}</div>`;
-  for (const form of app.querySelectorAll('[data-discord-form]')) discordRefresh(form as HTMLFormElement);
+    <div class="sp-page" data-page="${current}">${PAGES[current]()}</div>`;
+  if (current === 'discord') mountDiscord(app);
+  if (current === 'bienvenue') void proposeChannels(app);
 }
 async function refresh() {
   await readState();
@@ -152,7 +174,6 @@ function openSafeGuide() {
 }
 
 installRoleDrag(app, refresh);
-installCommunityDiagnostics(app, {api, esc});
 installDiscordPage(app, refresh);
 app.addEventListener('click', async (event: any) => {
   const button = event.target!.closest('button') as HTMLButtonElement | null;
@@ -173,6 +194,8 @@ app.addEventListener('click', async (event: any) => {
   else if ('iracingImport' in dataset) await importIracing(button);
   else if ('safeGuide' in dataset) openSafeGuide();
   else if ('reviews' in dataset) await openReviews();
+  else if ('welcomeChannels' in dataset) await keepChannels(button, refresh);
+  else if ('welcomeEdit' in dataset) useChannels();
   else if ('welcomeRoles' in dataset) await keepProposal(button, refresh);
   else if (dataset.imageRemove) await removeImage(button, refresh);
   else if ('lookCancel' in dataset) {

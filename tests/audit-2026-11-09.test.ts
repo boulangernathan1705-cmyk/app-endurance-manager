@@ -8,7 +8,7 @@ const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'
 
 // Audit of 2026-11-09 (Nathan OK'd its 14 points).
 test('the Discord setting says what the bot does: a poster, « S’inscrire », @everyone on stream days only', () => {
-  const page = read('front/admin/discord-settings.ts');
+  const page = read('front/admin/discord-panels.ts');
   lacksCode(page, /avec @everyone : les events/);
   lacksCode(page, /Présent et Absent/);
   lacksCode(page, /La soirée avec/);
