@@ -15,24 +15,18 @@ const home = (path, cookie = '') =>
     {} as any
   );
 
-test('"/" opens the « Accueil » in the simulator the pilot chose, LMU otherwise', async () => {
-  for (const [cookie, location] of [
-    ['em_session=x; em_sim=iracing', '/iracing/#accueil'],
-    ['em_sim=lmu', '/lmu/#accueil'],
-    ['', '/lmu/#accueil'],
-    ['em_sim=elsewhere', '/lmu/#accueil']
-  ]) {
-    const response = await home('/', cookie);
-    assert.equal(response.status, 302, cookie);
-    assert.equal(response.headers.get('Location'), location, cookie);
-    assert.equal(response.headers.get('Cache-Control'), 'no-store');
-  }
-  const {homeRedirect} = await import('../server/home.ts');
-  // With EVENT TDZ too: the « Accueil » shows the events with the endurances.
-  assert.equal(homeRedirect(new Request('https://site.example/')).headers.get('Location'), '/lmu/#accueil');
+test('"/" is the « Accueil » itself, in the simulator the pilot chose, LMU otherwise', async () => {
+  const asked: string[] = [];
+  const response = await workerWithMigrations.fetch(
+    new Request('https://site.example/', {headers: {Cookie: 'em_sim=iracing', Accept: 'text/html'}}),
+    {ASSETS: {fetch: async (request: Request) => (asked.push(new URL(request.url).pathname), assets.fetch())} as any} as any,
+    {} as any
+  );
+  assert.equal(response.status, 200, 'no redirect: the address stays short');
+  assert.deepEqual(asked, ['/lmu/'], 'the game page');
   const context = readFileSync(new URL('../front/game-context.ts', import.meta.url), 'utf8');
   // The « Accueil », the events calendar, Time Attack and a shared race are not a choice of simulator.
-  hasCode(context, /if \(!events && \(chosen \|\| !\/\^#\(solo\|event=\|accueil\|time-attack\)\/i\.test\(location\.hash\)\)\)/);
+  hasCode(context, /if \(!events && \(chosen \|\| \(!own && !\/\^#\(solo\|event=\|accueil\|time-attack\)\/i\.test\(location\.hash\)\)\)\)/);
   // The calendar has its own address (/events/); older links, even typed by hand (/lmu/#SOLO), lead there.
   const router = readFileSync(new URL('../front/app/router.ts', import.meta.url), 'utf8');
   hasCode(
@@ -40,7 +34,7 @@ test('"/" opens the « Accueil » in the simulator the pilot chose, LMU otherwis
     /const hash=location\.hash\.toLowerCase\(\);[\s\S]*if\(hash===SOLO_HASH\)\{history\.replaceState\(null,'',EVENTS_PATH\+location\.search\);return \{page:'home',list:'solo'\};\}/
   );
   hasCode(router, /if\(onEvents\(\)\)return \{page:'home',list:'solo'\}/);
-  hasCode(context, /const game = events \? remembered \|\| 'lmu'/);
+  hasCode(context, /events \|\| own \? given === 'iracing' \|\| given === 'lmu' \? given : remembered \|\| 'lmu'/);
   hasCode(
     readFileSync(new URL('../front/app/actions.ts', import.meta.url), 'utf8'),
     /state\.soloRaces&&!simChosen\(\)\)\{openSimChooser\(\)/

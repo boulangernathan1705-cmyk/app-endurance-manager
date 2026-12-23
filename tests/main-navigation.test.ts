@@ -9,7 +9,9 @@ test('member navigation is shared across simulators and excludes legacy sections
       items.map(item => item.label),
       ['Calendrier', 'Time Attack', 'Équipages', 'Espace pilote']
     );
-    assert.equal(items[0].href, '/' + game + '/#accueil');
+    assert.equal(items[0].href, '/');
+    assert.equal(items[1].href, '/time-attack');
+    assert.equal(items[2].href, '/' + game + '/#equipages');
     assert.equal(items.at(-1).href, '/simhub.html');
   }
 });

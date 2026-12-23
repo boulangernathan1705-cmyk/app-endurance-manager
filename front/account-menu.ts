@@ -261,11 +261,6 @@ async function loadSession() {
     );
     onDraft(() => applyCommunity(withDraft(session.community), [], session.openSite === true));
     if (session.openSite) showcaseBanner(session.platformDiscordUrl);
-    // EVENT TDZ on: the banner leads to the events (all sims).
-    if (session.access === 'member' && !session.openSite) {
-      const sim = /(?:^|;\s*)em_sim=(lmu|iracing)(?:;|$)/.exec(document.cookie)?.[1] || 'lmu';
-      for (const link of document.querySelectorAll('a.brand-button')) link.href = `/${sim}/#accueil`;
-    }
     // The LMU module's own tab (Plugin SimHub: simhub.html, fiches-combo.html): only for the roles that see the fiches combo.
     for (const link of document.querySelectorAll('[data-module-link]'))
       link.hidden = link.dataset.moduleLink === 'combos' && session.combos !== true;
@@ -296,10 +291,13 @@ function activateLegacyHashAction() {
   if (location.hash === '#help') location.replace('/help.html');
 }
 
-// The address already names the open race (#event=…): Discord login brings the pilot back there.
+// The address already names the open race (/c/…, or #event=… on an older link): Discord login brings the pilot back there.
 function loginReturnPath() {
   if (/^\/(?:simhub|fiches-combo)(?:\.html)?$/.test(location.pathname)) return location.pathname + location.search + location.hash;
-  return location.pathname + (/^#(?:event=[a-f0-9-]{36}|inscriptions)$/.test(location.hash) ? location.hash : '');
+  return (
+    location.pathname +
+    (/^#(?:(?:event|departure|crew|registration|view)=[a-z0-9&=-]+|inscriptions)$/.test(location.hash) ? location.hash : '')
+  );
 }
 
 root?.addEventListener('click', async event => {

@@ -440,7 +440,7 @@ test('opening TDZ home resets dates, while browsing and switching views preserve
   await page.locator('#navigation [data-action="crews-page"]').click();
   await expect(page).toHaveURL(/#equipages$/);
   await page.goBack();
-  await expect(page).toHaveURL(/#accueil$/);
+  await expect(page).toHaveURL('/');
   await expect(label).toContainText('du 11 novembre');
   await expect(view('Tout')).toHaveAttribute('aria-pressed', 'true');
 });

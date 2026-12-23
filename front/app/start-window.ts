@@ -104,7 +104,7 @@ export function showWindow(html: string, label: string, cls = '') {
   });
   dialog.addEventListener('change', () => dialog.close());
   // Another page (back button, link of a notification): the window goes with the race.
-  addEventListener('hashchange', () => dialog.close(), {once: true});
+  addEventListener('popstate', () => dialog.close(), {once: true});
   dialog.showModal();
 }
 // Opens the window of a crew or of a pilot (the id of one of his entries).

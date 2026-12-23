@@ -1,5 +1,6 @@
 import type {AppState, Departure, EventFocus, RaceEvent, Registration, Row} from '../types.ts';
-import {eventHref} from '../event-links.ts';
+import {eventHref, eventTarget} from '../event-links.ts';
+import {linksTo, readRacePath} from '../../shared/race-link.ts';
 import {api, reportClientError} from './api-client.ts';
 import {readGameSession} from '../initial-session.ts';
 import {createRaceService} from './race-service.ts';
@@ -31,13 +32,10 @@ export const nav = document.getElementById('navigation');
 export const activeGame = (globalThis as any).__ENDURANCE_GAME__ === 'iracing' ? 'iracing' : 'lmu';
 // The race named by the address when the page opened (a link from a community's Discord, or shared): on an official
 // race, that address's community is ticked for him to confirm (registration.mjs).
-export const linkEventId = (() => {
-  try {
-    return new URLSearchParams(String(location.hash || '').replace(/^#/, '')).get('event') || '';
-  } catch {
-    return '';
-  }
-})();
+const openedLink = readRacePath(globalThis.location?.pathname || ''),
+  openedEvent = eventTarget(globalThis.location?.hash || '')?.eventId;
+export const openedByLink = (eventId: string | null) =>
+  Boolean(eventId && (openedEvent ? openedEvent === eventId : linksTo(openedLink, eventId)));
 
 export const state: AppState = {
   events: [],

@@ -365,7 +365,7 @@ async function cleanup(env: Env) {
     env.DB.prepare('DELETE FROM rate_limits WHERE key IN (SELECT key FROM rate_limits WHERE expires_at<? LIMIT 500)').bind(timestamp)
   ]);
 }
-// Same-site page to reopen after Discord login: a plain path, optionally with the open race or My entries.
+// Same-site page to reopen after Discord login: a plain path, optionally with the open race, what it shows in it, or My entries.
 // Anything else (other hosts, protocol-relative URLs, query strings) falls back to the home page.
 function returnPath(value: unknown) {
   const path = typeof value === 'string' ? value : '';
@@ -404,7 +404,10 @@ function returnPath(value: unknown) {
     }
     return '/';
   }
-  return path.length <= 200 && /^\/(?:[A-Za-z0-9._~-]+(?:\/[A-Za-z0-9._~-]+)*\/?)?(?:#event=[a-f0-9-]{36}|#inscriptions)?$/.test(path)
+  return path.length <= 200 &&
+    /^\/(?:[A-Za-z0-9._~-]+(?:\/[A-Za-z0-9._~-]+)*\/?)?(?:#(?:(?:event|departure|crew|registration)=[a-f0-9-]{36}|view=[a-z]{1,20})(?:&(?:(?:departure|crew|registration)=[a-f0-9-]{36}|view=[a-z]{1,20}))*|#inscriptions)?$/.test(
+      path
+    )
     ? path
     : '/';
 }

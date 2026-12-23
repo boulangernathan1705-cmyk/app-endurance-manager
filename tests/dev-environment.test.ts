@@ -51,11 +51,12 @@ test('a development site used for real by a team (TEST_BANNER=off) has no banner
   const assets = {fetch: async () => page()};
   const env: any = {ASSETS: assets, SITE_ENV: 'development', TEST_BANNER: 'off'};
   (globalThis as any).HTMLRewriter ??= class {
-    on() {
+    on(selector: string) {
+      assert.notEqual(selector, 'body', 'the banner must not be added');
       return this;
     }
-    transform() {
-      throw new Error('the banner must not be added');
+    transform(response: Response) {
+      return response;
     }
   };
   try {

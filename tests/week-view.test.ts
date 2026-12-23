@@ -88,7 +88,7 @@ test("« Accueil » is reached from the bar and its own address, and shows both 
   hasCode(router, /OLD_WEEK_HASH='#semaine'/);
   hasCode(read('front/app/home-view.ts'), /mainNavigation\(state,activeGame\)/);
   hasCode(read('front/account-menu.ts'), /mainNavigation\(session,sim\)/);
-  hasCode(read('front/main-navigation.ts'), /href:base\+'#accueil',label:'Calendrier'/);
+  hasCode(read('front/main-navigation.ts'), /href:'\/',label:'Calendrier'/);
   // No cards repeating the bar (Nathan 2026-11-01): the week, and the pilot's next race beside it; endurances filtered by sim.
   lacksCode(view, /home-card/);
   const mine = read('front/app/my-races.ts');

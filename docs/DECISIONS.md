@@ -279,3 +279,17 @@ Statut : `En test` (dev). Choix de Nathan sur la page « Apparence et personnali
   peuvent être encadrées, et seulement par le site lui-même.
 - Bot : les cartes sans simulateur et l'affiche du jour sans stream prennent la couleur ; une affiche déjà postée reste.
 - Écartés : police, arrondis, fond, thème clair, CSS libre, ordre et mots du menu par communauté.
+
+## Lien partagé sur Discord (24 décembre 2026)
+
+Statut : `En test` (dev). Choix de Nathan sur la page « Le lien collé dans Discord : le point ».
+
+- Adresse d'une course : `/c/spa-9f1c3b`, le circuit puis le début de son identifiant. Seul le code trouve la course ; il
+  s'allonge si deux courses se ressemblent. Les anciens liens (`/lmu/#event=…`) marchent toujours, sans date de fin.
+- Aperçu d'une course : communauté, nom, date, départs, simulateur, catégories et la bande du circuit. Visible par toute
+  personne qui a le lien : jamais un pilote, un équipage, un nombre d'inscrits ou un mot de passe. Circuit surprise : le logo.
+  Course pas publiée ou d'une autre communauté : l'aperçu de la communauté.
+- Lien du site : nom, phrase d'accueil, couleur et bannière envoyée ; sans bannière, le logo.
+- Une page à partager a sa propre adresse, car Discord ne voit rien après un `#` : `/` (accueil), `/time-attack`, `/solo`,
+  `/events/`. L'ajouter dans `isAppAddress`, le routeur et `run_worker_first` de `wrangler.prod.jsonc`.
+- Écartés : une affiche dessinée à chaque lien (doublon de l'affiche du jour), le code seul.

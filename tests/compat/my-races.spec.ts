@@ -84,7 +84,7 @@ for (const width of [1440, 390])
     const sent = await mock(page);
     // The former page's address leads to the calendar, whatever its case.
     await page.goto('/lmu/#Inscriptions');
-    await expect(page).toHaveURL(/#accueil$/);
+    await expect(page).toHaveURL('/');
     await expect(page.locator('.nav-entries-button')).toHaveCount(0);
     const box = page.locator('.my-races'),
       lines = box.locator('.my-race').filter({visible: true}),
@@ -124,7 +124,7 @@ for (const width of [1440, 390])
     await expect(page.locator('.creation-success')).toHaveText('Tu n’es plus inscrit.');
     expect(sent).toEqual([['DELETE', `/api/registrations/${uuid('4')}`, {version: 3}]]);
     await expect(lines).toHaveCount(4);
-    await expect(page).toHaveURL(/#accueil$/);
+    await expect(page).toHaveURL('/');
   });
 
 test('a single race is one line, and « Mes courses » follows « Tout » in the filters', async ({page}) => {

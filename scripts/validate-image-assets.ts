@@ -81,6 +81,8 @@ for (const [id, permission] of Object.entries(IRACING_ARTWORK)) {
   const pano = `images/endurance/iracing-pano/${id}.webp`;
   await validateWebp(cover, {minWidth: 250, minHeight: 250, maxBytes: 180000});
   await validateWebp(pano, {minWidth: 400, minHeight: 120, maxBytes: 180000, landscape: true});
+  // Previews of the shared links (scripts/iracing-preview-bands.py).
+  await validateWebp(`images/endurance/iracing-band/${id}.webp`, {minWidth: 1280, minHeight: 240, maxBytes: 120000, landscape: true});
   if (
     !css.includes('.endurance-card-head.endurance-track-' + id) ||
     !css.includes('.endurance-pano.endurance-track-' + id) ||
