@@ -9,6 +9,8 @@ import {chromium, devices, type Browser} from '@playwright/test';
 
 const [main, dev] = process.argv.slice(2);
 if (!main || !dev) throw Error('Usage: node scripts/benchmark-browser.ts <main/public> <dev/public>');
+// The pilot's box: « .my-races » since 2026-12-23, « .home-next-box » on the older version it is compared with.
+const BOX = '.my-races, .home-next-box';
 const NOW = Date.parse('2030-11-06T09:00:00Z'),
   H = 3600000,
   START = Date.parse('2030-11-09T14:00:00Z');
@@ -196,7 +198,7 @@ async function sample(browser: Browser, server: any, profile: any) {
       server.hits.length = 0;
       if (warm) await page.reload({waitUntil: 'domcontentloaded'});
       else await page.goto(server.url + '/lmu/#accueil', {waitUntil: 'domcontentloaded'});
-      await page.locator('.my-races').filter({hasText: '6h de Spa'}).waitFor({state: 'visible', timeout: 20000});
+      await page.locator(BOX).filter({hasText: '6h de Spa'}).waitFor({state: 'visible', timeout: 20000});
       await page.locator('.account-trigger').waitFor({state: 'visible', timeout: 10000});
       const readyMs = await page.evaluate(() => performance.now());
       await page.evaluate(async () => {
@@ -218,7 +220,7 @@ async function sample(browser: Browser, server: any, profile: any) {
           first = app.firstElementChild,
           navFirst = nav.firstElementChild;
         const days = [...app.querySelectorAll('.week-day')],
-          side = app.querySelector('.my-races');
+          side = app.querySelector('.my-races, .home-next-box');
         const counts: Record<string, number> = {app: 0, nav: 0, added: 0, removed: 0};
         const observe = (node: any, key: string) => {
           const observer = new MutationObserver(records => {
@@ -245,7 +247,7 @@ async function sample(browser: Browser, server: any, profile: any) {
           navPreserved: navFirst === nav.firstElementChild,
           daysTotal: days.length,
           daysPreserved: days.filter(day => app.contains(day)).length,
-          nextBoxPreserved: side === app.querySelector('.my-races'),
+          nextBoxPreserved: side === app.querySelector('.my-races, .home-next-box'),
           ...counts
         };
       });
@@ -255,7 +257,7 @@ async function sample(browser: Browser, server: any, profile: any) {
     const refresh = await measureRefresh();
     server.setChanged(true);
     const changedRefresh = await measureRefresh();
-    await page.locator('.my-races').filter({hasText: '6h de Spa — mise à jour'}).waitFor({state: 'visible', timeout: 10000});
+    await page.locator(BOX).filter({hasText: '6h de Spa — mise à jour'}).waitFor({state: 'visible', timeout: 10000});
     return {cold, warm, refresh, changedRefresh};
   } finally {
     await context.close();
