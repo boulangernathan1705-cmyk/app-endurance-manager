@@ -126,7 +126,13 @@ export function renderPlanning(
   event: RaceEvent,
   days: PlanningDay[],
   body: (departure: Departure, index: number) => string,
-  {actions = '', quick = (_departure: Departure): string => '', cards = (_departure: Departure): string => '', absence = ''} = {}
+  {
+    actions = '',
+    quick = (_departure: Departure): string => '',
+    cards = (_departure: Departure): string => '',
+    absence = '',
+    dayHead = true
+  } = {}
 ) {
   const minutes = eventMinutes(event),
     now = Date.now();
@@ -161,7 +167,7 @@ export function renderPlanning(
       const first = day.items[0].departure.startsAt,
         pilots = pilotCount(day.items.flatMap(({departure}: Row) => departure.availability || [])),
         today = dayKey(now) === day.key;
-      return `<section class="planning-day${finished(day) ? ' is-past' : ''}${day === active ? ' is-active' : ''}" data-day="${day.key}" aria-label="${esc(weekdayLong(first))} ${esc(dayMonthLong(first))}"><div class="planning-day-head"><span class="planning-day-name" role="heading" aria-level="2"><strong>${esc(weekdayLong(first))}</strong><span>${esc(dayMonthLong(first))}</span></span>${today ? '<span class="planning-today">Aujourd’hui</span>' : `<small>${finished(day) ? 'Terminé' : `${day.items.length} départ${day.items.length > 1 ? 's' : ''} · ${pilots} pilote${pilots > 1 ? 's' : ''}`}</small>`}</div>${day.items.map(({departure, index}: Row) => custom.get(departure.id) || startCard(event, departure, body(departure, index), {minutes, now, open: state.openDepartures.has(departure.id), quick: quick(departure), tableRow: rowOf(departure)})).join('')}</section>`;
+      return `<section class="planning-day${finished(day) ? ' is-past' : ''}${day === active ? ' is-active' : ''}" data-day="${day.key}" aria-label="${esc(weekdayLong(first))} ${esc(dayMonthLong(first))}">${dayHead ? `<div class="planning-day-head"><span class="planning-day-name" role="heading" aria-level="2"><strong>${esc(weekdayLong(first))}</strong><span>${esc(dayMonthLong(first))}</span></span>${today ? '<span class="planning-today">Aujourd’hui</span>' : `<small>${finished(day) ? 'Terminé' : `${day.items.length} départ${day.items.length > 1 ? 's' : ''} · ${pilots} pilote${pilots > 1 ? 's' : ''}`}</small>`}</div>` : ''}${day.items.map(({departure, index}: Row) => custom.get(departure.id) || startCard(event, departure, body(departure, index), {minutes, now, open: state.openDepartures.has(departure.id), quick: quick(departure), tableRow: rowOf(departure)})).join('')}</section>`;
     })
     .join('');
   const span = planningSpan(days.length);

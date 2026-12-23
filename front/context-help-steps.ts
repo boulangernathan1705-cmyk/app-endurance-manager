@@ -143,17 +143,11 @@ export function guidedHelp(topic: string, locale = 'fr') {
       'Inscription · Ta participation',
       'Entry · Your participation',
       [
-        'Vérifie la manche affichée en haut de l’étape.',
-        'Sélectionne la catégorie qui te convient ou « Peu importe ».',
-        'Appuie sur « Continuer ». Si une autre manche est proposée, indique ton choix pour celle-ci.',
-        'Vérifie le récapitulatif, puis appuie sur « M’inscrire » ou « Enregistrer ».'
+        'S’il y a plusieurs manches, décoche celle que tu ne fais pas.',
+        'Pour chaque manche, sélectionne ta catégorie ou « Peu importe ».',
+        'Appuie sur « M’inscrire » ou « Enregistrer ».'
       ],
-      [
-        'Check the round displayed at the top of this step.',
-        'Select the category you want or “Any”.',
-        'Tap “Continue”. If another round is offered, make your choice for it.',
-        'Check the summary, then tap “Enter” or “Save”.'
-      ]
+      ['With several rounds, untick the one you are not doing.', 'For each round, select your category or “Any”.', 'Tap “Enter” or “Save”.']
     ),
     'gridfest-entry': guide(
       'Gridfest · Pilote et streamer',

@@ -206,10 +206,10 @@ export function contextHelp(topic: string, permissions: string[] = [], locale = 
       t('Participer à cet événement', 'Enter this event'),
       [
         item(
-          'Une inscription pour tout l’événement',
-          'One entry for the whole event',
-          'Utilise « M’inscrire ». Ton inscription couvre toutes les manches.',
-          'Use “Enter”. Your entry covers every round.'
+          'Une seule inscription',
+          'A single entry',
+          'Utilise « M’inscrire ». Toutes les manches sont cochées : décoche celle que tu ne fais pas.',
+          'Use “Enter”. Every round is ticked: untick the one you are not doing.'
         ),
         item(
           'Liste d’attente',

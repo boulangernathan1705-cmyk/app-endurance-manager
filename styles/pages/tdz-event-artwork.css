@@ -557,7 +557,6 @@ html[data-game] #app .race-header.is-joined-race .joined-race-streamer :is(.stre
 html[data-game] #app .race-header.is-joined-race :is(.race-header-time, .solo-session-pill) { background: color-mix(in srgb, var(--em-panel) 80%, transparent); }
 html[data-game] #app .race-header.is-joined-race .solo-session-pill { display: inline-flex; align-items: center; gap: var(--em-space-1); }
 .solo-join-note, .solo-header-note { margin: var(--em-space-2) 0 0; color: var(--em-muted); font-size: var(--em-text-sm); }
-.solo-entry-rounds { color: var(--em-muted); font-size: var(--em-text-xs); }
 html[data-game] #app .race-header .race-header-stream svg { fill: currentColor; stroke: none; }
 @media (max-width: 760px) {
   html[data-game] #app .race-header.is-joined-race .endurance-detail-hero > .joined-race-streamer { grid-row: 2; width: min(100%, 84px); }
