@@ -96,7 +96,7 @@ test('an older or closed address leads home, and « Back » does not come back t
   await page.goto('/help.html');
   for (const path of ['/lmu/#accueil', '/lmu/#semaine', '/time-attack', '/solo', '/c/spa-ffffff']) {
     await page.goto(path);
-    await expect(page.locator('.week-block, .event-card, .page-title').first()).toBeVisible();
+    await expect(page.locator('.week-block, .event-card, .page-title').filter({visible: true}).first()).toBeVisible();
     await expect(page).not.toHaveURL(/#|time-attack|solo|\/c\//);
     await page.goBack();
     await expect(page).toHaveURL(/\/help/);
