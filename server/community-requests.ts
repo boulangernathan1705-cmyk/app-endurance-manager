@@ -1,6 +1,8 @@
 // Requests for a new community (migration 0042): the manager of a Discord server fills the page « Demander un
 // espace » (demande.html) once signed in with Discord; the platform managers read the requests in
-// « Administration → Plateforme », create the community from one, or refuse it.
+// « Espace gestionnaire », create the community from one, or refuse it.
+import {botInvite} from './api-community.ts';
+import {communityFromRow, communityUrl} from './community.ts';
 import type {Actor, Env, Form, Row} from './types.ts';
 import {fail, json, now, body, rateLimit, text} from './core.ts';
 const WEBHOOK_URL = /^https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/api\/webhooks\/\d{15,22}\/[\w-]{20,120}$/;
@@ -66,7 +68,7 @@ function publicRequest(row: Row) {
 }
 
 // The platform manager is told on Discord when a webhook is set (COMMUNITY_REQUESTS_WEBHOOK_URL); without it the
-// request waits in « Plateforme ». A Discord failure never loses the request.
+// request waits in « Espace gestionnaire ». A Discord failure never loses the request.
 async function notify(env: Env, request: ReturnType<typeof validate>, user: {id: string; name: string}) {
   const url = String(env.COMMUNITY_REQUESTS_WEBHOOK_URL || '').trim();
   if (!WEBHOOK_URL.test(url)) return;
@@ -75,7 +77,7 @@ async function notify(env: Env, request: ReturnType<typeof validate>, user: {id:
     `Demandée par ${user.name} (<@${user.id}>)`,
     `Simulateurs : ${GAMES[request.games]} · Taille : ${request.members}`,
     `Adresse souhaitée : ${request.slug}`,
-    'À traiter dans Administration → Plateforme.'
+    'À traiter dans ton Espace gestionnaire.'
   ];
   try {
     await fetch(url, {
@@ -95,7 +97,22 @@ export async function communityRequestsApi(path: string, method: string, request
     const rows =
       (await env.DB.prepare('SELECT * FROM community_requests WHERE user_id=? ORDER BY created_at DESC').bind(actor.user.id).all())
         .results || [];
-    return json({requests: rows.map(publicRequest)});
+    // Once the space is made: its address and the bot's invitation, so the requester goes on alone.
+    const spaces = await Promise.all(
+      rows.map(row =>
+        row.status === 'done'
+          ? env.DB.prepare('SELECT * FROM communities WHERE discord_guild_id=?').bind(row.discord_guild_id).first()
+          : null
+      )
+    );
+    return json({
+      requests: rows.map((row, index) => ({
+        ...publicRequest(row),
+        ...(spaces[index]
+          ? {url: communityUrl(env, communityFromRow(spaces[index])), botInviteUrl: botInvite(env, row.discord_guild_id)}
+          : {})
+      }))
+    });
   }
   if (path === '/api/community-requests' && method === 'POST') {
     if (!actor.user) fail(401, 'Connecte-toi avec Discord pour envoyer ta demande.');
@@ -163,10 +180,13 @@ export async function communityRequestsApi(path: string, method: string, request
   return null;
 }
 
-// A community created from a request: the request is done.
-export async function closeCommunityRequest(env: Env, requestId: unknown) {
-  if (!/^[a-f0-9-]{36}$/.test(String(requestId || ''))) return;
-  await env.DB.prepare("UPDATE community_requests SET status='done', updated_at=? WHERE id=? AND status='pending'")
+// A community created from a request: the request is done. Returns who asked for it, to tell them.
+export async function closeCommunityRequest(env: Env, requestId: unknown): Promise<string | null> {
+  if (!/^[a-f0-9-]{36}$/.test(String(requestId || ''))) return null;
+  const row = await env.DB.prepare(
+    "UPDATE community_requests SET status='done', updated_at=? WHERE id=? AND status='pending' RETURNING user_id"
+  )
     .bind(now(), requestId)
-    .run();
+    .first();
+  return row?.user_id || null;
 }

@@ -4,7 +4,8 @@ import {DatabaseSync} from 'node:sqlite';
 import {readFileSync, readdirSync} from 'node:fs';
 import app from '../server/worker-with-migrations.ts';
 
-// Requests for a new community (demande-communaute.html), read by the platform managers in « Plateforme ».
+// Requests for a new community (demande-communaute.html), read by the platform managers in « Espace gestionnaire »,
+// and the rest of that page: its list, the errors of the site, the communities.
 const SITE = 'https://endurance-manager.app',
   MANAGER = '111111111111111111',
   OWNER = '222222222222222222';
@@ -164,6 +165,67 @@ test('platform managers list requests, refuse one, and creating the community cl
   } as any);
   assert.equal(created.status, 201, JSON.stringify(await created.clone().json()));
   assert.equal(DB.db.prepare('SELECT status FROM community_requests WHERE id=?').get(id).status, 'done');
+  // The requester is told in the bell of the site, and finds the address of the space on the page of the request.
+  assert.equal((await created.json()).told, true);
+  assert.deepEqual({...DB.db.prepare('SELECT user_id, kind FROM notifications').get()}, {user_id: OWNER, kind: 'community_ready'});
+  const [mine] = (await (await call('/api/community-requests', {as: OWNER} as any)).json()).requests;
+  assert.equal(mine.url, 'https://team-rookie.endurance-manager.app');
+});
+
+test('« À vérifier »: one line per request, conflict and error of every community; a settled error comes back only if it recurs', async () => {
+  const {DB, call} = await setup();
+  await call('/api/community-requests', {as: OWNER, method: 'POST', body: REQUEST} as any);
+  const at = Math.floor(Date.now() / 1000);
+  const error = (id, community, created, message = 'Pas de réponse') =>
+    DB.db
+      .prepare("INSERT INTO client_errors(id,created_at,kind,page,message,online,community_id) VALUES(?,?,'network','/lmu/',?,1,?)")
+      .run(id, created, message, community);
+  DB.db.prepare("INSERT INTO communities(id,slug,name,short_name,created_at) VALUES('c-deux','deux','Deux','D',0)").run();
+  const communities = DB.db.prepare('SELECT id FROM communities LIMIT 2').all();
+  error('e1', communities[0].id, at - 60);
+  error('e2', communities[1].id, at - 30);
+  error('e3', communities[0].id, at - 20 * 86400);
+  DB.db
+    .prepare('INSERT INTO iracing_sync_conflicts(source_key,name,details,updated_at) VALUES(?,?,?,?)')
+    .run('k1', '6h de Watkins Glen', JSON.stringify({reason: 'manual', fields: [{field: 'starts', local: [1], incoming: [2]}]}), 1);
+  assert.equal((await call('/api/platform/todo', {as: OWNER} as any)).status, 403, 'managers only');
+  const todo = async () =>
+    (await (await call('/api/platform/todo', {as: MANAGER} as any)).json()).items.filter(item => item.type !== 'bot');
+  const items = await todo();
+  assert.deepEqual(
+    items.map(item => item.type),
+    ['request', 'conflict', 'error']
+  );
+  assert.deepEqual(items[1].reason, {reason: 'manual', fields: ['starts']});
+  assert.equal(items[2].count, 2, 'the same error of two communities is one line; older than 14 days, none');
+  assert.equal(items[2].communities.length, 2);
+  // Received after the list was read: it stays.
+  error('e4', communities[0].id, at + 5);
+  const settle = as =>
+    call('/api/platform/errors', {
+      as,
+      method: 'DELETE',
+      body: {message: items[2].message, page: items[2].page, last: items[2].last}
+    } as any);
+  assert.equal((await settle(OWNER)).status, 403);
+  assert.equal((await settle(MANAGER)).status, 200);
+  assert.equal((await todo()).find(item => item.type === 'error').count, 1);
+});
+
+test('the cards of the communities: members, administrators, and « Supprimer » only for an empty one', async () => {
+  const {DB, call} = await setup();
+  DB.db
+    .prepare(
+      "INSERT INTO communities(id,slug,name,short_name,created_at) VALUES('c-vide','vide','Vide','V',0),('c-pleine','pleine','Pleine','P',0)"
+    )
+    .run();
+  DB.db.prepare("INSERT INTO participants(id,name,user_id,community_id,created_at) VALUES('p1','Gérant',?,'c-pleine',0)").run(OWNER);
+  const {communities} = await (await call('/api/platform/communities', {as: MANAGER} as any)).json();
+  const card = slug => communities.find(item => item.slug === slug);
+  assert.equal(card('vide').deletable, true);
+  assert.equal(card('pleine').deletable, false);
+  assert.equal(card('pleine').pilots, 1);
+  assert.deepEqual(card('vide').admins, []);
 });
 
 test('the platform manager is told on Discord when a webhook is set; a Discord failure keeps the request', async () => {

@@ -301,7 +301,7 @@ export async function resolveIracingConflict(env: Env, key: string, revision: nu
 }
 
 export async function iracingSupervision(env: Env, timestamp = Date.now()) {
-  const [sources, history, conflicts, waiting, lastCalendar, lastSpecial, manifest] = await Promise.all([
+  const [sources, history, conflicts, waiting, upcoming, lastCalendar, lastSpecial, manifest] = await Promise.all([
     all(env, 'SELECT name,saved_at FROM iracing_sync_sources ORDER BY name'),
     all(env, 'SELECT * FROM iracing_sync_runs ORDER BY started_at DESC LIMIT 24'),
     all(
@@ -315,6 +315,13 @@ export async function iracingSupervision(env: Env, timestamp = Date.now()) {
       env,
       "SELECT id,name,last_start FROM events WHERE community_id='official' AND created_by='system:iracing' AND schedule_pending=1 AND last_start>=? ORDER BY last_start LIMIT 60",
       timestamp - 7 * DAY
+    ),
+    // The next official endurances, for « Calendriers ».
+    all(
+      env,
+      `SELECT id,name,departures,schedule_pending,last_start FROM events WHERE community_id='official' AND created_by='system:iracing'
+      AND format<>'solo' AND last_start>=? ORDER BY last_start LIMIT 12`,
+      timestamp
     ),
     env.DB.prepare(
       "SELECT finished_at FROM iracing_sync_runs WHERE mode='calendar' AND status='ok' ORDER BY started_at DESC LIMIT 1"
@@ -332,6 +339,7 @@ export async function iracingSupervision(env: Env, timestamp = Date.now()) {
       return {...row, details, canApply: Boolean(row.event_id && !row.registrations && !row.crews && applicableIssues(details))};
     }),
     waiting,
+    upcoming,
     seasons: manifest ? JSON.parse(manifest.payload) : null,
     lastCalendar: lastCalendar?.finished_at ?? null,
     lastSpecial: lastSpecial?.finished_at ?? null

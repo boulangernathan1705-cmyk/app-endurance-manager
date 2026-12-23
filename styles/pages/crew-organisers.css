@@ -5,7 +5,6 @@
 .crews-filters [data-sim-color="lmu"] { --sim-color: var(--em-kind-lmu); }
 .crews-filters [data-sim-color="iracing"] { --sim-color: var(--em-kind-iracing); }
 .crews-filters .crews-filter.is-on { border-color: color-mix(in srgb, var(--em-accent) 60%, transparent); background: color-mix(in srgb, var(--em-accent) 22%, var(--em-panel)); color: var(--em-text-strong); }
-.crews-sep { width: 1px; height: 24px; margin: 0 4px; background: var(--em-border); }
 .crews-line { display: grid; grid-template-columns: 110px minmax(0, 1fr); align-items: center; gap: 8px; margin-top: 5px; font-size: var(--em-text-sm); }
 .crews-line > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .crews-bar { display: grid; grid-template-columns: repeat(var(--hours, 6), minmax(0, 1fr)); gap: 2px; }
@@ -24,7 +23,6 @@
   .crews-filters .crews-filter { flex: none; white-space: nowrap; }
   .crews-line { grid-template-columns: 84px minmax(0, 1fr); }
   .crews-coverage-text { margin-left: 92px; }
-  .crews-sep { display: none; }
 }
 
 /* « Demander un équipage » (pilots). */

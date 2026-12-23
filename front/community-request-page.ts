@@ -1,5 +1,5 @@
 // « Demander un espace »: the manager of a Discord server asks for the space of their community. Signed in with
-// Discord (the request carries their account); the platform managers read it in « Administration → Plateforme ».
+// Discord (the request carries their account); the platform managers read it in « Espace gestionnaire ».
 import type {Row} from './types.ts';
 const app: HTMLElement = document.getElementById('request-app');
 const esc = (value: unknown) =>
@@ -39,7 +39,11 @@ function previous(requests: Row[]) {
     .map((item: Row) => {
       const [label, css] = STATUS[item.status] || STATUS.pending;
       const date = new Date(item.createdAt * 1000).toLocaleDateString('fr-FR', {day: 'numeric', month: 'long', year: 'numeric'});
-      return `<li><strong>${esc(item.communityName)}</strong><span>${esc(item.slug)}.${BASE} · envoyée le ${esc(date)}</span><em class="${css}">${label}</em></li>`;
+      return `<li><strong>${esc(item.communityName)}</strong><span>${esc(item.slug)}.${BASE} · envoyée le ${esc(date)}</span><em class="${css}">${label}</em>${
+        item.url
+          ? `<div class="settings-actions"><a class="primary-button" href="${esc(item.url)}/">Ouvrir mon espace</a>${item.botInviteUrl ? `<a class="secondary-button" href="${esc(item.botInviteUrl)}" target="_blank" rel="noopener">Ajouter le bot au serveur</a>` : ''}</div>`
+          : ''
+      }</li>`;
     })
     .join('');
   return `<section class="settings-card"><h2>Tes demandes</h2><ul class="request-history">${rows}</ul></section>`;

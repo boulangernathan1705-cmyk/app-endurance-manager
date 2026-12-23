@@ -1,6 +1,6 @@
 // Showcase of the main address (endurance-manager.app): no Discord server, no real person, only fictional
-// races, crews and pilots that show what the site can do. A platform manager resets it from the
-// « Plateforme » tab: the data of the main community is replaced by a fresh set, dated from today.
+// races, crews and pilots that show what the site can do. Every week
+// the data of the main community is replaced by a fresh set, dated from today (local: scripts/seed-local.ts).
 import type {Community, Env, Row, Statement} from './types.ts';
 import {id, now, parisTimestamp, baseDomain} from './core.ts';
 import {currentCommunity} from './community.ts';
@@ -234,18 +234,6 @@ function clearCommunity(env: Env, cid: string) {
       'community_banners'
     ].map(table => `DELETE FROM ${table} WHERE community_id=?`)
   ].map(sql => env.DB.prepare(sql).bind(cid));
-}
-
-// The main address becomes the official community of Endurance Manager: the fictional data goes and the
-// official Discord server is linked (the showcase ends: it only exists while no server is linked).
-export async function makeOfficial(env: Env, community: Community, guildId: string) {
-  await env.DB.batch([
-    ...clearCommunity(env, community.id),
-    env.DB.prepare(
-      `UPDATE communities SET name='Endurance Manager', short_name='EM', discord_guild_id=?, discord_invite_url=NULL, appearance='{}',
-      modules='{"iracingImport":true}' WHERE id=?`
-    ).bind(guildId, community.id)
-  ]);
 }
 
 // Replaces the data of the main community by the showcase, in a few statements (D1 counts every statement

@@ -19,6 +19,7 @@ Devise : « La simplicité, c'est la sophistication suprême » : interface la p
 | Pages endurance/events (front) | `front/app/*.ts` (point d'entrée `app.ts`), vues `*-view.ts`, formulaires `*-form.ts` ; cartes d'un horaire `planning.ts`, leur fenêtre `start-window.ts` ; « Mes courses » en haut du calendrier `my-races.ts` |
 | Page Planning (créer, « Pas publié », publier) | `front/app/plan-page.ts` (mois), `plan-sheets.ts` (fenêtres), `plan-event-form.ts` (event, publié ou non), `plan-solo-form.ts`, `plan-official.ts` (programme LMU du jour, changements), `plan-streamer.ts` (« Ma chaîne »), `plan-entry.ts` (inscription du streamer, par-dessus le planning), `plan-preview.ts` (carte en haut des formulaires), `plan-data.ts` ; `server/planning.ts`, création commune `server/event-create.ts` |
 | Administration | `front/members-page.ts` |
+| Espace gestionnaire (À vérifier, Communautés, Calendriers) | `gestionnaire.html`, `front/manager-page.ts` et `front/manager/` ; `server/platform-todo.ts` (liste et chiffre du menu), `server/api-platform.ts` ; styles `styles/spaces.css` |
 | Données partagées front/serveur | `shared/` (catalogue voitures/circuits, durées, stream) |
 | Styles | `styles/tokens.css` (valeurs de la charte), `styles/*.css` ; `ux-refresh.css` est la grosse couche finale : y retirer plutôt qu'y ajouter ; vérifier un changement avec `scripts/css-compare.ts` (styles calculés avant/après) |
 | Cloche (notifications du site) | `server/notifications.ts`, `front/notifications.ts` |
