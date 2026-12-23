@@ -491,7 +491,8 @@ test('TDZ logo and endurance photo share compact geometry in the home on desktop
   await expect(enduWeek.locator('.calendar-race-line')).toHaveAttribute('title', /13h.*15h.*17h.*21h/);
   await expect(enduWeek.locator('.calendar-card-count')).toContainText('1 équipage');
   await expect(enduWeek.locator('.week-block-facts')).toContainText('Apex Racing');
-  await expect(enduWeek.locator('.week-block-facts')).not.toContainText('sans équipage');
+  // In a crew on one start, without any on the other of the same day: both are said (Nathan 2026-12-23).
+  await expect(enduWeek.locator('.week-chip.is-alert')).toHaveText('13h sans équipage');
   const measure = async scope =>
     scope.locator('.calendar-universal-card').evaluateAll(cards =>
       cards.map(card => ({
