@@ -20,9 +20,6 @@
 /* Porsche's crest carries a small ® on its right: it counts in the distance. */
 :is(.crew-car, .pilot-cars-item) .car-brand[src*="porsche"] { margin-right: 1px; }
 
-/* On a closed start. */
-.planning-row[data-crew-line] { padding: 6px var(--em-space-3); gap: 6px var(--em-space-4); }
-
 /* On an opened start: 300px wide at most, however many there are (Nathan 2026-12-23), side by side when there is room. */
 .ux-course-crews-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--em-space-3); min-width: 0; }
 .ux-course-crews-title { display: inline-flex; align-items: center; gap: var(--em-space-2); color: var(--em-text); font-size: var(--em-text-md); font-weight: 700; }

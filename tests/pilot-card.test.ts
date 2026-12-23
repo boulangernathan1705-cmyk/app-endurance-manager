@@ -196,7 +196,7 @@ test('a closed start shows its pilots with their Discord photo and colour, as on
   const html = renderPlanning(race, planningDays(race), () => '');
   assert.match(html, /data-free-pilots.*cdn\.discordapp\.com\/avatars.*pilot-id-name"[^>]*style="color:#[0-9a-f]{6}"[^>]*>Nathan</s);
   assert.match(html, /data-crew-line.*pilot-id-name"[^>]*>Leo</s);
-  // Several categories: one card, with the logos of all of them.
+  // Several categories: still one line, his name only (the open start says the categories).
   const both = {
     ...race,
     departures: [
@@ -210,7 +210,7 @@ test('a closed start shows its pilots with their Discord photo and colour, as on
   const several = renderPlanning(both, planningDays(both), () => '');
   assert.equal(several.match(/>Nathan</g)?.length, 1);
   assert.equal(several.match(/class="planning-free-pilot"/g)?.length, 2);
-  assert.match(several, />Nathan<\/strong><\/span><img[^>]*><img[^>]*GT3[^>]*><\/span>/);
+  assert.match(several, /Sans équipage · 2</);
   // Several communities: a crew says its own once, not again before each of its pilots.
   const community = {name: 'Alpha', shortName: 'ALP'};
   const shared = {

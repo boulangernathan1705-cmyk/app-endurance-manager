@@ -125,7 +125,7 @@ test('step 1: several categories, « Peu importe la voiture » unless the pilot 
 
 test('a closed start shows its pilots: after each crew, then without a crew', () => {
   const planning = fs.readFileSync('front/app/planning.ts', 'utf8');
-  hasCode(planning, /planning-no-crew">Sans équipage</);
+  hasCode(planning, /planning-no-crew">Sans équipage · \$\{free\.length\}</);
   hasCode(planning, /regs\.map\(reg=>pilotName\(reg\)\)/);
   hasCode(planning, /' data-crew-line'/);
 });

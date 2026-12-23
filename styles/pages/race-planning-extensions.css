@@ -21,7 +21,6 @@ html body .presence-day-grid .presence-hour.is-present { border-color: var(--em-
 
 /* Race over several days, on a computer: a table. One row per start time, aligned from one day to the next;
    a closed start is its hour, who is there, and one button. The other actions come when it opens. */
-.planning-count { display: none; }
 .planning-absence { display: flex; justify-content: flex-end; margin-bottom: var(--em-space-2); }
 @media (min-width: 761px) {
   .departure-planning.is-table .planning-days { grid-template-rows: auto repeat(var(--rows, 1), auto); gap: var(--em-space-2) var(--em-space-4); }
