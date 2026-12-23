@@ -57,7 +57,7 @@ function render() {
       );
     })
     .join('');
-  // Compare the untranslated source: the language observer may have changed
+  // Compare the source: the browser's translation may have changed
   // the displayed text. Identical navigation must not replace focused links.
   if (markup !== lastMarkup) {
     bar.innerHTML = markup;

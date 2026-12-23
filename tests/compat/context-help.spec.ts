@@ -3,11 +3,10 @@ import {test, expect} from '@playwright/test';
 const EVENT = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const START = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 
-async function setup(page, {permissions = ['access', 'endurance'], locale = 'fr'} = {}) {
+async function setup(page, {permissions = ['access', 'endurance']} = {}) {
   const writes = [],
     errors = [];
   page.on('pageerror', (error: any) => errors.push(error.message));
-  await page.addInitScript(locale => localStorage.setItem('endurance_manager_locale', locale), locale);
   const departure = {
     id: START,
     date: '2090-10-15',
@@ -117,21 +116,21 @@ test('race help only explains crew management to people with that permission', a
   expect(errors).toEqual([]);
 });
 
-test('mobile help fits the viewport, uses the selected language and closes by touch', async ({page}) => {
+test('mobile help fits the viewport and closes by touch', async ({page}) => {
   await page.setViewportSize({width: 390, height: 700});
-  const {errors} = await setup(page, {locale: 'en'});
+  const {errors} = await setup(page);
   const help = page.locator('[data-context-help="calendar"]');
   await expect(page.locator('button[data-context-help]')).toHaveCount(1);
   await expect(page.locator('.account-bar .context-help-button + .notif-wrap')).toHaveCount(1);
   await expect(page.locator('#app button[data-context-help]')).toHaveCount(0);
   await help.click();
   const dialog = page.locator('dialog.context-help-dialog');
-  await expect(dialog).toContainText('Find a race');
+  await expect(dialog).toContainText('Trouver une course');
   const box = await dialog.boundingBox();
   expect(box.x).toBeGreaterThanOrEqual(0);
   expect(box.x + box.width).toBeLessThanOrEqual(390);
   expect(box.y + box.height).toBeLessThanOrEqual(700);
-  await page.getByRole('button', {name: 'Close help'}).click();
+  await page.getByRole('button', {name: 'Fermer l’aide'}).click();
   await expect(dialog).toHaveCount(0);
   await expect(help).toBeFocused();
   expect(errors).toEqual([]);

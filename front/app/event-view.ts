@@ -538,13 +538,13 @@ export function renderEvent(message = '') {
   const tdzArtwork = tdzEvent(event) && solo && !isStream(event) && !isGrindfest(event) ? ' tdz-event-artwork' : '';
   const raceDate = raceDateBlock(event, !next && !undated.length);
   const panorama = joined ? joinHeaderClass(event) : solo ? '' : endurancePanoramaClass(event, sim);
-  const detailContent = `<div class="race-card-top endurance-detail-content"><div class="race-head"><div class="endurance-detail-meta">${raceDate}${badges}</div><h1 class="event-title event-name">${esc(event.name)}</h1><span class="race-meta">${esc(circuitLabel(event.circuit, game))}</span>${raceInfoChips(event)}</div></div>`;
+  const detailContent = `<div class="race-card-top endurance-detail-content"><div class="race-head"><div class="endurance-detail-meta">${raceDate}${badges}</div><h1 class="event-title event-name" translate="no">${esc(event.name)}</h1><span class="race-meta">${esc(circuitLabel(event.circuit, game))}</span>${raceInfoChips(event)}</div></div>`;
   const joinContent = () =>
-    `<div class="race-card-top endurance-detail-content"><div class="race-head"><div class="endurance-detail-meta">${raceDate}${soloHeaderTime(event, next)}</div><h1 class="event-title event-name">${esc(joinedTitle(event))}</h1><span class="race-meta">${soloCardMeta(event)}</span>${soloHeaderChips(event, {icons: true})}</div></div>`;
+    `<div class="race-card-top endurance-detail-content"><div class="race-head"><div class="endurance-detail-meta">${raceDate}${soloHeaderTime(event, next)}</div><h1 class="event-title event-name" translate="no">${esc(joinedTitle(event))}</h1><span class="race-meta">${soloCardMeta(event)}</span>${soloHeaderChips(event, {icons: true})}</div></div>`;
   const header = joined
     ? joinHero(event, joinContent())
     : solo
-      ? `<div class="race-card-top"><div class="race-side">${raceDateBlock(event, !next && !undated.length)}${badges}</div><div class="race-head"><h1 class="event-title event-name">${esc(event.name)}</h1><span class="race-meta">${(event.rounds || []).length > 1 ? soloCardMeta(event) : roundPage(event) ? '' : `<strong class="solo-header-circuit">${soloCardMeta(event)}</strong>`}${isStream(event) ? '' : soloHeaderTime(event, next)}</span>${soloHeaderChips(event, {icons: Boolean(tdzArtwork)})}</div>${eventTypePanel(event)}</div>${isSolo(event) && soloEventDetails(event) ? `<div class="race-header-footer">${soloEventDetails(event)}</div>` : ''}`
+      ? `<div class="race-card-top"><div class="race-side">${raceDateBlock(event, !next && !undated.length)}${badges}</div><div class="race-head"><h1 class="event-title event-name" translate="no">${esc(event.name)}</h1><span class="race-meta">${(event.rounds || []).length > 1 ? soloCardMeta(event) : roundPage(event) ? '' : `<strong class="solo-header-circuit">${soloCardMeta(event)}</strong>`}${isStream(event) ? '' : soloHeaderTime(event, next)}</span>${soloHeaderChips(event, {icons: Boolean(tdzArtwork)})}</div>${eventTypePanel(event)}</div>${isSolo(event) && soloEventDetails(event) ? `<div class="race-header-footer">${soloEventDetails(event)}</div>` : ''}`
       : `<div class="endurance-detail-hero">${enduranceHeader(event, sim)}${circuitVisual(event.circuit)}${panorama ? detailContent : ''}</div>${panorama ? '' : detailContent}`;
   const started =
     !event.schedulePending &&

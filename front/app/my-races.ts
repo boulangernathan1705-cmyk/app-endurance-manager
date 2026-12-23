@@ -107,9 +107,9 @@ function nextBox(next: MyStart, now: number) {
     href = raceHref(next, {departureId: departure.id, crewId: crew?.id});
   const sim = isSolo(event) ? SIMS.find(item => item.id === simForEvent(event))?.short || '' : SIM_NAME[simOf(event)];
   // Phone: one line (label, name, date, ›); the details open with the race (Nathan 2026-12-15).
-  const compact = `<a class="home-next-compact" href="${href}"><span><small>${title}</small><strong>${siteBadge(event)}${esc(event.name)}</strong><em>${time}</em></span><b aria-hidden="true">›</b></a>`;
+  const compact = `<a class="home-next-compact" href="${href}"><span><small>${title}</small><strong translate="no">${siteBadge(event)}${esc(event.name)}</strong><em>${time}</em></span><b aria-hidden="true">›</b></a>`;
   return `<aside class="home-next-box">${compact}<h2 class="home-next-label">${title}</h2>
-    <p class="home-next-name">${siteBadge(event)}${esc(event.name)}</p><p class="home-next-when">${time}</p>
+    <p class="home-next-name" translate="no">${siteBadge(event)}${esc(event.name)}</p><p class="home-next-when">${time}</p>
     ${rowsOf([
       ['Simu', sim],
       ['Équipage', crew?.name],
@@ -135,7 +135,7 @@ function line(start: MyStart, now: number) {
     detail = [crew?.name, crew ? hoursRow(start) : ''].filter(Boolean).join(' · ');
   return `<li>${button(
     'my-race',
-    `<span class="my-race-when"><span>${esc(when(startsAt))}</span><b>${esc(startHour(start))}</b></span><span class="my-race-name"><strong data-i18n-ignore>${siteBadge(event)}${esc(event.name)}</strong>${detail ? `<small>${esc(detail)}</small>` : ''}</span>${statusChip(start, now)}`,
+    `<span class="my-race-when"><span>${esc(when(startsAt))}</span><b>${esc(startHour(start))}</b></span><span class="my-race-name"><strong translate="no">${siteBadge(event)}${esc(event.name)}</strong>${detail ? `<small>${esc(detail)}</small>` : ''}</span>${statusChip(start, now)}`,
     `data-id="${esc(event.id)}" data-departure="${esc(departure.id)}"`,
     'my-race'
   )}</li>`;
@@ -191,7 +191,7 @@ export function openMyRace(event: RaceEvent | undefined, departureId: string) {
       : '';
   const more = memoLink(start, 'link-button', 'Fiche mémo') + withdraw;
   showWindow(
-    `<div class="start-window-head"><strong class="my-race-title" data-i18n-ignore>${siteBadge(event)}${esc(event.name)}</strong>${statusChip(start, Date.now())}${categories.map(category => badge(category, simOf(event))).join('')}</div>
+    `<div class="start-window-head"><strong class="my-race-title" translate="no">${siteBadge(event)}${esc(event.name)}</strong>${statusChip(start, Date.now())}${categories.map(category => badge(category, simOf(event))).join('')}</div>
     ${rowsOf([
       ['Départ', `${when(startsAt)} · ${startHour(start)}`],
       ['Équipage', crew?.name],

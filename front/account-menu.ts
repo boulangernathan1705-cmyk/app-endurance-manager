@@ -86,8 +86,8 @@ function communitiesMarkup(communities: Community[]) {
       (item: Row) =>
         `<span class="account-community-row">${
           item.current
-            ? `<span class="account-menu-item account-community is-current" aria-current="true">${mark(item)}<span>${esc(item.name)}</span><small>ici</small></span>`
-            : `<a class="account-menu-item account-community" href="${esc(item.url)}">${mark(item)}<span>${esc(item.name)}</span></a>`
+            ? `<span class="account-menu-item account-community is-current" aria-current="true">${mark(item)}<span translate="no">${esc(item.name)}</span><small>ici</small></span>`
+            : `<a class="account-menu-item account-community" href="${esc(item.url)}">${mark(item)}<span translate="no">${esc(item.name)}</span></a>`
         }${star(item)}</span>`
     )
     .join('')}`;
@@ -99,11 +99,11 @@ function renderConnected(user: Row, communities: Community[] = []) {
   root.innerHTML = `<div class="account-menu">
     <button type="button" class="account-trigger" aria-haspopup="menu" aria-expanded="false">
       ${avatarMarkup(user)}
-      <span class="account-trigger-copy"><strong>${esc(user.name)}</strong><small>${roleLabel(user.role)}</small></span>
+      <span class="account-trigger-copy"><strong translate="no">${esc(user.name)}</strong><small>${roleLabel(user.role)}</small></span>
       <span class="account-chevron" aria-hidden="true">⌄</span>
     </button>
     <div class="account-popover" role="menu" hidden>
-      <div class="account-popover-profile">${avatarMarkup(user)}<span><strong>${esc(user.name)}</strong><small>${roleLabel(user.role)}</small></span></div>
+      <div class="account-popover-profile">${avatarMarkup(user)}<span><strong translate="no">${esc(user.name)}</strong><small>${roleLabel(user.role)}</small></span></div>
       ${manage}${communitiesMarkup(communities)}
       <span class="account-menu-separator" aria-hidden="true"></span>
       <button type="button" class="account-menu-item account-menu-logout" data-account-logout>Déconnexion</button>

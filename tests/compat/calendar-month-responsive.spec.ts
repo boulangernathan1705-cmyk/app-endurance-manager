@@ -119,7 +119,6 @@ test('month view aligns 760/761px breakpoints, shows year and Ce mois-ci, keeps 
     return route.fulfill({json: data});
   });
   await page.addInitScript(() => {
-    localStorage.setItem('endurance_manager_locale', 'fr');
     document.cookie = 'em_sim=lmu; Path=/';
   });
 

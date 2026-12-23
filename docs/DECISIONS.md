@@ -254,3 +254,10 @@ Statut : `En test` (dev). Remplace les horaires qu'on ouvre et referme.
 - Un départ terminé est replié ; sa flèche montre ses équipages.
 - Les jours ont la même largeur (un jour terminé reste plus étroit). Téléphone : « M'inscrire » et « ⋯ » à côté de l'heure.
 - « 5 équipages · 24 pilotes », ou « Personne », à côté de l'heure (dessous si la place manque).
+
+## Site en français seulement (23 décembre 2026)
+
+- Nathan : plus de version anglaise. Un pilote étranger utilise la traduction de son navigateur. Statut : `Fusionné` avec la PR qui ajoute cette ligne.
+- Les pages gardent `lang="fr"` (le navigateur propose alors la traduction). Les noms de pilotes, d'équipages, de courses et de communautés portent `translate="no"` : les mettre aussi dans tout nouvel affichage d'un nom.
+- La traduction du navigateur remplace les textes de la page : ne jamais relire un texte affiché pour décider quelque chose. Contrôle : `tests/compat/browser-translation.spec.ts`.
+- Les fenêtres de confirmation du navigateur (`confirm`, `alert`) ne sont pas traduites par lui.

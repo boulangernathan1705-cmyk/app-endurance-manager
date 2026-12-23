@@ -7,7 +7,6 @@ test('background refresh outside Time Attack skips its read and calendar return 
     allowed = true;
   const month = '2030-11';
   await page.clock.setFixedTime(Date.parse('2030-11-06T09:00:00Z'));
-  await page.addInitScript(() => localStorage.setItem('endurance_manager_locale', 'fr'));
   await page.route('**/api/**', route => {
     const path = new URL(route.request().url()).pathname;
     if (path === '/api/session') {

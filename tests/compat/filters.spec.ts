@@ -206,7 +206,6 @@ test('LMU mobile: a full ten-start weekend stays compact without hiding departur
       return {...start(date + '-' + time), date, time, startsAt: Date.parse(date + 'T' + time + ':00+02:00')};
     })
   );
-  await page.addInitScript(() => localStorage.setItem('endurance_manager_locale', 'fr'));
   await boot(page, 'lmu', [
     race('lmu', {
       name: 'Championnat Endurance du Mans',
@@ -320,7 +319,6 @@ test('TDZ agenda groups Paris days, uses one filter bar and ignores obsolete adv
     departures: [base, second, tomorrow]
   });
   await page.addInitScript(() => {
-    localStorage.setItem('endurance_manager_locale', 'fr');
     if (!localStorage.getItem('em_filters_v3:tdz-home:all:alpha:111111111111111111'))
       localStorage.setItem(
         'em_filters_v3:tdz-home:all:alpha:111111111111111111',
@@ -473,7 +471,6 @@ test('TDZ weekly list keeps full cards and natural page scrolling on all screens
     });
   const events = Array.from({length: 7}, (_, i) => make(i, 0));
   events.push(...Array.from({length: 5}, (_, j) => make(3, j + 1)));
-  await page.addInitScript(() => localStorage.setItem('endurance_manager_locale', 'fr'));
   await boot(page, 'lmu', events, false, true);
   await page.goto('/lmu/#accueil');
   await page.getByRole('button', {name: 'Liste', exact: true}).click();
@@ -697,7 +694,6 @@ for (const game of ['lmu', 'iracing'])
   test(`${game}: mixed home agenda uses each endurance's own catalog`, async ({page}) => {
     await page.clock.setFixedTime(Date.parse('2090-10-13T08:00:00Z'));
     await page.addInitScript(() => {
-      localStorage.setItem('endurance_manager_locale', 'fr');
       localStorage.setItem('em_filters_v3:tdz-home:all:alpha:111111111111111111', JSON.stringify({view: 'list'}));
     });
     const events = [
@@ -768,7 +764,6 @@ test('TDZ home prioritises community events and streams with Tout on desktop and
     }),
     solo('tdz-early', 'TDZ midi', '12:00')
   ];
-  await page.addInitScript(() => localStorage.setItem('endurance_manager_locale', 'fr'));
   await boot(page, 'lmu', events, false, true);
   await page.goto('/lmu/#accueil');
   await page.getByRole('button', {name: 'Tout', exact: true}).click();
@@ -841,7 +836,6 @@ test('calendar short circuit labels, weather and the duration stay readable in b
   // Two views at four widths with eight captures: 24 to 31 s on GitHub's emulated iPhone, for a default limit of 30 s.
   test.setTimeout(90_000);
   await page.clock.setFixedTime(Date.parse('2090-10-13T08:00:00Z'));
-  await page.addInitScript(() => localStorage.setItem('endurance_manager_locale', 'fr'));
   const events = [
     race('lmu', {
       id: 'compact-lmu',

@@ -1,5 +1,5 @@
 import type {Crew, Departure, RaceEvent, Registration, Row} from '../types.ts';
-import {state, esc, pilotNameTip, button, api, pickableSlots, communityTag} from './core.ts';
+import {state, esc, button, api, pickableSlots, communityTag} from './core.ts';
 import {shortDateLabel, timeLabel as clockLabel} from '../dates.ts';
 import {byPilot} from './pilot-card.ts';
 

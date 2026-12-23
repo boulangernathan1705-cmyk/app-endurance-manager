@@ -156,7 +156,7 @@ function render() {
   if (count.textContent !== text) count.textContent = text;
   const bell = wrap.querySelector('.notif-bell');
   const label = unread ? `Notifications : ${unread} non lue${unread > 1 ? 's' : ''}` : 'Notifications';
-  // i18n may translate the actual DOM. Compare the source values rather
+  // The browser may translate the actual DOM. Compare the source values rather
   // than the translated markup, so an identical response preserves focus.
   if (lastBellLabel !== label) {
     bell.setAttribute('aria-label', label);

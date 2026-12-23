@@ -19,7 +19,6 @@ async function open(page, race) {
     else if (path.includes('notifications')) data = {notifications: [], unread: 0};
     return route.fulfill({contentType: 'application/json', body: JSON.stringify(data)});
   });
-  await page.addInitScript(() => localStorage.setItem('endurance_manager_locale', 'fr'));
   await page.goto('/lmu/');
   await page.waitForFunction(async () => {
     const {state} = await import('/front/app/core.mjs');

@@ -128,7 +128,6 @@ async function setup(page, width, data = weekly, clock = now) {
     else if (path.includes('/notifications')) payload = {notifications: [], unread: 0};
     return route.fulfill({json: payload});
   });
-  await page.addInitScript(() => localStorage.setItem('endurance_manager_locale', 'fr'));
   await page.goto('/lmu/#courses-solo');
 }
 async function noOverflow(page, width) {

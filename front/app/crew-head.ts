@@ -12,5 +12,5 @@ export function crewHead(event: RaceEvent, crew: Crew, {mine = false, badges = '
   const car = open && lmp2Car(crew.category) ? '' : crew.car || '';
   const facts = `${car || noCar ? `<span class="crew-car" data-tip="${car ? esc(car) : 'Le responsable choisit la voiture dans « Gérer ».'}">${carLabel(car, noCar)}</span>` : ''}${crew.gameEntered ? `<span class="crew-entered">✓<span class="crew-entered-text"> ${entered}</span></span>` : ''}`;
   const about = `${mine ? '<span class="planning-tag is-mine">Ton équipage</span>' : ''}${badges}${facts ? `<span class="crew-facts">${facts}</span>` : ''}`;
-  return `<span class="crew-head"><span class="crew-name">${event.mixedCommunities ? communityTag(crew) : ''}${logo(crew.category)}${open ? `<button type="button" class="crew-open" ${open}><strong>${esc(crew.name)}</strong></button>` : `<strong>${esc(crew.name)}</strong>`}</span>${about ? `<span class="crew-about">${about}</span>` : ''}</span>`;
+  return `<span class="crew-head"><span class="crew-name">${event.mixedCommunities ? communityTag(crew) : ''}${logo(crew.category)}${open ? `<button type="button" class="crew-open" ${open}><strong translate="no">${esc(crew.name)}</strong></button>` : `<strong translate="no">${esc(crew.name)}</strong>`}</span>${about ? `<span class="crew-about">${about}</span>` : ''}</span>`;
 }

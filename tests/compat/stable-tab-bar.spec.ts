@@ -2,7 +2,6 @@ import {test, expect} from '@playwright/test';
 
 test('background refresh preserves unchanged mobile navigation and updates changed tabs', async ({page}) => {
   await page.setViewportSize({width: 390, height: 844});
-  await page.addInitScript(() => localStorage.setItem('endurance_manager_locale', 'fr'));
   let permissions = ['access', 'endurance', 'crews'],
     access = 'member',
     sessionReads = 0;
