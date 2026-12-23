@@ -3,10 +3,10 @@ import {timeAttackTopic} from '../../shared/feedback-topics.ts';
 import {topicReviewMarkup, mountTopicReviews, unsentMessage} from './event-review.ts';
 // Monthly TDZ challenge. The old local preview is retained for isolated design fixtures only.
 import {app, state, esc, notifyRender, can, api} from './core.ts';
-import {EVENT_SIMS} from '../../shared/catalog.ts';
+import {EVENT_SIMS, simCatalog} from '../../shared/catalog.ts';
 import {parisMonth} from '../../shared/season.ts';
 import {parisDay} from '../week-days.ts';
-import {parseLap, lapLabel, rankLaps, formatLapInput} from '../../shared/time-attack.ts';
+import {parseLap, lapLabel, rankLaps, formatLapInput, TIME_ATTACK_CATEGORIES} from '../../shared/time-attack.ts';
 import {avatarUrl} from '../profile-avatar.ts';
 import {roleTextStyle, initials} from '../discord-display-identity.ts';
 import {previews, note, prepareFiles} from './time-attack-media.ts';
@@ -350,11 +350,13 @@ app.addEventListener('submit', (event: Event) => {
 let liveScope = '',
   liveView = 'current',
   liveManage = 'new',
-  liveManageOpen = false,
   liveArchive = '',
   liveFilter = '',
   liveMessage = '',
-  liveLapOpen = '';
+  liveLapOpen = '',
+  liveModerate = '';
+// Category shown for a challenge split into categories (challenge key → category).
+let liveCategory = new Map<string, string>();
 let liveArchives = new Map(),
   livePending = new Set(),
   liveSaving = false;
@@ -369,66 +371,100 @@ function liveReset() {
   liveScope = key;
   liveView = 'current';
   liveManage = 'new';
-  liveManageOpen = false;
   liveArchive = '';
   liveFilter = '';
   liveMessage = '';
   liveLapOpen = '';
+  liveModerate = '';
+  liveCategory = new Map();
   liveArchives = new Map();
   livePending = new Set();
 }
 const pilotCount = (n: number) => n + ' pilote' + (n !== 1 ? 's' : '');
-function liveHomeCard() {
-  const active = currentChallenges();
-  if (active.length === 1) {
-    const c = active[0];
-    return (
-      '<a class="ta-home-card ta-hero tdz-event-artwork sim-' +
-      esc(c.sim) +
-      '" href="#time-attack" aria-label="Voir le Time Attack du mois"><div class="ta-art" aria-hidden="true">' +
-      artwork() +
-      '</div><div class="ta-hero-copy"><div class="ta-kicker"><span class="event-sim-badge sim-' +
-      esc(c.sim) +
-      '">' +
-      esc(simLabel(c.sim)) +
-      '</span><span>' +
-      esc(monthLabel(c.month)) +
-      '</span></div><h2>' +
-      esc(c.circuit) +
-      '</h2><p class="ta-car">' +
-      esc(c.car) +
-      '</p><div class="ta-meta"><span>' +
-      pilotCount(c.entries.length) +
-      '</span><span>' +
-      esc(countdownLabel(c.month)) +
-      '</span></div><span class="ta-home-link">Voir le Time Attack →</span></div></a>'
-    );
-  }
+// A challenge has one ranking, or one per category.
+const categoriesOf = (c: Row): string[] => c.categories || [];
+const boardOf = (c: Row, category = '') => rankLaps((c.entries || []).filter((r: Row) => (r.category || '') === category));
+const ownCategories = (c: Row) =>
+  (categoriesOf(c).length ? categoriesOf(c) : ['']).filter(category => boardOf(c, category).some(r => r.id === 'self'));
+const shownCategory = (c: Row) => liveCategory.get(keyOf(c)) || ownCategories(c)[0] || categoriesOf(c)[0] || '';
+const shownBoard = (c: Row) => boardOf(c, shownCategory(c));
+const pilotsOf = (c: Row) => new Set((c.entries || []).map((r: Row) => r.name)).size;
+// Calendar card: the poster, the podium and the viewer's own place, one card per challenge of the month.
+function homeRow(label: string, r: Row, own = r.id === 'self') {
   return (
-    '<a class="ta-home-card ta-hero tdz-event-artwork" href="#time-attack" aria-label="Voir les Time Attack du mois"><div class="ta-art" aria-hidden="true">' +
-    artwork() +
-    '</div><div class="ta-hero-copy"><h2>Time Attack</h2>' +
-    (active.length
-      ? active
-          .map(
-            (c: Row) =>
-              '<div class="ta-home-combo"><span class="event-sim-badge sim-' +
-              esc(c.sim) +
-              '">' +
-              esc(simLabel(c.sim)) +
-              '</span><p>' +
-              esc(c.circuit) +
-              ' · ' +
-              esc(c.car) +
-              '</p></div>'
-          )
-          .join('')
-      : '<p class="ta-car">' +
-        (state.timeAttackData?.error ? 'Données momentanément indisponibles' : 'En attente des combos du mois') +
-        '</p>') +
-    '<span class="ta-home-link">Voir le Time Attack →</span></div></a>'
+    '<li' +
+    (own ? ' class="is-own"' : '') +
+    '><b>' +
+    esc(label) +
+    '</b><span>' +
+    esc(own ? 'Toi' : r.name) +
+    '</span><strong>' +
+    lapLabel(r.ms) +
+    '</strong></li>'
   );
 }
+function homeBoard(c: Row) {
+  if (!categoriesOf(c).length) {
+    const rows = boardOf(c);
+    return rows
+      .filter((r, i) => i < 3 || r.id === 'self')
+      .map(r => homeRow(String(r.rank), r))
+      .join('');
+  }
+  // Split into categories: the best of each one, and the viewer's own place when it is another line.
+  return categoriesOf(c)
+    .flatMap(category => {
+      const rows = boardOf(c, category),
+        self = rows.find((r, i) => i > 0 && r.id === 'self');
+      return [rows[0] ? homeRow(category, rows[0]) : '', self ? homeRow(category + ' P' + self.rank, self) : ''];
+    })
+    .join('');
+}
+function liveHomeCard() {
+  const active = currentChallenges();
+  if (!active.length)
+    return (
+      '<a class="ta-home-card" href="#time-attack"><span class="ta-home-body"><strong>Time Attack</strong><span>' +
+      (state.timeAttackData?.error ? 'Données momentanément indisponibles' : 'En attente des combos du mois') +
+      '</span></span></a>'
+    );
+  return active
+    .map((c: Row) => {
+      const src = simPoster(c.sim),
+        board = homeBoard(c);
+      return (
+        '<a class="ta-home-card sim-' +
+        esc(c.sim) +
+        '" style="' +
+        simStyle(c.sim) +
+        '" href="#time-attack" data-ta-home="' +
+        esc(c.sim) +
+        '" aria-label="Time Attack ' +
+        esc(simLabel(c.sim)) +
+        ' : voir le classement">' +
+        (src
+          ? '<img src="' + esc(src) + '" alt="" width="1200" height="400" loading="lazy" decoding="async">'
+          : '<span class="ta-home-sim">Time Attack · ' + esc(simShort(c.sim)) + '</span>') +
+        '<span class="ta-home-body"><strong>' +
+        esc(displayComboLocation(c).circuit) +
+        '</strong><span>' +
+        esc(c.car) +
+        ' · ' +
+        esc(countdownLabel(c.month)) +
+        '</span></span>' +
+        (board ? '<ol class="ta-home-board">' + board + '</ol>' : '<span class="ta-home-empty">Aucun chrono. Ouvre le bal !</span>') +
+        '</a>'
+      );
+    })
+    .join('');
+}
+// The card opens the simulator's own page, where the whole ranking is.
+document.addEventListener('click', (event: Event) => {
+  const card = (event.target as any)?.closest?.('[data-ta-home]');
+  if (!card || !state.timeAttackLive) return;
+  liveReset();
+  liveView = 'sim:' + card.dataset.taHome;
+});
 
 // House pictograms: 2px stroke, sharp corners, drawn on a 24px grid (no extra asset or request).
 const DISCORD_STATUS: Record<string, string> = {sent: 'Envoyée', sending: 'En cours ou à vérifier', error: 'Échec — vérifier Discord'};
@@ -657,9 +693,35 @@ function standings(c: Row, rows: Row[], {full = false, historical = false} = {})
     '</ol>'
   );
 }
+// Ranking shown (and category of the lap being entered) when a challenge is split into categories.
+function categoryChoice(c: Row, counts = false) {
+  if (!categoriesOf(c).length) return '';
+  const shown = shownCategory(c);
+  return (
+    '<fieldset class="ta-seg" style="' +
+    simStyle(c.sim) +
+    '"><legend>Catégorie</legend>' +
+    categoriesOf(c)
+      .map(
+        category =>
+          '<button type="button" data-ta-category="' +
+          esc(category) +
+          '" data-key="' +
+          esc(keyOf(c)) +
+          '" aria-pressed="' +
+          (category === shown) +
+          '">' +
+          esc(category) +
+          (counts ? ' <small>' + boardOf(c, category).length + '</small>' : '') +
+          '</button>'
+      )
+      .join('') +
+    '</fieldset>'
+  );
+}
 function lapForm(c: Row, {choice = false} = {}) {
   const active = currentChallenges(),
-    rows = rankLaps(c.entries || []),
+    rows = shownBoard(c),
     self = rows.find(r => r.id === 'self'),
     target = nextTarget(rows),
     key = keyOf(c);
@@ -691,6 +753,7 @@ function lapForm(c: Row, {choice = false} = {}) {
           .join('') +
         '</fieldset>'
       : '') +
+    categoryChoice(c) +
     '<label for="ta-lap">' +
     (isRally(c.sim) ? 'Ton meilleur chrono sur la spéciale' : 'Ton meilleur tour') +
     (choice && active.length > 1 ? '' : ' · ' + esc(simShort(c.sim))) +
@@ -701,9 +764,12 @@ function lapForm(c: Row, {choice = false} = {}) {
     '</p></form>'
   );
 }
-// Recap tower: poster with the combo, WR, every driver, then the way to the simulator page.
+// Recap tower: poster with the combo, WR, the ranking, then the way to the simulator page.
+const RECAP_ROWS = 10;
 function tower(c: Row, {historical = false} = {}) {
-  const rows = rankLaps(c.entries || []);
+  const rows = shownBoard(c),
+    // The recap keeps the first ten and the viewer; the simulator page and the archives show everyone.
+    shown = historical ? rows : rows.filter((r, i) => i < RECAP_ROWS || r.id === 'self');
   return (
     '<section id="' +
     esc(challengeId(c)) +
@@ -717,20 +783,21 @@ function tower(c: Row, {historical = false} = {}) {
     poster(c) +
     (historical ? '<p class="ta-archive-note">' + esc(monthLabel(c.month)) + ' · défi terminé, lecture seule</p>' : '') +
     worldRecordLine(c) +
-    standings(c, rows, {historical}) +
+    categoryChoice(c, true) +
+    standings(c, shown, {historical}) +
     (historical
       ? liveGallery(c)
       : '<div class="ta-tower-foot"><button type="button" class="secondary-button" data-ta-live-view="sim:' +
         esc(c.sim) +
-        '">Voir le défi ' +
-        esc(simShort(c.sim)) +
+        '">' +
+        (shown.length < rows.length ? 'Voir les ' + pilotCount(rows.length) : 'Voir le défi ' + esc(simShort(c.sim))) +
         ' →</button></div>') +
     '</section>'
   );
 }
 // Simulator page: poster, sticky combo sheet, full standings with interval and gap.
 function simPage(c: Row) {
-  const rows = rankLaps(c.entries || []),
+  const rows = shownBoard(c),
     self = rows.find(r => r.id === 'self'),
     target = nextTarget(rows),
     key = keyOf(c),
@@ -748,7 +815,7 @@ function simPage(c: Row) {
     '<span>' +
     esc(circuit) +
     '</span></h2>' +
-    specList([...comboSpecs(c, {conditions: true}), ['flag', 'Période', period], ['people', 'Pilotes', pilotCount(rows.length)]]) +
+    specList([...comboSpecs(c, {conditions: true}), ['flag', 'Période', period], ['people', 'Pilotes', pilotCount(pilotsOf(c))]]) +
     worldRecordLine(c) +
     '</div>';
   const extras =
@@ -781,7 +848,7 @@ function simPage(c: Row) {
     '">' +
     (self ? 'Améliorer mon chrono' : 'Ajouter mon chrono') +
     '</button></div>' +
-    (open ? lapForm(c) : '') +
+    (open ? lapForm(c) : categoryChoice(c, true)) +
     messageLine() +
     standings(c, rows, {full: true}) +
     '</section>';
@@ -803,36 +870,82 @@ function simPage(c: Row) {
   );
 }
 
-const TA_STEPS = ['Simulateur et mois', 'Voiture et circuit', 'Images et informations', 'Récapitulatif'];
-const liveChoices = () => [...currentChallenges(), ...(state.timeAttackData?.upcoming || [])];
+const liveChoices = (): Row[] => [...currentChallenges(), ...(state.timeAttackData?.upcoming || [])];
+const shiftMonth = (month: string, by: number) => {
+  const [y, m] = month.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1 + by, 1)).toISOString().slice(0, 7);
+};
+const nextMonth = () => shiftMonth(parisMonth(), 1);
+const monthName = (month: string) => monthLabel(month).split(' ')[0];
+// « Refaire en… » : the first month after this challenge where its simulator is still free.
+function againMonth(c: Row) {
+  let month = shiftMonth(c.month, 1);
+  while (liveChoices().some(other => other.sim === c.sim && other.month === month)) month = shiftMonth(month, 1);
+  return month;
+}
 function moderation(c: Row) {
-  const entries = c.entries || [];
-  if (!entries.length)
-    return '<button type="button" class="secondary-button" data-ta-delete-combo="' + esc(keyOf(c)) + '">Supprimer le défi</button>';
   return (
-    '<details class="ta-moderation"><summary>Gérer les chronos (' +
-    entries.length +
-    ')</summary>' +
-    entries
+    '<div class="ta-moderation" tabindex="-1" aria-label="Chronos du défi">' +
+    (c.entries || [])
       .filter((r: Row) => r.entryId)
       .map(
         (r: Row) =>
           '<div class="ta-moderation-row"><span>' +
           esc(r.name) +
+          (r.category ? ' · ' + esc(r.category) : '') +
           ' · <strong>' +
           lapLabel(r.ms) +
           '</strong></span><button type="button" class="secondary-button" data-ta-correct="' +
           esc(r.entryId) +
           '" data-key="' +
           esc(keyOf(c)) +
-          '">Corriger le chrono</button><button type="button" class="secondary-button" data-ta-delete-lap="' +
+          '">Corriger</button><button type="button" class="secondary-button" data-ta-delete-lap="' +
           esc(r.entryId) +
           '" data-key="' +
           esc(keyOf(c)) +
-          '">Supprimer le chrono</button></div>'
+          '">Supprimer</button></div>'
       )
       .join('') +
-    '</details>'
+    '</div>'
+  );
+}
+// One line per challenge; its actions are in the « ⋯ » menu.
+function organizerRow(c: Row) {
+  const key = esc(keyOf(c)),
+    laps = (c.entries || []).length,
+    src = simPoster(c.sim);
+  return (
+    '<li class="ta-organizer-row" style="' +
+    simStyle(c.sim) +
+    '">' +
+    (src
+      ? '<img src="' + esc(src) + '" alt="' + esc(simLabel(c.sim)) + '" width="1200" height="400" loading="lazy" decoding="async">'
+      : '<span class="ta-organizer-sim">' + esc(simShort(c.sim)) + '</span>') +
+    '<div class="ta-organizer-combo"><strong>' +
+    esc(displayComboLocation(c).circuit) +
+    '</strong><span>' +
+    esc(simShort(c.sim) + ' · ' + c.car) +
+    '</span></div><span class="ta-organizer-state">' +
+    (c.month > parisMonth()
+      ? 'Ouvre le 1er ' + esc(monthName(c.month))
+      : laps
+        ? laps + ' chrono' + (laps > 1 ? 's' : '')
+        : 'Aucun chrono') +
+    '</span><details class="ta-menu"><summary aria-label="Actions : ' +
+    esc(simShort(c.sim) + ', ' + c.circuit) +
+    '">⋯</summary><div><button type="button" data-ta-edit="' +
+    key +
+    '">Modifier</button>' +
+    (laps ? '<button type="button" data-ta-moderate="' + key + '">Corriger un chrono</button>' : '') +
+    '<button type="button" data-ta-again="' +
+    key +
+    '">Refaire en ' +
+    esc(monthName(againMonth(c))) +
+    '</button>' +
+    (laps ? '' : '<button type="button" class="is-danger" data-ta-delete-combo="' + key + '">Supprimer</button>') +
+    '</div></details>' +
+    (liveModerate === keyOf(c) && laps ? moderation(c) : '') +
+    '</li>'
   );
 }
 function liveManagement() {
@@ -851,63 +964,148 @@ function liveManagement() {
         '</p>'
       : '') +
     '</form>';
+  // The current and the next month are always there, ready to be filled; the latest month comes first.
+  const months = [...new Set([parisMonth(), nextMonth(), ...choices.map(c => c.month)])].sort().reverse();
   return (
-    '<section class="ta-manage ta-organizer"><div class="ta-organizer-head"><div><h2>Gestion des Time Attack</h2><p class="ta-muted">Crée un défi ou modifie un combo déjà enregistré.</p></div><button type="button" class="primary-button" data-ta-create>+ Créer un Time Attack</button></div>' +
-    (choices.length
-      ? '<div class="ta-organizer-list">' +
-        choices
-          .map(
-            c =>
-              '<div class="ta-organizer-group"><div class="ta-organizer-item"><div><span class="event-sim-badge sim-' +
-              esc(c.sim) +
-              '">' +
-              esc(simLabel(c.sim)) +
-              '</span><strong>' +
-              esc(c.circuit) +
-              '</strong><span class="ta-muted">' +
-              esc(monthLabel(c.month)) +
-              ' · ' +
-              esc(c.car) +
-              ' · ' +
-              (c.month === parisMonth() ? 'En cours' : 'Programmé') +
-              '</span></div><button type="button" class="secondary-button" data-ta-edit="' +
-              esc(keyOf(c)) +
-              '">Modifier</button></div>' +
-              moderation(c) +
-              '</div>'
-          )
-          .join('') +
-        '</div>'
-      : '<p class="ta-muted">Aucun défi enregistré pour le moment.</p>') +
+    '<section class="ta-manage ta-organizer"><div class="ta-organizer-head"><h2>Gestion</h2><button type="button" class="primary-button" data-ta-create>+ Créer un Time Attack</button></div>' +
+    months
+      .map(month => {
+        const list = choices.filter(c => c.month === month);
+        return (
+          '<section class="ta-organizer-month" data-month="' +
+          esc(month) +
+          '"><h3>' +
+          esc(monthLabel(month)) +
+          ' <small>' +
+          (month === parisMonth() ? 'En cours' : list.length ? 'Programmé' : 'Rien de prévu') +
+          '</small></h3>' +
+          (list.length ? '<ul>' + list.map(organizerRow).join('') + '</ul>' : '') +
+          (list.length < sims.length
+            ? '<button type="button" class="ta-organizer-add" data-ta-create="' +
+              esc(month) +
+              '">+ Ajouter un défi en ' +
+              esc(monthName(month)) +
+              '</button>'
+            : '') +
+          '</section>'
+        );
+      })
+      .join('') +
     discordSettings +
     '</section>'
   );
 }
-function nextMonth() {
-  const [year, month] = parisMonth().split('-').map(Number);
-  return new Date(Date.UTC(year, month, 1)).toISOString().slice(0, 7);
-}
-function openComboWizard(selected: Row | null = null) {
+// Optional parts of a challenge: each one is a « + » button until it is used.
+type Extra = {id: string; label: string; used: (c: Row) => boolean; body: (c: Row, lock: string) => string};
+const EXTRAS: Extra[] = [
+  {
+    id: 'layout',
+    label: 'Tracé',
+    used: c => Boolean(c.layout),
+    body: (c, lock) =>
+      '<label class="form-label"><span data-ta-layout-label>Tracé</span><input name="layout" maxlength="120" value="' +
+      esc(c.layout || '') +
+      '" ' +
+      lock +
+      '></label>'
+  },
+  {
+    id: 'categories',
+    label: 'Catégories',
+    used: c => categoriesOf(c).length > 0,
+    body: (c, lock) =>
+      '<fieldset class="ta-categories"><legend class="form-label">Un classement par catégorie</legend><div class="ta-chips">' +
+      [...new Set(Object.values(TIME_ATTACK_CATEGORIES).flat())]
+        .map(
+          name =>
+            '<label class="ta-chip"><input type="checkbox" name="category" value="' +
+            esc(name) +
+            '" ' +
+            (categoriesOf(c).includes(name) ? 'checked ' : '') +
+            (lock ? 'disabled' : '') +
+            '><span>' +
+            esc(name) +
+            '</span></label>'
+        )
+        .join('') +
+      '</div></fieldset>'
+  },
+  {
+    id: 'record',
+    label: 'Record',
+    used: c => hasWorldRecord(c),
+    body: c =>
+      '<label class="form-label">Record du monde<input name="worldRecord" data-ta-world-record inputmode="numeric" autocomplete="off" placeholder="1:21.500" value="' +
+      (c.worldRecordMs ? lapLabel(c.worldRecordMs) : '') +
+      '"></label><label class="form-label">Détenu par une Tondeuz <small>(facultatif)</small><input name="worldRecordTdzDriver" maxlength="80" placeholder="Pseudo du pilote" value="' +
+      esc(c.worldRecordTdzDriver || '') +
+      '"></label>'
+  },
+  {
+    id: 'notes',
+    label: 'Consignes',
+    used: c => Boolean(c.conditions || c.description),
+    body: (c, lock) =>
+      '<label class="form-label">Conditions de roulage<textarea name="conditions" maxlength="400" rows="2" placeholder="Météo, pneus, setup…" ' +
+      lock +
+      '>' +
+      esc(c.conditions || '') +
+      '</textarea></label><label class="form-label">Petit mot aux pilotes<textarea name="description" maxlength="400" rows="2" placeholder="Conseils…">' +
+      esc(c.description || '') +
+      '</textarea></label>'
+  },
+  {
+    id: 'photos',
+    label: 'Photos',
+    used: c => pictures(c).length > 0,
+    body: c =>
+      '<div class="ta-media-fields"><label class="form-label">Photos du combo <small>(4 maximum)</small><input type="file" name="photos" multiple accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"></label><div class="ta-edit-gallery">' +
+      pictures(c)
+        .map(
+          (src: string, i: number) =>
+            '<label><img loading="lazy" src="' +
+            esc(src) +
+            '" alt="Image ' +
+            (i + 1) +
+            '"><span class="ta-check"><input type="checkbox" name="removePhoto" value="' +
+            i +
+            '"> Retirer</span></label>'
+        )
+        .join('') +
+      '</div><div data-ta-preview="photos" class="ta-edit-gallery"></div></div>'
+  },
+  {
+    id: 'announcement',
+    label: 'Texte Discord',
+    used: c => Boolean(c.announcement),
+    body: c =>
+      '<label class="form-label">Texte de l’annonce Discord<textarea name="announcement" maxlength="1000" rows="2" placeholder="À vos tondeuses !">' +
+      esc(c.announcement || '') +
+      '</textarea></label>'
+  }
+];
+// One page: the poster fills in as the organiser types. `model` prefills a new challenge (« Refaire en… »).
+function openComboWizard(selected: Row | null = null, model: Row = {}) {
   if (!canManageTimeAttack() || liveSaving) return;
   app.querySelector('[data-ta-wizard-overlay]')?.remove();
   liveManage = selected ? keyOf(selected) : 'new';
-  const c: Row = selected || {month: nextMonth(), sim: '', car: '', circuit: '', description: '', dlc: false};
-  const photos = pictures(c),
-    locked = Boolean(selected?.entries?.length);
+  const c: Row = selected || {sim: '', car: '', circuit: '', dlc: false, ...model, photos: [], photo: '', announcement: '', entries: []};
+  const locked = Boolean(selected?.entries?.length),
+    lock = locked ? 'readonly' : '';
+  const discord = state.timeAttackData?.announcementSettings?.enabled;
+  const extras = EXTRAS.filter(extra => extra.id !== 'announcement' || discord || extra.used(c));
   const overlay = document.createElement('section');
   overlay.className = 'form-sheet-overlay ta-wizard-overlay';
   overlay.dataset.taWizardOverlay = '';
-  const pane = (n: number, body: string) =>
-    '<section class="creation-card solo-form-step" data-ta-pane="' + n + '" ' + (n === 1 ? '' : 'hidden') + '>' + body + '</section>';
   overlay.innerHTML =
     '<div class="registration-sheet form-sheet" role="dialog" aria-modal="true" aria-labelledby="ta-wizard-title"><div class="registration-workspace-head"><div class="registration-workspace-title"><h2 id="ta-wizard-title" tabindex="-1">' +
     (selected ? 'Modifier le Time Attack' : 'Nouveau Time Attack') +
-    '</h2></div><span class="registration-workspace-actions"><button type="button" class="secondary-button registration-close-button" data-ta-wizard-close>Fermer</button></span></div><div class="form-sheet-body"><form class="form-panel event-creation solo-event-form ta-wizard" data-ta-live-form="manage" data-step="1"><div class="registration-progress" aria-hidden="true">' +
-    TA_STEPS.map(() => '<span></span>').join('') +
-    '</div><p class="registration-step-label" data-ta-step-label></p>' +
-    pane(
-      1,
-      '<h2>Choisir le simulateur et le mois</h2><fieldset class="sim-options"><legend class="form-label">Simulateur</legend><div class="sim-option-row">' +
+    '</h2></div><span class="registration-workspace-actions"><button type="button" class="secondary-button registration-close-button" data-ta-wizard-close>Fermer</button></span></div><div class="form-sheet-body"><form class="form-panel event-creation solo-event-form ta-wizard ta-live" data-ta-live-form="manage"><p data-ta-live-note class="ta-message" role="status" hidden></p>' +
+    '<div data-ta-poster aria-hidden="true"></div>' +
+    (locked ? '<p class="creation-help">Des chronos sont déjà enregistrés : le combo ne peut plus être changé.</p>' : '') +
+    (selected
+      ? ''
+      : '<fieldset class="sim-options"><legend class="form-label">Simulateur</legend><div class="sim-option-row">' +
         sims
           .map(
             s =>
@@ -915,104 +1113,140 @@ function openComboWizard(selected: Row | null = null) {
               esc(s.id) +
               '"><input type="radio" name="sim" value="' +
               esc(s.id) +
-              '" required ' +
+              '" ' +
               (s.id === c.sim ? 'checked' : '') +
-              ' ' +
-              (selected ? 'disabled' : '') +
               '><span>' +
               esc(s.short || s.name) +
               '</span></label>'
           )
           .join('') +
-        '</div></fieldset><label class="form-label">Mois du défi<input type="month" name="month" min="' +
+        '</div></fieldset>') +
+    '<div class="ta-wizard-grid">' +
+    (selected
+      ? ''
+      : '<label class="form-label">Mois<input type="month" name="month" min="' +
         esc(parisMonth()) +
         '" required value="' +
         esc(c.month) +
-        '" ' +
-        (selected ? 'readonly' : '') +
-        '></label><p class="creation-help">Un défi par simulateur et par mois. Il est visible des pilotes du premier au dernier jour du mois choisi.</p>'
-    ) +
-    pane(
-      2,
-      '<h2>Définir le combo</h2>' +
-        (locked ? '<p class="creation-help">Des chronos sont déjà enregistrés : le combo ne peut plus être changé.</p>' : '') +
-        '<label class="form-label">Voiture<input name="car" required maxlength="100" placeholder="Ex. Subaru Impreza S3 1993" value="' +
-        esc(c.car) +
-        '" ' +
-        (locked ? 'readonly' : '') +
-        '></label><label class="form-label"><span data-ta-location-label>Circuit</span><input name="circuit" required maxlength="120" placeholder="Ex. Cadwell Park" value="' +
-        esc(c.circuit) +
-        '" ' +
-        (locked ? 'readonly' : '') +
-        '></label><label class="form-label"><span data-ta-layout-label>Tracé (facultatif)</span><input name="layout" maxlength="120" placeholder="Ex. Circuit complet" value="' +
-        esc(c.layout || '') +
-        '" ' +
-        (locked ? 'readonly' : '') +
-        '></label><label class="ta-check"><input name="dlc" type="checkbox" ' +
-        (c.dlc ? 'checked' : '') +
-        ' ' +
-        (locked ? 'disabled' : '') +
-        '> DLC nécessaire</label>'
-    ) +
-    pane(
-      3,
-      '<h2>Compléter le défi <small>(facultatif)</small></h2><label class="form-label">World Record (facultatif)<input name="worldRecord" data-ta-world-record inputmode="numeric" autocomplete="off" placeholder="1:21.500" value="' +
-        (c.worldRecordMs ? lapLabel(c.worldRecordMs) : '') +
-        '"></label><p class="creation-help">Chrono de référence renseigné par le gestionnaire, pour ce combo et ses conditions. Chiffres uniquement · 121500 → 1:21.500. Laisse vide pour ne rien afficher. Vérifie la référence si le combo change.</p><label class="form-label">Pilote TDZ détenteur du World Record (facultatif)<input name="worldRecordTdzDriver" maxlength="80" placeholder="Pseudo du pilote" value="' +
-        esc(c.worldRecordTdzDriver || '') +
-        '"></label><p class="creation-help">Renseigne uniquement le pseudo d’une Tondeuz détentrice du record. Sans chrono, le nom n’est pas enregistré. Laisse vide pour un record extérieur à TDZ.</p><label class="form-label">Conditions de roulage<textarea name="conditions" maxlength="400" rows="2" ' +
-        (locked ? 'readonly' : '') +
-        ' placeholder="Météo, pneus, setup…">' +
-        esc(c.conditions || '') +
-        '</textarea></label><label class="form-label">Petit mot pour les pilotes<textarea name="description" maxlength="400" rows="3" placeholder="Conseils, petit mot…">' +
-        esc(c.description) +
-        '</textarea></label><div class="ta-media-fields"><label class="form-label">Captures du combo (4 maximum)<input type="file" name="photos" multiple accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"></label><p class="creation-help">La première image sert de couverture. PNG, JPG ou WebP · 8 Mo maximum par fichier.</p><div class="ta-edit-gallery">' +
-        photos
-          .map(
-            (src: string, i: number) =>
-              '<label><img loading="lazy" src="' +
-              esc(src) +
-              '" alt="Image ' +
-              (i + 1) +
-              '"><span class="ta-check"><input type="checkbox" name="removePhoto" value="' +
-              i +
-              '"> Retirer</span></label>'
-          )
-          .join('') +
-        '</div><div data-ta-preview="photos" class="ta-edit-gallery"></div><details class="ta-logo-options"><summary>Logo personnalisé du simulateur (facultatif)</summary><label class="form-label">Importer un logo<input type="file" name="logo" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"></label><p class="creation-help">Le dernier logo enregistré est repris pour les prochains défis.</p>' +
-        (c.logo
-          ? '<label class="ta-logo-edit"><img src="' +
-            esc(c.logo) +
-            '" alt="Logo actuel"><span class="ta-check"><input type="checkbox" name="removeLogo"> Retirer le logo</span></label>'
-          : '') +
-        '<div data-ta-preview="logo" class="ta-edit-gallery"></div></details></div>'
-    ) +
-    pane(
-      4,
-      '<h2>Vérifier le Time Attack</h2><div class="registration-summary" data-ta-recap></div><p class="creation-help" data-ta-publish-info></p><details class="ta-discord"><summary>Aperçu de l’annonce Discord</summary><p data-ta-announcement></p><label class="form-label">Texte libre de l’annonce Discord<textarea name="announcement" maxlength="1000" rows="3" placeholder="À vos tondeuses !">' +
-        esc(c.announcement || '') +
-        '</textarea></label><p class="ta-muted">Envoi le 1er du mois si un salon est configuré et les annonces activées.</p></details>'
-    ) +
-    '<p data-ta-live-note class="ta-message" role="status" hidden></p><div class="creation-actions registration-step-nav"><button type="button" class="secondary-button registration-back" data-ta-step="back" hidden>Retour</button><button type="button" class="primary-button registration-next" data-ta-step="next">Continuer</button><button type="submit" class="primary-button registration-next" data-ta-wizard-submit hidden>' +
+        '"></label>') +
+    '<label class="form-label"><span data-ta-location-label>Circuit</span><input name="circuit" required maxlength="120" list="ta-circuits" autocomplete="off" value="' +
+    esc(c.circuit) +
+    '" ' +
+    lock +
+    '></label><label class="form-label" data-ta-car>Voiture<input name="car" required maxlength="100" list="ta-cars" autocomplete="off" value="' +
+    esc(c.car) +
+    '" ' +
+    lock +
+    '></label><datalist id="ta-circuits"></datalist><datalist id="ta-cars"></datalist></div><label class="ta-check"><input name="dlc" type="checkbox" ' +
+    (c.dlc ? 'checked' : '') +
+    ' ' +
+    (locked ? 'disabled' : '') +
+    '> DLC nécessaire</label>' +
+    extras
+      .map(
+        extra =>
+          '<div class="ta-extra" data-ta-extra="' +
+          extra.id +
+          '" ' +
+          (extra.used(c) ? '' : 'hidden') +
+          '>' +
+          extra.body(c, extra.id === 'layout' || extra.id === 'categories' || extra.id === 'notes' ? lock : '') +
+          '</div>'
+      )
+      .join('') +
+    '<div class="ta-chips" role="group" aria-label="Ajouter au défi">' +
+    extras
+      .map(
+        extra =>
+          '<button type="button" class="ta-chip-add" data-ta-add="' +
+          extra.id +
+          '" ' +
+          (extra.used(c) || (locked && (extra.id === 'layout' || extra.id === 'categories')) ? 'data-used hidden' : '') +
+          '>+ <span>' +
+          extra.label +
+          '</span></button>'
+      )
+      .join('') +
+    '</div><div class="creation-actions registration-step-nav"><button type="submit" class="primary-button registration-next">' +
     (selected ? 'Enregistrer les modifications' : 'Créer le Time Attack') +
     '</button></div></form></div></div>';
   app.append(overlay);
-  const form = overlay.querySelector('form');
-  showComboStep(form, 1);
-  overlay.querySelector('h2').focus({preventScroll: true});
+  updateCombo(overlay.querySelector('form') as HTMLFormElement);
+  overlay.querySelector('h2')!.focus({preventScroll: true});
+}
+function openExtra(form: HTMLFormElement, id: string) {
+  const panel: any = form.querySelector('[data-ta-extra="' + id + '"]'),
+    button: any = form.querySelector('[data-ta-add="' + id + '"]');
+  panel.hidden = false;
+  button.hidden = true;
+  button.dataset.used = '';
+  updateCombo(form);
+  panel.querySelector('input,textarea')?.focus();
+}
+// Keeps the poster, the labels, the suggestions and the parts on offer in step with what is typed.
+function updateCombo(form: HTMLFormElement) {
+  const selected = liveChoices().find(c => keyOf(c) === liveManage),
+    data = new FormData(form),
+    sim = selected?.sim || String(data.get('sim') || ''),
+    month = selected?.month || String(data.get('month') || '');
+  const locked = Boolean(selected?.entries?.length),
+    canSplit = Boolean(TIME_ATTACK_CATEGORIES[sim]);
+  const find = (css: string): any => form.querySelector(css);
+  // Categories exist on LMU only: another simulator hides them and forgets the choice.
+  find('[data-ta-extra="categories"]').hidden = !canSplit || !('used' in find('[data-ta-add="categories"]').dataset);
+  find('[data-ta-add="categories"]').hidden = !canSplit || 'used' in find('[data-ta-add="categories"]').dataset;
+  if (!canSplit) form.querySelectorAll('[name=category]').forEach((box: any) => (box.checked = false));
+  const split: string[] = locked
+    ? categoriesOf(selected!)
+    : [...form.querySelectorAll('[name=category]:checked')].map((box: any) => box.value);
+  // Several categories: each pilot picks a car in theirs, and a single record means nothing.
+  find('[data-ta-car]').hidden = split.length > 0;
+  form.elements.car.disabled = split.length > 0;
+  const record = find('[data-ta-add="record"]');
+  record.hidden = split.length > 0 || 'used' in record.dataset;
+  find('[data-ta-extra="record"]').hidden = split.length > 0 || !('used' in record.dataset);
+  find('[data-ta-location-label]').textContent = taLocationLabel(sim);
+  find('[data-ta-layout-label]').textContent = taLayoutLabel(sim);
+  find('[data-ta-add="layout"] span').textContent = taLayoutLabel(sim);
+  if (form.dataset.sim !== sim) {
+    form.dataset.sim = sim;
+    const catalog = simCatalog(sim),
+      options = (values: string[]) => [...new Set(values)].map(value => '<option value="' + esc(value) + '"></option>').join('');
+    find('#ta-circuits').innerHTML = catalog ? options(catalog.circuits.filter(item => !item.random).map(item => item.name)) : '';
+    find('#ta-cars').innerHTML = catalog ? options(Object.values(catalog.cars).flat()) : '';
+  }
+  const draft = {
+    sim,
+    month,
+    circuit: String(data.get('circuit') || '') || taLocationLabel(sim),
+    layout: String(data.get('layout') || ''),
+    car: split.length ? split.join(', ') : String(data.get('car') || '') || 'Voiture',
+    dlc: locked ? selected!.dlc : data.has('dlc')
+  };
+  find('[data-ta-poster]').style.cssText = simStyle(sim);
+  find('[data-ta-poster]').innerHTML = poster(sim ? draft : {...draft, sim: ''});
 }
 function closeComboWizard(overlay: HTMLElement) {
   if (!overlay || liveSaving) return;
   const key = liveManage;
   overlay.remove();
   liveManage = 'new';
-  [...app.querySelectorAll('[data-ta-create],[data-ta-edit]')]
-    .find(el => (key === 'new' ? el.hasAttribute('data-ta-create') : el.dataset.taEdit === key))
-    ?.focus();
+  const opener: any = [...app.querySelectorAll('[data-ta-create],[data-ta-edit]')].find((el: any) =>
+    key === 'new' ? el.hasAttribute('data-ta-create') : el.dataset.taEdit === key
+  );
+  // The edit button lives in a closed « ⋯ » menu: the focus goes back to the menu itself.
+  (opener?.closest('.ta-menu')?.querySelector('summary') || opener)?.focus();
 }
 app.addEventListener('keydown', (e: any) => {
   const overlay = e.target.closest?.('[data-ta-wizard-overlay]');
-  if (!overlay) return;
+  if (!overlay) {
+    const menu = e.key === 'Escape' && e.target.closest?.('.ta-menu[open]');
+    if (menu) {
+      menu.open = false;
+      menu.querySelector('summary').focus();
+    }
+    return;
+  }
   if (e.key === 'Escape') {
     e.preventDefault();
     closeComboWizard(overlay);
@@ -1031,126 +1265,12 @@ app.addEventListener('keydown', (e: any) => {
     }
   }
 });
-function showComboStep(form: HTMLFormElement, n: number) {
-  form.dataset.step = String(n);
-  const chosen = liveChoices().find(c => keyOf(c) === liveManage)?.sim || form.querySelector('[name="sim"]:checked')?.value;
-  form.querySelector('[data-ta-location-label]').textContent = taLocationLabel(chosen);
-  form.querySelector('[data-ta-layout-label]').textContent = taLayoutLabel(chosen) + ' (facultatif)';
-  form.elements.circuit.placeholder = isRally(chosen) ? 'Ex. Rallye de Suède' : 'Ex. Cadwell Park';
-  form.elements.layout.placeholder = isRally(chosen) ? 'Ex. Nom de la spéciale' : 'Ex. Circuit complet';
-  form.querySelectorAll('[data-ta-pane]').forEach((p: Row) => {
-    p.hidden = Number(p.dataset.taPane) !== n;
+// Only one « ⋯ » menu at a time, closed by any click elsewhere.
+document.addEventListener('click', (e: any) => {
+  app.querySelectorAll('.ta-menu[open]').forEach((menu: any) => {
+    if (!menu.contains(e.target) || e.target.closest('button')) menu.open = false;
   });
-  form.querySelectorAll('.registration-progress span').forEach((bar, i: number) => bar.classList.toggle('done', i < n));
-  form.querySelector('[data-ta-step-label]').textContent = 'Étape ' + n + ' sur ' + TA_STEPS.length + ' · ' + TA_STEPS[n - 1];
-  form.querySelector('[data-ta-step="back"]').hidden = n === 1;
-  form.querySelector('[data-ta-step="next"]').hidden = n === TA_STEPS.length;
-  form.querySelector('[data-ta-wizard-submit]').hidden = n !== TA_STEPS.length;
-  if (n === 4) {
-    const selected = liveChoices().find(c => keyOf(c) === liveManage),
-      d = new FormData(form),
-      month = selected?.month || d.get('month'),
-      sim = selected?.sim || d.get('sim');
-    const count = pictures(selected).length - d.getAll('removePhoto').length + (form.elements.photos.files?.length || 0);
-    const row = (step: number, label: string, value: unknown) =>
-      '<button type="button" class="registration-summary-row" data-ta-step="' +
-      step +
-      '"><span>' +
-      label +
-      '</span><strong>' +
-      esc(value) +
-      '</strong><em>Modifier</em></button>';
-    form.querySelector('[data-ta-recap]').innerHTML =
-      row(1, 'Simulateur', simLabel(sim)) +
-      row(1, 'Mois', monthLabel(month)) +
-      row(2, 'Voiture', d.get('car')) +
-      row(2, taLocationLabel(sim), d.get('circuit')) +
-      (d.get('layout') ? row(2, taLayoutLabel(sim), d.get('layout')) : '') +
-      row(2, 'DLC', (selected?.entries?.length ? selected.dlc : d.has('dlc')) ? 'Nécessaire' : 'Non') +
-      row(3, 'Captures', count ? count + ' image(s)' : 'Aucune') +
-      (d.get('worldRecord')
-        ? row(3, 'World Record', d.get('worldRecord')) +
-          (String(d.get('worldRecordTdzDriver') || '').trim() ? row(3, 'Pilote TDZ', String(d.get('worldRecordTdzDriver')).trim()) : '')
-        : '') +
-      row(3, 'Conditions', d.get('conditions') || 'Aucune') +
-      row(3, 'Informations', d.get('description') || 'Aucune');
-    form.querySelector('[data-ta-announcement]').textContent =
-      '🏁 Time Attack TDZ — ' +
-      simLabel(sim) +
-      ' · ' +
-      monthLabel(month) +
-      ' · ' +
-      d.get('car') +
-      ' · ' +
-      d.get('circuit') +
-      (d.get('layout') ? ' · ' + d.get('layout') : '');
-    form.querySelector('[data-ta-publish-info]').textContent =
-      month === parisMonth()
-        ? 'Le défi sera visible immédiatement par les pilotes.'
-        : 'Le défi sera visible automatiquement le 1er ' + monthLabel(month) + '.';
-  }
-}
-async function goComboStep(form: HTMLFormElement, target: any) {
-  if (liveSaving || form.dataset.transition === '1') return;
-  const current = Number(form.dataset.step),
-    wanted = target === 'next' ? current + 1 : target === 'back' ? current - 1 : Number(target);
-  if (wanted < 1 || wanted > 4) return;
-  note(form, '');
-  if (wanted > current) {
-    if (liveManage === 'new' && !form.querySelector('[name="sim"]:checked')) {
-      showComboStep(form, 1);
-      note(form, 'Choisis un simulateur pour continuer.');
-      return;
-    }
-    for (let n = 1; n < wanted; n++) {
-      for (const field of form.querySelectorAll(
-        '[data-ta-pane="' + n + '"] input,[data-ta-pane="' + n + '"] select,[data-ta-pane="' + n + '"] textarea'
-      )) {
-        if (!field.checkValidity()) {
-          showComboStep(form, n);
-          field.reportValidity();
-          return;
-        }
-      }
-    }
-    const d = new FormData(form);
-    if (liveManage === 'new' && liveChoices().some(c => c.month === d.get('month') && c.sim === d.get('sim'))) {
-      showComboStep(form, 1);
-      note(form, 'Un défi existe déjà pour ce mois et ce simulateur. Utilise Modifier dans la liste des défis.');
-      return;
-    }
-    if (wanted === 4 && d.get('worldRecord') && parseLap(d.get('worldRecord')) === null) {
-      showComboStep(form, 3);
-      form.elements.worldRecord.setCustomValidity('Chrono invalide. Exemple : 1:21.500.');
-      form.elements.worldRecord.reportValidity();
-      return;
-    }
-    if (wanted === 4) {
-      form.dataset.transition = '1';
-      const next = form.querySelector('[data-ta-step="next"]');
-      next.disabled = true;
-      try {
-        const selected = liveChoices().find(c => keyOf(c) === liveManage),
-          files = form.elements.photos,
-          logo = form.elements.logo;
-        if (pictures(selected).length - d.getAll('removePhoto').length + files.files.length > 4)
-          throw Error('Quatre images maximum. Retire une image avant d’en ajouter une autre.');
-        if (files.files.length) await (previews.get(files) || prepareFiles(files));
-        if (logo.files.length) await (previews.get(logo) || prepareFiles(logo));
-      } catch (error) {
-        showComboStep(form, 3);
-        note(form, error.message);
-        return;
-      } finally {
-        form.dataset.transition = '';
-        next.disabled = false;
-      }
-    }
-  }
-  if (!form.isConnected) return;
-  showComboStep(form, wanted);
-  form.closest('.form-sheet-body')?.scrollTo({top: 0});
-}
+});
 const simView = (sim: string) => 'sim:' + sim;
 const isActiveView = () => liveView === 'current' || liveView.startsWith('sim:');
 // Only the simulators of the month: no tab leading to an empty page.
@@ -1160,7 +1280,7 @@ function simulatorTabs(active: Row) {
 const messageLine = () => (liveMessage ? '<p class="ta-message" role="status">' + esc(liveMessage) + '</p>' : '');
 // Recap form: preselect the challenge where the viewer is closest to gaining a place.
 function suggestedChallenge(active: Row) {
-  const scored = active.map((c: Row) => ({c, target: nextTarget(rankLaps(c.entries || []))}));
+  const scored = active.map((c: Row) => ({c, target: nextTarget(shownBoard(c))}));
   return (
     scored.filter((s: Row) => s.target).sort((a: Row, b: Row) => a.target.gap - b.target.gap)[0]?.c ||
     active.find((c: Row) => !(c.entries || []).some((r: Row) => r.id === 'self')) ||
@@ -1169,16 +1289,18 @@ function suggestedChallenge(active: Row) {
 }
 function ownStrip(active: Row) {
   const has = active.some((c: Row) => (c.entries || []).some((r: Row) => r.id === 'self'));
+  // A challenge split into categories has one cell per category driven, or a single empty one.
   const cells = active
-    .map((c: Row) => {
-      const rows = rankLaps(c.entries || []),
+    .flatMap((c: Row) => (ownCategories(c).length ? ownCategories(c) : [shownCategory(c)]).map(category => ({c, category})))
+    .map(({c, category}: {c: Row; category: string}) => {
+      const rows = boardOf(c, category),
         self = rows.find(r => r.id === 'self'),
         target = nextTarget(rows);
       return (
         '<div class="ta-me-cell" style="' +
         simStyle(c.sim) +
         '"><small>' +
-        esc(simShort(c.sim)) +
+        esc(simShort(c.sim) + (self && category ? ' · ' + category : '')) +
         '</small><strong>' +
         (self ? 'P' + self.rank + '<em>' + lapLabel(self.ms) + '</em>' : '—<em>pas de chrono</em>') +
         '</strong><span>' +
@@ -1436,14 +1558,23 @@ app.addEventListener('click', (e: any) => {
     void moderate(moderationButton);
     return;
   }
-  const wizard = e.target.closest('[data-ta-create],[data-ta-edit],[data-ta-step],[data-ta-wizard-close]');
+  const wizard = e.target.closest(
+    '[data-ta-create],[data-ta-edit],[data-ta-again],[data-ta-moderate],[data-ta-add],[data-ta-wizard-close]'
+  );
   if (wizard) {
-    if (wizard.hasAttribute('data-ta-create')) openComboWizard();
+    if (wizard.hasAttribute('data-ta-create')) openComboWizard(null, {month: wizard.dataset.taCreate || nextMonth()});
+    else if (wizard.hasAttribute('data-ta-again')) {
+      const model = liveChoices().find(c => keyOf(c) === wizard.dataset.taAgain);
+      if (model) openComboWizard(null, {...model, month: againMonth(model)});
+    } else if (wizard.hasAttribute('data-ta-moderate')) {
+      liveModerate = wizard.dataset.taModerate;
+      renderLiveTimeAttack();
+      app.querySelector('.ta-moderation')?.focus();
+    } else if (wizard.hasAttribute('data-ta-add')) openExtra(wizard.closest('form'), wizard.dataset.taAdd);
     else if (wizard.hasAttribute('data-ta-edit')) {
       const selected = liveChoices().find(c => keyOf(c) === wizard.dataset.taEdit);
       if (selected) openComboWizard(selected);
-    } else if (wizard.hasAttribute('data-ta-step')) void goComboStep(wizard.closest('form'), wizard.dataset.taStep);
-    else if (!liveSaving) {
+    } else if (!liveSaving) {
       closeComboWizard(wizard.closest('[data-ta-wizard-overlay]'));
     }
     return;
@@ -1455,7 +1586,7 @@ app.addEventListener('click', (e: any) => {
     return;
   }
   const t = e.target.closest(
-    '[data-ta-live-view],[data-ta-live-open],[data-ta-lap-choice],[data-ta-lap-close],[data-ta-open-archive],[data-ta-image],[data-ta-close-image]'
+    '[data-ta-live-view],[data-ta-live-open],[data-ta-lap-choice],[data-ta-category],[data-ta-lap-close],[data-ta-open-archive],[data-ta-image],[data-ta-close-image]'
   );
   if (!t) return;
   if (t.hasAttribute('data-ta-image')) {
@@ -1473,7 +1604,16 @@ app.addEventListener('click', (e: any) => {
       liveArchive = t.dataset.taOpenArchive;
     } else liveView = t.dataset.taLiveView;
     liveLapOpen = '';
+    liveModerate = '';
     liveMessage = '';
+  } else if (t.hasAttribute('data-ta-category')) {
+    const inForm = Boolean(t.closest('form')),
+      section = t.closest('.ta-challenge')?.id;
+    liveCategory.set(t.dataset.key, t.dataset.taCategory);
+    renderLiveTimeAttack();
+    if (inForm) app.querySelector('[data-ta-lap]')?.focus();
+    else app.querySelector('#' + CSS.escape(section || '') + ' [data-ta-category][aria-pressed=true]')?.focus({preventScroll: true});
+    return;
   } else if (t.hasAttribute('data-ta-lap-choice')) liveLapOpen = t.dataset.taLapChoice;
   else if (t.hasAttribute('data-ta-lap-close')) liveLapOpen = '';
   else {
@@ -1488,13 +1628,6 @@ app.addEventListener('click', (e: any) => {
   } else if (liveLapOpen) app.querySelector('[data-ta-lap]')?.focus();
   else if (opener) app.querySelector('[data-ta-live-open][aria-expanded]')?.focus();
 });
-app.addEventListener(
-  'toggle',
-  (e: any) => {
-    if (state.timeAttackLive && e.target.matches?.('[data-ta-live-manage]')) liveManageOpen = e.target.open;
-  },
-  true
-);
 app.addEventListener('change', (e: any) => {
   if (!state.timeAttackLive || state.page !== 'time-attack') return;
   const t = e.target;
@@ -1507,15 +1640,15 @@ app.addEventListener('change', (e: any) => {
     liveMessage = '';
     renderLiveTimeAttack();
   } else if (t.matches('[data-ta-live-form="manage"] input[type="file"]')) void prepareFiles(t).catch(() => {});
+  else if (t.closest('.ta-wizard')) updateCombo(t.form);
+});
+app.addEventListener('input', (e: any) => {
+  if (e.target.closest?.('.ta-wizard')) updateCombo(e.target.form);
 });
 app.addEventListener('submit', async (e: any) => {
   const form = e.target;
   if (!state.timeAttackLive || state.page !== 'time-attack' || !form.matches?.('[data-ta-live-form]')) return;
   e.preventDefault();
-  if (form.dataset.taLiveForm === 'manage' && Number(form.dataset.step) !== 4) {
-    void goComboStep(form, 'next');
-    return;
-  }
   if (liveSaving) return;
   liveSaving = true;
   const own = liveScope,
@@ -1534,16 +1667,19 @@ app.addEventListener('submit', async (e: any) => {
         return;
       }
       if (!c) throw Error('Aucun combo actif.');
+      const category = shownCategory(c);
       result = await api('/api/time-attack/lap', 'POST', {
         month: c.month,
         sim: c.sim,
         version: c.version,
         ...(c.sportVersion === undefined ? {} : {sportVersion: c.sportVersion}),
+        ...(category ? {category} : {}),
         ms
       });
       if (own !== liveScope) return;
       liveLapOpen = '';
-      const old = c.entries?.find((r: Row) => r.id === 'self')?.ms;
+      if (category) liveCategory.set(keyOf(c), category);
+      const old = boardOf(c, category).find(r => r.id === 'self')?.ms;
       liveMessage =
         old === undefined
           ? 'Ton premier chrono est enregistré.'
@@ -1560,19 +1696,23 @@ app.addEventListener('submit', async (e: any) => {
     } else if (canManageTimeAttack()) {
       const selected = [...currentChallenges(), ...(state.timeAttackData?.upcoming || [])].find(c => keyOf(c) === liveManage),
         month = selected?.month || String(data.get('month')),
-        sim = selected?.sim || String(data.get('sim'));
+        sim = selected?.sim || String(data.get('sim') || ''),
+        split = data.getAll('category').map(String);
+      if (!sim) throw Error('Choisis un simulateur.');
+      if (!selected && liveChoices().some(c => c.month === month && c.sim === sim))
+        throw Error('Un défi existe déjà pour ce simulateur ce mois-là.');
+      if (split.length === 1) throw Error('Choisis au moins deux catégories, ou aucune.');
+      const categories = selected?.entries?.length ? categoriesOf(selected) : split;
       const keep = pictures(selected)
         .map((_: unknown, i: number) => i)
         .filter((i: number) => !data.getAll('removePhoto').includes(String(i)));
-      const fileInput = form.elements.photos,
-        logoInput = form.elements.logo;
+      const fileInput = form.elements.photos;
       const newFiles = Array.from(fileInput.files || []);
       if (keep.length + newFiles.length > 4) throw Error('Quatre images maximum. Retire une image avant d’en ajouter une autre.');
       const added = newFiles.length ? await (previews.get(fileInput) || prepareFiles(fileInput)) : [];
-      const record = String(data.get('worldRecord') || '');
+      const record = categories.length ? '' : String(data.get('worldRecord') || '');
       const worldRecordMs = record ? parseLap(record) : null;
       if (record && worldRecordMs === null) {
-        showComboStep(form, 3);
         form.elements.worldRecord.setCustomValidity('Chrono invalide. Exemple : 1:21.500.');
         form.elements.worldRecord.reportValidity();
         return;
@@ -1582,9 +1722,10 @@ app.addEventListener('submit', async (e: any) => {
         sim,
         worldRecordMs,
         worldRecordTdzDriver: worldRecordMs === null ? '' : String(data.get('worldRecordTdzDriver') || '').trim(),
-        car: String(data.get('car')),
+        car: categories.length ? categories.join(', ') : String(data.get('car')),
         circuit: String(data.get('circuit')),
         layout: String(data.get('layout') || ''),
+        categories,
         dlc: selected?.entries?.length ? selected.dlc : data.has('dlc'),
         description: String(data.get('description')),
         conditions: String(data.get('conditions') || ''),
@@ -1592,8 +1733,6 @@ app.addEventListener('submit', async (e: any) => {
         photos: [...keep, ...added],
         ...(selected ? {version: selected.version} : {create: true})
       };
-      if (logoInput.files?.length) payload.logo = (await (previews.get(logoInput) || prepareFiles(logoInput)))[0];
-      else if (data.has('removeLogo')) payload.logo = '';
       if (own !== liveScope) return;
       result = await api('/api/time-attack/combo', 'PUT', payload);
       if (own !== liveScope) return;
@@ -1608,6 +1747,7 @@ app.addEventListener('submit', async (e: any) => {
   } catch (error) {
     if (own === liveScope && state.page === 'time-attack') {
       note(form, error.message);
+      if (form.matches('.ta-wizard')) form.closest('.form-sheet-body')?.scrollTo({top: 0});
     }
   } finally {
     liveSaving = false;

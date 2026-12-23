@@ -6,6 +6,7 @@ import {soloRacesEnabled} from './community.ts';
 import {isDevelopment} from './dev-environment.ts';
 import {EVENT_SIMS, tdzOnly} from '../shared/catalog.ts';
 import {parisMonth, validStart} from '../shared/season.ts';
+import {TIME_ATTACK_CATEGORIES} from '../shared/time-attack.ts';
 import {discordRequest} from './recap-discord.ts';
 
 const sims = new Set([...EVENT_SIMS.map(s => s.id), 'ac', 'acc', 'other']);
@@ -13,8 +14,8 @@ export const timeAttackAvailable = (env: Env, community: Community) =>
   soloRacesEnabled(env, community) && tdzOnly(community, isDevelopment(env));
 const manages = (actor: Actor): boolean => actor.permissions?.has('time_attack') || actor.permissions?.has('admin') || false;
 const columns =
-  'month,sim,car,circuit,layout,dlc,description,conditions,announcement,version,sport_version,world_record_ms,world_record_tdz_driver,json_array_length(photos) AS photo_count,length(logo)>0 AS has_logo';
-const assetUrl = (row: Row, index: number | string) =>
+  'month,sim,car,circuit,layout,dlc,description,conditions,announcement,version,sport_version,world_record_ms,world_record_tdz_driver,categories,json_array_length(photos) AS photo_count';
+const assetUrl = (row: Row, index: number) =>
   '/api/time-attack/photo?month=' +
   encodeURIComponent(row.month) +
   '&sim=' +
@@ -32,6 +33,7 @@ const combo = (row: Row | null, manager = false) => {
     car: row.car,
     circuit: row.circuit,
     layout: row.layout,
+    categories: JSON.parse(row.categories) as string[],
     dlc: Boolean(row.dlc),
     description: row.description,
     conditions: row.conditions,
@@ -41,8 +43,7 @@ const combo = (row: Row | null, manager = false) => {
     worldRecordMs: row.world_record_ms ?? null,
     worldRecordTdzDriver: row.world_record_ms ? row.world_record_tdz_driver || '' : '',
     photos,
-    photo: photos[0] || '',
-    logo: row.has_logo ? assetUrl(row, 'logo') : ''
+    photo: photos[0] || ''
   };
 };
 const monthRows = async (db: Database, cid: string, month: string) =>
@@ -56,6 +57,7 @@ const entry = (r: Row, actor: Actor, own: boolean) => ({
   id: own && r.user_id === actor.user!.id ? 'self' : r.entry_id,
   name: r.name,
   ms: r.ms,
+  ...(r.category ? {category: r.category} : {}),
   ...publicIdentity(r),
   ...(own && r.user_id === actor.user!.id && r.last_gain_ms ? {lastGainMs: r.last_gain_ms} : {}),
   ...(manages(actor) && own ? {entryId: r.entry_id} : {})
@@ -64,7 +66,7 @@ const rows = async (db: Database, cid: string, month: string, sim: string, actor
   (
     await db
       .prepare(
-        "SELECT l.user_id,l.entry_id,l.name,l.ms,l.last_gain_ms,m.discord_avatar,m.discord_role_color FROM time_attack_laps l LEFT JOIN memberships m ON m.community_id=l.community_id AND m.user_id=l.user_id AND m.status='member' WHERE l.community_id=? AND l.month=? AND l.sim=? ORDER BY l.ms,l.entry_id"
+        "SELECT l.user_id,l.entry_id,l.name,l.category,l.ms,l.last_gain_ms,m.discord_avatar,m.discord_role_color FROM time_attack_laps l LEFT JOIN memberships m ON m.community_id=l.community_id AND m.user_id=l.user_id AND m.status='member' WHERE l.community_id=? AND l.month=? AND l.sim=? ORDER BY l.category,l.ms,l.entry_id"
       )
       .bind(cid, month, sim)
       .all()
@@ -83,26 +85,28 @@ async function activeChallenges(
   const entriesBySim = new Map<string, Row[]>(active.map((r: Row) => [r.sim, []]));
   if (active.length) {
     // Read only the challenges already selected for this community and month.
-    // The rank index has the same community/month/sim/ms/entry_id order.
+    // The rank index has the same community/month/sim/category/ms/entry_id order.
     const placeholders = active.map(() => '?').join(',');
     const {results} = await db
       .prepare(
-        "SELECT l.sim,l.user_id,l.entry_id,l.name,l.ms,l.last_gain_ms,m.discord_avatar,m.discord_role_color FROM time_attack_laps l LEFT JOIN memberships m ON m.community_id=l.community_id AND m.user_id=l.user_id AND m.status='member' WHERE l.community_id=? AND l.month=? AND l.sim IN (" +
+        "SELECT l.sim,l.user_id,l.entry_id,l.name,l.category,l.ms,l.last_gain_ms,m.discord_avatar,m.discord_role_color FROM time_attack_laps l LEFT JOIN memberships m ON m.community_id=l.community_id AND m.user_id=l.user_id AND m.status='member' WHERE l.community_id=? AND l.month=? AND l.sim IN (" +
           placeholders +
-          ') ORDER BY l.sim,l.ms,l.entry_id'
+          ') ORDER BY l.sim,l.category,l.ms,l.entry_id'
       )
       .bind(cid, month, ...entriesBySim.keys())
       .all();
-    const rankBySim = new Map();
+    // One ranking per simulator, and per category when the challenge has some.
+    const rankings = new Map<string, {ms: number; rank: number; count: number}>();
     for (const r of results) {
       pilots.add(r.user_id);
-      const entries = entriesBySim.get(r.sim)!,
-        previous = rankBySim.get(r.sim);
-      const rank = previous?.ms === r.ms ? previous.rank : entries.length + 1;
-      rankBySim.set(r.sim, {ms: r.ms, rank});
-      entries.push(entry(r, actor, true));
+      const key = r.sim + '|' + r.category,
+        previous = rankings.get(key),
+        count = (previous?.count || 0) + 1;
+      const rank = previous?.ms === r.ms ? previous!.rank : count;
+      rankings.set(key, {ms: r.ms, rank, count});
+      entriesBySim.get(r.sim)!.push(entry(r, actor, true));
       if (!participation.has(r.user_id)) participation.set(r.user_id, {name: r.name, own: r.user_id === actor.user!.id, positions: []});
-      participation.get(r.user_id)!.positions.push({sim: r.sim, rank});
+      participation.get(r.user_id)!.positions.push({sim: r.sim, ...(r.category ? {category: r.category} : {}), rank});
     }
   }
   return active.map((r: Row) => ({...combo(r, manager), entries: entriesBySim.get(r.sim)}));
@@ -253,13 +257,11 @@ export async function timeAttackApi(
   if (path === '/api/time-attack/photo' && method === 'GET') {
     const month = url.searchParams.get('month'),
       index = url.searchParams.get('index') || '0';
-    if (!validStart(month) || (month > current && !manages(actor)) || !/^(?:[0-3]|logo)$/.test(index)) fail(404, 'Image indisponible.');
+    if (!validStart(month) || (month > current && !manages(actor)) || !/^[0-3]$/.test(index)) fail(404, 'Image indisponible.');
     const sim = await resolveSim(db, cid, month, url.searchParams.get('sim'));
     const row = await db
       .prepare(
-        index === 'logo'
-          ? 'SELECT logo AS image FROM time_attack_challenges WHERE community_id=? AND month=? AND sim=?'
-          : "SELECT json_extract(photos,'$[" + index + "]') AS image FROM time_attack_challenges WHERE community_id=? AND month=? AND sim=?"
+        "SELECT json_extract(photos,'$[" + index + "]') AS image FROM time_attack_challenges WHERE community_id=? AND month=? AND sim=?"
       )
       .bind(cid, month, sim)
       .first();
@@ -343,7 +345,7 @@ export async function timeAttackApi(
       );
     const old = await db
       .prepare(
-        'SELECT photos,logo,version,conditions,announcement,layout,car,circuit,dlc,world_record_ms,world_record_tdz_driver FROM time_attack_challenges WHERE community_id=? AND month=? AND sim=?'
+        'SELECT photos,version,conditions,categories,announcement,layout,car,circuit,dlc,world_record_ms,world_record_tdz_driver FROM time_attack_challenges WHERE community_id=? AND month=? AND sim=?'
       )
       .bind(cid, month, sim)
       .first();
@@ -354,16 +356,32 @@ export async function timeAttackApi(
     const layout = input.layout === undefined ? old?.layout || '' : text(input.layout, 120);
     const conditions = input.conditions === undefined ? old?.conditions || '' : multiline(input.conditions, 400);
     const announcement = input.announcement === undefined ? old?.announcement || '' : multiline(input.announcement, 1000);
+    const categories: string[] = input.categories === undefined ? (old ? JSON.parse(old.categories) : []) : input.categories;
+    if (
+      !Array.isArray(categories) ||
+      categories.length === 1 ||
+      new Set(categories).size !== categories.length ||
+      categories.some(name => !TIME_ATTACK_CATEGORIES[sim]?.includes(name))
+    )
+      fail(400, 'Choisis au moins deux catégories du simulateur.');
     const sameCombo =
       old &&
       old.car === car &&
       old.circuit === circuit &&
       old.layout === layout &&
       Boolean(old.dlc) === input.dlc &&
-      old.conditions === conditions;
+      old.conditions === conditions &&
+      old.categories === JSON.stringify(categories);
     // An older client can edit the description without clearing a reference.
     // If the sporting combo changes without a new reference, discard the old one.
-    const worldRecordMs = input.worldRecordMs === undefined ? (sameCombo ? old.world_record_ms : null) : input.worldRecordMs;
+    // Several categories have no single reference time.
+    const worldRecordMs = categories.length
+      ? null
+      : input.worldRecordMs === undefined
+        ? sameCombo
+          ? old.world_record_ms
+          : null
+        : input.worldRecordMs;
     if (worldRecordMs !== null && (!Number.isInteger(worldRecordMs) || worldRecordMs < 1 || worldRecordMs > 5999999))
       fail(400, 'World Record invalide.');
     // Attribution is entered by the manager, not inferred from the leaderboard.
@@ -381,27 +399,16 @@ export async function timeAttackApi(
     } else if (input.photo !== undefined && input.photo !== null) {
       photos = input.photo === '' ? [] : [photoValue(input.photo)];
     }
-    let logo = old?.logo || '';
-    if (!old && input.logo === undefined) {
-      const previous = await db
-        .prepare(
-          'SELECT logo FROM time_attack_challenges WHERE community_id=? AND sim=? AND month<? AND length(logo)>0 ORDER BY month DESC LIMIT 1'
-        )
-        .bind(cid, sim, month)
-        .first();
-      logo = previous?.logo || '';
-    }
-    if (input.logo !== undefined) logo = input.logo === '' ? '' : photoValue(input.logo, 100000);
     // Optimistic version condition prevents stale gallery indices and simultaneous edits.
     const result = await db
       .prepare(
-        `INSERT INTO time_attack_challenges(community_id,month,sim,car,circuit,layout,dlc,description,photos,logo,conditions,announcement,world_record_ms,world_record_tdz_driver)
+        `INSERT INTO time_attack_challenges(community_id,month,sim,car,circuit,layout,dlc,description,photos,categories,conditions,announcement,world_record_ms,world_record_tdz_driver)
    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)
    ON CONFLICT(community_id,month,sim) DO UPDATE SET car=excluded.car,circuit=excluded.circuit,layout=excluded.layout,dlc=excluded.dlc,
-   description=excluded.description,photos=excluded.photos,logo=excluded.logo,conditions=excluded.conditions,announcement=excluded.announcement,world_record_ms=excluded.world_record_ms,world_record_tdz_driver=excluded.world_record_tdz_driver,version=time_attack_challenges.version+1,
-   sport_version=CASE WHEN time_attack_challenges.car=excluded.car AND time_attack_challenges.circuit=excluded.circuit AND time_attack_challenges.layout=excluded.layout AND time_attack_challenges.dlc=excluded.dlc AND time_attack_challenges.conditions=excluded.conditions THEN time_attack_challenges.sport_version ELSE time_attack_challenges.sport_version+1 END
+   description=excluded.description,photos=excluded.photos,categories=excluded.categories,conditions=excluded.conditions,announcement=excluded.announcement,world_record_ms=excluded.world_record_ms,world_record_tdz_driver=excluded.world_record_tdz_driver,version=time_attack_challenges.version+1,
+   sport_version=CASE WHEN time_attack_challenges.car=excluded.car AND time_attack_challenges.circuit=excluded.circuit AND time_attack_challenges.layout=excluded.layout AND time_attack_challenges.dlc=excluded.dlc AND time_attack_challenges.conditions=excluded.conditions AND time_attack_challenges.categories=excluded.categories THEN time_attack_challenges.sport_version ELSE time_attack_challenges.sport_version+1 END
    WHERE time_attack_challenges.version=? AND
-   ((time_attack_challenges.car=excluded.car AND time_attack_challenges.circuit=excluded.circuit AND time_attack_challenges.layout=excluded.layout AND time_attack_challenges.dlc=excluded.dlc AND time_attack_challenges.conditions=excluded.conditions)
+   ((time_attack_challenges.car=excluded.car AND time_attack_challenges.circuit=excluded.circuit AND time_attack_challenges.layout=excluded.layout AND time_attack_challenges.dlc=excluded.dlc AND time_attack_challenges.conditions=excluded.conditions AND time_attack_challenges.categories=excluded.categories)
    OR NOT EXISTS(SELECT 1 FROM time_attack_laps l WHERE l.community_id=excluded.community_id AND l.month=excluded.month AND l.sim=excluded.sim))`
       )
       .bind(
@@ -414,7 +421,7 @@ export async function timeAttackApi(
         Number(input.dlc),
         description,
         JSON.stringify(photos),
-        logo,
+        JSON.stringify(categories),
         conditions,
         announcement,
         worldRecordMs,
@@ -435,15 +442,29 @@ export async function timeAttackApi(
       !Number.isInteger(input.sportVersion ?? input.version)
     )
       fail(400, 'Chrono ou mois invalide.');
-    const sim = await resolveSim(db, cid, current, input.sim);
+    const sim = await resolveSim(db, cid, current, input.sim),
+      category = input.category === undefined ? '' : text(input.category, 40);
     const name = (await communityName(env, actor.user!.id, cid)) || actor.user!.name || 'Pilote';
     const result = await db
       .prepare(
-        `INSERT INTO time_attack_laps(community_id,month,sim,user_id,entry_id,name,ms)
-   SELECT community_id,month,sim,?,?,?,? FROM time_attack_challenges WHERE community_id=? AND month=? AND sim=? AND ${input.sportVersion === undefined ? 'version' : 'sport_version'}=?
-   ON CONFLICT(community_id,month,sim,user_id) DO UPDATE SET last_gain_ms=CASE WHEN excluded.ms<time_attack_laps.ms THEN time_attack_laps.ms-excluded.ms ELSE time_attack_laps.last_gain_ms END,ms=MIN(time_attack_laps.ms,excluded.ms),name=excluded.name`
+        `INSERT INTO time_attack_laps(community_id,month,sim,user_id,category,entry_id,name,ms)
+   SELECT community_id,month,sim,?,?,?,?,? FROM time_attack_challenges WHERE community_id=? AND month=? AND sim=? AND ${input.sportVersion === undefined ? 'version' : 'sport_version'}=?
+   AND CASE WHEN json_array_length(categories)=0 THEN ?='' ELSE EXISTS(SELECT 1 FROM json_each(categories) WHERE value=?) END
+   ON CONFLICT(community_id,month,sim,user_id,category) DO UPDATE SET last_gain_ms=CASE WHEN excluded.ms<time_attack_laps.ms THEN time_attack_laps.ms-excluded.ms ELSE time_attack_laps.last_gain_ms END,ms=MIN(time_attack_laps.ms,excluded.ms),name=excluded.name`
       )
-      .bind(actor.user!.id, crypto.randomUUID(), name, input.ms, cid, current, sim, input.sportVersion ?? input.version)
+      .bind(
+        actor.user!.id,
+        category,
+        crypto.randomUUID(),
+        name,
+        input.ms,
+        cid,
+        current,
+        sim,
+        input.sportVersion ?? input.version,
+        category,
+        category
+      )
       .run();
     if (!result.meta.changes) fail(409, 'Le combo a changé. Actualise avant de saisir ton chrono.');
     return json(await data(db, cid, actor, current));

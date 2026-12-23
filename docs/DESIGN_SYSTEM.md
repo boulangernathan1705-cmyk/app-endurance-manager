@@ -45,13 +45,21 @@ Sur la fiche TDZ mobile, l’en-tête regroupe les pastilles, la date en ligne, 
 
 ## Time Attack (1er décembre 2026)
 
-Les défis actifs et archivés regroupent le combo et son classement dans un cadre commun. Le bandeau conserve le logo TDZ et la signature Driver Academy ; la première image facultative est agrandissable au clic. Les cartes côte à côte alignent leurs bandeaux, boutons et classements sur PC ; sur téléphone elles sont empilées. La couleur du simulateur et le trait oblique sont conservés. L’onglet Gestion est réservé aux rôles existants et conserve le formulaire en quatre étapes. Les chronos restent saisis manuellement ; aucun changement de contrat API. Les variantes et conditions restent dans les champs existants.
+Les défis actifs et archivés regroupent le combo et son classement dans un cadre commun. Le bandeau conserve le logo TDZ et la signature Driver Academy ; la première image facultative est agrandissable au clic. Les cartes côte à côte alignent leurs bandeaux, boutons et classements sur PC ; sur téléphone elles sont empilées. La couleur du simulateur et le trait oblique sont conservés. L’onglet Gestion est réservé aux rôles existants. Les chronos restent saisis manuellement ; aucun changement de contrat API. Les variantes et conditions restent dans les champs existants.
 
 ### Bannières par simulateur (2 décembre 2026)
 
 AMS2 et AC Rally utilisent les illustrations TDZ statiques en WebP, au format 3:1 non recadré (orange et violet). Elles sont affichées automatiquement dans les défis actifs et archivés, indépendamment des captures du combo. Les captures restent toutes disponibles dans la galerie ; le logo personnalisé n'est pas répété si le bandeau l'identifie déjà. Les autres simulateurs conservent leur visuel habituel, les cartes restent alignées sur ordinateur et empilées sur téléphone, avec une seule signature TDZ pour les défis du même mois. Le raccourci calendrier, la gestion et l'API restent inchangés.
 
 Depuis le 23 décembre 2026, chaque simulateur nommé a son affiche (`images/time-attack/<sim>-time-attack.webp`, 1200 × 400, 120 Ko au plus) : LMU rouge et AC EVO vert fournis par Nathan ; iRacing bleu, Assetto Corsa jaune et ACC turquoise générés d'après les siennes. Le logo reste dans les 53 % de gauche, le combo se pose à droite. « Autre » n'a pas d'affiche : son nom s'écrit à la place. Seuls les simulateurs du mois ont un onglet.
+
+### Création, gestion et classements (23 décembre 2026)
+
+- **Créer** : une seule page. L'affiche se remplit pendant la saisie ; l'essentiel (simulateur, mois, circuit, voiture, DLC) est visible, le reste s'ouvre avec un bouton « + » (tracé, catégories, record, consignes, photos, et le texte Discord si les annonces sont actives). LMU et iRacing proposent leurs circuits et voitures. Le logo personnalisé n'existe plus : la colonne `logo` reste en base, sans être lue.
+- **Gérer** : un défi par ligne sous son mois, actions dans « ⋯ » (Modifier, Corriger un chrono, Refaire en…, Supprimer sans chrono).
+- **Catégories** (LMU) : un défi peut avoir un classement par catégorie, avec un meilleur chrono par pilote et par catégorie. Pas de record mondial dans ce cas. Verrouillé dès le premier chrono, comme le combo.
+- **Récapitulatif** : les dix premiers et la ligne du pilote ; le classement complet est sur la page du simulateur et dans les archives.
+- **Calendrier** : une carte par défi du mois, avec l'affiche, le podium (ou le meilleur de chaque catégorie) et la place du pilote ; elle ouvre la page du simulateur.
 
 ### Direction photo motorsport (3 décembre 2026)
 
