@@ -283,7 +283,9 @@ const wishedCars = (reg: Registration): string[] => (reg.carAny ? [] : reg.cars?
 // In a crew, the category is known: only the cars he wants, to choose the crew's (Nathan 2026-12-23).
 function carWish(reg: Registration) {
   const cars = lmp2Car(reg.category) ? [] : wishedCars(reg);
-  return cars.length ? `<span class="crews-wish">${cars.map(car => `<span class="crew-car">${carLabel(car, '')}</span>`).join('')}</span>` : '';
+  return cars.length
+    ? `<span class="crews-wish">${cars.map(car => `<span class="crew-car">${carLabel(car, '')}</span>`).join('')}</span>`
+    : '';
 }
 
 // A pilot's card, the same in the list and in a crew: the list says all his categories.
