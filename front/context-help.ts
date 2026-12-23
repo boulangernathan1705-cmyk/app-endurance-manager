@@ -28,7 +28,7 @@ function currentContext() {
     topic = grid && step === '4' ? 'create-gridfest-4' : `create-event-${step}`;
   }
   if (form?.dataset.kind === 'rally-event') topic = 'create-rally';
-  if (form?.hasAttribute('data-crew-builder-form')) topic = `crew-${step}`;
+  if (form?.hasAttribute('data-crew-builder-form')) topic = 'crew-form';
   if (form?.dataset.kind === 'registration') {
     if (step === '0') topic = 'entry-community';
     else if (['solo', 'rally', 'grindfest'].includes(topic)) {

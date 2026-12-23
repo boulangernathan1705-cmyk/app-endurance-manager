@@ -39,7 +39,7 @@ test('création et modification utilisent le même éditeur équipage contextual
   assert.match(builder, /mode:'edit'/);
   assert.match(builder, /mode:'create'/);
   assert.match(builder, /Créer mon équipage/);
-  assert.match(builder, /Responsable de l’équipage/);
+  assert.match(builder, /Responsable/);
   assert.match(builder, /found\.crew\.canManage/);
   assert.match(builder, /const data = create\.dataset;/);
   assert.match(builder, /\[data-action="edit-crew"\]/);

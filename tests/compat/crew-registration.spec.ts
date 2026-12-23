@@ -37,7 +37,8 @@ for(const identity of ['member','external'])test(`crew registration: category ca
   await crew.locator('[data-crew-builder-category="LMP2 ELMS"]').click();
   // LMP2: a single car, nothing to choose, for the crew as for the pilot.
   await expect(crew.locator('[name="builderCar"]')).toHaveCount(0);
-  await crew.getByRole('button',{name:'Continuer',exact:true}).click();
+  // One page: name, category, car and pilots together, no step to go through.
+  await expect(crew.getByRole('button',{name:'Continuer',exact:true})).toHaveCount(0);
   await crew.getByRole('button',{name:'Inscrire un autre pilote',exact:true}).click();
   const modal=page.locator('[data-registration-modal]');
   await modal.getByRole('combobox',{name:'Pilote',exact:true}).selectOption(identity==='member'?'222222222222222222':'__manual__');
@@ -59,9 +60,7 @@ for(const identity of ['member','external'])test(`crew registration: category ca
   await expect(modal).toHaveCount(0);
   await expect(crew.locator('[name="builderPilot"]')).toBeChecked();
   await expect(crew).toContainText('Bob');
-  await crew.getByRole('button',{name:'Continuer',exact:true}).click();
-  await expect(crew.locator('.registration-summary')).toContainText('Team test');
-  await expect(crew.locator('.registration-summary')).toContainText('Oreca 07 Gibson ELMS');
-  await expect(crew.locator('.registration-summary')).toContainText(identity==='member'?'Alex':'External driver');
+  await expect(crew.locator('[data-crew-builder-submit]')).toHaveText('Créer l’équipage · 1 pilote');
+  await expect(crew.getByRole('textbox',{name:'Nom de l’équipage'})).toHaveValue('Team test');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
 });

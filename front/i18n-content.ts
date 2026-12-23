@@ -28,7 +28,7 @@ const EN=new Map(Object.entries({
   // Crew builder
   'FORMATION D’ÉQUIPAGE':'CREW SETUP','Aucun départ disponible':'No start available','Ce départ est déjà passé.':'This start has already passed.',
   'Inscription nécessaire':'Entry required','Inscris-toi d’abord sur ce départ pour pouvoir créer ton équipage.':'Register for this start before creating your crew.',
-  'Créer un nouvel équipage':'Create a new crew','Annuler':'Cancel','Équipage':'Crew','Départ':'Start','Nom de l’équipage':'Crew name','Voiture':'Car','Composition':'Lineup',
+  'Créer un nouvel équipage':'Create a new crew','Annuler':'Cancel','Équipage':'Crew','Départ':'Start','Nom de l’équipage':'Crew name','Pour changer, retire d’abord tous les pilotes.':'To change it, first remove every driver.','Fermer sans enregistrer ?':'Close without saving?','Tes changements seront perdus.':'Your changes will be lost.','Retirer les autres inscriptions ?':'Remove the other entries?','Voiture':'Car','Composition':'Lineup',
   'Modifie le nom, la voiture et la composition.':'Edit the name, car and lineup.',
   'Crée l’équipage sur ce départ puis choisis les pilotes déjà inscrits.':'Create the crew for this start, then select drivers who are already registered.',
   'Tu deviens responsable de l’équipage et tu y es ajouté automatiquement.':'You become the crew owner and are added automatically.',
@@ -142,7 +142,7 @@ function translateExtra(value: unknown,locale=getLocale()){
 
 export function translateExtendedTextForLocale(value: unknown,locale=getLocale()){return translateExtra(value,locale);}
 
-const SKIP='[data-i18n-ignore],.account-name,.account-trigger-copy strong,.account-popover-profile strong,.event-name,.event-title,.native-my-entry-title h2,.pilot-name,.crew-summary-title strong,.crew-name strong,.ux-my-own-crew-identity strong,.ux-my-other-crew-main strong,.ux-managed-entry-name,.hub-next-race h3,.members-identity strong,.crew-builder-pilot-head strong,script,style,code,pre,textarea';
+const SKIP='[data-i18n-ignore],.account-name,.account-trigger-copy strong,.account-popover-profile strong,.event-name,.event-title,.native-my-entry-title h2,.pilot-name,.crew-summary-title strong,.crew-name strong,.ux-my-own-crew-identity strong,.ux-my-other-crew-main strong,.ux-managed-entry-name,.hub-next-race h3,.members-identity strong,.crew-builder-pilot-who strong,script,style,code,pre,textarea';
 function textNode(node: any,locale: string){const parent=node.parentElement;if(!parent||parent.closest(SKIP))return;const next=translateExtra(node.nodeValue,locale);if(next!==node.nodeValue)node.nodeValue=next;}
 function attrs(element: any,locale: string){if(!(element instanceof Element)||element.closest(SKIP))return;for(const name of['aria-label','title','placeholder','alt']){if(!element.hasAttribute(name))continue;const current=element.getAttribute(name),next=translateExtra(current,locale);if(next!==current)element.setAttribute(name,next);}}
 function tree(root: any,locale: string){if(!root)return;if(root.nodeType===Node.TEXT_NODE){textNode(root,locale);return;}if(root.nodeType!==Node.ELEMENT_NODE&&root.nodeType!==Node.DOCUMENT_NODE)return;if(root.nodeType===Node.ELEMENT_NODE)attrs(root,locale);const walker=document.createTreeWalker(root,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT);let node=walker.nextNode();while(node){node.nodeType===Node.TEXT_NODE?textNode(node,locale):attrs(node,locale);node=walker.nextNode();}}

@@ -18,12 +18,9 @@ function decorateCrewBuilder(){
   // A crew of another community (official race): the pilots entered here would be of the site's community.
   if(panel.dataset.crewForeign==='true')return false;
   if(panel.querySelector('[data-crew-builder-register-pilot]'))return true;
-  // Pilots step of the crew window.
-  const anchor=panel.querySelector('[data-builder-step="2"] .crew-builder-pilots');
+  const anchor=panel.querySelector('.crew-builder-lineup-head');
   if(!anchor)return false;
 
-  const actions=document.createElement('div');
-  actions.className='crew-builder-composition-actions';
   const button=document.createElement('button');
   button.type='button';
   button.className='secondary-button crew-builder-register-pilot';
@@ -31,8 +28,7 @@ function decorateCrewBuilder(){
   button.dataset.departure=activeBuilder.departureId;
   button.dataset.category=panel.querySelector('[name="builderCategory"]')?.value||'';
   button.textContent='Inscrire un autre pilote';
-  actions.append(button);
-  anchor.before(actions);
+  anchor.append(button);
   return true;
 }
 

@@ -263,7 +263,7 @@ function requestRecap(start: CrewStart,request: Row){
     <dl><div><dt>Équipage</dt><dd>${esc(request.name)}</dd></div><div><dt>Catégorie</dt><dd>${esc(request.category)}</dd></div><div><dt>Voiture</dt><dd>${esc(request.car||'À choisir')}</dd></div><div><dt>Pilotes</dt><dd>${esc(regs.map((reg: Registration)=>reg.name).join(', '))}</dd></div></dl>
     ${regs.map((reg: Registration)=>`<div class="crews-line"><span>${pilotLabel(reg)}</span>${hoursBar(event,departure,reg)}</div>`).join('')}
     ${notes.length?`<p class="crews-note">⚠ ${esc(notes.join(' '))}</p>`:''}
-    <div class="crews-actions"><button type="button" class="primary-button" ${preset} data-step="3">Créer cet équipage</button><button type="button" class="secondary-button" ${preset} data-step="1">Modifier</button>${button('crew-request-refuse','Refuser',`data-id="${esc(request.id)}" data-name="${esc(request.requester)}"`,'link-button crews-refuse')}</div>
+    <div class="crews-actions"><button type="button" class="primary-button" ${preset}>Créer cet équipage</button>${button('crew-request-refuse','Refuser',`data-id="${esc(request.id)}" data-name="${esc(request.requester)}"`,'link-button crews-refuse')}</div>
   </section>`;
 }
 function ago(seconds: number){

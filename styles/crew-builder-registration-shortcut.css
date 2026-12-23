@@ -1,9 +1,3 @@
-.crew-builder-composition-actions {
-  display: flex;
-  justify-content: flex-end;
-  margin: -2px 0 10px;
-}
-
 .crew-builder-register-pilot {
   min-height: 38px;
   padding: 7px 11px;
@@ -93,14 +87,6 @@ body.registration-modal-open {
 }
 
 @media (max-width: 680px) {
-  .crew-builder-composition-actions {
-    justify-content: stretch;
-  }
-
-  .crew-builder-register-pilot {
-    width: 100%;
-  }
-
   .registration-modal-backdrop {
     padding: 8px;
   }
