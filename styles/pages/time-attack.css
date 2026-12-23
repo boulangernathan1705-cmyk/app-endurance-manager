@@ -514,20 +514,33 @@ html[data-game] #app .ta-wizard.ta-live {max-width:none}
 #app .ta-live .ta-tower > .ta-seg {margin-top:var(--em-space-3)}
 #app .ta-live .ta-seg button small {color:var(--em-muted)}
 
-/* Calendar card: poster, podium and own place. */
-html[data-game] #app .ta-home-card {display:block;overflow:hidden;border:1px solid var(--em-border);border-radius:var(--em-radius-lg);background:var(--em-panel);font-size:var(--em-text-sm)}
-html[data-game] #app .ta-home-card:is(:hover,:focus-visible) {border-color:var(--ta-sim,var(--em-accent))}
-#app .ta-home-card:focus-visible {outline:2px solid var(--ta-sim,var(--em-accent));outline-offset:2px}
-#app .ta-home-card > img {display:block;width:100%;height:auto;aspect-ratio:3/1;object-fit:cover;border-bottom:2px solid var(--ta-sim)}
-#app .ta-home-sim {display:block;padding:var(--em-space-3) var(--em-space-3) 0;font:800 18px var(--em-font-condensed);text-transform:uppercase;color:var(--ta-sim)}
-#app .ta-home-body {display:grid;gap:2px;padding:var(--em-space-2) var(--em-space-3);color:var(--em-muted);overflow-wrap:anywhere}
-#app .ta-home-body strong {font:800 20px/1.1 var(--em-font-condensed);text-transform:uppercase;color:var(--em-text-strong)}
-#app .ta-home-board {margin:0;padding:0 var(--em-space-3) var(--em-space-2);list-style:none}
-#app .ta-home-board li {display:grid;grid-template-columns:minmax(16px,auto) minmax(0,1fr) auto;align-items:center;gap:var(--em-space-2);min-height:30px;border-top:1px solid var(--em-border);color:var(--em-text)}
-#app .ta-home-board li span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#app .ta-home-board :is(b,strong) {font:800 16px var(--em-font-condensed);font-variant-numeric:tabular-nums;color:var(--em-text-strong)}
-#app .ta-home-board .is-own,#app .ta-home-board .is-own :is(b,strong) {color:var(--em-accent)}
-#app .ta-home-empty {display:block;padding:0 var(--em-space-3) var(--em-space-3);color:var(--em-muted)}
+/* Calendar: one line per challenge, then its small window (.start-window) with the podium. */
+.ta-home-box {display:grid;align-content:start;gap:2px;min-width:0;padding:var(--em-space-3);border:1px solid var(--em-border);border-radius:var(--em-radius-lg);background:var(--em-panel)}
+.ta-home-box .home-next-label {display:flex;justify-content:space-between;gap:var(--em-space-2)}
+.ta-home-box ul {margin:0;padding:0;list-style:none}
+.ta-home-box li + li {border-top:1px solid var(--em-line)}
+.ta-home-box > a {display:flex;align-items:center;min-height:44px;color:var(--em-muted);text-decoration:none}
+html[data-game] #app .ta-home-row {display:grid;grid-template-columns:3px minmax(0,1fr) auto;align-items:center;gap:0 var(--em-space-2);width:100%;min-height:48px;margin:0;padding:var(--em-space-1) 0;border:0;border-radius:0;background:none;box-shadow:none;color:var(--em-text);font:inherit;text-align:left;cursor:pointer}
+.ta-home-row::before {content:"";align-self:stretch;margin-block:2px;border-radius:2px;background:var(--ta-sim)}
+.ta-home-name {display:grid;min-width:0}
+.ta-home-name > * {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ta-home-name strong {color:var(--em-text-strong);font-size:var(--em-text-md)}
+.ta-home-row small {color:var(--em-muted);font-size:var(--em-text-sm)}
+.ta-home-row:hover strong {color:var(--em-accent)}
+#app .ta-home-row:focus-visible {outline:2px solid var(--em-accent);outline-offset:2px}
+.ta-home-place {white-space:nowrap}
+.ta-home-place b {color:var(--em-accent);font:800 22px/1 var(--em-font-condensed)}
+.ta-window-poster {display:block;width:calc(100% + 2 * var(--em-space-4));max-width:none;height:auto;margin:calc(-1 * var(--em-space-4)) calc(-1 * var(--em-space-4)) 0;aspect-ratio:3/1;object-fit:cover}
+.ta-window .start-window-close {background:color-mix(in srgb,var(--em-bg) 75%,transparent);color:var(--em-text-strong)}
+.ta-window-title {display:grid;gap:2px;color:var(--em-muted);font-size:var(--em-text-sm);overflow-wrap:anywhere}
+.ta-window-title.is-plain {padding-right:40px}
+.ta-window-title strong {color:var(--em-text-strong);font:800 22px/1.1 var(--em-font-condensed);text-transform:uppercase}
+.ta-home-board {margin:0;padding:0;list-style:none}
+.ta-home-board li {display:grid;grid-template-columns:minmax(20px,auto) minmax(0,1fr) auto;align-items:center;gap:var(--em-space-2);min-height:36px;border-top:1px solid var(--em-line);color:var(--em-text)}
+.ta-home-board li span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ta-home-board :is(b,strong) {color:var(--em-text-strong);font:800 17px var(--em-font-condensed);font-variant-numeric:tabular-nums}
+.ta-home-board .is-own,.ta-home-board .is-own :is(b,strong) {color:var(--em-accent)}
+.ta-home-empty {margin:0;color:var(--em-muted)}
 @media(max-width:760px) {
   #app .ta-wizard-grid {grid-template-columns:minmax(0,1fr)}
   #app .ta-wizard .form-label :is(input,textarea) {font-size:16px}

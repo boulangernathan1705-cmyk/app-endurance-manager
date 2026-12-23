@@ -59,7 +59,7 @@ Depuis le 23 décembre 2026, chaque simulateur nommé a son affiche (`images/tim
 - **Gérer** : un défi par ligne sous son mois, actions dans « ⋯ » (Modifier, Corriger un chrono, Refaire en…, Supprimer sans chrono).
 - **Catégories** (LMU) : un défi peut avoir un classement par catégorie, avec un meilleur chrono par pilote et par catégorie. Pas de record mondial dans ce cas. Verrouillé dès le premier chrono, comme le combo.
 - **Récapitulatif** : les dix premiers et la ligne du pilote ; le classement complet est sur la page du simulateur et dans les archives.
-- **Calendrier** : une carte par défi du mois, avec l'affiche, le podium (ou le meilleur de chaque catégorie) et la place du pilote ; elle ouvre la page du simulateur.
+- **Calendrier** : un encadré, une ligne par défi (circuit, simulateur, voiture, place du pilote). Toucher une ligne ouvre une petite fenêtre : affiche, podium (ou le meilleur de chaque catégorie), chrono du pilote, « Voir le classement » et « Saisir un chrono ». Sur téléphone, il est au-dessus des courses.
 
 ### Direction photo motorsport (3 décembre 2026)
 

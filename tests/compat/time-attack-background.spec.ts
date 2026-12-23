@@ -46,7 +46,7 @@ test('background refresh outside Time Attack skips its read and calendar return 
     await desktop.or(mobile).filter({visible: true}).click();
   };
   await page.goto('/lmu/#accueil');
-  await expect(page.locator('.ta-home-card')).toContainText('Ancien circuit');
+  await expect(page.locator('.ta-home-box')).toContainText('Ancien circuit');
   await navigate('nav-crews-button');
   await expect(page).toHaveURL(/#equipages$/);
   const initial = reads,
@@ -60,7 +60,7 @@ test('background refresh outside Time Attack skips its read and calendar return 
   expect(reads).toBe(initial);
   expect(sessionReads).toBe(sessions + 2);
   await navigate('nav-week-button');
-  await expect(page.locator('.ta-home-card')).toContainText('Nouveau circuit');
+  await expect(page.locator('.ta-home-box')).toContainText('Nouveau circuit');
   expect(reads).toBe(initial + 1);
   // A regular refresh on the calendar still fetches the complete challenge.
   await page.evaluate(async () => {
@@ -84,5 +84,5 @@ test('background refresh outside Time Attack skips its read and calendar return 
     })
   ).toBeNull();
   await navigate('nav-week-button');
-  await expect(page.locator('.ta-home-card')).toHaveCount(0);
+  await expect(page.locator('.ta-home-box')).toHaveCount(0);
 });
