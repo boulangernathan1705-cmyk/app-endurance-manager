@@ -844,7 +844,8 @@ test('the Plugin SimHub page: one tab in the menu and the phone bar, the fiche a
     );
   const simhub = readFileSync(new URL('../front/simhub-page.ts', import.meta.url), 'utf8');
   hasCode(simhub, /bêta/, 'a 0.x plugin is announced as a beta');
-  hasCode(simhub, /import\(PAGES\[panel\]\)/, 'each tab loads the first time it is shown');
+  hasCode(simhub, /memo:\(\) => import\(.*wall:\(\) => import\(/, 'each tab loads the first time it is shown');
+  hasCode(simhub, /PAGES\[panel\]\(\)/);
   // Hidden, the wall stops asking the room for the cars.
   hasCode(readFileSync(new URL('../front/pit-wall.ts', import.meta.url), 'utf8'), /watch:shown\(\)/);
   hasCode(

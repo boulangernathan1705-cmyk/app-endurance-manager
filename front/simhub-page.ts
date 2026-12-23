@@ -40,7 +40,7 @@ async function call(path: string, method = 'GET') {
 
 // The wall's own tabs write their name in the address (#board, #chrono…): they belong to the « Mur des stands » tab.
 const WALL = ['mur', 'board', 'chrono', 'car', 'tele', 'map'];
-const PAGES: Record<string, string> = {memo: '/front/combos-page.mjs?v=29', wall: '/front/pit-wall.mjs?v=24'};
+const PAGES: Record<string, () => Promise<any>> = {memo: () => import('./combos-page.ts'), wall: () => import('./pit-wall.ts')};
 const loaded = new Set();
 let allowed = false;
 function show(panel: string, write = false) {
@@ -51,7 +51,7 @@ function show(panel: string, write = false) {
   if (write) history.replaceState(null, '', location.pathname + location.search + (panel === 'wall' ? '#mur' : '#memo'));
   if (!loaded.has(panel)) {
     loaded.add(panel);
-    import(PAGES[panel])
+    PAGES[panel]()
       .then(module => {
         if (panel === 'memo') return module.startMemo(view.link);
       })

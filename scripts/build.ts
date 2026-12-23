@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto';
 import {buildPitCatalogue} from './pit-catalog.ts';
 import {assertPublicPlugin} from './plugin-edition.ts';
 import {checkedPluginManifest} from './plugin-manifest.ts';
+import {bundlePages, testedModules} from './bundle.ts';
 import {posix} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {changelogHtml} from './changelog.ts';
@@ -128,11 +129,7 @@ function productionHtml(source: string, stylesheets = ['/app.css']) {
       .map(href => `<link rel="stylesheet" href="${href}"${href.startsWith('/assets/css/app-') ? ' data-em-css-fallback="/app.css"' : ''}>`)
       .join('\n');
   });
-  const versioned = injectI18n(bundled).replace(
-    /(src=["'])(\/front\/account-menu\.mjs|\/app\.js)(?:\?[^"']*)?(["'])/g,
-    `$1$2?v=${BUILD_ID}$3`
-  );
-  return versioned.replace('</head>', `<meta name="em-build" content="${BUILD_ID}">\n</head>`);
+  return injectI18n(bundled).replace('</head>', `<meta name="em-build" content="${BUILD_ID}">\n</head>`);
 }
 
 await rm(out, {recursive: true, force: true});
@@ -315,62 +312,10 @@ await mkdir(pitFolder, {recursive: true});
 await writeFile(new URL('catalogue-' + pits.manifest.sha256 + '.json', pitFolder), pits.body);
 await writeFile(new URL('revision.json', pitFolder), JSON.stringify(pits.manifest) + '\n');
 
-// Module preloads: each page lists every module its scripts import (and their own imports), so the browser
-// fetches them all at once instead of discovering them one level at a time.
-const staticImportPattern = /(?:^|[;\n])\s*(?:import|export)\s*(?:[\w*{}\s,$]+\s*from\s*)?['"]([^'"]+)['"]/g;
-async function moduleGraph(entries: any[]) {
-  const seen = new Set(),
-    queue = [...entries];
-  while (queue.length) {
-    const url = queue.shift();
-    if (seen.has(url)) continue;
-    seen.add(url);
-    let source;
-    try {
-      source = await readFile(new URL('.' + new URL(url, 'https://site.invalid').pathname, out), 'utf8');
-    } catch {
-      continue;
-    }
-    for (const [, specifier] of source.matchAll(staticImportPattern)) {
-      if (!/^\.{0,2}\//.test(specifier)) continue;
-      const resolved = new URL(specifier, new URL(url, 'https://site.invalid'));
-      queue.push(resolved.pathname + resolved.search);
-    }
-  }
-  for (const entry of entries) seen.delete(entry);
-  return [...seen];
-}
-async function addModulePreloads(file: string) {
-  const target = new URL(file, out);
-  const html = await readFile(target, 'utf8');
-  const entries = [...html.matchAll(/<script\b[^>]*\btype=["']module["'][^>]*\bsrc=["'](\/[^"']+)["'][^>]*><\/script>/g)].map(
-    match => match[1]
-  );
-  const modules = await moduleGraph(entries);
-  if (!modules.length) return;
-  const links = modules.map(url => `<link rel="modulepreload" href="${url}">`).join('\n');
-  await writeFile(target, html.replace('</head>', `${links}\n</head>`));
-}
-for (const file of [
-  'index.html',
-  'members.html',
-  'diagnostics.html',
-  'help.html',
-  'demande-communaute.html',
-  'fiches-combo.html',
-  'simhub.html',
-  'mur-des-stands.html',
-  'mur.html',
-  'lmu/index.html',
-  'iracing/index.html',
-  'events/index.html',
-  'privacy.html',
-  'legal.html',
-  'about.html',
-  'circuit-credits.html',
-  'changelog.html'
-])
-  await addModulePreloads(file);
+// Each page's scripts, bundled. LOCAL_HTTP=1: the browser tests also reach the modules they import by address.
+const exposedModules = process.env.LOCAL_HTTP === '1' ? await testedModules(root) : [];
+const bundle = await bundlePages(fileURLToPath(out).replace(/[\\/]$/, ''), exposedModules);
+console.log(`Scripts: ${bundle.pages} pages, ${bundle.files} fichiers dans assets/js/`);
 
 if (!workers) {
   await copyFile(root + 'server/worker.ts', new URL('_worker.js', out));
@@ -408,6 +353,10 @@ await writeFile(
   Cache-Control: public, max-age=2592000, immutable
 
 /assets/css/*
+  ! Cache-Control
+  Cache-Control: public, max-age=2592000, immutable
+
+/assets/js/*
   ! Cache-Control
   Cache-Control: public, max-age=2592000, immutable
 

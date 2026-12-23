@@ -250,6 +250,14 @@ for (const name of ['mur.html', 'mur-des-stands.html']) {
   if (!page.includes('href="/app.css"') || page.includes('href="/assets/css/'))
     warnings.push(`Le build ${name} doit conserver son CSS historique.`);
 }
+// Every page runs its bundled scripts (scripts/bundle.ts), and none of the browser-test addresses is published.
+for (const name of ['index.html', 'lmu/index.html', 'members.html', 'mur.html', 'privacy.html']) {
+  const page = await readable(resolve(publicDir, name));
+  if ((page.match(/<script type="module"/g) || []).length !== 1 || !/<script type="module" src="\/assets\/js\/page-[\w-]+\.js">/.test(page))
+    warnings.push(`Le build ${name} doit charger un seul script regroupé.`);
+}
+if (/^export \* from "\/assets\/js\//.test(await readable(resolve(publicDir, 'front/app/core.mjs'))))
+  warnings.push('Le build est celui des tests du navigateur (LOCAL_HTTP=1) : ne pas le publier.');
 const adminCss = await readable(resolve(publicDir, 'page-admin.css'));
 if (publicCss.includes('/* styles/admin.css */') || !adminCss.includes('/* styles/admin.css */'))
   warnings.push('Les styles administration doivent rester dans page-admin.css.');
@@ -273,9 +281,15 @@ const circuitCacheBlock = /^\/images\/endurance\/\*\r?\n  ! Cache-Control\r?\n  
 const fontCacheBlock =
   /^\/images\/fonts\/\*\r?\n  ! Cache-Control\r?\n  Cache-Control: public, max-age=2592000, immutable\r?\n(?=\r?\n|$)/m;
 const cssCacheBlock = /^\/assets\/css\/\*\r?\n  ! Cache-Control\r?\n  Cache-Control: public, max-age=2592000, immutable\r?\n(?=\r?\n|$)/m;
+const jsCacheBlock = /^\/assets\/js\/\*\r?\n  ! Cache-Control\r?\n  Cache-Control: public, max-age=2592000, immutable\r?\n(?=\r?\n|$)/m;
 if (!fontCacheBlock.test(publicHeaders)) warnings.push('Cache polices statiques manquant ou invalide.');
 if (!cssCacheBlock.test(publicHeaders)) warnings.push('Cache CSS versionné manquant ou invalide.');
-if (/^\s*!?\s*Cache-Control:/im.test(publicHeaders.replace(circuitCacheBlock, '').replace(fontCacheBlock, '').replace(cssCacheBlock, '')))
+if (!jsCacheBlock.test(publicHeaders)) warnings.push('Cache des scripts regroupés manquant ou invalide.');
+if (
+  /^\s*!?\s*Cache-Control:/im.test(
+    publicHeaders.replace(circuitCacheBlock, '').replace(fontCacheBlock, '').replace(cssCacheBlock, '').replace(jsCacheBlock, '')
+  )
+)
   warnings.push('Le cache statique hors ressources versionnées doit rester géré par Workers Static Assets et ses ETag natifs.');
 if (await exists(resolve(publicDir, 'assets/css'))) {
   const files = await readdir(resolve(publicDir, 'assets/css'));
