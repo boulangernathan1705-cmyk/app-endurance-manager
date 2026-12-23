@@ -78,7 +78,7 @@ for (const width of [320,390,768,1024,1440,3440]) test('Solo LMU : semaine, fich
   await expect(rule(root,'Pneus')).toHaveText('8');
   await expect(rule(root,'Grille')).toHaveText('20 voitures');
   await expect(rule(root,'Énergie')).toHaveText('70 % VE');
-  await expect(root.locator('.topic-review-details')).toHaveCount(1);
+  await expect(root.locator('.topic-discussion')).toHaveCount(1);
   await noOverflow(page,width);
   await root.locator('[data-lmu-back]').click();
   await root.locator('[data-lmu-tier=weekly]').click();
@@ -268,18 +268,11 @@ for(const width of [320,1440])test('Solo LMU : avis compact et note modifiable �
   await root.locator('[data-lmu-open-race]').first().click();
   // Open from the start.
   const panel=root.locator('[data-topic-review]');
-  await expect(panel.getByRole('button',{name:'Donner une note'})).toBeVisible();
-  expect((await panel.boundingBox()).width).toBeLessThanOrEqual(900);
-  expect((await panel.locator('.review-average-stars .event-review-star').first().boundingBox()).width).toBeLessThanOrEqual(24);
+  await expect(panel.locator('[data-own-label]')).toHaveText('Donne ta note');
   await expect(panel.locator('.review-composer-form textarea')).toBeVisible();
   await panel.locator('.review-composer-form textarea').fill('Brouillon indépendant');
-  await panel.getByRole('button',{name:'Donner une note'}).click();
-  await expect(panel.getByRole('button',{name:'Publier ma note'})).toBeDisabled();
-  const star=panel.locator('form [data-star="4"]');
-  await star.click({position:{x:5,y:5}});
-  await expect(panel.locator('[data-rating-value]')).toHaveText('3,5');
-  await panel.getByRole('button',{name:'Publier ma note'}).click();
-  await expect(panel.getByRole('button',{name:'Modifier ma note'})).toBeVisible();
+  await panel.getByRole('button',{name:'3,5 sur 5',exact:true}).click();
+  await expect(panel.locator('[data-own-label]')).toHaveText('Ta note : 3,5');
   expect(rating).toBe(3.5);
   await expect(panel.locator('.review-composer-form textarea')).toHaveValue('Brouillon indépendant');
   await panel.getByRole('button',{name:'Publier',exact:true}).click();

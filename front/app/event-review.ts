@@ -1,9 +1,8 @@
 import type {Row} from '../types.ts';
 import {api} from './api-client.ts';
 import {app,esc,state,notifyRender} from './core.ts';
-import {scrollBehavior} from '../motion.ts';
 import {initials,roleTextStyle,reviewAvatarUrl} from '../discord-display-identity.ts';
-import {reviewMetrics,discussionIcon,chevronIcon,starIcon} from './review-summary.ts';
+import {discussionIcon} from './review-summary.ts';
 function reviewIdentity(row: Row,tag='') {
   const src=reviewAvatarUrl(row,state.user!);
   return '<span class="review-identity"><span class="review-avatar" aria-hidden="true"><span>'+esc(initials(row.author))+'</span>'+(src?'<img loading="lazy" decoding="async" src="'+esc(src)+'" alt="" referrerpolicy="no-referrer">':'')+'</span><strong'+roleTextStyle(row)+'>'+esc(row.author)+'</strong>'+tag+'</span>';
@@ -12,34 +11,8 @@ document.addEventListener('error',event=>{if(event.target!.matches?.('.review-av
 
 const formatRating = (value: unknown) => Number(value).toLocaleString('fr-FR',{maximumFractionDigits:1});
 const starPath = 'M16 2.5 20 11 29.5 12.4 22.7 19 24.3 28.3 16 24 7.7 28.3 9.3 19 2.5 12.4 12 11Z';
-const starMarkup = (n: number) => `<span class="event-review-star" data-star="${n}" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="${starPath}"/></svg><span class="event-review-star-fill"><svg viewBox="0 0 32 32"><path d="${starPath}"/></svg></span></span>`;
-
-// A new review starts without a preset score: the pilot picks it (a preset would steer the vote).
-export function bindRatingPicker(form: HTMLFormElement, initial=null) {
-  const slider=form.elements.rating, output=form.querySelector('[data-rating-value]');
-  const stars=[...form.querySelectorAll('[data-star]')];
-  const submit=form.querySelector('[type=submit]');
-  let chosen=initial!=null;
-  const sync=()=>{
-    const value=chosen?Number(slider.value):0;
-    output.textContent=chosen?formatRating(value):'–';
-    slider.setAttribute('aria-valuetext',chosen?formatRating(value)+' sur 5 étoiles':'Aucune note choisie');
-    stars.forEach((star,index)=>star.style.setProperty('--star-fill',Math.max(0,Math.min(1,value-index))*100+'%'));
-    if(submit) submit.disabled=!chosen;
-  };
-  const pick=()=>{chosen=true;if(form.dataset)form.dataset.reviewDirty='true';sync();};
-  slider.value=String(initial??0.5);
-  slider.addEventListener('input',pick);
-  slider.addEventListener('change',pick);
-  stars.forEach((star,index)=>star.addEventListener('click',(event: PointerEvent)=>{
-    const rect=star.getBoundingClientRect();
-    slider.value=String(index+(event.clientX-rect.left<rect.width/2?0.5:1));
-    pick();
-    slider.focus({preventScroll:true});
-  }));
-  sync();
-  return {chosen:()=>chosen};
-}
+// A star, filled from 0 to 1; `inside` holds what lies over it (the two halves to click).
+const starMarkup = (fill: number,inside='') => `<span class="event-review-star" style="--star-fill:${Math.max(0,Math.min(1,fill))*100}%"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="${starPath}"/></svg><span class="event-review-star-fill" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="${starPath}"/></svg></span>${inside}</span>`;
 
 // One render per panel at a time: an older answer arriving late never overwrites a newer one.
 const renders=new WeakMap();
@@ -51,195 +24,109 @@ if(typeof document!=='undefined')document.addEventListener('endurance:render',e=
   if(inline&&!inline.panel.isConnected)inline=null;
   if(e.detail?.page!=='event'||!threadCache?.path.endsWith('/'+encodeURIComponent(e.detail?.eventId||'')+'/review'))threadCache=null;
 });
-const done: Record<string, string>={PUT:'Ta note a été enregistrée.',DELETE:'Ta note a été supprimée.'};
-
-// Renders the panel. With refresh, a failed read is thrown to the caller (the action itself succeeded);
-// otherwise the panel stays empty. Every outcome replaces the previous content: nothing stale stays on screen.
-// With onDone (the Avis page), only the form is drawn: the page shows the marks and the comments itself.
-export async function mountEventReview(panel: HTMLElement,eventId: string,{refresh=false,onDone,path='/api/events/'+encodeURIComponent(eventId)+'/review'}: {refresh?: boolean; onDone?: (method: string) => unknown; path?: string}={}) {
-  if(refresh)threadCache=null;
-  const token={};renders.set(panel,token);
-  let data;
-  try {data=await api(path);}
-  catch(error) {if(renders.get(panel)===token){panel.replaceChildren();threadCache=null;}if(refresh)throw error;return;}
-  if (!panel.isConnected || renders.get(panel)!==token) return;
-  panel.replaceChildren();
-  if(!data.canReadThreads)threadCache=null;
-  if (!data.available) return;
-  if (!data.canVote && !data.own && data.average==null && !data.canReadThreads && !data.archived) return;
-  if(onDone)panel.replaceChildren();
-  else panel.innerHTML=(data.average!=null?`<p class="event-review-average"><span aria-hidden="true">★</span> <strong>${Number(data.average).toFixed(1).replace('.',',')}/5</strong> · ${data.count} avis</p>`:'');
-  if(data.archived&&!onDone)panel.insertAdjacentHTML('beforeend','<p>Discussion archivée. Seules les statistiques anonymes sont conservées.</p>');
-  // After a change, the panel is drawn again; the outcome is said below it, also when the read failed.
-  const after=async(method: string)=>{
-    if(onDone)return onDone(method);
-    let message=done[method];
-    try {await mountEventReview(panel,eventId,{refresh:true,path});}
-    catch {message+=' Actualise la page pour voir la mise à jour.';}
-    if (panel.isConnected) {const note=document.createElement('p');note.setAttribute('role','status');note.textContent=message;panel.append(note);}
-  };
-  if (!data.canVote) {
-    if(data.own) panel.insertAdjacentHTML('beforeend',`<p>Ton avis : ${formatRating(data.own.rating)}/5</p>`);
-    if(data.canDelete) {
-      const button=document.createElement('button');button.type='button';button.className='secondary-button';button.textContent='Supprimer ma note';
-      const status=document.createElement('span');status.setAttribute('role','status');
-      button.onclick=async()=>{
-        if(!confirm('Supprimer ta note ? Tes commentaires sont conservés.'))return;
-        button.disabled=true;button.dataset.reviewPending='true';status.textContent='';
-        try{await api(path,'DELETE');}catch(error){status.textContent=error.message;button.disabled=false;delete button.dataset.reviewPending;return;}
-        await after('DELETE');
-      };
-      panel.append(button,status);
-    }
-    if(!onDone)mountThreads(panel,path,data);
-    return;
-  }
-  panel.insertAdjacentHTML('beforeend',`<form class="event-review-form"><fieldset><legend>Comment as-tu trouvé cet événement ?</legend>
-    <div class="event-review-picker">
-      <p class="event-review-score"><strong data-rating-value></strong><span> / 5</span></p>
-      <div class="event-review-stars" aria-hidden="true">${[1,2,3,4,5].map(starMarkup).join('')}</div>
-      <input type="range" name="rating" min="0.5" max="5" step="0.5" value="0.5" aria-label="Note sur 5 étoiles">
-      <div class="event-review-scale"><span>Insatisfait</span><span>Excellent</span></div>
-    </div></fieldset>
-    <small class="event-review-visibility">Ta note est indépendante des commentaires. Tu peux la modifier ou la supprimer.</small>
-    ${data.own&&!data.own.public?'<small class="event-review-visibility">Ton ancien avis reste anonyme jusqu’à sa republication.</small>':''}
-    <div class="event-review-actions"><button class="primary-button" type="submit">${data.own?.public?'Modifier ma note':'Publier ma note'}</button>${data.own?'<button class="secondary-button" type="button" data-delete-review>Supprimer ma note</button>':''}<span role="status"></span></div></form>`);
-  const form=panel.querySelector('form'), status=form.querySelector('[role=status]');
-  const picker=bindRatingPicker(form,data.own?.rating??null);
-  form.addEventListener('input',()=>{form.dataset.reviewDirty='true';});
-  const save=async(method: string)=>{
-    form.dataset.reviewPending='true';
-    const buttons=[...form.querySelectorAll('button')]; buttons.forEach(b=>b.disabled=true);
-    status.textContent='';
-    try {
-      await api(path,method,method==='PUT'?{rating:Number(form.elements.rating.value),public:true}:undefined);
-    } catch(error) {
-      // The action failed: the form stays as typed, its buttons usable again.
-      status.textContent=error.message;
-      delete form.dataset.reviewPending;
-      buttons.forEach(b=>b.disabled=b.type==='submit'&&!picker.chosen());
-      return;
-    }
-    await after(method);
-  };
-  form.addEventListener('submit',(e: any)=>{e.preventDefault();if(picker.chosen())void save('PUT');});
-  form.querySelector('[data-delete-review]')?.addEventListener('click',()=>{if(confirm('Supprimer ta note ? Tes commentaires sont conservés.'))void save('DELETE');});
-  if(!onDone)mountThreads(panel,path,data);
-}
-
 // Every event (including a standalone stream) uses the same endpoint.
-// The discussions are open from the start, on a race and on the other pages (Nathan 2026-12-22). One that he closes
-// stays closed until the site is loaded again.
-const closedDiscussions=new Set<string>();
 // The discussion at the bottom of the race's page: kept when the page is drawn again, draft included.
 let inline: {key: string; panel: HTMLElement; comments?: number} | null=null;
-let lastLink: {key: string; data: any} | null=null;
 export const unsentMessage='[data-review-dirty],[data-review-pending]';
 const coursePath=(eventId: string)=>'/api/events/'+encodeURIComponent(eventId)+'/review';
 const readable=(data: any)=>!!data?.available;
 const pilotTag=(row: Row)=>row.pilot?' <span class="review-kind-tag review-kind-course">Pilote</span>':'';
-export async function syncReviewLink(root: HTMLElement,eventId: string){
- const link=root.querySelector('[data-review-link]'),bar=root.querySelector('[data-review-bar]');
- if(!link||!bar)return;
- const key=JSON.stringify([state.community?.id,state.user?.id,eventId]);
- let openLabel='Voir la discussion';
- const label=()=>{const open=inline?.key===key;link.setAttribute('aria-expanded',String(open));link.innerHTML=open?'Fermer':esc(openLabel)+chevronIcon;};
- // The page was drawn again: the open discussion comes back as it was, draft included.
+export async function syncEventReviews(root: HTMLElement,eventId: string){
+ const bar=root.querySelector('[data-review-bar]');
+ if(!bar)return;
+ const scope=()=>JSON.stringify([state.community?.id,state.user?.id,eventId]),key=scope();
+ // The page was drawn again: the discussion comes back as it was, draft included.
  if(inline&&inline.key!==key)inline=null;
- if(inline&&inline.panel.parentElement!==bar)bar.append(inline.panel);
- link.onclick=(event: MouseEvent)=>{
-  // A new tab (Ctrl, middle click) still opens the discussion on its own page.
-  if(event.ctrlKey||event.metaKey||event.shiftKey||event.button)return;
-  event.preventDefault();
-  if(inline){
-   if(inline.panel.querySelector(unsentMessage)&&!confirm('Fermer sans publier ton message ?'))return;
-   inline.panel.remove();inline=null;closedDiscussions.add(key);label();return;
-  }
-  closedDiscussions.delete(key);
-  // Once drawn, the page is long enough to bring the discussion on screen.
-  void open().then(()=>{if(bar.isConnected)bar.scrollIntoView({behavior:scrollBehavior(),block:'start'});});
- };
- const open=(data?: any)=>{
-  const panel=document.createElement('div');panel.className='event-review-panel';panel.dataset.topicReview='';
-  panel.innerHTML='<p role="status">Chargement…</p>';
-  inline={key,panel,comments:data?.comments};bar.append(panel);label();
-  return mountReviewPage(panel,eventId,{data});
- };
- function render(data: any){
-  bar.hidden=!readable(data);
-  if(!readable(data))return;
-  bar.querySelector('[data-review-metrics]').innerHTML=reviewMetrics(data);
-  openLabel=data.archived?'Voir les avis':'Voir la discussion';
-  label();
- }
- if(lastLink?.key===key)render(lastLink.data);
+ if(inline){bar.hidden=false;if(inline.panel.parentElement!==bar)bar.append(inline.panel);}
  const data=await api(coursePath(eventId)).catch(()=>null);
- if(!link.isConnected||key!==JSON.stringify([state.community?.id,state.user?.id,eventId]))return;
- lastLink={key,data};render(data);
- if(!readable(data)||closedDiscussions.has(key))return;
- if(!inline)void open(data);
+ if(!bar.isConnected||key!==scope())return;
+ bar.hidden=!readable(data);
+ if(!readable(data))return;
+ if(!inline){
+  const panel=document.createElement('div');panel.className='event-review-panel';panel.dataset.topicReview='';
+  inline={key,panel,comments:data.comments};bar.append(panel);
+  void mountReviewPage(panel,eventId,{data});
+ }
  // Someone wrote since it was drawn: read again, unless he is writing there himself.
  else if(inline.comments!==data.comments&&!inline.panel.contains(document.activeElement)&&!inline.panel.querySelector(unsentMessage)){
   inline.comments=data.comments;void mountReviewPage(inline.panel,eventId,{data});
  }
 }
 
-// The community score is a separate card. Updating a rating never replaces the discussion
-// or an in-progress comment/reply. Only the score is refreshed after a rating mutation.
-function communityStars(value: unknown){
- const fill=Number(value)||0;
- return '<span class="event-review-stars review-average-stars" aria-hidden="true">'+[1,2,3,4,5].map(n=>starMarkup(n).replace('data-star="'+n+'"','style="--star-fill:'+Math.max(0,Math.min(1,fill-n+1))*100+'%"')).join('')+'</span>';
-}
+const stars=(value: unknown,inside?: (n: number) => string)=>[1,2,3,4,5].map(n=>starMarkup((Number(value)||0)-n+1,inside?.(n))).join('');
+const halves=(n: number)=>[n-0.5,n].map(value=>'<button type="button" class="review-rate" data-rate="'+value+'" aria-label="'+esc(formatRating(value))+' sur 5"></button>').join('');
 
-export async function mountReviewPage(root: HTMLElement,eventId: string,{focus=false,message='',path=coursePath(eventId),data=null as any}={}){
+export async function mountReviewPage(root: HTMLElement,eventId: string,{focus=false,path=coursePath(eventId),data=null as any}={}){
  const panel=root.matches?.('[data-topic-review]')?root:root.querySelector('#event-reviews');
  const token={};if(panel)renders.set(panel,token);
  data??=await api(path).catch(()=>null);
  if(!panel?.isConnected||renders.get(panel)!==token)return;
  if(!readable(data)){panel.innerHTML='<p class="review-empty">Les commentaires et avis ne sont pas disponibles pour cet événement.</p>';return;}
- panel.innerHTML='<div class="review-rating-card"></div>';
- const ratingCard=panel.firstElementChild;
- const valid=()=>panel.isConnected&&renders.get(panel)===token;
- function renderRating(summary: any,notice=''){
-  const count=Number(summary.count)||0;
-  const score=summary.average==null?'—':formatRating(summary.average);
-  ratingCard.innerHTML='<div class="review-marks"><div class="review-mark"><span class="review-rating-label">Note de la communauté</span>'
-   +'<div class="review-rating-score"><strong aria-label="'+esc(summary.average==null?'Aucune note':score+' sur 5')+'">'+esc(score)+'</strong><span class="review-rating-denominator">/ 5</span><span class="review-rating-detail">'+communityStars(summary.average)+'<small>'+(count?count+' note'+(count===1?'':'s'):'Pas encore de note')+'</small></span></div></div>'
-   +(summary.canVote||summary.canDelete?'<div class="event-review-actions review-buttons"><button type="button" class="secondary-button" data-review-form="course" aria-expanded="false">'+'<span aria-hidden="true">'+starIcon+'</span> '+(summary.own?(summary.canVote?'Modifier ma note':'Ma note'):'Donner une note')+'</button></div>':'')
-   +'</div><div class="review-form-host" hidden></div>';
-  if(!summary.canVote&&!summary.canDelete&&summary.ratingStatus&&!summary.archived)ratingCard.insertAdjacentHTML('beforeend','<p class="review-rating-unavailable">'+(summary.ratingStatus==='pending'?'Les notes ouvriront au début de la course ou de la période.':'Les notes sont closes.')+'</p>');
-  if(summary.archived)ratingCard.insertAdjacentHTML('beforeend','<p class="review-archived">Discussion archivée. Seules les statistiques anonymes sont conservées.</p>');
-  const host=ratingCard.querySelector('.review-form-host'),button=ratingCard.querySelector('[data-review-form]');
-  if(notice){const note=document.createElement('p');note.className='review-rating-status';note.setAttribute('role','status');note.textContent=notice;ratingCard.append(note);}
-  const reload=async (method: string)=>{
-   threadCache=null;
-   const fresh=await api(path).catch(()=>null);
-   if(!valid())return;
-   if(!readable(fresh)){
-    // Do not display stale ratings if access or the refresh failed.
-    ratingCard.replaceChildren();
-    const status=document.createElement('p');status.setAttribute('role','status');status.textContent=done[method]+' Actualise la page pour voir la mise à jour.';ratingCard.append(status);return;
-   }
-   renderRating(fresh,done[method]);
-  };
-  if(button)button.onclick=()=>{
-   const shut=button.getAttribute('aria-expanded')==='true';
-   button.setAttribute('aria-expanded',String(!shut));host.hidden=shut;host.replaceChildren();
-   if(!shut)void mountEventReview(host,eventId,{onDone:reload,path});
-  };
- }
- renderRating(data,message);
- mountThreads(panel,path,data,{direct:true});
+ panel.innerHTML='<div class="review-rating-card"><div class="review-marks"></div><p class="review-rating-status" role="status"></p></div>';
+ mountRating(panel.querySelector('.review-rating-card'),path,data);
+ mountThreads(panel,path,data);
  if(focus){panel.tabIndex=-1;panel.focus({preventScroll:true});}
 }
 
-function mountThreads(panel: HTMLElement,path: string,data: any,{direct=false}={}){
+// The community's mark and the member's own: a click on a star saves at once. Only this card is drawn
+// again, never the discussion nor a comment being written.
+function mountRating(card: HTMLElement,path: string,summary: any){
+ const marks=card.querySelector('.review-marks'),status=card.querySelector('[role=status]');
+ // A success only needs saying to a screen reader: the stars already show it.
+ const say=(text: string,{quiet=false}={})=>{status.textContent=text;status.classList.toggle('review-visually-hidden',quiet);};
+ const label=(value: number | null)=>value==null?'Donne ta note':'Ta note : '+formatRating(value);
+ function paint(value: number | null){
+  marks.querySelector('[data-own-label]').textContent=label(value);
+  marks.querySelectorAll('.review-own .event-review-star').forEach((star: HTMLElement,index: number)=>star.style.setProperty('--star-fill',Math.max(0,Math.min(1,(value??0)-index))*100+'%'));
+ }
+ function render(){
+  const count=Number(summary.count)||0,own=summary.own?Number(summary.own.rating):null;
+  const focused=marks.contains(document.activeElement)?document.activeElement!.getAttribute('data-rate')||String(own??0.5):null;
+  marks.innerHTML='<div class="review-mark"><span class="review-rating-label">Note de la communauté</span><div class="review-rating-score">'
+   +(summary.average==null?'<small>Pas encore de note</small>':'<strong>'+esc(formatRating(summary.average))+'</strong><span>/ 5</span>'+(count?'<small>'+count+' note'+(count===1?'':'s')+'</small>':''))+'</div></div>'
+   +(summary.canVote||own!=null?'<div class="review-own"><span class="review-rating-label" data-own-label>'+esc(label(own))+'</span>'
+     +(summary.canVote?'<div class="event-review-stars" role="group" aria-label="Ta note">'+stars(own,halves)+'</div>':'')
+     +(summary.canDelete?'<button type="button" class="link-button" data-delete-review>Retirer ma note</button>':'')+'</div>':'');
+  for(const button of marks.querySelectorAll('[data-rate]')){
+   const value=Number(button.dataset.rate);
+   button.setAttribute('aria-pressed',String(value===own));
+   button.onclick=()=>{if(value!==own)void save('PUT',value);};
+   button.onpointerenter=(event: PointerEvent)=>{if(event.pointerType==='mouse'&&!card.dataset.reviewPending)paint(value);};
+  }
+  const row=marks.querySelector('.review-own .event-review-stars');
+  if(row)row.onpointerleave=()=>{if(!card.dataset.reviewPending)paint(own);};
+  const remove=marks.querySelector('[data-delete-review]');
+  if(remove)remove.onclick=()=>void save('DELETE',null);
+  if(focused)marks.querySelector('[data-rate="'+focused+'"]')?.focus({preventScroll:true});
+ }
+ async function save(method: string,value: number | null){
+  if(card.dataset.reviewPending)return;
+  card.dataset.reviewPending='true';say('');
+  if(summary.canVote)paint(value);
+  try{
+   try{await api(path,method,method==='PUT'?{rating:value,public:true}:undefined);}
+   catch(error){if(card.isConnected){render();say(error.message);}return;}
+   threadCache=null;
+   const done=method==='PUT'?'Ta note a été enregistrée.':'Ta note a été retirée.';
+   const fresh=await api(path).catch(()=>null);
+   if(!card.isConnected)return;
+   // Do not display stale ratings if access or the refresh failed.
+   if(!readable(fresh)){marks.replaceChildren();say(done+' Actualise la page pour voir la mise à jour.');return;}
+   summary=fresh;render();say(done,{quiet:true});
+  }finally{delete card.dataset.reviewPending;}
+ }
+ render();
+ if(summary.archived)card.insertAdjacentHTML('beforeend','<p class="review-rating-note">Discussion archivée. Seules les statistiques anonymes sont conservées.</p>');
+ else if(!summary.canVote&&summary.ratingStatus)card.insertAdjacentHTML('beforeend','<p class="review-rating-note">'+(summary.ratingStatus==='pending'?'Les notes ouvriront au début de la course ou de la période.':'Les notes sont closes.')+'</p>');
+}
+
+function mountThreads(panel: HTMLElement,path: string,data: any){
  if(!data.canReadThreads)return;
  const scope=threadScope(path,data);
  if(threadCache?.scope!==scope)threadCache={scope,path,pages:new Map()};
  const cache=threadCache;
  const section=document.createElement('section');section.className='event-review-threads';
- section.innerHTML=(direct?'<div class="review-discussion-head"><h3>Discussion</h3><span data-discussion-count></span></div>':'<h3>Commentaires</h3>')+(data.replyClosed?'<p class="review-closed">Les commentaires sont clos.</p>':'')+'<div class="review-comment-host"></div><div class="event-review-thread-list"></div>';
+ section.innerHTML='<div class="review-discussion-head"><h3>Discussion</h3><span data-discussion-count></span></div>'+(data.replyClosed?'<p class="review-closed">Les commentaires sont clos.</p>':'')+'<div class="review-comment-host"></div><div class="event-review-thread-list"></div>';
  panel.append(section);
  const list=section.lastElementChild!, composer=section.querySelector('.review-comment-host');
  const date=(value: number)=>new Intl.DateTimeFormat('fr-FR',{dateStyle:'short',timeStyle:'short'}).format(new Date(value));
@@ -336,14 +223,11 @@ function mountThreads(panel: HTMLElement,path: string,data: any,{direct=false}={
  function composerButton(){
   composer.replaceChildren();
   if(!data.canReply){composer.hidden=true;return;}
-  if(!direct){
-   composer.append(action('Écrire un commentaire',()=>editor(composer,path+'/messages','POST',async()=>{composerButton();await load();}),'primary-button'));return;
-  }
   const viewer=state.user||{};
   const form=document.createElement('form');form.className='event-review-reply-form review-composer-form';
   form.innerHTML=reviewIdentity({author:viewer.name||'Membre',mine:true})
-   +'<label class="review-composer-field"><span class="review-visually-hidden">Ton commentaire</span><textarea name="comment" maxlength="1000" rows="3" required placeholder="Partage ton expérience de cet événement…"></textarea></label>'
-   +'<div class="review-composer-footer"><small>Visible par la communauté.</small><button type="submit" class="primary-button" disabled>Publier</button></div><p class="review-composer-error" role="alert" hidden></p>';
+   +'<label class="review-composer-field"><span class="review-visually-hidden">Ton commentaire</span><textarea name="comment" maxlength="1000" rows="1" required placeholder="Un commentaire pour la communauté…"></textarea></label>'
+   +'<button type="submit" class="primary-button" disabled>Publier</button><p class="review-composer-error" role="alert" hidden></p>';
   composer.append(form);
   const input=form.elements.comment,button=form.querySelector('button'),error=form.querySelector('[role=alert]');
   const sync=()=>{const hasText=!!input.value.trim();if(hasText)form.dataset.reviewDirty='true';else delete form.dataset.reviewDirty;button.disabled=!hasText||!!form.dataset.reviewPending;};
@@ -370,7 +254,7 @@ function mountThreads(panel: HTMLElement,path: string,data: any,{direct=false}={
    offset+=page.reviews.length;
    if(!offset){const empty=document.createElement('p');empty.className='review-empty';empty.textContent='Aucun commentaire pour le moment.';list.append(empty);}
    const counter=section.querySelector('[data-discussion-count]');
-   if(counter){const total=Number.isFinite(page.total)?page.total:offset;counter.textContent=total+(page.total==null&&page.more?'+':'')+' commentaire'+(total===1?'':'s');}
+   if(counter){const total=Number.isFinite(page.total)?page.total:offset;counter.textContent=!total?'':total+(page.total==null&&page.more?'+':'')+' commentaire'+(total===1?'':'s');}
    if(page.more){const next=action('Voir plus',()=>{next.disabled=true;void load(true);});next.dataset.more='';list.append(next);}
   }catch(error){if(read===token)list.textContent=error.message;}
  }
@@ -386,23 +270,15 @@ export function reviewCommunityLinks(){
 }
 export function topicReviewMarkup(key: string, {eventId=''}={}){
  if(state.access!=='member'||!state.user||(!key&&!eventId))return '';
- const scope=state.community?.name||'Communauté actuelle';
- return '<section class="solo-panel topic-discussion"><h2>Commentaires et avis</h2><p class="review-event-meta">Discussion privée · '+esc(scope)+'</p>'+((eventId||!key.startsWith('["ta"'))?'<div data-topic-community></div>':'')+'<details class="topic-review-details" data-topic-key="'+esc(key||eventId)+'"'+(closedDiscussions.has(key||eventId)?'':' open')+'><summary><span>Voir la discussion</span><span>Fermer</span></summary><div class="event-review-panel" data-topic-review="'+esc(key||'')+'" data-topic-event="'+esc(eventId)+'"><p role="status">Chargement…</p></div></details></section>';
+ return '<section class="topic-discussion" aria-label="Commentaires et avis">'+((eventId||!key.startsWith('["ta"'))?'<div data-topic-community></div>':'')+'<div class="event-review-panel" data-topic-review="'+esc(key||'')+'" data-topic-event="'+esc(eventId)+'"><p role="status">Chargement…</p></div></section>';
 }
 export function mountTopicReviews(root: HTMLElement){
- for(const section of root.querySelectorAll('[data-topic-review]')){
-  const details=section.closest('details');
-  const links=details.parentElement.querySelector('[data-topic-community]');if(links)queueMicrotask(()=>{if(links.isConnected)links.innerHTML=reviewCommunityLinks();});
-  const load=()=>{if(!details.open||section.dataset.loaded)return;section.dataset.loaded='1';
-   const eventId=section.dataset.topicEvent;
-   const path=eventId?coursePath(eventId):'/api/feedback-topics/'+encodeURIComponent(section.dataset.topicReview)+'/review';
-   void mountReviewPage(section,eventId,{path});
-  };
-  details.addEventListener('toggle',()=>{
-   const id=details.dataset.topicKey;
-   if(details.open)closedDiscussions.delete(id);else closedDiscussions.add(id);
-   load();
-  });load();
+ for(const panel of root.querySelectorAll('.topic-discussion [data-topic-review]')){
+  const links=panel.parentElement.querySelector('[data-topic-community]');if(links)queueMicrotask(()=>{if(links.isConnected)links.innerHTML=reviewCommunityLinks();});
+  if(panel.dataset.loaded)continue;
+  panel.dataset.loaded='1';
+  const eventId=panel.dataset.topicEvent;
+  void mountReviewPage(panel,eventId,{path:eventId?coursePath(eventId):'/api/feedback-topics/'+encodeURIComponent(panel.dataset.topicReview)+'/review'});
  }
 }
 

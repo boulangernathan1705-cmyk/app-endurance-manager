@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 
-// The review panel of a finished event: no preset score, the confirmation names the action really done,
-// a failed action keeps the form usable and a failed refresh never leaves stale content on screen.
+// The ratings and comments of an event: one click on a star saves, a failed action keeps the former rating
+// and a failed refresh never leaves stale content on screen.
 const session={user:{id:'111111111111111111',name:'Nathan',communityIntroSeen:true},permissions:['access','endurance'],access:'member',discordReady:true,eventReviews:true,community:{id:'alpha',slug:'alpha',name:'Alpha'},communities:[]};
 const open={available:true,canVote:true,own:null,canDelete:false,canReadThreads:false,canReply:false,average:null,count:null};
 const voted={...open,canReact:true,own:{rating:4.5,comment:'Top 🏁',public:true},canDelete:true,canReadThreads:true};
@@ -22,62 +22,61 @@ async function setup(page,handler){
   await page.waitForLoadState('networkidle');
 }
 const mount=page=>page.evaluate(async()=>{
-  const {mountEventReview}=await import('/front/app/event-review.mjs');
+  const {mountReviewPage}=await import('/front/app/event-review.mjs');
   document.querySelector('#review-test')?.remove();
-  const panel: any=document.createElement('section');panel.id='review-test';panel.className='event-review-panel';document.body.prepend(panel);
-  await mountEventReview(panel,'ev');
+  const panel: any=document.createElement('section');panel.id='review-test';panel.className='event-review-panel';panel.dataset.topicReview='';document.querySelector('#app')!.prepend(panel);
+  await mountReviewPage(panel,'ev');
 });
+const rate=(panel,value)=>panel.getByRole('button',{name:value+' sur 5',exact:true});
 
-test('a new review starts without a score and confirms a publication',async({page})=>{
-  let state=open,body=null;let threadReads=0;
+test('one click on a star saves the rating, without another button',async({page})=>{
+  let state=open;const sent: any[]=[];let threadReads=0;
   page.on('request',req=>{if(new URL(req.url()).pathname==='/api/events/ev/review/threads')threadReads++;});
-  await setup(page,(route,method)=>{if(method==='PUT'){body=route.request().postDataJSON();state=voted;return route.fulfill({json:{ok:true}});}return route.fulfill({json:state});});
+  await setup(page,(route,method)=>{if(method==='PUT'){sent.push(route.request().postDataJSON());state=voted;return route.fulfill({json:{ok:true}});}return route.fulfill({json:state});});
   await mount(page);
   const panel=page.locator('#review-test');
-  await expect(panel.locator('[data-rating-value]')).toHaveText('–');
-  await expect(panel.getByRole('button',{name:'Publier ma note'})).toBeDisabled();
-  const star=panel.locator('[data-star="4"]'),box=await star.boundingBox();
-  await page.mouse.click(box.x+box.width*0.25,box.y+box.height/2);
-  await expect(panel.locator('[data-rating-value]')).toHaveText('3,5');
-  await expect(panel.locator('form.event-review-form textarea')).toHaveCount(0);
-  await panel.getByRole('button',{name:'Publier ma note'}).click();
-  await expect(panel.getByRole('status').last()).toHaveText('Ta note a été enregistrée.');
-  expect(body).toEqual({rating:3.5,public:true});
-  await expect(panel.getByRole('button',{name:'Modifier ma note'})).toBeEnabled();
+  await expect(panel).toContainText('Donne ta note');
+  await expect(panel).toContainText('Pas encore de note');
+  await expect(panel.getByRole('button',{name:/Donner une note|Publier ma note|Modifier ma note/})).toHaveCount(0);
+  await rate(panel,'4,5').click();
+  await expect(panel.locator('[data-own-label]')).toHaveText('Ta note : 4,5');
+  await expect(panel.getByRole('status').first()).toHaveText('Ta note a été enregistrée.');
+  await expect(rate(panel,'4,5')).toHaveAttribute('aria-pressed','true');
+  // The keyboard stays on the star just chosen, and the same rating is not sent twice.
+  await expect(rate(panel,'4,5')).toBeFocused();
+  await rate(panel,'4,5').click();
+  expect(sent).toEqual([{rating:4.5,public:true}]);
+  await mount(page);
   await expect(panel.getByText('Une discussion visible')).toBeVisible();
-  await expect(panel.getByRole('button',{name:'Notes seules'})).toHaveCount(0);
-  await expect(panel.getByRole('button',{name:/Actualiser/})).toHaveCount(0);
   await panel.getByRole('button',{name:'Ajouter un cœur'}).click();
   await expect(panel.getByRole('button',{name:'Retirer mon cœur'})).toHaveAttribute('aria-pressed','true');
   await panel.getByRole('button',{name:'Voir qui a réagi'}).click();
   await expect(panel.locator('.review-heart-names')).toContainText('Nathan');
   await panel.getByRole('button',{name:'Retirer mon cœur'}).click();
   await expect(panel.getByRole('button',{name:'Ajouter un cœur'})).toHaveAttribute('aria-pressed','false');
-  await mount(page);
-  await expect(panel.getByText('Une discussion visible')).toBeVisible();
-  expect(threadReads).toBe(2);
+  expect(threadReads).toBe(1);
 });
 
-test('deleting says so, and a failed delete keeps the form usable',async({page})=>{
+test('a failed action keeps the former rating, removing it says so',async({page})=>{
   let state: any=voted,fail=true;
   await setup(page,(route,method)=>{
-    if(method==='DELETE'){if(fail){fail=false;return route.fulfill({status:500,json:{error:'Serveur indisponible.'}});}state=open;return route.fulfill({json:{ok:true}});}
+    if(method!=='GET'){if(fail)return route.fulfill({status:500,json:{error:'Serveur indisponible.'}});state=open;return route.fulfill({json:{ok:true}});}
     return route.fulfill({json:state});
   });
   await mount(page);
-  const panel=page.locator('#review-test');
-  page.on('dialog',dialog=>dialog.accept());
-  await panel.getByRole('button',{name:'Supprimer ma note'}).click();
-  await expect(panel.locator('form [role=status]')).toHaveText('Serveur indisponible.');
-  await expect(panel.getByRole('button',{name:'Supprimer ma note'})).toBeEnabled();
-  await expect(panel.getByRole('button',{name:'Modifier ma note'})).toBeEnabled();
-  await panel.getByRole('button',{name:'Supprimer ma note'}).click();
-  await expect(panel.getByRole('status').last()).toHaveText('Ta note a été supprimée.');
-  await expect(panel).not.toContainText('Top 🏁');
-  await expect(panel.getByRole('button',{name:'Publier ma note'})).toBeDisabled();
+  const panel=page.locator('#review-test'),status=panel.locator('.review-rating-status');
+  await rate(panel,'2').click();
+  await expect(status).toHaveText('Serveur indisponible.');
+  await expect(status).toBeVisible();
+  await expect(rate(panel,'4,5')).toHaveAttribute('aria-pressed','true');
+  fail=false;
+  await panel.getByRole('button',{name:'Retirer ma note'}).click();
+  await expect(status).toHaveText('Ta note a été retirée.');
+  await expect(panel.locator('[data-own-label]')).toHaveText('Donne ta note');
+  await expect(panel.getByRole('button',{name:'Retirer ma note'})).toHaveCount(0);
 });
 
-test('after the votes close, deleting the last review clears the panel even when the refresh fails',async({page})=>{
+test('after the votes close, removing the last rating clears it even when the refresh fails',async({page})=>{
   let deleted=false;
   await setup(page,(route,method)=>{
     if(method==='DELETE'){deleted=true;return route.fulfill({json:{ok:true}});}
@@ -85,12 +84,12 @@ test('after the votes close, deleting the last review clears the panel even when
   });
   await mount(page);
   const panel=page.locator('#review-test');
-  await expect(panel).toContainText('Ton avis : 4/5');
-  page.on('dialog',dialog=>dialog.accept());
-  await panel.getByRole('button',{name:'Supprimer ma note'}).click();
-  await expect(panel.getByRole('status')).toHaveText('Ta note a été supprimée. Actualise la page pour voir la mise à jour.');
-  await expect(panel).not.toContainText('Ton avis : 4/5');
-  await expect(panel.getByRole('button',{name:'Supprimer ma note'})).toHaveCount(0);
+  await expect(panel).toContainText('Ta note : 4');
+  await expect(panel.locator('[data-rate]')).toHaveCount(0);
+  await panel.getByRole('button',{name:'Retirer ma note'}).click();
+  await expect(panel.locator('.review-rating-status')).toHaveText('Ta note a été retirée. Actualise la page pour voir la mise à jour.');
+  await expect(panel).not.toContainText('Ta note : 4');
+  await expect(panel.getByRole('button',{name:'Retirer ma note'})).toHaveCount(0);
 });
 
 
@@ -123,13 +122,14 @@ for(const width of [390,1440])test('direct review links hide the race banner at 
   await expect(page.locator('#app .review-page-head')).toHaveCount(0);
   expect(new URL(page.url()).hash).not.toContain('view=reviews');
   await expect(page.locator('#app > [data-review-bar]:last-child')).toBeVisible();
-  const link=page.locator('[data-review-bar] [data-review-link]');
-  await expect(page.locator('[data-review-bar] .review-social-score')).toContainText('4,5');
   // The discussion is open from the start at the bottom of the race's page, without scrolling to it, and stays when
   // the page is drawn again.
   const inline=page.locator('#app > [data-review-bar] .event-review-panel');
   await expect(inline).toContainText('Une discussion visible');
-  await expect(link).toHaveText('Fermer');
+  // No frame around the two others, nor a button to close them.
+  await expect(page.getByRole('button',{name:'Fermer',exact:true})).toHaveCount(0);
+  await expect(page.locator('[data-review-bar]')).toHaveCSS('border-top-width','0px');
+  await expect(inline.locator('.review-rating-score strong')).toHaveText('4,5');
   expect(await page.evaluate(()=>scrollY)).toBe(0);
   await expect(page.locator('#app .event-header')).toBeVisible();
   expect(new URL(page.url()).hash).not.toContain('view=reviews');
@@ -142,15 +142,6 @@ for(const width of [390,1440])test('direct review links hide the race banner at 
   comments=2;
   await page.evaluate(async()=>{(document.activeElement as any)?.blur();const {renderEvent}=await import('/front/app/event-view.mjs');renderEvent('Relu encore');});
   await expect(inline).toContainText('Un nouveau message');
-  await link.click();
-  await expect(inline).toHaveCount(0);
-  await expect(link).toContainText('Voir la discussion');
-  // Closed by the pilot: it stays closed when the page is drawn again.
-  await page.evaluate(async()=>{const {renderEvent}=await import('/front/app/event-view.mjs');renderEvent('Encore');});
-  await page.waitForLoadState('networkidle');
-  await expect(inline).toHaveCount(0);
-  await link.click();
-  await expect(inline).toContainText('Une discussion visible');
 });
 
 test('the Avis box links each race to its page and « Tout voir » opens the list page',async({page})=>{
@@ -207,8 +198,10 @@ for(const width of [390,1440])test('one mark and independent discussion for a st
  await expect(panel.locator('.review-mark')).toHaveCount(1);
  await expect(panel.locator('.review-rating-score strong')).toHaveText('4,2');
  await expect(panel.locator('.review-mark')).toContainText('5 notes');
- await expect(panel.locator('.review-average-stars .event-review-star')).toHaveCount(5);
- const bounds=await panel.boundingBox();expect(bounds.width).toBeLessThanOrEqual(900);
+ await expect(panel.locator('.review-own [data-rate]')).toHaveCount(10);
+ // The mark beside the discussion on a computer, above it on a phone.
+ const mark=await panel.locator('.review-rating-card').boundingBox(),talk=await panel.locator('.event-review-threads').boundingBox();
+ if(width>1000){expect(talk.x).toBeGreaterThan(mark.x+mark.width);expect(talk.y).toBe(mark.y);}else expect(talk.y).toBeGreaterThan(mark.y+mark.height);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
  await expect(panel.locator('[data-discussion-count]')).toHaveText('2 commentaires');
  await expect(panel.locator('.review-composer-form textarea')).toBeVisible();
@@ -226,10 +219,9 @@ for(const width of [390,1440])test('one mark and independent discussion for a st
  expect(rating).toBeNull();
  await expect(panel.locator('[data-discussion-count]')).toHaveText('4 commentaires');
  await panel.locator('.review-composer-form textarea').fill('Brouillon à conserver');
- await panel.getByRole('button',{name:'Donner une note'}).click();
- await panel.locator('[data-star="5"]').click();
- await panel.getByRole('button',{name:'Publier ma note'}).click();
- await expect(panel.getByRole('button',{name:'Modifier ma note'})).toBeVisible();
+ await rate(panel,'5').click();
+ await expect(panel.locator('[data-own-label]')).toHaveText('Ta note : 5');
+ await expect.poll(()=>rating).toBe(5);
  await expect(panel.getByText('Deuxième commentaire',{exact:true})).toBeVisible();
  await expect(panel.locator('.review-composer-form textarea')).toHaveValue('Brouillon à conserver');
  expect(streamReads).toBe(0);
@@ -275,6 +267,5 @@ for(const width of [390,1440])test('review summary follows all event content at 
       const siblings=[...el.parentElement.children];
       return siblings.at(-1)===el && siblings.slice(0,-1).filter(node=>node.getClientRects().length).every(node=>node.getBoundingClientRect().bottom<=el.getBoundingClientRect().top+1);
     })).toBe(true);
-    await expect(bar.locator('[data-review-link]')).toHaveAttribute('href', '#event='+id+'&view=reviews');
   }
 });

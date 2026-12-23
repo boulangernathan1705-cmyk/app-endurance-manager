@@ -102,13 +102,10 @@ html body .presence-day-grid .presence-hour.is-present { border-color: var(--em-
 .race-hero .race-controls:not(:has(.race-community-filter)) { margin: 0; }
 /* The page's plain words and outlined buttons, as in the crews (components/crew.css). */
 .race-controls-actions > [data-action="share-event"] { color: var(--em-text); font-size: var(--em-text-sm); text-decoration: none; }
-html[data-game] #app [data-review-link] { min-height: var(--em-control-height); padding: 0 var(--em-space-3); border: 1px solid var(--em-line-strong); border-radius: var(--em-radius-sm); background: var(--em-surface-raised); color: var(--em-text); font-size: var(--em-text-sm); font-weight: 700; text-decoration: none; }
-[data-review-bar] .review-discussion-head h3 { color: var(--em-text); font-size: var(--em-text-md); }
-[data-review-bar] > div > strong { color: var(--em-text); font-size: var(--em-text-md); }
 
 /* Phone: every button of the page is easy to touch. */
 @media (max-width: 760px) {
   .planning-toggle { width: 44px; height: 44px; }
-  .race-controls-actions > [data-action="share-event"], html[data-game] #app [data-review-link] { min-height: 44px; }
+  .race-controls-actions > [data-action="share-event"] { min-height: 44px; }
   .race-actions-menu > summary, .free-pilot-menu > summary { width: 44px; height: 44px; }
 }
