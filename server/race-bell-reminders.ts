@@ -14,6 +14,7 @@ export async function bellReminders(env: Env, timestamp: number, communities: Co
   if (!communities.length) return 0;
   let told = 0;
   // The starts of the coming 24 h with at least one eligible pilot not reminded yet for this start time.
+  // The coming races are read once (CROSS JOIN keeps this order), not once per community.
   // Apply the indexed lower bound before reading departures. The last start can be beyond 24 h
   // while one of the earlier departures of the same race still needs a reminder.
   const starts =
@@ -21,7 +22,7 @@ export async function bellReminders(env: Env, timestamp: number, communities: Co
       await env.DB.prepare(
         `SELECT k.value AS community_id, e.id, e.name, e.circuit, e.community_id AS event_community,
       json_extract(j.value,'$.id') AS departure_id, CAST(json_extract(j.value,'$.startsAt') AS INTEGER) AS starts_at
-    FROM json_each(?) k, events e, json_each(e.departures) j
+    FROM events e CROSS JOIN json_each(e.departures) j CROSS JOIN json_each(?) k
     WHERE (e.community_id=k.value OR e.community_id='official') AND e.last_start > ?
       AND e.schedule_pending=0 AND COALESCE(json_extract(j.value,'$.tbd'),0)=0
       AND json_extract(j.value,'$.startsAt') > ? AND json_extract(j.value,'$.startsAt') <= ?

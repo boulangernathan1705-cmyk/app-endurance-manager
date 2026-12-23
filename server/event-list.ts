@@ -1,7 +1,7 @@
 import type {Actor, Community, Env, Row} from './types.ts';
 import {assignStreamerWaitlist, grindfestEnabled, isGrindfest, streamersOf} from '../shared/grindfest.ts';
 import {lmp2Car, normalizeTdzDetails, simForEvent} from '../shared/catalog.ts';
-import {LEGACY_CAR_ALIASES, NAME_IN_COMMUNITY, owned, personal, registrationSelect} from './core.ts';
+import {LEGACY_CAR_ALIASES, owned, personal} from './core.ts';
 import {appearanceOf, communityFromRow, soloRacesEnabled} from './community.ts';
 import {membershipsPermissions} from './access.ts';
 import {OFFICIAL, canManageRegistration, isRegistrationManager} from './api-shared.ts';
@@ -26,7 +26,6 @@ function canSeeRegistrationCreator(reg: Row, actor: Actor) {
 function publicRegistration(
   reg: Row,
   actor: Actor,
-  userNames = new Map(),
   community: Community | null = null,
   names = new Map(),
   perms = new Map(),
@@ -96,7 +95,7 @@ function publicRegistration(
     canEdit,
     ...(foreign ? {foreign: true} : {}),
     ...(official.has(reg.event_id) ? {community: names.get(reg.community_id) || null} : {}),
-    addedByName: canSeeCreator ? userNames.get(creatorId) || '' : ''
+    addedByName: canSeeCreator ? reg.creator_name || '' : ''
   };
 }
 // Archived = every start is in the past (same rule as front/schedule.ts). "upcoming" keeps a
@@ -159,10 +158,13 @@ async function describeEvents(
   if (!rows.length) return [];
   // Discord membership alone must not expose another community's crews after site access is withdrawn.
   // granted: the pilot's permissions per community, already read for his calendar (membershipsPermissions).
-  const otherPermissions = new Map();
+  const otherPermissions = new Map(),
+    readable = new Map<string, Pick<Community, 'id' | 'slug' | 'name'>>([[community.id, community]]);
   if (player)
-    for (const [communityId, item] of granted || (await membershipsPermissions(env, player, {manager: actor.manager})))
+    for (const [communityId, item] of granted || (await membershipsPermissions(env, player, {manager: actor.manager}))) {
       otherPermissions.set(communityId, item.permissions);
+      if (communityId !== community.id) readable.set(communityId, item.community);
+    }
   const accessible = JSON.stringify([...otherPermissions.keys()]);
   const mine = (column: string) => `${column} IN (SELECT ? UNION SELECT value FROM json_each(?))`;
   // The entries, crews and names of these races only, by race id (the events index, not the history), all at once:
@@ -178,38 +180,28 @@ async function describeEvents(
           .all()
       )
     ).then(parts => parts.flatMap(part => part.results || []));
-  const [registrations, crews, memberships, absenceRows] = await Promise.all([
+  // Names are read once per pilot below, never once per entry or absence: D1 counts every row it reads.
+  const [registrations, crews, absenceRows] = await Promise.all([
     byPacks(
       (ids: string) =>
-        registrationSelect +
-        ` WHERE r.event_id IN (${ids}) AND ${mine('r.community_id')} ORDER BY COALESCE(r.streamer_order,r.created_at),r.rowid`,
-      [community.id, accessible]
-    ),
-    byPacks(
-      (ids: string) => `SELECT c.* FROM crews c WHERE c.event_id IN (${ids}) AND ${mine('c.community_id')} ORDER BY c.created_at,c.id`,
+        `SELECT r.*,p.user_id AS participant_user_id,p.guest_hash AS participant_guest_hash,p.created_by AS participant_created_by,p.name AS participant_name
+        FROM registrations r JOIN participants p ON p.id=r.participant_id
+        WHERE r.event_id IN (${ids}) AND ${mine('r.community_id')} ORDER BY COALESCE(r.streamer_order,r.created_at),r.rowid`,
       [community.id, accessible]
     ),
     byPacks(
       (ids: string) =>
-        `SELECT cm.crew_id,cm.registration_id FROM crew_members cm JOIN crews c ON c.id=cm.crew_id WHERE c.event_id IN (${ids}) AND ${mine('c.community_id')}`,
+        `SELECT c.*,(SELECT json_group_array(cm.registration_id) FROM crew_members cm WHERE cm.crew_id=c.id) AS member_ids
+        FROM crews c WHERE c.event_id IN (${ids}) AND ${mine('c.community_id')} ORDER BY c.created_at,c.id`,
       [community.id, accessible]
     ),
     // « Je serai absent »: the pilots of the site's community who said they will miss the event.
     byPacks(
       (ids: string) =>
-        `SELECT a.event_id,a.user_id,${NAME_IN_COMMUNITY.replace('?', 'a.community_id')} AS name FROM event_absences a JOIN users u ON u.id=a.user_id WHERE a.event_id IN (${ids}) AND a.community_id=? ORDER BY a.created_at`,
+        `SELECT a.event_id,a.user_id FROM event_absences a WHERE a.event_id IN (${ids}) AND a.community_id=? ORDER BY a.created_at`,
       [community.id]
     )
   ]);
-  // Preserve the original query and its name selection when any creator is visible.
-  // Self registrations and creators hidden from this reader need no name lookup.
-  const users = registrations.some(reg => canSeeRegistrationCreator(reg, actor))
-    ? await byPacks(
-        (ids: string) =>
-          `SELECT DISTINCT u.id,${NAME_IN_COMMUNITY.replace('?', 'r.community_id')} AS name FROM users u JOIN registrations r ON r.owner_user_id=u.id WHERE r.event_id IN (${ids}) AND ${mine('r.community_id')}`,
-        [community.id, accessible]
-      )
-    : [];
   // On official races, every entry and crew shows its community (Discord logo or short name, colour); in the
   // player's other communities, the rights of his Discord roles there apply.
   const official = new Set(rows.filter((row: Row) => row.community_id === OFFICIAL).map((row: Row) => row.id));
@@ -238,48 +230,79 @@ async function describeEvents(
       if (otherPermissions.has(row.id)) perms.set(row.id, otherPermissions.get(row.id));
     }
   }
-  const userNames = new Map(users.map(item => [item.id, item.name]));
   // Batch the pilots' identities, never one Discord/API/database request per inscription.
   // The access filter also prevents leaking nicknames from another community.
-  const pilotNames = new Map();
+  const pilotNames = new Map<string, Row[]>();
+  // The creators of an entry only when this reader may see one: self registrations need no name lookup.
   const pilotIds = [
-    ...new Set([...registrations.map(reg => reg.participant_user_id), ...absenceRows.map(item => item.user_id)].filter(Boolean))
+    ...new Set(
+      [
+        ...registrations.map(reg => reg.participant_user_id),
+        ...registrations.filter(reg => canSeeRegistrationCreator(reg, actor)).map(reg => reg.owner_user_id),
+        ...absenceRows.map(item => item.user_id)
+      ].filter(Boolean)
+    )
   ];
-  for (let offset = 0; offset < pilotIds.length; offset += 90) {
-    const ids = pilotIds.slice(offset, offset + 90);
-    const identities =
-      (
-        await env.DB.prepare(
-          `SELECT m.user_id, m.community_id AS communityId,
-      c.name AS communityName, COALESCE(NULLIF(m.nickname,''),u.name) AS name, m.discord_avatar, m.discord_role_color
-      FROM memberships m JOIN users u ON u.id=m.user_id JOIN communities c ON c.id=m.community_id
-      WHERE m.user_id IN (${inPack(ids)}) AND m.status='member' AND ${mine('m.community_id')}
-      ORDER BY c.slug,m.community_id`
-        )
-          .bind(...ids, community.id, accessible)
+  const byPilots = async (ids: string[], sql: (ids: string) => string, extra: unknown[] = []) => {
+    const parts: Promise<Row[]>[] = [];
+    for (let offset = 0; offset < ids.length; offset += 90) {
+      const pack = ids.slice(offset, offset + 90);
+      parts.push(
+        env.DB.prepare(sql(inPack(pack)))
+          .bind(...pack, ...extra)
           .all()
-      ).results || [];
-    for (const identity of identities) {
-      if (!pilotNames.has(identity.user_id)) pilotNames.set(identity.user_id, []);
-      pilotNames.get(identity.user_id).push(identity);
+          .then(part => part.results || [])
+      );
     }
+    return (await Promise.all(parts)).flat();
+  };
+  const identities = await byPilots(
+    pilotIds,
+    (ids: string) =>
+      `SELECT m.user_id, m.community_id AS communityId, COALESCE(NULLIF(m.nickname,''),u.name) AS name, m.discord_avatar, m.discord_role_color
+      FROM memberships m JOIN users u ON u.id=m.user_id
+      WHERE m.user_id IN (${ids}) AND m.status='member' AND ${mine('m.community_id')}`,
+    [community.id, accessible]
+  );
+  const slugOf = (identity: Row) => readable.get(identity.communityId)?.slug || '';
+  identities.sort((a, b) => (slugOf(a) < slugOf(b) ? -1 : slugOf(a) > slugOf(b) ? 1 : a.communityId < b.communityId ? -1 : 1));
+  for (const identity of identities) {
+    identity.communityName = readable.get(identity.communityId)?.name || '';
+    if (!pilotNames.has(identity.user_id)) pilotNames.set(identity.user_id, []);
+    pilotNames.get(identity.user_id)!.push(identity);
+  }
+  // Someone who left these Discord servers, or is not a member of the community asked for, keeps his Discord name.
+  const nameIn = (userId: string, communityId: string) =>
+    pilotNames.get(userId)?.find(identity => identity.communityId === communityId)?.name || globalNames.get(userId) || '';
+  const lacksName = (userId: string, communityId: string) =>
+    Boolean(userId) && !pilotNames.get(userId)?.some(identity => identity.communityId === communityId);
+  const unnamed = new Set<string>([
+    ...registrations.map(reg => reg.participant_user_id).filter(userId => userId && !pilotNames.has(userId)),
+    ...registrations
+      .filter(reg => canSeeRegistrationCreator(reg, actor) && lacksName(reg.owner_user_id, reg.community_id))
+      .map(reg => reg.owner_user_id),
+    ...absenceRows.filter(item => lacksName(item.user_id, community.id)).map(item => item.user_id)
+  ]);
+  const globalNames = new Map<string, string>(
+    (await byPilots([...unnamed], (ids: string) => `SELECT id,name FROM users WHERE id IN (${ids})`)).map(row => [row.id, row.name])
+  );
+  for (const reg of registrations) {
+    reg.participant_global_name = globalNames.get(reg.participant_user_id) || '';
+    if (canSeeRegistrationCreator(reg, actor)) reg.creator_name = nameIn(reg.owner_user_id, reg.community_id);
   }
   const absences = new Map();
   for (const item of absenceRows) {
+    const name = nameIn(item.user_id, community.id);
+    if (!name) continue; // the account no longer exists
     if (!absences.has(item.event_id)) absences.set(item.event_id, []);
     const identity = pilotNames.get(item.user_id)?.find((row: Row) => row.communityId === community.id);
-    absences.get(item.event_id).push({name: item.name, mine: item.user_id === player, ...(identity ? publicIdentity(identity) : {})});
+    absences.get(item.event_id).push({name, mine: item.user_id === player, ...(identity ? publicIdentity(identity) : {})});
   }
   const grouped = new Map();
   for (const reg of registrations) {
     const key = `${reg.event_id}:${reg.departure_id}`;
     if (!grouped.has(key)) grouped.set(key, []);
-    grouped.get(key).push(publicRegistration(reg, actor, userNames, community, names, perms, official, pilotNames, streamUrls));
-  }
-  const membersByCrew = new Map();
-  for (const member of memberships) {
-    if (!membersByCrew.has(member.crew_id)) membersByCrew.set(member.crew_id, []);
-    membersByCrew.get(member.crew_id).push(member.registration_id);
+    grouped.get(key).push(publicRegistration(reg, actor, community, names, perms, official, pilotNames, streamUrls));
   }
   const crewsByDeparture = new Map();
   for (const crew of crews) {
@@ -297,7 +320,7 @@ async function describeEvents(
           ? canManageCrew(crew, actor)
           : perms.has(crew.community_id) && canManageCrew(crew, {...actor, permissions: perms.get(crew.community_id)})),
       version: crew.version,
-      registrationIds: membersByCrew.get(crew.id) || [],
+      registrationIds: JSON.parse(crew.member_ids || '[]'),
       canManage:
         crew.community_id === community.id
           ? canManageCrew(crew, actor)
