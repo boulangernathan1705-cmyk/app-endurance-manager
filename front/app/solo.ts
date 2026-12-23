@@ -445,7 +445,7 @@ export function soloEntryList(
       ? `<button type="button" class="solo-entry-edit" data-action="edit-registration" data-id="${reg.id}" data-departure="${departure.id}" data-tip="Modifier" aria-label="Modifier l’inscription de ${esc(reg.name)}">${EDIT_ICON}</button>`
       : '';
   const pill = (reg: Registration, rank: number) =>
-    `<li class="solo-entry${reg.mine ? ' is-mine' : ''}"><span class="solo-entry-rank">${rank}</span><span class="solo-entry-name">${pilotName(reg, {tag: false})}${isGrindfest(event) ? `<small class="gridfest-game-name">${reg.gameName ? esc(reg.gameName) : 'Nom en jeu manquant'}</small>` : ''}</span>${choices(reg)}${edit(reg)}</li>`;
+    `<li class="solo-entry${reg.mine ? ' is-mine' : ''}"><span class="solo-entry-rank">${rank}</span><span class="solo-entry-name">${pilotName(reg)}${isGrindfest(event) ? `<small class="gridfest-game-name">${reg.gameName ? esc(reg.gameName) : 'Nom en jeu manquant'}</small>` : ''}</span>${choices(reg)}${edit(reg)}</li>`;
   const grid = entries.filter((reg: Registration) => !waitOf(reg)),
     waiting = entries.filter((reg: Registration) => waitOf(reg)).sort((a, b) => Number(waitOf(a)) - Number(waitOf(b)));
   // One list, sorted by category (each pilot with its logo), then by order of entry.
