@@ -75,8 +75,9 @@ for (const width of [320, 360, 390, 430, 760, 761, 1024, 1440])
     const towers = page.locator('.ta-tower');
     await expect(towers).toHaveCount(3);
     for (const tower of await towers.all()) {
-      await expect(tower.locator('.ta-row')).toHaveCount(50);
-      await expect(tower.locator('.ta-avatar')).toHaveCount(50);
+      // The recap keeps the first ten (the viewer is fifth): the simulator page has all fifty.
+      await expect(tower.locator('.ta-row')).toHaveCount(10);
+      await expect(tower.locator('.ta-avatar')).toHaveCount(10);
       await expect(tower.locator('.ta-own')).toContainText('Pilote connecté');
       await expect(tower.locator('.ta-avatar').nth(1)).toHaveText('P1');
       await expect(tower.locator('.ta-row').nth(1).locator('.ta-gap')).toHaveText('+0.123');
@@ -105,10 +106,7 @@ for (const width of [320, 360, 390, 430, 760, 761, 1024, 1440])
       .evaluateAll(buttons => buttons.filter(b => b.getClientRects().length).map(b => Math.round(b.getBoundingClientRect().top)));
     expect(new Set(tabTops).size).toBe(1);
     const requestCount = calls.filter(p => p === '/api/time-attack').length;
-    await towers
-      .nth(1)
-      .getByRole('button', {name: /Voir le défi/})
-      .click();
+    await towers.nth(1).getByRole('button', {name: 'Voir les 50 pilotes'}).click();
     await expect(page.locator('.ta-sim')).toHaveCount(1);
     await expect(page.locator('.ta-rows-full .ta-row')).toHaveCount(50);
     await expect(page.locator('.ta-tabs [aria-pressed=true]')).toBeFocused();

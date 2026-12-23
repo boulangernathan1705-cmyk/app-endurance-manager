@@ -7,7 +7,7 @@ function fileData(file: File) {
     reader.readAsDataURL(file);
   });
 }
-async function compressTimeAttackImage(file: File, isLogo = false) {
+async function compressTimeAttackImage(file: File) {
   if (!file?.size) throw Error('Le fichier est vide.');
   if (
     file.size > 8 * 1024 * 1024 ||
@@ -43,7 +43,7 @@ async function compressTimeAttackImage(file: File, isLogo = false) {
     const canvas = document.createElement('canvas'),
       ctx = canvas.getContext('2d');
     if (!ctx) throw Error('Le navigateur ne permet pas de compresser cette image.');
-    for (const size of isLogo ? [500, 350, 240] : [1400, 1100, 800, 600]) {
+    for (const size of [1400, 1100, 800, 600]) {
       const scale = Math.min(1, size / Math.max(w, h));
       canvas.width = Math.max(1, Math.round(w * scale));
       canvas.height = Math.max(1, Math.round(h * scale));
@@ -51,7 +51,7 @@ async function compressTimeAttackImage(file: File, isLogo = false) {
       for (const type of ['image/webp', 'image/jpeg'])
         for (const q of [0.85, 0.7, 0.5, 0.35]) {
           const value = canvas.toDataURL(type, q);
-          if (value.startsWith('data:' + type + ';base64,') && value.length <= (isLogo ? 100000 : 400000)) return value;
+          if (value.startsWith('data:' + type + ';base64,') && value.length <= 400000) return value;
         }
     }
     throw Error('Image trop volumineuse après compression.');
@@ -70,15 +70,14 @@ export function note(form: HTMLFormElement, msg: string) {
 }
 export async function prepareFiles(input: HTMLInputElement) {
   const files: File[] = Array.from(input.files || []),
-    isLogo = input.name === 'logo',
     form = input.form as HTMLFormElement,
     container = form.querySelector('[data-ta-preview="' + input.name + '"]');
   const task = (async () => {
-    if (files.length > (isLogo ? 1 : 4)) throw Error('Quatre images maximum.');
+    if (files.length > 4) throw Error('Quatre images maximum.');
     const result: string[] = [];
     for (const f of files) {
       try {
-        result.push(await compressTimeAttackImage(f, isLogo));
+        result.push(await compressTimeAttackImage(f));
       } catch (e) {
         throw Error(f.name + ' : ' + e.message);
       }

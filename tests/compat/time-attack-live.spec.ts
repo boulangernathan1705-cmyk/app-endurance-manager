@@ -58,17 +58,17 @@ test('live TDZ challenge never shows preview data and saves through the API', as
   await page.getByRole('button', {name: 'Gestion', exact: true}).click();
   await page.getByRole('button', {name: 'Créer un Time Attack'}).click();
   const wizard = page.locator('.ta-wizard');
-  await expect(wizard.locator('[data-ta-step-label]')).toContainText('Étape 1 sur 4');
-  await wizard.getByRole('button', {name: 'Continuer'}).click();
-  await expect(wizard.locator('[data-ta-step-label]')).toContainText('Étape 1 sur 4');
-  await wizard.locator('label.sim-option.sim-ams2').click();
+  // One page: a missing simulator is said at the top of the form, and nothing is sent.
   await wizard.locator('[name=month]').fill(month);
-  await wizard.getByRole('button', {name: 'Continuer'}).click();
   await wizard.locator('[name=car]').fill(challenge.car);
   await wizard.locator('[name=circuit]').fill(challenge.circuit);
-  await wizard.getByRole('button', {name: 'Continuer'}).click();
-  await wizard.getByRole('button', {name: 'Continuer'}).click();
-  await expect(wizard.locator('[data-ta-recap]')).toContainText(challenge.circuit);
+  await wizard.getByRole('button', {name: 'Créer le Time Attack'}).click();
+  await expect(wizard.locator('[data-ta-live-note]')).toHaveText('Choisis un simulateur.');
+  expect(writes).toHaveLength(0);
+  await wizard.locator('label.sim-option.sim-ams2').click();
+  await expect(wizard.locator('.ta-poster-over')).toContainText(challenge.circuit);
+  await expect(wizard.locator('.ta-simulator-banner')).toHaveAttribute('src', '/images/time-attack/ams2-time-attack.webp');
+  await expect(wizard.getByRole('button', {name: 'Catégories'})).toBeHidden();
   await wizard.getByRole('button', {name: 'Créer le Time Attack'}).click();
   await expect(page.locator('.ta-tower .ta-poster-over')).toContainText(challenge.circuit);
   await expect(page.locator('.ta-preview-note')).toHaveCount(0);
@@ -222,13 +222,13 @@ test('recap towers: pictograms on the poster, own strip, closest target and inde
   // Management keeps the existing wizard and its gallery.
   await page.getByRole('button', {name: 'Gestion', exact: true}).click();
   await expect(towers).toHaveCount(0);
+  await page.locator('.ta-organizer-row', {hasText: 'Rally de Suède'}).locator('summary').click();
   await page.locator('[data-ta-edit="' + month + '|acrally"]').click();
   const wizard = page.locator('.ta-wizard');
-  await wizard.getByRole('button', {name: 'Continuer'}).click();
   await expect(wizard.locator('[name=car]')).toHaveAttribute('readonly', '');
   await expect(wizard.locator('[data-ta-location-label]')).toHaveText('Rallye');
-  await expect(wizard.locator('[data-ta-layout-label]')).toHaveText('Spéciale (facultatif)');
-  await wizard.getByRole('button', {name: 'Continuer'}).click();
+  await expect(wizard.locator('[data-ta-layout-label]')).toHaveText('Spéciale');
+  await wizard.getByRole('button', {name: 'Photos'}).click();
   const png = await page.evaluate(() => {
     const canvas = document.createElement('canvas');
     canvas.width = 32;
@@ -244,8 +244,6 @@ test('recap towers: pictograms on the poster, own strip, closest target and inde
       Array.from({length: 4}, (_, i) => ({name: 'capture-' + i + '.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64')}))
     );
   await expect(page.locator('[data-ta-preview=photos] img')).toHaveCount(4);
-  await wizard.getByRole('button', {name: 'Continuer'}).click();
-  await expect(wizard.locator('[data-ta-recap]')).toContainText('4 image(s)');
   await wizard.getByRole('button', {name: 'Enregistrer les modifications'}).click();
   expect(writes[1].photos).toHaveLength(4);
   expect(writes[1].photos.every(p => /^data:image\/(webp|jpeg);base64,/.test(p))).toBeTruthy();
@@ -380,4 +378,65 @@ test('five simulator standings themes share the same ranked times, zebra rows an
     expect(await tower.evaluate((el: any) => el.scrollWidth <= el.clientWidth + 1)).toBeTruthy();
   }
   expect(await page.locator('.ta-page').evaluate((el: any) => el.scrollWidth <= el.clientWidth + 1)).toBeTruthy();
+});
+
+test('a challenge split into categories: creation, own category, calendar card and first ten in the recap', async ({page}) => {
+  const month = parisMonth(),
+    writes = [];
+  const drivers = (n, from, category) =>
+    Array.from({length: n}, (_, i) => ({id: category + i, name: 'Pilote ' + category + ' ' + i, ms: from + i * 1000, category}));
+  let challenges: any[] = [];
+  await page.route('**/api/**', route => {
+    const request = route.request(),
+      url = new URL(request.url());
+    let data: any = common(url.pathname);
+    if (url.pathname === '/api/session') data = session();
+    else if (url.pathname.startsWith('/api/time-attack')) {
+      const input = request.method() === 'GET' ? null : request.postDataJSON();
+      if (input) writes.push(input);
+      if (request.method() === 'PUT')
+        challenges = [{...input, version: 1, photos: [], entries: [...drivers(12, 100000, 'Hypercar'), ...drivers(2, 120000, 'GT3')]}];
+      if (request.method() === 'POST')
+        challenges[0].entries.push({id: 'self', name: 'Pilote test', ms: input.ms, category: input.category});
+      data = {month, challenges, archives: [], upcoming: []};
+    }
+    return route.fulfill({json: data});
+  });
+  await open(page);
+  await page.getByRole('button', {name: 'Gestion', exact: true}).click();
+  await page.locator('[data-ta-create="' + month + '"]').click();
+  const wizard = page.locator('.ta-wizard');
+  await wizard.locator('label.sim-option.sim-lmu').click();
+  await wizard.locator('[name=circuit]').fill('Daytona');
+  await wizard.getByRole('button', {name: 'Catégories'}).click();
+  await wizard.locator('.ta-chip', {hasText: 'Hypercar'}).click();
+  await expect(wizard.locator('[name=car]')).toBeHidden();
+  await wizard.getByRole('button', {name: 'Créer le Time Attack'}).click();
+  await expect(wizard.locator('[data-ta-live-note]')).toContainText('au moins deux catégories');
+  await wizard.locator('.ta-chip', {hasText: 'GT3'}).click();
+  await wizard.getByRole('button', {name: 'Créer le Time Attack'}).click();
+  await expect(wizard).toHaveCount(0);
+  expect(writes[0]).toMatchObject({month, sim: 'lmu', car: 'Hypercar, GT3', categories: ['Hypercar', 'GT3'], worldRecordMs: null});
+  // The recap shows ten drivers; the rest is on the simulator page.
+  const tower = page.locator('.ta-tower');
+  await expect(tower.locator('.ta-row:not(.ta-ghost)')).toHaveCount(10);
+  await expect(tower.getByRole('button', {name: 'Voir les 12 pilotes'})).toBeVisible();
+  await tower.getByRole('button', {name: 'GT3'}).click();
+  await expect(tower.locator('.ta-row:not(.ta-ghost)')).toHaveCount(2);
+  await page.getByRole('button', {name: /Ajouter mon premier chrono/}).click();
+  await page.locator('form').getByRole('button', {name: 'Hypercar'}).click();
+  await page.locator('#ta-lap').fill('158000');
+  await page.getByRole('button', {name: 'Enregistrer', exact: true}).click();
+  expect(writes[1]).toMatchObject({sim: 'lmu', ms: 118000, category: 'Hypercar'});
+  // Thirteenth: outside the first ten, still on screen.
+  await expect(tower.locator('.ta-row')).toHaveCount(11);
+  await expect(tower.locator('.ta-own .ta-pos')).toHaveText('13');
+  await expect(page.locator('.ta-me-cell')).toContainText('LMU · Hypercar');
+  // Calendar: the best of each category and the viewer, then straight to the simulator page.
+  await page.goto('/lmu/#accueil');
+  const card = page.locator('.ta-home-card');
+  await expect(card.locator('li')).toHaveCount(3);
+  await expect(card.locator('.is-own')).toContainText('Hypercar P13');
+  await card.click();
+  await expect(page.locator('.ta-sim .ta-rows-full .ta-row')).toHaveCount(13);
 });
