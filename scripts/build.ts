@@ -1,5 +1,5 @@
 import './validate-image-assets.ts';
-import {mkdir, copyFile, cp, writeFile, rm, readFile, access} from 'node:fs/promises';
+import {mkdir, copyFile, cp, writeFile, rm, readFile, readdir, access} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {buildPitCatalogue} from './pit-catalog.ts';
 import {assertPublicPlugin} from './plugin-edition.ts';
@@ -321,6 +321,13 @@ await writeFile(new URL('revision.json', pitFolder), JSON.stringify(pits.manifes
 const exposedModules = process.env.LOCAL_HTTP === '1' ? await testedModules(root) : [];
 const bundle = await bundlePages(fileURLToPath(out).replace(/[\\/]$/, ''), exposedModules);
 console.log(`Scripts: ${bundle.pages} pages, ${bundle.files} fichiers dans assets/js/`);
+// The modules were only there to be bundled: no page asks for them one by one any more.
+for (const name of ['app', 'crew-builder', 'help']) await rm(new URL(`${name}.js`, out));
+for (const folder of ['front/', 'shared/'])
+  for (const name of await readdir(new URL(folder, out), {recursive: true})) {
+    const path = `/${folder}${name.replaceAll('\\', '/')}`;
+    if (/\.(mjs|md)$/.test(path) && !exposedModules.includes(path)) await rm(new URL(path.slice(1), out));
+  }
 
 if (!workers) {
   await copyFile(root + 'server/worker.ts', new URL('_worker.js', out));

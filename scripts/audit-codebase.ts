@@ -258,8 +258,11 @@ for (const name of ['index.html', 'lmu/index.html', 'members.html', 'mur.html', 
   if ((page.match(/<script type="module"/g) || []).length !== 1 || !/<script type="module" src="\/assets\/js\/page-[\w-]+\.js">/.test(page))
     warnings.push(`Le build ${name} doit charger un seul script regroupé.`);
 }
-if (/^export \* from "\/assets\/js\//.test(await readable(resolve(publicDir, 'front/app/core.mjs'))))
-  warnings.push('Le build est celui des tests du navigateur (LOCAL_HTTP=1) : ne pas le publier.');
+for (const folder of ['front', 'shared'])
+  if ((await readdir(resolve(publicDir, folder), {recursive: true}).catch(() => [])).some(name => name.endsWith('.mjs')))
+    warnings.push(
+      `Le build publie encore des modules un par un dans ${folder}/ (tests du navigateur, LOCAL_HTTP=1 ?) : ne pas le publier.`
+    );
 const adminCss = await readable(resolve(publicDir, 'page-admin.css'));
 if (publicCss.includes('/* styles/admin.css */') || !adminCss.includes('/* styles/admin.css */'))
   warnings.push('Les styles administration doivent rester dans page-admin.css.');
