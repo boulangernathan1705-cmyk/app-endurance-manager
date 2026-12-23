@@ -95,12 +95,16 @@ function startCard(event: RaceEvent, departure: Departure, body: any, {minutes, 
     .join('');
   const freeLine = free.length
     ? row(
-        `<span class="planning-no-crew">Sans équipage</span><span class="planning-pilot-names">${free.map(({pilot, own: pilotCategories}) => `<span class="planning-free-pilot">${pilotName(pilot, {tag: event.mixedCommunities})}${pilotCategories.map(category => logo(category)).join('')}</span>`).join('')}</span>`,
+        `<span class="planning-no-crew">Sans équipage<span class="planning-free-count"> · ${free.length}</span></span><span class="planning-pilot-names">${free.map(({pilot, own: pilotCategories}) => `<span class="planning-free-pilot">${pilotName(pilot, {tag: event.mixedCommunities})}${pilotCategories.map(category => logo(category)).join('')}</span>`).join('')}</span>`,
         ' data-free-pilots'
       )
     : '';
   // Solo event: no crews, the number of participants (and places) instead.
-  const details = compact ? '' : isSolo(event) ? row(soloFill(event, departure)) : `${crewLine}${freeLine}`;
+  const details = compact
+    ? ''
+    : isSolo(event)
+      ? row(soloFill(event, departure))
+      : `${crewLine ? `<span class="planning-crews">${crewLine}</span>` : ''}${freeLine}`;
   // Table of a race over several days: a finished or empty start shows no names, only how many.
   const count =
     isSolo(event) || !compact
@@ -139,6 +143,8 @@ export function renderPlanning(
   // A race over several days is a table on a computer: one row per start time, aligned from one day to the next.
   const custom = new Map(days.flatMap(day => day.items.map(({departure}: Row) => [departure.id, cards(departure)])));
   const table = days.length > 1 && !isSolo(event) && ![...custom.values()].some(Boolean);
+  // Many crews on a start (Nathan 2026-12-23): every closed start of the race writes one line per crew.
+  const dense = !isSolo(event) && days.some(day => day.items.some(({departure}: Row) => (departure.crews || []).length >= DENSE_FROM));
   const times = [
     ...new Set(days.flatMap(day => day.items.map(({departure}: Row) => (departure.tbd ? '' : String(departure.time || '')))))
   ].sort();
@@ -177,9 +183,10 @@ export function renderPlanning(
     ? `<span class="planning-span" role="group" aria-label="Jours affichés">${spans.map(count => `<button type="button" data-action="planning-span" data-span="${count}" aria-pressed="${count === span}">${count} jours</button>`).join('')}</span>`
     : '';
   const offset = state.planningWindow?.event === event.id ? state.planningWindow.offset : days.indexOf(active);
-  return `<section class="departure-planning${table ? ' is-table' : ''}" style="--days:${days.length};--rows:${times.length}" data-span="${span}" data-offset="${offset}" data-event="${event.id}" aria-label="Départs de la course"><div class="planning-heading"${days.length <= 3 && !actions ? ' hidden' : ''}>${spanChoice}${actions ? `<span class="planning-race-actions">${actions}</span>` : ''}<span class="planning-arrows"><button type="button" data-action="planning-scroll" data-step="-1" aria-label="Jour précédent">‹</button><button type="button" data-action="planning-scroll" data-step="1" aria-label="Jour suivant">›</button></span></div>${absence ? `<div class="planning-absence">${absence}</div>` : ''}${days.length > 1 ? `<div class="planning-tabs" role="group" aria-label="Jour de course">${tabs}</div>` : ''}<div class="planning-scroll"><div class="planning-days">${columns}</div></div></section>`;
+  return `<section class="departure-planning${table ? ' is-table' : ''}${dense ? ' is-dense' : ''}" style="--days:${days.length};--rows:${times.length}" data-span="${span}" data-offset="${offset}" data-event="${event.id}" aria-label="Départs de la course"><div class="planning-heading"${days.length <= 3 && !actions ? ' hidden' : ''}>${spanChoice}${actions ? `<span class="planning-race-actions">${actions}</span>` : ''}<span class="planning-arrows"><button type="button" data-action="planning-scroll" data-step="-1" aria-label="Jour précédent">‹</button><button type="button" data-action="planning-scroll" data-step="1" aria-label="Jour suivant">›</button></span></div>${absence ? `<div class="planning-absence">${absence}</div>` : ''}${days.length > 1 ? `<div class="planning-tabs" role="group" aria-label="Jour de course">${tabs}</div>` : ''}<div class="planning-scroll"><div class="planning-days">${columns}</div></div></section>`;
 }
 
+const DENSE_FROM = 5;
 const SPANS = [3, 5, 7],
   GAP = 16;
 function planningSpan(count: number) {

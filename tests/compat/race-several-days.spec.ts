@@ -386,3 +386,44 @@ test('on a phone the entry button sits beside the hour, and a hidden day stays a
   await page.locator('.planning-tab').nth(0).click();
   await expect(first).toHaveAttribute('open', '');
 });
+
+for (const width of [390, 1366])
+  test(`a closed start with many crews at ${width}px: short lines, every pilot with his photo`, async ({page}) => {
+    const race = structuredClone(event),
+      day = race.departures[0];
+    day.availability = [0, 1, 2, 3, 4, 5].map(
+      n => ({...day.availability[0], id: `many-pilot-${n}`, participantId: `many-pilot-${n}`, name: `Pilote ${n}`}) as any
+    );
+    day.crews = [0, 1, 2, 3, 4].map(
+      n => ({...day.crews[0], id: `many-${n}`, name: `Many Crews #${n}`, registrationIds: [`many-pilot-${n}`]}) as any
+    );
+    await open(page, width, race);
+    const planning = page.locator('.departure-planning'),
+      first = planning.locator('.planning-start').first();
+    await expect(planning).toHaveClass(/is-dense/);
+    const rows = first.locator('summary [data-crew-line]');
+    await expect(rows).toHaveCount(5);
+    const look = await first.evaluate((node: any) => {
+      const right = node.getBoundingClientRect().right,
+        lines = [...node.querySelectorAll('summary [data-crew-line]')];
+      return {
+        height: Math.max(...lines.map(line => line.getBoundingClientRect().height)),
+        inside: [...node.querySelectorAll('summary .planning-row, summary .pilot-id')].every(
+          part => part.getBoundingClientRect().right <= right
+        ),
+        photos: lines.every(line => line.querySelector('.pilot-avatar').getBoundingClientRect().width === 18)
+      };
+    });
+    expect(look.height).toBeLessThanOrEqual(56);
+    expect(look).toMatchObject({inside: true, photos: true});
+    // Opening it shows the crews' cards instead of the lines.
+    await first.locator('.planning-toggle').click();
+    await expect(first.locator('.planning-crews')).toBeHidden();
+    await expect(first.locator('.crew-card-shell')).toHaveCount(5);
+  });
+
+test('a closed start with few crews keeps its usual lines', async ({page}) => {
+  await open(page, 1366);
+  await expect(page.locator('.departure-planning')).not.toHaveClass(/is-dense/);
+  await expect(page.locator('.planning-free-count').first()).toBeHidden();
+});
