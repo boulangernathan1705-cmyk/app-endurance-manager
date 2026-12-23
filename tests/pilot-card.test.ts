@@ -134,7 +134,7 @@ test('a crew: absences beside the names, « Inscrit dans LMU » once validated, 
   assert.match(before, /Personne 18h–21h30/);
   assert.match(before, /data-action="join-crew"/);
   assert.match(before, /Marquer « Inscrit dans LMU »/);
-  assert.match(after, /✓ Inscrit dans LMU</);
+  assert.match(after, /✓<span class="crew-entered-text"> Inscrit dans LMU</);
   assert.doesNotMatch(after, /data-action="join-crew"/);
   assert.match(after, /Retirer « Inscrit dans LMU »/);
   assert.doesNotMatch(before + after, /Ouvert|Fermé|crews-bar/);

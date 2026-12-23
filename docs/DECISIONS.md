@@ -213,7 +213,9 @@ Une ligne par pilote, une seule échelle d'heures. Fermer avec des changements n
 Statut : `En test` (dev).
 
 - Plusieurs horaires restent ouverts : chacun se ferme seulement quand on le referme, même si la page se redessine.
-- Les jours ont la même largeur, ouverts ou non (un jour terminé reste plus étroit).
+- Les jours ont la même largeur, ouverts ou non (un jour terminé reste plus étroit, et un jour ouvert garde au moins 300 px quand la place manque).
 - Équipage ouvert : 300 px au plus, boutons sur la ligne du nom, un pilote par ligne. La carte basse avec les pilotes côte à côte a été refusée.
 - Pilotes sans équipage : chaque carte a la largeur de son contenu.
 - Téléphone : « M'inscrire » à côté de l'heure ; le « ⋯ » arrive en ouvrant.
+- Horaire fermé avec du monde (dès 5 équipages sur un départ, pour toute la course) : une ligne courte par équipage, avec
+  la photo et la couleur Discord de chaque pilote. Si la place manque, les pilotes passent sous le nom de l'équipage.
