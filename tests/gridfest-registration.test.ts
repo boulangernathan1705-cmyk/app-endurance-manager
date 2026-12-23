@@ -11,7 +11,8 @@ import assert from 'node:assert/strict';
 };
 globalThis.addEventListener = () => {};
 const {state} = await import('../front/app/core.ts');
-const {renderSteppedRegistration, submitRegistration, canEnterInOneClick, enterInOneClick} = await import('../front/app/registration.ts');
+const {renderSteppedRegistration, submitRegistration, canEnterInOneClick, enterInOneClick, soloEntryGap} =
+  await import('../front/app/registration.ts');
 
 const DEPARTURE = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const EVENT = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -113,37 +114,51 @@ test('submitting the recap preserves the chosen streamer, LMU name and categorie
   );
 });
 
-test('regular solo registrations keep their original two steps without Gridfest fields', () => {
+test('regular solo registrations hold on one screen, without Gridfest fields', () => {
   const {event, departure, draft} = fixture('OPEN', [{circuit: 'lemans', durationMinutes: 30, categories: ['Hypercar', 'LMGT3']}]);
   const html = renderSteppedRegistration(event, departure, draft);
-  assert.match(html, /registration-form registration-stepper/);
-  assert.match(html, /Étape 1 sur 2/);
-  assert.doesNotMatch(html, /name="gridfestGameName"|name="registrationStreamer"|<span>Streamer<\/span>/);
+  assert.match(html, /data-step="1" data-last-step="1"/);
+  assert.match(html, /data-action="solo-category"[^>]*data-value="LMGT3"/);
+  assert.match(html, /type="submit"[^>]*>M’inscrire/);
+  assert.doesNotMatch(html, /Étape|name="soloRound"|name="gridfestGameName"|name="registrationStreamer"/);
+  assert.deepEqual(soloEntryGap(draft), {message: 'Choisis une catégorie.', round: 0});
 });
 
-test('two rounds: only the one with a category to choose has its step, and the entry covers both', () => {
+test('two rounds: both ticked, a round left out is sent as such, never all of them', async () => {
   const {event, departure, draft} = fixture('OPEN', [
     {circuit: 'lemans', durationMinutes: 30, categories: ['Hypercar']},
     {circuit: 'spa', durationMinutes: 30, categories: ['Hypercar', 'LMGT3']}
   ]);
   const html = renderSteppedRegistration(event, departure, draft);
-  assert.match(html, /Étape 1 sur 2/);
-  assert.deepEqual(draft.shownRounds, [1]);
-  assert.match(html, /Manche 1<\/span>/);
-  assert.doesNotMatch(html, /Je la fais|solo-skip/);
-});
-test('nothing to choose: one click enters every round', async () => {
-  const {event, departure} = fixture('OPEN', [
-    {circuit: 'lemans', durationMinutes: 30, categories: ['Hypercar']},
-    {circuit: 'random', durationMinutes: 30, categories: [], randomCategory: true}
-  ] as any);
-  assert.equal(canEnterInOneClick(event, departure), true);
+  assert.equal(html.match(/name="soloRound"[^>]*checked/g)?.length, 2);
+  assert.deepEqual(soloEntryGap(draft), {message: 'Choisis une catégorie.', round: 1});
+  draft.choices[1].skip = true;
+  assert.equal(soloEntryGap(draft), null);
+  assert.match(renderSteppedRegistration(event, departure, draft), /Je ne la fais pas/);
   let sent: any;
-  await enterInOneClick(event, departure, async (_path, _method, body) => {
+  await submitRegistration({dataset: {departure: DEPARTURE}, elements: {}} as any, async (_path, _method, body) => {
+    sent = body;
+    return {id: 'new-entry'};
+  });
+  assert.deepEqual(sent.choices, [{category: 'Hypercar', cars: [], carAny: true}, {skip: true}]);
+  draft.choices[0].skip = true;
+  assert.equal(soloEntryGap(draft)?.message, 'Choisis au moins une manche.');
+});
+
+test('one round and nothing to choose: one click; several rounds always open the window', async () => {
+  const single = fixture('OPEN', [{circuit: 'lemans', durationMinutes: 30, categories: ['Hypercar']}]);
+  assert.equal(canEnterInOneClick(single.event, single.departure), true);
+  let sent: any;
+  await enterInOneClick(single.event, single.departure, async (_path, _method, body) => {
     sent = body;
   });
   assert.deepEqual(
     sent.choices.map(choice => choice.category),
-    ['Hypercar', '*']
+    ['Hypercar']
   );
+  const {event, departure} = fixture('OPEN', [
+    {circuit: 'lemans', durationMinutes: 30, categories: ['Hypercar']},
+    {circuit: 'random', durationMinutes: 30, categories: [], randomCategory: true}
+  ] as any);
+  assert.equal(canEnterInOneClick(event, departure), false);
 });

@@ -1668,7 +1668,7 @@ test('LMU random circuit: the category is random too, nothing to choose for that
   assert.equal(ok.status, 201, JSON.stringify(ok.data));
 });
 
-test('multi-round event: one entry covers every round', async () => {
+test('multi-round event: a pilot may leave a round out, not all of them', async () => {
   const {req, login} = harness();
   await login(ADMIN, 'admin');
   await login(PILOT, 'pilot');
@@ -1686,13 +1686,28 @@ test('multi-round event: one entry covers every round', async () => {
   let event = (await req('/api/events', 'GET', null, 'admin')).data.events.find(e => e.id === created.data.id);
   const path = `/api/events/${event.id}/departures/${event.departures[0].id}/registrations`;
   const partial = await req(path, 'POST', {name: 'Pilote', choices: [{skip: true}, {category: '*'}]}, 'pilot');
-  assert.equal(partial.status, 400);
-  assert.match(partial.data.error, /couvre toutes les manches/);
-  const ok = await req(path, 'POST', {name: 'Pilote', choices: [{category: 'GT3'}, {category: '*'}]}, 'pilot');
-  assert.equal(ok.status, 201, JSON.stringify(ok.data));
-  event = (await req('/api/events', 'GET', null, 'admin')).data.events.find(e => e.id === created.data.id);
+  assert.equal(partial.status, 201, JSON.stringify(partial.data));
+  const saved = async () => {
+    event = (await req('/api/events', 'GET', null, 'admin')).data.events.find(e => e.id === created.data.id);
+    return event.departures[0].availability[0];
+  };
+  let mine = await saved();
   assert.deepEqual(
-    event.departures[0].availability[0].roundChoices.map(choice => [choice.category, choice.skip]),
+    mine.roundChoices.map(choice => [choice.category, choice.skip]),
+    [
+      [undefined, true],
+      ['*', undefined]
+    ]
+  );
+  const edit = choices => req(`/api/registrations/${mine.id}`, 'PATCH', {name: 'Pilote', choices, version: mine.version}, 'pilot');
+  const none = await edit([{skip: true}, {skip: true}]);
+  assert.equal(none.status, 400);
+  assert.match(none.data.error, /au moins une manche/);
+  const whole = await edit([{category: 'GT3'}, {category: '*'}]);
+  assert.equal(whole.status, 200, JSON.stringify(whole.data));
+  mine = await saved();
+  assert.deepEqual(
+    mine.roundChoices.map(choice => [choice.category, choice.skip]),
     [
       ['GT3', undefined],
       ['*', undefined]

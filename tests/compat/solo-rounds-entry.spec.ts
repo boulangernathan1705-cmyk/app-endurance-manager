@@ -1,6 +1,6 @@
 import {test, expect} from '@playwright/test';
 
-// An event in several rounds (Nathan 2026-11-01): one entry block at the top, the rounds as information, the pilots once.
+// An event in several rounds (Nathan 2026-11-01): one entry block at the top, then a card per round with its pilots.
 const pilot = (id, name, extra = {}) => ({id, name, status: 'whole', category: 'GT3', ...extra});
 for (const width of [1366, 390])
   test(`one entry block for an event in two rounds at ${width}px`, async ({page}) => {
@@ -32,7 +32,14 @@ for (const width of [1366, 390])
       departures: [departure],
       version: 1
     };
+    const sent: any[] = [],
+      others = departure.availability;
     await page.route('**/api/**', route => {
+      // Entered: the race comes back with the pilot on the rounds he chose.
+      if (route.request().method() === 'POST' && route.request().url().endsWith('/registrations')) {
+        sent.push(route.request().postDataJSON());
+        departure.availability = [...others, pilot('me', 'Nathan', {mine: true, roundChoices: sent[0].choices})];
+      }
       const path = new URL(route.request().url()).pathname;
       let data: any = {ok: true};
       if (path === '/api/session')
@@ -71,35 +78,57 @@ for (const width of [1366, 390])
     await show(departure.availability);
     const block = page.locator('.solo-entry-block');
     await expect(block).toHaveCount(1);
-    await expect(block).toContainText('Inscription aux 2 manches');
     await expect(block).toContainText('3 / 12 places prises');
-    await expect(block.locator('[data-action="my-registration"]')).toBeVisible();
-    // No button in the rounds, and the pilots once.
-    await expect(page.locator('.solo-round-card')).toHaveCount(2);
-    await expect(page.locator('.solo-round-card [data-action]')).toHaveCount(0);
-    await expect(page.locator('.solo-round-pilots-all .solo-entry')).toHaveCount(3);
+    await expect(block).toContainText('Une ou plusieurs manches');
+    // A card per round, each with its pilots and its circuit; the date is in the header only.
+    const cards = page.locator('.solo-round-card');
+    await expect(cards).toHaveCount(2);
+    await expect(cards.locator('[data-action]')).toHaveCount(0);
+    await expect(cards.nth(0).locator('.solo-entry')).toHaveCount(3);
+    await expect(cards.nth(1).locator('.solo-entry')).toHaveCount(3);
+    expect(
+      await cards
+        .nth(1)
+        .locator('.solo-round-card-head')
+        .evaluate(el => getComputedStyle(el).backgroundImage)
+    ).toContain('spa.webp');
+    await expect(page.locator('.planning-day-head')).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
-    await page.locator('.solo-entry-block').scrollIntoViewIfNeeded();
-    await page.screenshot({path: `/tmp/rounds-${width}.png`});
-    // Nothing to choose: entered, the only action is to withdraw, asked in the page.
-    await show([...departure.availability, pilot('me', 'Nathan', {mine: true})]);
-    await expect(block).toContainText('✓ Inscrit aux 2 manches');
+    // Entering: one screen, both rounds ticked. Unticking them all is said in the window, nothing is sent.
+    await block.locator('[data-action="my-registration"]').click();
+    const sheet = page.locator('.registration-sheet');
+    const rounds = sheet.locator('[name="soloRound"]');
+    await expect(rounds).toHaveCount(2);
+    await expect(rounds.nth(1)).toBeChecked();
+    // The window takes the focus on its title one frame after it opens: the keyboard comes after.
+    await expect(sheet.locator('h2[tabindex]')).toBeFocused();
+    await rounds.nth(1).press('Space');
+    await expect(rounds.nth(1)).toBeFocused();
+    await expect(sheet.locator('.registration-round').nth(1)).toContainText('Je ne la fais pas');
+    await sheet.locator('.registration-round-head').nth(0).click();
+    await sheet.getByRole('button', {name: 'M’inscrire'}).click();
+    await expect(sheet.locator('.registration-step-error')).toHaveText('Choisis au moins une manche.');
+    expect(sent).toHaveLength(0);
+    await sheet.locator('.registration-round-head').nth(0).click();
+    await sheet.getByRole('button', {name: 'M’inscrire'}).click();
+    await expect.poll(() => sent.length).toBe(1);
+    expect(sent[0].choices).toEqual([{category: 'GT3', cars: [], carAny: true}, {skip: true}]);
+    // Entered on the first round only: in its list, not in the other one. The withdrawal is asked in the page.
+    await expect(block).toContainText('✓ Inscrit à la manche 1');
+    await expect(cards.nth(0).locator('.solo-entry.is-mine')).toHaveCount(1);
+    await expect(cards.nth(1).locator('.solo-entry.is-mine')).toHaveCount(0);
     await block.locator('[data-action="delete-registration"]').click();
     const confirm = page.locator('dialog.confirm-dialog');
     await expect(confirm).toContainText('Te désinscrire ?');
-    await page.screenshot({path: `/tmp/rounds-${width}-leave.png`});
     await confirm.getByRole('button', {name: 'Annuler'}).click();
     await expect(confirm).toHaveCount(0);
-    // An entry made before 23/12/2026 may cover one round only: said as it is, in the single list.
-    await show([...departure.availability, pilot('me', 'Nathan', {mine: true, roundChoices: [{category: 'GT3'}, {skip: true}]})]);
-    await expect(block).toContainText('✓ Inscrit à la manche 1');
-    await expect(page.locator('.solo-round-pilots-all .solo-entry')).toHaveCount(4);
-    await expect(page.locator('.solo-entry.is-mine')).toContainText('Manche 1');
-    // A category to choose in the second round: the entry window opens right under the block, on that round only.
+    // A category to choose: said under its round when it is missing.
     race.rounds[1].categories = ['GT3', 'Hypercar'];
-    await show([...departure.availability, pilot('me', 'Nathan', {mine: true, roundChoices: [{category: 'GT3'}, {category: 'GT3'}]})]);
+    departure.availability = others;
+    await show(others);
     await block.locator('[data-action="my-registration"]').click();
-    await expect(page.locator('.solo-round-starts.is-multi > .fold-registration')).toBeVisible();
-    await expect(page.locator('.registration-step-label')).toContainText('sur 2');
-    await page.screenshot({path: `/tmp/rounds-${width}-mine.png`});
+    await sheet.getByRole('button', {name: 'M’inscrire'}).click();
+    await expect(sheet.locator('.registration-round').nth(1).locator('.registration-step-error')).toHaveText('Choisis une catégorie.');
+    await sheet.locator('[data-action="solo-category"][data-value="Hypercar"]').click();
+    await expect(sheet.locator('[data-value="Hypercar"]')).toHaveAttribute('aria-pressed', 'true');
   });
