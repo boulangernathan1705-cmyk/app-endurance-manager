@@ -528,7 +528,7 @@ function liveGallery(c: Row) {
   );
 }
 // Permanent streamer posters, independent of the uploaded monthly combo photos.
-const posterSims = new Set(['lmu', 'iracing', 'ams2', 'ace', 'acrally', 'ac', 'acc', 'other']);
+const posterSims = new Set(['lmu', 'iracing', 'ams2', 'ace', 'acrally', 'ac', 'acc']);
 const simPoster = (sim: string) => (posterSims.has(sim) ? '/images/time-attack/' + sim + '-time-attack.webp' : '');
 const simColors: Record<string, string> = {
   ams2: 'var(--em-kind-ams2)',

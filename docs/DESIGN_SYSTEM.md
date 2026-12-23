@@ -51,7 +51,7 @@ Les défis actifs et archivés regroupent le combo et son classement dans un cad
 
 AMS2 et AC Rally utilisent les illustrations TDZ statiques en WebP, au format 3:1 non recadré (orange et violet). Elles sont affichées automatiquement dans les défis actifs et archivés, indépendamment des captures du combo. Les captures restent toutes disponibles dans la galerie ; le logo personnalisé n'est pas répété si le bandeau l'identifie déjà. Les autres simulateurs conservent leur visuel habituel, les cartes restent alignées sur ordinateur et empilées sur téléphone, avec une seule signature TDZ pour les défis du même mois. Le raccourci calendrier, la gestion et l'API restent inchangés.
 
-Depuis le 23 décembre 2026, chaque simulateur a son affiche (`images/time-attack/<sim>-time-attack.webp`, 1200 × 400, 120 Ko au plus) : LMU rouge et AC EVO vert fournis par Nathan ; iRacing bleu, Assetto Corsa jaune, ACC turquoise et « Autre » argent (Driver Academy) générés d'après les siennes. Le logo reste dans les 53 % de gauche, le combo se pose à droite. Seuls les simulateurs du mois ont un onglet.
+Depuis le 23 décembre 2026, chaque simulateur nommé a son affiche (`images/time-attack/<sim>-time-attack.webp`, 1200 × 400, 120 Ko au plus) : LMU rouge et AC EVO vert fournis par Nathan ; iRacing bleu, Assetto Corsa jaune et ACC turquoise générés d'après les siennes. Le logo reste dans les 53 % de gauche, le combo se pose à droite. « Autre » n'a pas d'affiche : son nom s'écrit à la place. Seuls les simulateurs du mois ont un onglet.
 
 ### Direction photo motorsport (3 décembre 2026)
 
