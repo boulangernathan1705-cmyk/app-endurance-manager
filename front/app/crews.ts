@@ -15,7 +15,7 @@ export function pilotLines(event: RaceEvent, departure: Departure, regs: Registr
     regs
       .map(
         (reg: Registration) =>
-          `<div class="crews-line${reg.mine ? ' is-mine' : ''}"><span>${communityTag(reg)}<span class="pilot-name" ${pilotNameTip(reg)}>${esc(reg.name)}</span>${reg.soloDriver ? SOLO_BADGE : ''}${originInfo(reg)}</span>${hoursBar(event, departure, reg)}</div>`
+          `<div class="crews-line${reg.mine ? ' is-mine' : ''}"><span>${(state.communities || []).length > 1 ? communityTag(reg) : ''}<span class="pilot-name" ${pilotNameTip(reg)}>${esc(reg.name)}</span>${reg.soloDriver ? SOLO_BADGE : ''}${originInfo(reg)}</span>${hoursBar(event, departure, reg)}</div>`
       )
       .join('')
   );
@@ -169,7 +169,7 @@ function crewCard(event: RaceEvent, departure: Departure, crew: Crew, color: str
           ? regs
               .map(reg => {
                 const absence = absenceText(event, departure, reg);
-                return `<div class="crew-tile-pilot">${pilotName(reg, {tag: !crew.community})}${originInfo(reg)}${absence ? `<span class="pilot-absence">${esc(absence)}</span>` : ''}</div>`;
+                return `<div class="crew-tile-pilot">${pilotName(reg, {tag: event.mixedCommunities && !crew.community})}${originInfo(reg)}${absence ? `<span class="pilot-absence">${esc(absence)}</span>` : ''}</div>`;
               })
               .join('')
           : '<span class="is-empty">Aucun pilote</span>'
@@ -212,7 +212,7 @@ function freePilotCard(event: RaceEvent, departure: Departure, regs: Registratio
       : '';
   const actions = edit + assign + start;
   return `<article class="free-pilot${reg.mine ? ' is-mine' : ''}">
-    <div class="free-pilot-head">${pilotName(reg)}${reg.mine ? '<span class="free-pilot-you">Toi</span>' : ''}${regs.some(item => item.soloDriver) ? SOLO_BADGE : ''}${originInfo(reg)}${absence ? `<span class="pilot-absence">${esc(absence)}</span>` : ''}${pilotCars(regs)}</div>
+    <div class="free-pilot-head">${pilotName(reg, {tag: event.mixedCommunities})}${reg.mine ? '<span class="free-pilot-you">Toi</span>' : ''}${regs.some(item => item.soloDriver) ? SOLO_BADGE : ''}${originInfo(reg)}${absence ? `<span class="pilot-absence">${esc(absence)}</span>` : ''}${pilotCars(regs)}</div>
     ${pilotNote(regs)}
     ${actions ? `<details class="free-pilot-menu" id="pilot-menu-${esc(reg.id)}"><summary aria-label="Actions pour ${esc(reg.name)}">···</summary><div class="free-pilot-menu-items">${actions}</div></details>` : ''}
   </article>`;

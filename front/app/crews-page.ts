@@ -5,7 +5,7 @@ import {commitStaticHtml, invalidateStaticHtml} from './static-render.ts';
 // a pilot's card and drops it in a crew, in another one, back in the list, or on « Nouvel équipage » (crews-board.ts).
 // This file draws the page, and holds the hours of a pilot and of a crew used by the race page too.
 import {pilotName, pilotCars, pilotNote} from './pilot-card.ts';
-import {app, state, esc, coversHour, can, logo, notifyRender, communityTag, carLabel, otherGameEndurances, foreignSite} from './core.ts';
+import {app, state, esc, coversHour, can, logo, notifyRender, carLabel, otherGameEndurances, foreignSite} from './core.ts';
 import {gameForEvent, gameEnteredLabel, catalogForGame, lmp2Car} from '../../shared/catalog.ts';
 import {carModelName} from '../../shared/car-brands.ts';
 import {eventHref} from '../event-links.ts';
@@ -115,8 +115,6 @@ const cellClass = (names: string, isDay: boolean) => {
   return list ? ` class="${list}"` : '';
 };
 // The hours of a pilot, one cell per hour of the race (the race page's bar, in small).
-// Name of a pilot on a line of hours, after his community's mark on an official race (same on every page).
-export const pilotLabel = (reg: Registration) => `${communityTag(reg)}${esc(reg.name)}`;
 export function hoursBar(event: RaceEvent, departure: Departure, reg: Registration) {
   const days = dayStarts(event, departure);
   const cells = Array.from(
@@ -285,7 +283,7 @@ const wishedCars = (reg: Registration): string[] => (reg.carAny ? [] : reg.cars?
 // In a crew, the category is known: only the cars he wants, to choose the crew's (Nathan 2026-12-23).
 function carWish(reg: Registration) {
   const cars = lmp2Car(reg.category) ? [] : wishedCars(reg);
-  return cars.length ? `<span class="crews-wish">${cars.map(car => `<span class="crew-car">${carLabel(car)}</span>`).join('')}</span>` : '';
+  return cars.length ? `<span class="crews-wish">${cars.map(car => `<span class="crew-car">${carLabel(car, '')}</span>`).join('')}</span>` : '';
 }
 
 // A pilot's card, the same in the list and in a crew: the list says all his categories.
@@ -293,7 +291,7 @@ function pilotCard(start: CrewStart, regs: Registration[], {inCrew = false, stil
   const main = regs[0],
     key = pilotKey(main),
     absence = pilotAbsence(start.event, start.departure, regs);
-  const content = `<span class="crews-card-head">${pilotName(main, {tag: !inCrew})}${absence ? `<span class="pilot-absence">${esc(absence)}</span>` : ''}</span>${inCrew ? carWish(main) : `${pilotCars(regs, start.game as 'lmu' | 'iracing')}${pilotNote(regs)}`}`;
+  const content = `<span class="crews-card-head">${pilotName(main)}${absence ? `<span class="pilot-absence">${esc(absence)}</span>` : ''}</span>${inCrew ? carWish(main) : `${pilotCars(regs, start.game as 'lmu' | 'iracing')}${pilotNote(regs)}`}`;
   return still
     ? `<div class="crews-card is-still">${content}</div>`
     : `<button type="button" class="crews-card" data-crews-pilot="${esc(key)}" aria-pressed="${board.selected === key}">${content}</button>`;
@@ -335,7 +333,7 @@ function crewCard(start: CrewStart, crew: Crew, color: string) {
         <button type="button" class="is-danger" data-crews-do="delete" data-id="${id}">Supprimer</button></div></details>`
     : '';
   return `<article class="crew-box crews-crew ${color}" ${open ? `data-crews-drop="${id}"` : ''}>
-    <div class="crews-crew-head">${communityTag(crew)}${logo(crew.category, game, crew.category)}${open ? `<input class="crews-name" data-crews-name="${id}" value="${name}" maxlength="60" aria-label="Nom de l’équipage" autocomplete="off">` : `<strong class="crews-name">${name}</strong>`}${crew.gameEntered ? `<span class="crew-entered" title="${entered}">✓ Inscrit</span>` : ''}${menu}</div>
+    <div class="crews-crew-head">${logo(crew.category, game, crew.category)}${open ? `<input class="crews-name" data-crews-name="${id}" value="${name}" maxlength="60" aria-label="Nom de l’équipage" autocomplete="off">` : `<strong class="crews-name">${name}</strong>`}${crew.gameEntered ? `<span class="crew-entered" title="${entered}">✓ Inscrit</span>` : ''}${menu}</div>
     ${open ? carChoice(start, crew, regs) : `<span class="crew-car">${carLabel(crew.car || '', 'Voiture à choisir')}</span>`}
     <div class="crews-cards">${regs.map(reg => pilotCard(start, [reg], {inCrew: true, still: !open})).join('') || '<p class="crews-empty">Glisse un pilote ici</p>'}</div>
     <div data-crews-bar>${crewBar(event, departure, regs)}</div>

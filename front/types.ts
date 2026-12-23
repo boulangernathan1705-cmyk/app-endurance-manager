@@ -50,6 +50,8 @@ export interface RaceEvent extends Omit<Shared.RaceEvent, 'departures'> {
   streamedBy?: Shared.Registration;
   // Communauté de la course, dans le calendrier d'un pilote qui en a plusieurs.
   site?: Community | null;
+  // Course officielle affichée avec les inscrits de plusieurs communautés : leur logo les distingue.
+  mixedCommunities?: boolean;
 }
 
 // Un départ avec sa course, tel que le calendrier les range par jour.

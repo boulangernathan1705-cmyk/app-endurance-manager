@@ -165,6 +165,11 @@ Statut : `En test`. Remplace « équipage ouvert / fermé » du 2 décembre et l
 - **Un seul envoi** : `PUT /api/races/:id/entries` (`server/entries.ts`) enregistre tout ou rien, et prévient chaque autre pilote une seule fois. L’« Inscription par catégorie » s’en sert aussi.
 - **TDZ, nom d’équipage** : « TONDEUZ AGAZON - » est écrit devant le champ, comme rappel du nom à mettre dans le jeu. Jamais enregistré, ni affiché sur le site ou Discord.
 
+### 23 décembre 2026 — Logo de communauté sur les pilotes et les équipages (choix de Nathan)
+Statut : `En test`.
+- Sur la page d’une course, il ne s’affiche que si plusieurs communautés sont visibles en même temps : c’est lui qui les distingue. Avec une seule (la page ou le filtre le dit déjà), aucun logo.
+- Page « Équipages » : jamais, elle ne montre que sa communauté.
+
 ### 23 décembre 2026 — Events solo, mêmes pages partout (choix de Nathan)
 Statut : `En test`.
 - **Course officielle streamée** (Daily, Hebdo, championnat) : la page d’une course LMU, circuit en fond, logo du streamer à la place du tracé. « M’inscrire » et « Absent » comme les autres events.
