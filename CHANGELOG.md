@@ -1,5 +1,12 @@
 # Nouveautés d'Endurance Manager
 
+## v3.0.16 — 23 décembre 2026
+
+### ✨ Améliorations
+
+- **Calendrier** : le site demande moins de travail à sa base de données. Rien ne change à l'écran ; les courses passées d'une page laissée ouverte se mettent à jour toutes les 15 minutes, et tout de suite après une de tes actions.
+- **Page d'une course** : le logo de la communauté ne s'affiche que si plusieurs communautés sont visibles.
+
 ## v3.0.15 — 23 décembre 2026
 
 ### ✨ Nouveautés

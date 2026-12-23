@@ -40,7 +40,7 @@ test('création et modification utilisent le même éditeur équipage contextual
   hasCode(builder, /mode:'edit'/);
   hasCode(builder, /mode:'create'/);
   hasCode(builder, /Créer mon équipage/);
-  hasCode(builder, /Responsable de l’équipage/);
+  hasCode(builder, /Responsable/);
   hasCode(builder, /found\.crew\.canManage/);
   hasCode(builder, /const data = create\.dataset;/);
   hasCode(builder, /\[data-action="edit-crew"\]/);

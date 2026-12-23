@@ -195,3 +195,7 @@ Statut : `Validé`. Ne plus les proposer sans la mesure qui rouvre le sujet, fai
 
 Mesures du 22 décembre 2026, sur un serveur cloud sans carte graphique, jamais sur le PC de Nathan ni en course.
 [Rapport complet](https://claude.ai/artifact/Wo2WVfUk4Dp5AMwHuLMPBa) (accès de Nathan).
+
+### 23 décembre 2026 — Créer et gérer un équipage sur une seule page (choix de Nathan)
+Statut : `Validé`. Nom, catégorie, voiture et pilotes ensemble, pour la création comme pour la gestion : ni étapes ni récapitulatif.
+Une ligne par pilote, une seule échelle d'heures. Fermer avec des changements non enregistrés demande une confirmation.
