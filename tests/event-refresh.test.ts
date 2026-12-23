@@ -262,7 +262,8 @@ test('event assembly skips invisible creator names and unused official community
   const {DB, req, raceId, departureId} = await setup();
   const participant = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
     registration = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
-  const creatorRead = sql => sql.includes('FROM users u JOIN registrations r ON r.owner_user_id=u.id');
+  // The entry has one pilot: a second identity is asked for only when this reader may see who created it.
+  const creatorRead = sql => sql.includes('FROM memberships m JOIN users u') && sql.includes('m.user_id IN (?,?)');
   const communityRead = sql => sql.includes('SELECT * FROM communities WHERE id IN (SELECT ? UNION SELECT value FROM json_each(?))');
   DB.db.prepare("UPDATE events SET community_id='official' WHERE id=?").run(raceId);
   DB.reads = [];

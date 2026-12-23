@@ -81,7 +81,7 @@ test('organizers and admins can edit every registration without owning it', () =
 
 test('creator metadata is only exposed to creator participant or managers', () => {
   hasCode(eventList, /actor\.user\.id === creatorId \|\| actor\.user\.id === participantUserId \|\| isRegistrationManager\(actor\)/);
-  hasCode(eventList, /addedByName:canSeeCreator \? userNames\.get\(creatorId\) \|\| '' : ''/);
+  hasCode(eventList, /addedByName:canSeeCreator \? reg\.creator_name \|\| '' : ''/);
   hasCode(registration, /registration-origin-info/);
   hasCode(registration, /Inscription ajoutée par/);
 });
