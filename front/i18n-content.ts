@@ -57,6 +57,7 @@ const EN = new Map(
     Départ: 'Start',
     'Nom de l’équipage': 'Crew name',
     'Pour changer, retire d’abord tous les pilotes.': 'To change it, first remove every driver.',
+    'Le chiffre : pilotes cochés qui la veulent.': 'The number: ticked drivers who want it.',
     'Fermer sans enregistrer ?': 'Close without saving?',
     'Tes changements seront perdus.': 'Your changes will be lost.',
     'Retirer les autres inscriptions ?': 'Remove the other entries?',

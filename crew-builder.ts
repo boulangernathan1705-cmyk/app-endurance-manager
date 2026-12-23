@@ -126,6 +126,19 @@ function availableCandidates(event: RaceEvent, departure: Departure, category: s
 const selectedRegistrations = (departure: Departure): Registration[] =>
   (departure?.availability || []).filter((registration: Registration) => (builderState?.registrationIds || []).includes(registration.id));
 
+// How many of the ticked pilots want each car, on the car itself: chosen from what the crew wants (Nathan 2026-12-23).
+function carWish(departure: Departure, car: string) {
+  const names = selectedRegistrations(departure)
+    .filter((registration: Registration) => registration.cars?.includes(car))
+    .map((registration: Registration) => registration.name);
+  const who = `Voulue par ${names.join(', ')}`;
+  return names.length ? `<b data-tip="${esc(who)}" aria-label="${esc(who)}">${names.length}</b>` : '';
+}
+const wishHint = (departure: Departure) =>
+  selectedRegistrations(departure).some((registration: Registration) => registration.cars?.length)
+    ? 'Le chiffre : pilotes cochés qui la veulent.'
+    : '';
+
 // The crew's hours put together, under those of its pilots.
 function coverageMarkup(event: RaceEvent, departure: Departure) {
   const selected = selectedRegistrations(departure);
@@ -268,7 +281,7 @@ function panelMarkup(event: RaceEvent) {
   const carChips = ['', ...(CARS[builderState.category] || [])]
     .map(
       (car: string) =>
-        `<label class="race-filter-chip"><input type="radio" name="builderCar" value="${esc(car)}" aria-label="${esc(car || 'À définir')}" ${car === builderState.car ? 'checked' : ''}>${carLabel(car, 'À définir')}</label>`
+        `<label class="race-filter-chip"><input type="radio" name="builderCar" value="${esc(car)}" aria-label="${esc(car || 'À définir')}" ${car === builderState.car ? 'checked' : ''}>${carLabel(car, 'À définir')}<span data-crew-builder-wish="${esc(car)}">${car ? carWish(departure, car) : ''}</span></label>`
     )
     .join('');
   // The crew's pilots first, as it was when the window opened: a line never moves under the pointer.
@@ -282,7 +295,7 @@ function panelMarkup(event: RaceEvent) {
         <label class="crew-builder-name"><span class="form-label">Nom de l’équipage</span>${gamePrefix(`<input name="builderName" maxlength="60" required value="${esc(builderState.name)}" placeholder="Ex. Équipage Alpha">`)}</label>
         <div role="group" aria-label="Catégorie"><span class="form-label">Catégorie${categoryNote}</span><input type="hidden" name="builderCategory" value="${esc(builderState.category)}"><div class="entry-car-list">${categoryChips}</div></div>
       </div>
-      ${lmp2Car(builderState.category) ? '' : `<fieldset class="crew-builder-cars"><legend class="form-label">Voiture</legend><div class="entry-car-list">${carChips}</div></fieldset>`}
+      ${lmp2Car(builderState.category) ? '' : `<fieldset class="crew-builder-cars"><legend class="form-label">Voiture<small class="crew-builder-help" data-crew-builder-wish-hint>${wishHint(departure)}</small></legend><div class="entry-car-list">${carChips}</div></fieldset>`}
       <section class="crew-builder-lineup"><div class="crew-builder-lineup-top"><div class="crew-builder-lineup-head"><span class="form-label">Pilotes</span></div>${pilots.length ? hoursAxis(event, departure) : ''}</div>
         ${pilots.length ? `<div class="crew-builder-pilots">${pilots.map((registration: Registration) => pilotLine(event, departure, registration, registration.id === builderState.ownerRegistrationId)).join('')}</div>` : '<p class="crew-builder-empty">Aucun pilote disponible dans cette catégorie.</p>'}
         <div data-crew-builder-coverage>${coverageMarkup(event, departure)}</div>
@@ -321,6 +334,12 @@ function updateCoverage(event: RaceEvent) {
   const departure = event?.departures?.find((item: Departure) => item.id === builderState?.departureId);
   const coverage = builderPanel?.querySelector('[data-crew-builder-coverage]');
   if (coverage && departure) coverage.innerHTML = coverageMarkup(event, departure);
+  if (departure) {
+    for (const wish of builderPanel?.querySelectorAll('[data-crew-builder-wish]') || [])
+      wish.innerHTML = wish.dataset.crewBuilderWish ? carWish(departure, wish.dataset.crewBuilderWish) : '';
+    const hint = builderPanel?.querySelector('[data-crew-builder-wish-hint]');
+    if (hint) hint.textContent = wishHint(departure);
+  }
   const submit = builderPanel?.querySelector('[data-crew-builder-submit]');
   if (submit) submit.textContent = submitLabel();
 }

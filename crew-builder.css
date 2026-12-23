@@ -44,6 +44,8 @@
 .crew-builder-cars .race-filter-chip:has(input:checked) { border-color: var(--em-accent); background: color-mix(in srgb, var(--em-accent) 16%, transparent); color: var(--em-text-strong); }
 .crew-builder-cars .race-filter-chip:has(input:focus-visible) { outline: 2px solid var(--em-accent); outline-offset: 2px; }
 
+.crew-builder-cars [data-crew-builder-wish] b { position: relative; display: inline-grid; place-items: center; min-width: 18px; height: 18px; margin-left: var(--em-space-2); padding: 0 var(--em-space-1); border-radius: var(--em-radius-pill); background: var(--em-accent); color: var(--em-bg); font-size: var(--em-text-xs); }
+
 /* The hours share one scale: the axis, each pilot and the coverage use the same columns. */
 .crew-builder-lineup { --crew-who: 330px; min-width: 0; }
 .crew-builder-lineup-top { display: grid; grid-template-columns: var(--crew-who) minmax(0, 1fr); align-items: end; gap: 0 var(--em-space-3); padding: 0 var(--em-space-3) 0 0; }
