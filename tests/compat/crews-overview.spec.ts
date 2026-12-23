@@ -12,8 +12,8 @@ async function board(page, {twice = false} = {}) {
     time: '15:00',
     availability: [
       reg('jules', 'Jules Martin', 'GT3', 'h3,h4'),
-      reg('sara', 'Sara Lopes', 'GT3', 'h1,h2'),
-      reg('nico', 'Nico Varga', 'GT3'),
+      {...reg('sara', 'Sara Lopes', 'GT3', 'h1,h2'), carAny: false, cars: ['BMW M4 LMGT3', 'Ferrari 296 LMGT3']},
+      {...reg('nico', 'Nico Varga', 'GT3'), carAny: false, cars: ['Ferrari 296 LMGT3']},
       reg('alex', 'Alex Moreau avec un très long pseudo de serveur', 'Hypercar'),
       reg('ines', 'Inès Roche', 'GT3')
     ],
@@ -219,6 +219,12 @@ test('a request becomes a crew, a crew is created and deleted, and nothing overf
   await expect(created).toHaveCount(0);
   await saved(page);
   expect(mock.crews()).toHaveLength(3);
+  // The cars its pilots want: on their cards, and first in the list, the most wanted on top.
+  await expect(card(page, 'Nico Varga').locator('.crews-wish .crew-car')).toHaveCount(1);
+  await expect(crewBox(page, 'dune').locator('optgroup').first().locator('option')).toHaveText([
+    'Ferrari 296 LMGT3 · voulue par 2',
+    'BMW M4 LMGT3 · voulue par 1'
+  ]);
   await crewBox(page, 'dune').locator('select').selectOption({index: 1});
   await saved(page);
   expect(mock.crews()[0].car).not.toBe('');

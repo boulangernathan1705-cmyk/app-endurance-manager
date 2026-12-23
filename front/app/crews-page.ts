@@ -281,12 +281,19 @@ function crewState(start: CrewStart, crew: Crew, regs: Registration[]) {
   return crewReady(start.event, start.departure, crew) ? ['Prêt', 'is-ok'] : ['Voiture à choisir', 'is-warn'];
 }
 
-// A pilot's card, the same in the list and in a crew: only the list says his categories and his cars.
+const wishedCars = (reg: Registration): string[] => (reg.carAny ? [] : reg.cars?.length ? reg.cars : reg.car ? [reg.car] : []);
+// In a crew, the category is known: only the cars he wants, to choose the crew's (Nathan 2026-12-23).
+function carWish(reg: Registration) {
+  const cars = lmp2Car(reg.category) ? [] : wishedCars(reg);
+  return cars.length ? `<span class="crews-wish">${cars.map(car => `<span class="crew-car">${carLabel(car)}</span>`).join('')}</span>` : '';
+}
+
+// A pilot's card, the same in the list and in a crew: the list says all his categories.
 function pilotCard(start: CrewStart, regs: Registration[], {inCrew = false, still = false} = {}) {
   const main = regs[0],
     key = pilotKey(main),
     absence = pilotAbsence(start.event, start.departure, regs);
-  const content = `<span class="crews-card-head">${pilotName(main, {tag: !inCrew})}${absence ? `<span class="pilot-absence">${esc(absence)}</span>` : ''}</span>${inCrew ? '' : `${pilotCars(regs, start.game as 'lmu' | 'iracing')}${pilotNote(regs)}`}`;
+  const content = `<span class="crews-card-head">${pilotName(main, {tag: !inCrew})}${absence ? `<span class="pilot-absence">${esc(absence)}</span>` : ''}</span>${inCrew ? carWish(main) : `${pilotCars(regs, start.game as 'lmu' | 'iracing')}${pilotNote(regs)}`}`;
   return still
     ? `<div class="crews-card is-still">${content}</div>`
     : `<button type="button" class="crews-card" data-crews-pilot="${esc(key)}" aria-pressed="${board.selected === key}">${content}</button>`;
@@ -295,12 +302,17 @@ function pilotCard(start: CrewStart, regs: Registration[], {inCrew = false, stil
 function carChoice(start: CrewStart, crew: Crew, regs: Registration[]) {
   if (lmp2Car(crew.category)) return '';
   const cars = [...new Set([crew.car, ...(catalogForGame(start.game).cars[crew.category] || [])].filter(Boolean))] as string[];
-  const wished = new Set(regs.flatMap(reg => (reg.carAny ? [] : reg.cars?.length ? reg.cars : reg.car ? [reg.car] : [])));
+  const wanted = (car: string) => regs.filter(reg => wishedCars(reg).includes(car)).length;
   const options = (list: string[]) =>
-    list.map(car => `<option value="${esc(car)}" ${car === crew.car ? 'selected' : ''}>${esc(car)}</option>`).join('');
-  const first = cars.filter(car => wished.has(car)),
-    rest = cars.filter(car => !wished.has(car));
-  return `<select class="crews-car${crew.car ? '' : ' is-todo'}" data-crews-car="${esc(crew.id)}" aria-label="${esc(`Voiture de ${crew.name}`)}"><option value="">Choisir la voiture</option>${first.length ? `<optgroup label="Souhaitées">${options(first)}</optgroup><optgroup label="Autres">${options(rest)}</optgroup>` : options(rest)}</select>`;
+    list
+      .map(
+        car =>
+          `<option value="${esc(car)}" ${car === crew.car ? 'selected' : ''}>${esc(car)}${wanted(car) ? ` · voulue par ${wanted(car)}` : ''}</option>`
+      )
+      .join('');
+  const first = cars.filter(wanted).sort((a, b) => wanted(b) - wanted(a)),
+    rest = cars.filter(car => !wanted(car));
+  return `<select class="crews-car${crew.car ? '' : ' is-todo'}" data-crews-car="${esc(crew.id)}" aria-label="${esc(`Voiture de ${crew.name}`)}"><option value="">Choisir la voiture</option>${first.length ? `<optgroup label="Voulues par les pilotes">${options(first)}</optgroup><optgroup label="Autres">${options(rest)}</optgroup>` : options(rest)}</select>`;
 }
 
 function crewCard(start: CrewStart, crew: Crew, color: string) {
