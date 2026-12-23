@@ -754,16 +754,17 @@ test('LMU random circuit: the category is random too, nothing to choose for that
  const ok=await req(path,'POST',{name:'Pilote',choices:[{category:'GT3',carAny:true},{category:'*'}]},'pilot');assert.equal(ok.status,201,JSON.stringify(ok.data));
 });
 
-test('multi-round event: a pilot may do one round only, not none',async()=>{
+test('multi-round event: one entry covers every round',async()=>{
  const {req,login}=harness();await login(ADMIN,'admin');await login(PILOT,'pilot');
  const input={...soloInput,capacity:10,rounds:[{circuit:'spa',durationMinutes:20,categories:['GT3']},{circuit:'random',durationMinutes:20,categories:[]}],categories:[]};
  const created=await req('/api/events','POST',input,'admin');assert.equal(created.status,201,JSON.stringify(created.data));
  let event=(await req('/api/events','GET',null,'admin')).data.events.find(e=>e.id===created.data.id);
  const path=`/api/events/${event.id}/departures/${event.departures[0].id}/registrations`;
- assert.equal((await req(path,'POST',{name:'Pilote',choices:[{skip:true},{skip:true}]},'pilot')).status,400);
- const ok=await req(path,'POST',{name:'Pilote',choices:[{skip:true},{category:'*'}]},'pilot');assert.equal(ok.status,201,JSON.stringify(ok.data));
+ const partial=await req(path,'POST',{name:'Pilote',choices:[{skip:true},{category:'*'}]},'pilot');
+ assert.equal(partial.status,400);assert.match(partial.data.error,/couvre toutes les manches/);
+ const ok=await req(path,'POST',{name:'Pilote',choices:[{category:'GT3'},{category:'*'}]},'pilot');assert.equal(ok.status,201,JSON.stringify(ok.data));
  event=(await req('/api/events','GET',null,'admin')).data.events.find(e=>e.id===created.data.id);
- assert.deepEqual(event.departures[0].availability[0].roundChoices,[{skip:true},{category:'*',cars:[],carAny:true}]);
+ assert.deepEqual(event.departures[0].availability[0].roundChoices.map(choice=>[choice.category,choice.skip]),[['GT3',undefined],['*',undefined]]);
 });
 
 test('multi-round event: each round has its own places and waiting list',async()=>{
@@ -982,8 +983,13 @@ test('a streamed Daily is a case pilots enter to race with the streamer', async 
  const created=await req('/api/events','POST',input,'admin');assert.equal(created.status,201,JSON.stringify(created.data));
  const event=(await req('/api/events','GET',null,'pilot')).data.events.find(e=>e.id===created.data.id);
  assert.deepEqual(event.details.join,{kind:'daily',label:'Daily Silver',circuit:'Spa',category:'GT3'});
+ // « Absent » as on every event; entering it takes the absence away.
+ const listed=async()=>(await req('/api/events','GET',null,'pilot')).data.events.find(e=>e.id===event.id);
+ const absence=await req(`/api/events/${event.id}/absence`,'PUT',{},'pilot');assert.equal(absence.status,200,JSON.stringify(absence.data));
+ assert.equal((await listed()).absences.length,1);
  const entry=await req(`/api/events/${event.id}/departures/${event.departures[0].id}/registrations`,'POST',{name:'Pilote',choices:[]},'pilot');
  assert.equal(entry.status,201,JSON.stringify(entry.data));
+ assert.equal((await listed()).absences.length,0);
  // A championship round keeps the start he takes, without looking for an endurance crew.
  const round=await req('/api/events','POST',{...input,name:'GOLDEN HOUR',details:{...input.details,isRace:true,raceTime:'20:30',join:{kind:'championship',label:'Golden Hour · Manche 2',rank:'gold'}}},'admin');
  assert.equal(round.status,201,JSON.stringify(round.data));

@@ -37,3 +37,20 @@ for(const width of [320,390,1366])test(`« Copier le lien » stays on one line a
  expect(await share.evaluate((el: any)=>getComputedStyle(el).whiteSpace)).toBe('nowrap');
  expect(box.height).toBeLessThan(lineHeight*2+24);
 });
+
+for(const width of [390,1366])test(`an official race run with the streamer looks and enters like the others at ${width}px`,async({page})=>{
+ await page.setViewportSize({width,height:900});
+ const {rounds:_rounds,...base}=raceAt(Date.now()+86400000,[pilot('p1','Sara Lopes',{roleColor:'#2ecc71'})]);
+ const race={...base,name:'Hebdo · WEC',sim:'stream',circuit:'',categories:[],capacity:null,details:{streamTime:'20:00',streamEnd:'22:00',isRace:true,raceTime:'21:00',streamerName:'Max TV',streamUrl:'https://www.twitch.tv/maxtv',join:{kind:'weekly',label:'Hebdo · WEC',circuit:'Monza',circuitId:'monza',category:'Hypercar',rank:'silver'}}};
+ await open(page,race);await show(page,race);
+ const header=page.locator('.race-header');
+ await expect(header).toHaveClass(/endurance-track-monza/);
+ await expect(header).toContainText('Départ · 21h');
+ await expect(header.locator('a.race-header-stream')).toContainText('Stream · 20h–22h');
+ await expect(header.locator('.joined-race-streamer .stream-panel')).toBeVisible();
+ await expect(page.locator('[data-action="my-registration"]')).toContainText('M’inscrire');
+ await expect(page.locator('[data-action="event-absence"]')).toBeVisible();
+ await expect(page.locator('.solo-entry .pilot-avatar')).toHaveCount(1);
+ expect((await header.boundingBox()).height).toBeLessThan(width<500?340:230);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+});

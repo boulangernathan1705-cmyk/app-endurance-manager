@@ -147,6 +147,16 @@ function syncPublish(form: HTMLFormElement,changed: any=null){
 }
 // What is missing is said under the title, not in a window.
 export function planError(form: HTMLFormElement,message: string){const box=form.querySelector('[data-plan-error]');box.textContent=message;box.hidden=!message;if(message)box.scrollIntoView({block:'center'});}
+// Checks a form of the planning: opens the folded line of the first wrong field and names it.
+export function checkPlan(form: HTMLFormElement){
+  planError(form,'');
+  const wrong=[...form.querySelectorAll('input,select')].find(field=>!field.checkValidity());
+  if(!wrong)return true;
+  for(let box=wrong.closest('details');box;box=box.parentElement.closest('details'))box.open=true;
+  const label=wrong.closest('.form-label')?.querySelector('span')?.textContent||wrong.closest('.form-label')?.firstChild?.textContent?.trim()||wrong.closest('fieldset')?.querySelector('legend')?.textContent||'';
+  planError(form,wrong.validity.customError?wrong.validationMessage:`À corriger : ${label||'un champ'}.`);
+  return false;
+}
 const versions=(events: RaceEvent[])=>events.map((event: RaceEvent)=>({id:event.id,version:event.draft.version}));
 async function sendPublish(form: HTMLFormElement,events: RaceEvent[],at: number | 'now' | null,message: string){
   try{await api('/api/planning/publish','POST',{events:versions(events),at});}
@@ -199,7 +209,7 @@ if(typeof document!=='undefined'){
   });
   document.addEventListener('change',event=>{const form=event.target!.closest?.('form[data-kind="plan-publish"]');if(form){planError(form,'');syncPublish(form,event.target);}});
 }
-// Step-by-step forms (endurance, rally): the same way out for a prepared event.
+// Step-by-step form (endurance): the same way out for a prepared event.
 export const removeDraft=(event: RaceEvent | null)=>event?.draft?'<button type="button" class="link-button plan-remove" data-plan-remove>Retirer du planning</button>':'';
 // The end of a form of the planning: « Retirer » for a prepared event, then the button that saves.
 export const planActions=(event: RaceEvent | null)=>`<div class="creation-actions registration-step-nav">${event?.draft?'<button type="button" class="secondary-button registration-back" data-plan-remove>Retirer</button>':''}<button type="submit" class="primary-button registration-next">${event?'Enregistrer':'Ajouter au planning'}</button></div>`;

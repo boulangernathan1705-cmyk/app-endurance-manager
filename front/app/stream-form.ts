@@ -4,7 +4,7 @@ import type {Departure, RaceEvent, Row} from '../types.ts';
 import {formSheet} from './event-form-shell.ts';
 import {parisToday} from './event-departure-fields.ts';
 import {state,esc,notifyRender} from './core.ts';
-import {fold} from './solo-form-fields.ts';
+import {fold,folded,say,sayStream} from './solo-form-fields.ts';
 import {lastLike,saveEvent} from './plan-data.ts';
 import {longDay} from './plan-page.ts';
 import {planActions,planError} from './plan-sheets.ts';
@@ -21,7 +21,6 @@ export function renderStreamForm(event: RaceEvent | null=null,{date=''}={}){
   const identity=`<label class="form-label">Nom du streamer <small>(facultatif)</small><input name="streamerName" maxlength="60" value="${esc(details.streamerName)}" placeholder="Ton pseudo"></label>
     <label class="form-label">Lien du stream <small>(facultatif)</small><input name="streamUrl" maxlength="200" value="${esc(details.streamUrl)}" placeholder="Twitch, YouTube ou Kick" list="stream-links"></label><datalist id="stream-links"></datalist>${logoField(details.logoUrl)}`;
   const when=`<div class="solo-form-row"><label class="form-label">Jour<input name="streamDate" type="date" value="${esc(departure.date||'')}" ${event?'':`min="${parisToday()}"`} required data-date-picker></label><label class="form-label">Début du stream<input name="streamTime" type="time" value="${esc(details.streamTime)}"></label><label class="form-label">Fin <small>(facultatif)</small><input name="streamEnd" type="time" value="${esc(details.streamEnd)}"></label></div>
-    <p class="creation-help" data-stream-duplicate hidden></p>
     <label class="sim-option stream-race-toggle" ${details.isRace?'':'hidden'}><input type="checkbox" name="streamRace" ${details.isRace?'checked':''}><span>🏁 Je diffuse une course</span></label>
     <div class="stream-race" ${details.isRace?'':'hidden'}><label class="form-label">Départ de la course<input name="raceTime" type="time" value="${esc(details.raceTime)}"></label></div>`;
   const about=`<label class="form-label">Jeu ou activité <small>(facultatif)</small><input name="activity" maxlength="100" value="${esc(details.activity)}" placeholder="Ex. Automobilista 2, rallye, discussion…"></label>
@@ -29,8 +28,9 @@ export function renderStreamForm(event: RaceEvent | null=null,{date=''}={}){
   const body=formSheet(event?.draft?null:event,`Stream · ${longDay(departure.date!)}`,'planning');
   state.editingEvent=event?structuredClone(event):null;
   body.innerHTML=`<form class="form-panel event-creation stream-event-form plan-sheet plan-event" data-kind="stream-event" novalidate><p class="plan-error" role="alert" data-plan-error hidden></p>
-    <div class="stream-form-preview" data-stream-card-preview inert></div>${title}${streamerField(event)}${when}
-    <div class="plan-folds">${fold('about',about)}${fold('identity',identity)}</div>${planActions(event)}</form>`;
+    <div class="stream-form-preview" data-stream-card-preview inert></div>${title}
+    <p class="creation-help" data-stream-duplicate hidden></p>
+    <div class="plan-folds">${fold('stream',when+streamerField(event))}${fold('about',about)}${fold('identity',identity)}</div>${planActions(event)}</form>`;
   const form=body.querySelector('form');
   form.addEventListener('input',({target}: Row)=>{
     if(target.type==='file')return;
@@ -61,8 +61,8 @@ function sync(form: HTMLFormElement){
   form.querySelector('.stream-race').hidden=!details.isRace;
   form.querySelector('[data-stream-card-preview]').innerHTML=streamEventCard(event as RaceEvent,{preview:true});
   showLogo(form);
-  const say=(name: string,text: string,small: string)=>{const box=form.querySelector(`[data-plan-fold="${name}"] summary`);box.querySelector('strong').textContent=text;box.querySelector('small').textContent=small;};
-  say('about',details.activity||'Jeu, description',details.description.split('\n')[0]||'Facultatif');say('identity',details.streamerName||'Nom du streamer','Nom, lien, logo');
+  sayStream(form,details.streamTime||details.raceTime,details.streamTime?details.streamEnd:'',details.streamUrl,departure.date?longDay(departure.date):'');
+  say(form,'about',details.activity||'Jeu, description',details.description.split('\n')[0]||'Facultatif');say(form,'identity',details.streamerName||'Nom du streamer','Nom, lien, logo');
   const channel=streamerIn(form);
   form.querySelector('#stream-links').innerHTML=[channel?.streamUrl,channel?.streamUrl2].filter(Boolean).map(url=>`<option value="${esc(url)}"></option>`).join('');
   // An event of that day already streamed (« En stream »): announcing it again would make two stream posters.
@@ -72,9 +72,10 @@ function sync(form: HTMLFormElement){
 export async function submitStreamEvent(form: HTMLFormElement){
   if(form.dataset.logoBusy)return;
   const data=streamFormData(form),{isRace,streamTime,raceTime}=data.details;
+  const when=(message: string)=>{folded(form,'stream').open=true;planError(form,message);};
   planError(form,'');
   if(!data.name)return planError(form,'Donne un titre à ton stream.');
-  if(!data.departures[0].date)return planError(form,'Choisis le jour du stream.');
-  if(!streamTime&&!raceTime)return planError(form,isRace?'Indique l’heure du stream ou celle du départ.':'Indique l’heure du stream.');
+  if(!data.departures[0].date)return when('Choisis le jour du stream.');
+  if(!streamTime&&!raceTime)return when(isRace?'Indique l’heure du stream ou celle du départ.':'Indique l’heure du stream.');
   try{await saveEvent(data,'Stream modifié.',form.elements.streamerId?.value);}catch(error){planError(form,error.message);}
 }

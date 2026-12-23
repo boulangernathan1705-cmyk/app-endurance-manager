@@ -12,7 +12,6 @@ import {setClock,addMinutes,clockState,minutesBetween,syncStream,fold,typeOf} fr
 import {WEATHERS} from './solo.ts';
 
 const MAX_ROUNDS=4;
-export const simChoice=(sim: Row,selected: string)=>`<label class="sim-option sim-${sim.id}"><input type="radio" name="eventSim" value="${sim.id}" ${sim.id===selected?'checked':''} required><span>${esc(sim.short)}</span></label>`;
 // A type named OPEN or SAFE already says the access: the access choice is then hidden.
 export const accessType=(type: string)=>['open','safe'].includes(String(type||'').toLowerCase());
 const categoryLogo=(config: Row | undefined)=>config?.image?`<img class="category-logo" src="/images/${esc(config.image)}" alt="">`:'';

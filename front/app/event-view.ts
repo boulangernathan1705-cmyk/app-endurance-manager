@@ -9,15 +9,15 @@ import {calendarType} from './season-calendar.ts';
 import {isGrindfest} from '../../shared/grindfest.ts';
 import {streamerColumns, gridfestPasswordPanel} from './grindfest.ts';
 import {simForEvent} from '../../shared/catalog.ts';
-import {dateBlock,timeLabel} from '../dates.ts';
+import {dateBlock,timeLabel,weekdayLabel} from '../dates.ts';
 import {enduranceHeader,enduranceSim,endurancePanoramaClass} from '../endurance-card.ts';
 import {app,state,tdzEvent,activeGame,esc,button,canManage,can,canEditRace,officialBadge,communityTag,siteBadge,foreignSite,siteEventHref,circuitLabel,eventTypeBadge,schedulePendingBadge,circuitVisual,pilotCount,notifyRender,pickableSlots} from './core.ts';
 import {filterStorageKey,filterSelection,readFilterState,writeFilterState} from '../filter-state.ts';
 import {eventCommunities,filterEventCommunities} from '../community-filters.ts';
-import {ownRegistration,renderRegistrationWorkspace,soloRounds} from './registration.ts';
+import {ownRegistration,renderRegistrationWorkspace,soloRounds,hasChoice} from './registration.ts';
 import {renderPilots} from './crews.ts';
-import {isStream,streamDetails,streamSpan,streamPlatform} from '../../shared/stream.ts';
-import {isSolo,isOfficialSolo,streamBlock,streamPanel,eventAccessLogo,accessBadge,soloCardMeta,soloEventDetails,soloPasswordBlock,soloHeaderChips,roundTiles,roundPilots,soloEntryList,eventCircuitName,soloEntryBlock,safeGuideLink} from './solo.ts';
+import {isStream,joinableStream,raceNextDay,streamDetails,streamSpan,streamPlatform} from '../../shared/stream.ts';
+import {isSolo,isOfficialSolo,joinHero,joinHeaderClass,headerStream,joinNote,streamBlock,streamPanel,eventAccessLogo,accessBadge,soloCardMeta,soloEventDetails,soloPasswordBlock,soloHeaderChips,roundTiles,roundPilots,soloEntryList,eventCircuitName,soloEntryBlock,safeGuideLink} from './solo.ts';
 import {renderHome,raceDateBlock} from './home-view.ts';
 import {pilotName} from './pilot-card.ts';
 import {planningDays,renderPlanning,syncPlanning} from './planning.ts';
@@ -87,7 +87,7 @@ function quickActions(event: RaceEvent,departure: Departure){
   let main=null,leave=null;const more=[];
   if(solo){
     const blocked=soloEntryBlock(event);
-    if(own&&!soloRounds(event).length)main={action:'delete-registration',label:'Me désinscrire',extra:`data-id="${own.id}"`,leave:true};
+    if(own&&!hasChoice(event)&&!isGrindfest(event))main={action:'delete-registration',label:'Me désinscrire',extra:`data-id="${own.id}"`,leave:true};
     // Entry in rounds: « Mon inscription » to change it, and « Me désinscrire » in red right next to it.
     else if(own){main={action:'my-registration',label:'Mon inscription',extra:''};leave={action:'delete-registration',label:'Me désinscrire',extra:`data-id="${own.id}"`};}
     else if(!blocked)main={action:'my-registration',label:'M’inscrire',extra:''};
@@ -140,20 +140,19 @@ function roundCards(event: RaceEvent,departure: Departure){
   if(single){
     const pilots=roundPilots(event,0,departure),own=ownRegistration(departure),mine=own&&own.status!=='unavailable',capacity=Number(event.capacity)||null;
     // One round: a plain frame, always open (it doesn't fold); its details stay at the top of the page.
-    return `<div class="solo-round-starts" id="departure-${departure.id}"><details class="planning-start solo-round-start is-single has-quick${mine?' is-mine':''}" open><summary><span class="planning-start-head solo-round-head"><span class="solo-subtitle">Pilotes <span class="count-pill">${pilots}${capacity?` / ${capacity}`:''}</span></span>${mine?'<span class="planning-tag is-mine">Inscrit</span>':''}</span>${quickActions(event,departure)}</summary><div class="departure-fold planning-body"><div class="departure-fold-body">${editor}${soloEntryList(event,departure,(departure.availability||[]).filter((reg: Registration)=>reg.status!=='unavailable'),{capacity,waitOf:reg=>reg.waitlistPosition})}</div></div></details></div>`;
+    return `<div class="solo-round-starts" id="departure-${departure.id}"><details class="planning-start solo-round-start is-single has-quick${mine?' is-mine':''}" open><summary><span class="planning-start-head solo-round-head"><span class="solo-subtitle">Pilotes <span class="count-pill">${pilots}${capacity?` / ${capacity}`:''}</span></span>${mine?'<span class="planning-tag is-mine">Inscrit</span>':''}</span>${quickActions(event,departure)}</summary><div class="departure-fold planning-body"><div class="departure-fold-body">${editor}${soloEntryList(event,departure,(departure.availability||[]).filter((reg: Registration)=>reg.status!=='unavailable'),{capacity,waitOf:reg=>reg.waitlistPosition})}${joinNote(event)}</div></div></details></div>`;
   }
   return multiRounds(event,departure,rounds,editor);
 }
 
-// An event in several rounds (Nathan 2026-11-01): ONE entry block at the top (« M'inscrire », « Absent », the pilot's
-// rounds are chosen in the entry window), then the rounds as information only, then the pilots once. When the
-// pilots differ from a round to another (a round skipped, another category, places per round), each round keeps
-// its own list.
-const roundCategory=(reg: Registration,index: number)=>reg.roundChoices?.[index]?.category??reg.category;
+// An event in several rounds (Nathan 2026-11-01): ONE entry block at the top (« M'inscrire », « Absent »: always for the
+// whole event, Nathan 2026-12-23), then the rounds as information only, then the pilots once. Only rounds with their own
+// places keep a list each. An entry made before may cover some rounds only: said as it is.
 const roundList=(indexes: number[])=>indexes.length===1?`à la manche ${indexes[0]+1}`:`aux manches ${indexes.slice(0,-1).map((i: number)=>i+1).join(', ')} et ${indexes.at(-1)!+1}`;
 function multiRounds(event: RaceEvent,departure: Departure,rounds: Row[],editor: any){
   const entries=(departure.availability||[]).filter((reg: Registration)=>reg.status!=='unavailable'),own=ownRegistration(departure);
-  const same=!rounds.some((round: Row)=>Number(round.capacity)>0)&&entries.every((reg: Registration)=>rounds.every((_: unknown,index: number)=>!reg.roundChoices?.[index]?.skip&&roundCategory(reg,index)===roundCategory(reg,0)));
+  // One list, whatever each one drives: his category per round is on his name (only places per round need their own list).
+  const same=!rounds.some((round: Row)=>Number(round.capacity)>0);
   const mineIn=own&&own.status!=='unavailable'?rounds.map((_: unknown,index: number)=>index).filter((index: number)=>!own.roundChoices?.[index]?.skip):[];
   const title=mineIn.length===rounds.length?`✓ Inscrit aux ${rounds.length} manches`:mineIn.length?`✓ Inscrit ${roundList(mineIn)}`:`Inscription aux ${rounds.length} manches`;
   const pilots=roundPilots(event,0,departure),capacity=Number(event.capacity)||null;
@@ -239,7 +238,9 @@ function absencesSection(event: RaceEvent,open: boolean){
 function soloHeaderTime(event: RaceEvent,next: any){
   const departure=next||(event.departures||[]).at(-1);
   if(!departure)return '';
-  return `<span class="race-header-time">Départ · ${esc(timeLabel(departure.time))}</span>`;
+  // A race streamed from the evening before starts on another day than the date shown: said with its time.
+  const {streamTime,raceTime}=streamDetails(event),time=isStream(event)?raceTime:departure.time,nextDay=isStream(event)&&raceNextDay(streamTime,raceTime);
+  return `${time?`<span class="race-header-time">Départ · ${esc(timeLabel(time))}${nextDay?` (${esc(weekdayLabel(Number(departure.startsAt)+864e5))})`:''}</span>`:''}${headerStream(event)}`;
 }
 function eventTypePanel(event: RaceEvent){
   if(isStream(event))return `<span class="event-type-panel has-access-logo">${streamPanel(event)}</span>`;
@@ -285,7 +286,8 @@ export function renderEvent(message=''){
   // The planning shows the crews and pilots of every start: no category summary above it, and the race
   // actions sit on its heading line.
   // A stream: when, the streamer's crew and the links; no start to enter.
-  const starts=isStream(event)?streamBlock(event):days.length?renderPlanning(event,days,departure=>departureFoldBody(event,departure),{quick:departure=>quickActions(event,departure),cards:departure=>roundCards(event,departure),absence:absenceButton(event,'Absent pour cette course')})
+  const joined=joinableStream(event),freeStream=isStream(event)&&!joined;
+  const starts=freeStream?streamBlock(event):days.length?renderPlanning(event,days,departure=>departureFoldBody(event,departure),{quick:departure=>quickActions(event,departure),cards:departure=>roundCards(event,departure),absence:absenceButton(event,'Absent pour cette course')})
     :`<section class="departure-accordion" aria-label="Départs de la course">${upcoming}${renderPastDepartures(event,past)}</section>`;
   // Endurances: the badges sit under the date, the race settings (icons) under the circuit.
   const game=enduranceSim(event,event.otherGame||activeGame);
@@ -298,14 +300,15 @@ export function renderEvent(message=''){
   const solo=isSolo(event),sim=game;
   const tdzArtwork=tdzEvent(event)&&solo&&!isStream(event)&&!isGrindfest(event)?' tdz-event-artwork':'';
   const raceDate=raceDateBlock(event,!next&&!undated.length);
-  const panorama=solo?'':endurancePanoramaClass(event,sim);
+  const panorama=joined?joinHeaderClass(event):solo?'':endurancePanoramaClass(event,sim);
   const detailContent=`<div class="race-card-top endurance-detail-content"><div class="race-head"><div class="endurance-detail-meta">${raceDate}${badges}</div><h1 class="event-title event-name">${esc(event.name)}</h1><span class="race-meta">${esc(circuitLabel(event.circuit,game))}</span>${raceInfoChips(event)}</div></div>`;
-  const header=solo?`<div class="race-card-top"><div class="race-side">${raceDateBlock(event,!next&&!undated.length)}${badges}</div><div class="race-head"><h1 class="event-title event-name">${esc(event.name)}</h1><span class="race-meta">${(event.rounds||[]).length>1?soloCardMeta(event):`<strong class="solo-header-circuit">${soloCardMeta(event)}</strong>`}${!isStream(event)?soloHeaderTime(event,next):''}</span>${soloHeaderChips(event,{icons:Boolean(tdzArtwork)})}</div>${eventTypePanel(event)}</div>${isSolo(event)&&soloEventDetails(event)?`<div class="race-header-footer">${soloEventDetails(event)}</div>`:''}`:`<div class="endurance-detail-hero">${enduranceHeader(event,sim)}${circuitVisual(event.circuit)}${panorama?detailContent:''}</div>${panorama?'':detailContent}`;
+  const joinContent=()=>`<div class="race-card-top endurance-detail-content"><div class="race-head"><div class="endurance-detail-meta">${raceDate}${soloHeaderTime(event,next)}</div><h1 class="event-title event-name">${esc(event.name)}</h1><span class="race-meta">${soloCardMeta(event)}</span>${soloHeaderChips(event,{icons:true})}</div></div>`;
+  const header=joined?joinHero(event,joinContent()):solo?`<div class="race-card-top"><div class="race-side">${raceDateBlock(event,!next&&!undated.length)}${badges}</div><div class="race-head"><h1 class="event-title event-name">${esc(event.name)}</h1><span class="race-meta">${(event.rounds||[]).length>1?soloCardMeta(event):`<strong class="solo-header-circuit">${soloCardMeta(event)}</strong>`}${isStream(event)?'':soloHeaderTime(event,next)}</span>${soloHeaderChips(event,{icons:Boolean(tdzArtwork)})}</div>${eventTypePanel(event)}</div>${isSolo(event)&&soloEventDetails(event)?`<div class="race-header-footer">${soloEventDetails(event)}</div>`:''}`:`<div class="endurance-detail-hero">${enduranceHeader(event,sim)}${circuitVisual(event.circuit)}${panorama?detailContent:''}</div>${panorama?'':detailContent}`;
   const started=!event.schedulePending && !event.officialScheduleStatus && (event.departures||[]).some(d=>!d.tbd&&Number(d.startsAt)>0&&d.startsAt<=now);
   const hasReview=state.eventReviews, hasStream=false;
   const linkedStreams=!solo?state.events.filter(item=>isStream(item)&&item.streamCrew?.eventId===full.id&&(!chosen.length||chosen.includes(item.site?.id||state.community?.id||''))):[];
   const linkedStreamsNote=linkedStreams.length?`<section class="linked-streams-bar" aria-label="Streams annoncés">${linkedStreams.map(item=>{const info=streamDetails(item),span=streamSpan(info.streamTime,info.streamEnd),who=info.streamerName||item.name,open=foreignSite(item)?`<a class="secondary-button" href="${esc(siteEventHref(item,activeGame))}">Ouvrir</a>`:button('open','Ouvrir',`data-id="${esc(item.id)}"`,'secondary-button'),watch=info.streamUrl?`<a class="link-button" href="${esc(info.streamUrl)}" target="_blank" rel="noopener noreferrer">▶ ${esc(streamPlatform(info.streamUrl))}</a>`:'';return `<div class="linked-stream-item"><span>📺 ${siteBadge(item)}<strong>${esc(who)}</strong>${span?` · ${esc(span)}`:''}${item.name&&item.name!==who?` · ${esc(item.name)}`:''}</span><span class="linked-stream-actions">${watch}${open}</span></div>`;}).join('')}</section>`:'';
-  const markup=`${panorama?'<div class="race-hero">':''}<div class="event-header event-header-compact race-header event-type-${event.eventType||'private'}${solo?` is-solo-${event.access||'open'} sim-${simForEvent(event)}`:` is-endurance-detail endurance-sim-${sim}${panorama}`}${isGrindfest(event)?' is-gridfest':''}${tdzArtwork}"${solo?` data-race-kind="${calendarType(event)}"`:''} data-event-id="${event.id}">${header}</div><div id="crew-builder-root"></div>${message?`<p class="creation-success" role="status">${esc(message)}</p>`:''}<div class="race-controls">${communityFilter(present,chosen)}<span class="race-controls-actions">${helpContext(isGrindfest(event)?'grindfest':simForEvent(event)==='acrally'?'rally':isSolo(event)?'solo':'race')}${memo?`<a class="secondary-button" href="${esc(memo)}">Fiche mémo</a>`:''}${shareAction}${eventActions}</span></div>${panorama?'</div>':''}${overlapNote}${linkedStreamsNote}${gate||`${categoryEntryBar(full)}${categoryEntryBoard(event)}${soloPasswordBlock(full)}${starts}${isStream(event)?'':absencesSection(event,!!(next||undated.length))}`}${hasReview||hasStream?`<section class="review-event-bar" data-review-bar hidden aria-label="Commentaires et avis"><div><strong role="heading" aria-level="2">Commentaires et avis</strong><span class="review-social-metrics" data-review-metrics></span></div><a class="secondary-button" data-review-link href="${esc(eventHash(event.id,{view:'reviews'}))}">Voir la discussion</a></section>`:''}`;
+  const markup=`${panorama?'<div class="race-hero">':''}<div class="event-header event-header-compact race-header event-type-${event.eventType||'private'}${joined?panorama:solo?` is-solo-${event.access||'open'} sim-${simForEvent(event)}`:` is-endurance-detail endurance-sim-${sim}${panorama}`}${isGrindfest(event)?' is-gridfest':''}${tdzArtwork}"${solo?` data-race-kind="${calendarType(event)}"`:''} data-event-id="${event.id}">${header}</div><div id="crew-builder-root"></div>${message?`<p class="creation-success" role="status">${esc(message)}</p>`:''}<div class="race-controls">${communityFilter(present,chosen)}<span class="race-controls-actions">${helpContext(isGrindfest(event)?'grindfest':simForEvent(event)==='acrally'?'rally':isSolo(event)?'solo':'race')}${memo?`<a class="secondary-button" href="${esc(memo)}">Fiche mémo</a>`:''}${shareAction}${eventActions}</span></div>${panorama?'</div>':''}${overlapNote}${linkedStreamsNote}${gate||`${categoryEntryBar(full)}${categoryEntryBoard(event)}${soloPasswordBlock(full)}${starts}${freeStream?'':absencesSection(event,!!(next||undated.length))}`}${hasReview||hasStream?`<section class="review-event-bar" data-review-bar hidden aria-label="Commentaires et avis"><div><strong role="heading" aria-level="2">Commentaires et avis</strong><span class="review-social-metrics" data-review-metrics></span></div><a class="secondary-button" data-review-link href="${esc(eventHash(event.id,{view:'reviews'}))}">Voir la discussion</a></section>`:''}`;
   // User-driven actions and mounted forms keep their full render lifecycle. Reviews have independent data.
   const interactive=state.busy||message||state.registrationOpen.size||state.pendingCrewJoin||app.querySelector('[data-crew-builder-panel]')||[...app.querySelectorAll('form')].some(form=>!form.closest('[hidden],details:not([open]),[data-review-bar]'));
   if(interactive)invalidateStaticHtml(app);

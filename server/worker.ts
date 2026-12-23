@@ -376,7 +376,7 @@ async function api(request: Request, env: Env) {
     if (!actor.user) fail(401, 'Connecte-toi avec Discord.');
     // After the last start, nothing changes any more; « Absent » is for those who could enter.
     if (Math.max(...JSON.parse(event.departures || '[]').map((d: Row) => Number(d.startsAt) || 0)) <= Date.now()) fail(409, 'Cet événement est passé.');
-    if (method === 'PUT' && event.sim === STREAM_SIM) fail(409, 'Un stream n’a pas d’inscription.');
+    if (method === 'PUT' && event.sim === STREAM_SIM && !joinableStream(event)) fail(409, 'Un stream n’a pas d’inscription.');
     if (method === 'DELETE') { await env.DB.prepare('DELETE FROM event_absences WHERE event_id=? AND user_id=? AND community_id=?').bind(event.id, actor.user.id, community.id).run(); return json({ok:true}); }
     if (!(event.format === 'solo' && tdzOnly(community, isDevelopment(env)) ? can(actor, 'solo_open') || can(actor, 'solo_safe') : can(actor, 'endurance'))) fail(403, 'Tu n’as pas l’autorisation de t’inscrire à cet événement.');
     if (await env.DB.prepare("SELECT 1 FROM registrations WHERE event_id=? AND user_id=? AND community_id=? AND COALESCE(status,'')!='unavailable' LIMIT 1").bind(event.id, actor.user.id, community.id).first())

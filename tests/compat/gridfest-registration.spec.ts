@@ -45,7 +45,7 @@ for(const type of ['Grindfest','Gridfest'])test(`${type}: LMU name and streamer 
   await expect(form.locator('[name="gridfestGameName"]')).toHaveValue('Nathan LMU');
   await expect(form.locator('[name="registrationStreamer"][value="bravo"]')).toBeChecked();
   await form.getByRole('button',{name:'Revenir au récapitulatif',exact:true}).click();
-  await form.getByRole('button',{name:'JE PARTICIPE',exact:true}).click();
+  await form.getByRole('button',{name:'M’inscrire',exact:true}).click();
   await expect.poll(()=>saved).toMatchObject({name:'Nathan Boulanger',gameName:'Nathan LMU',streamerId:'bravo'});
   await expect(form).toHaveCount(0);
   expect(saved.choices).toMatchObject([{category:'Hypercar'}]);

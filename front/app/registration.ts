@@ -22,12 +22,14 @@ export function registrationDraft(reg: Row) {
   return {name:reg.name,gameName:reg.gameName||'',streamerId:reg.streamerId||'',category:reg.category,cars:reg.cars||[],carAny:!!reg.carAny,status:reg.status,preferredPilot:reg.preferredPilot||'',comment:reg.comment||'',stream:reg.streamTime?{start:reg.streamTime,end:reg.streamEnd||''}:null,soloDriver:!!reg.soloDriver,id:reg.id,version:reg.version,participantId:reg.participantId,participantUserId:reg.participantUserId||null,discordLinked:!!reg.discordLinked,mine:reg.mine,forOther:!reg.mine,manualOther:!reg.mine&&!reg.participantUserId&&!reg.discordLinked,communityId:reg.community?.id||''};
 }
 // Official race: the player first chooses the community he enters with (one of his, when he has several).
-// Solo event with nothing to choose (no category): one click enters the pilot, no form.
+// Something to choose: several categories in a round. Nothing to choose: one click enters the pilot, no form.
+const roundHasChoice=(round: Partial<Round>)=>(round.categories?.length||0)>1;
+export const hasChoice=(event: RaceEvent)=>soloRounds(event).some(roundHasChoice);
 export function canEnterInOneClick(event: RaceEvent,departure: Departure){
-  return Boolean(isSolo(event)&&!isGrindfest(event)&&state.user?.name&&!soloRounds(event).length&&!ownRegistrations(departure).length&&!(event.official&&entryCommunities().length>1));
+  return Boolean(isSolo(event)&&!isGrindfest(event)&&state.user?.name&&!hasChoice(event)&&!ownRegistrations(departure).length&&!(event.official&&entryCommunities().length>1));
 }
 export async function enterInOneClick(event: RaceEvent,departure: Departure,api: any){
-  return api(`/api/races/${event.id}/departures/${departure.id}/registrations`,'POST',{name:state.user!.name.slice(0,32),choices:[],forOther:false});
+  return api(`/api/races/${event.id}/departures/${departure.id}/registrations`,'POST',{name:state.user!.name.slice(0,32),choices:soloRounds(event).map(round=>({category:round.categories?.[0]||ANY_CATEGORY,cars:[],carAny:true})),forOther:false});
 }
 export function needsCommunityChoice(event: RaceEvent,departure: Departure,stateDraft: Row){
   return Boolean(event.official&&state.user&&!stateDraft.id&&!stateDraft.forOther&&!stateDraft.communityId&&entryCommunities().length>1&&!ownRegistrations(departure).length);
@@ -156,7 +158,7 @@ export function renderRegistrationForm(event: RaceEvent,departure: Departure,sta
   const manualOther=stateDraft.forOther&&!linkedOther&&!!stateDraft.manualOther; const guestSelf=!stateDraft.forOther&&!state.user;
   const title=registrationTitle(event,departure,stateDraft);
   const banner=otherMode?`<div class="registration-context-banner other"><span>${stateDraft.id?'INSCRIPTION GÉRÉE':'AUTRE PILOTE'}</span>${contextName?`<strong>${esc(contextName)}</strong>`:''}</div>`:(contextName||state.user?.name?`<div class="registration-context-banner self"><span>PILOTE</span><strong>${esc(contextName||state.user!.name)}</strong></div>`:'');
-  return `<form class="form-section registration-form" data-kind="registration" data-departure="${departure.id}"><h3 class="form-title">${title}</h3>${banner}${identityFields(stateDraft,departure,manualOther,linkedOther,guestSelf)}<div class="registration-choices"><span class="form-label">Heures de présence (${durationLabel(eventMinutes(event))})</span><p class="availability-hint">Clique sur les créneaux où tu es disponible.</p>${renderAvailabilityTimeline({departure,duration,status:stateDraft.status,interactive:true,label:'Heures de présence'})}<div class="special-availability">${button('availability','TOUTE LA COURSE',`data-departure="${departure.id}" data-value="whole" aria-pressed="${stateDraft.status==='whole'}"`,`special-button whole ${stateDraft.status==='whole'?'active':''}`)}</div></div>${stateDraft.status==='unavailable'?'':`<div class="category-area"><span class="form-label">Catégorie</span><div class="categories">${event.categories.map((category: string)=>button('category',`${logo(category)}<span>${esc(category)}</span>`,`data-departure="${departure.id}" data-value="${esc(category)}" ${((assigned&&stateDraft.id&&category!==stateDraft.category)||same.some((reg: Registration)=>reg.id!==stateDraft.id&&reg.category===category))?'disabled':''} aria-pressed="${stateDraft.category===category}"`,`category-button ${categories[category]?.css||''} ${stateDraft.category===category?'active':''}`)).join('')}</div>${stateDraft.category?carPreferenceChoices(stateDraft.category,stateDraft.cars,stateDraft.carAny):''}</div>`}<div class="save-row"><button type="submit" class="save-button">${stateDraft.id?'ENREGISTRER':stateDraft.forOther?'INSCRIRE LE PILOTE':'S’INSCRIRE'}</button>${stateDraft.id?button('delete-registration',stateDraft.forOther?'Supprimer l’inscription':'Se désinscrire',`data-id="${stateDraft.id}" data-departure="${departure.id}"`,'danger-button'):''}</div></form>`;
+  return `<form class="form-section registration-form" data-kind="registration" data-departure="${departure.id}"><h3 class="form-title">${title}</h3>${banner}${identityFields(stateDraft,departure,manualOther,linkedOther,guestSelf)}<div class="registration-choices"><span class="form-label">Heures de présence (${durationLabel(eventMinutes(event))})</span><p class="availability-hint">Clique sur les créneaux où tu es disponible.</p>${renderAvailabilityTimeline({departure,duration,status:stateDraft.status,interactive:true,label:'Heures de présence'})}<div class="special-availability">${button('availability','TOUTE LA COURSE',`data-departure="${departure.id}" data-value="whole" aria-pressed="${stateDraft.status==='whole'}"`,`special-button whole ${stateDraft.status==='whole'?'active':''}`)}</div></div>${stateDraft.status==='unavailable'?'':`<div class="category-area"><span class="form-label">Catégorie</span><div class="categories">${event.categories.map((category: string)=>button('category',`${logo(category)}<span>${esc(category)}</span>`,`data-departure="${departure.id}" data-value="${esc(category)}" ${((assigned&&stateDraft.id&&category!==stateDraft.category)||same.some((reg: Registration)=>reg.id!==stateDraft.id&&reg.category===category))?'disabled':''} aria-pressed="${stateDraft.category===category}"`,`category-button ${categories[category]?.css||''} ${stateDraft.category===category?'active':''}`)).join('')}</div>${stateDraft.category?carPreferenceChoices(stateDraft.category,stateDraft.cars,stateDraft.carAny):''}</div>`}<div class="save-row"><button type="submit" class="save-button">${stateDraft.id?'ENREGISTRER':stateDraft.forOther?'INSCRIRE LE PILOTE':'S’INSCRIRE'}</button>${stateDraft.id?button('delete-registration',stateDraft.forOther?'Supprimer l’inscription':'Me désinscrire',`data-id="${stateDraft.id}" data-departure="${departure.id}"`,'danger-button'):''}</div></form>`;
 }
 
 // Step-by-step version of the same form, used in the registration panel of a departure:
@@ -198,14 +200,13 @@ function initSoloDraft(event: RaceEvent,departure: Departure,stateDraft: Row){
   if(!Array.isArray(stateDraft.choices)||stateDraft.choices.length!==rounds.length){
     const mine=stateDraft.id?(departure.availability||[]).find((reg: Registration)=>reg.id===stateDraft.id):null;
     const saved=mine?.roundChoices?.length?mine.roundChoices:mine?[{category:mine.category,cars:mine.cars||[],carAny:mine.carAny}]:[];
-    // A round with a single category has it chosen already.
-    stateDraft.choices=rounds.map((round: Row,index: number)=>saved[index]?.skip?{skip:true,category:ANY_CATEGORY,cars:[],carAny:true}:saved[index]&&round.categories.length?{...saved[index],cars:[...(saved[index].cars||[])]}:!round.categories.length?{category:ANY_CATEGORY,cars:[],carAny:true}:{category:round.categories.length===1?round.categories[0]:'',cars:[],carAny:true});
+    // A round with a single category has it chosen already. The entry covers every round (Nathan 2026-12-23).
+    stateDraft.choices=rounds.map((round: Row,index: number)=>saved[index]&&!saved[index].skip&&round.categories.length?{...saved[index],cars:[...(saved[index].cars||[])]}:!round.categories.length?{category:ANY_CATEGORY,cars:[],carAny:true}:{category:round.categories.length===1?round.categories[0]:'',cars:[],carAny:true});
   }
   return rounds;
 }
 function soloChoiceLabel(choice: Row,round: Row){
-  if(choice?.skip)return 'Ne fait pas cette manche';
-  if(round&&!round.categories.length)return round.randomCategory?'Je la fais · catégorie aléatoire':'Je la fais';
+  if(round&&!round.categories.length)return round.randomCategory?'Catégorie aléatoire':'—';
   if(!choice?.category)return '—';
   if(choice.category===ANY_CATEGORY)return 'Peu importe';
   return `${logo(choice.category)} ${esc(choice.category)}`;
@@ -213,9 +214,9 @@ function soloChoiceLabel(choice: Row,round: Row){
 function renderSoloStepper(event: RaceEvent,departure: Departure,stateDraft: Row){
   const rounds=initSoloDraft(event,departure,stateDraft);
   const gridfest=stateDraft.gridfest;
-  if(gridfest){delete stateDraft.onlyRound;stateDraft.choices.forEach((choice: Row)=>{choice.skip=false;if(!choice.category)choice.category=ANY_CATEGORY;});}
-  // Opened from a round (« Manche 2 »): that round only; the others are entered on their own.
-  const only=Number.isInteger(stateDraft.onlyRound)&&rounds[stateDraft.onlyRound],shown=only?[stateDraft.onlyRound]:rounds.map((_,index: number)=>index);
+  if(gridfest){stateDraft.choices.forEach((choice: Row)=>{if(!choice.category)choice.category=ANY_CATEGORY;});}
+  // One screen per round with something to choose, none for the others.
+  const shown=rounds.map((_,index: number)=>index).filter(index=>gridfest||roundHasChoice(rounds[index]));
   stateDraft.solo=shown.length;stateDraft.shownRounds=shown;
   // Gridfest always starts with pilot + streamer, even when the round has no category to choose.
   const total=gridfest?Math.max(shown.length,1)+1:shown.length+1;
@@ -237,10 +238,7 @@ function renderSoloStepper(event: RaceEvent,departure: Departure,stateDraft: Row
       const label=any?`<span class="solo-any-logo" aria-hidden="true">✱</span><span class="registration-category-copy"><strong>Peu importe</strong><small>N’importe quelle catégorie</small></span>`:`${logo(category)}<span class="registration-category-copy"><strong>${esc(category)}</strong></span>`;
       return button('solo-category',label,`data-departure="${departure.id}" data-round="${index}" data-value="${esc(category)}" aria-pressed="${active}"`,`category-button ${any?'':categories[category]?.css||''} ${active?'active':''}`);
     }).join('');
-    // Several rounds: the pilot does this one or not.
-    const toggle=!gridfest&&rounds.length>1&&!only?`<div class="solo-round-toggle" role="group" aria-label="Manche ${index+1}">${[false,true].map(skip=>button('solo-skip',skip?'Je ne la fais pas':'Je la fais',`data-departure="${departure.id}" data-round="${index}" data-value="${skip?1:0}" aria-pressed="${!!choice.skip===skip}"`,`secondary-button ${!!choice.skip===skip?'active':''}`)).join('')}</div>`:'';
-    const heading=rounds.length>1?`<p class="solo-round-heading">Manche ${index+1} · ${esc(eventCircuitName(event,round.circuit!))}${round.durationMinutes?` · ${round.durationMinutes} min`:''}</p>${toggle}`:'';
-    if(choice.skip)return pane(n,`${n===1?communityLine(event,departure,stateDraft)+identity:''}${heading}<p class="registration-step-help">${stateDraft.forOther?'Ce pilote ne fait pas':'Tu ne fais pas'} cette manche.</p>`);
+    const heading=rounds.length>1?`<p class="solo-round-heading">Manche ${index+1} · ${esc(eventCircuitName(event,round.circuit!))}${round.durationMinutes?` · ${round.durationMinutes} min`:''}</p>`:'';
     // Random circuit and category: nothing to choose for this round.
     if(!round.categories.length)return pane(n,`${n===1?communityLine(event,departure,stateDraft)+identity:''}${heading}${round.randomCategory?'<p class="registration-step-help">Circuit et catégorie aléatoires : rien à choisir pour cette manche.</p>':''}`);
     return pane(n,`${n===1?communityLine(event,departure,stateDraft)+identity:''}${heading}${single?`<p class="solo-single-category">${logo(round.categories[0])}<strong>${esc(round.categories[0])}</strong></p>`:`<div class="category-area"><span class="form-label">Dans quelle catégorie ${stateDraft.forOther?'ce pilote veut-il':'veux-tu'} rouler ?</span><div class="categories registration-category-list">${buttons}</div></div>`}`);
@@ -251,14 +249,14 @@ function renderSoloStepper(event: RaceEvent,departure: Departure,stateDraft: Row
   const waitNotice=!isGrindfest(event)&&!stateDraft.id&&capacity&&confirmed>=capacity?`<p class="solo-wait-notice">La course est complète : ${stateDraft.forOther?'ce pilote sera':'tu seras'} en liste d’attente (${waiting+1}${waiting===0?'er':'e'}). En cas de désistement, la place revient automatiquement au premier en attente.</p>`:'';
   const streamer=gridfest?streamersOf(event).find(item=>item.id===stateDraft.streamerId):null;
   const gridSummary=gridfest?summaryRow(1,gameLabel,esc(stateDraft.gameName||'À compléter'))+summaryRow(1,'Streamer',esc(streamer?.name||'À choisir')):'';
-  const summary=`<div class="registration-summary">${pilot?`<div class="registration-summary-row is-static"><span>Pilote</span><strong>${esc(pilot)}</strong></div>`:''}${gridSummary}${shown.map((index: number,position: number)=>summaryRow(position+1,rounds.length>1?`Manche ${index+1}`:'Catégorie',soloChoiceLabel(stateDraft.choices[index],rounds[index]))).join('')}</div>${waitNotice}${stateDraft.id&&!only?`<div class="registration-danger-zone">${button('delete-registration',stateDraft.forOther?'Supprimer l’inscription':'Se désinscrire',`data-id="${stateDraft.id}" data-departure="${departure.id}"`,'danger-button')}</div>`:''}`;
-  const next=step<total?button('registration-step',stateDraft.returnToSummary?'Revenir au récapitulatif':'Continuer',`data-departure="${departure.id}" data-step="${stateDraft.returnToSummary?total:step+1}"`,'primary-button registration-next'):`<button type="submit" class="save-button registration-next">${stateDraft.id?'ENREGISTRER':stateDraft.forOther?'INSCRIRE LE PILOTE':'JE PARTICIPE'}</button>`;
+  const summary=`<div class="registration-summary">${pilot?`<div class="registration-summary-row is-static"><span>Pilote</span><strong>${esc(pilot)}</strong></div>`:''}${gridSummary}${rounds.map((round,index)=>{const label=rounds.length>1?`Manche ${index+1}`:'Catégorie',value=soloChoiceLabel(stateDraft.choices[index],round),position=shown.indexOf(index);return position<0?`<div class="registration-summary-row is-static"><span>${label}</span><strong>${value}</strong></div>`:summaryRow(position+1,label,value);}).join('')}</div>${waitNotice}${stateDraft.id?`<div class="registration-danger-zone">${button('delete-registration',stateDraft.forOther?'Supprimer l’inscription':'Me désinscrire',`data-id="${stateDraft.id}" data-departure="${departure.id}"`,'danger-button')}</div>`:''}`;
+  const next=step<total?button('registration-step',stateDraft.returnToSummary?'Revenir au récapitulatif':'Continuer',`data-departure="${departure.id}" data-step="${stateDraft.returnToSummary?total:step+1}"`,'primary-button registration-next'):`<button type="submit" class="save-button registration-next">${stateDraft.id?'Enregistrer':stateDraft.forOther?'Inscrire le pilote':'M’inscrire'}</button>`;
   return `<form class="form-section registration-form registration-stepper" data-kind="registration" data-departure="${departure.id}" data-step="${step}" data-last-step="${total}">
 <div class="registration-progress" aria-hidden="true">${Array.from({length:total},(_,index)=>`<span class="${index<step?'done':''}"></span>`).join('')}</div>
-<p class="registration-step-label">Étape ${step} sur ${total} · ${step===1&&gridfest?'Pilote et streamer':step===1&&identity?(rounds.length?'Pilote et catégorie':'Pilote'):stepName(step)}</p>
+<p class="registration-step-label">Étape ${step} sur ${total} · ${step===1&&gridfest?'Pilote et streamer':step===1&&identity?(shown.length?'Pilote et catégorie':'Pilote'):stepName(step)}</p>
 ${shown.map(roundPane).join('')}
-${gridfest&&!rounds.length?pane(1,communityLine(event,departure,stateDraft)+identity):''}
-${pane(total,`${rounds.length||gridfest?'':communityLine(event,departure,stateDraft)+identity}${summary}`)}
+${gridfest&&!shown.length?pane(1,communityLine(event,departure,stateDraft)+identity):''}
+${pane(total,`${shown.length||gridfest?'':communityLine(event,departure,stateDraft)+identity}${summary}`)}
 <div class="registration-step-nav">${step>1?button('registration-step','Retour',`data-departure="${departure.id}" data-step="${step-1}"`,'secondary-button registration-back'):''}${next}</div>
 </form>`;
 }
@@ -394,7 +392,6 @@ export async function submitRegistration(form: HTMLFormElement,api: any) {
   if(!draft.name)throw Error(draft.forOther?'Indique le pseudo du pilote.':'Ton compte Discord ne contient pas de nom utilisable.');
   if(draft.soloEvent){
     // Solo race: one category / car choice per round.
-    if(draft.choices.length&&draft.choices.every((choice: Row)=>choice.skip))throw Error('Choisis au moins une manche.');
     if (isGrindfest(event)) {
       draft.gameName = form.elements.gridfestGameName?.value.trim() || '';
       if (!draft.gameName) throw Error('Indique ton nom exact dans le jeu.');
@@ -403,7 +400,7 @@ export async function submitRegistration(form: HTMLFormElement,api: any) {
       draft.choices=rounds.map((round: Row,index: number)=>({category:form.elements[`grindfestCategory${index}`]?.value || draft.choices[index]?.category || (round.categories.length===1?round.categories[0]:ANY_CATEGORY),cars:[],carAny:true}));
     }
     if (isGrindfest(event) && !draft.streamerId) throw Error('Choisis le streamer que tu représentes.');
-    const payload={name:draft.name,...(isGrindfest(event)?{gameName:draft.gameName}:{}),streamerId:draft.streamerId,choices:draft.choices.map((choice: Row)=>choice.skip?{skip:true}:({category:choice.category,cars:[],carAny:true})),version:draft.version,participantId:draft.participantId,participantUserId:draft.participantUserId,forOther:!!draft.forOther,...entryCommunity(draft)};
+    const payload={name:draft.name,...(isGrindfest(event)?{gameName:draft.gameName}:{}),streamerId:draft.streamerId,choices:draft.choices.map((choice: Row)=>({category:choice.category,cars:[],carAny:true})),version:draft.version,participantId:draft.participantId,participantUserId:draft.participantUserId,forOther:!!draft.forOther,...entryCommunity(draft)};
     const result=await api(draft.id?`/api/registrations/${draft.id}`:`/api/races/${event.id}/departures/${departure.id}/registrations`,draft.id?'PATCH':'POST',payload);
     if(!draft.forOther)rememberName(draft.name);
     delete state.drafts[departureId]; state.registrationOpen.delete(departureId); return result;
@@ -446,50 +443,3 @@ async function submitEntries(form: HTMLFormElement,api: any,event: RaceEvent,dep
   delete state.drafts[departure.id]; state.registrationOpen.delete(departure.id);
   return {id:result.ids[0],...(others.length?{notice:`Inscription enregistrée sur ${others.length+1} départs.`}:{})};
 }
-
-// An event in several rounds: entering one round, or leaving it. A round with nothing to choose is done in one
-// click; one with categories opens the registration on that round (the others kept as they are, or skipped).
-function choicesOf(event: RaceEvent,reg: Registration){
-  const rounds=soloRounds(event);
-  return rounds.map((round: Row,index: number)=>{
-    const saved=reg?.roundChoices?.[index];
-    if(!reg||saved?.skip)return {skip:true};
-    if(!round.categories.length||!saved?.category)return {category:ANY_CATEGORY,cars:[],carAny:true};
-    return {category:saved.category,cars:saved.cars||[],carAny:!!saved.carAny};
-  });
-}
-export async function enterRound(event: RaceEvent,departure: Departure,index: number,api: any){
-  const rounds=soloRounds(event),own=ownRegistration(departure),choices=choicesOf(event,own);
-  state.roundFocus={...(state.roundFocus||{}),[departure.id]:index};
-  if(!isGrindfest(event)&&rounds[index].categories.length<2&&!(event.official&&!own&&entryCommunities().length>1)){
-    choices[index]={category:rounds[index].categories[0]||ANY_CATEGORY,cars:[],carAny:true};
-    const body={name:own?.name||state.user!.name.slice(0,32),choices,forOther:false,...(own?{version:own.version}:{})};
-    await api(own?`/api/registrations/${own.id}`:`/api/races/${event.id}/departures/${departure.id}/registrations`,own?'PATCH':'POST',body);
-    return true;
-  }
-  // Categories to choose: the registration opens on this round.
-  const draft=own?registrationDraft(own):{name:'',status:'',preferredPilot:'',forOther:false,participantUserId:null,category:'',cars:[],carAny:false,id:null,version:null};
-  choices[index]={category:rounds[index].categories.length===1?rounds[index].categories[0]:'',cars:[],carAny:true};
-  state.drafts[departure.id]={...draft,choices,step:1,onlyRound:index};
-  state.registrationOpen.add(departure.id);
-  return false;
-}
-export function editRound(event: RaceEvent,departure: Departure,index: number){
-  const own=ownRegistration(departure);
-  state.roundFocus={...(state.roundFocus||{}),[departure.id]:index};
-  state.drafts[departure.id]={...registrationDraft(own),choices:choicesOf(event,own),step:1,onlyRound:index};
-  state.registrationOpen.add(departure.id);
-}
-// « Absent » on a round the pilot does: he leaves it; on his only round, he leaves the event.
-export async function skipRound(event: RaceEvent,departure: Departure,index: number,api: any){
-  const own=ownRegistration(departure),choices=choicesOf(event,own);
-  choices[index]={skip:true};
-  if(choices.every((choice: Row)=>choice.skip)){
-    if(!confirm('Te désinscrire de cette manche ? C’était ta seule manche de l’événement.'))return false;
-    await api(`/api/registrations/${own.id}`,'DELETE',{version:own.version});
-    return true;
-  }
-  await api(`/api/registrations/${own.id}`,'PATCH',{name:own.name,version:own.version,choices,forOther:false});
-  return true;
-}
-

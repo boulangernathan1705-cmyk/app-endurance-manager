@@ -231,6 +231,7 @@ test('the endurance and AC Rally forms show their card as they are filled', asyn
   await add(page, '2030-11-09', '[data-type="OPEN"]');
   await page.locator('label:has([value="acrally"])').click();
   await expect(page.locator('[data-kind="rally-event"]')).toBeVisible();
+  for (const line of ['more', 'start']) await page.locator(`[data-plan-fold="${line}"] > summary`).click();
   await page.locator('[name="eventName"]').fill('Soirée Monte-Carlo');
   await page.locator('[name="timeHour"]').selectOption('20');
   await expect(card).toContainText('Soirée Monte-Carlo');
@@ -325,6 +326,7 @@ test('each streamer keeps his channel; another one\'s name, link and hours come 
   const form = page.locator('form[data-kind="stream-event"]');
   await expect(form.locator('[name="streamerName"]')).toHaveValue('Max TV');
   await expect(form.locator('[name="streamTime"]')).toHaveValue('20:45');
+  await form.locator('[data-plan-fold="stream"] > summary').click();
   await form.locator('[name="streamerId"]').selectOption(leo.id);
   await expect(form.locator('[name="streamerName"]')).toHaveValue('Leo TV');
   await expect(form.locator('[name="streamUrl"]')).toHaveValue(leo.streamUrl);
