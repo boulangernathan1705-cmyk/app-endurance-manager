@@ -301,7 +301,7 @@ function activateLegacyHashAction() {
   if (location.hash === '#help') location.replace('/help.html');
 }
 
-// The address already names the open race (#event=…) or My entries: Discord login brings the pilot back there.
+// The address already names the open race (#event=…): Discord login brings the pilot back there.
 function loginReturnPath() {
   if (/^\/(?:simhub|fiches-combo)(?:\.html)?$/.test(location.pathname)) return location.pathname + location.search + location.hash;
   return location.pathname + (/^#(?:event=[a-f0-9-]{36}|inscriptions)$/.test(location.hash) ? location.hash : '');

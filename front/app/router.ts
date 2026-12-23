@@ -7,11 +7,11 @@ import {app, state, activeGame, loadArchive, showError, can, ensureTimeAttackFre
 
 import {renderTopicDiscussion} from './event-review.ts';
 import {eventTarget, eventHash} from '../event-links.ts';
-const ENTRIES_HASH = '#inscriptions';
 const SOLO_HASH = '#solo';
-// « Accueil » (#accueil); its first address, #semaine, still leads there.
+// « Accueil » (#accueil); its first address, #semaine, and the former « Mes inscriptions » page still lead there.
 const WEEK_HASH = '#accueil';
 const OLD_WEEK_HASH = '#semaine';
+const OLD_ENTRIES_HASH = '#inscriptions';
 // The organisers' « Équipages » page, opened on a start with #equipages=<start id>.
 const CREWS_HASH = /^#equipages(?:=([a-f0-9-]{36}))?$/i;
 const EVENTS_PATH = '/events/';
@@ -49,15 +49,17 @@ function restoreHome(snapshot: Row) {
 export function routeFromLocation() {
   const match = eventTarget(location.hash);
   if (match) return match;
-  // Shared links are often typed by hand (#SOLO, #Inscriptions): the case does not matter.
+  // Shared links are often typed by hand (#SOLO, #Accueil): the case does not matter.
   const hash = location.hash.toLowerCase();
   // Older links to the calendar (/lmu/#solo) show its own address.
   if (hash === SOLO_HASH) {
     history.replaceState(null, '', EVENTS_PATH + location.search);
     return {page: 'home', list: 'solo'};
   }
-  if (hash !== location.hash && hash === ENTRIES_HASH) history.replaceState(null, '', location.pathname + location.search + hash);
-  if (hash === ENTRIES_HASH) return {page: 'my-entries'};
+  if (hash === OLD_ENTRIES_HASH) {
+    history.replaceState(null, '', location.pathname + location.search + WEEK_HASH);
+    return {page: 'week'};
+  }
   if (hash === OLD_WEEK_HASH) {
     history.replaceState(null, '', location.pathname + location.search + WEEK_HASH);
     return {page: 'week', forceWeek: true};
@@ -91,7 +93,6 @@ export function routeFromLocation() {
 function addressFor(detail: Row) {
   const here = location.pathname + location.search;
   if (detail.page === 'event' && detail.eventId) return here + eventHash(detail.eventId, state.eventLinkFocus || {});
-  if (detail.page === 'my-entries') return `${here}${ENTRIES_HASH}`;
   if (detail.page === 'week') return `${here}${WEEK_HASH}`;
   if (detail.page === 'time-attack') return `${here}#time-attack`;
   if (detail.page === 'lmu-solo')
@@ -173,10 +174,6 @@ export async function applyRoute(route: Route, message = '') {
     (state.lmuWeeklySolo === true || (state.manager === true && state.lmuSoloAvailable === true))
   ) {
     await views.renderLmuWeeklySolo({tab: route.tab === 'championnats' ? 'championships' : 'weekly', target: route.target});
-    return;
-  }
-  if (route.page === 'my-entries') {
-    views.renderMyEntries();
     return;
   }
   if (route.page === 'topic-discussion' && state.access === 'member' && state.eventReviews && route.target) {

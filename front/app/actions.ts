@@ -9,7 +9,7 @@ import {app, state, api, load, loadArchive, showError, countdown, CARS, inCommun
 import {renderNav, renderHome, setCalendarView, toggleRaceFilter, resetRaceFilters, simChosen, openSimChooser} from './home-view.ts';
 import {communityView, renderEvent, togglePlanningCommunity} from './event-view.ts';
 import {showPlanningDay, scrollPlanning, goToDeparture, setPlanningSpan, toggleQuickMenu} from './planning.ts';
-import {renderMyEntries} from './entries-view.ts';
+import {openMyRace, when, hour} from './my-races.ts';
 import {renderReviewsPage} from './after-race.ts';
 import {renderWeek, toggleWeekFilter, otherGameEvent} from './week-view.ts';
 import {renderCrewsPage} from './crews-page.ts';
@@ -268,6 +268,9 @@ async function finishPendingCrewJoin(departureId: string, registrationId: string
     throw Error(`Ton inscription est bien enregistrée, mais tu n’as pas pu rejoindre l’équipage : ${error.message}`);
   }
 }
+
+// A race shown on the calendar, of the other simulator too.
+const calendarRace = (id: string) => state.events.find(item => item.id === id) || otherGameEvent(id) || undefined;
 
 async function perform(action: string, target: any) {
   if (['home', 'week', 'time-attack', 'tdz-home-view', 'close-form'].includes(action)) await ensureTimeAttackFresh();
@@ -626,20 +629,26 @@ async function perform(action: string, target: any) {
     }
     case 'delete-registration': {
       state.pendingCrewJoin = null;
-      const departure = event.departures.find(item => item.id === target.dataset.departure)!,
-        reg = departure.availability.find(item => item.id === target.dataset.id);
-      if (!reg) throw Error('Inscription introuvable.');
-      const entries = event.format === 'solo' ? [reg] : pilotEntries(departure, reg),
+      // From « Mes courses », the race is not open: the button names it.
+      const fromCalendar = Boolean(target.dataset.event),
+        race = fromCalendar ? calendarRace(target.dataset.event) : event;
+      const departure = race?.departures.find(item => item.id === target.dataset.departure),
+        reg = departure?.availability.find(item => item.id === target.dataset.id);
+      if (!race || !departure || !reg) throw Error('Inscription introuvable.');
+      const start = fromCalendar
+        ? ` · ${when(Number(departure.startsAt))}${departure.hideClock ? '' : ` · ${hour(Number(departure.startsAt))}`}`
+        : '';
+      const entries = race.format === 'solo' ? [reg] : pilotEntries(departure, reg),
         names = entries.length > 1 ? ` (${entries.map(item => item.category).join(', ')})` : '';
       if (
         !(await confirmDialog(
           reg.mine ? 'Te désinscrire ?' : `Désinscrire ${reg.name} ?`,
-          `${event.name}${names}${inCommunity()}`,
+          `${race.name}${names}${start}${inCommunity()}`,
           reg.mine ? 'Me désinscrire' : 'Désinscrire'
         ))
       )
         return;
-      if (entries.length > 1) await api(`/api/races/${event.id}/entries`, 'PUT', {remove: entries.map(({id, version}) => ({id, version}))});
+      if (entries.length > 1) await api(`/api/races/${race.id}/entries`, 'PUT', {remove: entries.map(({id, version}) => ({id, version}))});
       else await api(`/api/registrations/${reg.id}`, 'DELETE', {version: reg.version});
       delete state.drafts[departure.id];
       state.registrationOpen.delete(departure.id);
@@ -826,10 +835,14 @@ async function perform(action: string, target: any) {
       state.page = 'home';
       await refreshAfterSave('Événement supprimé.');
       break;
-    case 'my-entries':
-      await load();
-      renderNav();
-      renderMyEntries();
+    // « Mes courses », on top of the calendar.
+    case 'my-races-toggle':
+      state.myRacesOpen = !state.myRacesOpen;
+      renderWeek();
+      document.querySelector('.my-races-toggle')?.focus({preventScroll: true});
+      break;
+    case 'my-race':
+      openMyRace(calendarRace(target.dataset.id), target.dataset.departure);
       break;
     // « Semaine »: from the bar, this week; its arrows move a week back or forward.
     case 'week':
@@ -1159,7 +1172,6 @@ async function start() {
       renderReviewsPage,
       renderHome,
       renderEvent,
-      renderMyEntries,
       renderWeek,
       renderCrewsPage,
       renderTimeAttack,

@@ -74,7 +74,6 @@ const navigationSection = () => [
   <ul>
     ${events() ? `<li>${L(`<strong>${eventsLabel()}</strong> : le calendrier des événements, toutes simus ;`, `<strong>${eventsLabel()}</strong>: the events calendar, every sim;`)}</li>` : ''}
     <li>${L('<strong>ENDURANCE</strong> : les endurances, avec le choix <strong>LMU</strong> / <strong>iRacing</strong> ;', '<strong>ENDURANCE</strong>: endurance races, with the <strong>LMU</strong> / <strong>iRacing</strong> switch;')}</li>
-    <li>${L('<strong>Mes inscriptions</strong> : tout ce où tu es inscrit ;', '<strong>My entries</strong>: everything you entered;')}</li>
     <li>${L('la <strong>cloche</strong> : ce qui te concerne (inscriptions, équipage, rappels) ;', 'the <strong>bell</strong>: what concerns you (entries, crew, reminders);')}</li>
     <li>${L('ton <strong>compte</strong> : Aide, tes communautés et, pour les admins, Administration. Le drapeau change la langue.', 'your <strong>account</strong>: Help, your communities and, for admins, Administration. The flag switches the language.')}</li>
   </ul>
@@ -139,11 +138,11 @@ const eventsSection = () => [
   ${helpScreenshot('event-page', L('Un événement en deux manches', 'An event in two rounds'))}`
 ];
 
-const myEntriesSection = () => [
-  L('Mes inscriptions', 'My entries'),
+const myRacesSection = () => [
+  L('Mes courses', 'My races'),
   `
-  <p>${L('Une carte par course à venir, avec ta catégorie, ton départ et ton équipage. <strong>Voir la course</strong> ouvre sa page ; le <strong>+</strong> déplie ton équipage et les autres inscrits.', 'One card per upcoming race, with your category, start and crew. <strong>View race</strong> opens its page; the <strong>+</strong> unfolds your crew and the other drivers.')}</p>
-  ${helpScreenshot('my-entries', L('Mes inscriptions', 'My entries'))}`
+  <p>${L('En haut du calendrier, <strong>Mes courses</strong> montre ta prochaine course ; un appui déplie les autres. Appuie sur une ligne pour voir ton équipage et tes heures, modifier ton inscription ou te désinscrire.', 'At the top of the calendar, <strong>My races</strong> shows your next race; one tap unfolds the others. Tap a line to see your crew and hours, edit your entry or withdraw.')}</p>
+  ${helpScreenshot('my-races', L('Mes courses', 'My races'))}`
 ];
 
 const bellSection = () => [
@@ -236,7 +235,7 @@ export function renderHelp(current: Session | null = null) {
     enduranceListSection(),
     enduranceEntrySection(),
     crewsSection(),
-    myEntriesSection(),
+    myRacesSection(),
     bellSection(),
     rightsSection(),
     ...(admin

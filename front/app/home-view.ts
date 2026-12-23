@@ -643,7 +643,7 @@ function renderSeasonCalendar(formatEvents: RaceEvent[], raceFilter: any, filter
       .map(([key, label]) => button('cal-kind', label, `data-kind="${key}" aria-pressed="${!mine && kind === key}"`, 'event-filter-button'))
       .join('');
   }
-  const filters = `<div class="event-filter" role="group" aria-label="Filtrer les événements">${kinds}${button('cal-mine', solo ? 'Mes courses' : 'Mes inscriptions', `aria-pressed="${mine}"`, 'event-filter-button')}${filterButton(filtered)}</div>`;
+  const filters = `<div class="event-filter" role="group" aria-label="Filtrer les événements">${kinds}${button('cal-mine', 'Mes courses', `aria-pressed="${mine}"`, 'event-filter-button')}${filterButton(filtered)}</div>`;
   const calendar = seasonCalendar(shown, {
     ...monthCardRenderers(),
     mineOnly: mine,
@@ -723,6 +723,10 @@ export function renderTdzCalendar(message = '') {
   state.currentEventId = null;
   const seasonSetting = state.eventTdz ? state.tdzSeason : null;
   const visibleMonths = homeView() === 'month' ? calendarMonths(seasonSetting) : [];
+  // What is still loading draws the calendar again: the message just shown stays.
+  const rerender = () => {
+    if (state.page === 'week' && fusedTdzHome() && homeView() !== 'week') renderTdzCalendar(message);
+  };
   const needsArchive =
     homeView() === 'month'
       ? !state.calendarMonth || state.calendarMonth <= parisMonth() || visibleMonths.some(m => m <= parisMonth())
@@ -732,15 +736,12 @@ export function renderTdzCalendar(message = '') {
     loadArchive()
       .then(() => {
         state.archiveLoading = false;
-        if (state.page === 'week' && fusedTdzHome() && homeView() !== 'week') renderTdzCalendar();
+        rerender();
       })
       .catch(() => {
         state.archiveLoading = false;
       });
   }
-  const rerender = () => {
-    if (state.page === 'week' && fusedTdzHome() && homeView() !== 'week') renderTdzCalendar();
-  };
   const races = [
     ...new Map(
       [
@@ -866,9 +867,7 @@ export function renderTdzCalendar(message = '') {
   }
   notifyRender();
   fitCalendarCards();
-  loadAfterRace(() => {
-    if (state.page === 'week') renderTdzCalendar();
-  });
+  loadAfterRace(rerender);
 }
 
 configureTdzViews({renderCalendar: renderTdzCalendar});

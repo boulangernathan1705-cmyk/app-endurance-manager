@@ -23,7 +23,6 @@ export function mainNavigation(session: Session, game = 'lmu'): NavItem[] {
     items.push({href: base + '#time-attack', label: 'Time Attack', css: 'nav-time-attack-button', action: 'time-attack'});
   else if (timeAttackSite)
     items.push({href: timeAttackSite.url.replace(/\/$/, '') + base + '#time-attack', label: 'Time Attack', css: 'nav-time-attack-button'});
-  items.push({href: base + '#inscriptions', label: 'Mes inscriptions', css: 'nav-entries-button', action: 'my-entries'});
   // Those who create the races prepare them on their own page (plan-page.mjs).
   if ((session.permissions || []).includes('create_race'))
     items.push({href: base + '#planning', label: 'Planning', css: 'nav-planning-button', action: 'planning'});

@@ -141,7 +141,7 @@ export function communityChoice(options: Row[], {action, attrs = '', selected = 
 }
 
 export function notifyRender() {
-  // The page shown (home, event, my-entries) on <html>: the race page has a thin banner.
+  // The page shown (home, event, week) on <html>: the race page has a thin banner.
   document.documentElement.dataset.view = state.page;
   queueMicrotask(() =>
     document.dispatchEvent(
@@ -316,7 +316,7 @@ let timeAttackSessionKey: string | null = null,
   timeAttackDeferred = false,
   deferredTimeAttackRead: {scope: string | null; previous: unknown; promise: Promise<void>} | null = null;
 const readTimeAttack = () => api('/api/time-attack').catch(error => ({error: error.message}));
-const hidesTimeAttack = () => ['event', 'my-entries', 'crews'].includes(state.page);
+const hidesTimeAttack = () => ['event', 'crews'].includes(state.page);
 
 // After a skipped background read, refresh before exposing the shortcut or
 // management/archives again. Never reuse a response across access scopes.

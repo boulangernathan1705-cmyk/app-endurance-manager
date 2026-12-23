@@ -72,6 +72,7 @@ test('les anciens scripts métier ont réellement disparu du dépôt', async () 
     'front/layout-polish.mjs',
     'front/course-crew-flatten.mjs',
     'front/my-entries-native.mjs',
+    'front/app/entries-view.ts',
     'front/home-event-card.mjs',
     'front/circuit-sources.mjs',
     'front/event-entry-state.mjs',
@@ -80,6 +81,10 @@ test('les anciens scripts métier ont réellement disparu du dépôt', async () 
   for (const path of legacy) {
     await assert.rejects(access(new URL(`../${path}`, import.meta.url)), undefined, `${path} doit être supprimé`);
   }
+});
+
+test('les modules internes sont importés sous une seule adresse (pas de doublon ?v=)', async () => {
+  lacksCode(await read('front/app/actions.ts'), /\.(mjs|ts)\?v=/);
 });
 
 test('the shared CSS bundle ends with the ux-refresh layer', async () => {

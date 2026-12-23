@@ -89,7 +89,7 @@ test('all the categories of a pilot are in one entry, saved and withdrawn togeth
   lacksCode(registration + eventView, /autre catégorie|Ajouter une catégorie/);
   hasCode(registration, /api\(`\/api\/races\/\$\{event\.id\}\/entries`,'PUT'/);
   hasCode(eventView, /if\(mine\.length\)\{main=\{action:'delete-registration',label:'Me désinscrire'/);
-  hasCode(actions, /entries=event\.format==='solo'\?\[reg\]:pilotEntries\(departure,reg\)/);
+  hasCode(actions, /entries=race\.format==='solo'\?\[reg\]:pilotEntries\(departure,reg\)/);
 });
 
 test('crew assignment still locks extra categories', () => {

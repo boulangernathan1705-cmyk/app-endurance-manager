@@ -249,7 +249,7 @@ test('desktop navigation hover stays on the individual tab at wide resolutions',
     const sections = page.locator('#navigation > .nav-sections');
     const current = sections.locator('.nav-week-button');
     const crew = sections.locator('.nav-crews-button');
-    const entries = sections.locator('.nav-entries-button');
+    const entries = sections.locator('.nav-time-attack-button');
     await expect(current).toHaveAttribute('aria-current', 'page');
     await expect(crew).toBeVisible();
     // Simulate real mouse events even in touch-emulated projects, where
@@ -260,6 +260,8 @@ test('desktop navigation hover stays on the individual tab at wide resolutions',
     await expect(sections.locator('.em-glide')).toHaveCount(0);
     await expect(current).toHaveAttribute('aria-current', 'page');
     if (await page.evaluate(() => matchMedia('(hover:hover) and (pointer:fine)').matches)) {
+      // The pointer may still be there from the previous width.
+      await page.mouse.move(0, 0);
       const before = await crew.evaluate((el: any) => getComputedStyle(el).backgroundColor);
       await crew.hover();
       await expect.poll(() => crew.evaluate((el: any) => getComputedStyle(el).backgroundColor)).not.toBe(before);

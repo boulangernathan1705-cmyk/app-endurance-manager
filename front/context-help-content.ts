@@ -41,8 +41,8 @@ export function contextHelp(topic: string, permissions: string[] = [], locale = 
         item(
           'Retrouver ta participation',
           'Find your entry',
-          '« Mes inscriptions » rassemble les événements auxquels tu participes. « Archivés » permet de consulter les événements passés.',
-          '“My entries” brings together events you entered. “Archived” lets you view past events.'
+          '« Mes courses » rassemble les événements auxquels tu participes. « Archivés » permet de consulter les événements passés.',
+          '“My races” brings together events you entered. “Archived” lets you view past events.'
         )
       ]
     ],
@@ -159,23 +159,6 @@ export function contextHelp(topic: string, permissions: string[] = [], locale = 
           'Once your crew is formed',
           'Quand tu es placé dans un équipage, ton inscription est conservée sur son départ et ses catégories ; tes autres possibilités sont retirées.',
           'When you are placed in a crew, your entry is kept for its start and categories; your other possibilities are removed.'
-        )
-      ]
-    ],
-    entries: [
-      t('Retrouver tes inscriptions', 'Find your entries'),
-      [
-        item(
-          'Ouvrir ta participation',
-          'Open your entry',
-          'Appuie sur « Voir la course » pour retrouver ton départ, ton équipage et les boutons de modification.',
-          'Tap “View race” to find your start, crew and edit buttons.'
-        ),
-        item(
-          'Changer tes disponibilités',
-          'Change your availability',
-          'Sur la page de la course, utilise le menu « … » pour modifier ton inscription. « Quitter » un équipage te laisse inscrit ; « Me désinscrire » retire ta participation.',
-          'On the race page, use the “…” menu to edit your entry. Leaving a crew keeps your race entry; withdrawing removes your participation.'
         )
       ]
     ],

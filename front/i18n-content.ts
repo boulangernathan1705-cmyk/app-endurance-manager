@@ -318,7 +318,7 @@ export function translateExtendedTextForLocale(value: unknown, locale = getLocal
 }
 
 const SKIP =
-  '[data-i18n-ignore],.account-name,.account-trigger-copy strong,.account-popover-profile strong,.event-name,.event-title,.native-my-entry-title h2,.pilot-name,.crew-summary-title strong,.crew-name strong,.ux-my-own-crew-identity strong,.ux-my-other-crew-main strong,.ux-managed-entry-name,.hub-next-race h3,.members-identity strong,.crew-builder-pilot-who strong,script,style,code,pre,textarea';
+  '[data-i18n-ignore],.account-name,.account-trigger-copy strong,.account-popover-profile strong,.event-name,.event-title,.pilot-name,.crew-summary-title strong,.crew-name strong,.hub-next-race h3,.members-identity strong,.crew-builder-pilot-who strong,script,style,code,pre,textarea';
 function textNode(node: any, locale: string) {
   const parent = node.parentElement;
   if (!parent || parent.closest(SKIP)) return;

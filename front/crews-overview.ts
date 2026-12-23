@@ -8,13 +8,6 @@ const hourAvailable = (reg: Registration, index: number) =>
   String(reg?.status || '')
     .split(',')
     .includes(`h${index + 1}`);
-export function availableMinutes(event: RaceEvent, reg: Registration) {
-  if (!reg || reg.status === 'unavailable') return 0;
-  const total = eventMinutes(event);
-  let minutes = 0;
-  for (let offset = 0; offset < total; offset += 60) if (hourAvailable(reg, offset / 60)) minutes += Math.min(60, total - offset);
-  return minutes;
-}
 export function crewReady(event: RaceEvent, departure: Departure, crew: Crew) {
   const ids = new Set(crew.registrationIds || []);
   const regs = (departure.availability || []).filter(

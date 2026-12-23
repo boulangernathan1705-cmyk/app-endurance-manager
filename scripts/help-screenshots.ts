@@ -104,10 +104,10 @@ async function openRace(page: Page, name: string, list = '') {
 // ---------- Admin views (Max) ----------
 {
   const page = await pageAs('admin');
-  // My entries (Max rides in Apex Racing #7 at Spa).
-  await page.goto(`${BASE}/lmu/#inscriptions`, {waitUntil: 'networkidle'});
+  // My races (Max rides in Apex Racing #7 at Spa).
+  await page.goto(`${BASE}/lmu/#accueil`, {waitUntil: 'networkidle'});
   await wait(600);
-  await shot(page.locator('.native-my-entry-card').first(), 'my-entries');
+  await shot(page.locator('.home-next-box'), 'my-races');
 
   await page.goto(`${BASE}/lmu/#planning`, {waitUntil: 'networkidle'});
   await page.locator('[data-plan-new]').last().click();

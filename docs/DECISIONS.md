@@ -40,9 +40,14 @@ Ne pas inventer de comportement à partir de ce résumé : pour les détails d'u
 - Regrouper les départs par événement uniquement sur la page Équipages ; période 14/30/60 jours ou toutes, 30 par défaut, mémorisée. Indicateurs cliquables (pilotes à affecter, demandes, équipages à compléter, prêts), préparation distincte du verrouillage. Prêt = fermé, voiture choisie, couverture intégrale.
 - Pilotes à gauche, équipages à droite (empilés dans cet ordre sur mobile) ; garder les disponibilités, préférences et demandes. Création vide ou présélection compatible, glisser-déposer facultatif sur PC via le même parcours que le sélecteur. Comparatif par catégorie, fermé par défaut, pour plusieurs départs datés, lecture seule et données déjà chargées. Distinguer indisponible et non renseigné ; heures cumulées ne garantissent pas la couverture. Transfert/affectation sur équipage fermé dépend du lot API fiche événement (#989).
 
-## Mes inscriptions et raccourcis (2 décembre 2026)
+## Mes courses dans le calendrier (23 décembre 2026)
 
-- Aucun filtre ni compteur ajouté ; toutes les courses et Events, chronologie avec les courses en cours d’abord. Résumé personnel visible, horaires détaillés dépliables ; autres équipages uniquement dans la fiche événement. Inscriptions gérées pour autrui dans une section repliée.
+- La page « Mes inscriptions » est supprimée ; `#inscriptions` ouvre le calendrier. L'encadré « Mes courses » (`front/app/my-races.ts`) montre la prochaine course et déplie les autres (une seule course : encadré « Ta prochaine course » inchangé). Toucher une ligne ouvre une petite fenêtre : voir, modifier, se désinscrire.
+- Filtre « Mes courses » juste après « Tout ». Une carte avec plusieurs départs dit l'équipage et les départs encore sans équipage.
+- Les inscriptions faites pour un autre pilote se gèrent sur la page de la course. Non retenu : alerte de chevauchement. À revoir : agenda du téléphone.
+
+## Raccourcis vers une inscription (2 décembre 2026)
+
 - Raccourcis ciblés par événement, départ et équipage/inscription, compatibles avec les anciennes URL. Respecter les permissions ; ne pas créer d’inscription à l’ouverture d’un lien.
 - Conserver les actions de création visibles dans le résumé du départ, ignorer les événements toggle de cartes détachées du DOM, protéger les menus et formulaires pendant l’actualisation. Pas de nouvelle requête périodique.
 

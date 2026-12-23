@@ -68,7 +68,6 @@ test('unchanged race, crew and entry views preserve their DOM outside active edi
     const {app, state} = await import('/front/app/core.mjs');
     const {renderEvent} = await import('/front/app/event-view.mjs');
     const {renderCrewsPage} = await import('/front/app/crews-page.mjs');
-    const {renderMyEntries} = await import('/front/app/entries-view.mjs');
     state.currentEventId = id;
     renderEvent();
     const race = app.firstElementChild;
@@ -82,11 +81,7 @@ test('unchanged race, crew and entry views preserve their DOM outside active edi
     const crew = app.firstElementChild;
     renderCrewsPage('', {scroll: false});
     const sameCrew = crew === app.firstElementChild;
-    renderMyEntries();
-    const entry = app.firstElementChild;
-    renderMyEntries();
-    const sameEntry = entry === app.firstElementChild;
-    return {sameRace, actionRedraw, sameCrew, sameEntry};
+    return {sameRace, actionRedraw, sameCrew};
   }, event.id);
-  expect(outcome).toEqual({sameRace: true, actionRedraw: true, sameCrew: true, sameEntry: true});
+  expect(outcome).toEqual({sameRace: true, actionRedraw: true, sameCrew: true});
 });

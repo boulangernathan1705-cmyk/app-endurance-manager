@@ -182,3 +182,14 @@ export function calendarOwnEntry(starts: EventStart[], solo = false) {
   );
   return entries.find((entry: Row) => entry.crew) || entries.find((entry: Row) => !entry.reg.waitlistPosition) || entries[0] || null;
 }
+
+/** The starts still to come where the pilot is entered without being in any crew. */
+export const startsWithoutCrew = (starts: EventStart[], now: number) =>
+  (starts || []).filter(({departure}) => {
+    const mine = (departure.availability || []).filter(reg => reg.mine && reg.status !== 'unavailable').map(reg => String(reg.id));
+    return (
+      Number(departure.startsAt) > now &&
+      mine.length > 0 &&
+      !(departure.crews || []).some(crew => (crew.registrationIds || []).some(id => mine.includes(String(id))))
+    );
+  });
