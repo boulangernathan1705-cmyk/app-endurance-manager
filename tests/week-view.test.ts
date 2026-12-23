@@ -159,7 +159,9 @@ test('finished races remain visible, busy days are wider, the home takes the wid
   hasCode(view, /style="--week-columns:\$\{widths\}"/);
   hasCode(view, /class="week-day-count"/);
   hasCode(view, /class="week-quiet-banner"/);
-  hasCode(read('front/app/my-races.ts'), /class="home-next-actions"/);
+  // The boxes around the calendar: three lines at most, the same head everywhere (Nathan 2026-12-23).
+  hasCode(read('front/app/my-races.ts'), /export const SIDE_LINES=3;/);
+  for (const file of ['week-view', 'after-race', 'time-attack-preview']) hasCode(read(`front/app/${file}.ts`), /slice\(0,SIDE_LINES\)/);
   hasCode(view, /\$\{facts\?`<span class="calendar-card-count">/);
   hasCode(actions, /case 'week-reset-filters':/);
   assert.match(css, /grid-template-columns: var\(--week-columns, repeat\(7, minmax\(0, 1fr\)\)\)/);

@@ -196,7 +196,7 @@ async function sample(browser: Browser, server: any, profile: any) {
       server.hits.length = 0;
       if (warm) await page.reload({waitUntil: 'domcontentloaded'});
       else await page.goto(server.url + '/lmu/#accueil', {waitUntil: 'domcontentloaded'});
-      await page.locator('.home-next-box').filter({hasText: '6h de Spa'}).waitFor({state: 'visible', timeout: 20000});
+      await page.locator('.my-races').filter({hasText: '6h de Spa'}).waitFor({state: 'visible', timeout: 20000});
       await page.locator('.account-trigger').waitFor({state: 'visible', timeout: 10000});
       const readyMs = await page.evaluate(() => performance.now());
       await page.evaluate(async () => {
@@ -218,7 +218,7 @@ async function sample(browser: Browser, server: any, profile: any) {
           first = app.firstElementChild,
           navFirst = nav.firstElementChild;
         const days = [...app.querySelectorAll('.week-day')],
-          side = app.querySelector('.home-next-box');
+          side = app.querySelector('.my-races');
         const counts: Record<string, number> = {app: 0, nav: 0, added: 0, removed: 0};
         const observe = (node: any, key: string) => {
           const observer = new MutationObserver(records => {
@@ -245,7 +245,7 @@ async function sample(browser: Browser, server: any, profile: any) {
           navPreserved: navFirst === nav.firstElementChild,
           daysTotal: days.length,
           daysPreserved: days.filter(day => app.contains(day)).length,
-          nextBoxPreserved: side === app.querySelector('.home-next-box'),
+          nextBoxPreserved: side === app.querySelector('.my-races'),
           ...counts
         };
       });
@@ -255,7 +255,7 @@ async function sample(browser: Browser, server: any, profile: any) {
     const refresh = await measureRefresh();
     server.setChanged(true);
     const changedRefresh = await measureRefresh();
-    await page.locator('.home-next-box').filter({hasText: '6h de Spa — mise à jour'}).waitFor({state: 'visible', timeout: 10000});
+    await page.locator('.my-races').filter({hasText: '6h de Spa — mise à jour'}).waitFor({state: 'visible', timeout: 10000});
     return {cold, warm, refresh, changedRefresh};
   } finally {
     await context.close();

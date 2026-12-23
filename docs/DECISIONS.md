@@ -42,7 +42,8 @@ Ne pas inventer de comportement à partir de ce résumé : pour les détails d'u
 
 ## Mes courses dans le calendrier (23 décembre 2026)
 
-- La page « Mes inscriptions » est supprimée ; `#inscriptions` ouvre le calendrier. L'encadré « Mes courses » (`front/app/my-races.ts`) montre la prochaine course et déplie les autres (une seule course : encadré « Ta prochaine course » inchangé). Toucher une ligne ouvre une petite fenêtre : voir, modifier, se désinscrire.
+- La page « Mes inscriptions » est supprimée ; `#inscriptions` ouvre le calendrier. L'encadré « Mes courses » (`front/app/my-races.ts`) montre la prochaine course et déplie les autres (une seule course : une ligne, titre « Ta prochaine course »). Toucher une ligne ouvre une petite fenêtre : voir, modifier, se désinscrire.
+- Encadrés autour du calendrier : même gabarit pour Mes courses, Équipages à former, Time Attack et Avis, trois lignes au plus, puis « Tout voir » ; un encadré sans rien à montrer disparaît. Au téléphone, Time Attack et Avis viennent après le calendrier.
 - Filtre « Mes courses » juste après « Tout ». Une carte avec plusieurs départs dit l'équipage et les départs encore sans équipage.
 - Les inscriptions faites pour un autre pilote se gèrent sur la page de la course. Non retenu : alerte de chevauchement. À revoir : agenda du téléphone.
 

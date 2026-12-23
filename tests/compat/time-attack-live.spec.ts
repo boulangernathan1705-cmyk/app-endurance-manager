@@ -434,6 +434,7 @@ test('a challenge split into categories: creation, own category, calendar card a
   // Calendar: one line with the viewer's place; its window has the best of each category and leads to the simulator page.
   await page.goto('/lmu/#accueil');
   const line = page.locator('.ta-home-box .ta-home-row');
+  await expect(page.locator('.ta-home-box .side-box-link')).toHaveAttribute('href', '#time-attack');
   await expect(line).toHaveCount(1);
   await expect(line).toContainText('Hypercar P13 / 13');
   await line.click();

@@ -159,15 +159,10 @@ test('charte', async ({page}) => {
 test('accueil', async ({page}) => {
   await mockSite(page);
   await page.goto('/lmu/#accueil');
-  await expect(page.locator('.home-next-box')).toContainText('6h de Spa');
-  const crewLink = page.locator('.home-next-box a.home-next-go').first();
-  await expect(crewLink).toHaveText('Mon équipage →');
-  // Phone: the box is one line, the whole line is the link (Nathan 2026-12-15).
-  if (page.viewportSize().width <= 760) {
-    const line = page.locator('.home-next-box a.home-next-compact');
-    await expect(line).toHaveAttribute('href', await crewLink.getAttribute('href'));
-    await expect.poll(() => line.evaluate((link: any) => link.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
-  }
+  // One race: one line, the whole line opens its window (Nathan 2026-12-23).
+  const line = page.locator('.my-races .my-race');
+  await expect(line).toContainText('6h de Spa');
+  await expect.poll(() => line.evaluate((button: any) => button.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
   await settle(page);
   await expect(page.locator('#app')).toHaveScreenshot('accueil.png');
 });

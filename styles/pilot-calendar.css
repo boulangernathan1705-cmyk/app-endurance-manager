@@ -3,8 +3,6 @@
 .week-block-name > .community-tag,
 .calendar-stream-line .community-tag,
 .event-name > .community-tag,
-.home-next-name > .community-tag,
-.home-next-compact strong > .community-tag,
 .cal-ev b > .community-tag,
 .cal-cell b > .community-tag {
   height: 16px;
@@ -17,8 +15,6 @@
 .week-block-name > .community-tag.has-logo,
 .calendar-stream-line .community-tag.has-logo,
 .event-name > .community-tag.has-logo,
-.home-next-name > .community-tag.has-logo,
-.home-next-compact strong > .community-tag.has-logo,
 .cal-ev b > .community-tag.has-logo,
 .cal-cell b > .community-tag.has-logo { width: 16px; padding: 0; }
 
@@ -33,16 +29,10 @@
 .community-tag.is-official { white-space: nowrap; }
 
 /* Haut du calendrier compact (Nathan 2026-12-15) : les puces des communautés rejoignent la barre des filtres après
-   un trait ; au téléphone la semaine tient sur une ligne, « Ta prochaine course » devient une ligne et tous les
+   un trait ; au téléphone la semaine tient sur une ligne, et tous les
    filtres défilent sur une seule ligne. */
 .event-filter.week-filters > .filter-sep { flex: 0 0 1px; align-self: stretch; margin: var(--em-space-1); background: var(--em-border); }
-.week-range-short, .home-next-compact { display: none; }
-.home-next-compact { align-items: center; justify-content: space-between; gap: var(--em-space-2); color: inherit; text-decoration: none; }
-.home-next-compact > span { display: grid; min-width: 0; }
-.home-next-compact small { font-size: var(--em-text-xs); font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--em-muted); }
-.home-next-compact strong { overflow: hidden; font-size: var(--em-text-md); color: var(--em-text-strong); text-overflow: ellipsis; white-space: nowrap; }
-.home-next-compact em { font-style: normal; font-weight: 750; color: var(--em-warn); }
-.home-next-compact b { font-size: var(--em-text-xl); color: var(--em-warn); }
+.week-range-short { display: none; }
 @media (max-width: 760px) {
   #app .week-block.is-endurance .week-endurance-heading > .endurance-card-identity { display: inline-flex; align-items: baseline; gap: 4px; margin: 0; padding: 0; border: 0; background: none; color: var(--endurance-color); }
   #app .week-block.is-endurance .week-endurance-heading > .endurance-card-identity > b { font-size: 14px; font-style: italic; letter-spacing: -.03em; }
@@ -63,9 +53,6 @@
   html[data-game] #app .event-filter.week-filters.week-filters::-webkit-scrollbar { display: none; }
   html[data-game] #app .event-filter.week-filters > .event-filter-button,
   html[data-game] #app .page-head:has(.cal-view) > .event-filter.week-filters > .event-filter-button { flex: 0 0 auto; width: auto; white-space: nowrap; }
-  .home-next-box:not(.my-races) > :not(.home-next-compact) { display: none; }
-  .home-next-box { padding-block: var(--em-space-2); }
-  .home-next-box > .home-next-compact { display: flex; min-height: 44px; }
   html[data-game] #app .home-crews-box { padding-block: 0; }
 }
 

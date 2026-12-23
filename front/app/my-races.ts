@@ -8,8 +8,13 @@ import {showWindow} from './start-window.ts';
 import {crewReady} from '../crews-overview.ts';
 import {eventHref} from '../event-links.ts';
 import {memoHref} from '../../shared/memo-links.ts';
-import {gameForEvent, simForEvent, RACE_WEATHERS, SIMS} from '../../shared/catalog.ts';
+import {gameForEvent, simForEvent, RACE_WEATHERS} from '../../shared/catalog.ts';
 import {eventMinutes, raceFinishAt} from '../../shared/duration.ts';
+
+// The boxes around the calendar (Nathan 2026-12-23): same head (title, « Tout voir » on the right) and three lines at most.
+export const SIDE_LINES = 3;
+export const sideHead = (title: string, link = '') => `<div class="side-box-head"><h2>${title}</h2>${link}</div>`;
+export const sideMore = (count: number) => `${count > SIDE_LINES ? `Voir les ${count}` : 'Tout voir'}<span aria-hidden="true"> ›</span>`;
 
 interface MyStart {
   event: RaceEvent;
@@ -98,28 +103,6 @@ const rowsOf = (rows: [string, string | undefined][]) => {
 };
 const hoursRow = (start: MyStart) => (isSolo(start.event) ? '' : hoursOf(start.departure, driverOf(start), start.event));
 
-// One start: the pilot's next race with his crew, his hours, the car and the forecast.
-function nextBox(next: MyStart, now: number) {
-  const {event, departure, startsAt, crew} = next,
-    live = startsAt <= now,
-    title = live ? 'En course' : 'Ta prochaine course',
-    time = `${esc(when(startsAt))} · ${esc(startHour(next))}`,
-    href = raceHref(next, {departureId: departure.id, crewId: crew?.id});
-  const sim = isSolo(event) ? SIMS.find(item => item.id === simForEvent(event))?.short || '' : SIM_NAME[simOf(event)];
-  // Phone: one line (label, name, date, ›); the details open with the race (Nathan 2026-12-15).
-  const compact = `<a class="home-next-compact" href="${href}"><span><small>${title}</small><strong translate="no">${siteBadge(event)}${esc(event.name)}</strong><em>${time}</em></span><b aria-hidden="true">›</b></a>`;
-  return `<aside class="home-next-box">${compact}<h2 class="home-next-label">${title}</h2>
-    <p class="home-next-name" translate="no">${siteBadge(event)}${esc(event.name)}</p><p class="home-next-when">${time}</p>
-    ${rowsOf([
-      ['Simu', sim],
-      ['Équipage', crew?.name],
-      ['Tes heures', hoursRow(next)],
-      ['Voiture', crew?.car],
-      ['Météo', isSolo(event) ? '' : weatherOf(event)]
-    ])}
-    <div class="home-next-actions"><a class="home-next-go" href="${href}">${crew ? 'Mon équipage' : 'Voir la course'} →</a>${memoLink(next, 'home-next-go', 'Fiche mémo →')}</div></aside>`;
-}
-
 const alone = ({event, crew}: MyStart) => !isSolo(event) && !crew;
 function statusChip(start: MyStart, now: number) {
   const {event, departure, startsAt, crew} = start,
@@ -140,28 +123,25 @@ function line(start: MyStart, now: number) {
     'my-race'
   )}</li>`;
 }
-// Folded, a phone shows the next start and a computer the first four; the button says what is left.
-const PHONE_LINES = 1,
-  WIDE_LINES = 4;
-function restText(starts: MyStart[], shown: number, cls: string) {
-  const rest = starts.slice(shown),
-    lonely = rest.filter(alone).length;
-  return `<span class="${cls}"><span>${rest.length} autre${rest.length > 1 ? 's' : ''}</span>${lonely ? ` · <em>${lonely} sans équipage</em>` : ''}</span>`;
-}
+// Folded, a phone shows the next start (its button says what is left) and a computer the first three, like the other boxes.
 // Not signed up anywhere: no box, the week takes the whole width (Nathan 2026-11-01).
 export function myRacesBox(all: RaceEvent[], now: number) {
   const starts = myStarts(all, now),
-    open = state.myRacesOpen === true;
+    open = state.myRacesOpen === true,
+    rest = starts.slice(1),
+    lonely = rest.filter(alone).length;
   if (!starts.length) return '';
-  if (starts.length === 1) return nextBox(starts[0], now);
-  const toggle = button(
-    'my-races-toggle',
-    `${open ? '<span>Réduire</span>' : restText(starts, PHONE_LINES, 'is-phone') + restText(starts, WIDE_LINES, 'is-wide')}<b aria-hidden="true">${open ? '⌃' : '⌄'}</b>`,
-    `aria-expanded="${open}"`,
-    'my-races-toggle'
-  );
-  return `<aside class="home-next-box my-races${open ? ' is-open' : ''}${starts.length <= WIDE_LINES ? ' is-short' : ''}"><h2 class="home-next-label">Mes courses <span>${starts.length}</span></h2>
-    <ul>${starts.map(start => line(start, now)).join('')}</ul>${toggle}</aside>`;
+  const title = rest.length ? 'Mes courses' : starts[0].startsAt <= now ? 'En course' : 'Ta prochaine course';
+  const toggle = (label: string, css: string) => button('my-races-toggle', label, `aria-expanded="${open}"`, css);
+  const wide = starts.length > SIDE_LINES ? toggle(open ? 'Réduire' : `Voir les ${starts.length}`, 'side-box-link') : '';
+  const phone = rest.length
+    ? toggle(
+        `${open ? '<span>Réduire</span>' : `<span><span>${rest.length} autre${rest.length > 1 ? 's' : ''}</span>${lonely ? ` · <em>${lonely} sans équipage</em>` : ''}</span>`}<b aria-hidden="true">${open ? '⌃' : '⌄'}</b>`,
+        'my-races-toggle'
+      )
+    : '';
+  return `<aside class="side-box my-races${open ? ' is-open' : ''}${rest.length ? '' : ' is-single'}" aria-label="${title}">${sideHead(title, wide)}
+    <ul>${starts.map(start => line(start, now)).join('')}</ul>${phone}</aside>`;
 }
 
 // The window of one of my starts: the essentials, then what I can still do.
