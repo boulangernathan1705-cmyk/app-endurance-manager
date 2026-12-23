@@ -16,6 +16,16 @@ export function filterEventCommunities(event: RaceEvent, chosen: string[] = [], 
     }))
   };
 }
+// The logo of a community only tells pilots and crews apart when the page shows several communities: with a single
+// one, the page and its filter already say it (Nathan 2026-12-23).
+export function hasMixedCommunities(event: RaceEvent, communityId = '') {
+  const shown = new Set(
+    (event?.departures || [])
+      .flatMap((departure: Departure) => [...(departure.availability || []), ...(departure.crews || [])] as Row[])
+      .map(item => entryCommunityId(item, communityId))
+  );
+  return Boolean(event?.official) && shown.size > 1;
+}
 export function eventCommunities(event: RaceEvent, communities: Community[] = [], current: Community | null = null) {
   const present = new Map();
   if (!event?.official) return present;
