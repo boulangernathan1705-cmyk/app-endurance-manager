@@ -907,6 +907,7 @@ interface SoloChoice {
   category?: string;
   cars?: string[];
   carAny?: boolean;
+  skip?: boolean;
 }
 function validateSoloChoice(choice: Row, allowed: string[], index: number, rounds: number): SoloChoice {
   const category = choice?.category;
@@ -932,9 +933,8 @@ interface CleanRegistration {
 function validateSoloRegistration(input: Form, event: Row): CleanRegistration {
   const name = text(input.name, PILOT_NAME_MAX, 'Pseudo');
   const grindfest = isGrindfest(event);
-  // One entry for the whole event, whatever its number of rounds (Nathan 2026-12-23).
-  if (Array.isArray(input.choices) && input.choices.some(choice => choice?.skip === true))
-    fail(400, 'L’inscription couvre toutes les manches. Recharge la page.');
+  if (grindfest && Array.isArray(input.choices) && input.choices.some(choice => choice?.skip === true))
+    fail(400, 'L’inscription Gridfest couvre toutes les manches.');
   const streamerId = grindfest ? String(input.streamerId || '') : null;
   if (isGrindfest(event) && !streamersOf(event).some(streamer => streamer.id === streamerId))
     fail(400, 'Choisis le streamer que tu représentes.');
@@ -945,7 +945,13 @@ function validateSoloRegistration(input: Form, event: Row): CleanRegistration {
   const roundCategories = rounds.length
     ? rounds.map((round: Row) => (round.randomCategory ? [] : round.categories?.length ? round.categories : eventCategories))
     : [eventCategories];
-  // No category offered: a simple entry.
+  // Several rounds: a pilot may leave some of them out ({skip: true}), not all (Nathan 2026-12-23).
+  const skips: boolean[] =
+    roundCategories.length > 1 && Array.isArray(input.choices) && input.choices.length === roundCategories.length
+      ? input.choices.map(choice => choice?.skip === true)
+      : [];
+  if (skips.length && skips.every(Boolean)) fail(400, 'Choisis au moins une manche.');
+  // No category offered: a simple entry (every round, unless some are left out).
   if (roundCategories.every((list: string[]) => !list.length))
     return {
       name,
@@ -958,15 +964,15 @@ function validateSoloRegistration(input: Form, event: Row): CleanRegistration {
       cars: [],
       carAny: true,
       preferredPilot: '',
-      roundChoices: []
+      roundChoices: skips.some(Boolean) ? skips.map(skip => (skip ? {skip: true} : {category: '', cars: [], carAny: true})) : []
     };
   // One choice per round; a single-round entry may still send category / cars directly.
   const rawChoices = Array.isArray(input.choices) ? input.choices : [{category: input.category, cars: input.cars, carAny: input.carAny}];
   if (rawChoices.length !== roundCategories.length) fail(400, 'Choisis une catégorie pour chaque manche.');
   const choices: SoloChoice[] = rawChoices.map((choice, index: number) =>
-    validateSoloChoice(choice, roundCategories[index], index, roundCategories.length)
+    skips[index] ? {skip: true} : validateSoloChoice(choice, roundCategories[index], index, roundCategories.length)
   );
-  const first = choices[0],
+  const first = choices.find(choice => !choice.skip)!,
     firstCars = first.cars || [];
   return {
     name,

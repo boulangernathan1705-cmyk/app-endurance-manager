@@ -5,6 +5,7 @@ import {streamerChoice} from './grindfest.ts';
 import {isSolo, ANY_CATEGORY, soloCounts, eventCircuitName} from './solo.ts';
 import {raceHourLabel, raceEndLabel, raceDayGroups, LONG_RACE_HOURS} from '../timeline.ts';
 import {shortDateLabel, timeAt, timeLabel, weekdayLabel} from '../dates.ts';
+import {simForEvent} from '../../shared/catalog.ts';
 import {durationLabel, eventMinutes, driverChangeRequired} from '../../shared/duration.ts';
 import {
   CARS,
@@ -69,12 +70,16 @@ export function registrationDraft(reg: Row) {
 // Something to choose: several categories in a round. Nothing to choose: one click enters the pilot, no form.
 const roundHasChoice = (round: Partial<Round>) => (round.categories?.length || 0) > 1;
 export const hasChoice = (event: RaceEvent) => soloRounds(event).some(roundHasChoice);
+// Several rounds: the pilot may leave some of them out (Nathan 2026-12-23). A Gridfest or a rally is done whole.
+export const optionalRounds = (event: RaceEvent) =>
+  isSolo(event) && !isGrindfest(event) && simForEvent(event) !== 'acrally' && soloRounds(event).length > 1;
 export function canEnterInOneClick(event: RaceEvent, departure: Departure) {
   return Boolean(
     isSolo(event) &&
     !isGrindfest(event) &&
     state.user?.name &&
     !hasChoice(event) &&
+    !optionalRounds(event) &&
     !ownRegistrations(departure).length &&
     !(event.official && entryCommunities().length > 1)
   );
@@ -341,8 +346,7 @@ function hoursSummary(event: RaceEvent, departure: Departure, status: string) {
   if (!status) return 'Absent toute la course';
   return absenceText(event, departure, {status} as Registration) || `Toute la course (${durationLabel(eventMinutes(event))})`;
 }
-// Solo race: one step per round (category and car on the same screen), then the summary.
-// draft.choices holds one {category,cars,carAny} per round; draft.solo is the number of rounds.
+// Solo race: draft.choices holds one {category,cars,carAny,skip} per round, all of them ticked to start with.
 export function soloRounds(event: RaceEvent) {
   const rounds: Partial<Round>[] = event.rounds?.length
     ? event.rounds
@@ -351,8 +355,8 @@ export function soloRounds(event: RaceEvent) {
     ...round,
     categories: round.randomCategory ? [] : round.categories?.length ? round.categories : event.categories
   }));
-  // No category offered (AMS2, ACE, or none ticked): a simple entry, straight to the summary, unless there are
-  // several rounds (the pilot picks the ones he does).
+  // No category offered (AMS2, ACE, or none ticked): a simple entry, unless there are several rounds (the pilot
+  // picks the ones he does).
   return list.length < 2 && list.every(round => !round.categories?.length) ? [] : list;
 }
 function initSoloDraft(event: RaceEvent, departure: Departure, stateDraft: Row) {
@@ -368,14 +372,13 @@ function initSoloDraft(event: RaceEvent, departure: Departure, stateDraft: Row) 
       : mine
         ? [{category: mine.category, cars: mine.cars || [], carAny: mine.carAny}]
         : [];
-    // A round with a single category has it chosen already. The entry covers every round (Nathan 2026-12-23).
-    stateDraft.choices = rounds.map((round: Row, index: number) =>
-      saved[index] && !saved[index].skip && round.categories.length
-        ? {...saved[index], cars: [...(saved[index].cars || [])]}
-        : !round.categories.length
-          ? {category: ANY_CATEGORY, cars: [], carAny: true}
-          : {category: round.categories.length === 1 ? round.categories[0] : '', cars: [], carAny: true}
-    );
+    // A round with a single category has it chosen already.
+    stateDraft.choices = rounds.map((round: Row, index: number) => {
+      const kept = saved[index];
+      if (kept && !kept.skip && round.categories.length) return {...kept, cars: [...(kept.cars || [])]};
+      const category = !round.categories.length ? ANY_CATEGORY : round.categories.length === 1 ? round.categories[0] : '';
+      return {category, cars: [], carAny: true, skip: !!kept?.skip && !stateDraft.gridfest};
+    });
   }
   return rounds;
 }
@@ -385,30 +388,97 @@ function soloChoiceLabel(choice: Row, round: Row) {
   if (choice.category === ANY_CATEGORY) return 'Peu importe';
   return `${logo(choice.category)} ${esc(choice.category)}`;
 }
-function renderSoloStepper(event: RaceEvent, departure: Departure, stateDraft: Row) {
+// The categories of a round, as buttons (« Peu importe » last).
+function roundCategoryButtons(departure: Departure, choice: Row, round: Row, index: number) {
+  return [...round.categories, ANY_CATEGORY]
+    .map(category => {
+      const any = category === ANY_CATEGORY,
+        active = choice.category === category;
+      const label = any
+        ? `<span class="solo-any-logo" aria-hidden="true">✱</span><span class="registration-category-copy"><strong>Peu importe</strong></span>`
+        : `${logo(category)}<span class="registration-category-copy"><strong>${esc(category)}</strong></span>`;
+      return button(
+        'solo-category',
+        label,
+        `data-departure="${departure.id}" data-round="${index}" data-value="${esc(category)}" aria-pressed="${active}"`,
+        `category-button ${any ? '' : categories[category]?.css || ''} ${active ? 'active' : ''}`
+      );
+    })
+    .join('');
+}
+// What is missing before entering a solo event, and the round it is about (none: the whole entry).
+export function soloEntryGap(draft: Row): {message: string; round?: number} | null {
+  if (!draft.soloEvent || draft.gridfest) return null;
+  if (draft.forOther && !draft.id && !draft.participantUserId && !draft.manualOther) return {message: 'Choisis un pilote.'};
+  const choices: Row[] = draft.choices || [];
+  if (choices.length && choices.every(choice => choice.skip)) return {message: 'Choisis au moins une manche.'};
+  const round = choices.findIndex(choice => !choice.skip && !choice.category);
+  return round < 0 ? null : {message: 'Choisis une catégorie.', round};
+}
+// Entering a solo event on one screen (Nathan 2026-12-23): every round is ticked, its category under it, one button.
+function renderSoloEntry(event: RaceEvent, departure: Departure, stateDraft: Row) {
+  const rounds = initSoloDraft(event, departure, stateDraft),
+    optional = optionalRounds(event);
+  const linkedOther = stateDraft.forOther && !!(stateDraft.participantUserId || stateDraft.discordLinked),
+    manualOther = stateDraft.forOther && !linkedOther && !!stateDraft.manualOther;
+  const roundBox = (round: Row, index: number) => {
+    const choice = stateDraft.choices[index],
+      many = rounds.length > 1,
+      circuit = esc(eventCircuitName(event, round.circuit));
+    const title = `<span class="registration-round-title"><strong>${many ? `Manche ${index + 1} · ` : ''}${circuit}</strong>${round.durationMinutes ? `<small>${durationLabel(round.durationMinutes)}</small>` : ''}</span>`;
+    const head = optional
+      ? `<label class="registration-round-head">${title}<span class="registration-round-state">${choice.skip ? 'Je ne la fais pas' : 'Je la fais'}</span><span class="entry-switch"><input type="checkbox" role="switch" name="soloRound" data-departure="${departure.id}" data-round="${index}" aria-label="Manche ${index + 1} · ${circuit}" ${choice.skip ? '' : 'checked'}><i aria-hidden="true"></i></span></label>`
+      : `<div class="registration-round-head">${title}</div>`;
+    const body = choice.skip
+      ? ''
+      : roundHasChoice(round)
+        ? `<div class="categories registration-category-list is-compact" role="group" aria-label="Catégorie">${roundCategoryButtons(departure, choice, round, index)}</div>`
+        : `<p class="solo-single-category">${soloChoiceLabel(choice, round)}</p>`;
+    return `<section class="registration-round${choice.skip ? ' is-off' : ''}" data-round-box="${index}">${head}${body}</section>`;
+  };
+  const {confirmed, waiting, capacity} = soloCounts(event, departure);
+  const waitNotice =
+    !stateDraft.id && capacity && confirmed >= capacity
+      ? `<p class="solo-wait-notice">La course est complète : ${stateDraft.forOther ? 'ce pilote sera' : 'tu seras'} en liste d’attente (${waiting + 1}${waiting === 0 ? 'er' : 'e'}). En cas de désistement, la place revient automatiquement au premier en attente.</p>`
+      : '';
+  const remove = stateDraft.id
+    ? `<div class="registration-danger-zone">${button('delete-registration', stateDraft.forOther ? 'Supprimer l’inscription' : 'Me désinscrire', `data-id="${stateDraft.id}" data-departure="${departure.id}"`, 'danger-button')}</div>`
+    : '';
+  return `<form class="form-section registration-form registration-stepper is-one-screen" data-kind="registration" data-departure="${departure.id}" data-step="1" data-last-step="1">
+${communityLine(event, departure, stateDraft)}${identityFields(stateDraft, departure, manualOther, linkedOther, false, false)}${rounds.map(roundBox).join('')}${waitNotice}${remove}
+<div class="registration-step-nav"><button type="submit" class="save-button registration-next">${stateDraft.id ? 'Enregistrer' : stateDraft.forOther ? 'Inscrire le pilote' : 'M’inscrire'}</button></div>
+</form>`;
+}
+if (typeof document !== 'undefined')
+  document.addEventListener('change', event => {
+    const box = event.target;
+    if (box?.name !== 'soloRound' || !box.dataset?.departure) return;
+    const race = state.events.find(item => item.id === state.currentEventId),
+      departure = race?.departures.find(item => item.id === box.dataset.departure),
+      choice = state.drafts[box.dataset.departure]?.choices?.[Number(box.dataset.round)];
+    if (!race || !departure || !choice) return;
+    choice.skip = !box.checked;
+    rerenderRegistrationSection(race, departure, `[name="soloRound"][data-round="${box.dataset.round}"]`);
+  });
+// A Gridfest keeps its steps: the pilot and his streamer first, a step per round, then the summary.
+function renderGridfestStepper(event: RaceEvent, departure: Departure, stateDraft: Row) {
   const rounds = initSoloDraft(event, departure, stateDraft);
-  const gridfest = stateDraft.gridfest;
-  if (gridfest) {
-    stateDraft.choices.forEach((choice: Row) => {
-      if (!choice.category) choice.category = ANY_CATEGORY;
-    });
-  }
-  // One screen per round with something to choose, none for the others.
-  const shown = rounds.map((_, index: number) => index).filter(index => gridfest || roundHasChoice(rounds[index]));
+  stateDraft.choices.forEach((choice: Row) => {
+    if (!choice.category) choice.category = ANY_CATEGORY;
+  });
+  const shown = rounds.map((_, index: number) => index);
   stateDraft.solo = shown.length;
   stateDraft.shownRounds = shown;
-  // Gridfest always starts with pilot + streamer, even when the round has no category to choose.
-  const total = gridfest ? Math.max(shown.length, 1) + 1 : shown.length + 1;
-  const first = gridfest && (!String(stateDraft.gameName || '').trim() || !stateDraft.streamerId) ? 1 : stateDraft.id ? total : 1;
+  // It always starts with pilot + streamer, even when the round has no category to choose.
+  const total = Math.max(shown.length, 1) + 1;
+  const first = !String(stateDraft.gameName || '').trim() || !stateDraft.streamerId ? 1 : stateDraft.id ? total : 1;
   const step = Math.min(Math.max(Number(stateDraft.step) || first, 1), total);
   const linkedOther = stateDraft.forOther && !!(stateDraft.participantUserId || stateDraft.discordLinked);
   const manualOther = stateDraft.forOther && !linkedOther && !!stateDraft.manualOther;
   const gameLabel = event.sim === 'lmu' ? 'Nom sur LMU' : 'Nom en jeu';
   const identity =
     identityFields(stateDraft, departure, manualOther, linkedOther, false, false) +
-    (gridfest
-      ? `<div class="registration-identity-grid"><label class="registration-identity-field"><span class="form-label">${gameLabel} <small>(obligatoire)</small></span><input name="gridfestGameName" data-departure="${departure.id}" value="${esc(stateDraft.gameName || '')}" maxlength="64" required autocomplete="off" placeholder="Nom exact affiché dans le jeu"></label></div>${streamerChoice(event, departure, stateDraft)}<p class="registration-step-help">Une seule inscription pour ${(event.rounds || []).length > 1 ? 'toutes les manches' : 'la manche'}, avec le même streamer.</p>`
-      : '');
+    `<div class="registration-identity-grid"><label class="registration-identity-field"><span class="form-label">${gameLabel} <small>(obligatoire)</small></span><input name="gridfestGameName" data-departure="${departure.id}" value="${esc(stateDraft.gameName || '')}" maxlength="64" required autocomplete="off" placeholder="Nom exact affiché dans le jeu"></label></div>${streamerChoice(event, departure, stateDraft)}<p class="registration-step-help">Une seule inscription pour ${(event.rounds || []).length > 1 ? 'toutes les manches' : 'la manche'}, avec le même streamer.</p>`;
   const stepName = (n: number) => (n === total ? 'Récapitulatif' : rounds.length > 1 ? `Manche ${shown[n - 1] + 1}` : 'Catégorie');
   const pane = (n: number, content: string) =>
     `<section class="registration-step" data-step="${n}" ${n === step ? '' : 'hidden'}>${content}</section>`;
@@ -418,21 +488,7 @@ function renderSoloStepper(event: RaceEvent, departure: Departure, stateDraft: R
     const choice = stateDraft.choices[index];
     // A single category is already chosen: no question, straight to the cars.
     const single = round.categories.length === 1;
-    const buttons = (single ? [] : [...round.categories, ANY_CATEGORY])
-      .map(category => {
-        const any = category === ANY_CATEGORY,
-          active = choice.category === category;
-        const label = any
-          ? `<span class="solo-any-logo" aria-hidden="true">✱</span><span class="registration-category-copy"><strong>Peu importe</strong><small>N’importe quelle catégorie</small></span>`
-          : `${logo(category)}<span class="registration-category-copy"><strong>${esc(category)}</strong></span>`;
-        return button(
-          'solo-category',
-          label,
-          `data-departure="${departure.id}" data-round="${index}" data-value="${esc(category)}" aria-pressed="${active}"`,
-          `category-button ${any ? '' : categories[category]?.css || ''} ${active ? 'active' : ''}`
-        );
-      })
-      .join('');
+    const buttons = single ? '' : roundCategoryButtons(departure, choice, round, index);
     const heading =
       rounds.length > 1
         ? `<p class="solo-round-heading">Manche ${index + 1} · ${esc(eventCircuitName(event, round.circuit!))}${round.durationMinutes ? ` · ${round.durationMinutes} min` : ''}</p>`
@@ -451,27 +507,18 @@ function renderSoloStepper(event: RaceEvent, departure: Departure, stateDraft: R
   const summaryRow = (n: number, label: string, value: unknown) =>
     `<button type="button" class="registration-summary-row" data-action="registration-step" data-departure="${departure.id}" data-step="${n}" data-edit="true"><span>${label}</span><strong>${value}</strong><em>Modifier</em></button>`;
   const pilot = stateDraft.name || (!stateDraft.forOther ? state.user?.name : '') || '';
-  const {confirmed, waiting, capacity} = soloCounts(event, departure);
-  const waitNotice =
-    !isGrindfest(event) && !stateDraft.id && capacity && confirmed >= capacity
-      ? `<p class="solo-wait-notice">La course est complète : ${stateDraft.forOther ? 'ce pilote sera' : 'tu seras'} en liste d’attente (${waiting + 1}${waiting === 0 ? 'er' : 'e'}). En cas de désistement, la place revient automatiquement au premier en attente.</p>`
-      : '';
-  const streamer = gridfest ? streamersOf(event).find(item => item.id === stateDraft.streamerId) : null;
-  const gridSummary = gridfest
-    ? summaryRow(1, gameLabel, esc(stateDraft.gameName || 'À compléter')) + summaryRow(1, 'Streamer', esc(streamer?.name || 'À choisir'))
-    : '';
+  const streamer = streamersOf(event).find(item => item.id === stateDraft.streamerId);
+  const gridSummary =
+    summaryRow(1, gameLabel, esc(stateDraft.gameName || 'À compléter')) + summaryRow(1, 'Streamer', esc(streamer?.name || 'À choisir'));
   const summary = `<div class="registration-summary">${pilot ? `<div class="registration-summary-row is-static"><span>Pilote</span><strong>${esc(pilot)}</strong></div>` : ''}${gridSummary}${rounds
     .map((round, index) => {
       const label = rounds.length > 1 ? `Manche ${index + 1}` : 'Catégorie',
-        value = soloChoiceLabel(stateDraft.choices[index], round),
-        position = shown.indexOf(index);
-      return position < 0
-        ? `<div class="registration-summary-row is-static"><span>${label}</span><strong>${value}</strong></div>`
-        : summaryRow(position + 1, label, value);
+        value = soloChoiceLabel(stateDraft.choices[index], round);
+      return summaryRow(index + 1, label, value);
     })
     .join(
       ''
-    )}</div>${waitNotice}${stateDraft.id ? `<div class="registration-danger-zone">${button('delete-registration', stateDraft.forOther ? 'Supprimer l’inscription' : 'Me désinscrire', `data-id="${stateDraft.id}" data-departure="${departure.id}"`, 'danger-button')}</div>` : ''}`;
+    )}</div>${stateDraft.id ? `<div class="registration-danger-zone">${button('delete-registration', stateDraft.forOther ? 'Supprimer l’inscription' : 'Me désinscrire', `data-id="${stateDraft.id}" data-departure="${departure.id}"`, 'danger-button')}</div>` : ''}`;
   const next =
     step < total
       ? button(
@@ -483,10 +530,10 @@ function renderSoloStepper(event: RaceEvent, departure: Departure, stateDraft: R
       : `<button type="submit" class="save-button registration-next">${stateDraft.id ? 'Enregistrer' : stateDraft.forOther ? 'Inscrire le pilote' : 'M’inscrire'}</button>`;
   return `<form class="form-section registration-form registration-stepper" data-kind="registration" data-departure="${departure.id}" data-step="${step}" data-last-step="${total}">
 <div class="registration-progress" aria-hidden="true">${Array.from({length: total}, (_, index) => `<span class="${index < step ? 'done' : ''}"></span>`).join('')}</div>
-<p class="registration-step-label">Étape ${step} sur ${total} · ${step === 1 && gridfest ? 'Pilote et streamer' : step === 1 && identity ? (shown.length ? 'Pilote et catégorie' : 'Pilote') : stepName(step)}</p>
+<p class="registration-step-label">Étape ${step} sur ${total} · ${step === 1 ? 'Pilote et streamer' : stepName(step)}</p>
 ${shown.map(roundPane).join('')}
-${gridfest && !shown.length ? pane(1, communityLine(event, departure, stateDraft) + identity) : ''}
-${pane(total, `${shown.length || gridfest ? '' : communityLine(event, departure, stateDraft) + identity}${summary}`)}
+${!shown.length ? pane(1, communityLine(event, departure, stateDraft) + identity) : ''}
+${pane(total, summary)}
 <div class="registration-step-nav">${step > 1 ? button('registration-step', 'Retour', `data-departure="${departure.id}" data-step="${step - 1}"`, 'secondary-button registration-back') : ''}${next}</div>
 </form>`;
 }
@@ -560,7 +607,8 @@ if (typeof document !== 'undefined')
   });
 export function renderSteppedRegistration(event: RaceEvent, departure: Departure, stateDraft = draftFor(departure)) {
   if (needsCommunityChoice(event, departure, stateDraft)) return renderCommunityStep(departure, stateDraft);
-  if (isSolo(event)) return renderSoloStepper(event, departure, stateDraft);
+  if (isGrindfest(event)) return renderGridfestStepper(event, departure, stateDraft);
+  if (isSolo(event)) return renderSoloEntry(event, departure, stateDraft);
   const last = lastRegistrationStep();
   const duration = event.durationHours || 6,
     step = registrationStep(stateDraft, last);
@@ -715,12 +763,14 @@ export async function submitRegistration(form: HTMLFormElement, api: any) {
         carAny: true
       }));
     }
+    const gap = soloEntryGap(draft);
+    if (gap) throw Error(gap.message);
     if (isGrindfest(event) && !draft.streamerId) throw Error('Choisis le streamer que tu représentes.');
     const payload = {
       name: draft.name,
       ...(isGrindfest(event) ? {gameName: draft.gameName} : {}),
       streamerId: draft.streamerId,
-      choices: draft.choices.map((choice: Row) => ({category: choice.category, cars: [], carAny: true})),
+      choices: draft.choices.map((choice: Row) => (choice.skip ? {skip: true} : {category: choice.category, cars: [], carAny: true})),
       version: draft.version,
       participantId: draft.participantId,
       participantUserId: draft.participantUserId,

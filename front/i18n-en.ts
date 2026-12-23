@@ -174,7 +174,12 @@ const EN = new Map(
     'Tu n’es plus noté absent.': 'You are no longer marked away.',
     'C’est noté : tu seras absent.': 'Noted: you will be away.',
     'Catégorie aléatoire': 'Random category',
-    'Inscription aux 2 manches': 'Entry for both rounds',
+    'Une ou plusieurs manches': 'One or several rounds',
+    'Inscriptions ouvertes': 'Entries open',
+    'Choisis au moins une manche.': 'Choose at least one round.',
+    'Je la fais': 'I’m in',
+    'Je ne la fais pas': 'I’m out',
+    'Choisis une catégorie.': 'Choose a category.',
     '✓ Inscrit aux 2 manches': '✓ Entered in both rounds',
     'Circuit à voir en stream': 'Track decided on stream',
     'Ici, tu préviens la commu. L’inscription à la course se fait aussi dans le jeu.':
@@ -188,7 +193,7 @@ const EN = new Map(
     'Spéciale et variante': 'Stage and variant',
     '+ Ajouter une spéciale': '+ Add a stage',
     'Sans stream': 'No stream',
-    'L’inscription couvre toutes les manches. Recharge la page.': 'The entry covers every round. Reload the page.',
+    'L’inscription Gridfest couvre toutes les manches.': 'A Gridfest entry covers every round.',
     'Une nouvelle version du site est en ligne. Termine ta saisie, puis recharge la page.':
       'A new version of the site is online. Finish what you are typing, then reload the page.',
     engagé: 'entered',
