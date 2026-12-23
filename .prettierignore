@@ -1,0 +1,6 @@
+node_modules
+public
+.claude
+playwright-report
+playwright-visual-report
+test-results

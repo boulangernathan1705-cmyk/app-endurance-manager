@@ -96,7 +96,10 @@ test('design tokens: no stylesheet in styles/ increases raw colours or !importan
     const budget = budgets[path] || STRICT_NEW_FILE;
     const actual = measure(path);
     for (const key of Object.keys(budget)) {
-      assert.ok(actual[key] <= budget[key], `${key}: ${actual[key]} > ${budget[key]} in ${path}; use a design token or document an explicit exception`);
+      assert.ok(
+        actual[key] <= budget[key],
+        `${key}: ${actual[key]} > ${budget[key]} in ${path}; use a design token or document an explicit exception`
+      );
     }
   }
   for (const path of Object.keys(budgets)) {
@@ -106,7 +109,14 @@ test('design tokens: no stylesheet in styles/ increases raw colours or !importan
 
 test('semantic dimensions preserve the established design values', () => {
   const css = read('styles/tokens.css');
-  for (const [name, value] of Object.entries({'radius-button': '4px', 'radius-filter': '6px', 'radius-status': '7px', 'radius-card': '10px', 'control-height': '38px', 'control-height-touch': '40px'})) {
+  for (const [name, value] of Object.entries({
+    'radius-button': '4px',
+    'radius-filter': '6px',
+    'radius-status': '7px',
+    'radius-card': '10px',
+    'control-height': '38px',
+    'control-height-touch': '40px'
+  })) {
     assert.ok(css.includes('--em-' + name + ': ' + value + ';'), name);
   }
 });

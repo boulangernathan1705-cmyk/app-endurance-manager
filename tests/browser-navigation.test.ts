@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile, access} from 'node:fs/promises';
+import {hasCode, lacksCode} from './source.ts';
 
 const read = path => readFile(new URL(`../${path}`, import.meta.url), 'utf8');
 
@@ -13,14 +14,14 @@ test('le build produit les deux espaces simulateurs et Cloudflare conserve les U
     read('front/app/home-view.ts')
   ]);
 
-  assert.match(build, /lmu\/index\.html/);
-  assert.match(build, /iracing\/index\.html/);
+  hasCode(build, /lmu\/index\.html/);
+  hasCode(build, /iracing\/index\.html/);
   assert.equal(JSON.parse(wrangler).assets.html_handling, 'auto-trailing-slash');
   assert.match(home, /href="\/lmu\/"/);
   assert.match(home, /href="\/iracing\/"/);
-  assert.match(homeView, /mainNavigation\(state,activeGame\)/);
-  assert.match(await read('front/account-menu.ts'), /mainNavigation\(session,sim\)/);
-  assert.doesNotMatch(homeView, /function gameLink/);
+  hasCode(homeView, /mainNavigation\(state,activeGame\)/);
+  hasCode(await read('front/account-menu.ts'), /mainNavigation\(session,sim\)/);
+  lacksCode(homeView, /function gameLink/);
 });
 
 test('la base commune rend les inscriptions sans interface parallèle', async () => {
@@ -32,10 +33,13 @@ test('la base commune rend les inscriptions sans interface parallèle', async ()
   ]);
 
   assert.match(app, /front\/app\/actions\.ts/);
-  assert.match(registration, /function renderRegistrationWorkspace\(event: RaceEvent,departure: Departure\)/);
-  assert.match(registration, /function renderRegistrationForm\(event: RaceEvent,departure: Departure,stateDraft=draftFor\(departure\)\)/);
-  assert.match(eventView, /Inscrire un autre pilote/);
-  assert.doesNotMatch(game, /front\/registration-sharing\.mjs|ux-refinement\.js|crew-accordion\.js|front\/crew-controls\.mjs|front\/layout-polish\.mjs|front\/course-crew-flatten\.mjs|front\/my-entries-native\.mjs/);
+  hasCode(registration, /function renderRegistrationWorkspace\(event: RaceEvent,departure: Departure\)/);
+  hasCode(registration, /function renderRegistrationForm\(event: RaceEvent,departure: Departure,stateDraft=draftFor\(departure\)\)/);
+  hasCode(eventView, /Inscrire un autre pilote/);
+  assert.doesNotMatch(
+    game,
+    /front\/registration-sharing\.mjs|ux-refinement\.js|crew-accordion\.js|front\/crew-controls\.mjs|front\/layout-polish\.mjs|front\/course-crew-flatten\.mjs|front\/my-entries-native\.mjs/
+  );
 });
 
 test('les scripts actifs ne dépendent plus de MutationObserver ni d’un proxy global fetch', async () => {
@@ -53,10 +57,10 @@ test('les scripts actifs ne dépendent plus de MutationObserver ni d’un proxy 
   ];
   const sources = await Promise.all(paths.map(read));
   for (const [index, source] of sources.entries()) {
-    assert.doesNotMatch(source, /MutationObserver/, `${paths[index]} ne doit pas observer le DOM`);
+    lacksCode(source, /MutationObserver/, `${paths[index]} ne doit pas observer le DOM`);
   }
   const context = await read('front/game-context.ts');
-  assert.doesNotMatch(context, /globalThis\.fetch\s*=/);
+  lacksCode(context, /globalThis\.fetch\s*=/);
 });
 
 test('les anciens scripts métier ont réellement disparu du dépôt', async () => {
@@ -80,6 +84,6 @@ test('les anciens scripts métier ont réellement disparu du dépôt', async () 
 
 test('the shared CSS bundle ends with the ux-refresh layer', async () => {
   const build = await read('scripts/build.ts');
-  assert.match(build, /FINAL_LAYER = 'styles\/ux-refresh\.css'/);
-  assert.match(build, /\.sort\(\(a, b\) => Number\(a === FINAL_LAYER\) - Number\(b === FINAL_LAYER\)\)/);
+  hasCode(build, /FINAL_LAYER = 'styles\/ux-refresh\.css'/);
+  hasCode(build, /\.sort\(\(a, b\) => Number\(a === FINAL_LAYER\) - Number\(b === FINAL_LAYER\)\)/);
 });
