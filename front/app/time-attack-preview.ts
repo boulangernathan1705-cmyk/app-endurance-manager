@@ -528,16 +528,17 @@ function liveGallery(c: Row) {
   );
 }
 // Permanent streamer posters, independent of the uploaded monthly combo photos.
-const simPosters: Record<string, string> = {
-  ams2: '/images/time-attack/ams2-time-attack.webp',
-  acrally: '/images/time-attack/acrally-time-attack.webp'
-};
+const posterSims = new Set(['lmu', 'iracing', 'ams2', 'ace', 'acrally', 'ac', 'acc', 'other']);
+const simPoster = (sim: string) => (posterSims.has(sim) ? '/images/time-attack/' + sim + '-time-attack.webp' : '');
 const simColors: Record<string, string> = {
   ams2: 'var(--em-kind-ams2)',
   acrally: 'var(--em-kind-acrally)',
   lmu: 'var(--em-kind-lmu)',
   iracing: 'var(--em-kind-iracing)',
-  ace: '#c54248'
+  ace: 'var(--em-kind-ace)',
+  ac: 'var(--em-kind-ac)',
+  acc: 'var(--em-kind-acc)',
+  other: 'var(--em-muted)'
 };
 const simStyle = (sim: string) => '--ta-sim:' + (simColors[sim] || 'var(--em-accent)');
 const challengeId = (c: Row) => 'ta-challenge-' + c.month + '-' + c.sim;
@@ -563,7 +564,7 @@ function nextTarget(rows: Row[]) {
 }
 const seconds = (ms: number) => (ms / 1000).toFixed(3);
 function poster(c: Row, {over = true, hero = false, sheet = ''} = {}) {
-  const src = simPosters[c.sim],
+  const src = simPoster(c.sim),
     {circuit} = displayComboLocation(c);
   return (
     '<div class="ta-poster' +
@@ -1152,9 +1153,9 @@ async function goComboStep(form: HTMLFormElement, target: any) {
 }
 const simView = (sim: string) => 'sim:' + sim;
 const isActiveView = () => liveView === 'current' || liveView.startsWith('sim:');
+// Only the simulators of the month: no tab leading to an empty page.
 function simulatorTabs(active: Row) {
-  const ids = [...new Set(['acrally', 'ams2', ...active.map((c: Row) => c.sim)])];
-  return ids.map(sim => [simView(sim), simShort(sim), sim]);
+  return active.map((c: Row) => [simView(c.sim), simShort(c.sim), c.sim]);
 }
 const messageLine = () => (liveMessage ? '<p class="ta-message" role="status">' + esc(liveMessage) + '</p>' : '');
 // Recap form: preselect the challenge where the viewer is closest to gaining a place.
