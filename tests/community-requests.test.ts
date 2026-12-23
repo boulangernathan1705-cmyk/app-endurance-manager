@@ -187,7 +187,12 @@ test('« À vérifier »: one line per request, conflict and error of every comm
   error('e3', communities[0].id, at - 20 * 86400);
   DB.db
     .prepare('INSERT INTO iracing_sync_conflicts(source_key,name,details,updated_at) VALUES(?,?,?,?)')
-    .run('k1', '6h de Watkins Glen', JSON.stringify({reason: 'manual', fields: [{field: 'starts', local: [1], incoming: [2]}]}), 1);
+    .run(
+      'k1',
+      '6h de Watkins Glen',
+      JSON.stringify({reason: 'manual', fields: [{field: 'starts', reason: 'manual', local: [1], incoming: [2]}]}),
+      1
+    );
   assert.equal((await call('/api/platform/todo', {as: OWNER} as any)).status, 403, 'managers only');
   const todo = async () =>
     (await (await call('/api/platform/todo', {as: MANAGER} as any)).json()).items.filter(item => item.type !== 'bot');

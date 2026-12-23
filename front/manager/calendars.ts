@@ -42,7 +42,7 @@ function sources(result: Row) {
   return [...shown].filter(([, source]) => !source.off);
 }
 
-function calendar(game: string, name: string, result: Row | null, rhythm: string, races: Row[], actions = '') {
+function calendar(game: string, name: string, result: Row | null, rhythm: string, races: Row[], actions = '', more = '') {
   if (!result)
     return `<li class="sp-card" data-sim="${game}"><div class="sp-card-title"><strong>${name}</strong></div><small>Le suivi ne répond pas.</small></li>`;
   const last = result.history?.[0];
@@ -62,14 +62,22 @@ function calendar(game: string, name: string, result: Row | null, rhythm: string
     .join('');
   return `<li class="sp-card" data-sim="${game}"><div class="sp-card-title"><strong>${name}</strong></div>
     <small>${last ? `Vérifié ${esc(stamp(last.started_at))}${last.status === 'ok' ? '' : `, ${esc(RUNS[last.status] || last.status)}`}.` : 'Pas encore vérifié.'} ${rhythm}</small>
-    <ul class="sp-races">${rows || '<li class="sp-muted">Aucune course à venir.</li>'}</ul>
+    <ul class="sp-races">${rows || '<li class="sp-muted">Aucune course à venir.</li>'}</ul>${more}
     ${list ? `<ul class="sp-sources" aria-label="Sources">${list}</ul>` : ''}
     <div class="sp-actions is-left"><button type="button" class="sp-button" data-sync="${game}">Vérifier maintenant</button>${actions}<button type="button" class="sp-button is-quiet" data-history="${game}">Historique</button></div></li>`;
 }
 
+// Announced by iRacing without its duration or its classes: the site adds the race once they are published.
+function announced(races: Row[] = []) {
+  return races.length
+    ? `<details class="sp-details"><summary>${plural(races.length, 'course annoncée, pas encore complète', 'courses annoncées, pas encore complètes')}</summary>
+      <p class="sp-muted">Le site les ajoute dès qu’iRacing publie le reste.</p><ul class="sp-races">${races.map(race => `<li class="sp-race"><small>${race.dateStart ? esc(dayMonthShort(Date.parse(race.dateStart))) : ''}</small><strong>${esc(race.name)}</strong></li>`).join('')}</ul></details>`
+    : '';
+}
+
 export function calendarsMarkup() {
   return `<ul class="sp-grid is-two">${calendar('lmu', 'LMU', state.lmu, 'Automatique mardi et jeudi à 20h.', state.lmu?.upcomingTeamEvents || [], '<button type="button" class="sp-button" data-paste>Coller une annonce</button><button type="button" class="sp-button is-quiet" data-lmu-sources>Sources</button>')}
-    ${calendar('iracing', 'iRacing', state.iracing, 'Automatique, plusieurs fois par jour.', state.iracing?.upcoming || [])}</ul>`;
+    ${calendar('iracing', 'iRacing', state.iracing, 'Automatique, plusieurs fois par jour.', state.iracing?.upcoming || [], '', announced(state.iracing?.announced))}</ul>`;
 }
 
 export async function syncCalendar(game: string, button: HTMLButtonElement, done: () => Promise<void>) {

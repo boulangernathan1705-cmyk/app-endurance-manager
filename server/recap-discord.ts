@@ -121,7 +121,7 @@ interface WeekEntry {
   threads?: boolean;
   sims?: string[];
 }
-function weekPlan(env: Env, community: Community, settings: Row, cats = parseCategories(settings.bot_categories)): WeekEntry[] {
+export function weekPlan(env: Env, community: Community, settings: Row, cats = parseCategories(settings.bot_categories)): WeekEntry[] {
   if (settings.enabled === 0) return [];
   const order = messageOrder(env, community),
     rank = (kind: string) => order.indexOf(kind.split(':')[0]);
@@ -167,19 +167,19 @@ export function recapError(error: Row) {
     // Not every 403 is a missing permission: an admin bot gets these too.
     const where = `(Discord ${error.code || 403}${error.path ? ` sur ${error.path.split('?')[0]}` : ''})`;
     if (error.code === 50005)
-      return `Discord refuse que le bot modifie un message qu’il n’a pas écrit. Clique sur Réparer le récap pour le republier. ${where}`;
+      return `Discord refuse que le bot modifie un message qu’il n’a pas écrit. Clique sur « Réparer » pour le republier. ${where}`;
     if (error.code === 160005 || error.code === 50083)
-      return `Un fil de course est verrouillé ou archivé sur Discord. Rouvre-le ou clique sur Réparer le récap. ${where}`;
+      return `Un fil de course est verrouillé ou archivé sur Discord. Rouvre-le ou clique sur « Réparer ». ${where}`;
     return `Dans les permissions du salon ou de la catégorie, autorise le bot à Voir le salon, Envoyer des messages, Intégrer des liens et Voir les anciens messages ; en mode par événement, ajoute Gérer les salons. ${where}`;
   }
   if (error.status === 404) {
     if (error.code === 10008 || (!error.code && /\/messages\/[^/?]+$/.test(error.path || '')))
-      return 'Le message de récap a été supprimé sur Discord. Clique sur Réparer le récap pour le republier dans le salon existant.';
+      return 'Le message de récap a été supprimé sur Discord. Clique sur « Réparer » pour le republier dans le salon existant.';
     if (error.code === 10004)
       return 'Le serveur Discord est introuvable pour le bot. Vérifie le serveur lié à cette communauté et la présence du bot.';
     if (error.path?.startsWith('/channels/'))
-      return 'Le salon de publication du récap est introuvable ou inaccessible au bot. Clique sur Réparer le récap pour rétablir les salons de course disparus. Si la destination choisie a disparu, utilise Modifier pour en choisir une autre.';
-    return 'La catégorie ou le salon de destination est introuvable. Clique sur Modifier, actualise les destinations et sélectionne une destination existante.';
+      return 'Le salon de publication du récap est introuvable ou inaccessible au bot. Clique sur « Réparer » pour rétablir les salons de course disparus. Si la destination choisie a disparu, choisis-en une autre ci-dessous.';
+    return 'La catégorie ou le salon de destination est introuvable. Choisis un salon qui existe encore.';
   }
   if (error.status === 400)
     return `Discord a refusé le récap (code ${error.code || 'inconnu'}). Vérifie les permissions du bot et signale cette erreur au gestionnaire.`;
@@ -329,9 +329,15 @@ function layoutAnchors(layout: Layout, cats: Record<string, string>) {
 }
 // The answers of the setting asked question by question, checked against the server: the places chosen exist and the bot
 // has its rights there, and on the server itself when it makes its own categories. A settings row to save.
-export async function validateDiscordLayout(env: Env, community: Community, input: Form): Promise<Row> {
+// places: the server's channels when they were just read (server/discord-plan.ts).
+export async function validateDiscordLayout(
+  env: Env,
+  community: Community,
+  input: Form,
+  places: Awaited<ReturnType<typeof recapDestinations>> | null = null
+): Promise<Row> {
   const layout = layoutInput(input);
-  const destinations = await recapDestinations(env, community);
+  const destinations = places || (await recapDestinations(env, community));
   for (const chosen of chosenPlaces(layout) as string[]) {
     if (chosen.startsWith('in:')) {
       const place = destinations.find(item => item.id === chosen.slice(3) && item.type === 0);
@@ -1954,7 +1960,7 @@ export async function repairBotRecap(env: Env, timestamp: number, community: Com
   const current = await botRecapSettings(env, community);
   if (!current) throw Object.assign(new Error('Configure d’abord le récap dans Administration → Modules.'), {status: 400});
   if (current.guild_id !== community.discordGuildId)
-    throw Object.assign(new Error('Le serveur Discord a changé. Clique sur Modifier pour choisir la destination sur le bon serveur.'), {
+    throw Object.assign(new Error('Le serveur Discord a changé. Choisis à nouveau tes salons.'), {
       status: 400
     });
   const layout = parseLayout(current.layout);

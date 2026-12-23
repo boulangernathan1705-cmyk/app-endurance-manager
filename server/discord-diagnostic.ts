@@ -28,7 +28,7 @@ const order = (a: Row, b: Row) =>
   (a.sim === b.sim ? 0 : a.sim === 'lmu' ? -1 : 1) || a.startsAt - b.startsAt || a.name.localeCompare(b.name);
 
 // The crews whose voice should be open now: their start this week (Monday rule) and not over yet.
-async function expectedCrews(env: Env, community: Community, timestamp: number) {
+export async function expectedCrews(env: Env, community: Community, timestamp: number) {
   const rows =
     (
       await env.DB.prepare(

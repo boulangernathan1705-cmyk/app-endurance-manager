@@ -3,6 +3,8 @@
 import type {Row} from '../types.ts';
 import {api, copyText, esc, openSheet, say, sheetError, sheetHead} from '../space-ui.ts';
 import {accesses, roles, state, type Refresh} from './state.ts';
+import {BOT_NAMES} from './discord-answers.ts';
+import {proposeDiscord, startFrom} from './discord-page.ts';
 
 const botDone = () => state.setup.guild?.botPresent === true;
 const rolesDone = () => state.setup.rolesConfigured === true;
@@ -21,11 +23,11 @@ function proposal() {
     staff = roles().filter(role => !role.administrator && /^(staff|admins?|administrateurs?|fondateurs?)$/i.test(role.name.trim()));
   return [...(everyone && pilot ? [{role: everyone, access: pilot}] : []), ...(admin ? staff.map(role => ({role, access: admin})) : [])];
 }
+const list = (lines: string[]) =>
+  `<ul class="sp-rights">${lines.map(line => `<li>${CHECK}<span translate="no">${line}</span></li>`).join('')}</ul>`;
 const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 export function welcomeMarkup() {
-  const {setup} = state,
-    list = (lines: string[]) =>
-      `<ul class="sp-rights">${lines.map(line => `<li>${CHECK}<span translate="no">${line}</span></li>`).join('')}</ul>`;
+  const {setup} = state;
   const step = (title: string, done: boolean, now: boolean, text: string, more = '') =>
     `<li class="sp-card sp-step${done ? ' is-done' : now ? ' is-now' : ''}"><div class="sp-card-title"><strong>${title}</strong>${done ? '<small class="sp-ok">✓ Fait</small>' : ''}</div><p class="sp-muted">${text}</p>${done ? '' : more}</li>`;
   const admins = roles().filter(role => role.administrator);
@@ -53,7 +55,9 @@ export function welcomeMarkup() {
       discordDone(),
       botDone() && rolesDone(),
       discordDone() ? 'Le bot sait où écrire.' : 'Où le bot annonce les courses et ouvre les fils.',
-      botDone() ? '<div class="sp-actions"><a class="sp-button" href="#discord">Régler Discord</a></div>' : ''
+      botDone()
+        ? `<div data-welcome-discord><p class="sp-muted">Lecture de tes salons…</p></div><div class="sp-actions"><button type="button" class="sp-button" data-welcome-edit>Modifier</button><button type="button" class="sp-button is-primary" data-welcome-channels disabled>Garder</button></div>`
+        : ''
     )}</ul><p class="sp-muted">Cette page disparaît une fois les trois réglages faits.</p>`;
 }
 export async function keepProposal(button: HTMLButtonElement, refresh: Refresh) {
@@ -62,6 +66,43 @@ export async function keepProposal(button: HTMLButtonElement, refresh: Refresh) 
     for (const {role, access} of proposal()) await api(`/api/community/roles/${role.id}`, 'PUT', {rights: access.rights});
     await refresh();
     say('Tes membres peuvent entrer');
+  } catch (error: any) {
+    button.disabled = false;
+    say(error.message);
+  }
+}
+
+/* ---------- « Tes salons »: the channels with the right name, else the bot's own category ---------- */
+let channels: Awaited<ReturnType<typeof proposeDiscord>> | null = null;
+export async function proposeChannels(app: HTMLElement) {
+  const box = app.querySelector('[data-welcome-discord]');
+  if (!box) return;
+  try {
+    channels ||= await proposeDiscord();
+    const {answers, places, plan} = channels,
+      name = (id: string) => `# ${esc(places.find(item => item.id === id.replace('in:', ''))?.name || '')}`;
+    box.innerHTML = `${list([
+      ...(answers.mode === 'general'
+        ? [`${name(answers.week.lmu)} : courses LMU`, `${name(answers.week.iracing)} : courses iRacing`]
+        : [`« ${BOT_NAMES.main} » : une catégorie du bot, avec toutes les courses`]),
+      ...(answers.announce ? [`${name(answers.announce)} : affiche du jour`] : [])
+    ])}<p class="sp-muted">${esc(plan.summary)}</p>`;
+    (app.querySelector('[data-welcome-channels]') as HTMLButtonElement).disabled = false;
+  } catch (error: any) {
+    box.innerHTML = `<p class="sp-status">${esc(error.message)}</p>`;
+  }
+}
+export function useChannels() {
+  if (channels) startFrom(channels.answers);
+  location.hash = 'discord';
+}
+export async function keepChannels(button: HTMLButtonElement, refresh: Refresh) {
+  button.disabled = true;
+  try {
+    const result = await api('/api/community/discord', 'PUT', {layout: channels!.layout});
+    channels = null;
+    await refresh();
+    say(result.published ? 'Le bot prépare tes salons' : result.error || 'Enregistré, le bot réessaiera');
   } catch (error: any) {
     button.disabled = false;
     say(error.message);
