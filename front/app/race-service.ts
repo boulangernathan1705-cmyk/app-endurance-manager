@@ -10,10 +10,14 @@ interface EnduranceCache {
   listeners: Map<string, () => void>;
 }
 
+// Past races hardly change: the page's own refresh, every minute, reads them again at most this often.
+const ARCHIVE_FRESH_MS = 15 * 60000;
+
 export function createRaceService(activeGame: string) {
   // Only in-memory copies. The caller supplies the current session scope before using the service.
   const eventResponses = new Map();
   let eventSession = '';
+  let archive: {events: RaceEvent[]; at: number} | null = null;
   // Vision pilote: a pilot of several communities reads his calendar (all of them), whatever the address.
   let everywhere = '';
   async function fetchEvents(scope: string) {
@@ -27,6 +31,14 @@ export function createRaceService(activeGame: string) {
     return (Array.isArray(result.events) ? result.events : []).filter(
       (event: RaceEvent) => event.format === 'solo' || gameForEvent(event) === activeGame
     );
+  }
+  // background: the page refreshes itself; after an action of the pilot, the past races are always read again.
+  async function fetchArchive({background = false} = {}) {
+    if (background && archive && Date.now() - archive.at < ARCHIVE_FRESH_MS) return structuredClone(archive.events);
+    const session = eventSession,
+      events = await fetchEvents('archived');
+    if (session === eventSession) archive = {events: structuredClone(events), at: Date.now()};
+    return events;
   }
   // One in-memory list for the calendar and the organisers. In-flight reads belong to this session only.
   const otherGame = activeGame === 'lmu' ? 'iracing' : 'lmu';
@@ -43,7 +55,10 @@ export function createRaceService(activeGame: string) {
 
   function otherGameEndurances(view: string, onLoad: () => void, scope = 'upcoming') {
     const cache = scope === 'archived' ? otherArchiveCache : otherEndurancesCache;
-    if (Date.now() - cache.at < 60000) return cache.events;
+    // A race just started is in both lists: the upcoming one, read every minute, is the one kept.
+    const shown = () =>
+      scope === 'archived' ? cache.events.filter(event => !otherEndurancesCache.events.some(({id}) => id === event.id)) : cache.events;
+    if (Date.now() - cache.at < (scope === 'archived' ? ARCHIVE_FRESH_MS : 60000)) return shown();
     cache.listeners.set(view, onLoad);
     cache.pending ??= api(`/api/races?game=${otherGame}&scope=${scope}${everywhere}`, 'GET', undefined, cache.response)
       .then(result => {
@@ -63,18 +78,19 @@ export function createRaceService(activeGame: string) {
       .finally(() => {
         cache.pending = null;
       });
-    return cache.events;
+    return shown();
   }
 
   function setSession(sessionKey: string, {pilotCalendar = false} = {}) {
     everywhere = pilotCalendar ? '&everywhere=1' : '';
     if (sessionKey !== eventSession) {
       eventResponses.clear();
+      archive = null;
       otherEndurancesCache = newCache();
       otherArchiveCache = newCache();
       eventSession = sessionKey;
     }
   }
 
-  return {fetchEvents, setSession, otherGameEvent, invalidateOtherEndurances, otherGameEndurances};
+  return {fetchEvents, fetchArchive, setSession, otherGameEvent, invalidateOtherEndurances, otherGameEndurances};
 }
