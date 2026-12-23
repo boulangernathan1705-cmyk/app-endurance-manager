@@ -144,7 +144,7 @@ export function renderPlanning(
     opened = chosen.find(id => !state.openDepartures.has(id));
   for (const id of chosen) state.openDepartures.add(id);
   const dayOf = (id?: string) => days.find(day => day.items.some((item: Row) => item.departure.id === id));
-  if (opened) state.planningDay = dayOf(opened)!.key;
+  if (opened) state.planningDay = state.planningShow = dayOf(opened)!.key;
   const active = days.find(day => day.key === state.planningDay) || dayOf(chosen[0]) || days.find(day => !finished(day)) || days[0];
   // One day only: no day tabs on phones, the day heading below already gives the date.
   const tabs = days
@@ -171,7 +171,7 @@ export function renderPlanning(
     ? `<span class="planning-span" role="group" aria-label="Jours affichés">${spans.map(count => `<button type="button" data-action="planning-span" data-span="${count}" aria-pressed="${count === span}">${count} jours</button>`).join('')}</span>`
     : '';
   const offset = state.planningWindow?.event === event.id ? state.planningWindow.offset : days.indexOf(active);
-  return `<section class="departure-planning${table ? ' is-table' : ''}" style="--days:${days.length};--rows:${times.length}" data-span="${span}" data-offset="${offset}"${opened ? ` data-show="${dayOf(opened)!.key}"` : ''} data-event="${event.id}" aria-label="Départs de la course"><div class="planning-heading"${days.length <= 3 && !actions ? ' hidden' : ''}>${spanChoice}${actions ? `<span class="planning-race-actions">${actions}</span>` : ''}<span class="planning-arrows"><button type="button" data-action="planning-scroll" data-step="-1" aria-label="Jour précédent">‹</button><button type="button" data-action="planning-scroll" data-step="1" aria-label="Jour suivant">›</button></span></div>${absence ? `<div class="planning-absence">${absence}</div>` : ''}${days.length > 1 ? `<div class="planning-tabs" role="group" aria-label="Jour de course">${tabs}</div>` : ''}<div class="planning-scroll"><div class="planning-days">${columns}</div></div></section>`;
+  return `<section class="departure-planning${table ? ' is-table' : ''}" style="--days:${days.length};--rows:${times.length}" data-span="${span}" data-offset="${offset}" data-event="${event.id}" aria-label="Départs de la course"><div class="planning-heading"${days.length <= 3 && !actions ? ' hidden' : ''}>${spanChoice}${actions ? `<span class="planning-race-actions">${actions}</span>` : ''}<span class="planning-arrows"><button type="button" data-action="planning-scroll" data-step="-1" aria-label="Jour précédent">‹</button><button type="button" data-action="planning-scroll" data-step="1" aria-label="Jour suivant">›</button></span></div>${absence ? `<div class="planning-absence">${absence}</div>` : ''}${days.length > 1 ? `<div class="planning-tabs" role="group" aria-label="Jour de course">${tabs}</div>` : ''}<div class="planning-scroll"><div class="planning-days">${columns}</div></div></section>`;
 }
 
 const SPANS = [3, 5, 7],
@@ -190,7 +190,7 @@ function planningSpan(count: number) {
 
 // The days on screen: as many as chosen, fewer when the window is too narrow for them (a day stays readable,
 // one with an opened start keeps room for its buttons and crews). The day of a start that has just been opened
-// (`data-show`, used once) is among them; the arrows then move freely, whatever is open.
+// (`planningShow`, used once) is among them; the arrows then move freely, whatever is open.
 const DAY_MIN = 210,
   OPEN_MIN = 300;
 const isOpen = (day: any) => Boolean(day.querySelector('.planning-start[open]'));
@@ -202,8 +202,8 @@ function planningWindow(planning: any) {
   const needed = () => Math.min(open, span) * OPEN_MIN + Math.max(0, span - open) * DAY_MIN + (span - 1) * GAP;
   while (span > 1 && needed() > width) span--;
   let offset = Math.max(0, Math.min(Number(planning.dataset.offset) || 0, days.length - span));
-  const show = days.findIndex(day => day.dataset.day === planning.dataset.show);
-  delete planning.dataset.show;
+  const show = days.findIndex(day => day.dataset.day === state.planningShow);
+  state.planningShow = null;
   if (show >= 0 && (show < offset || show >= offset + span)) offset = Math.min(show, days.length - span);
   return {days, span, offset};
 }
@@ -264,9 +264,7 @@ export function scrollPlanning(button: HTMLElement) {
 }
 // The next `syncPlanning` puts the day of this start on screen.
 function showDayOf(start: any) {
-  const planning = start.closest('.departure-planning'),
-    day = start.closest('.planning-day')?.dataset.day;
-  if (planning && day) planning.dataset.show = day;
+  state.planningShow = start.closest('.planning-day')?.dataset.day || null;
 }
 // "Ton départ" of the race header: opens that start (its day on a phone) and brings it on screen.
 export function goToDeparture(departureId: string) {

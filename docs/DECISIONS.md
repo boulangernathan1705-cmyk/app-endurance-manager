@@ -208,3 +208,12 @@ Statut : `En test` (dev).
 ### 23 décembre 2026 — Créer et gérer un équipage sur une seule page (choix de Nathan)
 Statut : `Validé`. Nom, catégorie, voiture et pilotes ensemble, pour la création comme pour la gestion : ni étapes ni récapitulatif.
 Une ligne par pilote, une seule échelle d'heures. Fermer avec des changements non enregistrés demande une confirmation.
+
+### 23 décembre 2026 — Page d'une course : horaires ouverts et largeurs (choix de Nathan)
+Statut : `En test` (dev).
+
+- Plusieurs horaires restent ouverts : chacun se ferme seulement quand on le referme, même si la page se redessine.
+- Les jours ont la même largeur, ouverts ou non (un jour terminé reste plus étroit).
+- Équipage ouvert : 300 px au plus, boutons sur la ligne du nom, un pilote par ligne. La carte basse avec les pilotes côte à côte a été refusée.
+- Pilotes sans équipage : chaque carte a la largeur de son contenu.
+- Téléphone : « M'inscrire » à côté de l'heure ; le « ⋯ » arrive en ouvrant.
