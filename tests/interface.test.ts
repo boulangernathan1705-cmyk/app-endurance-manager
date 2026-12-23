@@ -76,17 +76,15 @@ test('Course produit directement l’interface finale', () => {
   hasCode(eventView, /departure-fold/);
   hasCode(eventView, /Modifier mon inscription/);
   hasCode(eventView, /Inscrire un autre pilote/);
-  hasCode(eventView, /departure-participation-section/);
-  hasCode(crews, /ux-course-pilots/);
-  hasCode(crews, /ux-course-crews-block/);
+  hasCode(eventView, /startCrews\(event,departure/);
+  lacksCode(crews, /renderPilots/);
 });
 
 test('la page événement garde les actions événement séparées des actions équipage', () => {
   const eventView = read('front/app/event-view.ts');
-  const crews = read('front/app/crews.ts');
   lacksCode(eventView, /Retour aux événements/);
   hasCode(eventView, /race-header-actions/);
-  hasCode(crews, /crew-section-create/);
+  hasCode(read('front/app/planning.ts'), /planning-new-crew/);
   // Background refresh replaced the manual "Actualiser" button; sharing comes first.
   lacksCode(eventView, /button\('refresh'/);
   const layout = compact(eventView);
@@ -134,17 +132,16 @@ test('inscrire un autre pilote reste réservé à un compte connecté', () => {
 test('Équipages est intégré directement dans chaque départ avec actions pilote contextuelles', () => {
   const crews = read('front/app/crews.ts');
   const eventView = read('front/app/event-view.ts');
+  const crewWindow = read('front/app/start-window.ts');
   lacksCode(eventView, /event-section','Équipages'/);
-  hasCode(eventView, /renderPilots\(event,departure,\{crewAction:crewButton/);
+  hasCode(eventView, /crew:departure=>crewButton\(event,departure\)/);
   hasCode(eventView, /Créer un équipage/);
   hasCode(eventView, /data-crew-builder-open/);
-  hasCode(crews, /crew-tile/);
-  hasCode(crews, /crew-card-shell/);
-  hasCode(crews, /crew\.canManage/);
-  hasCode(crews, /button\('crew-entered'/);
+  hasCode(crewWindow, /crew\.canManage/);
+  hasCode(crewWindow, /'crew-entered'/);
   hasCode(crews, /button\('join-crew','Rejoindre'/);
-  hasCode(crews, /button\('leave-crew','Quitter'/);
-  hasCode(crews, /button\('edit-crew','Gérer'/);
+  hasCode(crewWindow, /'leave-crew','Quitter'/);
+  hasCode(crewWindow, /button\('edit-crew','Gérer'/);
   lacksCode(crews, /crew\.ownedByMe\?'Gérer':'Modifier'/);
   hasCode(read('front/app/crew-head.ts'), /logo\(crew\.category\)/);
 });
@@ -213,7 +210,6 @@ test('les blocs dépliables ont un identifiant pour que le rafraîchissement aut
   const refresh = read('front/app/auto-refresh.ts');
   hasCode(refresh, /\[selector,details\.open\]/);
   hasCode(read('front/app/entries-view.ts'), /<details class="my-entry-availability" id="entry-hours-\$\{esc\(reg\.id\)\}"/);
-  hasCode(read('front/app/crews.ts'), /<details class="free-pilot-menu" id="pilot-menu-/);
   hasCode(read('front/app/event-view.ts'), /<details class="departure-fold[^>]*id="departure-\$\{departure\.id\}"/);
 });
 

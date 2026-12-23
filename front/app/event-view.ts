@@ -37,7 +37,6 @@ import {
 import {filterStorageKey, filterSelection, readFilterState, writeFilterState} from '../filter-state.ts';
 import {eventCommunities, filterEventCommunities, hasMixedCommunities} from '../community-filters.ts';
 import {ownRegistration, renderRegistrationWorkspace, optionalRounds, hasChoice} from './registration.ts';
-import {renderPilots} from './crews.ts';
 import {isStream, joinableStream, raceNextDay, streamDetails, streamSpan, streamPlatform} from '../../shared/stream.ts';
 import {
   isSolo,
@@ -66,7 +65,7 @@ import {
 } from './solo.ts';
 import {renderHome, raceDateBlock} from './home-view.ts';
 import {pilotName} from './pilot-card.ts';
-import {planningDays, renderPlanning, syncPlanning} from './planning.ts';
+import {planningDays, renderPlanning, startCrews, syncPlanning, type CrewAction} from './planning.ts';
 import {raceInfoChips} from './race-info.ts';
 import {categoryEntryOn, categoryEntryBar, categoryEntryGate, categoryEntryBoard} from './category-entry.ts';
 import {overlappingEntries} from './overlap.ts';
@@ -81,8 +80,7 @@ function canCreateCrewOnDeparture(departure: Departure, event: RaceEvent) {
 
 // The crew button of a start (Nathan 2026-11-01): the organisers form the crews on the « Équipages » page; a pilot
 // entered without a crew asks for one (« Demander un équipage »), the organisers check it there.
-// {kind:'organiser'|'builder'|'request', label, attrs} or null.
-function crewButton(event: RaceEvent, departure: Departure) {
+function crewButton(event: RaceEvent, departure: Departure): CrewAction | null {
   if (!state.user || isSolo(event) || event.officialScheduleStatus || departure.startsAt <= Date.now()) return null;
   if (canCreateCrewOnDeparture(departure, event))
     return {kind: 'builder', label: 'Créer un équipage', attrs: `data-crew-builder-open data-departure="${departure.id}"`};
@@ -182,6 +180,9 @@ function quickActions(event: RaceEvent, departure: Departure) {
     else if (can('endurance') && !categoryEntryOn(event)) main = {action: 'my-registration', label: 'M’inscrire', extra: ''};
   }
   if (can('manage_registrations')) more.push({action: 'new-registration', label: 'Inscrire un autre pilote', extra: 'data-mode="pilot"'});
+  // Nobody on the start: it has no cards, so « + Créer un équipage » is here.
+  const crew = !(departure.crews || []).length && !pilotCount(departure.availability || []) ? crewButton(event, departure) : null;
+  if (crew?.kind === 'builder') more.push({action: '', label: crew.label, extra: crew.attrs});
   const square = (icon: string, tip: string, attrs: string, label = '', extra = '', always = true) =>
     `<button type="button" class="planning-quick-button${label && always ? ' is-labelled' : ''}${extra}" ${attrs} data-tip="${esc(tip)}" aria-label="${esc(tip)}"><span class="planning-quick-icon">${icon}</span>${label ? `<span class="planning-quick-label">${esc(label)}</span>` : ''}</button>`;
   // Waiting start once the real times are known: no new entry here, the pilot (or the crew's manager) picks a time.
@@ -229,18 +230,16 @@ function quickActions(event: RaceEvent, departure: Departure) {
     : '';
   const menu = !more.length
     ? ''
-    : more.length === 1 && !main
+    : more.length === 1 && !main && more[0].action
       ? square(
           ICON_REGISTER,
           more[0].label,
           `data-action="${more[0].action}" data-departure="${departure.id}" ${more[0].extra}`,
           'Inscrire'
         )
-      : `<span class="planning-quick-menu-wrap">${square(ICON_MORE, 'Autres inscriptions', 'data-action="quick-menu" aria-haspopup="menu" aria-expanded="false"')}<span class="planning-quick-menu" role="menu" hidden>${more.map(item => `<button type="button" role="menuitem" class="planning-quick-item" data-action="${item.action}" data-departure="${departure.id}" ${item.extra}>${esc(item.label)}</button>`).join('')}</span></span>`;
-  // The single crew action lives in the opened departure’s crew section.
-  const crew = '';
+      : `<span class="planning-quick-menu-wrap">${square(ICON_MORE, 'Autres inscriptions', 'data-action="quick-menu" aria-haspopup="menu" aria-expanded="false"')}<span class="planning-quick-menu" role="menu" hidden>${more.map(item => `<button type="button" role="menuitem" class="planning-quick-item" ${item.action ? `data-action="${item.action}" data-departure="${departure.id}" ` : ''}${item.extra}>${esc(item.label)}</button>`).join('')}</span></span>`;
   const absence = solo ? absenceButton(event) : '';
-  return register || absence || menu || crew ? `<span class="planning-quick">${register}${unregister}${absence}${menu}${crew}</span>` : '';
+  return register || absence || menu ? `<span class="planning-quick">${register}${unregister}${absence}${menu}</span>` : '';
 }
 
 function roundEntries(event: RaceEvent, departure: Departure, index: number) {
@@ -347,11 +346,10 @@ function departureActions(event: RaceEvent, departure: Departure) {
       : '';
   return `<span class="ux-summary-registration-actions">${own || (can('endurance') && !categoryEntryOn(event)) ? button('my-registration', own ? 'Modifier mon inscription' : 'S’inscrire', `data-departure="${departure.id}"`, 'primary-button ux-summary-registration-toggle') : ''}${leave}${can('manage_registrations') ? button('new-registration', 'Inscrire un autre pilote', `data-departure="${departure.id}" data-mode="pilot"`, 'link-button ux-summary-registration-other') : ''}</span>`;
 }
-function departureFoldBody(event: RaceEvent, departure: Departure) {
-  const locked = departure.startsAt <= Date.now(),
-    editorOpen = state.registrationOpen.has(departure.id);
-  const participation = renderPilots(event, departure, {crewAction: crewButton(event, departure)});
-  return `<div class="departure-fold-body">${locked ? '<p class="finished-history">Les inscriptions sont verrouillées. Les équipages restent consultables ci-dessous.</p>' : `<section class="fold-section fold-registration" ${editorOpen ? '' : 'hidden'}>${editorOpen ? renderRegistrationWorkspace(event, departure) : ''}</section>`}<section class="fold-section departure-participation-section">${participation}</section></div>`;
+// The entry window of a start, empty until the pilot opens it.
+function entrySection(event: RaceEvent, departure: Departure) {
+  const open = departure.startsAt > Date.now() && state.registrationOpen.has(departure.id);
+  return `<section class="fold-section fold-registration" ${open ? '' : 'hidden'}>${open ? renderRegistrationWorkspace(event, departure) : ''}</section>`;
 }
 
 export function renderDeparturePanel(event: RaceEvent, departure: Departure, index: number, open = false, {isPast = false} = {}) {
@@ -359,7 +357,7 @@ export function renderDeparturePanel(event: RaceEvent, departure: Departure, ind
     crews = departure.crews || [],
     available = pilotCount(departure.availability);
   const mine = myDepartureBadge(departure);
-  return `<details class="departure-fold${isPast ? ' is-past' : ''}${mine ? ' is-mine' : ''}" id="departure-${departure.id}" ${open ? 'open' : ''}><summary><span class="fold-index">${String(index + 1).padStart(2, '0')}</span><span class="fold-date">${dateBlock(departure.startsAt, {compact: true})}<span class="fold-date-text"><strong class="ux-departure-title">Départ ${esc(timeLabel(departure.time))}</strong>${locked ? '<span class="ux-departure-date">Départ passé</span>' : ''}${mine}</span></span><span class="fold-meta">${available} pilote${available > 1 ? 's' : ''} · ${crews.length} équipage${crews.length > 1 ? 's' : ''}</span>${departureActions(event, departure)}</summary>${departureFoldBody(event, departure)}</details>`;
+  return `<details class="departure-fold${isPast ? ' is-past' : ''}${mine ? ' is-mine' : ''}" id="departure-${departure.id}" ${open ? 'open' : ''}><summary><span class="fold-index">${String(index + 1).padStart(2, '0')}</span><span class="fold-date">${dateBlock(departure.startsAt, {compact: true})}<span class="fold-date-text"><strong class="ux-departure-title">Départ ${esc(timeLabel(departure.time))}</strong>${locked ? '<span class="ux-departure-date">Départ passé</span>' : ''}${mine}</span></span><span class="fold-meta">${available} pilote${available > 1 ? 's' : ''} · ${crews.length} équipage${crews.length > 1 ? 's' : ''}</span>${departureActions(event, departure)}</summary><div class="departure-fold-body">${entrySection(event, departure)}${startCrews(event, departure, crewButton(event, departure))}</div></details>`;
 }
 
 function renderPastDepartures(event: RaceEvent, items: Row[]) {
@@ -392,7 +390,7 @@ export function togglePlanningCommunity(id: string) {
   state.planningCommunitiesBy[planningKey()] = chosen;
   writeFilterState(planningKey(), chosen);
 }
-function communityView(event: RaceEvent) {
+export function communityView(event: RaceEvent) {
   const present = eventCommunities(event, state.communities, state.community);
   const chosen = event.official ? planningCommunities(present) : [];
   const shown = filterEventCommunities(event, chosen, state.community?.id);
@@ -513,7 +511,8 @@ export function renderEvent(message = '') {
   const starts = freeStream
     ? streamBlock(event)
     : days.length
-      ? renderPlanning(event, days, departure => departureFoldBody(event, departure), {
+      ? renderPlanning(event, days, departure => entrySection(event, departure), {
+          crew: departure => crewButton(event, departure),
           quick: departure => quickActions(event, departure),
           cards: departure => roundCards(event, departure),
           // One date, already in the header.

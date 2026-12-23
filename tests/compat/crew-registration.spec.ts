@@ -72,12 +72,11 @@ for (const identity of ['member', 'external'])
     // Use the real creation action in the event, not an injected test button.
     const fold = page.locator('#departure-' + START);
     await expect(fold).toBeVisible();
-    if ((await fold.getAttribute('open')) === null)
-      await fold.locator(':scope > summary .planning-start-head, :scope > summary .fold-date').first().click();
-    await expect(fold).toHaveAttribute('open', '');
     await expect(fold.locator('[data-crew-builder-open]')).toHaveCount(1);
-    await expect(fold.locator('.crew-section-create')).toBeVisible();
-    await fold.locator('.crew-section-create').click();
+    // Nobody yet: it is in the start's menu.
+    const more = fold.locator('.planning-quick-menu-wrap > button');
+    if (await more.count()) await more.click();
+    await fold.locator('[data-crew-builder-open]').click();
     const crew = page.locator('[data-crew-builder-panel]');
     await crew.getByRole('textbox', {name: 'Nom de l’équipage'}).fill('Team test');
     await crew.locator('[data-crew-builder-category="LMP2 ELMS"]').click();

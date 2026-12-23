@@ -1,0 +1,117 @@
+// The window of a card on a start (Nathan 2026-12-23): touching a crew, or a pilot without a crew, shows all about it and
+// what the viewer can do. The start itself has a single view, it never opens.
+import type {Crew, Departure, RaceEvent, Registration} from '../types.ts';
+import {esc, button, sortedCrews, communityTag} from './core.ts';
+import {crewColors} from './crew-colors.ts';
+import {crewHead} from './crew-head.ts';
+import {absenceText, pilotAbsence, uncoveredText} from './crews-page.ts';
+import {pilotName, pilotCars, pilotNote, byPilot} from './pilot-card.ts';
+import {crewPlace, joinButton, slotPicker, startHasBegun, originInfo, SOLO_BADGE} from './crews.ts';
+import {gameForEvent, gameEnteredLabel} from '../../shared/catalog.ts';
+
+const actionsRow = (main: string, more = '') =>
+  `${main ? `<div class="start-window-actions">${main}</div>` : ''}${more ? `<div class="start-window-more">${more}</div>` : ''}`;
+
+export function crewWindow(event: RaceEvent, departure: Departure, crew: Crew) {
+  const {regs, own, free, entry} = crewPlace(event, departure, crew),
+    entered = gameEnteredLabel(gameForEvent(event)),
+    missing = regs.length ? uncoveredText(event, departure, regs) : '',
+    attrs = `data-id="${crew.id}" data-departure="${departure.id}" data-version="${crew.version}"`;
+  const badge = crew.ownedByMe
+    ? '<span class="crew-owner-badge" data-tip="Tu as créé cet équipage : tu gères ses pilotes, sa voiture et son inscription dans le jeu.">Responsable</span>'
+    : '';
+  const pilots = regs
+    .map(reg => {
+      const absence = absenceText(event, departure, reg);
+      return `<div class="start-window-pilot">${pilotName(reg, {tag: event.mixedCommunities && !crew.community})}${originInfo(reg)}${absence ? `<span class="pilot-absence">${esc(absence)}</span>` : ''}</div>`;
+    })
+    .join('');
+  // Once a start has begun, its crews are frozen by the server.
+  const open = !startHasBegun(departure) && !event.officialScheduleStatus,
+    manage = open && crew.canManage;
+  const main = [
+    free ? joinButton(departure, crew, entry) : '',
+    open && own
+      ? button(
+          'leave-crew',
+          'Quitter',
+          `${attrs} data-registration="${own.id}" aria-label="Quitter l’équipage ${esc(crew.name)}"`,
+          'secondary-button'
+        )
+      : '',
+    manage ? button('edit-crew', 'Gérer', `${attrs} aria-label="Gérer l’équipage ${esc(crew.name)}"`, 'secondary-button') : ''
+  ].join('');
+  // « Inscrit dans LMU »: said, or taken back.
+  const more = manage
+    ? [
+        slotPicker(event, departure, {
+          kind: 'crew',
+          id: crew.id,
+          version: crew.version,
+          label: departure.tbd ? 'Choisir notre départ' : 'Changer de départ'
+        }),
+        crew.gameEntered || regs.length
+          ? button('crew-entered', `${crew.gameEntered ? 'Retirer' : 'Marquer'} « ${entered} »`, attrs, 'link-button')
+          : '',
+        button('delete-crew', 'Supprimer l’équipage', attrs, 'danger-link')
+      ].join('')
+    : '';
+  return `<div class="start-window-head">${crewHead(event, crew, {mine: Boolean(own), badges: badge, noCar: 'Voiture à choisir'})}</div>
+    <div class="start-window-pilots">${pilots || '<span class="planning-no-pilot">Aucun pilote</span>'}</div>
+    ${missing ? `<p class="crew-missing">${esc(missing)}</p>` : ''}
+    ${actionsRow(main, more)}`;
+}
+
+// The crews a pilot without a crew can be put in, in one of his categories; communities never mix.
+function assignControl(event: RaceEvent, departure: Departure, regs: Registration[]) {
+  const targets = sortedCrews(event, departure).flatMap(crew => {
+    const reg =
+      crew.canManage && regs.find(item => item.category === crew.category && (item.community?.id || '') === (crew.community?.id || ''));
+    return reg ? [`<option value="${crew.id}" data-registration="${reg.id}">${esc(crew.name)} · ${esc(crew.category)}</option>`] : [];
+  });
+  return targets.length
+    ? `<label class="slot-picker"><span>Affecter à un équipage</span><select data-event-crew-pilot data-departure="${departure.id}"><option value="">Choisir…</option>${targets.join('')}</select></label>`
+    : '';
+}
+export function pilotWindow(event: RaceEvent, departure: Departure, regs: Registration[]) {
+  const [reg] = regs,
+    absence = pilotAbsence(event, departure, regs),
+    editable = startHasBegun(departure) ? undefined : regs.find(item => item.canEdit);
+  const edit = editable
+    ? button('edit-registration', 'Modifier l’inscription', `data-id="${editable.id}" data-departure="${departure.id}"`, 'secondary-button')
+    : '';
+  const more = startHasBegun(departure)
+    ? ''
+    : `${event.officialScheduleStatus ? '' : assignControl(event, departure, regs)}${editable ? slotPicker(event, departure, {kind: 'registration', id: editable.id, version: editable.version, label: 'Choisir le départ'}) : ''}`;
+  return `<div class="start-window-head">${event.mixedCommunities ? communityTag(reg) : ''}${pilotName(reg)}${reg.mine ? '<span class="planning-tag is-mine">Toi</span>' : ''}${regs.some(item => item.soloDriver) ? SOLO_BADGE : ''}${originInfo(reg)}</div>
+    ${pilotCars(regs)}
+    ${absence ? `<p class="pilot-absence">${esc(absence)}</p>` : ''}
+    ${pilotNote(regs)}
+    ${actionsRow(edit, more)}`;
+}
+
+// Opens the window of a crew or of a pilot (the id of one of his entries). Any choice made in it closes it first: what
+// follows (another window, a message) is never under it.
+export function openStartWindow(event: RaceEvent, departureId: string, id: string) {
+  const departure = event.departures.find(item => item.id === departureId);
+  if (!departure) return;
+  const crew = departure.crews.find(item => item.id === id),
+    regs = crew
+      ? null
+      : byPilot(departure.availability.filter(reg => reg.status !== 'unavailable')).find(list => list.some(reg => reg.id === id));
+  if (!crew && !regs) return;
+  const dialog = document.createElement('dialog');
+  dialog.className = `start-window${crew ? ` ${crewColors(event)(crew)}` : ''}`;
+  dialog.setAttribute('role', 'dialog');
+  dialog.setAttribute('aria-label', crew ? `Équipage ${crew.name}` : regs![0].name);
+  dialog.innerHTML = `<button type="button" class="start-window-close" aria-label="Fermer">×</button>${crew ? crewWindow(event, departure, crew) : pilotWindow(event, departure, regs!)}`;
+  document.body.append(dialog);
+  dialog.addEventListener('close', () => dialog.remove());
+  dialog.addEventListener('click', click => {
+    if (click.target === dialog || click.target!.closest('button')) dialog.close();
+  });
+  dialog.addEventListener('change', () => dialog.close());
+  // Another page (back button, link of a notification): the window goes with the race.
+  addEventListener('hashchange', () => dialog.close(), {once: true});
+  dialog.showModal();
+}

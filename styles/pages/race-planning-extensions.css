@@ -30,11 +30,7 @@ html body .presence-day-grid .presence-hour.is-present { border-color: var(--em-
 
   /* Same height on a row, except when nobody is there. */
   .departure-planning.is-table .planning-start.is-compact { align-self: start; }
-  /* A start is opened: each day keeps its own starts one after the other, only the opened day gets longer. */
-  .departure-planning.is-table .planning-days:has(.planning-start[open]) { grid-template-rows: auto; }
-  .departure-planning.is-table .planning-days:has(.planning-start[open]) .planning-day { grid-row: auto; grid-template-rows: none; align-content: start; }
-  .departure-planning.is-table .planning-days:has(.planning-start[open]) .planning-day > * { grid-row: auto; align-self: start; }
-  }
+}
 
 /* The same thin hour bars in the crew window. */
 
@@ -50,7 +46,7 @@ html body .presence-day-grid .presence-hour.is-present { border-color: var(--em-
   :has(> .crews-line .community-tag) .crews-coverage-text { margin-left: 136px; }
 }
 
-/* The arrow of a start is its button (keyboard, screen reader); the rest of the line opens it too. */
+/* The arrow of a finished start shows its crews. */
 .planning-toggle { position: absolute; top: var(--em-space-1); right: var(--em-space-1); display: grid; place-items: center; width: 34px; height: 36px; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; cursor: pointer; }
 .planning-toggle .planning-chevron, .planning-start.is-compact .planning-toggle .planning-chevron { position: static; }
 
@@ -85,5 +81,5 @@ html[data-game] #app .race-controls-actions > .race-memo-link { display: inline-
 @media (max-width: 760px) {
   .planning-toggle { width: 44px; height: 44px; }
   .race-controls-actions > [data-action="share-event"] { min-height: 44px; }
-  .race-actions-menu > summary, .free-pilot-menu > summary { width: 44px; height: 44px; }
+  .race-actions-menu > summary { width: 44px; height: 44px; }
 }

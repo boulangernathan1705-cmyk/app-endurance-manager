@@ -1,7 +1,7 @@
 import {test, expect} from '@playwright/test';
 
 // A race over several days (Nathan 2026-12-22): low header holding the race's link and menu, a crew's colour kept from
-// one day to the next, and a start opened from the keyboard with its arrow.
+// one day to the next. A single view (Nathan 2026-12-23): a start never opens, its cards open a small window.
 const id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const start = (day, crews) => {
   const startsAt = Date.parse(`2030-11-${day}T14:00:00Z`);
@@ -73,20 +73,85 @@ async function open(page, width, race: any = event) {
   await expect(page.locator('.planning-start').first()).toBeVisible();
 }
 
-test('a start opens and closes from the keyboard, and says so', async ({page}) => {
+for (const width of [390, 1366])
+  test(`touching a crew opens its window at ${width}px, by hand and from the keyboard`, async ({page}) => {
+    const race = structuredClone(event),
+      day = race.departures[0];
+    Object.assign(day.availability[0], {status: 'h1,h2,h3,h4'});
+    Object.assign(day.crews[0], {canManage: true, car: 'Ferrari 499P'});
+    await open(page, width, race);
+    const first = page.locator('.planning-start').first(),
+      card = first.locator('[data-crew-line]').first(),
+      sheet = page.locator('.start-window');
+    // Nothing to open or close on a start to come.
+    await expect(first.locator('.planning-toggle')).toHaveCount(0);
+    // Anywhere on the card.
+    await card.locator('.planning-pilot-names').click();
+    await expect(sheet).toBeVisible();
+    await expect(sheet).toHaveAttribute('aria-label', 'Équipage Alpha');
+    await expect(sheet.locator('.pilot-absence')).toHaveText('Absent 19h–21h30');
+    await expect(sheet.locator('.crew-missing')).toHaveText('Personne 19h–21h30');
+    await expect(sheet.getByRole('button', {name: 'Gérer l’équipage Alpha'})).toBeVisible();
+    const look = await sheet.evaluate((node: any) => {
+      const {left, right, bottom, width: wide} = node.getBoundingClientRect();
+      return {
+        inside: left >= 0 && right <= innerWidth && bottom <= innerHeight + 1,
+        low: Math.abs(bottom - innerHeight) <= 1,
+        wide,
+        // Rounded: Firefox measures 43.99998 for 44.
+        touch: [...node.querySelectorAll('button, select')].every(item => Math.round(item.getBoundingClientRect().height) >= 44)
+      };
+    });
+    expect(look).toMatchObject({inside: true, touch: true, low: width === 390});
+    expect(look.wide).toBeLessThanOrEqual(width === 390 ? 390 : 400);
+    await sheet.locator('.start-window-close').click();
+    await expect(sheet).toHaveCount(0);
+    // The name is a button: Enter opens the window, Escape closes it and gives the focus back.
+    await card.locator('.crew-open').focus();
+    await page.keyboard.press('Enter');
+    await expect(sheet).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(sheet).toHaveCount(0);
+    await expect(card.locator('.crew-open')).toBeFocused();
+    // Beside the window.
+    await card.click();
+    await expect(sheet).toBeVisible();
+    await page.mouse.click(5, 5);
+    await expect(sheet).toHaveCount(0);
+  });
+
+test('« Rejoindre » joins from the card without opening its window; « + » opens the crew form', async ({page}) => {
+  const race = structuredClone(event),
+    day = race.departures[0];
+  day.availability.push({...day.availability[0], id: 'me', participantId: 'me', name: 'Moi', mine: true, canEdit: true} as any);
+  await open(page, 1366, race);
+  const first = page.locator('.planning-start').first(),
+    join = first.locator('[data-crew-line] [data-action="join-crew"]');
+  await expect(join).toHaveCount(3);
+  await expect(page.locator('.planning-start').nth(1).locator('[data-action="join-crew"]')).toHaveCount(0);
+  const sent = page.waitForRequest(request => request.method() !== 'GET' && request.url().includes('08-c0'));
+  await join.first().click();
+  await sent;
+  await expect(page.locator('.start-window')).toHaveCount(0);
+  await first.locator('.planning-new-crew').click();
+  await expect(page.locator('[data-crew-builder-panel]')).toBeVisible();
+});
+
+test('a finished start is folded: its arrow shows its cards, then hides them', async ({page}) => {
   await open(page, 1366);
+  await page.clock.setFixedTime(Date.parse('2030-11-09T09:00:00Z'));
+  await page.reload();
   const first = page.locator('.planning-start').first(),
     arrow = first.locator('.planning-toggle');
-  await expect(arrow).toHaveAttribute('aria-label', 'Détail : Départ 15h, 3 équipages, 3 pilotes');
-  const before = await first.getAttribute('open');
+  await expect(arrow).toHaveAttribute('aria-expanded', 'false');
+  await expect(first.locator('[data-crew-line]')).toHaveCount(0);
   await arrow.focus();
   await page.keyboard.press('Enter');
-  await expect(arrow).toHaveAttribute('aria-expanded', before === null ? 'true' : 'false');
+  await expect(arrow).toHaveAttribute('aria-expanded', 'true');
+  await expect(arrow).toBeFocused();
+  await expect(first.locator('[data-crew-line]')).toHaveCount(3);
   await page.keyboard.press('Enter');
-  await expect(arrow).toHaveAttribute('aria-expanded', before === null ? 'false' : 'true');
-  // A click anywhere else on the line opens it too.
-  await first.locator('.planning-start-head').click();
-  await expect(arrow).toHaveAttribute('aria-expanded', before === null ? 'true' : 'false');
+  await expect(first.locator('[data-crew-line]')).toHaveCount(0);
 });
 
 test('a crew keeps its colour from one day to the next', async ({page}) => {
@@ -103,21 +168,6 @@ test('a crew keeps its colour from one day to the next', async ({page}) => {
   expect(zoulou).toHaveLength(2);
   expect(new Set(zoulou).size).toBe(1);
   expect(new Set(colours.map(([, colour]) => colour)).size).toBe(3);
-  // Closed or opened, a start shows the same colour for a crew.
-  const start = page.locator('.planning-start').first();
-  await start.evaluate((node: any) => {
-    node.open = true;
-  });
-  await expect(start.locator('.crew-card-shell')).toHaveCount(3);
-  const opened = await start
-    .locator('.crew-card-shell')
-    .evaluateAll(cards =>
-      cards.map((card: any) => [
-        card.querySelector('.crew-head').textContent.match(/Zoulou|Bravo|Alpha/)[0],
-        card.className.match(/crew-palette-\d/)[0]
-      ])
-    );
-  expect(Object.fromEntries(opened)).toEqual(Object.fromEntries(colours));
   // Its colour is on its name and, faded, on its frame: the inside of every box is the same.
   const looks = await page.locator('.crew-box').evaluateAll(boxes =>
     boxes.map((box: any) => ({
@@ -155,44 +205,11 @@ for (const width of [390, 1366])
       await expect(share.filter({visible: true})).toHaveCount(1);
       // Rounded: Firefox measures 43.99998 for 44.
       expect(Math.round(link.height)).toBeGreaterThanOrEqual(44);
-      expect(
-        Math.round((await page.locator('.planning-day.is-active .planning-toggle').first().boundingBox()).height)
-      ).toBeGreaterThanOrEqual(44);
     } else expect(hero.height).toBeLessThan(200);
   });
 
 for (const width of [390, 1366])
-  test(`the hours away stay beside the pilot's name at ${width}px, even a long one`, async ({page}) => {
-    const race = structuredClone(event),
-      day = race.departures[0];
-    const away = (id, name) => ({...day.availability[0], id, name, participantId: id, status: 'h1,h2,h3,h4'});
-    day.availability = [away('08-0', 'Camille Durand'), away('free', 'Pseudo_Discord_Interminable_2030')];
-    day.crews = [{...day.crews[0]}];
-    await open(page, width, race);
-    const first = page.locator('.planning-day.is-active .planning-start').first();
-    await first.evaluate((node: any) => {
-      node.open = true;
-    });
-    await expect(first.locator('.pilot-absence')).toHaveCount(2);
-    const rows = await first.locator('.crew-tile-pilot, .free-pilot-head').evaluateAll(nodes =>
-      nodes.map((node: any) => {
-        const name = node.querySelector('.pilot-id-name').getBoundingClientRect(),
-          text = node.querySelector('.pilot-absence').getBoundingClientRect(),
-          box = node.getBoundingClientRect();
-        return {
-          beside: text.left >= name.right && Math.abs(name.top + name.bottom - (text.top + text.bottom)) < 8,
-          inside: text.right <= box.right + 1
-        };
-      })
-    );
-    expect(rows).toEqual([
-      {beside: true, inside: true},
-      {beside: true, inside: true}
-    ]);
-  });
-
-for (const width of [390, 1366])
-  test(`a pilot who looks for a crew takes one line at ${width}px: name, hours away, categories, menu`, async ({page}) => {
+  test(`a pilot takes one line at ${width}px: name, categories, clock; his cars and hours in his window`, async ({page}) => {
     const race = structuredClone(event),
       day = race.departures[0];
     const looking = (id, category, cars) => ({
@@ -207,83 +224,48 @@ for (const width of [390, 1366])
       canEdit: true
     });
     day.availability = [
+      day.availability[0],
       looking('free-1', 'Hypercar', ['Ferrari 499P', 'Porsche 963']),
       looking('free-2', 'GT3', ['Porsche 911 GT3 R', 'Ford Mustang GT3'])
     ];
-    day.crews = [];
+    race.categories = ['Hypercar', 'GT3'];
+    day.crews = [day.crews[0]];
     await open(page, width, race);
     const first = page.locator('.planning-day.is-active .planning-start').first();
-    await first.evaluate((node: any) => {
-      node.open = true;
-    });
-    const card = await first.locator('.free-pilot').evaluate((node: any) => {
+    const line = await first.locator('.planning-free-pilot').evaluate((node: any) => {
       const box = node.getBoundingClientRect(),
         name = node.querySelector('.pilot-id-name'),
-        parts = [name, ...node.querySelectorAll('.pilot-absence, .category-logo, .free-pilot-menu > summary')].map((part: any) =>
-          part.getBoundingClientRect()
-        );
+        parts = [name, ...node.querySelectorAll('.category-logo, .pilot-clock')].map((part: any) => part.getBoundingClientRect());
       return {
         parts: parts.length,
         line: parts.every(part => Math.abs(part.top + part.bottom - (box.top + box.bottom)) < 4),
-        order: parts.every((part, index) => !index || (part.left + part.right) / 2 > parts[index - 1].right),
-        inside: parts.every(part => part.right <= box.right),
+        order: parts.every((part, index) => !index || part.left >= parts[index - 1].right - 1),
+        inside: parts.every(part => part.right <= box.right + 1),
         whole: name.scrollWidth <= name.clientWidth
       };
     });
-    // His name whole: short of room, the cars go first.
-    expect(card).toEqual({parts: 5, line: true, order: true, inside: true, whole: true});
+    // On a phone, two categories and a clock may cut the end of a name: his window says it whole.
+    expect(line).toEqual({parts: 4, line: true, order: true, inside: true, whole: width === 390 ? expect.any(Boolean) : true});
+    await first.locator('.planning-free-pilot').click();
+    const sheet = page.locator('.start-window');
+    await expect(sheet.locator('.pilot-id-name')).toHaveText('Camille Roy');
+    await expect(sheet.locator('.pilot-absence')).toHaveText('Absent 19h–21h30');
+    await expect(sheet.locator('.pilot-cars')).toContainText('499P');
+    await expect(sheet.locator('.pilot-cars')).toContainText('911 GT3 R');
+    await sheet.getByRole('button', {name: 'Modifier l’inscription'}).click();
+    await expect(sheet).toHaveCount(0);
+    await expect(page.locator('.registration-sheet')).toBeVisible();
   });
 
-for (const width of [390, 1366])
-  test(`opening a start moves nothing on its title line, and a crew keeps its box, at ${width}px`, async ({page}) => {
-    const race = {...structuredClone(event), departures: [structuredClone(event.departures[0])]} as any,
-      day = race.departures[0];
-    Object.assign(day.availability[0], {mine: true, canEdit: true});
-    Object.assign(day.crews[0], {car: 'Ferrari 499P', gameEntered: true});
-    await open(page, width, race);
-    const first = page.locator('.planning-start').first();
-    const measure = (opened: boolean) =>
-      first.evaluate((node: any, value) => {
-        node.open = value;
-        const top = node.getBoundingClientRect(),
-          box = (selector: string) => {
-            const {left, top: y, width: w, height} = node.querySelector(selector).getBoundingClientRect();
-            return [left - top.left, y - top.top, w, height].map(Math.round);
-          };
-        const crew = node.querySelector(value ? '.crew-card-shell' : '[data-crew-line]'),
-          style = getComputedStyle(crew);
-        return {
-          line: ['.planning-start-head strong', '.planning-quick-button', '.planning-toggle'].map(box),
-          title: node.querySelector('.planning-start-head strong').textContent,
-          crew: [style.borderTopColor, style.borderTopWidth, style.borderLeftColor, style.borderRadius, style.backgroundColor],
-          head: crew.querySelector('.crew-head').textContent
-        };
-      }, opened);
-    const closed = await measure(false),
-      opened = await measure(true);
-    expect(opened).toEqual(closed);
-    expect(closed.title).toBe('15h');
-    expect(closed.head).toMatch(/Alpha.*Ton équipage.*499P.*✓ Inscrit dans LMU$/);
-  });
-
-test('every line of a crew starts on the left, the hours nobody drives included', async ({page}) => {
+test('the hours nobody drives are on the card, on the left', async ({page}) => {
   const race = {...structuredClone(event), departures: [structuredClone(event.departures[0])]} as any;
   race.departures[0].availability[0].status = 'h1,h2,h3,h4';
-  race.departures[0].crews = [race.departures[0].crews[0]];
   await open(page, 1366, race);
-  const first = page.locator('.planning-start').first();
-  await first.evaluate((node: any) => {
-    node.open = true;
-  });
-  const missing = first.locator('.crew-tile-missing').first();
-  await expect(missing).toContainText('Personne');
-  const lefts = await missing.evaluate((node: any) => {
-    const words = document.createRange();
-    words.selectNodeContents(node);
-    return [words.getBoundingClientRect().left, node.closest('.crew-tile').querySelector('.crew-head').getBoundingClientRect().left].map(
-      Math.round
-    );
-  });
+  const card = page.locator('[data-crew-line]').first();
+  await expect(card.locator('.crew-missing')).toHaveText('Personne 19h–21h30');
+  const lefts = await card.evaluate((node: any) =>
+    ['.crew-missing', '.crew-head'].map(part => Math.round(node.querySelector(part).getBoundingClientRect().left))
+  );
   expect(lefts[0]).toBe(lefts[1]);
 });
 
@@ -305,91 +287,34 @@ test('already absent: said once above the starts, with the button that takes it 
   await expect(page.locator('[data-action="event-absence"]')).toHaveCount(0);
 });
 
-// Every start opens on its own (Nathan 2026-12-23): nothing else closes, and the days keep their width.
-test('opening a start leaves the others open and moves nothing beside it', async ({page}) => {
-  await open(page, 1366);
-  const starts = page.locator('.planning-start'),
-    toggles = page.locator('.planning-start .planning-toggle');
-  const widths = () => page.locator('.planning-day').evaluateAll(days => days.map(day => Math.round(day.getBoundingClientRect().width)));
-  const before = await widths();
-  expect(before[0]).toBe(before[1]);
-  await toggles.nth(0).click();
-  const top = (await toggles.nth(1).boundingBox())!.y;
-  await toggles.nth(1).click();
-  await expect(starts.nth(1)).toHaveAttribute('open', '');
-  await expect(starts.nth(0)).toHaveAttribute('open', '');
-  expect(await widths()).toEqual(before);
-  expect((await toggles.nth(1).boundingBox())!.y).toBe(top);
-  // Drawn again (here by an entry), they stay as they were left: opened, then closed.
-  await starts.nth(1).locator('[data-action="my-registration"]').first().click();
-  await starts.nth(1).locator('.registration-sheet [data-action="close-registration"]').first().click();
-  await expect(starts.nth(1).locator('.registration-sheet')).toHaveCount(0);
-  await expect(starts.nth(0)).toHaveAttribute('open', '');
-  await toggles.nth(0).click();
-  await expect(starts.nth(0)).not.toHaveAttribute('open', '');
-  await expect(starts.nth(1)).toHaveAttribute('open', '');
-});
-
-for (const width of [390, 1366])
-  test(`a crew's card at ${width}px: buttons on the name's line, one pilot per line, never wide on a computer`, async ({page}) => {
-    const race = structuredClone(event),
-      day = race.departures[0];
-    day.crews = [{...day.crews[0], canManage: true, registrationIds: ['08-0', '08-1', '08-2']} as any];
+for (const width of [390, 320])
+  test(`on a phone of ${width}px the entry and « ⋯ » are both there, inside the start`, async ({page}) => {
+    const race = structuredClone(event);
+    Object.assign(race.departures[0].availability[0], {mine: true, canEdit: true});
     await open(page, width, race);
-    const first = page.locator('.planning-day.is-active .planning-start').first();
-    await first.locator('.planning-toggle').click();
-    const card = first.locator('.crew-card-shell');
-    await expect(card.locator('.crew-event-menu > summary')).toBeVisible();
-    const look = await card.evaluate((node: any) => {
-      const middle = (part: any) => {
-        const {top, bottom} = part.getBoundingClientRect();
-        return Math.round((top + bottom) / 2);
-      };
-      const name = middle(node.querySelector('.crew-name')),
-        line = [...node.querySelectorAll('.crew-self-actions > button, .crew-event-menu > summary')].map(middle);
-      return {
-        width: Math.round(node.getBoundingClientRect().width),
-        buttons: line.length,
-        sameLine: line.every(value => Math.abs(value - name) <= 2),
-        pilotLines: new Set([...node.querySelectorAll('.crew-tile-pilot')].map(middle)).size
-      };
-    });
-    expect(look).toMatchObject({buttons: 3, sameLine: true, pilotLines: 3});
-    if (width === 1366) expect(look.width).toBeLessThanOrEqual(300);
-    // Its menu opens under the pilots, inside the card.
-    await card.locator('.crew-event-menu > summary').click();
-    const inside = await card.evaluate((node: any) => {
-      const box = node.getBoundingClientRect(),
-        items = node.querySelector('.crew-event-menu-items').getBoundingClientRect(),
-        last = [...node.querySelectorAll('.crew-tile-pilot')].at(-1).getBoundingClientRect();
-      return items.top >= last.bottom && items.bottom <= box.bottom && items.right <= box.right;
-    });
-    expect(inside).toBe(true);
+    const first = page.locator('.planning-start').first(),
+      more = first.locator('.planning-quick-menu-wrap > button');
+    await expect(first.locator('[data-action="delete-registration"]')).toBeVisible();
+    const [box, button] = await Promise.all([first.boundingBox(), more.boundingBox()]);
+    expect(button!.x + button!.width).toBeLessThanOrEqual(box!.x + box!.width);
+    expect(Math.round(button!.height)).toBeGreaterThanOrEqual(44);
+    await more.click();
+    await expect(
+      first.getByRole('menuitem', {name: 'Modifier mon inscription'}).or(first.getByText('Modifier mon inscription'))
+    ).toBeVisible();
   });
 
-test('on a phone the entry button sits beside the hour, and a hidden day stays as it was left', async ({page}) => {
+test('a day chosen on a phone stays chosen after an entry', async ({page}) => {
   await open(page, 390);
-  const starts = page.locator('.planning-start'),
-    first = starts.nth(0);
-  const [head, entry, toggle] = await Promise.all(
-    ['.planning-start-head', '.planning-quick-button', '.planning-toggle'].map(part => first.locator(part).first().boundingBox())
-  );
-  expect(entry!.x).toBeGreaterThanOrEqual(head!.x + head!.width);
-  expect(entry!.x + entry!.width).toBeLessThanOrEqual(toggle!.x);
-  // Same top as the hour: the end and the number of pilots are under it.
-  expect(Math.abs(entry!.y - head!.y)).toBeLessThanOrEqual(2);
-  await first.locator('.planning-toggle').click();
+  const second = page.locator('.planning-start').nth(1);
   await page.locator('.planning-tab').nth(1).click();
-  await starts.nth(1).locator('.planning-toggle').click();
-  await starts.nth(1).locator('[data-action="my-registration"]').first().click();
-  await starts.nth(1).locator('.registration-sheet [data-action="close-registration"]').first().click();
+  await second.locator('[data-action="my-registration"]').first().click();
+  await second.locator('.registration-sheet [data-action="close-registration"]').first().click();
   await expect(page.locator('.planning-tab').nth(1)).toHaveAttribute('aria-pressed', 'true');
-  await page.locator('.planning-tab').nth(0).click();
-  await expect(first).toHaveAttribute('open', '');
 });
 
 for (const width of [390, 1366])
-  test(`a closed start at ${width}px: small cards of one width, one pilot per line, every name whole, the pilots without a crew too`, async ({
+  test(`a start at ${width}px: small cards of one width, one pilot per line, every name whole, the pilots without a crew too`, async ({
     page
   }) => {
     const race = structuredClone(event),
@@ -410,33 +335,27 @@ for (const width of [390, 1366])
     await open(page, width, race);
     const planning = page.locator('.departure-planning'),
       first = planning.locator('.planning-start').first();
-    await expect(first.locator('summary [data-crew-line]')).toHaveCount(5);
-    await expect(first.locator('summary [data-free-pilots]')).toContainText('Sans équipage · 6');
-    await expect(first.locator('summary .planning-free-pilot')).toHaveCount(6);
+    await expect(first.locator('[data-crew-line]')).toHaveCount(5);
+    await expect(first.locator('[data-free-pilots]')).toContainText('Sans équipage · 6');
+    await expect(first.locator('.planning-free-pilot')).toHaveCount(6);
     await expect(first.locator('.planning-count')).toHaveText(/^5\s+équipages · 12\s+pilotes$/);
     const look = await first.evaluate((node: any) => {
       const right = node.getBoundingClientRect().right,
-        cards = [...node.querySelectorAll('summary [data-crew-line]')],
+        cards = [...node.querySelectorAll('[data-crew-line]')],
         pilots = [...cards[0].querySelectorAll('.pilot-id')].map(pilot => pilot.getBoundingClientRect());
       return {
         widths: new Set(cards.map(card => Math.round(card.getBoundingClientRect().width))).size,
         widest: Math.max(...cards.map(card => card.getBoundingClientRect().width)),
         onePerLine: pilots.length === 2 && pilots[1].top >= pilots[0].bottom && pilots[1].left === pilots[0].left,
-        inside: [...node.querySelectorAll('summary .planning-row, summary .pilot-id')].every(
-          part => part.getBoundingClientRect().right <= right
-        ),
-        whole: [...node.querySelectorAll('summary .pilot-id-name')].every(name => name.scrollWidth <= name.clientWidth)
+        inside: [...node.querySelectorAll('.planning-row, .pilot-id')].every(part => part.getBoundingClientRect().right <= right),
+        whole: [...node.querySelectorAll('.pilot-id-name')].every(name => name.scrollWidth <= name.clientWidth)
       };
     });
     expect(look.widest).toBeLessThan(300);
     expect(look).toMatchObject({widths: 1, onePerLine: true, inside: true, whole: true});
-    // Opening it shows the crews' cards instead of the lines.
-    await first.locator('.planning-toggle').click();
-    await expect(first.locator('.planning-crews')).toBeHidden();
-    await expect(first.locator('.crew-card-shell')).toHaveCount(5);
   });
 
-test('an empty start says so beside its hour, and a click leaves no second frame', async ({page}) => {
+test('an empty start says so beside its hour, « Créer un équipage » in its menu', async ({page}) => {
   const race = structuredClone(event);
   race.departures[0].availability = [];
   race.departures[0].crews = [];
@@ -444,8 +363,8 @@ test('an empty start says so beside its hour, and a click leaves no second frame
   const empty = page.locator('.planning-start').first();
   await expect(empty.locator('.planning-count')).toHaveText('Personne');
   await expect(empty.locator('.planning-count')).toBeVisible();
-  const title = page.locator('.planning-start').nth(1).locator('> summary');
-  await title.click({position: {x: 5, y: 5}});
-  await page.keyboard.press('Shift');
-  await expect(title).toHaveCSS('outline-style', 'none');
+  await expect(empty.locator('.planning-new-crew')).toHaveCount(0);
+  await empty.locator('.planning-quick-menu-wrap > button').click();
+  await empty.locator('[data-crew-builder-open]').click();
+  await expect(page.locator('[data-crew-builder-panel]')).toBeVisible();
 });

@@ -107,7 +107,12 @@ test('accueil, vue Liste et page Équipages traduits en anglais', () => {
     ['Ajouter Jules Martin à un équipage', 'Add Jules Martin to a crew'],
     ['3 à placer', '3 to place'],
     ['Placer Jules Martin en GT3 ?', 'Place Jules Martin in GT3?'],
-    ['Jules Martin rejoint Team Dune', 'Jules Martin joins Team Dune']
+    ['Jules Martin rejoint Team Dune', 'Jules Martin joins Team Dune'],
+    ['+ Créer un équipage', '+ Create a crew'],
+    ['fin 21h30', 'ends 21h30'],
+    ['1 équipage · 2 pilotes', '1 crew · 2 drivers'],
+    ['5 équipages · 24 pilotes', '5 crews · 24 drivers'],
+    ['Personne 17h–18h', 'Nobody 17h–18h']
   ])
     assert.equal(translateTextForLocale(fr, 'en'), en);
   assert.equal(translateTextForLocale('Liste', 'fr'), 'Liste');

@@ -176,10 +176,10 @@ test('accueil', async ({page}) => {
 test('equipages', async ({page}) => {
   await mockSite(page);
   await page.goto(`/lmu/#event=${SPA.id}`);
-  await page.locator(`#departure-${SPA.departures[0].id} > summary`).click();
-  await expect(page.locator('.crew-card-shell:visible').first()).toContainText('Apex Racing');
+  const start = page.locator(`#departure-${SPA.departures[0].id}`);
+  await expect(start.locator('[data-crew-line]').first()).toContainText('Apex Racing');
   await settle(page);
-  await expect(page.locator('.pilot-section:visible').first()).toHaveScreenshot('equipages.png');
+  await expect(start).toHaveScreenshot('equipages.png');
 });
 
 test('organisateurs', async ({page}) => {

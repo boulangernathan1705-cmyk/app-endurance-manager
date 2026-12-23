@@ -60,9 +60,8 @@ test('personal registration and crew creation stay contextualized in the same de
   hasCode(eventView, /Inscrire un autre pilote/);
   hasCode(eventView, /ux-summary-registration-actions/);
   lacksCode(eventView, /ux-summary-create-crew/);
-  hasCode(crews, /crew-section-create/);
   hasCode(eventView, /data-crew-builder-open data-departure="\$\{departure\.id\}"/);
-  hasCode(eventView, /renderPilots\(event,departure,\{crewAction:crewButton/);
+  hasCode(eventView, /crew:departure=>crewButton\(event,departure\)/);
   hasCode(crews, /data-departure="\$\{departure\.id\}"/);
   lacksCode(registration, /\+ Ajouter un pilote/);
 });
@@ -121,11 +120,4 @@ test('no choice moves on by itself: « Continuer » on every step (Nathan 2026-1
 
 test('step 1: several categories, « Peu importe la voiture » unless the pilot picks some (Nathan 2026-12-22)', () => {
   hasCode(registration, /export const REGISTRATION_STEPS=\['Catégories et voitures','Heures de présence','Récapitulatif'\];/);
-});
-
-test('a closed start shows its pilots: after each crew, then without a crew', () => {
-  const planning = fs.readFileSync('front/app/planning.ts', 'utf8');
-  hasCode(planning, /planning-no-crew">Sans équipage · \$\{free\.length\}</);
-  hasCode(planning, /regs\.map\(reg=>pilotName\(reg\)\)/);
-  hasCode(planning, /' data-crew-line'/);
 });

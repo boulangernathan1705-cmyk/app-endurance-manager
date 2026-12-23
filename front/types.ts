@@ -184,6 +184,7 @@ export interface AppState {
   openDepartures: Set<string>;
   planningDay?: any;
   planningShow?: string | null;
+  planningChosen?: string | null;
   planningSpan?: any;
   planningWindow?: any;
   raceFilterOpen?: any;

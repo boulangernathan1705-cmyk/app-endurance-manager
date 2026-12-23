@@ -229,17 +229,21 @@ Statut : `En test` (dev).
 Statut : `Validé`. Nom, catégorie, voiture et pilotes ensemble, pour la création comme pour la gestion : ni étapes ni récapitulatif.
 Une ligne par pilote, une seule échelle d'heures. Fermer avec des changements non enregistrés demande une confirmation.
 
-### 23 décembre 2026 — Page d'une course : horaires ouverts et largeurs (choix de Nathan)
+### 23 décembre 2026 — Page d'une course : une seule vue par horaire (choix de Nathan)
 
-Statut : `En test` (dev).
+Statut : `En test` (dev). Remplace les horaires qu'on ouvre et referme.
 
-- Plusieurs horaires restent ouverts : chacun se ferme seulement quand on le referme, même si la page se redessine.
-- Les jours ont la même largeur, ouverts ou non (un jour terminé reste plus étroit, et un jour ouvert garde au moins 300 px quand la place manque).
-- Équipage ouvert : 300 px au plus, boutons sur la ligne du nom, un pilote par ligne. La carte basse avec les pilotes côte à côte a été refusée.
-- Pilotes sans équipage : chaque carte a la largeur de son contenu.
-- Téléphone : « M'inscrire » à côté de l'heure ; le « ⋯ » arrive en ouvrant.
-- Horaire fermé : de petites cartes de même largeur, un pilote par ligne avec sa photo et sa couleur Discord, pour toutes
-  les courses, peu importe le monde. Le logo de la voiture et « ✓ » (inscrit dans LMU) sont à droite du nom ; en LMP2, la
-  catégorie suffit. « Une ligne par équipage » a été refusée.
-- Pilotes sans équipage : leur propre carte en pointillés, avec tous les noms.
+- Un horaire ne s'ouvre plus : il montre toujours ses petites cartes. Toucher un équipage ou un pilote ouvre une petite
+  fenêtre (en bas de l'écran au téléphone) avec ses heures d'absence, ses voitures, son commentaire et tous les boutons.
+- Cartes : même largeur, un pilote par ligne avec sa photo et sa couleur Discord, pour toutes les courses, peu importe le
+  monde. Le logo de la voiture et « ✓ » (inscrit dans LMU) sont à droite du nom ; en LMP2, la catégorie suffit.
+  « Une ligne par équipage » et les pilotes côte à côte ont été refusés.
+- Une horloge orange à côté du nom : absent une partie de la course. « Personne 17h–18h » en orange : un trou dans l'équipage.
+- « Rejoindre » est sur la carte seulement pour un pilote inscrit, sans équipage, de la même catégorie. Un non-inscrit le
+  trouve dans la fenêtre.
+- « + Créer un équipage » est une carte, seulement pour ceux qui peuvent en créer un (dans le « ⋯ » d'un horaire vide).
+- Pilotes sans équipage : leur propre carte en pointillés, tous les noms avec le logo de leurs catégories (plus de filtre par
+  catégorie), et « Demander un équipage ».
+- Un départ terminé est replié ; sa flèche montre ses équipages.
+- Les jours ont la même largeur (un jour terminé reste plus étroit). Téléphone : « M'inscrire » et « ⋯ » à côté de l'heure.
 - « 5 équipages · 24 pilotes », ou « Personne », à côté de l'heure (dessous si la place manque).

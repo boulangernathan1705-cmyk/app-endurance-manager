@@ -170,10 +170,7 @@ test('event creation button stays visible across refresh and hidden registration
   await expect(page.getByRole('heading', {name: title, exact: true})).toBeVisible();
   const startCard = page.locator('#departure-' + departureId);
   await expect(startCard).toBeVisible();
-  if ((await startCard.getAttribute('open')) === null)
-    await startCard.locator(':scope > summary .planning-start-head, :scope > summary .fold-date').first().click();
-  await expect(startCard).toHaveAttribute('open', '');
-  const create = startCard.locator('.crew-section-create');
+  const create = startCard.locator('.planning-new-crew');
   await expect(startCard.locator('[data-crew-builder-open]')).toHaveCount(1);
   await expect(create).toBeVisible();
   await expect(page.locator('.fold-registration .registration-sheet')).toHaveCount(0);
