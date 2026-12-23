@@ -17,7 +17,8 @@ Object.assign(globalThis, {
   localStorage: {getItem: () => null, setItem() {}, removeItem() {}}
 });
 const {absenceText, pilotAbsence, uncoveredText} = await import('../front/app/crews-page.ts');
-const {renderPilots, filterFreePilots} = await import('../front/app/crews.ts');
+const {startCrews} = await import('../front/app/planning.ts');
+const {crewWindow, pilotWindow} = await import('../front/app/start-window.ts');
 const {pilotName} = await import('../front/app/pilot-card.ts');
 const {state} = await import('../front/app/core.ts');
 
@@ -75,51 +76,35 @@ test('a crew says the hours nobody drives, nothing when the race is covered', ()
   assert.equal(uncoveredText(event, departure, [reg('1', 'A', 'GT3', 'h1,h2,h3'), reg('2', 'B', 'GT3', 'h4,h5,h6')]), '');
 });
 
-test('free pilots: one card per pilot with every category, the viewer first, no bar of hours', () => {
-  const html = renderPilots(
-    event,
-    start([
+test('pilots without a crew: one line each with his categories and a clock, his cars in his window', () => {
+  const kevin = [
       reg('1', 'Kevin', 'Hypercar', 'whole', {carAny: false, cars: ['Ferrari 499P']}),
       reg('2', 'Kevin', 'GT3', 'whole', {carAny: false, cars: ['Ferrari 296 LMGT3']}),
-      reg('3', 'Kevin', 'LMP2 ELMS'),
-      reg('4', 'Zoé', 'GT3', 'h1,h2', {mine: true, canEdit: true})
-    ])
-  );
-  assert.equal(html.match(/<article class="free-pilot/g)!.length, 2);
-  assert.ok(html.indexOf('Zoé') < html.indexOf('Kevin'));
-  // The cars are a detail: one small line under the name, no brand logo, nothing when any car suits him.
-  assert.equal(html.match(/<div class="pilot-cars">/g)!.length, 2);
-  assert.equal(html.match(/class="pilot-cars-category"/g)!.length, 4);
-  assert.match(html, /data-tip="Hypercar · Ferrari 499P">.*?<span class="pilot-cars-list">499P<\/span>/);
-  assert.match(html, />296</);
-  assert.equal(html.match(/pilot-cars-list/g)!.length, 2);
-  assert.doesNotMatch(html, /car-brand|Peu importe/);
-  assert.match(html, /Cherchent un équipage <strong>2</);
-  assert.doesNotMatch(html, /crews-bar|free-pilots-filter/);
-  assert.equal(html.match(/free-pilot-menu"/g)!.length, 1, 'no menu on the entries the viewer cannot change');
+      reg('3', 'Kevin', 'LMP2 ELMS')
+    ],
+    departure = start([...kevin, reg('4', 'Zoé', 'GT3', 'h1,h2', {mine: true, canEdit: true})]),
+    html = startCrews(event, departure);
+  assert.equal(html.match(/<button type="button" class="planning-pilot planning-free-pilot"/g)!.length, 2);
+  assert.equal(html.match(/category-logo/g)!.length, 4);
+  assert.equal(html.match(/class="pilot-clock" data-tip="Absent 17h–21h30"/g)!.length, 1);
+  // The cars he would like: on hover only.
+  assert.match(html, /class="pilot-wish" data-tip="Hypercar · Ferrari 499P"/);
+  assert.doesNotMatch(html, /pilot-cars|planning-ask|planning-new-crew/);
+  const card = pilotWindow(event, departure, kevin);
+  assert.match(card, /data-tip="Hypercar · Ferrari 499P">.*?<span class="pilot-cars-list">499P<\/span>/);
+  assert.match(card, />296</);
+  assert.doesNotMatch(card, /edit-registration|car-brand|Peu importe/, 'no button on the entries the viewer cannot change');
+  assert.match(pilotWindow(event, departure, [departure.availability[3]]), /Toi<.*Absent 17h–21h30.*data-action="edit-registration"/s);
+  // LMP2: a single car, its logo alone, even on an old entry that names the car.
+  const lmp2 = pilotWindow(event, departure, [reg('5', 'Kevin', 'LMP2 ELMS', 'whole', {carAny: false, cars: ['Oreca 07 ELMS']})]);
+  assert.equal(lmp2.match(/class="pilot-cars-category"/g)!.length, 1);
+  assert.doesNotMatch(lmp2, /pilot-cars-list|Oreca/);
 });
 
-test('free pilots: a category with a single car (LMP2) shows its logo alone, even on an old entry that names the car', () => {
-  const html = renderPilots(event, start([reg('1', 'Kevin', 'LMP2 ELMS', 'whole', {carAny: false, cars: ['Oreca 07 ELMS']})]));
-  assert.equal(html.match(/class="pilot-cars-category"/g)!.length, 1);
-  assert.doesNotMatch(html, /pilot-cars-list|Oreca/);
-});
-
-test('from 12 free pilots a category filter appears, a pilot in two categories is in both', () => {
-  const many = Array.from({length: 12}, (_, i) => reg(`r${i}`, `Pilote ${i}`, i < 6 ? 'GT3' : 'Hypercar')),
-    departure = start([...many, reg('x', 'Pilote 0', 'Hypercar')]);
-  const all = renderPilots(event, departure);
-  assert.match(all, /data-value="" [^>]*aria-pressed="true">Toutes <small>12<\/small>/);
-  assert.match(all, /data-value="Hypercar"[^>]*>Hypercar <small>7<\/small>/);
-  filterFreePilots('d', 'GT3');
-  assert.equal(renderPilots(event, departure).match(/<article class="free-pilot/g)!.length, 6);
-  filterFreePilots('d', '');
-});
-
-test('a crew: absences beside the names, « Inscrit dans LMU » once validated, never open or closed', () => {
+test('a crew: a clock on its card, the hours in its window, « Inscrit dans LMU » once validated, never open or closed', () => {
   state.user = {id: '100000000000000001', name: 'Max'} as any;
   const availability = [reg('1', 'A', 'GT3', 'h1,h2,h3', {addedByName: 'Max'}), reg('2', 'B', 'GT3', 'h1,h2,h3')];
-  const crew = (gameEntered): any => ({
+  const crew = (gameEntered, extra = {}): any => ({
     id: 'c',
     name: 'Apex',
     category: 'GT3',
@@ -127,17 +112,61 @@ test('a crew: absences beside the names, « Inscrit dans LMU » once validated, 
     gameEntered,
     version: 1,
     canManage: true,
-    registrationIds: ['1', '2']
+    registrationIds: ['1', '2'],
+    ...extra
   });
-  const before = renderPilots(event, start(availability, [crew(false)] as any)),
-    after = renderPilots(event, start(availability, [crew(true)] as any));
-  assert.match(before, /Personne 18h–21h30/);
-  assert.match(before, /data-action="join-crew"/);
+  const card = startCrews(event, start(availability, [crew(false)] as any)),
+    show = item => crewWindow(event, start(availability, [item] as any), item),
+    before = show(crew(false)),
+    after = show(crew(true));
+  assert.match(card, /Personne 18h–21h30/);
+  assert.equal(card.match(/pilot-clock/g)!.length, 2);
+  assert.match(card, /data-action="start-window" data-departure="d" data-id="c"/);
+  assert.match(before, /Absent 18h–21h30.*Personne 18h–21h30/s);
+  assert.match(before, /data-action="edit-crew"/);
   assert.match(before, /Marquer « Inscrit dans LMU »/);
-  assert.match(after, /✓ Inscrit dans LMU</);
-  assert.doesNotMatch(after, /data-action="join-crew"/);
+  assert.match(after, /✓<span class="crew-entered-text"> Inscrit dans LMU</);
   assert.match(after, /Retirer « Inscrit dans LMU »/);
-  assert.doesNotMatch(before + after, /Ouvert|Fermé|crews-bar/);
+  assert.doesNotMatch(show(crew(false, {canManage: false})), /edit-crew|delete-crew|crew-entered"/);
+  assert.doesNotMatch(card + before + after, /Ouvert|Fermé|crews-bar/);
+});
+
+test('« Rejoindre » is on a card only when the viewer can join it; a visitor finds it in the window (Nathan 2026-12-23)', () => {
+  state.user = {id: '100000000000000001', name: 'Max'} as any;
+  const crew = (id, category): any => ({id, name: id, category, version: 1, registrationIds: []}),
+    crews: any = [crew('gt', 'GT3'), crew('hyper', 'Hypercar')],
+    mine = reg('1', 'Max', 'GT3', 'whole', {mine: true, canEdit: true});
+  const joins = (html: string) => html.match(/data-action="join-crew"/g)?.length || 0;
+  assert.equal(joins(startCrews(event, start([mine], crews))), 1);
+  assert.equal(joins(startCrews(event, start([], crews))), 0);
+  assert.equal(joins(crewWindow(event, start([], crews), crews[0])), 1);
+  // Already in a crew: nowhere.
+  const placed: any = [{...crews[0], registrationIds: ['1']}, crews[1]];
+  assert.equal(joins(startCrews(event, start([mine], placed))), 0);
+  assert.equal(joins(crewWindow(event, start([mine], placed), placed[0])), 0);
+});
+
+test('« + Créer un équipage » is a card for those who can, « Demander un équipage » a link in « Sans équipage »', () => {
+  const departure = start([reg('1', 'Max', 'GT3')]);
+  const builder = startCrews(event, departure, {kind: 'builder', label: 'Créer un équipage', attrs: 'data-crew-builder-open'}),
+    request = startCrews(event, departure, {kind: 'request', label: 'Demander un équipage', attrs: 'data-action="crew-request"'});
+  assert.match(builder, /<button type="button" class="planning-row planning-new-crew" data-crew-builder-open>\+ Créer un équipage</);
+  assert.match(request, /Sans équipage · 1<.*planning-ask" data-action="crew-request">Demander un équipage</s);
+  assert.doesNotMatch(request, /planning-new-crew/);
+});
+
+test('a finished start is folded, its arrow shows its crews', async () => {
+  const {renderPlanning, planningDays} = await import('../front/app/planning.ts');
+  const past = Date.now() - 48 * 36e5,
+    day = new Date(past).toISOString().slice(0, 10),
+    race: any = {...event, departures: [{...start([reg('1', 'Max', 'GT3')]), startsAt: past, date: day}]};
+  const draw = () => renderPlanning(race, planningDays(race), () => '');
+  state.openDepartures.clear();
+  assert.match(draw(), /data-action="start-fold"[^>]*aria-expanded="false"/);
+  assert.doesNotMatch(draw(), /planning-crews/);
+  state.openDepartures.add('d');
+  assert.match(draw(), /aria-expanded="true".*planning-crews/s);
+  state.openDepartures.clear();
 });
 
 test('a pilot shows his Discord photo and role colour, else his initials', () => {
@@ -181,7 +210,7 @@ test('a pilot’s entry: several categories, present unless he says otherwise', 
   );
 });
 
-test('a closed start shows its pilots with their Discord photo and colour, as on their cards', async () => {
+test('a start shows its pilots with their Discord photo and colour, as on their cards', async () => {
   const {renderPlanning, planningDays} = await import('../front/app/planning.ts');
   const pilot = reg('r1', 'Nathan', 'GT3', 'whole', {
     avatarUrl: 'https://cdn.discordapp.com/avatars/100000000000000001/' + 'a'.repeat(32) + '.png?size=128',
@@ -196,7 +225,7 @@ test('a closed start shows its pilots with their Discord photo and colour, as on
   const html = renderPlanning(race, planningDays(race), () => '');
   assert.match(html, /data-free-pilots.*cdn\.discordapp\.com\/avatars.*pilot-id-name"[^>]*style="color:#[0-9a-f]{6}"[^>]*>Nathan</s);
   assert.match(html, /data-crew-line.*pilot-id-name"[^>]*>Leo</s);
-  // Several categories: one card, with the logos of all of them.
+  // Several categories: still one line.
   const both = {
     ...race,
     departures: [
@@ -209,8 +238,8 @@ test('a closed start shows its pilots with their Discord photo and colour, as on
   };
   const several = renderPlanning(both, planningDays(both), () => '');
   assert.equal(several.match(/>Nathan</g)?.length, 1);
-  assert.equal(several.match(/class="planning-free-pilot"/g)?.length, 2);
-  assert.match(several, />Nathan<\/strong><\/span><img[^>]*><img[^>]*GT3[^>]*><\/span>/);
+  assert.equal(several.match(/planning-free-pilot"/g)?.length, 2);
+  assert.match(several, /Sans équipage · 2</);
   // Several communities: a crew says its own once, not again before each of its pilots.
   const community = {name: 'Alpha', shortName: 'ALP'};
   const shared = {
@@ -231,17 +260,17 @@ test('a closed start shows its pilots with their Discord photo and colour, as on
   );
   assert.equal(
     renderPlanning(shared, planningDays(shared), () => '')
-      .match(/data-crew-line.*?(?=<span class="planning-row)/s)![0]
+      .match(/data-crew-line.*?(?=<div class="planning-row|$)/s)![0]
       .match(/community-tag/g)?.length,
     1
   );
-  // The crew's car, without opening the start.
+  // The crew's car.
   const crewed = renderPlanning(
     {...race, departures: [{...race.departures[0], crews: [{...race.departures[0].crews[0], car: 'BMW M4 LMGT3'}]}]} as any,
     planningDays({...race, departures: [{...race.departures[0], crews: [{...race.departures[0].crews[0], car: 'BMW M4 LMGT3'}]}]} as any),
     () => ''
   );
-  assert.match(crewed, /crew-car">.*bmw.*M4/i);
+  assert.match(crewed, /crew-car" data-tip="BMW M4 LMGT3">.*bmw.*M4/i);
 });
 
 test('LMP2 only: a single car, so no car to choose (Nathan 2026-12-22)', async () => {

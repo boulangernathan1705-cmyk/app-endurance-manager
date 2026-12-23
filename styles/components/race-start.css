@@ -1,46 +1,130 @@
-/* A start of a race, closed or opened: the same title line (hour, « Ton départ », buttons, arrow) at the same place,
-   then who takes part. The accent colour is only for the viewer's own starts (Nathan 2026-12-22). */
+/* A start of a race (Nathan 2026-12-23): its title line (hour, « Ton départ », buttons), then who takes part, as small
+   cards. A single view: nothing opens in the page, touching a card shows its window (.start-window, below). Only a
+   finished start is folded. The accent colour is only for the viewer's own starts. */
 html[data-game] #app .race-start { padding: 0; border-color: var(--em-line); }
-html[data-game] #app .race-start[open] { border-color: var(--em-line-strong); }
 html[data-game] #app .race-start.is-mine { border-color: var(--em-accent); box-shadow: inset 0 0 0 1px var(--em-accent); }
-.race-start[open] .planning-chevron { color: var(--em-text); }
-html[data-game] #app .race-start > summary { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr) auto auto; align-items: center; gap: 0 var(--em-space-2); min-height: 0; padding: var(--em-space-2) var(--em-space-3); }
+.race-start-card { container-type: inline-size; padding: var(--em-space-2) var(--em-space-3); }
+/* The menu of a start lies over the starts under it. */
+.race-start:has(.planning-quick-menu:not([hidden])) { z-index: 5; }
+.race-start-line { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; }
 .race-start .planning-start-head { grid-column: 1; grid-row: 1; align-items: center; min-height: var(--em-control-height); gap: 0 var(--em-space-2); }
 .race-start .planning-start-head strong { font-size: var(--em-text-xl); }
 .planning-tag { align-self: center; padding: 1px var(--em-space-2); border-radius: var(--em-radius-pill); font-size: var(--em-text-xs); font-weight: 700; white-space: nowrap; }
-html[data-game] #app .race-start .planning-quick { position: static; flex-wrap: nowrap; grid-column: 3; grid-row: 1; margin: 0; gap: var(--em-space-2); }
+html[data-game] #app .race-start .planning-quick { position: static; flex-wrap: nowrap; grid-column: 2; grid-row: 1; margin: 0 0 0 var(--em-space-2); gap: var(--em-space-2); }
 html[data-game] #app .race-start .planning-quick-button { width: var(--em-control-height); height: var(--em-control-height); }
 html[data-game] #app .race-start .planning-quick-button.is-labelled { display: inline-flex; align-items: center; justify-content: center; gap: var(--em-space-2); width: auto; padding: 0 var(--em-space-3); font-size: var(--em-text-sm); }
 html[data-game] #app .race-start .planning-quick-label { font-size: var(--em-text-sm); font-weight: 700; }
-.race-start .planning-toggle { position: static; grid-column: 4; grid-row: 1; margin-right: calc(-1 * var(--em-space-2)); }
+.race-start .planning-toggle { position: static; grid-column: 3; grid-row: 1; margin-right: calc(-1 * var(--em-space-2)); }
+.race-start .planning-toggle[aria-expanded="true"] .planning-chevron { transform: rotate(180deg); }
+.race-start .tbd-notice { margin: var(--em-space-2) 0 0; }
+.race-start .solo-fill { min-width: 0; text-align: left; }
 
-html[data-game] #app .race-start > .planning-body { padding: 0 var(--em-space-3) var(--em-space-3); }
+/* Beside the hour: « 5 équipages · 24 pilotes », or « Personne ». */
+.planning-count { color: var(--em-muted); font-size: var(--em-text-sm); font-weight: 600; text-align: left; }
 
-/* Who takes part, without opening: the crews, then the pilots without a crew. */
-.planning-row { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; min-width: 0; margin-top: var(--em-space-2); }
-.race-start[open] .planning-row { display: none; }
-.planning-row[data-free-pilots] { flex-wrap: nowrap; gap: var(--em-space-3); }
-.planning-no-crew { flex: none; color: var(--em-muted); font-size: var(--em-text-sm); font-weight: 600; }
-.planning-free-pilot { display: inline-flex; align-items: center; gap: var(--em-space-1); max-width: 100%; padding: 3px var(--em-space-2) 3px 3px; border: 1px solid var(--em-line); border-radius: var(--em-radius-sm); }
-.planning-free-pilot .category-logo { flex: none; width: 18px; height: auto; }
-.planning-row[data-free-pilots] .planning-pilot-names { gap: var(--em-space-1); }
-
-/* Several days side by side: a closed start keeps one button, the others come when it opens. */
-@media (min-width: 761px) {
-  .is-table .race-start:not([open]) { container-type: inline-size; }
-  html[data-game] #app .is-table .race-start:not([open]) .planning-quick > .planning-quick-button:not(.is-primary) { display: none; }
-  .is-table .race-start:not([open]) .planning-quick > .planning-quick-menu-wrap { display: none; }
-  .is-table .race-start:not([open]) .planning-count { display: block; grid-column: 2; grid-row: 1; min-width: 0; overflow: hidden; color: var(--em-muted); font-size: var(--em-text-sm); text-overflow: ellipsis; white-space: nowrap; }
-  .is-table .race-start:not([open]) .planning-row[data-crew-line] > .planning-pilot-names { flex: 1 0 100%; }
-  /* Five or seven days at once: no room beside the hours, the button goes under them. */
-  @container (max-width: 300px) {
-    html[data-game] #app .is-table .race-start:not([open]) .planning-quick { grid-column: 1 / -1; grid-row: 2; justify-self: start; }
-  }
+/* Narrow cards, all as wide: one per crew with one pilot per line, « + Créer un équipage », then a dashed one for the
+   pilots without a crew. */
+.planning-crews { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 196px), 1fr)); gap: var(--em-space-2); min-width: 0; margin-top: var(--em-space-2); }
+.planning-row { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: var(--em-space-2); border-radius: var(--em-radius-card); text-align: left; }
+.planning-row[data-crew-line] { cursor: pointer; }
+@media (hover: hover) { .planning-row[data-crew-line]:hover { background: var(--em-surface-raised); } }
+.planning-row[data-crew-line].is-found { outline: 2px solid var(--em-text-soft); outline-offset: 2px; }
+.planning-row[data-crew-line] .crew-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: var(--em-space-1) var(--em-space-2); }
+.planning-row[data-crew-line] .crew-name { grid-column: 1; grid-row: 1; align-items: start; gap: 6px; }
+.planning-row[data-crew-line] .crew-name :is(.category-logo:not(.category-text-logo), .community-tag) { width: 20px; min-width: 20px; height: 20px; }
+.planning-row[data-crew-line] .crew-name strong { line-height: 20px; }
+/* The name is the button of the card, for the keyboard too. */
+html[data-game] #app .crew-open { width: auto; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: var(--em-radius-sm); background: none; box-shadow: none; color: inherit; font: inherit; text-align: left; }
+/* The car's logo and « ✓ » always on the right of the name, « Ton équipage » under it. */
+.planning-row[data-crew-line] .crew-facts { grid-column: 2; grid-row: 1; flex-wrap: nowrap; gap: 6px; min-height: 20px; }
+.planning-row[data-crew-line] .planning-tag { grid-column: 1 / -1; justify-self: start; }
+.planning-row[data-crew-line] .crew-car:has(.car-brand) > span:not(.car-brand) { display: none; }
+.planning-row[data-crew-line] .crew-car .car-brand { margin: 0; }
+.planning-row[data-crew-line] .crew-entered-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.planning-row .planning-pilot-names { display: grid; align-content: start; gap: var(--em-space-1) var(--em-space-3); min-width: 0; }
+.planning-pilot { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.planning-row .pilot-id { gap: 6px; }
+.planning-row .pilot-avatar { width: 20px; height: 20px; font-size: 8px; }
+.planning-row .pilot-id-name { font-size: var(--em-text-sm); font-weight: 500; white-space: nowrap; }
+.pilot-wish { flex: none; display: grid; }
+.pilot-wish .category-logo { display: block; width: 16px; height: 16px; object-fit: contain; }
+.pilot-wish .category-text-logo { width: auto; color: var(--em-muted); font-size: 9px; }
+/* Away for a part of the race: a clock at the end of his line. */
+.pilot-clock { flex: none; display: grid; margin-left: auto; color: var(--em-warn); }
+.pilot-clock svg { display: block; width: 14px; height: 14px; }
+.planning-no-crew, .planning-no-pilot { flex: none; color: var(--em-muted); font-size: var(--em-text-sm); line-height: 20px; }
+.planning-no-crew { font-weight: 600; }
+.crew-missing { margin: 0; color: var(--em-warn); font-size: var(--em-text-xs); font-weight: 600; }
+.planning-row .crew-missing { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+html[data-game] #app .planning-row > .crew-join-button { width: 100%; min-height: 32px; margin: auto 0 0; padding: 0; font-size: var(--em-text-sm); }
+/* A pilot without a crew: his line is the button of his window. */
+.planning-row[data-free-pilots], html[data-game] #app .planning-new-crew { border: 1px dashed var(--em-line-strong); }
+html[data-game] #app button.planning-free-pilot { width: 100%; min-height: 20px; padding: 0; border: 0; border-radius: var(--em-radius-sm); background: none; box-shadow: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+@media (hover: hover) { button.planning-free-pilot:hover .pilot-id-name { text-decoration: underline; } }
+html[data-game] #app :is(.planning-new-crew, .planning-ask) { align-items: center; justify-content: center; min-height: 44px; background: none; box-shadow: none; color: var(--em-muted); font-size: var(--em-text-sm); font-weight: 600; cursor: pointer; }
+html[data-game] #app .planning-ask { align-self: start; width: auto; min-height: 28px; padding: 0; border: 0; color: var(--em-text); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+@media (hover: hover) { html[data-game] #app .planning-new-crew:hover { border-color: var(--em-accent); color: var(--em-text); } }
+.planning-row[data-free-pilots="many"] { grid-column: 1 / -1; flex-direction: row; gap: var(--em-space-4); }
+[data-free-pilots="many"] .planning-pilot-names { flex: 1; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+/* A phone, or several days side by side: two cards on a line, then one when they would be too narrow. */
+@container (max-width: 520px) {
+  .planning-pilot, .planning-row .pilot-id { gap: var(--em-space-1); }
+  .planning-crews { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .planning-row[data-free-pilots="many"] { flex-direction: column; gap: 6px; }
+  [data-free-pilots="many"] .planning-pilot-names { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-/* Phone: the buttons under the hour, on the left, closed or opened. */
+/* Too narrow for everything on one line: « Ton départ » comes right after the hour, the car follows the last word of the name. */
+@container (max-width: 480px) {
+  .planning-start-head > strong { order: -2; }
+  .planning-start-head > .planning-tag { order: -1; }
+  html[data-game] #app .race-start .planning-quick:has(.planning-quick-button.is-labelled ~ .planning-quick-button) { grid-column: 1 / -1; grid-row: 2; justify-self: start; margin: 6px 0 0; }
+}
+@container (max-width: 340px) {
+  .planning-row[data-crew-line] .crew-head { position: relative; display: block; padding-left: 26px; line-height: 20px; }
+  .planning-row[data-crew-line] :is(.crew-name, .crew-open, .crew-name strong) { display: inline; }
+  .planning-row[data-crew-line] .crew-name .category-logo:not(.category-text-logo) { position: absolute; top: 0; left: 0; }
+  .planning-row[data-crew-line] .crew-facts { margin-left: 6px; vertical-align: middle; }
+  .planning-row[data-crew-line] .planning-tag { display: table; margin: 4px 0 0 -26px; line-height: normal; }
+  [data-free-pilots="many"] .planning-pilot-names { column-gap: 6px; }
+}
+/* No room beside the hour: the buttons go under it. */
+@container (max-width: 310px) {
+  html[data-game] #app .race-start .planning-quick { grid-column: 1 / -1; grid-row: 2; justify-self: start; margin: 6px 0 0; }
+}
+@container (max-width: 270px) {
+  .planning-crews, [data-free-pilots="many"] .planning-pilot-names { grid-template-columns: minmax(0, 1fr); }
+}
+/* Phone: the end and the number of pilots under the hour, the buttons beside it. */
 @media (max-width: 760px) {
-  html[data-game] #app .race-start .planning-quick { grid-column: 1 / -1; grid-row: 2; justify-self: start; }
   html[data-game] #app .race-start .planning-quick-button { height: 44px; min-width: 44px; }
+  .race-start .planning-start-head { align-content: center; min-height: 44px; }
+  .race-start .planning-start-head > :is(.planning-start-end, .planning-count) { flex-basis: 100%; text-align: left; }
+  .race-start-line > :is(.planning-quick, .planning-toggle) { align-self: start; }
+  html[data-game] #app button.planning-free-pilot { min-height: 28px; }
+  html[data-game] #app .planning-row > .crew-join-button { min-height: 44px; }
+}
+
+/* The window of a card: a crew, or a pilot without one. All about it, then what the viewer can do. At the bottom of the
+   screen on a phone. */
+.start-window { width: min(400px, calc(100% - 32px)); max-height: calc(100dvh - 32px); padding: var(--em-space-4); overflow: auto; border: 1px solid var(--em-line-strong); border-top: 2px solid var(--crew-color, var(--em-line-strong)); border-radius: 16px; background: var(--em-surface); color: var(--em-text); box-shadow: var(--em-shadow-menu-compact); }
+.start-window::backdrop { background: color-mix(in srgb, var(--em-bg) 72%, transparent); }
+.start-window[open] { display: grid; gap: var(--em-space-3); }
+.start-window-close { position: absolute; top: var(--em-space-2); right: var(--em-space-2); display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--em-radius-sm); background: none; color: var(--em-muted); font-size: 22px; cursor: pointer; }
+.start-window-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--em-space-2); min-height: 28px; padding-right: 40px; }
+.start-window-head :is(.crew-name, .pilot-id-name) { font-size: var(--em-text-lg); }
+.start-window-head .crew-name { flex-basis: 100%; }
+.start-window-pilots { display: grid; gap: var(--em-space-2); }
+.start-window-pilot { display: flex; align-items: center; gap: var(--em-space-2); min-width: 0; }
+.start-window > .pilot-absence { margin: 0; text-align: left; font-size: var(--em-text-sm); }
+.start-window :is(.pilot-cars, .pilot-note, .crew-missing) { font-size: var(--em-text-sm); }
+.start-window-actions { display: flex; flex-wrap: wrap; gap: var(--em-space-2); }
+html[data-game] .start-window-actions > button { flex: 1; width: auto; min-height: 44px; margin: 0; padding: 0 var(--em-space-3); font-size: var(--em-text-sm); }
+.start-window-more { display: grid; justify-items: start; padding-top: var(--em-space-2); border-top: 1px solid var(--em-line); }
+html[data-game] .start-window-more > button { width: auto; min-height: 44px; margin: 0; padding: 0; border: 0; background: none; font-size: var(--em-text-sm); text-decoration: none; }
+.start-window .slot-picker { display: grid; width: 100%; margin: 0 0 var(--em-space-1); color: var(--em-text-soft); }
+.start-window .slot-picker select { width: 100%; min-height: 44px; }
+@media (max-width: 760px) {
+  .start-window { width: 100%; max-width: none; max-height: 85dvh; margin: auto 0 0; border-width: 2px 0 0; border-radius: 16px 16px 0 0; padding-bottom: calc(var(--em-space-4) + env(safe-area-inset-bottom)); }
 }
 
 /* « Tu es noté absent »: the pilot's own status, once, above the starts. */

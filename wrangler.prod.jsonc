@@ -38,6 +38,7 @@
     "IRACING_SECONDARY_SOURCES": "on",
     "REQUEST_METRICS": "on",
     "APP_ORIGIN": "https://endurance-manager.app",
-    "BASE_DOMAIN": "endurance-manager.app"
+    "BASE_DOMAIN": "endurance-manager.app",
+    "RELAY_URL": "https://relais.endurance-manager.app"
   }
 }

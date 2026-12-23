@@ -16,8 +16,8 @@ test('la création d’équipage est disponible dans la section Équipages du d�
   // The crew button of a start: « Former les équipages » (organisers), the crew window, or « Demander un équipage ».
   lacksCode(view, /ux-summary-create-crew/);
   hasCode(view, /kind:'builder',label:'Créer un équipage',attrs:`data-crew-builder-open/);
-  hasCode(view, /const participation=renderPilots\(event,departure,\{crewAction:crewButton\(event,departure\)\}\);/);
-  hasCode(read('front/app/crews.ts'), /crew-section-create.*\$\{action\.attrs\}/);
+  hasCode(view, /startCrews\(event,departure,crewButton\(event,departure\)\)/);
+  hasCode(read('front/app/planning.ts'), /planning-new-crew" \$\{crewAction\.attrs\}/);
   assert.match(css, /grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
   assert.match(css, /grid-template-columns:34px minmax\(220px,1fr\) max-content minmax\(420px,520px\)!important/);
   assert.match(css, /summary>\.fold-meta[\s\S]*grid-column:3!important/);

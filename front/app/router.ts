@@ -134,6 +134,7 @@ export async function applyRoute(route: Route, message = '') {
       state.currentEventId = event.id;
       state.selectedDepartureId = departure?.id || null;
       state.eventSection = 'race';
+      state.openDepartures.clear();
       state.planningDay = null;
       state.planningWindow = null;
       state.eventLinkFocus = {departureId: departure?.id, crewId: route.crewId, registrationId: route.registrationId, view: route.view};

@@ -671,7 +671,6 @@ test('the plugin and the pages reach the room only through their checks', async 
     'wrangler.jsonc',
     'wrangler.dev.jsonc',
     'wrangler.prod.jsonc',
-    'wrangler.relay.jsonc',
     'wrangler.relay-dev.jsonc',
     'wrangler.relay-prod.jsonc'
   ]) {

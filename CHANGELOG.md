@@ -1,5 +1,15 @@
 # Nouveautés d'Endurance Manager
 
+## v3.0.17 — 23 décembre 2026
+
+### ✨ Améliorations
+
+- **Page d'une course** : chaque horaire montre toujours ses équipages en petites cartes, avec le nom entier des pilotes. Touche un équipage ou un pilote pour voir ses heures, ses voitures et ses boutons.
+- **Équipages** : une horloge signale un pilote absent une partie de la course, et « Rejoindre » s'affiche sur la carte quand c'est possible.
+- **Events solo** : inscris-toi sur un seul écran et décoche les manches que tu ne fais pas. Chaque manche a sa carte, avec ses pilotes.
+- **Sur téléphone** : « M'inscrire » est à côté de l'heure du départ.
+- **Calendrier et cloche** : le site demande encore moins de travail à sa base de données. Rien ne change à l'écran.
+
 ## v3.0.16 — 23 décembre 2026
 
 ### ✨ Améliorations

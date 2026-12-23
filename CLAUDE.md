@@ -16,7 +16,7 @@ Devise : « La simplicité, c'est la sophistication suprême » : interface la p
 | Entrée Worker, en-têtes, migrations | `server/worker-with-migrations.ts` |
 | Accès, rôles, communautés | `server/access.ts`, `server/community.ts`, `server/core.ts` |
 | Discord : affiche du jour, calendrier, fils, vocaux | `server/discord-*.ts`, `server/recap-discord.ts`, `server/crew-discord.ts` |
-| Pages endurance/events (front) | `front/app/*.ts` (point d'entrée `app.ts`), vues `*-view.ts`, formulaires `*-form.ts` |
+| Pages endurance/events (front) | `front/app/*.ts` (point d'entrée `app.ts`), vues `*-view.ts`, formulaires `*-form.ts` ; cartes d'un horaire `planning.ts`, leur fenêtre `start-window.ts` |
 | Page Planning (créer, « Pas publié », publier) | `front/app/plan-page.ts` (mois), `plan-sheets.ts` (fenêtres), `plan-event-form.ts` (event, publié ou non), `plan-solo-form.ts`, `plan-official.ts` (programme LMU du jour, changements), `plan-streamer.ts` (« Ma chaîne »), `plan-entry.ts` (inscription du streamer, par-dessus le planning), `plan-preview.ts` (carte en haut des formulaires), `plan-data.ts` ; `server/planning.ts`, création commune `server/event-create.ts` |
 | Administration | `front/members-page.ts` |
 | Données partagées front/serveur | `shared/` (catalogue voitures/circuits, durées, stream) |

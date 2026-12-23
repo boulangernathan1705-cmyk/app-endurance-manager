@@ -142,18 +142,6 @@
     font-size: 11px !important;
   }
 
-  .crew-summary-heading {
-    margin-bottom: 5px !important;
-  }
-
-  .crew-summary-list {
-    gap: 5px !important;
-  }
-
-  .crew-summary-card {
-    padding: 7px 8px !important;
-  }
-
   /* Event detail / My entries / creation pages use the same tighter vertical rhythm. */
   .event-header {
     padding: 10px !important;

@@ -245,10 +245,12 @@ for (const [label, path] of builtPages) {
 if (!publicCss.trim()) warnings.push('Le bundle public/app.css est absent ou vide.');
 if ((await readable(resolve(publicDir, versionedCssPath))) !== publicCss)
   warnings.push('Le CSS versionné doit correspondre octet pour octet au CSS commun.');
-for (const name of ['mur.html', 'mur-des-stands.html']) {
+// One address for the common stylesheet on every page: another one would download it a second time.
+for (const name of await readdir(publicDir)) {
+  if (!name.endsWith('.html') || ['404.html', 'offline.html'].includes(name)) continue;
   const page = await readable(resolve(publicDir, name));
-  if (!page.includes('href="/app.css"') || page.includes('href="/assets/css/'))
-    warnings.push(`Le build ${name} doit conserver son CSS historique.`);
+  if (!page.includes(`href="/${versionedCssPath}" data-em-css-fallback="/app.css"`) || page.includes('href="/app.css"'))
+    warnings.push(`Le build ${name} doit charger la feuille commune versionnée.`);
 }
 // Every page runs its bundled scripts (scripts/bundle.ts), and none of the browser-test addresses is published.
 for (const name of ['index.html', 'lmu/index.html', 'members.html', 'mur.html', 'privacy.html']) {
@@ -256,18 +258,22 @@ for (const name of ['index.html', 'lmu/index.html', 'members.html', 'mur.html', 
   if ((page.match(/<script type="module"/g) || []).length !== 1 || !/<script type="module" src="\/assets\/js\/page-[\w-]+\.js">/.test(page))
     warnings.push(`Le build ${name} doit charger un seul script regroupé.`);
 }
-if (/^export \* from "\/assets\/js\//.test(await readable(resolve(publicDir, 'front/app/core.mjs'))))
-  warnings.push('Le build est celui des tests du navigateur (LOCAL_HTTP=1) : ne pas le publier.');
+for (const folder of ['front', 'shared'])
+  if ((await readdir(resolve(publicDir, folder), {recursive: true}).catch(() => [])).some(name => name.endsWith('.mjs')))
+    warnings.push(
+      `Le build publie encore des modules un par un dans ${folder}/ (tests du navigateur, LOCAL_HTTP=1 ?) : ne pas le publier.`
+    );
 const adminCss = await readable(resolve(publicDir, 'page-admin.css'));
 if (publicCss.includes('/* styles/admin.css */') || !adminCss.includes('/* styles/admin.css */'))
   warnings.push('Les styles administration doivent rester dans page-admin.css.');
 for (const name of ['members.html', 'charte.html']) {
   const page = await readable(resolve(publicDir, name));
-  if (!page.includes('href="/page-admin.css"')) warnings.push(`Le build ${name} doit charger les styles administration.`);
+  if (!/href="\/assets\/css\/page-admin-[a-f0-9]{24}\.css"/.test(page))
+    warnings.push(`Le build ${name} doit charger les styles administration.`);
 }
 for (const name of ['index.html', 'lmu/index.html', 'iracing/index.html', 'events/index.html', 'help.html']) {
   const page = await readable(resolve(publicDir, name));
-  if (page.includes('href="/page-admin.css"')) warnings.push(`Le build ${name} ne doit pas charger les styles administration.`);
+  if (page.includes('/page-admin')) warnings.push(`Le build ${name} ne doit pas charger les styles administration.`);
 }
 const residualImports = publicCss.split(/\r?\n/).filter(line => /^\s*@import\s+url\(/i.test(line));
 if (residualImports.length)
@@ -293,8 +299,16 @@ if (
   warnings.push('Le cache statique hors ressources versionnées doit rester géré par Workers Static Assets et ses ETag natifs.');
 if (await exists(resolve(publicDir, 'assets/css'))) {
   const files = await readdir(resolve(publicDir, 'assets/css'));
-  if (files.length !== 1 || files[0] !== versionedCssPath.split('/').at(-1))
-    warnings.push('Le dossier de cache CSS ne doit contenir que le bundle identifié par son contenu.');
+  for (const file of files) {
+    const [, name, hash] = /^(app|page-[a-z-]+)-([a-f0-9]{24})\.css$/.exec(file) || [];
+    const css = await readable(resolve(publicDir, 'assets/css', file));
+    if (
+      !name ||
+      createHash('sha256').update(css).digest('hex').slice(0, 24) !== hash ||
+      css !== (await readable(resolve(publicDir, `${name}.css`)))
+    )
+      warnings.push(`Le dossier de cache CSS ne doit contenir que des feuilles identifiées par leur contenu : ${file}.`);
+  }
 }
 const requiredHeaderFragments = [
   "Content-Security-Policy: default-src 'self'",

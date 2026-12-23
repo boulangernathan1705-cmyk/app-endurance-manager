@@ -72,7 +72,6 @@ html[data-game] #app :is(.lmu-solo-page .tdz-agenda,.week-day-list,.home-list-pa
 .lmu-solo-page .solo-hero-copy { display: grid; gap: var(--em-space-2); padding: var(--em-space-5); min-width: 0; }
 .lmu-solo-page .solo-hero h1 { font-family: var(--em-font-condensed); font-size: clamp(var(--em-figure-lg),4vw,var(--em-figure-title)); line-height: 1; text-transform: uppercase; letter-spacing: .01em; color: var(--em-text-strong); overflow-wrap: anywhere; }
 .lmu-solo-page .solo-hero .solo-track { color: var(--em-text); font-size: var(--em-text-md); }
-.lmu-solo-page .solo-hero .solo-track-full { font-size: var(--em-text-sm); }
 .lmu-solo-page .solo-hero .solo-sr { overflow-wrap: anywhere; }
 .lmu-solo-page .solo-hero-map { display: grid; place-items: center; min-width: 0; padding: var(--em-space-2); align-self: center; }
 .lmu-solo-page .solo-hero-map .circuit-visual { position: relative; inset: auto; width: 100%; max-width: 180px; height: 120px; min-width: 0; min-height: 0; display: grid; place-items: center; margin: 0; border: 0; background: transparent; transform: none; }

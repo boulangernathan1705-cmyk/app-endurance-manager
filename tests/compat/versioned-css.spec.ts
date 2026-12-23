@@ -33,21 +33,35 @@ test('missing fingerprinted stylesheet retries the stable alias once', async ({p
   expect(paths.filter(path => path === '/app.css')).toHaveLength(1);
 });
 
+test('every page asks for the same common stylesheet; a missing page stylesheet retries its own alias', async ({page, request}) => {
+  const common = html => html.match(/href="(\/assets\/css\/app-[a-f0-9]{24}\.css)"/)?.[1];
+  const pages = ['/lmu/', '/privacy', '/legal', '/about', '/changelog', '/circuit-credits', '/mur', '/help'];
+  const addresses = await Promise.all(pages.map(async path => common(await (await request.get(path)).text())));
+  expect(addresses[0]).toBeTruthy();
+  expect(new Set(addresses).size).toBe(1);
+  await page.route('**/assets/css/page-help-*.css', route => route.fulfill({status: 404, contentType: 'text/plain', body: 'missing'}));
+  await page.goto('/help');
+  await expect.poll(() => page.locator('link[href="/page-help.css"]').evaluate((el: any) => Boolean(el.sheet))).toBe(true);
+});
+
 test('a page script removed by a deployment reloads the page once, never in a loop', async ({page}) => {
   let missing = 1,
-    asked = 0;
-  await page.route('**/assets/js/page-*.js', route => {
-    asked++;
-    return asked <= missing ? route.fulfill({status: 404, contentType: 'text/plain', body: 'missing'}) : route.continue();
+    opened = 0;
+  // The page's own openings are counted: a browser may ask twice for a missing script within one opening.
+  page.on('request', request => {
+    if (request.isNavigationRequest()) opened++;
   });
-  await page.goto('/privacy.html');
+  await page.route('**/assets/js/page-*.js', route =>
+    opened <= missing ? route.fulfill({status: 404, contentType: 'text/plain', body: 'missing'}) : route.continue()
+  );
+  await page.goto('/privacy', {waitUntil: 'commit'});
   await expect(page.locator('[data-language-toggle]')).toBeVisible();
-  expect(asked).toBe(2);
+  expect(opened).toBe(2);
   missing = Infinity;
-  asked = 0;
+  opened = 0;
   await page.evaluate(() => sessionStorage.clear());
-  await page.goto('/privacy.html');
-  await expect.poll(() => asked).toBe(2);
+  await page.goto('/privacy', {waitUntil: 'commit'});
+  await expect.poll(() => opened).toBe(2);
   await page.waitForTimeout(500);
-  expect(asked).toBe(2);
+  expect(opened).toBe(2);
 });

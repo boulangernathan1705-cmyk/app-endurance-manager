@@ -1,95 +1,5 @@
 /* Compact crew presentation inside "Pilotes inscrits". */
-.crew-pilot-group.crew-pilot-accordion {
-  margin: 10px 0;
-  padding: 0;
-  overflow: hidden;
-}
 
-.crew-pilot-accordion > summary {
-  list-style: none;
-}
-
-.crew-pilot-accordion > summary::-webkit-details-marker {
-  display: none;
-}
-
-.crew-pilot-accordion-summary {
-  display: grid;
-  grid-template-columns: 40px minmax(120px, .9fr) minmax(180px, 1.5fr) minmax(150px, 1.05fr) max-content 18px;
-  align-items: center;
-  gap: 12px;
-  min-height: 54px;
-  padding: 9px 12px;
-  cursor: pointer;
-  background: color-mix(in srgb, var(--crew-color) 5%, #151c1f);
-}
-
-.crew-pilot-accordion.is-complete .crew-pilot-accordion-summary {
-  background: color-mix(in srgb, #7d8589 8%, #151c1f);
-}
-
-.crew-pilot-accordion-summary:hover {
-  background: color-mix(in srgb, var(--crew-color) 12%, #151c1f);
-}
-
-.crew-pilot-accordion-summary:focus-visible {
-  outline: 2px solid var(--crew-color);
-  outline-offset: -2px;
-}
-
-.crew-compact-category {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  min-width: 40px;
-}
-
-.crew-compact-category .category-logo {
-  width: auto;
-  max-width: 36px;
-  height: auto;
-  max-height: 28px;
-  object-fit: contain;
-}
-
-.crew-compact-category .category-text-logo {
-  font-size: 9px;
-  font-weight: 900;
-}
-
-.crew-compact-team,
-.crew-compact-pilots,
-.crew-compact-car {
-  min-width: 0;
-}
-
-.crew-compact-team strong {
-  display: block;
-  overflow: hidden;
-  line-height: 1.2;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.crew-compact-pilots,
-.crew-compact-car {
-  overflow: hidden;
-  line-height: 1.3;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.crew-compact-pilots {
-  color: #eef4f4;
-}
-
-.crew-compact-car {
-  color: #c4d0d0;
-  text-align: right;
-}
-
-.crew-compact-status,
 .crew-card-status {
   display: inline-flex;
   align-items: center;
@@ -105,61 +15,16 @@
   white-space: nowrap;
 }
 
-.crew-compact-status.is-open,
 .crew-card-status.is-open {
   color: #a9f3c2;
   border-color: #3e9b63;
   background: #173624;
 }
 
-.crew-compact-status.is-complete,
 .crew-card-status.is-complete {
   color: #c1c7ca;
   border-color: #586166;
   background: #292e31;
-}
-
-.crew-compact-chevron {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--crew-color);
-  font-size: 20px;
-  line-height: 1;
-  transform: rotate(0deg);
-  transition: transform var(--em-motion-moderate) var(--em-ease);
-}
-
-.crew-pilot-accordion[open] .crew-compact-chevron {
-  transform: rotate(90deg);
-}
-
-.crew-pilot-accordion-body {
-  padding: 0 12px 10px;
-  border-top: 1px solid color-mix(in srgb, var(--crew-color) 22%, transparent);
-}
-
-.crew-pilot-accordion-body > .crew-pilot-group-header {
-  padding-top: 10px;
-}
-
-.crew-capacity-message {
-  margin: 10px 0 4px;
-  border: 1px solid #384246;
-  border-left: 4px solid #68747a;
-  border-radius: 7px;
-  background: #171c1f;
-  color: #c5ced1;
-  font-weight: 700;
-}
-
-.crew-capacity-message.is-open {
-  border-left-color: #43b96e;
-}
-
-.crew-capacity-message.is-complete {
-  border-left-color: #7a8489;
-  color: #adb5b8;
 }
 
 .crew-card-header {
@@ -169,55 +34,4 @@
 .crew-card-header .crew-card-status {
   margin-left: auto;
   align-self: flex-start;
-}
-
-.crew-card.is-complete {
-  opacity: .82;
-}
-
-.crew-card.is-complete .crew-assignment {
-  opacity: .58;
-}
-
-.crew-lock-button,
-.crew-unlock-button {
-  margin-right: auto;
-}
-
-@media (max-width: 900px) {
-  .crew-pilot-accordion-summary {
-    grid-template-columns: 40px minmax(120px, .95fr) minmax(160px, 1.25fr) max-content 18px;
-  }
-
-  .crew-compact-car {
-    display: none;
-  }
-}
-
-@media (max-width: 760px) {
-  .crew-pilot-accordion-summary {
-    gap: 7px 9px;
-    padding: 9px 10px;
-  }
-}
-
-@media (max-width: 520px) {
-  .crew-pilot-accordion-summary {
-    grid-template-columns: 34px minmax(0, 1fr) 18px;
-  }
-
-  .crew-compact-category {
-    width: 34px;
-    min-width: 34px;
-  }
-
-  .crew-compact-status {
-    grid-column: 2 / 4;
-    grid-row: 3;
-    justify-self: start;
-  }
-
-  .crew-compact-car {
-    grid-row: 4;
-  }
 }

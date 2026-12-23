@@ -74,16 +74,6 @@ for (const count of [1, 2])
         expect(title.y).toBeGreaterThanOrEqual(date.y + date.height);
         expect(logo.x).toBeGreaterThan(title.x);
         expect(logo.y).toBeLessThan(title.y + title.height);
-        if (count === 1) {
-          const settings = await page.getByRole('region', {name: 'Réglages de course'}).boundingBox();
-          expect(settings.y).toBeGreaterThanOrEqual(logo.y + logo.height);
-          expect(settings.width).toBeGreaterThan(title.width);
-          const card = page.locator('.race-header > .race-card-top');
-          const settingsRegion = page.getByRole('region', {name: 'Réglages de course'});
-          expect(await card.evaluate((el: any) => getComputedStyle(el, '::before').gridRowEnd)).toBe('-1');
-          expect(await settingsRegion.evaluate((el: any) => getComputedStyle(el).borderLeftWidth)).toBe('0px');
-          expect(await settingsRegion.locator('.solo-session-pill svg').count()).toBeGreaterThan(0);
-        }
         expect(await page.locator('.race-header').evaluate((el: any) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
         const share = await page.locator('.race-controls-actions > [data-action="share-event"]').boundingBox();
         const menu = await page.locator('.race-controls .race-actions-menu > summary').boundingBox();
@@ -91,14 +81,16 @@ for (const count of [1, 2])
       } else expect(Math.abs(title.y - date.y)).toBeLessThan(15);
       await expect(page.locator('.race-header')).not.toContainText('test-password');
       await expect(page.locator('.race-controls-actions > [data-action="share-event"]')).toBeVisible();
+      // The settings of each round are on its card, one round or several; the header keeps the date, the start and the stream.
+      const cards = page.locator('.solo-round-card');
+      await expect(cards).toHaveCount(count);
+      await expect(page.locator('.race-header .solo-session-row')).toHaveCount(0);
+      await expect(page.locator('.planning-day-head')).toHaveCount(0);
       if (count === 1) {
-        await expect(page.locator('.solo-session-row').first()).toContainText('Essais · 5 min');
-        await expect(page.locator('.solo-session-row').first()).toContainText('Qualifs · 10 min');
-        await expect(page.locator('.solo-session-row').nth(1)).toContainText('Carburant · ×2');
+        await expect(cards.locator('.round-info')).toContainText(/Essais\s*5 min/);
+        await expect(cards.locator('.round-info')).toContainText(/Qualifs\s*10 min/);
+        await expect(cards.locator('.round-info')).toContainText(/Carburant\s*×2/);
       }
-      if (count === 1)
-        for (const chip of await page.locator('.race-header .solo-session-pill').all())
-          expect((await chip.boundingBox()).height).toBeLessThan(45);
       await page.screenshot({path: `/tmp/solo-${count}-${tdz ? 'tdz' : 'plain'}-${test.info().project.name}.png`, fullPage: true});
       await page.evaluate(async () => {
         const {state} = await import('/front/app/core.mjs');

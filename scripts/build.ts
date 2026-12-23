@@ -1,5 +1,5 @@
 import './validate-image-assets.ts';
-import {mkdir, copyFile, cp, writeFile, rm, readFile, access} from 'node:fs/promises';
+import {mkdir, copyFile, cp, writeFile, rm, readFile, readdir, access} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {buildPitCatalogue} from './pit-catalog.ts';
 import {assertPublicPlugin} from './plugin-edition.ts';
@@ -121,14 +121,15 @@ function injectI18n(source: string) {
 // a newer version is online (front/app/auto-refresh.ts).
 const BUILD_ID = (process.env.WORKERS_CI_COMMIT_SHA || '').slice(0, 12) || Date.now().toString(36);
 const withBuildId = (html: string) => html.replace('</head>', `<meta name="em-build" content="${BUILD_ID}">\n</head>`);
-function productionHtml(source: string, stylesheets = ['/app.css']) {
+// The stable address of a fingerprinted stylesheet, front/compat.ts's one retry: /assets/css/app-<hash>.css → /app.css.
+const stylesheetTag = (href: string) =>
+  `<link rel="stylesheet" href="${href}" data-em-css-fallback="${href.replace(/^\/assets\/css\/(.+)-[a-f0-9]{24}\.css$/, '/$1.css')}">`;
+function productionHtml(source: string, stylesheets: string[]) {
   let firstStylesheet = true;
   const bundled = source.replace(new RegExp(stylesheetTagPattern.source, stylesheetTagPattern.flags), () => {
     if (!firstStylesheet) return '';
     firstStylesheet = false;
-    return stylesheets
-      .map(href => `<link rel="stylesheet" href="${href}"${href.startsWith('/assets/css/app-') ? ' data-em-css-fallback="/app.css"' : ''}>`)
-      .join('\n');
+    return stylesheets.map(stylesheetTag).join('\n');
   });
   return withBuildId(injectI18n(bundled));
 }
@@ -187,28 +188,28 @@ async function writeBundle(name: string, list: string[]) {
   const css = parts.join('\n') + '\n';
   if (/^\s*@import\s+url\(/im.test(css)) throw new Error('Le bundle CSS contient encore un @import après compilation.');
   await writeFile(new URL(name, out), css);
+  // Fingerprint the actual compiled bytes, not the deployment id. Keep the unversioned alias for older pages and a
+  // one-shot recovery on version skew.
+  const hash = createHash('sha256').update(css).digest('hex').slice(0, 24);
+  const path = `assets/css/${name.replace(/\.css$/, '')}-${hash}.css`;
+  await writeFile(new URL(path, out), css);
+  return '/' + path;
 }
-await writeBundle(
+await mkdir(new URL('assets/css/', out), {recursive: true});
+const appCssPath = await writeBundle(
   'app.css',
   order.filter(path => !PAGE_ONLY[path])
 );
-// Fingerprint the actual compiled bytes, not the deployment id. Keep the
-// unversioned alias for older pages and a one-shot recovery on version skew.
-const appCssBytes = await readFile(new URL('app.css', out));
-const appCssHash = createHash('sha256').update(appCssBytes).digest('hex').slice(0, 24);
-const appCssPath = `assets/css/app-${appCssHash}.css`;
-await mkdir(new URL('assets/css/', out), {recursive: true});
-await writeFile(new URL(appCssPath, out), appCssBytes);
+const pageCssPaths: Record<string, string> = {};
 for (const name of new Set(Object.values(PAGE_ONLY)))
-  await writeBundle(
+  pageCssPaths[name] = await writeBundle(
     `page-${name}.css`,
     order.filter(path => PAGE_ONLY[path] === name)
   );
 const pageHtml = (name: string) => {
   const index = PAGES.findIndex(([page]) => page === name);
   const extra = [...new Set(pagePaths[index].map(path => PAGE_ONLY[path]).filter(Boolean))];
-  const common = ['mur.html', 'mur-des-stands.html'].includes(name) ? '/app.css' : '/' + appCssPath;
-  return productionHtml(PAGES[index][1], [common, ...extra.map(item => `/page-${item}.css`)]);
+  return productionHtml(PAGES[index][1], [appCssPath, ...extra.map(item => pageCssPaths[item])]);
 };
 const uniqueStylesheetPaths = order;
 
@@ -230,17 +231,20 @@ await writeFile(new URL('lmu/index.html', out), gameHtml);
 await writeFile(new URL('iracing/index.html', out), gameHtml);
 await writeFile(new URL('events/index.html', out), gameHtml);
 
-for (const file of ['privacy.html', 'legal.html', 'about.html', 'circuit-credits.html']) {
-  const source = await readFile(root + file, 'utf8');
-  await writeFile(new URL(file, out), withBuildId(injectI18n(source)));
-}
+// The information pages: the same common file as the rest of the site, already in the browser's cache, then their own.
+const informationHtml = (source: string) => {
+  if (!source.includes('<link rel="stylesheet" href="/app.css">')) throw new Error('Page d’information sans feuille commune.');
+  return withBuildId(injectI18n(source.replace('<link rel="stylesheet" href="/app.css">', stylesheetTag(appCssPath))));
+};
+for (const file of ['privacy.html', 'legal.html', 'about.html', 'circuit-credits.html'])
+  await writeFile(new URL(file, out), informationHtml(await readFile(root + file, 'utf8')));
 // "Nouveautés" page: its content is generated from CHANGELOG.md, the single source of the changelog.
 const changelogPlaceholder = '<!-- CHANGELOG: generated from CHANGELOG.md by scripts/build.ts -->';
 const changelogTemplate = await readFile(root + 'changelog.html', 'utf8');
 if (!changelogTemplate.includes(changelogPlaceholder)) throw new Error('changelog.html doit contenir l’emplacement du changelog.');
 await writeFile(
   new URL('changelog.html', out),
-  withBuildId(injectI18n(changelogTemplate.replace(changelogPlaceholder, changelogHtml(await readFile(root + 'CHANGELOG.md', 'utf8')))))
+  informationHtml(changelogTemplate.replace(changelogPlaceholder, changelogHtml(await readFile(root + 'CHANGELOG.md', 'utf8'))))
 );
 for (const name of ['app', 'crew-builder', 'help', 'sw'])
   await writeFile(new URL(`${name}.js`, out), toJavaScript(await readFile(`${root}${name}.ts`, 'utf8')));
@@ -317,6 +321,13 @@ await writeFile(new URL('revision.json', pitFolder), JSON.stringify(pits.manifes
 const exposedModules = process.env.LOCAL_HTTP === '1' ? await testedModules(root) : [];
 const bundle = await bundlePages(fileURLToPath(out).replace(/[\\/]$/, ''), exposedModules);
 console.log(`Scripts: ${bundle.pages} pages, ${bundle.files} fichiers dans assets/js/`);
+// The modules were only there to be bundled: no page asks for them one by one any more.
+for (const name of ['app', 'crew-builder', 'help']) await rm(new URL(`${name}.js`, out));
+for (const folder of ['front/', 'shared/'])
+  for (const name of await readdir(new URL(folder, out), {recursive: true})) {
+    const path = `/${folder}${name.replaceAll('\\', '/')}`;
+    if (/\.(mjs|md)$/.test(path) && !exposedModules.includes(path)) await rm(new URL(path.slice(1), out));
+  }
 
 if (!workers) {
   await copyFile(root + 'server/worker.ts', new URL('_worker.js', out));

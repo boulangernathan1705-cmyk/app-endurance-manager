@@ -7,7 +7,7 @@ import {renderTdzCalendar} from './home-view.ts';
 import {entryCommunities, ensureTimeAttackFresh, foreignSite, siteEventHref} from './core.ts';
 import {app, state, api, load, loadArchive, showError, countdown, CARS, inCommunity, can, activeGame} from './core.ts';
 import {renderNav, renderHome, setCalendarView, toggleRaceFilter, resetRaceFilters, simChosen, openSimChooser} from './home-view.ts';
-import {renderEvent, togglePlanningCommunity} from './event-view.ts';
+import {communityView, renderEvent, togglePlanningCommunity} from './event-view.ts';
 import {showPlanningDay, scrollPlanning, goToDeparture, setPlanningSpan, toggleQuickMenu} from './planning.ts';
 import {renderMyEntries} from './entries-view.ts';
 import {renderReviewsPage} from './after-race.ts';
@@ -60,6 +60,7 @@ import {
   rerenderRegistrationSection,
   submitRegistration,
   registrationStep,
+  soloEntryGap,
   lastRegistrationStep,
   pilotEntries,
   prepareEntries,
@@ -69,7 +70,8 @@ import {
   enterInOneClick,
   checkEntryStream
 } from './registration.ts';
-import {toggleCrewEntered, filterFreePilots, pickSlot} from './crews.ts';
+import {toggleCrewEntered, pickSlot} from './crews.ts';
+import {openStartWindow} from './start-window.ts';
 import {
   openCategoryEntry,
   categoryEntryAction,
@@ -135,6 +137,24 @@ function validateRegistrationStep(event: RaceEvent, draft: Row, step: number) {
   if (step === 2) checkEntryStream(event, draft);
   if (step === 2 && !draft.status) throw Error('Choisis au moins une heure de présence.');
 }
+function stepNote(message: string) {
+  const note = document.createElement('p');
+  note.className = 'registration-step-error';
+  note.setAttribute('role', 'alert');
+  note.textContent = message;
+  requestAnimationFrame(() => note.scrollIntoView?.({block: 'nearest'}));
+  return note;
+}
+// Solo entry, one screen: what is missing is said where it is missing.
+function showSoloEntryGap(form: HTMLFormElement) {
+  form.querySelector('.registration-step-error')?.remove();
+  const gap = soloEntryGap(state.drafts[form.dataset.departure!] || {});
+  if (!gap) return false;
+  const head = gap.round == null ? null : form.querySelector(`[data-round-box="${gap.round}"] .registration-round-head`);
+  if (head) head.after(stepNote(gap.message));
+  else form.prepend(stepNote(gap.message));
+  return true;
+}
 function goToRegistrationStep(event: RaceEvent, departure: Departure, target: any) {
   const draft = draftFor(departure),
     last = lastRegistrationStep(),
@@ -151,12 +171,7 @@ function goToRegistrationStep(event: RaceEvent, departure: Departure, target: an
   } catch (error) {
     const label = sheet?.querySelector('.registration-step-label');
     if (!label) throw error;
-    const note = document.createElement('p');
-    note.className = 'registration-step-error';
-    note.setAttribute('role', 'alert');
-    note.textContent = error.message;
-    label.after(note);
-    note.scrollIntoView?.({block: 'nearest'});
+    label.after(stepNote(error.message));
     return;
   }
   if (target.dataset.edit) draft.returnToSummary = true;
@@ -407,6 +422,7 @@ async function perform(action: string, target: any) {
       state.currentEventId = target.dataset.id;
       state.selectedDepartureId = target.dataset.departure || null;
       state.eventLinkFocus = {departureId: target.dataset.departure};
+      state.openDepartures.clear();
       state.planningDay = null;
       state.planningWindow = null;
       state.eventSection = 'race';
@@ -420,17 +436,11 @@ async function perform(action: string, target: any) {
       state.eventSection = 'race';
       renderEvent();
       break;
+    // The real hours are known: the pilot alone, or the crew he manages, picks one in its window.
     case 'choose-start': {
-      const card = document.getElementById('departure-' + target.dataset.departure);
-      if (card) {
-        card.open = true;
-        const own = target.dataset.id && card.querySelector(`[data-slot-picker][data-id="${target.dataset.id}"]`),
-          pick = own || card.querySelector('[data-slot-picker][data-kind="crew"]') || card.querySelector('[data-slot-picker]');
-        for (let fold = pick?.closest('details'); fold && card.contains(fold); fold = fold.parentElement?.closest('details'))
-          fold.open = true;
-        pick?.scrollIntoView({block: 'center'});
-        pick?.focus();
-      }
+      const departure = event.departures.find(item => item.id === target.dataset.departure)!,
+        id = target.dataset.id || departure.crews.find(crew => crew.canManage)?.id;
+      if (id) openStartWindow(communityView(event).shown, departure.id, id);
       break;
     }
     case 'my-registration': {
@@ -587,7 +597,12 @@ async function perform(action: string, target: any) {
       choice.category = target.dataset.value;
       choice.cars = [];
       choice.carAny = true;
-      rerenderRegistrationSection(event, departure, '', renderEvent);
+      rerenderRegistrationSection(
+        event,
+        departure,
+        `[data-action="solo-category"][data-round="${target.dataset.round}"][data-value="${CSS.escape(target.dataset.value)}"]`,
+        renderEvent
+      );
       break;
     }
     case 'category': {
@@ -667,10 +682,17 @@ async function perform(action: string, target: any) {
       await refreshAfterSave('Équipage mis à jour.');
       break;
     }
-    case 'free-category':
-      filterFreePilots(target.dataset.departure || '', target.dataset.value || '');
-      renderEvent();
+    case 'start-window':
+      openStartWindow(communityView(event).shown, target.dataset.departure, target.dataset.id);
       break;
+    // A finished start: its cards are folded under its title line.
+    case 'start-fold': {
+      const id = target.dataset.departure;
+      if (!state.openDepartures.delete(id)) state.openDepartures.add(id);
+      renderEvent();
+      document.querySelector(`[data-action="start-fold"][data-departure="${CSS.escape(id)}"]`)?.focus({preventScroll: true});
+      break;
+    }
     case 'join-crew': {
       const departure = event?.departures.find(item => item.id === target.dataset.departure);
       const crew = departure?.crews.find(item => item.id === target.dataset.id);
@@ -1062,6 +1084,7 @@ document.addEventListener('submit', async event => {
     else if (form.dataset.kind === 'plan-channel') await (await import('./plan-streamer.ts')).submitChannel(form);
     else if (form.dataset.kind === 'solo-event') await (await loadSoloForm()).submitPlanEvent(form);
     else if (form.dataset.kind === 'registration') {
+      if (showSoloEntryGap(form)) return;
       const departureId = form.dataset.departure;
       const result = await submitRegistration(form, api);
       if (!(await finishPendingCrewJoin(departureId, result.id))) await refreshAfterSave(result.notice || 'Inscription enregistrée.');
@@ -1115,7 +1138,8 @@ async function focusEventTarget(event: RaceEvent, departure: Departure, route: R
     for (let fold = start.closest('details'); fold; fold = fold.parentElement?.closest('details')) fold.open = true;
     goToDeparture(departure.id);
     const crew = route.crewId ? start.querySelector('[data-crew-id="' + CSS.escape(route.crewId) + '"]') : null;
-    (crew || (route.view === 'crews' ? start.querySelector('.ux-course-crews-block') : null) || start).scrollIntoView({
+    crew?.classList.add('is-found');
+    (crew || start).scrollIntoView({
       block: 'center',
       behavior: scrollBehavior()
     });

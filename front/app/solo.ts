@@ -211,7 +211,7 @@ export function soloCardInfo(event: RaceEvent) {
     return `<span class="solo-card-info"><span class="solo-round-lines">${rounds.map(roundLine).join('')}</span>${extra.length ? `<span class="solo-info-row">${extra.join('')}</span>` : ''}</span>`;
   return `<span class="solo-card-info">${rounds.map(roundRow).join('')}${extra.length ? `<span class="solo-info-row">${extra.join('')}</span>` : ''}</span>`;
 }
-// Pilots doing a round (before 23/12/2026 a pilot could skip one).
+// Pilots doing a round (a pilot may leave a round out).
 export function roundPilots(event: RaceEvent, index: number, departure = event.departures?.[0]) {
   return (departure?.availability || []).filter(
     (reg: Registration) =>
@@ -241,7 +241,7 @@ const detailTile = (icon: string, label: string, value: unknown, extra = '') =>
     : '';
 // The format of a round, one small frame per item: practice, qualifying and race, then weather, fuel, tyres and the
 // categories; an icon, a small label and the value each.
-export function roundTiles(round: Row) {
+export function roundTiles(round: Row, training = '') {
   const weather = WEATHERS.find(([value]) => value === round.weather);
   const item = (icon: string, label: string, value: unknown) =>
     `<span class="round-item" data-tip="${esc(label)}"><span class="round-item-icon">${icon}</span><span class="round-item-copy"><small>${esc(label)}</small><strong>${value}</strong></span></span>`;
@@ -249,7 +249,9 @@ export function roundTiles(round: Row) {
   const items = [
     minutes(round.practice) && item(detailSvg(TILE_ICONS.practice), 'Essais', minutes(round.practice)),
     minutes(round.qualifying) && item(detailSvg(TILE_ICONS.qualifying), 'Qualifs', minutes(round.qualifying)),
-    minutes(round.durationMinutes) && item(detailSvg(TILE_ICONS.race), 'Course', minutes(round.durationMinutes)),
+    training
+      ? item(detailSvg(ICONS.time), 'Entraînement', esc(training))
+      : minutes(round.durationMinutes) && item(detailSvg(TILE_ICONS.race), 'Course', minutes(round.durationMinutes)),
     weather && item(`<span class="round-item-emoji">${weather[1]}</span>`, 'Météo', esc(weather[2])),
     round.fuel != null && item(detailSvg(ICONS.fuel), 'Carburant', `×${esc(round.fuel)}`),
     round.tyres != null && item(detailSvg(ICONS.tyres), 'Pneus', `×${esc(round.tyres)}`),
@@ -293,10 +295,17 @@ export function soloPasswordBlock(event: RaceEvent) {
   const password = canSeePassword(event) ? event.details?.password : isGrindfest(event) && entered ? 'Par MP Discord' : '';
   return password ? `<div class="solo-password-near-entry">${detailTile(detailSvg(ICONS.lock), 'Mot de passe', esc(password))}</div>` : '';
 }
+// The page of a solo event (Nathan 2026-12-23): the entry, then one card per round, one round or several. Gridfest, a
+// rally and an official race streamed by the community keep their own page.
+export const roundPage = (event: RaceEvent) =>
+  isSolo(event) &&
+  !isGrindfest(event) &&
+  !isStream(event) &&
+  ((event.rounds || []).length > 1 || (simForEvent(event) !== 'acrally' && (event.departures || []).length < 2));
 export function soloHeaderChips(event: RaceEvent, {icons = false} = {}) {
   const join = streamJoin(event),
     rally = simForEvent(event) === 'acrally';
-  if (isGrindfest(event) || (isStream(event) && !join) || (!rally && event.rounds?.length > 1)) return '';
+  if (isGrindfest(event) || (isStream(event) && !join) || (!rally && roundPage(event))) return '';
   const round = event.rounds?.[0] || {durationMinutes: event.durationMinutes},
     weather = WEATHERS.find(([value]) => value === round.weather);
   const chipIcons: Record<string, string> = {
@@ -428,8 +437,7 @@ export function soloEntryList(
   const current = (event.rounds || [])[round] || {},
     order = current.randomCategory ? [] : current.categories?.length ? current.categories : event.categories || [];
   const categoryOf = (reg: Registration) => (current.randomCategory ? '' : (reg.roundChoices?.[round]?.category ?? reg.category) || '');
-  // What he chose, where there was something to choose. An entry made before 23/12/2026 may cover some rounds only.
-  const rounds = event.rounds || [];
+  // What he chose for this round, where there was something to choose.
   const mark = (category: string) =>
     category === ANY_CATEGORY
       ? '<span class="solo-entry-logo is-any" title="Peu importe">✱</span>'
@@ -437,20 +445,13 @@ export function soloEntryList(
         ? `<span class="solo-entry-logo" title="${esc(category)}">${logo(category)}</span>`
         : '';
   const offered = (item: Row) => (item.randomCategory ? 0 : (item.categories?.length ? item.categories : event.categories || []).length);
-  const choices = (reg: Registration) => {
-    if (rounds.length < 2) return offered(current) > 1 ? mark(categoryOf(reg)) : '';
-    const done = rounds.map((_: unknown, index: number) => index).filter((index: number) => !reg.roundChoices?.[index]?.skip);
-    return `${done.length < rounds.length ? `<small class="solo-entry-rounds">Manche ${done.map((index: number) => index + 1).join(', ')}</small>` : ''}${done
-      .filter((index: number) => offered(rounds[index]) > 1)
-      .map((index: number) => mark(reg.roundChoices?.[index]?.category ?? reg.category ?? ''))
-      .join('')}`;
-  };
+  const choice = (reg: Registration) => (offered(current) > 1 ? mark(categoryOf(reg)) : '');
   const edit = (reg: Registration) =>
     reg.canEdit && departure.startsAt > Date.now() && reg.managed
       ? `<button type="button" class="solo-entry-edit" data-action="edit-registration" data-id="${reg.id}" data-departure="${departure.id}" data-tip="Modifier" aria-label="Modifier l’inscription de ${esc(reg.name)}">${EDIT_ICON}</button>`
       : '';
   const pill = (reg: Registration, rank: number) =>
-    `<li class="solo-entry${reg.mine ? ' is-mine' : ''}"><span class="solo-entry-rank">${rank}</span><span class="solo-entry-name">${pilotName(reg)}${isGrindfest(event) ? `<small class="gridfest-game-name">${reg.gameName ? esc(reg.gameName) : 'Nom en jeu manquant'}</small>` : ''}</span>${choices(reg)}${edit(reg)}</li>`;
+    `<li class="solo-entry${reg.mine ? ' is-mine' : ''}"><span class="solo-entry-rank">${rank}</span><span class="solo-entry-name">${pilotName(reg)}${isGrindfest(event) ? `<small class="gridfest-game-name">${reg.gameName ? esc(reg.gameName) : 'Nom en jeu manquant'}</small>` : ''}</span>${choice(reg)}${edit(reg)}</li>`;
   const grid = entries.filter((reg: Registration) => !waitOf(reg)),
     waiting = entries.filter((reg: Registration) => waitOf(reg)).sort((a, b) => Number(waitOf(a)) - Number(waitOf(b)));
   // One list, sorted by category (each pilot with its logo), then by order of entry.

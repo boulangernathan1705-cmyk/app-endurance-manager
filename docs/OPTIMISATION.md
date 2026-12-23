@@ -71,8 +71,14 @@ Le build publie le CSS commun avec une empreinte SHA-256 de ses octets compilés
 `scripts/bundle.ts` regroupe et réduit avec esbuild (version fixée) les modules de chaque page, dans des fichiers `/assets/js/<nom>-<empreinte>.js` gardés 30 jours par le navigateur. Les parties communes à plusieurs pages restent partagées, et un `import()` reste chargé à la demande. Mesuré le 23 décembre 2026 sur la page LMU : 95 fichiers et 325 Ko compressés (gzip) avant, 24 fichiers et 210 Ko après ; à la deuxième ouverture, 111 requêtes avant et 18 après (site local, `scripts/benchmark-browser.ts`).
 
 - Nouvelle version en ligne : un script demandé qui n'existe plus recharge la page une seule fois (`front/lazy-load.ts`, `front/compat.ts`).
-- Les modules un par un (`/front/*.mjs`, `/shared/*.mjs`) restent publiés pour les pages ouvertes avant ce changement ; ils pourront disparaître une fois la version suivante en prod.
+- Les modules un par un (`/front/*.mjs`, `/shared/*.mjs`, `/app.js`…) ne sont plus publiés : la v3.0.16 les gardait pour les pages ouvertes avant elle. Restent `front/compat.js`, `front/game-context.js` et `front/version.json`.
 - `LOCAL_HTTP=1` (tests du navigateur) : l'adresse des modules que les tests importent renvoie au module de la page. L'audit refuse ce build ailleurs.
+
+### CSS : une seule adresse pour la feuille commune, et les styles morts retirés
+
+Toutes les pages, y compris les murs et les pages d'information, chargent la même feuille `/assets/css/app-<empreinte>.css` : venir du site ne la télécharge plus une seconde fois (89 Ko compressés en gzip). Les feuilles propres à une page (`/assets/css/page-<nom>-<empreinte>.css`) sont gardées 30 jours elles aussi. Les adresses sans empreinte (`/app.css`, `/page-<nom>.css`) restent publiées pour le secours de `front/compat.ts` et les pages déjà ouvertes.
+
+Le 23 décembre 2026, les styles qui ne pouvaient plus servir ont été retirés des sources : 67 classes qu'aucun code n'écrit, et 114 déclarations toujours remplacées plus loin par le même sélecteur dans le même contexte. `scripts/css-compare.ts` : aucune différence sur 20 pages, en 1366, 820 et 390 pixels. `app.css` passe de 91,9 à 89,0 Ko compressés : presque tout le reste sert vraiment. Découper la feuille par page ferait télécharger plus à qui passe de l'accueil à LMU : ne pas le faire sans mesure contraire.
 
 ### Navigation mobile : éviter la reconstruction à l’identique
 
