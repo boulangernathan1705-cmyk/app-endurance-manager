@@ -1,5 +1,6 @@
 import type {Crew, CrewGroup, CrewStart, Departure, RaceEvent, Registration, Row} from '../types.ts';
 import {commitStaticHtml, invalidateStaticHtml} from './static-render.ts';
+import {helpContext} from '../context-help.ts';
 // « Équipages » (#equipages): the organisers' page (permission « Équipages », Nathan 2026-11-01, redone 2026-12-23).
 // One line of races, then the pilots to place on the left and the crews of the start on the right. The organiser takes
 // a pilot's card and drops it in a crew, in another one, back in the list, or on « Nouvel équipage » (crews-board.ts).
@@ -452,7 +453,7 @@ export function renderCrewsPage(focus = state.crewsFocus || '', {scroll = true} 
   commitStaticHtml(
     app,
     `<div class="crews-page" data-crews-page>
-    <div class="crews-head"><h1 class="page-title">ÉQUIPAGES</h1>${start ? `<a class="link-button" href="${esc(eventHref(start.game, start.event.id, {departureId: start.departure.id, view: 'crews'}))}">Voir la course →</a>` : ''}</div>
+    <div class="crews-head"><h1 class="page-title">ÉQUIPAGES</h1>${helpContext('crews')}${start ? `<a class="link-button" href="${esc(eventHref(start.game, start.event.id, {departureId: start.departure.id, view: 'crews'}))}">Voir la course →</a>` : ''}</div>
     <div class="crews-races" role="group" aria-label="Courses">${races}</div>
     <div class="crews-starts" role="group" aria-label="Départs" ${starts ? '' : 'hidden'}>${starts}</div>
     <div class="crews-board">${

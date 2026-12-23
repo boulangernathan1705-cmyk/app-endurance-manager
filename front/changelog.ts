@@ -40,7 +40,7 @@ async function filter() {
 
 // The latest versions first: the older ones wait behind « Voir les versions précédentes » (23 000 px of history on a
 // phone otherwise, audit 2026-11-09).
-const LATEST = 5;
+const LATEST = 10;
 function fold() {
   const older = [...page.querySelectorAll('.changelog-version')].filter(section => !section.hidden).slice(LATEST);
   if (!older.length || page.querySelector('.changelog-more')) return;

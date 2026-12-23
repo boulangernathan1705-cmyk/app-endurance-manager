@@ -18,14 +18,18 @@ function inline(text: string) {
     .replace(/\[([^\]]+)\]\(((?:https:\/\/|\/)[^)\s]+)\)/g, '<a href="$2">$1</a>');
 }
 
-// Releases keep their version history in Markdown; the page combines their notes by day.
+// Releases keep their version history in Markdown; the page combines their notes by day. The lines « Pour les admins »
+// of all the versions of a day come last, under one title.
+const ADMIN_TITLE = /^### .*pour les admins/i;
 function dailyNotes(markdown: string) {
   const intro = [],
     groups = [],
     days = new Map();
-  let current;
+  let current,
+    admin = false;
   for (const line of String(markdown).split('\n')) {
     if (line.startsWith('## ')) {
+      admin = false;
       const heading = line.slice(3).trim();
       const date = heading.match(/ — (\d{1,2} [^\d]+ \d{4})$/)?.[1];
       const key = date
@@ -34,14 +38,18 @@ function dailyNotes(markdown: string) {
         .replace(/^0(?=\d)/, '');
       current = key ? days.get(key) : null;
       if (!current) {
-        current = {title: date || heading, lines: []};
+        current = {title: date || heading, lines: [], admin: []};
         groups.push(current);
         if (key) days.set(key, current);
       }
-    } else if (current) current.lines.push(line);
-    else intro.push(line);
+    } else if (current) {
+      if (line.startsWith('### ')) admin = ADMIN_TITLE.test(line);
+      // The first admin title is kept for the whole day.
+      if (admin && line.startsWith('### ') && current.admin.length) continue;
+      (admin ? current.admin : current.lines).push(line);
+    } else intro.push(line);
   }
-  return [...intro, ...groups.flatMap(group => [`## ${group.title}`, ...group.lines])].join('\n');
+  return [...intro, ...groups.flatMap(group => [`## ${group.title}`, ...group.lines, ...group.admin])].join('\n');
 }
 
 export function changelogHtml(markdown: string) {

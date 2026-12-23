@@ -7,6 +7,7 @@ import {enduranceArtworkClass, enduranceArtwork, endurancePanoramaClass} from '.
 import {RACE_WEATHERS, RACE_SKIES} from '../../shared/catalog.ts';
 import {RACE_INFO_ICONS} from './race-info.ts';
 import {eventHref} from '../event-links.ts';
+import {helpContext} from '../context-help.ts';
 
 import {raceTopic, roundTopic} from '../../shared/feedback-topics.ts';
 import {dailyInterval, roundStartsFromRules, LMU_ROUND_OPENS_MINUTES} from '../../shared/lmu-schedule.ts';
@@ -793,7 +794,7 @@ function draw() {
     const entry = championshipEntries(season).find(e => e.id === detailView.id);
     body = entry ? champDetail(entry, season, detailView.round) : renderChampionships(season);
   } else body = activeTab === 'championships' ? renderChampionships(season) : renderWeekly(weeks);
-  app.innerHTML = `<div class="lmu-solo-page">${body}</div>`;
+  app.innerHTML = `<div class="lmu-solo-page">${helpContext('lmu-solo')}${body}</div>`;
   mountTopicReviews(app);
   if (!loading) notifyRender();
 }

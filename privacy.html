@@ -28,103 +28,90 @@
   <div class="game-space-bar"></div>
   <nav id="navigation" aria-label="Navigation principale">
     <div class="nav-game-switcher" role="group" aria-label="Changer de simulateur"><a class="nav-game-switcher-button nav-game-switcher-lmu" href="/lmu/"><span class="nav-full">Le Mans Ultimate</span><span class="nav-short">LMU</span></a><a class="nav-game-switcher-button nav-game-switcher-iracing" href="/iracing/"><span class="nav-full">iRacing</span><span class="nav-short">iRacing</span></a></div>
-    <details class="nav-information"><summary>Informations</summary><div class="nav-information-links"><a class="nav-section-button" href="/about.html">À propos</a><a class="nav-section-button" href="/legal.html">Informations légales</a><a class="nav-section-button" href="/privacy.html" aria-current="page">Confidentialité</a><a class="nav-section-button" href="/circuit-credits.html">Crédits des circuits</a></div></details>
+    <details class="nav-information"><summary>Informations</summary><div class="nav-information-links"><a class="nav-section-button" href="/legal.html">Mentions légales</a><a class="nav-section-button" href="/privacy.html" aria-current="page">Confidentialité</a><a class="nav-section-button" href="/circuit-credits.html">Crédits des circuits</a></div></details>
   </nav>
   <div class="account-bar"><div id="account-menu-root" class="account-menu-root" aria-live="polite"></div></div>
 </div>
 <main class="legal-page">
-  <h1>Politique de confidentialité</h1>
-  <p class="updated">Dernière mise à jour : 17 décembre 2026</p>
-
-  <nav class="legal-summary" aria-label="Informations légales et confidentialité">
-    <a href="/legal.html">Informations légales</a>
-    <a href="/legal.html#propriete">Propriété intellectuelle</a>
-    <a href="/legal.html#marques">Marques et simulateurs</a>
+<h1>Confidentialité</h1>
+  <p class="updated">Dernière mise à jour : 23 décembre 2026</p>
+  <nav class="legal-summary" aria-label="Sommaire de la confidentialité">
+    <a href="#connexion">Connexion Discord</a><a href="#donnees">Tes données</a><a href="#durees">Durées</a><a href="#droits">Tes droits</a><a href="#security">Sécurité</a><a href="/legal.html">Mentions légales</a>
   </nav>
 
   <section>
-    <h2>1. À quoi sert Endurance Manager&nbsp;?</h2>
-    <p>Endurance Manager est un outil d’organisation de courses d’endurance simracing utilisé par des communautés. Chaque communauté a son propre site (nom.endurance-manager.app), réservé aux membres de son serveur Discord. Les données traitées servent uniquement à gérer les comptes, l’accès aux communautés, les inscriptions, les disponibilités des pilotes, les équipages et la sécurité du service.</p>
-    <p>Les responsables du traitement sont Nathan Boulanger et Raphaël Nagel, cofondateurs et responsables d’Endurance Manager. Pour toute question ou demande concernant tes données, contacte les responsables par le moyen de contact habituel communiqué au sein de ta communauté Endurance Manager.</p>
-    <p>Les administrateurs de chaque communauté (les administrateurs de son serveur Discord) la gèrent sur le site : ils voient ses membres, leurs rôles Discord et leurs inscriptions, et règlent ce que chaque rôle permet.</p>
+    <h2>En bref</h2>
+    <p>Endurance Manager utilise tes données pour organiser les courses de ta communauté, rien d’autre. Pas de publicité, pas de mesure d’audience, aucune vente de données.</p>
+    <p>Les responsables sont Nathan Boulanger et Raphaël Nagel. Pour les joindre : <a href="/legal.html#contact">Contact</a>.</p>
   </section>
 
-  <section>
-    <h2>2. Données traitées</h2>
-    <p>Selon la façon dont tu utilises le site, Endurance Manager peut traiter :</p>
+  <section id="connexion">
+    <h2>Connexion avec Discord</h2>
+    <p>La connexion passe par la page officielle de Discord (Discord OAuth). <strong>Endurance Manager ne demande, ne reçoit et ne stocke jamais ton mot de passe Discord.</strong></p>
+    <p>Nous recevons ton identifiant Discord, ton nom d’affichage et ton avatar (autorisation <code>identify</code>). Nous ne demandons ni ton adresse e-mail, ni l’accès à tes messages.</p>
+    <p><strong>Le bot</strong> est invité par les administrateurs de ta communauté sur leur serveur. Il y lit qui est membre, avec quel pseudo et quels rôles, à ta connexion puis une fois par jour. Selon leurs réglages, il publie aussi des messages, crée et supprime des salons, des vocaux et des fils, et règle qui peut les voir. Il peut t’envoyer un message privé, par exemple le mot de passe d’un event. Il ne consulte pas tes autres serveurs.</p>
+  </section>
+
+  <section id="donnees">
+    <h2>Tes données</h2>
+    <p>Selon ce que tu utilises :</p>
     <ul>
-      <li>ton pseudo et les informations liées à tes inscriptions ;</li>
-      <li>tes disponibilités, catégorie, préférences de voiture et éventuel pilote souhaité ;</li>
-      <li>ton appartenance à un équipage et les informations nécessaires à son organisation ;</li>
-      <li>si tu te connectes avec Discord : ton identifiant Discord et ton nom d’affichage. Endurance Manager demande uniquement l’autorisation Discord <code>identify</code> afin de t’authentifier et de t’identifier ; le site ne demande ni ton adresse e-mail, ni le contenu de tes messages Discord, ni l’accès à tes conversations ;</li>
-      <li>si tu te connectes avec Discord : l’identifiant de ton avatar Discord, pour l’afficher dans le menu de ton compte ;</li>
-      <li>pour chaque communauté dont tu ouvres le site : si tu es membre de son serveur Discord, tes rôles et ton pseudo sur ce serveur, et si tu en es administrateur. Le bot d’Endurance Manager lit ces informations sur le serveur de cette communauté uniquement, à ta connexion puis une fois par jour ; tes autres serveurs ne sont jamais consultés ;</li>
-      <li>des données techniques strictement nécessaires à la connexion et à la protection contre les abus ;</li>
-      <li>si ta communauté active les commentaires et avis : ta note, tes commentaires, tes réponses et tes réactions (cœurs). Tout membre peut noter et commenter indépendamment dès le premier départ daté ; les nouveaux messages sont associés à ton pseudo et visibles uniquement par les membres de la communauté. Le badge Pilote indique une inscription à l’événement ; tu peux modifier ou supprimer tes propres contributions ;</li>
-      <li>en cas d’erreur technique dans ton navigateur : la page concernée, le message d’erreur, le type de navigateur et la taille d’écran. Ces rapports ne contiennent ni ton identifiant ni ton pseudo ; ils sont consultables uniquement par les administrateurs, afin de corriger les problèmes.</li>
+      <li><strong>Courses :</strong> inscriptions, disponibilités et absences, catégories, voitures, coéquipiers souhaités, commentaires, équipages et demandes d’équipage. Un administrateur peut aussi inscrire un pilote ;</li>
+      <li><strong>Communautés :</strong> celles dont tu es membre, tes rôles et ton pseudo sur leur serveur, ta communauté principale ;</li>
+      <li><strong>Commentaires et avis : ta note, tes commentaires, tes réponses et tes réactions</strong>, visibles avec ton pseudo par les membres de la communauté ;</li>
+      <li><strong>Time Attack :</strong> ton nom et ton meilleur temps ;</li>
+      <li><strong>Streamers :</strong> nom de chaîne, liens, logo et horaires de stream ;</li>
+      <li><strong>Plugin SimHub</strong>, seulement si tu l’installes et le relies au site : ton nom dans le jeu, tes séances, tes tours, tes arrêts, ta télémétrie et tes réglages utilisés. Pendant une course, le mur des stands montre ta voiture en direct à ton équipe. Le plugin peut aussi envoyer un journal d’essai ou un problème que tu signales ;</li>
+      <li><strong>Demande d’espace :</strong> les informations du formulaire et ton compte Discord ;</li>
+      <li><strong>Notifications</strong> de la cloche ;</li>
+      <li><strong>Technique :</strong> données de connexion et de protection contre les abus. En cas d’erreur, la page, le message, le navigateur et la taille d’écran, sans ton nom.</li>
     </ul>
-    <p>Tes inscriptions ne sont visibles que par les membres de ta communauté. Si les administrateurs de la communauté activent le récap de la semaine, les courses, les équipages et les pseudos des pilotes inscrits sont aussi publiés dans les salons de leur serveur Discord qu’ils ont choisis.</p>
-    <p>Les administrateurs d’une communauté peuvent enregistrer une bannière pour leur site. Le site principal endurance-manager.app est une vitrine : il ne montre que des courses et des pilotes fictifs.</p>
+    <p>Les membres de ta communauté voient tes inscriptions. Sur une course officielle, tu vois et tu es vu dans les communautés que vous avez en commun. Les administrateurs voient aussi les membres et leurs rôles. Si le bot est activé, les courses, les équipages et les pseudos des inscrits sont publiés dans les salons Discord choisis par les administrateurs.</p>
+    <p>Ces données servent à fournir le service que tu demandes. La protection contre les abus et la correction des erreurs reposent sur notre intérêt légitime à garder un site sûr et qui fonctionne. Sans connexion Discord, tu ne peux pas t’inscrire.</p>
   </section>
 
-  <section>
-    <h2>3. Pourquoi ces données sont-elles utilisées ?</h2>
-    <p>Elles sont utilisées pour fournir les fonctions demandées par les utilisateurs : afficher les événements, enregistrer et retrouver les inscriptions, identifier les pilotes, constituer les équipages, vérifier l’accès à ta communauté, appliquer les droits donnés par tes rôles Discord et sécuriser les accès.</p>
-    <p>Ces traitements reposent sur le fonctionnement du service demandé par l’utilisateur et sur l’intérêt légitime des responsables à organiser les événements et à protéger le service.</p>
-  </section>
-
-  <section>
-    <h2>4. Cookies et accès</h2>
-    <p>Endurance Manager utilise uniquement des cookies nécessaires au fonctionnement du service :</p>
+  <section id="cookies">
+    <h2>Cookies</h2>
+    <p>Seulement ceux qui font fonctionner le site, donc pas de bannière de consentement :</p>
     <ul>
-      <li><code>__Secure-em_session</code> : session de connexion, valable 30 jours et prolongée à chaque visite, commune à tous les sites des communautés pour ne te connecter qu’une fois ;</li>
-      <li><code>__Secure-em_oauth</code> : sécurise temporairement la connexion Discord, valable environ 10 minutes ;</li>
-      <li><code>__Secure-em_return</code> : retient la page à rouvrir après la connexion Discord (sur le site de la communauté d’où tu viens), valable environ 10 minutes ;</li>
-      <li><code>em_discord_avatar</code> : identifiant de ton avatar Discord pour l’afficher dans le menu du compte, valable 30 jours ;</li>
-      <li><code>em_sim</code> : retient le simulateur que tu as choisi (LMU ou iRacing) pour t’y amener directement depuis l’accueil, valable jusqu’à 1 an.</li>
+      <li><code>__Secure-em_session</code> : ta connexion, 30 jours, prolongée à chaque visite ;</li>
+      <li><code>__Secure-em_oauth</code> et <code>__Secure-em_return</code> : le temps de te connecter, environ 10 minutes ;</li>
+      <li><code>em_discord_avatar</code> : ton avatar dans le menu, 30 jours ;</li>
+      <li><code>em_sim</code> : ton simulateur, jusqu’à 1 an.</li>
     </ul>
-    <p>Ces cookies sont configurés avec les protections Secure et SameSite=Lax. Ceux de la connexion sont aussi HttpOnly, donc inaccessibles aux scripts de la page, et ne sont envoyés qu’à endurance-manager.app et aux sites de ses communautés. Le cookie d’avatar ne contient aucune donnée de connexion.</p>
-    <p>Le navigateur garde aussi en mémoire locale, sur ton appareil uniquement, le dernier pseudo utilisé pour t’inscrire, afin de préremplir le formulaire.</p>
-    <p>Le code d’Endurance Manager ne dépose pas de cookie publicitaire ni de cookie d’analyse d’audience. Il n’y a donc pas de bannière de consentement publicitaire sur le site.</p>
+    <p>Ton navigateur garde aussi, sur ton appareil, tes préférences d’affichage, tes filtres et le dernier pseudo utilisé pour t’inscrire.</p>
   </section>
 
-  <section>
-    <h2>5. Durée de conservation</h2>
+  <section id="durees">
+    <h2>Combien de temps</h2>
     <ul>
-      <li>les sessions de connexion expirent après 30 jours sans visite ;</li>
-      <li>les données temporaires de connexion Discord expirent après environ 10 minutes ;</li>
-      <li>les données anti-abus sont organisées par périodes de 10 minutes et sont supprimées automatiquement, au plus tard dans le quart d’heure qui suit leur expiration ;</li>
-      <li>les rapports d’erreur technique sont supprimés après 14 jours ;</li>
-      <li>les notes, commentaires, réponses et réactions des événements sont supprimés 90 jours après la fin de l’événement (ou l’échéance historique déjà fixée) ; seuls restent le nombre de notes et leur moyenne, sans nom ;</li>
-      <li>ton appartenance à une communauté est revérifiée chaque jour : si tu quittes son serveur Discord, ton accès à son site est retiré ;</li>
-      <li>les comptes, inscriptions et données d’organisation sont conservés pendant la durée nécessaire au fonctionnement du service, puis supprimés lorsqu’ils ne sont plus utiles ou à la suite d’une demande légitime d’effacement.</li>
+      <li>compte, inscriptions, temps et données du plugin : jusqu’à deux ans après ta dernière connexion, ou avant si tu demandes leur effacement ;</li>
+      <li>les notes, commentaires, réponses et réactions des événements sont supprimés 90 jours après la fin de l’événement ; seule la moyenne reste, sans nom ;</li>
+      <li>journaux et signalements du plugin : 60 jours ;</li>
+      <li>notifications : 30 jours ;</li>
+      <li>rapports d’erreur : 14 jours ;</li>
+      <li>protection contre les abus : moins d’une heure.</li>
     </ul>
+    <p>Si tu quittes le serveur Discord d’une communauté, tu perds l’accès à son site.</p>
   </section>
 
-  <section>
-    <h2>6. Prestataires utilisés</h2>
-    <p>Le service s’appuie sur Cloudflare pour l’hébergement de l’application et de la base de données.</p>
-    <p>Discord est utilisé uniquement comme fournisseur d’authentification et d’identification lorsque tu choisis de te connecter avec Discord. Endurance Manager utilise l’autorisation <code>identify</code> pour récupérer les informations minimales nécessaires à cette connexion.</p>
-    <p>Discord est aussi utilisé par le bot d’Endurance Manager, invité par les administrateurs de chaque communauté sur leur serveur, pour vérifier qui en est membre et avec quels rôles. Le bot n’a aucune permission d’écriture. Le récap de la semaine est publié par les webhooks que les administrateurs créent dans leurs salons.</p>
-    <p>Endurance Manager ne vend pas les données personnelles et ne les utilise pas à des fins publicitaires.</p>
+  <section id="prestataires">
+    <h2>Où vont tes données</h2>
+    <p><strong>Cloudflare</strong> héberge le site et sa base de données. <strong>Discord</strong> gère la connexion et affiche les messages du bot et les avatars. Certains logos de streamers viennent de Twitch : ton navigateur contacte alors ces services pour afficher l’image.</p>
+    <p>Cloudflare et Discord peuvent traiter des données aux États-Unis. Ils s’appuient sur le cadre de protection des données UE–États-Unis et sur les clauses types de la Commission européenne : <a href="https://www.cloudflare.com/fr-fr/trust-hub/gdpr/" rel="noopener noreferrer">Cloudflare</a>, <a href="https://discord.com/privacy" rel="noopener noreferrer">Discord</a>.</p>
   </section>
 
-  <section>
-    <h2>7. Tes droits</h2>
-    <p>Conformément au RGPD, tu peux notamment demander l’accès à tes données, leur rectification, leur effacement ou la limitation de leur traitement, et exercer un droit d’opposition lorsque celui-ci est applicable.</p>
-    <p>Pour exercer ces droits, contacte les responsables d’Endurance Manager par le moyen de contact habituel communiqué au sein de ta communauté. Tu peux également saisir la CNIL si tu estimes que tes droits ne sont pas respectés.</p>
+  <section id="droits">
+    <h2>Tes droits</h2>
+    <p>Tu peux demander à voir tes données, les corriger, les effacer, en recevoir une copie réutilisable, limiter leur usage ou t’y opposer. Écris-nous : <a href="/legal.html#contact">Contact</a>. Nous répondons en un mois au plus.</p>
+    <p>Si la réponse ne te convient pas, tu peux saisir la <a href="https://www.cnil.fr/fr/plaintes" rel="noopener noreferrer">CNIL</a>.</p>
   </section>
 
-  <section>
-    <h2>8. Sécurité</h2>
-    <p>Les jetons de session et d’accès sont stockés sous forme hachée côté serveur. Les cookies sensibles sont sécurisés, les réponses de l’API ne sont pas mises en cache, et les actions de gestion sont soumises à des contrôles de rôle et d’origine.</p>
-  </section>
-
-  <section>
-    <h2>9. Évolution de cette politique</h2>
-    <p>Cette page peut être mise à jour si les fonctions du site, les données traitées ou les prestataires utilisés évoluent. La date de mise à jour affichée en haut de la page permet d’identifier la version en vigueur.</p>
+  <section id="security">
+    <h2>Sécurité</h2>
+    <p>Le site est servi en HTTPS. Les clés de connexion sont stockées sous forme hachée, les droits sont vérifiés à chaque action et aucune page ne charge de script extérieur. Pour signaler une faille : <a href="/legal.html#contact">Contact</a>.</p>
   </section>
 </main>
-<footer class="site-footer"><a href="/changelog.html">Nouveautés</a><span aria-hidden="true">·</span><a href="/help.html">Aide</a><span aria-hidden="true">·</span><a href="/about.html">À propos & sécurité</a><span aria-hidden="true">·</span><a href="/legal.html">Informations légales</a><span aria-hidden="true">·</span><a href="/circuit-credits.html">Crédits des circuits</a><span aria-hidden="true">·</span><a href="/privacy.html">Confidentialité</a></footer>
+<footer class="site-footer"><a href="/changelog.html">Nouveautés</a><span aria-hidden="true">·</span><a href="/help.html">Aide</a><span aria-hidden="true">·</span><a href="/legal.html#contact">Contact</a><span aria-hidden="true">·</span><a href="/legal.html">Mentions légales</a><span aria-hidden="true">·</span><a href="/privacy.html">Confidentialité</a></footer>
 </body>
 </html>

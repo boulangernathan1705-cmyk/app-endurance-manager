@@ -64,7 +64,7 @@ function renderDisconnected(discordReady: boolean) {
         ? `<a class="account-discord-login" href="/api/auth/discord">${discordMark()}<span class="login-long">Se connecter avec Discord</span><span class="login-short">Connexion</span></a>`
         : `<span class="account-discord-unavailable">${discordMark()}<span>Connexion Discord indisponible</span></span>`
     }
-  </div>${discordReady ? '<p class="account-oauth-trust">Connexion via Discord OAuth · aucun mot de passe transmis à Endurance Manager. <a href="/about.html#connexion">En savoir plus</a></p>' : ''}</div>`;
+  </div>${discordReady ? '<p class="account-oauth-trust">Connexion via Discord OAuth · aucun mot de passe transmis à Endurance Manager. <a href="/privacy.html#connexion">En savoir plus</a></p>' : ''}</div>`;
 }
 
 // "Mes communautés" (a player of several communities): the site of each one, under "Aide"; the current one marked.
@@ -257,7 +257,7 @@ async function loadSession() {
     const session = document.body.hasAttribute('data-game-workspace')
       ? await import('./initial-session.ts').then(({readGameSession}) => readGameSession('account')).catch(standaloneSession)
       : await standaloneSession();
-    installContextHelp(session);
+    installContextHelp();
     applyCommunity(
       session.community,
       Array.isArray(session.communities) ? session.communities : [],
