@@ -4,7 +4,9 @@
 
 ### ✨ Améliorations
 
-- **Calendrier** : le site demande moins de travail à sa base de données. Rien ne change à l'écran ; les courses passées d'une page laissée ouverte se mettent à jour toutes les 15 minutes, et tout de suite après une de tes actions.
+- **Page Équipages** : place les pilotes en les glissant dans un équipage, avec « Annuler ». Sur téléphone, garde le doigt appuyé sur la carte du pilote, ou touche-la puis choisis son équipage.
+- **Créer ou gérer un équipage** : tout tient sur une seule page, avec les heures de chaque pilote sur la même échelle.
+- **Calendrier** : le site demande moins de travail à sa base de données. Rien ne change à l'écran ; les courses passées d'une page laissée ouverte se mettent à jour toutes les 15 minutes, et tout de suite après une de tes actions. Les pages s'ouvrent aussi plus vite.
 - **Page d'une course** : le logo de la communauté ne s'affiche que si plusieurs communautés sont visibles.
 - **Absent** : tu le dis une seule fois, pour toute la course, plus sur chaque horaire. « Retirer mon absence » l'annule.
 - **Heures de présence** : la barre va jusqu'à la vraie fin de la course, essais et qualifs compris.
