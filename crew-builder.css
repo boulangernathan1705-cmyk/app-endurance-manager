@@ -85,13 +85,12 @@
   .crew-builder-cars .race-filter-chip .car-brand { margin-right: var(--em-space-1); }
   .crew-builder-lineup .crew-builder-register-pilot { min-height: 44px; }
   .crew-builder-fields input { height: 44px; }
-  .crew-builder-lineup .crews-axis { display: none; }
   .crew-builder-lineup-top { grid-template-columns: minmax(0, 1fr); padding: 0; }
   .crew-builder-lineup-head { padding: 0; }
   .crew-builder-pilot { grid-template-columns: 18px minmax(0, 1fr); gap: var(--em-space-1) var(--em-space-3); padding: var(--em-space-2); }
   .crew-builder-pilot > .crews-bar { grid-column: 2; }
-  .crew-builder-lineup .crews-line { grid-template-columns: minmax(0, 1fr); gap: var(--em-space-1); padding-inline: var(--em-space-2); }
-  .crew-builder-lineup .crews-coverage-text { margin-left: var(--em-space-2); }
+  .crew-builder-lineup .crews-line { grid-template-columns: minmax(0, 1fr); gap: var(--em-space-1); padding-inline: calc(18px + var(--em-space-2) + var(--em-space-3)) var(--em-space-2); }
+  .crew-builder-lineup .crews-coverage-text { margin-left: calc(18px + var(--em-space-2) + var(--em-space-3)); }
 }
 @media (max-width: 680px) {
   .crew-builder-heading { flex-direction: column; gap: 12px; }

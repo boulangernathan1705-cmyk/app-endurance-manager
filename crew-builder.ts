@@ -520,9 +520,9 @@ document.addEventListener('click', (event: any) => {
 });
 
 document.addEventListener('keydown', (event: any) => {
-  if (event.key === 'Escape' && builderState && app?.querySelector('[data-crew-builder-panel]') && !document.querySelector('[data-ux-error-modal], dialog[open]')) { event.preventDefault(); void askToClose(); }
+  if (event.key === 'Escape' && builderState && app?.querySelector('[data-crew-builder-panel]') && !document.querySelector('[data-ux-error-modal], [data-community-intro], dialog[open]')) { event.preventDefault(); void askToClose(); }
   // The page behind stays out of reach of the keyboard while the window is open.
-  if (event.key === 'Tab' && builderPanel?.isConnected && !document.querySelector('[data-registration-modal], dialog[open]')) {
+  if (event.key === 'Tab' && builderPanel?.isConnected && !document.querySelector('[data-registration-modal], [data-community-intro], dialog[open]')) {
     const stops = [...builderPanel.querySelectorAll('button:not(:disabled), input:not(:disabled):not([type="hidden"]):not([type="radio"]:not(:checked))')].filter((item: any) => item.offsetParent);
     const inside = builderPanel.contains(document.activeElement), end = event.shiftKey ? stops[0] : stops.at(-1);
     if (!inside || document.activeElement === end) { event.preventDefault(); (event.shiftKey ? stops.at(-1) : stops[0])?.focus(); }

@@ -178,7 +178,7 @@ document.addEventListener('click',event=>{
     return;
   }
   if(event.target!.closest?.('[data-crew-builder-cancel]')){
-    activeBuilder={mode:'',departureId:''};
+    // The window may stay open (« Fermer sans enregistrer ? »): its « Inscrire un autre pilote » must too.
     closeModal();
   }
 },true);
