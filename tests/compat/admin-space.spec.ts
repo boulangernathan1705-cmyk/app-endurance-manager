@@ -70,12 +70,27 @@ test('a role is put in an access by a touch, and « Annuler » gives its rights 
 test('with a mouse, a role is dragged into an access', async ({page, isMobile}) => {
   test.skip(isMobile, 'No mouse on a phone: a role is touched.');
   const writes = await open(page);
-  await page.locator('[data-role="3"]').scrollIntoViewIfNeeded();
-  const from = await page.locator('[data-role="3"]').boundingBox(),
-    to = await accessCard(page, 'Pilote').boundingBox();
+  // On a short screen, the role at the bottom keeps the edge of the card in sight.
+  await page.locator('[data-role="3"]').evaluate(item => item.scrollIntoView({block: 'end', behavior: 'instant'}));
+  // Read once the page has stopped scrolling; the drop is on the edge next to the role.
+  const place = () =>
+    page.evaluate(() => {
+      const box = (item: Element) => item.getBoundingClientRect().toJSON(),
+        card = [...document.querySelectorAll('.sp-access')].find(item => item.querySelector('strong')?.textContent === 'Pilote')!;
+      return {from: box(document.querySelector('[data-role="3"]')!), to: box(card)};
+    });
+  let before = '';
+  await expect
+    .poll(async () => {
+      const last = before;
+      before = JSON.stringify(await place());
+      return before === last;
+    })
+    .toBe(true);
+  const {from, to} = JSON.parse(before);
   await page.mouse.move(from.x + 15, from.y + 10);
   await page.mouse.down();
-  await page.mouse.move(to.x + 60, to.y + 40, {steps: 6});
+  await page.mouse.move(to.x + 60, to.y + to.height - 12, {steps: 6});
   await expect(accessCard(page, 'Pilote')).toHaveClass(/is-target/);
   await page.mouse.up();
   await expect.poll(() => writes.at(-1)).toEqual(['PUT', '/api/community/roles/3', {rights: PILOT}]);
