@@ -1,6 +1,6 @@
 // What the manager's space shows, read once when it opens and again after each action.
 import type {Row} from '../types.ts';
-import {api} from './ui.ts';
+import {api} from '../space-ui.ts';
 
 export interface ManagerState {
   todo: Row[];

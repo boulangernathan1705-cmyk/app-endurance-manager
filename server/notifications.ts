@@ -34,7 +34,8 @@ export const NOTIFICATION_KINDS = [
   'discord_error',
   'race_official',
   'official_lookalike',
-  'community_ready'
+  'community_ready',
+  'roles_changed'
 ];
 
 const all = async (env: Env, sql: string, ...params: unknown[]) =>

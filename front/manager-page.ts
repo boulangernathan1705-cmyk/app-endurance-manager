@@ -1,6 +1,6 @@
 // « Espace gestionnaire » (gestionnaire.html): what the managers of the platform watch, for every community. Three pages
 // on one line, like the crews page: what asks for a decision, the communities, the official calendars.
-import {api, esc, plural} from './manager/ui.ts';
+import {api, esc, plural} from './space-ui.ts';
 import {readState, state} from './manager/state.ts';
 import {openTodo, verifyMarkup} from './manager/verify.ts';
 import {communitiesMarkup, openCommunity, openPastRequests, openRequest, refuseRequest} from './manager/communities.ts';

@@ -79,6 +79,8 @@ function sentence(item: Row) {
       return item.rights
         ? `Il manque un droit au bot Discord : ${esc(item.message || '')}`
         : `Le bot Discord ne peut plus publier${item.message ? ` : ${esc(item.message)}` : ''}`;
+    case 'roles_changed':
+      return `Des rôles ont changé sur Discord : ${esc(item.message || '')}`;
     case 'event_review_reply':
       return `${b(item.by)} a répondu dans ta discussion.`;
     case 'event_review':
@@ -128,6 +130,7 @@ const discordChannel = (item: Row) =>
 function link(item: Row) {
   // The bot in trouble: its setting, in the administration.
   if (item.kind === 'discord_error') return '/members#discord';
+  if (item.kind === 'roles_changed') return '/members#acces';
   // The space just made: its address, or the page that says how to install it.
   if (item.kind === 'community_ready') return '/demande-communaute.html';
   if (!item.eventId || item.kind === 'race_deleted') return '';

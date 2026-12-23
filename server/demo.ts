@@ -229,6 +229,7 @@ function clearCommunity(env: Env, cid: string) {
       'iracing_imports',
       'memberships',
       'community_role_permissions',
+      'community_accesses',
       'community_recaps',
       'discord_weekly_state',
       'community_banners'

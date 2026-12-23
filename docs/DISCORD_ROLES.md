@@ -1,6 +1,8 @@
 # Rôles Discord → autorisations Endurance Manager
 
-Les autorisations se règlent dans **Administration → Membres et rôles → Rôles**. Chaque case est enregistrée immédiatement et les autorisations de tous les rôles du membre se cumulent.
+Les rôles se rangent dans des **accès** : **Administration → Rôles et membres**. Un accès est un nom (« Pilote », « Responsable »…) et ses autorisations ; tous les rôles qui permettent la même chose sont dans le même accès. Glisser un rôle dans un accès (ou le toucher) est enregistré aussitôt, avec « Annuler ». Les autorisations de tous les rôles du membre se cumulent.
+
+Les droits restent enregistrés rôle par rôle (`community_role_permissions`, seule source de `server/access.ts`) ; `community_accesses` ne garde que les noms donnés aux accès (`server/accesses.ts`). Une autorisation d’un module éteint reste sur le rôle sans être montrée.
 
 | Autorisation | Effet |
 | --- | --- |
@@ -13,10 +15,9 @@ Les autorisations se règlent dans **Administration → Membres et rôles → R�
 
 ## Réserver l’espace à certains rôles
 
-1. Laisser **Accès Endurance Manager** décoché pour `@everyone`.
-2. Cocher cette autorisation sur les rôles autorisés, par exemple « Pilote » ou « Safe ».
-3. Cocher leurs autres autorisations selon les actions souhaitées.
-4. Attribuer ces rôles aux membres sur Discord.
+1. Laisser `@everyone` dans « Sans accès ».
+2. Glisser les rôles autorisés dans un accès, par exemple « Pilote ».
+3. Attribuer ces rôles aux membres sur Discord.
 
 L’accès est fermé par défaut pour les membres ordinaires : ni l’appartenance au Discord, ni une autorisation d’inscription ou d’équipage ne suffisent. Au moins un rôle, `@everyone` compris, doit accorder l’accès. Les administrateurs du site, le propriétaire du Discord, ses rôles « Administrateur » et les gestionnaires de la plateforme conservent leur accès pour configurer la communauté.
 
@@ -24,13 +25,15 @@ Sans accès, le compte peut se connecter avec Discord mais voit « Accès réser
 
 ## Synchronisation
 
-Le bot lit les rôles uniquement sur le Discord lié à la communauté. Lors d’une visite, les rôles sont revérifiés après dix minutes ; la tâche planifiée vérifie aussi les membres quotidiennement. **Actualiser depuis Discord** permet une vérification immédiate. Une modification des cases sur le site s’applique dès la prochaine requête, sans nouvelle connexion.
+Le bot lit les rôles uniquement sur le Discord lié à la communauté. Lors d’une visite, les rôles sont revérifiés après dix minutes ; la tâche planifiée vérifie aussi les membres quotidiennement. **Relire tous les rôles sur Discord** (« Tous les membres »), ou « Relire ses rôles » dans la fiche d’un membre, permet une vérification immédiate. Une modification sur le site s’applique dès la prochaine requête, sans nouvelle connexion.
+
+Toutes les heures, le bot compare aussi les rôles rangés dans un accès avec Discord. Un rôle renommé, supprimé ou devenu administrateur est signalé une fois dans la cloche des admins, et reste en haut de l’administration jusqu’à « C’est vu ». Les droits ne changent jamais tout seuls.
 
 Retirer l’accès ne supprime pas les inscriptions ni les équipages existants. Des rôles que le site n’a pas pu vérifier depuis 7 jours n’ouvrent plus rien, calendrier commun et cloche compris. Un ancien administrateur garde sa propre inscription, pas celles qu’il avait faites pour d’autres. En cas d’indisponibilité de Discord, les rôles déjà connus sont conservés ; un membre jamais vérifié ne peut pas entrer.
 
 ## Mise en service
 
-Le bot doit être présent sur le Discord de la communauté, son identifiant enregistré et son jeton configuré comme secret Cloudflare `DISCORD_BOT_TOKEN`. L’activation de cette autorisation nécessite que les administrateurs cochent l’accès sur les rôles choisis avant que les pilotes puissent revenir. Les autorisations sont stockées dans les réglages existants : aucune migration D1 n’est nécessaire.
+Le bot doit être présent sur le Discord de la communauté, son identifiant enregistré et son jeton configuré comme secret Cloudflare `DISCORD_BOT_TOKEN`. L’activation de cette autorisation demande de ranger au moins un rôle dans un accès avant que les pilotes puissent revenir.
 
 ## DEV / DEV2 privés (4 décembre 2026)
 

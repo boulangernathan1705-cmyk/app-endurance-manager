@@ -2,7 +2,7 @@ import type {Api, Row} from '../types.ts';
 import {DIAGNOSTIC_PANEL} from './discord-diagnostics.ts';
 import {esc, row, tip} from './markup.ts';
 
-export const MODE_NAMES: Record<string, string> = {events: 'Catégorie du bot', general: 'Dans tes salons'};
+const MODE_NAMES: Record<string, string> = {events: 'Catégorie du bot', general: 'Dans tes salons'};
 
 // « Discord »: the setting asked question by question (server/discord-layout.ts): each answer shows the questions it
 // needs; on a phone, one question per screen, the server's sketch last.
@@ -576,23 +576,10 @@ const BOT_PROBLEMS: Record<string, string> = {
   discord: 'Discord ne répond pas pour l’instant : réessaie avec « C’est fait » dans un moment.'
 };
 
-// A right the bot lacks on the server (invited before it was in the link…): inviting it again with the site's link gives it.
-export function rightsRow(setup: Row) {
-  return row(
-    'warn',
-    'Il manque un droit au bot',
-    `${esc(setup.botRecap.missingRights.map((right: string) => `« ${right} »`).join(', '))}. Réinvite-le, rien n’est retiré.`,
-    setup.recapBotInviteUrl
-      ? `<span class="adm-actions"><a class="primary-button" href="${esc(setup.recapBotInviteUrl)}" target="_blank" rel="noopener">Réinviter le bot</a><button type="button" class="secondary-button" data-setup-refresh>Vérifier</button></span>`
-      : ''
-  );
-}
-
 // « Discord »: where it stands, what the bot does (a summary), « Modifier » opens the questions step by step in a window.
-export function discordTabMarkup(setup: Row, settings: Row, look: Row) {
+export function discordTabMarkup(setup: Row, settings: Row) {
   const config = setup.botRecap,
-    crews = settings.crews || {},
-    guild = setup.guild || {};
+    crews = settings.crews || {};
   const answers = discordAnswers(setup, settings),
     voices = settings.modules.crewChannels === true;
   const leaving = config && !config.enabled && config.leftovers;
@@ -611,7 +598,7 @@ export function discordTabMarkup(setup: Row, settings: Row, look: Row) {
         ? 'Le bot finit de retirer ce qu’il avait créé.'
         : 'Rien n’est publié sur ton serveur. Touche « Régler Discord » pour commencer.';
   const state = `<ul class="adm-rows"><li class="adm-row is-${tone}" data-discord-state><span><strong>${title}</strong><small>${sub}</small></span>
-    <span class="adm-actions"><span class="settings-status" data-discord-saved aria-live="polite"></span><button type="button" class="primary-button" data-discord-open>${config?.enabled ? 'Modifier' : 'Régler Discord'}</button></span></li>${config?.missingRights?.length ? rightsRow(setup) : ''}</ul>`;
+    <span class="adm-actions"><button type="button" class="primary-button" data-discord-open>${config?.enabled ? 'Modifier' : 'Régler Discord'}</button></span></li></ul>`;
   const crewWarn = voices && (crews.botReady !== true || crews.lastError);
   const crewRights = !crewWarn
     ? ''
@@ -648,27 +635,9 @@ export function discordTabMarkup(setup: Row, settings: Row, look: Row) {
       ${answers.announce ? fact('Stream', answers.stream ? esc(answers.stream.replace(/^https?:\/\//, '')) : 'Aucun', 'Facultatif : le lien et le nom du streamer s’affichent sur l’affiche des jours de stream.') : ''}
     </dl></section>`
     : '';
-  const bot = look.discordServer
-    ? `<section class="adm-block"><h2 class="adm-label">Logo du bot ${tip('L’image du bot, seulement sur ton serveur Discord. Le nom du bot se change directement sur Discord.')}</h2>
-      <div class="settings-banner settings-bot adm-card" data-image-kind="bot">
-        <div class="settings-bot-current"><img class="settings-banner-preview" src="${esc(look.botAvatarUrl || '/images/app-icon-192.png')}" alt="Logo actuel du bot"><span><b>${look.botAvatarUrl ? 'Ton logo' : 'Logo d’Endurance Manager'}</b><small>${look.botAvatarUrl ? 'Seulement sur ton serveur' : 'Le même sur tous les serveurs'}</small></span></div>
-        <div class="settings-actions"><label class="secondary-button settings-banner-pick">Changer<input type="file" accept="image/png,image/jpeg,image/webp" data-banner-file hidden></label>
-          ${look.botAvatarUrl ? '<button type="button" class="secondary-button" data-bot-avatar-remove>Remettre le logo du site</button>' : ''}<span class="settings-status" aria-live="polite"></span></div></div></section>`
-    : '';
-  const presence =
-    guild.id && !guild.botPresent
-      ? row(
-          'bad',
-          'Le bot n’est pas sur ton serveur',
-          'Invite-le d’abord : sans lui, rien ne peut être publié.',
-          setup.botInviteUrl
-            ? `<a class="primary-button" href="${esc(setup.botInviteUrl)}" target="_blank" rel="noopener">Inviter le bot</a>`
-            : ''
-        )
-      : '';
   return `<p class="adm-intro">Ce que le bot Endurance Manager fait sur ton serveur Discord : les courses de la semaine, les vocaux d’équipage et l’annonce du jour.</p>
-    ${state}${presence || crewRights ? `<ul class="adm-rows">${presence}${crewRights}</ul>` : ''}
-    ${facts}${config?.enabled || voices ? `<section class="adm-block">${DIAGNOSTIC_PANEL}</section>` : ''}${bot}
+    ${state}${crewRights ? `<ul class="adm-rows">${crewRights}</ul>` : ''}
+    ${facts}${config?.enabled || voices ? `<section class="adm-block">${DIAGNOSTIC_PANEL}</section>` : ''}
     <div class="adm-sheet-home" data-discord-home hidden>${discordForm(setup, settings)}</div>`;
 }
 

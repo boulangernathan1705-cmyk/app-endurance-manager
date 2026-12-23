@@ -1,7 +1,7 @@
 // « Comparer »: what a race says on the site next to what the official calendar says, and one choice.
 import type {Row} from '../types.ts';
 import {dayMonthLong, dayMonthShort, timeAt} from '../dates.ts';
-import {api, closeSheet, esc, openSheet, plural, say, sheetError, sheetHead} from './ui.ts';
+import {api, closeSheet, esc, openSheet, plural, say, sheetError, sheetHead} from '../space-ui.ts';
 import {state} from './state.ts';
 
 const FIELDS: Record<string, string> = {

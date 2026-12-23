@@ -1,6 +1,6 @@
-// What the pages of the manager's space share: the calls to the server, the window, the short message with « Annuler ».
-import {shortDateLabel, timeAt} from '../dates.ts';
-import {esc} from '../admin/markup.ts';
+// What the two spaces share (members.html, gestionnaire.html): the calls to the server, the window, the short message with « Annuler ».
+import {shortDateLabel, timeAt} from './dates.ts';
+import {esc} from './admin/markup.ts';
 
 export {esc};
 export async function api(path: string, method = 'GET', data?: unknown) {
@@ -36,7 +36,7 @@ export function openSheet(html: string) {
     sheet.addEventListener('click', event => {
       if (event.target === sheet || event.target!.closest('[data-sheet-close]')) sheet!.close();
     });
-    document.getElementById('manager-app').after(sheet);
+    document.querySelector('main').after(sheet);
   }
   sheet.innerHTML = `<div class="sp-sheet-body">${html}</div>`;
   if (!sheet.open) sheet.showModal();
