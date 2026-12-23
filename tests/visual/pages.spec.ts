@@ -138,6 +138,19 @@ const settle = page =>
     );
   });
 
+// The page can still move while it settles: boxes compared with each other are read in one go, never one after the other.
+const boxesOf = async (page, items) => {
+  const elements = await Promise.all(items.map(item => item.elementHandle()));
+  return page.evaluate(
+    (list: any[]) =>
+      list.map(element => {
+        const {x, y, width, height} = element.getBoundingClientRect();
+        return {x, y, width, height};
+      }),
+    elements
+  );
+};
+
 test('charte', async ({page}) => {
   await page.goto('/charte');
   await settle(page);
@@ -255,25 +268,24 @@ for (const game of ['lmu', 'iracing'])
     expect(await hero.evaluate((el: any) => getComputedStyle(el).backgroundImage)).toContain(
       game === 'lmu' ? '/images/endurance/lmu-pano/cota.webp' : '/images/endurance/iracing-pano/iracing-sebring.webp'
     );
-    const [a, m, c] = await Promise.all([art.boundingBox(), map.boundingBox(), caption.boundingBox()]);
+    const [a, m, c, picture, label, duration, actions, date, title] = await boxesOf(page, [
+      art,
+      map,
+      caption,
+      map.locator('img'),
+      caption.locator('.endurance-card-label'),
+      caption.locator('.endurance-card-duration'),
+      page.locator('.race-hero .race-controls-actions'),
+      header.locator('.endurance-detail-meta'),
+      header.locator('.event-title')
+    ]);
     expect(m.width).toBeGreaterThan(70);
     expect(c.y).toBeGreaterThanOrEqual(a.y);
     expect(c.y + c.height).toBeLessThanOrEqual(a.y + a.height + 1);
     await expect(hero.locator('.endurance-detail-content')).toBeVisible();
     expect(await art.evaluate((el: any) => getComputedStyle(el, '::before').display)).toBe('none');
-    const mapImage = map.locator('img'),
-      picture = await mapImage.boundingBox();
     // In the low header, the circuit, the game's label, the duration and the race's link and menu never overlap.
-    const corners = [
-      picture,
-      ...(await Promise.all(
-        [
-          caption.locator('.endurance-card-label'),
-          caption.locator('.endurance-card-duration'),
-          page.locator('.race-hero .race-controls-actions')
-        ].map(item => item.boundingBox())
-      ))
-    ];
+    const corners = [picture, label, duration, actions];
     for (const [index, one] of corners.entries())
       for (const other of corners.slice(index + 1))
         expect(
@@ -283,10 +295,6 @@ for (const game of ['lmu', 'iracing'])
     expect(picture.x + picture.width).toBeLessThan(m.x + m.width - 3);
     expect(Math.abs(picture.x + picture.width / 2 - m.x - m.width / 2)).toBeLessThan(5);
     expect(Math.abs(picture.y + picture.height / 2 - m.y - m.height / 2)).toBeLessThan(5);
-    const [date, title] = await Promise.all([
-      header.locator('.endurance-detail-meta').boundingBox(),
-      header.locator('.event-title').boundingBox()
-    ]);
     expect(Math.abs(date.x - title.x)).toBeLessThanOrEqual(2);
     expect(title.y).toBeGreaterThanOrEqual(date.y + date.height - 1);
     expect(await header.locator('.event-title').evaluate((el: any) => getComputedStyle(el).color)).toBe(
