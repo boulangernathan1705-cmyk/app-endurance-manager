@@ -32,15 +32,27 @@ html[data-game] #app .race-start > .planning-body { padding: 0 var(--em-space-3)
   .is-table .race-start:not([open]) .planning-quick > .planning-quick-menu-wrap { display: none; }
   .is-table .race-start:not([open]) .planning-count { display: block; grid-column: 2; grid-row: 1; min-width: 0; overflow: hidden; color: var(--em-muted); font-size: var(--em-text-sm); text-overflow: ellipsis; white-space: nowrap; }
   .is-table .race-start:not([open]) .planning-row[data-crew-line] > .planning-pilot-names { flex: 1 0 100%; }
+  /* A narrow day: « Sans équipage » above the names, which stay whole. */
+  @container (max-width: 360px) {
+    .is-table .race-start .planning-row[data-free-pilots] { flex-direction: column; align-items: start; gap: var(--em-space-1); }
+  }
   /* Five or seven days at once: no room beside the hours, the button goes under them. */
   @container (max-width: 300px) {
     html[data-game] #app .is-table .race-start:not([open]) .planning-quick { grid-column: 1 / -1; grid-row: 2; justify-self: start; }
   }
 }
-/* Phone: the buttons under the hour, on the left, closed or opened. */
+/* Phone: the end under the hour, the button beside it (Nathan 2026-12-23), closed or opened; « ⋯ » comes when it
+   opens, on the left so that nothing moves. Two buttons, or a very small screen: under the hour, on the left. */
 @media (max-width: 760px) {
-  html[data-game] #app .race-start .planning-quick { grid-column: 1 / -1; grid-row: 2; justify-self: start; }
   html[data-game] #app .race-start .planning-quick-button { height: 44px; min-width: 44px; }
+  .race-start .planning-start-head { flex-direction: column; flex-wrap: nowrap; align-items: start; justify-content: center; min-height: 44px; }
+  .race-start:not([open]) .planning-quick-menu-wrap { display: none; }
+  .race-start .planning-quick-menu-wrap { order: -1; }
+  .planning-row[data-free-pilots] { flex-direction: column; align-items: start; gap: var(--em-space-1); }
+  html[data-game] #app .race-start .planning-quick:has(.planning-quick-button.is-labelled ~ .planning-quick-button) { grid-column: 1 / -1; grid-row: 2; justify-self: start; }
+}
+@media (max-width: 359px) {
+  html[data-game] #app .race-start .planning-quick { grid-column: 1 / -1; grid-row: 2; justify-self: start; }
 }
 
 /* « Tu es noté absent »: the pilot's own status, once, above the starts. */

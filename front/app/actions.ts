@@ -407,6 +407,7 @@ async function perform(action: string, target: any) {
       state.currentEventId = target.dataset.id;
       state.selectedDepartureId = target.dataset.departure || null;
       state.eventLinkFocus = {departureId: target.dataset.departure};
+      state.openDepartures.clear();
       state.planningDay = null;
       state.planningWindow = null;
       state.eventSection = 'race';
