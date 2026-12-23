@@ -257,7 +257,7 @@ async function loadSession() {
     const session = document.body.hasAttribute('data-game-workspace')
       ? await import('./initial-session.ts').then(({readGameSession}) => readGameSession('account')).catch(standaloneSession)
       : await standaloneSession();
-    installContextHelp(session);
+    installContextHelp();
     applyCommunity(
       session.community,
       Array.isArray(session.communities) ? session.communities : [],

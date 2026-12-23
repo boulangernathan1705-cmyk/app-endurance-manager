@@ -1,5 +1,4 @@
 import type {Api, Row} from '../types.ts';
-import {helpContext} from '../context-help.ts';
 import {DIAGNOSTIC_PANEL} from './discord-diagnostics.ts';
 import {esc, row, tip} from './markup.ts';
 
@@ -61,7 +60,7 @@ function discordForm(setup: Row, settings: Row) {
     : `<p class="discord-state"><strong>${config.lastError ? 'Publication en erreur' : config.enabled ? 'Actif' : leaving ? 'Retrait en cours' : 'Éteint'}</strong>${config.enabled ? ` · ${DISCORD_MODES[config.mode]?.[0] || ''}` : ''}</p>
     ${config.lastError ? `<p class="settings-status" role="alert">${esc(config.lastError)}</p>` : ''}`;
   return `<form class="setup-form discord-form" data-discord-form data-solo="${settings.modules.soloRaces === true}" data-tdz="${settings.modules.eventTdzAvailable === true}" data-answers="${esc(JSON.stringify(discordAnswers(setup, settings)))}" data-start="${config?.enabled || config?.lastError || leaving ? 'end' : ''}">
-    ${helpContext('recap')}${state}
+    ${state}
     <div class="registration-progress" aria-hidden="true" data-discord-progress></div><p class="registration-step-label" data-discord-label></p>
     <div data-discord-questions></div>
     <div class="discord-end">

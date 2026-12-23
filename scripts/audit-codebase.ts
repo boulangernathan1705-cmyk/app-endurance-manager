@@ -60,8 +60,6 @@ const {CATEGORIES, EVENT_TYPES, CIRCUITS, CIRCUIT_IDS, categories, CARS, GAME_CA
   pathToFileURL(catalogPath).href + `?audit=${Date.now()}`
 );
 
-const helpSource = searchable.find(item => item.path === 'help.ts')?.content || '';
-const helpShots = [...helpSource.matchAll(/\bhelpScreenshot\(\s*['"]([^'"]+)['"]/g)].map(match => `images/help/${match[1]}.jpg`);
 const eventAccessLogos = [
   ...EVENT_SIMS.flatMap((sim: {id: string}) =>
     ['open', 'safe'].map(access => `images/event-access/${eventLogoName({sim: sim.id, access})}.png`)
@@ -76,7 +74,6 @@ const dynamicAssets = new Set([
   ...CATEGORY_EMOJI_NAMES.map(name => `images/discord-emojis/${name.slice(3)}.png`),
   ...MEMO_CAR_IMAGE_IDS.map(id => `images/memo-cars/${id}.webp`),
   ...eventAccessLogos,
-  ...helpShots,
   ...[180, 192, 512].map(size => `images/app-icon-${size}.png`)
 ]);
 for (const asset of dynamicAssets) {

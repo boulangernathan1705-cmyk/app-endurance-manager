@@ -1,5 +1,4 @@
 import type {AppState, Departure, EventFocus, RaceEvent, Registration, Row} from '../types.ts';
-import {helpContext} from '../context-help.ts';
 import {eventHref} from '../event-links.ts';
 import {api, reportClientError} from './api-client.ts';
 import {readGameSession} from '../initial-session.ts';
@@ -90,7 +89,6 @@ export const esc = (value: unknown) =>
 export const pilotNameTip = (reg: Registration) =>
   reg.otherNames?.length ? `data-tip="${esc(reg.otherNames.map((item: Row) => `${item.name} · ${item.communityName}`).join('\n'))}"` : '';
 // Permissions of the player in this community (their Discord roles, server/access.ts).
-export const contextHelpMarker = (topic: string) => helpContext(topic, state.permissions);
 export const can = (permission: string) => Boolean(state.permissions?.includes(permission));
 export const canManage = () => can('create_race') || can('manage_races');
 export const isAdmin = () => can('admin');

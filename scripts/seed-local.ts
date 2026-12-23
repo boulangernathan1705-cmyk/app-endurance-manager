@@ -1,4 +1,4 @@
-// Local demo data for the help screenshots (scripts/help-screenshots.ts): the showcase's fictional races
+// Local demo data for trying the site: the showcase's fictional races
 // (server/demo.ts) in the local `wrangler dev` database, and the two seed accounts as members of the community.
 // Usage: stop `wrangler dev`, `npx wrangler d1 migrations apply DB --local`, `npm run seed:local`, restart it.
 import {DatabaseSync} from 'node:sqlite';

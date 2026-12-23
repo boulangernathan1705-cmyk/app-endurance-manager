@@ -66,7 +66,7 @@ export function renderPlanEvent(event: RaceEvent | null = null, {date = '', type
     ''
   );
   const access = accessType(kind) || !state.eventTdz ? 'hidden' : '';
-  const body = formSheet(event?.draft ? null : event, `${kind || 'Event'} · ${longDay(departure.date)}`, 'planning');
+  const body = formSheet(event?.draft ? null : event, `${kind || 'Event'} · ${longDay(departure.date)}`, 'create-event');
   state.editingEvent = event;
   body.innerHTML = `<form class="form-panel event-creation solo-event-form plan-sheet plan-event" data-kind="solo-event" data-type="${esc(kind)}" novalidate><p class="plan-error" role="alert" data-plan-error hidden></p>
     ${previewBox()}
