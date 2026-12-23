@@ -20,14 +20,11 @@ const base64url = (bytes: Uint8Array) =>
     .replace(/=+$/, '');
 const unbase64url = (text: string) => Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), char => char.charCodeAt(0));
 
-// The relay's address (its workers.dev on the second Cloudflare account): the site hands it out with the passes, unless
-// its RELAY_URL names another one. Empty: no relay.
-export const RELAY_ORIGIN = 'https://app-endurance-manager-relais.espritcanin02.workers.dev';
 // Un relais par site, sur le compte du site : wrangler.relay-prod.jsonc et wrangler.relay-dev.jsonc.
 export const RELAY_SITES = ['https://relais.endurance-manager.app', 'https://relais-dev.endurance-manager.app'];
 // Les relais auxquels les pages ont le droit de se connecter (connect-src, scripts/build.ts).
-export const relaySocketOrigins = (): string[] => [RELAY_ORIGIN, ...RELAY_SITES].filter(Boolean).map(origin => relaySocketOrigin(origin));
-export const relaySocketOrigin = (origin = RELAY_ORIGIN): string => (origin ? origin.replace(/^http/, 'ws').replace(/\/+$/, '') : '');
+export const relaySocketOrigins = (): string[] => RELAY_SITES.map(relaySocketOrigin);
+export const relaySocketOrigin = (origin: string): string => origin.replace(/^http/, 'ws').replace(/\/+$/, '');
 
 // How long a pass opens a connection: the time to connect. The room then asks to reconnect every few hours.
 export const PASS_FOR = 5 * 60_000;

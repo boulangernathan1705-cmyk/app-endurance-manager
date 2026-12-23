@@ -23,7 +23,7 @@ Les permissions sont toujours vérifiées côté serveur. Un pseudo seul ne donn
 - API et pages sur Cloudflare Workers (`server/worker-with-migrations.ts`), fichiers statiques servis par Workers Static Assets.
 - Une base Cloudflare D1 par environnement : `endurance-manager-prod`, `endurance-manager-dev`, et `fmt-endurance` en local.
 - Authentification Discord (OAuth, portée `identify`) ; bot Discord pour les fils, vocaux, récaps et annonces.
-- Mur des stands en direct par un relais sur un second compte Cloudflare (voir `DEPLOYMENT.md`).
+- Mur des stands en direct par un relais déployé à part, un par site (voir `DEPLOYMENT.md`).
 - Catalogue catégories, voitures et circuits partagé entre le front et le serveur.
 
 Les horaires sont interprétés en heure de Paris. Les inscriptions se verrouillent au départ. Un pilote peut proposer plusieurs catégories sur le même départ ; lorsqu’il est affecté à un équipage, la catégorie de cet équipage devient celle retenue.

@@ -14,7 +14,7 @@ import {OFFICIAL} from './api-shared.ts';
 import {memoCandidates, NOTE_THEMES} from '../shared/memo-links.ts';
 import {simForEvent} from '../shared/catalog.ts';
 import {openLive} from './live.ts';
-import {signPass, relaySocketUrl, RELAY_ORIGIN} from '../shared/relay-pass.ts';
+import {signPass, relaySocketUrl} from '../shared/relay-pass.ts';
 import {
   cleanSession,
   CONDITIONS,
@@ -1130,10 +1130,10 @@ async function saveReport(env: Env, communityId: string, userId: string, input: 
 
 // A pass for the live relay, valid a few minutes: where to connect, or 404 while the site has no relay (the plugin and
 // the page then connect to the site itself).
-// The dev site (a copy of production's data, same communities) gets rooms of its own on the same relay.
+// The dev site (a copy of production's data, same communities) keeps the names of its rooms apart (dev:…).
 async function relayPass(env: Env, communityId: string, who: Row) {
-  const relay = env.RELAY_URL || RELAY_ORIGIN;
-  if (!relay || !env.RELAY_SECRET) fail(404, 'Pas de relais en direct sur ce site.');
+  const relay = env.RELAY_URL;
+  if (!relay || !env.RELAY_SECRET) return fail(404, 'Pas de relais en direct sur ce site.');
   const room = env.SITE_ENV === 'development' ? `dev:${communityId}` : communityId;
   const pass = await signPass(env.RELAY_SECRET, {c: room, r: who.Role, u: who.User, n: who.Name || '', col: who.Color || ''});
   return json({url: relaySocketUrl(relay, pass)});
