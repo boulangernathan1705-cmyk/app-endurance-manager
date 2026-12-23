@@ -439,9 +439,7 @@ body:has(.form-sheet-overlay) { overflow: hidden; }
 .planning-quick-button.is-safe-guide { width: auto !important; padding: 0 12px !important; border-color: rgba(240, 192, 64, .55); color: #f0c040; text-decoration: none; }
 .settings-safe-guide { display: grid; gap: 10px; }
 .settings-safe-guide label { display: grid; gap: 6px; font-weight: 700; }
-.crew-category { display: grid; gap: 6px; font-weight: 700; }
 /* Site tour (2026-10-06). A duration (« 6 h ») never leaves its unit on the next line. */
-.nowrap { white-space: nowrap; }
 /* Countdown of a race header: « 4 j 8 h » stays together. */
 /* Entry window: the note under the categories is not glued to the last one. */
 .registration-category-list + .registration-step-help { margin-top: 10px; }
@@ -637,8 +635,6 @@ body:has([data-category-entry]) { overflow: hidden; }
 .ce-board-counts .category-logo { height: 16px; width: auto; }
 .ce-board-counts b { color: var(--text); margin-left: -4px; }
 .ce-board-best { display: block; margin-top: 6px; font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--em-present); }
-.ce-board-create { margin-top: 8px; width: 100%; padding: 6px 4px; border: 1px solid var(--em-present); border-radius: 8px; background: transparent; color: var(--em-present); font-size: 12px; font-weight: 700; cursor: pointer; }
-.ce-board-create:hover { background: var(--em-present); color: var(--em-bg); }
 .ce-board tbody th { padding: 8px 10px; border-radius: 10px; background: var(--em-surface); text-align: left; font-weight: 400; vertical-align: top; }
 .ce-board-name { display: block; font-size: 14px; font-weight: 800; color: var(--text); }
 .ce-board-cats { display: inline-flex; gap: 4px; margin: 4px 8px 0 0; vertical-align: middle; }

@@ -33,6 +33,17 @@ test('missing fingerprinted stylesheet retries the stable alias once', async ({p
   expect(paths.filter(path => path === '/app.css')).toHaveLength(1);
 });
 
+test('every page asks for the same common stylesheet; a missing page stylesheet retries its own alias', async ({page, request}) => {
+  const common = html => html.match(/href="(\/assets\/css\/app-[a-f0-9]{24}\.css)"/)?.[1];
+  const pages = ['/lmu/', '/privacy', '/legal', '/about', '/changelog', '/circuit-credits', '/mur', '/help'];
+  const addresses = await Promise.all(pages.map(async path => common(await (await request.get(path)).text())));
+  expect(addresses[0]).toBeTruthy();
+  expect(new Set(addresses).size).toBe(1);
+  await page.route('**/assets/css/page-help-*.css', route => route.fulfill({status: 404, contentType: 'text/plain', body: 'missing'}));
+  await page.goto('/help');
+  await expect.poll(() => page.locator('link[href="/page-help.css"]').evaluate((el: any) => Boolean(el.sheet))).toBe(true);
+});
+
 test('a page script removed by a deployment reloads the page once, never in a loop', async ({page}) => {
   let missing = 1,
     opened = 0;
