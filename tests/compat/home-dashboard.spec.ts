@@ -67,7 +67,7 @@ for (const width of [1440, 390])
       return route.fulfill({contentType: 'application/json', body: JSON.stringify(data)});
     });
     await page.goto('/lmu/#accueil');
-    const next = page.locator('.home-next-box');
+    const next = page.locator('.my-races');
     await expect(next).toContainText('6h de Spa');
     await expect(next).toContainText('Apex Racing');
     // No cards repeating the navigation bar.
@@ -178,8 +178,9 @@ for (const width of [1440, 390])
     await expect(page.locator('[data-action="week-filter"][data-filter="all"]')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('.week-block')).toHaveCount(2);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
-    // Phone: the box is one line, the whole line opens the race (Nathan 2026-12-15).
-    await next.locator(width <= 760 ? '.home-next-compact' : '.home-next-go').click();
+    // One line; its window leads to the race.
+    await next.locator('.my-race').click();
+    await page.locator('dialog.start-window').getByRole('link', {name: 'Voir la course'}).click();
     await expect(page).toHaveURL(/#event=aaaaaaaa/);
   });
 
@@ -206,7 +207,7 @@ test('the home of an organiser signed up nowhere', async ({page}) => {
   });
   await page.goto('/lmu/#accueil');
   await expect(page.locator('.home-layout.is-full')).toBeVisible();
-  await expect(page.locator('.home-next-box')).toHaveCount(0);
+  await expect(page.locator('.my-races')).toHaveCount(0);
   // Nothing is created from the calendar: the « Planning » tab is for that (Nathan 2026-12-21).
   await expect(page.locator('#app .page-head').getByText('Ajouter')).toHaveCount(0);
   await expect(page.locator('.nav-planning-button').first()).toBeAttached();
@@ -293,14 +294,11 @@ test('desktop weekly calendar aligns day headers, keeps arrows stable, handles e
       .first()
       .evaluate((el: any) => getComputedStyle(el).maxHeight)
   ).toBe('none');
-  // Below 1815px, side cards share the same height and keep natural-width action buttons.
-  const [nextBox, crewsBox, crewsBtn] = await Promise.all([
-    page.locator('.home-next-box').boundingBox(),
-    page.locator('.home-crews-box').boundingBox(),
-    page.locator('.home-crews-box .home-next-go').boundingBox()
-  ]);
+  // Below 1815px, side boxes share the same height: a head and one line here (Nathan 2026-12-23).
+  const [nextBox, crewsBox] = await Promise.all([page.locator('.my-races').boundingBox(), page.locator('.home-crews-box').boundingBox()]);
   expect(Math.abs(nextBox.height - crewsBox.height)).toBeLessThanOrEqual(1);
-  expect(crewsBtn.width).toBeLessThan(crewsBox.width * 0.6);
+  expect(nextBox.height).toBeLessThanOrEqual(110);
+  await expect(page.locator('.home-crews-box .side-box-link')).toHaveText('Tout voir ›');
   // Stepping to the next week must not shift the next-week arrow horizontally.
   const nextStep = page.locator('.week-nav').getByRole('button', {name: 'Semaine suivante'});
   const beforeStep = await nextStep.boundingBox();
@@ -412,7 +410,7 @@ test('desktop List view enriches cards with pilot data, keeps home-side panels a
   await expect(dayHead).toContainText('Aujourd’hui');
   expect(await dayHead.evaluate((el: any) => getComputedStyle(el).position)).toBe('sticky');
   // Pilot next-race panel remains available in List view alongside the agenda on 1440px.
-  await expect(page.locator('.home-layout-list .home-next-box')).toContainText('6h de Spa');
+  await expect(page.locator('.home-layout-list .my-races')).toContainText('6h de Spa');
   // Enriched endurance card details visible on PC List (>680px).
   const endu = page.locator('.tdz-agenda .calendar-universal-card.is-endurance');
   await expect(endu.locator('.calendar-list-event-type')).toHaveText('Spéciale');

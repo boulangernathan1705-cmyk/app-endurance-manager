@@ -839,7 +839,9 @@ async function perform(action: string, target: any) {
     case 'my-races-toggle':
       state.myRacesOpen = !state.myRacesOpen;
       renderWeek();
-      document.querySelector('.my-races-toggle')?.focus({preventScroll: true});
+      [...document.querySelectorAll<HTMLElement>('.my-races [data-action="my-races-toggle"]')]
+        .find(item => item.offsetParent)
+        ?.focus({preventScroll: true});
       break;
     case 'my-race':
       openMyRace(calendarRace(target.dataset.id), target.dataset.departure);

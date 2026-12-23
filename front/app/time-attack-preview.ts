@@ -11,6 +11,7 @@ import {parseLap, lapLabel, rankLaps, formatLapInput, TIME_ATTACK_CATEGORIES} fr
 import {avatarUrl} from '../profile-avatar.ts';
 import {roleTextStyle, initials} from '../discord-display-identity.ts';
 import {showWindow} from './start-window.ts';
+import {SIDE_LINES, sideHead, sideMore} from './my-races.ts';
 import {previews, note, prepareFiles} from './time-attack-media.ts';
 
 const sample = [80817, 80916, 81072, 81140, 82120, 82700, 83115, 83680, 83860, 84251, 84502, 84947].map((ms, i) => ({
@@ -437,17 +438,17 @@ function homePlace(c: Row) {
 // Calendar (Nathan 2026-12-23): one line per challenge of the month; touching it opens a small window with the podium.
 function liveHomeBox() {
   const active = currentChallenges();
+  // No challenge this month: no box, the page stays in the menu.
+  if (!active.length) return '';
   const lines = active
+    .slice(0, SIDE_LINES)
     .map(
       (c: Row) =>
         `<li><button type="button" class="ta-home-row" style="${simStyle(c.sim)}" data-ta-window="${esc(keyOf(c))}"><span class="ta-home-name"><strong>${esc(displayComboLocation(c).circuit)}</strong><small>${esc(simShort(c.sim))} · ${esc(c.car)}</small></span><span class="ta-home-place">${homePlace(c)}</span></button></li>`
     )
     .join('');
-  return `<aside class="ta-home-box"><h2 class="home-next-label">Time Attack${active.length ? ` <span>${esc(countdownLabel(active[0].month))}</span>` : ''}</h2>${
-    lines
-      ? `<ul>${lines}</ul>`
-      : `<a href="#time-attack">${state.timeAttackData?.error ? 'Données momentanément indisponibles' : 'En attente des combos du mois'}</a>`
-  }</aside>`;
+  const left = countdownLabel(active[0].month).replace(' restants', '');
+  return `<aside class="side-box ta-home-box">${sideHead(`Time Attack · ${esc(left)}`, `<a class="side-box-link" href="#time-attack">${sideMore(active.length)}</a>`)}<ul>${lines}</ul></aside>`;
 }
 function openHomeWindow(c: Row) {
   const src = simPoster(c.sim),

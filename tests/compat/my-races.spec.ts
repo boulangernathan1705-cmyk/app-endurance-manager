@@ -88,10 +88,10 @@ for (const width of [1440, 390])
     await expect(page.locator('.nav-entries-button')).toHaveCount(0);
     const box = page.locator('.my-races'),
       lines = box.locator('.my-race').filter({visible: true}),
-      toggle = box.locator('.my-races-toggle');
-    // A phone shows the next start, a computer the first four.
-    await expect(lines).toHaveCount(width < 761 ? 1 : 4);
-    await expect(toggle).toContainText(width < 761 ? '4 autres · 4 sans équipage' : '1 autre · 1 sans équipage');
+      toggle = box.locator('[data-action="my-races-toggle"]').filter({visible: true});
+    // A phone shows the next start, a computer the first three.
+    await expect(lines).toHaveCount(width < 761 ? 1 : 3);
+    await expect(toggle).toContainText(width < 761 ? '4 autres · 4 sans équipage' : 'Voir les 5');
     await toggle.click();
     await expect(lines).toHaveCount(5);
     await expect(toggle).toHaveText(/Réduire/);
@@ -127,11 +127,14 @@ for (const width of [1440, 390])
     await expect(page).toHaveURL(/#accueil$/);
   });
 
-test('a single race keeps its own box, and « Mes courses » follows « Tout » in the filters', async ({page}) => {
+test('a single race is one line, and « Mes courses » follows « Tout » in the filters', async ({page}) => {
   await mock(page, {alone: true});
   await page.goto('/lmu/#accueil');
-  await expect(page.locator('.home-next-box')).toContainText('6h de Spa');
-  await expect(page.locator('.my-races')).toHaveCount(0);
+  const box = page.locator('.my-races');
+  await expect(box.locator('.my-race')).toHaveCount(1);
+  await expect(box).toContainText('Ta prochaine course');
+  await expect(box).toContainText('Apex Racing #7 · toute la course');
+  await expect(box.locator('[data-action="my-races-toggle"]')).toHaveCount(0);
   const filters = page.locator('.week-filter');
   await expect(filters.nth(0)).toHaveText('Tout');
   await expect(filters.nth(1)).toHaveText('Mes courses');

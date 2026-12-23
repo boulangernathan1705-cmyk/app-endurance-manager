@@ -4,7 +4,8 @@ import {app, state, esc, notifyRender} from './core.ts';
 import {commitStaticHtml} from './static-render.ts';
 import {eventHref} from '../event-links.ts';
 import {initials, roleTextStyle, reviewAvatarUrl} from '../discord-display-identity.ts';
-import {reviewMetrics, reviewCardLine, discussionIcon, chevronIcon} from './review-summary.ts';
+import {SIDE_LINES, sideHead, sideMore} from './my-races.ts';
+import {reviewMetrics, reviewCardLine, chevronIcon, shortRating, starIcon} from './review-summary.ts';
 
 // One name everywhere: « Avis ». Every link opens the race's Avis page
 // (#event=…&view=reviews); « Tout voir » opens the list page (#avis).
@@ -156,7 +157,7 @@ const recentRows = (p: Row) =>
     .slice()
     .filter((item: Row) => item.preview && Date.now() < (item.discussionEndsAt ?? item.opensAt + 90 * 86400000))
     .sort((a: Row, b: Row) => commentTime(b) - commentTime(a));
-function row(item: Row, commentsOnly = false) {
+function row(item: Row) {
   const sim = item.stream
     ? 'stream'
     : ['lmu', 'iracing', 'acrally', 'ams2'].includes(item.sim)
@@ -193,18 +194,25 @@ function row(item: Row, commentsOnly = false) {
     '</span></span>' +
     preview +
     '<span class="review-activity-foot"><small>' +
-    esc(item.archived ? 'Archivé' : (item.replyClosed ? 'Lecture seule · ' : '') + date(commentsOnly ? commentTime(item) : item.activity)) +
+    esc(item.archived ? 'Archivé' : (item.replyClosed ? 'Lecture seule · ' : '') + date(item.activity)) +
     '</small>' +
-    (!commentsOnly
-      ? '<span class="review-social-cta' +
-        (item.pending ? ' is-pending' : '') +
-        '">' +
-        esc(item.pending ? 'Donner une note' : item.archived ? 'Voir les avis' : 'Voir la discussion') +
-        chevronIcon +
-        '</span>'
-      : '') +
+    '<span class="review-social-cta' +
+    (item.pending ? ' is-pending' : '') +
+    '">' +
+    esc(item.pending ? 'Donner une note' : item.archived ? 'Voir les avis' : 'Voir la discussion') +
+    chevronIcon +
+    '</span>' +
     '</span></a>'
   );
+}
+// The calendar's box: one line per race, its latest comment cut short, its mark and date.
+function boxRow(item: Row) {
+  const message = item.preview;
+  const mark =
+    item.average != null
+      ? `<b aria-label="Note ${esc(shortRating(item.average))} sur 5">${starIcon} ${esc(shortRating(item.average))}</b>`
+      : '';
+  return `<li><a class="after-race-line" href="${href(item)}"><span><strong translate="no">${item.stream ? '📺 ' : ''}${esc(item.name)}</strong><small><span class="review-preview-author"${roleTextStyle(message)}>${esc(message.author)} : </span>${esc(message.text)}</small></span><span class="after-race-mark">${mark}<small>${esc(date(commentTime(item)))}</small></span></a></li>`;
 }
 const control = (action: string, label: string, pressed?: boolean) =>
   '<button type="button" class="secondary-button" data-after-race="' +
@@ -219,15 +227,9 @@ export function afterRaceBox() {
   const m = model();
   if (!m) return '';
   const recent = pageFor(m, 'comments'),
-    items = recentRows(recent).slice(0, 3);
+    items = recentRows(recent).slice(0, SIDE_LINES);
   if (!recent.loaded || !items.length) return '';
-  return (
-    '<aside id="after-race" class="after-race-box" aria-label="Commentaires et avis"><div class="after-race-head"><h2>' +
-    discussionIcon +
-    ' Commentaires et avis</h2><a class="link-button" href="#avis">Tout voir</a></div>' +
-    items.map((item: Row) => row(item, true)).join('') +
-    '</aside>'
-  );
+  return `<aside id="after-race" class="side-box after-race-box" aria-label="Commentaires et avis">${sideHead('Avis', `<a class="side-box-link" href="#avis">${sideMore(0)}</a>`)}<ul>${items.map(boxRow).join('')}</ul></aside>`;
 }
 // The list page (#avis): every race with reviews, three filters.
 export function renderReviewsPage() {

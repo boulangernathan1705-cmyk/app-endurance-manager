@@ -18,7 +18,7 @@ import {
   hasActiveHomeFilters
 } from './tdz-home-state.ts';
 import {timeAttackHomeCard} from './time-attack-preview.ts';
-import {SIM_NAME, hour, hoursOf, myRacesBox, simOf, when} from './my-races.ts';
+import {SIDE_LINES, SIM_NAME, hour, hoursOf, myRacesBox, sideHead, sideMore, simOf, when} from './my-races.ts';
 import {
   enduranceArtwork,
   enduranceCardDuration,
@@ -673,15 +673,16 @@ function crewsBox() {
   const row = (start: Row) =>
     `<li>${button('crews-page', `<span><strong>${esc(start.event.name)}</strong><small>${esc(when(start.startsAt))}${start.departure.hideClock ? '' : ` · ${esc(hour(start.startsAt))}`}</small></span><span class="week-chip ${start.requests.length ? 'is-warn' : 'is-alert'}">${start.requests.length ? `${start.requests.length} demande${start.requests.length > 1 ? 's' : ''}` : `${start.alone.length} seul${start.alone.length > 1 ? 's' : ''}`}</span>`, `data-departure="${esc(start.departure.id)}" data-game="${esc(gameForEvent(start.event))}"`, 'home-crews-row')}</li>`;
   const count = starts.length;
+  // Every pilot has a crew: no box, « Équipages » stays in the menu.
+  if (!count) return '';
   const compact = button(
     'crews-page',
-    `<span><strong>Équipages à former</strong></span><span class="week-chip ${count ? 'is-warn' : 'is-ok'}">${count ? `${count} à traiter ›` : 'Tout est prêt ›'}</span>`,
+    `<span><strong>Équipages à former</strong></span><span class="week-chip is-warn">${count} à traiter ›</span>`,
     '',
     'home-crews-row home-crews-compact'
   );
-  return `<aside class="home-crews-box">${compact}<h2 class="home-next-label">Équipages à former</h2>
-    ${starts.length ? `<ul>${starts.slice(0, 4).map(row).join('')}</ul>${starts.length > 4 ? `<p class="home-crews-more">+ ${starts.length - 4} autre${starts.length - 4 > 1 ? 's' : ''} départ${starts.length - 4 > 1 ? 's' : ''}</p>` : ''}` : '<p class="home-crews-done">✓ Tout le monde a un équipage.</p>'}
-    ${button('crews-page', 'Voir les équipages →', '', 'home-next-go')}</aside>`;
+  return `<aside class="side-box home-crews-box">${compact}${sideHead('Équipages à former', button('crews-page', sideMore(count), '', 'side-box-link'))}
+    <ul>${starts.slice(0, SIDE_LINES).map(row).join('')}</ul></aside>`;
 }
 
 export function homeSideBox(all: RaceEvent[], now: number) {
