@@ -1,16 +1,6 @@
-/* Who takes part, on the closed start (2026-11-03): pilots after their crew, then « sans équipage » with an icon. */
-.planning-row[data-crew-line] { gap: 2px 10px; }
-.planning-pilot-names { color: #cfd6d4; font-size: 13.5px; font-weight: 500; line-height: 1.35; }
-.planning-no-crew { display: inline-flex; color: #f0b44c; }
-.planning-no-crew svg { width: 18px; height: 18px; }
-.planning-free-group { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
-.planning-free-group .category-logo { width: 22px; height: auto; flex: none; }
-.planning-row[data-free-pilots] { gap: 4px 14px; }
-.planning-row[data-free-pilots]:hover .planning-no-crew { color: var(--community-accent, #52d3d8); }
-
 /* Race page: the crews' and the pilots' hours as thin bars, as on the « Équipages » page. */
 .crews-line.is-mine > span:first-child { font-weight: 800; color: var(--em-accent); }
-html[data-game] #app .crews-line .link-button.crews-line-edit { min-height: 0; height: auto; padding: 0; font: inherit; color: inherit; }
+
 .crews-line .solo-driver-badge { margin-left: var(--em-space-1); }
 .pilot-hours { display: grid; gap: var(--em-space-1); min-width: 0; }
 .pilot-hours .crews-axis { display: block; margin: 0; }
@@ -31,52 +21,20 @@ html body .presence-day-grid .presence-hour.is-present { border-color: var(--em-
 
 /* Race over several days, on a computer: a table. One row per start time, aligned from one day to the next;
    a closed start is its hour, who is there, and one button. The other actions come when it opens. */
-.planning-count, .planning-absence, .planning-day-free, .planning-crew-mine { display: none; }
+.planning-count, .planning-absence { display: none; }
 @media (min-width: 761px) {
-  .departure-planning.is-table .planning-days { grid-template-rows: auto repeat(var(--rows, 1), auto) auto; gap: var(--em-space-2) var(--em-space-4); }
+  .departure-planning.is-table .planning-days { grid-template-rows: auto repeat(var(--rows, 1), auto); gap: var(--em-space-2) var(--em-space-4); }
   .departure-planning.is-table .planning-day { container-type: normal; grid-row: 1 / -1; grid-template-rows: subgrid; gap: var(--em-space-2); }
   .departure-planning.is-table .planning-day-head { grid-row: 1; }
-  .departure-planning.is-table .planning-start { grid-row: var(--row); align-self: start; }
+  .departure-planning.is-table .planning-start { grid-row: var(--row); align-self: stretch; }
+
+  /* Same height on a row, except next to an opened start, or when nobody is there. */
+  .departure-planning.is-table :is(.planning-start.is-compact, .planning-days:has(.planning-start[open]) .planning-start) { align-self: start; }
   .departure-planning.is-table .planning-absence { display: flex; justify-content: flex-end; margin-bottom: var(--em-space-2); }
-  /* The pilots without a crew, under the day's starts: one line per start. */
-  .departure-planning.is-table .planning-day-free { grid-row: calc(var(--rows, 1) + 2); align-self: start; display: grid; gap: var(--em-space-1); margin-top: var(--em-space-2); padding: var(--em-space-2) var(--em-space-3); border: 1px dashed var(--em-border); border-radius: var(--em-radius-sm); }
-  .departure-planning.is-table .planning-start > summary .planning-row[data-free-pilots] { display: none; }
-  .departure-planning.is-table .planning-day-free-title { display: flex; align-items: center; gap: var(--em-space-2); color: var(--em-muted); font-size: var(--em-text-xs); font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
-  .departure-planning.is-table .planning-day-free-line { display: grid; grid-template-columns: minmax(48px, auto) minmax(0, 1fr); gap: var(--em-space-2); align-items: start; padding: var(--em-space-1) 0; border: 0; border-top: 1px solid var(--em-border); background: none; color: var(--em-muted); font: inherit; font-size: var(--em-text-xs); text-align: left; cursor: pointer; }
-  .departure-planning.is-table .planning-day-free-line > strong { color: var(--em-text); font-size: var(--em-text-sm); }
-  .departure-planning.is-table .planning-day-free-line > span { display: flex; flex-wrap: wrap; gap: var(--em-space-1) var(--em-space-3); }
-  .departure-planning.is-table .planning-day-free-line .planning-free-group { display: inline-flex; align-items: center; gap: var(--em-space-1); }
-  .departure-planning.is-table .planning-day-free-line .category-logo { width: 18px; }
-  .departure-planning.is-table .planning-day-free-line:hover .planning-pilot-names { color: var(--em-text); }
-  .departure-planning.is-table .planning-start:not([open]) > summary { display: grid; grid-template-columns: minmax(64px, auto) minmax(0, 1fr) auto; gap: 0 var(--em-space-3); align-items: start; min-height: 0; padding: var(--em-space-2) var(--em-space-3) !important; }
-  .departure-planning.is-table .planning-start:not([open]) .planning-start-head { grid-column: 1; grid-row: 1 / span 12; display: grid; gap: 0; justify-items: start; }
-  .departure-planning.is-table .planning-start:not([open]) .planning-start-word { display: none; }
-  .departure-planning.is-table .planning-start:not([open]) :is(.planning-start-end, .planning-tag.is-mine) { display: none; }
-  .departure-planning.is-table .planning-start:not([open]) .planning-crew-mine { display: inline-block; padding: 1px var(--em-space-2); border-radius: 999px; background: var(--em-accent); color: var(--em-bg); font-size: var(--em-text-xs); font-weight: 800; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
-  .departure-planning.is-table .planning-start:not([open]) .planning-row { grid-column: 2; margin-right: 0 !important; padding: 2px 0; border-top: 0; gap: var(--em-space-1) var(--em-space-2); }
-  /* A crew is a small frame in its colour; the pilots without a crew stay plain and smaller under it. */
-  .departure-planning.is-table .planning-start:not([open]) .planning-row[data-crew-line] { margin: 2px 0; padding: var(--em-space-1) var(--em-space-2); border: 1px solid color-mix(in srgb, var(--crew-color, var(--em-border)) 55%, transparent); border-left: 3px solid var(--crew-color, var(--em-border)); border-radius: var(--em-radius-sm); background: color-mix(in srgb, var(--crew-color, transparent) 7%, transparent); }
-  .departure-planning.is-table .planning-start:not([open]) .planning-row[data-free-pilots] { padding-left: var(--em-space-2); color: var(--em-muted); font-size: var(--em-text-xs); }
-  .departure-planning.is-table .planning-start:not([open]) .planning-row[data-free-pilots] .category-logo { width: 18px; }
-  .departure-planning.is-table .planning-start:not([open]) .planning-count { display: block; grid-column: 3; grid-row: 1; justify-self: end; color: var(--em-muted); font-size: var(--em-text-xs); white-space: nowrap; }
-  .departure-planning.is-table .planning-start.is-empty:not([open]) .planning-count { grid-column: 2; justify-self: start; align-self: center; font-size: var(--em-text-sm); }
-  .departure-planning.is-table .planning-start:not([open]) .planning-quick { position: static; grid-column: 3; grid-row: 2; justify-self: end; }
-  .departure-planning.is-table .planning-start.is-empty:not([open]) .planning-quick { grid-row: 1; }
-  .departure-planning.is-table .planning-start:not([open]) .planning-quick > :not(.is-primary) { display: none; }
-  .departure-planning.is-table .planning-start:not([open]) .planning-chevron { display: none; }
-  .departure-planning.is-table.is-tight .planning-start:not([open]) > summary { grid-template-columns: minmax(56px, auto) minmax(0, 1fr); }
-  .departure-planning.is-table.is-tight .planning-start:not([open]) :is(.planning-count, .planning-quick) { grid-column: 2; grid-row: auto; justify-self: start; }
-  .departure-planning.is-table.is-tight .planning-start:not([open]) .planning-quick { margin-top: var(--em-space-1); }
-  .departure-planning.is-table.is-tight .planning-start.is-empty:not([open]) :is(.planning-count, .planning-quick) { grid-row: 1; margin-top: 0; }
-  .departure-planning.is-table.is-tight .planning-start.is-empty:not([open]) > summary { grid-template-columns: minmax(56px, auto) minmax(0, 1fr) auto; }
-  .departure-planning.is-table.is-tight .planning-start.is-empty:not([open]) .planning-quick { grid-column: 3; justify-self: end; }
-  .departure-planning.is-table.is-tight .planning-start.is-empty:not([open]) .planning-count { justify-self: stretch; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-}
-@media (min-width: 761px) {
-  .departure-planning.is-table .planning-start:not([open]) .planning-row[data-free-pilots] .planning-pilot-names { color: var(--em-muted); font-size: var(--em-text-xs); }
-}
-/* The same thin hour bars in the crew window and in « Inscription par catégorie ». */
-.crew-builder-coverage-bars { margin-top: var(--em-space-2); }
+  }
+
+/* The same thin hour bars in the crew window. */
+
 .crew-builder-pilot .pilot-hours { margin-top: var(--em-space-2); }
 
 /* Official race: the community's mark before a pilot's name takes room, so the names' column is wider
@@ -93,18 +51,6 @@ html body .presence-day-grid .presence-hour.is-present { border-color: var(--em-
 /* Category logo and community mark side by side: same box, same height, centred. */
 .crews-cat { flex: none; width: 22px; height: 22px; align-items: center; justify-content: center; }
 .crews-cat img, .crews-cat .category-logo { width: 100%; height: 100%; object-fit: contain; }
-html[data-game] #app .crew-tile-head .crew-compact-category .category-logo { width: 30px; height: 30px; object-fit: contain; }
-html[data-game] #app .crew-tile-head > .community-tag { height: 30px; min-width: 30px; font-size: 12px; }
-html[data-game] #app .crew-tile-head > .community-tag.has-logo { width: 30px; }
-
-/* Pilots without a crew in an opened start: the crews' thin lines, by category. */
-.free-pilots-group + .free-pilots-group { margin-top: var(--em-space-4); }
-.free-pilots-title { display: flex; align-items: center; gap: var(--em-space-2); margin: 0; font-size: var(--em-text-sm); font-weight: 800; }
-.free-pilots-title .category-logo { width: 24px; }
-.free-pilots-title small { color: var(--em-muted); font-weight: 700; }
-.crews-line-note { grid-column: 2; margin-top: -2px; color: var(--em-muted); font-size: var(--em-text-xs); }
-.free-pilots-group > .crews-line { grid-template-columns: 164px minmax(0, 1fr); }
-@media (max-width: 760px) { .free-pilots-group > .crews-line { grid-template-columns: 128px minmax(0, 1fr); } }
 
 /* An iRacing category can be a text label (Production, etc.), not a square
    icon. Reserve its real width so it cannot cover the driver's name. */
@@ -139,4 +85,27 @@ html[data-game] #app .crew-tile-head > .community-tag.has-logo { width: 30px; }
     overflow-wrap: anywhere;
     box-sizing: border-box;
   }
+}
+
+/* The arrow of a start is its button (keyboard, screen reader); the rest of the line opens it too. */
+.planning-toggle { position: absolute; top: var(--em-space-1); right: var(--em-space-1); display: grid; place-items: center; width: 34px; height: 36px; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; cursor: pointer; }
+.planning-toggle .planning-chevron, .planning-start.is-compact .planning-toggle .planning-chevron { position: static; }
+
+/* Race header: low, the link and the actions of the race in its corner, so the first starts show on arrival. */
+.race-hero { position: relative; }
+.race-hero .race-controls-actions { position: absolute; z-index: 5; top: var(--em-space-2); right: var(--em-space-3); }
+/* The duration follows the game's label: the corner belongs to the link and the menu. */
+.race-hero .endurance-pano .endurance-card-caption { justify-content: flex-start; gap: var(--em-space-2); }
+.race-hero .endurance-pano .endurance-card-caption .endurance-card-duration { margin: 0; }
+@media (max-width: 350px) { .race-hero .endurance-pano .endurance-card-caption .endurance-card-duration { display: none; } }
+.race-hero .race-actions-menu > summary { background: var(--em-panel-2); line-height: 1; }
+.race-hero .race-controls:not(:has(.race-community-filter)) { margin: 0; }
+/* The page's plain words and outlined buttons, as in the crews (components/crew.css). */
+.race-controls-actions > [data-action="share-event"] { color: var(--em-text); font-size: var(--em-text-sm); text-decoration: none; }
+
+/* Phone: every button of the page is easy to touch. */
+@media (max-width: 760px) {
+  .planning-toggle { width: 44px; height: 44px; }
+  .race-controls-actions > [data-action="share-event"] { min-height: 44px; }
+  .race-actions-menu > summary, .free-pilot-menu > summary { width: 44px; height: 44px; }
 }

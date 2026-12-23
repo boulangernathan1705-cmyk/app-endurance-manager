@@ -54,14 +54,14 @@ visuelles ne sont ni ignorés ni assouplis.
 
 ### Comparaison locale de la cascade
 
-Le script `scripts/css-compare.mjs` utilise la base de démonstration locale (voir `CLAUDE.md`).
+Le script `scripts/css-compare.ts` utilise la base de démonstration locale (voir `CLAUDE.md`).
 Capturer le même scénario et la même base avant et après. Par exemple, dupliquer la commande avec
 `APRES.json` et un autre répertoire de captures après avoir reconstruit et redémarré le Worker local.
 
 ```sh
 CSS_COMPARE_BROWSER=chromium CSS_COMPARE_VIEWPORTS=320x844,390x844,760x900,761x900,1366x900,3440x1440 \
-CSS_COMPARE_SCREENSHOTS=/tmp/em-css-avant node scripts/css-compare.mjs snap AVANT.json
-node scripts/css-compare.mjs diff AVANT.json APRES.json
+CSS_COMPARE_SCREENSHOTS=/tmp/em-css-avant node scripts/css-compare.ts snap AVANT.json
+node scripts/css-compare.ts diff AVANT.json APRES.json
 ```
 
 On peut aussi utiliser `firefox` ou `webkit` après installation du navigateur Playwright correspondant.
@@ -87,25 +87,40 @@ Configuration : `wrangler.prod.jsonc`
 
 La base D1 PROD est `endurance-manager-prod` et `APP_ORIGIN=https://endurance-manager.app`.
 
-## Relais du mur des stands (second compte Cloudflare)
+## Relais du mur des stands
 
-Le direct du mur des stands (plugin SimHub du pilote au volant, pages des coéquipiers) passe par un relais déployé seul,
-sur un **second compte Cloudflare gratuit**, pour ne jamais consommer le quota du site : `relay/worker.mjs`,
-configuration `wrangler.relay.jsonc`. Il ne garde que les salons (`LiveRoom`, `server/live.mjs`) et n'ouvre la porte
-qu'avec un laissez-passer de quelques minutes signé par le site (`shared/relay-pass.mjs`).
+Le direct du mur des stands (plugin SimHub du pilote au volant, pages des coéquipiers) passe par un relais déployé à part :
+`relay/worker.ts`. Il ne garde que les salons (`LiveRoom`, `server/live.ts`) et n'ouvre la porte qu'avec un laissez-passer
+de quelques minutes signé par le site (`shared/relay-pass.ts`).
 
-1. Créer le second compte Cloudflare, puis y importer le dépôt (Workers Builds) : Worker `app-endurance-manager-relais`,
-   build vide, déploiement `npx wrangler deploy --config wrangler.relay.jsonc`, **branche de production `dev`** (Paramètres
-   → Build → Contrôle des branches ; seul un envoi sur la branche lance un build, relancer un build refait le même commit).
-2. Choisir un secret d'au moins 32 caractères et le poser des deux côtés :
-   `npx wrangler secret put RELAY_SECRET --config wrangler.relay.jsonc` (relais), puis sur le Worker du site (dev ou
-   prod) la variable secrète `RELAY_SECRET` avec la même valeur.
-3. L'adresse du relais (`https://app-endurance-manager-relais.<compte>.workers.dev`) s'écrit dans `RELAY_ORIGIN`
-   (`shared/relay-pass.mjs`) : le site la donne avec les laissez-passer et l'autorise aux pages (`connect-src`). Une
-   variable `RELAY_URL` sur le Worker la remplace au besoin.
+| Relais | Fichier | Worker | Adresse | Branche |
+| --- | --- | --- | --- | --- |
+| Prod | `wrangler.relay-prod.jsonc` | `endurance-manager-relais` | `relais.endurance-manager.app` | `main` |
+| Dev | `wrangler.relay-dev.jsonc` | `endurance-manager-relais-dev` | `relais-dev.endurance-manager.app` | `dev` |
+| Ancien, commun (second compte, à retirer) | `wrangler.relay.jsonc` | `app-endurance-manager-relais` | `RELAY_ORIGIN` | `dev` |
 
-Le site de test a ses propres salons sur le même relais (`dev:<communauté>`). Sans adresse ou sans `RELAY_SECRET`, rien
-ne change : le plugin et les pages se connectent au site comme avant.
+**Un déploiement peut couper les connexions en cours.** Chaque relais ne se reconstruit donc que si un de ses fichiers
+change. Dans Cloudflare : Worker → Settings → Build → Build watch paths, « Include paths » :
+
+```
+relay/*, server/live.ts, server/fail.ts, shared/live.ts, shared/relay-pass.ts
+```
+
+`tests/relay-pass.test.ts` refuse un import du relais absent de cette liste : la mettre à jour ici, puis dans Cloudflare.
+Le fichier `wrangler.relay*.jsonc` du relais s'y ajoute. Cloudflare ignore ce filtre pour un envoi de 20 commits ou plus.
+
+Installer un relais (Workers Builds, dépôt du site) :
+1. Créer le Worker du tableau : build vide, déploiement `npx wrangler deploy --config <fichier du tableau>`, builds d'aperçu
+   désactivés. La branche n'est pas demandée : le premier build part de `main`.
+2. Dans ses réglages, choisir la branche du tableau. Laisser `*` jusqu'au premier déploiement réussi, puis poser le filtre
+   ci-dessus, **une étiquette par chemin** (collés ensemble, ils n'en font qu'un et rien ne se reconstruit).
+3. Poser la variable secrète `RELAY_SECRET` (32 caractères au moins), la même sur le relais et sur son site.
+Ne pas fusionner la PR que Cloudflare propose pour changer `name` dans `wrangler.jsonc` : elle vise le mauvais fichier.
+
+Le site donne l'adresse `RELAY_URL` (variable de son `wrangler.*.jsonc`), ou `RELAY_ORIGIN` sans elle : ne la poser qu'une
+fois le relais en ligne. Revenir en arrière : retirer `RELAY_URL`. Sans relais ou sans `RELAY_SECRET`, le plugin et les
+pages se connectent au site. Le plugin n'accepte que l'ancien relais et `*.endurance-manager.app` (`src/LiveShare.cs`).
+Le site de test garde des salons à part (`dev:<communauté>`).
 
 ## Configurations Wrangler
 
@@ -114,7 +129,7 @@ ne change : le plugin et les pages se connectent au site comme avant.
 | Local | `wrangler.jsonc` | `endurance-manager-local` | `http://localhost:8787` | `fmt-endurance` |
 | Dev | `wrangler.dev.jsonc` | `endurance-manager-dev` | `https://dev.endurance-manager.app` | `endurance-manager-dev` |
 | Prod | `wrangler.prod.jsonc` | `endurance-manager-prod` | `https://endurance-manager.app` | `endurance-manager-prod` |
-| Relais | `wrangler.relay.jsonc` | `app-endurance-manager-relais` | second compte | aucune |
+| Relais | `wrangler.relay*.jsonc` | voir « Relais du mur des stands » | | aucune |
 
 `wrangler.jsonc` est la configuration **locale** : elle ne doit jamais servir à déployer. Aucune commande du dépôt ne déploie la production ; à la main, seul `npm run deploy:dev` existe, et il nomme `wrangler.dev.jsonc` pour les migrations comme pour le Worker.
 
@@ -124,6 +139,7 @@ Le cookie de session de la prod vaut pour tout le domaine (`Domain=.endurance-ma
 
 ## Règles de maintenance
 
+- Outils à version fixée : Wrangler et les autres dans `package.json` (`npx wrangler` prend donc celui du dépôt, dans la CI comme dans Cloudflare), actions GitHub par leur empreinte. Dependabot propose les mises à jour vers `dev`, une fois par mois.
 - Ne pas ajouter une nouvelle feuille ou un nouveau module seulement pour corriger une couche précédente : corriger la source active. `styles/ux-refresh.css` reste la dernière couche du build.
 - Réutiliser les données déjà affichées avant d’ajouter un nouvel appel `/api/events`.
 - Charger à la demande ce qui n’est pas sur le parcours principal (l’aide par exemple).

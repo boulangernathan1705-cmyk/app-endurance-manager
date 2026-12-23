@@ -1,0 +1,20 @@
+# Les versions des outils sont fixées (package-lock.json, empreintes dans les workflows) : une PR par mois au plus et par
+# famille, vers dev, pour les mettre à jour.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    target-branch: dev
+    schedule:
+      interval: monthly
+    groups:
+      outils:
+        patterns: ['*']
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: dev
+    schedule:
+      interval: monthly
+    groups:
+      outils-ci:
+        patterns: ['*']

@@ -100,13 +100,7 @@
 .crews-coverage-text { margin: 4px 0 0 118px; font-size: 12px; font-weight: 800; }
 .crews-coverage-text.is-ok { color: color-mix(in srgb, var(--em-ok) 70%, #fff); }
 .crews-coverage-text.is-hole { color: var(--em-danger-text); }
-.crews-meta { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; font-size: 12.5px; color: var(--em-muted); }
-.crews-meta strong { color: var(--em-text-strong); }
-.crews-meta .is-wish, .crews-meta .is-wish strong { color: color-mix(in srgb, var(--em-warn) 80%, #fff); }
-.crews-comment { grid-column: 1 / -1; margin: 0; padding: 5px 9px; border-left: 3px solid var(--em-border); border-radius: 0 6px 6px 0; background: var(--em-bg); font-size: 12.5px; font-style: italic; color: var(--em-text); }
-button.crews-lock { min-height: 0; min-width: 0; padding: 2px 8px; line-height: 1.4; box-shadow: none; border: 1px solid transparent; cursor: pointer; font: inherit; font-size: 11.5px; font-weight: 800; }
-button.crews-lock:hover { border-color: currentColor; }
-button.crews-lock:disabled { opacity: .6; cursor: progress; }
+
 .crews-filters-hint { align-self: center; margin-left: 4px; font-size: 12px; color: var(--em-muted); }
 
 /* « Demander un équipage » (pilots). */
@@ -264,7 +258,7 @@ button.crews-lock:disabled { opacity: .6; cursor: progress; }
  .crews-page .crews-start[data-crews-view=requests] .crews-cols{display:none}
  .crews-page .crews-start:not([data-crews-view=requests]) .crews-departure-requests{display:none}
  .crews-page .crews-mobile-actions:not([hidden]){position:static}
- .crews-page .crews-lock,.crews-page .crews-manage,.crews-page .crews-more>summary{min-height:44px}
+ .crews-page .crews-manage,.crews-page .crews-more>summary{min-height:44px}
  .crews-page .crews-line{grid-template-columns:minmax(0,1fr);gap:4px}
  .crews-page .crews-line>span:first-child{white-space:normal}
  .crews-page .crews-axis{display:none!important}

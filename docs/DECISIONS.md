@@ -15,13 +15,13 @@ Répertoire concis des choix validés et des orientations en cours ; les règles
 - Communautés distinctes : permissions vérifiées côté serveur, rôles Discord et séparation des données. Les modules optionnels restent soumis aux réglages et droits de la communauté ; une fiche mémo désactivée ne doit pas apparaître aux pilotes. Voir [README](../README.md) et [DISCORD_ROLES.md](DISCORD_ROLES.md).
 - LMU et iRacing : préserver les spécificités de chaque simulateur, les inscriptions et les équipages existants. Voir [MULTI_GAME.md](MULTI_GAME.md) et [IRACING_SYNC.md](IRACING_SYNC.md).
 - Interface : simplicité, textes courts, cohérence avec la charte ; conserver l'identité de la communauté et distinguer les simulateurs et les types d'événements. Vérifier mobile et ordinateur. Voir [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
-- Site, plugin et relais : préserver leurs contrats partagés ; le relais est isolé sur un autre compte Cloudflare et le plugin a son propre dépôt. Le plugin SimHub reste facultatif pour utiliser le site communautaire. Voir [ARCHITECTURE.md](ARCHITECTURE.md) et [DEPLOYMENT.md](../DEPLOYMENT.md).
+- Site, plugin et relais : préserver leurs contrats partagés ; le relais est déployé à part du site et le plugin a son propre dépôt. Le plugin SimHub reste facultatif pour utiliser le site communautaire. Voir [ARCHITECTURE.md](ARCHITECTURE.md) et [DEPLOYMENT.md](../DEPLOYMENT.md).
 
 Ne pas inventer de comportement à partir de ce résumé : pour les détails d'un module, consulter sa documentation et le code actuel.
 
 ## Équipages – fiche événement (2 décembre 2026)
 - Création depuis le départ, y compris sans pilote ; gestion et suppression accessibles au responsable depuis la fiche. Préserver la présentation existante PC/mobile.
-- Inscription classique : rejoindre un équipage ouvert. Inscription par catégorie (plusieurs départs futurs) : composition réservée aux responsables, contrôlée côté API. Le pilote peut quitter son équipage sans perdre son inscription. Un équipage fermé reste modifiable par son responsable.
+- Inscription classique : rejoindre un équipage ouvert. Inscription par catégorie (plusieurs départs futurs) : composition réservée aux responsables, contrôlée côté API. Le pilote peut quitter son équipage sans perdre son inscription. Un équipage fermé reste modifiable par son responsable. (Ouvert / fermé : remplacé le 22 décembre par « Inscrit dans LMU ».)
 - Suite validée à implémenter : transfert atomique d'un pilote, déplacement d'un équipage vers un autre départ avec contrôle des disponibilités, affectations rapides et confirmation des inscriptions concurrentes retirées. Refonte de la page responsables et des raccourcis dans des lots séparés.
 
 ## Équipages – tableau des responsables (2 décembre 2026)
@@ -53,24 +53,24 @@ Ne pas inventer de comportement à partir de ce résumé : pour les détails d'u
 ## Consolidation produit et calendrier — décembre 2026
 
 - **15–17/12/2026 · Calendrier unifié, cartes responsives, streams et multi-communauté** — *Statut : En production (`v3.0.10`–`v3.0.12`, PR #1104 à #1127) ; ajustements d’isolation streams et visuels PC en cours de publication (`v3.0.13`, PR #1128, #1130).*
-  - Modules : `front/app/week-view.mjs`, `front/app/season-calendar.mjs`, `front/endurance-card.mjs`, `front/calendar-streams.mjs`, `styles/pilot-calendar.css`, `server/event-list.mjs`, `server/worker.mjs`.
+  - Modules : `front/app/week-view.ts`, `front/app/season-calendar.ts`, `front/endurance-card.ts`, `front/calendar-streams.ts`, `styles/pilot-calendar.css`, `server/event-list.ts`, `server/worker.ts`.
   - Décisions : pas de limite artificielle de places ; compteurs réels d’inscrits et d’équipages distincts du statut personnel (« Tu es sans équipage » jamais contradictoire) ; toutes les catégories visibles sans `+N` ; badges LMU compacts (`P2 WEC` / `P2 ELMS`, visuels seuls pour Hypercar/LMP3/GT3/GTE) ; pictogrammes météo explicites ; streams liés intégrés dans leur endurance avec horaires stream/course distincts et isolation inter-communautés ; séparation des courses officielles solo iRacing et des Events communautaires ; conservation 90 jours des événements/avis avec cœurs sur commentaires (`v3.0.5`) ; événements terminés non repliés automatiquement.
   - Direction : après finalisation des derniers réglages en cours, **stabiliser et geler le calendrier** hors anomalies avérées. Voir [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
 
 - **17/12/2026 · Noms précis des circuits et variantes officielles** — *Statut : En production (`v3.0.11`, PR #1116). Remplace la décision antérieure de raccourcissement agressif des noms de circuits.*
-  - Modules : `shared/catalog.mjs`, `front/app/week-view.mjs`, `front/endurance-card.mjs`.
+  - Modules : `shared/catalog.ts`, `front/app/week-view.ts`, `front/endurance-card.ts`.
   - Justification : les sigles courts (ex. « VIR ») nuisaient à l’identification immédiate du tracé. Les libellés restent explicites et distinguent chaque variante officielle du jeu (LMU et iRacing) sans modifier les identifiants techniques de synchronisation.
 
 - **17/12/2026 · Time Attack : pas de couleurs de rôles Discord dans les classements** — *Statut : En production (piste testée puis abandonnée).*
-  - Modules : `front/app/time-attack-preview.mjs`, `styles/pages/time-attack.css`.
+  - Modules : `front/app/time-attack-preview.ts`, `styles/pages/time-attack.css`.
   - Décision : préserver l’alternance visuelle des fonds entre pilotes, la cohérence graphique entre simulateurs et les logos Discord centrés. Ne pas réintroduire automatiquement les couleurs de rôles Discord dans les classements.
 
 - **17/12/2026 · Accès testeurs DEV / DEV2 sans droits d’administration** — *Statut : En production (`v3.0.11`, PR #1120).*
-  - Modules : `server/access.mjs`, `server/worker.mjs`, `docs/DISCORD_ROLES.md`.
+  - Modules : `server/access.ts`, `server/worker.ts`, `docs/DISCORD_ROLES.md`.
   - Décision : séparation du secret `DEV_TESTER_DISCORD_IDS` de `DEV_ALLOWED_DISCORD_IDS` sur `endurance-manager-dev`. Les testeurs disposent des permissions fonctionnelles sur `dev` et `dev2` sans aucun droit administrateur ni élévation en production.
 
 - **17/12/2026 · Fiabilisation rappels 24 h / vocaux Discord et cliquet anti-régression CSS** — *Statut : En production (`v3.0.11`, PR #1121).*
-  - Modules : `migrations/0121_race_bell_reminder_pilots.sql`, `server/race-bell-reminders.mjs`, `server/crew-discord.mjs`, `tests/design-token-guard.test.mjs`.
+  - Modules : `migrations/0121_race_bell_reminder_pilots.sql`, `server/race-bell-reminders.ts`, `server/crew-discord.ts`, `tests/design-token-guard.test.ts`.
   - Décision : suivi par pilote et horaire (`race_bell_reminders`), réservation atomique des rappels vocaux avant l’appel Discord, et plafonds anti-régression (`hex`, `rgba/hsla`, `!important`) sur l’ensemble des feuilles de `styles/` avec plafond `0` par défaut pour toute nouvelle feuille.
 
 ## Orientations enregistrées à approfondir (non livrées)
@@ -95,7 +95,7 @@ Ne pas inventer de comportement à partir de ce résumé : pour les détails d'u
 
 - **18/12/2026 · Synchronisation manuelle LMU et module « Courses Solo LMU » (validation Nathan)** — *Statut : En test sur `dev` (remplace la piste d’étude du 17/12/2026).*
   - Audit RaceControl v1.5 : site dynamique derrière mur de connexion et position officielle Studio 397 (4 nov. et 3 déc. 2026) interdisant les outils authentifiés / appels automatisés non publics → **aucun appel vers `racecontrol.gg` ni aucun compte joueur**.
-  - Modules : `migrations/0124_lmu_sync.sql`, `server/lmu-parsers.mjs`, `server/lmu-sync.mjs`, `server/api-platform.mjs`, `server/api-community.mjs`, `server/worker.mjs`, `front/admin/lmu-supervision.mjs`, `front/members-page.mjs`, `front/tab-bar.mjs`, `front/app/lmu-weekly-solo.mjs`, `styles/pages/lmu-weekly-solo.css`, `styles/tokens.css`.
+  - Modules : `migrations/0124_lmu_sync.sql`, `server/lmu-parsers.ts`, `server/lmu-sync.ts`, `server/api-platform.ts`, `server/api-community.ts`, `server/worker.ts`, `front/admin/lmu-supervision.ts`, `front/members-page.ts`, `front/tab-bar.ts`, `front/app/lmu-weekly-solo.ts`, `styles/pages/lmu-weekly-solo.css`, `styles/tokens.css`.
   - Décision : déclenchement manuel par gestionnaire de plateforme (**Administration → Plateforme → Synchronisation LMU**, aucun Cron) depuis 3 sources officielles autorisées (`lemansultimate.com`, URL permanente du forum `community.lemansultimate.com` avec détection automatique de la dernière saison, salon Discord officiel suivi + secours copier-coller). Seules les **endurances équipe (Special Events Team)** et le **Championnat Équipe (`TEAM CHAMPIONSHIP`)** entrent dans le calendrier Endurance (`community_id='official'`, `created_by='system:lmu'`).
   - V2 validée par Nathan : **Courses Solo LMU** devient un **module activable par chaque admin de communauté** (`Administration → Modules`, désactivé par défaut, accessible en Vision pilote dès qu’une communauté l’active) avec onglet dédié PC + barre mobile et **sans encart dans le calendrier** ; 2 onglets (**Courses de la semaine** / **Championnats · saison complète** incluant les 8 manches Solo et le Championnat Équipe lié aux fiches Endurance), cartes avec circuit en fond façon Endurance, couleurs **Bronze / Argent / Or / Platine**, 100 % en français (horaires Europe/Paris) et fiches détaillées en lecture seule au clic. Voir [LMU_SYNC.md](LMU_SYNC.md).
 
@@ -119,6 +119,66 @@ Nathan valide les propositions B à G et refuse A : garder l'identité Solo, not
 ### 21 décembre 2026 — Correction des avis Solo
 Le bloc d’avis embarqué reprend la présentation compacte des discussions d’événements (étoiles bornées, formulaire et commentaires indépendants). Pour les Daily LMU sans départ individuel daté, une note est possible dès le début de la semaine officielle, pas seulement après sa fin ; les semaines futures restent non notables. Les règles des Hebdo, manches datées et événements communautaires ne changent pas, ni le cloisonnement des avis. DEV uniquement.
 
+### 22 décembre 2026 — Planning des streamers : consolidation (A, B, C, D, E, G, H validés par Nathan)
+- **＋** : trois parties, jamais mélangées : créer pour sa communauté (types, Endurance LMU, Endurance iRacing), participer à une course du jour (LMU ou iRacing, avec leur nombre), stream libre. Les types TDZ restent en texte seul et propres aux TDZ.
+- **Inscription du streamer** : elle se fait dans une fenêtre du planning (« Je streame ce départ » coché, aperçu de la carte à chaque étape), et ramène au planning sur ce jour. Jamais sur la page de la course.
+- Les courses du jour d’un jeu : une carte par course avec ses départs à choisir ; d’abord celles de la communauté, puis les événements spéciaux, puis les championnats.
+- **Publication** : par event ou par semaine, plusieurs dates possibles. Un event non coché ne change jamais. La date se compare au premier départ. Tout ou rien : un event modifié entre-temps arrête la publication. Un event programmé qui ne peut pas partir revient « pas publié » et la cloche dit pourquoi.
+- **Streamers** : chacun sa chaîne ; rien n’est repris d’un autre (nom, lien, logo, heures). Retirer l’event d’un autre se confirme sur le bouton.
+- **Courses officielles LMU** : horaires réels proposés quand ils existent (championnats, Hebdo) ; Daily sans horaire inventé, avec le vrai écart de chaque course : « starts every 12min » vaut pour tout le niveau, ses 4 courses passent à tour de rôle, donc chacune repart toutes les 48 min (vérifié sur RaceControl le 22/12). Un changement du programme après l’annonce est signalé, jamais appliqué tout seul. Le module « Courses Solo LMU » ne règle que l’onglet des pilotes : sans lui, le streamer annonce quand même un Daily, un Hebdo ou un championnat depuis le planning, et sa communauté s’y inscrit.
+- **Places** : pas de limite pour un event communautaire (sauf Gridfest et lobby AC Rally) ; une limite déjà posée reste jusqu’à ce qu’on l’efface.
+- Un event publié se modifie sur la même page que sa création.
+- **Refusé (F)** : duplication rapide, glisser-déposer, menu d’actions rapides, déplacement rapide.
+
+### 22 décembre 2026 — Planning vierge et mois entier (demandes de Nathan)
+- **Les filtres du Calendrier**, mêmes noms, couleurs et ordre. Une seule différence : ils peuvent tous être éteints. Le mois est alors vierge et se remplit avec ce que tu ajoutes. Au départ : « Events » et « Streams ». Le choix reste sur le navigateur.
+- **Un event pas publié est toujours affiché**, quel que soit le filtre. Ce qui vient d’être publié ou streamé rallume son filtre.
+- **Mois entier sur un grand écran** : les jours de la semaine une seule fois en haut, colonnes égales, cartes plus basses (sans compteur de pilotes). Seul un event pas publié porte une étiquette d’état.
+- **Jours passés** cachés partout, un lien les montre.
+
+### 22 décembre 2026 — Étiquettes des courses et des streams (demandes de Nathan)
+- **Course officielle** : « Officielle » disparaît des cartes et des fiches, remplacé par le mot du jeu. « Special Event » en rouge, « Championnat » en orange (championnats LMU et séries iRacing). Une seule étiquette par course.
+- **Stream** : le logo de la plateforme devant les heures, partout où le Planning en parle. Sans lien connu, c’est Twitch ; le petit écran ne sert plus que pour une autre plateforme (Kick).
+
 ### 22 décembre 2026 — Synchro LMU et vue Mois (demandes de Nathan)
 - **Synchro LMU** : une course déjà créée par une communauté fusionne avec l’officielle au lieu de faire doublon. Seule si c’est exactement la même (circuit, durée, départs occupés) ; sinon un signalement « Fusionner / Garder séparée », et rien ne bouge avant le choix.
 - **Vue Mois** : le détail du jour ne coupe plus le mois. À côté sur un écran large, sous le mois entier sinon (remplace « sous sa semaine » du 18/12).
+
+### 22 décembre 2026 — Page d’un event endurance, 9 choix (demandes de Nathan)
+Statut : `En test`. Remplace « équipage ouvert / fermé » du 2 décembre et la règle de novembre sur le nom complet des voitures.
+- **Les pilotes** : une carte par pilote (photo et couleur Discord, sinon ses initiales), toutes ses catégories dedans, le pilote connecté en premier (« Toi »). Aucune barre d’heures dans la fiche : seules les absences s’écrivent (« Absent 15h–18h »), et une heure sans personne s’écrit en rouge. Filtre par catégorie à partir de 12 pilotes sans équipage. Les barres d’heures restent sur la page Équipages.
+- **Voitures** : la marque disparaît partout où son logo est là ; sans logo, elle reste. Nom complet dans les listes de choix et au survol.
+- **« Inscrit dans LMU / iRacing »** remplace Ouvert et Fermé partout, Discord compris. Le responsable le marque quand l’équipage est vraiment inscrit dans le jeu : ses pilotes le lisent sur la carte, et plus personne ne le rejoint tout seul. Rien ne s’affiche avant. Nouvelle colonne `crews.game_entered` (migration 0128) ; l’ancienne `locked` n’est plus lue, un équipage « fermé » avant redevient donc à rejoindre.
+- **LMP2 : la catégorie suffit.** Tant qu’elle n’a qu’une voiture, pas de choix ni de « Peu importe », pour le pilote comme pour l’équipage (`lmp2Car`). Le choix revient seul dès qu’une deuxième voiture entre au catalogue. Les autres catégories ne changent pas.
+- **Pilotes sans équipage : toujours dans leur départ**, que la course dure un ou plusieurs jours. Plus de bloc « Sans équipage » sous la journée. Une petite carte par pilote : photo, nom, puis les logos de toutes ses catégories. Ouvrir le départ montre « Cherchent un équipage » : tout sur une ligne, le nom en premier, puis ses heures d’absence, ses catégories et ses voitures en petit gris (l’important, c’est qu’il veut rouler ; « Peu importe » ne s’écrit pas). La voiture de l’équipage (logo et nom) se voit sans ouvrir le départ.
+- **La couleur d’un équipage** : sur son nom, et très adoucie sur son cadre (23/12, « ça fait très coloré »). Fond et bouton « Rejoindre » neutres. Elle vient du nom : la même tous les jours de la course.
+- **Choisir son départ** déplace toutes ses catégories d’un coup.
+- **L’inscription** : une, plusieurs ou « Toutes » les catégories d’un coup, « Peu importe la voiture » d’office. Présent toute la course d’office, on touche ses heures d’absence. « Modifier » et « Me désinscrire » valent pour toutes ses catégories.
+- **Un seul envoi** : `PUT /api/races/:id/entries` (`server/entries.ts`) enregistre tout ou rien, et prévient chaque autre pilote une seule fois. L’« Inscription par catégorie » s’en sert aussi.
+- **TDZ, nom d’équipage** : « TONDEUZ AGAZON - » est écrit devant le champ, comme rappel du nom à mettre dans le jeu. Jamais enregistré, ni affiché sur le site ou Discord.
+
+### 23 décembre 2026 — Events solo, mêmes pages partout (choix de Nathan)
+Statut : `En test`.
+- **Course officielle streamée** (Daily, Hebdo, championnat) : la page d’une course LMU, circuit en fond, logo du streamer à la place du tracé. « M’inscrire » et « Absent » comme les autres events.
+- **Stream** : étiquette violette à côté du départ, partout. **Pilotes** : photo et couleur Discord.
+- **Plusieurs manches : on s’inscrit à l’event complet**, jamais à une seule manche (l’API le refuse). Une seule liste de pilotes, sauf places par manche. Une ancienne inscription partielle garde « Manche 1 ».
+- **Un clic** quand il n’y a rien à choisir ; sinon une étape par manche qui a un choix. La désinscription se confirme dans la page.
+- **Création** : la soirée rallye tient sur une page (remplace les étapes gardées le 21 décembre). L’heure du stream est toujours la ligne repliée « Stream 20h–23h30 · Changer ».
+
+### 22 décembre 2026 — Passage à TypeScript par petits lots (choix de Nathan)
+- Un seul langage pour tout le code du site, tests, scripts et petits fichiers compris. Ce n'est pas une limite : un autre langage ou outil peut s'ajouter s'il est pertinent pour Endurance Manager, avec l'accord de Nathan et une raison écrite.
+- Conversion dans des PR séparées vers `dev`, sans changement visible ni pour le plugin. Pas de gros bloc unique.
+- Règles, exceptions et étapes : [LANGUAGES.md](LANGUAGES.md).
+
+### 22 décembre 2026 — Quatre pistes techniques écartées (choix de Nathan)
+Statut : `Validé`. Ne plus les proposer sans la mesure qui rouvre le sujet, faite sur le vrai code et non sur un essai isolé.
+
+| Piste | Pourquoi non | À rouvrir si |
+| --- | --- | --- |
+| Rust ou WebAssembly | Relais : 4 ms par message complet, un par seconde, avec 104 voitures. Le JavaScript corrigé (2,3 ms) bat l'essai WebAssembly (3,5 ms). | Un calcul déjà corrigé en TypeScript dépasse 50 ms et tourne souvent |
+| Lit, Web Components | Ils isolent les styles ; la charte est commune à tout le site. | Un composant doit vivre sur un autre site |
+| Kysely, Drizzle | 649 requêtes et 55 déclencheurs SQL : une migration générée peut perdre une règle en silence. Décrire les lignes lues suffit. | Un module neuf, avec sa propre base |
+| Canvas, Web Workers pour le mur | La page calcule 0,8 ms par message ; la carte en Canvas était plus lourde qu'en SVG. | Une image dépasse 16 ms sur le PC de Nathan, en course |
+
+Mesures du 22 décembre 2026, sur un serveur cloud sans carte graphique, jamais sur le PC de Nathan ni en course.
+[Rapport complet](https://claude.ai/artifact/Wo2WVfUk4Dp5AMwHuLMPBa) (accès de Nathan).

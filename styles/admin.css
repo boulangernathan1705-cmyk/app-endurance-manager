@@ -1,4 +1,4 @@
-/* Administration of a community (front/members-page.mjs), in the site's own look (styles/tokens.css, page
+/* Administration of a community (front/members-page.ts), in the site's own look (styles/tokens.css, page
    « Équipages »): the page title, the tabs as the site's filter chips, lists with a coloured stripe for their
    state, the side boxes of the home page, and settings asked step by step in a window. */
 .members-main:has(.adm-panel) { width: auto; max-width: 1180px; margin: 0 auto 60px; padding: 25px 18px 50px; }

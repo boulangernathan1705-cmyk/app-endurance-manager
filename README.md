@@ -20,7 +20,7 @@ Les permissions sont toujours vérifiées côté serveur. Un pseudo seul ne donn
 ## Architecture actuelle
 
 - Frontend statique en JavaScript ES modules, sans bundler ; `npm run build:workers` rassemble les CSS dans `public/app.css` (commun) et `public/page-*.css` (pages à part).
-- API et pages sur Cloudflare Workers (`server/worker-with-migrations.mjs`), fichiers statiques servis par Workers Static Assets.
+- API et pages sur Cloudflare Workers (`server/worker-with-migrations.ts`), fichiers statiques servis par Workers Static Assets.
 - Une base Cloudflare D1 par environnement : `endurance-manager-prod`, `endurance-manager-dev`, et `fmt-endurance` en local.
 - Authentification Discord (OAuth, portée `identify`) ; bot Discord pour les fils, vocaux, récaps et annonces.
 - Mur des stands en direct par un relais sur un second compte Cloudflare (voir `DEPLOYMENT.md`).
@@ -30,9 +30,9 @@ Les horaires sont interprétés en heure de Paris. Les inscriptions se verrouill
 
 ## Annonces de stream
 
-Les organisateurs autorisés à créer un événement peuvent annoncer un stream dans le calendrier. Le nom du streamer, le simulateur/jeu/activité et la description sont libres et facultatifs. Une course peut préciser son heure de départ indépendamment du début du stream. Les anciens streams LMU et iRacing conservent leurs horaires et leur recherche d’équipage.
+Les organisateurs autorisés à créer un événement ont l’onglet **Planning** (`server/planning.ts`), partagé par ceux de la communauté : le mois exact, « ＋ » sur chaque jour (créer pour sa communauté, participer à une course du jour LMU ou iRacing, stream libre), et des events pas publiés, visibles des seuls admins. « Publier » ne touche que les events cochés, tout de suite ou à l’heure choisie, toujours avant leur premier départ. Chaque streamer garde sa chaîne (nom, liens, logo, heures habituelles : table `streamer_profiles`) et un event peut être préparé pour un autre streamer, qui en devient le créateur une fois en ligne. Une course LMU Solo (Daily, Hebdo, championnat) s’annonce même sans le module « Courses Solo LMU », qui n’ouvre que l’onglet des pilotes ; seules les participations annoncées entrent dans le calendrier. Le nom du streamer, le simulateur/jeu/activité et la description sont libres et facultatifs. Une course peut préciser son heure de départ indépendamment du début du stream. Les anciens streams LMU et iRacing conservent leurs horaires et leur recherche d’équipage.
 
-Le streamer peut importer, remplacer ou retirer un logo PNG, JPEG ou WebP de 5 Mo maximum. Le navigateur le redimensionne sans recadrage et le compresse ; le serveur vérifie le format et la taille avant de le conserver dans les détails de l’événement. Aucune nouvelle table ni migration n’est nécessaire. Les initiales remplacent un logo absent ; les anciens streams sans nom gardent leur micro. La carte native du calendrier sert aussi d’aperçu dans le formulaire.
+Le streamer peut importer, remplacer ou retirer un logo PNG, JPEG ou WebP de 5 Mo maximum. Le navigateur le redimensionne sans recadrage et le compresse ; le serveur vérifie le format et la taille avant de le conserver dans les détails de l’événement. Les initiales remplacent un logo absent ; les anciens streams sans nom gardent leur micro. La carte native du calendrier sert aussi d’aperçu dans le formulaire.
 
 ## Développement et contrôles
 
@@ -42,9 +42,9 @@ npm test
 npm run check
 ```
 
-`npm run check` exécute les tests, le build Workers et l’audit strict du dépôt.
+`npm run check` exécute la vérification TypeScript, les tests, le build Workers et l’audit strict du dépôt.
 
-Le code CSS reste modulaire dans le dépôt, mais `npm run build:workers` rassemble les feuilles dans `public/app.css`, partagé par toutes les pages, plus un petit `public/page-<nom>.css` pour les pages dont les styles ne servent nulle part ailleurs (fiches combo, mur des stands, aide, charte, diagnostics) : `PAGE_ONLY` dans `scripts/build.mjs`. Une feuille n’y entre que si les styles calculés des autres pages ne changent pas. Les fonctions non essentielles au premier écran, comme l’aide, sont chargées à la demande.
+Le code CSS reste modulaire dans le dépôt, mais `npm run build:workers` rassemble les feuilles dans `public/app.css`, partagé par toutes les pages, plus un petit `public/page-<nom>.css` pour les pages dont les styles ne servent nulle part ailleurs (fiches combo, mur des stands, aide, charte, diagnostics) : `PAGE_ONLY` dans `scripts/build.ts`. Une feuille n’y entre que si les styles calculés des autres pages ne changent pas. Les fonctions non essentielles au premier écran, comme l’aide, sont chargées à la demande.
 
 ## Déploiement
 

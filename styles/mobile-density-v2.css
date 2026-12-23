@@ -95,15 +95,6 @@
     gap: 5px !important;
   }
 
-  .home-create-event {
-    margin-bottom: 8px !important;
-  }
-
-  .home-create-event .primary-button {
-    min-height: 40px !important;
-    padding: 7px 10px !important;
-  }
-
   .event-filter {
     gap: 4px !important;
     margin: 7px 0 10px !important;
@@ -192,11 +183,6 @@
     margin: 0 !important;
     padding-inline: 3px !important;
     font-size: 10px !important;
-  }
-
-  .ux-content-accordion-summary {
-    min-height: 42px !important;
-    padding: 7px 9px !important;
   }
 
   .creation-card {

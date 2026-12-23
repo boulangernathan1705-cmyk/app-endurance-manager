@@ -1,6 +1,6 @@
 # Commentaires et avis
 
-Module optionnel par communauté (`modules.eventReviews`, Administration → Modules). API : `server/event-feedback.mjs`, stockage : `server/event-feedback-store.mjs`, interface : `front/app/event-review.mjs`. Migrations 0122 et 0123 (additives).
+Module optionnel par communauté (`modules.eventReviews`, Administration → Modules). API : `server/event-feedback.ts`, stockage : `server/event-feedback-store.ts`, interface : `front/app/event-review.ts`. Migrations 0122 et 0123 (additives).
 
 - Un espace par événement (endurance, solo, Gridfest, course streamée ou stream seul) et communauté, ouvert au premier départ daté, sans inscrit et sans Cron ; les dates à définir ne déclenchent pas l’ouverture.
 - Une note de 0,5 à 5 étoiles par demi-étoile et par membre, modifiable et supprimable, indépendante des commentaires. Les anciennes notes anonymes ne sont pas republiées nominativement.
@@ -11,7 +11,7 @@ Module optionnel par communauté (`modules.eventReviews`, Administration → Mod
 
 ## Navigation
 
-Lien « Commentaires et avis » dans la course, sous les cartes calendrier et page `#event=<id>&view=reviews`. Encart calendrier : les trois événements ayant les messages les plus récents, y compris les événements en cours. `#avis` : Récentes, Mes courses, Archivées. Feed communautaire paginé, sans polling. Une seule moyenne ; plus de séparation Course/Stream.
+Lien « Commentaires et avis » dans la course, sous les cartes calendrier et page `#event=<id>&view=reviews`. Dans la course, la discussion est en bas de la page, toujours ouverte (Nathan, 22 et 23/12/2026) ; la page à part reste pour les liens de la cloche, du calendrier et de `#avis`. Encart calendrier : les trois événements ayant les messages les plus récents, y compris les événements en cours. `#avis` : Récentes, Mes courses, Archivées. Feed communautaire paginé, sans polling. Une seule moyenne ; plus de séparation Course/Stream.
 
 ## Migration et vérification
 
@@ -27,3 +27,9 @@ Fil continu centré à 900 px, carte de note compacte, compositeur avec avatar l
 
 ## Catalogue Solo LMU — 21 décembre 2026
 Les Daily récurrentes peuvent être notées dès le début de leur semaine officielle (même borne que la période du catalogue, mardi 10 h UTC), sans horaire individuel inventé. Les Hebdo et manches datées conservent leurs règles. Les étoiles, le formulaire et les commentaires embarqués réutilisent la présentation compacte des avis, sans double cadre ; les périodes de vote indisponibles sont expliquées. Conservation et cloisonnement par communauté inchangés.
+
+## Deux cadres, note en un clic (23 décembre 2026, demande de Nathan)
+
+Partout (course, page à part, Courses Solo, Time Attack) : seulement « Note de la communauté » et « Discussion », sans cadre autour ni bouton « Fermer ». Ils prennent la largeur de la page : la note à gauche, la discussion à côté ; l’un sous l’autre quand la place manque. Cette largeur remplace les plafonds de 900 et 980 px ci-dessus ; seul le texte d’un commentaire reste limité, pour la lecture.
+
+Un clic sur une étoile (moitié gauche = demi-étoile) enregistre la note aussitôt, un autre clic la change, « Retirer ma note » l’efface. Plus de bouton « Donner une note » ni « Publier ma note ».

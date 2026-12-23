@@ -17,9 +17,6 @@
     line-height: 1.1;
   }
   .edit-button,
-  .crew-member-action,
-  .crew-add-pilot-button,
-  .crew-actions button,
   .toolbar button:not(.primary-button):not(.danger-button) {
     min-height: var(--desktop-control-h-sm);
     padding: 6px 11px;
@@ -67,7 +64,6 @@
 
   /* Course pilot cards */
   .ux-course-overview { gap: 12px; }
-  .ux-unassigned-section { padding: 12px; }
   .pilot-row { gap: 6px; }
   .pilot-main { gap: 7px 10px; }
   .pilot-row > .edit-button {
@@ -75,67 +71,6 @@
     min-width: 76px;
     align-self: flex-end;
   }
-
-  /* Compact crews share one consistent height in Course and Équipages. */
-  .crew-pilot-accordion-summary,
-  .crew-management-summary {
-    min-height: 50px;
-    padding: 8px 11px;
-    gap: 10px;
-  }
-  .crew-compact-team strong { font-size: 13.5px; }
-  .crew-compact-pilots,
-  .crew-compact-car { font-size: 11.5px; }
-  .crew-compact-status {
-    min-height: 23px;
-    padding: 3px 7px;
-    font-size: 8.5px;
-  }
-  .crew-pilot-accordion-body,
-  .crew-management-accordion-body { padding: 10px 12px 12px; }
-
-  /* Organizer crew controls */
-  .crew-management-accordion-body > .crew-card-header {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 10px;
-    padding-bottom: 10px;
-  }
-  .crew-management-accordion-body > .crew-card-header > div {
-    flex: 1;
-  }
-  .crew-state-control {
-    flex-wrap: nowrap;
-    margin: 0;
-  }
-  .crew-state-select { min-height: 34px; }
-  .crew-roster {
-    grid-template-columns: repeat(2,minmax(0,1fr)) !important;
-    gap: 7px !important;
-  }
-  .crew-card .crew-roster > li {
-    min-height: 54px;
-    padding: 9px 11px;
-    gap: 10px;
-  }
-  .crew-card .crew-roster > li > button {
-    width: auto;
-    min-width: 72px;
-  }
-  .crew-candidate-action-card {
-    min-height: 58px;
-    padding: 10px 11px;
-  }
-  .crew-add-pilot-button,
-  .crew-member-action { min-width: 76px; }
-  .crew-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 8px;
-    margin-top: 10px !important;
-  }
-  .crew-actions button { width: auto; }
 
   /* Timelines stay readable without becoming visually dominant. */
   .presence-timeline { margin-top: 7px; }
@@ -150,8 +85,4 @@
   }
   .creation-actions button { width: auto; }
   .event-category-option { min-height: 50px; }
-}
-
-@media (min-width: 1180px) {
-  .crew-roster { grid-template-columns: repeat(3,minmax(0,1fr)) !important; }
 }

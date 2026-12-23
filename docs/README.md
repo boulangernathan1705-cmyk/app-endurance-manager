@@ -10,6 +10,7 @@ Point d'entrée après [AGENTS.md](../AGENTS.md). Lire seulement les documents u
 | Choix validés, statuts et invariants produit | [DECISIONS.md](DECISIONS.md) |
 | Produit, accès et démarrage | [README du dépôt](../README.md) |
 | Cartographie technique, contrats et tests | [ARCHITECTURE.md](ARCHITECTURE.md), [guide technique existant](../CLAUDE.md) |
+| Langages, règle TypeScript et conversion en cours | [LANGUAGES.md](LANGUAGES.md) |
 | Identité graphique et responsive | [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md), [charte](../charte.html) |
 | Environnements, CI, relais et publication | [DEPLOYMENT.md](../DEPLOYMENT.md) |
 | LMU / iRacing | [MULTI_GAME.md](MULTI_GAME.md), [IRACING_SYNC.md](IRACING_SYNC.md), [LMU_SYNC.md](LMU_SYNC.md) |

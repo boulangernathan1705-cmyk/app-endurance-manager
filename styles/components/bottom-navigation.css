@@ -1,4 +1,4 @@
-/* ---------- Téléphone : barre d'onglets en bas (front/tab-bar.mjs, Nathan 2026-11-03) ---------- */
+/* ---------- Téléphone : barre d'onglets en bas (front/tab-bar.ts, Nathan 2026-11-03) ---------- */
 .tab-bar { display: none; }
 @media (max-width: 760px) {
   body.has-tab-bar { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }

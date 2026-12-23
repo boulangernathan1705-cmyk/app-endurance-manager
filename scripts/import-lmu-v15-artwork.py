@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CAR = 'Chevrolet Camaro ZL1'
 ID = 'camaro-zl1'
 PREFIX = 'start/images/cars/FrontThumbnail/'
-MEMO = ROOT / 'shared/memo-links.mjs'
+MEMO = ROOT / 'shared/memo-links.ts'
 SOURCES = ROOT / 'images/memo-cars/sources.json'
 
 
@@ -49,7 +49,7 @@ def main():
     if entry not in memo:
         anchor = '  ["porsche-gte", "Porsche 911 RSR-19"],'
         if memo.count(anchor) != 1:
-            raise SystemExit('shared/memo-links.mjs changed: add the mapping by hand')
+            raise SystemExit('shared/memo-links.ts changed: add the mapping by hand')
         memo = memo.replace(anchor, anchor + '\n' + entry)
 
     (ROOT / f'images/memo-cars/{ID}.webp').write_bytes(raw)

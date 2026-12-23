@@ -13,7 +13,7 @@ html[data-game] #app .crew-gap-warning {
 }
 html[data-game] #app .crew-pilot-lines { display: grid; gap: 2px; margin-top: 6px; }
 html[data-game] #app .crew-pilot-line { display: grid !important; gap: 4px !important; padding: 6px 0 !important; border-top: 1px solid rgba(255, 255, 255, .06) !important; }
-html[data-game] #app .crew-pilot-line .crew-planning-label { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
+
 html[data-game] #app .crew-pilot-line .pilot-name { font-size: 14.5px; font-weight: 700; }
 html[data-game] #app .crew-pilot-line .crew-planning-edit { min-height: 0 !important; margin-left: auto; font-size: 12.5px !important; padding: 0 !important; }
 html[data-game] #app .crew-pilot-line .presence-timeline { margin: 0 !important; }
@@ -101,7 +101,7 @@ html[data-game] #app .my-entry-collective > summary:hover { color: #fff; }
 }
 html[data-game] #app .my-entry-column .crew-pilot-line { background: none !important; border-radius: 0 !important; box-shadow: none !important; padding-left: 0 !important; padding-right: 0 !important; }
 
-/* ---------- Dates : un seul bloc de date partout (front/dates.mjs) ---------- */
+/* ---------- Dates : un seul bloc de date partout (front/dates.ts) ---------- */
 .race-date {
   width: 62px;
   flex: none;
@@ -164,7 +164,7 @@ html[data-game] #app .race-header-actions > .danger-link { width: auto !importan
 
 /* Accueil : équipages avec la même couleur et le même statut que sur la page course. */
 .crew-summary-card { grid-template-columns: auto minmax(120px, .8fr) minmax(0, 1.2fr) auto !important; }
-.crew-summary-card .crew-compact-status { justify-self: end; padding: 3px 8px; border: 1px solid; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+
 @media (max-width: 760px) {
   .crew-summary-card { grid-template-columns: auto minmax(0, 1fr) auto !important; }
   .crew-summary-card .crew-summary-pilots { grid-column: 2 / -1; }
@@ -375,7 +375,6 @@ html[data-game] .race-card .race-fill:has(.solo-fill) { display: flex; flex-wrap
     display: none;
   }
 }
-
 
 /* Community gate: not signed in, or not a member of the community's Discord server. */
 .community-gate { max-width: 620px; margin: 40px auto; padding: 28px 26px; border: 1px solid var(--border, #292d31); border-top: 4px solid #52d3d8; border-radius: 16px; background: var(--panel, #111315); text-align: center; }

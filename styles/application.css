@@ -3,7 +3,6 @@
 ========================================================= */
 
 @media (max-width: 700px) {
-
   main {
     padding: 18px 10px 40px;
   }
@@ -186,23 +185,19 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 .departure-content .special-availability { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; margin-top: 12px; }
 .departure-content .special-button { min-height: 44px; font-size: 14px; }
-.crew-heading, .crew-card-header { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px; }
+.crew-heading { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px; }
 .crew-heading h2 { font-size: 24px; margin: 0 0 8px; }
 .crew-heading p { color: #aababb; font-size: 14px; line-height: 1.6; }
 .crew-heading > div { flex: 1; min-width: 180px; }
 .crew-card { background: #181e21; border: 1px solid #344247; border-radius: 14px; min-width: 0; }
 .crew-card h3 { font-size: 22px; overflow-wrap: anywhere; }
-.crew-car { color: #c1cfd0; font-size: 16px; margin: 0; overflow-wrap: anywhere; }
-.crew-roster { list-style: none; padding: 0; margin: 20px 0; }
-.crew-roster li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid #303b40; }
-.crew-roster li > div { min-width: 0; overflow-wrap: anywhere; }
-.crew-roster small { display: block; font-size: 14px; color: #aababb; margin-top: 5px; }
-.crew-roster button, .crew-actions button, .crew-assignment button { min-height: 44px; }
+
+.crew-assignment button { min-height: 44px; }
 .crew-coverage { display: grid; grid-template-columns: repeat(auto-fit,minmax(105px,1fr)); gap: 6px; }
 .crew-assignment { margin-top: 20px; }
 .crew-assignment label { display: block; font-size: 14px; margin-bottom: 8px; }
-.crew-assignment > div, .crew-actions { display: flex; gap: 10px; }
-.crew-actions { justify-content: flex-end; flex-wrap: wrap; margin-top: 18px; padding-top: 16px; border-top: 1px solid #303b40; }
+.crew-assignment > div { display: flex; gap: 10px; }
+
 .crew-form { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; padding: 22px; border: 1px solid #438768; background: #162921; border-radius: 12px; margin: 20px 0; }
 .crew-form h3, .crew-form p, .crew-form .toolbar { grid-column: 1/-1; margin: 0; }
 .crew-form label { font-size: 14px; }
@@ -248,7 +243,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .fold-registration .form-title { margin-top: 0; }
 .fold-registration .form-section > input { max-width: 100%; }
 .departure-fold .empty { margin: 0; }
-.crew-page-accordion { margin-top: 18px; }
+
 .crew-only-section { margin-top: 0; }
 .crew-only-section .crew-section { padding: 0; }
 .crew-only-section .crew-heading h2 { display: none; }
@@ -275,21 +270,17 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 
 /* Crew identity colors are stable for a crew, regardless of its category. */
-.crew-pilot-group { border: 1px solid var(--crew-color); border-left: 4px solid var(--crew-color); border-radius: 9px; background: color-mix(in srgb, var(--crew-color) 8%, #151c1f); }
-.crew-pilot-group-header { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; color: var(--crew-color); font-size: 14px; }
-.crew-pilot-group-header span { color: #c4d0d0; font-size: 12px; text-align: right; }
-.crew-pilot-group .pilot-row { border-top: 1px solid color-mix(in srgb, var(--crew-color) 25%, transparent); }
-.crew-pilot-group .pilot-name, .crew-pilot-group .pilot-car { color: var(--crew-color); }
-.crew-card.crew-palette-0, .crew-pilot-group.crew-palette-0 { --crew-color: #53d8ff; }
-.crew-card.crew-palette-1, .crew-pilot-group.crew-palette-1 { --crew-color: #c58cff; }
-.crew-card.crew-palette-2, .crew-pilot-group.crew-palette-2 { --crew-color: #ffae62; }
-.crew-card.crew-palette-3, .crew-pilot-group.crew-palette-3 { --crew-color: #ff79aa; }
-.crew-card.crew-palette-4, .crew-pilot-group.crew-palette-4 { --crew-color: #75a9ff; }
-.crew-card.crew-palette-5, .crew-pilot-group.crew-palette-5 { --crew-color: #b5df62; }
-.crew-card.crew-palette-6, .crew-pilot-group.crew-palette-6 { --crew-color: #ffd45e; }
-.crew-card.crew-palette-7, .crew-pilot-group.crew-palette-7 { --crew-color: #66e0b1; }
-.crew-card.crew-palette-8, .crew-pilot-group.crew-palette-8 { --crew-color: #ff7777; }
-.crew-card.crew-palette-9, .crew-pilot-group.crew-palette-9 { --crew-color: #b99cff; }
+
+.crew-palette-0 { --crew-color: var(--em-crew-0); }
+.crew-palette-1 { --crew-color: var(--em-crew-1); }
+.crew-palette-2 { --crew-color: var(--em-crew-2); }
+.crew-palette-3 { --crew-color: var(--em-crew-3); }
+.crew-palette-4 { --crew-color: var(--em-crew-4); }
+.crew-palette-5 { --crew-color: var(--em-crew-5); }
+.crew-palette-6 { --crew-color: var(--em-crew-6); }
+.crew-palette-7 { --crew-color: var(--em-crew-7); }
+.crew-palette-8 { --crew-color: var(--em-crew-8); }
+.crew-palette-9 { --crew-color: var(--em-crew-9); }
 .crew-card[class*="crew-palette-"] { border-color: color-mix(in srgb, var(--crew-color) 48%, #344247); }
 .crew-card[class*="crew-palette-"] h3 { color: var(--crew-color); }
 .pilot-car { color: #b9c7c8; font-size: 13px; }
@@ -323,8 +314,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .crew-preference-list { grid-template-columns: 1fr; gap: 10px; }
 .crew-preference-list .crew-preference-item { display: block; padding: 10px 12px; border: 1px solid #2f3b3e; border-radius: 8px; }
 .crew-preference-item > strong { display: block; margin-bottom: 7px; }
-.crew-pilot-availability { margin-top: 8px; }
-.crew-pilot-availability-label { display: block; margin-bottom: 5px; color: #aebcbe; font-size: 12px; font-weight: 800; }
 
 /* My entries pilot dashboard. */
 
@@ -371,16 +360,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 :is(.pilot-row, .crew-card) .presence-scale { height: 22px; }
 :is(.pilot-row, .crew-card) .presence-track > .presence-segment { height: 20px; }
 :is(.pilot-row, .crew-card) .presence-edges { margin-top: 3px; }
-.crew-pilot-group { margin: 8px 0; padding: 8px 10px; }
-.crew-pilot-group .pilot-row { margin-top: 6px; padding: 6px; }
-.crew-list { margin-top: 14px; }
+
 .crew-card { padding: 14px; }
 .crew-card h3 { margin: 6px 0 4px; }
-.crew-card .crew-roster { margin: 8px 0 6px; }
-.crew-card .crew-roster li { padding: 6px 0; }
-.crew-card .crew-roster small { margin-top: 3px; }
+
 .crew-card .crew-assignment { margin-top: 12px; }
-.crew-card .crew-actions { margin-top: 10px; padding-top: 10px; }
+
 @media (max-width: 700px), (pointer: coarse) {
   .pilot-row > .edit-button,
   .departure-content .pilot-row > .edit-button { min-height: 44px; }

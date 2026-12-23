@@ -12,20 +12,22 @@ Devise : « La simplicité, c'est la sophistication suprême » : interface la p
 
 | Sujet | Fichiers |
 | --- | --- |
-| API, routes `/api/*` | `server/worker.mjs` (session, courses, inscriptions), `server/api-crews.mjs` (équipages, demandes), `server/api-community.mjs` (réglages, Discord), `server/api-platform.mjs` ; aides communes `server/api-shared.mjs`. Chercher la route avec Grep, lire seulement la section |
-| Entrée Worker, en-têtes, migrations | `server/worker-with-migrations.mjs` |
-| Accès, rôles, communautés | `server/access.mjs`, `server/community.mjs`, `server/core.mjs` |
-| Discord : affiche du jour, calendrier, fils, vocaux | `server/discord-*.mjs`, `server/recap-discord.mjs`, `server/crew-discord.mjs` |
-| Pages endurance/events (front) | `front/app/*.mjs` (point d'entrée `app.js`), vues `*-view.mjs`, formulaires `*-form.mjs` |
-| Administration | `front/members-page.mjs` |
+| API, routes `/api/*` | `server/worker.ts` (session, courses, inscriptions), `server/entries.ts` (inscription d'un pilote en endurance, tout en un envoi), `server/api-crews.ts` (équipages, demandes), `server/api-community.ts` (réglages, Discord), `server/api-platform.ts` ; aides communes `server/api-shared.ts`. Chercher la route avec Grep, lire seulement la section |
+| Entrée Worker, en-têtes, migrations | `server/worker-with-migrations.ts` |
+| Accès, rôles, communautés | `server/access.ts`, `server/community.ts`, `server/core.ts` |
+| Discord : affiche du jour, calendrier, fils, vocaux | `server/discord-*.ts`, `server/recap-discord.ts`, `server/crew-discord.ts` |
+| Pages endurance/events (front) | `front/app/*.ts` (point d'entrée `app.ts`), vues `*-view.ts`, formulaires `*-form.ts` |
+| Page Planning (créer, « Pas publié », publier) | `front/app/plan-page.ts` (mois), `plan-sheets.ts` (fenêtres), `plan-event-form.ts` (event, publié ou non), `plan-solo-form.ts`, `plan-official.ts` (programme LMU du jour, changements), `plan-streamer.ts` (« Ma chaîne »), `plan-entry.ts` (inscription du streamer, par-dessus le planning), `plan-preview.ts` (carte en haut des formulaires), `plan-data.ts` ; `server/planning.ts`, création commune `server/event-create.ts` |
+| Administration | `front/members-page.ts` |
 | Données partagées front/serveur | `shared/` (catalogue voitures/circuits, durées, stream) |
-| Styles | `styles/tokens.css` (valeurs de la charte), `styles/*.css` ; `ux-refresh.css` est la grosse couche finale : y retirer plutôt qu'y ajouter ; vérifier un changement avec `scripts/css-compare.mjs` (styles calculés avant/après) |
-| Cloche (notifications du site) | `server/notifications.mjs`, `front/notifications.mjs` |
-| Page Équipages des responsables | `front/app/crews-page.mjs` ; assistant d'équipage `crew-builder.js` |
-| Plugin SimHub | Dépôt à part `endurance-manager-plugin` (seule source du code, jamais une copie locale) ; ici seulement `connectors/simhub-plugin/` (DLL, `plugin.json` et installeur servis pour la mise à jour, voir son `README.md`) et le côté serveur (`server/combos.mjs`, `server/live.mjs`, `shared/live.mjs`) |
+| Styles | `styles/tokens.css` (valeurs de la charte), `styles/*.css` ; `ux-refresh.css` est la grosse couche finale : y retirer plutôt qu'y ajouter ; vérifier un changement avec `scripts/css-compare.ts` (styles calculés avant/après) |
+| Cloche (notifications du site) | `server/notifications.ts`, `front/notifications.ts` |
+| Page Équipages des responsables | `front/app/crews-page.ts` ; assistant d'équipage `crew-builder.ts` |
+| Plugin SimHub | Dépôt à part `endurance-manager-plugin` (seule source du code, jamais une copie locale) ; ici seulement `connectors/simhub-plugin/` (DLL, `plugin.json` et installeur servis pour la mise à jour, voir son `README.md`) et le côté serveur (`server/combos.ts`, `server/live.ts`, `shared/live.ts`) |
 | Base D1 | `migrations/NNNN_nom.sql` (numéro suivant le dernier) |
-| Build | `scripts/build.mjs` (toute nouvelle page `.html` s'y ajoute, et dans `run_worker_first` de `wrangler.prod.jsonc`) |
-| Tests | `tests/<sujet>.test.mjs` (même nom que le module), navigateur `tests/compat/`, visuels `tests/visual/` |
+| Build | `scripts/build.ts` (toute nouvelle page `.html` s'y ajoute, et dans `run_worker_first` de `wrangler.prod.jsonc`) |
+| Vérification TypeScript | `docs/LANGUAGES.md`, `tsconfig.json` (navigateur), `server/tsconfig.json` (serveur et relais), `types/`, `scripts/typescript.ts` (construction), `scripts/tsconfig.json` (outils), `scripts/typecheck.ts` (contrôle strict, aucun signalement) |
+| Tests | `tests/<sujet>.test.ts` (même nom que le module), navigateur `tests/compat/`, visuels `tests/visual/` |
 
 À ne pas lire en entier : `CHANGELOG.md` (lire seulement la dernière version), `public/` (généré),
 `images/`, `tests/visual/__screenshots__/`, `docs/archive/`, `package-lock.json`.
@@ -42,8 +44,8 @@ Devise : « La simplicité, c'est la sophistication suprême » : interface la p
 
 ## Commandes
 
-- Un test : `node --test tests/<sujet>.test.mjs`
-- Avant chaque push : `npm run check` (tests + build Workers + audit strict ; c'est le contrôle `check` de la CI)
+- Un test : `node --test tests/<sujet>.test.ts`
+- Avant chaque push : `npm run check` (TypeScript + tests + build Workers + audit strict ; c'est le contrôle `check` de la CI)
 - Tests navigateur et visuels : tournent dans la CI (`browser-compatibility`) ; refaire les références visuelles
   seulement sur GitHub (voir `DEPLOYMENT.md`).
 
@@ -59,7 +61,7 @@ Devise : « La simplicité, c'est la sophistication suprême » : interface la p
 
 ## Tester en local (sans toucher au dev)
 
-`npm ci`, `LOCAL_HTTP=1 npm run build:workers`, `npx wrangler@4.138.0 d1 migrations apply DB --local`,
-`npm run seed:local`, puis `LOCAL_HTTP=1 npx wrangler@4.138.0 dev --port 8787 --var APP_ORIGIN:http://localhost:8787
+`npm ci`, `LOCAL_HTTP=1 npm run build:workers`, `npx wrangler d1 migrations apply DB --local`,
+`npm run seed:local`, puis `LOCAL_HTTP=1 npx wrangler dev --port 8787 --var APP_ORIGIN:http://localhost:8787
 --var ADMIN_DISCORD_IDS:100000000000000001`. Sessions de démonstration : cookie `__Host-em_session` = 64 × `a`
 (Max, admin) ou 64 × `b` (Leo, pilote), posé avec `document.cookie` depuis une page du site.

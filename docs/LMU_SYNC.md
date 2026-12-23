@@ -20,10 +20,10 @@ La synchronisation LMU tourne **automatiquement le mardi et le jeudi à 20 h (he
 
 ## Module activable par communauté : « Courses Solo LMU »
 
-**Ouvert sur dev seulement** (`lmuSoloAvailable`, `server/dev-environment.mjs`) : en production, le module, l’onglet et l’API n’existent pas encore (décision de Nathan du 22/12/2026).
+**Ouvert sur dev et en production depuis la v3.0.15** (`lmuSoloAvailable`, `server/dev-environment.ts` : répondre `false` y ferme le module, l’onglet et l’API partout).
 
 - **Calendrier Endurance (`events`, `community_id = 'official'`, `created_by = 'system:lmu'`)** : reçoit **uniquement** les endurances équipe (**Special Events Team**) et le **Championnat Équipe** (`TEAM CHAMPIONSHIP`).
-- **Module « Courses Solo LMU » (`modules.lmuWeeklySolo`, désactivé par défaut)** : activable librement par chaque administrateur de communauté dans **Administration → Modules**.
+- **Module « Courses Solo LMU » (`modules.lmuWeeklySolo`, désactivé par défaut)** : activable librement par chaque administrateur de communauté dans **Administration → Modules**. Il n’ouvre que l’onglet des pilotes : sans lui, un organisateur (`create_race`) lit quand même ce programme pour annoncer une course depuis le Planning.
   - En Vision pilote (multi-communautés), le pilote accède au module dès qu’au moins une de ses communautés l’active.
   - Accessible via un onglet dédié dans le menu principal (**Courses Solo** sur PC, **Solo LMU** dans la barre mobile), **sans encart supplémentaire dans le calendrier**.
   - **2 onglets distincts** (`/lmu/#courses-solo` et `/lmu/#courses-solo=championnats`, API `GET /api/lmu/weekly-solo`) :
@@ -37,11 +37,11 @@ La synchronisation LMU tourne **automatiquement le mardi et le jeudi à 20 h (he
 - Une course déjà occupée par des inscrits ou des équipages n’est jamais écrasée de façon incompatible : un signalement est ouvert dans **Administration → Plateforme → Synchronisation LMU** pour arbitrage (`Appliquer` si libre, `Conserver`, ou ouvrir la fiche course).
 - **Année des dates** : une date sans année prend l’année la plus proche de la publication (date de l’article, du message Discord ou du fil). Un calendrier du 1er trimestre publié en décembre tombe donc dans l’année suivante ; avec l’année dans le titre, les lignes qui repassent en janvier passent à l’année suivante.
 - **Doublons entre sources** : un Special Event déjà importé sous une autre clé (le calendrier et Discord n’ont pas daté la semaine pareil) est reconnu par son circuit et ses jours ; la nouvelle clé est rattachée à la même course.
-- **Course déjà créée par une communauté** (`server/lmu-community-merge.mjs`) : après chaque synchronisation, une endurance de communauté à venir qui est la même course (circuit, durée, départs occupés) fusionne seule avec l’officielle : inscrits, équipages, absences et commentaires suivent, les pilotes sont prévenus. Au moindre écart (départ occupé absent de l’officielle, durée, catégorie, doublon), rien ne bouge : un signalement propose « Fusionner » ou « Garder séparée » (définitif). Les courses « Championnat privé » et celles déjà commencées ne sont jamais touchées.
+- **Course déjà créée par une communauté** (`server/lmu-community-merge.ts`) : après chaque synchronisation, une endurance de communauté à venir qui est la même course (circuit, durée, départs occupés) fusionne seule avec l’officielle : inscrits, équipages, absences et commentaires suivent, les pilotes sont prévenus. Au moindre écart (départ occupé absent de l’officielle, durée, catégorie, doublon), rien ne bouge : un signalement propose « Fusionner » ou « Garder séparée » (définitif). Les courses « Championnat privé » et celles déjà commencées ne sont jamais touchées.
 - **Course retirée** : une course importée à venir, dans une semaine (Special Events) ou une saison (Championnat Équipe) que la source a lue en entier, mais qu’aucune source n’annonce plus, ouvre un signalement « Retirée du calendrier officiel ». Rien n’est supprimé. « Conserver » le clôt ; une course de nouveau annoncée efface son signalement.
 - **Discord** : les messages sont lus du plus ancien au plus récent, le plus récent d’une semaine l’emporte. Pour les Courses Solo, un message ne remplace que ce qu’il liste (un message Daily seul garde les Weekly ; un niveau sans course garde les siennes).
 - Les URL configurées sont strictement limitées à `https://community.lemansultimate.com/` et `https://lemansultimate.com/`.
-- Tests unitaires et d’intégration D1 : `node --test tests/lmu-sync.test.mjs`.
+- Tests unitaires et d’intégration D1 : `node --test tests/lmu-sync.test.ts`.
 
 ### Présentation Solo — décisions validées le 19 décembre 2026
 

@@ -11,7 +11,7 @@ Direction validée par Nathan (17 décembre 2026) : **phase de consolidation**. 
 
 ### 2. Finir les dernières optimisations du site *(priorité immédiate suivante)*
 - Poursuivre la consolidation technique à coût Cloudflare constant (voir [OPTIMISATION.md](OPTIMISATION.md) et [REQUEST_USAGE.md](REQUEST_USAGE.md)).
-- Réduire progressivement la dette CSS (abaisser les plafonds de `tests/design-token-guard.test.mjs`, alléger `styles/ux-refresh.css` à rendu constant vérifié via `scripts/css-compare.mjs`, résorber les écarts connus de `DESIGN.md`).
+- Réduire progressivement la dette CSS (abaisser les plafonds de `tests/design-token-guard.test.ts`, alléger `styles/ux-refresh.css` à rendu constant vérifié via `scripts/css-compare.ts`, résorber les écarts connus de `DESIGN.md`).
 - Mutualiser les composants et réduire les duplications JS/CSS, harmoniser les breakpoints (`760 / 761 px`) et améliorer les performances mobiles.
 - Mesurer les gains réels en production (Workers Observability `request_usage`, D1 Insights, mobile réel) avant de lancer des micro-optimisations supplémentaires.
 
@@ -24,6 +24,7 @@ Direction validée par Nathan (17 décembre 2026) : **phase de consolidation**. 
 - Maquettes HTML représentatives **PC et téléphone** obligatoires et validées par Nathan avant développement.
 
 ### 4. Chantiers produit en suivi continu
+- **Page d’un event endurance** (9 choix de Nathan, 22 décembre) : à valider par Nathan sur dev. Voir [DECISIONS.md](DECISIONS.md).
 - **Organisation des équipages** : recueillir les retours des responsables en conditions réelles, simplifier les frictions restantes (éviter les boutons redondants, couvrir les scénarios multi-départs / multi-catégories), sans relancer de refonte totale.
 - **Automatisation des courses** :
   - *iRacing* : fiabiliser les sources secondaires (`IRACING_SECONDARY_SOURCES=on`), les horaires manquants, la déduplication et le suivi des erreurs.
@@ -35,7 +36,7 @@ Direction validée par Nathan (17 décembre 2026) : **phase de consolidation**. 
 
 ## Ce que l'on ne fait PAS à court terme
 
-- Pas de réécriture complète du site ni de changement d'architecture (Workers + D1 + ES modules sans framework).
+- Pas de réécriture complète du site ni de changement d'architecture (Workers + D1 + ES modules sans framework). Exception décidée le 22 décembre 2026 : passage à TypeScript par petits lots, à comportement constant (voir [DECISIONS.md](DECISIONS.md)).
 - Pas de refonte globale de la direction artistique ni d'application mobile native.
 - Pas de transformation d'Endurance Manager en réseau social ni de remplacement de Discord.
 - Pas de multiplication de modules secondaires sans besoin concret.
