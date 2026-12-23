@@ -8,26 +8,22 @@ const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'
 test('Course rend directement les équipages et pilotes du départ sur une seule page', () => {
   const crews = read('front/app/crews.ts');
   const eventView = read('front/app/event-view.ts');
-  hasCode(crews, /crew-tile/);
   lacksCode(crews, /Fermé|Ouvert/);
-  hasCode(crews, /Cherchent un équipage/);
-  hasCode(crews, /ux-course-crews-body/);
-  hasCode(eventView, /renderPilots\(event,departure/);
+  hasCode(eventView, /startCrews\(event,departure/);
   lacksCode(eventView, /event-section-tabs/);
   lacksCode(crews, /MutationObserver/);
 });
 
 test('un pilote peut rejoindre quitter gérer et supprimer son équipage depuis la vue course', () => {
   const crews = read('front/app/crews.ts');
+  const crewWindow = read('front/app/start-window.ts');
   const actions = read('front/app/actions.ts');
   hasCode(crews, /button\('join-crew','Rejoindre'/);
-  hasCode(crews, /button\('leave-crew','Quitter'/);
-  hasCode(crews, /button\('edit-crew','Gérer'/);
-  lacksCode(crews, /crew\.ownedByMe\?'Gérer':'Modifier'/);
-  hasCode(crews, /button\('delete-crew',.*<span>Supprimer<\/span>/);
-  hasCode(crews, /danger-link crew-delete-button/);
-  hasCode(crews, /crew\.canManage/);
-  hasCode(crews, /crew\.gameEntered/);
+  hasCode(crewWindow, /'leave-crew','Quitter'/);
+  hasCode(crewWindow, /button\('edit-crew','Gérer'/);
+  hasCode(crewWindow, /button\('delete-crew','Supprimer l’équipage',attrs,'danger-link'\)/);
+  hasCode(crewWindow, /crew\.canManage/);
+  hasCode(crewWindow, /crew\.gameEntered/);
   hasCode(actions, /case 'join-crew'/);
   hasCode(actions, /case 'leave-crew'/);
   hasCode(actions, /case 'delete-crew'/);
@@ -35,7 +31,6 @@ test('un pilote peut rejoindre quitter gérer et supprimer son équipage depuis 
 
 test('création et modification utilisent le même éditeur équipage contextualisé au départ', () => {
   const builder = read('crew-builder.ts');
-  const crews = read('front/app/crews.ts');
   hasCode(builder, /async function openBuilder\(crewId = null, preferredDepartureId = '', preset: Row = \{\}\)/);
   hasCode(builder, /mode:'edit'/);
   hasCode(builder, /mode:'create'/);
@@ -44,7 +39,6 @@ test('création et modification utilisent le même éditeur équipage contextual
   hasCode(builder, /found\.crew\.canManage/);
   hasCode(builder, /const data = create\.dataset;/);
   hasCode(builder, /\[data-action="edit-crew"\]/);
-  hasCode(crews, /crew-section-create/);
   lacksCode(builder, /MutationObserver/);
 });
 

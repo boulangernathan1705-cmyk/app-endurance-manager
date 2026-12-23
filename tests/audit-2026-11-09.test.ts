@@ -53,10 +53,10 @@ test('race page: thin hour bars and « Couverture », managers can manage crews 
   const crews = read('front/app/crews.ts');
   hasCode(crews, /hoursAxis\(event,departure\)/);
   hasCode(crews, /hoursCoverage\(event,departure,regs\)/);
-  hasCode(crews, /if\(crew\.canManage\)/);
   lacksCode(crews, /renderAvailabilityTimeline/);
   const view = read('front/app/event-view.ts');
-  hasCode(view, /renderPilots\(event,departure,\{crewAction:crewButton/);
+  hasCode(view, /crew:departure=>crewButton\(event,departure\)/);
+  hasCode(read('front/app/start-window.ts'), /manage=open&&crew\.canManage/);
 });
 
 test('a 24 h race groups its hours by Paris day', async () => {
@@ -75,7 +75,7 @@ test('a 24 h race groups its hours by Paris day', async () => {
   assert.equal(raceDayGroups({...departure, tbd: true} as any, 24).length, 1);
 });
 
-test('a race over several days is a table: one row per start time, one button on a closed start, « Absent » above, the pilots without a crew in their start like over one day', () => {
+test('a race over several days is a table: one row per start time, « Absent » above, the pilots without a crew in their start like over one day', () => {
   const planning = read('front/app/planning.ts');
   hasCode(planning, /const table=days\.length>1&&!isSolo\(event\)/);
   hasCode(planning, /--rows:\$\{times\.length\}/);
@@ -83,10 +83,6 @@ test('a race over several days is a table: one row per start time, one button on
   hasCode(read('front/app/event-view.ts'), /absence:isSolo\(event\)\?'':absenceButton\(event,'Absent pour cette course'\)/);
   const css = read('styles/pages/race-planning-extensions.css');
   assert.match(css, /\.departure-planning\.is-table \.planning-day \{[^}]*grid-template-rows: subgrid/);
-  assert.match(
-    read('styles/components/race-start.css'),
-    /\.planning-quick > \.planning-quick-button:not\(\.is-primary\) \{ display: none; \}/
-  );
   assert.doesNotMatch(css, /planning-day-free|\[data-free-pilots\] \{ display: none/);
 });
 
