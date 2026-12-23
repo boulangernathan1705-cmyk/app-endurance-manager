@@ -98,7 +98,10 @@ export type Form = Record<string, any>;
 // Emojis de l'application, par nom (« em_… » : identifiant Discord). null : pas encore lus.
 export type Emojis = Record<string, string> | null;
 // Demandes à Discord encore permises pendant ce passage.
-export interface Budget {left: number; [key: string]: any}
+export interface Budget {
+  left: number;
+  [key: string]: any;
+}
 // Une demande à Discord, déjà liée au bot.
 export type AskDiscord = (method: string, path: string, body?: object | null) => Promise<any>;
 // Réponses des administrateurs au réglage « Discord » (server/discord-layout.ts explique chaque champ).

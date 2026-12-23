@@ -5,12 +5,14 @@ import {carBrand} from '../shared/car-brands.ts';
 import {GAME_CATALOGS} from '../shared/catalog.ts';
 
 test('every catalogue car has a brand, and every logo file exists', () => {
-  for(const game of Object.values(GAME_CATALOGS)) for(const cars of Object.values(game.cars)) for(const car of cars) {
-    const brand = carBrand(car);
-    assert.ok(brand, car);
-    assert.equal(brand.initials.length, 2, car);
-    if(brand.logo) assert.ok(existsSync(new URL(`../images/brands/${brand.logo}.webp`, import.meta.url)), brand.logo);
-  }
+  for (const game of Object.values(GAME_CATALOGS))
+    for (const cars of Object.values(game.cars))
+      for (const car of cars) {
+        const brand = carBrand(car);
+        assert.ok(brand, car);
+        assert.equal(brand.initials.length, 2, car);
+        if (brand.logo) assert.ok(existsSync(new URL(`../images/brands/${brand.logo}.webp`, import.meta.url)), brand.logo);
+      }
 });
 
 test('brand matching', () => {
@@ -24,14 +26,15 @@ test('brand matching', () => {
 
 test('short names: every catalogue car has one, and two different cars of one game never share it', async () => {
   const {carShortName} = await import('../shared/car-brands.ts');
-  for(const [game, catalog] of Object.entries(GAME_CATALOGS)) {
+  for (const [game, catalog] of Object.entries(GAME_CATALOGS)) {
     const seen = new Map();
-    for(const cars of Object.values(catalog.cars)) for(const car of cars) {
-      const short = carShortName(car);
-      assert.ok(short && short.length <= car.length, car);
-      assert.ok(!seen.has(short) || seen.get(short) === car, `${game}: « ${short} » = ${seen.get(short)} et ${car}`);
-      seen.set(short, car);
-    }
+    for (const cars of Object.values(catalog.cars))
+      for (const car of cars) {
+        const short = carShortName(car);
+        assert.ok(short && short.length <= car.length, car);
+        assert.ok(!seen.has(short) || seen.get(short) === car, `${game}: « ${short} » = ${seen.get(short)} et ${car}`);
+        seen.set(short, car);
+      }
   }
   assert.equal(carShortName('Porsche 911 Cup (992.2)'), '911 Cup');
   assert.equal(carShortName('Voiture inconnue'), 'Voiture inconnue');
@@ -45,13 +48,14 @@ test('beside its logo a car loses its brand; a brand without a logo keeps it; tw
   assert.equal(carModelName('Porsche 911 GT3 R LMGT3'), '911 GT3 R');
   assert.equal(carModelName('Isotta Fraschini Tipo 6-C'), 'Isotta Tipo 6');
   assert.equal(carModelName('Voiture inconnue'), 'Voiture inconnue');
-  for(const [game, catalog] of Object.entries(GAME_CATALOGS)) {
+  for (const [game, catalog] of Object.entries(GAME_CATALOGS)) {
     const seen = new Map();
-    for(const cars of Object.values(catalog.cars)) for(const car of cars) {
-      const shown = `${carBrand(car)?.logo || ''} ${carModelName(car)}`;
-      assert.ok(carModelName(car), car);
-      assert.ok(!seen.has(shown) || seen.get(shown) === car, `${game}: « ${shown} » = ${seen.get(shown)} et ${car}`);
-      seen.set(shown, car);
-    }
+    for (const cars of Object.values(catalog.cars))
+      for (const car of cars) {
+        const shown = `${carBrand(car)?.logo || ''} ${carModelName(car)}`;
+        assert.ok(carModelName(car), car);
+        assert.ok(!seen.has(shown) || seen.get(shown) === car, `${game}: « ${shown} » = ${seen.get(shown)} et ${car}`);
+        seen.set(shown, car);
+      }
   }
 });

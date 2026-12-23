@@ -16,7 +16,10 @@ export async function bellReminders(env: Env, timestamp: number, communities: Co
   // The starts of the coming 24 h with at least one eligible pilot not reminded yet for this start time.
   // Apply the indexed lower bound before reading departures. The last start can be beyond 24 h
   // while one of the earlier departures of the same race still needs a reminder.
-  const starts = (await env.DB.prepare(`SELECT k.value AS community_id, e.id, e.name, e.circuit, e.community_id AS event_community,
+  const starts =
+    (
+      await env.DB.prepare(
+        `SELECT k.value AS community_id, e.id, e.name, e.circuit, e.community_id AS event_community,
       json_extract(j.value,'$.id') AS departure_id, CAST(json_extract(j.value,'$.startsAt') AS INTEGER) AS starts_at
     FROM json_each(?) k, events e, json_each(e.departures) j
     WHERE (e.community_id=k.value OR e.community_id='official') AND e.last_start > ?
@@ -42,17 +45,24 @@ export async function bellReminders(env: Env, timestamp: number, communities: Co
               AND COALESCE(g.created_at, 0) * 1000 <= legacy.sent_at
           )
       )
-    LIMIT ${MAX_STARTS_PER_RUN}`).bind(
-      JSON.stringify(communities.map((item: Row) => item.id)),
-      timestamp,
-      timestamp,
-      timestamp + BELL_REMINDER_WINDOW,
-      BELL_REMINDER_WINDOW
-    ).all()).results || [];
+    LIMIT ${MAX_STARTS_PER_RUN}`
+      )
+        .bind(
+          JSON.stringify(communities.map((item: Row) => item.id)),
+          timestamp,
+          timestamp,
+          timestamp + BELL_REMINDER_WINDOW,
+          BELL_REMINDER_WINDOW
+        )
+        .all()
+    ).results || [];
 
   for (const start of starts) {
     const startsAt = Number(start.starts_at);
-    const entries = (await env.DB.prepare(`SELECT p.user_id, c.id AS crew_id, c.name AS crew_name, d.voice_id, d.guild_id
+    const entries =
+      (
+        await env.DB.prepare(
+          `SELECT p.user_id, c.id AS crew_id, c.name AS crew_name, d.voice_id, d.guild_id
       FROM registrations r
       JOIN participants p ON p.id=r.participant_id
       LEFT JOIN crew_members cm ON cm.registration_id=r.id
@@ -69,11 +79,25 @@ export async function bellReminders(env: Env, timestamp: number, communities: Co
           WHERE legacy.event_id=? AND legacy.departure_id=? AND legacy.community_id=?
             AND legacy.sent_at <= ? AND legacy.sent_at >= ? - ?
             AND COALESCE(r.created_at, 0) * 1000 <= legacy.sent_at
-        )`).bind(
-        start.id, start.departure_id, start.community_id,
-        start.id, start.departure_id, start.community_id, startsAt,
-        start.id, start.departure_id, start.community_id, startsAt, startsAt, BELL_REMINDER_WINDOW
-      ).all()).results || [];
+        )`
+        )
+          .bind(
+            start.id,
+            start.departure_id,
+            start.community_id,
+            start.id,
+            start.departure_id,
+            start.community_id,
+            startsAt,
+            start.id,
+            start.departure_id,
+            start.community_id,
+            startsAt,
+            startsAt,
+            BELL_REMINDER_WINDOW
+          )
+          .all()
+      ).results || [];
 
     // Deduplicate per pilot (prefer an entry assigned to a crew if registered in multiple categories).
     const pilots = new Map();
@@ -84,8 +108,8 @@ export async function bellReminders(env: Env, timestamp: number, communities: Co
     }
     if (!pilots.size) continue;
 
-    const event = {id:start.id, name:start.name, circuit:start.circuit, community_id:start.event_community};
-    const departure = {startsAt, tbd:false};
+    const event = {id: start.id, name: start.name, circuit: start.circuit, community_id: start.event_community};
+    const departure = {startsAt, tbd: false};
     const official = start.event_community === 'official' ? 1 : 0;
     const createdAt = now();
     const list = [...pilots.values()];
@@ -94,15 +118,22 @@ export async function bellReminders(env: Env, timestamp: number, communities: Co
       const chunk = list.slice(offset, offset + PILOTS_PER_BATCH);
       const statements = [];
       for (const entry of chunk) {
-        const data = entry.crew_id ? {crewName:entry.crew_name, ...(entry.voice_id ? {channelUrl:`https://discord.com/channels/${entry.guild_id}/${entry.voice_id}`} : {})} : {};
+        const data = entry.crew_id
+          ? {
+              crewName: entry.crew_name,
+              ...(entry.voice_id ? {channelUrl: `https://discord.com/channels/${entry.guild_id}/${entry.voice_id}`} : {})
+            }
+          : {};
         const payload = notificationPayload(event, {departure, ...data});
         // Primary key on race_bell_reminders aborts the batch on concurrent conflict: zero duplicate notifications,
         // and any DB failure rolls back both mark and notification so nothing is silently lost.
         statements.push(
-          env.DB.prepare('INSERT INTO race_bell_reminders(event_id,departure_id,community_id,user_id,starts_at,sent_at) VALUES(?,?,?,?,?,?)')
-            .bind(start.id, start.departure_id, start.community_id, entry.user_id, startsAt, timestamp),
-          env.DB.prepare('INSERT INTO notifications(id,user_id,community_id,official,kind,event_id,data,created_at) VALUES(?,?,?,?,?,?,?,?)')
-            .bind(id(), entry.user_id, start.community_id, official, 'race_reminder', start.id, payload, createdAt)
+          env.DB.prepare(
+            'INSERT INTO race_bell_reminders(event_id,departure_id,community_id,user_id,starts_at,sent_at) VALUES(?,?,?,?,?,?)'
+          ).bind(start.id, start.departure_id, start.community_id, entry.user_id, startsAt, timestamp),
+          env.DB.prepare(
+            'INSERT INTO notifications(id,user_id,community_id,official,kind,event_id,data,created_at) VALUES(?,?,?,?,?,?,?,?)'
+          ).bind(id(), entry.user_id, start.community_id, official, 'race_reminder', start.id, payload, createdAt)
         );
       }
       try {

@@ -9,11 +9,25 @@ import {fail, communityLabel, baseDomain, origin} from './core.ts';
 export const DEFAULT_COMMUNITY_SLUG = 'commu-dev';
 
 function parseJson(value: string | null) {
-  try { const parsed = JSON.parse(value || '{}'); return parsed && typeof parsed === 'object' ? parsed : {}; } catch { return {}; }
+  try {
+    const parsed = JSON.parse(value || '{}');
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
 }
 function toCommunity(row: Row): Community {
-  return {id:row.id, slug:row.slug, name:row.name, shortName:row.short_name, discordGuildId:row.discord_guild_id || null,
-    appearance:parseJson(row.appearance), modules:parseJson(row.modules), discordInviteUrl:row.discord_invite_url || null, eventTdz:Number(row.event_tdz) === 1};
+  return {
+    id: row.id,
+    slug: row.slug,
+    name: row.name,
+    shortName: row.short_name,
+    discordGuildId: row.discord_guild_id || null,
+    appearance: parseJson(row.appearance),
+    modules: parseJson(row.modules),
+    discordInviteUrl: row.discord_invite_url || null,
+    eventTdz: Number(row.event_tdz) === 1
+  };
 }
 
 export function communitySlug(env: Env, request: Request | null) {
@@ -28,7 +42,9 @@ export async function currentCommunity(env: Env, request: Request | null) {
 }
 
 export async function communityById(env: Env, id: string) {
-  const row = await env.DB.prepare('SELECT * FROM communities WHERE id=?').bind(String(id || '')).first();
+  const row = await env.DB.prepare('SELECT * FROM communities WHERE id=?')
+    .bind(String(id || ''))
+    .first();
   return row ? toCommunity(row) : null;
 }
 export const communityFromRow = toCommunity;
@@ -36,7 +52,6 @@ export const communityFromRow = toCommunity;
 export async function allCommunities(env: Env) {
   return ((await env.DB.prepare('SELECT * FROM communities ORDER BY created_at, id').all()).results || []).map(toCommunity);
 }
-
 
 // Address of the site of a community: <slug>.BASE_DOMAIN, or the main address for the community of the main
 // address (COMMUNITY) and when there is a single site.
@@ -49,10 +64,12 @@ export function communityUrl(env: Env, community: Pick<Community, 'slug'>): stri
 // Look of a community: its accent color and banner (set by its admins) and the icon of its Discord server
 // (kept by the settings page) on Discord's CDN (allowed by the site's CSP).
 export function appearanceOf(community: Community) {
-  const appearance = community.appearance || {}, guild = community.discordGuildId;
+  const appearance = community.appearance || {},
+    guild = community.discordGuildId;
   // Colours saved by the discarded theme experiment must not change the original site look.
   const accent = !appearance.palette && /^#[0-9a-f]{6}$/i.test(appearance.accent || '') ? appearance.accent : null;
-  const logoUrl = guild && appearance.discordIcon ? `https://cdn.discordapp.com/icons/${guild}/${appearance.discordIcon}.png?size=256` : null;
+  const logoUrl =
+    guild && appearance.discordIcon ? `https://cdn.discordapp.com/icons/${guild}/${appearance.discordIcon}.png?size=256` : null;
   // The banner sent by the admins (Réglages → Apparence); without one, the site's banner.
   const bannerUrl = Number.isInteger(appearance.bannerVersion) ? `/api/community/banner?v=${appearance.bannerVersion}` : null;
   return {accent, logoUrl, bannerUrl};

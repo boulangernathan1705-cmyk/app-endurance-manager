@@ -2,33 +2,51 @@
 // OPEN / SAFE access. They reuse the race cards, the race page and the registration window; this module
 // only holds what differs from endurance events.
 import type {Departure, RaceEvent, Registration, Row} from '../types.ts';
-import {state,tdzEvent,esc,pilotNameTip,button,can,logo,badge,categories} from './core.ts';
-import {SIMS,simCatalog,simForEvent,eventLogoName,isTraining,trainingSpan} from '../../shared/catalog.ts';
+import {state, tdzEvent, esc, pilotNameTip, button, can, logo, badge, categories} from './core.ts';
+import {SIMS, simCatalog, simForEvent, eventLogoName, isTraining, trainingSpan} from '../../shared/catalog.ts';
 import {isGrindfest} from '../../shared/grindfest.ts';
 import {enduranceArtwork, endurancePanoramaClass} from '../endurance-card.ts';
 import {pilotName} from './pilot-card.ts';
 import {RANK_LABEL} from './race-card.ts';
 import {initials} from '../discord-display-identity.ts';
 import {streamMark} from './stream-mark.ts';
-import {isStream,streamUrl,streamDetails,hourLabel,streamPlatform,streamSpan,streamDuringEndurance,streamJoin,joinableStream} from '../../shared/stream.ts';
+import {
+  isStream,
+  streamUrl,
+  streamDetails,
+  hourLabel,
+  streamPlatform,
+  streamSpan,
+  streamDuringEndurance,
+  streamJoin,
+  joinableStream
+} from '../../shared/stream.ts';
 
 export const ANY_CATEGORY = '*';
 export const isSolo = (event: RaceEvent) => event?.format === 'solo';
 export const isOfficialSolo = (event: RaceEvent) => Boolean(event?.official && isSolo(event));
 // The endurance starts the community streams (« Je streame ce départ »): [{event, departure, reg, startsAt, endsAt}].
-export const streamedStarts = (events: RaceEvent[]) => events.filter((event: RaceEvent) => !isSolo(event)).flatMap((event: RaceEvent) => (event.departures || []).map((departure: Departure) => {
-  const reg = (departure.availability || []).find(item => item.streamTime && item.status !== 'unavailable');
-  return reg ? {event, departure, reg, startsAt:departure.startsAt, endsAt:departure.endsAt} : null;
-}).filter(start => start !== null));
+export const streamedStarts = (events: RaceEvent[]) =>
+  events
+    .filter((event: RaceEvent) => !isSolo(event))
+    .flatMap((event: RaceEvent) =>
+      (event.departures || [])
+        .map((departure: Departure) => {
+          const reg = (departure.availability || []).find(item => item.streamTime && item.status !== 'unavailable');
+          return reg ? {event, departure, reg, startsAt: departure.startsAt, endsAt: departure.endsAt} : null;
+        })
+        .filter(start => start !== null)
+    );
 // « Annoncer un stream » during one of them: that endurance's stream, shown once (Nathan, 2026-11-08).
-export const mergedStream = (event: RaceEvent, starts: {startsAt: number; endsAt?: unknown}[]) => isStream(event) && !joinableStream(event) && streamDuringEndurance(event.departures?.[0]?.startsAt, starts);
+export const mergedStream = (event: RaceEvent, starts: {startsAt: number; endsAt?: unknown}[]) =>
+  isStream(event) && !joinableStream(event) && streamDuringEndurance(event.departures?.[0]?.startsAt, starts);
 
 // Supplied OPEN/SAFE artwork, shared by the calendar, event and personal entries.
 export function eventAccessLogo(event: RaceEvent, {header = false} = {}) {
   if ((!header && !tdzEvent(event)) || !isSolo(event) || isOfficialSolo(event) || isGrindfest(event) || isStream(event)) return '';
   const sim = SIMS.find(item => item.id === simForEvent(event))!;
   const access = event.access === 'safe' ? 'safe' : 'open';
-  const name = eventLogoName({sim:sim.id, access, type:event.details?.type});
+  const name = eventLogoName({sim: sim.id, access, type: event.details?.type});
   return `<img class="event-access-logo" src="/images/event-access/${name}.png" alt="${name.startsWith('training') ? 'TRAINING' : access.toUpperCase()} · ${esc(sim.name)}" width="300" height="300" loading="lazy" decoding="async">`;
 }
 
@@ -36,34 +54,48 @@ export function simBadge(event: RaceEvent) {
   const sim = SIMS.find(item => item.id === simForEvent(event))!;
   return `<span class="event-sim-badge sim-${sim.id}" title="${esc(sim.name)}">${esc(sim.short)}</span>`;
 }
-const JOIN_KINDS: Record<string, string> = {daily:'Daily', weekly:'Hebdo', championship:'Championnat'};
+const JOIN_KINDS: Record<string, string> = {daily: 'Daily', weekly: 'Hebdo', championship: 'Championnat'};
 // An official race run with the streamer has the header of the other LMU races: its circuit across the frame, and the
 // streamer's logo where they draw the track (Nathan 2026-12-23).
-const joinCircuit = (event: RaceEvent) => ({circuit:streamJoin(event)?.circuitId || ''}) as RaceEvent;
-export const joinHeaderClass = (event: RaceEvent) => ` is-endurance-detail is-joined-race endurance-sim-lmu${endurancePanoramaClass(joinCircuit(event), 'lmu') || ' endurance-pano'}`;
+const joinCircuit = (event: RaceEvent) => ({circuit: streamJoin(event)?.circuitId || ''}) as RaceEvent;
+export const joinHeaderClass = (event: RaceEvent) =>
+  ` is-endurance-detail is-joined-race endurance-sim-lmu${endurancePanoramaClass(joinCircuit(event), 'lmu') || ' endurance-pano'}`;
 export function joinHero(event: RaceEvent, content: string) {
   const join = streamJoin(event)!;
   const caption = `<span class="endurance-card-caption"><span class="endurance-card-label"><span class="endurance-card-kind">${JOIN_KINDS[join.kind]}</span><span class="endurance-card-brand">LMU</span></span>${join.rank ? `<span class="endurance-card-duration">${RANK_LABEL[String(join.rank)]}</span>` : ''}</span>`;
   return `<div class="endurance-detail-hero">${enduranceArtwork(joinCircuit(event), 'lmu', caption)}<span class="joined-race-streamer">${streamPanel(event)}</span>${content}</div>`;
 }
-export const joinNote = (event: RaceEvent) => joinableStream(event) ? '<p class="solo-join-note">Ici, tu préviens la commu. L’inscription à la course se fait aussi dans le jeu.</p>' : '';
+export const joinNote = (event: RaceEvent) =>
+  joinableStream(event)
+    ? '<p class="solo-join-note">Ici, tu préviens la commu. L’inscription à la course se fait aussi dans le jeu.</p>'
+    : '';
 // Its stream, at the same place on every event: next to the start.
 export function headerStream(event: RaceEvent) {
-  const details = event.details || {}, span = streamSpan(details.streamTime, details.streamEnd).replace(/(^|–)0(?=\d)/g, '$1'), url = streamUrl(details.streamUrl || state.communityStreamUrl);
+  const details = event.details || {},
+    span = streamSpan(details.streamTime, details.streamEnd).replace(/(^|–)0(?=\d)/g, '$1'),
+    url = streamUrl(details.streamUrl || state.communityStreamUrl);
   if (!span) return '';
   const content = `${streamMark(url || '')}<span>Stream · ${esc(span)}</span>`;
-  return url ? `<a class="race-header-time race-header-stream" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${content}</a>` : `<span class="race-header-time race-header-stream">${content}</span>`;
+  return url
+    ? `<a class="race-header-time race-header-stream" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${content}</a>`
+    : `<span class="race-header-time race-header-stream">${content}</span>`;
 }
 // The simulator, the event type, then OPEN or SAFE (unless the type already says it).
 export function accessBadge(event: RaceEvent) {
   const join = streamJoin(event);
-  if (join) return `<span class="event-badge-row"><span class="event-sim-badge sim-lmu">LMU</span><span class="event-type-badge">${JOIN_KINDS[join.kind]}</span>${join.rank ? `<span class="event-type-badge">${RANK_LABEL[String(join.rank)]}</span>` : ''}</span>`;
+  if (join)
+    return `<span class="event-badge-row"><span class="event-sim-badge sim-lmu">LMU</span><span class="event-type-badge">${JOIN_KINDS[join.kind]}</span>${join.rank ? `<span class="event-type-badge">${RANK_LABEL[String(join.rank)]}</span>` : ''}</span>`;
   // A stream: its violet badge, then the freely chosen activity.
-  if (isStream(event)) { const {activity} = streamDetails(event); return `<span class="event-badge-row">${simBadge(event)}${activity ? `<span class="event-type-badge stream-activity">${esc(activity)}</span>` : ''}</span>`; }
+  if (isStream(event)) {
+    const {activity} = streamDetails(event);
+    return `<span class="event-badge-row">${simBadge(event)}${activity ? `<span class="event-type-badge stream-activity">${esc(activity)}</span>` : ''}</span>`;
+  }
   if (!tdzEvent(event)) return `<span class="event-badge-row">${simBadge(event)}</span>`;
-  const safe = event.access === 'safe', type = isGrindfest(event) ? 'Gridfest' : event.details?.type || '';
+  const safe = event.access === 'safe',
+    type = isGrindfest(event) ? 'Gridfest' : event.details?.type || '';
   const typeBadge = type ? `<span class="event-type-badge">${esc(type)}</span>` : '';
-  if (type.toLowerCase() === (safe ? 'safe' : 'open')) return `<span class="event-badge-row">${simBadge(event)}<span class="event-access-badge ${safe ? 'is-safe' : 'is-open'}">${esc(type)}</span></span>`;
+  if (type.toLowerCase() === (safe ? 'safe' : 'open'))
+    return `<span class="event-badge-row">${simBadge(event)}<span class="event-access-badge ${safe ? 'is-safe' : 'is-open'}">${esc(type)}</span></span>`;
   return `<span class="event-badge-row">${simBadge(event)}${typeBadge}<span class="event-access-badge ${safe ? 'is-safe' : 'is-open'}" title="${safe ? 'Réservé aux pilotes SAFE' : 'Ouvert à tous les pilotes connectés'}">${safe ? 'SAFE' : 'OPEN'}</span></span>`;
 }
 
@@ -72,30 +104,39 @@ export function accessBadge(event: RaceEvent) {
 // endurances.
 export function streamTimes(event: RaceEvent) {
   const {streamTime, streamEnd, raceTime} = streamDetails(event);
-  return [(streamTime || streamEnd) && `Stream ${streamSpan(streamTime, streamEnd)}`, raceTime && `Départ ${hourLabel(raceTime)}`].filter(Boolean).join(' · ');
+  return [(streamTime || streamEnd) && `Stream ${streamSpan(streamTime, streamEnd)}`, raceTime && `Départ ${hourLabel(raceTime)}`]
+    .filter(Boolean)
+    .join(' · ');
 }
 export function streamCrewLine(event: RaceEvent) {
   const crew = event.streamCrew;
   return crew ? `${esc(crew.eventName)} avec l’${esc(crew.crew)}${crew.pilots.length ? ` · ${crew.pilots.map(esc).join(', ')}` : ''}` : '';
 }
-const streamMicrophone = () => '<span class="stream-panel" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/></svg></span>';
+const streamMicrophone = () =>
+  '<span class="stream-panel" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/></svg></span>';
 // A supplied raster logo keeps its aspect ratio; old streams retain the microphone fallback.
 export function streamPanel(event: Pick<RaceEvent, 'details'>) {
   const {logoUrl, streamerName} = streamDetails(event);
-  if (logoUrl) return `<span class="stream-panel"><img class="stream-logo" src="${esc(logoUrl)}" alt="Logo de ${esc(streamerName || 'la chaîne')}"></span>`;
-  if (streamerName) return `<span class="stream-panel"><span class="stream-initials" aria-hidden="true">${esc(initials(streamerName))}</span></span>`;
+  if (logoUrl)
+    return `<span class="stream-panel"><img class="stream-logo" src="${esc(logoUrl)}" alt="Logo de ${esc(streamerName || 'la chaîne')}"></span>`;
+  if (streamerName)
+    return `<span class="stream-panel"><span class="stream-initials" aria-hidden="true">${esc(initials(streamerName))}</span></span>`;
   return streamMicrophone();
 }
 export function streamBlock(event: RaceEvent) {
-  const {raceSim, streamUrl} = streamDetails(event), crew = streamCrewLine(event);
-  const watch = streamUrl ? `<a class="primary-button stream-button" href="${esc(streamUrl)}" target="_blank" rel="noopener">Regarder sur ${esc(streamPlatform(streamUrl))}</a>` : '';
+  const {raceSim, streamUrl} = streamDetails(event),
+    crew = streamCrewLine(event);
+  const watch = streamUrl
+    ? `<a class="primary-button stream-button" href="${esc(streamUrl)}" target="_blank" rel="noopener">Regarder sur ${esc(streamPlatform(streamUrl))}</a>`
+    : '';
   const endurance = raceSim ? `<a class="secondary-button" href="/${raceSim}/">Inscriptions endurance</a>` : '';
   return `<section class="stream-block"><p class="stream-block-copy"><strong>🎙 ${esc(streamTimes(event))}</strong>${crew ? `<small>${crew}</small>` : ''}</p>${watch || endurance ? `<span class="stream-block-actions">${watch}${endurance}</span>` : ''}</section>`;
 }
 // Circuit of an event: from the catalog (LMU, older iRacing events), or as typed (AMS2, iRacing, ACE).
 export function eventCircuitName(event: RaceEvent, id: string) {
-  const sim = simForEvent(event), circuit = simCatalog(sim)?.circuits.find(item => item.id === id);
-  if(sim==='acrally'&&!id)return 'Spéciales à définir';
+  const sim = simForEvent(event),
+    circuit = simCatalog(sim)?.circuits.find(item => item.id === id);
+  if (sim === 'acrally' && !id) return 'Spéciales à définir';
   if (circuit) return circuit.random ? 'Circuit aléatoire' : circuit.name;
   return (sim !== 'lmu' && id) || 'Circuit à préciser';
 }
@@ -108,18 +149,24 @@ const ICONS: Record<string, string> = {
   tyres: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="M12 3v5.5M12 15.5V21M3 12h5.5M15.5 12H21"/>',
   car: '<path d="M3 16v-3l2.5-5h13l2.5 5v3"/><path d="M3 16h18"/><circle cx="7.5" cy="16.5" r="2"/><circle cx="16.5" cy="16.5" r="2"/>',
   lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
-  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>'
 };
-const infoChip = (icon: string, value: unknown, title: string, variant = '') => `<span class="solo-info-chip${variant}" title="${esc(title)}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[icon]}</svg><span>${esc(value)}</span></span>`;
+const infoChip = (icon: string, value: unknown, title: string, variant = '') =>
+  `<span class="solo-info-chip${variant}" title="${esc(title)}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[icon]}</svg><span>${esc(value)}</span></span>`;
 // The event's details on the calendar card: per round its sessions, weather, multipliers and car, then the
 // schedule of an open session, the server password and the note.
 export function soloCardInfo(event: RaceEvent) {
-  if (isStream(event)) { const crew = streamCrewLine(event); return crew ? `<span class="solo-card-info"><span class="solo-info-row"><span class="stream-crew">🏁 ${crew}</span></span></span>` : ''; }
-  if(simForEvent(event)==='acrally'){
-    const round=event.rounds?.[0]||{},details=event.details||{};
-    return `<span class="solo-card-info"><span class="solo-info-row">${infoChip('car',round.car||round.category||'Voitures libres','Voitures autorisées')}${details.rallyEstimatedMinutes?infoChip('time',`Environ ${details.rallyEstimatedMinutes} min`,'Durée estimée de la soirée'):''}${details.note?infoChip('info',details.note,'Consignes'):''}</span></span>`;
+  if (isStream(event)) {
+    const crew = streamCrewLine(event);
+    return crew ? `<span class="solo-card-info"><span class="solo-info-row"><span class="stream-crew">🏁 ${crew}</span></span></span>` : '';
   }
-  const details = event.details || {}, rounds = event.rounds?.length ? event.rounds : [{circuit: event.circuit, durationMinutes: event.durationMinutes}];
+  if (simForEvent(event) === 'acrally') {
+    const round = event.rounds?.[0] || {},
+      details = event.details || {};
+    return `<span class="solo-card-info"><span class="solo-info-row">${infoChip('car', round.car || round.category || 'Voitures libres', 'Voitures autorisées')}${details.rallyEstimatedMinutes ? infoChip('time', `Environ ${details.rallyEstimatedMinutes} min`, 'Durée estimée de la soirée') : ''}${details.note ? infoChip('info', details.note, 'Consignes') : ''}</span></span>`;
+  }
+  const details = event.details || {},
+    rounds = event.rounds?.length ? event.rounds : [{circuit: event.circuit, durationMinutes: event.durationMinutes}];
   // A training shows its window instead of the sessions (« 20h–22h »).
   const training = isTraining(event) ? trainingSpan(event.departures?.[0]?.startsAt, rounds[0]?.durationMinutes) : '';
   const roundRow = (round: Row) => {
@@ -127,49 +174,73 @@ export function soloCardInfo(event: RaceEvent) {
     const car = [(round.categories || []).length ? '' : round.category, round.car].filter(Boolean).join(' · ');
     const chips = [
       rounds.length > 1 ? `<span class="solo-info-circuit">${esc(eventCircuitName(event, round.circuit))}</span>` : '',
-      round.randomCategory ? '<span class="solo-info-chip" title="Catégorie aléatoire"><span aria-hidden="true">❓</span><span>Catégorie aléatoire</span></span>' : '',
-      ...(round.categories || []).map((category: string) => `<span class="solo-info-category" title="${esc(category)}">${logo(category)}</span>`),
-      training ? infoChip('time', `Entraînement ${training}`, 'Horaires de l’entraînement', ' solo-card-training') : infoChip('format', roundFormat(round).replaceAll('/', ' · '), 'Essais · Qualifs · Course (min)'),
-      weather ? `<span class="solo-info-chip solo-info-weather" title="Météo : ${esc(weather[2])}"><span aria-hidden="true">${weather[1]}</span><span class="sr-only">${esc(weather[2])}</span></span>` : '',
+      round.randomCategory
+        ? '<span class="solo-info-chip" title="Catégorie aléatoire"><span aria-hidden="true">❓</span><span>Catégorie aléatoire</span></span>'
+        : '',
+      ...(round.categories || []).map(
+        (category: string) => `<span class="solo-info-category" title="${esc(category)}">${logo(category)}</span>`
+      ),
+      training
+        ? infoChip('time', `Entraînement ${training}`, 'Horaires de l’entraînement', ' solo-card-training')
+        : infoChip('format', roundFormat(round).replaceAll('/', ' · '), 'Essais · Qualifs · Course (min)'),
+      weather
+        ? `<span class="solo-info-chip solo-info-weather" title="Météo : ${esc(weather[2])}"><span aria-hidden="true">${weather[1]}</span><span class="sr-only">${esc(weather[2])}</span></span>`
+        : '',
       round.fuel != null ? infoChip('fuel', `×${round.fuel}`, 'Consommation de carburant') : '',
       round.tyres != null ? infoChip('tyres', `×${round.tyres}`, 'Usure des pneus') : '',
-      car ? infoChip('car', car, 'Catégorie et voiture') : '',
+      car ? infoChip('car', car, 'Catégorie et voiture') : ''
     ].filter(Boolean);
     return `<span class="solo-info-row">${chips.join('')}</span>`;
   };
   // Several rounds: one aligned line each (number, circuit, categories, sessions); the rest is on the event page.
-  const roundLine = (round: Row, index: number) => `<span class="solo-round-line"><span class="solo-round-label">Manche ${index + 1}</span><span class="solo-round-name">${esc(eventCircuitName(event, round.circuit))}</span><span class="solo-round-cats">${round.randomCategory ? '<span class="solo-info-chip" title="Catégorie aléatoire">❓</span>' : (round.categories || []).map((category: string) => `<span class="solo-info-category" title="${esc(category)}">${logo(category)}</span>`).join('')}</span>${infoChip('format', roundFormat(round).replaceAll('/', ' · '), 'Essais · Qualifs · Course (min)')}</span>`;
+  const roundLine = (round: Row, index: number) =>
+    `<span class="solo-round-line"><span class="solo-round-label">Manche ${index + 1}</span><span class="solo-round-name">${esc(eventCircuitName(event, round.circuit))}</span><span class="solo-round-cats">${round.randomCategory ? '<span class="solo-info-chip" title="Catégorie aléatoire">❓</span>' : (round.categories || []).map((category: string) => `<span class="solo-info-category" title="${esc(category)}">${logo(category)}</span>`).join('')}</span>${infoChip('format', roundFormat(round).replaceAll('/', ' · '), 'Essais · Qualifs · Course (min)')}</span>`;
   // The server password is not on the card: on the event page, for its pilots only.
   const extra = [
-    details.streamTime ? `<span class="solo-info-chip solo-card-stream" title="Stream"><span aria-hidden="true">📺</span><span>${esc(streamSpan(details.streamTime, details.streamEnd))}</span></span>` : '',
-    details.note ? infoChip('info', details.note, 'Info') : '',
+    details.streamTime
+      ? `<span class="solo-info-chip solo-card-stream" title="Stream"><span aria-hidden="true">📺</span><span>${esc(streamSpan(details.streamTime, details.streamEnd))}</span></span>`
+      : '',
+    details.note ? infoChip('info', details.note, 'Info') : ''
   ].filter(Boolean);
-  if (rounds.length > 1) return `<span class="solo-card-info"><span class="solo-round-lines">${rounds.map(roundLine).join('')}</span>${extra.length ? `<span class="solo-info-row">${extra.join('')}</span>` : ''}</span>`;
+  if (rounds.length > 1)
+    return `<span class="solo-card-info"><span class="solo-round-lines">${rounds.map(roundLine).join('')}</span>${extra.length ? `<span class="solo-info-row">${extra.join('')}</span>` : ''}</span>`;
   return `<span class="solo-card-info">${rounds.map(roundRow).join('')}${extra.length ? `<span class="solo-info-row">${extra.join('')}</span>` : ''}</span>`;
 }
 // Pilots doing a round (before 23/12/2026 a pilot could skip one).
 export function roundPilots(event: RaceEvent, index: number, departure = event.departures?.[0]) {
-  return (departure?.availability || []).filter((reg: Registration) => reg.status !== 'unavailable' && !reg.waitlistPosition && !reg.roundWaitlist?.[index] && !reg.roundChoices?.[index]?.skip).length;
+  return (departure?.availability || []).filter(
+    (reg: Registration) =>
+      reg.status !== 'unavailable' && !reg.waitlistPosition && !reg.roundWaitlist?.[index] && !reg.roundChoices?.[index]?.skip
+  ).length;
 }
 // Event page: every detail shown at once, one tile with its icon each (« Essais 5 min », « Usure des pneus ×1 »);
 // several rounds side by side, each with its pilots.
 const TILE_ICONS = {
   practice: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 14v7M10.2 11 3.5 9.5M13.8 11l6.7-1.5"/>',
   qualifying: '<circle cx="12" cy="14" r="7"/><path d="M12 10.5V14l2 1.5M10 3h4M12 3v4M18.5 7.5l1.5-1.5"/>',
-  race: '<path d="M5 21V3"/><path d="M5 4h14v10H5z" fill="none"/><path d="M5 4h3.5v3.33H5zM12 4h3.5v3.33H12zM8.5 7.33H12v3.33H8.5zM15.5 7.33H19v3.33h-3.5zM5 10.67h3.5V14H5zM12 10.67h3.5V14H12z" fill="currentColor" stroke="none"/>',
+  race: '<path d="M5 21V3"/><path d="M5 4h14v10H5z" fill="none"/><path d="M5 4h3.5v3.33H5zM12 4h3.5v3.33H12zM8.5 7.33H12v3.33H8.5zM15.5 7.33H19v3.33h-3.5zM5 10.67h3.5V14H5zM12 10.67h3.5V14H12z" fill="currentColor" stroke="none"/>'
 };
 // The race page shows the password only to its entered pilots.
 export function canSeePassword(event: RaceEvent) {
-  return (!isGrindfest(event) && (event.departures || []).some((departure: Departure) => (departure.availability || []).some((reg: Registration) => reg.mine && reg.status !== 'unavailable')));
+  return (
+    !isGrindfest(event) &&
+    (event.departures || []).some((departure: Departure) =>
+      (departure.availability || []).some((reg: Registration) => reg.mine && reg.status !== 'unavailable')
+    )
+  );
 }
 const detailSvg = (path: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${path}</svg>`;
-const detailTile = (icon: string, label: string, value: unknown, extra = '') => value ? `<div class="solo-detail${extra}"><span class="solo-detail-icon">${icon}</span><span class="solo-detail-copy"><span class="solo-detail-label">${esc(label)}</span><strong>${value}</strong></span></div>` : '';
+const detailTile = (icon: string, label: string, value: unknown, extra = '') =>
+  value
+    ? `<div class="solo-detail${extra}"><span class="solo-detail-icon">${icon}</span><span class="solo-detail-copy"><span class="solo-detail-label">${esc(label)}</span><strong>${value}</strong></span></div>`
+    : '';
 // The format of a round, one small frame per item: practice, qualifying and race, then weather, fuel, tyres and the
 // categories; an icon, a small label and the value each.
 export function roundTiles(round: Row) {
   const weather = WEATHERS.find(([value]) => value === round.weather);
-  const item = (icon: string, label: string, value: unknown) => `<span class="round-item" data-tip="${esc(label)}"><span class="round-item-icon">${icon}</span><span class="round-item-copy"><small>${esc(label)}</small><strong>${value}</strong></span></span>`;
-  const minutes = (value: unknown) => Number(value) > 0 ? `${Number(value)} min` : '';
+  const item = (icon: string, label: string, value: unknown) =>
+    `<span class="round-item" data-tip="${esc(label)}"><span class="round-item-icon">${icon}</span><span class="round-item-copy"><small>${esc(label)}</small><strong>${value}</strong></span></span>`;
+  const minutes = (value: unknown) => (Number(value) > 0 ? `${Number(value)} min` : '');
   const items = [
     minutes(round.practice) && item(detailSvg(TILE_ICONS.practice), 'Essais', minutes(round.practice)),
     minutes(round.qualifying) && item(detailSvg(TILE_ICONS.qualifying), 'Qualifs', minutes(round.qualifying)),
@@ -178,71 +249,140 @@ export function roundTiles(round: Row) {
     round.fuel != null && item(detailSvg(ICONS.fuel), 'Carburant', `×${esc(round.fuel)}`),
     round.tyres != null && item(detailSvg(ICONS.tyres), 'Pneus', `×${esc(round.tyres)}`),
     round.car && item(detailSvg(ICONS.car), 'Voiture', esc(round.car)),
-    round.randomCategory ? item('<span class="round-item-emoji">❓</span>', 'Catégorie', 'Aléatoire')
-      : (round.categories || []).length ? `<span class="round-item round-item-categories">${round.categories.map((category: string) => `<span title="${esc(category)}">${logo(category)}</span>`).join('')}</span>`
-      : round.category ? item(detailSvg(ICONS.car), 'Catégorie', esc(round.category)) : '',
+    round.randomCategory
+      ? item('<span class="round-item-emoji">❓</span>', 'Catégorie', 'Aléatoire')
+      : (round.categories || []).length
+        ? `<span class="round-item round-item-categories">${round.categories.map((category: string) => `<span title="${esc(category)}">${logo(category)}</span>`).join('')}</span>`
+        : round.category
+          ? item(detailSvg(ICONS.car), 'Catégorie', esc(round.category))
+          : ''
   ].filter(Boolean);
   return items.length ? `<div class="round-info">${items.join('')}</div>` : '';
 }
 // Event page header: a single round shows its tiles; several rounds show theirs in their own cards, below.
 // Then the note, and the password for the pilots entered.
 export function soloEventDetails(event: RaceEvent) {
-  if (isStream(event)) { const {description} = streamDetails(event); return description ? `<p class="stream-description">${esc(description)}</p>` : ''; }
-  if(simForEvent(event)==='acrally'){
-    const details=event.details||{},stages=details.rallyStages||event.rounds?.map((r: Row)=>r.circuit).filter(Boolean)||[];
-    const extra=(details.note?`<p class="solo-header-note">${esc(details.note)}</p>`:'')+(stages.length>1?`<ol class="solo-header-note">${stages.map((stage: string)=>`<li>${esc(stage)}</li>`).join('')}</ol>`:'');
-    return extra?`<div class="solo-event-details">${extra}</div>`:'';
+  if (isStream(event)) {
+    const {description} = streamDetails(event);
+    return description ? `<p class="stream-description">${esc(description)}</p>` : '';
   }
-  const details = event.details || {}, rounds = event.rounds?.length ? event.rounds : [{circuit: event.circuit, durationMinutes: event.durationMinutes}];
+  if (simForEvent(event) === 'acrally') {
+    const details = event.details || {},
+      stages = details.rallyStages || event.rounds?.map((r: Row) => r.circuit).filter(Boolean) || [];
+    const extra =
+      (details.note ? `<p class="solo-header-note">${esc(details.note)}</p>` : '') +
+      (stages.length > 1 ? `<ol class="solo-header-note">${stages.map((stage: string) => `<li>${esc(stage)}</li>`).join('')}</ol>` : '');
+    return extra ? `<div class="solo-event-details">${extra}</div>` : '';
+  }
+  const details = event.details || {},
+    rounds = event.rounds?.length ? event.rounds : [{circuit: event.circuit, durationMinutes: event.durationMinutes}];
   // Gridfest: the pilots entered get the password by Discord MP, not on the page.
-  const extra=detailTile(detailSvg(ICONS.info),'Info',esc(details.note||''),' is-wide');
-  return extra?`<div class="solo-event-details"><div class="solo-detail-grid solo-detail-extra">${extra}</div></div>`:'';
+  const extra = detailTile(detailSvg(ICONS.info), 'Info', esc(details.note || ''), ' is-wide');
+  return extra ? `<div class="solo-event-details"><div class="solo-detail-grid solo-detail-extra">${extra}</div></div>` : '';
 }
-export function soloPasswordBlock(event: RaceEvent){
-  if(!isSolo(event))return '';
-  const entered=(event.departures||[]).some((departure: Departure)=>(departure.availability||[]).some((reg: Registration)=>reg.mine&&reg.status!=='unavailable'));
-  const password=canSeePassword(event)?event.details?.password:isGrindfest(event)&&entered?'Par MP Discord':'';
-  return password?`<div class="solo-password-near-entry">${detailTile(detailSvg(ICONS.lock),'Mot de passe',esc(password))}</div>`:'';
+export function soloPasswordBlock(event: RaceEvent) {
+  if (!isSolo(event)) return '';
+  const entered = (event.departures || []).some((departure: Departure) =>
+    (departure.availability || []).some((reg: Registration) => reg.mine && reg.status !== 'unavailable')
+  );
+  const password = canSeePassword(event) ? event.details?.password : isGrindfest(event) && entered ? 'Par MP Discord' : '';
+  return password ? `<div class="solo-password-near-entry">${detailTile(detailSvg(ICONS.lock), 'Mot de passe', esc(password))}</div>` : '';
 }
-export function soloHeaderChips(event: RaceEvent,{icons=false}={}){
-  const join=streamJoin(event),rally=simForEvent(event)==='acrally';
-  if(isGrindfest(event)||(isStream(event)&&!join)||(!rally&&event.rounds?.length>1))return '';
-  const round=event.rounds?.[0]||{durationMinutes:event.durationMinutes},weather=WEATHERS.find(([value])=>value===round.weather);
-  const chipIcons: Record<string, string>={'Essais':TILE_ICONS.practice,'Qualifs':TILE_ICONS.qualifying,'Course':TILE_ICONS.race,'Entraînement':ICONS.time,'Météo':'<path d="M6 17a4 4 0 1 1 1-7.9A6 6 0 0 1 18.5 11a3 3 0 0 1-.5 6z"/>','Carburant':ICONS.fuel,'Pneus':ICONS.tyres,'Voiture':ICONS.car,'Catégorie':ICONS.car,'Durée':ICONS.time,'Hôte':ICONS.info,'Streamer':'<circle cx="12" cy="8" r="4"/><path d="M5 21v-1a7 7 0 0 1 14 0v1"/>'};
-  const chip=(label: string,value: unknown)=>value?`<span class="solo-session-pill">${icons&&chipIcons[label]?detailSvg(chipIcons[label]):''}${esc(label)} · ${esc(value)}</span>`:'';
-  const minutes=(value: unknown)=>Number(value)>0?`${Number(value)} min`:'';
-  const training=isTraining(event)?trainingSpan(event.departures?.[0]?.startsAt,round.durationMinutes):'';
-  const session=(training?chip('Entraînement',training):[chip('Essais',minutes(round.practice)),chip('Qualifs',minutes(round.qualifying)),chip('Course',minutes(round.durationMinutes))].join(''));
-  const conditions=[chip('Météo',weather?.[2]),chip('Carburant',round.fuel!=null?`×${round.fuel}`:''),chip('Pneus',round.tyres!=null?`×${round.tyres}`:'')].join('');
-  const cars=chip('Voiture',round.car)||chip('Catégorie',round.randomCategory?'Aléatoire':(round.categories||[]).join(' / ')||round.category);
-  const details=event.details||{};
-  const rows=join?[chip('Streamer',details.streamerName)+chip('Catégorie',String(join.category||'').split(', ').join(' / '))]
-    :rally?[chip('Durée',details.rallyEstimatedMinutes?`environ ${details.rallyEstimatedMinutes} min`:'')+cars+chip('Météo',weather?.[2])+chip('Hôte',details.rallyHost)]
-    :[session,conditions,cars].filter(Boolean);
-  return rows.length?`<section class="solo-session-chips" aria-label="Réglages de course">${rows.map(row=>`<div class="solo-session-row">${row}</div>`).join('')}</section>`:'';
+export function soloHeaderChips(event: RaceEvent, {icons = false} = {}) {
+  const join = streamJoin(event),
+    rally = simForEvent(event) === 'acrally';
+  if (isGrindfest(event) || (isStream(event) && !join) || (!rally && event.rounds?.length > 1)) return '';
+  const round = event.rounds?.[0] || {durationMinutes: event.durationMinutes},
+    weather = WEATHERS.find(([value]) => value === round.weather);
+  const chipIcons: Record<string, string> = {
+    Essais: TILE_ICONS.practice,
+    Qualifs: TILE_ICONS.qualifying,
+    Course: TILE_ICONS.race,
+    Entraînement: ICONS.time,
+    Météo: '<path d="M6 17a4 4 0 1 1 1-7.9A6 6 0 0 1 18.5 11a3 3 0 0 1-.5 6z"/>',
+    Carburant: ICONS.fuel,
+    Pneus: ICONS.tyres,
+    Voiture: ICONS.car,
+    Catégorie: ICONS.car,
+    Durée: ICONS.time,
+    Hôte: ICONS.info,
+    Streamer: '<circle cx="12" cy="8" r="4"/><path d="M5 21v-1a7 7 0 0 1 14 0v1"/>'
+  };
+  const chip = (label: string, value: unknown) =>
+    value
+      ? `<span class="solo-session-pill">${icons && chipIcons[label] ? detailSvg(chipIcons[label]) : ''}${esc(label)} · ${esc(value)}</span>`
+      : '';
+  const minutes = (value: unknown) => (Number(value) > 0 ? `${Number(value)} min` : '');
+  const training = isTraining(event) ? trainingSpan(event.departures?.[0]?.startsAt, round.durationMinutes) : '';
+  const session = training
+    ? chip('Entraînement', training)
+    : [
+        chip('Essais', minutes(round.practice)),
+        chip('Qualifs', minutes(round.qualifying)),
+        chip('Course', minutes(round.durationMinutes))
+      ].join('');
+  const conditions = [
+    chip('Météo', weather?.[2]),
+    chip('Carburant', round.fuel != null ? `×${round.fuel}` : ''),
+    chip('Pneus', round.tyres != null ? `×${round.tyres}` : '')
+  ].join('');
+  const cars =
+    chip('Voiture', round.car) ||
+    chip('Catégorie', round.randomCategory ? 'Aléatoire' : (round.categories || []).join(' / ') || round.category);
+  const details = event.details || {};
+  const rows = join
+    ? [
+        chip('Streamer', details.streamerName) +
+          chip(
+            'Catégorie',
+            String(join.category || '')
+              .split(', ')
+              .join(' / ')
+          )
+      ]
+    : rally
+      ? [
+          chip('Durée', details.rallyEstimatedMinutes ? `environ ${details.rallyEstimatedMinutes} min` : '') +
+            cars +
+            chip('Météo', weather?.[2]) +
+            chip('Hôte', details.rallyHost)
+        ]
+      : [session, conditions, cars].filter(Boolean);
+  return rows.length
+    ? `<section class="solo-session-chips" aria-label="Réglages de course">${rows.map(row => `<div class="solo-session-row">${row}</div>`).join('')}</section>`
+    : '';
 }
 // Above the card's details: the circuit, or the number of rounds.
 export function soloCardMeta(event: RaceEvent) {
   const rounds = event.rounds || [];
   if (streamJoin(event)) return esc(streamJoin(event)!.circuit || 'Circuit à voir en stream');
-  if (isStream(event)) { const {streamerName} = streamDetails(event); return esc(streamerName ? `Avec ${streamerName} · ${streamTimes(event)}` : streamTimes(event)); }
-  if(simForEvent(event)==='acrally'){const stages=event.details?.rallyStages||rounds.map((r: Row)=>r.circuit).filter(Boolean);return stages.length>1?`${stages.length} spéciales prévues`:esc(stages[0]||'Spéciales à définir');}
+  if (isStream(event)) {
+    const {streamerName} = streamDetails(event);
+    return esc(streamerName ? `Avec ${streamerName} · ${streamTimes(event)}` : streamTimes(event));
+  }
+  if (simForEvent(event) === 'acrally') {
+    const stages = event.details?.rallyStages || rounds.map((r: Row) => r.circuit).filter(Boolean);
+    return stages.length > 1 ? `${stages.length} spéciales prévues` : esc(stages[0] || 'Spéciales à définir');
+  }
   return rounds.length > 1 ? `${rounds.length} manches` : esc(eventCircuitName(event, rounds[0]?.circuit ?? event.circuit));
 }
 
 export function soloCounts(event: RaceEvent, departure: Departure) {
   const entries = (departure?.availability || []).filter((reg: Registration) => reg.status !== 'unavailable');
   const waiting = entries.filter((reg: Registration) => reg.waitlistPosition);
-  return {entries, confirmed:entries.length - waiting.length, waiting:waiting.length, capacity:Number(event.capacity) || null};
+  return {entries, confirmed: entries.length - waiting.length, waiting: waiting.length, capacity: Number(event.capacity) || null};
 }
 
 // Places taken / places available, and the waiting list.
-export function soloFill(event: RaceEvent, departure = event.departures?.[0], counts: {confirmed: number; waiting: number; capacity: number | null} = soloCounts(event, departure)) {
+export function soloFill(
+  event: RaceEvent,
+  departure = event.departures?.[0],
+  counts: {confirmed: number; waiting: number; capacity: number | null} = soloCounts(event, departure)
+) {
   const {confirmed, waiting, capacity} = counts;
   const full = capacity && confirmed >= capacity;
   return `<span class="solo-fill${full ? ' is-full' : ''}"><span class="solo-fill-copy"><strong>${confirmed}${capacity ? ` / ${capacity}` : ''}</strong> ${confirmed > 1 ? 'inscrits' : 'inscrit'}${waiting ? ` · <em>${waiting} en attente</em>` : ''}${full && !waiting ? ' · <em>complet</em>' : ''}</span></span>`;
 }
-
 
 // Why the driver cannot enter, or '' when they can.
 export function soloEntryBlock(event: RaceEvent) {
@@ -259,7 +399,6 @@ export function safeGuideLink(event: RaceEvent) {
   return `<a class="planning-quick-button is-labelled is-safe-guide" href="${esc(state.safeGuideUrl)}" target="_blank" rel="noopener"><span class="planning-quick-label">Comment devenir SAFE</span></a>`;
 }
 
-
 // Participants of a solo race: the grid, then the waiting list, in order of arrival.
 export function renderSoloEntries(event: RaceEvent, departure: Departure) {
   const {entries} = soloCounts(event, departure);
@@ -275,36 +414,75 @@ interface EntryListOptions {
 // The pilots of a solo event (or of one of its rounds), all together: by category in the order of the round
 // (« Peu importe » last), then in the order they entered; small cards with the category logo (no car).
 const EDIT_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4ZM14 6l4 4"/></svg>';
-export function soloEntryList(event: RaceEvent, departure: Departure, entries: Registration[], {round = 0, title = 'Pilotes', capacity = null, waitOf = reg => reg.waitlistPosition}: EntryListOptions = {}) {
-  const current = (event.rounds || [])[round] || {}, order = current.randomCategory ? [] : current.categories?.length ? current.categories : event.categories || [];
-  const categoryOf = (reg: Registration) => current.randomCategory ? '' : (reg.roundChoices?.[round]?.category ?? reg.category) || '';
+export function soloEntryList(
+  event: RaceEvent,
+  departure: Departure,
+  entries: Registration[],
+  {round = 0, title = 'Pilotes', capacity = null, waitOf = reg => reg.waitlistPosition}: EntryListOptions = {}
+) {
+  const current = (event.rounds || [])[round] || {},
+    order = current.randomCategory ? [] : current.categories?.length ? current.categories : event.categories || [];
+  const categoryOf = (reg: Registration) => (current.randomCategory ? '' : (reg.roundChoices?.[round]?.category ?? reg.category) || '');
   // What he chose, where there was something to choose. An entry made before 23/12/2026 may cover some rounds only.
   const rounds = event.rounds || [];
-  const mark = (category: string) => category === ANY_CATEGORY ? '<span class="solo-entry-logo is-any" title="Peu importe">✱</span>' : category ? `<span class="solo-entry-logo" title="${esc(category)}">${logo(category)}</span>` : '';
-  const offered = (item: Row) => item.randomCategory ? 0 : (item.categories?.length ? item.categories : event.categories || []).length;
+  const mark = (category: string) =>
+    category === ANY_CATEGORY
+      ? '<span class="solo-entry-logo is-any" title="Peu importe">✱</span>'
+      : category
+        ? `<span class="solo-entry-logo" title="${esc(category)}">${logo(category)}</span>`
+        : '';
+  const offered = (item: Row) => (item.randomCategory ? 0 : (item.categories?.length ? item.categories : event.categories || []).length);
   const choices = (reg: Registration) => {
     if (rounds.length < 2) return offered(current) > 1 ? mark(categoryOf(reg)) : '';
     const done = rounds.map((_: unknown, index: number) => index).filter((index: number) => !reg.roundChoices?.[index]?.skip);
-    return `${done.length < rounds.length ? `<small class="solo-entry-rounds">Manche ${done.map((index: number) => index + 1).join(', ')}</small>` : ''}${done.filter((index: number) => offered(rounds[index]) > 1).map((index: number) => mark(reg.roundChoices?.[index]?.category ?? reg.category ?? '')).join('')}`;
+    return `${done.length < rounds.length ? `<small class="solo-entry-rounds">Manche ${done.map((index: number) => index + 1).join(', ')}</small>` : ''}${done
+      .filter((index: number) => offered(rounds[index]) > 1)
+      .map((index: number) => mark(reg.roundChoices?.[index]?.category ?? reg.category ?? ''))
+      .join('')}`;
   };
-  const edit = (reg: Registration) => reg.canEdit && departure.startsAt > Date.now() && reg.managed ? `<button type="button" class="solo-entry-edit" data-action="edit-registration" data-id="${reg.id}" data-departure="${departure.id}" data-tip="Modifier" aria-label="Modifier l’inscription de ${esc(reg.name)}">${EDIT_ICON}</button>` : '';
-  const pill = (reg: Registration, rank: number) => `<li class="solo-entry${reg.mine ? ' is-mine' : ''}"><span class="solo-entry-rank">${rank}</span><span class="solo-entry-name">${pilotName(reg, {tag:false})}${isGrindfest(event)?`<small class="gridfest-game-name">${reg.gameName?esc(reg.gameName):'Nom en jeu manquant'}</small>`:''}</span>${choices(reg)}${edit(reg)}</li>`;
-  const grid = entries.filter((reg: Registration) => !waitOf(reg)), waiting = entries.filter((reg: Registration) => waitOf(reg)).sort((a, b) => Number(waitOf(a)) - Number(waitOf(b)));
+  const edit = (reg: Registration) =>
+    reg.canEdit && departure.startsAt > Date.now() && reg.managed
+      ? `<button type="button" class="solo-entry-edit" data-action="edit-registration" data-id="${reg.id}" data-departure="${departure.id}" data-tip="Modifier" aria-label="Modifier l’inscription de ${esc(reg.name)}">${EDIT_ICON}</button>`
+      : '';
+  const pill = (reg: Registration, rank: number) =>
+    `<li class="solo-entry${reg.mine ? ' is-mine' : ''}"><span class="solo-entry-rank">${rank}</span><span class="solo-entry-name">${pilotName(reg, {tag: false})}${isGrindfest(event) ? `<small class="gridfest-game-name">${reg.gameName ? esc(reg.gameName) : 'Nom en jeu manquant'}</small>` : ''}</span>${choices(reg)}${edit(reg)}</li>`;
+  const grid = entries.filter((reg: Registration) => !waitOf(reg)),
+    waiting = entries.filter((reg: Registration) => waitOf(reg)).sort((a, b) => Number(waitOf(a)) - Number(waitOf(b)));
   // One list, sorted by category (each pilot with its logo), then by order of entry.
-  const keys = [...order, ANY_CATEGORY, ''], rankOf = (reg: Registration) => { const index = keys.indexOf(categoryOf(reg)); return index < 0 ? keys.length : index; };
-  const sorted = grid.map((reg, index) => [reg, index] as const).sort((a, b) => rankOf(a[0]) - rankOf(b[0]) || a[1] - b[1]).map(([reg]) => reg);
-  const gridList = sorted.length ? `<ol class="solo-entries">${sorted.map((reg: Registration, index: number) => pill(reg, index + 1)).join('')}</ol>` : '<p class="empty">Aucun inscrit pour l’instant.</p>';
-  const waitingList = waiting.length ? `<h3 class="solo-subtitle">Liste d’attente <span class="count-pill">${waiting.length}</span></h3><ol class="solo-entries is-waiting">${waiting.map((reg: Registration) => pill(reg, Number(waitOf(reg)))).join('')}</ol>` : '';
+  const keys = [...order, ANY_CATEGORY, ''],
+    rankOf = (reg: Registration) => {
+      const index = keys.indexOf(categoryOf(reg));
+      return index < 0 ? keys.length : index;
+    };
+  const sorted = grid
+    .map((reg, index) => [reg, index] as const)
+    .sort((a, b) => rankOf(a[0]) - rankOf(b[0]) || a[1] - b[1])
+    .map(([reg]) => reg);
+  const gridList = sorted.length
+    ? `<ol class="solo-entries">${sorted.map((reg: Registration, index: number) => pill(reg, index + 1)).join('')}</ol>`
+    : '<p class="empty">Aucun inscrit pour l’instant.</p>';
+  const waitingList = waiting.length
+    ? `<h3 class="solo-subtitle">Liste d’attente <span class="count-pill">${waiting.length}</span></h3><ol class="solo-entries is-waiting">${waiting.map((reg: Registration) => pill(reg, Number(waitOf(reg)))).join('')}</ol>`
+    : '';
   return `<section class="solo-participants"><h3 class="solo-subtitle">${title} <span class="count-pill">${grid.length}${capacity ? ` / ${capacity}` : ''}</span></h3>${gridList}${waitingList}</section>`;
 }
 
-export const WEATHERS = [['random','❓','Aléatoire'],['sun','☀️','Soleil'],['cloud','⛅','Nuageux'],['overcast','☁️','Couvert'],['rain','🌧️','Pluie']];
+export const WEATHERS = [
+  ['random', '❓', 'Aléatoire'],
+  ['sun', '☀️', 'Soleil'],
+  ['cloud', '⛅', 'Nuageux'],
+  ['overcast', '☁️', 'Couvert'],
+  ['rain', '🌧️', 'Pluie']
+];
 // « P5/Q10/C40 »: the session lengths of a round.
 export function roundFormat(round: Row) {
-  return [round.practice ? `P${round.practice}` : '', round.qualifying ? `Q${round.qualifying}` : '', `C${round.durationMinutes}`].filter(Boolean).join('/');
+  return [round.practice ? `P${round.practice}` : '', round.qualifying ? `Q${round.qualifying}` : '', `C${round.durationMinutes}`]
+    .filter(Boolean)
+    .join('/');
 }
 export function roundExtras(round: Row) {
   const weather = WEATHERS.find(([value]) => value === round.weather)?.[1];
-  return [weather, round.fuel != null ? `carburant ×${round.fuel}` : '', round.tyres != null ? `usure pneus ×${round.tyres}` : ''].filter(Boolean).join(' · ');
+  return [weather, round.fuel != null ? `carburant ×${round.fuel}` : '', round.tyres != null ? `usure pneus ×${round.tyres}` : '']
+    .filter(Boolean)
+    .join(' · ');
 }
-

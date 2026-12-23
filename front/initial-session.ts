@@ -21,11 +21,14 @@ export function createInitialSessionReader(read: () => Promise<Session>) {
       const request = Promise.resolve().then(read);
       shared = request;
       // A late-loading menu may reuse the completed startup read briefly.
-      request.then(() => {
-        if (shared === request) expiration = setTimeout(discard, 5000);
-      }, () => {
-        if (shared === request) discard();
-      });
+      request.then(
+        () => {
+          if (shared === request) expiration = setTimeout(discard, 5000);
+        },
+        () => {
+          if (shared === request) discard();
+        }
+      );
     }
     const request = shared;
     if (consumed.size === 2) discard();

@@ -5,24 +5,29 @@ import {SourceTextModule} from 'node:vm';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 
 const root = new URL('../', import.meta.url);
-const files = await Promise.all(['front/', 'server/', 'shared/', 'relay/'].map(async folder => {
-  const dir = new URL(folder, root);
-  const entries = await readdir(dir, {recursive:true, withFileTypes:true});
-  return entries.filter(entry => entry.isFile() && /\.(?:mjs|ts)$/.test(entry.name))
-    .map(entry => pathToFileURL(join(entry.parentPath, entry.name)));
-}));
+const files = await Promise.all(
+  ['front/', 'server/', 'shared/', 'relay/'].map(async folder => {
+    const dir = new URL(folder, root);
+    const entries = await readdir(dir, {recursive: true, withFileTypes: true});
+    return entries
+      .filter(entry => entry.isFile() && /\.(?:mjs|ts)$/.test(entry.name))
+      .map(entry => pathToFileURL(join(entry.parentPath, entry.name)));
+  })
+);
 const graph = new Map();
 for (const file of files.flat()) {
   // Parse modules without running them. Older Node versions use dependencySpecifiers.
   const source = await readFile(file, 'utf8');
-  const module = new SourceTextModule(file.pathname.endsWith('.ts') ? stripTypeScriptTypes(source) : source, {identifier:file.href});
+  const module = new SourceTextModule(file.pathname.endsWith('.ts') ? stripTypeScriptTypes(source) : source, {identifier: file.href});
   const specifiers = module.moduleRequests?.map(request => request.specifier) ?? module.dependencySpecifiers;
-  const imports = specifiers.filter(specifier => /^(?:\.{1,2}\/|\/(?!\/))/.test(specifier)).map(specifier => {
-    const target = specifier.startsWith('/') ? new URL(specifier.slice(1), root) : new URL(specifier, file);
-    target.search = '';
-    target.hash = '';
-    return target.href;
-  });
+  const imports = specifiers
+    .filter(specifier => /^(?:\.{1,2}\/|\/(?!\/))/.test(specifier))
+    .map(specifier => {
+      const target = specifier.startsWith('/') ? new URL(specifier.slice(1), root) : new URL(specifier, file);
+      target.search = '';
+      target.hash = '';
+      return target.href;
+    });
   graph.set(file.href, imports);
 }
 

@@ -45,7 +45,8 @@ Devise : « La simplicité, c'est la sophistication suprême » : interface la p
 ## Commandes
 
 - Un test : `node --test tests/<sujet>.test.ts`
-- Avant chaque push : `npm run check` (TypeScript + tests + build Workers + audit strict ; c'est le contrôle `check` de la CI)
+- Mise en forme : `npm run format` (Prettier), jamais à la main
+- Avant chaque push : `npm run check` (mise en forme + TypeScript + tests + build Workers + audit strict ; c'est le contrôle `check` de la CI)
 - Tests navigateur et visuels : tournent dans la CI (`browser-compatibility`) ; refaire les références visuelles
   seulement sur GitHub (voir `DEPLOYMENT.md`).
 
