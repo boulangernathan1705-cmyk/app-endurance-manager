@@ -5,7 +5,12 @@ import type {Departure, RaceEvent, Registration, Row} from '../types.ts';
 import {state,tdzEvent,esc,pilotNameTip,button,can,logo,badge,categories} from './core.ts';
 import {SIMS,simCatalog,simForEvent,eventLogoName,isTraining,trainingSpan} from '../../shared/catalog.ts';
 import {isGrindfest} from '../../shared/grindfest.ts';
-import {isStream,streamDetails,hourLabel,streamPlatform,streamSpan,streamDuringEndurance,streamJoin,joinableStream} from '../../shared/stream.ts';
+import {enduranceArtwork, endurancePanoramaClass} from '../endurance-card.ts';
+import {pilotName} from './pilot-card.ts';
+import {RANK_LABEL} from './race-card.ts';
+import {initials} from '../discord-display-identity.ts';
+import {streamMark} from './stream-mark.ts';
+import {isStream,streamUrl,streamDetails,hourLabel,streamPlatform,streamSpan,streamDuringEndurance,streamJoin,joinableStream} from '../../shared/stream.ts';
 
 export const ANY_CATEGORY = '*';
 export const isSolo = (event: RaceEvent) => event?.format === 'solo';
@@ -31,8 +36,28 @@ export function simBadge(event: RaceEvent) {
   const sim = SIMS.find(item => item.id === simForEvent(event))!;
   return `<span class="event-sim-badge sim-${sim.id}" title="${esc(sim.name)}">${esc(sim.short)}</span>`;
 }
+const JOIN_KINDS: Record<string, string> = {daily:'Daily', weekly:'Hebdo', championship:'Championnat'};
+// An official race run with the streamer has the header of the other LMU races: its circuit across the frame, and the
+// streamer's logo where they draw the track (Nathan 2026-12-23).
+const joinCircuit = (event: RaceEvent) => ({circuit:streamJoin(event)?.circuitId || ''}) as RaceEvent;
+export const joinHeaderClass = (event: RaceEvent) => ` is-endurance-detail is-joined-race endurance-sim-lmu${endurancePanoramaClass(joinCircuit(event), 'lmu') || ' endurance-pano'}`;
+export function joinHero(event: RaceEvent, content: string) {
+  const join = streamJoin(event)!;
+  const caption = `<span class="endurance-card-caption"><span class="endurance-card-label"><span class="endurance-card-kind">${JOIN_KINDS[join.kind]}</span><span class="endurance-card-brand">LMU</span></span>${join.rank ? `<span class="endurance-card-duration">${RANK_LABEL[String(join.rank)]}</span>` : ''}</span>`;
+  return `<div class="endurance-detail-hero">${enduranceArtwork(joinCircuit(event), 'lmu', caption)}<span class="joined-race-streamer">${streamPanel(event)}</span>${content}</div>`;
+}
+export const joinNote = (event: RaceEvent) => joinableStream(event) ? '<p class="solo-join-note">Ici, tu préviens la commu. L’inscription à la course se fait aussi dans le jeu.</p>' : '';
+// Its stream, at the same place on every event: next to the start.
+export function headerStream(event: RaceEvent) {
+  const details = event.details || {}, span = streamSpan(details.streamTime, details.streamEnd).replace(/(^|–)0(?=\d)/g, '$1'), url = streamUrl(details.streamUrl || state.communityStreamUrl);
+  if (!span) return '';
+  const content = `${streamMark(url || '')}<span>Stream · ${esc(span)}</span>`;
+  return url ? `<a class="race-header-time race-header-stream" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${content}</a>` : `<span class="race-header-time race-header-stream">${content}</span>`;
+}
 // The simulator, the event type, then OPEN or SAFE (unless the type already says it).
 export function accessBadge(event: RaceEvent) {
+  const join = streamJoin(event);
+  if (join) return `<span class="event-badge-row"><span class="event-sim-badge sim-lmu">LMU</span><span class="event-type-badge">${JOIN_KINDS[join.kind]}</span>${join.rank ? `<span class="event-type-badge">${RANK_LABEL[String(join.rank)]}</span>` : ''}</span>`;
   // A stream: its violet badge, then the freely chosen activity.
   if (isStream(event)) { const {activity} = streamDetails(event); return `<span class="event-badge-row">${simBadge(event)}${activity ? `<span class="event-type-badge stream-activity">${esc(activity)}</span>` : ''}</span>`; }
   if (!tdzEvent(event)) return `<span class="event-badge-row">${simBadge(event)}</span>`;
@@ -58,28 +83,15 @@ const streamMicrophone = () => '<span class="stream-panel" aria-hidden="true"><s
 export function streamPanel(event: Pick<RaceEvent, 'details'>) {
   const {logoUrl, streamerName} = streamDetails(event);
   if (logoUrl) return `<span class="stream-panel"><img class="stream-logo" src="${esc(logoUrl)}" alt="Logo de ${esc(streamerName || 'la chaîne')}"></span>`;
-  if (streamerName) return `<span class="stream-panel"><span class="stream-initials" aria-hidden="true">${esc(streamerName.trim().split(/\s+/).map(part=>part[0]).join('').slice(0,2).toUpperCase())}</span></span>`;
+  if (streamerName) return `<span class="stream-panel"><span class="stream-initials" aria-hidden="true">${esc(initials(streamerName))}</span></span>`;
   return streamMicrophone();
 }
 export function streamBlock(event: RaceEvent) {
   const {raceSim, streamUrl} = streamDetails(event), crew = streamCrewLine(event);
   const watch = streamUrl ? `<a class="primary-button stream-button" href="${esc(streamUrl)}" target="_blank" rel="noopener">Regarder sur ${esc(streamPlatform(streamUrl))}</a>` : '';
   const endurance = raceSim ? `<a class="secondary-button" href="/${raceSim}/">Inscriptions endurance</a>` : '';
-  return `<section class="stream-block"><p class="stream-block-copy"><strong>🎙 ${esc(streamTimes(event))}</strong>${crew ? `<small>${crew}</small>` : ''}</p>${watch || endurance ? `<span class="stream-block-actions">${watch}${endurance}</span>` : ''}</section>${streamJoinBlock(event)}`;
+  return `<section class="stream-block"><p class="stream-block-copy"><strong>🎙 ${esc(streamTimes(event))}</strong>${crew ? `<small>${crew}</small>` : ''}</p>${watch || endurance ? `<span class="stream-block-actions">${watch}${endurance}</span>` : ''}</section>`;
 }
-// A Daily or a championship round streamed (Nathan 2026-12-21): the community's pilots enter it to race with the streamer.
-function streamJoinBlock(event: RaceEvent) {
-  const join = streamJoin(event), departure = event.departures?.[0];
-  if (!join || !departure) return '';
-  const pilots = (departure.availability || []).filter((reg: Registration) => reg.status !== 'unavailable'), own = pilots.find((reg: Registration) => reg.mine);
-  const open = Number(departure.startsAt) > Date.now() && state.user;
-  const action = !open ? '' : own ? button('delete-registration', 'Me désinscrire', `data-id="${own.id}" data-departure="${departure.id}"`, 'danger-button')
-    : button('my-registration', 'Rouler avec le streamer', `data-departure="${departure.id}"`, 'primary-button');
-  const {raceTime} = streamDetails(event), info = [join.circuit, join.category].filter(Boolean).join(' · ');
-  return `<section class="stream-join"><p class="stream-block-copy"><strong>🏁 ${esc(join.label)}</strong>${raceTime ? `<b>Départ officiel ${esc(hourLabel(raceTime))}</b>` : ''}${info ? `<small>${esc(info)}</small>` : ''}<small>Ici, tu dis à la commu que tu roules. L’inscription à la course se fait dans le jeu.</small></p>
-    <p class="stream-join-pilots">${pilots.length ? `${pilots.length} pilote${pilots.length > 1 ? 's' : ''} : ${pilots.map((reg: Registration) => `<span ${pilotNameTip(reg)}>${esc(reg.name)}</span>`).join(', ')}` : 'Personne pour l’instant.'}</p>${action ? `<span class="stream-block-actions">${action}</span>` : ''}</section>`;
-}
-
 // Circuit of an event: from the catalog (LMU, older iRacing events), or as typed (AMS2, iRacing, ACE).
 export function eventCircuitName(event: RaceEvent, id: string) {
   const sim = simForEvent(event), circuit = simCatalog(sim)?.circuits.find(item => item.id === id);
@@ -135,7 +147,7 @@ export function soloCardInfo(event: RaceEvent) {
   if (rounds.length > 1) return `<span class="solo-card-info"><span class="solo-round-lines">${rounds.map(roundLine).join('')}</span>${extra.length ? `<span class="solo-info-row">${extra.join('')}</span>` : ''}</span>`;
   return `<span class="solo-card-info">${rounds.map(roundRow).join('')}${extra.length ? `<span class="solo-info-row">${extra.join('')}</span>` : ''}</span>`;
 }
-// Pilots doing a round (a pilot may skip one round of a multi-round event).
+// Pilots doing a round (before 23/12/2026 a pilot could skip one).
 export function roundPilots(event: RaceEvent, index: number, departure = event.departures?.[0]) {
   return (departure?.availability || []).filter((reg: Registration) => reg.status !== 'unavailable' && !reg.waitlistPosition && !reg.roundWaitlist?.[index] && !reg.roundChoices?.[index]?.skip).length;
 }
@@ -177,9 +189,9 @@ export function roundTiles(round: Row) {
 export function soloEventDetails(event: RaceEvent) {
   if (isStream(event)) { const {description} = streamDetails(event); return description ? `<p class="stream-description">${esc(description)}</p>` : ''; }
   if(simForEvent(event)==='acrally'){
-    const details=event.details||{},round=event.rounds?.[0]||{},stages=details.rallyStages||event.rounds?.map((r: Row)=>r.circuit).filter(Boolean)||[];
-    const weather=WEATHERS.find(([value])=>value===round.weather);
-    return `<div class="solo-event-details"><div class="solo-detail-grid">${detailTile(detailSvg(ICONS.lock),'Lobby',event.access==='safe'?'SAFE · Privé':'OPEN · Public')}${detailTile(detailSvg(ICONS.car),'Voitures',esc(round.car||round.category||'Choix libre'))}${detailTile(detailSvg(ICONS.info),'Hôte',esc(details.rallyHost||''))}${detailTile(detailSvg(ICONS.time),'Durée estimée',details.rallyEstimatedMinutes?`Environ ${details.rallyEstimatedMinutes} min`:'')}${detailTile('☁️','Météo',esc(weather?.[2]||''))}${detailTile(detailSvg(ICONS.info),'Consignes',esc(details.note||''),' is-wide')}</div><div class="creation-card"><h3>Programme des spéciales</h3>${stages.length?`<ol>${stages.map((stage: string)=>`<li>${esc(stage)}</li>`).join('')}</ol>`:'<p>Les spéciales seront choisies pendant la soirée.</p>'}</div></div>`;
+    const details=event.details||{},stages=details.rallyStages||event.rounds?.map((r: Row)=>r.circuit).filter(Boolean)||[];
+    const extra=(details.note?`<p class="solo-header-note">${esc(details.note)}</p>`:'')+(stages.length>1?`<ol class="solo-header-note">${stages.map((stage: string)=>`<li>${esc(stage)}</li>`).join('')}</ol>`:'');
+    return extra?`<div class="solo-event-details">${extra}</div>`:'';
   }
   const details = event.details || {}, rounds = event.rounds?.length ? event.rounds : [{circuit: event.circuit, durationMinutes: event.durationMinutes}];
   // Gridfest: the pilots entered get the password by Discord MP, not on the page.
@@ -193,21 +205,26 @@ export function soloPasswordBlock(event: RaceEvent){
   return password?`<div class="solo-password-near-entry">${detailTile(detailSvg(ICONS.lock),'Mot de passe',esc(password))}</div>`:'';
 }
 export function soloHeaderChips(event: RaceEvent,{icons=false}={}){
-  if(isGrindfest(event)||isStream(event)||simForEvent(event)==='acrally'||event.rounds?.length>1)return '';
+  const join=streamJoin(event),rally=simForEvent(event)==='acrally';
+  if(isGrindfest(event)||(isStream(event)&&!join)||(!rally&&event.rounds?.length>1))return '';
   const round=event.rounds?.[0]||{durationMinutes:event.durationMinutes},weather=WEATHERS.find(([value])=>value===round.weather);
-  const chipIcons: Record<string, string>={'Essais':TILE_ICONS.practice,'Qualifs':TILE_ICONS.qualifying,'Course':TILE_ICONS.race,'Entraînement':ICONS.time,'Météo':'<path d="M6 17a4 4 0 1 1 1-7.9A6 6 0 0 1 18.5 11a3 3 0 0 1-.5 6z"/>','Carburant':ICONS.fuel,'Pneus':ICONS.tyres,'Voiture':ICONS.car,'Catégorie':ICONS.car};
+  const chipIcons: Record<string, string>={'Essais':TILE_ICONS.practice,'Qualifs':TILE_ICONS.qualifying,'Course':TILE_ICONS.race,'Entraînement':ICONS.time,'Météo':'<path d="M6 17a4 4 0 1 1 1-7.9A6 6 0 0 1 18.5 11a3 3 0 0 1-.5 6z"/>','Carburant':ICONS.fuel,'Pneus':ICONS.tyres,'Voiture':ICONS.car,'Catégorie':ICONS.car,'Durée':ICONS.time,'Hôte':ICONS.info,'Streamer':'<circle cx="12" cy="8" r="4"/><path d="M5 21v-1a7 7 0 0 1 14 0v1"/>'};
   const chip=(label: string,value: unknown)=>value?`<span class="solo-session-pill">${icons&&chipIcons[label]?detailSvg(chipIcons[label]):''}${esc(label)} · ${esc(value)}</span>`:'';
   const minutes=(value: unknown)=>Number(value)>0?`${Number(value)} min`:'';
-  const training=isTraining(event)?trainingSpan(event.departures?.[0]?.startsAt,round.durationMinutes):'',stream=event.details?.streamTime?streamSpan(event.details.streamTime,event.details.streamEnd):'';
-  const session=(training?chip('Entraînement',training):[chip('Essais',minutes(round.practice)),chip('Qualifs',minutes(round.qualifying)),chip('Course',minutes(round.durationMinutes))].join(''))+chip('📺 Stream',stream);
+  const training=isTraining(event)?trainingSpan(event.departures?.[0]?.startsAt,round.durationMinutes):'';
+  const session=(training?chip('Entraînement',training):[chip('Essais',minutes(round.practice)),chip('Qualifs',minutes(round.qualifying)),chip('Course',minutes(round.durationMinutes))].join(''));
   const conditions=[chip('Météo',weather?.[2]),chip('Carburant',round.fuel!=null?`×${round.fuel}`:''),chip('Pneus',round.tyres!=null?`×${round.tyres}`:'')].join('');
   const cars=chip('Voiture',round.car)||chip('Catégorie',round.randomCategory?'Aléatoire':(round.categories||[]).join(' / ')||round.category);
-  const rows=[session,conditions,cars].filter(Boolean);
+  const details=event.details||{};
+  const rows=join?[chip('Streamer',details.streamerName)+chip('Catégorie',String(join.category||'').split(', ').join(' / '))]
+    :rally?[chip('Durée',details.rallyEstimatedMinutes?`environ ${details.rallyEstimatedMinutes} min`:'')+cars+chip('Météo',weather?.[2])+chip('Hôte',details.rallyHost)]
+    :[session,conditions,cars].filter(Boolean);
   return rows.length?`<section class="solo-session-chips" aria-label="Réglages de course">${rows.map(row=>`<div class="solo-session-row">${row}</div>`).join('')}</section>`:'';
 }
 // Above the card's details: the circuit, or the number of rounds.
 export function soloCardMeta(event: RaceEvent) {
   const rounds = event.rounds || [];
+  if (streamJoin(event)) return esc(streamJoin(event)!.circuit || 'Circuit à voir en stream');
   if (isStream(event)) { const {streamerName} = streamDetails(event); return esc(streamerName ? `Avec ${streamerName} · ${streamTimes(event)}` : streamTimes(event)); }
   if(simForEvent(event)==='acrally'){const stages=event.details?.rallyStages||rounds.map((r: Row)=>r.circuit).filter(Boolean);return stages.length>1?`${stages.length} spéciales prévues`:esc(stages[0]||'Spéciales à définir');}
   return rounds.length > 1 ? `${rounds.length} manches` : esc(eventCircuitName(event, rounds[0]?.circuit ?? event.circuit));
@@ -261,14 +278,23 @@ const EDIT_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L
 export function soloEntryList(event: RaceEvent, departure: Departure, entries: Registration[], {round = 0, title = 'Pilotes', capacity = null, waitOf = reg => reg.waitlistPosition}: EntryListOptions = {}) {
   const current = (event.rounds || [])[round] || {}, order = current.randomCategory ? [] : current.categories?.length ? current.categories : event.categories || [];
   const categoryOf = (reg: Registration) => current.randomCategory ? '' : (reg.roundChoices?.[round]?.category ?? reg.category) || '';
+  // What he chose, where there was something to choose. An entry made before 23/12/2026 may cover some rounds only.
+  const rounds = event.rounds || [];
+  const mark = (category: string) => category === ANY_CATEGORY ? '<span class="solo-entry-logo is-any" title="Peu importe">✱</span>' : category ? `<span class="solo-entry-logo" title="${esc(category)}">${logo(category)}</span>` : '';
+  const offered = (item: Row) => item.randomCategory ? 0 : (item.categories?.length ? item.categories : event.categories || []).length;
+  const choices = (reg: Registration) => {
+    if (rounds.length < 2) return offered(current) > 1 ? mark(categoryOf(reg)) : '';
+    const done = rounds.map((_: unknown, index: number) => index).filter((index: number) => !reg.roundChoices?.[index]?.skip);
+    return `${done.length < rounds.length ? `<small class="solo-entry-rounds">Manche ${done.map((index: number) => index + 1).join(', ')}</small>` : ''}${done.filter((index: number) => offered(rounds[index]) > 1).map((index: number) => mark(reg.roundChoices?.[index]?.category ?? reg.category ?? '')).join('')}`;
+  };
   const edit = (reg: Registration) => reg.canEdit && departure.startsAt > Date.now() && reg.managed ? `<button type="button" class="solo-entry-edit" data-action="edit-registration" data-id="${reg.id}" data-departure="${departure.id}" data-tip="Modifier" aria-label="Modifier l’inscription de ${esc(reg.name)}">${EDIT_ICON}</button>` : '';
-  const pill = (reg: Registration, rank: number, withLogo: boolean) => `<li class="solo-entry${reg.mine ? ' is-mine' : ''}"><span class="solo-entry-rank">${rank}</span><strong class="solo-entry-name" ${pilotNameTip(reg)}>${esc(reg.name)}${isGrindfest(event)?`<small class="gridfest-game-name">${reg.gameName?esc(reg.gameName):'Nom en jeu manquant'}</small>`:''}</strong>${!withLogo || !categoryOf(reg) ? '' : categoryOf(reg) === ANY_CATEGORY ? '<span class="solo-entry-logo is-any" title="Peu importe">✱</span>' : `<span class="solo-entry-logo" title="${esc(categoryOf(reg))}">${logo(categoryOf(reg))}</span>`}${edit(reg)}</li>`;
+  const pill = (reg: Registration, rank: number) => `<li class="solo-entry${reg.mine ? ' is-mine' : ''}"><span class="solo-entry-rank">${rank}</span><span class="solo-entry-name">${pilotName(reg, {tag:false})}${isGrindfest(event)?`<small class="gridfest-game-name">${reg.gameName?esc(reg.gameName):'Nom en jeu manquant'}</small>`:''}</span>${choices(reg)}${edit(reg)}</li>`;
   const grid = entries.filter((reg: Registration) => !waitOf(reg)), waiting = entries.filter((reg: Registration) => waitOf(reg)).sort((a, b) => Number(waitOf(a)) - Number(waitOf(b)));
   // One list, sorted by category (each pilot with its logo), then by order of entry.
   const keys = [...order, ANY_CATEGORY, ''], rankOf = (reg: Registration) => { const index = keys.indexOf(categoryOf(reg)); return index < 0 ? keys.length : index; };
   const sorted = grid.map((reg, index) => [reg, index] as const).sort((a, b) => rankOf(a[0]) - rankOf(b[0]) || a[1] - b[1]).map(([reg]) => reg);
-  const gridList = sorted.length ? `<ol class="solo-entries">${sorted.map((reg: Registration, index: number) => pill(reg, index + 1, true)).join('')}</ol>` : '<p class="empty">Aucun inscrit pour l’instant.</p>';
-  const waitingList = waiting.length ? `<h3 class="solo-subtitle">Liste d’attente <span class="count-pill">${waiting.length}</span></h3><ol class="solo-entries is-waiting">${waiting.map((reg: Registration) => pill(reg, Number(waitOf(reg)), true)).join('')}</ol>` : '';
+  const gridList = sorted.length ? `<ol class="solo-entries">${sorted.map((reg: Registration, index: number) => pill(reg, index + 1)).join('')}</ol>` : '<p class="empty">Aucun inscrit pour l’instant.</p>';
+  const waitingList = waiting.length ? `<h3 class="solo-subtitle">Liste d’attente <span class="count-pill">${waiting.length}</span></h3><ol class="solo-entries is-waiting">${waiting.map((reg: Registration) => pill(reg, Number(waitOf(reg)))).join('')}</ol>` : '';
   return `<section class="solo-participants"><h3 class="solo-subtitle">${title} <span class="count-pill">${grid.length}${capacity ? ` / ${capacity}` : ''}</span></h3>${gridList}${waitingList}</section>`;
 }
 

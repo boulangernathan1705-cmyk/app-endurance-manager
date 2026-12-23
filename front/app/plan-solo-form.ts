@@ -4,7 +4,7 @@
 import type {EventDetails, RaceEvent, Row} from '../types.ts';
 import {formSheet} from './event-form-shell.ts';
 import {state,esc,notifyRender} from './core.ts';
-import {addMinutes,endBefore,setClock,timeInput} from './solo-form-fields.ts';
+import {addMinutes,endBefore,fold,folded,sayStream,setClock,timeInput} from './solo-form-fields.ts';
 import {previewBox,showPreview} from './plan-preview.ts';
 import {LEVELS,officialChange,officialProgramme,raceDate,racesOfDay} from './plan-official.ts';
 import {drafts,saveEvent} from './plan-data.ts';
@@ -45,9 +45,8 @@ export async function renderPlanSolo(event: RaceEvent | null=null,day=''){
     <p class="form-label">Un Daily</p><div class="plan-types is-levels">${LEVELS.map(([rank,label])=>`<label class="sim-option is-${rank}"><input type="radio" name="soloKind" value="${rank}" ${current===rank?'checked':''}><span>${label}</span></label>`).join('')}</div>
     <div class="plan-rows" data-plan-races></div>
     ${timed?`<p class="form-label">Avec un horaire fixe ce jour-là</p><div class="plan-rows">${timed}</div><div data-plan-starts></div>`:''}
-    ${streamerField(event)}
-    <div class="solo-form-row">${timeInput('streamStart','Début du stream',details.streamTime)}${timeInput('streamEnd','Fin du stream',details.streamEnd)}</div>
-    <p class="creation-help">Ta commu s’inscrit ici pour rouler avec toi. L’inscription à la course se fait dans le jeu.</p>${planActions(event)}</form>`;
+    <div class="plan-folds">${fold('stream',`<div class="solo-form-row">${timeInput('streamStart','Début du stream',details.streamTime)}${timeInput('streamEnd','Fin du stream',details.streamEnd)}</div>${streamerField(event)}`)}</div>
+    <p class="creation-help">Ta commu s’inscrit ici. L’inscription à la course se fait aussi dans le jeu.</p>${planActions(event)}</form>`;
   const form=body.querySelector('form');
   form.addEventListener('change',({target}: Row)=>{
     planError(form,'');
@@ -55,7 +54,8 @@ export async function renderPlanSolo(event: RaceEvent | null=null,day=''){
     if(target.name==='soloStart')streamAround(form);
     // Another streamer: his usual hours, around no race of a fixed time.
     if(target.name==='streamerId'&&!form.elements.soloStart?.value){const channel=streamerIn(form);setClock(form.elements.streamStart,channel?.streamTime);setClock(form.elements.streamEnd,channel?.streamEnd);}
-    sync(form);
+    // The pickers write their hidden field on the document, after this listener.
+    setTimeout(()=>{if(form.isConnected)sync(form);});
   });
   drawRaces(form);drawStarts(form);sync(form);
 }
@@ -94,12 +94,13 @@ function formEvent(form: HTMLFormElement){
 }
 function sync(form: HTMLFormElement){
   const box=form.querySelector('[data-plan-preview]');
+  sayStream(form,form.elements.streamStart.value,form.elements.streamEnd.value,streamerIn(form)?.streamUrl);
   if(!chosenJoin(form)){box.innerHTML='';box.hidden=true;return;}
   showPreview(form,formEvent(form));
 }
 export async function submitPlanSolo(form: HTMLFormElement){
   if(!chosenJoin(form))return planError(form,'Choisis une course.');
   if(form.elements.soloStart&&!form.elements.soloStart.value)return planError(form,'Choisis ton départ officiel.');
-  if(endBefore(form.elements.streamStart.value,form.elements.streamEnd.value))return planError(form,'La fin du stream doit être après son début.');
+  if(endBefore(form.elements.streamStart.value,form.elements.streamEnd.value)){folded(form,'stream').open=true;return planError(form,'La fin du stream doit être après son début.');}
   try{await saveEvent(formEvent(form),'Stream modifié.',form.elements.streamerId?.value);}catch(error){planError(form,error.message);}
 }

@@ -27,7 +27,7 @@ function currentContext() {
     const grid = /gridfest|grindfest/i.test(form.querySelector('[name="eventType"]:checked,input[type="hidden"][name="eventType"]')?.value || '');
     topic = grid && step === '4' ? 'create-gridfest-4' : `create-event-${step}`;
   }
-  if (form?.dataset.kind === 'rally-event') topic = `create-rally-${step}`;
+  if (form?.dataset.kind === 'rally-event') topic = 'create-rally';
   if (form?.hasAttribute('data-crew-builder-form')) topic = `crew-${step}`;
   if (form?.dataset.kind === 'registration') {
     if (step === '0') topic = 'entry-community';

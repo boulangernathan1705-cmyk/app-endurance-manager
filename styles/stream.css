@@ -46,9 +46,6 @@ html[data-game] #app .race-header .event-type-panel .stream-panel svg {width:110
 .stream-logo-status {margin:0;font-size:12px;color:var(--muted)}
 @media(max-width:1100px) {.stream-form-preview {position:static}}
 @media(max-width:700px) {.stream-logo-preview {flex-basis:64px;width:64px;height:64px}.stream-logo-preview .stream-panel {width:56px;height:56px}.stream-logo-preview .stream-initials {width:52px;height:52px;font-size:22px}}
-/* A Daily or a championship raced with the streamer: who comes along. */
-.stream-join {display:grid;gap:8px;margin:0 0 16px;padding:14px 16px;border:1px solid var(--em-border);border-radius:var(--em-radius-md)}
-.stream-join-pilots {margin:0;color:var(--em-muted);font-size:var(--em-text-sm)}
 
 /* The platform's mark in a line of a form (Planning, « Je streame ce départ »). */
 .stream-mark {display:inline-flex;flex:none;width:1.15em;height:1.15em;margin-inline-end:var(--em-space-1);color:var(--em-kind-stream);vertical-align:-.2em}

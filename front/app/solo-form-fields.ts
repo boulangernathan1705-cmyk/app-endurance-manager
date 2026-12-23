@@ -1,10 +1,21 @@
 import type {EventDetails} from '../types.ts';
 import {state,esc} from './core.ts';
-import {streamUrl} from '../../shared/stream.ts';
+import {streamSpan,streamUrl} from '../../shared/stream.ts';
 import {streamIcon} from './stream-mark.ts';
 
 // On the planning's page, what rarely changes is folded behind one line that says it.
 export const fold=(name: string,content: string)=>`<details class="plan-fold" data-plan-fold="${name}"><summary><span><strong></strong><small></small></span><em>Changer</em></summary><div class="plan-fold-body">${content}</div></details>`;
+
+export const folded=(form: HTMLFormElement,name: string)=>form.querySelector(`[data-plan-fold="${name}"]`);
+export const sayLine=(box: HTMLElement,title: string,text='')=>{box.querySelector('summary strong')!.textContent=title;box.querySelector('summary small')!.textContent=text;};
+export const say=(form: HTMLFormElement,name: string,title: string,text='')=>sayLine(folded(form,name),title,text);
+// The stream's line, the same on every form (Nathan 2026-12-23): « Stream 20h–23h30 », and who streams when several may.
+export function sayStream(form: HTMLFormElement,start: string,end: string,url='',day=''){
+  const streamer=form.elements.streamerId;
+  say(form,'stream',start?`Stream ${streamSpan(start,end)}`:'Sans stream',[day,streamer?`Avec ${streamer.selectedOptions[0].text}`:''].filter(Boolean).join(' · '));
+  if(start)folded(form,'stream').querySelector('summary strong').insertAdjacentHTML('afterbegin',streamIcon(url||state.communityStreamUrl));
+}
+export const simChoice=(sim: {id: string; short: string},selected: string)=>`<label class="sim-option sim-${sim.id}"><input type="radio" name="eventSim" value="${sim.id}" ${sim.id===selected?'checked':''} required><span>${esc(sim.short)}</span></label>`;
 
 // The community's event types; an event keeps its type even once removed from the list.
 export function typeField(chosen: string){
@@ -46,6 +57,13 @@ export function streamChoice(details: Partial<EventDetails>={},editing=false){
   return `<fieldset class="sim-options stream-choice"><legend class="form-label">Stream</legend><div class="sim-option-row">${option('no','Sans stream')}${option('yes',`${streamIcon(state.communityStreamUrl)}En stream`)}</div></fieldset>
     <div data-stream-times ${on?'':'hidden'}><div class="solo-form-row">${timeInput('eventStreamTime','Début du stream',details.streamTime)}${timeInput('eventStreamEnd','Fin du stream',details.streamEnd)}</div>
     <p class="creation-help stream-choice-link">${url?`Lien : <a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(url.replace(/^https:\/\/(www\.)?/,''))}</a>`:'Aucun lien de stream réglé : ajoute-le dans Administration › Discord.'}</p></div>`;
+}
+// The stream of an event: asked with « Sans stream / En stream » for TDZ, two optional hours elsewhere.
+export const streamFields=(details: Partial<EventDetails>)=>state.eventTdz?streamChoice(details,true)
+  :`<div class="solo-form-row"><label class="form-label">Début du stream <small>(facultatif)</small><input name="eventStreamTime" type="time" value="${esc(details.streamTime||'')}"></label><label class="form-label">Fin du stream <small>(facultatif)</small><input name="eventStreamEnd" type="time" value="${esc(details.streamEnd||'')}"></label></div>`;
+export function setStreamTime(form: HTMLFormElement,start?: string,end?: string){
+  if(!start)return;
+  for(const [name,time] of [['eventStreamTime',start],['eventStreamEnd',end]])if(time){const field=form.elements[name!];if(field.closest('[data-clock]'))setClock(field,time);else field.value=time;}
 }
 // « 22h → 1h » is the next morning (until 6h); otherwise the end must follow the start.
 export const endBefore=(start: string,end: string)=>Boolean(start&&end)&&(end===start||(end<start&&end>'06:00'));

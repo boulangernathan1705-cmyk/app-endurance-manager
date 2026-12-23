@@ -58,11 +58,19 @@ test('TDZ rally night asks the stream too',async({page})=>{
   await page.locator('label:has(input[name="eventSim"][value="acrally"])').click();
   const form=page.locator('form[data-kind="rally-event"]');
   await expect(form.locator('[name="date"]')).toHaveValue('2030-11-07');
+  await fold(form,'stream').click();
   await form.locator('label:has(input[name="eventStreamed"][value="yes"])').click();
   await expect(form.locator('[data-stream-times]')).toBeVisible();
-  for(let step=0;step<3;step++)await form.locator('[data-rally-step="next"]').click();
-  await expect(form.locator('[data-rally-recap]')).toContainText('📺 21h–23h');
-  await form.locator('[data-rally-submit]').click();
+  await clock(form,'eventStreamTime').set('21:00');await clock(form,'eventStreamEnd').set('23:00');
+  await expect(fold(form,'stream')).toContainText('Stream 21h–23h');
+  // The same car for all, not named yet: said on top, its line opened.
+  await fold(form,'lobby').click();
+  await form.locator('label:has(input[name="rallyCarMode"][value="car"])').click();
+  await fold(form,'lobby').click();
+  await form.locator('[type="submit"]').click();
+  await expect(form.locator('[data-plan-error]')).toHaveText('À corriger : Voiture.');
+  await form.locator('[name="rallyCar"]').fill('Lancia Stratos');
+  await form.locator('[type="submit"]').click();
   await expect(page.locator('.plan-draft')).toHaveCount(1);
   expect(store.saved.event.details).toMatchObject({streamTime:'21:00',streamEnd:'23:00'});
 });

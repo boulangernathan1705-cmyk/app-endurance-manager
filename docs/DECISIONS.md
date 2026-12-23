@@ -156,6 +156,14 @@ Statut : `En test`. Remplace « équipage ouvert / fermé » du 2 décembre et l
 - **Un seul envoi** : `PUT /api/races/:id/entries` (`server/entries.ts`) enregistre tout ou rien, et prévient chaque autre pilote une seule fois. L’« Inscription par catégorie » s’en sert aussi.
 - **TDZ, nom d’équipage** : « TONDEUZ AGAZON - » est écrit devant le champ, comme rappel du nom à mettre dans le jeu. Jamais enregistré, ni affiché sur le site ou Discord.
 
+### 23 décembre 2026 — Events solo, mêmes pages partout (choix de Nathan)
+Statut : `En test`.
+- **Course officielle streamée** (Daily, Hebdo, championnat) : la page d’une course LMU, circuit en fond, logo du streamer à la place du tracé. « M’inscrire » et « Absent » comme les autres events.
+- **Stream** : étiquette violette à côté du départ, partout. **Pilotes** : photo et couleur Discord.
+- **Plusieurs manches : on s’inscrit à l’event complet**, jamais à une seule manche (l’API le refuse). Une seule liste de pilotes, sauf places par manche. Une ancienne inscription partielle garde « Manche 1 ».
+- **Un clic** quand il n’y a rien à choisir ; sinon une étape par manche qui a un choix. La désinscription se confirme dans la page.
+- **Création** : la soirée rallye tient sur une page (remplace les étapes gardées le 21 décembre). L’heure du stream est toujours la ligne repliée « Stream 20h–23h30 · Changer ».
+
 ### 22 décembre 2026 — Passage à TypeScript par petits lots (choix de Nathan)
 - Un seul langage pour tout le code du site, tests, scripts et petits fichiers compris. Ce n'est pas une limite : un autre langage ou outil peut s'ajouter s'il est pertinent pour Endurance Manager, avec l'accord de Nathan et une raison écrite.
 - Conversion dans des PR séparées vers `dev`, sans changement visible ni pour le plugin. Pas de gros bloc unique.

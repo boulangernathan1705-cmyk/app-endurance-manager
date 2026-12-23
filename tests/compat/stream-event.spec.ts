@@ -36,6 +36,7 @@ for(const width of [1440,390])test(`stream creation, live card and edit preserve
   await expect(form.locator('.stream-race-toggle')).toBeHidden();
   await expect(form.locator('[name="activity"]')).toBeEnabled();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
+  await form.locator('[data-plan-fold="stream"] > summary').click();
   await form.locator('[name="streamTime"]').fill('');
   await form.locator('[type="submit"]').click();
   await expect(form.locator('[data-plan-error]')).toHaveText('Indique l’heure du stream.');

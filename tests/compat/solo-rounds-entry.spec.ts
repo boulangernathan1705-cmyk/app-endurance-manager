@@ -27,14 +27,25 @@ for(const width of [1366,390])test(`one entry block for an event in two rounds a
  expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
  await page.locator('.solo-entry-block').scrollIntoViewIfNeeded();
  await page.screenshot({path:`/tmp/rounds-${width}.png`});
- // The pilot skips the second round: the block says so, and each round shows its own pilots.
+ // Nothing to choose: entered, the only action is to withdraw, asked in the page.
+ await show([...departure.availability,pilot('me','Nathan',{mine:true})]);
+ await expect(block).toContainText('✓ Inscrit aux 2 manches');
+ await block.locator('[data-action="delete-registration"]').click();
+ const confirm=page.locator('dialog.confirm-dialog');
+ await expect(confirm).toContainText('Te désinscrire ?');
+ await page.screenshot({path:`/tmp/rounds-${width}-leave.png`});
+ await confirm.getByRole('button',{name:'Annuler'}).click();
+ await expect(confirm).toHaveCount(0);
+ // An entry made before 23/12/2026 may cover one round only: said as it is, in the single list.
  await show([...departure.availability,pilot('me','Nathan',{mine:true,roundChoices:[{category:'GT3'},{skip:true}]})]);
  await expect(block).toContainText('✓ Inscrit à la manche 1');
- await expect(page.locator('.solo-round-pilots-all')).toHaveCount(0);
- await expect(page.locator('.solo-round-card').nth(0).locator('.solo-entry')).toHaveCount(4);
- await expect(page.locator('.solo-round-card').nth(1).locator('.solo-entry')).toHaveCount(3);
- // Opening the entry window puts it right under the block.
+ await expect(page.locator('.solo-round-pilots-all .solo-entry')).toHaveCount(4);
+ await expect(page.locator('.solo-entry.is-mine')).toContainText('Manche 1');
+ // A category to choose in the second round: the entry window opens right under the block, on that round only.
+ race.rounds[1].categories=['GT3','Hypercar'];
+ await show([...departure.availability,pilot('me','Nathan',{mine:true,roundChoices:[{category:'GT3'},{category:'GT3'}]})]);
  await block.locator('[data-action="my-registration"]').click();
  await expect(page.locator('.solo-round-starts.is-multi > .fold-registration')).toBeVisible();
+ await expect(page.locator('.registration-step-label')).toContainText('sur 2');
  await page.screenshot({path:`/tmp/rounds-${width}-mine.png`});
 });
