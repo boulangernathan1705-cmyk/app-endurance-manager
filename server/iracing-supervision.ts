@@ -1,5 +1,6 @@
 import type {Env, Row} from './types.ts';
 import {fail, id, validateEvent} from './core.ts';
+import {entriesOf, moveToOfficialStarts, usedCategories} from './official-starts.ts';
 
 const MINUTE = 60_000;
 const DAY = 1_440 * MINUTE;
@@ -142,6 +143,37 @@ export async function clearIracingConflict(env: Env, plan: Row) {
   await env.DB.prepare('DELETE FROM iracing_sync_conflicts WHERE source_key=? AND resolved_at IS NULL').bind(conflictKey(plan)).run();
 }
 
+export function notificationStatement(
+  env: Env,
+  event: Row,
+  change: Row,
+  {departureIds, token = null}: {departureIds?: string[]; token?: string | null} = {}
+) {
+  const data = JSON.stringify({eventName: event.name, game: 'iracing', ...change});
+  // A single set operation scopes the audience to the affected starts and keeps crew owners in the loop.
+  return env.DB.prepare(
+    `INSERT INTO notifications(id,user_id,community_id,official,kind,event_id,data,created_at)
+    SELECT lower(hex(randomblob(16))),user_id,min(community_id),1,'race_changed',?,?,unixepoch() FROM (
+      SELECT p.user_id,r.community_id FROM registrations r JOIN participants p ON p.id=r.participant_id
+      WHERE r.event_id=? AND r.status!='unavailable' AND (? IS NULL OR r.departure_id IN (SELECT value FROM json_each(?)))
+      UNION ALL SELECT owner_user_id,community_id FROM crews
+      WHERE event_id=? AND (? IS NULL OR departure_id IN (SELECT value FROM json_each(?)))
+    ) WHERE user_id IS NOT NULL AND (? IS NULL OR EXISTS(SELECT 1 FROM iracing_imports WHERE event_id=? AND reconcile_token=?)) GROUP BY user_id`
+  ).bind(
+    event.id,
+    data,
+    event.id,
+    departureIds ? JSON.stringify(departureIds) : null,
+    JSON.stringify(departureIds || []),
+    event.id,
+    departureIds ? JSON.stringify(departureIds) : null,
+    JSON.stringify(departureIds || []),
+    token,
+    event.id,
+    token
+  );
+}
+
 const APPLICABLE_FIELDS = new Set(['name', 'circuit', 'durationMinutes', 'categories', 'rounds', 'driverChangeRequired', 'starts']);
 const sameValue = (a: Row, b: Row) => JSON.stringify(a) === JSON.stringify(b);
 const localClock = new Intl.DateTimeFormat('en-GB', {
@@ -157,35 +189,40 @@ function officialDeparture(startsAt: number) {
   const p = Object.fromEntries(localClock.formatToParts(new Date(startsAt)).map(part => [part.type, part.value]));
   return {date: `${p.year}-${p.month}-${p.day}`, time: `${p.hour}:${p.minute}`, startsAt};
 }
-function applicableIssues(details: Row) {
-  return (
-    Array.isArray(details?.fields) &&
-    details.fields.length > 0 &&
-    details.fields.every((issue: Row) => issue.reason === 'manual' && APPLICABLE_FIELDS.has(issue.field))
-  );
+// A value that iRacing changed and that the site kept, because of a correction by hand or of the pilots entered: the
+// manager only confirms which one stays.
+export const applicableIssue = (issue: Row) => ['manual', 'occupied'].includes(issue.reason) && APPLICABLE_FIELDS.has(issue.field);
+// A report that only says what iRacing has not published yet (duration, circuit, all the starts): the next checks complete
+// or add the race by themselves, there is nothing to confirm.
+const UNPUBLISHED = new Set(['duration', 'categories', 'series', 'starts', 'circuit', 'invalid', 'cancelled', 'postponed']);
+export function awaitsIracing(eventId: string | null | undefined, details: Row) {
+  if (Array.isArray(details.fields))
+    return !details.fields.some((issue: Row) => applicableIssue(issue) || issue.reason === 'capacity' || issue.field === 'status');
+  return UNPUBLISHED.has(details.reason) && (!eventId || !['cancelled', 'postponed'].includes(details.reason));
 }
 
-async function applyIracingConflict(env: Env, key: string, revision: number) {
+async function applyIracingConflict(env: Env, key: string, revision: number, at: number) {
   const result = await withIracingLock(env, async () => {
-    const db = env.DB,
-      at = Date.now();
+    const db = env.DB;
     const conflict = await db
       .prepare('SELECT * FROM iracing_sync_conflicts WHERE source_key=? AND updated_at=? AND resolved_at IS NULL')
       .bind(key, revision)
       .first();
     if (!conflict) fail(409, 'Ce conflit a changé. Actualise le suivi.');
     const details = JSON.parse(conflict.details);
-    if (!conflict.event_id || !applicableIssues(details)) fail(409, 'Ce signalement nécessite une vérification manuelle.');
+    const issues: Row[] = (details.fields || []).filter(applicableIssue);
+    if (!conflict.event_id || !issues.length) fail(409, 'Il n’y a rien à appliquer pour ce signalement.');
     const row = await db
       .prepare(
-        `SELECT e.*,i.external_id,i.source_snapshot,
-      EXISTS(SELECT 1 FROM registrations WHERE event_id=e.id UNION ALL SELECT 1 FROM crews WHERE event_id=e.id) AS occupied
+        `SELECT e.*,i.external_id,i.source_snapshot,(SELECT revision FROM event_list_revision WHERE id=1) AS revision
       FROM events e JOIN iracing_imports i ON i.event_id=e.id AND i.community_id='official'
       WHERE e.id=? AND e.community_id='official' AND e.created_by='system:iracing'`
       )
       .bind(conflict.event_id)
       .first();
-    if (!row || row.occupied || row.official_schedule_status) fail(409, 'Ouvre la course pour arbitrer sans perdre les inscriptions.');
+    if (!row) fail(409, 'La course officielle n’existe plus. Actualise le suivi.');
+    if (row.official_schedule_status) fail(409, 'La course est annulée ou reportée officiellement.');
+    const entries = await entriesOf(env, row.id);
     const old = JSON.parse(row.departures),
       real = old.filter((d: Row) => !d.tbd),
       current: Row = {
@@ -202,12 +239,15 @@ async function applyIracingConflict(env: Env, key: string, revision: number) {
       };
     const selected: Row = {...current};
     const fields = new Set<string>();
-    for (const issue of details.fields) {
+    for (const issue of issues) {
       const local = issue.field === 'starts' && Array.isArray(issue.local) ? issue.local.filter((t: number) => t > at) : issue.local;
       if (!sameValue(current[issue.field], local)) fail(409, 'La course a changé depuis ce signalement. Actualise le suivi.');
       selected[issue.field] = issue.incoming;
       fields.add(issue.field);
     }
+    // A category already used by a pilot or a crew stays next to the official ones.
+    const officialCategories = selected.categories;
+    if (fields.has('categories')) selected.categories = [...new Set([...selected.categories, ...usedCategories(entries)])];
     let departures = old;
     if (fields.has('starts')) {
       if (!Array.isArray(selected.starts) || !selected.starts.length || selected.starts.some((t: number) => !Number.isSafeInteger(t)))
@@ -215,7 +255,9 @@ async function applyIracingConflict(env: Env, key: string, revision: number) {
       const future = [...new Set<number>(selected.starts.filter((t: number) => t > at))].sort((a, b) => a - b);
       if (!future.length) fail(409, 'Les départs proposés sont déjà passés.');
       const byTime = new Map(real.map((d: Row) => [d.startsAt, d]));
-      departures = [...real.filter((d: Row) => d.startsAt <= at), ...future.map(t => byTime.get(t) || officialDeparture(t))];
+      // Pilots who still have to pick their time keep the waiting start.
+      const waiting = old.filter((d: Row) => d.tbd && [...entries.regs, ...entries.crews].some(item => item.departure_id === d.id));
+      departures = [...waiting, ...real.filter((d: Row) => d.startsAt <= at), ...future.map(t => byTime.get(t) || officialDeparture(t))];
       selected.starts = future;
     }
     const input = {
@@ -241,16 +283,23 @@ async function applyIracingConflict(env: Env, key: string, revision: number) {
       if (!sameValue(value, selected[field])) fail(409, 'Ces valeurs doivent être arbitrées ensemble dans la fiche course.');
     }
     const snapshot = JSON.parse(row.source_snapshot || '{}');
-    for (const field of fields) snapshot[field] = selected[field];
+    for (const field of fields) snapshot[field] = field === 'categories' ? officialCategories : selected[field];
+    const moves = fields.has('starts') ? moveToOfficialStarts(env, row.id, old, data, entries, {single: true}) : [];
     try {
       await db.batch([
+        // An entry, a crew or an edit since the race was read: nothing is written.
+        db
+          .prepare(
+            `SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM events WHERE id=? AND version=?)
+            OR (SELECT revision FROM event_list_revision WHERE id=1) IS NOT ? THEN json('iracing_revision_changed') END`
+          )
+          .bind(row.id, row.version, row.revision),
+        ...moves,
         db
           .prepare(
             `UPDATE events SET name=?,circuit=?,duration_hours=?,duration_minutes=?,categories=?,rounds=?,departures=?,
           driver_change_required=?,schedule_pending=?,version=version+1 WHERE id=? AND version=?
           AND official_schedule_status IS NULL
-          AND NOT EXISTS(SELECT 1 FROM registrations WHERE event_id=events.id)
-          AND NOT EXISTS(SELECT 1 FROM crews WHERE event_id=events.id)
           AND EXISTS(SELECT 1 FROM iracing_sync_conflicts WHERE source_key=? AND updated_at=? AND resolved_at IS NULL)`
           )
           .bind(
@@ -276,7 +325,18 @@ async function applyIracingConflict(env: Env, key: string, revision: number) {
             'UPDATE iracing_sync_conflicts SET resolved_at=? WHERE source_key=? AND updated_at=? AND resolved_at IS NULL AND changes()=1'
           )
           .bind(at, key, revision),
-        db.prepare("SELECT CASE WHEN changes()<>1 THEN json('iracing_conflict_stale') END")
+        db.prepare("SELECT CASE WHEN changes()<>1 THEN json('iracing_conflict_stale') END"),
+        ...(entries.regs.length || entries.crews.length
+          ? [
+              notificationStatement(
+                env,
+                {...row, name: data.name},
+                {
+                  changes: [...fields].map(field => (field === 'durationMinutes' ? 'duration' : field))
+                }
+              )
+            ]
+          : [])
       ]);
     } catch (error) {
       if (/malformed JSON/i.test(error.message)) fail(409, 'La course ou les inscriptions ont changé. Actualise le suivi.');
@@ -288,13 +348,13 @@ async function applyIracingConflict(env: Env, key: string, revision: number) {
   return result;
 }
 
-export async function resolveIracingConflict(env: Env, key: string, revision: number, action = 'keep') {
-  if (action === 'apply') return applyIracingConflict(env, key, revision);
+export async function resolveIracingConflict(env: Env, key: string, revision: number, action = 'keep', {at = Date.now()} = {}) {
+  if (action === 'apply') return applyIracingConflict(env, key, revision, at);
   if (action !== 'keep') fail(400, 'Décision invalide.');
   const result = await env.DB.prepare(
     'UPDATE iracing_sync_conflicts SET resolved_at=? WHERE source_key=? AND updated_at=? AND resolved_at IS NULL'
   )
-    .bind(Date.now(), key, revision)
+    .bind(at, key, revision)
     .run();
   if (!result.meta.changes) fail(409, 'Ce conflit a changé. Actualise le suivi.');
   return {ok: true};
@@ -308,7 +368,8 @@ export async function iracingSupervision(env: Env, timestamp = Date.now()) {
       env,
       `SELECT c.*,
       (SELECT count(*) FROM registrations WHERE event_id=c.event_id) AS registrations,
-      (SELECT count(*) FROM crews WHERE event_id=c.event_id) AS crews
+      (SELECT count(*) FROM crews WHERE event_id=c.event_id) AS crews,
+      (SELECT official_schedule_status FROM events WHERE id=c.event_id) AS official_schedule_status
       FROM iracing_sync_conflicts c WHERE resolved_at IS NULL ORDER BY updated_at DESC LIMIT 60`
     ),
     all(
@@ -331,13 +392,21 @@ export async function iracingSupervision(env: Env, timestamp = Date.now()) {
     ).first(),
     env.DB.prepare("SELECT payload FROM iracing_sync_sources WHERE name='manifest'").first()
   ]);
+  const reports = conflicts.map((row: Row): Row => ({...row, details: JSON.parse(row.details)})),
+    awaited = reports.filter((row: Row) => awaitsIracing(row.event_id, row.details));
   return {
     sources,
     history: history.map((row: Row) => ({...row, summary: JSON.parse(row.summary)})),
-    conflicts: conflicts.map((row: Row) => {
-      const details = JSON.parse(row.details);
-      return {...row, details, canApply: Boolean(row.event_id && !row.registrations && !row.crews && applicableIssues(details))};
-    }),
+    conflicts: reports
+      .filter((row: Row) => !awaited.includes(row))
+      .map((row: Row): Row => ({
+        ...row,
+        canApply: Boolean(row.event_id && !row.official_schedule_status && row.details.fields?.some(applicableIssue))
+      })),
+    // Announced, but not complete enough on iRacing's side to be in the calendar.
+    announced: awaited
+      .filter((row: Row) => !row.event_id)
+      .map((row: Row) => ({name: row.name, dateStart: row.details.incoming?.dateStart})),
     waiting,
     upcoming,
     seasons: manifest ? JSON.parse(manifest.payload) : null,

@@ -14,7 +14,6 @@ const PAGES: [RegExp, string][] = [
   [/^\/$/, 'accueil']
 ];
 const pageName = (page: string) => PAGES.find(([pattern]) => pattern.test(page))?.[1] || page || 'page inconnue';
-const REPORT_KINDS: Record<string, string> = {signal: 'signale un problème', journal: 'envoie son journal de séance'};
 
 const line = (index: number, tag: string, title: string, sub: string, action: string) =>
   `<li><button type="button" class="sp-line" data-todo="${index}"><em>${esc(tag)}</em><span><strong>${esc(title)}</strong><small>${esc(sub)}</small></span><span class="sp-button" aria-hidden="true">${esc(action)}</span></button></li>`;
@@ -53,13 +52,7 @@ function todoLine(item: Row, index: number) {
       `${item.count} fois, ${pageName(item.page)}. Dernière ${stamp(item.last)}.`,
       'Voir'
     );
-  return line(
-    index,
-    'Plugin',
-    `${item.pilot} ${REPORT_KINDS[item.kind] || 'envoie un retour'}`,
-    item.note || `${item.community}, ${stamp(item.at)}`,
-    'Lire'
-  );
+  return line(index, 'Plugin', `${item.pilot} signale un problème`, item.note || `${item.community}, ${stamp(item.at)}`, 'Lire');
 }
 
 export function verifyMarkup() {
@@ -74,7 +67,7 @@ export function verifyMarkup() {
     none('bot', 'discord') && ['Bot Discord', `Présent sur ${plural(present, 'serveur')}.`],
     none('conflict') && ['Calendriers', checks.join(' ') || 'Rien à comparer.'],
     none('error') && ['Site', 'Aucune erreur ces 14 derniers jours.'],
-    none('report') && ['Plugin SimHub', 'Aucun retour à lire.']
+    none('report') && ['Plugin SimHub', 'Aucun problème signalé.']
   ].filter(Boolean) as string[][];
   return `${todo.length ? `<ul class="sp-lines">${todo.map(todoLine).join('')}</ul>` : '<p class="sp-empty">Rien à vérifier.</p>'}
     ${fine.length ? `<h2 class="sp-title">Tout va bien ici</h2><ul class="sp-grid is-fine">${fine.map(([title, text]) => `<li class="sp-card"><strong class="sp-ok">✓ ${esc(title)}</strong><small>${esc(text)}</small></li>`).join('')}</ul>` : ''}
@@ -125,21 +118,22 @@ function openError(item: Row, done: () => Promise<void>) {
   });
 }
 
+async function saveReport(item: Row) {
+  try {
+    const {data} = await api(`/api/platform/reports/${encodeURIComponent(item.id)}`);
+    const {type, ...about} = item;
+    download(`retour-${item.pilot}-${new Date(item.at * 1000).toISOString().slice(0, 16)}.json`, {...about, data});
+  } catch (error: any) {
+    sheetError(error.message);
+  }
+}
 function openReport(item: Row, done: () => Promise<void>) {
   const path = `/api/platform/reports/${encodeURIComponent(item.id)}`;
   const sheet =
-    openSheet(`${sheetHead(`${item.pilot} ${REPORT_KINDS[item.kind] || 'envoie un retour'}`, [item.community, stamp(item.at), item.version && `plugin ${item.version}`].filter(Boolean).join(' · '))}
+    openSheet(`${sheetHead(`${item.pilot} signale un problème`, [item.community, stamp(item.at), item.version && `plugin ${item.version}`].filter(Boolean).join(' · '))}
     ${item.note ? `<blockquote>${esc(item.note)}</blockquote>` : '<p class="sp-muted">Sans message.</p>'}<p class="sp-status" role="status" data-sheet-status></p>
     <div class="sp-actions"><button type="button" class="sp-button" data-report-file>Télécharger le journal</button><button type="button" class="sp-button is-primary" data-report-read>C’est lu</button></div>`);
-  sheet.querySelector('[data-report-file]').addEventListener('click', async () => {
-    try {
-      const {data} = await api(path);
-      const {type, ...about} = item;
-      download(`retour-${item.pilot}-${new Date(item.at * 1000).toISOString().slice(0, 16)}.json`, {...about, data});
-    } catch (error: any) {
-      sheetError(error.message);
-    }
-  });
+  sheet.querySelector('[data-report-file]').addEventListener('click', () => void saveReport(item));
   sheet.querySelector('[data-report-read]').addEventListener('click', async () => {
     try {
       await api(path, 'PATCH');

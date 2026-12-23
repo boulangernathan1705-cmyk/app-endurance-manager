@@ -1,25 +1,4 @@
-/* Administration (front/members-page.ts, page « Discord ») : its lists, its questions step by step and its diagnostic.
-   The rest of the space is in styles/spaces.css. */
-
-.adm-panel { display: grid; gap: var(--em-space-4); align-content: start; min-width: 0; }
-.adm-intro { margin: 0; max-width: 760px; color: var(--em-muted); font-size: var(--em-text-md); }
-.adm-label { display: flex; align-items: center; gap: 6px; margin: 0 0 var(--em-space-2); font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--em-muted); }
-.adm-block { min-width: 0; }
-.adm-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--em-space-2); }
-.adm-panel .primary-button, .adm-panel .secondary-button, .adm-panel .danger-button { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 0 14px; font-size: var(--em-text-sm); text-decoration: none; }
-.adm-panel .tip-info { flex: none; }
-
-/* Lists: one line per thing, a stripe for its state (as « États » in the charter). */
-.adm-rows { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.adm-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--em-space-2) var(--em-space-3); padding: 12px 16px; border: 1px solid var(--em-border); border-left: 4px solid var(--em-faint); border-radius: var(--em-radius-md); background: var(--em-panel); }
-.adm-row > span:first-child { display: grid; gap: 2px; flex: 1 1 260px; min-width: 0; }
-.adm-row strong { font-size: var(--em-text-md); color: var(--em-text-strong); }
-.adm-row small { color: var(--em-muted); font-size: var(--em-text-sm); overflow-wrap: anywhere; }
-.adm-row.is-ok { border-left-color: var(--em-ok); }
-.adm-row.is-warn { border-left-color: var(--em-warn); }
-.adm-row.is-bad { border-left-color: var(--em-danger); }
-.adm-row.is-off { border-left-color: var(--em-faint); }
-
+/* Administration: the switch of a setting, and the rows « États » of the charter. The rest is in styles/spaces.css. */
 /* The switch of a setting. */
 .admin-switch { position: relative; flex: none; cursor: pointer; }
 .admin-switch input { position: absolute; opacity: 0; pointer-events: none; }
@@ -30,82 +9,6 @@
 .admin-switch input:disabled + i { opacity: .45; cursor: not-allowed; }
 .admin-switch input:focus-visible + i { outline: 2px solid var(--em-accent); outline-offset: 2px; }
 
-/* Discord: what the bot does, as the rows of the home page's box. */
-.adm-facts { display: grid; margin: 0; padding: 4px 16px; border: 1px solid var(--em-border); border-radius: var(--em-radius-lg); background: var(--em-panel); }
-.adm-facts div { display: flex; justify-content: space-between; align-items: center; gap: var(--em-space-3); padding: 10px 0; border-top: 1px solid var(--em-border); font-size: var(--em-text-md); }
-.adm-facts div:first-child { border-top: 0; }
-.adm-facts dt { display: inline-flex; align-items: center; gap: 4px; color: var(--em-muted); }
-.adm-facts dd { margin: 0; text-align: right; font-weight: 750; color: var(--em-text-strong); overflow-wrap: anywhere; }
-.adm-sheet-home[hidden] { display: none; }
-
-@media (max-width: 760px) {
-  .adm-row { padding: 10px 12px; }
-  .adm-row .adm-actions, .adm-row > .secondary-button, .adm-row > a { width: 100%; justify-content: flex-start; }
-}
-
-/* « Discord »: the questions on one page (one per screen on a phone), the server sketch and the messages below. */
-.discord-form fieldset{border:0;margin:0;padding:8px 0 0;min-width:0}
-.discord-form legend{font-size:1.05rem;font-weight:700;margin-bottom:12px;color:#f4f6f5}
-.discord-form .recap-cards{margin:0}
-.discord-row{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:center;padding:8px 0}
-.discord-row span,.discord-check span{display:grid;gap:2px}
-.discord-row strong,.discord-check strong{color:#f4f6f5;font-size:14.5px}
-.discord-row small,.discord-check small{color:#99a3a0;font-weight:400;font-size:13px}
-.discord-form .discord-check{display:flex!important;align-items:flex-start;gap:10px;padding:8px 0}
-.discord-form .discord-check input{flex:0 0 auto;width:20px!important;min-height:0!important;height:20px;margin:2px 0 0;accent-color:var(--community-accent,#52d3d8)}
-.discord-sketch{padding:12px 14px;border-radius:10px;background:#2b2d31;color:#dbdee1;font-size:13.5px}
-.discord-sketch ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:3px}
-.discord-sketch .is-category{margin-top:6px;color:#b5bac1;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.03em}
-.discord-sketch .is-text,.discord-sketch .is-voice{padding-left:10px;overflow-wrap:anywhere}
-.discord-sketch small{color:#949ba4}
-.discord-sketch .is-top{margin-top:6px;padding-left:0}
-.discord-form .settings-status{white-space:normal;overflow-wrap:anywhere}
-.discord-form .setup-actions{flex-wrap:wrap}
-.discord-state{margin:0}
-.discord-form [data-discord-questions]{display:grid;gap:14px}
-.discord-form .discord-q + .discord-q{border-top:1px solid #2c3533;padding-top:14px}
-.discord-pills{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 6px}
-.discord-form .discord-pill{display:inline-flex!important;align-items:center;gap:8px;padding:7px 12px;border:1px solid #3a4441;border-radius:999px;cursor:pointer;color:#dfe5e3;font-size:14px}
-.discord-form .discord-pill:has(input:checked){border-color:var(--community-accent,#52d3d8);background:color-mix(in srgb,var(--community-accent,#52d3d8) 16%,transparent);color:#f4f6f5;font-weight:600}
-.discord-form .discord-pill input{width:16px!important;height:16px;min-height:0!important;margin:0;accent-color:var(--community-accent,#52d3d8)}
-.discord-end{display:grid;gap:12px;margin-top:16px}
-.discord-sketch .is-bot{background:#3a3d44;border-radius:4px;color:#f2f3f5}
-.discord-sketch .is-category.is-bot{padding:2px 6px}
-.discord-steps{display:none}
-[data-discord-progress],[data-discord-label]{display:none}
-.adm-sheet [data-discord-progress]{display:flex}
-.adm-sheet [data-discord-label]{display:block}
-.adm-sheet .discord-form .discord-q:not(.is-current),.adm-sheet .discord-form .discord-end:not(.is-current){display:none}
-.adm-sheet .discord-form .discord-q + .discord-q{border-top:0;padding-top:0}
-.adm-sheet .discord-end{margin-top:0}
-.adm-sheet .discord-steps{display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;bottom:-18px;margin:12px -20px -18px;padding:12px 20px 18px;background:var(--em-panel);border-top:1px solid var(--em-border)}
-.adm-sheet .discord-steps span{color:var(--em-muted);font-variant-numeric:tabular-nums}
-.adm-sheet .discord-steps button:disabled{visibility:hidden}
-.adm-sheet .discord-steps button[hidden]{display:none}
-.adm-sheet .discord-form{display:grid;gap:12px}
-.adm-sheet .discord-form legend{font-size:var(--em-text-xl)}
-@media(max-width:600px){
-  .discord-form .discord-q:not(.is-current),.discord-form .discord-end:not(.is-current){display:none}
-  .discord-form .discord-q + .discord-q{border-top:0;padding-top:0}
-  .discord-end{margin-top:0}
-  .discord-steps{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid #2c3533;padding-top:12px;margin-top:12px}
-  .discord-steps span{color:#99a3a0;font-variant-numeric:tabular-nums}
-  .discord-steps button:disabled{visibility:hidden}
-  .discord-steps button[hidden]{display:none}
-}
-.recap-live-preview{display:grid;gap:16px;min-width:0}
-.recap-live-preview:empty{display:none}
-.recap-live-preview .recap-preview{width:100%;max-width:100%;margin:0;box-sizing:border-box}
-.recap-live-preview .recap-preview-embed{white-space:pre-wrap;overflow-wrap:anywhere}
-.recap-live-preview figcaption{overflow-wrap:anywhere}
-@media(max-width:600px){.discord-form .recap-cards,.discord-row{grid-template-columns:1fr}.discord-form .setup-actions button{flex:1 1 140px}}
-.recap-live-preview a{color:#9fe8ec;text-decoration:underline}
-
-/* « Diagnostic » of the Discord module: one row per race thread or crew voice, its state on the right. */
-.discord-diagnostic { margin-top: 14px; padding: 10px 14px; border: 1px solid var(--em-border); border-radius: var(--em-radius-md); }
-.discord-diagnostic > summary { cursor: pointer; font-weight: 800; color: var(--em-accent); }
-.discord-diagnostic h4 { margin: 14px 0 6px; font-size: var(--em-text-md); }
-.diag-facts { margin: 10px 0 0; padding-left: 18px; }
 .diag-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .diag-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; border: 1px solid var(--em-border); border-left-width: 4px; border-radius: var(--em-radius-sm); }
 .diag-row span { display: grid; gap: 2px; min-width: 0; }
@@ -114,5 +17,3 @@
 .diag-row.is-ok { border-left-color: var(--em-ok); } .diag-row.is-ok b { color: var(--em-ok); }
 .diag-row.is-wait { border-left-color: var(--em-warn); } .diag-row.is-wait b { color: var(--em-warn); }
 .diag-row.is-bad { border-left-color: var(--em-danger); } .diag-row.is-bad b { color: var(--em-danger-text); }
-/* Plateforme › Plugin SimHub: one community per line, its switch on the right. */
-

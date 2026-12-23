@@ -98,7 +98,10 @@ export function openCompare(game: string, key: string, done: () => Promise<void>
   if (!item) return say('Ce point est déjà réglé.');
   const {details} = item,
     community = details.reason === 'community',
-    entries: Row[] = (details.fields || []).filter((entry: Row) => entry.field),
+    fields: Row[] = (details.fields || []).filter((entry: Row) => entry.field),
+    // Only what is confirmed: iRacing also reports what it has not finished publishing.
+    decided = fields.filter(entry => ['manual', 'occupied', 'lookalike'].includes(entry.reason)),
+    entries = decided.length ? decided : fields,
     source = game === 'lmu' ? 'LMU' : 'iRacing',
     entered = [item.registrations && plural(item.registrations, 'inscrit'), item.crews && plural(item.crews, 'équipage')].filter(Boolean),
     label = community ? {keep: 'Garder séparée', apply: 'Fusionner'} : choices(entries);
@@ -111,21 +114,21 @@ export function openCompare(game: string, key: string, done: () => Promise<void>
         `<tr><th scope="row">${esc(FIELDS[entry.field] || entry.field)}</th><td>${esc(shown(entry.field, entry.local ?? entry.previous))}</td><td class="is-changed">${esc(shown(entry.field, entry.incoming))}</td></tr>`
     )
     .join('');
-  // Applying to a race with entries: LMU keeps them (server/lmu-sync.ts); iRacing never does it by itself.
+  // The site prepares the correction and keeps the pilots (server/official-starts.ts): the manager only confirms.
   const after = item.canApply
     ? entered.length
-      ? 'Les inscrits et les équipages restent, sur le départ officiel le plus proche.'
+      ? entries.some(entry => entry.field === 'starts')
+        ? 'Les inscrits et les équipages passent sur le départ officiel le plus proche.'
+        : 'Les inscrits et les équipages restent.'
       : ''
-    : item.event_id && !community
-      ? `${entered.length ? 'Des pilotes sont inscrits' : 'Le site ne peut pas l’appliquer seul'} : corrige la course toi-même, puis reviens ici.`
-      : '';
+    : '';
   const sheet = openSheet(`${sheetHead(item.name, [source, ...entered].join(' · '))}
     ${reason ? `<p>${esc(reason)}</p>` : ''}
     ${rows ? `<table class="sp-table"><thead><tr><td></td><th scope="col">Sur le site</th><th scope="col">Officiel</th></tr></thead><tbody>${rows}</tbody></table>` : ''}
     ${after ? `<p class="sp-muted">${esc(after)}</p>` : ''}
     <p class="sp-status" role="status" data-sheet-status></p>
     <div class="sp-actions">${item.event_id ? `<a class="sp-button" href="/${game}/#event=${encodeURIComponent(item.event_id)}">Ouvrir la course</a>` : ''}
-      <button type="button" class="sp-button" data-decision="keep">${esc(item.event_id ? label.keep : 'C’est vu')}</button>
+      <button type="button" class="sp-button" data-decision="keep">${esc(item.canApply || community ? label.keep : 'C’est vu')}</button>
       ${item.canApply ? `<button type="button" class="sp-button is-primary" data-decision="apply">${esc(label.apply)}</button>` : ''}</div>`);
   for (const button of sheet.querySelectorAll('[data-decision]'))
     button.addEventListener('click', async () => {
@@ -136,7 +139,9 @@ export function openCompare(game: string, key: string, done: () => Promise<void>
         closeSheet();
         say(
           action === 'keep'
-            ? 'C’est noté : la course ne change pas.'
+            ? item.canApply || community
+              ? 'C’est noté : la course ne change pas.'
+              : 'C’est noté.'
             : community
               ? 'Course fusionnée avec l’officielle.'
               : 'Course mise à jour.'

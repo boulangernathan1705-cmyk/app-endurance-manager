@@ -1,7 +1,7 @@
 import type {Env, Row} from './types.ts';
 import {id} from './core.ts';
 import {askToChooseStart, waitingMoves} from './event-departures.ts';
-import {recordIracingConflict, clearIracingConflict} from './iracing-supervision.ts';
+import {recordIracingConflict, clearIracingConflict, notificationStatement} from './iracing-supervision.ts';
 
 const equal = (left: unknown, right: unknown) => JSON.stringify(left) === JSON.stringify(right);
 const startsOf = (departures: Row[]) =>
@@ -42,37 +42,6 @@ export function reconcileStarts(existing: Row[], incoming: Row[], at: number): R
     ...existing.filter((d: Row) => d.tbd || d.startsAt <= at),
     ...incoming.filter((d: Row) => !d.tbd && d.startsAt > at).map((d: Row) => byTime.get(d.startsAt) || {...d, id: id()})
   ].sort((a, b) => a.startsAt - b.startsAt || Number(Boolean(b.tbd)) - Number(Boolean(a.tbd)));
-}
-
-function notificationStatement(
-  env: Env,
-  event: Row,
-  change: Row,
-  {departureIds, token = null}: {departureIds?: string[]; token?: string | null} = {}
-) {
-  const data = JSON.stringify({eventName: event.name, game: 'iracing', ...change});
-  // A single set operation scopes the audience to the affected starts and keeps crew owners in the loop.
-  return env.DB.prepare(
-    `INSERT INTO notifications(id,user_id,community_id,official,kind,event_id,data,created_at)
-    SELECT lower(hex(randomblob(16))),user_id,min(community_id),1,'race_changed',?,?,unixepoch() FROM (
-      SELECT p.user_id,r.community_id FROM registrations r JOIN participants p ON p.id=r.participant_id
-      WHERE r.event_id=? AND r.status!='unavailable' AND (? IS NULL OR r.departure_id IN (SELECT value FROM json_each(?)))
-      UNION ALL SELECT owner_user_id,community_id FROM crews
-      WHERE event_id=? AND (? IS NULL OR departure_id IN (SELECT value FROM json_each(?)))
-    ) WHERE user_id IS NOT NULL AND (? IS NULL OR EXISTS(SELECT 1 FROM iracing_imports WHERE event_id=? AND reconcile_token=?)) GROUP BY user_id`
-  ).bind(
-    event.id,
-    data,
-    event.id,
-    departureIds ? JSON.stringify(departureIds) : null,
-    JSON.stringify(departureIds || []),
-    event.id,
-    departureIds ? JSON.stringify(departureIds) : null,
-    JSON.stringify(departureIds || []),
-    token,
-    event.id,
-    token
-  );
 }
 
 export async function synchronizeKnown(env: Env, row: Row, data: Row | null, plan: Row, at: number) {
@@ -193,13 +162,14 @@ export async function synchronizeKnown(env: Env, row: Row, data: Row | null, pla
   } else if (removed.length && activity?.used) {
     moves = await waitingMoves(env, row, departures);
     if (moves?.lossy || (moves && !departures.departures.some(d => !d.tbd && d.startsAt > at))) {
-      discrepancy('starts', 'occupied', future(current.starts, at), future(knownStarts, at), incomingStarts);
       const oldStarts = old.filter((d: Row) => !d.tbd);
       const additions = newSlots.filter((slot: Row) => !oldStarts.some((start: Row) => start.startsAt === slot.startsAt));
       moves = null;
       proposed.delete('starts');
       departures.departures = [...old, ...additions.map((slot: Row) => ({...slot, id: id()}))].sort((a, b) => a.startsAt - b.startsAt);
       accepted.starts = [...new Set<number>([...knownStarts, ...additions.map((slot: Row) => slot.startsAt)])].sort((a, b) => a - b);
+      // The race as it is now, with the added starts: what the manager's choice starts from (iracing-supervision.ts).
+      discrepancy('starts', 'occupied', future(startsOf(departures.departures), at), future(knownStarts, at), incomingStarts);
     }
   }
   const nextReal: Row | undefined = departures.departures.find(d => !d.tbd && d.startsAt > at);
@@ -227,15 +197,6 @@ export async function synchronizeKnown(env: Env, row: Row, data: Row | null, pla
   if (plan.special && plan.articleStarts && !completeArticle)
     discrepancy('starts', 'partial', future(current.starts, at), null, incomingStarts);
   if (status) discrepancy('status', status, status, null, status);
-  if (previousMeta.layout && metadata.layout && previousMeta.layout !== metadata.layout && next.circuit === current.circuit) {
-    discrepancy('layout', 'configuration', previousMeta.layout, previousMeta.layout, metadata.layout);
-    metadata.layout = previousMeta.layout;
-  }
-  if (previousMeta.cars && metadata.cars && !equal(previousMeta.cars, metadata.cars)) {
-    discrepancy('cars', 'catalogue', previousMeta.cars, previousMeta.cars, metadata.cars);
-    metadata.cars = previousMeta.cars;
-  }
-
   const depsChanged = !equal(old, departures.departures);
   const statusChanged = status !== (row.official_schedule_status || null);
   const changed = proposed.size || depsChanged || pending !== Number(row.schedule_pending) || statusChanged;

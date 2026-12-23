@@ -254,7 +254,7 @@ test('the plugin sends sessions with the pilot’s key, once each, and stops whe
   assert.equal((await plugin('/api/combos/plugin/session', key, 'POST', {track: TRACK})).status, 400);
   assert.ok((await req('/api/combos/link', 'GET', null, NATHAN)).data.lastSeen);
 
-  // Module « Retours de test »: a journal and a reported problem are kept; anything else is refused.
+  // Module « Retours de test »: a reported problem is kept, with its journal; anything else is refused.
   const report = await plugin('/api/combos/plugin/report', key, 'POST', {
     kind: 'signal',
     version: '2.6.0',
@@ -280,6 +280,10 @@ test('the plugin sends sessions with the pilot’s key, once each, and stops whe
   assert.equal((await req(path, 'GET', null, NATHAN)).status, 403);
   signIn(MANAGER, 'Max');
   const reports = async () => (await req('/api/platform/todo', 'GET', null, MANAGER)).data.items.filter(item => item.type === 'report');
+  // The journal a plugin sends by itself after a session: accepted, not kept.
+  const journal = await plugin('/api/combos/plugin/report', key, 'POST', {kind: 'journal', note: 'SimHub fermé', data: {}});
+  assert.equal(journal.status, 201);
+  assert.equal(DB.db.prepare('SELECT COUNT(*) AS n FROM plugin_reports').get().n, 1);
   const [first, ...others] = await reports();
   assert.equal(others.length, 0);
   assert.equal(first.pilot, 'Nathan');

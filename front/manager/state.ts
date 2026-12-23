@@ -10,7 +10,14 @@ export interface ManagerState {
   lmu: Row | null;
   iracing: Row | null;
 }
-export const state: ManagerState = {todo: [], requests: [], platform: {communities: []}, discord: null, lmu: null, iracing: null};
+export const state: ManagerState = {
+  todo: [],
+  requests: [],
+  platform: {communities: []},
+  discord: null,
+  lmu: null,
+  iracing: null
+};
 
 // A calendar or the bot's record that does not answer never closes the whole page.
 const optional = (path: string) => api(path).catch(() => null);
@@ -23,5 +30,12 @@ export async function readState() {
     optional('/api/platform/lmu'),
     optional('/api/platform/iracing')
   ]);
-  Object.assign(state, {todo: todo.items || [], requests: requests.requests || [], platform, discord, lmu, iracing});
+  Object.assign(state, {
+    todo: todo.items || [],
+    requests: requests.requests || [],
+    platform,
+    discord,
+    lmu,
+    iracing
+  });
 }

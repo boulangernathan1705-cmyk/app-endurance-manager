@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync, readdirSync} from 'node:fs';
 import worker from '../server/worker.ts';
+import {discordPlan} from '../server/discord-plan.ts';
 import {flushDiscord, queueWeeklySync, scheduledJob, discordPassOrder} from '../server/worker-with-migrations.ts';
 import {withPublicVoiceAccess} from '../server/discord-permissions.ts';
 import {CREW_BOT_PERMISSIONS} from '../server/crew-discord.ts';
@@ -880,7 +881,7 @@ test('Discord diagnostics distinguish removed messages, missing channels and mis
   assert.match(recapError({status: 404, path: '/channels/123/messages/456'}), /message de récap a été supprimé/);
   assert.match(recapError({status: 404, code: 10003, path: '/channels/123/messages?limit=100'}), /salon de publication/);
   assert.match(recapError({status: 404, code: 10004}), /serveur Discord/);
-  assert.match(recapError({status: 404}), /actualise les destinations/);
+  assert.match(recapError({status: 404}), /Choisis un salon/);
   assert.match(
     recapError({status: 403, code: 50013, path: '/channels/1/messages?limit=5'}),
     /Voir le salon.*\(Discord 50013 sur \/channels\/1\/messages\)/
@@ -2777,4 +2778,89 @@ test('Monday publishes more than two newly eligible races through bounded pendin
   assert.ok(count() < 5, 'the first batch is bounded');
   for (let i = 1; i <= 8 && count() < 5; i++) await syncDueRecaps(env, 1, turn + i * 60000, {pending: true});
   assert.equal(count(), 5, 'all new races are published without waiting for hourly rotation');
+});
+
+// server/discord-plan.ts: what is said before saving is what the bot then does.
+test('the summary before saving matches what the bot then does, from one setting to the next', async t => {
+  const {DB, env, channels, calls} = setup(t);
+  race(DB);
+  race(DB, 'race-b', '8h de Watkins Glen', 'iracing-watkins', [{id: 'start-b', startsAt: NOW + 2 * DAY}]);
+  const community: any = {...COMMUNITY, modules: {...COMMUNITY.modules, soloRaces: true}};
+  const settings: [string, any, RegExp][] = [
+    [
+      'first',
+      {mode: 'events', sims: 'all', showEvents: true, under: ACCUEIL},
+      /^Le bot va créer 1 catégorie, 2 salons et 2 fils de course\. Rien n’est supprimé\.$/
+    ],
+    ['same', {mode: 'events', sims: 'all', showEvents: true, under: ACCUEIL}, /^Rien ne bouge sur ton serveur\.$/],
+    ['moved', {mode: 'events', sims: 'all', showEvents: true, under: VOCAUX}, /^Le bot va déplacer 1 catégorie\. Rien n’est supprimé\.$/],
+    ['no events', {mode: 'events', sims: 'all', showEvents: false, under: VOCAUX}, /^Le bot va supprimer 1 salon\.$/],
+    [
+      'apart',
+      {mode: 'events', sims: 'all', split: true, showEvents: true, under: VOCAUX},
+      /créer 2 catégories.*déplacer.*2 fils de course.*supprimer 1 catégorie/
+    ],
+    ['LMU only', {mode: 'events', sims: 'lmu', under: VOCAUX}, /supprimer/],
+    ['below a channel', {mode: 'general', sims: 'all', week: {all: TEXT}, events: 'same'}, /supprimer 1 catégorie/],
+    ['in the channel', {mode: 'general', sims: 'all', week: {all: 'in:' + TEXT}, events: ''}, /./],
+    ['in a category', {mode: 'general', sims: 'all', week: {all: CATEGORY}, events: CATEGORY}, /./]
+  ];
+  const run = async (label, plan) => {
+    const ids = type => new Set(channels.filter(item => item.type === type).map(item => item.id));
+    const before = {category: ids(4), channel: ids(0), thread: ids(11)};
+    await plan.save();
+    for (let pass = 0; pass < 8; pass++) await syncBotRecaps(env, NOW, community);
+    const count = (act, thing) =>
+      plan.changes.filter(item => item.act === act && item.thing === thing).reduce((sum, item) => sum + item.count, 0);
+    for (const [thing, type] of [
+      ['category', 4],
+      ['channel', 0],
+      ['thread', 11]
+    ] as [string, number][]) {
+      const now = ids(type),
+        moved = thing === 'category' ? 0 : count('move', thing);
+      assert.equal([...now].filter(id => !before[thing].has(id)).length, count('create', thing) + moved, `${label}: ${thing} made`);
+      assert.equal([...before[thing]].filter(id => !now.has(id)).length, count('remove', thing) + moved, `${label}: ${thing} gone`);
+    }
+  };
+  for (const [label, answers, summary] of settings) {
+    calls.length = 0;
+    const plan = await discordPlan(env, community, answers, NOW);
+    assert.equal(written(calls).length, 0, 'nothing sent to work it out');
+    assert.match(plan.summary, summary, label);
+    await run(label, {...plan, save: () => layout(env, community, answers)});
+  }
+  const plan = await discordPlan(env, community, null, NOW);
+  assert.match(plan.summary, /^Le bot va supprimer/);
+  assert.match(plan.warning, /perdu/);
+  await run('all taken off', {...plan, save: async () => assert.equal((await as(env, '/api/community/discord', 'DELETE')).status, 200)});
+});
+
+test('the summary counts the crews’ voices and says what is lost; a missing right is said instead', async t => {
+  const {DB, env, channels} = setup(t);
+  race(DB);
+  const community: any = {...COMMUNITY, modules: {...COMMUNITY.modules, crewChannels: true}};
+  const answers = {mode: 'events', sims: 'all', under: ACCUEIL, voices: true};
+  DB.db
+    .prepare(
+      "INSERT INTO crews(id,event_id,departure_id,name,category,car,locked,created_at,community_id) VALUES('crew','race-a','start-a','Équipage A','GT3','',0,0,?)"
+    )
+    .run(DEV_COMMUNITY);
+  assert.ok((await discordPlan(env, community, answers, NOW)).changes.some(item => item.act === 'create' && item.thing === 'voice'));
+  await layout(env, community, answers);
+  const bot = named(channels, '🏆 Endurance Manager');
+  DB.db
+    .prepare('INSERT INTO crew_discord(crew_id,community_id,guild_id,created_at,voice_id,parent_id) VALUES(?,?,?,0,?,?)')
+    .run('crew', DEV_COMMUNITY, GUILD, '777777777777777779', bot.id);
+  const plan = change => discordPlan(env, community, {...answers, ...change}, NOW);
+  assert.equal((await plan({})).summary, 'Rien ne bouge sur ton serveur.');
+  assert.match((await plan({voices: false})).summary, /^Le bot va supprimer 1 vocal\.$/);
+  const moved = await plan({mode: 'general', week: {all: CATEGORY}, pit: 'existing', pitAt: VOCAUX});
+  assert.match(moved.summary, /1 vocal/);
+  assert.match(moved.warning, /^Ce que les pilotes ont écrit dans le fil de course sera perdu/);
+  const announce = await plan({announce: TEXT, requests: TEXT});
+  assert.equal(announce.summary, 'Aucun salon ne bouge.');
+  assert.deepEqual(announce.details, ['Affiche du jour dans # recap.', 'Demandes d’équipage dans # recap.']);
+  await assert.rejects(plan({under: '999999999999999999'}), /existe/);
+  assert.equal((await as(env, '/api/community/discord/plan', 'POST', {layout: answers})).status, 200);
 });

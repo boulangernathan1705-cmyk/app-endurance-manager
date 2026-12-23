@@ -1087,7 +1087,7 @@ export async function combosPlugin(path: string, request: Request, env: Env) {
     if (path.endsWith('/pass')) return relayPass(env, community.id, who);
     return openLive(request, env, community.id, who);
   }
-  // Module « Aide au développement » (Report.cs): a session's journal or a problem the pilot reports, kept REPORT_DAYS days.
+  // Module « Aide au développement » (Report.cs): a problem the pilot reports, kept REPORT_DAYS days.
   if (path === '/api/combos/plugin/report') {
     if (method !== 'POST') fail(405, 'Méthode non prise en charge.');
     const {community, user} = await pluginAccess(request, env);
@@ -1106,6 +1106,9 @@ const REPORT_KINDS = new Set(['journal', 'signal']),
 async function saveReport(env: Env, communityId: string, userId: string, input: Form) {
   const kind = String(input?.kind || '');
   if (!REPORT_KINDS.has(kind)) fail(400, 'Retour illisible.');
+  // The journal a plugin sends by itself after each session is of no use (Nathan, 23/12/2026): accepted, so that the plugin
+  // does not send it again, and not kept.
+  if (kind === 'journal') return {id: null};
   const body = JSON.stringify(input.data ?? null);
   if (body.length > REPORT_MAX) fail(413, 'Retour trop lourd.');
   const at = now(),
