@@ -50,3 +50,20 @@ globalThis.document?.addEventListener(
   },
   true
 );
+
+// Même cas pour le script de la page (scripts/bundle.ts) : la recharger une fois donne celui de la nouvelle version.
+globalThis.document?.addEventListener(
+  'error',
+  event => {
+    const script = event.target as HTMLScriptElement | null;
+    if (script?.tagName !== 'SCRIPT' || !(script.getAttribute('src') || '').startsWith('/assets/js/')) return;
+    try {
+      if (sessionStorage.getItem('em_reloaded_script') === script.src) return;
+      sessionStorage.setItem('em_reloaded_script', script.src);
+    } catch {
+      return;
+    }
+    location.reload();
+  },
+  true
+);

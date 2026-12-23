@@ -4,7 +4,8 @@ test('French pages do not request the English-only dictionaries, English pages s
   const english = [];
   page.on('request', request => {
     const p = new URL(request.url()).pathname;
-    if (p === '/front/i18n-content.mjs' || p === '/front/i18n-en.mjs') english.push(p);
+    const name = /\/(i18n-content|i18n-en)-[A-Z0-9]+\.js$/.exec(p)?.[1];
+    if (name) english.push(name);
   });
   await page.goto('/privacy.html');
   await page.evaluate(() => localStorage.setItem('endurance_manager_locale', 'fr'));
@@ -15,8 +16,8 @@ test('French pages do not request the English-only dictionaries, English pages s
   await page.locator('[data-language-toggle]').click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.getByText('2. Data processed', {exact: true})).toBeVisible();
-  expect(english).toContain('/front/i18n-en.mjs');
-  expect(english).toContain('/front/i18n-content.mjs');
+  expect(english).toContain('i18n-en');
+  expect(english).toContain('i18n-content');
   await page.evaluate(() => {
     const p: any = document.createElement('p');
     p.id = 'dynamic-translation-test';

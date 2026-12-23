@@ -141,10 +141,10 @@ test('the public information menu fits and its destinations can be opened', asyn
 });
 
 test('the standalone help offers a retry when its module cannot load', async ({page}) => {
-  await page.route('**/help.js*', route => route.abort());
+  await page.route('**/assets/js/help-*.js', route => route.abort());
   await page.goto('/help.html');
   await expect(page.getByRole('alert')).toHaveText('L’aide n’a pas pu se charger.');
-  await page.unroute('**/help.js*');
+  await page.unroute('**/assets/js/help-*.js');
   await page.getByRole('button', {name: 'Réessayer', exact: true}).click();
   await expect(page.getByRole('heading', {name: /^aide$/i})).toBeVisible();
 });

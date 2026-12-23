@@ -32,3 +32,22 @@ test('missing fingerprinted stylesheet retries the stable alias once', async ({p
   await expect.poll(() => link.evaluate((el: any) => Boolean(el.sheet))).toBe(true);
   expect(paths.filter(path => path === '/app.css')).toHaveLength(1);
 });
+
+test('a page script removed by a deployment reloads the page once, never in a loop', async ({page}) => {
+  let missing = 1,
+    asked = 0;
+  await page.route('**/assets/js/page-*.js', route => {
+    asked++;
+    return asked <= missing ? route.fulfill({status: 404, contentType: 'text/plain', body: 'missing'}) : route.continue();
+  });
+  await page.goto('/privacy.html');
+  await expect(page.locator('[data-language-toggle]')).toBeVisible();
+  expect(asked).toBe(2);
+  missing = Infinity;
+  asked = 0;
+  await page.evaluate(() => sessionStorage.clear());
+  await page.goto('/privacy.html');
+  await expect.poll(() => asked).toBe(2);
+  await page.waitForTimeout(500);
+  expect(asked).toBe(2);
+});
