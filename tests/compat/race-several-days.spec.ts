@@ -50,6 +50,10 @@ test('a crew keeps its colour from one day to the next',async({page})=>{
   await expect(start.locator('.crew-card-shell')).toHaveCount(3);
   const opened=await start.locator('.crew-card-shell').evaluateAll(cards=>cards.map((card: any)=>[card.querySelector('.crew-head').textContent.match(/Zoulou|Bravo|Alpha/)[0],card.className.match(/crew-palette-\d/)[0]]));
   expect(Object.fromEntries(opened)).toEqual(Object.fromEntries(colours));
+  // Its colour is on its name and, faded, on its frame: the inside of every box is the same.
+  const looks=await page.locator('.crew-box').evaluateAll(boxes=>boxes.map((box: any)=>({inside:getComputedStyle(box).backgroundColor,frame:getComputedStyle(box).borderTopColor,name:getComputedStyle(box.querySelector('.crew-name')).color})));
+  const kinds=(key: 'inside'|'frame'|'name')=>new Set(looks.map(look=>look[key])).size;
+  expect([kinds('inside'),kinds('frame'),kinds('name')]).toEqual([1,3,3]);
 });
 
 for(const width of [390,1366])test(`the race's link and menu sit in the header at ${width}px`,async({page})=>{
