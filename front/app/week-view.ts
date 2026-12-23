@@ -607,7 +607,7 @@ export function block(item: Row, now: number, {rich = false, selectedDeparture =
     ${trackCard ? enduranceArtwork(event, enduSim) : `<span class="week-block-head"><span class="week-block-sim">${esc(sim)}</span>${mark || '<span class="week-badge">🏁</span>'}</span>`}
     <span class="week-block-body">
       <span class="calendar-card-top"><span class="calendar-card-identity">${community}<span class="calendar-card-type">${trackCard ? enduranceCardIdentity(event, enduSim) : esc(kindLine)}</span>${listEventType}${liveStatus}</span>${trackCard ? enduranceCardDuration(event) : ''}</span>
-      <span class="calendar-card-main"><span class="week-block-title"><span class="week-block-name${event.name.length > 30 ? ' is-long-title' : ''}" title="${esc(event.name)}">${esc(event.name)}</span>
+      <span class="calendar-card-main"><span class="week-block-title"><span translate="no" class="week-block-name${event.name.length > 30 ? ' is-long-title' : ''}" title="${esc(event.name)}">${esc(event.name)}</span>
       ${circuit ? `<span class="week-block-circuit" title="${circuit}"><span class="week-circuit-short">${shortCircuit}</span></span>` : stream ? `<span class="week-block-circuit">${esc([streamDetails(event).streamerName, streamDetails(event).activity].filter(Boolean).join(' · '))}</span>` : ''}</span>
       <span class="calendar-card-detail">${categoryLine}${extra ? `<span class="calendar-card-extra" title="${esc(extra)}">${esc(extra)}</span>` : ''}</span>${richMeta}</span>
       <span class="week-endurance-schedule">${plan.plan}</span>
@@ -768,13 +768,13 @@ function nextBox(all: RaceEvent[], now: number) {
   const nextHref = foreignSite(event) ? siteEventHref(event, targetGame, focus) : eventHref(targetGame, event.id, focus);
   const go = `<a class="home-next-go" href="${esc(nextHref)}">${crew ? 'Mon équipage' : 'Voir la course'} →</a>`;
   // Phone: one line (label, name, date, ›); the details open with the race (Nathan 2026-12-15).
-  const compact = `<a class="home-next-compact" href="${esc(nextHref)}"><span><small>${live ? 'En course' : 'Ta prochaine course'}</small><strong>${siteBadge(event)}${esc(event.name)}</strong><em>${esc(when(startsAt))} · ${esc(hour(startsAt))}</em></span><b aria-hidden="true">›</b></a>`;
+  const compact = `<a class="home-next-compact" href="${esc(nextHref)}"><span><small>${live ? 'En course' : 'Ta prochaine course'}</small><strong translate="no">${siteBadge(event)}${esc(event.name)}</strong><em>${esc(when(startsAt))} · ${esc(hour(startsAt))}</em></span><b aria-hidden="true">›</b></a>`;
   const memo =
     state.combos && !foreignSite(event) && memoHref(event, crew?.car, crew?.id)
       ? `<a class="home-next-go" href="${esc(memoHref(event, crew?.car, crew?.id))}">Fiche mémo →</a>`
       : '';
   return `<aside class="home-next-box">${compact}<h2 class="home-next-label">${live ? 'En course' : 'Ta prochaine course'}</h2>
-    <p class="home-next-name">${siteBadge(event)}${esc(event.name)}</p><p class="home-next-when">${esc(when(startsAt))} · ${esc(hour(startsAt))}</p>
+    <p class="home-next-name" translate="no">${siteBadge(event)}${esc(event.name)}</p><p class="home-next-when">${esc(when(startsAt))} · ${esc(hour(startsAt))}</p>
     ${rows.length ? `<dl class="home-next-rows">${rows.map(([key, value]) => `<div><dt>${esc(key)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>` : ''}
     <div class="home-next-actions">${go}${memo}</div></aside>`;
 }

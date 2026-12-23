@@ -178,7 +178,6 @@ async function sample(browser: Browser, server: any, profile: any) {
     await cdp.send('Network.enable');
     await cdp.send('Network.setBlockedURLs', {urls: ['https://*']});
     await page.addInitScript(() => {
-      localStorage.setItem('endurance_manager_locale', 'fr');
       document.cookie = 'em_sim=lmu; Path=/';
       const metrics = ((window as any).__emPerf = {lcp: 0, cls: 0, longTaskMs: 0});
       for (const type of ['largest-contentful-paint', 'layout-shift', 'longtask']) {

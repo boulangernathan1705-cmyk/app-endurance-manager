@@ -36,7 +36,6 @@ const event = {
 };
 async function boot(page, tdz) {
   await page.clock.setFixedTime(now);
-  await page.addInitScript(() => localStorage.setItem('endurance_manager_locale', 'fr'));
   await page.route('**/api/**', route => {
     const url = new URL(route.request().url()),
       path = url.pathname;

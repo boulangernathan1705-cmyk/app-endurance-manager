@@ -23,7 +23,6 @@ async function pageAs(role: string, width = 1280, height = 900) {
   await context.addInitScript(token => {
     document.cookie = `__Host-em_session=${token}; path=/; secure`;
     try {
-      localStorage.setItem('endurance_manager_locale', 'fr');
     } catch {}
     // The local test banner is not part of the real site.
     document.addEventListener('DOMContentLoaded', () =>

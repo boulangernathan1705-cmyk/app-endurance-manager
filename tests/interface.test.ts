@@ -14,8 +14,7 @@ function scheduleHarness() {
   const schedule = toJavaScript(read('front/schedule.ts'))
     .replace(/^import .*?;\s*/gm, '')
     .replace(/\bexport\s+/g, '');
-  const localeHelpers = "const getLocale=()=> 'fr'; const localeTag=()=> 'fr-FR';";
-  vm.runInContext(catalog + '\n' + duration + '\n' + localeHelpers + '\n' + schedule, context);
+  vm.runInContext(catalog + '\n' + duration + '\n' + schedule, context);
   return {run: code => vm.runInContext(code, context)};
 }
 
@@ -149,7 +148,7 @@ test('Équipages est intégré directement dans chaque départ avec actions pilo
 test('l’aide décrit les 5 autorisations et les écrans actuels', () => {
   const help = read('help.ts');
   // The five permissions of a Discord role (server/access.ts), no more « organisateur ».
-  for (const key of ['endurance', 'solo_open', 'solo_safe', 'crews', 'admin']) hasCode(help, new RegExp(`\\['${key}', L\\(`));
+  for (const key of ['endurance', 'solo_open', 'solo_safe', 'crews', 'admin']) hasCode(help, new RegExp(`\\['${key}', '`));
   lacksCode(help, /[Oo]rganisateur|Créer des courses|Gérer toutes les courses/);
   // No more entries without an account.
   lacksCode(help, /lien personnel|sans compte/);

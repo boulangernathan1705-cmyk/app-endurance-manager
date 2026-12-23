@@ -60,7 +60,6 @@ test('category entry sends one request for each community of the pilot', async (
     else if (path.includes('/notifications')) data = {notifications: [], unread: 0};
     return route.fulfill({contentType: 'application/json', body: JSON.stringify(data)});
   });
-  await page.addInitScript(() => localStorage.setItem('endurance_manager_locale', 'fr'));
   page.on('dialog', dialog => dialog.accept());
   await page.goto(`/lmu/#event=${event.id}`);
   await page.locator('[data-action="category-entry-withdraw"]').click();

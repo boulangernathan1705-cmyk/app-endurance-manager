@@ -109,7 +109,6 @@ async function mockAdmin(page, {permission = true, initialRecap = null, repairEr
     }
     await route.fulfill({status, contentType: 'application/json', body: JSON.stringify(data)});
   });
-  await page.addInitScript(() => localStorage.setItem('endurance_manager_locale', 'fr'));
   await page.goto('/members.html');
   await page.getByRole('tab', {name: 'Discord', exact: true}).click();
   await page.locator('[data-discord-open]').click();

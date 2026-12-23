@@ -66,7 +66,6 @@ for (const width of [1440, 390])
       else if (path.includes('/notifications')) data = {notifications: [], unread: 0};
       return route.fulfill({contentType: 'application/json', body: JSON.stringify(data)});
     });
-    await page.addInitScript(() => localStorage.setItem('endurance_manager_locale', 'fr'));
     await page.goto('/lmu/#accueil');
     const next = page.locator('.home-next-box');
     await expect(next).toContainText('6h de Spa');
@@ -205,7 +204,6 @@ test('the home of an organiser signed up nowhere', async ({page}) => {
     else if (path.includes('/notifications')) data = {notifications: [], unread: 0};
     return route.fulfill({contentType: 'application/json', body: JSON.stringify(data)});
   });
-  await page.addInitScript(() => localStorage.setItem('endurance_manager_locale', 'fr'));
   await page.goto('/lmu/#accueil');
   await expect(page.locator('.home-layout.is-full')).toBeVisible();
   await expect(page.locator('.home-next-box')).toHaveCount(0);
@@ -283,7 +281,6 @@ test('desktop weekly calendar aligns day headers, keeps arrows stable, handles e
     else if (path.includes('/notifications')) data = {notifications: [], unread: 0};
     return route.fulfill({contentType: 'application/json', body: JSON.stringify(data)});
   });
-  await page.addInitScript(() => localStorage.setItem('endurance_manager_locale', 'fr'));
   await page.goto('/lmu/#accueil');
   await expect(page.locator('.week-block')).toHaveCount(1);
   // All seven day headings stay aligned at the exact same height (no Today float wrap).
@@ -405,7 +402,6 @@ test('desktop List view enriches cards with pilot data, keeps home-side panels a
     else if (path.includes('/notifications')) data = {notifications: [], unread: 0};
     return route.fulfill({contentType: 'application/json', body: JSON.stringify(data)});
   });
-  await page.addInitScript(() => localStorage.setItem('endurance_manager_locale', 'fr'));
   await page.goto('/lmu/#accueil');
   await page.getByRole('button', {name: 'Tout', exact: true}).click();
   await page.getByRole('button', {name: 'Liste', exact: true}).click();
@@ -580,7 +576,6 @@ test('multi-community FMT view separates official iRacing solo from TDZ events, 
     else if (path.includes('/notifications')) data = {notifications: [], unread: 0};
     return route.fulfill({contentType: 'application/json', body: JSON.stringify(data)});
   });
-  await page.addInitScript(() => localStorage.setItem('endurance_manager_locale', 'fr'));
   await page.goto('/iracing/#accueil');
   const saturdayCards = page.locator('.week-day').nth(5).locator('.week-block');
   await expect(saturdayCards).toHaveCount(3);
@@ -711,7 +706,6 @@ for (const width of [1920, 1536, 1280, 1024, 390])
       else if (path.includes('/notifications')) data = {notifications: [], unread: 0};
       return route.fulfill({json: data});
     });
-    await page.addInitScript(() => localStorage.setItem('endurance_manager_locale', 'fr'));
     await page.goto('/lmu/#accueil');
     await page.getByRole('button', {name: 'Tout', exact: true}).click();
     const verify = async scope => {
@@ -815,7 +809,6 @@ for (const width of [1440, 390])
       return route.fulfill({json: data});
     });
     await page.addInitScript(() => {
-      localStorage.setItem('endurance_manager_locale', 'fr');
       document.cookie = 'em_sim=lmu; Path=/';
     });
     const links = scope => scope.locator('.after-race-card-link');

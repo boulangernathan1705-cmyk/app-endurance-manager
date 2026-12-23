@@ -31,6 +31,11 @@
   add(globalThis, 'structuredClone', (value: unknown) => (value === undefined ? undefined : JSON.parse(JSON.stringify(value))));
 })();
 
+// The site had an English version until December 2026: forget the language kept by the browser.
+try {
+  globalThis.localStorage?.removeItem('endurance_manager_locale');
+} catch {}
+
 // A navigation can overlap a deployment that removes the old fingerprinted
 // CSS. The stable alias is intentionally not cached long-term. Listen before
 // stylesheets are parsed; retry only these known same-origin assets, once.

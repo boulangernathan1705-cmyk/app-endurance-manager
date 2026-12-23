@@ -19,8 +19,6 @@ const versionCircuitPhoto = createCircuitPhotoVersioner(root);
 const stylesheetTagPattern = /<link\b[^>]*\brel=["']stylesheet["'][^>]*>/gi;
 const cssImportPattern = /@import\s+url\(\s*(["']?)([^"')]+)\1\s*\)\s*;/gi;
 const cssUrlPattern = /url\(\s*(["']?)([^"')]+)\1\s*\)/gi;
-const i18nScriptTag =
-  '<script type="module" src="/front/i18n.mjs"></script>\n<script type="module" src="/front/language-toggle-layout.mjs"></script>';
 
 function localAssetPath(href: string | undefined, fromPath = '') {
   const clean = String(href || '').trim();
@@ -110,11 +108,9 @@ function stylesheetPaths(source: string, sourceName: string) {
 
 // Classic script, so it runs before every module of the page.
 const compatScriptTag = '<script src="/front/compat.js"></script>';
-function injectI18n(source: string) {
+function injectCompat(source: string) {
   if (!source.includes('/front/compat.js')) source = source.replace(/<head>/i, `<head>\n${compatScriptTag}`);
-  if (source.includes('/front/i18n.mjs') && source.includes('/front/language-toggle-layout.mjs')) return source;
-  if (!source.includes('</head>')) throw new Error('Document HTML sans balise </head> pour le sélecteur de langue.');
-  return source.replace('</head>', `${i18nScriptTag}\n</head>`);
+  return source;
 }
 
 // Each deployment gets its own id: an open page compares it with /front/version.json and reloads itself once
@@ -131,7 +127,7 @@ function productionHtml(source: string, stylesheets: string[]) {
     firstStylesheet = false;
     return stylesheets.map(stylesheetTag).join('\n');
   });
-  return withBuildId(injectI18n(bundled));
+  return withBuildId(injectCompat(bundled));
 }
 
 await rm(out, {recursive: true, force: true});
@@ -234,7 +230,7 @@ await writeFile(new URL('events/index.html', out), gameHtml);
 // The information pages: the same common file as the rest of the site, already in the browser's cache, then their own.
 const informationHtml = (source: string) => {
   if (!source.includes('<link rel="stylesheet" href="/app.css">')) throw new Error('Page d’information sans feuille commune.');
-  return withBuildId(injectI18n(source.replace('<link rel="stylesheet" href="/app.css">', stylesheetTag(appCssPath))));
+  return withBuildId(injectCompat(source.replace('<link rel="stylesheet" href="/app.css">', stylesheetTag(appCssPath))));
 };
 for (const file of ['privacy.html', 'legal.html', 'about.html', 'circuit-credits.html'])
   await writeFile(new URL(file, out), informationHtml(await readFile(root + file, 'utf8')));

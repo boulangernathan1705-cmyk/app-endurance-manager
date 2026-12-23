@@ -74,7 +74,6 @@ for (const width of [1440, 390])
       else if (path.includes('/notifications')) data = {notifications: [], unread: 0};
       return route.fulfill({contentType: 'application/json', body: JSON.stringify(data)});
     });
-    await page.addInitScript(() => localStorage.setItem('endurance_manager_locale', 'fr'));
     await page.goto('/lmu/#inscriptions');
     const personal = page
       .locator('.native-my-entries-group')
