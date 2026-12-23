@@ -31,7 +31,7 @@ const EN=new Map(Object.entries({
   'durée':'duration','départ':'start','départs':'starts','pilote':'driver','pilotes':'drivers','équipage':'crew','équipages':'crews','Équipage':'Crew','Équipages':'Crews',
   'engagé':'entered','engagés':'entered','Ton équipage':'Your crew','Aucun équipage pour l’instant':'No crew yet','En attente d’équipage':'Waiting for a crew','Voir la course':'View race','Tu es inscrit sur ce départ':'You are registered for this start','Date à confirmer':'Date to be confirmed','Responsable':'Owner','Aucun pilote':'No driver','Ouvert':'Open','Complet':'Complete',
   'RESPONSABLE':'OWNER','Rejoindre':'Join','Quitter':'Leave','Gérer':'Manage','Modifier':'Edit','Supprimer':'Delete','Créer mon équipage':'Create my crew',
-  'Pilotes sans équipage':'Drivers without a crew','Pilotes indisponibles':'Unavailable drivers','Aucun pilote affecté':'No driver assigned','Aucun équipage pour ce départ.':'No crew for this start.',
+  'Cherchent un équipage':'Looking for a crew','Pilotes indisponibles':'Unavailable drivers','Aucun pilote affecté':'No driver assigned','Aucun équipage pour ce départ.':'No crew for this start.',
   'Aucun pilote inscrit sur ce départ.':'No driver registered for this start.','Disponibilité de l’équipage':'Crew availability','État de l’équipage':'Crew status',
   'Voiture à choisir':'Car to be chosen','Voiture à définir':'Car to be decided','En attente d’affectation':'Waiting for crew assignment','Aucune inscription.':'No entries.',
   'Aucun pilote n’a encore rejoint cet équipage.':'No driver has joined this crew yet.','Tous les pilotes disponibles ont déjà un équipage.':'All available drivers already have a crew.',

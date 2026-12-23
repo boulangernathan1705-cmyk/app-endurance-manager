@@ -9,7 +9,7 @@ test('Course rend directement les équipages et pilotes du départ sur une seule
   const eventView = read('front/app/event-view.ts');
   assert.match(crews, /crew-tile/);
   assert.doesNotMatch(crews, /Fermé|Ouvert/);
-  assert.match(crews, /Pilotes sans équipage/);
+  assert.match(crews, /Cherchent un équipage/);
   assert.match(crews, /ux-course-crews-body/);
   assert.match(eventView, /renderPilots\(event,departure/);
   assert.doesNotMatch(eventView, /event-section-tabs/);

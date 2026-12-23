@@ -1,9 +1,11 @@
 import type {Registration} from '../types.ts';
-import {state,esc,logo,carLabel,communityTag,pilotNameTip} from './core.ts';
+import {state,esc,logo,communityTag,pilotNameTip} from './core.ts';
+import {carModelName} from '../../shared/car-brands.ts';
+import {lmp2Car} from '../../shared/catalog.ts';
 import {initials,reviewAvatarUrl,roleTextStyle} from '../discord-display-identity.ts';
 
 // How a pilot is shown on a race and on « Équipages » (Nathan 2026-12-22): his Discord photo (else his initials),
-// his name in the colour of his Discord role, then one line per category with the cars he wants.
+// his name in the colour of his Discord role, then his categories.
 export function pilotName(reg: Registration,{tag=true}={}){
   const photo=reviewAvatarUrl(reg,state.user!);
   return `<span class="pilot-id"><span class="pilot-avatar" aria-hidden="true">${esc(initials(reg.name))}${photo?`<img src="${esc(photo)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`:''}</span>${tag?communityTag(reg):''}<strong class="pilot-id-name" ${pilotNameTip(reg)}${roleTextStyle(reg)}>${esc(reg.name)}</strong></span>`;
@@ -19,19 +21,20 @@ export function byPilot(regs: Registration[]): Registration[][]{
   return [...pilots.values()];
 }
 
-// The categories of a pilot with the logo and short name of his cars. Those without a wanted car share the last line.
+// What a pilot can drive, on one line under his name: each category, then in small the cars he would like there.
+// The pilot comes first, his cars are a detail (Nathan 2026-12-23): no brand logo, and nothing when any car suits him
+// or when the category has a single one (LMP2).
 export function pilotCars(regs: Registration[],game?: 'lmu'|'iracing'){
-  const cars=(reg: Registration)=>reg.carAny?[]:reg.cars?.length?reg.cars:reg.car?[reg.car]:[];
-  const line=(items: Registration[],content: string)=>`<div class="pilot-cars"><span class="pilot-cars-categories">${items.map(reg=>`<span title="${esc(reg.category)}">${logo(reg.category,game,reg.category)}</span>`).join('')}</span><span class="pilot-cars-list">${content}</span></div>`;
-  const any=regs.filter(reg=>!cars(reg).length);
-  return regs.filter(reg=>cars(reg).length).map(reg=>line([reg],cars(reg).map(car=>`<span class="pilot-cars-item">${carLabel(car,'')}</span>`).join(''))).join('')
-    +(any.length?line(any,'<span class="pilot-any-car">Peu importe la voiture</span>'):'');
+  return `<div class="pilot-cars">${regs.map(reg=>{
+    const cars=reg.carAny||lmp2Car(reg.category)?[]:reg.cars?.length?reg.cars:reg.car?[reg.car]:[];
+    return `<span class="pilot-cars-category" title="${esc([reg.category,...cars].join(' · '))}">${logo(reg.category,game,reg.category)}${cars.length?`<span class="pilot-cars-list">${esc(cars.map(carModelName).join(', '))}</span>`:''}</span>`;
+  }).join('')}</div>`;
 }
 
 // Wished teammate and comment, in small. The same words on several categories are written once.
 export function pilotNote(regs: Registration[]){
   const once=(values: (string|undefined)[])=>[...new Set(values.filter(Boolean))];
-  const parts=[...once(regs.map(reg=>reg.preferredPilot)).map(name=>`Avec ${name}`),...once(regs.map(reg=>reg.comment)).map(comment=>`« ${comment} »`)];
+  const parts=[...once(regs.map(reg=>reg.preferredPilot)).map(name=>`Avec ${name}`),...once(regs.map(reg=>reg.comment)).map(comment=>`«\u00a0${comment}\u00a0»`)];
   return parts.length?`<p class="pilot-note">${esc(parts.join(' · '))}</p>`:'';
 }
 
