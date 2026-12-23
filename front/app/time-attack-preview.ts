@@ -10,6 +10,7 @@ import {parisDay} from '../week-days.ts';
 import {parseLap, lapLabel, rankLaps, formatLapInput, TIME_ATTACK_CATEGORIES} from '../../shared/time-attack.ts';
 import {avatarUrl} from '../profile-avatar.ts';
 import {roleTextStyle, initials} from '../discord-display-identity.ts';
+import {showWindow} from './start-window.ts';
 import {previews, note, prepareFiles} from './time-attack-media.ts';
 
 const sample = [80817, 80916, 81072, 81140, 82120, 82700, 83115, 83680, 83860, 84251, 84502, 84947].map((ms, i) => ({
@@ -116,7 +117,7 @@ function artwork() {
 }
 export function timeAttackHomeCard() {
   if (!state.timeAttackPreview || state.access !== 'member') return '';
-  if (state.timeAttackLive) return liveHomeCard();
+  if (state.timeAttackLive) return liveHomeBox();
   reset();
   if (!combo)
     return `<a class="ta-home-card ta-hero tdz-event-artwork" href="#time-attack" aria-label="Voir le Time Attack du mois"><div class="ta-art" aria-hidden="true">${artwork()}</div><div class="ta-hero-copy"><h2>Time Attack</h2><p class="ta-car">${state.timeAttackData?.error ? 'Données momentanément indisponibles' : 'En attente du combo du mois'}</p><span class="ta-home-link">Voir le Time Attack →</span></div></a>`;
@@ -358,6 +359,8 @@ let liveScope = '',
   liveModerate = '';
 // Category shown for a challenge split into categories (challenge key → category).
 let liveCategory = new Map<string, string>();
+// Asked from the calendar window: the page opens on the lap field.
+let lapFocus = false;
 let liveArchives = new Map(),
   livePending = new Set(),
   liveSaving = false;
@@ -390,7 +393,7 @@ const ownCategories = (c: Row) =>
 const shownCategory = (c: Row) => liveCategory.get(keyOf(c)) || ownCategories(c)[0] || categoriesOf(c)[0] || '';
 const shownBoard = (c: Row) => boardOf(c, shownCategory(c));
 const pilotsOf = (c: Row) => new Set((c.entries || []).map((r: Row) => r.name)).size;
-// Calendar card: the poster, the podium and the viewer's own place, one card per challenge of the month.
+// Podium of a challenge, with the viewer's own place: shown in the small window of the calendar.
 function homeRow(label: string, r: Row, own = r.id === 'self') {
   return (
     '<li' +
@@ -421,50 +424,57 @@ function homeBoard(c: Row) {
     })
     .join('');
 }
-function liveHomeCard() {
-  const active = currentChallenges();
-  if (!active.length)
-    return (
-      '<a class="ta-home-card" href="#time-attack"><span class="ta-home-body"><strong>Time Attack</strong><span>' +
-      (state.timeAttackData?.error ? 'Données momentanément indisponibles' : 'En attente des combos du mois') +
-      '</span></span></a>'
-    );
-  return active
-    .map((c: Row) => {
-      const src = simPoster(c.sim),
-        board = homeBoard(c);
-      return (
-        '<a class="ta-home-card sim-' +
-        esc(c.sim) +
-        '" style="' +
-        simStyle(c.sim) +
-        '" href="#time-attack" data-ta-home="' +
-        esc(c.sim) +
-        '" aria-label="Time Attack ' +
-        esc(simLabel(c.sim)) +
-        ' : voir le classement">' +
-        (src
-          ? '<img src="' + esc(src) + '" alt="" width="1200" height="400" loading="lazy" decoding="async">'
-          : '<span class="ta-home-sim">Time Attack · ' + esc(simShort(c.sim)) + '</span>') +
-        '<span class="ta-home-body"><strong>' +
-        esc(displayComboLocation(c).circuit) +
-        '</strong><span>' +
-        esc(c.car) +
-        ' · ' +
-        esc(countdownLabel(c.month)) +
-        '</span></span>' +
-        (board ? '<ol class="ta-home-board">' + board + '</ol>' : '<span class="ta-home-empty">Aucun chrono. Ouvre le bal !</span>') +
-        '</a>'
-      );
-    })
-    .join('');
+// The viewer's best place, else how many drivers have a time.
+function homePlace(c: Row) {
+  const places = ownCategories(c).map(category => {
+    const rows = boardOf(c, category);
+    return {category, rank: rows.find(r => r.id === 'self')!.rank, total: rows.length};
+  });
+  const best = places.sort((a, b) => a.rank - b.rank)[0];
+  if (!best) return `<small>${pilotsOf(c) ? pilotCount(pilotsOf(c)) : 'Aucun chrono'}</small>`;
+  return `${best.category ? `<small>${esc(best.category)}</small> ` : ''}<b>P${best.rank}</b> <small>/ ${best.total}</small>`;
 }
-// The card opens the simulator's own page, where the whole ranking is.
+// Calendar (Nathan 2026-12-23): one line per challenge of the month; touching it opens a small window with the podium.
+function liveHomeBox() {
+  const active = currentChallenges();
+  const lines = active
+    .map(
+      (c: Row) =>
+        `<li><button type="button" class="ta-home-row" style="${simStyle(c.sim)}" data-ta-window="${esc(keyOf(c))}"><span class="ta-home-name"><strong>${esc(displayComboLocation(c).circuit)}</strong><small>${esc(simShort(c.sim))} · ${esc(c.car)}</small></span><span class="ta-home-place">${homePlace(c)}</span></button></li>`
+    )
+    .join('');
+  return `<aside class="ta-home-box"><h2 class="home-next-label">Time Attack${active.length ? ` <span>${esc(countdownLabel(active[0].month))}</span>` : ''}</h2>${
+    lines
+      ? `<ul>${lines}</ul>`
+      : `<a href="#time-attack">${state.timeAttackData?.error ? 'Données momentanément indisponibles' : 'En attente des combos du mois'}</a>`
+  }</aside>`;
+}
+function openHomeWindow(c: Row) {
+  const src = simPoster(c.sim),
+    board = homeBoard(c),
+    {circuit, layout} = displayComboLocation(c),
+    link = `href="#time-attack" data-ta-home="${esc(c.sim)}"`;
+  showWindow(
+    `${src ? `<img class="ta-window-poster" src="${esc(src)}" alt="Time Attack ${esc(simLabel(c.sim))}" width="1200" height="400">` : ''}
+    <div class="ta-window-title${src ? '' : ' is-plain'}"><strong>${esc(circuit)}</strong><span>${esc([src ? '' : simShort(c.sim), layout, c.car].filter(Boolean).join(' · '))}</span><span>${esc(countdownLabel(c.month))}${pilotsOf(c) ? ' · ' + pilotCount(pilotsOf(c)) : ''}</span></div>
+    ${board ? `<ol class="ta-home-board">${board}</ol>` : '<p class="ta-home-empty">Aucun chrono. Ouvre le bal !</p>'}
+    <div class="start-window-actions"><a class="primary-button" ${link}>Voir le classement</a><a class="secondary-button" ${link} data-ta-home-lap="${esc(keyOf(c))}">Saisir un chrono</a></div>`,
+    `Time Attack ${simLabel(c.sim)}`,
+    'ta-window sim-' + c.sim
+  );
+}
+// The window leads to the simulator's own page, with the lap form open when asked.
 document.addEventListener('click', (event: Event) => {
-  const card = (event.target as any)?.closest?.('[data-ta-home]');
-  if (!card || !state.timeAttackLive) return;
+  if (!state.timeAttackLive) return;
+  const row = (event.target as any)?.closest?.('[data-ta-window]'),
+    challenge = row && currentChallenges().find((c: Row) => keyOf(c) === row.dataset.taWindow);
+  if (challenge) return openHomeWindow(challenge);
+  const link = (event.target as any)?.closest?.('[data-ta-home]');
+  if (!link) return;
   liveReset();
-  liveView = 'sim:' + card.dataset.taHome;
+  liveView = simView(link.dataset.taHome);
+  liveLapOpen = link.dataset.taHomeLap || '';
+  lapFocus = Boolean(liveLapOpen);
 });
 
 // House pictograms: 2px stroke, sharp corners, drawn on a 24px grid (no extra asset or request).
@@ -1388,6 +1398,11 @@ function header(active: Row) {
 }
 function renderLiveTimeAttack() {
   liveReset();
+  if (lapFocus) {
+    lapFocus = false;
+    // Two frames: the router first brings the new page into view.
+    requestAnimationFrame(() => requestAnimationFrame(() => app.querySelector('[data-ta-lap]')?.focus()));
+  }
   state.page = 'time-attack';
   state.currentEventId = null;
   state.editingEvent = null;

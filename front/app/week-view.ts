@@ -685,7 +685,7 @@ function crewsBox() {
 }
 
 export function homeSideBox(all: RaceEvent[], now: number) {
-  const side = myRacesBox(all, now) + timeAttackHomeCard() + crewsBox() + afterRaceBox();
+  const side = myRacesBox(all, now) + crewsBox() + timeAttackHomeCard() + afterRaceBox();
   return side ? `<div class="home-side">${side}</div>` : '';
 }
 export function weekQuietBanner(filteredQuiet: boolean) {

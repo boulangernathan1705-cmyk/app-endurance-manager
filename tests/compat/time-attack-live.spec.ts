@@ -431,11 +431,26 @@ test('a challenge split into categories: creation, own category, calendar card a
   await expect(tower.locator('.ta-row')).toHaveCount(11);
   await expect(tower.locator('.ta-own .ta-pos')).toHaveText('13');
   await expect(page.locator('.ta-me-cell')).toContainText('LMU · Hypercar');
-  // Calendar: the best of each category and the viewer, then straight to the simulator page.
+  // Calendar: one line with the viewer's place; its window has the best of each category and leads to the simulator page.
   await page.goto('/lmu/#accueil');
-  const card = page.locator('.ta-home-card');
-  await expect(card.locator('li')).toHaveCount(3);
-  await expect(card.locator('.is-own')).toContainText('Hypercar P13');
-  await card.click();
+  const line = page.locator('.ta-home-box .ta-home-row');
+  await expect(line).toHaveCount(1);
+  await expect(line).toContainText('Hypercar P13 / 13');
+  await line.click();
+  const summary = page.locator('dialog.ta-window');
+  await expect(summary.locator('li')).toHaveCount(3);
+  await expect(summary.locator('.is-own')).toContainText('Hypercar P13');
+  expect(await summary.evaluate((el: any) => el.scrollWidth <= el.clientWidth)).toBeTruthy();
+  await summary.getByRole('button', {name: 'Fermer'}).click();
+  await expect(summary).toHaveCount(0);
+  await line.click();
+  await summary.getByRole('link', {name: 'Saisir un chrono'}).click();
+  await expect(summary).toHaveCount(0);
+  await expect(page.locator('.ta-sim #ta-lap')).toBeFocused();
+  await expect(page.locator('.ta-sim #ta-lap')).toBeInViewport();
+  await page.goto('/lmu/#accueil');
+  await line.click();
+  await summary.getByRole('link', {name: 'Voir le classement'}).click();
+  await expect(page.locator('#ta-lap')).toHaveCount(0);
   await expect(page.locator('.ta-sim .ta-rows-full .ta-row')).toHaveCount(13);
 });

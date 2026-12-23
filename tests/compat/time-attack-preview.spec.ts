@@ -265,8 +265,8 @@ for (const width of [2560, 1536, 1024, 768, 390, 320])
       expect(shortcut.y).toBeGreaterThanOrEqual(week.y + week.height - 1);
     }
     if (width >= 1280 && !sideBySide) {
-      expect(crews.x).toBeGreaterThanOrEqual(shortcut.x + shortcut.width - 1);
-      expect(afterRace.x).toBeGreaterThanOrEqual(crews.x + crews.width - 1);
+      expect(shortcut.x).toBeGreaterThanOrEqual(crews.x + crews.width - 1);
+      expect(afterRace.x).toBeGreaterThanOrEqual(shortcut.x + shortcut.width - 1);
     }
     if (width === 1536) expect(sideBySide).toBeFalsy();
     if (width >= 2560) expect(sideBySide).toBeTruthy();
