@@ -73,8 +73,8 @@ export const state: AppState = {
   participantsLoaded: false,
   // « Demander un équipage »: the open requests (all of them for the organisers, his own for a pilot).
   crewRequests: [],
-  crewsView: 'todo',
-  crewsFocus: ''
+  crewsFocus: '',
+  crewsDeparture: ''
 };
 try {
   state.pilotName = localStorage.getItem('em_pilot_name') || '';

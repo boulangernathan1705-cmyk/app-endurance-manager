@@ -120,7 +120,7 @@ for (const category of ['Production', 'Catégorie personnalisée très longue'])
         departures: [{...departure, availability: departure.availability.map(reg => ({...reg, category}))}]
       }
     );
-    const pilot = page.locator('.crews-pilot').filter({hasText: 'La Praline'}).first();
+    const pilot = page.locator('.crews-pool .crews-card').filter({hasText: 'La Praline'}).first();
     await expect(pilot).toBeVisible();
     if (category === 'Production')
       await expect(pilot.locator('.pilot-cars-category img.category-logo')).toHaveAttribute('src', /iracing-production\.svg$/);

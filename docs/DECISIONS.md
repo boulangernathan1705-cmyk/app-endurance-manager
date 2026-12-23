@@ -24,7 +24,15 @@ Ne pas inventer de comportement à partir de ce résumé : pour les détails d'u
 - Inscription classique : rejoindre un équipage ouvert. Inscription par catégorie (plusieurs départs futurs) : composition réservée aux responsables, contrôlée côté API. Le pilote peut quitter son équipage sans perdre son inscription. Un équipage fermé reste modifiable par son responsable. (Ouvert / fermé : remplacé le 22 décembre par « Inscrit dans LMU ».)
 - Suite validée à implémenter : transfert atomique d'un pilote, déplacement d'un équipage vers un autre départ avec contrôle des disponibilités, affectations rapides et confirmation des inscriptions concurrentes retirées. Refonte de la page responsables et des raccourcis dans des lots séparés.
 
+## Équipages – cartes à glisser (23 décembre 2026)
+- La page des responsables part des cartes des pilotes : une ligne de courses, « À placer » à gauche, les équipages à droite (l’un sous l’autre sur téléphone). On prend une carte et on la pose dans un équipage, dans un autre, dans « À placer » ou sur « Nouvel équipage ». Sans souris : appui long pour glisser, ou toucher le pilote puis choisir son équipage (clavier aussi).
+- Chaque geste est enregistré aussitôt, avec « Annuler ». Une question seulement quand quelque chose serait perdu : autres inscriptions du pilote retirées par son affectation, équipage supprimé, demande refusée, changement de départ.
+- Le nom et la voiture se changent dans la carte ; une seule barre de couverture par équipage. Une demande est un équipage en pointillés, à créer ou à refuser.
+- Retirés : compteurs, filtres, période, comparatif, propositions automatiques et l’« atelier » de dev.
+- Modules : `front/app/crews-page.ts` (dessin, heures), `front/app/crews-board.ts` (gestes, enregistrement), `front/crews-overview.ts` (calculs), `styles/pages/crew-organisers.css`. Statut : `En test`.
+
 ## Équipages – tableau des responsables (2 décembre 2026)
+- **Remplacé** le 23 décembre 2026 par les cartes à glisser (ci-dessus).
 - Regrouper les départs par événement uniquement sur la page Équipages ; période 14/30/60 jours ou toutes, 30 par défaut, mémorisée. Indicateurs cliquables (pilotes à affecter, demandes, équipages à compléter, prêts), préparation distincte du verrouillage. Prêt = fermé, voiture choisie, couverture intégrale.
 - Pilotes à gauche, équipages à droite (empilés dans cet ordre sur mobile) ; garder les disponibilités, préférences et demandes. Création vide ou présélection compatible, glisser-déposer facultatif sur PC via le même parcours que le sélecteur. Comparatif par catégorie, fermé par défaut, pour plusieurs départs datés, lecture seule et données déjà chargées. Distinguer indisponible et non renseigné ; heures cumulées ne garantissent pas la couverture. Transfert/affectation sur équipage fermé dépend du lot API fiche événement (#989).
 

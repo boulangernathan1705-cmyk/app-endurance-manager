@@ -68,23 +68,23 @@ async function setup(page) {
     }
   };
 }
-test('Équipages refreshes after a minute and retains the selected departure', async ({page}) => {
+test('Équipages refreshes after a minute and waits while a pilot is being placed', async ({page}) => {
   const mock = await setup(page);
   await page.goto('/lmu/#equipages');
   await expect(page.getByRole('heading', {name: 'ÉQUIPAGES', exact: true})).toBeVisible();
-  await expect(page.getByText('1 sans équipage', {exact: true})).toBeVisible();
-  const departure = page.locator('.crews-start:visible');
-  await expect(departure).toHaveCount(1);
-  await expect(departure).toHaveAttribute('id', 'crews-' + departureId);
-  await expect(departure).toHaveAttribute('open', '');
+  const count = page.locator('.crews-pool h2 span');
+  await expect(count).toHaveText('1');
   const initial = mock.reads();
   mock.add();
   await page.clock.fastForward(65000);
-  await expect(page.getByText('2 sans équipage', {exact: true})).toBeVisible();
+  await expect(count).toHaveText('2');
   expect(mock.reads()).toBe(initial + 1);
-  await expect(departure).toHaveCount(1);
-  await expect(departure).toHaveAttribute('id', 'crews-' + departureId);
-  await expect(departure).toHaveAttribute('open', '');
+  // A pilot being placed: the page waits, then catches up.
+  await page.locator('.crews-pool .crews-card').first().click();
+  mock.add();
+  await page.clock.fastForward(65000);
+  await expect(count).toHaveText('2');
+  await expect(page.locator('.crews-place')).toBeVisible();
 });
 test('the error dialog keeps focus, closes on Escape and restores focus', async ({page}) => {
   await setup(page);
