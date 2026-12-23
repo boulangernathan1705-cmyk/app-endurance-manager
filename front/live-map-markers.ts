@@ -7,7 +7,7 @@ export function bindMapMarkers(frame: Row, svg: SVGElement) {
   frame.markers = [];
   for (const node of svg.querySelectorAll('[data-car]')) {
     const car = cars.get(Number(node.dataset.car));
-    if (car) frame.markers.push({node, car, transform:node.getAttribute('transform')});
+    if (car) frame.markers.push({node, car, transform: node.getAttribute('transform')});
   }
 }
 

@@ -70,7 +70,8 @@
   .save-row button { width: 100%; }
 
   /* Timelines: preserve touch target instead of squeezing 8–24 hours into phone width. */
-  .presence-timeline { overflow-x: auto; overflow-y: hidden; margin-top: 8px; padding-bottom: 3px; overscroll-behavior-inline: contain; scrollbar-width: thin; }
+  .presence-timeline { overflow-x: auto; overflow-y: hidden; margin-top: 8px; padding-bottom: 3px; overscroll-behavior-inline: contain; scrollbar-width: thin; scrollbar-color: var(--em-line-strong) transparent; }
+  .presence-scale { margin-inline: 0; }
   .presence-timeline > .presence-scale,
   .presence-timeline > .presence-track,
   .presence-timeline > .presence-edges { width: max(100%, calc(var(--duration) * 38px)); min-width: max(100%, calc(var(--duration) * 38px)); }

@@ -332,7 +332,6 @@ html[data-game] #app .race-header .event-type-panel span { font-weight: 900; let
 .planning-quick-button.is-labelled .planning-quick-label { display: inline; font-size: 13px; font-weight: 800; white-space: nowrap; }
 .planning-quick-button.is-absence { border-color: var(--em-kind-event); color: var(--em-kind-event); }
 .planning-quick-button.is-absence:hover { border-color: var(--em-kind-event); color: var(--em-kind-event); background: rgba(243, 179, 61, .1); }
-.planning-quick-button.is-absence.is-active { background: rgba(243, 179, 61, .16); }
 /* A narrow start (a day among several): the buttons go on their own line under « Départ 15h ». */
 .planning-day { container-type: inline-size; }
 @container (max-width: 520px) {
@@ -547,8 +546,7 @@ body:has([data-category-entry]) { overflow: hidden; }
 .ce-start-choice .planning-quick-button.is-labelled { width: auto !important; height: 32px !important; gap: 5px; padding: 0 9px 0 7px !important; grid-auto-flow: column; }
 .ce-start-choice .planning-quick-button svg { width: 16px; height: 16px; }
 .ce-start-choice .planning-quick-button.is-labelled .planning-quick-label { font-size: 12.5px; }
-.ce-start-choice .planning-quick-button.is-labelled.is-active:not(.is-absence) { border-color: var(--em-accent); background: var(--em-accent); color: var(--em-bg); }
-.ce-start-choice .planning-quick-button.is-absence.is-active { border-color: var(--em-kind-event); background: var(--em-kind-event); color: var(--em-bg); }
+.ce-start-choice .planning-quick-button.is-labelled.is-active { border-color: var(--em-accent); background: var(--em-accent); color: var(--em-bg); }
 .ce-start-hours { grid-column: 1 / -1; display: grid; gap: 4px; padding-top: 6px; border-top: 1px solid var(--em-line); }
 .ce-start-hours-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .ce-start-hours-head span { color: var(--em-muted); font-size: 12px; font-weight: 700; }

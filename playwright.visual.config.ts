@@ -9,10 +9,15 @@ export default defineConfig({
   timeout: 30000,
   expect: {timeout: 10000, toHaveScreenshot: {animations: 'disabled', caret: 'hide', maxDiffPixelRatio: 0.005}},
   retries: 0,
-  reporter: [['list'], ['html', {outputFolder:'playwright-visual-report', open:'never'}]],
-  use: {baseURL: process.env.COMPAT_BASE_URL || 'http://localhost:8787', locale: 'fr-FR', timezoneId: 'Europe/Paris', trace: 'retain-on-failure'},
+  reporter: [['list'], ['html', {outputFolder: 'playwright-visual-report', open: 'never'}]],
+  use: {
+    baseURL: process.env.COMPAT_BASE_URL || 'http://localhost:8787',
+    locale: 'fr-FR',
+    timezoneId: 'Europe/Paris',
+    trace: 'retain-on-failure'
+  },
   projects: [
-    {name:'desktop', use:{...devices['Desktop Chrome'], viewport:{width:1366, height:900}}},
-    {name:'mobile', use:{...devices['Pixel 7']}}
+    {name: 'desktop', use: {...devices['Desktop Chrome'], viewport: {width: 1366, height: 900}}},
+    {name: 'mobile', use: {...devices['Pixel 7']}}
   ]
 });

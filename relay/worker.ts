@@ -9,7 +9,8 @@ import {readPass} from '../shared/relay-pass.ts';
 
 export {LiveRoom} from '../server/live.ts';
 
-const text = (body: string, status = 200): Response => new Response(body, {status, headers:{'Content-Type':'text/plain; charset=utf-8', 'Cache-Control':'no-store'}});
+const text = (body: string, status = 200): Response =>
+  new Response(body, {status, headers: {'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store'}});
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -19,7 +20,7 @@ export default {
     const pass = await readPass(env.RELAY_SECRET, url.searchParams.get('pass'));
     if (!pass) return text('Laissez-passer refusé ou expiré.', 403);
     try {
-      return await openLive(request, env, pass.c, {Role:pass.r, User:pass.u || '', Name:pass.n || '', Color:pass.col || ''});
+      return await openLive(request, env, pass.c, {Role: pass.r, User: pass.u || '', Name: pass.n || '', Color: pass.col || ''});
     } catch (caught) {
       const error = caught as {message?: string; status?: number};
       return text(error.message || 'Erreur du relais.', error.status || 500);

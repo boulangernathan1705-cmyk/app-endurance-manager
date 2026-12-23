@@ -50,6 +50,8 @@ export interface RaceEvent extends Omit<Shared.RaceEvent, 'departures'> {
   streamedBy?: Shared.Registration;
   // Communauté de la course, dans le calendrier d'un pilote qui en a plusieurs.
   site?: Community | null;
+  // Course officielle affichée avec les inscrits de plusieurs communautés : leur logo les distingue.
+  mixedCommunities?: boolean;
 }
 
 // Un départ avec sa course, tel que le calendrier les range par jour.
@@ -66,17 +68,10 @@ export interface CrewStart extends EventStart {
   alone: Row[];
   requests: Row[];
 }
-export interface CrewStats {
-  pilots: number;
-  requests: number;
-  incomplete: number;
-  ready: number;
-}
 export interface CrewGroup {
   event: RaceEvent;
   game: string;
   starts: CrewStart[];
-  stats: CrewStats;
 }
 
 // Ce qu'un lien ouvre dans la page d'une course.
@@ -169,11 +164,8 @@ export interface AppState {
   planEntry?: any;
   roundFocus?: any;
   // Espace Équipages
-  crewsView: string;
   crewsFocus: string;
-  crewsClassic?: any;
-  crewsCompareCategories?: any;
-  crewsWorkspaceDeparture?: any;
+  crewsDeparture: string;
   // Calendrier et ses filtres
   calendarDay?: any;
   calendarKind?: any;

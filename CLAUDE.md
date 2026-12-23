@@ -22,10 +22,10 @@ Devise : « La simplicité, c'est la sophistication suprême » : interface la p
 | Données partagées front/serveur | `shared/` (catalogue voitures/circuits, durées, stream) |
 | Styles | `styles/tokens.css` (valeurs de la charte), `styles/*.css` ; `ux-refresh.css` est la grosse couche finale : y retirer plutôt qu'y ajouter ; vérifier un changement avec `scripts/css-compare.ts` (styles calculés avant/après) |
 | Cloche (notifications du site) | `server/notifications.ts`, `front/notifications.ts` |
-| Page Équipages des responsables | `front/app/crews-page.ts` ; assistant d'équipage `crew-builder.ts` |
+| Page Équipages des responsables | `front/app/crews-page.ts` (dessin, heures), `front/app/crews-board.ts` (glisser, enregistrement, « Annuler ») ; assistant d'équipage `crew-builder.ts` |
 | Plugin SimHub | Dépôt à part `endurance-manager-plugin` (seule source du code, jamais une copie locale) ; ici seulement `connectors/simhub-plugin/` (DLL, `plugin.json` et installeur servis pour la mise à jour, voir son `README.md`) et le côté serveur (`server/combos.ts`, `server/live.ts`, `shared/live.ts`) |
 | Base D1 | `migrations/NNNN_nom.sql` (numéro suivant le dernier) |
-| Build | `scripts/build.ts` (toute nouvelle page `.html` s'y ajoute, et dans `run_worker_first` de `wrangler.prod.jsonc`) |
+| Build | `scripts/bundle.ts` (JavaScript de chaque page), `scripts/build.ts` (toute nouvelle page `.html` s'y ajoute, et dans `run_worker_first` de `wrangler.prod.jsonc`) |
 | Vérification TypeScript | `docs/LANGUAGES.md`, `tsconfig.json` (navigateur), `server/tsconfig.json` (serveur et relais), `types/`, `scripts/typescript.ts` (construction), `scripts/tsconfig.json` (outils), `scripts/typecheck.ts` (contrôle strict, aucun signalement) |
 | Tests | `tests/<sujet>.test.ts` (même nom que le module), navigateur `tests/compat/`, visuels `tests/visual/` |
 
@@ -45,7 +45,8 @@ Devise : « La simplicité, c'est la sophistication suprême » : interface la p
 ## Commandes
 
 - Un test : `node --test tests/<sujet>.test.ts`
-- Avant chaque push : `npm run check` (TypeScript + tests + build Workers + audit strict ; c'est le contrôle `check` de la CI)
+- Mise en forme : `npm run format` (Prettier), jamais à la main
+- Avant chaque push : `npm run check` (mise en forme + TypeScript + tests + build Workers + audit strict ; c'est le contrôle `check` de la CI)
 - Tests navigateur et visuels : tournent dans la CI (`browser-compatibility`) ; refaire les références visuelles
   seulement sur GitHub (voir `DEPLOYMENT.md`).
 

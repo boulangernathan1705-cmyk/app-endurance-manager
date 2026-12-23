@@ -7,7 +7,7 @@ export default defineConfig({
   timeout: 30000,
   expect: {timeout: 10000},
   retries: 1,
-  reporter: [['list'], ['html', {outputFolder:'playwright-report', open:'never'}]],
+  reporter: [['list'], ['html', {outputFolder: 'playwright-report', open: 'never'}]],
   use: {
     baseURL,
     trace: 'retain-on-failure',
@@ -16,11 +16,11 @@ export default defineConfig({
     ignoreHTTPSErrors: false
   },
   projects: [
-    {name:'chromium-desktop', use:{...devices['Desktop Chrome']}},
-    {name:'firefox-desktop', use:{...devices['Desktop Firefox']}},
-    {name:'webkit-desktop', use:{...devices['Desktop Safari']}},
-    {name:'android-chrome', use:{...devices['Pixel 7']}},
-    {name:'iphone-safari', use:{...devices['iPhone 14']}},
-    {name:'firefox-mobile-viewport', use:{browserName:'firefox', viewport:{width:390,height:844}}}
+    {name: 'chromium-desktop', use: {...devices['Desktop Chrome']}},
+    {name: 'firefox-desktop', use: {...devices['Desktop Firefox']}},
+    {name: 'webkit-desktop', use: {...devices['Desktop Safari']}},
+    {name: 'android-chrome', use: {...devices['Pixel 7']}},
+    {name: 'iphone-safari', use: {...devices['iPhone 14']}},
+    {name: 'firefox-mobile-viewport', use: {browserName: 'firefox', viewport: {width: 390, height: 844}}}
   ]
 });

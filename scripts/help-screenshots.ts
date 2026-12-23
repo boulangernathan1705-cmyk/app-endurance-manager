@@ -9,30 +9,39 @@ import {mkdir} from 'node:fs/promises';
 
 const BASE = process.argv[2] || 'http://localhost:8787';
 const OUT = new URL('../images/help/', import.meta.url);
-const SESSIONS: Record<string, string> = {pilot:'b'.repeat(64), admin:'a'.repeat(64)};
+const SESSIONS: Record<string, string> = {pilot: 'b'.repeat(64), admin: 'a'.repeat(64)};
 const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
-await mkdir(OUT, {recursive:true});
-const browser = await chromium.launch(process.env.CHROME_PATH ? {executablePath:process.env.CHROME_PATH, headless:true} : {channel:'chrome', headless:true});
+await mkdir(OUT, {recursive: true});
+const browser = await chromium.launch(
+  process.env.CHROME_PATH ? {executablePath: process.env.CHROME_PATH, headless: true} : {channel: 'chrome', headless: true}
+);
 
 async function pageAs(role: string, width = 1280, height = 900) {
-  const context = await browser.newContext({viewport:{width, height}, deviceScaleFactor:1, locale:'fr-FR', timezoneId:'Europe/Paris'});
+  const context = await browser.newContext({viewport: {width, height}, deviceScaleFactor: 1, locale: 'fr-FR', timezoneId: 'Europe/Paris'});
   // Session cookie of the seed account (set from the page: __Host- cookies cannot be added over http://localhost).
   await context.addInitScript(token => {
     document.cookie = `__Host-em_session=${token}; path=/; secure`;
-    try { localStorage.setItem('endurance_manager_locale', 'fr'); } catch {}
+    try {
+      localStorage.setItem('endurance_manager_locale', 'fr');
+    } catch {}
     // The local test banner is not part of the real site.
-    document.addEventListener('DOMContentLoaded', () => document.querySelectorAll('.dev-site-banner, .test-site-banner').forEach(item => item.remove()));
+    document.addEventListener('DOMContentLoaded', () =>
+      document.querySelectorAll('.dev-site-banner, .test-site-banner').forEach(item => item.remove())
+    );
   }, SESSIONS[role]);
   // Without internet access (OFFLINE_MAPS=1), the circuit drawings are replaced by the local placeholder.
-  if (process.env.OFFLINE_MAPS) await context.route('https://commons.wikimedia.org/**', route => route.fulfill({path:new URL('../images/circuits/track-placeholder.svg', import.meta.url).pathname, contentType:'image/svg+xml'}));
+  if (process.env.OFFLINE_MAPS)
+    await context.route('https://commons.wikimedia.org/**', route =>
+      route.fulfill({path: new URL('../images/circuits/track-placeholder.svg', import.meta.url).pathname, contentType: 'image/svg+xml'})
+    );
   return context.newPage();
 }
 
 async function shot(locator: Locator, name: string, options = {}) {
   await locator.scrollIntoViewIfNeeded();
   await wait(400);
-  await locator.screenshot({path:new URL(`${name}.jpg`, OUT).pathname, type:'jpeg', quality:78, animations:'disabled', ...options});
+  await locator.screenshot({path: new URL(`${name}.jpg`, OUT).pathname, type: 'jpeg', quality: 78, animations: 'disabled', ...options});
   console.log('✓', name);
 }
 
@@ -41,14 +50,20 @@ async function shotTop(page: Page, locator: Locator, name: string, maxHeight: nu
   await page.evaluate(() => scrollTo(0, 0));
   await wait(300);
   const box = (await locator.boundingBox())!;
-  await page.screenshot({path:new URL(`${name}.jpg`, OUT).pathname, type:'jpeg', quality:78, fullPage:true, animations:'disabled',
-    clip:{x:box.x, y:box.y, width:box.width, height:Math.min(box.height, maxHeight)}});
+  await page.screenshot({
+    path: new URL(`${name}.jpg`, OUT).pathname,
+    type: 'jpeg',
+    quality: 78,
+    fullPage: true,
+    animations: 'disabled',
+    clip: {x: box.x, y: box.y, width: box.width, height: Math.min(box.height, maxHeight)}
+  });
   console.log('✓', name);
 }
 
 async function openRace(page: Page, name: string, list = '') {
-  await page.goto(`${BASE}/lmu/${list}`, {waitUntil:'networkidle'});
-  await page.locator('.race-card, .week-block', {hasText:name}).first().click();
+  await page.goto(`${BASE}/lmu/${list}`, {waitUntil: 'networkidle'});
+  await page.locator('.race-card, .week-block', {hasText: name}).first().click();
   await page.waitForSelector('.race-header');
   await wait(500);
 }
@@ -56,7 +71,7 @@ async function openRace(page: Page, name: string, list = '') {
 // ---------- Pilot views (Leo) ----------
 {
   const page = await pageAs('pilot');
-  await page.goto(`${BASE}/lmu/`, {waitUntil:'networkidle'});
+  await page.goto(`${BASE}/lmu/`, {waitUntil: 'networkidle'});
   await wait(600);
   await shot(page.locator('.site-nav-shell'), 'nav');
   await shotTop(page, page.locator('#app'), 'endurance-list', 560);
@@ -90,11 +105,11 @@ async function openRace(page: Page, name: string, list = '') {
 {
   const page = await pageAs('admin');
   // My entries (Max rides in Apex Racing #7 at Spa).
-  await page.goto(`${BASE}/lmu/#inscriptions`, {waitUntil:'networkidle'});
+  await page.goto(`${BASE}/lmu/#inscriptions`, {waitUntil: 'networkidle'});
   await wait(600);
   await shot(page.locator('.native-my-entry-card').first(), 'my-entries');
 
-  await page.goto(`${BASE}/lmu/#planning`, {waitUntil:'networkidle'});
+  await page.goto(`${BASE}/lmu/#planning`, {waitUntil: 'networkidle'});
   await page.locator('[data-plan-new]').last().click();
   await page.locator('[data-plan-kind="lmu"]').click();
   const form = page.locator('.form-sheet').first();
@@ -109,8 +124,8 @@ async function openRace(page: Page, name: string, list = '') {
   await wait(300);
   await shot(page.locator('.form-sheet').first(), 'admin-create-event');
 
-  await page.goto(`${BASE}/members.html`, {waitUntil:'networkidle'});
-  await page.locator('.admin-nav', {hasText:'Modules'}).click();
+  await page.goto(`${BASE}/members.html`, {waitUntil: 'networkidle'});
+  await page.locator('.admin-nav', {hasText: 'Modules'}).click();
   await wait(500);
   await shot(page.locator('.admin-shell'), 'admin-modules');
   await page.context().close();

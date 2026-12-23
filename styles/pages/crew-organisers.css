@@ -1,7 +1,4 @@
-/* « Équipages » page (organisers). */
-.crews-head { margin: 4px 0 var(--em-space-3); }
-.crews-head .page-title { margin: 0; }
-.crews-lead { margin: 2px 0 0; color: var(--em-muted); }
+/* Filters shared with Administration, and the hour bars of a race page and of the crew window. */
 .crews-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 var(--em-space-4); }
 .crews-filters .crews-filter { border-radius: var(--em-radius-pill); }
 .crews-filters .crews-filter i { display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; background: var(--sim-color, var(--em-accent)); }
@@ -9,88 +6,11 @@
 .crews-filters [data-sim-color="iracing"] { --sim-color: var(--em-kind-iracing); }
 .crews-filters .crews-filter.is-on { border-color: color-mix(in srgb, var(--em-accent) 60%, transparent); background: color-mix(in srgb, var(--em-accent) 22%, var(--em-panel)); color: var(--em-text-strong); }
 .crews-sep { width: 1px; height: 24px; margin: 0 4px; background: var(--em-border); }
-.crews-requests { margin: 0 0 var(--em-space-4); }
-.crews-requests h2, .crews-start h3, .crews-request h4 { margin: 0 0 var(--em-space-2); font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--em-muted); }
-.crews-request-row { display: flex; align-items: center; justify-content: space-between; gap: var(--em-space-3); margin-bottom: 6px; padding: 10px 14px; border: 1px solid color-mix(in srgb, var(--em-accent) 35%, var(--em-border)); border-radius: var(--em-radius-md); background: linear-gradient(90deg, color-mix(in srgb, var(--em-accent) 10%, var(--em-panel)), var(--em-panel)); }
-.crews-request-row small { display: block; margin-top: 2px; color: var(--em-muted); }
-.crews-start { --sim-color: var(--em-kind-lmu); margin-bottom: var(--em-space-3); border: 1px solid var(--em-border); border-left: 4px solid var(--sim-color); border-radius: var(--em-radius-lg); background: var(--em-panel); overflow: hidden; }
-.crews-start.is-iracing { --sim-color: var(--em-kind-iracing); }
-.crews-start.is-focus { border-color: var(--em-accent); border-left-color: var(--sim-color); }
-.crews-start > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 12px 16px; cursor: pointer; list-style: none; }
-.crews-start > summary::-webkit-details-marker { display: none; }
-.crews-start[open] > summary { border-bottom: 1px solid var(--em-border); }
-.crews-sim { font-size: 10.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: color-mix(in srgb, var(--sim-color) 70%, var(--em-text-strong)); }
-.crews-start > summary strong { font-size: var(--em-text-lg); color: var(--em-text-strong); }
-.crews-when { font-weight: 750; color: var(--em-warn); }
-.crews-status { display: flex; gap: 6px; margin-left: auto; }
-.crews-chip { display: inline-block; padding: 2px 8px; border-radius: 7px; font-size: 11.5px; font-weight: 800; white-space: nowrap; }
-.crews-chip.is-ok { background: color-mix(in srgb, var(--em-ok) 16%, transparent); color: color-mix(in srgb, var(--em-ok) 70%, #fff); }
-.crews-chip.is-warn { background: color-mix(in srgb, var(--em-warn) 18%, transparent); color: color-mix(in srgb, var(--em-warn) 80%, #fff); }
-.crews-chip.is-alert { background: color-mix(in srgb, var(--em-danger) 18%, transparent); color: var(--em-danger-text); }
-.crews-chip.is-ask { background: color-mix(in srgb, var(--em-accent) 18%, transparent); color: var(--em-accent); }
-.crews-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-.crews-cols > section { min-width: 0; padding: 12px 16px; }
-.crews-cols > section + section { border-left: 1px solid var(--em-border); }
-.crews-crew, .crews-pilot { margin-bottom: 8px; padding: 9px 11px; border: 1px solid var(--em-border); border-radius: var(--em-radius-sm); background: var(--em-panel-2); }
-.crews-crew-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 4px; }
-.crews-crew-head small { color: var(--em-muted); }
-.crews-crew-head .crews-chip { margin-left: auto; }
-.crews-manage { font-size: var(--em-text-sm); }
-.crews-more { position: relative; }
-.crews-more > summary {
-  display: grid;
-  place-items: center;
-  list-style: none;
-  min-width: 36px;
-  min-height: 36px;
-  color: var(--em-text);
-  border: 1px solid var(--em-border);
-  border-radius: var(--em-radius-sm);
-  cursor: pointer;
-}
-.crews-more > summary::-webkit-details-marker { display: none; }
-.crews-more > button {
-  position: absolute;
-  z-index: 2;
-  inset-inline-end: 0;
-  top: 100%;
-  padding-inline: var(--em-space-3);
-  background: var(--em-panel);
-  border: 1px solid var(--em-border);
-  border-radius: var(--em-radius-sm);
-}
-.crews-cat { display: inline-flex; vertical-align: middle; }
 .crews-line { display: grid; grid-template-columns: 110px minmax(0, 1fr); align-items: center; gap: 8px; margin-top: 5px; font-size: var(--em-text-sm); }
 .crews-line > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .crews-bar { display: grid; grid-template-columns: repeat(var(--hours, 6), minmax(0, 1fr)); gap: 2px; }
 .crews-bar i { height: 9px; border-radius: 2px; background: color-mix(in srgb, var(--em-text) 10%, transparent); }
 .crews-bar i.on { background: var(--em-accent); }
-.crews-pilot { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; align-items: center; }
-.crews-pilot .crews-bar { grid-column: 1 / -1; }
-.crews-pick { display: flex; align-items: center; gap: 10px; min-width: 0; cursor: pointer; }
-.crews-pick input { flex: none; width: 17px; height: 17px; accent-color: var(--em-accent); }
-.crews-pick small { color: var(--em-muted); }
-.crews-add select { min-height: 32px; padding: 4px 8px; border: 1px solid var(--em-border); border-radius: var(--em-radius-sm); background: var(--em-bg); color: var(--em-text); font: inherit; font-size: var(--em-text-sm); }
-.crews-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 8px; }
-.crews-empty, .crews-done { margin: 4px 0; color: var(--em-muted); }
-.crews-request { margin: 12px 16px 0; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--em-accent) 40%, var(--em-border)); border-radius: var(--em-radius-md); background: linear-gradient(90deg, color-mix(in srgb, var(--em-accent) 10%, var(--em-panel)), var(--em-panel)); }
-.crews-request h4 { color: var(--em-accent); }
-.crews-request dl { display: flex; flex-wrap: wrap; gap: 6px 28px; margin: 0 0 6px; }
-.crews-request dt { font-size: 12px; color: var(--em-muted); }
-.crews-request dd { margin: 0; font-weight: 800; color: var(--em-text-strong); }
-.crews-note { margin: 8px 0 0; font-size: var(--em-text-sm); color: color-mix(in srgb, var(--em-warn) 80%, #fff); }
-.crews-refuse { color: var(--em-danger-text); }
-/* v3 (Nathan 2026-11-01): gauge of each start, crew coverage, richer pilot cards, category filter, padlock. */
-.crews-gauge { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 4px; font-size: var(--em-text-sm); color: var(--em-muted); }
-.crews-gauge-text { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
-.crews-start > summary .crews-gauge strong { font-size: 13.5px; color: var(--em-text-strong); }
-.crews-gauge-bar { display: flex; flex: 0 0 220px; height: 9px; border-radius: 999px; background: color-mix(in srgb, var(--em-text) 10%, transparent); overflow: hidden; }
-.crews-gauge-bar i { background: var(--em-ok); }
-.crews-gauge-bar u { background: var(--em-warn); text-decoration: none; }
-.crews-gauge .is-ask { color: color-mix(in srgb, var(--em-warn) 80%, #fff); }
-.crews-gauge .is-alert { color: var(--em-danger-text); }
-.crews-gauge .is-ok { color: color-mix(in srgb, var(--em-ok) 70%, #fff); }
-.crews-dot { color: var(--em-muted); opacity: .6; }
 .crews-axis { margin-top: 6px; }
 .crews-axis .crews-bar span { font-size: 10.5px; color: var(--em-muted); white-space: nowrap; overflow: visible; }
 .crews-coverage { margin-top: 8px; padding-top: 7px; border-top: 1px dashed var(--em-border); font-weight: 800; }
@@ -100,8 +20,12 @@
 .crews-coverage-text { margin: 4px 0 0 118px; font-size: 12px; font-weight: 800; }
 .crews-coverage-text.is-ok { color: color-mix(in srgb, var(--em-ok) 70%, #fff); }
 .crews-coverage-text.is-hole { color: var(--em-danger-text); }
-
-.crews-filters-hint { align-self: center; margin-left: 4px; font-size: 12px; color: var(--em-muted); }
+@media (max-width: 760px) {
+  .crews-filters .crews-filter { flex: none; white-space: nowrap; }
+  .crews-line { grid-template-columns: 84px minmax(0, 1fr); }
+  .crews-coverage-text { margin-left: 92px; }
+  .crews-sep { display: none; }
+}
 
 /* « Demander un équipage » (pilots). */
 .crew-request-sheet .crew-builder-form { display: grid; gap: var(--em-space-3); }
@@ -114,156 +38,126 @@
 .crew-request-sheet input[type="checkbox"], .crew-request-sheet input[type="radio"] { flex: none; width: 17px; height: 17px; margin: 0; accent-color: var(--em-accent); }
 .crew-request-note { margin: 0; padding: 9px 11px; border: 1px solid color-mix(in srgb, var(--em-accent) 30%, var(--em-border)); border-radius: var(--em-radius-sm); font-size: var(--em-text-sm); color: var(--em-muted); }
 
-@media (max-width: 760px) {
-  .crews-cols { grid-template-columns: minmax(0, 1fr); }
-  .crews-cols > section + section { border-left: 0; border-top: 1px solid var(--em-border); }
-  .crews-cols > section:last-child { order: -1; }
-  .crews-status { margin-left: 0; }
-  .crews-filters { flex-wrap: wrap; overflow: visible; }
-  .crews-filters .crews-filter { flex: none; white-space: nowrap; }
-  .crews-request-row { flex-wrap: wrap; }
-  .crews-line { grid-template-columns: 84px minmax(0, 1fr); }
-  .crews-coverage-text { margin-left: 92px; }
-  .crews-gauge-bar { flex-basis: 100%; }
-  .crews-filters-hint, .crews-sep { display: none; }
-  .crews-crew-head small { flex: 1 0 100%; }
-  .crews-crew-head .crews-chip { margin-left: 0; }
-  .crews-crew.is-done .crews-line:not(.crews-coverage) { display: none; }
-  .crews-crew.is-done .crews-names { display: block; }
-}
-.crews-names { display: none; margin: var(--em-space-2) 0 0; color: var(--muted); font-size: var(--em-text-sm); }
-@media (max-width: 760px) {
-  .crews-pilot { grid-template-columns: minmax(0, 1fr); }
-  .crews-add select { width: 100%; }
-}
-
 /* Creation forms: a part hidden by the form (training window, stream times, sessions of a training) stays hidden. */
 .solo-event-form [hidden] { display: none !important; }
 .stream-choice-link a { color: inherit; text-decoration: underline; font-weight: 700; }
 
-/* Organiser overview, scoped to this page. Existing availability bars and cards are unchanged. */
-.crews-page .crews-kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin:0 0 var(--em-space-3); }
-.crews-page .crews-kpi { display:grid; gap:4px; min-width:0; text-align:left; padding:12px; border:1px solid var(--em-border); border-radius:var(--em-radius-md); background:var(--em-panel); color:var(--em-text); }
-.crews-page .crews-kpi strong { font-size:clamp(22px,3vw,30px); color:var(--em-warn); line-height:1; }
-.crews-page .crews-kpi:last-child strong { color:var(--em-ok); }
-.crews-page .crews-kpi.is-on { border-color:var(--em-accent); }
-.crews-page .crews-kpi span { font-size:var(--em-text-sm); overflow-wrap:anywhere; }
-.crews-page .crews-event { --sim-color:var(--em-kind-lmu); border:1px solid var(--em-border); border-left:4px solid var(--sim-color); border-radius:var(--em-radius-lg); background:var(--em-panel); margin-bottom:var(--em-space-3); min-width:0; }
-.crews-page .crews-event.is-iracing { --sim-color:var(--em-kind-iracing); }
-.crews-page .crews-event > summary { cursor:pointer; padding:12px 16px; }
-.crews-page .crews-event > summary > strong { margin-left:8px; font-size:var(--em-text-lg); overflow-wrap:anywhere; }
-.crews-page .crews-event-meta { display:block; font-size:var(--em-text-sm); color:var(--em-muted); margin-top:4px; }
-.crews-page .crews-event-body { padding:8px; border-top:1px solid var(--em-border); }
-.crews-page .crews-start { border-left-width:1px; background:var(--em-panel-2); }
-.crews-page .crews-start-readiness { font-size:var(--em-text-sm); color:var(--em-muted); }
-.crews-page .crews-comparison { padding:10px; margin-bottom:10px; border:1px solid var(--em-border); border-radius:var(--em-radius-sm); min-width:0; }
-.crews-page .crews-comparison > summary { cursor:pointer; font-weight:700; }
-.crews-page .crews-compare-filter { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:10px 0; }
-.crews-page .crews-compare-table { width:100%; table-layout:fixed; border-collapse:collapse; font-size:var(--em-text-sm); margin:8px 0; }
-.crews-page .crews-compare-table th,.crews-page .crews-compare-table td { padding:5px 3px; border-bottom:1px solid var(--em-border); text-align:center; overflow-wrap:anywhere; }
-.crews-page .crews-compare-table th:first-child { width:32%; text-align:left; }
-.crews-page .crews-compare-cell { display:block; padding:5px 2px; border-radius:4px; background:var(--em-panel); }
-.crews-page .crews-compare-cell.is-whole { color:var(--em-ok); background:color-mix(in srgb,var(--em-ok) 14%,var(--em-panel)); }
-.crews-page .crews-compare-cell.is-partial { color:var(--em-warn); background:color-mix(in srgb,var(--em-warn) 14%,var(--em-panel)); }
-.crews-page .crews-compare-cell.is-unavailable { color:var(--em-danger-text); }
-.crews-page .crews-compare-cell.is-unknown { color:var(--em-muted); }
-.crews-page .crews-compare-legend { display:flex; flex-wrap:wrap; gap:8px 14px; font-size:12px; color:var(--em-muted); }
-.crews-page .crews-compare-legend span:nth-child(1) { color:var(--em-ok); }
-.crews-page .crews-compare-legend span:nth-child(2) { color:var(--em-warn); }
-.crews-page .crews-compare-legend span:nth-child(3) { color:var(--em-danger-text); }
-.crews-page .crews-period select,.crews-page .crews-compare-filter select,.crews-page .crews-add select { max-width:100%; min-width:0; }
-.crews-page .crews-roster-action { display:block; margin-top:4px; }
-.crews-page .crews-pilot[draggable="true"] { cursor:grab; }
-.crews-page .crews-crew.is-drop-target { outline:2px solid var(--em-accent); outline-offset:-2px; }
-@media(max-width:760px){
-  .crews-page .crews-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .crews-page .crews-cols > section:last-child { order:0; }
-  .crews-page .crews-event-body { padding:5px; }
-  .crews-page .crews-start > summary,.crews-page .crews-cols > section { padding:10px; }
-  .crews-page .crews-compare-table { font-size:12px; }
-  .crews-page .crews-pilot[draggable="true"] { cursor:default; }
+/* « Équipages » (organisers, Nathan 2026-12-23): the races on one line, the pilots to place on the left, the crews on the
+   right. The pilots' cards are dragged (front/app/crews-board.ts). */
+.crews-page [hidden] { display: none !important; }
+.crews-head { display: flex; align-items: center; justify-content: space-between; gap: var(--em-space-3); margin: var(--em-space-1) 0 var(--em-space-3); }
+.crews-head .page-title { margin: 0; }
+.crews-races { display: flex; gap: var(--em-space-2); margin: 0 0 var(--em-space-2); padding: 2px 2px var(--em-space-2); overflow-x: auto; scrollbar-width: thin; }
+html[data-game] #app .crews-race { --sim-color: var(--em-kind-lmu); flex: 0 0 auto; display: grid; gap: 2px; width: auto; min-width: 190px; max-width: 300px; min-height: 58px; margin: 0; padding: var(--em-space-2) var(--em-space-3); border: 1px solid var(--em-line); border-radius: var(--em-radius-card); background: var(--em-panel); box-shadow: none; color: var(--em-text); font-weight: 400; text-align: left; }
+html[data-game] #app .crews-race[data-sim-color="iracing"] { --sim-color: var(--em-kind-iracing); }
+html[data-game] #app .crews-race:hover { border-color: var(--em-line-strong); }
+html[data-game] #app .crews-race[aria-pressed="true"] { border-color: var(--em-accent); background: var(--em-surface-raised); }
+.crews-race strong { overflow: hidden; font-size: var(--em-text-md); text-overflow: ellipsis; white-space: nowrap; }
+.crews-race strong i { display: inline-block; width: 9px; height: 9px; margin-right: var(--em-space-2); border-radius: 50%; background: var(--sim-color); }
+.crews-race small { color: var(--em-muted); font-size: var(--em-text-sm); white-space: nowrap; }
+:is(.crews-race, .crews-starts) em { font-style: normal; font-weight: 700; }
+:is(.crews-race, .crews-starts) em.is-hole { color: var(--em-danger-text); }
+:is(.crews-race, .crews-starts) em.is-ok { color: var(--em-ok); }
+.crews-starts { display: flex; flex-wrap: wrap; gap: var(--em-space-2); margin: 0 0 var(--em-space-3); }
+html[data-game] #app .crews-starts button { flex: 0 0 auto; width: auto; white-space: nowrap; }
+
+.crews-board { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: var(--em-space-4); align-items: start; }
+.crews-pool { position: sticky; top: var(--em-space-3); max-height: calc(100vh - 24px); padding: var(--em-space-3); border: 1px solid var(--em-line); border-radius: var(--em-radius-card); background: var(--em-panel); overflow: auto; }
+.crews-pool h2 { display: flex; align-items: center; gap: var(--em-space-2); margin: 0 0 var(--em-space-3); color: var(--em-text); font-size: var(--em-text-md); }
+.crews-pool h2 span { display: grid; place-items: center; min-width: 24px; height: 24px; padding: 0 var(--em-space-1); border: 1px solid var(--em-line-strong); border-radius: var(--em-radius-pill); font-size: var(--em-text-xs); }
+.crews-teams { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: var(--em-space-3); min-width: 0; }
+.crews-locked { grid-column: 1 / -1; margin: 0; color: var(--em-warn); }
+.crews-cards { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 6px; }
+.crews-empty { margin: 0; color: var(--em-muted); font-size: var(--em-text-sm); }
+
+/* A pilot's card: one button, to take or to touch. */
+html[data-game] #app .crews-card, .crews-card { display: grid; gap: 6px; width: 100%; min-width: 0; min-height: 44px; align-content: center; margin: 0; padding: var(--em-space-2) 10px; border: 1px solid var(--em-line); border-radius: var(--em-radius-sm); background: var(--em-surface-raised); box-shadow: none; color: var(--em-text); font-size: var(--em-text-sm); font-weight: 400; text-align: left; white-space: normal; }
+html[data-game] #app button.crews-card { cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+html[data-game] #app button.crews-card:hover { border-color: var(--em-line-strong); }
+html[data-game] #app .crews-card[aria-pressed="true"] { border-color: var(--em-accent); }
+.crews-card-head { display: flex; align-items: center; gap: var(--em-space-2); min-width: 0; }
+.crews-card-head .pilot-absence { flex: none; margin-left: auto; }
+/* The cars he wants, once in a crew. */
+.crews-wish { display: flex; flex-wrap: wrap; gap: var(--em-space-1) var(--em-space-3); font-size: var(--em-text-xs); }
+.crews-card :is(img, .pilot-id) { pointer-events: none; }
+html[data-game] #app .crews-card.is-lifted { border-style: dashed; opacity: .3; }
+html[data-game] #app .crews-card.is-ghost { position: fixed; z-index: 90; top: 0; left: 0; border-color: var(--em-accent); box-shadow: var(--em-shadow-menu-compact); pointer-events: none; }
+html.crews-dragging, html.crews-dragging #app * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
+
+.crews-crew { display: flex; flex-direction: column; gap: var(--em-space-2); min-width: 0; padding: var(--em-space-3); }
+.crews-crew-head { display: flex; align-items: center; gap: var(--em-space-2); min-width: 0; min-height: 36px; }
+.crews-crew-head .category-logo { flex: none; width: 24px; height: 24px; object-fit: contain; }
+.crews-crew-head .category-text-logo { width: auto; max-width: 40%; height: auto; color: var(--em-text-soft); font-size: var(--em-text-xs); overflow-wrap: anywhere; }
+.crews-crew-head .crews-name { flex: 1 1 0; min-width: 0; color: var(--crew-color, var(--em-text)); font-size: var(--em-text-lg); font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+html[data-game] #app input.crews-name { width: auto; min-height: 36px; margin: 0 0 0 -7px; padding: 0 6px; border: 1px solid transparent; border-radius: var(--em-radius-sm); background: none; box-shadow: none; }
+html[data-game] #app input.crews-name:hover { border-color: var(--em-line-strong); }
+html[data-game] #app input.crews-name:focus { border-color: var(--em-accent); }
+.crews-crew .crew-entered { flex: none; font-size: var(--em-text-sm); }
+html[data-game] #app .crews-car { appearance: auto; width: 100%; min-height: 36px; margin: 0; padding: 0 var(--em-space-2); border: 1px solid var(--em-line); border-radius: var(--em-radius-sm); background: var(--em-panel); color: var(--em-text-soft); font-size: var(--em-text-sm); }
+html[data-game] #app .crews-car.is-todo { border-color: color-mix(in srgb, var(--em-warn) 45%, var(--em-line)); color: var(--em-warn); }
+.crews-crew .crews-cards { flex: 1; }
+.crews-crew .crews-empty { display: grid; place-items: center; min-height: 44px; border: 1px dashed var(--em-line-strong); border-radius: var(--em-radius-sm); }
+.crews-page .crews-bar.is-coverage i { height: 6px; }
+.crews-bar i.gain { background: var(--em-accent); }
+.crews-state { margin: 0; color: var(--em-muted); font-size: var(--em-text-sm); font-weight: 700; }
+.crews-state.is-ok { color: var(--em-ok); }
+.crews-state.is-warn { color: var(--em-warn); }
+.crews-state.is-hole { color: var(--em-danger-text); }
+.crews-state.is-gain { color: var(--em-accent); }
+.crews-more { position: relative; flex: none; }
+.crews-more > summary { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--em-radius-sm); color: var(--em-muted); font-weight: 800; list-style: none; cursor: pointer; }
+.crews-more > summary::-webkit-details-marker { display: none; }
+.crews-more > summary:hover { color: var(--em-text); }
+.crews-more > div { position: absolute; z-index: 5; top: 100%; right: 0; display: grid; width: max-content; max-width: min(260px, 80vw); padding: var(--em-space-1); border: 1px solid var(--em-line-strong); border-radius: var(--em-radius-sm); background: var(--em-surface-raised); box-shadow: var(--em-shadow-menu-compact); }
+html[data-game] #app .crews-more button { width: 100%; min-height: 44px; margin: 0; padding: 0 var(--em-space-3); border: 0; background: none; box-shadow: none; color: var(--em-text); font-size: var(--em-text-sm); font-weight: 400; text-align: left; }
+html[data-game] #app .crews-more button:hover { background: var(--em-panel); }
+html[data-game] #app .crews-more button.is-danger { color: var(--em-danger-text); }
+
+/* A pilot's request: the crew as it would be. */
+.crews-request { border: 1px dashed var(--em-accent); border-radius: var(--em-radius-card); }
+.crews-asked { margin: 0; color: var(--em-muted); font-size: var(--em-text-sm); }
+.crews-request-actions { display: flex; gap: var(--em-space-2); }
+html[data-game] #app .crews-request-actions button { flex: 1; min-height: 40px; margin: 0; }
+
+html[data-game] #app .crews-new, .crews-new { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--em-space-2); width: 100%; min-height: 150px; margin: 0; padding: var(--em-space-3); border: 1px dashed var(--em-line-strong); border-radius: var(--em-radius-card); background: none; box-shadow: none; color: var(--em-text); font-size: var(--em-text-md); }
+.crews-new small { color: var(--em-muted); font-size: var(--em-text-sm); font-weight: 400; }
+html[data-game] #app button.crews-new:hover { border-color: var(--em-accent); }
+.crews-categories { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--em-space-2); }
+html[data-game] #app .crews-categories button { display: inline-flex; align-items: center; gap: var(--em-space-2); width: auto; min-height: 44px; margin: 0; }
+.crews-categories .category-logo { width: 22px; height: 22px; object-fit: contain; }
+.crews-categories .category-text-logo { display: none; }
+
+/* While a card is held: where it may go. */
+html.crews-dragging #app .can-drop { border-color: color-mix(in srgb, var(--em-accent) 60%, var(--em-line)); }
+html.crews-dragging #app .can-drop.is-over { border-color: var(--em-accent); background: color-mix(in srgb, var(--em-accent) 9%, var(--em-panel)); }
+html.crews-dragging #app .no-drop { opacity: .4; }
+
+/* Without dragging: the pilot is touched, then his crew is chosen. */
+.crews-place { position: fixed; z-index: 60; right: 0; bottom: 0; left: 0; display: flex; align-items: center; justify-content: center; gap: var(--em-space-3); padding: var(--em-space-3) var(--em-space-4) calc(var(--em-space-3) + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--em-accent); background: var(--em-surface-raised); }
+.crews-page:has(.crews-place:not([hidden])) { padding-bottom: 96px; }
+.crews-place > strong { flex: none; max-width: 30%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crews-place-list { display: flex; gap: var(--em-space-2); min-width: 0; padding: var(--em-space-1); overflow-x: auto; }
+html[data-game] #app .crews-place button { flex: none; width: auto; min-height: 44px; margin: 0; }
+html[data-game] #app .crews-place-list button { display: grid; align-content: center; justify-items: start; padding: var(--em-space-1) var(--em-space-3); text-align: left; }
+.crews-place-list small { color: var(--em-muted); font-weight: 400; }
+.crews-toast { position: fixed; z-index: 61; bottom: calc(var(--em-space-4) + env(safe-area-inset-bottom, 0px)); left: 50%; display: flex; align-items: center; gap: var(--em-space-4); max-width: calc(100vw - 24px); padding: var(--em-space-2) var(--em-space-4); border: 1px solid var(--em-line-strong); border-radius: var(--em-radius-card); background: var(--em-surface-raised); box-shadow: var(--em-shadow-menu-compact); color: var(--em-text); transform: translateX(-50%); }
+.crews-toast:empty { display: none; }
+.crews-toast button { flex: none; min-height: 36px; color: var(--em-accent); font-weight: 700; }
+
+@media (max-width: 1000px) { .crews-board { grid-template-columns: 250px minmax(0, 1fr); } }
+@media (max-width: 760px) {
+  .crews-board { grid-template-columns: minmax(0, 1fr); }
+  .crews-pool { position: static; max-height: none; }
+  html[data-game] #app :is(.crews-car, input.crews-name) { min-height: 44px; }
+  .crews-more > summary { width: 44px; height: 44px; }
+  html[data-game] #app .crews-new { min-height: 90px; }
+  /* Above the tab bar of the phone. */
+  .crews-place { bottom: calc(60px + env(safe-area-inset-bottom, 0px)); flex-wrap: wrap; justify-content: space-between; gap: var(--em-space-2); padding: var(--em-space-3); }
+  .crews-place > strong { max-width: 65%; }
+  .crews-place-list { order: 3; flex: 1 0 100%; }
+  .crews-page:has(.crews-place:not([hidden])) { padding-bottom: 150px; }
+  .crews-toast { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); width: max-content; }
 }
-
-.crews-page .crews-roster-name { display:none; }
-@media(max-width:760px){.crews-page .crews-crew.is-done .crews-roster-name { display:block; font-size:12px; color:var(--em-muted); }}
-
-/* Composition preview: read-only, scoped to the organiser's selection. */
-.crews-page .crews-draft-preview:not([hidden]){display:grid;gap:8px;padding:12px;margin:10px 0;border:1px solid var(--em-border);border-radius:var(--em-radius-md);background:var(--em-panel);min-width:0;}
-.crews-page .crews-draft-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;}
-.crews-page .crews-draft-head select{max-width:100%;min-width:0;}
-.crews-page .crews-draft-bar{display:grid;grid-template-columns:repeat(var(--hours),minmax(0,1fr));gap:2px;}
-.crews-page .crews-draft-bar i{display:grid;place-items:center;min-height:20px;min-width:0;border-radius:3px;font-size:10px;font-style:normal;font-weight:800;overflow:hidden;}
-.crews-page .crews-draft-bar .hole{background:var(--em-danger);color:var(--em-text-strong);}
-.crews-page .crews-draft-bar .fragile{background:var(--em-warn);color:var(--em-bg);}
-.crews-page .crews-draft-bar .safe{background:var(--em-ok);color:var(--em-bg);}
-.crews-page .crews-draft-summary,.crews-page .crews-draft-cars,.crews-page .crews-draft-legend{margin:0;font-size:var(--em-text-sm);overflow-wrap:anywhere;}
-.crews-page .crews-draft-legend{display:flex;flex-wrap:wrap;gap:4px 10px;color:var(--em-muted);}
-
-/* Workshop: compact guidance, explicit mobile navigation and a selected-roster action strip. */
-.crews-page .crews-work-note{margin:4px 0;color:var(--em-muted);font-size:var(--em-text-sm);overflow-wrap:anywhere;}
-.crews-page .crews-risk{margin:8px 0;padding:6px;border:1px solid var(--em-border);border-radius:var(--em-radius-sm);font-size:var(--em-text-sm);}
-.crews-page .crews-risk>summary{cursor:pointer;color:var(--em-warn);}
-.crews-page .crews-risk .crews-draft-bar{margin:8px 0;}
-.crews-page .crews-suggestions{display:grid;gap:6px;}
-.crews-page .crews-suggestions button{display:grid;gap:3px;text-align:left;white-space:normal;overflow-wrap:anywhere;background:var(--em-panel-2);border:1px solid var(--em-border);border-radius:var(--em-radius-sm);padding:8px;}
-.crews-page .crews-suggestions small{color:var(--em-muted);}
-.crews-page .crews-work-tabs,.crews-page .crews-mobile-actions{display:none;}
-@media(max-width:760px){
-  .crews-page .crews-work-tabs{display:flex;flex-wrap:wrap;gap:6px;padding:8px;}
-  .crews-page .crews-work-tabs button{flex:1;min-width:0;padding:6px;white-space:normal;}
-  .crews-page .crews-work-tabs button[aria-pressed="true"]{border-color:var(--em-accent);color:var(--em-accent);}
-  .crews-page .crews-cols[data-crews-mobile-view="pilots"]>section:last-child,.crews-page .crews-cols[data-crews-mobile-view="teams"]>section:first-child{display:none;}
-  .crews-page .crews-mobile-actions:not([hidden]){position:sticky;bottom:calc(68px + env(safe-area-inset-bottom,0px));z-index:5;display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:8px;background:var(--em-panel);border-top:1px solid var(--em-border);}
-  .crews-page .crews-mobile-actions span{flex:1;min-width:0;font-size:var(--em-text-sm);}
-  .crews-page .crews-mobile-actions button{min-width:0;}
+@media (prefers-reduced-motion: no-preference) {
+  .crews-page :is(.crews-crew, .crews-pool, .crews-new, .crews-card) { transition: border-color var(--em-motion-fast), background-color var(--em-motion-fast), opacity var(--em-motion-fast); }
 }
-
-.crews-page .crews-propose{margin:0 0 8px;max-width:100%;white-space:normal;}
-.crews-page [data-crews-proposals]:not([hidden]){margin-bottom:10px;}
-@media(max-width:760px){.crews-page .crews-start{overflow:clip;}}
-
-/* Workspace: one course and departure at a time; no nested scrolling lists. */
-.crews-page .crews-workspace{display:grid;grid-template-columns:minmax(190px,255px) minmax(0,1fr);gap:16px;align-items:start}
-.crews-page .crews-workspace-main,.crews-page .crews-course-nav{min-width:0}
-.crews-page [hidden]{display:none!important}
-.crews-page .crews-course-nav{display:grid;gap:8px}
-.crews-page .crews-course-nav h2{font-size:14px;margin:0;color:var(--em-muted)}
-.crews-page .crews-course-list{display:grid;gap:6px}
-.crews-page .crews-course-list button{display:grid;gap:4px;text-align:left;white-space:normal;overflow-wrap:anywhere;min-height:48px;padding:10px 12px;border:1px solid var(--em-border);border-radius:8px;background:var(--em-panel);color:var(--em-text)}
-.crews-page .crews-course-list button[aria-pressed=true]{border-color:var(--em-accent);background:var(--em-panel-2)}
-.crews-page .crews-course-list small{color:var(--em-muted)}
-.crews-page .crews-course-mobile{display:none}
-.crews-page .crews-departure-select{display:flex;align-items:center;gap:10px;margin:4px 0 10px;font-weight:700}
-.crews-page .crews-departure-select select,.crews-page .crews-course-mobile select{min-width:0;max-width:100%;min-height:44px}
-.crews-page .crews-work-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid var(--em-border)}
-.crews-page .crews-work-toolbar button{min-height:44px}
-.crews-page .crews-roster-summary{margin:8px 0;overflow-wrap:anywhere}
-.crews-page .crews-names{display:none!important}
-.crews-page .crews-roster-details,.crews-page .crews-secondary-actions{margin-top:8px;font-size:var(--em-text-sm)}
-.crews-page .crews-roster-details>summary,.crews-page .crews-secondary-actions>summary{cursor:pointer;min-height:36px;display:flex;align-items:center;color:var(--em-muted)}
-.crews-page .crews-secondary-actions .crews-roster-name{display:block}
-.crews-page .crews-crew.is-done .crews-roster-details .crews-line{display:grid}
-.crews-page .crews-departure-requests:empty{display:none}
-.crews-page .crews-departure-requests{padding:10px}
-.crews-page .crews-start>summary,.crews-page .crews-event>summary{pointer-events:none;list-style:none}
-@media(max-width:1000px){.crews-page .crews-workspace{grid-template-columns:minmax(0,1fr)}.crews-page .crews-course-list,.crews-page .crews-course-nav h2{display:none}.crews-page .crews-course-mobile{display:grid;gap:5px}}
-@media(max-width:760px){
- .crews-page .crews-workspace{gap:8px}
- .crews-page .crews-kpi{padding:8px;gap:2px}
- .crews-page .crews-kpi strong{font-size:21px}
- .crews-page .crews-work-tabs button,.crews-page .crews-add select{min-height:44px}
- .crews-page .crews-work-toolbar{padding:8px}
- .crews-page .crews-work-toolbar .crews-create{width:100%}
- .crews-page .crews-cols[data-crews-mobile-view=pilots]>section:last-child,.crews-page .crews-cols[data-crews-mobile-view=teams]>section:first-child{display:none}
- .crews-page .crews-start[data-crews-view=requests] .crews-cols{display:none}
- .crews-page .crews-start:not([data-crews-view=requests]) .crews-departure-requests{display:none}
- .crews-page .crews-mobile-actions:not([hidden]){position:static}
- .crews-page .crews-manage,.crews-page .crews-more>summary{min-height:44px}
- .crews-page .crews-line{grid-template-columns:minmax(0,1fr);gap:4px}
- .crews-page .crews-line>span:first-child{white-space:normal}
- .crews-page .crews-axis{display:none!important}
- .crews-page .crews-coverage-text{margin-left:0}
-}
-
-.crews-page .crews-requests>summary{cursor:pointer;padding:8px 0;font-weight:700;min-height:44px}
-

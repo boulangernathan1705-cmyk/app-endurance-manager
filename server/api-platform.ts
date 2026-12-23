@@ -13,18 +13,26 @@ import {syncIracingEvents} from './iracing-import.ts';
 import {iracingSupervision, resolveIracingConflict} from './iracing-supervision.ts';
 import {lmuSupervision, saveLmuConfig, syncLmuEvents, importPastedLmu, resolveLmuConflict} from './lmu-sync.ts';
 import {checkClosedDiscordThread, discordSupervision} from './discord-supervision.ts';
-import {discordPreviewAvailable,diagnoseDiscordPreview} from './discord-test-preview.ts';
+import {discordPreviewAvailable, diagnoseDiscordPreview} from './discord-test-preview.ts';
 import {realDiscordPreview} from './discord-real-preview.ts';
 // Answers the request when it is one of the platform's actions, else null.
-export async function platformApi({path, method, request, env, actor, community, mainAddress, openSite}: ApiCall): Promise<Response | null> {
-  if (path === '/api/platform/iracing' && ['GET','POST','PATCH'].includes(method)) {
+export async function platformApi({
+  path,
+  method,
+  request,
+  env,
+  actor,
+  community,
+  mainAddress,
+  openSite
+}: ApiCall): Promise<Response | null> {
+  if (path === '/api/platform/iracing' && ['GET', 'POST', 'PATCH'].includes(method)) {
     if (!actor.manager) fail(403, 'Réservé aux gestionnaires de la plateforme.');
     if (method === 'GET') return json(await iracingSupervision(env));
     if (method === 'PATCH') {
       const input = await body(request);
-      if (typeof input.key !== 'string' || input.key.length > 150 || !Number.isSafeInteger(input.revision))
-        fail(400, 'Conflit invalide.');
-      return json(await resolveIracingConflict(env,input.key,input.revision,input.action));
+      if (typeof input.key !== 'string' || input.key.length > 150 || !Number.isSafeInteger(input.revision)) fail(400, 'Conflit invalide.');
+      return json(await resolveIracingConflict(env, input.key, input.revision, input.action));
     }
     try {
       const result = await syncIracingEvents(env);
@@ -38,7 +46,7 @@ export async function platformApi({path, method, request, env, actor, community,
     const input = await body(request, 2048);
     return json(await saveLmuConfig(env, input));
   }
-  if (path === '/api/platform/lmu' && ['GET','POST','PATCH'].includes(method)) {
+  if (path === '/api/platform/lmu' && ['GET', 'POST', 'PATCH'].includes(method)) {
     if (!actor.manager) fail(403, 'Réservé aux gestionnaires de la plateforme.');
     if (method === 'GET') return json(await lmuSupervision(env));
     if (method === 'PATCH') {
@@ -49,7 +57,7 @@ export async function platformApi({path, method, request, env, actor, community,
     }
     const input = await body(request, 65_536).catch((): Form => ({}));
     if (typeof input?.paste === 'string') {
-      const result = await importPastedLmu(env, input.paste, {preview:input.preview === true});
+      const result = await importPastedLmu(env, input.paste, {preview: input.preview === true});
       return json(result, result.busy ? 409 : 200);
     }
     try {
@@ -60,27 +68,41 @@ export async function platformApi({path, method, request, env, actor, community,
     }
   }
   if (path === '/api/platform/discord/test-preview') {
-    if (!isDevelopment(env) || new URL(request.url).origin !== 'https://dev.endurance-manager.app') fail(404,'Fonction indisponible.');
-    if (!actor.user || !actor.manager) fail(403,'Réservé aux gestionnaires de la plateforme.');
-    if (method !== 'POST') fail(405,'Méthode non autorisée.');
-    if (request.headers.get('Origin') !== 'https://dev.endurance-manager.app') fail(403,'Origine refusée.');
-    const input = await body(request,256);
-    if (!['APERÇU','DIAGNOSTIC','PREPARER_LOGOS'].includes(input.confirm) || Object.keys(input).length !== 1) fail(400,'Confirme l’envoi du test.');
-    const diagnose=input.confirm==='DIAGNOSTIC';
-    await rateLimit(request,env,diagnose?'discord-test-diagnostic':'discord-test-preview',diagnose?8:4);
-    const result: Form=diagnose?{...await diagnoseDiscordPreview(env),sent:0}:await realDiscordPreview(env,actor,input.confirm);
+    if (!isDevelopment(env) || new URL(request.url).origin !== 'https://dev.endurance-manager.app') fail(404, 'Fonction indisponible.');
+    if (!actor.user || !actor.manager) fail(403, 'Réservé aux gestionnaires de la plateforme.');
+    if (method !== 'POST') fail(405, 'Méthode non autorisée.');
+    if (request.headers.get('Origin') !== 'https://dev.endurance-manager.app') fail(403, 'Origine refusée.');
+    const input = await body(request, 256);
+    if (!['APERÇU', 'DIAGNOSTIC', 'PREPARER_LOGOS'].includes(input.confirm) || Object.keys(input).length !== 1)
+      fail(400, 'Confirme l’envoi du test.');
+    const diagnose = input.confirm === 'DIAGNOSTIC';
+    await rateLimit(request, env, diagnose ? 'discord-test-diagnostic' : 'discord-test-preview', diagnose ? 8 : 4);
+    const result: Form = diagnose ? {...(await diagnoseDiscordPreview(env)), sent: 0} : await realDiscordPreview(env, actor, input.confirm);
     // Deliberately log only safe status fields: never the webhook URL, token, raw Discord response or user data.
-    console.log('discord-test-preview',{action:diagnose?'diagnostic':input.confirm==='PREPARER_LOGOS'?'logos':'send',ok:result.ok,stage:result.stage||'finished',httpStatus:result.httpStatus||0,discordCode:result.discordCode||0,sent:result.sent||0});
+    console.log('discord-test-preview', {
+      action: diagnose ? 'diagnostic' : input.confirm === 'PREPARER_LOGOS' ? 'logos' : 'send',
+      ok: result.ok,
+      stage: result.stage || 'finished',
+      httpStatus: result.httpStatus || 0,
+      discordCode: result.discordCode || 0,
+      sent: result.sent || 0
+    });
     return json(result);
   }
   if (path === '/api/platform/discord/supervision' && method === 'GET') {
     if (!actor.manager) fail(403, 'Réservé aux gestionnaires de la plateforme.');
-    return json({...await discordSupervision(env),testPreviewAvailable:isDevelopment(env)&&Boolean(request?.url)&&new URL(request.url).origin==='https://dev.endurance-manager.app',testPreviewConfigured:discordPreviewAvailable(env)});
+    return json({
+      ...(await discordSupervision(env)),
+      testPreviewAvailable:
+        isDevelopment(env) && Boolean(request?.url) && new URL(request.url).origin === 'https://dev.endurance-manager.app',
+      testPreviewConfigured: discordPreviewAvailable(env)
+    });
   }
   if (path === '/api/platform/discord/supervision/thread' && method === 'GET') {
     if (!actor.manager) fail(403, 'Réservé aux gestionnaires de la plateforme.');
     const params = new URL(request.url).searchParams;
-    const slug = params.get('community'), eventId = params.get('event');
+    const slug = params.get('community'),
+      eventId = params.get('event');
     if (!slug || !eventId) fail(400, 'Choisis une communauté et un fil.');
     const result = await checkClosedDiscordThread(env, slug, eventId);
     if (!result) fail(404, 'Fil fermé introuvable dans le suivi de cette communauté.');
@@ -95,24 +117,27 @@ export async function platformApi({path, method, request, env, actor, community,
     if (input.confirm !== 'VITRINE') fail(400, 'Tape VITRINE pour confirmer.');
     const result = await resetShowcase(env, community);
     // The official iRacing calendar comes back with the next scheduled import (within 15 minutes).
-    return json({ok:true, ...result});
+    return json({ok: true, ...result});
   }
   // The development site only: weeks like those of the TDZ, fictional, in the community shown (server/demo-tdz.ts).
   if (path === '/api/platform/tdz-copy' && ['POST', 'DELETE'].includes(method)) {
     if (!isDevelopment(env)) fail(404, 'Fonction indisponible.');
     if (!actor.manager) fail(403, 'Réservé aux gestionnaires de la plateforme.');
-    return json({ok:true, ...await (method === 'POST' ? fillTdzCopy : removeTdzCopy)(env, community)});
+    return json({ok: true, ...(await (method === 'POST' ? fillTdzCopy : removeTdzCopy)(env, community))});
   }
   // The showcase becomes the official community, linked to the official Discord server (its fictional data goes).
   if (path === '/api/platform/official' && method === 'POST') {
     if (!actor.manager) fail(403, 'Réservé aux gestionnaires de la plateforme.');
     if (!openSite) fail(400, 'Seule la vitrine de l’adresse principale devient la communauté officielle.');
-    const input = await body(request), guildId = String(input.guildId || '').trim();
+    const input = await body(request),
+      guildId = String(input.guildId || '').trim();
     if (input.confirm !== 'OFFICIEL') fail(400, 'Tape OFFICIEL pour confirmer.');
-    if (!/^\d{15,22}$/.test(guildId)) fail(400, 'L’ID du serveur Discord : un nombre de 17 à 20 chiffres (clic droit sur le serveur → Copier l’identifiant du serveur).');
-    if (await env.DB.prepare('SELECT 1 FROM communities WHERE discord_guild_id=?').bind(guildId).first()) fail(409, 'Ce serveur Discord est déjà relié à une communauté.');
+    if (!/^\d{15,22}$/.test(guildId))
+      fail(400, 'L’ID du serveur Discord : un nombre de 17 à 20 chiffres (clic droit sur le serveur → Copier l’identifiant du serveur).');
+    if (await env.DB.prepare('SELECT 1 FROM communities WHERE discord_guild_id=?').bind(guildId).first())
+      fail(409, 'Ce serveur Discord est déjà relié à une communauté.');
     await makeOfficial(env, community, guildId);
-    return json({ok:true, botInviteUrl:botInvite(env, guildId)});
+    return json({ok: true, botInviteUrl: botInvite(env, guildId)});
   }
   // The official Discord server: the bot makes the categories, channels, forums and roles that are missing.
   if (path === '/api/platform/official/setup' && method === 'POST') {
@@ -121,18 +146,28 @@ export async function platformApi({path, method, request, env, actor, community,
     try {
       const result = await setupOfficialServer(env, community.discordGuildId);
       // The races' categories go right under « 📌 INFOS » (anchor of the recap in « une catégorie par course »).
-      if (result.anchor) await env.DB.prepare(`UPDATE community_recap_settings SET destination_id=CASE WHEN destination_id<>'' THEN ?1 ELSE '' END,
+      if (result.anchor)
+        await env.DB.prepare(
+          `UPDATE community_recap_settings SET destination_id=CASE WHEN destination_id<>'' THEN ?1 ELSE '' END,
         destination_name=CASE WHEN destination_id<>'' THEN ?2 ELSE '' END,iracing_destination_id=CASE WHEN iracing_destination_id<>'' THEN ?1 ELSE '' END,
-        iracing_destination_name=CASE WHEN iracing_destination_id<>'' THEN ?2 ELSE '' END,revision=revision+1 WHERE community_id=?3 AND mode='events' AND guild_id=?4`)
-        .bind(result.anchor, '📌 INFOS', community.id, community.discordGuildId).run();
+        iracing_destination_name=CASE WHEN iracing_destination_id<>'' THEN ?2 ELSE '' END,revision=revision+1 WHERE community_id=?3 AND mode='events' AND guild_id=?4`
+        )
+          .bind(result.anchor, '📌 INFOS', community.id, community.discordGuildId)
+          .run();
       // What @everyone, the Staff and the Organisateur may do on the site.
-      await env.DB.batch(Object.entries(result.site).map(([role, permissions]) => env.DB.prepare(`INSERT INTO community_role_permissions(community_id,discord_role_id,permissions,updated_at) VALUES(?,?,?,?)
-        ON CONFLICT(community_id,discord_role_id) DO UPDATE SET permissions=excluded.permissions,updated_at=excluded.updated_at`)
-        .bind(community.id, role, JSON.stringify(permissions), now())));
+      await env.DB.batch(
+        Object.entries(result.site).map(([role, permissions]) =>
+          env.DB.prepare(
+            `INSERT INTO community_role_permissions(community_id,discord_role_id,permissions,updated_at) VALUES(?,?,?,?)
+        ON CONFLICT(community_id,discord_role_id) DO UPDATE SET permissions=excluded.permissions,updated_at=excluded.updated_at`
+          ).bind(community.id, role, JSON.stringify(permissions), now())
+        )
+      );
       const {site, ...shown} = result;
-      return json({ok:true, ...shown});
+      return json({ok: true, ...shown});
+    } catch (error) {
+      return json({error: error.message, made: error.made || [], kept: error.kept || []}, error.status || 502);
     }
-    catch (error) { return json({error:error.message, made:error.made || [], kept:error.kept || []}, error.status || 502); }
   }
   // A community with no race and no pilot yet (made by mistake): its settings and members go with it. Never the
   // community of the main address.
@@ -142,11 +177,24 @@ export async function platformApi({path, method, request, env, actor, community,
     const row = await env.DB.prepare('SELECT id, slug FROM communities WHERE slug=?').bind(platformCommunity[1]).first();
     if (!row) fail(404, 'Communauté introuvable.');
     if (row.slug === communitySlug(env, null)) fail(400, 'La communauté de l’adresse principale ne se supprime pas.');
-    const used = await env.DB.prepare('SELECT (SELECT COUNT(*) FROM events WHERE community_id=?) + (SELECT COUNT(*) FROM participants WHERE community_id=?) AS n').bind(row.id, row.id).first();
+    const used = await env.DB.prepare(
+      'SELECT (SELECT COUNT(*) FROM events WHERE community_id=?) + (SELECT COUNT(*) FROM participants WHERE community_id=?) AS n'
+    )
+      .bind(row.id, row.id)
+      .first();
     if (Number(used?.n) > 0) fail(409, 'Cette communauté a déjà des courses ou des pilotes : elle ne peut pas être supprimée.');
-    await env.DB.batch([...['iracing_imports', 'memberships', 'community_role_permissions', 'community_recaps', 'discord_weekly_state', 'community_banners']
-      .map(table => env.DB.prepare(`DELETE FROM ${table} WHERE community_id=?`).bind(row.id)), env.DB.prepare('DELETE FROM communities WHERE id=?').bind(row.id)]);
-    return json({ok:true});
+    await env.DB.batch([
+      ...[
+        'iracing_imports',
+        'memberships',
+        'community_role_permissions',
+        'community_recaps',
+        'discord_weekly_state',
+        'community_banners'
+      ].map(table => env.DB.prepare(`DELETE FROM ${table} WHERE community_id=?`).bind(row.id)),
+      env.DB.prepare('DELETE FROM communities WHERE id=?').bind(row.id)
+    ]);
+    return json({ok: true});
   }
   // The « Plugin SimHub » module (permission and data « combos »): opened for a community by the platform managers only.
   if (platformCommunity && method === 'PATCH') {
@@ -155,40 +203,66 @@ export async function platformApi({path, method, request, env, actor, community,
     if (typeof input.plugin !== 'boolean') fail(400, 'Réglage inconnu.');
     const row = await env.DB.prepare('SELECT id FROM communities WHERE slug=?').bind(platformCommunity[1]).first();
     if (!row) fail(404, 'Communauté introuvable.');
-    await env.DB.prepare(`UPDATE communities SET modules=json_set(COALESCE(modules,'{}'),'$.combos',json(?)) WHERE id=?`).bind(String(input.plugin), row.id).run();
-    return json({ok:true, plugin:input.plugin});
+    await env.DB.prepare(`UPDATE communities SET modules=json_set(COALESCE(modules,'{}'),'$.combos',json(?)) WHERE id=?`)
+      .bind(String(input.plugin), row.id)
+      .run();
+    return json({ok: true, plugin: input.plugin});
   }
   if (path === '/api/platform/communities' && method === 'GET') {
     if (!actor.manager) fail(403, 'Réservé aux gestionnaires de la plateforme.');
     const list = [];
     for (const item of await allCommunities(env)) {
       const discord = item.discordGuildId ? await discordGuild(env, item.discordGuildId) : null;
-      list.push({slug:item.slug, name:item.name, url:communityUrl(env, item), guildId:item.discordGuildId, discordServer:discord?.name || null, botPresent:Boolean(discord), botInviteUrl:botInvite(env, item.discordGuildId), plugin:item.modules?.combos === true});
+      list.push({
+        slug: item.slug,
+        name: item.name,
+        url: communityUrl(env, item),
+        guildId: item.discordGuildId,
+        discordServer: discord?.name || null,
+        botPresent: Boolean(discord),
+        botInviteUrl: botInvite(env, item.discordGuildId),
+        plugin: item.modules?.combos === true
+      });
     }
-    return json({communities:list, baseDomain:baseDomain(env) || null, showcase:openSite, testSite:isDevelopment(env),
-      official:mainAddress && community.discordGuildId ? list.find(item => item.guildId === community.discordGuildId) || null : null});
+    return json({
+      communities: list,
+      baseDomain: baseDomain(env) || null,
+      showcase: openSite,
+      testSite: isDevelopment(env),
+      official: mainAddress && community.discordGuildId ? list.find(item => item.guildId === community.discordGuildId) || null : null
+    });
   }
   if (path === '/api/platform/communities' && method === 'POST') {
     if (!actor.manager) fail(403, 'Réservé aux gestionnaires de la plateforme.');
     // The test site has its own database: a community made there could never be reached at its address.
-    if (isDevelopment(env)) fail(403, 'Ce site est la version de test : une communauté créée ici n’est pas accessible. Crée-la depuis endurance-manager.app.');
+    if (isDevelopment(env))
+      fail(403, 'Ce site est la version de test : une communauté créée ici n’est pas accessible. Crée-la depuis endurance-manager.app.');
     const input = await body(request);
-    const name = text(input.name, 80, 'Nom de la communauté'), shortName = text(input.shortName, 12, 'Nom court');
-    const slug = String(input.slug || '').trim().toLowerCase();
-    if (!/^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/.test(slug)) fail(400, 'L’adresse : 3 à 40 caractères, lettres minuscules, chiffres et tirets (pas au début ni à la fin).');
+    const name = text(input.name, 80, 'Nom de la communauté'),
+      shortName = text(input.shortName, 12, 'Nom court');
+    const slug = String(input.slug || '')
+      .trim()
+      .toLowerCase();
+    if (!/^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/.test(slug))
+      fail(400, 'L’adresse : 3 à 40 caractères, lettres minuscules, chiffres et tirets (pas au début ni à la fin).');
     const guildId = String(input.guildId || '').trim();
-    if (!/^\d{15,22}$/.test(guildId)) fail(400, 'L’ID du serveur Discord : un nombre de 17 à 20 chiffres (clic droit sur le serveur → Copier l’identifiant du serveur).');
-    if (await env.DB.prepare('SELECT 1 FROM communities WHERE discord_guild_id=?').bind(guildId).first()) fail(409, 'Ce serveur Discord est déjà relié à une communauté.');
+    if (!/^\d{15,22}$/.test(guildId))
+      fail(400, 'L’ID du serveur Discord : un nombre de 17 à 20 chiffres (clic droit sur le serveur → Copier l’identifiant du serveur).');
+    if (await env.DB.prepare('SELECT 1 FROM communities WHERE discord_guild_id=?').bind(guildId).first())
+      fail(409, 'Ce serveur Discord est déjà relié à une communauté.');
     try {
-      await env.DB.prepare('INSERT INTO communities(id,slug,name,short_name,discord_guild_id,created_at) VALUES(?,?,?,?,?,?)').bind(crypto.randomUUID(), slug, name, shortName, guildId, now()).run();
+      await env.DB.prepare('INSERT INTO communities(id,slug,name,short_name,discord_guild_id,created_at) VALUES(?,?,?,?,?,?)')
+        .bind(crypto.randomUUID(), slug, name, shortName, guildId, now())
+        .run();
     } catch (error) {
-      if (/UNIQUE|CHECK|constraint/i.test(String(error?.message))) fail(409, 'Cette adresse est déjà prise ou réservée : choisis-en une autre.');
+      if (/UNIQUE|CHECK|constraint/i.test(String(error?.message)))
+        fail(409, 'Cette adresse est déjà prise ou réservée : choisis-en une autre.');
       throw error;
     }
     // Created from a request of the page « Demander un espace »: that request is done.
     await closeCommunityRequest(env, input.requestId);
     const created = {slug};
-    return json({ok:true, url:communityUrl(env, created), botInviteUrl:botInvite(env, guildId)}, 201);
+    return json({ok: true, url: communityUrl(env, created), botInviteUrl: botInvite(env, guildId)}, 201);
   }
   return null;
 }

@@ -64,7 +64,15 @@ Le fichier `styles/admin.css` (environ 23 000 caractères source) est publié da
 
 ### Cache : premier lot CSS identifié par son contenu
 
-Le build publie le CSS commun avec une empreinte SHA-256 de ses octets compilés, et conserve `/app.css` comme alias sans cache prolongé. Les pages hors muret utilisent le fichier identifié par son contenu, avec un cache navigateur de 30 jours (`immutable`) limité à `/assets/css/`. Une nouvelle feuille donne un nouveau nom ; une modification sans impact CSS conserve le même nom. Les deux pages du mur conservent leurs liens habituels. En cas d'échec de chargement pendant une publication, le script de compatibilité déjà présent réessaie une seule fois l'alias stable. Aucun cache prolongé pour HTML, API, sessions ou modules JavaScript. Le garde-fou de build vérifie que le dossier ne contient que le fichier attendu et que les octets sont identiques à l'alias. Tester aussi le passage entre versions, l'en-tête effectif sur dev et les octets transférés à chaud ; le secours nécessite JavaScript, et la conservation des anciens fichiers entre déploiements n'est pas assurée. Aucun nouveau produit Cloudflare ni réglage de compte.
+Le build publie le CSS commun avec une empreinte SHA-256 de ses octets compilés, et conserve `/app.css` comme alias sans cache prolongé. Les pages hors muret utilisent le fichier identifié par son contenu, avec un cache navigateur de 30 jours (`immutable`) limité à `/assets/css/`. Une nouvelle feuille donne un nouveau nom ; une modification sans impact CSS conserve le même nom. Les deux pages du mur conservent leurs liens habituels. En cas d'échec de chargement pendant une publication, le script de compatibilité déjà présent réessaie une seule fois l'alias stable. Aucun cache prolongé pour HTML, API ou sessions. Le garde-fou de build vérifie que le dossier ne contient que le fichier attendu et que les octets sont identiques à l'alias. Tester aussi le passage entre versions, l'en-tête effectif sur dev et les octets transférés à chaud ; le secours nécessite JavaScript, et la conservation des anciens fichiers entre déploiements n'est pas assurée. Aucun nouveau produit Cloudflare ni réglage de compte.
+
+### JavaScript : un script par page
+
+`scripts/bundle.ts` regroupe et réduit avec esbuild (version fixée) les modules de chaque page, dans des fichiers `/assets/js/<nom>-<empreinte>.js` gardés 30 jours par le navigateur. Les parties communes à plusieurs pages restent partagées, et un `import()` reste chargé à la demande. Mesuré le 23 décembre 2026 sur la page LMU : 95 fichiers et 325 Ko compressés (gzip) avant, 24 fichiers et 210 Ko après ; à la deuxième ouverture, 111 requêtes avant et 18 après (site local, `scripts/benchmark-browser.ts`).
+
+- Nouvelle version en ligne : un script demandé qui n'existe plus recharge la page une seule fois (`front/lazy-load.ts`, `front/compat.ts`).
+- Les modules un par un (`/front/*.mjs`, `/shared/*.mjs`) restent publiés pour les pages ouvertes avant ce changement ; ils pourront disparaître une fois la version suivante en prod.
+- `LOCAL_HTTP=1` (tests du navigateur) : l'adresse des modules que les tests importent renvoie au module de la page. L'audit refuse ce build ailleurs.
 
 ### Navigation mobile : éviter la reconstruction à l’identique
 
