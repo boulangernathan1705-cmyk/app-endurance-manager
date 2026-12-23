@@ -140,7 +140,7 @@ test('the rally form keeps the event type, and the community choice requires Con
   );
   assert.equal(await page.locator('[data-step="0"][data-kind="registration"]').count(), 0);
   assert.equal(await page.locator('.planning-heading h2').count(), 0);
-  assert.equal(await page.locator('.race-controls [data-action="share-event"]').count(), 1);
+  assert.equal(await page.locator('.race-controls-actions > [data-action="share-event"]').count(), 1);
   assert.equal(await page.locator('.race-community-filter [data-community="alpha"]').count(), 1);
   assert.equal(await page.locator('.race-community-filter [data-community="beta"]').count(), 1);
   assert.equal(await page.locator('.race-header .race-starts').count(), 0);

@@ -29,7 +29,7 @@ export function pilotCars(regs: Registration[], game?: 'lmu' | 'iracing') {
   return `<div class="pilot-cars">${regs
     .map(reg => {
       const cars = reg.carAny || lmp2Car(reg.category) ? [] : reg.cars?.length ? reg.cars : reg.car ? [reg.car] : [];
-      return `<span class="pilot-cars-category" title="${esc([reg.category, ...cars].join(' · '))}">${logo(reg.category, game, reg.category)}${cars.length ? `<span class="pilot-cars-list">${esc(cars.map(carModelName).join(', '))}</span>` : ''}</span>`;
+      return `<span class="pilot-cars-category" data-tip="${esc([reg.category, ...cars].join(' · '))}">${logo(reg.category, game, reg.category)}${cars.length ? `<span class="pilot-cars-list">${esc(cars.map(carModelName).join(', '))}</span>` : ''}</span>`;
     })
     .join('')}</div>`;
 }

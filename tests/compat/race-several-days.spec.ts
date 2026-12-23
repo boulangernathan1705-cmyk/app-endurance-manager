@@ -134,17 +134,25 @@ for (const width of [390, 1366])
   test(`the race's link and menu sit in the header at ${width}px`, async ({page}) => {
     await open(page, width);
     // Both measured at the same instant: the page still settles after the starts show (Safari).
-    const {hero, link} = await page.locator('.race-hero').evaluate((node: any) => {
+    const {hero, link} = await page.locator('.race-hero').evaluate((node: any, narrow) => {
       const box = (selector: string) => {
         const {y, height} = node.querySelector(selector).getBoundingClientRect();
         return {y, height};
       };
-      return {hero: box('.race-header'), link: box('.race-controls [data-action="share-event"]')};
-    });
+      return {
+        hero: box('.race-header'),
+        link: box(narrow ? '.race-actions-menu > summary' : '.race-controls-actions > [data-action="share-event"]')
+      };
+    }, width === 390);
     expect(link.y).toBeGreaterThanOrEqual(hero.y);
     expect(link.y + link.height).toBeLessThanOrEqual(hero.y + hero.height);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     if (width === 390) {
+      // On a phone the link is in the « ⋯ » menu: nothing lies over the date and the badges.
+      const share = page.locator('.race-controls [data-action="share-event"]');
+      for (const item of await share.all()) await expect(item).toBeHidden();
+      await page.locator('.race-actions-menu > summary').click();
+      await expect(share.filter({visible: true})).toHaveCount(1);
       // Rounded: Firefox measures 43.99998 for 44.
       expect(Math.round(link.height)).toBeGreaterThanOrEqual(44);
       expect(
@@ -255,7 +263,7 @@ for (const width of [390, 1366])
       opened = await measure(true);
     expect(opened).toEqual(closed);
     expect(closed.title).toBe('15h');
-    expect(closed.head).toMatch(/Alpha.*Ton équipage.*499P.*✓ Inscrit$/);
+    expect(closed.head).toMatch(/Alpha.*Ton équipage.*499P.*✓ Inscrit dans LMU$/);
   });
 
 test('every line of a crew starts on the left, the hours nobody drives included', async ({page}) => {
@@ -277,4 +285,22 @@ test('every line of a crew starts on the left, the hours nobody drives included'
     );
   });
   expect(lefts[0]).toBe(lefts[1]);
+});
+
+// The absence is for the whole race (Nathan 2026-12-23): one button above the starts, none on a start.
+for (const width of [390, 1366])
+  test(`« Absent » is said once for the whole race at ${width}px`, async ({page}) => {
+    await open(page, width);
+    const absent = page.locator('[data-action="event-absence"]');
+    await expect(absent).toHaveCount(1);
+    await expect(absent).toHaveText('Absent pour cette course');
+    await expect(page.locator('.planning-start [data-action="event-absence"]')).toHaveCount(0);
+    expect((await absent.boundingBox())!.y).toBeLessThan((await page.locator('.planning-start:visible').first().boundingBox())!.y);
+  });
+
+test('already absent: said once above the starts, with the button that takes it back', async ({page}) => {
+  await open(page, 390, {...structuredClone(event), absences: [{name: 'Pilote', mine: true}]});
+  await expect(page.locator('.absence-status')).toContainText('Tu es noté absent');
+  await expect(page.locator('[data-action="event-absence-cancel"]')).toHaveCount(1);
+  await expect(page.locator('[data-action="event-absence"]')).toHaveCount(0);
 });
