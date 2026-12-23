@@ -481,7 +481,7 @@ export function communityGate() {
     ? `<a class="secondary-button" href="${esc(state.platformDiscordUrl)}" rel="noopener">Trouver une communauté partenaire</a>`
     : '';
   const trust =
-    '<p class="welcome-trust"><span aria-hidden="true">🔒</span> Connexion via Discord : aucun mot de passe, seuls ton pseudo et ton avatar sont utilisés. <a href="/about.html#connexion">En savoir plus</a></p>';
+    '<p class="welcome-trust"><span aria-hidden="true">🔒</span> Connexion via Discord : aucun mot de passe, seuls ton pseudo et ton avatar sont utilisés. <a href="/privacy.html#connexion">En savoir plus</a></p>';
   let kicker, title, lead, actions;
   if (state.openSite) {
     kicker = 'Simracing · Endurance';
