@@ -27,9 +27,11 @@ test('le code du projet est écrit en TypeScript, jamais directement en JavaScri
   const generated = new Set(['node_modules', 'public', '.wrangler', 'playwright-report', 'playwright-visual-report', 'test-results']);
   const handWritten = readdirSync(root, {withFileTypes: true})
     .filter(entry => !generated.has(entry.name) && !(entry.isDirectory() && entry.name.startsWith('.')))
-    .flatMap(entry => entry.isDirectory()
-      ? readdirSync(join(root, entry.name), {recursive: true}).map(file => join(entry.name, String(file)))
-      : [entry.name])
+    .flatMap(entry =>
+      entry.isDirectory()
+        ? readdirSync(join(root, entry.name), {recursive: true}).map(file => join(entry.name, String(file)))
+        : [entry.name]
+    )
     .filter(file => /\.(?:mjs|cjs|js|jsx)$/.test(file));
   assert.deepEqual(handWritten, []);
 });

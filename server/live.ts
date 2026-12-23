@@ -15,27 +15,53 @@
 import type {Feed, LiveFeed, Num, Path, PublicFeed, Raw, Trail} from '../shared/live.ts';
 import type {Env} from './types.ts';
 import {fail} from './fail.ts';
-import {cleanFrames, cleanPositions, cleanSnapshot, diff, ingest, mergeSnapshot, positionsOf, prune, publicFeed, raceGaps, DELTA_VERSION, LIVE_FOR} from '../shared/live.ts';
+import {
+  cleanFrames,
+  cleanPositions,
+  cleanSnapshot,
+  diff,
+  ingest,
+  mergeSnapshot,
+  positionsOf,
+  prune,
+  publicFeed,
+  raceGaps,
+  DELTA_VERSION,
+  LIVE_FOR
+} from '../shared/live.ts';
 
 const MESSAGE_LIMIT = 256_000;
 // A per-connection budget, with a generous burst; never silently drop a delta.
 // Exported for deterministic tests; no database or storage writes on the hot path.
-interface Budget {tokens: number; at: number; blocked: boolean}
+interface Budget {
+  tokens: number;
+  at: number;
+  blocked: boolean;
+}
 export function liveBudget(previous: Budget | null | undefined, role: string, at: number): Budget {
   const rate = role === 'driver' ? 60 : 10;
   const burst = role === 'driver' ? 120 : 40;
   if (previous?.blocked) return previous;
-  const tokens = Math.min(burst, (previous?.tokens ?? burst) + Math.max(0, at - (previous?.at ?? at)) * rate / 1000);
-  return tokens >= 1 ? {tokens:tokens-1, at, blocked:false} : {tokens, at, blocked:true};
+  const tokens = Math.min(burst, (previous?.tokens ?? burst) + (Math.max(0, at - (previous?.at ?? at)) * rate) / 1000);
+  return tokens >= 1 ? {tokens: tokens - 1, at, blocked: false} : {tokens, at, blocked: true};
 }
 type Role = 'driver' | 'viewer';
 // What the room knows of a connection (kept with its socket).
 interface Connection {
-  role: Role; user: string; guarded: boolean; name: string; color: string | null; until: number; conn: string;
-  watch?: boolean; map?: boolean; delta?: boolean; mode?: string;
+  role: Role;
+  user: string;
+  guarded: boolean;
+  name: string;
+  color: string | null;
+  until: number;
+  conn: string;
+  watch?: boolean;
+  map?: boolean;
+  delta?: boolean;
+  mode?: string;
 }
 const infoOf = (socket: WebSocket): Connection => socket.deserializeAttachment() || {};
-const LIVE_CONNECTION_LIMIT = {driver:12, viewer:32};
+const LIVE_CONNECTION_LIMIT = {driver: 12, viewer: 32};
 const RECHECK = 4 * 3600_000;
 const SAVE_EVERY = 30_000;
 // On opening, the page gets the feeds sent to in the last half hour (the latest state of a car parked in the garage).
@@ -47,7 +73,7 @@ const wantsSocket = (request: Request): boolean => (request.headers.get('Upgrade
 export async function openLive(request: Request, env: Env, communityId: string, who: Record<string, string>): Promise<Response> {
   if (request.method !== 'GET' || !wantsSocket(request)) fail(426, 'Connexion en direct attendue (WebSocket).');
   if (!env.LIVE) return fail(503, 'Le direct n’est pas encore configuré sur ce site.');
-  const headers = new Headers({Upgrade:'websocket'});
+  const headers = new Headers({Upgrade: 'websocket'});
   for (const [name, value] of Object.entries(who)) headers.set(`X-Live-${name}`, encodeURIComponent(String(value ?? '')));
   // The relay also serves production. Enable new guards only in development rooms,
   // or through an explicit deployment setting after validation.
@@ -94,7 +120,10 @@ export class LiveRoom {
 
   async load(): Promise<Record<string, Feed>> {
     if (this.feeds) return this.feeds;
-    const [stored, paths] = await Promise.all([this.state.storage.list<Feed>({prefix:'feed:'}), this.state.storage.list<Path>({prefix:'path:'})]);
+    const [stored, paths] = await Promise.all([
+      this.state.storage.list<Feed>({prefix: 'feed:'}),
+      this.state.storage.list<Path>({prefix: 'path:'})
+    ]);
     this.feeds = {};
     for (const feed of stored.values()) if (feed?.key) this.feeds[feed.key] = feed;
     this.stored = new Set(Object.keys(this.feeds));
@@ -103,10 +132,11 @@ export class LiveRoom {
   }
 
   async fetch(request: Request): Promise<Response> {
-    if (!wantsSocket(request)) return new Response('WebSocket attendu.', {status:426});
+    if (!wantsSocket(request)) return new Response('WebSocket attendu.', {status: 426});
     const read = (name: string): string => decodeURIComponent(request.headers.get(`X-Live-${name}`) || '');
     const role: Role = read('Role') === 'driver' ? 'driver' : 'viewer';
-    const user = read('User'), guarded = request.headers.get('X-Live-Guard') === '1';
+    const user = read('User'),
+      guarded = request.headers.get('X-Live-Guard') === '1';
     if (guarded && user) {
       const at = Date.now();
       const active = this.state.getWebSockets(role).filter(socket => {
@@ -114,32 +144,52 @@ export class LiveRoom {
         return info.user === user && info.until >= at && (socket.readyState === undefined || socket.readyState === 1);
       });
       if (active.length >= LIVE_CONNECTION_LIMIT[role]) {
-        return new Response('Trop de connexions simultanées.', {status:429, headers:{'Retry-After':'10'}});
+        return new Response('Trop de connexions simultanées.', {status: 429, headers: {'Retry-After': '10'}});
       }
     }
     const [client, server] = Object.values(new WebSocketPair());
     this.state.acceptWebSocket(server, [role]);
-    server.serializeAttachment({role, user, guarded, name:read('Name'), color:read('Color') || null, until:Date.now() + RECHECK,
-      conn:crypto.randomUUID(), ...(role === 'viewer' ? {watch:true, map:false} : {})});
+    server.serializeAttachment({
+      role,
+      user,
+      guarded,
+      name: read('Name'),
+      color: read('Color') || null,
+      until: Date.now() + RECHECK,
+      conn: crypto.randomUUID(),
+      ...(role === 'viewer' ? {watch: true, map: false} : {})
+    });
     if (role === 'viewer') {
       await this.hello(server);
       await this.tellDrivers();
     }
-    return new Response(null, {status:101, webSocket:client} as ResponseInit);
+    return new Response(null, {status: 101, webSocket: client} as ResponseInit);
   }
 
   // A page opening (or shown again): every car's complete feed, and where the cars are.
   async hello(socket: WebSocket): Promise<void> {
-    const feeds = await this.load(), at = Date.now();
+    const feeds = await this.load(),
+      at = Date.now();
     const recent = Object.values(feeds).filter((feed): feed is LiveFeed => Boolean(feed.snap) && at - feed.updated < SHOWN_FOR);
-    const out = recent.map(feed => { if (!this.sent.has(feed.key)) this.sent.set(feed.key, this.publish(feed)); return this.sent.get(feed.key); });
-    socket.send(JSON.stringify({type:'hello', now:at, live:LIVE_FOR, feeds:out, pos:Object.fromEntries(recent.map(feed => [feed.key, positionsOf(feed)]))}));
+    const out = recent.map(feed => {
+      if (!this.sent.has(feed.key)) this.sent.set(feed.key, this.publish(feed));
+      return this.sent.get(feed.key);
+    });
+    socket.send(
+      JSON.stringify({
+        type: 'hello',
+        now: at,
+        live: LIVE_FOR,
+        feeds: out,
+        pos: Object.fromEntries(recent.map(feed => [feed.key, positionsOf(feed)]))
+      })
+    );
   }
 
   // The feed as the pages get it, as JSON gives it back to them (so the next patch is worked out on the same copy).
   publish(feed: LiveFeed): PublicFeed {
     let trails = this.trails.get(feed.key);
-    if (!trails || trails.since !== feed.since) this.trails.set(feed.key, trails = Object.assign(new Map(), {since:feed.since}));
+    if (!trails || trails.since !== feed.since) this.trails.set(feed.key, (trails = Object.assign(new Map(), {since: feed.since})));
     return JSON.parse(JSON.stringify(publicFeed(feed, raceGaps(feed, trails))));
   }
 
@@ -149,7 +199,12 @@ export class LiveRoom {
     for (const socket of this.state.getWebSockets('viewer')) {
       if (socket === leaving) continue;
       const info = infoOf(socket);
-      if (at > info.until) { try { socket.close(4001, 'Reconnexion'); } catch {} continue; }
+      if (at > info.until) {
+        try {
+          socket.close(4001, 'Reconnexion');
+        } catch {}
+        continue;
+      }
       list.push({socket, info});
     }
     return list;
@@ -158,29 +213,45 @@ export class LiveRoom {
   // Each plugin told whether a page is shown, and whether one shows the map (only when it changes).
   async tellDrivers(leaving: WebSocket | null = null): Promise<void> {
     const watching = this.viewers(Date.now(), leaving).filter(item => item.info.watch !== false);
-    const mode = {type:'mode', watch:watching.length > 0, map:watching.some(item => item.info.map)}, text = JSON.stringify(mode);
+    const mode = {type: 'mode', watch: watching.length > 0, map: watching.some(item => item.info.map)},
+      text = JSON.stringify(mode);
     for (const socket of this.state.getWebSockets('driver')) {
       const info = infoOf(socket);
       if (!info.delta || info.mode === text) continue;
-      try { socket.send(text); socket.serializeAttachment({...info, mode:text}); } catch {}
+      try {
+        socket.send(text);
+        socket.serializeAttachment({...info, mode: text});
+      } catch {}
     }
   }
 
   async webSocketMessage(socket: WebSocket, message: unknown): Promise<void> {
     const info = infoOf(socket);
-    if (Date.now() > info.until) { socket.close(4001, 'Reconnexion'); return; }
+    if (Date.now() > info.until) {
+      socket.close(4001, 'Reconnexion');
+      return;
+    }
     if (info.guarded || this.env.LIVE_GUARDS === 'on' || this.env.SITE_ENV === 'development') {
       const previous = this.budgets.get(socket);
       if (previous?.blocked) return;
       const budget = liveBudget(previous, info.role, Date.now());
       this.budgets.set(socket, budget);
-      if (budget.blocked) { try { socket.close(1013, 'Réessaie dans un instant'); } catch {} return; }
+      if (budget.blocked) {
+        try {
+          socket.close(1013, 'Réessaie dans un instant');
+        } catch {}
+        return;
+      }
     }
     if (typeof message !== 'string' || message.length > MESSAGE_LIMIT) return;
     if (info.role === 'viewer') return this.viewerMessage(socket, info, message);
     if (info.role !== 'driver') return;
     let input;
-    try { input = JSON.parse(message); } catch { return; }
+    try {
+      input = JSON.parse(message);
+    } catch {
+      return;
+    }
     // Plugin 2.4: a quick message between two snapshots (our car's last frames, the cars on the map), only passed on.
     if (input?.f === 1) return this.fast(info, input);
     // Plugin 2.0: the last second of our car, passed on as it is and never merged into the snapshot.
@@ -189,16 +260,30 @@ export class LiveRoom {
     // Plugin 1.6: its changes onto the last snapshot of this connection; without it, a complete one is asked for.
     if (input?.v === DELTA_VERSION) {
       const merged = mergeSnapshot(this.bases.get(info.conn), input);
-      if (!merged) { this.bases.delete(info.conn); try { socket.send(JSON.stringify({type:'full'})); } catch {} return; }
+      if (!merged) {
+        this.bases.delete(info.conn);
+        try {
+          socket.send(JSON.stringify({type: 'full'}));
+        } catch {}
+        return;
+      }
       this.bases.set(info.conn, merged);
       input = {...merged};
       delete merged.map;
-      if (!info.delta) { socket.serializeAttachment({...info, delta:true}); await this.tellDrivers(); }
+      if (!info.delta) {
+        socket.serializeAttachment({...info, delta: true});
+        await this.tellDrivers();
+      }
     }
     let snap;
-    try { snap = cleanSnapshot(input); } catch { return; }
-    const feeds = await this.load(), at = Date.now();
-    const feed = ingest(feeds, snap, at, {id:info.user, name:info.name, color:info.color}, this.paths);
+    try {
+      snap = cleanSnapshot(input);
+    } catch {
+      return;
+    }
+    const feeds = await this.load(),
+      at = Date.now();
+    const feed = ingest(feeds, snap, at, {id: info.user, name: info.name, color: info.color}, this.paths);
     this.keys.set(info.conn, feed.key);
     this.dirty.add(feed.key);
     this.broadcast(feed, at, frames);
@@ -211,15 +296,22 @@ export class LiveRoom {
   broadcast(feed: LiveFeed, at: number, frames: Num[][] = []): void {
     const watching = this.viewers(at).filter(item => item.info.watch !== false);
     const before = this.sent.get(feed.key);
-    if (!watching.length) { this.sent.delete(feed.key); return; }
+    if (!watching.length) {
+      this.sent.delete(feed.key);
+      return;
+    }
     const after = this.publish(feed);
     this.sent.set(feed.key, after);
-    const out: Raw = before ? {type:'patch', now:at, key:feed.key, patch:diff(before, after) ?? {}} : {type:'feed', now:at, feed:after};
+    const out: Raw = before
+      ? {type: 'patch', now: at, key: feed.key, patch: diff(before, after) ?? {}}
+      : {type: 'feed', now: at, feed: after};
     if (frames.length) out.tm = frames;
     const plain = JSON.stringify(out);
     let withMap = null;
     for (const {socket, info} of watching) {
-      try { socket.send(info.map ? withMap ??= JSON.stringify({...out, pos:positionsOf(feed)}) : plain); } catch {}
+      try {
+        socket.send(info.map ? (withMap ??= JSON.stringify({...out, pos: positionsOf(feed)})) : plain);
+      } catch {}
     }
   }
 
@@ -228,25 +320,40 @@ export class LiveRoom {
   fast(info: Connection, input: Raw): void {
     const feed = this.feeds?.[this.keys.get(info.conn) as string];
     if (!feed?.snap) return;
-    const at = Date.now(), frames = cleanFrames(input.tm), pos = cleanPositions(input.pos), et = Number(input.et);
-    if (pos) { const where = new Map(pos.map(([id, x, z]) => [id, [x, z]] as const)); for (const car of feed.snap.field) if (where.has(car.id)) [car.x, car.z] = where.get(car.id)!; }
+    const at = Date.now(),
+      frames = cleanFrames(input.tm),
+      pos = cleanPositions(input.pos),
+      et = Number(input.et);
+    if (pos) {
+      const where = new Map(pos.map(([id, x, z]) => [id, [x, z]] as const));
+      for (const car of feed.snap.field) if (where.has(car.id)) [car.x, car.z] = where.get(car.id)!;
+    }
     if (!frames.length && !pos) return;
-    const out: Raw = {type:'fast', now:at, key:feed.key, ...(Number.isFinite(et) ? {et} : {})};
+    const out: Raw = {type: 'fast', now: at, key: feed.key, ...(Number.isFinite(et) ? {et} : {})};
     if (frames.length) out.tm = frames;
-    let plain = null, withMap = null;
-    for (const {socket, info:page} of this.viewers(at)) {
+    let plain = null,
+      withMap = null;
+    for (const {socket, info: page} of this.viewers(at)) {
       if (page.watch === false) continue;
-      const text = page.map && pos ? withMap ??= JSON.stringify({...out, pos}) : frames.length ? plain ??= JSON.stringify(out) : null;
-      if (text) try { socket.send(text); } catch {}
+      const text = page.map && pos ? (withMap ??= JSON.stringify({...out, pos})) : frames.length ? (plain ??= JSON.stringify(out)) : null;
+      if (text)
+        try {
+          socket.send(text);
+        } catch {}
     }
   }
 
   // A page says whether it is shown and on which tab: {type:'view', watch, map}; again: its copy was lost, all again.
   async viewerMessage(socket: WebSocket, info: Connection, message: string): Promise<void> {
     let input;
-    try { input = JSON.parse(message); } catch { return; }
+    try {
+      input = JSON.parse(message);
+    } catch {
+      return;
+    }
     if (input?.type !== 'view') return;
-    const watch = input.watch !== false, map = Boolean(input.map) && watch;
+    const watch = input.watch !== false,
+      map = Boolean(input.map) && watch;
     socket.serializeAttachment({...info, watch, map});
     if (watch && (info.watch === false || input.again)) await this.hello(socket);
     await this.tellDrivers();
@@ -258,19 +365,33 @@ export class LiveRoom {
     prune(feeds, at);
     // Gone: too old, or an earlier session of a car now in a new one.
     const gone = [...this.stored].filter(key => !feeds[key]).map(key => `feed:${key}`);
-    const changed: Record<string, Feed | Path> = Object.fromEntries([...this.dirty].filter(key => feeds[key]).map(key => [`feed:${key}`, feeds[key]]));
-    for (const key of this.dirty) { const feed = feeds[key]; if (feed?.path && this.paths![feed.track] === feed.path) changed[`path:${feed.track}`] = feed.path; }
+    const changed: Record<string, Feed | Path> = Object.fromEntries(
+      [...this.dirty].filter(key => feeds[key]).map(key => [`feed:${key}`, feeds[key]])
+    );
+    for (const key of this.dirty) {
+      const feed = feeds[key];
+      if (feed?.path && this.paths![feed.track] === feed.path) changed[`path:${feed.track}`] = feed.path;
+    }
     this.dirty.clear();
     this.stored = new Set(Object.keys(feeds));
-    for (const key of [...this.sent.keys(), ...this.trails.keys()]) if (!feeds[key]) { this.sent.delete(key); this.trails.delete(key); }
+    for (const key of [...this.sent.keys(), ...this.trails.keys()])
+      if (!feeds[key]) {
+        this.sent.delete(key);
+        this.trails.delete(key);
+      }
     if (gone.length) await this.state.storage.delete(gone);
     if (Object.keys(changed).length) await this.state.storage.put(changed);
   }
 
   async webSocketClose(socket: WebSocket, code: number): Promise<void> {
-    try { socket.close(code === 1005 || code === 1006 ? 1000 : code, 'Fermé'); } catch {}
+    try {
+      socket.close(code === 1005 || code === 1006 ? 1000 : code, 'Fermé');
+    } catch {}
     const info = infoOf(socket);
-    if (info.role === 'viewer') { await this.tellDrivers(socket); return; }
+    if (info.role === 'viewer') {
+      await this.tellDrivers(socket);
+      return;
+    }
     this.bases.delete(info.conn);
     this.keys.delete(info.conn);
     // The last pilot gone: his history is written now rather than lost if the room is put to sleep.
@@ -278,6 +399,8 @@ export class LiveRoom {
   }
 
   async webSocketError(socket: WebSocket): Promise<void> {
-    try { socket.close(1011, 'Erreur'); } catch {}
+    try {
+      socket.close(1011, 'Erreur');
+    } catch {}
   }
 }

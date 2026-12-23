@@ -5,10 +5,16 @@
 let cropper: any = null;
 
 export const cropCanvas = () => cropper?.canvas;
-export function resetCropper() { cropper = null; }
+export function resetCropper() {
+  cropper = null;
+}
 function drawCropper() {
-  const {canvas, bitmap, zoom} = cropper, W = canvas.width, H = canvas.height;
-  const scale = Math.max(W / bitmap.width, H / bitmap.height) * zoom, w = bitmap.width * scale, h = bitmap.height * scale;
+  const {canvas, bitmap, zoom} = cropper,
+    W = canvas.width,
+    H = canvas.height;
+  const scale = Math.max(W / bitmap.width, H / bitmap.height) * zoom,
+    w = bitmap.width * scale,
+    h = bitmap.height * scale;
   cropper.x = Math.min(0, Math.max(W - w, cropper.x ?? (W - w) / 2));
   cropper.y = Math.min(0, Math.max(H - h, cropper.y ?? (H - h) / 2));
   const context = canvas.getContext('2d');
@@ -16,7 +22,8 @@ function drawCropper() {
   context.drawImage(bitmap, cropper.x, cropper.y, w, h);
 }
 export function setZoom(zoom: number) {
-  const W = cropper.canvas.width, H = cropper.canvas.height;
+  const W = cropper.canvas.width,
+    H = cropper.canvas.height;
   // Zoom around the centre of the frame.
   const ratio = zoom / cropper.zoom;
   cropper.x = W / 2 - (W / 2 - cropper.x) * ratio;
@@ -38,24 +45,34 @@ export async function openCropper(file: File, container: HTMLElement) {
   shown.after(box);
   shown.hidden = true;
   const canvas = box.querySelector('canvas');
-  cropper = {canvas, bitmap, zoom:1, x:null, y:null};
+  cropper = {canvas, bitmap, zoom: 1, x: null, y: null};
   drawCropper();
   let drag: {x: number; y: number} | null = null;
-  canvas.addEventListener('pointerdown', (event: any) => { drag = {x:event.clientX, y:event.clientY}; canvas.setPointerCapture(event.pointerId); });
+  canvas.addEventListener('pointerdown', (event: any) => {
+    drag = {x: event.clientX, y: event.clientY};
+    canvas.setPointerCapture(event.pointerId);
+  });
   canvas.addEventListener('pointermove', (event: any) => {
     if (!drag) return;
     const ratio = canvas.width / canvas.getBoundingClientRect().width;
-    cropper.x += (event.clientX - drag.x) * ratio; cropper.y += (event.clientY - drag.y) * ratio;
-    drag = {x:event.clientX, y:event.clientY};
+    cropper.x += (event.clientX - drag.x) * ratio;
+    cropper.y += (event.clientY - drag.y) * ratio;
+    drag = {x: event.clientX, y: event.clientY};
     drawCropper();
   });
-  canvas.addEventListener('pointerup', () => { drag = null; });
-  canvas.addEventListener('wheel', (event: any) => {
-    event.preventDefault();
-    const slider = box.querySelector('[data-banner-zoom]');
-    slider.value = Math.min(4, Math.max(1, cropper.zoom * (event.deltaY < 0 ? 1.08 : 1 / 1.08)));
-    setZoom(Number(slider.value));
-  }, {passive:false});
+  canvas.addEventListener('pointerup', () => {
+    drag = null;
+  });
+  canvas.addEventListener(
+    'wheel',
+    (event: any) => {
+      event.preventDefault();
+      const slider = box.querySelector('[data-banner-zoom]');
+      slider.value = Math.min(4, Math.max(1, cropper.zoom * (event.deltaY < 0 ? 1.08 : 1 / 1.08)));
+      setZoom(Number(slider.value));
+    },
+    {passive: false}
+  );
 }
 export function closeCropper(container: HTMLElement) {
   container.querySelector('.banner-cropper')?.remove();
@@ -64,7 +81,7 @@ export function closeCropper(container: HTMLElement) {
   cropper = null;
 }
 export async function bannerImage(canvas: HTMLCanvasElement) {
-  for (const quality of [.85, .75, .62, .5]) {
+  for (const quality of [0.85, 0.75, 0.62, 0.5]) {
     let blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/webp', quality));
     if (blob?.type !== 'image/webp') blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/jpeg', quality));
     if (blob && blob.size <= 600000) return blob;
@@ -73,7 +90,7 @@ export async function bannerImage(canvas: HTMLCanvasElement) {
 }
 // Logo of the bot: Discord takes PNG or JPEG only (PNG keeps the transparency).
 export async function botImage(canvas: HTMLCanvasElement) {
-  for (const [type, quality] of [['image/png'], ['image/jpeg', .9], ['image/jpeg', .75]] as [string, number?][]) {
+  for (const [type, quality] of [['image/png'], ['image/jpeg', 0.9], ['image/jpeg', 0.75]] as [string, number?][]) {
     const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, type, quality));
     if (blob && blob.size <= 1000000) return blob;
   }

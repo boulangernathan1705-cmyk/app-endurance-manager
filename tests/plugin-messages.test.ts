@@ -7,12 +7,15 @@ import {cleanFrames, cleanSnapshot, DELTA_VERSION, ingest, mergeSnapshot, public
 import {cleanSession} from '../shared/combos.ts';
 
 const read = (name: string): string => gunzipSync(readFileSync(new URL(`./fixtures/plugin/${name}.gz`, import.meta.url))).toString('utf8');
-const near = (actual: number, expected: number, what: string, gap = 0.01) => assert.ok(Math.abs(actual - expected) <= gap, `${what} : ${actual} au lieu de ${expected}`);
+const near = (actual: number, expected: number, what: string, gap = 0.01) =>
+  assert.ok(Math.abs(actual - expected) <= gap, `${what} : ${actual} au lieu de ${expected}`);
 
 // Same steps as the room (server/live.ts, webSocketMessage).
 function room(lines: string[]) {
   const feeds: Record<string, any> = {};
-  let base: any = null, feed: any = null, frames = 0;
+  let base: any = null,
+    feed: any = null,
+    frames = 0;
   for (const line of lines) {
     const {at, message} = JSON.parse(line);
     let input = JSON.parse(message);
@@ -24,14 +27,14 @@ function room(lines: string[]) {
       input = {...base};
       delete base.map;
     }
-    feed = ingest(feeds, cleanSnapshot(input), at, {id:'pilote', name:'Pilote'}, null);
+    feed = ingest(feeds, cleanSnapshot(input), at, {id: 'pilote', name: 'Pilote'}, null);
   }
-  return {feeds, feed:feed as LiveFeed, frames};
+  return {feeds, feed: feed as LiveFeed, frames};
 }
 
 for (const {version, name, track, car, cars, stopLap} of [
-  {version:'0.4.7', name:'paul-ricard-oreca', track:'Paul Ricard - ELMS', car:'Oreca 07', cars:4, stopLap:9},
-  {version:'0.4.15', name:'le-mans-9x8', track:'Circuit de la Sarthe', car:'Peugeot 9x8', cars:4, stopLap:13}
+  {version: '0.4.7', name: 'paul-ricard-oreca', track: 'Paul Ricard - ELMS', car: 'Oreca 07', cars: 4, stopLap: 9},
+  {version: '0.4.15', name: 'le-mans-9x8', track: 'Circuit de la Sarthe', car: 'Peugeot 9x8', cars: 4, stopLap: 13}
 ]) {
   const file = `${version}-${name}`;
   const sessions = JSON.parse(read(`${file}.sessions.json`));
@@ -43,14 +46,21 @@ for (const {version, name, track, car, cars, stopLap} of [
     assert.equal(feed.snap.me.car, car);
     assert.equal(feed.snap.field.length, cars);
     assert.ok(frames > 500, 'la trace fine passe');
-    assert.ok(feed.snap.me.fuel! > 0 && feed.snap.me.wheels.every((wheel: any) => wheel.left > 0 && wheel.kpa > 0), 'carburant et pneus lus');
+    assert.ok(
+      feed.snap.me.fuel! > 0 && feed.snap.me.wheels.every((wheel: any) => wheel.left > 0 && wheel.kpa > 0),
+      'carburant et pneus lus'
+    );
     // The lap times and the stop, against what the plugin itself measured.
     const own = new Map<number, any>(sessions[0].laps.map((lap: any) => [lap.n, lap]));
     const timed = feed.ours.laps.filter((lap: any) => lap.t && own.get(lap.n)?.t);
     assert.ok(timed.length >= stopLap - 1, `${timed.length} tours lus`);
     for (const lap of timed) near(lap.t!, own.get(lap.n).t, `tour ${lap.n}`);
-    const stops = feed.ours.stops as any[], expected = sessions[0].stops[0];
-    assert.deepEqual(stops.map(stop => stop.lap), [stopLap]);
+    const stops = feed.ours.stops as any[],
+      expected = sessions[0].stops[0];
+    assert.deepEqual(
+      stops.map(stop => stop.lap),
+      [stopLap]
+    );
     near(stops[0].lane, expected.lane, 'temps dans les stands', 1);
     // What the pages get, through JSON.
     const page = JSON.parse(JSON.stringify(publicFeed(feed, raceGaps(feed, new Map()))));

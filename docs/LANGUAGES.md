@@ -37,14 +37,16 @@ C'est possible à tout moment si c'est pertinent pour Endurance Manager : une fo
 - Le navigateur (`tsconfig.json`), le serveur (`server/tsconfig.json`) et les outils (`scripts/tsconfig.json`) sont contrôlés à part. Ce que Cloudflare fournit vient du paquet officiel `@cloudflare/workers-types` ; un nouveau réglage Cloudflare s'ajoute à `Env` dans `server/types.ts` (un test le vérifie), un nouveau droit à `PERMISSIONS` dans `server/access.ts`.
 - Le code du site, du relais et des scripts passe le contrôle strict. Les tests (`tests/tsconfig.json`) ont un contrôle plus souple : ils fabriquent de fausses données, où `any` est accepté. Les types s'écrivent avec `import type`, sans `enum` ni syntaxe qui produit du code.
 - `npm run typecheck` doit passer : aucun signalement.
+- La mise en forme est automatique : `npm run format` avant de pousser (Prettier, réglé dans `.prettierrc.json`), la CI refuse un fichier non mis en forme. Ne pas mettre en forme à la main.
+- Un test qui lit le texte du code passe par `tests/source.ts` (`hasCode`, `lacksCode`) : il compare le code, pas les espaces ni les retours à la ligne.
 
 ## Conversion (décembre 2026)
 
-Faite par petits lots vers `dev`, sans changement visible. Il ne reste que l'étape 3.
+Faite par petits lots vers `dev`, sans changement visible. Terminée.
 
 1. Vérification automatique à chaque PR (#1185) : fait.
 2. Construction capable de lire TypeScript : fait (#1186). Données communes décrites dans `shared/types.ts` : course, départ, inscription, équipage. Messages du mur : `shared/live.ts`, qui les vérifie et en déduit les types.
-3. Mise en forme automatique et code envoyé aux pilotes compressé. Seulement quand Planning et Courses Solo sont en prod, sans autre PR ouverte.
+3. Mise en forme automatique : fait. Le code envoyé aux pilotes est allégé à part, page par page.
 4. `shared/`, relais et serveur : fait.
 5. Pages du site et petits fichiers : fait. Ce que les pages reçoivent est décrit dans `front/types.ts`.
 6. Scripts de construction et tests : fait.

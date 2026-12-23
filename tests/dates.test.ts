@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {timeLabel,timeAt,dateBlock,shortDateLabel} from '../front/dates.ts';
+import {timeLabel, timeAt, dateBlock, shortDateLabel} from '../front/dates.ts';
 import {countdown} from '../front/schedule.ts';
 
 test('hours use one format everywhere: 22h, 8h30', () => {
@@ -15,7 +15,7 @@ test('the date block shows weekday, day and month in Paris time', () => {
   assert.match(html, /class="race-date"/);
   assert.match(html, /<strong>26<\/strong>/);
   assert.match(dateBlock(null), /is-unknown/);
-  assert.match(dateBlock(Date.parse('2026-09-26T20:00:00Z'), {compact:true}), /race-date is-compact/);
+  assert.match(dateBlock(Date.parse('2026-09-26T20:00:00Z'), {compact: true}), /race-date is-compact/);
   assert.match(shortDateLabel(Date.parse('2026-09-26T20:00:00Z')), /26/);
 });
 

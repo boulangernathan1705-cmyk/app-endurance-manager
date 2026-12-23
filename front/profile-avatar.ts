@@ -1,7 +1,10 @@
 // Resolve existing profile/session data only; never fetch Discord profiles.
 import type {Row} from './types.ts';
 function sessionAvatar(user: Row | null | undefined) {
-  const raw = document.cookie.split(';').map(item => item.trim()).find(item => item.startsWith('em_discord_avatar='));
+  const raw = document.cookie
+    .split(';')
+    .map(item => item.trim())
+    .find(item => item.startsWith('em_discord_avatar='));
   if (!raw) return '';
   try {
     const value = decodeURIComponent(raw.slice('em_discord_avatar='.length));
@@ -16,12 +19,13 @@ function sessionAvatar(user: Row | null | undefined) {
   }
 }
 
-export function avatarUrl(user: Row | null | undefined, fallback=true) {
+export function avatarUrl(user: Row | null | undefined, fallback = true) {
   const direct = user?.avatarUrl || user?.avatar_url;
   if (typeof direct === 'string' && /^https?:\/\//.test(direct)) return direct;
   if (typeof user?.avatar === 'string' && /^https?:\/\//.test(user.avatar)) return user.avatar;
   const id = user?.discordId || user?.discord_id || user?.id;
-  const hash = user?.discordAvatar || user?.discord_avatar || (typeof user?.avatar === 'string' && !user.avatar.includes('/') ? user.avatar : '');
+  const hash =
+    user?.discordAvatar || user?.discord_avatar || (typeof user?.avatar === 'string' && !user.avatar.includes('/') ? user.avatar : '');
   if (id && hash) return `https://cdn.discordapp.com/avatars/${encodeURIComponent(id)}/${encodeURIComponent(hash)}.png?size=128`;
   const stored = sessionAvatar(user);
   if (stored) return stored;
@@ -33,4 +37,3 @@ export function avatarUrl(user: Row | null | undefined, fallback=true) {
   }
   return '';
 }
-

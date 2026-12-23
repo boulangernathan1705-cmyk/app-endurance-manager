@@ -2,14 +2,27 @@
 // Discord (the request carries their account); the platform managers read it in « Administration → Plateforme ».
 import type {Row} from './types.ts';
 const app: HTMLElement = document.getElementById('request-app');
-const esc = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, char => (({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'} as Record<string, string>)[char]));
+const esc = (value: unknown) =>
+  String(value ?? '').replace(
+    /[&<>"']/g,
+    char => (({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}) as Record<string, string>)[char]
+  );
 const BASE = 'endurance-manager.app';
-const STATUS: Record<string, string[]> = {pending:['En attente', 'request-pending'], done:['Espace créé', 'request-done'], rejected:['Refusée', 'request-rejected']};
+const STATUS: Record<string, string[]> = {
+  pending: ['En attente', 'request-pending'],
+  done: ['Espace créé', 'request-done'],
+  rejected: ['Refusée', 'request-rejected']
+};
 const MEMBERS = ['moins de 20', '20 à 50', '50 à 150', 'plus de 150'];
 
 async function api(path: string, method = 'GET', data?: Row) {
-  const response = await fetch(path, {method, credentials:'same-origin', cache:'no-store',
-    headers:method === 'GET' ? {} : {'Content-Type':'application/json'}, body:method === 'GET' ? undefined : JSON.stringify(data || {})});
+  const response = await fetch(path, {
+    method,
+    credentials: 'same-origin',
+    cache: 'no-store',
+    headers: method === 'GET' ? {} : {'Content-Type': 'application/json'},
+    body: method === 'GET' ? undefined : JSON.stringify(data || {})
+  });
   const result = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(result.error || 'Cette action a échoué.');
   return result;
@@ -22,11 +35,13 @@ const intro = `<section class="settings-card request-intro"><h1>Un espace Endura
 
 function previous(requests: Row[]) {
   if (!requests.length) return '';
-  const rows = requests.map((item: Row) => {
-    const [label, css] = STATUS[item.status] || STATUS.pending;
-    const date = new Date(item.createdAt * 1000).toLocaleDateString('fr-FR', {day:'numeric', month:'long', year:'numeric'});
-    return `<li><strong>${esc(item.communityName)}</strong><span>${esc(item.slug)}.${BASE} · envoyée le ${esc(date)}</span><em class="${css}">${label}</em></li>`;
-  }).join('');
+  const rows = requests
+    .map((item: Row) => {
+      const [label, css] = STATUS[item.status] || STATUS.pending;
+      const date = new Date(item.createdAt * 1000).toLocaleDateString('fr-FR', {day: 'numeric', month: 'long', year: 'numeric'});
+      return `<li><strong>${esc(item.communityName)}</strong><span>${esc(item.slug)}.${BASE} · envoyée le ${esc(date)}</span><em class="${css}">${label}</em></li>`;
+    })
+    .join('');
   return `<section class="settings-card"><h2>Tes demandes</h2><ul class="request-history">${rows}</ul></section>`;
 }
 
@@ -65,7 +80,10 @@ async function load() {
     }
     const {requests} = await api('/api/community-requests');
     const pending = requests.filter((item: Row) => item.status === 'pending').length;
-    const full = pending >= 3 ? '<section class="settings-card"><p class="members-help">Tu as déjà plusieurs demandes en attente : elles seront traitées avant d’en envoyer une autre.</p></section>' : form(session.user);
+    const full =
+      pending >= 3
+        ? '<section class="settings-card"><p class="members-help">Tu as déjà plusieurs demandes en attente : elles seront traitées avant d’en envoyer une autre.</p></section>'
+        : form(session.user);
     app.innerHTML = intro + previous(requests) + full;
   } catch (error) {
     app.innerHTML = `<section class="members-panel members-error"><h1>Page indisponible</h1><p>${esc(error.message)}</p><a class="secondary-button" href="/">Retour à l’accueil</a></section>`;
@@ -78,7 +96,13 @@ app.addEventListener('input', event => {
   if (!form) return;
   if (event.target!.name === 'slug') form.elements.slug.dataset.edited = '1';
   if (event.target!.name === 'communityName' && !form.elements.slug.dataset.edited) {
-    form.elements.slug.value = event.target!.value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+    form.elements.slug.value = event
+      .target!.value.normalize('NFD')
+      .replace(/[̀-ͯ]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 40);
   }
 });
 
@@ -86,16 +110,29 @@ app.addEventListener('submit', async event => {
   const form = event.target!.closest('form[data-request]');
   if (!form) return;
   event.preventDefault();
-  const status = form.querySelector('.settings-status'), button = form.querySelector('button[type=submit]');
-  const input = Object.fromEntries(['communityName', 'shortName', 'slug', 'guildId', 'members', 'inviteUrl', 'contact', 'message'].map(key => [key, form.elements[key].value.trim()]));
+  const status = form.querySelector('.settings-status'),
+    button = form.querySelector('button[type=submit]');
+  const input = Object.fromEntries(
+    ['communityName', 'shortName', 'slug', 'guildId', 'members', 'inviteUrl', 'contact', 'message'].map(key => [
+      key,
+      form.elements[key].value.trim()
+    ])
+  );
   input.games = form.elements.games.value;
-  status.textContent = 'Envoi…'; button.disabled = true;
+  status.textContent = 'Envoi…';
+  button.disabled = true;
   try {
     await api('/api/community-requests', 'POST', input);
     await load();
-    app.querySelector('.request-intro')?.insertAdjacentHTML('afterend', `<section class="setup-created" role="status"><strong>✓ Demande envoyée.</strong>
-      <p>Elle sera étudiée rapidement. Tu seras recontacté sur Discord avec l’adresse de ton espace et les étapes pour l’installer.</p></section>`);
-  } catch (error) { status.textContent = error.message; button.disabled = false; }
+    app.querySelector('.request-intro')?.insertAdjacentHTML(
+      'afterend',
+      `<section class="setup-created" role="status"><strong>✓ Demande envoyée.</strong>
+      <p>Elle sera étudiée rapidement. Tu seras recontacté sur Discord avec l’adresse de ton espace et les étapes pour l’installer.</p></section>`
+    );
+  } catch (error) {
+    status.textContent = error.message;
+    button.disabled = false;
+  }
 });
 
 load();

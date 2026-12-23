@@ -5,14 +5,18 @@
 // Translation (English) and the language button of the page.
 import './i18n.ts';
 
-const esc = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, char => (({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'} as Record<string, string>)[char]));
+const esc = (value: unknown) =>
+  String(value ?? '').replace(
+    /[&<>"']/g,
+    char => (({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}) as Record<string, string>)[char]
+  );
 
 // "Se connecter avec Discord" is only for visitors who are not signed in yet.
 async function showSignIn() {
   const box = document.getElementById('hub-login');
   if (!box) return;
   try {
-    const session = await (await fetch('/api/session', {credentials:'same-origin', cache:'no-store'})).json();
+    const session = await (await fetch('/api/session', {credentials: 'same-origin', cache: 'no-store'})).json();
     if (session.user) {
       box.innerHTML = `<p class="hub-welcome-back">Content de te revoir, <strong>${esc(session.user.name)}</strong>. Choisis ta simu ci-dessous.</p>`;
       document.querySelector('.hub-trust')?.remove();
