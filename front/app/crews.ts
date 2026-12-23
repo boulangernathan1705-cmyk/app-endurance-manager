@@ -106,8 +106,8 @@ function freePilotCard(event: RaceEvent,departure: Departure,regs: Registration[
   const movable=running?undefined:regs.find(item=>item.canEdit),start=movable?slotPicker(event,departure,{kind:'registration',id:movable.id,version:movable.version,label:'Choisir le départ'}):'';
   const actions=edit+assign+start;
   return `<article class="free-pilot${reg.mine?' is-mine':''}">
-    <div class="free-pilot-head">${pilotName(reg)}${reg.mine?'<span class="free-pilot-you">Toi</span>':''}${regs.some(item=>item.soloDriver)?SOLO_BADGE:''}${originInfo(reg)}${absence?`<span class="pilot-absence">${esc(absence)}</span>`:''}</div>
-    ${pilotCars(regs)}${pilotNote(regs)}
+    <div class="free-pilot-head">${pilotName(reg)}${reg.mine?'<span class="free-pilot-you">Toi</span>':''}${regs.some(item=>item.soloDriver)?SOLO_BADGE:''}${originInfo(reg)}${absence?`<span class="pilot-absence">${esc(absence)}</span>`:''}${pilotCars(regs)}</div>
+    ${pilotNote(regs)}
     ${actions?`<details class="free-pilot-menu" id="pilot-menu-${esc(reg.id)}"><summary aria-label="Actions pour ${esc(reg.name)}">···</summary><div class="free-pilot-menu-items">${actions}</div></details>`:''}
   </article>`;
 }
