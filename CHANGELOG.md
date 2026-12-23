@@ -4,8 +4,8 @@
 
 ### ✨ Améliorations
 
-- **Page d'une course** : ouvre plusieurs horaires à la fois, ils restent ouverts. Les jours gardent la même largeur. Un horaire fermé montre une petite carte par équipage, avec un pilote par ligne et son nom entier.
-- **Équipages** : les cartes ouvertes sont moins larges, avec un pilote par ligne.
+- **Page d'une course** : chaque horaire montre toujours ses équipages en petites cartes, avec le nom entier des pilotes. Touche un équipage ou un pilote pour voir ses heures, ses voitures et ses boutons.
+- **Équipages** : une horloge signale un pilote absent une partie de la course, et « Rejoindre » s'affiche sur la carte quand c'est possible.
 - **Events solo** : inscris-toi sur un seul écran et décoche les manches que tu ne fais pas. Chaque manche a sa carte, avec ses pilotes.
 - **Sur téléphone** : « M'inscrire » est à côté de l'heure du départ.
 - **Calendrier et cloche** : le site demande encore moins de travail à sa base de données. Rien ne change à l'écran.
