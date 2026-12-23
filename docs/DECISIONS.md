@@ -238,6 +238,8 @@ Statut : `En test` (dev). Remplace les horaires qu'on ouvre et referme.
 - Cartes : même largeur, un pilote par ligne avec sa photo et sa couleur Discord, pour toutes les courses, peu importe le
   monde. Le logo de la voiture et « ✓ » (inscrit dans LMU) sont à droite du nom ; en LMP2, la catégorie suffit.
   « Une ligne par équipage » et les pilotes côte à côte ont été refusés.
+- Voiture : le logo seul sur la carte, son modèle au survol (équipage) ; survoler la catégorie d'un pilote sans équipage
+  montre ses voitures voulues. Au téléphone, le modèle est dans la fenêtre.
 - Une horloge orange à côté du nom : absent une partie de la course. « Personne 17h–18h » en orange : un trou dans l'équipage.
 - « Rejoindre » est sur la carte seulement pour un pilote inscrit, sans équipage, de la même catégorie. Un non-inscrit le
   trouve dans la fenêtre.

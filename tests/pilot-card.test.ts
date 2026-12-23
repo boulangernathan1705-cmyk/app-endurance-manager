@@ -87,7 +87,9 @@ test('pilots without a crew: one line each with his categories and a clock, his 
   assert.equal(html.match(/<button type="button" class="planning-pilot planning-free-pilot"/g)!.length, 2);
   assert.equal(html.match(/category-logo/g)!.length, 4);
   assert.equal(html.match(/class="pilot-clock" data-tip="Absent 17h–21h30"/g)!.length, 1);
-  assert.doesNotMatch(html, /pilot-cars|499P|planning-crew-line|planning-ask|planning-new-crew/);
+  // The cars he would like: on hover only.
+  assert.match(html, /class="pilot-wish" data-tip="Hypercar · Ferrari 499P"/);
+  assert.doesNotMatch(html, /pilot-cars|planning-ask|planning-new-crew/);
   const card = pilotWindow(event, departure, kevin);
   assert.match(card, /data-tip="Hypercar · Ferrari 499P">.*?<span class="pilot-cars-list">499P<\/span>/);
   assert.match(card, />296</);
@@ -268,7 +270,7 @@ test('a start shows its pilots with their Discord photo and colour, as on their 
     planningDays({...race, departures: [{...race.departures[0], crews: [{...race.departures[0].crews[0], car: 'BMW M4 LMGT3'}]}]} as any),
     () => ''
   );
-  assert.match(crewed, /crew-car">.*bmw.*M4/i);
+  assert.match(crewed, /crew-car" data-tip="BMW M4 LMGT3">.*bmw.*M4/i);
 });
 
 test('LMP2 only: a single car, so no car to choose (Nathan 2026-12-22)', async () => {

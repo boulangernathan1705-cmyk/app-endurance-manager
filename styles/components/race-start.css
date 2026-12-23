@@ -46,8 +46,9 @@ html[data-game] #app .crew-open { width: auto; min-width: 0; min-height: 0; padd
 .planning-row .pilot-id { gap: 6px; }
 .planning-row .pilot-avatar { width: 20px; height: 20px; font-size: 8px; }
 .planning-row .pilot-id-name { font-size: var(--em-text-sm); font-weight: 500; white-space: nowrap; }
-.planning-pilot > .category-logo { flex: none; width: 16px; height: 16px; object-fit: contain; }
-.planning-pilot > .category-text-logo { width: auto; color: var(--em-muted); font-size: 9px; }
+.pilot-wish { flex: none; display: grid; }
+.pilot-wish .category-logo { display: block; width: 16px; height: 16px; object-fit: contain; }
+.pilot-wish .category-text-logo { width: auto; color: var(--em-muted); font-size: 9px; }
 /* Away for a part of the race: a clock at the end of his line. */
 .pilot-clock { flex: none; display: grid; margin-left: auto; color: var(--em-warn); }
 .pilot-clock svg { display: block; width: 14px; height: 14px; }

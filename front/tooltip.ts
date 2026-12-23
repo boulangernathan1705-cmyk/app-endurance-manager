@@ -4,7 +4,7 @@
 let bubble: HTMLElement | null = null,
   target: HTMLElement | null = null,
   lastTouch = 0;
-const INTERACTIVE = 'a, button, summary, input, select, textarea, label';
+const INTERACTIVE = 'a, button, summary, input, select, textarea, label, [data-action]';
 // A touch is followed by emulated mouse events: they are ignored for a moment (touch screens, hybrid laptops).
 const touching = () => Date.now() - lastTouch < 900;
 
