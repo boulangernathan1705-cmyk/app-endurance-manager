@@ -27,6 +27,7 @@ Ne pas inventer de comportement à partir de ce résumé : pour les détails d'u
 ## Équipages – cartes à glisser (23 décembre 2026)
 - La page des responsables part des cartes des pilotes : une ligne de courses, « À placer » à gauche, les équipages à droite (l’un sous l’autre sur téléphone). On prend une carte et on la pose dans un équipage, dans un autre, dans « À placer » ou sur « Nouvel équipage ». Sans souris : appui long pour glisser, ou toucher le pilote puis choisir son équipage (clavier aussi).
 - Chaque geste est enregistré aussitôt, avec « Annuler ». Une question seulement quand quelque chose serait perdu : autres inscriptions du pilote retirées par son affectation, équipage supprimé, demande refusée, changement de départ.
+- Voitures voulues (Nathan, 23 décembre) : écrites sur la carte de chaque pilote, dans la liste comme dans l’équipage ; celles de ses pilotes passent en premier dans le choix de la voiture, avec leur nombre. Rien quand toutes lui vont, ni en LMP2.
 - Le nom et la voiture se changent dans la carte ; une seule barre de couverture par équipage. Une demande est un équipage en pointillés, à créer ou à refuser.
 - Retirés : compteurs, filtres, période, comparatif, propositions automatiques et l’« atelier » de dev.
 - Modules : `front/app/crews-page.ts` (dessin, heures), `front/app/crews-board.ts` (gestes, enregistrement), `front/crews-overview.ts` (calculs), `styles/pages/crew-organisers.css`. Statut : `En test`.
