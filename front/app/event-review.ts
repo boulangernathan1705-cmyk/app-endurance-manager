@@ -86,6 +86,7 @@ function mountRating(card: HTMLElement,path: string,summary: any){
    +(summary.average==null?'<small>Pas encore de note</small>':'<strong>'+esc(formatRating(summary.average))+'</strong><span>/ 5</span>'+(count?'<small>'+count+' note'+(count===1?'':'s')+'</small>':''))+'</div></div>'
    +(summary.canVote||own!=null?'<div class="review-own"><span class="review-rating-label" data-own-label>'+esc(label(own))+'</span>'
      +(summary.canVote?'<div class="event-review-stars" role="group" aria-label="Ta note">'+stars(own,halves)+'</div>':'')
+     +(summary.canVote?'<small class="review-own-hint">Un clic l’enregistre, tu peux la changer.</small>':'')
      +(summary.canDelete?'<button type="button" class="link-button" data-delete-review>Retirer ma note</button>':'')+'</div>':'');
   for(const button of marks.querySelectorAll('[data-rate]')){
    const value=Number(button.dataset.rate);
@@ -266,7 +267,7 @@ function mountThreads(panel: HTMLElement,path: string,data: any){
 export function reviewCommunityLinks(){
  const here=state.community?.id;
  const options=(state.communities||[]).filter(c=>c.id!==here&&c.member!==false&&/^https:\/\//.test(c.url||''));
- return options.length?'<div class="review-community-links"><span>Autre communauté :</span> '+options.map(c=>'<a class="secondary-button" href="'+esc(c.url!.replace(/\/$/,'')+location.pathname+(state.page==='lmu-solo'&&state.lmuSoloTarget?'#courses-solo='+(state.lmuSoloTab==='championships'?'championnats':'daily')+'&detail='+encodeURIComponent(state.lmuSoloTarget):location.hash))+'">'+esc(c.shortName||c.name)+'</a>').join(' ')+'</div>':'';
+ return options.length?'<div class="review-community-links"><span>Avis de <strong>'+esc(state.community?.name||'')+'</strong>. Voir ceux de :</span> '+options.map(c=>'<a class="secondary-button" href="'+esc(c.url!.replace(/\/$/,'')+location.pathname+(state.page==='lmu-solo'&&state.lmuSoloTarget?'#courses-solo='+(state.lmuSoloTab==='championships'?'championnats':'daily')+'&detail='+encodeURIComponent(state.lmuSoloTarget):location.hash))+'">'+esc(c.shortName||c.name)+'</a>').join(' ')+'</div>':'';
 }
 export function topicReviewMarkup(key: string, {eventId=''}={}){
  if(state.access!=='member'||!state.user||(!key&&!eventId))return '';

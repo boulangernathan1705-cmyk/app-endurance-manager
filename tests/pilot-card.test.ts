@@ -46,7 +46,7 @@ test('free pilots: one card per pilot with every category, the viewer first, no 
   assert.ok(html.indexOf('Zoé')<html.indexOf('Kevin'));
   // The cars are a detail: one small line under the name, no brand logo, nothing when any car suits him.
   assert.equal(html.match(/<div class="pilot-cars">/g)!.length,2);assert.equal(html.match(/class="pilot-cars-category"/g)!.length,4);
-  assert.match(html,/title="Hypercar · Ferrari 499P">.*?<span class="pilot-cars-list">499P<\/span>/);assert.match(html,/>296</);
+  assert.match(html,/data-tip="Hypercar · Ferrari 499P">.*?<span class="pilot-cars-list">499P<\/span>/);assert.match(html,/>296</);
   assert.equal(html.match(/pilot-cars-list/g)!.length,2);assert.doesNotMatch(html,/car-brand|Peu importe/);
   assert.match(html,/Cherchent un équipage <strong>2</);assert.doesNotMatch(html,/crews-bar|free-pilots-filter/);
   assert.equal(html.match(/free-pilot-menu"/g)!.length,1,'no menu on the entries the viewer cannot change');
@@ -74,7 +74,7 @@ test('a crew: absences beside the names, « Inscrit dans LMU » once validated, 
   const crew=(gameEntered): any=>({id:'c',name:'Apex',category:'GT3',car:'BMW M4 LMGT3',gameEntered,version:1,canManage:true,registrationIds:['1','2']});
   const before=renderPilots(event,start(availability,[crew(false)] as any)),after=renderPilots(event,start(availability,[crew(true)] as any));
   assert.match(before,/Personne 18h–21h30/);assert.match(before,/data-action="join-crew"/);assert.match(before,/Marquer « Inscrit dans LMU »/);
-  assert.match(after,/✓ Inscrit</);assert.doesNotMatch(after,/data-action="join-crew"/);assert.match(after,/Retirer « Inscrit dans LMU »/);
+  assert.match(after,/✓ Inscrit dans LMU</);assert.doesNotMatch(after,/data-action="join-crew"/);assert.match(after,/Retirer « Inscrit dans LMU »/);
   assert.doesNotMatch(before+after,/Ouvert|Fermé|crews-bar/);
 });
 

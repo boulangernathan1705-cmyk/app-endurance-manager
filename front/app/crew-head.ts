@@ -1,11 +1,11 @@
 // The top of a crew, the same on a closed start and on an opened one (Nathan 2026-12-22): its name, « Ton équipage »,
-// its car, then « ✓ Inscrit » once it is entered in the game. Styles: styles/components/crew.css.
+// its car, then « ✓ Inscrit dans LMU » once it is entered in the game (« Inscrit » alone is the pilot's own entry). Styles: styles/components/crew.css.
 import type {Crew, RaceEvent} from '../types.ts';
 import {esc,logo,carLabel,communityTag} from './core.ts';
 import {gameForEvent,gameEnteredLabel} from '../../shared/catalog.ts';
 
 export function crewHead(event: RaceEvent,crew: Crew,{mine=false,badges='',noCar=''}={}){
   const entered=gameEnteredLabel(gameForEvent(event));
-  const facts=`${crew.car||noCar?`<span class="crew-car"${crew.car?'':' data-tip="Le responsable choisit la voiture dans « Gérer »."'}>${carLabel(crew.car||'',noCar)}</span>`:''}${crew.gameEntered?`<span class="crew-entered" data-tip="${entered}" aria-label="${entered}">✓ Inscrit</span>`:''}`;
+  const facts=`${crew.car||noCar?`<span class="crew-car"${crew.car?'':' data-tip="Le responsable choisit la voiture dans « Gérer »."'}>${carLabel(crew.car||'',noCar)}</span>`:''}${crew.gameEntered?`<span class="crew-entered">✓ ${entered}</span>`:''}`;
   return `<span class="crew-head"><span class="crew-name">${communityTag(crew)}${logo(crew.category)}<strong>${esc(crew.name)}</strong></span>${mine?'<span class="planning-tag is-mine">Ton équipage</span>':''}${badges}${facts?`<span class="crew-facts">${facts}</span>`:''}</span>`;
 }

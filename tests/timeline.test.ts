@@ -65,3 +65,10 @@ test('half-hour starts show fewer labels so a 24 h bar never glues them together
   const narrow=[...html.matchAll(/<span class="presence-time ([^"]*)">([^<]*)</g)].filter(m=>m[1].split(' ').includes('ticks-4')).map(m=>m[2]);
   assert.deepEqual(narrow,['15h30','23h30','7h30','15h30']);
 });
+test('choosing absences: the line ends at the real finish, like the race page (« fin 20h30 »), without changing the hours sent', () => {
+  const race={...departure,startsAt:Date.parse('2027-01-08T13:00:00Z'),endsAt:Date.parse('2027-01-08T19:00:00Z')};
+  const html=renderAvailabilityTimeline({departure:race,duration:6,interactive:true,absence:true,finishAt:Date.parse('2027-01-08T19:30:00Z')});
+  assert.equal([...html.matchAll(/<span class="presence-time [^"]*">([^<]*)</g)].at(-1)?.[1],'20h30');
+  assert.equal((html.match(/data-value="h\d+"/g)||[]).length,6);
+  assert.doesNotMatch(html,/presence-edges/);
+});

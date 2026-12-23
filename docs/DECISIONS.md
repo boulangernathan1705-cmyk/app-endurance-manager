@@ -182,3 +182,11 @@ Statut : `Validé`. Ne plus les proposer sans la mesure qui rouvre le sujet, fai
 
 Mesures du 22 décembre 2026, sur un serveur cloud sans carte graphique, jamais sur le PC de Nathan ni en course.
 [Rapport complet](https://claude.ai/artifact/Wo2WVfUk4Dp5AMwHuLMPBa) (accès de Nathan).
+
+### 23 décembre 2026 — Audit UX : lisibilité de la page d'une course
+Statut : `En test` (dev).
+
+- « Inscrit dans LMU » / « Inscrit dans iRacing » se dit d'un équipage, « Tu es inscrit » du pilote.
+- Une absence vaut pour toute la course : elle s'écrit une fois, au-dessus des départs, avec « Retirer mon absence ».
+- La barre des heures finit à la vraie fin (départ + 30 min + durée). Les créneaux enregistrés ne changent pas.
+- En-tête étroit (1000 px et moins) : « Fiche mémo » et « Copier le lien » sont dans le menu ⋯.

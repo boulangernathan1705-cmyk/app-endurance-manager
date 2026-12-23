@@ -80,7 +80,7 @@ test('a race over several days is a table: one row per start time, one button on
   assert.match(read('front/app/event-view.ts'),/absence:absenceButton\(event,'Absent pour cette course'\)/);
   const css=read('styles/pages/race-planning-extensions.css');
   assert.match(css,/\.departure-planning\.is-table \.planning-day \{[^}]*grid-template-rows: subgrid/);
-  assert.match(read('styles/components/race-start.css'),/\.planning-quick > :not\(\.is-primary\) \{ display: none; \}/);
+  assert.match(read('styles/components/race-start.css'),/\.planning-quick > \.planning-quick-button:not\(\.is-primary\) \{ display: none; \}/);
   assert.doesNotMatch(css,/planning-day-free|\[data-free-pilots\] \{ display: none/);
 });
 

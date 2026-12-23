@@ -29,7 +29,7 @@ for(const width of [320,390,1366])test(`« Copier le lien » stays on one line a
  await page.setViewportSize({width,height:900});
  const race=raceAt(Date.now()+86400000,[]);
  await open(page,race);await show(page,race);
- const share=page.locator('.race-controls [data-action="share-event"]');
+ const share=page.locator('.race-controls-actions > [data-action="share-event"]');
  await expect(share).toBeVisible();
  const lineHeight=await share.evaluate((el: any)=>parseFloat(getComputedStyle(el).lineHeight)||parseFloat(getComputedStyle(el).fontSize)*1.4);
  const box=await share.boundingBox();

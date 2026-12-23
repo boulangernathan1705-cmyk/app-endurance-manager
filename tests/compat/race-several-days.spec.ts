@@ -59,14 +59,19 @@ test('a crew keeps its colour from one day to the next',async({page})=>{
 for(const width of [390,1366])test(`the race's link and menu sit in the header at ${width}px`,async({page})=>{
   await open(page,width);
   // Both measured at the same instant: the page still settles after the starts show (Safari).
-  const {hero,link}=await page.locator('.race-hero').evaluate((node: any)=>{
+  const {hero,link}=await page.locator('.race-hero').evaluate((node: any,narrow)=>{
     const box=(selector: string)=>{const {y,height}=node.querySelector(selector).getBoundingClientRect();return {y,height};};
-    return {hero:box('.race-header'),link:box('.race-controls [data-action="share-event"]')};
-  });
+    return {hero:box('.race-header'),link:box(narrow?'.race-actions-menu > summary':'.race-controls-actions > [data-action="share-event"]')};
+  },width===390);
   expect(link.y).toBeGreaterThanOrEqual(hero.y);
   expect(link.y+link.height).toBeLessThanOrEqual(hero.y+hero.height);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(0);
   if(width===390){
+    // On a phone the link is in the « ⋯ » menu: nothing lies over the date and the badges.
+    const share=page.locator('.race-controls [data-action="share-event"]');
+    for(const item of await share.all())await expect(item).toBeHidden();
+    await page.locator('.race-actions-menu > summary').click();
+    await expect(share.filter({visible:true})).toHaveCount(1);
     // Rounded: Firefox measures 43.99998 for 44.
     expect(Math.round(link.height)).toBeGreaterThanOrEqual(44);
     expect(Math.round((await page.locator('.planning-day.is-active .planning-toggle').first().boundingBox()).height)).toBeGreaterThanOrEqual(44);
@@ -120,7 +125,7 @@ for(const width of [390,1366])test(`opening a start moves nothing on its title l
   const closed=await measure(false),opened=await measure(true);
   expect(opened).toEqual(closed);
   expect(closed.title).toBe('15h');
-  expect(closed.head).toMatch(/Alpha.*Ton équipage.*499P.*✓ Inscrit$/);
+  expect(closed.head).toMatch(/Alpha.*Ton équipage.*499P.*✓ Inscrit dans LMU$/);
 });
 
 test('every line of a crew starts on the left, the hours nobody drives included',async({page})=>{

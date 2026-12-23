@@ -41,6 +41,11 @@ const JOIN_KINDS: Record<string, string> = {daily:'Daily', weekly:'Hebdo', champ
 // streamer's logo where they draw the track (Nathan 2026-12-23).
 const joinCircuit = (event: RaceEvent) => ({circuit:streamJoin(event)?.circuitId || ''}) as RaceEvent;
 export const joinHeaderClass = (event: RaceEvent) => ` is-endurance-detail is-joined-race endurance-sim-lmu${endurancePanoramaClass(joinCircuit(event), 'lmu') || ' endurance-pano'}`;
+// « Hebdo » and « Daily » are already on the badge above: the title is the race alone, unless the streamer wrote his own.
+export function joinedTitle(event: RaceEvent) {
+  const join = streamJoin(event);
+  return join && join.kind !== 'championship' && join.race && event.name === join.label ? String(join.race) : event.name;
+}
 export function joinHero(event: RaceEvent, content: string) {
   const join = streamJoin(event)!;
   const caption = `<span class="endurance-card-caption"><span class="endurance-card-label"><span class="endurance-card-kind">${JOIN_KINDS[join.kind]}</span><span class="endurance-card-brand">LMU</span></span>${join.rank ? `<span class="endurance-card-duration">${RANK_LABEL[String(join.rank)]}</span>` : ''}</span>`;

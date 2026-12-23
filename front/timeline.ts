@@ -1,5 +1,5 @@
 import type {Departure} from './types.ts';
-import {timeLabel} from './dates.ts';
+import {timeAt,timeLabel} from './dates.ts';
 const timelineEscape = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, c => (({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'} as Record<string, string>)[c]));
 const timelineTime = new Intl.DateTimeFormat('fr-FR', {timeZone:'Europe/Paris', hour:'2-digit', minute:'2-digit', hourCycle:'h23'});
 const timelineDate = new Intl.DateTimeFormat('fr-FR', {timeZone:'Europe/Paris', day:'2-digit', month:'2-digit', timeZoneName:'short'});
@@ -41,9 +41,9 @@ export function raceDayGroups(departure: Departure, duration: number): DayGroup[
   return groups;
 }
 // The hours of a long race, one block per day, the hour written in each cell.
-function renderHourPicker({departure, duration, status, label, absence}: {departure: Departure; duration: number; status: string; label: string; absence: boolean}) {
+function renderHourPicker({departure, duration, status, label, absence, finishAt}: {departure: Departure; duration: number; status: string; label: string; absence: boolean; finishAt: number}) {
   const parts = new Set(status.split(',')), groups = raceDayGroups(departure, duration);
-  const end = (index: number) => index + 1 === duration && Number(departure.endsAt) ? raceEndLabel(departure) : raceHourLabel(departure, index + 1);
+  const end = (index: number) => index + 1 === duration && finishAt && !departure.tbd && !departure.hideClock ? timeAt(finishAt) : index + 1 === duration && Number(departure.endsAt) ? raceEndLabel(departure) : raceHourLabel(departure, index + 1);
   return `<div class="presence-days${absence ? ' is-absence' : ''}" role="group" aria-label="${timelineEscape(label)}">${groups.map(group => {
     const head = group.name ? `<p class="presence-day-head"><strong>${timelineEscape(group.name)}</strong><small>${raceHourLabel(departure, group.hours[0])} → ${end(group.hours.at(-1)!)}</small></p>` : '';
     const cells = group.hours.map(i => {
@@ -64,16 +64,19 @@ interface TimelineOptions {
   interactive?: boolean;
   // The pilot is there all along and touches the hours he is away: those are hatched.
   absence?: boolean;
+  // When the race really ends, written at the end of the line as on its page (« fin 20h30 »): the last hour runs until then.
+  finishAt?: number;
   label?: string;
 }
-export function renderAvailabilityTimeline({departure, duration, status = '', counts = null, interactive = false, absence = false, label = 'Disponibilité'}: TimelineOptions) {
-  if (interactive && duration > LONG_RACE_HOURS) return renderHourPicker({departure, duration, status, label, absence});
+export function renderAvailabilityTimeline({departure, duration, status = '', counts = null, interactive = false, absence = false, finishAt = 0, label = 'Disponibilité'}: TimelineOptions) {
+  if (interactive && duration > LONG_RACE_HOURS) return renderHourPicker({departure, duration, status, label, absence, finishAt});
   const parts = new Set(status.split(','));
   const isCoverage = counts !== null;
   const hours = Array.from({length:duration + 1}, (_, i) => raceHourLabel(departure, i));
   // A race of 2 h 30 has 3 slots; its finish is the real end, not the end of the third hour.
   const endsAt = Number(departure.endsAt);
   if (endsAt > departure.startsAt + (duration - 1) * 3600000 && endsAt < departure.startsAt + duration * 3600000) hours[duration] = raceEndLabel(departure);
+  if (finishAt && !departure.tbd && !departure.hideClock) hours[duration] = timeAt(finishAt);
   // ticks-N classes are width tiers (see timeline.css). Wide labels such as "15h30" get fewer per tier so they never touch.
   const tiers = [4,6,10,16,24];
   const capacities = hours.some(hour => /[h:]\d/.test(hour)) ? [3,5,8,12,20] : tiers;
@@ -99,6 +102,6 @@ export function renderAvailabilityTimeline({departure, duration, status = '', co
   return `<div class="presence-timeline duration-${duration}${interactive?' is-interactive':''}${absence?' is-absence':''}${isCoverage?' is-coverage':''}" role="group" aria-label="${timelineEscape(label)}">
     <div class="presence-scale" aria-hidden="true">${boundaries}</div>
     <div class="presence-track">${segments}</div>
-    <div class="presence-edges" aria-hidden="true"><span>DÉPART</span><span>ARRIVÉE</span></div>
+    ${absence?'':'<div class="presence-edges" aria-hidden="true"><span>DÉPART</span><span>ARRIVÉE</span></div>'}
   </div>`;
 }

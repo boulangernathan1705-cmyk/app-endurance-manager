@@ -4,7 +4,7 @@ import {isGrindfest,streamersOf} from '../../shared/grindfest.ts';
 import {streamerChoice} from './grindfest.ts';
 import {isSolo,ANY_CATEGORY,soloCounts,eventCircuitName} from './solo.ts';
 import {raceHourLabel,raceEndLabel,raceDayGroups,LONG_RACE_HOURS} from '../timeline.ts';
-import {shortDateLabel,timeLabel,weekdayLabel} from '../dates.ts';
+import {shortDateLabel,timeAt,timeLabel,weekdayLabel} from '../dates.ts';
 import {durationLabel,eventMinutes,driverChangeRequired} from '../../shared/duration.ts';
 import {CARS,lmp2Car,carLabel,isAdmin,state,esc,pilotNameTip,button,carPreferenceChoices,registrationCarLabel,renderAvailabilityTimeline,notifyRender,logo,categories,communityTag,entryCommunities,communityChoice,linkEventId} from './core.ts';
 import {getLocale} from '../i18n.ts';
@@ -180,6 +180,11 @@ function soloDriverNotice(event: RaceEvent,stateDraft: Row){
     ?'<p class="solo-driver-warning" role="alert"><span aria-hidden="true">⚠</span> Attention : changement de pilote obligatoire sur cette course. Si tu la fais en solo, ta course ne comptera pas au classement.</p>'
     :'<p class="solo-driver-note">Tu rouleras seul toute la course, sans équipier.</p>';
 }
+// Why a 6 h race takes 6 h 30: the 30 min before the green flag (shared/duration.ts).
+function finishNote(event: RaceEvent,departure: Departure){
+  if(departure.tbd||!Number(departure.startsAt))return '';
+  return `<p class="entry-finish">Fin vers ${esc(timeAt(raceFinishAt(departure.startsAt,eventMinutes(event))))}, essais et qualifs compris.</p>`;
+}
 function hoursSummary(event: RaceEvent,departure: Departure,status: string){
   if(!status)return 'Absent toute la course';
   return absenceText(event,departure,{status} as Registration)||`Toute la course (${durationLabel(eventMinutes(event))})`;
@@ -334,7 +339,7 @@ export function renderSteppedRegistration(event: RaceEvent,departure: Departure,
 <div class="registration-progress" aria-hidden="true">${steps.map((_,index)=>`<span class="${index<step?'done':''}"></span>`).join('')}</div>
 <p class="registration-step-label">Étape ${step} sur ${last} · ${step===1&&identity?'Pilote et catégories':steps[step-1]}</p>
 ${pane(1,`${communityLine(event,departure,stateDraft)}${identity}<div class="category-area"><div class="entry-categories-head"><span class="form-label">Dans quelles catégories ${other?'ce pilote veut-il':'veux-tu'} rouler ?</span>${several?button('category','Toutes',`data-departure="${departure.id}" data-value="*" aria-pressed="${all}"`,`race-filter-chip${all?' active':''}`):''}</div><div class="categories registration-category-list is-compact">${categoryButtons}</div></div>${stateDraft.locked&&stateDraft.id?`<p class="registration-step-help">${other?'Ce pilote est':'Tu es'} dans un équipage : sa catégorie ne change pas.</p>`:''}${entryCars(departure,stateDraft)}`)}
-${pane(2,`${planning?streamField(event,departure,stateDraft):''}<div class="registration-choices"><span class="form-label">${other?'Ses heures':'Tes heures'} (${durationLabel(eventMinutes(event))})</span><p class="availability-hint">${hint}</p>${renderAvailabilityTimeline({departure,duration,status:stateDraft.status,interactive:true,absence:true,label:'Heures de présence'})}<p class="entry-hours${away?' is-away':''}"><strong>${esc(hours)}</strong>${solo}${away?button('availability','Présent toute la course',`data-departure="${departure.id}" data-value="whole"`,'link-button'):''}</p>${allAway}<div class="special-availability">${button('solo-driver','JE LA FAIS TOUT SEUL',`data-departure="${departure.id}" aria-pressed="${!!stateDraft.soloDriver}"`,`special-button solo-driver ${stateDraft.soloDriver?'active':''}`)}</div>${soloDriverNotice(event,stateDraft)}</div>`)}
+${pane(2,`${planning?streamField(event,departure,stateDraft):''}<div class="registration-choices"><span class="form-label">${other?'Ses heures':'Tes heures'} (${durationLabel(eventMinutes(event))})</span><p class="availability-hint">${hint}</p>${renderAvailabilityTimeline({departure,duration,status:stateDraft.status,interactive:true,absence:true,finishAt:raceFinishAt(departure.startsAt,eventMinutes(event)),label:'Heures de présence'})}${finishNote(event,departure)}<p class="entry-hours${away?' is-away':''}"><strong>${esc(hours)}</strong>${solo}${away?button('availability','Présent toute la course',`data-departure="${departure.id}" data-value="whole"`,'link-button'):''}</p>${allAway}<div class="special-availability">${button('solo-driver','JE LA FAIS TOUT SEUL',`data-departure="${departure.id}" aria-pressed="${!!stateDraft.soloDriver}"`,`special-button solo-driver ${stateDraft.soloDriver?'active':''}`)}</div>${soloDriverNotice(event,stateDraft)}</div>`)}
 ${pane(last,`<div class="registration-summary">${pilot?`<div class="registration-summary-row is-static"><span>Pilote</span><strong>${esc(pilot)}</strong></div>`:''}${summaryRow(1,chosen.length>1?'Catégories':'Catégorie',chosen.map(category=>`<span class="entry-summary-line">${logo(category)}${wantedCars(stateDraft,category)}</span>`).join('')||'—')}${summaryRow(2,'Présence',esc(hours)+solo)}${planning?summaryRow(2,'Stream',stateDraft.stream?esc(streamSpan(stateDraft.stream.start,stateDraft.stream.end).replace(/\b0(?=\d)/g,'')):'Non'):''}</div>${otherStartsField(event,departure,stateDraft)}${soloDriverNotice(event,stateDraft)}${planning?'':streamField(event,departure,stateDraft)}${preferredPilotField(stateDraft,departure)}${stateDraft.id?`<div class="registration-danger-zone">${button('delete-registration',other?'Supprimer l’inscription':'Me désinscrire',`data-id="${stateDraft.id}" data-departure="${departure.id}"`,'danger-button')}</div>`:''}`)}
 <div class="registration-step-nav">${step>1?button('registration-step','Retour',`data-departure="${departure.id}" data-step="${step-1}"`,'secondary-button registration-back'):''}${next}</div>
 </form>`;
