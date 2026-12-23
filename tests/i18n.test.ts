@@ -104,7 +104,10 @@ test('accueil, vue Liste et page Équipages traduits en anglais', () => {
     ['Semaine suivante', 'Next week'],
     ['du 23 novembre au 29 novembre', '23 November to 29 November'],
     ['À former · 3', 'To form · 3'],
-    ['Ajouter Jules Martin à un équipage', 'Add Jules Martin to a crew']
+    ['Ajouter Jules Martin à un équipage', 'Add Jules Martin to a crew'],
+    ['3 à placer', '3 to place'],
+    ['Placer Jules Martin en GT3 ?', 'Place Jules Martin in GT3?'],
+    ['Jules Martin rejoint Team Dune', 'Jules Martin joins Team Dune']
   ])
     assert.equal(translateTextForLocale(fr, 'en'), en);
   assert.equal(translateTextForLocale('Liste', 'fr'), 'Liste');

@@ -57,8 +57,6 @@ test('race page: thin hour bars and « Couverture », managers can manage crews 
   lacksCode(crews, /renderAvailabilityTimeline/);
   const view = read('front/app/event-view.ts');
   hasCode(view, /renderPilots\(event,departure,\{crewAction:crewButton/);
-  const page = read('front/app/crews-page.ts');
-  hasCode(page, /data-action="crews-delete"/);
 });
 
 test('a 24 h race groups its hours by Paris day', async () => {

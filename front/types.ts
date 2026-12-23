@@ -68,17 +68,10 @@ export interface CrewStart extends EventStart {
   alone: Row[];
   requests: Row[];
 }
-export interface CrewStats {
-  pilots: number;
-  requests: number;
-  incomplete: number;
-  ready: number;
-}
 export interface CrewGroup {
   event: RaceEvent;
   game: string;
   starts: CrewStart[];
-  stats: CrewStats;
 }
 
 // Ce qu'un lien ouvre dans la page d'une course.
@@ -171,11 +164,8 @@ export interface AppState {
   planEntry?: any;
   roundFocus?: any;
   // Espace Équipages
-  crewsView: string;
   crewsFocus: string;
-  crewsClassic?: any;
-  crewsCompareCategories?: any;
-  crewsWorkspaceDeparture?: any;
+  crewsDeparture: string;
   // Calendrier et ses filtres
   calendarDay?: any;
   calendarKind?: any;

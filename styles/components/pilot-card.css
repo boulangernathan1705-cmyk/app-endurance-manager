@@ -50,5 +50,3 @@ html[data-game] #app .ux-course-pilots { display: grid; gap: var(--em-space-3); 
 html[data-game] #app .free-pilot-menu-items select { min-height: 44px; }
 
 /* « Équipages » page. */
-.crews-pilot-cars { grid-column: 1 / -1; display: grid; gap: var(--em-space-2); }
-.crews-pilot .pilot-note, .crews-pilot .pilot-absence { grid-column: 1 / -1; margin-left: 0; text-align: left; }

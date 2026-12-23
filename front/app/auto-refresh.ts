@@ -3,6 +3,7 @@
 // and it keeps open sections and the scroll position.
 import {app, state} from './core.ts';
 import {isIdle, onWake} from '../idle.ts';
+import {organiserIsBusy} from './crews-page.ts';
 import {setBusyCheck} from '../lazy-load.ts';
 import {syncPlanning} from './planning.ts';
 
@@ -14,7 +15,7 @@ let running = false;
 export function pilotIsBusy() {
   if (state.busy || state.pendingCrewJoin || state.registrationOpen.size) return true;
   if (!['home', 'event', 'my-entries', 'week', 'crews', 'planning'].includes(state.page)) return true;
-  if (state.page === 'crews' && app.querySelector('[data-crews-pick]:checked')) return true;
+  if (state.page === 'crews' && organiserIsBusy()) return true;
   const active = document.activeElement;
   if (active?.matches?.('input,select,textarea,[contenteditable="true"]')) return true;
   // Registration sheets are pre-rendered even when hidden; only visible dialogs block polling.
@@ -26,7 +27,7 @@ export function pilotIsBusy() {
     return true;
   if (
     document.querySelector(
-      '[data-crew-builder-panel],.event-review-reply-form:not(.review-composer-form),[data-review-dirty],[data-review-pending],.crew-event-menu[open],.crews-more[open],.planning-quick-menu:not([hidden]),.crews-page .is-drop-target'
+      '[data-crew-builder-panel],.event-review-reply-form:not(.review-composer-form),[data-review-dirty],[data-review-pending],.crew-event-menu[open],.crews-more[open],.planning-quick-menu:not([hidden])'
     )
   )
     return true;

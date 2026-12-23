@@ -12,7 +12,8 @@ import {showPlanningDay, scrollPlanning, goToDeparture, setPlanningSpan, toggleQ
 import {renderMyEntries} from './entries-view.ts';
 import {renderReviewsPage} from './after-race.ts';
 import {renderWeek, toggleWeekFilter, otherGameEvent} from './week-view.ts';
-import {renderCrewsPage, crewsAction} from './crews-page.ts';
+import {renderCrewsPage} from './crews-page.ts';
+import './crews-board.ts';
 import {openCrewRequest, cancelCrewRequest} from './crew-request.ts';
 import {readRaceInfo} from './race-info.ts';
 
@@ -836,19 +837,6 @@ async function perform(action: string, target: any) {
         break;
       }
       renderCrewsPage(target.dataset.departure || '');
-      break;
-    case 'crews-view':
-    case 'crews-sim':
-    case 'crews-category':
-    case 'crews-see':
-    case 'crew-request-refuse':
-      if ((await crewsAction(action, target)) === 'refresh') await refreshAfterSave('Demande refusée. Le pilote est prévenu.');
-      break;
-    case 'crews-delete':
-      if ((await crewsAction(action, target)) === 'refresh') await refreshAfterSave('Équipage supprimé.');
-      break;
-    case 'crews-entered':
-      if ((await crewsAction(action, target)) === 'refresh') await refreshAfterSave('Équipage mis à jour.');
       break;
     // « Demander un équipage » (pilots).
     case 'crew-request':
