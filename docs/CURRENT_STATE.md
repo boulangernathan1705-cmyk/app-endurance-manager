@@ -8,7 +8,7 @@ Dernière mise à jour vérifiée : **17 décembre 2026** (à actualiser après 
 | --- | --- | --- | --- | --- |
 | Production (`endurance-manager.app`, `*.endurance-manager.app`) | `main` | `endurance-manager-prod` | `endurance-manager-prod` | **v3.0.12** (`79d4c9fa`, PR #1126), déploiement vert, migrations jusqu'à `0121` |
 | Développement (`dev.endurance-manager.app` et `dev2.endurance-manager.app`) | `dev` | `endurance-manager-dev` | `endurance-manager-dev` | **v3.0.13 préparée** (`cd10a619`, PR #1128 + #1129), mode privé (`DEV_PRIVATE=on`), sans Cron |
-| Relais mur des stands (second compte Cloudflare) | `dev` | `app-endurance-manager-relais` | Aucune (Durable Objects `LiveRoom`) | Déploiement vert (`wrangler.relay.jsonc`) |
+| Relais mur des stands, un par site | `main`, `dev` | `endurance-manager-relais`, `endurance-manager-relais-dev` | Aucune (Durable Objects `LiveRoom`) | En ligne depuis le 23 décembre 2026 (`wrangler.relay-*.jsonc`) |
 | Plugin SimHub servi par le site | `connectors/simhub-plugin/v0/` | — | — | Version publique `0.4.7` (code source dans le dépôt distinct `endurance-manager-plugin`) |
 
 > Note : `dev2` n'est pas une branche Git ni une base D1 séparée ; c'est un second sous-domaine de test servi par le Worker `endurance-manager-dev` (branche `dev`).
