@@ -10,6 +10,10 @@ updates:
     groups:
       outils:
         patterns: ['*']
+    # Suit la version de Node du projet (.node-version), pas la dernière sortie.
+    ignore:
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /
     target-branch: dev

@@ -47,7 +47,7 @@ jobs:
           - name: iphone-2
             install: webkit
             projects: --project=iphone-safari --shard=2/2
-    # Playwright 1.55 is pinned in package-lock.json and does not support Ubuntu 26.04.
+    # The visual references are captured on this same version (visual-baselines.yml).
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
