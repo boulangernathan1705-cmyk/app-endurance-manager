@@ -1427,7 +1427,7 @@ export async function lmuSupervision(env: Env) {
     ),
     all(
       env,
-      `SELECT e.id, e.name, e.event_type, e.circuit, e.duration_minutes, e.schedule_pending, e.last_start
+      `SELECT e.id, e.name, e.event_type, e.circuit, e.duration_minutes, e.schedule_pending, e.last_start, e.departures
       FROM lmu_imports i JOIN events e ON e.id=i.event_id
       WHERE i.community_id=? AND e.last_start>? ORDER BY e.last_start ASC LIMIT 20`,
       OFFICIAL,

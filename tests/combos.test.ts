@@ -274,19 +274,22 @@ test('the plugin sends sessions with the pilot’s key, once each, and stops whe
   );
   assert.equal((await plugin('/api/combos/plugin/report', key, 'POST', {kind: 'autre'})).status, 400);
   assert.equal((await plugin('/api/combos/plugin/report', 'nope', 'POST', {kind: 'journal'})).status, 401);
-  // « Retours des testeurs » on the site: the platform managers only, the journal fetched on its own.
-  assert.equal((await req('/api/combos/reports', 'GET', null, NATHAN)).status, 403);
-  assert.equal((await req(`/api/combos/reports/${report.data.id}`, 'GET', null, NATHAN)).status, 403);
+  // In « Espace gestionnaire »: the managers only, the journal fetched on its own, gone from the list once read.
+  const path = `/api/platform/reports/${report.data.id}`;
+  assert.equal((await req('/api/platform/todo', 'GET', null, NATHAN)).status, 403);
+  assert.equal((await req(path, 'GET', null, NATHAN)).status, 403);
   signIn(MANAGER, 'Max');
-  const reports = (await req('/api/combos/reports', 'GET', null, MANAGER)).data.reports;
-  assert.equal(reports.length, 1);
-  assert.equal(reports[0].pilot, 'Nathan');
-  assert.equal(reports[0].kind, 'signal');
-  assert.equal(reports[0].body, undefined);
-  assert.deepEqual((await req(`/api/combos/reports/${report.data.id}`, 'GET', null, MANAGER)).data.data, {
-    log: [{at: 1, what: 'Profil1', text: 'TC introuvable'}]
-  });
-  assert.equal((await req(`/api/combos/reports/${'0'.repeat(8)}-0000-0000-0000-${'0'.repeat(12)}`, 'GET', null, MANAGER)).status, 404);
+  const reports = async () => (await req('/api/platform/todo', 'GET', null, MANAGER)).data.items.filter(item => item.type === 'report');
+  const [first, ...others] = await reports();
+  assert.equal(others.length, 0);
+  assert.equal(first.pilot, 'Nathan');
+  assert.equal(first.kind, 'signal');
+  assert.equal(first.body, undefined);
+  assert.deepEqual((await req(path, 'GET', null, MANAGER)).data.data, {log: [{at: 1, what: 'Profil1', text: 'TC introuvable'}]});
+  assert.equal((await req(`/api/platform/reports/${'0'.repeat(8)}-0000-0000-0000-${'0'.repeat(12)}`, 'GET', null, MANAGER)).status, 404);
+  assert.equal((await req(path, 'PATCH', {}, NATHAN)).status, 403);
+  assert.equal((await req(path, 'PATCH', {}, MANAGER)).status, 200);
+  assert.deepEqual(await reports(), [], 'read: kept in the database, no longer in the list');
 
   // Lost the team role on Discord: the key is refused, the data stays.
   setMember(DB.db, NATHAN, []);

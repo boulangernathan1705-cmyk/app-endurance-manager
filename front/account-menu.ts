@@ -93,7 +93,7 @@ function communitiesMarkup(communities: Community[]) {
     .join('')}`;
 }
 
-function renderConnected(user: Row, communities: Community[] = []) {
+function renderConnected(user: Row, communities: Community[] = [], manager = false) {
   const manage = user.role === 'admin' ? `<a class="account-menu-item" href="/members.html">Administration</a>` : '';
 
   root.innerHTML = `<div class="account-menu">
@@ -104,12 +104,30 @@ function renderConnected(user: Row, communities: Community[] = []) {
     </button>
     <div class="account-popover" role="menu" hidden>
       <div class="account-popover-profile">${avatarMarkup(user)}<span><strong translate="no">${esc(user.name)}</strong><small>${roleLabel(user.role)}</small></span></div>
-      ${manage}${communitiesMarkup(communities)}
+      ${manage}${manager ? '<a class="account-menu-item" href="/gestionnaire.html">Espace gestionnaire <b class="nav-count" data-manager-count hidden></b></a>' : ''}${communitiesMarkup(communities)}
       <span class="account-menu-separator" aria-hidden="true"></span>
       <button type="button" class="account-menu-item account-menu-logout" data-account-logout>Déconnexion</button>
     </div>
   </div>`;
   bindAvatarFallbacks();
+}
+
+// The points waiting in « Espace gestionnaire » (managers only); that page sends its own number when it changes.
+function showManagerPoints(count: number) {
+  const badge = root.querySelector('[data-manager-count]');
+  if (!badge) return;
+  badge.textContent = String(count);
+  badge.hidden = !count;
+}
+async function countManagerPoints() {
+  document.addEventListener('manager:todo', event => showManagerPoints((event as CustomEvent<number>).detail));
+  if (location.pathname === '/gestionnaire.html') return;
+  try {
+    const response = await fetch('/api/platform/todo', {credentials: 'same-origin', cache: 'no-store'});
+    if (response.ok) showManagerPoints((await response.json()).items.length);
+  } catch {
+    // Without its number the entry still opens the page.
+  }
 }
 
 // Look of the community of this site (communities platform): its logo and short name next to the language flag, the
@@ -273,16 +291,15 @@ async function loadSession() {
     // The LMU module's own tab (Plugin SimHub: simhub.html, fiches-combo.html): only for the roles that see the fiches combo.
     for (const link of document.querySelectorAll('[data-module-link]'))
       link.hidden = link.dataset.moduleLink === 'combos' && session.combos !== true;
-    // The administration's own tabs (Administration · Diagnostics): only for those who may open them.
+    // The administration's own tab: only for those who may open them.
     const admin = Array.isArray(session.permissions) && session.permissions.includes('admin');
-    if (!admin)
-      for (const link of document.querySelectorAll('.nav-sections a[href="/members.html"], .nav-sections a[href="/diagnostics.html"]'))
-        link.remove();
+    if (!admin) for (const link of document.querySelectorAll('.nav-sections a[href="/members.html"]')) link.remove();
     unifyNav(session);
     removeObsoleteMemberTabs(session);
     siteCommunityName = session.openSite ? '' : session.community?.name || '';
     if (session.user) {
-      renderConnected(session.user, Array.isArray(session.communities) ? session.communities : []);
+      renderConnected(session.user, Array.isArray(session.communities) ? session.communities : [], session.manager === true);
+      if (session.manager === true) void countManagerPoints();
       // The bell of the races the player is entered in, next to his account (members of the community only).
       if (session.access === 'member') installNotifications(root);
       // Several communities and no main one yet: he chooses it (first sign-in).

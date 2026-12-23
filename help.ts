@@ -193,12 +193,6 @@ const modulesSection = () => [
   </ul>`
 ];
 
-const diagnosticsSection = () => [
-  'Diagnostics',
-  `
-  <p>L’onglet <strong>Diagnostics</strong> liste les erreurs remontées par les navigateurs pendant 14 jours : de quoi repérer un problème avant qu’on te le signale.</p>`
-];
-
 export function renderHelp(current: Session | null = null) {
   if (!app) return;
   session = current;
@@ -218,8 +212,7 @@ export function renderHelp(current: Session | null = null) {
           ...(events() ? [createEventSection()] : []),
           otherPilotsSection(),
           administrationSection(),
-          modulesSection(),
-          diagnosticsSection()
+          modulesSection()
         ]
       : [])
   ];

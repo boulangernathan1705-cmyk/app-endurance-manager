@@ -320,15 +320,6 @@ export function contextHelp(topic: string, permissions: string[] = []): HelpTopi
         ]
       ]
     ],
-    'admin-platform': [
-      'Gérer les communautés',
-      [
-        [
-          'Vérifier la communauté concernée',
-          'Cet onglet concerne la plateforme entière. Vérifie le nom et l’adresse de la communauté avant de modifier ses réglages.'
-        ]
-      ]
-    ],
     recap: [
       'Régler Discord',
       [

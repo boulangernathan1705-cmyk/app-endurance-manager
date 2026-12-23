@@ -12,8 +12,6 @@
 .adm-label { display: flex; align-items: center; gap: 6px; margin: 0 0 var(--em-space-2); font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--em-muted); }
 .adm-block { min-width: 0; }
 .adm-card { display: grid; gap: var(--em-space-3); padding: var(--em-space-4); border: 1px solid var(--em-border); border-radius: var(--em-radius-lg); background: var(--em-panel); min-width: 0; }
-.adm-foot { margin: var(--em-space-2) 0 0; font-size: var(--em-text-sm); color: var(--em-muted); }
-.adm-foot a { color: var(--em-muted); }
 .adm-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--em-space-2); }
 .adm-panel .primary-button, .adm-panel .secondary-button, .adm-panel .danger-button { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 0 14px; font-size: var(--em-text-sm); text-decoration: none; }
 .adm-panel .tip-info { flex: none; }
@@ -253,10 +251,6 @@ img.admin-preview-badge { width: 22px; min-width: 0; padding: 0; border: 0; bord
 .diag-row.is-wait { border-left-color: var(--em-warn); } .diag-row.is-wait b { color: var(--em-warn); }
 .diag-row.is-bad { border-left-color: var(--em-danger); } .diag-row.is-bad b { color: var(--em-danger-text); }
 /* Plateforme › Plugin SimHub: one community per line, its switch on the right. */
-.platform-row.platform-plugin { grid-template-columns: minmax(0, 1fr) auto; cursor: pointer; }
-.platform-row.platform-report { grid-template-columns: minmax(0, 1fr) auto; }
-.platform-report span { color: var(--em-muted); font-size: var(--em-text-sm); }
-.platform-report p { margin: var(--em-space-1) 0 0; white-space: pre-line; overflow-wrap: anywhere; }
 
 .admin-review-item{padding:var(--em-space-3) 0;border-bottom:1px solid var(--em-border)}
 .admin-review-item p{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0}

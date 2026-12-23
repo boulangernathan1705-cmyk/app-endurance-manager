@@ -31,7 +31,7 @@ import {
   validateEvent,
   validateRegistration
 } from './core.ts';
-import {ingestClientError, clientErrorsApi} from './telemetry.ts';
+import {ingestClientError} from './telemetry.ts';
 import {communityRequestsApi} from './community-requests.ts';
 import {racesPath} from './races-path.ts';
 import {eventListTag, matchesEventTag} from './event-revision.ts';
@@ -186,8 +186,6 @@ async function api(request: Request, env: Env) {
   if (actor.user) actor.user = {...actor.user, role: displayRole(access)};
   if (path === '/api/session' && method === 'GET' && actor.user && access.status === 'member')
     actor.user.name = (await communityName(env, actor.user.id, community.id)) || actor.user.name;
-  const diagnostics = await clientErrorsApi(path, method, env, actor, community);
-  if (diagnostics) return diagnostics;
   // Requests for a new community: sent by anyone signed in with Discord, from any site (server/community-requests.ts).
   const requests = await communityRequestsApi(path, method, request, env, actor);
   if (requests) return requests;
@@ -952,7 +950,7 @@ async function api(request: Request, env: Env) {
   // The community's settings (server/api-community.ts), then the platform managers' actions (server/api-platform.ts).
   const settings =
     (await communityApi({path, method, request, env, actor, community})) ||
-    (await platformApi({path, method, request, env, actor, community, mainAddress, openSite}));
+    (await platformApi({path, method, request, env, actor, community, mainAddress}));
   if (settings) return settings;
   if (path.startsWith('/api/members/')) fail(410, 'Les rôles se gèrent maintenant sur le serveur Discord de la communauté.');
   fail(404, 'Action introuvable.');

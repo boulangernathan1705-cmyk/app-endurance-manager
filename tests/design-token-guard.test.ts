@@ -45,7 +45,6 @@ const budgets = {
   'styles/desktop-circuit.css': {hex: 0, functions: 0, important: 0},
   'styles/desktop-nav-unified.css': {hex: 0, functions: 3, important: 6},
   'styles/desktop-polish.css': {hex: 0, functions: 0, important: 0},
-  'styles/diagnostics.css': {hex: 0, functions: 3, important: 0},
   'styles/event-polish.css': {hex: 2, functions: 4, important: 43},
   'styles/event-shell-alignment.css': {hex: 0, functions: 0, important: 12},
   'styles/foundation.css': {hex: 41, functions: 1, important: 0},

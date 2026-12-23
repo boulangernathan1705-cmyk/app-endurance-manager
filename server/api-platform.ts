@@ -1,11 +1,12 @@
-// The platform managers' actions: showcase, official community, communities (called by server/worker.ts).
+// The platform managers' actions, behind the page « Espace gestionnaire » (called by server/worker.ts).
 import type {ApiCall, Form} from './types.ts';
 import {fail, now, baseDomain, json, body, text, rateLimit} from './core.ts';
 import {closeCommunityRequest} from './community-requests.ts';
-import {allCommunities, communityUrl, communitySlug} from './community.ts';
+import {allCommunities, appearanceOf, communityUrl, communitySlug} from './community.ts';
 import {isDevelopment} from './dev-environment.ts';
 import {discordGuild} from './access.ts';
-import {resetShowcase, makeOfficial} from './demo.ts';
+import {closeErrorGroup, platformTodo, pluginReport, readPluginReport} from './platform-todo.ts';
+import {notify} from './notifications.ts';
 import {fillTdzCopy, removeTdzCopy} from './demo-tdz.ts';
 import {setupOfficialServer} from './official-discord.ts';
 import {botInvite} from './api-community.ts';
@@ -16,16 +17,20 @@ import {checkClosedDiscordThread, discordSupervision} from './discord-supervisio
 import {discordPreviewAvailable, diagnoseDiscordPreview} from './discord-test-preview.ts';
 import {realDiscordPreview} from './discord-real-preview.ts';
 // Answers the request when it is one of the platform's actions, else null.
-export async function platformApi({
-  path,
-  method,
-  request,
-  env,
-  actor,
-  community,
-  mainAddress,
-  openSite
-}: ApiCall): Promise<Response | null> {
+export async function platformApi({path, method, request, env, actor, community, mainAddress}: ApiCall): Promise<Response | null> {
+  if (path === '/api/platform/todo' && method === 'GET') {
+    if (!actor.manager) fail(403, 'Réservé aux gestionnaires de la plateforme.');
+    return json(await platformTodo(env));
+  }
+  if (path === '/api/platform/errors' && method === 'DELETE') {
+    if (!actor.manager) fail(403, 'Réservé aux gestionnaires de la plateforme.');
+    return json(await closeErrorGroup(env, await body(request)));
+  }
+  const report = path.match(/^\/api\/platform\/reports\/([a-f0-9-]{36})$/);
+  if (report && ['GET', 'PATCH'].includes(method)) {
+    if (!actor.manager) fail(403, 'Réservé aux gestionnaires de la plateforme.');
+    return json(await (method === 'GET' ? pluginReport(env, report[1]) : readPluginReport(env, report[1], now())));
+  }
   if (path === '/api/platform/iracing' && ['GET', 'POST', 'PATCH'].includes(method)) {
     if (!actor.manager) fail(403, 'Réservé aux gestionnaires de la plateforme.');
     if (method === 'GET') return json(await iracingSupervision(env));
@@ -108,36 +113,11 @@ export async function platformApi({
     if (!result) fail(404, 'Fil fermé introuvable dans le suivi de cette communauté.');
     return json(result);
   }
-  // Platform managers: the communities, and a new one (its admins then set it up on its « Mise en place » page).
-  // Showcase of the main address: its data replaced by fictional races, crews and pilots (server/demo.ts).
-  if (path === '/api/platform/showcase' && method === 'POST') {
-    if (!actor.manager) fail(403, 'Réservé aux gestionnaires de la plateforme.');
-    if (!mainAddress) fail(400, 'La vitrine se réinitialise depuis l’adresse principale du site.');
-    const input = await body(request);
-    if (input.confirm !== 'VITRINE') fail(400, 'Tape VITRINE pour confirmer.');
-    const result = await resetShowcase(env, community);
-    // The official iRacing calendar comes back with the next scheduled import (within 15 minutes).
-    return json({ok: true, ...result});
-  }
   // The development site only: weeks like those of the TDZ, fictional, in the community shown (server/demo-tdz.ts).
   if (path === '/api/platform/tdz-copy' && ['POST', 'DELETE'].includes(method)) {
     if (!isDevelopment(env)) fail(404, 'Fonction indisponible.');
     if (!actor.manager) fail(403, 'Réservé aux gestionnaires de la plateforme.');
     return json({ok: true, ...(await (method === 'POST' ? fillTdzCopy : removeTdzCopy)(env, community))});
-  }
-  // The showcase becomes the official community, linked to the official Discord server (its fictional data goes).
-  if (path === '/api/platform/official' && method === 'POST') {
-    if (!actor.manager) fail(403, 'Réservé aux gestionnaires de la plateforme.');
-    if (!openSite) fail(400, 'Seule la vitrine de l’adresse principale devient la communauté officielle.');
-    const input = await body(request),
-      guildId = String(input.guildId || '').trim();
-    if (input.confirm !== 'OFFICIEL') fail(400, 'Tape OFFICIEL pour confirmer.');
-    if (!/^\d{15,22}$/.test(guildId))
-      fail(400, 'L’ID du serveur Discord : un nombre de 17 à 20 chiffres (clic droit sur le serveur → Copier l’identifiant du serveur).');
-    if (await env.DB.prepare('SELECT 1 FROM communities WHERE discord_guild_id=?').bind(guildId).first())
-      fail(409, 'Ce serveur Discord est déjà relié à une communauté.');
-    await makeOfficial(env, community, guildId);
-    return json({ok: true, botInviteUrl: botInvite(env, guildId)});
   }
   // The official Discord server: the bot makes the categories, channels, forums and roles that are missing.
   if (path === '/api/platform/official/setup' && method === 'POST') {
@@ -211,8 +191,26 @@ export async function platformApi({
   if (path === '/api/platform/communities' && method === 'GET') {
     if (!actor.manager) fail(403, 'Réservé aux gestionnaires de la plateforme.');
     const list = [];
-    for (const item of await allCommunities(env)) {
-      const discord = item.discordGuildId ? await discordGuild(env, item.discordGuildId) : null;
+    const [communities, {results: counts}] = await Promise.all([
+      allCommunities(env),
+      env.DB.prepare(
+        `SELECT c.id,
+          (SELECT COUNT(*) FROM memberships m WHERE m.community_id=c.id) AS members,
+          (SELECT COUNT(*) FROM participants p WHERE p.community_id=c.id AND p.user_id IS NOT NULL) AS pilots,
+          (SELECT COUNT(*) FROM participants p WHERE p.community_id=c.id)
+            + (SELECT COUNT(*) FROM events e WHERE e.community_id=c.id) AS used,
+          (SELECT json_group_array(COALESCE(NULLIF(m.nickname,''), u.name)) FROM memberships m JOIN users u ON u.id=m.user_id
+            WHERE m.community_id=c.id AND m.discord_admin=1) AS admins
+        FROM communities c`
+      ).all()
+    ]);
+    const guilds = await Promise.all(
+      communities.map(item => (item.discordGuildId ? discordGuild(env, item.discordGuildId).catch(() => null) : null))
+    );
+    for (const [index, item] of communities.entries()) {
+      const discord = guilds[index],
+        count = counts.find(row => row.id === item.id),
+        look = appearanceOf(item);
       list.push({
         slug: item.slug,
         name: item.name,
@@ -221,13 +219,22 @@ export async function platformApi({
         discordServer: discord?.name || null,
         botPresent: Boolean(discord),
         botInviteUrl: botInvite(env, item.discordGuildId),
-        plugin: item.modules?.combos === true
+        plugin: item.modules?.combos === true,
+        shortName: item.shortName,
+        accent: look.accent,
+        logoUrl: look.logoUrl,
+        bannerUrl: look.bannerUrl ? communityUrl(env, item) + look.bannerUrl : null,
+        members: Number(count?.members) || 0,
+        pilots: Number(count?.pilots) || 0,
+        admins: JSON.parse(count?.admins || '[]'),
+        modules: Object.keys(item.modules || {}).filter(key => item.modules[key] === true),
+        // An empty community (no race, no pilot) is the only one that can be deleted, never the main address's.
+        deletable: !Number(count?.used) && item.slug !== communitySlug(env, null)
       });
     }
     return json({
       communities: list,
       baseDomain: baseDomain(env) || null,
-      showcase: openSite,
       testSite: isDevelopment(env),
       official: mainAddress && community.discordGuildId ? list.find(item => item.guildId === community.discordGuildId) || null : null
     });
@@ -260,9 +267,18 @@ export async function platformApi({
       throw error;
     }
     // Created from a request of the page « Demander un espace »: that request is done.
-    await closeCommunityRequest(env, input.requestId);
-    const created = {slug};
-    return json({ok: true, url: communityUrl(env, created), botInviteUrl: botInvite(env, guildId)}, 201);
+    const requester = await closeCommunityRequest(env, input.requestId);
+    const url = communityUrl(env, {slug}),
+      told = requester
+        ? await notify(
+            env,
+            [{user_id: requester, community_id: 'official'}],
+            'community_ready',
+            {id: null, name, community_id: 'official'},
+            {url}
+          )
+        : 0;
+    return json({ok: true, url, botInviteUrl: botInvite(env, guildId), told: told > 0}, 201);
   }
   return null;
 }

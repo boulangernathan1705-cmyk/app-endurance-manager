@@ -140,7 +140,7 @@ await mkdir(new URL('.well-known/', out), {recursive: true});
 const sourceIndex = await readFile(root + 'index.html', 'utf8');
 const sourceGame = await readFile(root + 'game.html', 'utf8');
 const sourceMembers = await readFile(root + 'members.html', 'utf8');
-const sourceDiagnostics = await readFile(root + 'diagnostics.html', 'utf8');
+const sourceManager = await readFile(root + 'gestionnaire.html', 'utf8');
 const sourceHelp = await readFile(root + 'help.html', 'utf8');
 const sourceRequest = await readFile(root + 'demande-communaute.html', 'utf8');
 const sourceCombos = await readFile(root + 'fiches-combo.html', 'utf8');
@@ -155,7 +155,7 @@ const PAGES = [
   ['index.html', sourceIndex],
   ['game.html', sourceGame],
   ['members.html', sourceMembers],
-  ['diagnostics.html', sourceDiagnostics],
+  ['gestionnaire.html', sourceManager],
   ['help.html', sourceHelp],
   ['demande-communaute.html', sourceRequest],
   ['fiches-combo.html', sourceCombos],
@@ -170,7 +170,7 @@ const PAGE_ONLY: Record<string, string> = {
   'styles/live.css': 'live',
   'styles/pit-wall.css': 'wall',
   'styles/charte.css': 'charte',
-  'styles/diagnostics.css': 'diagnostics',
+  'styles/spaces.css': 'spaces',
   'help.css': 'help',
   'styles/admin.css': 'admin',
   'styles/community-request.css': 'community-request'
@@ -212,7 +212,7 @@ const uniqueStylesheetPaths = order;
 await writeFile(new URL('index.html', out), pageHtml('index.html'));
 for (const name of [
   'members.html',
-  'diagnostics.html',
+  'gestionnaire.html',
   'help.html',
   'demande-communaute.html',
   'fiches-combo.html',
@@ -371,7 +371,7 @@ await writeFile(
 /members.html
   X-Robots-Tag: noindex, nofollow
 
-/diagnostics.html
+/gestionnaire.html
   X-Robots-Tag: noindex, nofollow
 
 /fiches-combo.html
@@ -410,7 +410,7 @@ Allow: /
 Disallow: /api/
 Disallow: /telemetry/
 Disallow: /members.html
-Disallow: /diagnostics.html
+Disallow: /gestionnaire.html
 Disallow: /fiches-combo.html
 Disallow: /simhub.html
 Disallow: /mur-des-stands.html
@@ -456,5 +456,5 @@ for (const warning of assetBudget.warnings) console.warn(warning);
 if (assetBudget.errors.length) throw new Error(assetBudget.errors.join('\n'));
 
 console.log(
-  `Build ready: public/ (${workers ? 'Workers' : 'Pages'}, accueil + LMU + iRacing + membres + diagnostics + aide + confiance, ${uniqueStylesheetPaths.length} feuilles CSS -> app.css)`
+  `Build ready: public/ (${workers ? 'Workers' : 'Pages'}, accueil + LMU + iRacing + membres + gestionnaire + aide + confiance, ${uniqueStylesheetPaths.length} feuilles CSS -> app.css)`
 );

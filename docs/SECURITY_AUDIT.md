@@ -36,7 +36,7 @@ Les points contrôlés :
 - `X-Content-Type-Options: nosniff` ;
 - politique Referrer stricte ;
 - Permissions Policy restrictive ;
-- blocage de l'indexation de l'environnement `workers.dev`, de la gestion des membres et des diagnostics ;
+- blocage de l'indexation de l'environnement `workers.dev`, de la gestion des membres et de l’espace gestionnaire ;
 - `robots.txt`, `sitemap.xml` et `/.well-known/security.txt` ;
 - seules origines d'images externes nécessaires autorisées : Wikimedia Commons et CDN Discord ;
 - origine de production fixée à `https://endurance-manager.app`.

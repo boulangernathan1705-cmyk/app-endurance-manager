@@ -87,6 +87,8 @@ function sentence(item: Row) {
       return 'La course est devenue officielle : toutes les communautés peuvent s’y inscrire';
     case 'official_lookalike':
       return `${b(item.by)} a créé une course qui ressemble à l’officielle ${b(item.official)} : vérifie-la et rends-la officielle si besoin`;
+    case 'community_ready':
+      return `Ton espace ${b(item.eventName)} est prêt : ouvre-le pour l’installer`;
     case 'planning_unpublished':
       return item.reason ? `Pas publié à l’heure prévue : ${esc(item.reason)}` : 'Pas encore publié : les pilotes ne le voient pas';
     case 'race_reminder':
@@ -126,6 +128,8 @@ const discordChannel = (item: Row) =>
 function link(item: Row) {
   // The bot in trouble: its setting, in the administration.
   if (item.kind === 'discord_error') return '/members#discord';
+  // The space just made: its address, or the page that says how to install it.
+  if (item.kind === 'community_ready') return '/demande-communaute.html';
   if (!item.eventId || item.kind === 'race_deleted') return '';
   if (discordChannel(item)) return discordChannel(item);
   // A crew request opens the organisers' « Équipages » page on its start.
