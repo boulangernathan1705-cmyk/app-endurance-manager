@@ -238,5 +238,8 @@ Statut : `En test` (dev).
 - Équipage ouvert : 300 px au plus, boutons sur la ligne du nom, un pilote par ligne. La carte basse avec les pilotes côte à côte a été refusée.
 - Pilotes sans équipage : chaque carte a la largeur de son contenu.
 - Téléphone : « M'inscrire » à côté de l'heure ; le « ⋯ » arrive en ouvrant.
-- Horaire fermé avec du monde (dès 5 équipages sur un départ, pour toute la course) : une ligne courte par équipage, avec
-  la photo et la couleur Discord de chaque pilote. Si la place manque, les pilotes passent sous le nom de l'équipage.
+- Horaire fermé : de petites cartes de même largeur, un pilote par ligne avec sa photo et sa couleur Discord, pour toutes
+  les courses, peu importe le monde. Le logo de la voiture et « ✓ » (inscrit dans LMU) sont à droite du nom ; en LMP2, la
+  catégorie suffit. « Une ligne par équipage » a été refusée.
+- Pilotes sans équipage : leur propre carte en pointillés, avec tous les noms.
+- « 5 équipages · 24 pilotes », ou « Personne », à côté de l'heure (dessous si la place manque).
