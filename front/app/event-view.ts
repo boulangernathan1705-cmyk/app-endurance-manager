@@ -70,12 +70,13 @@ const ICON_MORE=QUICK_ICON('M5 12h.01M12 12h.01M19 12h.01');
 const ICON_ABSENT=QUICK_ICON('M8 7a4 4 0 1 0 8 0a4 4 0 0 0-8 0M6 21v-2a4 4 0 0 1 4-4h3M17 16l4 4M21 16l-4 4');
 // A pilot with a small minus: « Me désinscrire ».
 const ICON_UNREGISTER=QUICK_ICON('M8 7a4 4 0 1 0 8 0a4 4 0 0 0-8 0M6 21v-2a4 4 0 0 1 4-4h4M16 19h6');
-// « Je serai absent » next to « M'inscrire » (the absence is for the whole event); once said, a click withdraws it.
+// « Absent » is for the whole race: one button above the starts, never one per start (Nathan 2026-12-23). An event has
+// a single start, so its button stays next to « M'inscrire ».
 function absenceButton(event: RaceEvent,text='Absent'){
   if(!state.user)return '';
   const entered=(event.departures||[]).some((departure: Departure)=>(departure.availability||[]).some((reg: Registration)=>reg.mine&&reg.status!=='unavailable'));
   // Once absent, one line above the starts says it for the whole event (absenceStatus).
-  if(entered||isAbsent(event))return '';
+  if(entered||isAbsent(event)||!(event.departures||[]).some((departure: Departure)=>!(Number(departure.startsAt)<=Date.now())))return '';
   const tip='Je serai absent';
   return `<button type="button" class="planning-quick-button is-labelled is-absence" data-action="event-absence" data-id="${event.id}" data-tip="${tip}" aria-label="${tip}"><span class="planning-quick-icon">${ICON_ABSENT}</span><span class="planning-quick-label">${esc(text)}</span></button>`;
 }
@@ -121,7 +122,7 @@ function quickActions(event: RaceEvent,departure: Departure){
     :`<span class="planning-quick-menu-wrap">${square(ICON_MORE,'Autres inscriptions','data-action="quick-menu" aria-haspopup="menu" aria-expanded="false"')}<span class="planning-quick-menu" role="menu" hidden>${more.map(item=>`<button type="button" role="menuitem" class="planning-quick-item" data-action="${item.action}" data-departure="${departure.id}" ${item.extra}>${esc(item.label)}</button>`).join('')}</span></span>`;
   // The single crew action lives in the opened departure’s crew section.
   const crew='';
-  const absence=absenceButton(event);
+  const absence=solo?absenceButton(event):'';
   return register||absence||menu||crew?`<span class="planning-quick">${register}${unregister}${absence}${menu}${crew}</span>`:'';
 }
 
@@ -295,7 +296,7 @@ export function renderEvent(message=''){
   // actions sit on its heading line.
   // A stream: when, the streamer's crew and the links; no start to enter.
   const joined=joinableStream(event),freeStream=isStream(event)&&!joined;
-  const starts=freeStream?streamBlock(event):days.length?renderPlanning(event,days,departure=>departureFoldBody(event,departure),{quick:departure=>quickActions(event,departure),cards:departure=>roundCards(event,departure),absence:absenceButton(event,'Absent pour cette course')})
+  const starts=freeStream?streamBlock(event):days.length?renderPlanning(event,days,departure=>departureFoldBody(event,departure),{quick:departure=>quickActions(event,departure),cards:departure=>roundCards(event,departure),absence:isSolo(event)?'':absenceButton(event,'Absent pour cette course')})
     :`<section class="departure-accordion" aria-label="Départs de la course">${upcoming}${renderPastDepartures(event,past)}</section>`;
   // Endurances: the badges sit under the date, the race settings (icons) under the circuit.
   const game=enduranceSim(event,event.otherGame||activeGame);

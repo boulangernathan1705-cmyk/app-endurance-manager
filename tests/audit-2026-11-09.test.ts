@@ -77,7 +77,7 @@ test('a race over several days is a table: one row per start time, one button on
   assert.match(planning,/const table=days\.length>1&&!isSolo\(event\)/);
   assert.match(planning,/--rows:\$\{times\.length\}/);
   assert.doesNotMatch(planning,/dayFree/);
-  assert.match(read('front/app/event-view.ts'),/absence:absenceButton\(event,'Absent pour cette course'\)/);
+  assert.match(read('front/app/event-view.ts'),/absence:isSolo\(event\)\?'':absenceButton\(event,'Absent pour cette course'\)/);
   const css=read('styles/pages/race-planning-extensions.css');
   assert.match(css,/\.departure-planning\.is-table \.planning-day \{[^}]*grid-template-rows: subgrid/);
   assert.match(read('styles/components/race-start.css'),/\.planning-quick > \.planning-quick-button:not\(\.is-primary\) \{ display: none; \}/);

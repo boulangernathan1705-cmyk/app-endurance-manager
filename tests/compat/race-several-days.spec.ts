@@ -143,3 +143,20 @@ test('every line of a crew starts on the left, the hours nobody drives included'
   });
   expect(lefts[0]).toBe(lefts[1]);
 });
+
+// The absence is for the whole race (Nathan 2026-12-23): one button above the starts, none on a start.
+for(const width of [390,1366])test(`« Absent » is said once for the whole race at ${width}px`,async({page})=>{
+  await open(page,width);
+  const absent=page.locator('[data-action="event-absence"]');
+  await expect(absent).toHaveCount(1);
+  await expect(absent).toHaveText('Absent pour cette course');
+  await expect(page.locator('.planning-start [data-action="event-absence"]')).toHaveCount(0);
+  expect((await absent.boundingBox())!.y).toBeLessThan((await page.locator('.planning-start:visible').first().boundingBox())!.y);
+});
+
+test('already absent: said once above the starts, with the button that takes it back',async({page})=>{
+  await open(page,390,{...structuredClone(event),absences:[{name:'Pilote',mine:true}]});
+  await expect(page.locator('.absence-status')).toContainText('Tu es noté absent');
+  await expect(page.locator('[data-action="event-absence-cancel"]')).toHaveCount(1);
+  await expect(page.locator('[data-action="event-absence"]')).toHaveCount(0);
+});

@@ -30,4 +30,15 @@ test('category entry sends one request for each community of the pilot',async({p
   entry.openCategoryEntry(event);await entry.saveCategoryEntry(event);
  });
  expect(sent.map(({items,communityId})=>({starts:items.map((item: any)=>[item.departureId,item.category]),communityId}))).toEqual([{starts:[['start-2','GT3']],communityId:'other'}]);
+ // On the starts, « M'inscrire » alone: a click enters, a second one takes it back; no « Absent » per start.
+ await page.evaluate(async()=>{
+  const {state}=await import('/front/app/core.mjs' as string);(await import('/front/app/category-entry.mjs' as string)).openCategoryEntry(state.events[0]);
+ });
+ const sheet=page.locator('.category-entry-sheet');
+ await sheet.locator('.registration-next').click();
+ await expect(sheet.locator('.ce-start-choice button')).toHaveText(['Inscrit','Inscrit']);
+ await sheet.locator('.ce-start-choice button').first().click();
+ await expect(sheet.locator('.ce-start-choice button')).toHaveText(['M’inscrire','Inscrit']);
+ await sheet.locator('.ce-start-choice button').first().click();
+ await expect(sheet.locator('.ce-start-choice button')).toHaveText(['Inscrit','Inscrit']);
 });

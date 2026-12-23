@@ -187,6 +187,6 @@ Mesures du 22 décembre 2026, sur un serveur cloud sans carte graphique, jamais 
 Statut : `En test` (dev).
 
 - « Inscrit dans LMU » / « Inscrit dans iRacing » se dit d'un équipage, « Tu es inscrit » du pilote.
-- Une absence vaut pour toute la course : elle s'écrit une fois, au-dessus des départs, avec « Retirer mon absence ».
+- Endurance : un seul « Absent pour cette course », au-dessus des départs, plus jamais un par horaire (demande de Nathan). Une fois dite, l'absence s'écrit une fois, au-dessus des départs, avec « Retirer mon absence ».
 - La barre des heures finit à la vraie fin (départ + 30 min + durée). Les créneaux enregistrés ne changent pas.
 - En-tête étroit (1000 px et moins) : « Fiche mémo » et « Copier le lien » sont dans le menu ⋯.

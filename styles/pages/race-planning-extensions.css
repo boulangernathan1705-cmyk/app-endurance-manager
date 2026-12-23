@@ -21,7 +21,8 @@ html body .presence-day-grid .presence-hour.is-present { border-color: var(--em-
 
 /* Race over several days, on a computer: a table. One row per start time, aligned from one day to the next;
    a closed start is its hour, who is there, and one button. The other actions come when it opens. */
-.planning-count, .planning-absence { display: none; }
+.planning-count { display: none; }
+.planning-absence { display: flex; justify-content: flex-end; margin-bottom: var(--em-space-2); }
 @media (min-width: 761px) {
   .departure-planning.is-table .planning-days { grid-template-rows: auto repeat(var(--rows, 1), auto); gap: var(--em-space-2) var(--em-space-4); }
   .departure-planning.is-table .planning-day { container-type: normal; grid-row: 1 / -1; grid-template-rows: subgrid; gap: var(--em-space-2); }
@@ -34,7 +35,6 @@ html body .presence-day-grid .presence-hour.is-present { border-color: var(--em-
   .departure-planning.is-table .planning-days:has(.planning-start[open]) { grid-template-rows: auto; }
   .departure-planning.is-table .planning-days:has(.planning-start[open]) .planning-day { grid-row: auto; grid-template-rows: none; align-content: start; }
   .departure-planning.is-table .planning-days:has(.planning-start[open]) .planning-day > * { grid-row: auto; align-self: start; }
-  .departure-planning.is-table .planning-absence { display: flex; justify-content: flex-end; margin-bottom: var(--em-space-2); }
   }
 
 /* The same thin hour bars in the crew window. */
