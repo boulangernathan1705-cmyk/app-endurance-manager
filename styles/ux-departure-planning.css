@@ -754,7 +754,7 @@ html[data-game] #app .my-entry-slot-heading { display: flex; flex-wrap: wrap; al
 html[data-game] #app .my-entry-slot-heading .race-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 
 /* Keyboard: every button, link and fold of the site shows where the focus is (audit R07). */
-#app button:focus-visible, #app a:focus-visible, #app summary:focus-visible, #app [role="button"]:focus-visible,
+#app button:focus-visible, #app a:focus-visible, #app summary:not([tabindex="-1"]):focus-visible, #app [role="button"]:focus-visible,
 .site-nav-shell a:focus-visible, .site-nav-shell button:focus-visible {
   outline: 2px solid var(--em-accent) !important;
   outline-offset: 2px;
