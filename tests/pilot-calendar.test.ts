@@ -272,3 +272,12 @@ test('the pilot calendar keeps community stream links and cross-community stream
   assert.equal(foreignAfter.streamTime,undefined);
   assert.equal(foreignAfter.streamUrl,undefined);
 });
+
+test('the entries of an official race are read once, whatever the number of communities of the pilot', async () => {
+  const {req,DB}=await setup();
+  const official=DB.db.prepare("SELECT id FROM events WHERE name='Officielle'").get().id;
+  const reads=[],prepare=DB.prepare.bind(DB);
+  DB.prepare=sql=>{const statement=prepare(sql),bind=statement.bind;statement.bind=function(...params){if(/FROM registrations r JOIN participants p[\s\S]*WHERE r\.event_id IN/.test(sql))reads.push(params);return bind.apply(this,params);};return statement;};
+  assert.equal((await calendar(req,'pilot')).length,3);
+  assert.equal(reads.filter(params=>params.includes(official)).length,1);
+});

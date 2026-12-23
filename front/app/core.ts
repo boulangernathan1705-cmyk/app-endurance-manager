@@ -232,7 +232,7 @@ export async function load({background=false}={}) {
   // Keep the same permissions, error handling and per-session participant cache.
   const [upcoming,archived,timeAttackData,participants] = await Promise.all([
     member ? races.fetchEvents('upcoming') : [],
-    member && state.archiveLoaded ? races.fetchEvents('archived') : [],
+    member && state.archiveLoaded ? races.fetchArchive({background}) : [],
     session.timeAttackLive===true&&!skipTimeAttack ? readTimeAttack() : null,
     participantsNeeded ? (session.user && member ? api('/api/participants').then(result=>result.participants) : []) : state.participants
   ]);
@@ -262,7 +262,9 @@ export async function load({background=false}={}) {
   state.combos=session.combos===true;
   state.safeGuideUrl=typeof session.safeGuideUrl==='string'?session.safeGuideUrl:'';
   if (!state.soloVisible) state.listFormat='endurance';
-  state.events=markUndefinedStarts(mergeEvents(upcoming,archived));
+  // A race just started is in both lists: the upcoming one, always read again, is the one kept.
+  const current=new Set(upcoming.map((event: RaceEvent)=>event.id));
+  state.events=markUndefinedStarts(mergeEvents(upcoming,archived.filter((event: RaceEvent)=>!current.has(event.id))));
   if (!member) { state.page='home'; state.currentEventId=null; state.drafts={}; state.registrationOpen.clear(); }
   // The members list rarely changes: fetch it once per session instead of on every refresh.
   if (participantsNeeded) {
@@ -275,7 +277,7 @@ export async function load({background=false}={}) {
 }
 export async function loadArchive() {
   if (state.archiveLoaded) return;
-  const archived = await races.fetchEvents('archived');
+  const archived = await races.fetchArchive();
   state.events=markUndefinedStarts(mergeEvents(state.events,archived));
   state.archiveLoaded=true;
 }

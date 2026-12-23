@@ -82,15 +82,22 @@ function eventScopeFilter(scope: string, nowMs=Date.now()) {
   if (scope==='archived') return `e.last_start<=${cutoff}`;
   return '';
 }
-export async function listEvents(env: Env, actor: Actor, game='', scope='', community: Community, at=Date.now(), granted: Map<string, Row> | null=null, streamUrls: Map<string, string> | null=null) {
+// The races of the list alone, without their entries.
+async function eventRows(env: Env, game: string, scope: string, community: Community, at: number): Promise<Row[]> {
   // Bound in order: the site's community (filters), then the site's community and the player (mine). The races of the community and the official races (iRacing's ones
   // where the community shows the iRacing calendar); on an official race, the entries and crews of every
   // community the player is a member of, never of the others.
   const officialRaces = community.modules?.iracingImport === true ? "e.community_id='official'" : "(e.community_id='official' AND e.circuit NOT LIKE 'iracing-%')";
   const filters=[`(e.community_id=? OR ${officialRaces})`, iracingSoloSql(env,community,'e.'),game==='iracing' ? "(e.format='solo' OR e.circuit LIKE 'iracing-%')" : game==='lmu' ? "(e.format='solo' OR e.circuit NOT LIKE 'iracing-%')" : '', eventScopeFilter(scope, at), soloRacesEnabled(env, community) ? '' : "COALESCE(e.format,'endurance')!='solo'", grindfestEnabled(community, isDevelopment(env)) ? '' : "COALESCE(json_extract(e.details,'$.type'),'') NOT IN ('Gridfest','Grindfest')"].filter(Boolean);
   const where=filters.length ? ` WHERE ${filters.join(' AND ')}` : '';
+  return (await env.DB.prepare(`SELECT e.* FROM events e${where} ORDER BY e.created_at DESC, e.id DESC`).bind(community.id).all()).results;
+}
+export async function listEvents(env: Env, actor: Actor, game='', scope='', community: Community, at=Date.now(), granted: Map<string, Row> | null=null, streamUrls: Map<string, string> | null=null) {
+  return describeEvents(env, actor, community, await eventRows(env, game, scope, community, at), at, granted, streamUrls);
+}
+// The entries, crews and names of these races, as this reader may see them.
+async function describeEvents(env: Env, actor: Actor, community: Community, rows: Row[], at: number, granted: Map<string, Row> | null, streamUrls: Map<string, string> | null) {
   const player = actor.user?.id || '';
-  const rows = (await env.DB.prepare(`SELECT e.* FROM events e${where} ORDER BY e.created_at DESC, e.id DESC`).bind(community.id).all()).results;
   if (!rows.length) return [];
   // Discord membership alone must not expose another community's crews after site access is withdrawn.
   // granted: the pilot's permissions per community, already read for his calendar (membershipsPermissions).
@@ -220,18 +227,16 @@ function hidePassword(event: Row, actor: Actor) {
 // he does not belong to. granted: membershipsPermissions of the pilot.
 export async function listPilotCalendar(env: Env, actor: Actor, game: string, scope: string, community: Community, at: number, granted: Map<string, Row> | null, siteOf: (community: Community) => Row, streamUrls: Map<string, string> | null = null) {
   const others = [...granted!.values()].filter(item => item.community.id !== community.id);
-  const lists = await Promise.all([
-    listEvents(env, actor, game, scope, community, at, granted, streamUrls),
-    ...others.map(item => listEvents(env, {...actor, permissions:item.permissions}, game, scope, item.community, at, granted, streamUrls))
-  ]);
-  const sites = [community, ...others.map(item => item.community)].map(siteOf);
-  const seen = new Set(), events: Row[] = [];
+  const readers = [{community, actor}, ...others.map(item => ({community:item.community as Community, actor:{...actor, permissions:item.permissions} as Actor}))];
+  const found = await Promise.all(readers.map(reader => eventRows(env, game, scope, reader.community, at)));
+  // An official race is in every community's list: only its first copy is kept, so its entries are read once.
+  const seen = new Set();
+  const kept = found.map(rows => rows.filter(row => !seen.has(row.id) && seen.add(row.id)));
+  const lists = await Promise.all(readers.map((reader, index) => describeEvents(env, reader.actor, reader.community, kept[index], at, granted, streamUrls)));
+  const events: Row[] = [];
   lists.forEach((list, index) => {
-    for (const event of list) {
-      if (seen.has(event.id)) continue;
-      seen.add(event.id);
-      events.push(event.official ? event : {...event, site:sites[index]});
-    }
+    const site = siteOf(readers[index].community);
+    for (const event of list) events.push(event.official ? event : {...event, site});
   });
   return events;
 }
