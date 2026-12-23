@@ -7,5 +7,6 @@ import {gameForEvent, gameEnteredLabel} from '../../shared/catalog.ts';
 export function crewHead(event: RaceEvent, crew: Crew, {mine = false, badges = '', noCar = ''} = {}) {
   const entered = gameEnteredLabel(gameForEvent(event));
   const facts = `${crew.car || noCar ? `<span class="crew-car"${crew.car ? '' : ' data-tip="Le responsable choisit la voiture dans « Gérer »."'}>${carLabel(crew.car || '', noCar)}</span>` : ''}${crew.gameEntered ? `<span class="crew-entered">✓ ${entered}</span>` : ''}`;
-  return `<span class="crew-head"><span class="crew-name">${event.mixedCommunities ? communityTag(crew) : ''}${logo(crew.category)}<strong>${esc(crew.name)}</strong></span>${mine ? '<span class="planning-tag is-mine">Ton équipage</span>' : ''}${badges}${facts ? `<span class="crew-facts">${facts}</span>` : ''}</span>`;
+  const about = `${mine ? '<span class="planning-tag is-mine">Ton équipage</span>' : ''}${badges}${facts ? `<span class="crew-facts">${facts}</span>` : ''}`;
+  return `<span class="crew-head"><span class="crew-name">${event.mixedCommunities ? communityTag(crew) : ''}${logo(crew.category)}<strong>${esc(crew.name)}</strong></span>${about ? `<span class="crew-about">${about}</span>` : ''}</span>`;
 }

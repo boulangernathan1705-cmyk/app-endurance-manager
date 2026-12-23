@@ -11,6 +11,7 @@
 .crew-name .category-text-logo { width: auto; height: auto; color: var(--em-text-soft); font-size: var(--em-text-xs); }
 .crew-name > .community-tag { height: 24px; min-width: 24px; }
 .crew-name > .community-tag.has-logo { width: 24px; }
+.crew-about { display: contents; }
 .crew-facts { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--em-space-1) var(--em-space-3); min-width: 0; }
 .crew-car { display: inline-flex; align-items: center; color: var(--em-muted); }
 .crew-entered { color: var(--em-ok); font-weight: 700; white-space: nowrap; }
@@ -22,36 +23,45 @@
 /* On a closed start. */
 .planning-row[data-crew-line] { padding: 6px var(--em-space-3); gap: 6px var(--em-space-4); }
 
-/* On an opened start: side by side, up to four in a row. */
+/* On an opened start: 300px wide at most, however many there are (Nathan 2026-12-23), side by side when there is room. */
 .ux-course-crews-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--em-space-3); min-width: 0; }
 .ux-course-crews-title { display: inline-flex; align-items: center; gap: var(--em-space-2); color: var(--em-text); font-size: var(--em-text-md); font-weight: 700; }
 .ux-course-crews-title strong { display: grid; place-items: center; min-width: 24px; height: 24px; padding: 0 var(--em-space-1); border: 1px solid var(--em-line-strong); border-radius: var(--em-radius-pill); font-size: var(--em-text-xs); }
 .ux-course-crews-block { display: grid; gap: var(--em-space-3); min-width: 0; }
-.ux-course-crews-body { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, max(280px, calc((100% - 36px) / 4))), 1fr)); gap: var(--em-space-3); }
+.ux-course-crews-body { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 300px)); gap: var(--em-space-3); }
 .ux-course-crews-body:has(details[open]) { align-items: start; }
 .ux-course-crews-body > .empty { grid-column: 1 / -1; }
-.crew-card-shell { display: grid; grid-template-rows: 1fr auto; min-width: 0; overflow: hidden; }
-.crew-tile { display: flex; flex-direction: column; gap: var(--em-space-2); min-width: 0; padding: var(--em-space-3); }
-.crew-tile .crew-name { font-size: var(--em-text-lg); }
-.crew-tile .crew-facts { flex: 1 0 100%; }
-.crew-tile-pilots { display: grid; gap: 6px; }
+/* Name and buttons on the first line, then the car, then one pilot per line. The card and its text share the same
+   columns: name, « Rejoindre » or « Quitter », « Gérer », « ⋯ ». */
+.crew-card-shell { --crew-line: var(--em-control-height); position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-content: start; min-width: 0; padding: var(--em-space-2) var(--em-space-3) var(--em-space-3); }
+.crew-card-shell:has(.crew-event-menu) { grid-template-columns: minmax(0, 1fr) auto auto 28px; }
+.crew-tile, .crew-tile > .crew-head { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-content: start; min-width: 0; }
+.crew-tile { grid-row: 1; }
+.crew-tile .crew-name { min-height: var(--crew-line); }
+.crew-tile .crew-name strong { line-height: 1.15; }
+.crew-tile .crew-about { display: flex; flex-wrap: wrap; align-items: center; gap: var(--em-space-1) var(--em-space-2); }
+.crew-tile > :not(.crew-head), .crew-tile .crew-about { grid-column: 1 / -1; }
+.crew-tile-pilots { display: grid; gap: 6px; margin-top: var(--em-space-2); }
 .crew-tile-pilots .is-empty { color: var(--em-muted); font-style: italic; }
 .crew-tile-pilot { display: flex; align-items: center; gap: var(--em-space-2); min-width: 0; }
-.crew-tile-missing { margin: 0; color: var(--em-danger-text); font-size: var(--em-text-sm); font-weight: 700; }
+.crew-tile-missing { margin: var(--em-space-2) 0 0; color: var(--em-danger-text); font-size: var(--em-text-sm); font-weight: 700; }
 .crew-owner-badge { padding: 1px var(--em-space-2); border: 1px solid var(--em-line-strong); border-radius: var(--em-radius-pill); color: var(--em-text-soft); font-size: var(--em-text-xs); font-weight: 700; }
 
-/* Its buttons: « Rejoindre » has a border, the others are plain words, all on one line. */
-.crew-self-actions { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: var(--em-space-1) var(--em-space-4); padding: var(--em-space-2) var(--em-space-3); border-top: 1px solid color-mix(in srgb, var(--crew-frame) 28%, var(--em-line)); }
-html[data-game] #app .crew-self-actions > button { width: auto; min-width: 0; min-height: var(--em-control-height); margin: 0; padding: 0; border: 0; border-radius: var(--em-radius-sm); background: none; box-shadow: none; color: var(--em-text); font-size: var(--em-text-sm); font-weight: 700; text-decoration: none; white-space: nowrap; }
+/* Its buttons, on the name's line: « Rejoindre » has a border, the others are plain words. */
+.crew-self-actions { display: contents; }
+.crew-self-actions > button { grid-row: 1; grid-column: 2; align-self: start; }
+.crew-self-actions > .crew-manage-button { grid-column: 3; }
+.crew-self-actions > .slot-picker { grid-row: 2; grid-column: 1 / -1; margin-top: var(--em-space-2); }
+html[data-game] #app .crew-self-actions > button { width: auto; min-width: 0; min-height: var(--crew-line); margin: 0 0 0 var(--em-space-3); padding: 0; border: 0; border-radius: var(--em-radius-sm); background: none; box-shadow: none; color: var(--em-text); font-size: var(--em-text-sm); font-weight: 700; text-decoration: none; white-space: nowrap; }
 html[data-game] #app .crew-self-actions > button:hover { color: var(--em-accent); }
-html[data-game] #app .crew-self-actions > .crew-join-button { padding: 0 var(--em-space-4); border: 1px solid var(--em-line-strong); background: var(--em-surface-raised); }
+html[data-game] #app .crew-self-actions > .crew-join-button { margin-left: var(--em-space-2); padding: 0 var(--em-space-2); border: 1px solid var(--em-line-strong); background: var(--em-surface-raised); }
 html[data-game] #app .crew-self-actions > .crew-join-button:hover { border-color: var(--em-accent); }
-/* Its « ⋯ » stays at the end of that line; opened, the menu takes the lines under it. */
-.crew-event-menu[open] { flex: 1 0 100%; }
-.crew-event-menu > summary { position: absolute; top: var(--em-space-2); right: var(--em-space-1); display: grid; place-items: center; width: var(--em-control-height); height: var(--em-control-height); color: var(--em-muted); font-weight: 800; list-style: none; cursor: pointer; }
+/* Its « ⋯ » stays at the end of that line; opened, the menu takes the lines under the pilots. */
+.crew-event-menu { grid-row: 3; grid-column: 1 / -1; min-width: 0; }
+.crew-event-menu > summary { position: absolute; top: var(--em-space-2); right: 0; display: grid; place-items: center; width: var(--em-control-height); height: var(--crew-line); color: var(--em-muted); font-weight: 800; list-style: none; cursor: pointer; }
 .crew-event-menu > summary::-webkit-details-marker { display: none; }
 .crew-event-menu > summary:hover { color: var(--em-text); }
-.crew-event-menu-items { display: grid; justify-items: start; gap: var(--em-space-2); min-width: 0; padding: var(--em-space-1) 0; }
+.crew-event-menu-items { display: grid; justify-items: start; gap: var(--em-space-2); min-width: 0; margin-top: var(--em-space-3); padding-top: var(--em-space-2); border-top: 1px solid var(--em-line); }
 .crew-event-menu-items .slot-picker { width: 100%; min-width: 0; }
 html[data-game] #app :is(.crew-event-menu-items, .free-pilot-menu-items) button { margin: 0; padding: 0; font-size: var(--em-text-sm); text-decoration: none; }
 html[data-game] #app .crew-event-menu-items select { max-width: 100%; min-height: 44px; }
@@ -60,6 +70,10 @@ html[data-game] #app .crew-event-menu-items select { max-width: 100%; min-height
 html[data-game] #app .crew-section-create { width: auto; min-width: 0; min-height: var(--em-control-height); margin: 0; padding: 0 var(--em-space-3); border: 1px solid var(--em-line-strong); border-radius: var(--em-radius-sm); background: var(--em-surface-raised); box-shadow: none; color: var(--em-text); font-size: var(--em-text-sm); font-weight: 700; white-space: nowrap; }
 html[data-game] #app .crew-section-create:hover { border-color: var(--em-accent); color: var(--em-accent); }
 @media (max-width: 760px) {
-  html[data-game] #app :is(.crew-self-actions > button, .crew-section-create) { min-height: 44px; }
-  .crew-event-menu > summary { width: 44px; height: 44px; }
+  .ux-course-crews-body { grid-template-columns: minmax(0, 1fr); }
+  .crew-card-shell { --crew-line: 44px; }
+  .crew-event-menu > summary { width: 44px; }
+  html[data-game] #app :is(.crew-section-create, .crew-event-menu-items button, .free-pilot-menu-items button) { min-height: 44px; }
 }
+/* « Aucun équipage pour ce départ. »: a line of text, not a big empty box. */
+html[data-game] #app :is(.ux-course-crews-body, .ux-course-pilots) .empty { padding: 0; border: 0; background: none; box-shadow: none; color: var(--em-muted); font-size: var(--em-text-sm); text-align: left; }

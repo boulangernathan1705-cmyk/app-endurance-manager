@@ -304,3 +304,85 @@ test('already absent: said once above the starts, with the button that takes it 
   await expect(page.locator('[data-action="event-absence-cancel"]')).toHaveCount(1);
   await expect(page.locator('[data-action="event-absence"]')).toHaveCount(0);
 });
+
+// Every start opens on its own (Nathan 2026-12-23): nothing else closes, and the days keep their width.
+test('opening a start leaves the others open and moves nothing beside it', async ({page}) => {
+  await open(page, 1366);
+  const starts = page.locator('.planning-start'),
+    toggles = page.locator('.planning-start .planning-toggle');
+  const widths = () => page.locator('.planning-day').evaluateAll(days => days.map(day => Math.round(day.getBoundingClientRect().width)));
+  const before = await widths();
+  expect(before[0]).toBe(before[1]);
+  await toggles.nth(0).click();
+  const top = (await toggles.nth(1).boundingBox())!.y;
+  await toggles.nth(1).click();
+  await expect(starts.nth(1)).toHaveAttribute('open', '');
+  await expect(starts.nth(0)).toHaveAttribute('open', '');
+  expect(await widths()).toEqual(before);
+  expect((await toggles.nth(1).boundingBox())!.y).toBe(top);
+  // Drawn again (here by an entry), they stay as they were left: opened, then closed.
+  await starts.nth(1).locator('[data-action="my-registration"]').first().click();
+  await starts.nth(1).locator('.registration-sheet [data-action="close-registration"]').first().click();
+  await expect(starts.nth(1).locator('.registration-sheet')).toHaveCount(0);
+  await expect(starts.nth(0)).toHaveAttribute('open', '');
+  await toggles.nth(0).click();
+  await expect(starts.nth(0)).not.toHaveAttribute('open', '');
+  await expect(starts.nth(1)).toHaveAttribute('open', '');
+});
+
+for (const width of [390, 1366])
+  test(`a crew's card at ${width}px: buttons on the name's line, one pilot per line, never wide on a computer`, async ({page}) => {
+    const race = structuredClone(event),
+      day = race.departures[0];
+    day.crews = [{...day.crews[0], canManage: true, registrationIds: ['08-0', '08-1', '08-2']} as any];
+    await open(page, width, race);
+    const first = page.locator('.planning-day.is-active .planning-start').first();
+    await first.locator('.planning-toggle').click();
+    const card = first.locator('.crew-card-shell');
+    await expect(card.locator('.crew-event-menu > summary')).toBeVisible();
+    const look = await card.evaluate((node: any) => {
+      const middle = (part: any) => {
+        const {top, bottom} = part.getBoundingClientRect();
+        return Math.round((top + bottom) / 2);
+      };
+      const name = middle(node.querySelector('.crew-name')),
+        line = [...node.querySelectorAll('.crew-self-actions > button, .crew-event-menu > summary')].map(middle);
+      return {
+        width: Math.round(node.getBoundingClientRect().width),
+        buttons: line.length,
+        sameLine: line.every(value => Math.abs(value - name) <= 2),
+        pilotLines: new Set([...node.querySelectorAll('.crew-tile-pilot')].map(middle)).size
+      };
+    });
+    expect(look).toMatchObject({buttons: 3, sameLine: true, pilotLines: 3});
+    if (width === 1366) expect(look.width).toBeLessThanOrEqual(300);
+    // Its menu opens under the pilots, inside the card.
+    await card.locator('.crew-event-menu > summary').click();
+    const inside = await card.evaluate((node: any) => {
+      const box = node.getBoundingClientRect(),
+        items = node.querySelector('.crew-event-menu-items').getBoundingClientRect(),
+        last = [...node.querySelectorAll('.crew-tile-pilot')].at(-1).getBoundingClientRect();
+      return items.top >= last.bottom && items.bottom <= box.bottom && items.right <= box.right;
+    });
+    expect(inside).toBe(true);
+  });
+
+test('on a phone the entry button sits beside the hour, and a hidden day stays as it was left', async ({page}) => {
+  await open(page, 390);
+  const starts = page.locator('.planning-start'),
+    first = starts.nth(0);
+  const [head, entry, toggle] = await Promise.all(
+    ['.planning-start-head', '.planning-quick-button', '.planning-toggle'].map(part => first.locator(part).first().boundingBox())
+  );
+  expect(entry!.x).toBeGreaterThanOrEqual(head!.x + head!.width);
+  expect(entry!.x + entry!.width).toBeLessThanOrEqual(toggle!.x);
+  expect(Math.abs(entry!.y + entry!.height / 2 - (head!.y + head!.height / 2))).toBeLessThanOrEqual(2);
+  await first.locator('.planning-toggle').click();
+  await page.locator('.planning-tab').nth(1).click();
+  await starts.nth(1).locator('.planning-toggle').click();
+  await starts.nth(1).locator('[data-action="my-registration"]').first().click();
+  await starts.nth(1).locator('.registration-sheet [data-action="close-registration"]').first().click();
+  await expect(page.locator('.planning-tab').nth(1)).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('.planning-tab').nth(0).click();
+  await expect(first).toHaveAttribute('open', '');
+});

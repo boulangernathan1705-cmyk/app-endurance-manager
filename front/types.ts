@@ -180,7 +180,10 @@ export interface AppState {
   homeAdvancedPrefs?: any;
   homeAdvancedScope?: any;
   planningCommunitiesBy?: any;
+  // Starts opened by the viewer on a race page: each stays open until it is closed.
+  openDepartures: Set<string>;
   planningDay?: any;
+  planningShow?: string | null;
   planningSpan?: any;
   planningWindow?: any;
   raceFilterOpen?: any;

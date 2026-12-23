@@ -65,6 +65,7 @@ export const state: AppState = {
   grindfest: false,
   combos: false,
   selectedDepartureId: null,
+  openDepartures: new Set(),
   eventSection: 'race',
   pilotName: '',
   registrationOpen: new Set(),
