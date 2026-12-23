@@ -41,4 +41,11 @@ test('category entry sends one request for each community of the pilot',async({p
  await expect(sheet.locator('.ce-start-choice button')).toHaveText(['M’inscrire','Inscrit']);
  await sheet.locator('.ce-start-choice button').first().click();
  await expect(sheet.locator('.ce-start-choice button')).toHaveText(['Inscrit','Inscrit']);
+ // Absent: the bar gives both ways out, entering or taking the absence back.
+ await page.evaluate(async()=>{
+  const {state}=await import('/front/app/core.mjs' as string),entry=await import('/front/app/category-entry.mjs' as string),{renderEvent}=await import('/front/app/event-view.mjs' as string),event=state.events[0];
+  entry.closeCategoryEntry();for(const departure of event.departures)departure.availability=[];
+  event.absences=[{name:'Nathan',mine:true}];renderEvent();
+ });
+ await expect(page.locator('.category-entry-bar button')).toHaveText(['M’inscrire','Retirer mon absence']);
 });

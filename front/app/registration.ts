@@ -182,7 +182,7 @@ function soloDriverNotice(event: RaceEvent,stateDraft: Row){
 }
 // Why a 6 h race takes 6 h 30: the 30 min before the green flag (shared/duration.ts).
 function finishNote(event: RaceEvent,departure: Departure){
-  if(departure.tbd||!Number(departure.startsAt))return '';
+  if(departure.tbd||departure.hideClock||!Number(departure.startsAt))return '';
   return `<p class="entry-finish">Fin vers ${esc(timeAt(raceFinishAt(departure.startsAt,eventMinutes(event))))}, essais et qualifs compris.</p>`;
 }
 function hoursSummary(event: RaceEvent,departure: Departure,status: string){

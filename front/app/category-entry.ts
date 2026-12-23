@@ -27,7 +27,7 @@ export function categoryEntryGate(event: RaceEvent){
 export function categoryEntryBar(event: RaceEvent){
   if(!categoryEntryOn(event)||!state.user||!can('endurance'))return '';
   const own=mine(event);
-  if(!own.length)return (event.absences||[]).some((item: Row)=>item.mine)?`<section class="category-entry-bar"><div><span class="category-entry-mine"><strong>Tu es noté absent</strong></span></div>${button('category-entry-open','M’inscrire','','primary-button')}</section>`:'';
+  if(!own.length)return (event.absences||[]).some((item: Row)=>item.mine)?`<section class="category-entry-bar"><div><span class="category-entry-mine"><strong>Tu es noté absent</strong></span></div><span class="category-entry-bar-actions">${button('category-entry-open','M’inscrire','','primary-button')}${button('event-absence-cancel','Retirer mon absence',`data-id="${event.id}"`,'secondary-button')}</span></section>`:'';
   const cats=[...new Set(own.map((item: Row)=>item.reg.category))],starts=new Set(own.map((item: Row)=>item.departure.id)).size;
   const crew=(event.departures||[]).flatMap((departure: Departure)=>departure.crews||[]).find((crew: Crew)=>own.some((item: Row)=>(crew.registrationIds||[]).includes(item.reg.id)));
   const status=crew?`<span class="category-entry-mine">${logo(crew.category)}<strong>${esc(crew.name)}</strong><em>Ton équipage</em></span>`
