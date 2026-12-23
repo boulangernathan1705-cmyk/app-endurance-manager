@@ -221,8 +221,14 @@ test('a closed start shows its pilots with their Discord photo and colour, as on
         crews: [{...race.departures[0].crews[0], community}],
         availability: race.departures[0].availability.map((item: any) => ({...item, community}))
       }
-    ]
+    ],
+    mixedCommunities: true
   } as any;
+  // A single community shown: its logo says nothing the page does not already say (Nathan 2026-12-23).
+  assert.doesNotMatch(
+    renderPlanning({...shared, mixedCommunities: false}, planningDays(shared), () => ''),
+    /community-tag/
+  );
   assert.equal(
     renderPlanning(shared, planningDays(shared), () => '')
       .match(/data-crew-line.*?(?=<span class="planning-row)/s)![0]

@@ -18,7 +18,6 @@ import {
   logo,
   notifyRender,
   showError,
-  communityTag,
   carLabel,
   otherGameEndurances,
   invalidateOtherEndurances,
@@ -216,8 +215,6 @@ const cellClass = (names: string, isDay: boolean) => {
   return list ? ` class="${list}"` : '';
 };
 // The hours of a pilot, one cell per hour of the race (the race page's bar, in small).
-// Name of a pilot on a line of hours, after his community's mark on an official race (same on every page).
-export const pilotLabel = (reg: Registration) => `${communityTag(reg)}${esc(reg.name)}`;
 export function hoursBar(event: RaceEvent, departure: Departure, reg: Registration) {
   const days = dayStarts(event, departure);
   const cells = Array.from(
@@ -381,10 +378,10 @@ function crewCard(start: CrewStart, crew: Crew) {
       ? `<label class="crews-add crews-roster-action"><span class="crews-roster-name"> ${esc(reg.name)}</span><select aria-label="Affectation de ${esc(reg.name)}" data-crews-transfer data-source="${esc(crew.id)}" data-version="${crew.version}" data-registration="${esc(reg.id)}"><option value="">Actions pilote…</option><option value="remove">Retirer de l’équipage</option>${targets.map((target: any) => `<option value="${esc(target.id)}|${target.version}">Transférer vers ${esc(target.name)}</option>`).join('')}</select></label>`
       : '';
   return `<article class="crews-crew${done ? ' is-done' : ''}" ${crew.canManage && !event.officialScheduleStatus && (!crew.gameEntered || transferEnabled) ? `data-crews-drop="${esc(crew.id)}"` : ''}>
-    <div class="crews-crew-head">${communityTag(crew)}<span class="crews-cat">${logo(crew.category, game)}</span><strong>${esc(crew.name)}</strong><small>${carLabel(crew.car, 'Voiture à choisir')}</small>${status}${readiness}${manage}</div>
+    <div class="crews-crew-head"><span class="crews-cat">${logo(crew.category, game)}</span><strong>${esc(crew.name)}</strong><small>${carLabel(crew.car, 'Voiture à choisir')}</small>${status}${readiness}${manage}</div>
     ${done ? `<p class="crews-names">${esc(regs.map((reg: Registration) => reg.name).join(' · '))}</p>` : ''}
     ${reasons.length ? `<p class="crews-work-note">${esc(reasons.join(' · '))}</p>` : ''}
-    ${regs.length ? `<p class="crews-roster-summary">${esc(regs.map((reg: Registration) => reg.name).join(' · '))}</p><details class="crews-roster-details"><summary>Disponibilités des pilotes</summary>${hoursAxis(event, departure)}${regs.map((reg: Registration) => `<div class="crews-line"><span>${crew.community ? esc(reg.name) : pilotLabel(reg)}</span>${hoursBar(event, departure, reg)}</div>`).join('')}</details>${coverage(event, departure, regs)}<details class="crews-risk"><summary>${esc(formatMinutes(preview.fragile))} avec un seul pilote</summary>${slotMarkup(preview, departure, event)}<p class="crews-empty">Disponibilités déclarées, pas un plan de relais.</p></details>` : '<p class="crews-empty">Aucun pilote</p>'}
+    ${regs.length ? `<p class="crews-roster-summary">${esc(regs.map((reg: Registration) => reg.name).join(' · '))}</p><details class="crews-roster-details"><summary>Disponibilités des pilotes</summary>${hoursAxis(event, departure)}${regs.map((reg: Registration) => `<div class="crews-line"><span>${esc(reg.name)}</span>${hoursBar(event, departure, reg)}</div>`).join('')}</details>${coverage(event, departure, regs)}<details class="crews-risk"><summary>${esc(formatMinutes(preview.fragile))} avec un seul pilote</summary>${slotMarkup(preview, departure, event)}<p class="crews-empty">Disponibilités déclarées, pas un plan de relais.</p></details>` : '<p class="crews-empty">Aucun pilote</p>'}
   ${move || transferEnabled ? `<details class="crews-secondary-actions"><summary>Autres actions</summary>${move}${regs.map(transfer).join('')}</details>` : ''}
   </article>`;
 }
@@ -436,7 +433,7 @@ function requestRecap(start: CrewStart, request: Row) {
   return `<section class="crews-request" id="request-${esc(request.id)}">
     <h4>Demande de ${esc(request.requester)} · ${esc(ago(request.createdAt))}</h4>
     <dl><div><dt>Équipage</dt><dd>${esc(request.name)}</dd></div><div><dt>Catégorie</dt><dd>${esc(request.category)}</dd></div><div><dt>Voiture</dt><dd>${esc(request.car || 'À choisir')}</dd></div><div><dt>Pilotes</dt><dd>${esc(regs.map((reg: Registration) => reg.name).join(', '))}</dd></div></dl>
-    ${regs.map((reg: Registration) => `<div class="crews-line"><span>${pilotLabel(reg)}</span>${hoursBar(event, departure, reg)}</div>`).join('')}
+    ${regs.map((reg: Registration) => `<div class="crews-line"><span>${esc(reg.name)}</span>${hoursBar(event, departure, reg)}</div>`).join('')}
     ${notes.length ? `<p class="crews-note">⚠ ${esc(notes.join(' '))}</p>` : ''}
     <div class="crews-actions"><button type="button" class="primary-button" ${preset} data-step="3">Créer cet équipage</button><button type="button" class="secondary-button" ${preset} data-step="1">Modifier</button>${button('crew-request-refuse', 'Refuser', `data-id="${esc(request.id)}" data-name="${esc(request.requester)}"`, 'link-button crews-refuse')}</div>
   </section>`;

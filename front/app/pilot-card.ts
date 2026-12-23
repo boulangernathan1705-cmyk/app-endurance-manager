@@ -5,8 +5,9 @@ import {lmp2Car} from '../../shared/catalog.ts';
 import {initials, reviewAvatarUrl, roleTextStyle} from '../discord-display-identity.ts';
 
 // How a pilot is shown on a race and on « Équipages » (Nathan 2026-12-22): his Discord photo (else his initials),
-// his name in the colour of his Discord role, then his categories.
-export function pilotName(reg: Registration, {tag = true} = {}) {
+// his name in the colour of his Discord role, then his categories. `tag`: his community's logo, only where several
+// communities show together (event.mixedCommunities).
+export function pilotName(reg: Registration, {tag = false} = {}) {
   const photo = reviewAvatarUrl(reg, state.user!);
   return `<span class="pilot-id"><span class="pilot-avatar" aria-hidden="true">${esc(initials(reg.name))}${photo ? `<img src="${esc(photo)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : ''}</span>${tag ? communityTag(reg) : ''}<strong class="pilot-id-name" ${pilotNameTip(reg)}${roleTextStyle(reg)}>${esc(reg.name)}</strong></span>`;
 }

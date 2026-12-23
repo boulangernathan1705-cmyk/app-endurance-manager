@@ -10,7 +10,7 @@ import {
   filteredCalendarEvents
 } from '../front/race-filters.ts';
 import {filterStorageKey, filterDate, setFilterDate} from '../front/filter-state.ts';
-import {filterEventCommunities, eventCommunities} from '../front/community-filters.ts';
+import {filterEventCommunities, eventCommunities, hasMixedCommunities} from '../front/community-filters.ts';
 
 const filters = overrides => ({
   communities: [],
@@ -193,4 +193,12 @@ test('a date slice cannot move a race with a later start into archives', () => {
   assert.deepEqual(filteredCalendarEvents([event], selected, {...options, archived: true}), []);
   assert.deepEqual(filteredCalendarEvents([event], selected, options), []);
   assert.equal(filteredCalendarEvents([event], filters({from: '2026-10-17'}), options).length, 1);
+});
+test('the logo of the communities shows only when the page mixes several of them', () => {
+  const reg = (id: string, community: string) => ({id, name: id, status: 'whole', community: {id: community}});
+  const both: any = {...indy, departures: [departure('a', 200, [reg('r1', 'tdz')] as any), departure('b', 300, [reg('r2', 'mrt')] as any)]};
+  assert.equal(hasMixedCommunities(both, 'mrt'), true);
+  assert.equal(hasMixedCommunities(filterEventCommunities(both, ['tdz'], 'mrt'), 'mrt'), false);
+  assert.equal(hasMixedCommunities(indy, 'mrt'), false);
+  assert.equal(hasMixedCommunities({...both, official: false}, 'mrt'), false);
 });

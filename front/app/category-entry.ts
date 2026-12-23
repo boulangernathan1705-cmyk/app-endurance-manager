@@ -394,7 +394,7 @@ export function categoryEntryBoard(event: RaceEvent) {
           return `<td class="${n >= total ? 'is-whole' : 'is-part'}${placedIn ? ' is-muted' : ''}"><span>${n >= total ? '✓ Toute' : `${n} h / ${total}`}</span></td>`;
         })
         .join('');
-      return `<tr class="${placedIn ? 'is-placed' : ''}"><th><span class="ce-board-name" ${pilotNameTip(reg)}>${communityTag(reg)}${esc(reg.name)}</span><span class="ce-board-cats">${[...pilot.cats].map(category => logo(category)).join('')}</span><span class="ce-board-car">${esc(registrationCarLabel(reg))}</span>${reg.preferredPilot ? `<span class="ce-board-wish">Avec ${esc(reg.preferredPilot)}</span>` : ''}</th>${cells}</tr>`;
+      return `<tr class="${placedIn ? 'is-placed' : ''}"><th><span class="ce-board-name" ${pilotNameTip(reg)}>${event.mixedCommunities ? communityTag(reg) : ''}${esc(reg.name)}</span><span class="ce-board-cats">${[...pilot.cats].map(category => logo(category)).join('')}</span><span class="ce-board-car">${esc(registrationCarLabel(reg))}</span>${reg.preferredPilot ? `<span class="ce-board-wish">Avec ${esc(reg.preferredPilot)}</span>` : ''}</th>${cells}</tr>`;
     })
     .join('');
   const chips = [['', 'Toutes'], ...event.categories.map((category: string) => [category, category])]
