@@ -99,24 +99,6 @@
   font-size: 12px;
 }
 
-.ux-my-other-crews-grid {
-  display: grid;
-  grid-template-columns: repeat(3,minmax(0,1fr));
-  gap: 7px;
-}
-
-.ux-my-other-crew {
-  display: grid;
-  gap: 5px;
-  min-width: 0;
-  padding: 8px 9px;
-  border: 1px solid rgba(73,118,123,.38);
-  border-left: 3px solid var(--category-color, rgba(82,207,212,.55));
-  border-radius: 8px;
-  background: rgba(255,255,255,.012);
-  opacity: .82;
-}
-
 .ux-my-other-crew-main {
   gap: 8px;
   min-width: 0;
@@ -133,15 +115,10 @@
   font-weight: 900;
 }
 
-.ux-my-other-crew-main span,
-.ux-my-other-crew small {
+.ux-my-other-crew-main span {
   color: #8f9d9f;
   font-size: 10px;
   line-height: 1.25;
-}
-
-.ux-my-other-crew small {
-  overflow-wrap: anywhere;
 }
 
 .native-my-entries-heading {
@@ -203,22 +180,6 @@
 
 .native-my-entry-header::-webkit-details-marker { display: none; }
 
-.native-my-entry-toggle {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border: 1px solid rgba(126,153,158,.55);
-  border-radius: 999px;
-  color: #c7d0d1;
-  font-size: 24px;
-  line-height: 1;
-}
-
-.native-my-entry-card[open] > .native-my-entry-header .native-my-entry-toggle::before { content: '−'; }
-.native-my-entry-card[open] > .native-my-entry-header .native-my-entry-toggle { font-size: 0; }
-.native-my-entry-card[open] > .native-my-entry-header .native-my-entry-toggle::before { font-size: 24px; }
-
 .native-my-entry-title {
   display: grid;
   min-width: 0;
@@ -264,22 +225,12 @@
   content: none;
 }
 
-@media (max-width: 1100px) {
-  .ux-my-other-crews-grid {
-    grid-template-columns: repeat(2,minmax(0,1fr));
-  }
-}
-
 @media (max-width: 760px) {
   .ux-managed-entry-name { font-size: 15px; }
 
   .ux-my-own-crew-head {
     align-items: flex-start;
     flex-direction: column;
-  }
-
-  .ux-my-other-crews-grid {
-    grid-template-columns: minmax(0,1fr);
   }
 
   .ux-my-own-crew-identity strong { font-size: 16px; }
@@ -289,12 +240,6 @@
     gap: 9px;
     min-height: 82px;
     padding: 11px;
-  }
-
-  .native-my-entry-toggle {
-    width: 30px;
-    height: 30px;
-    font-size: 21px;
   }
 
   .native-my-entry-title h2 { font-size: 18px; }

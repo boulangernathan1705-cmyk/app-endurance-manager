@@ -52,9 +52,6 @@
 }
 
 /* Équipages: pas de titre redondant sous le créneau. */
-.crew-only-section > h2 {
-  display: none !important;
-}
 
 /* Stabilise le survol des accordéons d'équipage. */
 

@@ -33,20 +33,16 @@
 
 // A navigation can overlap a deployment that removes the old fingerprinted
 // CSS. The stable alias is intentionally not cached long-term. Listen before
-// stylesheets are parsed; retry only this known same-origin asset, once.
+// stylesheets are parsed; retry only these known same-origin assets, once.
 globalThis.document?.addEventListener(
   'error',
   event => {
     const link = event.target as HTMLLinkElement | null;
-    if (
-      link?.tagName !== 'LINK' ||
-      link.rel !== 'stylesheet' ||
-      link.getAttribute('data-em-css-fallback') !== '/app.css' ||
-      !/^\/assets\/css\/app-[a-f0-9]{24}\.css$/.test(link.getAttribute('href') || '')
-    )
-      return;
+    if (link?.tagName !== 'LINK' || link.rel !== 'stylesheet') return;
+    const name = /^\/assets\/css\/([a-z-]+)-[a-f0-9]{24}\.css$/.exec(link.getAttribute('href') || '')?.[1];
+    if (!name || link.getAttribute('data-em-css-fallback') !== `/${name}.css`) return;
     link.removeAttribute('data-em-css-fallback');
-    link.href = '/app.css';
+    link.href = `/${name}.css`;
   },
   true
 );

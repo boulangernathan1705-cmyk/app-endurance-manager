@@ -109,7 +109,7 @@ test('les actions du départ restent compactes et contextualisées', () => {
   lacksCode(eventView, /ux-summary-create-crew/);
   hasCode(eventView, /data-crew-builder-open/);
   assert.match(css, /\.ux-summary-registration-actions/);
-  assert.match(css, /\.ux-summary-create-crew/);
+  assert.doesNotMatch(css, /\.ux-summary-create-crew/, 'no style left for a button the page no longer has');
 });
 
 test('le compte déconnecté garde Aide et Discord alignés horizontalement et explicite OAuth', () => {

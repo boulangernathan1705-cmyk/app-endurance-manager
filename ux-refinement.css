@@ -5,13 +5,8 @@
 .fold-registration[hidden]{display:none}
 .ux-course-overview{display:grid;gap:14px}
 .ux-crew-bucket{overflow:hidden;border:1px solid var(--border);border-radius:12px;background:rgba(255,255,255,.012)}.ux-crew-bucket>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;cursor:pointer;font-weight:900;list-style:none}.ux-crew-bucket>summary::-webkit-details-marker{display:none}.ux-crew-bucket>summary strong{display:grid;place-items:center;min-width:30px;height:30px;padding:0 8px;border-radius:999px;background:var(--panel3);border:1px solid var(--border)}
-.ux-crew-bucket[open]>summary{border-bottom:1px solid var(--border)}.ux-crew-bucket-body{display:grid;gap:10px;padding:12px}.ux-crew-bucket .crew-pilot-accordion{margin:0}.ux-unavailable-bucket{opacity:.82}
-.crew-roster{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important}.crew-roster>li{margin:0!important;border:1px solid var(--border);border-radius:9px;background:rgba(255,255,255,.018)}
+.ux-crew-bucket[open]>summary{border-bottom:1px solid var(--border)}.ux-crew-bucket-body{display:grid;gap:10px;padding:12px}.ux-unavailable-bucket{opacity:.82}
 [data-crew-builder-open][hidden],[data-crew-builder-panel][hidden]{display:none!important}
-@media(max-width:760px){.crew-roster{grid-template-columns:1fr}}
 
 
 /* Keep pilot names, preferences and controls comfortably inside each roster card. */
-.crew-card .crew-roster > li { padding: 12px 14px; gap: 16px; }
-.crew-card .crew-roster > li > div { flex: 1; min-width: 0; }
-.crew-card .crew-roster > li > button { flex-shrink: 0; }
