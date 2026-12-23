@@ -78,7 +78,7 @@ Le build publie le CSS commun avec une empreinte SHA-256 de ses octets compilés
 
 Toutes les pages, y compris les murs et les pages d'information, chargent la même feuille `/assets/css/app-<empreinte>.css` : venir du site ne la télécharge plus une seconde fois (89 Ko compressés en gzip). Les feuilles propres à une page (`/assets/css/page-<nom>-<empreinte>.css`) sont gardées 30 jours elles aussi. Les adresses sans empreinte (`/app.css`, `/page-<nom>.css`) restent publiées pour le secours de `front/compat.ts` et les pages déjà ouvertes.
 
-Le 23 décembre 2026, les styles qui ne pouvaient plus servir ont été retirés des sources : 68 classes qu'aucun code n'écrit, et 114 déclarations toujours remplacées plus loin par le même sélecteur dans le même contexte. `scripts/css-compare.ts` : aucune différence sur 20 pages, en 1366, 820 et 390 pixels. `app.css` passe de 91,9 à 89,0 Ko compressés : presque tout le reste sert vraiment. Découper la feuille par page ferait télécharger plus à qui passe de l'accueil à LMU : ne pas le faire sans mesure contraire.
+Le 23 décembre 2026, les styles qui ne pouvaient plus servir ont été retirés des sources : 67 classes qu'aucun code n'écrit, et 114 déclarations toujours remplacées plus loin par le même sélecteur dans le même contexte. `scripts/css-compare.ts` : aucune différence sur 20 pages, en 1366, 820 et 390 pixels. `app.css` passe de 91,9 à 89,0 Ko compressés : presque tout le reste sert vraiment. Découper la feuille par page ferait télécharger plus à qui passe de l'accueil à LMU : ne pas le faire sans mesure contraire.
 
 ### Navigation mobile : éviter la reconstruction à l’identique
 
