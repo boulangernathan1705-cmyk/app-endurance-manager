@@ -63,7 +63,7 @@
   html[data-game] #app .event-filter.week-filters.week-filters::-webkit-scrollbar { display: none; }
   html[data-game] #app .event-filter.week-filters > .event-filter-button,
   html[data-game] #app .page-head:has(.cal-view) > .event-filter.week-filters > .event-filter-button { flex: 0 0 auto; width: auto; white-space: nowrap; }
-  .home-next-box:where(:not(.adm-server)) > :not(.home-next-compact) { display: none; }
+  .home-next-box:where(:not(.adm-server)):not(.my-races) > :not(.home-next-compact) { display: none; }
   .home-next-box:where(:not(.adm-server)) { padding-block: var(--em-space-2); }
   .home-next-box > .home-next-compact { display: flex; min-height: 44px; }
   html[data-game] #app .home-crews-box { padding-block: 0; }

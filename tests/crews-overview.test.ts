@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {availableMinutes, crewReady, groupStarts, concurrentEntries, blockedPilots} from '../front/crews-overview.ts';
+import {crewReady, groupStarts, concurrentEntries, blockedPilots} from '../front/crews-overview.ts';
 const event: any = {id: 'race', durationMinutes: 150, categories: ['GT3', 'Hypercar']};
 const reg = (id, name, status, category = 'GT3', foreign = false) => ({id, participantId: id, name, status, category, foreign});
 const a = reg('a', 'Alex', 'whole'),
@@ -9,7 +9,6 @@ const a = reg('a', 'Alex', 'whole'),
   foreign: any = reg('f', 'Foreign', 'whole', 'GT3', true);
 const d1: any = {id: 's1', availability: [a, b, c, foreign]},
   d2: any = {id: 's2', availability: [{...a, status: 'h1'}, c]};
-test('available minutes count the last short hour as it is', () => assert.equal(availableMinutes(event, b), 90));
 test('readiness requires a selected car and full coverage, independently of recruitment', () => {
   const crew: any = {gameEntered: true, car: 'Ferrari', registrationIds: ['a']};
   assert.equal(crewReady(event, d1, crew), true);

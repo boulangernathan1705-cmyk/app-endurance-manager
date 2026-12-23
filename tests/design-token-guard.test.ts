@@ -59,7 +59,6 @@ const budgets = {
   'styles/mobile-density-v2.css': {hex: 0, functions: 0, important: 92},
   'styles/mobile-final.css': {hex: 0, functions: 0, important: 74},
   'styles/mobile.css': {hex: 1, functions: 3, important: 88},
-  'styles/my-entries-native.css': {hex: 14, functions: 13, important: 0},
   'styles/pages/crew-organisers.css': {hex: 2, functions: 0, important: 3},
   'styles/pages/endurance-cards.css': {hex: 23, functions: 17, important: 60},
   'styles/pages/race-planning-extensions.css': {hex: 0, functions: 0, important: 0},

@@ -1,7 +1,4 @@
 /* Race page: the crews' and the pilots' hours as thin bars, as on the « Équipages » page. */
-.crews-line.is-mine > span:first-child { font-weight: 800; color: var(--em-accent); }
-
-.crews-line .solo-driver-badge { margin-left: var(--em-space-1); }
 .pilot-hours { display: grid; gap: var(--em-space-1); min-width: 0; }
 .pilot-hours .crews-axis { display: block; margin: 0; }
 .pilot-hours .crews-axis > span:first-child { display: none; }
@@ -35,16 +32,6 @@ html body .presence-day-grid .presence-hour.is-present { border-color: var(--em-
 /* The same thin hour bars in the crew window. */
 
 .crew-builder-pilot .pilot-hours { margin-top: var(--em-space-2); }
-
-/* Official race: the community's mark before a pilot's name takes room, so the names' column is wider
-   (same width on every line of the block, the hours stay aligned). */
-:has(> .crews-line .community-tag) > .crews-line { grid-template-columns: 164px minmax(0, 1fr); }
-:has(> .crews-line .community-tag) .crews-coverage-text { margin-left: 172px; }
-.crews-line .community-tag { margin-right: var(--em-space-2); vertical-align: middle; }
-@media (max-width: 760px) {
-  :has(> .crews-line .community-tag) > .crews-line { grid-template-columns: 128px minmax(0, 1fr); }
-  :has(> .crews-line .community-tag) .crews-coverage-text { margin-left: 136px; }
-}
 
 /* The arrow of a finished start shows its crews. */
 .planning-toggle { position: absolute; top: var(--em-space-1); right: var(--em-space-1); display: grid; place-items: center; width: 34px; height: 36px; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; cursor: pointer; }

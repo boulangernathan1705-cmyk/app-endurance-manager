@@ -104,7 +104,7 @@ html[data-game] #app .planning-ask { align-self: start; width: auto; min-height:
   html[data-game] #app .planning-row > .crew-join-button { min-height: 44px; }
 }
 
-/* The window of a card: a crew, or a pilot without one. All about it, then what the viewer can do. At the bottom of the
+/* The window of a card: a crew, a pilot without one, or one of « Mes courses ». All about it, then what the viewer can do. At the bottom of the
    screen on a phone. */
 .start-window { width: min(400px, calc(100% - 32px)); max-height: calc(100dvh - 32px); padding: var(--em-space-4); overflow: auto; border: 1px solid var(--em-line-strong); border-top: 2px solid var(--crew-color, var(--em-line-strong)); border-radius: 16px; background: var(--em-surface); color: var(--em-text); box-shadow: var(--em-shadow-menu-compact); }
 .start-window::backdrop { background: color-mix(in srgb, var(--em-bg) 72%, transparent); }
@@ -113,14 +113,17 @@ html[data-game] #app .planning-ask { align-self: start; width: auto; min-height:
 .start-window-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--em-space-2); min-height: 28px; padding-right: 40px; }
 .start-window-head :is(.crew-name, .pilot-id-name) { font-size: var(--em-text-lg); }
 .start-window-head .crew-name { flex-basis: 100%; }
+.my-race-title { flex-basis: 100%; color: var(--em-text-strong); font-size: var(--em-text-lg); }
 .start-window-pilots { display: grid; gap: var(--em-space-2); }
 .start-window-pilot { display: flex; align-items: center; gap: var(--em-space-2); min-width: 0; }
 .start-window > .pilot-absence { margin: 0; text-align: left; font-size: var(--em-text-sm); }
 .start-window :is(.pilot-cars, .pilot-note, .crew-missing) { font-size: var(--em-text-sm); }
 .start-window-actions { display: flex; flex-wrap: wrap; gap: var(--em-space-2); }
-html[data-game] .start-window-actions > button { flex: 1; width: auto; min-height: 44px; margin: 0; padding: 0 var(--em-space-3); font-size: var(--em-text-sm); }
+html[data-game] .start-window-actions > :is(button, a) { flex: 1; width: auto; min-height: 44px; margin: 0; padding: 0 var(--em-space-3); font-size: var(--em-text-sm); }
+html[data-game] .start-window-actions > a { display: flex; align-items: center; justify-content: center; text-decoration: none; }
 .start-window-more { display: grid; justify-items: start; padding-top: var(--em-space-2); border-top: 1px solid var(--em-line); }
-html[data-game] .start-window-more > button { width: auto; min-height: 44px; margin: 0; padding: 0; border: 0; background: none; font-size: var(--em-text-sm); text-decoration: none; }
+html[data-game] .start-window-more > a { display: flex; align-items: center; }
+html[data-game] .start-window-more > :is(button, a) { width: auto; min-height: 44px; margin: 0; padding: 0; border: 0; background: none; font-size: var(--em-text-sm); text-decoration: none; }
 .start-window .slot-picker { display: grid; width: 100%; margin: 0 0 var(--em-space-1); color: var(--em-text-soft); }
 .start-window .slot-picker select { width: 100%; min-height: 44px; }
 @media (max-width: 760px) {

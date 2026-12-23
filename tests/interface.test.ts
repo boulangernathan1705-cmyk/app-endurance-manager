@@ -191,22 +191,9 @@ test('le formulaire inscription est unique et compact', () => {
   hasCode(registration, /pilot-category-logo/);
 });
 
-test('Mes inscriptions reprend la carte de course et les frises d’équipage', () => {
-  const entries = read('front/app/entries-view.ts');
-  hasCode(entries, /native-my-entry-card race-card/);
-  hasCode(entries, /Mes inscriptions personnelles/);
-  hasCode(entries, /Inscriptions que je gère/);
-  lacksCode(entries, /Cherchent un équipage/);
-  hasCode(entries, /departureDateBlock\(departure\)/);
-  hasCode(entries, /crewAvailability\(event,departure,members\)/);
-  hasCode(entries, /my-entry-availability/);
-  hasCode(entries, /categories\[crew\.category\]\?\.css/);
-});
-
 test('les blocs dépliables ont un identifiant pour que le rafraîchissement automatique les garde ouverts', () => {
   const refresh = read('front/app/auto-refresh.ts');
   hasCode(refresh, /\[selector,details\.open\]/);
-  hasCode(read('front/app/entries-view.ts'), /<details class="my-entry-availability" id="entry-hours-\$\{esc\(reg\.id\)\}"/);
   hasCode(read('front/app/event-view.ts'), /<details class="departure-fold[^>]*id="departure-\$\{departure\.id\}"/);
 });
 

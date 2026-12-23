@@ -278,12 +278,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 /* My entries pilot dashboard. */
 
-/* My entries accordion refinement. */
-
-/* My entries: align accordion interaction with Course. */
-
-/* Mes inscriptions: status-focused layout. */
-
 /* Compact event header: title + recap in one block. */
 .event-header-compact { display:grid; gap:12px; padding:16px 18px; }
 .event-header-compact .event-title { margin:0; font-size:clamp(24px,3vw,34px); line-height:1.05; }

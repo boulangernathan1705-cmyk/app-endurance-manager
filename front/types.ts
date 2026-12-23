@@ -192,5 +192,6 @@ export interface AppState {
   tdzHomePrefs?: any;
   tdzHomeScope?: any;
   weekFilters?: any;
+  myRacesOpen?: boolean;
   weekOffset?: number;
 }

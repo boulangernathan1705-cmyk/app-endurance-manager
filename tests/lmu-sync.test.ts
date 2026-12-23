@@ -414,20 +414,20 @@ test('mainNavigation exposes Courses Solo only on LMU when lmuWeeklySolo is true
   const lmuOn = mainNavigation({access: 'member', permissions: [], lmuWeeklySolo: true}, 'lmu');
   assert.deepEqual(
     lmuOn.map(i => i.label),
-    ['Calendrier', 'Courses Solo', 'Mes inscriptions']
+    ['Calendrier', 'Courses Solo']
   );
   assert.equal(lmuOn[1].href, '/lmu/#courses-solo');
 
   const iracing = mainNavigation({access: 'member', permissions: [], lmuWeeklySolo: true}, 'iracing');
   assert.deepEqual(
     iracing.map(i => i.label),
-    ['Calendrier', 'Mes inscriptions']
+    ['Calendrier']
   );
 
   const lmuOff = mainNavigation({access: 'member', permissions: [], lmuWeeklySolo: false}, 'lmu');
   assert.deepEqual(
     lmuOff.map(i => i.label),
-    ['Calendrier', 'Mes inscriptions']
+    ['Calendrier']
   );
 });
 

@@ -1,48 +1,3 @@
-/* =====================================================================
-   Équipage ouvert : la frise de chaque pilote, et un avertissement pour les heures sans pilote.
-   ===================================================================== */
-html[data-game] #app .crew-pilot-lines { display: grid; gap: 2px; margin-top: 6px; }
-
-/* =====================================================================
-   Mes inscriptions : même en-tête que la carte de course, frises d'équipage.
-   ===================================================================== */
-html[data-game] #app .my-entry-race > .native-my-entry-header {
-  display: flex !important;
-  align-items: center !important;
-  gap: 14px !important;
-  padding: 14px 16px !important;
-  grid-template-columns: none !important;
-  min-height: 0 !important;
-}
-html[data-game] #app .my-entry-race .race-card-top { flex: 1; min-width: 0; display: flex; align-items: stretch; gap: 14px; }
-html[data-game] #app .my-entry-race .race-head { justify-content: center; gap: 4px; }
-html[data-game] #app .my-entry-race .race-head h2.event-name { margin: 0 !important; }
-html[data-game] #app .my-entry-race .race-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-html[data-game] #app .my-entry-race .race-badges .event-category-badge { padding: 2px 8px !important; font-size: 12px !important; }
-html[data-game] #app .my-entry-race .race-badges .departure-mine-badge { margin-top: 0; }
-html[data-game] #app .my-entry-race .race-card-top > .circuit-visual { position: static !important; width: 120px !important; height: 78px !important; margin: 0 !important; align-self: center; transform: none !important; }
-html[data-game] #app .my-entry-race .race-card-top > .circuit-visual img { width: 100% !important; height: 100% !important; object-fit: contain !important; transform: none !important; }
-html[data-game] #app .my-entry-race .native-my-entry-open-event { flex: none; width: auto !important; }
-.departure-mine-badge.is-waiting { background: rgba(228, 195, 65, .1); }
-html[data-game] #app .my-entry-race .ux-my-own-crew .crew-pilot-lines,
-html[data-game] #app .my-entry-race .ux-my-awaiting-crew .crew-pilot-lines { margin-top: 8px; }
-@media (max-width: 760px) {
-  html[data-game] #app .my-entry-race > .native-my-entry-header { flex-wrap: wrap !important; }
-  html[data-game] #app .my-entry-race .race-card-top > .circuit-visual { width: 72px !important; height: 56px !important; }
-  html[data-game] #app .my-entry-race .native-my-entry-open-event { flex: 1 1 100%; }
-}
-@media (max-width: 760px) {
-  html[data-game] #app .my-entry-race > .native-my-entry-header { position: relative; padding: 12px !important; }
-  html[data-game] #app .my-entry-race .race-card-top { padding-right: 36px; gap: 12px; }
-  html[data-game] #app .my-entry-race .race-card-top > .circuit-visual { display: none !important; }
-  html[data-game] #app .my-entry-race .race-date { width: 56px; }
-  html[data-game] #app .my-entry-race .race-head h2.event-name { font-size: 19px !important; }
-}
-
-/* Mes inscriptions dépliée : trois colonnes côte à côte, sans cadres dans les cadres. */
-/* Ma situation d'abord : mon équipage en pleine largeur, puis le reste du départ replié (audit R23). */
-html[data-game] #app .my-entry-race .my-entry-focus { display: block !important; padding: 0 !important; border-top: 1px solid rgba(255, 255, 255, .08); }
-
 /* ---------- Dates : un seul bloc de date partout (front/dates.ts) ---------- */
 .race-date {
   width: 62px;
@@ -176,7 +131,6 @@ html[data-game] #app .race-header-actions > .danger-link { width: auto !importan
 .solo-fill-bar > span { display: block; height: 100%; background: #52d3d8; }
 .solo-fill.is-full .solo-fill-bar > span { background: #f3b33d; }
 html[data-game] .race-card .race-fill:has(.solo-fill) { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-.departure-mine-badge.is-waiting { color: #f3b33d !important; border-color: rgba(243, 179, 61, .6) !important; }
 .solo-blocked { font-size: 13.5px; font-weight: 700; color: #f3b33d; }
 .solo-participants { display: flex; flex-direction: column; gap: 8px; }
 .solo-subtitle { display: flex; align-items: center; gap: 8px; margin: 6px 0 0; font-size: 16px; }
@@ -490,13 +444,3 @@ body:has(.community-gate.welcome.is-visitor) .site-nav-shell { display: none !im
 .bulk-departures-actions strong { color: #f4f6f5; font-size: 14px; }
 @media (max-width: 760px) { .bulk-hours { grid-template-columns: repeat(6, minmax(0, 1fr)); } .bulk-day span { min-height: 52px; } }
 
-/* The same LMU marks in the pilot's registration summaries. */
-html[data-game] #app .my-entry-race .race-badges .lmu-category-mark {
-  min-width:0;
-}
-html[data-game] #app .my-entry-race .race-badges .lmu-category-mark .category-logo {
-  width:auto; height:var(--em-lmu-category-mark); flex:none;
-}
-html[data-game] #app .my-entry-race .race-badges .lmu-category-mark.is-logo-only {
-  background:transparent; border-color:transparent;
-}

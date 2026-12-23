@@ -87,7 +87,7 @@ export function dateRangeBlock(first: Stamp, last: Stamp) {
   return `<span class="race-date is-range" title="${escape(`${fullDateFormat.format(start)} – ${fullDateFormat.format(end)}`)}"><small>${escape(weekdayFormat.format(start))} → ${escape(weekdayFormat.format(end))}</small><strong>${escape(dayFormat.format(start))}–${escape(dayFormat.format(end))}</strong><small>${escape(months)}</small></span>`;
 }
 
-// Date block used by race cards, the race header, My entries, the home page and the starts of a race.
+// Date block used by race cards, the race header, the home page and the starts of a race.
 export function dateBlock(timestamp: Stamp, {compact = false} = {}) {
   const date = validStamp(timestamp);
   const size = compact ? ' is-compact' : '';

@@ -89,8 +89,6 @@
   .members-identity strong { font-size: 14px !important; line-height: 1.15 !important; }
   .members-identity small { font-size: 9.5px !important; line-height: 1.2 !important; overflow-wrap: anywhere; }
   .members-row button { grid-column: 2 !important; grid-row: 2 !important; min-height: 38px !important; width: auto !important; padding: 6px 10px !important; font-size: 11px !important; }
-
-  /* Mes inscriptions: secondary accordions remain compact after the broader mobile pass. */
 }
 
 /* Only exceptionally narrow screens fall back to one card per row. */

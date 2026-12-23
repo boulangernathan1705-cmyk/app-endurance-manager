@@ -6,7 +6,6 @@ import {
   mySituation,
   normalizeRaceFilters,
   raceFilterView,
-  upcomingEntries,
   filteredCalendarEvents
 } from '../front/race-filters.ts';
 import {filterStorageKey, filterDate, setFilterDate} from '../front/filter-state.ts';
@@ -163,24 +162,6 @@ test('community filters scope the cards, crews, counts, absences and my situatio
   assert.equal(eventCommunities({...event, official: false} as any, [{id: 'mrt'} as any, {id: 'tdz'} as any]).size, 0);
   assert.equal(eventCommunities(event, [{id: 'mrt'} as any, {id: 'tdz'} as any]).get('tdz').pilots.size, 1);
 });
-test('Mes inscriptions excludes past starts and unavailable registrations even on a future race', () => {
-  const event = {
-    ...indy,
-    departures: [
-      departure('old', 50, [{id: 'past', mine: true, status: 'whole'}]),
-      departure('next', 200, [
-        {id: 'mine', mine: true, status: 'whole'},
-        {id: 'managed', managed: true, status: 'whole'},
-        {id: 'no', mine: true, status: 'unavailable'}
-      ])
-    ]
-  };
-  assert.deepEqual(
-    upcomingEntries([event], 100).map(item => item.reg.id),
-    ['mine', 'managed']
-  );
-});
-
 test('a date slice cannot move a race with a later start into archives', () => {
   const event = {
     ...indy,

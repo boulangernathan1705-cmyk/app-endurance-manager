@@ -90,7 +90,7 @@ html[data-game="lmu"] { --game-accent: #d8322c; }
 .site-nav-shell #navigation .nav-section-button[hidden] { display: none; }
 .site-nav-shell .nav-short { display: none; }
 
-/* Onglets Événements / Mes inscriptions. */
+/* Onglets des pages. */
 .site-nav-shell #navigation > .nav-sections {
   grid-area: sections;
   display: flex;

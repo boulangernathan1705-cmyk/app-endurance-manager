@@ -15,7 +15,7 @@ test('background refresh outside Time Attack skips its read and calendar return 
         json: {
           access: 'member',
           user: {id: '1', name: 'Pilote test', communityIntroSeen: true},
-          permissions: ['access', 'endurance'],
+          permissions: ['access', 'endurance', 'crews'],
           community: {id: 'tdz', slug: 'tdz', name: 'Test', appearance: {}},
           crewRequests: [],
           timeAttackPreview: allowed,
@@ -47,8 +47,8 @@ test('background refresh outside Time Attack skips its read and calendar return 
   };
   await page.goto('/lmu/#accueil');
   await expect(page.locator('.ta-home-card')).toContainText('Ancien circuit');
-  await navigate('nav-entries-button');
-  await expect(page).toHaveURL(/#inscriptions$/);
+  await navigate('nav-crews-button');
+  await expect(page).toHaveURL(/#equipages$/);
   const initial = reads,
     sessions = sessionReads;
   circuit = 'Nouveau circuit';
@@ -68,8 +68,8 @@ test('background refresh outside Time Attack skips its read and calendar return 
     await refresh({background: true});
   });
   expect(reads).toBe(initial + 2);
-  await navigate('nav-entries-button');
-  await expect(page).toHaveURL(/#inscriptions$/);
+  await navigate('nav-crews-button');
+  await expect(page).toHaveURL(/#equipages$/);
   const beforeDisable = reads;
   allowed = false;
   await page.evaluate(async () => {

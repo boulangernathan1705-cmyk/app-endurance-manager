@@ -17,7 +17,7 @@ const TOPICS: Record<string, HelpTopic> = {
     'Trouver une course',
     [
       'Touche une course pour voir ses horaires et ses inscrits.',
-      'Les filtres trient par simulateur et par type de course.',
+      'Les filtres trient par simulateur, par type, ou gardent seulement tes courses.',
       'Il réunit les courses de toutes tes communautés.'
     ]
   ],
