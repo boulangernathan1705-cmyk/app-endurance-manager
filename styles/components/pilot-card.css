@@ -22,28 +22,30 @@
 .planning-pilot-names { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--em-space-1) var(--em-space-3); min-width: 0; }
 .planning-pilot-names .pilot-id { gap: var(--em-space-1); max-width: 100%; }
 
-/* Pilots without a crew, one card each. */
+/* Pilots without a crew: one card each, all on one line (Nathan 2026-12-23). */
 html[data-game] #app .ux-course-pilots { display: grid; gap: var(--em-space-3); margin-top: var(--em-space-3); padding-top: var(--em-space-3); border-top: 1px solid var(--em-border); }
-.free-pilots { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: var(--em-space-3); }
-/* Several days side by side: two cards in the width of a day. */
-.departure-planning.is-table .free-pilots { grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
+.free-pilots { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: var(--em-space-3); }
+/* An open menu does not stretch its neighbour. */
+.free-pilots:has(> * > .free-pilot-menu[open]) { align-items: start; }
 .free-pilots-filter { display: flex; flex-wrap: wrap; gap: var(--em-space-2); }
-.free-pilot { position: relative; display: grid; align-content: start; gap: 6px; min-width: 0; padding: var(--em-space-3); border: 1px solid var(--em-border); border-radius: var(--em-radius-card); background: var(--em-panel); }
+.free-pilot { position: relative; min-width: 0; padding: var(--em-space-2) var(--em-space-3); border: 1px solid var(--em-border); border-radius: var(--em-radius-card); background: var(--em-panel); }
 .free-pilot.is-mine { border-color: var(--em-accent); }
-.free-pilot:has(> .free-pilot-menu) .free-pilot-head { padding-right: 28px; }
-.free-pilot-head { display: flex; align-items: center; gap: var(--em-space-2); min-width: 0; }
-/* His categories start under his name, not under his photo. */
-.free-pilot > :is(.pilot-cars, .pilot-note) { padding-left: calc(22px + var(--em-space-2)); }
+.free-pilot:has(> .free-pilot-menu) .free-pilot-head { padding-right: 24px; }
+.free-pilot-head { display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 28px; }
+/* Short of room, the names of the cars are cut, then go (their logo stays, the rest on hover), and only then his own:
+   a list with less than 26px left goes to a second line, which is not shown. */
+.free-pilot-head > .pilot-cars { display: contents; }
+.free-pilot-head .pilot-cars-category { flex: 0 99999 auto; flex-wrap: wrap; align-content: flex-start; min-width: 18px; height: 18px; overflow: hidden; color: var(--em-muted); font-size: var(--em-text-xs); font-weight: 500; }
+.free-pilot-head .pilot-cars-list { flex: 1 1 26px; max-width: max-content; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 18px; }
+.free-pilot > .pilot-note { padding: 2px 0 var(--em-space-1) calc(22px + var(--em-space-2)); }
 .free-pilot-head > .pilot-absence { margin-left: 0; }
 .free-pilot-you { color: var(--em-accent); font-size: var(--em-text-xs); font-weight: 700; }
 .free-pilot-menu > summary { display: grid; place-items: center; min-width: 36px; min-height: 36px; border-radius: var(--em-radius-sm); color: var(--em-muted); font-weight: 800; list-style: none; cursor: pointer; }
-/* Closed, it takes no line of its own. */
-.free-pilot-menu:not([open]) { height: 0; margin-top: -6px; }
 /* On the name's line, its middle on the middle of the photo. */
-.free-pilot-menu > summary { position: absolute; top: calc(var(--em-space-3) + 11px); right: var(--em-space-1); transform: translateY(-50%); }
+.free-pilot-menu > summary { position: absolute; top: calc(var(--em-space-2) + 14px); right: var(--em-space-1); transform: translateY(-50%); }
 .free-pilot-menu > summary::-webkit-details-marker { display: none; }
 .free-pilot-menu > summary:hover { color: var(--em-text-strong); }
-.free-pilot-menu-items { display: grid; justify-items: start; gap: var(--em-space-2); padding-top: var(--em-space-2); }
+.free-pilot-menu-items { display: grid; justify-items: start; gap: var(--em-space-2); padding: var(--em-space-2) 0 var(--em-space-1); }
 .free-pilot-menu-items > label, html[data-game] #app .free-pilot-menu-items select { width: 100%; }
 html[data-game] #app .free-pilot-menu-items select { min-height: 44px; }
 

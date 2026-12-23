@@ -85,6 +85,22 @@ for(const width of [390,1366])test(`the hours away stay beside the pilot's name 
   expect(rows).toEqual([{beside:true,inside:true},{beside:true,inside:true}]);
 });
 
+for(const width of [390,1366])test(`a pilot who looks for a crew takes one line at ${width}px: name, hours away, categories, menu`,async({page})=>{
+  const race=structuredClone(event),day=race.departures[0];
+  const looking=(id,category,cars)=>({...day.availability[0],id,name:'Camille Roy',participantId:'free',category,carAny:false,cars,status:'h1,h2,h3,h4',canEdit:true});
+  day.availability=[looking('free-1','Hypercar',['Ferrari 499P','Porsche 963']),looking('free-2','GT3',['Porsche 911 GT3 R','Ford Mustang GT3'])];
+  day.crews=[];
+  await open(page,width,race);
+  const first=page.locator('.planning-day.is-active .planning-start').first();
+  await first.evaluate((node: any)=>{node.open=true;});
+  const card=await first.locator('.free-pilot').evaluate((node: any)=>{
+    const box=node.getBoundingClientRect(),name=node.querySelector('.pilot-id-name'),parts=[name,...node.querySelectorAll('.pilot-absence, .category-logo, .free-pilot-menu > summary')].map((part: any)=>part.getBoundingClientRect());
+    return {parts:parts.length,line:parts.every(part=>Math.abs((part.top+part.bottom)-(box.top+box.bottom))<4),order:parts.every((part,index)=>!index||(part.left+part.right)/2>parts[index-1].right),inside:parts.every(part=>part.right<=box.right),whole:name.scrollWidth<=name.clientWidth};
+  });
+  // His name whole: short of room, the cars go first.
+  expect(card).toEqual({parts:5,line:true,order:true,inside:true,whole:true});
+});
+
 for(const width of [390,1366])test(`opening a start moves nothing on its title line, and a crew keeps its box, at ${width}px`,async({page})=>{
   const race={...structuredClone(event),departures:[structuredClone(event.departures[0])]} as any,day=race.departures[0];
   Object.assign(day.availability[0],{mine:true,canEdit:true});Object.assign(day.crews[0],{car:'Ferrari 499P',gameEntered:true});
