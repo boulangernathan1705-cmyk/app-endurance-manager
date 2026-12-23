@@ -539,12 +539,17 @@ test('community choices update the whole race view and never hide a private even
   await expect(page.locator('.event-absences')).not.toContainText('Absent Beta');
   await expect(page.locator('.event-absences .pilot-avatar')).toHaveText('AA');
   await expect(page.locator('.event-absences .pilot-id-name')).toHaveCSS('color', 'rgb(255, 204, 102)');
+  // One community on the page: no logo in front of the names; several: each says its own.
+  const tags = page.locator('.ce-board .community-tag, .planning-start .community-tag, .departure-fold .community-tag');
+  await expect(tags).toHaveCount(0);
   await page.locator('.race-community-filter [data-community=""]').click();
   await expect(page.locator('.ce-board-name')).toHaveCount(2);
+  await expect(page.locator('.ce-board-name .community-tag')).toHaveCount(2);
   await expect(page.locator('.event-absences')).toContainText('Absent Beta');
   await page.locator('.race-community-filter [data-community="beta"]').click();
   await expect(page.locator('.ce-board-name')).toHaveCount(1);
   await expect(page.locator('.ce-board-name')).toContainText('Pilot Beta');
+  await expect(tags).toHaveCount(0);
   await expect(page.locator('.event-absences')).not.toContainText('Absent Alpha');
   await page.evaluate(async () => {
     const {state} = await import('/front/app/core.mjs');
