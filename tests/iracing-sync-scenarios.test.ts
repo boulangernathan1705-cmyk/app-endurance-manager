@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync, readdirSync} from 'node:fs';
 import {syncIracingEvents} from '../server/iracing-import.ts';
+import {iracingSupervision, resolveIracingConflict} from '../server/iracing-supervision.ts';
 
 // The official calendar replayed against a local database: each scenario changes the fixture feed, then checks
 // that the site keeps its entries, crews and start ids, raises conflicts and tells only the pilots concerned.
@@ -135,7 +136,7 @@ function harness() {
     const row = db.prepare('SELECT details FROM iracing_sync_conflicts WHERE resolved_at IS NULL ORDER BY updated_at DESC').get();
     return row ? JSON.parse(row.details) : null;
   };
-  return {db, feed, sync, event, starts, at, enter, crew, notes, conflict};
+  return {db, env, feed, sync, event, starts, at, enter, crew, notes, conflict};
 }
 
 test('1-4: new race, idempotent replay, an added start and an unused start removed keep the other ids', async () => {
@@ -251,6 +252,77 @@ test('7-9, 13: circuit, duration and categories change on an occupied race becom
   assert.equal(free.event().circuit, 'iracing-road-atlanta');
   assert.equal(free.event().duration_minutes, 180);
   assert.equal(free.event().name, 'Nom choisi par l’admin');
+});
+
+test('one confirmation applies what iRacing changed on an occupied race: circuit, duration, categories and starts', async () => {
+  const h = harness();
+  await h.sync();
+  const seven = h.at('10-17T07:00'),
+    eighteen = h.at('10-17T18:00');
+  // The same pilot is entered twice: alone at 7h, in a crew at 18h. Only the manager may bring his entries together.
+  const alone = h.enter('101', seven),
+    member = h.enter('101', eighteen),
+    other = h.enter('102', seven, {category: 'LMP2 P217'});
+  const crew = h.crew('101', eighteen, [member]);
+  h.feed.season.championships[0] = series({
+    typical_session_duration_minutes: 180,
+    car_class: 'GTP // GT3',
+    session_times_by_day: {'5': ['17:00']},
+    weeks: [
+      {week_number: 2, track_name: 'Road Atlanta - Full Course', date_start: '2026-10-17', date_end: '2026-10-23', duration_minutes: 180}
+    ]
+  });
+  await h.sync(NOW + 60000);
+  const [point] = (await iracingSupervision(h.env, NOW)).conflicts;
+  assert.equal(point.canApply, true);
+  assert.deepEqual(point.details.fields.map(field => field.field).sort(), ['categories', 'circuit', 'durationMinutes', 'starts']);
+  assert.equal((await resolveIracingConflict(h.env, point.source_key, point.updated_at, 'apply', {at: NOW})).ok, true);
+  const event = h.event();
+  assert.equal(event.circuit, 'iracing-road-atlanta');
+  assert.equal(event.duration_minutes, 180);
+  assert.ok(
+    ['GTP', 'GT3', 'LMP2 P217'].every(category => event.categories.includes(category)),
+    'a used category stays'
+  );
+  assert.deepEqual(h.starts(), ['10-17T17:00']);
+  const start = h.at('10-17T17:00').id;
+  assert.equal(h.db.prepare('SELECT departure_id FROM crews WHERE id=?').get(crew).departure_id, start);
+  assert.deepEqual(
+    h.db
+      .prepare('SELECT id,departure_id FROM registrations ORDER BY id')
+      .all()
+      .map(row => ({...row})),
+    [member, other].sort().map(id => ({id, departure_id: start})),
+    'one entry left per pilot, the one of his crew'
+  );
+  assert.ok(!h.db.prepare('SELECT 1 FROM registrations WHERE id=?').get(alone));
+  assert.equal(h.db.prepare('SELECT crew_id FROM crew_members WHERE registration_id=?').get(member).crew_id, crew);
+  const after = h.event().version;
+  await h.sync(NOW + 120000);
+  assert.equal(h.event().version, after, 'the next check agrees');
+  assert.equal(h.conflict(), null);
+});
+
+test('another name for the same track asks for nothing, nor does a race iRacing has not completed yet', async () => {
+  const h = harness();
+  await h.sync();
+  h.feed.season.championships[0] = series({
+    weeks: [
+      {
+        week_number: 2,
+        track_name: 'Long Beach Street Circuit - 2026',
+        date_start: '2026-10-17',
+        date_end: '2026-10-23',
+        duration_minutes: 160
+      }
+    ]
+  });
+  h.feed.season.special_events = [
+    {name: 'Daytona 24', slug: 'daytona-24', date_start: '2027-01-22', date_end: '2027-01-24', car_class: 'GT3'}
+  ];
+  await h.sync(NOW + 60000);
+  assert.equal(h.event().circuit, 'iracing-long-beach');
+  assert.deepEqual((await iracingSupervision(h.env, NOW)).conflicts, []);
 });
 
 test('10: a partial or failing source never removes a race; a vanished series is flagged for review', async () => {

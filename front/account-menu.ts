@@ -64,7 +64,7 @@ function renderDisconnected(discordReady: boolean) {
         ? `<a class="account-discord-login" href="/api/auth/discord">${discordMark()}<span class="login-long">Se connecter avec Discord</span><span class="login-short">Connexion</span></a>`
         : `<span class="account-discord-unavailable">${discordMark()}<span>Connexion Discord indisponible</span></span>`
     }
-  </div>${discordReady ? '<p class="account-oauth-trust">Connexion via Discord OAuth · aucun mot de passe transmis à Endurance Manager. <a href="/about.html#connexion">En savoir plus</a></p>' : ''}</div>`;
+  </div>${discordReady ? '<p class="account-oauth-trust">Connexion via Discord OAuth · aucun mot de passe transmis à Endurance Manager. <a href="/privacy.html#connexion">En savoir plus</a></p>' : ''}</div>`;
 }
 
 // "Mes communautés" (a player of several communities): the site of each one, under "Aide"; the current one marked.
@@ -86,30 +86,48 @@ function communitiesMarkup(communities: Community[]) {
       (item: Row) =>
         `<span class="account-community-row">${
           item.current
-            ? `<span class="account-menu-item account-community is-current" aria-current="true">${mark(item)}<span>${esc(item.name)}</span><small>ici</small></span>`
-            : `<a class="account-menu-item account-community" href="${esc(item.url)}">${mark(item)}<span>${esc(item.name)}</span></a>`
+            ? `<span class="account-menu-item account-community is-current" aria-current="true">${mark(item)}<span translate="no">${esc(item.name)}</span><small>ici</small></span>`
+            : `<a class="account-menu-item account-community" href="${esc(item.url)}">${mark(item)}<span translate="no">${esc(item.name)}</span></a>`
         }${star(item)}</span>`
     )
     .join('')}`;
 }
 
-function renderConnected(user: Row, communities: Community[] = []) {
+function renderConnected(user: Row, communities: Community[] = [], manager = false) {
   const manage = user.role === 'admin' ? `<a class="account-menu-item" href="/members.html">Administration</a>` : '';
 
   root.innerHTML = `<div class="account-menu">
     <button type="button" class="account-trigger" aria-haspopup="menu" aria-expanded="false">
       ${avatarMarkup(user)}
-      <span class="account-trigger-copy"><strong>${esc(user.name)}</strong><small>${roleLabel(user.role)}</small></span>
+      <span class="account-trigger-copy"><strong translate="no">${esc(user.name)}</strong><small>${roleLabel(user.role)}</small></span>
       <span class="account-chevron" aria-hidden="true">⌄</span>
     </button>
     <div class="account-popover" role="menu" hidden>
-      <div class="account-popover-profile">${avatarMarkup(user)}<span><strong>${esc(user.name)}</strong><small>${roleLabel(user.role)}</small></span></div>
-      ${manage}${communitiesMarkup(communities)}
+      <div class="account-popover-profile">${avatarMarkup(user)}<span><strong translate="no">${esc(user.name)}</strong><small>${roleLabel(user.role)}</small></span></div>
+      ${manage}${manager ? '<a class="account-menu-item" href="/gestionnaire.html">Espace gestionnaire <b class="nav-count" data-manager-count hidden></b></a>' : ''}${communitiesMarkup(communities)}
       <span class="account-menu-separator" aria-hidden="true"></span>
       <button type="button" class="account-menu-item account-menu-logout" data-account-logout>Déconnexion</button>
     </div>
   </div>`;
   bindAvatarFallbacks();
+}
+
+// The points waiting in « Espace gestionnaire » (managers only); that page sends its own number when it changes.
+function showManagerPoints(count: number) {
+  const badge = root.querySelector('[data-manager-count]');
+  if (!badge) return;
+  badge.textContent = String(count);
+  badge.hidden = !count;
+}
+async function countManagerPoints() {
+  document.addEventListener('manager:todo', event => showManagerPoints((event as CustomEvent<number>).detail));
+  if (location.pathname === '/gestionnaire.html') return;
+  try {
+    const response = await fetch('/api/platform/todo', {credentials: 'same-origin', cache: 'no-store'});
+    if (response.ok) showManagerPoints((await response.json()).items.length);
+  } catch {
+    // Without its number the entry still opens the page.
+  }
 }
 
 // Look of the community of this site (communities platform): its logo and short name next to the language flag, the
@@ -257,7 +275,7 @@ async function loadSession() {
     const session = document.body.hasAttribute('data-game-workspace')
       ? await import('./initial-session.ts').then(({readGameSession}) => readGameSession('account')).catch(standaloneSession)
       : await standaloneSession();
-    installContextHelp(session);
+    installContextHelp();
     applyCommunity(
       session.community,
       Array.isArray(session.communities) ? session.communities : [],
@@ -273,16 +291,15 @@ async function loadSession() {
     // The LMU module's own tab (Plugin SimHub: simhub.html, fiches-combo.html): only for the roles that see the fiches combo.
     for (const link of document.querySelectorAll('[data-module-link]'))
       link.hidden = link.dataset.moduleLink === 'combos' && session.combos !== true;
-    // The administration's own tabs (Administration · Diagnostics): only for those who may open them.
+    // The administration's own tab: only for those who may open them.
     const admin = Array.isArray(session.permissions) && session.permissions.includes('admin');
-    if (!admin)
-      for (const link of document.querySelectorAll('.nav-sections a[href="/members.html"], .nav-sections a[href="/diagnostics.html"]'))
-        link.remove();
+    if (!admin) for (const link of document.querySelectorAll('.nav-sections a[href="/members.html"]')) link.remove();
     unifyNav(session);
     removeObsoleteMemberTabs(session);
     siteCommunityName = session.openSite ? '' : session.community?.name || '';
     if (session.user) {
-      renderConnected(session.user, Array.isArray(session.communities) ? session.communities : []);
+      renderConnected(session.user, Array.isArray(session.communities) ? session.communities : [], session.manager === true);
+      if (session.manager === true) void countManagerPoints();
       // The bell of the races the player is entered in, next to his account (members of the community only).
       if (session.access === 'member') installNotifications(root);
       // Several communities and no main one yet: he chooses it (first sign-in).
@@ -301,7 +318,7 @@ function activateLegacyHashAction() {
   if (location.hash === '#help') location.replace('/help.html');
 }
 
-// The address already names the open race (#event=…) or My entries: Discord login brings the pilot back there.
+// The address already names the open race (#event=…): Discord login brings the pilot back there.
 function loginReturnPath() {
   if (/^\/(?:simhub|fiches-combo)(?:\.html)?$/.test(location.pathname)) return location.pathname + location.search + location.hash;
   return location.pathname + (/^#(?:event=[a-f0-9-]{36}|inscriptions)$/.test(location.hash) ? location.hash : '');

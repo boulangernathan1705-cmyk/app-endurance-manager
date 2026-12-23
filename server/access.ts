@@ -174,7 +174,7 @@ async function rolePermissions(env: Env, community: Community, roles: string[], 
     ).results || [];
   return permissionsFromRows(community, roles, rows, allowAdmin);
 }
-function permissionsFromRows(community: Community, roles: string[], rows: Row[], allowAdmin = true) {
+export function permissionsFromRows(community: Community, roles: string[], rows: Row[], allowAdmin = true) {
   const everyone = community.discordGuildId;
   const byRole = new Map(rows.map((row: Row) => [row.discord_role_id, normalizePermissions(JSON.parse(row.permissions || '[]'))]));
   const granted = new Set(byRole.has(everyone) ? byRole.get(everyone) : DEFAULT_EVERYONE);

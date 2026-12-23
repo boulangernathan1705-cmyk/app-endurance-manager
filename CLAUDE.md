@@ -16,9 +16,10 @@ Devise : « La simplicité, c'est la sophistication suprême » : interface la p
 | Entrée Worker, en-têtes, migrations | `server/worker-with-migrations.ts` |
 | Accès, rôles, communautés | `server/access.ts`, `server/community.ts`, `server/core.ts` |
 | Discord : affiche du jour, calendrier, fils, vocaux | `server/discord-*.ts`, `server/recap-discord.ts`, `server/crew-discord.ts` |
-| Pages endurance/events (front) | `front/app/*.ts` (point d'entrée `app.ts`), vues `*-view.ts`, formulaires `*-form.ts` ; cartes d'un horaire `planning.ts`, leur fenêtre `start-window.ts` |
+| Pages endurance/events (front) | `front/app/*.ts` (point d'entrée `app.ts`), vues `*-view.ts`, formulaires `*-form.ts` ; cartes d'un horaire `planning.ts`, leur fenêtre `start-window.ts` ; « Mes courses » en haut du calendrier `my-races.ts` |
 | Page Planning (créer, « Pas publié », publier) | `front/app/plan-page.ts` (mois), `plan-sheets.ts` (fenêtres), `plan-event-form.ts` (event, publié ou non), `plan-solo-form.ts`, `plan-official.ts` (programme LMU du jour, changements), `plan-streamer.ts` (« Ma chaîne »), `plan-entry.ts` (inscription du streamer, par-dessus le planning), `plan-preview.ts` (carte en haut des formulaires), `plan-data.ts` ; `server/planning.ts`, création commune `server/event-create.ts` |
-| Administration | `front/members-page.ts` |
+| Administration (Rôles et membres, Discord, Modules, Apparence, Bienvenue) | `front/members-page.ts` et `front/admin/` ; accès (rôles rangés par droits, vérifiés par le bot) `server/accesses.ts` ; aides des deux espaces `front/space-ui.ts`, styles `styles/spaces.css` |
+| Espace gestionnaire (À vérifier, Communautés, Calendriers) | `gestionnaire.html`, `front/manager-page.ts` et `front/manager/` ; `server/platform-todo.ts` (liste et chiffre du menu), `server/api-platform.ts` ; styles `styles/spaces.css` |
 | Données partagées front/serveur | `shared/` (catalogue voitures/circuits, durées, stream) |
 | Styles | `styles/tokens.css` (valeurs de la charte), `styles/*.css` ; `ux-refresh.css` est la grosse couche finale : y retirer plutôt qu'y ajouter ; vérifier un changement avec `scripts/css-compare.ts` (styles calculés avant/après) |
 | Cloche (notifications du site) | `server/notifications.ts`, `front/notifications.ts` |
@@ -52,7 +53,10 @@ Devise : « La simplicité, c'est la sophistication suprême » : interface la p
 
 ## Règles de travail
 
-- `CHANGELOG.md` s’écrit à la publication, dans une section `## vX.Y — date`. Il alimente la page Nouveautés.
+- `CHANGELOG.md` s’écrit à la publication, dans une section `## vX.Y — date`, et alimente la page Nouveautés. Seulement ce qui se
+  voit : vraie nouveauté, changement d’habitude, bug gênant ; 3 lignes au plus par version, une phrase courte chacune. Rien de
+  visible : pas de section. Réservé aux admins : `### 🛠️ Pour les admins`, en dernier. Une seule communauté :
+  `- **TDZ** · **Sujet** : …`. Le mois fini, ses versions deviennent un seul résumé `## Mois année` (décision de Nathan, 23/12/2026).
 - Un correctif urgent autorisé en production passe par une branche `hotfix/*` depuis `main`, puis `main` est resynchronisée vers `dev`.
 - Nouveau style : variables `var(--em-…)` de `styles/tokens.css`, pas de valeur brute.
 - Bannière : une bande fine sur toutes les pages, ordinateur et téléphone (`styles/banner-media.css`).

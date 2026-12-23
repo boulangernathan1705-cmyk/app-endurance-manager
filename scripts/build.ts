@@ -19,8 +19,6 @@ const versionCircuitPhoto = createCircuitPhotoVersioner(root);
 const stylesheetTagPattern = /<link\b[^>]*\brel=["']stylesheet["'][^>]*>/gi;
 const cssImportPattern = /@import\s+url\(\s*(["']?)([^"')]+)\1\s*\)\s*;/gi;
 const cssUrlPattern = /url\(\s*(["']?)([^"')]+)\1\s*\)/gi;
-const i18nScriptTag =
-  '<script type="module" src="/front/i18n.mjs"></script>\n<script type="module" src="/front/language-toggle-layout.mjs"></script>';
 
 function localAssetPath(href: string | undefined, fromPath = '') {
   const clean = String(href || '').trim();
@@ -110,11 +108,9 @@ function stylesheetPaths(source: string, sourceName: string) {
 
 // Classic script, so it runs before every module of the page.
 const compatScriptTag = '<script src="/front/compat.js"></script>';
-function injectI18n(source: string) {
+function injectCompat(source: string) {
   if (!source.includes('/front/compat.js')) source = source.replace(/<head>/i, `<head>\n${compatScriptTag}`);
-  if (source.includes('/front/i18n.mjs') && source.includes('/front/language-toggle-layout.mjs')) return source;
-  if (!source.includes('</head>')) throw new Error('Document HTML sans balise </head> pour le sélecteur de langue.');
-  return source.replace('</head>', `${i18nScriptTag}\n</head>`);
+  return source;
 }
 
 // Each deployment gets its own id: an open page compares it with /front/version.json and reloads itself once
@@ -131,7 +127,7 @@ function productionHtml(source: string, stylesheets: string[]) {
     firstStylesheet = false;
     return stylesheets.map(stylesheetTag).join('\n');
   });
-  return withBuildId(injectI18n(bundled));
+  return withBuildId(injectCompat(bundled));
 }
 
 await rm(out, {recursive: true, force: true});
@@ -144,7 +140,7 @@ await mkdir(new URL('.well-known/', out), {recursive: true});
 const sourceIndex = await readFile(root + 'index.html', 'utf8');
 const sourceGame = await readFile(root + 'game.html', 'utf8');
 const sourceMembers = await readFile(root + 'members.html', 'utf8');
-const sourceDiagnostics = await readFile(root + 'diagnostics.html', 'utf8');
+const sourceManager = await readFile(root + 'gestionnaire.html', 'utf8');
 const sourceHelp = await readFile(root + 'help.html', 'utf8');
 const sourceRequest = await readFile(root + 'demande-communaute.html', 'utf8');
 const sourceCombos = await readFile(root + 'fiches-combo.html', 'utf8');
@@ -159,7 +155,7 @@ const PAGES = [
   ['index.html', sourceIndex],
   ['game.html', sourceGame],
   ['members.html', sourceMembers],
-  ['diagnostics.html', sourceDiagnostics],
+  ['gestionnaire.html', sourceManager],
   ['help.html', sourceHelp],
   ['demande-communaute.html', sourceRequest],
   ['fiches-combo.html', sourceCombos],
@@ -174,7 +170,7 @@ const PAGE_ONLY: Record<string, string> = {
   'styles/live.css': 'live',
   'styles/pit-wall.css': 'wall',
   'styles/charte.css': 'charte',
-  'styles/diagnostics.css': 'diagnostics',
+  'styles/spaces.css': 'spaces',
   'help.css': 'help',
   'styles/admin.css': 'admin',
   'styles/community-request.css': 'community-request'
@@ -216,7 +212,7 @@ const uniqueStylesheetPaths = order;
 await writeFile(new URL('index.html', out), pageHtml('index.html'));
 for (const name of [
   'members.html',
-  'diagnostics.html',
+  'gestionnaire.html',
   'help.html',
   'demande-communaute.html',
   'fiches-combo.html',
@@ -234,9 +230,9 @@ await writeFile(new URL('events/index.html', out), gameHtml);
 // The information pages: the same common file as the rest of the site, already in the browser's cache, then their own.
 const informationHtml = (source: string) => {
   if (!source.includes('<link rel="stylesheet" href="/app.css">')) throw new Error('Page d’information sans feuille commune.');
-  return withBuildId(injectI18n(source.replace('<link rel="stylesheet" href="/app.css">', stylesheetTag(appCssPath))));
+  return withBuildId(injectCompat(source.replace('<link rel="stylesheet" href="/app.css">', stylesheetTag(appCssPath))));
 };
-for (const file of ['privacy.html', 'legal.html', 'about.html', 'circuit-credits.html'])
+for (const file of ['privacy.html', 'legal.html', 'circuit-credits.html'])
   await writeFile(new URL(file, out), informationHtml(await readFile(root + file, 'utf8')));
 // "Nouveautés" page: its content is generated from CHANGELOG.md, the single source of the changelog.
 const changelogPlaceholder = '<!-- CHANGELOG: generated from CHANGELOG.md by scripts/build.ts -->';
@@ -375,7 +371,7 @@ await writeFile(
 /members.html
   X-Robots-Tag: noindex, nofollow
 
-/diagnostics.html
+/gestionnaire.html
   X-Robots-Tag: noindex, nofollow
 
 /fiches-combo.html
@@ -414,7 +410,7 @@ Allow: /
 Disallow: /api/
 Disallow: /telemetry/
 Disallow: /members.html
-Disallow: /diagnostics.html
+Disallow: /gestionnaire.html
 Disallow: /fiches-combo.html
 Disallow: /simhub.html
 Disallow: /mur-des-stands.html
@@ -436,7 +432,6 @@ await writeFile(
   <url><loc>https://endurance-manager.app/help.html</loc></url>
   <url><loc>https://endurance-manager.app/demande-communaute.html</loc></url>
   <url><loc>https://endurance-manager.app/changelog.html</loc></url>
-  <url><loc>https://endurance-manager.app/about.html</loc></url>
   <url><loc>https://endurance-manager.app/legal.html</loc></url>
   <url><loc>https://endurance-manager.app/privacy.html</loc></url>
   <url><loc>https://endurance-manager.app/circuit-credits.html</loc></url>
@@ -446,11 +441,11 @@ await writeFile(
 
 await writeFile(
   new URL('.well-known/security.txt', out),
-  `Contact: https://github.com/boulangernathan1705-cmyk/app-endurance-manager/issues
+  `Contact: https://endurance-manager.app/legal.html#contact
 Expires: 2027-09-01T00:00:00.000Z
 Preferred-Languages: fr, en
 Canonical: https://endurance-manager.app/.well-known/security.txt
-Policy: https://endurance-manager.app/about.html#security
+Policy: https://endurance-manager.app/privacy.html#security
 `
 );
 
@@ -460,5 +455,5 @@ for (const warning of assetBudget.warnings) console.warn(warning);
 if (assetBudget.errors.length) throw new Error(assetBudget.errors.join('\n'));
 
 console.log(
-  `Build ready: public/ (${workers ? 'Workers' : 'Pages'}, accueil + LMU + iRacing + membres + diagnostics + aide + confiance, ${uniqueStylesheetPaths.length} feuilles CSS -> app.css)`
+  `Build ready: public/ (${workers ? 'Workers' : 'Pages'}, accueil + LMU + iRacing + membres + gestionnaire + aide + confiance, ${uniqueStylesheetPaths.length} feuilles CSS -> app.css)`
 );

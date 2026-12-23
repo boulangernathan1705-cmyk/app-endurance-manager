@@ -74,7 +74,6 @@ export async function openPlanning(
     else if (pathname.includes('notifications')) data = {notifications: [], unread: 0};
     return route.fulfill({json: data});
   });
-  await page.addInitScript(() => localStorage.setItem('endurance_manager_locale', 'fr'));
   await page.goto(path);
   return store;
 }

@@ -8,7 +8,7 @@ const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'
 
 // Audit of 2026-11-09 (Nathan OK'd its 14 points).
 test('the Discord setting says what the bot does: a poster, « S’inscrire », @everyone on stream days only', () => {
-  const page = read('front/admin/discord-settings.ts');
+  const page = read('front/admin/discord-panels.ts');
   lacksCode(page, /avec @everyone : les events/);
   lacksCode(page, /Présent et Absent/);
   lacksCode(page, /La soirée avec/);
@@ -24,12 +24,6 @@ test('a step of the entry that misses something says it under its title, not in 
   hasCode(read('front/app/registration.ts'), /const next=step<last\?button\('registration-step'/);
 });
 
-test('« Mes inscriptions » has one title; its two groups are named only when the pilot manages other entries', () => {
-  const entries = read('front/app/entries-view.ts');
-  lacksCode(entries, /ESPACE PILOTE/);
-  hasCode(entries, /\$\{managed\?`<div class="native-my-entries-group-heading">/);
-});
-
 test('the administrators are told in the bell when the bot loses a right, once', () => {
   assert.ok(NOTIFICATION_KINDS.includes('discord_error'));
   const recap = read('server/recap-discord.ts');
@@ -40,7 +34,7 @@ test('the administrators are told in the bell when the bot loses a right, once',
 
 test('« Nouveautés » shows the latest versions, the older ones behind a button', () => {
   const changelog = read('front/changelog.ts');
-  hasCode(changelog, /const LATEST = 5/);
+  hasCode(changelog, /const LATEST = 10/);
   assert.match(read('privacy.css'), /\.changelog-page:not\(\.all-versions\) \.changelog-version\.is-older \{ display: none; \}/);
 });
 
@@ -49,10 +43,8 @@ test('a stream keeps its logo beside its name and time in a day of the month', (
   assert.doesNotMatch(css, /,\.cal-main \.cal-day \.cal-logo-text\{/);
 });
 
-test('race page: thin hour bars and « Couverture », managers can manage crews directly from the race page', async () => {
+test('race page: managers can manage crews directly from the race page', async () => {
   const crews = read('front/app/crews.ts');
-  hasCode(crews, /hoursAxis\(event,departure\)/);
-  hasCode(crews, /hoursCoverage\(event,departure,regs\)/);
   lacksCode(crews, /renderAvailabilityTimeline/);
   const view = read('front/app/event-view.ts');
   hasCode(view, /crew:departure=>crewButton\(event,departure\)/);

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {GAME_CATALOGS} from '../shared/catalog.ts';
-import {shortCircuitName, calendarWeather, calendarOwnEntry} from '../front/calendar-card-labels.ts';
+import {shortCircuitName, calendarWeather, calendarOwnEntry, startsWithoutCrew} from '../front/calendar-card-labels.ts';
 
 test('calendar circuit names stay compact, readable and unambiguous', () => {
   for (const [game, {circuits}] of Object.entries(GAME_CATALOGS)) {
@@ -88,4 +88,21 @@ test('crew count and personal status are independent across all starts', () => {
     null
   );
   assert.equal(calendarOwnEntry([{departure: next as any} as any], true).crew, null);
+});
+
+test('the starts where I am entered without a crew, among several of the same day', () => {
+  const start = (startsAt, id, crewed, mine = true, status = 'whole') => ({
+    departure: {startsAt, availability: [{id, mine, status}], crews: crewed ? [{registrationIds: [id]}] : [{registrationIds: ['x']}]}
+  });
+  const starts: any[] = [
+    start(200, 'a', true),
+    start(300, 'b', false),
+    start(50, 'past', false),
+    start(400, 'other', false, false),
+    start(500, 'away', false, true, 'unavailable')
+  ];
+  assert.deepEqual(
+    startsWithoutCrew(starts, 100).map(item => item.departure.startsAt),
+    [300]
+  );
 });

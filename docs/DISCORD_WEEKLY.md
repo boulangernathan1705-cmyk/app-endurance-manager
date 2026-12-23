@@ -4,7 +4,7 @@ Le récap annonce les courses, départs, équipages, catégories, voitures, pilo
 
 ## Réglage « Discord »
 
-Dans **Administration → Modules → Discord → Régler**, le réglage se fait question par question (`server/discord-layout.ts`) : chaque réponse fait apparaître les questions qui en dépendent. Sur téléphone, une question par écran, le croquis du serveur à la fin.
+Dans **Administration → Discord**, le serveur est dessiné avec ce que le bot y met. Toucher une ligne ouvre son réglage à côté (depuis le bas sur téléphone), avec le message que voient les pilotes. Un changement n’est qu’un brouillon : une barre dit ce que le bot va créer, déplacer ou supprimer, et ce que les pilotes perdraient (`server/discord-plan.ts`, lecture seule). Rien ne part avant **Enregistrer** (ou **Activer**). Les réponses gardent la même forme (`server/discord-layout.ts`) :
 
 1. **Comment ranger les courses ?**
    - **Un fil par course** : chaque course a son fil « 🏎️ LMU · 6h de Spa » dans `# endurances-de-la-semaine` (le bloc de la course seul, sans l’en-tête de la semaine ; un bouton « ✅ Présent » qui ouvre la course sur le site et, quand `DISCORD_PUBLIC_KEY` est réglée, un bouton « ❌ Absent » (voir plus bas) ; Discord archive un fil sans message depuis une semaine et le retire pour de bon de la liste de ses membres, même rouvert : avant le 7e jour sans message, si une course finit après l’archivage, le bot y renvoie la carte de la course en bas, sans ping, puis supprime l’ancienne (jamais une ligne nue), ce qui arrive aux courses sur deux week-ends ; un fil archivé quand même est rouvert dans l’heure), et les vocaux de ses équipages juste en dessous, dans la même catégorie du bot (« 🏎️ LMU · 6h de Spa · Équipage A » ; aucun vocal pour une simu non affichée). Plus de catégorie par course : celle d’un réglage fait avant perd son salon `infos-de-la-course` (remplacé par le fil), puis est supprimée une fois ses vocaux sortis. Une course a son fil 7 jours avant son départ (15 jours pour une course de 24 h ou plus), même sans inscrit (les courses officielles iRacing importées attendent un inscrit de la communauté). Plus de nouvelle catégorie quand le serveur approche les 500 salons de Discord.
@@ -16,17 +16,17 @@ Dans **Administration → Modules → Discord → Régler**, le réglage se fait
 
 Chaque récap est **un message à part**, avec ses propres limites Discord ; plusieurs récaps peuvent partager un salon. Chez TDZ le calendrier passe en premier, ailleurs les endurances d’abord. Séparés, chaque simu a ses events (iRacing d’un côté, les autres simus de l’autre).
 
-Un croquis « Sur ton serveur » suit les choix ; **Voir les messages** montre ce que le bot écrira sans rien envoyer. Rien n’est publié avant **Activer**.
+L’état de chaque chose est sur sa ligne (« ✓ 2 ouverts », « 1 introuvable ») ; ce qui a été supprimé sur Discord se refait depuis là.
 
 **Changer d’avis** : le bot met le nouveau réglage en place puis retire ce qu’il avait créé pour l’ancien (messages, salons, catégories de course). Ses catégories (« Endurance Manager », « LMU », « iRacing », « Pit talk ») ne sont supprimées qu’une fois vides ; une catégorie de course attend que ses vocaux en soient partis. Les vocaux rejoignent leur nouvel endroit, renommés. **Tout retirer** supprime tout ce que le bot a créé (les vocaux occupés attendent d’être vides) ; les réponses restent pour la prochaine fois. Ce qui ne tient pas en une fois continue toutes les 2 minutes.
 
-Un réglage fait avant ce questionnaire continue tel quel (catégories et salons choisis à l’époque, `# récap-de-la-semaine`, `# calendrier-de-la-semaine`) jusqu’au prochain enregistrement.
+Un réglage fait avant ces réponses continue tel quel (catégories et salons choisis à l’époque, `# récap-de-la-semaine`, `# calendrier-de-la-semaine`) jusqu’au prochain enregistrement.
 
 ## Calendrier de la semaine
 
 Le message « 📅 Calendrier de la semaine du … » liste les events (format solo) de la semaine en heure de Paris (ou de la prochaine semaine qui en a), un paragraphe par event : nom (lien vers le site), simu, circuit, départ, puis places (« 14/20 places », « complet · 3 en attente ») ou nombre d’inscrits de la communauté. Les events ne sont jamais dans les récaps d’endurance ni dans les catégories de course.
 
-**Prévenir @everyone du calendrier ?** (réglage « Discord », question après celle des events ; désactivé par défaut) : l’admin choisit un jour et une heure (Paris). Chaque semaine à ce moment (jusqu’à 2 h après si un passage est manqué, jamais plus tard), le bot écrit sous le calendrier « @everyone 📅 Le calendrier de la semaine est à jour » avec le lien du calendrier, et supprime le ping de la semaine d’avant (`server/discord-calendar-ping.ts`). Le calendrier lui-même reste modifié sans notification. Un réglage activé après l’heure de la semaine attend la semaine suivante. Sans « Mentionner @everyone » dans ce salon, rien n’est envoyé et les admins sont prévenus dans la cloche.
+**Prévenir @everyone du calendrier ?** (dans « Calendrier des events » ; désactivé par défaut) : l’admin choisit un jour et une heure (Paris). Chaque semaine à ce moment (jusqu’à 2 h après si un passage est manqué, jamais plus tard), le bot écrit sous le calendrier « @everyone 📅 Le calendrier de la semaine est à jour » avec le lien du calendrier, et supprime le ping de la semaine d’avant (`server/discord-calendar-ping.ts`). Le calendrier lui-même reste modifié sans notification. Un réglage activé après l’heure de la semaine attend la semaine suivante. Sans « Mentionner @everyone » dans ce salon, rien n’est envoyé et les admins sont prévenus dans la cloche.
 
 ## Bot et permissions
 
@@ -43,7 +43,7 @@ Le bot doit pouvoir **Voir le salon**, **Envoyer des messages**, **Intégrer des
 - Le nom du salon est dérivé du nom de l’endurance, avec un suffixe stable. Les événements homonymes et les collisions ne mélangent pas leurs données.
 - Les nouveaux événements éligibles obtiennent automatiquement leur salon. Le bot traite au plus deux événements par synchronisation pour rester dans son budget de requêtes ; les autres passent aux synchronisations suivantes.
 - Les synchronisations concurrentes partagent un verrou. L’empreinte du contenu évite les éditions inutiles. Un salon créé juste avant une interruption est retrouvé grâce à son marqueur de sujet ; un premier message dont la réponse a été perdue est retrouvé dans l’historique récent avec son nonce.
-- Si un message ou un salon suivi a été supprimé, l’état devient **Publication en erreur**. L’administrateur clique sur **Réparer le récap** : les salons de course disparus et les messages supprimés sont rétablis, sans changer les réglages ni les inscriptions. Les publications encore présentes sont conservées. Le récap de la semaine reste dans le salon choisi ; si celui-ci a disparu, il faut en choisir un autre. Aucune nouvelle publication automatique après un refus de permissions ou une erreur réseau ambiguë.
+- Si un message ou un salon suivi a été supprimé, l’état devient **Publication en erreur**. L’administrateur clique sur **Réparer** : les salons de course disparus et les messages supprimés sont rétablis, sans changer les réglages ni les inscriptions. Les publications encore présentes sont conservées. Le récap de la semaine reste dans le salon choisi ; si celui-ci a disparu, il faut en choisir un autre. Aucune nouvelle publication automatique après un refus de permissions ou une erreur réseau ambiguë.
 - Discord accepte au plus 10 embeds et 6000 caractères cumulés. Les longues listes sont condensées, puis abrégées si nécessaire ; les liens vers le site donnent accès aux détails complets.
 
 ## Suppression après la course : décision confirmée
@@ -92,7 +92,7 @@ Captures réalisées localement avec des réponses API fictives :
 
 ## Réparation par un administrateur
 
-Dans Administration → Modules → Récap, **Réparer le récap** vérifie les droits réels de la destination enregistrée et relance la publication. La réparation respecte le verrou de synchronisation et conserve mode, simulateurs, destination et activation. Un récap désactivé reste désactivé. Pour plusieurs courses, les lots restent limités à deux : relancer la réparation pour les suivantes.
+Dans Administration → Discord, **Réparer** vérifie les droits réels de la destination enregistrée et relance la publication. La réparation respecte le verrou de synchronisation et conserve mode, simulateurs, destination et activation. Un récap désactivé reste désactivé. Pour plusieurs courses, les lots restent limités à deux : relancer la réparation pour les suivantes.
 
 - **Salon ou catégorie de course disparu** : la réparation le rétablit avec les permissions de la destination.
 - **Message supprimé** : le bot publie un nouveau message dans le salon existant ; les messages présents sont modifiés, sans doublon ni mentions.

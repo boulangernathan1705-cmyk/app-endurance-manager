@@ -1,4 +1,4 @@
-// Local demo data for the help screenshots (scripts/help-screenshots.ts): the showcase's fictional races
+// Local demo data for trying the site: the showcase's fictional races
 // (server/demo.ts) in the local `wrangler dev` database, and the two seed accounts as members of the community.
 // Usage: stop `wrangler dev`, `npx wrangler d1 migrations apply DB --local`, `npm run seed:local`, restart it.
 import {DatabaseSync} from 'node:sqlite';
@@ -80,7 +80,7 @@ for (const user of [ADMIN, PILOT])
   db.prepare(
     "INSERT OR REPLACE INTO memberships(community_id,user_id,discord_roles,status,checked_at,created_at) VALUES(?,?,'[]','member',?,?)"
   ).run(community.id, user, now, now);
-// Max rides in Apex Racing #7 at Spa (« Mes inscriptions »).
+// Max rides in Apex Racing #7 at Spa (« Mes courses »).
 const spa = one("SELECT * FROM events WHERE community_id=? AND name='6h de Spa'", community.id);
 const crew = one("SELECT * FROM crews WHERE event_id=? AND name='Apex Racing #7'", spa.id);
 const participant = crypto.randomUUID(),

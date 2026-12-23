@@ -35,7 +35,7 @@ test('missing fingerprinted stylesheet retries the stable alias once', async ({p
 
 test('every page asks for the same common stylesheet; a missing page stylesheet retries its own alias', async ({page, request}) => {
   const common = html => html.match(/href="(\/assets\/css\/app-[a-f0-9]{24}\.css)"/)?.[1];
-  const pages = ['/lmu/', '/privacy', '/legal', '/about', '/changelog', '/circuit-credits', '/mur', '/help'];
+  const pages = ['/lmu/', '/privacy', '/legal', '/changelog', '/circuit-credits', '/mur', '/help'];
   const addresses = await Promise.all(pages.map(async path => common(await (await request.get(path)).text())));
   expect(addresses[0]).toBeTruthy();
   expect(new Set(addresses).size).toBe(1);
@@ -55,7 +55,7 @@ test('a page script removed by a deployment reloads the page once, never in a lo
     opened <= missing ? route.fulfill({status: 404, contentType: 'text/plain', body: 'missing'}) : route.continue()
   );
   await page.goto('/privacy', {waitUntil: 'commit'});
-  await expect(page.locator('[data-language-toggle]')).toBeVisible();
+  await expect(page.locator('.context-help-button')).toBeVisible();
   expect(opened).toBe(2);
   missing = Infinity;
   opened = 0;

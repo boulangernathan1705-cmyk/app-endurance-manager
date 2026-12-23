@@ -1,11 +1,10 @@
 // One way to show dates and times everywhere on the site, always in Paris time:
 // - a date block (weekday / day number / month) for the day of a race or a start;
 // - "sam. 26 sept." when a date sits in a sentence;
-// - hours as "22h" or "22h30" (English: "22:00").
-import {getLocale, localeTag} from './i18n.ts';
+// - hours as "22h" or "22h30".
 
 const PARIS = 'Europe/Paris';
-const format = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(localeTag(), {timeZone: PARIS, ...options});
+const format = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('fr-FR', {timeZone: PARIS, ...options});
 const weekdayFormat = format({weekday: 'short'});
 const dayFormat = format({day: 'numeric'});
 const monthFormat = format({month: 'short'});
@@ -25,12 +24,11 @@ const validStamp = (timestamp: Stamp) => {
   return timestamp !== null && timestamp !== undefined && timestamp !== '' && Number.isFinite(date.getTime()) ? date : null;
 };
 
-// "22:00" → "22h", "08:30" → "8h30" (English keeps "22:00").
+// "22:00" → "22h", "08:30" → "8h30".
 export function timeLabel(value: unknown) {
   const match = String(value || '').match(/^(\d{1,2}):(\d{2})$/);
   if (!match) return String(value || '').trim();
   const hour = Number(match[1]);
-  if (getLocale() === 'en') return `${String(hour).padStart(2, '0')}:${match[2]}`;
   return match[2] === '00' ? `${hour}h` : `${hour}h${match[2]}`;
 }
 
@@ -89,7 +87,7 @@ export function dateRangeBlock(first: Stamp, last: Stamp) {
   return `<span class="race-date is-range" title="${escape(`${fullDateFormat.format(start)} – ${fullDateFormat.format(end)}`)}"><small>${escape(weekdayFormat.format(start))} → ${escape(weekdayFormat.format(end))}</small><strong>${escape(dayFormat.format(start))}–${escape(dayFormat.format(end))}</strong><small>${escape(months)}</small></span>`;
 }
 
-// Date block used by race cards, the race header, My entries, the home page and the starts of a race.
+// Date block used by race cards, the race header, the home page and the starts of a race.
 export function dateBlock(timestamp: Stamp, {compact = false} = {}) {
   const date = validStamp(timestamp);
   const size = compact ? ' is-compact' : '';

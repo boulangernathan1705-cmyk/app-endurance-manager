@@ -3,7 +3,6 @@ const SECTIONS = [
   ['nav-week-button', 'Calendrier', '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/>'],
   ['nav-lmu-solo-button', 'Solo LMU', '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/>'],
   ['nav-time-attack-button', 'Time Attack', '<circle cx="12" cy="13" r="8"/><path d="M12 5V2m-3 0h6m3 4 2-2m-8 9 3-3"/>'],
-  ['nav-entries-button', 'Inscriptions', '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>'],
   [
     'nav-planning-button',
     'Planning',
@@ -58,7 +57,7 @@ function render() {
       );
     })
     .join('');
-  // Compare the untranslated source: the language observer may have changed
+  // Compare the source: the browser's translation may have changed
   // the displayed text. Identical navigation must not replace focused links.
   if (markup !== lastMarkup) {
     bar.innerHTML = markup;

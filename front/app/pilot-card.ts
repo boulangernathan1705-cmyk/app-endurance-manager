@@ -9,7 +9,7 @@ import {initials, reviewAvatarUrl, roleTextStyle} from '../discord-display-ident
 // communities show together (event.mixedCommunities).
 export function pilotName(reg: Registration, {tag = false} = {}) {
   const photo = reviewAvatarUrl(reg, state.user!);
-  return `<span class="pilot-id"><span class="pilot-avatar" aria-hidden="true">${esc(initials(reg.name))}${photo ? `<img src="${esc(photo)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : ''}</span>${tag ? communityTag(reg) : ''}<strong class="pilot-id-name" ${pilotNameTip(reg)}${roleTextStyle(reg)}>${esc(reg.name)}</strong></span>`;
+  return `<span class="pilot-id"><span class="pilot-avatar" aria-hidden="true">${esc(initials(reg.name))}${photo ? `<img src="${esc(photo)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : ''}</span>${tag ? communityTag(reg) : ''}<strong class="pilot-id-name" translate="no" ${pilotNameTip(reg)}${roleTextStyle(reg)}>${esc(reg.name)}</strong></span>`;
 }
 
 // The entries of a list pilot by pilot: one in several categories shows once.

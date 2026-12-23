@@ -18,7 +18,6 @@ test('manager can add, edit and clear the optional world record without changing
     entries: [{id: 'self', name: 'Pilote test', ms: 81000}]
   };
   const writes = [];
-  await page.addInitScript(() => localStorage.setItem('endurance_manager_locale', 'fr'));
   await page.route('**/api/**', route => {
     const req = route.request(),
       path = new URL(req.url()).pathname;
@@ -61,18 +60,16 @@ test('manager can add, edit and clear the optional world record without changing
     ['', null, 'Nom à effacer']
   ]) {
     await page.getByRole('button', {name: 'Gestion', exact: true}).click();
+    await page.locator('.ta-menu summary').click();
     await page.getByRole('button', {name: 'Modifier', exact: true}).click();
     const wizard = page.locator('.ta-wizard');
-    await wizard.getByRole('button', {name: 'Continuer'}).click();
     await expect(wizard.locator('[name=car]')).toHaveAttribute('readonly', '');
-    await wizard.getByRole('button', {name: 'Continuer'}).click();
+    if (await wizard.getByRole('button', {name: 'Record'}).isVisible()) await wizard.getByRole('button', {name: 'Record'}).click();
     const field = wizard.locator('[name=worldRecord]');
     await expect(field).toBeEditable();
     await field.fill(raw as any);
     await wizard.locator('[name=worldRecordTdzDriver]').fill(driver as any);
     if (raw) await expect(field).toHaveValue(raw === '120500' ? '1:20.500' : '1:19.900');
-    await wizard.getByRole('button', {name: 'Continuer'}).click();
-    if (raw) await expect(wizard.locator('[data-ta-recap]')).toContainText('World Record');
     await wizard.getByRole('button', {name: 'Enregistrer les modifications'}).click();
     await expect(wizard).toHaveCount(0);
     // Existing edit flow may keep the management tab open; return to the current challenge.

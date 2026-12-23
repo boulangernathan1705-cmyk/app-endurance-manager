@@ -1,5 +1,5 @@
 import type {Crew, Departure, EventStart, RaceEvent, Registration, Row} from '../types.ts';
-import {shortCircuitName, calendarWeather, calendarOwnEntry} from '../calendar-card-labels.ts';
+import {shortCircuitName, calendarWeather, calendarOwnEntry, startsWithoutCrew} from '../calendar-card-labels.ts';
 import {afterRaceBox, afterRaceCard, loadAfterRace} from './after-race.ts';
 import {commitStaticHtml} from './static-render.ts';
 import {
@@ -18,7 +18,7 @@ import {
   hasActiveHomeFilters
 } from './tdz-home-state.ts';
 import {timeAttackHomeCard} from './time-attack-preview.ts';
-import {memoHref} from '../../shared/memo-links.ts';
+import {SIDE_LINES, SIM_NAME, hour, hoursOf, myRacesBox, sideHead, sideMore, simOf, when} from './my-races.ts';
 import {
   enduranceArtwork,
   enduranceCardDuration,
@@ -33,20 +33,7 @@ import {
 // (the other simulator's races in its own space), nothing is entered here. On a phone the days follow each other in
 // a list.
 import {calendarType} from './season-calendar.ts';
-import {
-  app,
-  state,
-  esc,
-  button,
-  notifyRender,
-  activeGame,
-  coversHour,
-  can,
-  otherGameEndurances,
-  loadArchive,
-  siteBadge,
-  tdzEvent
-} from './core.ts';
+import {app, state, esc, button, notifyRender, activeGame, can, otherGameEndurances, loadArchive, siteBadge, tdzEvent} from './core.ts';
 import {gameForEvent} from '../../shared/catalog.ts';
 import {isSolo, isOfficialSolo, eventAccessLogo, soloCardMeta, streamPanel, eventCircuitName} from './solo.ts';
 import {calendarEventsWithStreams, departureCalendarStreams} from '../calendar-streams.ts';
@@ -56,8 +43,8 @@ import {streamMark} from './stream-mark.ts';
 import {isGrindfest} from '../../shared/grindfest.ts';
 import {simForEvent, SIMS, simCatalog, isTraining, trainingSpan} from '../../shared/catalog.ts';
 import {parisDay, weekStart, weekDays} from '../week-days.ts';
-import {eventMinutes, raceFinishAt, durationLabel} from '../../shared/duration.ts';
-import {RACE_WEATHERS, TRACK_LIMITS} from '../../shared/catalog.ts';
+import {durationLabel} from '../../shared/duration.ts';
+import {TRACK_LIMITS} from '../../shared/catalog.ts';
 import {crewStarts} from './crews-page.ts';
 import {eventHref} from '../event-links.ts';
 import {communityTag, foreignSite, siteEventHref, badge as categoryBadge} from './core.ts';
@@ -81,13 +68,6 @@ const monthDayRaw = new Intl.DateTimeFormat('fr-FR', {timeZone: 'UTC', day: 'num
 // « 1er novembre », as written in French.
 const monthDay = {format: (date: Date) => monthDayRaw.format(date).replace(/^1 /, '1er ')};
 const clock = new Intl.DateTimeFormat('fr-FR', {timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit'});
-
-const hour = (timestamp: number) =>
-  clock
-    .format(timestamp)
-    .replace(':', 'h')
-    .replace(/h00$/, 'h')
-    .replace(/^0(?=\d)/, '');
 
 // What kind of race a start is: the colour of its block and the filter it answers to.
 export function kindOf(event: RaceEvent) {
@@ -115,14 +95,6 @@ export const weekStarts = (events: RaceEvent[], monday: number) =>
     }))
   }));
 
-// The forecast in a word: « Pluie » when a slot says rain, else the race's single forecast (details).
-function weatherOf(event: RaceEvent) {
-  const info = event.details || {},
-    slots = (info.weatherSlots || []).filter(Boolean);
-  if (slots.some((sky: string) => /Rain|Drizzle|Storm/.test(sky))) return 'Pluie';
-  if (slots.length) return 'Sec';
-  return RACE_WEATHERS[info.weather || ''] || '';
-}
 // A small outline weather icon, with the original forecast in the accessible label.
 const WEATHER_ICONS: Record<string, string> = {
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>',
@@ -140,21 +112,6 @@ function weatherIcon(event: RaceEvent, {rich = false} = {}) {
   if (!rich) return icon;
   const note = String(event.details?.weatherNote || '').trim();
   return `${icon}<span class="calendar-weather-label">${esc(weather.label)}${note ? ` · ${esc(note)}` : ''}</span>`;
-}
-// « 6H », « 12H », « 1H30 »: an endurance's length on its block.
-// The hours a pilot drives: « toute la course » or « 15h–18h ».
-function hoursOf(departure: Departure, reg: Registration, event: RaceEvent) {
-  if (reg.status === 'whole') return 'toute la course';
-  const hours = Math.ceil(eventMinutes(event) / 60),
-    ranges: {start: number; end: number}[] = [];
-  for (let index = 0; index < hours; index++) {
-    if (!coversHour(reg, index)) continue;
-    const last = ranges.at(-1);
-    if (last && last.end === index) last.end = index + 1;
-    else ranges.push({start: index, end: index + 1});
-  }
-  const at = (offset: number) => hour(Number(departure.startsAt) + offset * 3600000);
-  return ranges.map(range => `${at(range.start)}–${at(range.end)}`).join(', ');
 }
 const myReg = (departure: Departure) =>
   (departure.availability || []).find((reg: Registration) => reg.mine && reg.status !== 'unavailable') || null;
@@ -506,6 +463,11 @@ export function block(item: Row, now: number, {rich = false, selectedDeparture =
   // over an unassigned registration on another departure.
   const ownEntry = calendarOwnEntry(starts, solo);
   const assigned = ownEntry?.crew ? {...ownEntry, crew: ownEntry.crew} : null;
+  // In a crew on one start, still without one on another of the same day: both are said (Nathan 2026-12-23).
+  const lonely = assigned ? startsWithoutCrew(starts, now) : [];
+  const lonelyChip = lonely.length
+    ? `<span class="week-chip is-alert">${esc(lonely.map(start => (start.departure.hideClock ? 'horaire à définir' : hour(Number(start.departure.startsAt)))).join(', '))} sans équipage</span>`
+    : '';
   const ownCar = rich && assigned?.crew?.car ? `<span class="calendar-own-car"> · ${esc(assigned.crew.car)}</span>` : '';
   const situation =
     !mine || !ownEntry
@@ -515,7 +477,7 @@ export function block(item: Row, now: number, {rich = false, selectedDeparture =
           ? ''
           : '<span class="week-chip is-ok">✓ Inscrit</span>'
         : assigned
-          ? `<span class="week-chip is-ok" title="Ton équipage">✓ ${esc(assigned.crew.name)}${ownCar} · ${esc(hoursOf(assigned.departure, assigned.reg, event))}</span>`
+          ? `<span class="week-chip is-ok" title="Ton équipage">✓ ${esc(assigned.crew.name)}${ownCar} · ${esc(hoursOf(assigned.departure, assigned.reg, event))}</span>${lonelyChip}`
           : '<span class="week-chip is-alert" title="Ton inscription personnelle">Tu es sans équipage</span>';
   const forecast = calendarWeather(event.details);
   const label = `${pending ? 'Horaire à définir' : several ? starts.map((start: Row) => (start.departure.hideClock ? 'à définir' : hour(start.startsAt))).join(', ') : hour(startsAt)} · ${event.name}${forecast ? ' · Météo : ' + forecast.label : ''}${mine ? ' · tu es inscrit' : ''}`;
@@ -607,7 +569,7 @@ export function block(item: Row, now: number, {rich = false, selectedDeparture =
     ${trackCard ? enduranceArtwork(event, enduSim) : `<span class="week-block-head"><span class="week-block-sim">${esc(sim)}</span>${mark || '<span class="week-badge">🏁</span>'}</span>`}
     <span class="week-block-body">
       <span class="calendar-card-top"><span class="calendar-card-identity">${community}<span class="calendar-card-type">${trackCard ? enduranceCardIdentity(event, enduSim) : esc(kindLine)}</span>${listEventType}${liveStatus}</span>${trackCard ? enduranceCardDuration(event) : ''}</span>
-      <span class="calendar-card-main"><span class="week-block-title"><span class="week-block-name${event.name.length > 30 ? ' is-long-title' : ''}" title="${esc(event.name)}">${esc(event.name)}</span>
+      <span class="calendar-card-main"><span class="week-block-title"><span translate="no" class="week-block-name${event.name.length > 30 ? ' is-long-title' : ''}" title="${esc(event.name)}">${esc(event.name)}</span>
       ${circuit ? `<span class="week-block-circuit" title="${circuit}"><span class="week-circuit-short">${shortCircuit}</span></span>` : stream ? `<span class="week-block-circuit">${esc([streamDetails(event).streamerName, streamDetails(event).activity].filter(Boolean).join(' · '))}</span>` : ''}</span>
       <span class="calendar-card-detail">${categoryLine}${extra ? `<span class="calendar-card-extra" title="${esc(extra)}">${esc(extra)}</span>` : ''}</span>${richMeta}</span>
       <span class="week-endurance-schedule">${plan.plan}</span>
@@ -658,12 +620,11 @@ if (typeof document !== 'undefined') {
 
 const FILTERS = [
   ['all', 'Tout'],
+  ['mine', 'Mes courses'],
   ['lmu', 'Endurance LMU'],
   ['iracing', 'Endurance iRacing'],
-  ['event', 'Events'],
-  ['mine', 'Mes courses']
+  ['event', 'Events']
 ];
-const simOf = (event: RaceEvent) => event.otherGame || (event.format === 'solo' ? simForEvent(event) : activeGame);
 // Several filters at once (Nathan 2026-11-02): the kinds ticked add up (« Events » + « Endurance LMU »), « Mes courses »
 // keeps only the pilot's own among them; none ticked = « Tout ». The choice is kept in this browser.
 const FILTERS_KEY = 'em_week_filters';
@@ -704,81 +665,6 @@ export function toggleWeekFilter(key: string) {
   } catch {}
 }
 
-const SIM_NAME: Record<string, string> = {lmu: 'LMU', iracing: 'iRacing'};
-const dateShort = new Intl.DateTimeFormat('fr-FR', {timeZone: 'Europe/Paris', weekday: 'short', day: 'numeric', month: 'short'});
-const when = (timestamp: number) => dateShort.format(timestamp).replace(/\./g, '').replace(/ 1 /, ' 1er ');
-const endurances = (events: RaceEvent[]) => events.filter((event: RaceEvent) => !event.archived && !isSolo(event));
-const nextStart = (event: RaceEvent, now: number) =>
-  Math.min(...(event.departures || []).map((item: Row) => Number(item.startsAt)).filter((at: number) => Number.isFinite(at) && at > now));
-// The first race still to come among some, with its first start.
-function firstOf(events: RaceEvent[], now: number) {
-  return (
-    events
-      .map((event: RaceEvent) => ({event, at: nextStart(event, now)}))
-      .filter((item: Row) => Number.isFinite(item.at))
-      .sort((a: Row, b: Row) => a.at - b.at)[0] || null
-  );
-}
-const myRegs = (departure: Departure) =>
-  (departure.availability || []).filter((reg: Registration) => reg.mine && reg.status !== 'unavailable');
-const crewOf = (departure: Departure, reg: Registration) =>
-  (departure.crews || []).find((crew: Crew) => (crew.registrationIds || []).some((id: string) => String(id) === String(reg.id)));
-// My starts still running or to come, the soonest first, with my crew.
-function myStarts(events: RaceEvent[], now: number) {
-  const starts = [];
-  for (const event of events) {
-    if (event.archived) continue;
-    for (const departure of event.departures || []) {
-      const startsAt = Number(departure.startsAt),
-        regs = myRegs(departure);
-      if (!regs.length || !Number.isFinite(startsAt)) continue;
-      const minutes = eventMinutes(event),
-        endsAt = isSolo(event) ? startsAt + Math.max(minutes, 0) * 60000 : raceFinishAt(startsAt, Math.max(minutes, 0));
-      if (endsAt < now && startsAt < now) continue;
-      const crew = regs.map((reg: Registration) => crewOf(departure, reg)).find(Boolean) || null;
-      starts.push({event, departure, startsAt, crew});
-    }
-  }
-  return starts.sort((a, b) => a.startsAt - b.startsAt);
-}
-const openRace = (event: RaceEvent, inner: string, cls: string) =>
-  event.otherGame
-    ? `<a class="${cls}" href="/${event.otherGame}/#event=${event.id}">${inner}</a>`
-    : `<button type="button" class="${cls}" data-action="open" data-id="${event.id}">${inner}</button>`;
-
-// « Ta prochaine course »: the pilot's next start with his crew, his hours, the car and the forecast.
-function nextBox(all: RaceEvent[], now: number) {
-  const next = myStarts(all, now)[0];
-  // Not signed up anywhere: no box, the week takes the whole width (Nathan 2026-11-01).
-  if (!next) return '';
-  const {event, departure, startsAt, crew} = next,
-    live = startsAt <= now,
-    reg = myReg(departure);
-  const sim = isSolo(event) ? SIMS.find(item => item.id === simForEvent(event))?.short || '' : SIM_NAME[simOf(event)];
-  const weather = isSolo(event) ? '' : weatherOf(event);
-  const rows = [
-    ['Simu', sim],
-    ['Équipage', crew?.name],
-    ['Tes heures', !isSolo(event) && reg ? hoursOf(departure, reg, event) : ''],
-    ['Voiture', crew?.car],
-    ['Météo', weather]
-  ].filter(([, value]) => value);
-  const targetGame = event.otherGame || gameForEvent(event),
-    focus = {departureId: departure.id, crewId: crew?.id};
-  const nextHref = foreignSite(event) ? siteEventHref(event, targetGame, focus) : eventHref(targetGame, event.id, focus);
-  const go = `<a class="home-next-go" href="${esc(nextHref)}">${crew ? 'Mon équipage' : 'Voir la course'} →</a>`;
-  // Phone: one line (label, name, date, ›); the details open with the race (Nathan 2026-12-15).
-  const compact = `<a class="home-next-compact" href="${esc(nextHref)}"><span><small>${live ? 'En course' : 'Ta prochaine course'}</small><strong>${siteBadge(event)}${esc(event.name)}</strong><em>${esc(when(startsAt))} · ${esc(hour(startsAt))}</em></span><b aria-hidden="true">›</b></a>`;
-  const memo =
-    state.combos && !foreignSite(event) && memoHref(event, crew?.car, crew?.id)
-      ? `<a class="home-next-go" href="${esc(memoHref(event, crew?.car, crew?.id))}">Fiche mémo →</a>`
-      : '';
-  return `<aside class="home-next-box">${compact}<h2 class="home-next-label">${live ? 'En course' : 'Ta prochaine course'}</h2>
-    <p class="home-next-name">${siteBadge(event)}${esc(event.name)}</p><p class="home-next-when">${esc(when(startsAt))} · ${esc(hour(startsAt))}</p>
-    ${rows.length ? `<dl class="home-next-rows">${rows.map(([key, value]) => `<div><dt>${esc(key)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>` : ''}
-    <div class="home-next-actions">${go}${memo}</div></aside>`;
-}
-
 // « Équipages à former » (organisers): the starts where pilots wait for a crew or ask for one, and the way to the
 // « Équipages » page (Nathan 2026-11-01).
 function crewsBox() {
@@ -787,19 +673,20 @@ function crewsBox() {
   const row = (start: Row) =>
     `<li>${button('crews-page', `<span><strong>${esc(start.event.name)}</strong><small>${esc(when(start.startsAt))}${start.departure.hideClock ? '' : ` · ${esc(hour(start.startsAt))}`}</small></span><span class="week-chip ${start.requests.length ? 'is-warn' : 'is-alert'}">${start.requests.length ? `${start.requests.length} demande${start.requests.length > 1 ? 's' : ''}` : `${start.alone.length} seul${start.alone.length > 1 ? 's' : ''}`}</span>`, `data-departure="${esc(start.departure.id)}" data-game="${esc(gameForEvent(start.event))}"`, 'home-crews-row')}</li>`;
   const count = starts.length;
+  // Every pilot has a crew: no box, « Équipages » stays in the menu.
+  if (!count) return '';
   const compact = button(
     'crews-page',
-    `<span><strong>Équipages à former</strong></span><span class="week-chip ${count ? 'is-warn' : 'is-ok'}">${count ? `${count} à traiter ›` : 'Tout est prêt ›'}</span>`,
+    `<span><strong>Équipages à former</strong></span><span class="week-chip is-warn">${count} à traiter ›</span>`,
     '',
     'home-crews-row home-crews-compact'
   );
-  return `<aside class="home-crews-box">${compact}<h2 class="home-next-label">Équipages à former</h2>
-    ${starts.length ? `<ul>${starts.slice(0, 4).map(row).join('')}</ul>${starts.length > 4 ? `<p class="home-crews-more">+ ${starts.length - 4} autre${starts.length - 4 > 1 ? 's' : ''} départ${starts.length - 4 > 1 ? 's' : ''}</p>` : ''}` : '<p class="home-crews-done">✓ Tout le monde a un équipage.</p>'}
-    ${button('crews-page', 'Voir les équipages →', '', 'home-next-go')}</aside>`;
+  return `<aside class="side-box home-crews-box">${compact}${sideHead('Équipages à former', button('crews-page', sideMore(count), '', 'side-box-link'))}
+    <ul>${starts.slice(0, SIDE_LINES).map(row).join('')}</ul></aside>`;
 }
 
 export function homeSideBox(all: RaceEvent[], now: number) {
-  const side = nextBox(all, now) + timeAttackHomeCard() + crewsBox() + afterRaceBox();
+  const side = myRacesBox(all, now) + crewsBox() + timeAttackHomeCard() + afterRaceBox();
   return side ? `<div class="home-side">${side}</div>` : '';
 }
 export function weekQuietBanner(filteredQuiet: boolean) {
@@ -831,8 +718,9 @@ export function renderWeek(message = '') {
     today = parisDay(now);
   // The upcoming list keeps races until a day after their last start: a week reaching further back (its Monday,
   // or any earlier week) also needs the archive, loaded once as for the month, so its finished races stay listed.
+  // What is still loading draws the week again: the message just shown stays.
   const rerender = () => {
-    if (state.page === 'week') renderWeek();
+    if (state.page === 'week') renderWeek(message);
   };
   const past = monday * DAY < now - DAY;
   if (past && !state.archiveLoaded && !state.archiveLoading) {
@@ -848,10 +736,9 @@ export function renderWeek(message = '') {
   }
   const races = [
     ...new Map(
-      [...state.events, ...otherEndurances(), ...(past ? otherGameEndurances('week-archive', rerender, 'archived') : [])].map(event => [
-        event.id,
-        event
-      ])
+      [...state.events, ...otherEndurances(rerender), ...(past ? otherGameEndurances('week-archive', rerender, 'archived') : [])].map(
+        event => [event.id, event]
+      )
     ).values()
   ];
   const all = calendarEventsWithStreams(races);
@@ -929,7 +816,5 @@ export function renderWeek(message = '') {
   );
   notifyRender();
   fitCalendarCards();
-  loadAfterRace(() => {
-    if (state.page === 'week') renderWeek();
-  });
+  loadAfterRace(rerender);
 }

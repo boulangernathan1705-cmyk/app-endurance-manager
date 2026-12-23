@@ -14,8 +14,7 @@ function scheduleHarness() {
   const schedule = toJavaScript(read('front/schedule.ts'))
     .replace(/^import .*?;\s*/gm, '')
     .replace(/\bexport\s+/g, '');
-  const localeHelpers = "const getLocale=()=> 'fr'; const localeTag=()=> 'fr-FR';";
-  vm.runInContext(catalog + '\n' + duration + '\n' + localeHelpers + '\n' + schedule, context);
+  vm.runInContext(catalog + '\n' + duration + '\n' + schedule, context);
   return {run: code => vm.runInContext(code, context)};
 }
 
@@ -146,32 +145,30 @@ test('Équipages est intégré directement dans chaque départ avec actions pilo
   hasCode(read('front/app/crew-head.ts'), /logo\(crew\.category\)/);
 });
 
-test('l’aide décrit les 5 autorisations et les écrans actuels', () => {
-  const help = read('help.ts');
-  // The five permissions of a Discord role (server/access.ts), no more « organisateur ».
-  for (const key of ['endurance', 'solo_open', 'solo_safe', 'crews', 'admin']) hasCode(help, new RegExp(`\\['${key}', L\\(`));
-  lacksCode(help, /[Oo]rganisateur|Créer des courses|Gérer toutes les courses/);
-  // No more entries without an account.
-  lacksCode(help, /lien personnel|sans compte/);
-  // The help follows the current screens: one-click entry, Absent, step windows, the 4 parts of Administration.
-  hasCode(help, /<strong>M’inscrire<\/strong>/);
-  hasCode(help, /<strong>Absent<\/strong>/);
-  hasCode(help, /4 étapes/);
-  hasCode(help, /en 4 parties/);
-  lacksCode(help, /Actualiser/);
+test('l’aide : trois lignes au plus par écran, une réponse propre à chaque écran', async () => {
+  const {contextHelp} = await import('../front/context-help-content.ts');
+  const general = contextHelp('general');
+  const topics = ['calendar', 'race', 'entry', 'solo', 'rally', 'gridfest', 'lmu-solo', 'time-attack', 'plugin'].concat(
+    ['crews', 'crew', 'planning', 'create-event', 'create-endurance', 'admin'] // organisers and admins
+  );
+  for (const topic of topics) {
+    const [title, lines] = contextHelp(topic);
+    assert.notEqual(title, general[0], topic);
+    assert.ok(lines.length <= 3, topic);
+  }
+  assert.equal(contextHelp('unknown'), general);
+  // Every topic named by a screen has its answer.
+  const {readdirSync} = await import('node:fs');
+  const files = readdirSync(new URL('../front/', import.meta.url), {recursive: true}).filter(name => String(name).endsWith('.ts'));
+  const sources = [...files.map(name => read(`front/${name}`)), read('crew-builder.ts'), read('simhub.html')].join('\n');
+  for (const [, topic] of sources.matchAll(/(?:helpContext\('|data-help-topic=")([a-z-]+)/g)) assert.ok(topics.includes(topic), topic);
 });
 
-test('chaque capture de l’aide existe et aucune ancienne capture ne traîne', async () => {
-  const {readdirSync} = await import('node:fs');
+test('la page Aide : questions admins pour les admins seulement, contact sur le Discord officiel', () => {
   const help = read('help.ts');
-  const used = new Set([...help.matchAll(/helpScreenshot\('([a-z-]+)'/g)].map(match => match[1]));
-  const files = new Set(
-    readdirSync(new URL('../images/help/', import.meta.url))
-      .filter(name => name.endsWith('.jpg'))
-      .map(name => name.replace(/\.jpg$/, ''))
-  );
-  for (const name of used) assert.ok(files.has(name), `images/help/${name}.jpg is missing`);
-  for (const name of files) assert.ok(used.has(name), `images/help/${name}.jpg is not used by the help`);
+  hasCode(help, /role === 'admin' \? `<h2>Pour les admins/);
+  hasCode(help, /href="\/api\/contact"/);
+  lacksCode(help, /<img|Mes inscriptions/);
 });
 
 test('les cartes pilotes et équipages utilisent les vrais logos de catégorie', () => {
@@ -194,22 +191,9 @@ test('le formulaire inscription est unique et compact', () => {
   hasCode(registration, /pilot-category-logo/);
 });
 
-test('Mes inscriptions reprend la carte de course et les frises d’équipage', () => {
-  const entries = read('front/app/entries-view.ts');
-  hasCode(entries, /native-my-entry-card race-card/);
-  hasCode(entries, /Mes inscriptions personnelles/);
-  hasCode(entries, /Inscriptions que je gère/);
-  lacksCode(entries, /Cherchent un équipage/);
-  hasCode(entries, /departureDateBlock\(departure\)/);
-  hasCode(entries, /crewAvailability\(event,departure,members\)/);
-  hasCode(entries, /my-entry-availability/);
-  hasCode(entries, /categories\[crew\.category\]\?\.css/);
-});
-
 test('les blocs dépliables ont un identifiant pour que le rafraîchissement automatique les garde ouverts', () => {
   const refresh = read('front/app/auto-refresh.ts');
   hasCode(refresh, /\[selector,details\.open\]/);
-  hasCode(read('front/app/entries-view.ts'), /<details class="my-entry-availability" id="entry-hours-\$\{esc\(reg\.id\)\}"/);
   hasCode(read('front/app/event-view.ts'), /<details class="departure-fold[^>]*id="departure-\$\{departure\.id\}"/);
 });
 

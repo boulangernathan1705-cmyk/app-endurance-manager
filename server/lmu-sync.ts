@@ -5,6 +5,7 @@
 
 import type {Env, Form, Row} from './types.ts';
 import {fail, id, validateEvent} from './core.ts';
+import {entriesOf, moveToOfficialStarts, usedCategories} from './official-starts.ts';
 import {discordFetch as botDiscordFetch, botToken} from './discord-api.ts';
 import {lmuSoloAvailable} from './dev-environment.ts';
 import {sameRace} from '../shared/official-match.ts';
@@ -1156,16 +1157,6 @@ export async function importPastedLmu(env: Env, rawText: string, {preview = fals
   });
 }
 
-function closestDepartureId(oldDep: Row, targetDeps: Row[]) {
-  const timed = targetDeps.filter((d: Row) => !d.tbd && Number.isFinite(d.startsAt));
-  const fallback = targetDeps.find((d: Row) => d.tbd) || targetDeps[0];
-  const at = Number(oldDep?.startsAt) || 0;
-  if (at && timed.length) {
-    return timed.reduce((best: Row, item: Row) => (Math.abs(item.startsAt - at) < Math.abs(best.startsAt - at) ? item : best)).id;
-  }
-  return fallback?.id || null;
-}
-
 export async function resolveLmuConflict(env: Env, key: string, revision: number, action: string, {at = Date.now()} = {}) {
   if (!['apply', 'keep'].includes(action)) fail(400, 'Action inconnue.');
   return withLmuLock(env, async () => {
@@ -1198,19 +1189,7 @@ export async function resolveLmuConflict(env: Env, key: string, revision: number
       .first();
     if (!row) fail(409, 'La course officielle n’existe plus. Actualise le suivi.');
 
-    const [regs, crews, members, requests, reminders, bellReminders] = await Promise.all([
-      all(
-        env,
-        'SELECT id, departure_id, participant_id, user_id, name_key, community_id, category FROM registrations WHERE event_id=?',
-        row.id
-      ),
-      all(env, 'SELECT id, departure_id, category FROM crews WHERE event_id=?', row.id),
-      all(env, 'SELECT m.* FROM crew_members m JOIN crews c ON c.id=m.crew_id WHERE c.event_id=?', row.id),
-      all(env, "SELECT id, departure_id, registration_ids FROM crew_requests WHERE event_id=? AND status='pending'", row.id),
-      all(env, 'SELECT departure_id, community_id, sent_at FROM race_reminders WHERE event_id=?', row.id),
-      all(env, 'SELECT departure_id, community_id, user_id, starts_at, sent_at FROM race_bell_reminders WHERE event_id=?', row.id)
-    ]);
-
+    const entries = await entriesOf(env, row.id);
     const oldDeps = JSON.parse(row.departures || '[]');
     const selected: Row = {
       name: row.name,
@@ -1248,8 +1227,7 @@ export async function resolveLmuConflict(env: Env, key: string, revision: number
     }
 
     // Never drop a category that already has pilots or crews registered on it.
-    const usedCategories = new Set([...regs, ...crews].map(item => item.category).filter(c => c && c !== '*'));
-    selected.categories = [...new Set([...selected.categories, ...usedCategories])];
+    selected.categories = [...new Set([...selected.categories, ...usedCategories(entries)])];
 
     const data = validateEvent(
       {
@@ -1264,113 +1242,8 @@ export async function resolveLmuConflict(env: Env, key: string, revision: number
       {officialImport: true}
     );
 
-    const newDepIds = new Set(data.departures.map((d: Row) => d.id));
-    const depMap = new Map();
-    for (const oldDep of oldDeps) {
-      depMap.set(oldDep.id, newDepIds.has(oldDep.id) ? oldDep.id : closestDepartureId(oldDep, data.departures));
-    }
-    const needsRemap = startsReplaced && [...depMap.entries()].some(([from, to]) => to && from !== to);
-
-    const statements = [];
-    if (needsRemap) {
-      // Step 1: temporarily include both old and new departures on the event so SQLite crew triggers allow moving rows.
-      const unionDeps = [...data.departures, ...oldDeps.filter((d: Row) => !newDepIds.has(d.id))];
-      statements.push(
-        db
-          .prepare('UPDATE events SET categories=?, departures=? WHERE id=?')
-          .bind(JSON.stringify(data.categories), JSON.stringify(unionDeps), row.id)
-      );
-
-      // Never discard an entry or crew member when two departures collapse onto one.
-      // Abort before writing and let the manager arbitrate the affected pilots.
-      const movedCrewIds = new Set(
-        crews
-          .filter((crew: Row) => depMap.get(crew.departure_id) && depMap.get(crew.departure_id) !== crew.departure_id)
-          .map((crew: Row) => crew.id)
-      );
-      const movedMembers = members.filter((member: Row) => movedCrewIds.has(member.crew_id));
-      for (const member of movedMembers)
-        statements.push(
-          db.prepare('DELETE FROM crew_members WHERE registration_id=? AND crew_id=?').bind(member.registration_id, member.crew_id)
-        );
-      const inCrew = new Set(members.map(m => m.registration_id));
-      const seen = new Map();
-      for (const reg of regs) {
-        const target = depMap.get(reg.departure_id) || reg.departure_id;
-        const identity = reg.participant_id || reg.user_id || reg.name_key || reg.id;
-        const key = JSON.stringify([target, reg.community_id, identity]);
-        const previous = seen.get(key) || [];
-        if (
-          previous.some(
-            (other: Row) =>
-              other.departure_id !== reg.departure_id && (other.category === reg.category || inCrew.has(other.id) || inCrew.has(reg.id))
-          )
-        ) {
-          fail(
-            409,
-            'Deux inscriptions seraient regroupées sur le même départ. Vérifie les pilotes concernés avant de fusionner ; aucune inscription n’a été supprimée.'
-          );
-        }
-        previous.push(reg);
-        seen.set(key, previous);
-        if (target !== reg.departure_id) {
-          statements.push(db.prepare('UPDATE registrations SET departure_id=? WHERE id=?').bind(target, reg.id));
-        }
-      }
-
-      // Step 3: move crews, pending crew requests, and sent reminders to their mapped official departure.
-      for (const crew of crews) {
-        const target = depMap.get(crew.departure_id) || crew.departure_id;
-        if (target !== crew.departure_id) {
-          statements.push(db.prepare('UPDATE crews SET departure_id=? WHERE id=?').bind(target, crew.id));
-        }
-      }
-      // Restore all original membership columns after both registrations and crews have moved.
-      for (const member of movedMembers) {
-        const keys = Object.keys(member);
-        statements.push(
-          db
-            .prepare(`INSERT INTO crew_members(${keys.join(',')}) VALUES(${keys.map(() => '?').join(',')})`)
-            .bind(...keys.map(k => member[k]))
-        );
-      }
-      for (const req of requests) {
-        const target = depMap.get(req.departure_id) || req.departure_id;
-        if (target !== req.departure_id) {
-          statements.push(db.prepare('UPDATE crew_requests SET departure_id=? WHERE id=?').bind(target, req.id));
-        }
-      }
-      for (const rem of reminders) {
-        const target = depMap.get(rem.departure_id) || rem.departure_id;
-        if (target !== rem.departure_id) {
-          statements.push(
-            db
-              .prepare('DELETE FROM race_reminders WHERE event_id=? AND departure_id=? AND community_id=?')
-              .bind(row.id, rem.departure_id, rem.community_id),
-            db
-              .prepare('INSERT OR IGNORE INTO race_reminders(event_id, departure_id, community_id, sent_at) VALUES(?,?,?,?)')
-              .bind(row.id, target, rem.community_id, rem.sent_at)
-          );
-        }
-      }
-      for (const rem of bellReminders) {
-        const target = depMap.get(rem.departure_id) || rem.departure_id;
-        if (target !== rem.departure_id) {
-          statements.push(
-            db
-              .prepare(
-                'DELETE FROM race_bell_reminders WHERE event_id=? AND departure_id=? AND community_id=? AND user_id=? AND starts_at=?'
-              )
-              .bind(row.id, rem.departure_id, rem.community_id, rem.user_id, rem.starts_at),
-            db
-              .prepare(
-                'INSERT OR IGNORE INTO race_bell_reminders(event_id, departure_id, community_id, user_id, starts_at, sent_at) VALUES(?,?,?,?,?,?)'
-              )
-              .bind(row.id, target, rem.community_id, rem.user_id, rem.starts_at, rem.sent_at)
-          );
-        }
-      }
-    }
+    const statements = startsReplaced ? moveToOfficialStarts(env, row.id, oldDeps, data, entries) : [],
+      needsRemap = statements.length > 0;
 
     // Final step: save clean official values and mark conflict resolved.
     statements.push(
@@ -1427,7 +1300,7 @@ export async function lmuSupervision(env: Env) {
     ),
     all(
       env,
-      `SELECT e.id, e.name, e.event_type, e.circuit, e.duration_minutes, e.schedule_pending, e.last_start
+      `SELECT e.id, e.name, e.event_type, e.circuit, e.duration_minutes, e.schedule_pending, e.last_start, e.departures
       FROM lmu_imports i JOIN events e ON e.id=i.event_id
       WHERE i.community_id=? AND e.last_start>? ORDER BY e.last_start ASC LIMIT 20`,
       OFFICIAL,

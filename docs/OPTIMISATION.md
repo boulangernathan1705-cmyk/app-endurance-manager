@@ -43,7 +43,7 @@ Ordre validé : corrections prioritaires (CLS, poids des logos de catégories, T
 - P1-02 : réexporter les logos existants en petites variantes nettes (sans changer leur identité ni les usages grand format), vérifier les octets et les dimensions avant/après.
 - P1-03 et P1-04 : tenir compte des PR Équipages #989 et Time Attack #945/#1005 avant tout changement des mêmes fichiers. Vérifier notamment que le repli du logo ne dépend pas d'une URL Discord obsolète et que l'identité TDZ reste conforme à la charte.
 - La charte existante, ses exceptions validées et ses tokens restent les références. Les largeurs suivent la fonction de la page : ne pas imposer une limite unique aux écrans de données. Les changements visibles importants sont proposés et validés séparément. Ne pas supprimer du CSS sur la seule base de sa couverture à froid.
-- Cache long seulement après versionnement cohérent des assets et tests de changement de version ; préserver le cloisonnement des caches et la fraîcheur des données. Optimiser la traduction sans décider de sa suppression.
+- Cache long seulement après versionnement cohérent des assets et tests de changement de version ; préserver le cloisonnement des caches et la fraîcheur des données.
 - Conserver le mur équipage et les contrats plugin/relais ; mesurer le direct en conditions réelles. Toute suppression de l'ancien mur dépend d'une vérification de ses usages et d'une décision distincte.
 - Comparer les résultats à données, résolutions, réseau et moteur identiques (trois passages froid/chaud minimum, CLS, LCP, INP si interaction réelle, poids et appels, plus les tests de non-régression). Les gains D1/Workers sont à vérifier sur des fenêtres de trafic comparables, pas à supposer à partir de la seule réduction du nombre d'appels.
 
@@ -53,10 +53,6 @@ Les lots restent indépendants, sur branches dédiées avec PR vers dev, et aucu
 
 La cloche conserve sa lecture initiale et son actualisation toutes les 60 s lorsque l'onglet est visible et actif. Un retour sur l'onglet ou une sortie d'inactivité ne relance pas une lecture si la dernière réponse réussie date de moins de 20 s (même seuil que les courses). Après une erreur, une première lecture manquante ou un retour avec données anciennes, la lecture reste possible immédiatement. Aucun changement de marquage lu, d'accès, de données ni de fréquence périodique ; aucun nouveau service Cloudflare. Le gain dépend du nombre de retours rapides sur la page, à mesurer.
 
-
-### Traductions : chargement conditionnel du dictionnaire complémentaire
-
-Le module `front/i18n-content.ts` ne traduit et n'observe le DOM qu'en anglais. Il n'est plus demandé systématiquement par le HTML : le socle le charge dynamiquement lorsque la locale sélectionnée est `en`. La normalisation française, les dates, le sélecteur et toutes les traductions existantes sont conservés. Une ouverture à froid en français évite le transfert de ce fichier et son initialisation ; aucun service ou calcul serveur ajouté. Mesurer les octets compressés réellement économisés et vérifier le rendu anglais, y compris les mutations du DOM et le changement de langue avec rechargement. Les tests de traduction restent inchangés hors contrat de chargement.
 
 ### CSS : isolation des styles d'administration
 
@@ -141,7 +137,6 @@ Critères de sortie : CI qualité et navigateurs sur l'ensemble intégré, aucun
 Gains vérifiés sur le build Workers (`public/`), à rendu visuel constant et à coût Cloudflare constant (aucune dépendance ni nouveau service) :
 
 - **Aide contextuelle à la demande** (`front/context-help.ts`) : suppression de l’import statique vers `context-help-content.ts` et `context-help-steps.ts`, chargés uniquement au clic sur `?` (**−41 Ko bruts** et 2 requêtes retirées sur toutes les pages).
-- **Dictionnaire anglais conditionnel** (`front/i18n.ts`, `front/i18n-en.ts`) : extraction du dictionnaire `EN` / `HELP_TEXT` / `LEGAL_TEXT` / `PATTERNS` (**57,7 Ko**) chargé côté navigateur uniquement lorsque la locale sélectionnée est `en` (sans top-level `await`, pour préserver le graphe ES sous WebKit/Safari ; `ensureEnglishLoaded()` utilisé dans les tests unitaires). En français, `index.html` et `fiches-combo.html` passent de **~158 Ko à ~60 Ko bruts de JS initial (−61 %)**.
 - **Formulaires organisateur à la demande** (`front/app/actions.ts`, `front/app/router.ts`) : chargement dynamique de `event-form.ts`, `plan-event-form.ts`, `stream-form.ts` et `rally-form.ts` uniquement lors de l’ouverture ou soumission d’un formulaire. Sur `/lmu/`, `/iracing/` et `/events/`, le JS préchargé passe de **1 036 Ko / 81 `modulepreload`** à **867 Ko / 72 `modulepreload`** (**−169 Ko bruts, −9 requêtes HTTP**).
 - **Minification CSS sûre au build, isolation et cache polices** (`scripts/build.ts`, `scripts/audit-codebase.ts`) :
   - Minification sûre des feuilles compilées (préservation des chaînes, `url()`, `calc()`, sélecteurs et marqueurs de feuilles) : `app.css` passe de **680,6 Ko à 569,0 Ko bruts (−111,6 Ko)** et de **125,6 Ko à 92,5 Ko gzip (−26,4 %)**.

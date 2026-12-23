@@ -7,7 +7,6 @@ test('background refresh outside Time Attack skips its read and calendar return 
     allowed = true;
   const month = '2030-11';
   await page.clock.setFixedTime(Date.parse('2030-11-06T09:00:00Z'));
-  await page.addInitScript(() => localStorage.setItem('endurance_manager_locale', 'fr'));
   await page.route('**/api/**', route => {
     const path = new URL(route.request().url()).pathname;
     if (path === '/api/session') {
@@ -16,7 +15,7 @@ test('background refresh outside Time Attack skips its read and calendar return 
         json: {
           access: 'member',
           user: {id: '1', name: 'Pilote test', communityIntroSeen: true},
-          permissions: ['access', 'endurance'],
+          permissions: ['access', 'endurance', 'crews'],
           community: {id: 'tdz', slug: 'tdz', name: 'Test', appearance: {}},
           crewRequests: [],
           timeAttackPreview: allowed,
@@ -47,9 +46,9 @@ test('background refresh outside Time Attack skips its read and calendar return 
     await desktop.or(mobile).filter({visible: true}).click();
   };
   await page.goto('/lmu/#accueil');
-  await expect(page.locator('.ta-home-card')).toContainText('Ancien circuit');
-  await navigate('nav-entries-button');
-  await expect(page).toHaveURL(/#inscriptions$/);
+  await expect(page.locator('.ta-home-box')).toContainText('Ancien circuit');
+  await navigate('nav-crews-button');
+  await expect(page).toHaveURL(/#equipages$/);
   const initial = reads,
     sessions = sessionReads;
   circuit = 'Nouveau circuit';
@@ -61,7 +60,7 @@ test('background refresh outside Time Attack skips its read and calendar return 
   expect(reads).toBe(initial);
   expect(sessionReads).toBe(sessions + 2);
   await navigate('nav-week-button');
-  await expect(page.locator('.ta-home-card')).toContainText('Nouveau circuit');
+  await expect(page.locator('.ta-home-box')).toContainText('Nouveau circuit');
   expect(reads).toBe(initial + 1);
   // A regular refresh on the calendar still fetches the complete challenge.
   await page.evaluate(async () => {
@@ -69,8 +68,8 @@ test('background refresh outside Time Attack skips its read and calendar return 
     await refresh({background: true});
   });
   expect(reads).toBe(initial + 2);
-  await navigate('nav-entries-button');
-  await expect(page).toHaveURL(/#inscriptions$/);
+  await navigate('nav-crews-button');
+  await expect(page).toHaveURL(/#equipages$/);
   const beforeDisable = reads;
   allowed = false;
   await page.evaluate(async () => {
@@ -85,5 +84,5 @@ test('background refresh outside Time Attack skips its read and calendar return 
     })
   ).toBeNull();
   await navigate('nav-week-button');
-  await expect(page.locator('.ta-home-card')).toHaveCount(0);
+  await expect(page.locator('.ta-home-box')).toHaveCount(0);
 });

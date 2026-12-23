@@ -4,6 +4,12 @@ export interface Lap {
   ms: number;
 }
 
+// Simulators whose challenge can be split into categories, one ranking each. LMP2 is one category here: ELMS and WEC
+// cars are not told apart in a Time Attack.
+export const TIME_ATTACK_CATEGORIES: Record<string, string[]> = {
+  lmu: ['Hypercar', 'LMP2', 'LMP3', 'GT3', 'GTE']
+};
+
 // Lap times are integer milliseconds, not decimal seconds.
 // Six digits for M:SS.mmm, seven for MM:SS.mmm. Partial input is displayed progressively.
 export function formatLapInput(value: unknown): string {

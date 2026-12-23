@@ -1,22 +1,16 @@
-import type {Session} from './types.ts';
-import {getLocale} from './i18n.ts';
-
 const esc = (value: unknown) =>
   String(value ?? '').replace(
     /[&<>"']/g,
     char => (({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}) as Record<string, string>)[char]
   );
 
-export function helpContext(topic: string, permissions: string[] = []) {
-  return `<span hidden data-help-topic="${esc(topic)}" data-help-permissions="${esc(JSON.stringify(permissions))}"></span>`;
-}
+export const helpContext = (topic: string) => `<span hidden data-help-topic="${esc(topic)}"></span>`;
 
 let launcher: HTMLButtonElement | null = null,
   observer: MutationObserver | null = null,
   scheduled = false,
   opening = false;
-let sessionPermissions: string[] = [],
-  contentModule: Promise<typeof import('./context-help-content.ts')> | null = null;
+let contentModule: Promise<typeof import('./context-help-content.ts')> | null = null;
 
 function loadContextHelp() {
   return (
@@ -33,38 +27,14 @@ function currentContext() {
     marker => !marker.parentElement.closest('[hidden]') && marker.parentElement.getClientRects().length
   );
   const marker = markers.filter(marker => marker.closest('[role="dialog"]')).at(-1) || markers.at(-1);
-  let topic = marker?.dataset.helpTopic || 'general';
-  const workspace = marker?.closest('[role="dialog"]');
-  const form = workspace?.querySelector('form');
-  const step = form?.dataset.step;
-  if (form?.dataset.kind === 'event') topic = `create-race-${step}`;
-  if (form?.dataset.kind === 'solo-event') {
-    const grid = /gridfest|grindfest/i.test(
-      form.querySelector('[name="eventType"]:checked,input[type="hidden"][name="eventType"]')?.value || ''
-    );
-    topic = grid && step === '4' ? 'create-gridfest-4' : `create-event-${step}`;
-  }
-  if (form?.dataset.kind === 'rally-event') topic = 'create-rally';
-  if (form?.hasAttribute('data-crew-builder-form')) topic = 'crew-form';
-  if (form?.dataset.kind === 'registration') {
-    if (step === '0') topic = 'entry-community';
-    else if (['solo', 'rally', 'grindfest'].includes(topic)) {
-      topic = step === form.dataset.lastStep ? 'entry-summary' : topic === 'grindfest' && step === '1' ? 'gridfest-entry' : 'solo-entry';
-    }
-  }
-  let permissions = sessionPermissions;
-  try {
-    if (marker) permissions = JSON.parse(marker.dataset.helpPermissions);
-  } catch {}
-  return {topic, permissions, workspace};
+  return {topic: marker?.dataset.helpTopic || 'general', workspace: marker?.closest('[role="dialog"]')};
 }
 
 function syncLauncher() {
   if (!launcher || document.querySelector('dialog.context-help-dialog')) return;
-  const {topic, permissions, workspace} = currentContext();
-  const label = getLocale() === 'en' ? 'Help' : 'Aide';
+  const {topic, workspace} = currentContext();
+  const label = 'Aide';
   launcher.dataset.contextHelp = topic;
-  launcher.dataset.helpPermissions = JSON.stringify(permissions);
   launcher.setAttribute('aria-label', label);
   launcher.title = label;
   // One DOM button, next to the bell on every page. In a full-screen workspace it
@@ -78,8 +48,7 @@ function syncLauncher() {
   }
 }
 
-export function installContextHelp(session: Session | null = null) {
-  if (session) sessionPermissions = session.permissions || [];
+export function installContextHelp() {
   if (!launcher) {
     launcher = document.createElement('button');
     launcher.type = 'button';
@@ -96,7 +65,7 @@ export function installContextHelp(session: Session | null = null) {
         syncLauncher();
       });
     });
-    observer.observe(document.body, {subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'data-step']});
+    observer.observe(document.body, {subtree: true, childList: true, attributes: true, attributeFilter: ['hidden']});
   }
   syncLauncher();
 }
@@ -115,19 +84,12 @@ export async function openContextHelp(trigger: any) {
     opening = false;
   }
   if (document.querySelector('dialog.context-help-dialog')) return;
-  let permissions = [];
-  try {
-    permissions = JSON.parse(trigger.dataset.helpPermissions || '[]');
-  } catch {}
-  if (!Array.isArray(permissions)) permissions = [];
-  const help = contextHelp(trigger.dataset.contextHelp, permissions, getLocale()) || contextHelp('general', permissions, getLocale());
-  if (!help) return;
-  const closeLabel = getLocale() === 'en' ? 'Close help' : 'Fermer l’aide';
+  const [title, lines] = contextHelp(trigger.dataset.contextHelp);
   const dialog = document.createElement('dialog');
   dialog.className = 'context-help-dialog';
   dialog.setAttribute('aria-labelledby', 'context-help-title');
-  dialog.dataset.i18nIgnore = 'true';
-  dialog.innerHTML = `<header><h2 id="context-help-title">${esc(help[0])}</h2><button type="button" class="context-help-close" aria-label="${closeLabel}" autofocus>×</button></header><div class="context-help-body">${help[1].map(([title, body]) => `<section><h3>${esc(title)}</h3>${Array.isArray(body) ? `<ol>${body.map(text => `<li>${esc(text)}</li>`).join('')}</ol>` : `<p>${esc(body)}</p>`}</section>`).join('')}</div>`;
+  // The whole help opens in another tab: what is typed in the form underneath stays.
+  dialog.innerHTML = `<header><h2 id="context-help-title">${esc(title)}</h2><button type="button" class="context-help-close" aria-label="Fermer l’aide" autofocus>×</button></header><div class="context-help-body"><ol>${lines.map(text => `<li>${esc(text)}</li>`).join('')}</ol><a href="/help.html" target="_blank" rel="noopener">Toute l’aide</a></div>`;
   const close = () => dialog.close();
   dialog.querySelector('button').addEventListener('click', close);
   dialog.addEventListener('click', event => {
@@ -138,12 +100,13 @@ export async function openContextHelp(trigger: any) {
     }
   });
   const onKey = (event: KeyboardEvent) => {
-    // The close button is the only control: keep Tab in the help, even on browsers
+    // Two controls, the close button and the link: keep Tab between them, even on browsers
     // that move focus to browser chrome after the last control of a native dialog.
     if (event.key === 'Tab') {
       event.preventDefault();
       event.stopImmediatePropagation();
-      dialog.querySelector('button').focus();
+      const button = dialog.querySelector('button');
+      (document.activeElement === button ? dialog.querySelector('a') : button).focus();
     }
     // The underlying application also closes forms with Escape. Only the help closes here.
     if (event.key === 'Escape') {

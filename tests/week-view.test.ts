@@ -91,9 +91,10 @@ test("« Accueil » is reached from the bar and its own address, and shows both 
   hasCode(read('front/main-navigation.ts'), /href:base\+'#accueil',label:'Calendrier'/);
   // No cards repeating the bar (Nathan 2026-11-01): the week, and the pilot's next race beside it; endurances filtered by sim.
   lacksCode(view, /home-card/);
-  hasCode(view, /function nextBox\(all: RaceEvent\[\],now: number\)/);
+  const mine = read('front/app/my-races.ts');
+  hasCode(view, /myRacesBox\(all,now\)/);
   // Signed up nowhere: no box, the week takes the whole width.
-  hasCode(view, /if\(!next\)return '';/);
+  hasCode(mine, /if\(!starts\.length\)return '';/);
   hasCode(view, /home-layout\$\{box\?'':' is-full'\}/);
   // An event block takes its simulator's colour, like its card.
   hasCode(view, /kind\.key==='event'\?` sim-\$\{simForEvent\(event\)\}`/);
@@ -101,7 +102,7 @@ test("« Accueil » is reached from the bar and its own address, and shows both 
   // Nothing is created from the calendar: those who may do it have their « Planning » tab (Nathan 2026-12-21).
   lacksCode(view + read('front/app/home-view.ts'), /homeCreateMenu|addMenu/);
   lacksCode(view, /départ\$\{count/);
-  hasCode(view, /\['lmu','Endurance LMU'\],\['iracing','Endurance iRacing'\]/);
+  hasCode(view, /\['mine','Mes courses'\],\['lmu','Endurance LMU'\],\['iracing','Endurance iRacing'\]/);
   // The other simulator's endurances open in its own space.
   hasCode(read('front/app/race-service.ts'), /\/api\/races\?game=\$\{otherGame\}&scope=\$\{scope\}/);
   hasCode(read('front/app/race-service.ts'), /otherGameEndurances\(view: string, onLoad: \(\) => void, scope='upcoming'\)/);
@@ -158,7 +159,9 @@ test('finished races remain visible, busy days are wider, the home takes the wid
   hasCode(view, /style="--week-columns:\$\{widths\}"/);
   hasCode(view, /class="week-day-count"/);
   hasCode(view, /class="week-quiet-banner"/);
-  hasCode(view, /class="home-next-actions"/);
+  // The boxes around the calendar: three lines at most, the same head everywhere (Nathan 2026-12-23).
+  hasCode(read('front/app/my-races.ts'), /export const SIDE_LINES=3;/);
+  for (const file of ['week-view', 'after-race', 'time-attack-preview']) hasCode(read(`front/app/${file}.ts`), /slice\(0,SIDE_LINES\)/);
   hasCode(view, /\$\{facts\?`<span class="calendar-card-count">/);
   hasCode(actions, /case 'week-reset-filters':/);
   assert.match(css, /grid-template-columns: var\(--week-columns, repeat\(7, minmax\(0, 1fr\)\)\)/);
@@ -206,7 +209,7 @@ test('multi-community calendar: official solo races stay distinct from community
     home = read('front/app/home-view.ts'),
     month = read('front/app/season-calendar.ts');
   const crews = read('front/app/crews-page.ts'),
-    entries = read('front/app/entries-view.ts'),
+    mine = read('front/app/my-races.ts'),
     eventView = read('front/app/event-view.ts');
   // Official races never take TDZ branding or OPEN/SAFE logos.
   hasCode(
@@ -229,7 +232,7 @@ test('multi-community calendar: official solo races stay distinct from community
   hasCode(crews, /event\.format!=='solo'&&!foreignSite\(event\)/);
   hasCode(month, /foreignSite\(event\)[\s\S]*siteEventHref/);
   hasCode(month, /eventHref\(event\.otherGame, event\.id, departure\?\.id \? \{departureId:departure\.id\} : \{\}\)/);
-  hasCode(entries, /foreignSite\(event\)\?siteEventHref/);
+  hasCode(mine, /foreignSite\(event\)\?siteEventHref/);
   // Visual polish: stream filter violet dot without double icon, nowrap race label, fallback category pill colour.
   hasCode(state, /\['stream','Streams'\]/);
   assert.match(read('styles/pages/weekly-calendar.css'), /\.week-filters \.is-stream \{ --kind: var\(--em-kind-stream\); \}/);

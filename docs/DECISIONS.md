@@ -40,9 +40,15 @@ Ne pas inventer de comportement à partir de ce résumé : pour les détails d'u
 - Regrouper les départs par événement uniquement sur la page Équipages ; période 14/30/60 jours ou toutes, 30 par défaut, mémorisée. Indicateurs cliquables (pilotes à affecter, demandes, équipages à compléter, prêts), préparation distincte du verrouillage. Prêt = fermé, voiture choisie, couverture intégrale.
 - Pilotes à gauche, équipages à droite (empilés dans cet ordre sur mobile) ; garder les disponibilités, préférences et demandes. Création vide ou présélection compatible, glisser-déposer facultatif sur PC via le même parcours que le sélecteur. Comparatif par catégorie, fermé par défaut, pour plusieurs départs datés, lecture seule et données déjà chargées. Distinguer indisponible et non renseigné ; heures cumulées ne garantissent pas la couverture. Transfert/affectation sur équipage fermé dépend du lot API fiche événement (#989).
 
-## Mes inscriptions et raccourcis (2 décembre 2026)
+## Mes courses dans le calendrier (23 décembre 2026)
 
-- Aucun filtre ni compteur ajouté ; toutes les courses et Events, chronologie avec les courses en cours d’abord. Résumé personnel visible, horaires détaillés dépliables ; autres équipages uniquement dans la fiche événement. Inscriptions gérées pour autrui dans une section repliée.
+- La page « Mes inscriptions » est supprimée ; `#inscriptions` ouvre le calendrier. L'encadré « Mes courses » (`front/app/my-races.ts`) montre la prochaine course et déplie les autres (une seule course : une ligne, titre « Ta prochaine course »). Toucher une ligne ouvre une petite fenêtre : voir, modifier, se désinscrire.
+- Encadrés autour du calendrier : même gabarit pour Mes courses, Équipages à former, Time Attack et Avis, trois lignes au plus, puis « Tout voir » ; un encadré sans rien à montrer disparaît. Au téléphone, Time Attack et Avis viennent après le calendrier.
+- Filtre « Mes courses » juste après « Tout ». Une carte avec plusieurs départs dit l'équipage et les départs encore sans équipage.
+- Les inscriptions faites pour un autre pilote se gèrent sur la page de la course. Non retenu : alerte de chevauchement. À revoir : agenda du téléphone.
+
+## Raccourcis vers une inscription (2 décembre 2026)
+
 - Raccourcis ciblés par événement, départ et équipage/inscription, compatibles avec les anciennes URL. Respecter les permissions ; ne pas créer d’inscription à l’ouverture d’un lien.
 - Conserver les actions de création visibles dans le résumé du départ, ignorer les événements toggle de cartes détachées du DOM, protéger les menus et formulaires pendant l’actualisation. Pas de nouvelle requête périodique.
 
@@ -109,7 +115,7 @@ Ne pas inventer de comportement à partir de ce résumé : pour les détails d'u
 - **18/12/2026 · Synchronisation manuelle LMU et module « Courses Solo LMU » (validation Nathan)** — _Statut : En test sur `dev` (remplace la piste d’étude du 17/12/2026)._
   - Audit RaceControl v1.5 : site dynamique derrière mur de connexion et position officielle Studio 397 (4 nov. et 3 déc. 2026) interdisant les outils authentifiés / appels automatisés non publics → **aucun appel vers `racecontrol.gg` ni aucun compte joueur**.
   - Modules : `migrations/0124_lmu_sync.sql`, `server/lmu-parsers.ts`, `server/lmu-sync.ts`, `server/api-platform.ts`, `server/api-community.ts`, `server/worker.ts`, `front/admin/lmu-supervision.ts`, `front/members-page.ts`, `front/tab-bar.ts`, `front/app/lmu-weekly-solo.ts`, `styles/pages/lmu-weekly-solo.css`, `styles/tokens.css`.
-  - Décision : déclenchement manuel par gestionnaire de plateforme (**Administration → Plateforme → Synchronisation LMU**, aucun Cron) depuis 3 sources officielles autorisées (`lemansultimate.com`, URL permanente du forum `community.lemansultimate.com` avec détection automatique de la dernière saison, salon Discord officiel suivi + secours copier-coller). Seules les **endurances équipe (Special Events Team)** et le **Championnat Équipe (`TEAM CHAMPIONSHIP`)** entrent dans le calendrier Endurance (`community_id='official'`, `created_by='system:lmu'`).
+  - Décision : déclenchement manuel par gestionnaire de plateforme (**Espace gestionnaire → Calendriers**, aucun Cron) depuis 3 sources officielles autorisées (`lemansultimate.com`, URL permanente du forum `community.lemansultimate.com` avec détection automatique de la dernière saison, salon Discord officiel suivi + secours copier-coller). Seules les **endurances équipe (Special Events Team)** et le **Championnat Équipe (`TEAM CHAMPIONSHIP`)** entrent dans le calendrier Endurance (`community_id='official'`, `created_by='system:lmu'`).
   - V2 validée par Nathan : **Courses Solo LMU** devient un **module activable par chaque admin de communauté** (`Administration → Modules`, désactivé par défaut, accessible en Vision pilote dès qu’une communauté l’active) avec onglet dédié PC + barre mobile et **sans encart dans le calendrier** ; 2 onglets (**Courses de la semaine** / **Championnats · saison complète** incluant les 8 manches Solo et le Championnat Équipe lié aux fiches Endurance), cartes avec circuit en fond façon Endurance, couleurs **Bronze / Argent / Or / Platine**, 100 % en français (horaires Europe/Paris) et fiches détaillées en lecture seule au clic. Voir [LMU_SYNC.md](LMU_SYNC.md).
 
 ## Courses Solo LMU V5 (19 décembre 2026) — Validé, réalisation DEV
@@ -249,3 +255,10 @@ Statut : `En test` (dev). Remplace les horaires qu'on ouvre et referme.
 - Un départ terminé est replié ; sa flèche montre ses équipages.
 - Les jours ont la même largeur (un jour terminé reste plus étroit). Téléphone : « M'inscrire » et « ⋯ » à côté de l'heure.
 - « 5 équipages · 24 pilotes », ou « Personne », à côté de l'heure (dessous si la place manque).
+
+## Site en français seulement (23 décembre 2026)
+
+- Nathan : plus de version anglaise. Un pilote étranger utilise la traduction de son navigateur. Statut : `Fusionné` avec la PR qui ajoute cette ligne.
+- Les pages gardent `lang="fr"` (le navigateur propose alors la traduction). Les noms de pilotes, d'équipages, de courses et de communautés portent `translate="no"` : les mettre aussi dans tout nouvel affichage d'un nom.
+- La traduction du navigateur remplace les textes de la page : ne jamais relire un texte affiché pour décider quelque chose. Contrôle : `tests/compat/browser-translation.spec.ts`.
+- Les fenêtres de confirmation du navigateur (`confirm`, `alert`) ne sont pas traduites par lui.

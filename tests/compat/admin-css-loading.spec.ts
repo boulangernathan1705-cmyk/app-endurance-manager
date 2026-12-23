@@ -18,5 +18,5 @@ test('calendar does not load administration CSS; administration and charter decl
   expect(common.ok()).toBe(true);
   expect(admin.ok()).toBe(true);
   expect(await common.text()).not.toContain('/* styles/admin.css */');
-  expect(await admin.text()).toContain('.adm-panel[hidden]');
+  expect(await admin.text()).toContain('.admin-switch');
 });

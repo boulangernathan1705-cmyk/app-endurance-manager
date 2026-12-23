@@ -127,17 +127,53 @@ main:not(.charte):has(.home-layout) { max-width: 2400px; }
 .week-chip.is-alert, .week-chip.is-live { background: color-mix(in srgb, var(--em-danger) 18%, transparent); color: var(--em-danger-text); }
 .week-chip.is-warn { background: color-mix(in srgb, var(--em-warn) 18%, transparent); color: color-mix(in srgb, var(--em-warn) 80%, var(--em-text-strong)); }
 
-.home-next-box { display: grid; gap: 2px; padding: var(--em-space-3); border: 1px solid color-mix(in srgb, var(--em-warn) 50%, transparent); border-radius: var(--em-radius-lg);
-  background: linear-gradient(160deg, color-mix(in srgb, var(--em-warn) 14%, transparent), var(--em-panel) 65%); }
+/* The boxes around the calendar (Nathan 2026-12-23): same head, same 48px lines, three at most. */
+.side-box { display: flex; flex-direction: column; min-width: 0; padding: var(--em-space-2) var(--em-space-3) var(--em-space-1); border: 1px solid var(--em-border); border-radius: var(--em-radius-lg); background: var(--em-panel); }
+.side-box-head { display: flex; align-items: center; justify-content: space-between; gap: var(--em-space-2); min-height: 32px; }
+.side-box-head h2 { min-width: 0; margin: 0; overflow: hidden; color: var(--em-muted); font-size: var(--em-text-xs); font-weight: 800; letter-spacing: .12em; text-overflow: ellipsis; text-transform: uppercase; line-height: 1.6; white-space: nowrap; }
+html[data-game] #app .side-box-link { flex: none; min-height: 32px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--em-accent); font: inherit; font-size: var(--em-text-sm); font-weight: 700; line-height: 32px; text-decoration: none; cursor: pointer; }
+html[data-game] #app .side-box-link:hover { text-decoration: underline; }
+.side-box ul { margin: 0; padding: 0; list-style: none; container-type: inline-size; }
+.side-box li { border-top: 1px solid var(--em-line); }
+html[data-game] #app .side-box li > :is(a, button) { box-sizing: border-box; width: 100%; min-height: 48px; margin: 0; padding: var(--em-space-1) 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.side-box li strong { color: var(--em-text-strong); font-size: var(--em-text-md); }
+.side-box li small { color: var(--em-muted); font-size: var(--em-text-sm); }
+.side-box li :is(a, button):hover strong { color: var(--em-accent); }
+.after-race-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 var(--em-space-2); color: var(--em-text); text-decoration: none; }
+.after-race-line > span { display: grid; min-width: 0; }
+.after-race-line > span:first-child > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.after-race-line > .after-race-mark { text-align: right; }
+.after-race-mark b { color: var(--em-warn); font-size: var(--em-text-sm); }
 .home-next-label { margin: 0 0 4px; font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--em-muted); }
-.home-next-name { margin: 0; font-size: 18px; font-weight: 850; line-height: 1.15; color: var(--em-text-strong); }
-.home-next-when { margin: 0 0 6px; font-weight: 750; color: var(--em-warn); }
 .home-next-rows { margin: 0; }
 .home-next-rows div { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-top: 1px solid var(--em-border); font-size: var(--em-text-sm); }
 .home-next-rows dt { color: var(--em-muted); }
 .home-next-rows dd { margin: 0; text-align: right; font-weight: 750; color: var(--em-text); }
-.home-next-go { display: block; width: 100%; margin-top: 8px; padding: 8px; border: 0; border-radius: var(--em-radius-sm); background: var(--em-warn); color: #111; font: inherit; font-weight: 800; text-align: center; text-decoration: none; cursor: pointer; }
-.home-next-go:hover { filter: brightness(1.08); }
+
+/* « Mes courses »: the pilot's starts, one line each. Folded, a phone shows the next one and a computer the first three. */
+.side-box.my-races { border-color: color-mix(in srgb, var(--em-warn) 50%, transparent); background: linear-gradient(160deg, color-mix(in srgb, var(--em-warn) 14%, transparent), var(--em-panel) 65%); }
+html[data-game] #app .my-race { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; align-items: center; gap: 0 var(--em-space-2); width: 100%; min-height: 44px; margin: 0; padding: var(--em-space-1) 0; border: 0; border-radius: 0; background: none; color: var(--em-text); font: inherit; font-size: var(--em-text-sm); text-align: left; cursor: pointer; }
+.my-race > span { min-width: 0; }
+.my-race-when, .my-race-name { display: grid; }
+.my-race-when { color: var(--em-warn); }
+.my-race-name :is(strong, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.my-race-name strong { color: var(--em-text-strong); font-size: var(--em-text-md); }
+.my-race-name small { color: var(--em-muted); }
+.my-race:hover strong { color: var(--em-accent); }
+@container (max-width: 300px) {
+  html[data-game] #app .my-race { grid-template-columns: 76px minmax(0, 1fr); padding-block: var(--em-space-2); }
+  .my-race > .my-race-when { grid-row: 1 / span 2; }
+  .my-race > .week-chip { margin-top: 2px; }
+}
+html[data-game] #app .my-races-toggle { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; margin: auto 0 0; padding: 0; border: 0; border-top: 1px solid var(--em-line); border-radius: 0; background: none; color: var(--em-text-soft); font: inherit; font-size: var(--em-text-sm); font-weight: 700; cursor: pointer; }
+.my-races-toggle em { color: var(--em-warn); font-style: normal; }
+@media (max-width: 760px) {
+  .my-races:not(.is-open) li:nth-child(n + 2), .my-races.is-single .side-box-head, html[data-game] #app .my-races .side-box-link { display: none; }
+  .my-races.is-single li { border-top: 0; }
+}
+@media (min-width: 761px) {
+  .my-races:not(.is-open) li:nth-child(n + 4), html[data-game] #app .my-races-toggle { display: none; }
+}
 
 @media (max-width: 960px) and (min-width: 761px) {
   .home-layout { grid-template-columns: minmax(0, 1fr); }
@@ -149,7 +185,11 @@ main:not(.charte):has(.home-layout) { max-width: 2400px; }
   .week-grid.is-quiet::after { content: "Aucune course cette semaine."; color: var(--em-muted); padding: var(--em-space-3) 0; }
   .week-quiet-banner { display: none; }
   .home-layout { grid-template-columns: minmax(0, 1fr); gap: var(--em-space-3); }
-  .home-side { order: -1; }
+  /* My races and the crews to form first, Time Attack then the reviews after the calendar. */
+  #app .home-layout > .home-side { display: contents; }
+  .home-side > * { order: -1; }
+  .home-side > :is(.ta-home-box, .ta-home-card) { order: 1; }
+  .home-side > .after-race-box { order: 2; }
   .week-filters { flex-wrap: wrap; overflow: visible; }
   .week-filters .week-filter { flex: none; white-space: nowrap; }
   .week-grid { grid-template-columns: minmax(0, 1fr); }
@@ -230,24 +270,17 @@ main:not(.charte):has(.home-layout) { max-width: 2400px; }
 
 /* « Équipages à former » on the home page (organisers), under « Ta prochaine course ». */
 .home-side { display: grid; gap: var(--em-space-3); align-content: start; }
-.home-crews-box { display: grid; gap: 2px; padding: var(--em-space-3); border: 1px solid var(--em-border); border-radius: var(--em-radius-lg); background: var(--em-panel); }
-.home-crews-box ul { margin: 0; padding: 0; list-style: none; }
-.home-crews-row { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; border: 0; border-top: 1px solid var(--em-border); background: none; color: var(--em-text); font: inherit; text-align: left; cursor: pointer; }
+.home-crews-row { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; border: 0; background: none; color: var(--em-text); font: inherit; text-align: left; cursor: pointer; }
 .home-crews-row > span:first-child { display: grid; min-width: 0; font-size: var(--em-text-sm); }
-.home-crews-row strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.home-crews-row small { color: var(--em-muted); }
-.home-crews-row:hover strong { color: var(--em-accent); }
+.home-crews-row > span:first-child > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .home-crews-row .week-chip { flex: none; }
-.home-crews-done, .home-crews-more { margin: 4px 0 0; font-size: var(--em-text-sm); color: var(--em-muted); }
 .home-crews-compact { display: none; }
 @media (max-width: 760px) {
   .home-crews-box > :not(.home-crews-compact) { display: none; }
   .home-crews-box { padding-block: var(--em-space-1); }
-  .home-crews-box .home-crews-compact { display: flex; min-height: 44px; border-top: 0; }
+  .home-crews-box .home-crews-compact { display: flex; min-height: 44px; }
 }
-.home-crews-box .home-next-go { background: var(--em-accent); color: var(--em-bg); }
 
-/* Counter of the « Équipages » tab. */
 .nav-count { display: inline-block; min-width: 18px; margin-left: 6px; padding: 1px 5px; border-radius: var(--em-radius-pill); background: var(--em-danger); color: var(--em-text-strong); font-size: 11px; font-weight: 800; line-height: 1.4; text-align: center; }
 
 /* TDZ Accueil — agenda de la semaine (vue Liste). */
@@ -314,11 +347,6 @@ main:not(.charte):has(.home-layout) { container: week-page / inline-size; }
     align-items: stretch; gap: var(--em-space-3);
   }
   #app .home-layout > .home-side > * { min-width: 0; margin-block: 0; }
-  #app .home-layout > .home-side :is(.home-next-box, .home-crews-box) { display: flex; flex-direction: column; }
-  #app .home-layout > .home-side .home-next-actions { display: flex; flex-wrap: wrap; gap: var(--em-space-2); margin-top: auto; padding-top: var(--em-space-3); }
-  #app .home-layout > .home-side .home-next-go { display: inline-flex; align-items: center; justify-content: center; width: auto; align-self: flex-start; margin-top: 0; padding: var(--em-space-2) var(--em-space-4); }
-  #app .home-layout > .home-side .home-crews-box > .home-next-go { margin-top: auto; }
-  #app .home-layout > .home-side .home-crews-box > :is(ul, .home-crews-done, .home-crews-more) { margin-bottom: var(--em-space-3); }
 }
 @media (min-width:761px) {
   #app .week-grid { gap: 4px; }
@@ -328,14 +356,10 @@ main:not(.charte):has(.home-layout) { container: week-page / inline-size; }
   @container week-page (min-width:1320px) {
     #app .home-layout-list:not(.is-full) { grid-template-columns: minmax(0,1fr) 260px; gap: 16px; }
     #app .home-layout-list:not(.is-full) > .home-side { grid-template-columns: minmax(0,1fr); align-items: start; position: sticky; top: var(--em-space-3); }
-    #app .home-layout-list:not(.is-full) > .home-side .home-next-actions { flex-direction: column; }
-    #app .home-layout-list:not(.is-full) > .home-side .home-next-go { display: block; width: 100%; align-self: stretch; }
   }
   @container week-page (min-width:1815px) {
     #app .home-layout:not(.is-full) { grid-template-columns: minmax(0,1fr) 260px; gap: 12px; }
     #app .home-layout > .home-side { grid-template-columns: minmax(0,1fr); align-items: start; }
-    #app .home-layout > .home-side .home-next-actions { flex-direction: column; }
-    #app .home-layout > .home-side .home-next-go { display: block; width: 100%; align-self: stretch; }
   }
 }
 

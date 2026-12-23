@@ -162,7 +162,6 @@ for (const width of [1440, 1024, 430, 390, 360, 320])
       return route.fulfill({contentType: 'application/json', body: JSON.stringify(data)});
     });
     await page.addInitScript(() => {
-      localStorage.setItem('endurance_manager_locale', 'fr');
       localStorage.setItem('calendar-view:solo', 'month');
       document.cookie = 'em_sim=lmu; Path=/';
     });
@@ -349,7 +348,6 @@ for (const scenario of [
       return route.fulfill({contentType: 'application/json', body: JSON.stringify(data)});
     });
     await page.addInitScript(() => {
-      localStorage.setItem('endurance_manager_locale', 'fr');
       localStorage.setItem('calendar-view:solo', 'list');
       localStorage.setItem('em_week_filters', '["event"]');
       document.cookie = 'em_sim=lmu; Path=/';
@@ -478,7 +476,6 @@ test('TDZ logo and endurance photo share compact geometry in the home on desktop
     return route.fulfill({json: data});
   });
   await page.addInitScript(() => {
-    localStorage.setItem('endurance_manager_locale', 'fr');
     document.cookie = 'em_sim=lmu; Path=/';
   });
   await page.goto('/lmu/#accueil');
@@ -494,7 +491,8 @@ test('TDZ logo and endurance photo share compact geometry in the home on desktop
   await expect(enduWeek.locator('.calendar-race-line')).toHaveAttribute('title', /13h.*15h.*17h.*21h/);
   await expect(enduWeek.locator('.calendar-card-count')).toContainText('1 équipage');
   await expect(enduWeek.locator('.week-block-facts')).toContainText('Apex Racing');
-  await expect(enduWeek.locator('.week-block-facts')).not.toContainText('sans équipage');
+  // In a crew on one start, without any on the other of the same day: both are said (Nathan 2026-12-23).
+  await expect(enduWeek.locator('.week-chip.is-alert')).toHaveText('13h sans équipage');
   const measure = async scope =>
     scope.locator('.calendar-universal-card').evaluateAll(cards =>
       cards.map(card => ({
@@ -652,7 +650,6 @@ for (const canCreate of [false, true])
       return route.fulfill({json: data});
     });
     await page.addInitScript(() => {
-      localStorage.setItem('endurance_manager_locale', 'fr');
       document.cookie = 'em_sim=lmu; Path=/';
     });
     await page.setViewportSize({width: 390, height: 900});

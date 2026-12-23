@@ -2,6 +2,7 @@
 import type {ApiCall, Community, Env, Form, Row} from './types.ts';
 import {saveCommunitySeason} from './season.ts';
 import {discordDiagnostic} from './discord-diagnostic.ts';
+import {discordPlan} from './discord-plan.ts';
 import {grindfestAvailable, grindfestEnabled} from '../shared/grindfest.ts';
 import {
   discordRequest,
@@ -26,16 +27,8 @@ import {HttpError, fail, now, json, administrators, body, rateLimit, text} from 
 import {TDZ_EVENT_TYPES, tdzOnly, eventsLabel} from '../shared/catalog.ts';
 import {appearanceOf, communityUrl, soloRacesEnabled} from './community.ts';
 import {isDevelopment, lmuSoloAvailable} from './dev-environment.ts';
-import {
-  requirePermission,
-  PERMISSIONS,
-  DEFAULT_EVERYONE,
-  normalizePermissions,
-  discordGuild,
-  keepDiscordLook,
-  memberPermissions,
-  refreshCommunityMembers
-} from './access.ts';
+import {requirePermission, PERMISSIONS, discordGuild, keepDiscordLook, memberPermissions, refreshCommunityMembers} from './access.ts';
+import {accessesApi, accessSettings} from './accesses.ts';
 import {syncIracingEvents} from './iracing-import.ts';
 import {combosEnabled} from './combos.ts';
 import {parseLayout} from './discord-layout.ts';
@@ -141,7 +134,8 @@ async function assertCrewAccess(env: Env, community: Community, options: Row) {
   }
 }
 // Answers the request when it is one of the community's settings, else null.
-export async function communityApi({path, method, request, env, actor, community}: ApiCall) {
+export async function communityApi(call: ApiCall) {
+  const {path, method, request, env, actor, community} = call;
   // Admins can run the daily import of official iRacing endurances at once.
   if (path === '/api/admin/iracing-import' && method === 'POST') {
     requirePermission(actor, 'admin');
@@ -197,26 +191,7 @@ export async function communityApi({path, method, request, env, actor, community
   }
   if (path === '/api/community/settings' && method === 'GET') {
     requirePermission(actor, 'admin');
-    const discord = community.discordGuildId ? await discordGuild(env, community.discordGuildId) : null;
-    const rows =
-      (
-        await env.DB.prepare('SELECT discord_role_id, permissions FROM community_role_permissions WHERE community_id=?')
-          .bind(community.id)
-          .all()
-      ).results || [];
-    const saved = new Map(rows.map((row: Row) => [row.discord_role_id, JSON.parse(row.permissions || '[]')]));
-    const roles = (discord?.roles || [])
-      .sort((a, b) => b.position - a.position)
-      .map(role => ({
-        id: role.id,
-        name: role.id === community.discordGuildId ? '@everyone' : role.name,
-        administrator: role.administrator,
-        permissions: saved.has(role.id)
-          ? normalizePermissions(saved.get(role.id))
-          : role.id === community.discordGuildId
-            ? [...DEFAULT_EVERYONE]
-            : []
-      }));
+    const {discord, roles, permissions, accesses, roleChanges} = await accessSettings(env, community);
     await keepDiscordLook(env, community, discord);
     return json({
       community: {
@@ -227,7 +202,9 @@ export async function communityApi({path, method, request, env, actor, community
         botAvatarUrl: community.appearance?.botAvatarUrl || null
       },
       roles,
-      permissions: PERMISSIONS,
+      permissions,
+      accesses,
+      roleChanges,
       modules: {
         iracingImport: community.modules.iracingImport === true,
         lmuWeeklySolo: lmuSoloAvailable(env) && community.modules.lmuWeeklySolo === true,
@@ -332,23 +309,6 @@ export async function communityApi({path, method, request, env, actor, community
     delete appearance.defaultMode;
     await env.DB.prepare('UPDATE communities SET name=?, short_name=?, appearance=? WHERE id=?')
       .bind(name, shortName, JSON.stringify(appearance), community.id)
-      .run();
-    return json({ok: true});
-  }
-  const roleSetting = path.match(/^\/api\/community\/roles\/(\d{15,22})$/);
-  if (roleSetting && method === 'PUT') {
-    requirePermission(actor, 'admin');
-    const input = await body(request);
-    const discord = community.discordGuildId ? await discordGuild(env, community.discordGuildId) : null;
-    if (!discord?.roles.some(role => role.id === roleSetting[1]))
-      fail(404, 'Ce rôle n’existe pas sur le serveur Discord de la communauté.');
-    if (!Array.isArray(input.permissions) || input.permissions.some(permission => !PERMISSIONS.includes(permission)))
-      fail(400, 'Autorisations invalides.');
-    await env.DB.prepare(
-      `INSERT INTO community_role_permissions(community_id,discord_role_id,permissions,updated_at) VALUES(?,?,?,?)
-      ON CONFLICT(community_id,discord_role_id) DO UPDATE SET permissions=excluded.permissions,updated_at=excluded.updated_at`
-    )
-      .bind(community.id, roleSetting[1], JSON.stringify([...new Set(input.permissions)]), now())
       .run();
     return json({ok: true});
   }
@@ -532,6 +492,16 @@ export async function communityApi({path, method, request, env, actor, community
       fail(error.status === 409 ? 409 : 400, error.message === 'Discord indisponible' ? recapError(error) : error.message);
     }
   }
+  // What saving these answers (or « Tout retirer », enabled: false) would do on the server: read only, nothing is sent.
+  if (path === '/api/community/discord/plan' && method === 'POST') {
+    requirePermission(actor, 'admin');
+    const input = await body(request);
+    try {
+      return json(await discordPlan(env, community, input.enabled === false ? null : input.layout));
+    } catch (error) {
+      fail(400, String(error.message).startsWith('Discord') ? recapError(error) : error.message);
+    }
+  }
   // « Tout retirer »: the bot takes off what it made (a few requests per pass, the next ones every 2 minutes).
   if (path === '/api/community/discord' && method === 'DELETE') {
     requirePermission(actor, 'admin');
@@ -571,5 +541,5 @@ export async function communityApi({path, method, request, env, actor, community
     await env.DB.prepare('UPDATE communities SET discord_invite_url=? WHERE id=?').bind(url, community.id).run();
     return json({ok: true});
   }
-  return null;
+  return accessesApi(call);
 }

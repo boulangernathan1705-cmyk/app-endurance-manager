@@ -1,5 +1,5 @@
 import type {Crew, Departure, RaceEvent, Registration, Row} from '../types.ts';
-import {contextHelpMarker as helpContext} from './core.ts';
+import {helpContext} from '../context-help.ts';
 // « Inscription par catégorie » (community module): on a race with several starts, the pilot first only says
 // M'inscrire or Absent. Entering is one registration for the race: his categories, then the starts he can do, each
 // for the whole race or some hours; he is entered on each of them. The TM
@@ -63,7 +63,7 @@ export function categoryEntryBar(event: RaceEvent) {
     .flatMap((departure: Departure) => departure.crews || [])
     .find((crew: Crew) => own.some((item: Row) => (crew.registrationIds || []).includes(item.reg.id)));
   const status = crew
-    ? `<span class="category-entry-mine">${logo(crew.category)}<strong>${esc(crew.name)}</strong><em>Ton équipage</em></span>`
+    ? `<span class="category-entry-mine">${logo(crew.category)}<strong translate="no">${esc(crew.name)}</strong><em>Ton équipage</em></span>`
     : `<span class="category-entry-mine">${cats.map(category => `${logo(category)}<strong>${esc(category)}</strong>`).join('')}<em>${starts} départ${starts > 1 ? 's' : ''} possible${starts > 1 ? 's' : ''}</em><em class="is-waiting">En attente d’équipage</em></span>`;
   return `<section class="category-entry-bar is-entered"><div>${status}</div>${crew ? '' : `<span class="category-entry-bar-actions">${button('category-entry-open', 'Modifier', '', 'primary-button')}${button('category-entry-withdraw', 'Me désinscrire de tous les créneaux', '', 'danger-button')}</span>`}</section>`;
 }
@@ -212,7 +212,7 @@ export function renderCategoryEntry(event: RaceEvent) {
   overlay.className = 'crew-builder-overlay';
   overlay.dataset.categoryEntry = 'true';
   overlay.innerHTML = `<section class="crew-builder-panel registration-sheet category-entry-sheet" data-step="${step}" role="dialog" aria-modal="true" aria-labelledby="category-entry-title">
-    <div class="registration-workspace-head"><div class="registration-workspace-title"><h2 id="category-entry-title">Ton inscription</h2><p>${esc(event.name)} · ${total} départs sur ${list.length} jour${list.length > 1 ? 's' : ''}</p></div><span class="registration-workspace-actions">${helpContext(['category-cars', 'category-starts', 'entry-summary'][step - 1])}${button('category-entry-close', 'Fermer', '', 'secondary-button registration-close-button')}</span></div>
+    <div class="registration-workspace-head"><div class="registration-workspace-title"><h2 id="category-entry-title">Ton inscription</h2><p>${esc(event.name)} · ${total} départs sur ${list.length} jour${list.length > 1 ? 's' : ''}</p></div><span class="registration-workspace-actions">${helpContext('entry')}${button('category-entry-close', 'Fermer', '', 'secondary-button registration-close-button')}</span></div>
     <div class="registration-stepper"><div class="ce-tabs">${['Catégories', 'Départs', 'Récapitulatif'].map((name, index) => `<span class="${index + 1 === step ? 'active' : index + 1 < step ? 'done' : ''}">${index + 1}. ${name}</span>`).join('')}</div>
       <section class="registration-step">${body}</section>
       <div class="ce-footer">${step > 1 ? tally : ''}<div class="registration-step-nav">${step > 1 ? button('category-entry-step', 'Retour', `data-step="${step - 1}"`, 'secondary-button registration-back') : ''}${next}</div>${step === 3 ? '<p class="ce-footnote">Une seule inscription, quel que soit le nombre de départs.</p>' : ''}</div>
@@ -394,7 +394,7 @@ export function categoryEntryBoard(event: RaceEvent) {
           return `<td class="${n >= total ? 'is-whole' : 'is-part'}${placedIn ? ' is-muted' : ''}"><span>${n >= total ? '✓ Toute' : `${n} h / ${total}`}</span></td>`;
         })
         .join('');
-      return `<tr class="${placedIn ? 'is-placed' : ''}"><th><span class="ce-board-name" ${pilotNameTip(reg)}>${event.mixedCommunities ? communityTag(reg) : ''}${esc(reg.name)}</span><span class="ce-board-cats">${[...pilot.cats].map(category => logo(category)).join('')}</span><span class="ce-board-car">${esc(registrationCarLabel(reg))}</span>${reg.preferredPilot ? `<span class="ce-board-wish">Avec ${esc(reg.preferredPilot)}</span>` : ''}</th>${cells}</tr>`;
+      return `<tr class="${placedIn ? 'is-placed' : ''}"><th><span class="ce-board-name" translate="no" ${pilotNameTip(reg)}>${event.mixedCommunities ? communityTag(reg) : ''}${esc(reg.name)}</span><span class="ce-board-cats">${[...pilot.cats].map(category => logo(category)).join('')}</span><span class="ce-board-car">${esc(registrationCarLabel(reg))}</span>${reg.preferredPilot ? `<span class="ce-board-wish">Avec ${esc(reg.preferredPilot)}</span>` : ''}</th>${cells}</tr>`;
     })
     .join('');
   const chips = [['', 'Toutes'], ...event.categories.map((category: string) => [category, category])]

@@ -56,6 +56,9 @@
   /* Time Attack: one colour per simulator, and the gold of the World Record */
   --em-kind-acrally: #c45ad6;
   --em-kind-ams2: #f0892a;
+  --em-kind-ace: #4ccf2f;
+  --em-kind-ac: #e8c02a;
+  --em-kind-acc: #25c9cc;
   --em-record: #e9c46a;
   /* Safety Rating & Championship tiers (LMU Solo module) */
   --em-rank-bronze: #cd7f32;

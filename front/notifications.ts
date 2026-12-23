@@ -79,6 +79,8 @@ function sentence(item: Row) {
       return item.rights
         ? `Il manque un droit au bot Discord : ${esc(item.message || '')}`
         : `Le bot Discord ne peut plus publier${item.message ? ` : ${esc(item.message)}` : ''}`;
+    case 'roles_changed':
+      return `Des rôles ont changé sur Discord : ${esc(item.message || '')}`;
     case 'event_review_reply':
       return `${b(item.by)} a répondu dans ta discussion.`;
     case 'event_review':
@@ -87,6 +89,8 @@ function sentence(item: Row) {
       return 'La course est devenue officielle : toutes les communautés peuvent s’y inscrire';
     case 'official_lookalike':
       return `${b(item.by)} a créé une course qui ressemble à l’officielle ${b(item.official)} : vérifie-la et rends-la officielle si besoin`;
+    case 'community_ready':
+      return `Ton espace ${b(item.eventName)} est prêt : ouvre-le pour l’installer`;
     case 'planning_unpublished':
       return item.reason ? `Pas publié à l’heure prévue : ${esc(item.reason)}` : 'Pas encore publié : les pilotes ne le voient pas';
     case 'race_reminder':
@@ -126,6 +130,9 @@ const discordChannel = (item: Row) =>
 function link(item: Row) {
   // The bot in trouble: its setting, in the administration.
   if (item.kind === 'discord_error') return '/members#discord';
+  if (item.kind === 'roles_changed') return '/members#acces';
+  // The space just made: its address, or the page that says how to install it.
+  if (item.kind === 'community_ready') return '/demande-communaute.html';
   if (!item.eventId || item.kind === 'race_deleted') return '';
   if (discordChannel(item)) return discordChannel(item);
   // A crew request opens the organisers' « Équipages » page on its start.
@@ -156,7 +163,7 @@ function render() {
   if (count.textContent !== text) count.textContent = text;
   const bell = wrap.querySelector('.notif-bell');
   const label = unread ? `Notifications : ${unread} non lue${unread > 1 ? 's' : ''}` : 'Notifications';
-  // i18n may translate the actual DOM. Compare the source values rather
+  // The browser may translate the actual DOM. Compare the source values rather
   // than the translated markup, so an identical response preserves focus.
   if (lastBellLabel !== label) {
     bell.setAttribute('aria-label', label);

@@ -94,7 +94,6 @@ async function board(page, {twice = false} = {}) {
     await route.fulfill({json: data});
   });
   await page.addInitScript(() => {
-    localStorage.setItem('endurance_manager_locale', 'fr');
     document.cookie = 'em_sim=lmu; Path=/';
   });
   await page.goto('/lmu/#equipages');

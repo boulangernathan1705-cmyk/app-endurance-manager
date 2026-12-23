@@ -83,14 +83,6 @@
   /* Members page: remove duplicated mobile heading chrome and densify cards. */
   .members-main { width: calc(100% - 20px) !important; margin: 12px auto 36px !important; }
   .members-panel { border-radius: 12px !important; }
-  .members-count { align-self: start; justify-self: end !important; padding: 5px 8px !important; font-size: 10px !important; }
-  .members-list { gap: 7px !important; }
-  .members-row { grid-template-columns: minmax(0,1fr) auto !important; gap: 6px 8px !important; padding: 9px !important; border-radius: 9px !important; }
-  .members-identity strong { font-size: 14px !important; line-height: 1.15 !important; }
-  .members-identity small { font-size: 9.5px !important; line-height: 1.2 !important; overflow-wrap: anywhere; }
-  .members-row button { grid-column: 2 !important; grid-row: 2 !important; min-height: 38px !important; width: auto !important; padding: 6px 10px !important; font-size: 11px !important; }
-
-  /* Mes inscriptions: secondary accordions remain compact after the broader mobile pass. */
 }
 
 /* Only exceptionally narrow screens fall back to one card per row. */

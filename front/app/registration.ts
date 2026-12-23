@@ -1,5 +1,5 @@
 import type {Crew, Departure, RaceEvent, Registration, Round, Row} from '../types.ts';
-import {contextHelpMarker as helpContext} from './core.ts';
+import {helpContext} from '../context-help.ts';
 import {isGrindfest, streamersOf} from '../../shared/grindfest.ts';
 import {streamerChoice} from './grindfest.ts';
 import {isSolo, ANY_CATEGORY, soloCounts, eventCircuitName} from './solo.ts';
@@ -27,7 +27,6 @@ import {
   communityChoice,
   linkEventId
 } from './core.ts';
-import {getLocale} from '../i18n.ts';
 import {timeInput} from './solo-form-fields.ts';
 import {streamIcon} from './stream-mark.ts';
 import {entryStreamEndWrong, streamSpan, streamUrl} from '../../shared/stream.ts';
@@ -257,7 +256,7 @@ export function renderRegistration(
       : `<div class="pilot-hours">${hoursAxis(event, departure)}${hoursBar(event, departure, reg)}<small>${esc(hoursText(event, departure, reg))}</small></div>`;
   // One card per pilot: his entries in several categories on this start show together.
   const cats = reg.groupCategories || (reg.category ? [reg.category] : []);
-  return `<div class="pilot-row${reg.mine ? ' ux-current-pilot' : ''}"><div class="pilot-main"><span class="pilot-name" ${pilotNameTip(reg)}>${event.mixedCommunities ? communityTag(reg) : ''}${esc(reg.name)}${origin}</span>${reg.soloDriver ? '<span class="solo-driver-badge" data-tip="Fait la course seul, sans équipier.">SOLO</span>' : ''}<span class="pilot-category-logo${cats.length > 1 ? ' is-several' : ''}" title="${esc(cats.join(' ou ') || 'Catégorie')}" aria-label="${esc(cats.join(' ou ') || 'Catégorie')}">${cats.length ? cats.map((category: string) => logo(category)).join('') : '—'}</span>${showCarPreference ? `<span class="pilot-car">${esc(registrationCarLabel(reg))}</span>` : ''}${reg.status === 'unavailable' ? '<span class="registration-status">Indisponible</span>' : ''}${reg.preferredPilot ? `<span class="pilot-preference">Souhaite rouler avec : <strong>${esc(reg.preferredPilot)}</strong></span>` : ''}${reg.comment ? `<span class="pilot-preference pilot-comment">« ${esc(reg.comment)} »</span>` : ''}${reg.streamTime ? `<span class="pilot-preference">📺 Stream ${esc(streamSpan(reg.streamTime, reg.streamEnd))}</span>` : ''}</div>${timeline}${reg.canEdit && !locked ? button('edit-registration', 'Modifier', `data-id="${reg.id}" data-departure="${departure.id}"`, 'edit-button ux-pilot-edit') : ''}</div>`;
+  return `<div class="pilot-row${reg.mine ? ' ux-current-pilot' : ''}"><div class="pilot-main"><span class="pilot-name" translate="no" ${pilotNameTip(reg)}>${event.mixedCommunities ? communityTag(reg) : ''}${esc(reg.name)}${origin}</span>${reg.soloDriver ? '<span class="solo-driver-badge" data-tip="Fait la course seul, sans équipier.">SOLO</span>' : ''}<span class="pilot-category-logo${cats.length > 1 ? ' is-several' : ''}" title="${esc(cats.join(' ou ') || 'Catégorie')}" aria-label="${esc(cats.join(' ou ') || 'Catégorie')}">${cats.length ? cats.map((category: string) => logo(category)).join('') : '—'}</span>${showCarPreference ? `<span class="pilot-car">${esc(registrationCarLabel(reg))}</span>` : ''}${reg.status === 'unavailable' ? '<span class="registration-status">Indisponible</span>' : ''}${reg.preferredPilot ? `<span class="pilot-preference">Souhaite rouler avec : <strong>${esc(reg.preferredPilot)}</strong></span>` : ''}${reg.comment ? `<span class="pilot-preference pilot-comment">« ${esc(reg.comment)} »</span>` : ''}${reg.streamTime ? `<span class="pilot-preference">📺 Stream ${esc(streamSpan(reg.streamTime, reg.streamEnd))}</span>` : ''}</div>${timeline}${reg.canEdit && !locked ? button('edit-registration', 'Modifier', `data-id="${reg.id}" data-departure="${departure.id}"`, 'edit-button ux-pilot-edit') : ''}</div>`;
 }
 
 function identityFields(
@@ -271,10 +270,9 @@ function identityFields(
   const fields = [];
   if (!stateDraft.id && stateDraft.forOther && state.user) {
     const options = state.participants.filter(participant => participant.id !== state.user?.id);
-    const english = getLocale() === 'en';
     const manualSelected = manualOther && !linkedOther;
     fields.push(
-      `<label class="registration-identity-field"><span class="form-label">Pilote</span><select name="participant" data-departure="${departure.id}" required><option value="" disabled ${!linkedOther && !manualSelected ? 'selected' : ''}>${english ? 'Choose a driver' : 'Choisir un pilote'}</option>${options.map(participant => `<option value="${esc(participant.id)}" ${stateDraft.participantUserId === participant.id ? 'selected' : ''}>${esc(participant.name)}</option>`).join('')}<option value="__manual__" ${manualSelected ? 'selected' : ''}>${english ? 'Other driver' : 'Autre pilote'}</option></select></label>`
+      `<label class="registration-identity-field"><span class="form-label">Pilote</span><select name="participant" data-departure="${departure.id}" required><option value="" disabled ${!linkedOther && !manualSelected ? 'selected' : ''}>Choisir un pilote</option>${options.map(participant => `<option value="${esc(participant.id)}" ${stateDraft.participantUserId === participant.id ? 'selected' : ''}>${esc(participant.name)}</option>`).join('')}<option value="__manual__" ${manualSelected ? 'selected' : ''}>Autre pilote</option></select></label>`
     );
   } else if (stateDraft.forOther && linkedOther)
     fields.push(
@@ -683,15 +681,7 @@ export function renderRegistrationWorkspace(event: RaceEvent, departure: Departu
   const planning = fromPlanning(departure);
   const last = lastRegistrationStep(),
     step = registrationStep(stateDraft, last);
-  const helpTopic = isGrindfest(event)
-    ? 'grindfest'
-    : event.sim === 'acrally'
-      ? 'rally'
-      : isSolo(event)
-        ? 'solo'
-        : step === last
-          ? 'entry-summary'
-          : ['entry-category', 'entry-hours'][step - 1];
+  const helpTopic = isGrindfest(event) ? 'gridfest' : event.sim === 'acrally' ? 'rally' : isSolo(event) ? 'solo' : 'entry';
   const when = `${esc(event.name)} · ${esc(shortDateLabel(departure.startsAt))} · ${esc(timeLabel(departure.time))}`;
   return `<div class="registration-sheet" role="dialog" aria-modal="true" aria-labelledby="registration-title-${departure.id}"><div class="registration-workspace-head"><div class="registration-workspace-title"><h2 id="registration-title-${departure.id}" tabindex="-1">${registrationTitle(event, departure, stateDraft)}</h2><p>${when}</p></div><span class="registration-workspace-actions">${helpContext(helpTopic)}${button('close-registration', 'Fermer', `data-departure="${departure.id}" aria-label="Fermer l’inscription"`, 'secondary-button registration-close-button')}</span></div>${planning ? '<div class="plan-preview event-agenda tdz-agenda" data-plan-preview inert></div>' : ''}${renderSteppedRegistration(event, departure, stateDraft)}</div>`;
 }

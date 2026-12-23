@@ -14,7 +14,7 @@ let running = false;
 
 export function pilotIsBusy() {
   if (state.busy || state.pendingCrewJoin || state.registrationOpen.size) return true;
-  if (!['home', 'event', 'my-entries', 'week', 'crews', 'planning'].includes(state.page)) return true;
+  if (!['home', 'event', 'week', 'crews', 'planning'].includes(state.page)) return true;
   if (state.page === 'crews' && organiserIsBusy()) return true;
   const active = document.activeElement;
   if (active?.matches?.('input,select,textarea,[contenteditable="true"]')) return true;

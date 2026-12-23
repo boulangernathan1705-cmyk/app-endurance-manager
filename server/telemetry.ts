@@ -1,4 +1,4 @@
-import type {Actor, Community, Env} from './types.ts';
+import type {Env} from './types.ts';
 import {json, siteOrigin, fail, rateLimit, readLimitedText} from './core.ts';
 import {currentCommunity} from './community.ts';
 
@@ -7,20 +7,6 @@ const clean = (value: unknown, max: number) =>
   String(value ?? '')
     .replace(/[\u0000-\u001f\u007f]/g, ' ')
     .slice(0, max);
-
-// Errors of one community only (its organizers and admins read them on the diagnostics page).
-async function readClientErrors(env: Env, community: Community) {
-  const cutoff = Math.floor(Date.now() / 1000) - 14 * DAY;
-  await env.DB.prepare('DELETE FROM client_errors WHERE created_at < ?').bind(cutoff).run();
-  return (
-    await env.DB.prepare(
-      `SELECT created_at,kind,page,api_path,method,message,detail,user_agent,viewport,online
-    FROM client_errors WHERE community_id=? ORDER BY created_at DESC LIMIT 200`
-    )
-      .bind(community.id)
-      .all()
-  ).results;
-}
 
 export async function ingestClientError(request: Request, env: Env) {
   if (!env.DB)
@@ -35,7 +21,7 @@ export async function ingestClientError(request: Request, env: Env) {
       ? json({error: 'Utilise l’adresse principale du site pour cette action.'}, 403)
       : new Response(null, {status: 204});
 
-  // Reading goes through /api/client-errors (community permissions); this address only receives reports.
+  // The manager reads them in « Espace gestionnaire » (server/platform-todo.ts); this address only receives reports.
   if (request.method === 'GET') return json({error: 'Action introuvable.'}, 404);
   if (request.method !== 'POST') return new Response(null, {status: 405});
   if (!request.headers.get('Content-Type')?.toLowerCase().startsWith('text/plain')) return new Response(null, {status: 415});
@@ -85,12 +71,4 @@ export async function ingestClientError(request: Request, env: Env) {
     console.error('Client telemetry failure', String(error?.message || error || 'unknown').slice(0, 200));
   }
   return new Response(null, {status: 204});
-}
-
-export async function clientErrorsApi(path: string, method: string, env: Env, actor: Actor, community: Community) {
-  if (path !== '/api/client-errors') return null;
-  if (method !== 'GET') fail(405, 'Méthode non autorisée.');
-  if (!actor.user || !(actor.permissions?.has('admin') || actor.permissions?.has('manage_races')))
-    fail(403, 'Accès réservé aux administrateurs.');
-  return json({errors: await readClientErrors(env, community)});
 }

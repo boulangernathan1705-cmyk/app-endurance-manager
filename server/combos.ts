@@ -1087,7 +1087,7 @@ export async function combosPlugin(path: string, request: Request, env: Env) {
     if (path.endsWith('/pass')) return relayPass(env, community.id, who);
     return openLive(request, env, community.id, who);
   }
-  // Module « Aide au développement » (Report.cs): a session's journal or a problem the pilot reports, kept REPORT_DAYS days.
+  // Module « Aide au développement » (Report.cs): a problem the pilot reports, kept REPORT_DAYS days.
   if (path === '/api/combos/plugin/report') {
     if (method !== 'POST') fail(405, 'Méthode non prise en charge.');
     const {community, user} = await pluginAccess(request, env);
@@ -1106,6 +1106,9 @@ const REPORT_KINDS = new Set(['journal', 'signal']),
 async function saveReport(env: Env, communityId: string, userId: string, input: Form) {
   const kind = String(input?.kind || '');
   if (!REPORT_KINDS.has(kind)) fail(400, 'Retour illisible.');
+  // The journal a plugin sends by itself after each session is of no use (Nathan, 23/12/2026): accepted, so that the plugin
+  // does not send it again, and not kept.
+  if (kind === 'journal') return {id: null};
   const body = JSON.stringify(input.data ?? null);
   if (body.length > REPORT_MAX) fail(413, 'Retour trop lourd.');
   const at = now(),
@@ -1226,38 +1229,6 @@ export async function combosApi(path: string, method: string, request: Request, 
       await env.DB.prepare('DELETE FROM combo_links WHERE user_id=? AND community_id=?').bind(userId, community.id).run();
       return json({ok: true});
     }
-  }
-
-  // « Retours des testeurs » (Administration › Plateforme): what the pilots sent from the plugin, for the platform managers only.
-  if (path === '/api/combos/reports' && method === 'GET') {
-    if (!actor.manager) fail(403, 'Réservé aux gestionnaires de la plateforme.');
-    const rows = await all(
-      env,
-      `SELECT r.id, r.created_at, r.version, r.kind, r.note, length(r.body) AS size, COALESCE(NULLIF(m.nickname,''), u.name) AS pilot
-      FROM plugin_reports r JOIN users u ON u.id=r.user_id LEFT JOIN memberships m ON m.user_id=r.user_id AND m.community_id=r.community_id
-      WHERE r.community_id=? ORDER BY r.created_at DESC LIMIT 100`,
-      community.id
-    );
-    return json({
-      reports: rows.map((row: Row) => ({
-        id: row.id,
-        at: row.created_at,
-        version: row.version,
-        kind: row.kind,
-        note: row.note,
-        size: row.size,
-        pilot: row.pilot
-      }))
-    });
-  }
-  const reportMatch = path.match(/^\/api\/combos\/reports\/([a-f0-9-]{36})$/);
-  if (reportMatch && method === 'GET') {
-    if (!actor.manager) fail(403, 'Réservé aux gestionnaires de la plateforme.');
-    const row = await env.DB.prepare('SELECT body FROM plugin_reports WHERE id=? AND community_id=?')
-      .bind(reportMatch[1], community.id)
-      .first();
-    if (!row) fail(404, 'Retour introuvable.');
-    return json({data: parsed(row.body)});
   }
 
   if (path === '/api/combos/color' && method === 'PUT') {

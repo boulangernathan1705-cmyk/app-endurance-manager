@@ -33,7 +33,9 @@ export const NOTIFICATION_KINDS = [
   'crew_request_refused',
   'discord_error',
   'race_official',
-  'official_lookalike'
+  'official_lookalike',
+  'community_ready',
+  'roles_changed'
 ];
 
 const all = async (env: Env, sql: string, ...params: unknown[]) =>
@@ -131,9 +133,10 @@ export async function notify(
 
 // One bell for the pilot, whatever the address: the notifications of every community where he has « Accès » (and
 // of the official races). Those of another community link to its address and carry its short name.
-// « official_lookalike » goes to the platform managers only, about any community (« Rendre officielle »).
+// « official_lookalike » goes to the platform managers only, about any community (« Rendre officielle »);
+// « community_ready » to whoever asked for a space, member of nothing yet.
 const VISIBLE =
-  "user_id=? AND (community_id IN (SELECT value FROM json_each(?)) OR official=1 OR kind='official_lookalike') AND (kind NOT IN ('event_review','event_review_reply') OR EXISTS(SELECT 1 FROM communities c WHERE c.id=notifications.community_id AND json_extract(c.modules,'$.eventReviews')=1))";
+  "user_id=? AND (community_id IN (SELECT value FROM json_each(?)) OR official=1 OR kind IN ('official_lookalike','community_ready')) AND (kind NOT IN ('event_review','event_review_reply') OR EXISTS(SELECT 1 FROM communities c WHERE c.id=notifications.community_id AND json_extract(c.modules,'$.eventReviews')=1))";
 
 async function pilotSites(env: Env, actor: Actor, community: Community) {
   const sites = new Map<string, {url: string; shortName: string} | null>([[community.id, null]]);

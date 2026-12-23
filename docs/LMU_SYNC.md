@@ -1,6 +1,6 @@
 # Synchronisation officielle Le Mans Ultimate et Courses de la semaine Solo
 
-La synchronisation LMU tourne **automatiquement le mardi et le jeudi à 20 h (heure de Paris)**, sur la tâche planifiée existante (minutes de maintenance de 20 h : un essai à 20 h 07, repris à 20 h 23, 37 et 53 tant qu’aucun passage automatique n’a réussi). Un gestionnaire de plateforme peut toujours la lancer à la main depuis **Administration → Plateforme → Synchronisation Le Mans Ultimate**. `LMU_SYNC=off` coupe le passage automatique. Elle **n’interroge jamais `racecontrol.gg` ni aucun compte joueur Steam / RaceControl**. Le Cron de `dev` étant vide, `dev` reste en manuel.
+La synchronisation LMU tourne **automatiquement le mardi et le jeudi à 20 h (heure de Paris)**, sur la tâche planifiée existante (minutes de maintenance de 20 h : un essai à 20 h 07, repris à 20 h 23, 37 et 53 tant qu’aucun passage automatique n’a réussi). Un gestionnaire de plateforme peut toujours la lancer à la main depuis **Espace gestionnaire → Calendriers**. `LMU_SYNC=off` coupe le passage automatique. Elle **n’interroge jamais `racecontrol.gg` ni aucun compte joueur Steam / RaceControl**. Le Cron de `dev` étant vide, `dev` reste en manuel.
 
 ## Sources officielles utilisées
 
@@ -34,7 +34,7 @@ La synchronisation LMU tourne **automatiquement le mardi et le jeudi à 20 h (he
 ## Protections et exploitations
 
 - Verrou D1 (`lmu_sync_lock`), cache des sources avec ETag (`lmu_sync_sources`), historique 14 jours (`lmu_sync_runs`) et file de signalements (`lmu_sync_conflicts`).
-- Une course déjà occupée par des inscrits ou des équipages n’est jamais écrasée de façon incompatible : un signalement est ouvert dans **Administration → Plateforme → Synchronisation LMU** pour arbitrage (`Appliquer` si libre, `Conserver`, ou ouvrir la fiche course).
+- Une course déjà occupée par des inscrits ou des équipages n’est jamais écrasée de façon incompatible : un signalement est ouvert dans **Espace gestionnaire → Calendriers** pour arbitrage (`Appliquer` si libre, `Conserver`, ou ouvrir la fiche course).
 - **Année des dates** : une date sans année prend l’année la plus proche de la publication (date de l’article, du message Discord ou du fil). Un calendrier du 1er trimestre publié en décembre tombe donc dans l’année suivante ; avec l’année dans le titre, les lignes qui repassent en janvier passent à l’année suivante.
 - **Doublons entre sources** : un Special Event déjà importé sous une autre clé (le calendrier et Discord n’ont pas daté la semaine pareil) est reconnu par son circuit et ses jours ; la nouvelle clé est rattachée à la même course.
 - **Course déjà créée par une communauté** (`server/lmu-community-merge.ts`) : après chaque synchronisation, une endurance de communauté à venir qui est la même course (circuit, durée, départs occupés) fusionne seule avec l’officielle : inscrits, équipages, absences et commentaires suivent, les pilotes sont prévenus. Au moindre écart (départ occupé absent de l’officielle, durée, catégorie, doublon), rien ne bouge : un signalement propose « Fusionner » ou « Garder séparée » (définitif). Les courses « Championnat privé » et celles déjà commencées ne sont jamais touchées.

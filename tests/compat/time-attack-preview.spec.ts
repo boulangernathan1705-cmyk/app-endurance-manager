@@ -54,6 +54,24 @@ for (const width of [2560, 1536, 1024, 768, 390, 320])
         departures: [{...oldRace.departures[0], id: 'busy-start-' + i, date: new Date(start).toISOString().slice(0, 10), startsAt: start}]
       };
     });
+    // Next week, a pilot without a crew: « Équipages à former » only shows when there is something to do.
+    const waitingStart = (currentWeek + 8) * 86400000 + 18 * 3600000;
+    const waitingRace = {
+      ...oldRace,
+      id: 'waiting',
+      name: 'Endurance à préparer',
+      format: 'endurance',
+      details: {},
+      departures: [
+        {
+          ...oldRace.departures[0],
+          id: 'waiting-start',
+          date: new Date(waitingStart).toISOString().slice(0, 10),
+          startsAt: waitingStart,
+          availability: [{id: 'alone', participantId: 'leo', name: 'Leo', category: 'GT3', status: 'whole', cars: []}]
+        }
+      ]
+    };
     page.on('pageerror', (error: any) => errors.push(error.message));
     await page.route('**/api/**', route => {
       const request = route.request(),
@@ -83,7 +101,9 @@ for (const width of [2560, 1536, 1024, 768, 390, 320])
               ? url.searchParams.get('game') === 'lmu'
                 ? [oldRace]
                 : []
-              : busyRaces.filter(r => (r.circuit.startsWith('iracing-') ? 'iracing' : 'lmu') === (url.searchParams.get('game') || 'lmu'))
+              : [...busyRaces, waitingRace].filter(
+                  r => (r.circuit.startsWith('iracing-') ? 'iracing' : 'lmu') === (url.searchParams.get('game') || 'lmu')
+                )
         };
       else if (['/api/event-reviews/feed', '/api/event-reviews/summaries'].includes(url.pathname)) {
         const items = [
@@ -121,7 +141,6 @@ for (const width of [2560, 1536, 1024, 768, 390, 320])
       return route.fulfill({contentType: 'application/json', body: JSON.stringify(data)});
     });
     await page.addInitScript(() => {
-      localStorage.setItem('endurance_manager_locale', 'fr');
       document.cookie = 'em_sim=lmu; Path=/';
     });
     await page.route('**/tdz-test-logo.png', route =>
@@ -247,9 +266,9 @@ for (const width of [2560, 1536, 1024, 768, 390, 320])
       }
       await expect(page.locator('.week-grid .week-block-name').first()).toHaveAttribute('title', /particulièrement long/);
     }
-    await expect(page.locator('#after-race .after-race-head')).toBeVisible();
+    await expect(page.locator('#after-race .side-box-head')).toBeVisible();
     await expect(page.locator('#after-race header')).toHaveCount(0);
-    await expect(page.locator('#after-race .after-race-head')).toHaveCSS('background-image', 'none');
+    await expect(page.locator('#after-race .side-box-head')).toHaveCSS('background-image', 'none');
     const [week, shortcut, afterRace, crews] = await Promise.all([
       page.locator('.home-week').boundingBox(),
       page.locator('.ta-home-card').boundingBox(),
@@ -266,8 +285,8 @@ for (const width of [2560, 1536, 1024, 768, 390, 320])
       expect(shortcut.y).toBeGreaterThanOrEqual(week.y + week.height - 1);
     }
     if (width >= 1280 && !sideBySide) {
-      expect(crews.x).toBeGreaterThanOrEqual(shortcut.x + shortcut.width - 1);
-      expect(afterRace.x).toBeGreaterThanOrEqual(crews.x + crews.width - 1);
+      expect(shortcut.x).toBeGreaterThanOrEqual(crews.x + crews.width - 1);
+      expect(afterRace.x).toBeGreaterThanOrEqual(shortcut.x + shortcut.width - 1);
     }
     if (width === 1536) expect(sideBySide).toBeFalsy();
     if (width >= 2560) expect(sideBySide).toBeTruthy();

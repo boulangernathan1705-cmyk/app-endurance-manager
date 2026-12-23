@@ -1,5 +1,4 @@
 import type {AppState, Departure, EventFocus, RaceEvent, Registration, Row} from '../types.ts';
-import {helpContext} from '../context-help.ts';
 import {eventHref} from '../event-links.ts';
 import {api, reportClientError} from './api-client.ts';
 import {readGameSession} from '../initial-session.ts';
@@ -90,7 +89,6 @@ export const esc = (value: unknown) =>
 export const pilotNameTip = (reg: Registration) =>
   reg.otherNames?.length ? `data-tip="${esc(reg.otherNames.map((item: Row) => `${item.name} · ${item.communityName}`).join('\n'))}"` : '';
 // Permissions of the player in this community (their Discord roles, server/access.ts).
-export const contextHelpMarker = (topic: string) => helpContext(topic, state.permissions);
 export const can = (permission: string) => Boolean(state.permissions?.includes(permission));
 export const canManage = () => can('create_race') || can('manage_races');
 export const isAdmin = () => can('admin');
@@ -107,7 +105,7 @@ export const communityTag = (item: Row) => {
   const tip = `data-tip="Communauté ${esc(community.name)}" aria-label="Communauté ${esc(community.name)}"`;
   return community.logoUrl
     ? `<span class="community-tag has-logo" ${tip}><img src="${esc(community.logoUrl)}" alt=""></span>`
-    : `<span class="community-tag" style="--tag:${esc(community.accent || '#8e9996')}" ${tip}>${esc(String(community.shortName || community.name).slice(0, 4))}</span>`;
+    : `<span class="community-tag" translate="no" style="--tag:${esc(community.accent || '#8e9996')}" ${tip}>${esc(String(community.shortName || community.name).slice(0, 4))}</span>`;
 };
 // Vision pilote: the community of a race in the pilot's calendar (several communities): its logo or short name.
 // An official race (common to every community, visible everywhere) says its kind instead (officialBadge).
@@ -141,7 +139,7 @@ export function communityChoice(options: Row[], {action, attrs = '', selected = 
 }
 
 export function notifyRender() {
-  // The page shown (home, event, my-entries) on <html>: the race page has a thin banner.
+  // The page shown (home, event, week) on <html>: the race page has a thin banner.
   document.documentElement.dataset.view = state.page;
   queueMicrotask(() =>
     document.dispatchEvent(
@@ -316,7 +314,7 @@ let timeAttackSessionKey: string | null = null,
   timeAttackDeferred = false,
   deferredTimeAttackRead: {scope: string | null; previous: unknown; promise: Promise<void>} | null = null;
 const readTimeAttack = () => api('/api/time-attack').catch(error => ({error: error.message}));
-const hidesTimeAttack = () => ['event', 'my-entries', 'crews'].includes(state.page);
+const hidesTimeAttack = () => ['event', 'crews'].includes(state.page);
 
 // After a skipped background read, refresh before exposing the shortcut or
 // management/archives again. Never reuse a response across access scopes.

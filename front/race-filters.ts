@@ -116,18 +116,6 @@ export function raceMatches(event: RaceEvent, filters: RaceFilters, {communityId
   return true;
 }
 
-export function upcomingEntries(events: RaceEvent[], now = Date.now()) {
-  return events.flatMap((event: RaceEvent) =>
-    (event.departures || [])
-      .filter((departure: Departure) => Number(departure.startsAt) > now)
-      .flatMap((departure: Departure) =>
-        (departure.availability || [])
-          .filter((reg: Registration) => (reg.mine || reg.managed) && reg.status !== 'unavailable')
-          .map((reg: Registration) => ({event, departure, reg}))
-      )
-  );
-}
-
 export interface Situation {
   departure: Departure;
   reg: Registration;

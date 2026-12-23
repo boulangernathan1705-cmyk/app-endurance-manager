@@ -8,6 +8,7 @@ import {importNextCommunity, syncIracingEvents} from './iracing-import.ts';
 import {lmuAutoSyncDue, syncLmuEvents} from './lmu-sync.ts';
 import {refreshShowcaseIfDue} from './demo.ts';
 import {refreshMemberships} from './access.ts';
+import {checkAccessRoles} from './accesses.ts';
 import {solicitEventReviews, purgeEventDiscussions} from './event-reviews.ts';
 import {purgeStreamReviews} from './stream-reviews.ts';
 import {purgeUnifiedFeedback} from './event-feedback.ts';
@@ -294,6 +295,8 @@ export default {
         : null;
     if (lookOf) request = freshPageRequest(request);
     if (development && pathname === '/robots.txt') return devRobots();
+    // The former « À propos » page: its text is on the « Confidentialité » page (its #connexion and #security too).
+    if (/^\/about(?:\.html)?$/.test(pathname)) return new Response(null, {status: 301, headers: {Location: '/privacy.html'}});
     if (pathname === '/manifest.webmanifest' && env?.DB) return appManifest(request, env);
     if (pathname === '/app-icon.png' && env?.DB && env?.ASSETS) return appIcon(request, env);
     // The community of the main address has no <slug>.BASE_DOMAIN of its own (e.g. commu-dev.endurance-manager.app
@@ -404,6 +407,8 @@ export default {
     // :07 Members and Discord roles not checked for a day are checked again by the bot, a few at a time.
     if (slot === 0 && env.DISCORD_BOT_TOKEN)
       run('Membership check failed', async () => refreshMemberships(env, await allCommunities(env), 12));
+    // The roles that open the site, compared with Discord: renamed, deleted or become administrator.
+    if (slot === 0 && env.DISCORD_BOT_TOKEN) run('Role check failed', async () => checkAccessRoles(env, await allCommunities(env)));
     // The existing trigger checks every 30 minutes; the calendar itself is due every six hours.
     if (slot === 1 && env.IRACING_IMPORT !== 'off')
       run('iRacing calendar failed', async () => {

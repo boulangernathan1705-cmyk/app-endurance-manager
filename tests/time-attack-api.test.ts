@@ -32,6 +32,8 @@ const setup = (seedLegacy = false) => {
   sqlite.exec(readFileSync(new URL('../migrations/0115_time_attack_world_record.sql', import.meta.url), 'utf8'));
   sqlite.exec(readFileSync(new URL('../migrations/0118_discord_display_identity.sql', import.meta.url), 'utf8'));
 
+  sqlite.exec(readFileSync(new URL('../migrations/0130_time_attack_categories.sql', import.meta.url), 'utf8'));
+
   const queries = [];
   const DB: any = {
     prepare(sql) {
@@ -129,7 +131,6 @@ test('multi-simulator migration preserves legacy photos, versions and laps; rank
     car: 'Subaru',
     circuit: 'Suède',
     photos: [photo, photo, photo, photo],
-    logo: photo,
     create: true
   };
   assert.equal((await call(manager, a, '/combo', 'PUT', rally)).status, 200);
@@ -156,11 +157,11 @@ test('multi-simulator migration preserves legacy photos, versions and laps; rank
   assert.equal(active.find(c => c.sim === 'acrally').photos.length, 2);
   assert.equal((await call(manager, a, '/combo', 'PUT', {...rally, create: false, version: 1})).status, 409);
   assert.equal((await call(manager, a, '/combo', 'PUT', {...combo(next), sim: 'acrally', create: true})).status, 200);
-  assert.equal((await call(pilot, a, '/photo?month=' + next + '&sim=acrally&index=logo')).status, 404);
+  assert.equal((await call(pilot, a, '/photo?month=' + next + '&sim=acrally&index=0')).status, 404);
+  assert.equal((await call(manager, a, '/photo?month=' + month + '&sim=acrally&index=logo')).status, 404);
   const january = Date.parse('2027-01-01T00:00:00+01:00');
   assert.equal((await call(pilot, a, '?month=' + month + '&sim=ams2', 'GET', undefined, january)).data.entries[0].ms, 79000);
   assert.equal((await call(pilot, a, '?month=' + month + '&sim=acrally', 'GET', undefined, january)).data.entries[0].ms, 222000);
-  assert.equal((await call(pilot, a, '', 'GET', undefined, january)).data.challenges[0].logo.length > 0, true);
 });
 
 test('moderation checks permissions, exact entry, current month and deletion guard', async () => {
@@ -411,4 +412,84 @@ test('legacy simulator resolution is bounded and does not read photo metadata', 
   assert.equal((await call(pilot, a, '/photo?month=' + month + '&index=0')).status, 409);
   assert.equal((await call(pilot, b, '/photo?month=' + month + '&index=0')).status, 409);
   assert.equal((await call(pilot, a, '/photo?month=' + month + '&sim=ams2&index=0')).status, 200);
+});
+
+test('split challenge: one ranking and one personal best per category, locked after the first lap', async () => {
+  const {call} = setup();
+  const split = {...combo(), sim: 'lmu', car: 'Hypercar, GT3', categories: ['Hypercar', 'GT3'], worldRecordMs: 80000, create: true};
+  for (const categories of [['GT3'], ['GT3', 'GT3'], ['GT3', 'Karting'], 'GT3'])
+    assert.equal((await call(manager, a, '/combo', 'PUT', {...split, categories})).status, 400);
+  assert.equal((await call(manager, a, '/combo', 'PUT', {...split, sim: 'ams2'})).status, 400);
+  const created = (await call(manager, a, '/combo', 'PUT', split)).data.challenges[0];
+  assert.deepEqual(created.categories, ['Hypercar', 'GT3']);
+  assert.equal(created.worldRecordMs, null);
+  const lap = (actor, ms, category?) => call(actor, a, '/lap', 'POST', {month, sim: 'lmu', version: 1, ms, category});
+  // The category is part of the lap: missing or foreign, nothing is written.
+  assert.equal((await lap(pilot, 90000)).status, 409);
+  assert.equal((await lap(pilot, 90000, 'LMP2')).status, 409);
+  await lap(manager, 85000, 'Hypercar');
+  await lap(pilot, 95000, 'Hypercar');
+  await lap(pilot, 105000, 'GT3');
+  const {data} = await lap(pilot, 104000, 'GT3');
+  assert.deepEqual(
+    data.challenges[0].entries.map(e => [e.category, e.id === 'self', e.ms]),
+    [
+      ['GT3', true, 104000],
+      ['Hypercar', false, 85000],
+      ['Hypercar', true, 95000]
+    ]
+  );
+  assert.deepEqual(data.summary, {pilots: 2, laps: 3});
+  assert.deepEqual(data.participation.find(p => p.own).positions, [
+    {sim: 'lmu', category: 'GT3', rank: 1},
+    {sim: 'lmu', category: 'Hypercar', rank: 2}
+  ]);
+  // A client that ignores categories keeps them; changing them is refused once someone has a lap.
+  const {categories: _, create: __, ...edit} = split;
+  assert.equal((await call(manager, a, '/combo', 'PUT', {...edit, description: 'Bonjour'})).status, 200);
+  assert.equal((await call(manager, a, '/combo', 'PUT', {...edit, categories: []})).status, 409);
+  // A challenge without categories refuses one.
+  await call(manager, a, '/combo', 'PUT', combo());
+  assert.equal((await call(pilot, a, '/lap', 'POST', {month, sim: 'ams2', version: 1, ms: 80000, category: 'GT3'})).status, 409);
+});
+
+test('categories migration keeps every lap and splits only the untouched January 2027 LMU challenge', () => {
+  const sqlite = new DatabaseSync(':memory:');
+  sqlite.exec(
+    "PRAGMA foreign_keys=ON;CREATE TABLE communities(id TEXT PRIMARY KEY);CREATE TABLE users(id TEXT PRIMARY KEY);INSERT INTO communities VALUES('a'),('b');INSERT INTO users VALUES('p');"
+  );
+  const run = file => sqlite.exec(readFileSync(new URL('../migrations/' + file, import.meta.url), 'utf8'));
+  [
+    '0110_time_attack.sql',
+    '0111_time_attack_multi.sql',
+    '0112_time_attack_reliability.sql',
+    '0113_time_attack_sport_version.sql',
+    '0114_time_attack_layout.sql',
+    '0115_time_attack_world_record.sql'
+  ].forEach(run);
+  const add = sqlite.prepare("INSERT INTO time_attack_challenges(community_id,month,sim,car,circuit) VALUES(?,?,?,?,'Daytona')");
+  add.run('a', '2027-01', 'lmu', 'HYPERCARS & LMP2 & GT3');
+  add.run('b', '2027-01', 'lmu', 'HYPERCARS & LMP2 & GT3');
+  add.run('a', '2026-12', 'ams2', 'Sprint Race');
+  const lap = sqlite.prepare(
+    "INSERT INTO time_attack_laps(community_id,month,sim,user_id,entry_id,name,ms,last_gain_ms) VALUES(?,?,?,'p',?,'P',?,?)"
+  );
+  lap.run('b', '2027-01', 'lmu', 'e1', 90000, null);
+  lap.run('a', '2026-12', 'ams2', 'e2', 80000, 500);
+  run('0130_time_attack_categories.sql');
+  const list = sql =>
+    sqlite
+      .prepare(sql)
+      .all()
+      .map(row => Object.values(row));
+  assert.deepEqual(list('SELECT community_id,month,car,categories FROM time_attack_challenges ORDER BY community_id,month'), [
+    ['a', '2026-12', 'Sprint Race', '[]'],
+    ['a', '2027-01', 'Hypercar, LMP2, GT3', '["Hypercar","LMP2","GT3"]'],
+    ['b', '2027-01', 'HYPERCARS & LMP2 & GT3', '[]']
+  ]);
+  assert.deepEqual(list('SELECT entry_id,category,ms,last_gain_ms FROM time_attack_laps ORDER BY entry_id'), [
+    ['e1', '', 90000, null],
+    ['e2', '', 80000, 500]
+  ]);
+  assert.equal(sqlite.prepare('PRAGMA foreign_key_check').all().length, 0);
 });

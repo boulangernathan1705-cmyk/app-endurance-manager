@@ -171,7 +171,7 @@ Une nuit froide et neutre, éclairée par l'accent de la communauté et des coul
 
 ### Secondary
 - **Ambre de prudence** (`caution-amber`, `--em-warn`) : attention (« 2 places restantes », « En attente ») et
-  encadré « Ta prochaine course » avec son bouton « Voir la course ».
+  encadré « Ta prochaine course ».
 
 ### Tertiary
 - **Vert des stands** (`pit-green`, `--em-ok`) : confirmé, inscrit, « En place ».
@@ -214,7 +214,7 @@ regard. Elle charge instantanément et ne coûte aucune requête.
 ### Hierarchy
 - **Headline** (700, 30px) : titre de page.
 - **Title** (700, 19px, `--em-text-xl`) : titre de section.
-- **Card title** (850, 17-18px, `--em-text-lg`) : nom de course dans un encadré, nom de la prochaine course.
+- **Card title** (850, 17-18px, `--em-text-lg`) : nom de course dans un encadré.
 - **Body** (400, 14.5px, `--em-text-md`) : texte courant.
 - **Small** (800, 13px, `--em-text-sm`) : boutons de filtre, petits textes d'action.
 - **Label** (800, 11-11.5px, `--em-text-xs`, capitales, espacement ~0.12em) : « TA PROCHAINE COURSE »,
