@@ -219,3 +219,5 @@ Statut : `En test` (dev).
 - Téléphone : « M'inscrire » à côté de l'heure ; le « ⋯ » arrive en ouvrant.
 - Horaire fermé avec du monde (dès 5 équipages sur un départ, pour toute la course) : une ligne courte par équipage, avec
   la photo et la couleur Discord de chaque pilote. Si la place manque, les pilotes passent sous le nom de l'équipage.
+  Les noms ne sont jamais coupés et chaque cadre a la largeur de son contenu.
+- Horaire vide : « Personne » à côté de l'heure.
