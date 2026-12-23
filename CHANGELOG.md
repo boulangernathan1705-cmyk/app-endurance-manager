@@ -1,5 +1,14 @@
 # Nouveautés d'Endurance Manager
 
+## v3.0.18 — 23 décembre 2026
+
+- **Mes courses** : retrouve et modifie tes inscriptions directement depuis le calendrier.
+- **TDZ** · **Time Attack** : un classement par catégorie sur LMU, et les défis du mois sous le calendrier.
+
+### 🛠️ Pour les admins
+
+- **Administration** : tout est refait, avec les salons Discord réglés sur le dessin de ton serveur.
+
 ## v3.0.17 — 23 décembre 2026
 
 - **Page d'une course** : chaque horaire montre ses équipages. Touche un équipage ou un pilote pour voir ses heures et ses voitures.
