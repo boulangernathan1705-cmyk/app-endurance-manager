@@ -2,7 +2,7 @@ import type {Crew, Departure, EventFocus, RaceEvent, Registration, Row} from '..
 import {commitStaticHtml, invalidateStaticHtml} from './static-render.ts';
 import {memoHref} from '../../shared/memo-links.ts';
 import {enduranceHeader, enduranceSim} from '../endurance-card.ts';
-import {contextHelpMarker as helpContext, carLabel, activeGame} from './core.ts';
+import {carLabel, activeGame} from './core.ts';
 import {eventHref} from '../event-links.ts';
 import {crewReady, availableMinutes} from '../crews-overview.ts';
 import {eventMinutes, raceFinishAt, durationLabel} from '../../shared/duration.ts';
@@ -258,7 +258,7 @@ export function renderMyEntries() {
   if (state.busy || app.querySelector('form,[data-crew-builder-panel]')) invalidateStaticHtml(app);
   commitStaticHtml(
     app,
-    `<div class="native-my-entries-heading"><h1 class="page-title">MES INSCRIPTIONS</h1>${helpContext('entries')}</div>
+    `<div class="native-my-entries-heading"><h1 class="page-title">MES INSCRIPTIONS</h1></div>
     ${section(
       'Mes inscriptions personnelles',
       cards.filter(item => item.reg.mine)

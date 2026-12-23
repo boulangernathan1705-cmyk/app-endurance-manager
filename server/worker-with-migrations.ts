@@ -294,6 +294,8 @@ export default {
         : null;
     if (lookOf) request = freshPageRequest(request);
     if (development && pathname === '/robots.txt') return devRobots();
+    // The former « À propos » page: its text is on the « Confidentialité » page (its #connexion and #security too).
+    if (/^\/about(?:\.html)?$/.test(pathname)) return new Response(null, {status: 301, headers: {Location: '/privacy.html'}});
     if (pathname === '/manifest.webmanifest' && env?.DB) return appManifest(request, env);
     if (pathname === '/app-icon.png' && env?.DB && env?.ASSETS) return appIcon(request, env);
     // The community of the main address has no <slug>.BASE_DOMAIN of its own (e.g. commu-dev.endurance-manager.app

@@ -469,7 +469,7 @@ async function load() {
       <div class="event-filter crews-filters adm-tabs" role="tablist" aria-label="Administration">
         ${sections.map(([key, label]) => `<button type="button" role="tab" id="adm-tab-${key}" aria-controls="adm-panel-${key}" class="event-filter-button crews-filter adm-tab${key === current ? ' is-on' : ''}" data-tab="${key}" aria-selected="${key === current}" tabindex="${key === current ? 0 : -1}">${label}${key === 'overview' && overview.todo ? ` <b class="nav-count" data-todo-badge>${overview.todo}</b>` : ''}</button>`).join('')}
       </div>
-      ${sections.map(([key]) => `<section class="adm-panel" id="adm-panel-${key}" data-panel="${key}" role="tabpanel" aria-labelledby="adm-tab-${key}" ${key === current ? '' : 'hidden'}>${helpContext('admin-' + key)}${panels[key]}</section>`).join('')}`;
+      ${sections.map(([key]) => `<section class="adm-panel" id="adm-panel-${key}" data-panel="${key}" role="tabpanel" aria-labelledby="adm-tab-${key}" ${key === current ? '' : 'hidden'}>${helpContext('admin')}${panels[key]}</section>`).join('')}`;
     openTab = current;
     if (current === 'eventReviews') void loadEventReviewAdmin();
     for (const form of app.querySelectorAll('[data-discord-form]')) discordRefresh(form);

@@ -57,7 +57,7 @@ async function setup(page, {permissions = ['access', 'endurance']} = {}) {
   return {race, writes, errors};
 }
 
-test('help follows the registration step and Escape preserves the form and draft', async ({page}) => {
+test('help explains the registration and Escape preserves the form and draft', async ({page}) => {
   const {race, writes, errors} = await setup(page);
   await page.evaluate(async race => {
     const {state} = await import('/front/app/core.mjs');
@@ -74,11 +74,11 @@ test('help follows the registration step and Escape preserves the form and draft
     });
     (await import('/front/app/event-view.mjs')).renderEvent();
   }, race);
-  const help = page.locator('[data-context-help="entry-hours"]');
+  const help = page.locator('[data-context-help="entry"]');
   await expect(page.locator('button[data-context-help]')).toHaveCount(1);
   await expect(page.locator('.registration-workspace-head > button[data-context-help]')).toHaveCount(1);
   await help.click();
-  await expect(page.locator('dialog.context-help-dialog')).toContainText('tu ne conduiras pas forcément tout le temps');
+  await expect(page.locator('dialog.context-help-dialog')).toContainText('les heures où tu seras absent');
   await page.keyboard.press('Tab');
   expect(await page.evaluate(() => !!document.activeElement?.closest('dialog.context-help-dialog'))).toBe(true);
   await page.keyboard.press('Escape');
@@ -91,28 +91,22 @@ test('help follows the registration step and Escape preserves the form and draft
       return {status: state.drafts[id].status, comment: state.drafts[id].comment};
     }, START)
   ).toEqual({status: 'h1,h2', comment: 'Mon commentaire'});
-  await page.locator('[data-action="registration-step"][data-step="3"]').click();
-  await expect(page.locator('[data-context-help="entry-summary"]')).toBeVisible();
   expect(writes).toEqual([]);
   expect(errors).toEqual([]);
 });
 
-test('race help only explains crew management to people with that permission', async ({page}) => {
-  const {race, writes, errors} = await setup(page);
+test('the whole help opens beside the page, Tab stays between the two controls', async ({page}) => {
+  const {errors} = await setup(page);
   await page.goto(`/lmu/#event=${EVENT}`);
-  const help = page.locator('[data-context-help="race"]');
-  await help.click();
-  await expect(page.locator('dialog.context-help-dialog')).not.toContainText('Créer ou gérer un équipage');
-  await page.getByRole('button', {name: 'Fermer l’aide'}).click();
-  await page.evaluate(async race => {
-    const {state} = await import('/front/app/core.mjs');
-    state.permissions.push('crews');
-    state.currentEventId = race.id;
-    (await import('/front/app/event-view.mjs')).renderEvent();
-  }, race);
-  await help.click();
-  await expect(page.locator('dialog.context-help-dialog')).toContainText('Créer ou gérer un équipage');
-  expect(writes).toEqual([]);
+  await page.locator('[data-context-help="race"]').click();
+  const dialog = page.locator('dialog.context-help-dialog');
+  await expect(dialog.locator('ol li')).toHaveCount(3);
+  const link = dialog.getByRole('link', {name: 'Toute l’aide'});
+  await expect(link).toHaveAttribute('target', '_blank');
+  await page.keyboard.press('Tab');
+  await expect(link).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', {name: 'Fermer l’aide'})).toBeFocused();
   expect(errors).toEqual([]);
 });
 
@@ -136,7 +130,7 @@ test('mobile help fits the viewport and closes by touch', async ({page}) => {
   expect(errors).toEqual([]);
 });
 
-test('administration help follows the selected tab', async ({page}) => {
+test('administration has one help, the same on every tab', async ({page}) => {
   const {errors} = await setup(page, {permissions: ['access', 'admin']});
   await page.route('**/api/members', route => route.fulfill({json: {members: [], permissions: ['access', 'admin']}}));
   await page.route('**/api/community/settings', route =>
@@ -160,39 +154,36 @@ test('administration help follows the selected tab', async ({page}) => {
   await expect(page.locator('.site-footer a[href="/help.html"]')).toHaveCount(1);
   await page.keyboard.press('Escape');
   await page.getByRole('tab', {name: 'Rôles', exact: true}).click();
-  await page.locator('[data-context-help="admin-roles"]').click();
-  await expect(page.locator('dialog.context-help-dialog')).toContainText('Accès Endurance Manager');
+  await page.locator('[data-context-help="admin"]').click();
+  await expect(page.locator('dialog.context-help-dialog')).toContainText('ce que chaque rôle Discord permet ici');
   await page.keyboard.press('Escape');
   await page.getByRole('tab', {name: 'Modules', exact: true}).click();
-  await page.locator('[data-context-help="admin-modules"]').click();
-  await expect(page.locator('dialog.context-help-dialog')).toContainText('Activer un module');
-  await expect(page.locator('dialog.context-help-dialog')).not.toContainText('Attribue le rôle');
+  await expect(page.locator('[data-context-help="admin"]')).toBeVisible();
   expect(errors).toEqual([]);
 });
 
-test('one compact help control follows endurance creation steps and returns to the bell', async ({page}) => {
+test('one compact help control stays through endurance creation and returns to the bell', async ({page}) => {
   const {writes, errors} = await setup(page, {permissions: ['access', 'admin', 'create_race', 'manage_races']});
   await page.evaluate(async () => (await import('/front/app/event-form.mjs')).renderEventForm());
   const help = page.locator('button.context-help-button');
-  await expect(help).toHaveAttribute('data-context-help', 'create-race-1');
+  await expect(help).toHaveAttribute('data-context-help', 'create-endurance');
   await page.locator('[name="eventName"]').fill('Course guidée');
   await page.locator('[name="eventCircuit"]').selectOption({index: 1});
   await help.click();
-  await expect(page.locator('dialog ol li')).toHaveCount(5);
+  await expect(page.locator('dialog ol li')).toHaveCount(3);
   await page.keyboard.press('Escape');
   await expect(page.locator('[name="eventName"]')).toHaveValue('Course guidée');
   await page.locator('[data-action="event-step"][data-step="next"]').click();
-  await expect(help).toHaveAttribute('data-context-help', 'create-race-2');
+  await expect(help).toHaveAttribute('data-context-help', 'create-endurance');
   await page.locator('[name="eventCategory"][value="GT3"]').check();
   await page.locator('[data-action="event-step"][data-step="next"]').click();
-  await expect(help).toHaveAttribute('data-context-help', 'create-race-3');
+  await expect(help).toHaveAttribute('data-context-help', 'create-endurance');
   await help.click();
-  await expect(page.locator('dialog')).toContainText('Heure (Paris)');
-  await expect(page.locator('dialog')).toContainText('Ajouter plusieurs départs');
+  await expect(page.locator('dialog')).toContainText('à l’heure de Paris');
   await page.keyboard.press('Escape');
   await page.locator('.departure-field [name="date"]').fill('2090-10-15');
   await page.locator('[data-action="event-step"][data-step="next"]').click();
-  await expect(help).toHaveAttribute('data-context-help', 'create-race-4');
+  await expect(help).toHaveAttribute('data-context-help', 'create-endurance');
   await page.locator('[data-action="close-form"]').click();
   await expect(page.locator('.account-bar .context-help-button + .notif-wrap')).toHaveCount(1);
   await expect(page.locator('button[data-context-help]')).toHaveCount(1);

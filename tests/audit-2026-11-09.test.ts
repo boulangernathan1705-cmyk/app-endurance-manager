@@ -40,7 +40,7 @@ test('the administrators are told in the bell when the bot loses a right, once',
 
 test('« Nouveautés » shows the latest versions, the older ones behind a button', () => {
   const changelog = read('front/changelog.ts');
-  hasCode(changelog, /const LATEST = 5/);
+  hasCode(changelog, /const LATEST = 10/);
   assert.match(read('privacy.css'), /\.changelog-page:not\(\.all-versions\) \.changelog-version\.is-older \{ display: none; \}/);
 });
 

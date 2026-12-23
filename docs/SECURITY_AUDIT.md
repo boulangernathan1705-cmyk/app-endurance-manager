@@ -45,13 +45,13 @@ Les points contrôlés :
 
 Cette passe ajoute des signaux publics de confiance et des garde-fous anti-régression :
 
-- page publique `about.html` expliquant le rôle du service, Discord OAuth et les mesures de sécurité ;
+- page publique `privacy.html` expliquant le rôle du service, Discord OAuth et les mesures de sécurité ;
 - mention visible à côté de la connexion : « Connexion via Discord OAuth · aucun mot de passe transmis à Endurance Manager » ;
 - descriptions publiques (`meta description`) sur l'accueil et les espaces de course ;
 - lien « À propos & sécurité » depuis les pieds de page ;
 - HSTS porté à deux ans ;
 - ajout de `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Resource-Policy: same-site` et `X-DNS-Prefetch-Control: off` ;
-- `about.html` ajouté au sitemap ;
+- `privacy.html` ajouté au sitemap ;
 - `security.txt` renvoie vers la section sécurité publique ;
 - audit CI renforcé pour refuser `eval`, `new Function`, `document.write`, les champs mot de passe, les références HTTP non chiffrées, une dérive du scope OAuth ou des cookies de session, et la disparition des principaux en-têtes de sécurité.
 

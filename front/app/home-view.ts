@@ -31,7 +31,7 @@ import {
 } from '../endurance-card.ts';
 import {raceFilterKey, mySituation, emptyRaceFilters, normalizeRaceFilters, filteredCalendarEvents} from '../race-filters.ts';
 import {readFilterState, writeFilterState, setFilterDate} from '../filter-state.ts';
-import {contextHelpMarker as helpContext} from './core.ts';
+import {helpContext} from '../context-help.ts';
 import {simForEvent, SIMS} from '../../shared/catalog.ts';
 import {
   app,
@@ -481,7 +481,7 @@ export function communityGate() {
     ? `<a class="secondary-button" href="${esc(state.platformDiscordUrl)}" rel="noopener">Trouver une communauté partenaire</a>`
     : '';
   const trust =
-    '<p class="welcome-trust"><span aria-hidden="true">🔒</span> Connexion via Discord : aucun mot de passe, seuls ton pseudo et ton avatar sont utilisés. <a href="/about.html#connexion">En savoir plus</a></p>';
+    '<p class="welcome-trust"><span aria-hidden="true">🔒</span> Connexion via Discord : aucun mot de passe, seuls ton pseudo et ton avatar sont utilisés. <a href="/privacy.html#connexion">En savoir plus</a></p>';
   let kicker, title, lead, actions;
   if (state.openSite) {
     kicker = 'Simracing · Endurance';
@@ -652,7 +652,7 @@ function renderSeasonCalendar(formatEvents: RaceEvent[], raceFilter: any, filter
   });
   commitStaticHtml(
     app,
-    `<div class="page-head cal-head"><h1 class="page-title">${solo ? esc(state.soloLabel).toUpperCase() : 'ENDURANCE'}</h1>${viewSwitch(solo)}${filters}${calendar.head}${helpContext(solo ? 'events-calendar' : 'calendar')}</div>${state.raceFilterOpen ? filterPanel(formatEvents, raceFilter) : ''}${message ? `<p class="creation-success" role="status">${esc(message)}</p>` : ''}${calendar.body}${afterRaceBox()}`,
+    `<div class="page-head cal-head"><h1 class="page-title">${solo ? esc(state.soloLabel).toUpperCase() : 'ENDURANCE'}</h1>${viewSwitch(solo)}${filters}${calendar.head}${helpContext('calendar')}</div>${state.raceFilterOpen ? filterPanel(formatEvents, raceFilter) : ''}${message ? `<p class="creation-success" role="status">${esc(message)}</p>` : ''}${calendar.body}${afterRaceBox()}`,
     renderScope()
   );
   notifyRender();
@@ -703,7 +703,7 @@ export function renderHome(message = '') {
   const filters = `<div class="event-filter" role="group" aria-label="Filtrer les événements">${button('event-filter', 'À venir', `data-filter="upcoming" aria-pressed="${state.eventFilter === 'upcoming'}"`, 'event-filter-button')}${hasMine ? button('event-filter', 'Mes courses', `data-filter="mine" aria-pressed="${state.eventFilter === 'mine'}"`, 'event-filter-button') : ''}${button('event-filter', 'Archivés', `data-filter="archived" aria-pressed="${state.eventFilter === 'archived'}"`, 'event-filter-button')}${button('race-filter-toggle', `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 5h18l-7 8v6l-4 2v-8z"/></svg><span>Filtres</span>${filtered ? `<em>${filtered}</em>` : ''}`, `aria-expanded="${!!state.raceFilterOpen}" data-tip="${solo ? 'Simu, type, dates, ta situation' : 'Communautés, type, catégorie, dates, ta situation'}"`, `event-filter-button race-filter-toggle${filtered ? ' has-filters' : ''}`)}</div>`;
   commitStaticHtml(
     app,
-    `<div class="page-head"><h1 class="page-title">${solo ? esc(state.soloLabel).toUpperCase() : 'ENDURANCE'}</h1>${viewSwitch(solo)}${filters}${helpContext(solo ? 'events-calendar' : 'calendar')}</div>${state.raceFilterOpen ? filterPanel(formatEvents, raceFilter) : ''}${message ? `<p class="creation-success" role="status">${esc(message)}</p>` : ''}${afterRaceBox()}${groups.length ? `<div class="event-agenda">${groups.map(group => `<section class="event-period" aria-labelledby="period-${group.key}"><h2 class="event-period-heading" id="period-${group.key}"><span>${esc(group.label)}</span><small>${group.items.length} événement${group.items.length > 1 ? 's' : ''}</small></h2><div class="event-list">${group.items.map(eventCard).join('')}</div></section>`).join('')}</div>` : `<div class="empty">${filtered ? `${solo ? 'Aucun événement ne correspond aux filtres.' : 'Aucune course ne correspond aux filtres.'} ${button('race-filter-reset', 'Effacer les filtres', '', 'link-button')}` : state.eventFilter === 'upcoming' ? 'Aucun événement à venir.' : 'Aucun événement archivé.'}</div>`}`,
+    `<div class="page-head"><h1 class="page-title">${solo ? esc(state.soloLabel).toUpperCase() : 'ENDURANCE'}</h1>${viewSwitch(solo)}${filters}${helpContext('calendar')}</div>${state.raceFilterOpen ? filterPanel(formatEvents, raceFilter) : ''}${message ? `<p class="creation-success" role="status">${esc(message)}</p>` : ''}${afterRaceBox()}${groups.length ? `<div class="event-agenda">${groups.map(group => `<section class="event-period" aria-labelledby="period-${group.key}"><h2 class="event-period-heading" id="period-${group.key}"><span>${esc(group.label)}</span><small>${group.items.length} événement${group.items.length > 1 ? 's' : ''}</small></h2><div class="event-list">${group.items.map(eventCard).join('')}</div></section>`).join('')}</div>` : `<div class="empty">${filtered ? `${solo ? 'Aucun événement ne correspond aux filtres.' : 'Aucune course ne correspond aux filtres.'} ${button('race-filter-reset', 'Effacer les filtres', '', 'link-button')}` : state.eventFilter === 'upcoming' ? 'Aucun événement à venir.' : 'Aucun événement archivé.'}</div>`}`,
     renderScope(),
     {regions: '.event-period'}
   );
@@ -768,7 +768,7 @@ export function renderTdzCalendar(message = '') {
       '<div class="page-head home-head cal-head">' +
         head +
         calendar.head +
-        helpContext('events-calendar') +
+        helpContext('calendar') +
         '</div>' +
         bar +
         advanced +

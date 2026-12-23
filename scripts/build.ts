@@ -232,7 +232,7 @@ const informationHtml = (source: string) => {
   if (!source.includes('<link rel="stylesheet" href="/app.css">')) throw new Error('Page d’information sans feuille commune.');
   return withBuildId(injectCompat(source.replace('<link rel="stylesheet" href="/app.css">', stylesheetTag(appCssPath))));
 };
-for (const file of ['privacy.html', 'legal.html', 'about.html', 'circuit-credits.html'])
+for (const file of ['privacy.html', 'legal.html', 'circuit-credits.html'])
   await writeFile(new URL(file, out), informationHtml(await readFile(root + file, 'utf8')));
 // "Nouveautés" page: its content is generated from CHANGELOG.md, the single source of the changelog.
 const changelogPlaceholder = '<!-- CHANGELOG: generated from CHANGELOG.md by scripts/build.ts -->';
@@ -432,7 +432,6 @@ await writeFile(
   <url><loc>https://endurance-manager.app/help.html</loc></url>
   <url><loc>https://endurance-manager.app/demande-communaute.html</loc></url>
   <url><loc>https://endurance-manager.app/changelog.html</loc></url>
-  <url><loc>https://endurance-manager.app/about.html</loc></url>
   <url><loc>https://endurance-manager.app/legal.html</loc></url>
   <url><loc>https://endurance-manager.app/privacy.html</loc></url>
   <url><loc>https://endurance-manager.app/circuit-credits.html</loc></url>
@@ -442,11 +441,11 @@ await writeFile(
 
 await writeFile(
   new URL('.well-known/security.txt', out),
-  `Contact: https://github.com/boulangernathan1705-cmyk/app-endurance-manager/issues
+  `Contact: https://endurance-manager.app/legal.html#contact
 Expires: 2027-09-01T00:00:00.000Z
 Preferred-Languages: fr, en
 Canonical: https://endurance-manager.app/.well-known/security.txt
-Policy: https://endurance-manager.app/about.html#security
+Policy: https://endurance-manager.app/privacy.html#security
 `
 );
 

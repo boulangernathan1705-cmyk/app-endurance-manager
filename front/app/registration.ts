@@ -1,5 +1,5 @@
 import type {Crew, Departure, RaceEvent, Registration, Round, Row} from '../types.ts';
-import {contextHelpMarker as helpContext} from './core.ts';
+import {helpContext} from '../context-help.ts';
 import {isGrindfest, streamersOf} from '../../shared/grindfest.ts';
 import {streamerChoice} from './grindfest.ts';
 import {isSolo, ANY_CATEGORY, soloCounts, eventCircuitName} from './solo.ts';
@@ -681,15 +681,7 @@ export function renderRegistrationWorkspace(event: RaceEvent, departure: Departu
   const planning = fromPlanning(departure);
   const last = lastRegistrationStep(),
     step = registrationStep(stateDraft, last);
-  const helpTopic = isGrindfest(event)
-    ? 'grindfest'
-    : event.sim === 'acrally'
-      ? 'rally'
-      : isSolo(event)
-        ? 'solo'
-        : step === last
-          ? 'entry-summary'
-          : ['entry-category', 'entry-hours'][step - 1];
+  const helpTopic = isGrindfest(event) ? 'gridfest' : event.sim === 'acrally' ? 'rally' : isSolo(event) ? 'solo' : 'entry';
   const when = `${esc(event.name)} · ${esc(shortDateLabel(departure.startsAt))} · ${esc(timeLabel(departure.time))}`;
   return `<div class="registration-sheet" role="dialog" aria-modal="true" aria-labelledby="registration-title-${departure.id}"><div class="registration-workspace-head"><div class="registration-workspace-title"><h2 id="registration-title-${departure.id}" tabindex="-1">${registrationTitle(event, departure, stateDraft)}</h2><p>${when}</p></div><span class="registration-workspace-actions">${helpContext(helpTopic)}${button('close-registration', 'Fermer', `data-departure="${departure.id}" aria-label="Fermer l’inscription"`, 'secondary-button registration-close-button')}</span></div>${planning ? '<div class="plan-preview event-agenda tdz-agenda" data-plan-preview inert></div>' : ''}${renderSteppedRegistration(event, departure, stateDraft)}</div>`;
 }

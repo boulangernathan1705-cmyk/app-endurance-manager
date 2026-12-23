@@ -145,32 +145,30 @@ test('Équipages est intégré directement dans chaque départ avec actions pilo
   hasCode(read('front/app/crew-head.ts'), /logo\(crew\.category\)/);
 });
 
-test('l’aide décrit les 5 autorisations et les écrans actuels', () => {
-  const help = read('help.ts');
-  // The five permissions of a Discord role (server/access.ts), no more « organisateur ».
-  for (const key of ['endurance', 'solo_open', 'solo_safe', 'crews', 'admin']) hasCode(help, new RegExp(`\\['${key}', '`));
-  lacksCode(help, /[Oo]rganisateur|Créer des courses|Gérer toutes les courses/);
-  // No more entries without an account.
-  lacksCode(help, /lien personnel|sans compte/);
-  // The help follows the current screens: one-click entry, Absent, step windows, the 4 parts of Administration.
-  hasCode(help, /<strong>M’inscrire<\/strong>/);
-  hasCode(help, /<strong>Absent<\/strong>/);
-  hasCode(help, /4 étapes/);
-  hasCode(help, /en 4 parties/);
-  lacksCode(help, /Actualiser/);
+test('l’aide : trois lignes au plus par écran, une réponse propre à chaque écran', async () => {
+  const {contextHelp} = await import('../front/context-help-content.ts');
+  const general = contextHelp('general');
+  const topics = ['calendar', 'race', 'entry', 'solo', 'rally', 'gridfest', 'lmu-solo', 'time-attack', 'plugin'].concat(
+    ['crews', 'crew', 'planning', 'create-event', 'create-endurance', 'admin'] // organisers and admins
+  );
+  for (const topic of topics) {
+    const [title, lines] = contextHelp(topic);
+    assert.notEqual(title, general[0], topic);
+    assert.ok(lines.length <= 3, topic);
+  }
+  assert.equal(contextHelp('unknown'), general);
+  // Every topic named by a screen has its answer.
+  const {readdirSync} = await import('node:fs');
+  const files = readdirSync(new URL('../front/', import.meta.url), {recursive: true}).filter(name => String(name).endsWith('.ts'));
+  const sources = [...files.map(name => read(`front/${name}`)), read('crew-builder.ts'), read('simhub.html')].join('\n');
+  for (const [, topic] of sources.matchAll(/(?:helpContext\('|data-help-topic=")([a-z-]+)/g)) assert.ok(topics.includes(topic), topic);
 });
 
-test('chaque capture de l’aide existe et aucune ancienne capture ne traîne', async () => {
-  const {readdirSync} = await import('node:fs');
+test('la page Aide : questions admins pour les admins seulement, contact sur le Discord officiel', () => {
   const help = read('help.ts');
-  const used = new Set([...help.matchAll(/helpScreenshot\('([a-z-]+)'/g)].map(match => match[1]));
-  const files = new Set(
-    readdirSync(new URL('../images/help/', import.meta.url))
-      .filter(name => name.endsWith('.jpg'))
-      .map(name => name.replace(/\.jpg$/, ''))
-  );
-  for (const name of used) assert.ok(files.has(name), `images/help/${name}.jpg is missing`);
-  for (const name of files) assert.ok(used.has(name), `images/help/${name}.jpg is not used by the help`);
+  hasCode(help, /role === 'admin' \? `<h2>Pour les admins/);
+  hasCode(help, /href="\/api\/contact"/);
+  lacksCode(help, /<img|Mes inscriptions/);
 });
 
 test('les cartes pilotes et équipages utilisent les vrais logos de catégorie', () => {
