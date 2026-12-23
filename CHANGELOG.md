@@ -1,6 +1,6 @@
 # Nouveautés d'Endurance Manager
 
-## v3.0.15 — 22 décembre 2026
+## v3.0.15 — 23 décembre 2026
 
 ### ✨ Nouveautés
 
@@ -12,6 +12,7 @@
 
 - **Page d'une endurance** : une carte par pilote, avec sa photo et ses catégories. Ouvre un horaire pour voir les voitures voulues.
 - **« Inscrit dans LMU » ou « Inscrit dans iRacing »** remplace Ouvert et Fermé sur les équipages : le responsable le coche quand l'équipage est vraiment inscrit dans le jeu.
+- **Events solo** : la même page et la même inscription partout. « M'inscrire » en un clic quand il n'y a rien à choisir, « Absent » aussi sur une course officielle streamée. L'inscription vaut pour l'event complet, toutes manches comprises.
 - **Courses officielles** : elles portent le nom du jeu, « Championnat » ou « Special Event ».
 - **Mur des stands** : plus léger, il ne redessine que ce qui bouge.
 
