@@ -1,13 +1,16 @@
 import {test, expect} from '@playwright/test';
 
-for (const [url, selector] of [['/mur.html','.pw-empty'], ['/mur-des-stands.html','.lw-empty']]) {
+for (const [url, selector] of [
+  ['/mur.html', '.pw-empty'],
+  ['/mur-des-stands.html', '.lw-empty']
+]) {
   test(`the empty pit wall at ${url} only redraws when the connection changes`, async ({page}) => {
     await page.clock.install();
-    await page.route('**/api/**', route => route.fulfill({json:{}}));
+    await page.route('**/api/**', route => route.fulfill({json: {}}));
     let socket;
     await page.routeWebSocket('**/api/combos/live', route => {
       socket = route;
-      route.send(JSON.stringify({type:'hello', feeds:[]}));
+      route.send(JSON.stringify({type: 'hello', feeds: []}));
     });
     await page.goto(url);
     const empty = page.locator(selector);

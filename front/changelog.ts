@@ -1,7 +1,11 @@
 // « Nouveautés » page: each pilot sees what concerns him. A line marked for a community shows to its pilots,
 // a line "Pour les admins" to its admins (scripts/changelog.ts marks them); a heading or a day left empty hides.
 const page = document.querySelector('.changelog-page');
-const same = (value: unknown) => String(value || '').normalize('NFC').toLocaleLowerCase('fr-FR').trim();
+const same = (value: unknown) =>
+  String(value || '')
+    .normalize('NFC')
+    .toLocaleLowerCase('fr-FR')
+    .trim();
 
 interface Audience {
   all?: boolean;
@@ -17,9 +21,9 @@ function visible(item: HTMLElement, audience: Audience) {
 }
 
 async function filter() {
-  let audience: Audience = {all:false, communities:[]};
+  let audience: Audience = {all: false, communities: []};
   try {
-    const response = await fetch('/api/changelog-audience', {credentials:'same-origin', cache:'no-store'});
+    const response = await fetch('/api/changelog-audience', {credentials: 'same-origin', cache: 'no-store'});
     if (response.ok) audience = await response.json();
   } catch {}
   for (const item of page.querySelectorAll('li[data-admin], li[data-community]')) item.classList.toggle('shown', visible(item, audience));
@@ -42,11 +46,18 @@ function fold() {
   if (!older.length || page.querySelector('.changelog-more')) return;
   for (const section of older) section.classList.add('is-older');
   const more = document.createElement('button');
-  more.type = 'button'; more.className = 'secondary-button changelog-more'; more.textContent = 'Voir les versions précédentes';
-  more.addEventListener('click', () => { page.classList.add('all-versions'); more.remove(); });
+  more.type = 'button';
+  more.className = 'secondary-button changelog-more';
+  more.textContent = 'Voir les versions précédentes';
+  more.addEventListener('click', () => {
+    page.classList.add('all-versions');
+    more.remove();
+  });
   older[0].before(more);
   // A link to an older version (#…) opens them all.
-  try { if (location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)))?.closest('.is-older')) more.click(); } catch {}
+  try {
+    if (location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)))?.closest('.is-older')) more.click();
+  } catch {}
 }
 
 if (page) filter();

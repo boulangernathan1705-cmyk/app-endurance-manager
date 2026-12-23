@@ -10,7 +10,11 @@ function refuse(reason: string): never {
 
 function parse(text: string, reason: string): Record<string, any> {
   let value;
-  try { value = JSON.parse(text); } catch { refuse(reason); }
+  try {
+    value = JSON.parse(text);
+  } catch {
+    refuse(reason);
+  }
   if (!value || typeof value !== 'object') refuse(reason);
   return value;
 }
@@ -20,11 +24,13 @@ export function checkedPluginManifest(source: string, {version, size, sha256}: {
   const text = source.replace(/^\uFEFF/, '');
   const {payload, signature, cle} = parse(text, 'fichier illisible');
   if (typeof cle !== 'string' || !cle) refuse('clé de signature non indiquée');
-  if (![payload, signature].every(value => typeof value === 'string' && value && BASE64.test(value))) refuse('contenu ou signature illisible');
+  if (![payload, signature].every(value => typeof value === 'string' && value && BASE64.test(value)))
+    refuse('contenu ou signature illisible');
   if (Buffer.from(signature, 'base64').length !== 64) refuse('signature de mauvaise longueur');
   const signed = parse(Buffer.from(payload, 'base64').toString('utf8'), 'contenu signé illisible');
   if (signed.product !== 'EnduranceManager.SimHub' || signed.channel !== 'stable') refuse('signé pour un autre produit ou un autre canal');
   if (signed.version !== version) refuse(`signé pour la version ${signed.version}, la DLL est en ${version}`);
-  if (signed.size !== size || String(signed.sha256).toLowerCase() !== sha256.toLowerCase()) refuse('ne correspond pas à la DLL (taille ou empreinte)');
+  if (signed.size !== size || String(signed.sha256).toLowerCase() !== sha256.toLowerCase())
+    refuse('ne correspond pas à la DLL (taille ou empreinte)');
   return text;
 }

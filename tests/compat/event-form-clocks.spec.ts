@@ -3,10 +3,17 @@ import {test, expect} from '@playwright/test';
 test('training defaults use the departure time selected in the same change event', async ({page}) => {
   await page.route('**/api/**', route => {
     const path = new URL(route.request().url()).pathname;
-    return route.fulfill({json:path === '/api/session' ? {
-      access:'member', user:{id:'100000000000000001', name:'Pilote test', communityIntroSeen:true},
-      permissions:['access','create_race'], community:{id:'test', name:'Test', modules:{soloRaces:true}}
-    } : {events:[]}});
+    return route.fulfill({
+      json:
+        path === '/api/session'
+          ? {
+              access: 'member',
+              user: {id: '100000000000000001', name: 'Pilote test', communityIntroSeen: true},
+              permissions: ['access', 'create_race'],
+              community: {id: 'test', name: 'Test', modules: {soloRaces: true}}
+            }
+          : {events: []}
+    });
   });
   await page.goto('/lmu/');
   await page.waitForFunction(async () => (await import('/front/app/core.mjs')).state.user?.name === 'Pilote test');
@@ -14,11 +21,11 @@ test('training defaults use the departure time selected in the same change event
     const {state} = await import('/front/app/core.mjs');
     const {renderPlanEvent} = await import('/front/app/plan-event-form.mjs');
     state.eventTypes = ['TONDEUZ TRAINING'];
-    renderPlanEvent(null, {date:'2090-10-15', type:'TONDEUZ TRAINING'});
+    renderPlanEvent(null, {date: '2090-10-15', type: 'TONDEUZ TRAINING'});
     const form = document.querySelector('form[data-kind="solo-event"]');
     form.elements.eventEnd.value = '';
     form.elements.timeHour.value = '18';
-    form.elements.timeHour.dispatchEvent(new Event('change', {bubbles:true}));
+    form.elements.timeHour.dispatchEvent(new Event('change', {bubbles: true}));
     return [form.elements.time.value, form.elements.eventEnd.value];
   });
   expect(times).toEqual(['18:00', '20:00']);
@@ -29,10 +36,17 @@ for (const game of ['lmu', 'iracing']) {
     test.skip((page.viewportSize()?.width ?? 1280) > 760, 'Mobile layout');
     await page.route('**/api/**', route => {
       const path = new URL(route.request().url()).pathname;
-      return route.fulfill({json:path === '/api/session' ? {
-        access:'member', user:{id:'100000000000000001', name:'Pilote test', communityIntroSeen:true},
-        permissions:['access','create_race'], community:{id:'test', name:'Test', modules:{soloRaces:true}}
-      } : {events:[]}});
+      return route.fulfill({
+        json:
+          path === '/api/session'
+            ? {
+                access: 'member',
+                user: {id: '100000000000000001', name: 'Pilote test', communityIntroSeen: true},
+                permissions: ['access', 'create_race'],
+                community: {id: 'test', name: 'Test', modules: {soloRaces: true}}
+              }
+            : {events: []}
+      });
     });
     await page.goto(`/${game}/`);
     await page.waitForFunction(async () => (await import('/front/app/core.mjs')).state.user?.name === 'Pilote test');
@@ -44,7 +58,7 @@ for (const game of ['lmu', 'iracing']) {
     });
     const form = page.locator('form[data-kind="event"]');
     await form.locator('[name="eventName"]').fill('Endurance test');
-    await form.locator('[name="eventCircuit"]').selectOption({index:1});
+    await form.locator('[name="eventCircuit"]').selectOption({index: 1});
     await form.locator('[name="eventSchedulePending"]').check();
     await form.locator('[data-step="next"]').click();
     await form.locator('.event-category-option').first().click();
@@ -59,7 +73,13 @@ for (const game of ['lmu', 'iracing']) {
     await expect(row.locator('.remove-departure')).toBeHidden();
     const bounds = await row.evaluate((el: any) => {
       const rect = selector => el.querySelector(selector).getBoundingClientRect().toJSON();
-      return {row:el.getBoundingClientRect().toJSON(), date:rect('[name="date"]'), label:rect('label'), note:rect('.departure-tbd-note'), overflow:el.scrollWidth-el.clientWidth};
+      return {
+        row: el.getBoundingClientRect().toJSON(),
+        date: rect('[name="date"]'),
+        label: rect('label'),
+        note: rect('.departure-tbd-note'),
+        overflow: el.scrollWidth - el.clientWidth
+      };
     });
     expect(bounds.date.width).toBeGreaterThan(bounds.row.width * 0.9);
     expect(bounds.label.bottom).toBeLessThanOrEqual(bounds.date.top + 1);

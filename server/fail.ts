@@ -2,6 +2,11 @@
 // pas être republié chaque fois que le reste du serveur ou le catalogue change.
 export class HttpError extends Error {
   declare status: number;
-  constructor(status: number, message: string) { super(message); this.status = status; }
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
 }
-export const fail: (status: number, message: string) => never = (status, message) => { throw new HttpError(status, message); };
+export const fail: (status: number, message: string) => never = (status, message) => {
+  throw new HttpError(status, message);
+};

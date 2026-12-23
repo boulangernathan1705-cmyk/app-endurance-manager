@@ -5,7 +5,8 @@ export function soloEventCounts(event: RaceEvent, {archived = false, now = Date.
     const dated = departure.startsAt != null && Number.isFinite(Number(departure.startsAt));
     return archived ? dated : dated ? Number(departure.startsAt) > now : Boolean(event.schedulePending);
   });
-  const confirmed = new Set(), waiting = new Set();
+  const confirmed = new Set(),
+    waiting = new Set();
   for (const departure of departures) {
     for (const reg of departure.availability || []) {
       if (reg.status === 'unavailable') continue;
@@ -15,6 +16,5 @@ export function soloEventCounts(event: RaceEvent, {archived = false, now = Date.
   }
   for (const id of confirmed) waiting.delete(id);
   // Capacity belongs to a start, not to a unique-pilot total across several starts.
-  return {confirmed: confirmed.size, waiting: waiting.size,
-    capacity: departures.length === 1 ? Number(event.capacity) || null : null};
+  return {confirmed: confirmed.size, waiting: waiting.size, capacity: departures.length === 1 ? Number(event.capacity) || null : null};
 }
