@@ -1,5 +1,6 @@
 import type {Session} from './types.ts';
 import {api} from './app/api-client.ts';
+import {previewSession} from './look-preview.ts';
 
 // Exactly two startup consumers in the game template. No cross-page storage,
 // no cache of later session reads, and no shared mutable session object.
@@ -35,4 +36,4 @@ export function createInitialSessionReader(read: () => Promise<Session>) {
     return request.then(session => structuredClone(session));
   };
 }
-export const readGameSession = createInitialSessionReader(() => api('/api/session?crewRequests=1'));
+export const readGameSession = createInitialSessionReader(() => api('/api/session?crewRequests=1').then(previewSession));

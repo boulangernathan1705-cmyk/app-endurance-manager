@@ -7,7 +7,7 @@ import {accesses, readState, state} from './admin/state.ts';
 import {accessesMarkup, installRoleDrag, openAccess, openRole, showPool} from './admin/accesses.ts';
 import {memberCount, membersMarkup, openMember, refreshMembers} from './admin/members.ts';
 import {importIracing, modulesMarkup, modulesOn, saveModule} from './admin/modules.ts';
-import {cancelLook, chooseImage, lookInput, lookMarkup, removeImage, saveLook} from './admin/look.ts';
+import {cancelLook, chooseImage, chooseLookView, lookInput, lookMarkup, openLinks, removeImage, saveLook} from './admin/look.ts';
 import {
   keepChannels,
   keepProposal,
@@ -197,6 +197,8 @@ app.addEventListener('click', async (event: any) => {
   else if ('welcomeChannels' in dataset) await keepChannels(button, refresh);
   else if ('welcomeEdit' in dataset) useChannels();
   else if ('welcomeRoles' in dataset) await keepProposal(button, refresh);
+  else if (dataset.lookView) chooseLookView(button);
+  else if ('lookLinks' in dataset) openLinks();
   else if (dataset.imageRemove) await removeImage(button, refresh);
   else if ('lookCancel' in dataset) {
     cancelLook();

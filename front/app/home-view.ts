@@ -31,6 +31,9 @@ import {
 } from '../endurance-card.ts';
 import {raceFilterKey, mySituation, emptyRaceFilters, normalizeRaceFilters, filteredCalendarEvents} from '../race-filters.ts';
 import {readFilterState, writeFilterState, setFilterDate} from '../filter-state.ts';
+import {communityLinks} from '../community-look.ts';
+import {onDraft, withDraft} from '../look-preview.ts';
+import {readLinks} from '../../shared/community-links.ts';
 import {helpContext} from '../context-help.ts';
 import {simForEvent, SIMS} from '../../shared/catalog.ts';
 import {
@@ -482,6 +485,8 @@ export function communityGate() {
     : '';
   const trust =
     '<p class="welcome-trust"><span aria-hidden="true">🔒</span> Connexion via Discord : aucun mot de passe, seuls ton pseudo et ton avatar sont utilisés. <a href="/privacy.html#connexion">En savoir plus</a></p>';
+  const look = state.community?.appearance || {},
+    tagline = state.access === 'anonymous' && !state.openSite ? look.tagline : '';
   let kicker, title, lead, actions;
   if (state.openSite) {
     kicker = 'Simracing · Endurance';
@@ -490,18 +495,21 @@ export function communityGate() {
       'Inscriptions, disponibilités, création d’équipage et relais : tout le plateau au même endroit, pour Le Mans Ultimate et iRacing.';
     actions = `<div class="welcome-actions">${login}<a class="secondary-button" href="/demande-communaute.html">Demander un espace pour ta communauté</a></div>${trust}`;
   } else if (state.access === 'anonymous') {
-    kicker = name;
+    kicker = tagline ? '' : name;
     const section = location.pathname.split('/')[1];
-    title =
-      section === 'events'
+    title = tagline
+      ? name
+      : section === 'events'
         ? esc(state.soloLabel) || 'Événements'
         : section === 'iracing'
           ? 'Endurances iRacing'
           : section === 'lmu'
             ? 'Endurances Le Mans Ultimate'
             : 'Bienvenue dans ta communauté';
-    lead = 'Connecte-toi avec Discord pour voir les courses et t’inscrire.';
-    actions = `<div class="welcome-actions">${login}${invite}</div>${trust}`;
+    lead = tagline ? esc(tagline) : 'Connecte-toi avec Discord pour voir les courses et t’inscrire.';
+    const links = readLinks(look.links),
+      known = links.some(link => link.url === state.community?.discordInviteUrl);
+    actions = `<div class="welcome-actions">${login}${known ? '' : invite}${communityLinks(links, 'secondary-button welcome-invite')}</div>${trust}`;
   } else if (state.access === 'not-member') {
     kicker = name;
     title = `Rejoins ${name} pour rouler avec eux`;
@@ -533,8 +541,8 @@ export function communityGate() {
       `<li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icon}"/></svg><strong>${heading}</strong><span>${text}</span></li>`
   ).join('');
   return `<section class="community-gate welcome${state.access === 'anonymous' ? ' is-visitor' : ''}" aria-labelledby="community-gate-title">
-    <div class="welcome-hero"><p class="welcome-kicker">${kicker}</p><h1 id="community-gate-title">${title}</h1><p class="welcome-lead">${lead}</p>${actions}</div>
-    <ul class="welcome-features">${features}</ul></section>`;
+    <div class="welcome-hero">${state.access === 'anonymous' && !state.openSite && look.logoUrl ? `<img class="welcome-logo" src="${esc(look.logoUrl)}" alt="" width="76" height="76">` : ''}${kicker ? `<p class="welcome-kicker">${kicker}</p>` : ''}<h1 id="community-gate-title">${title}</h1><p class="welcome-lead">${lead}</p>${actions}</div>
+    ${tagline ? '' : `<ul class="welcome-features">${features}</ul>`}</section>`;
 }
 const filterButton = (filtered: boolean) =>
   button(
@@ -660,6 +668,12 @@ function renderSeasonCalendar(formatEvents: RaceEvent[], raceFilter: any, filter
     if (state.page === 'home') renderHome();
   });
 }
+// The preview of « Apparence » follows the sentence, the links and the names being written.
+onDraft(() => {
+  if (!state.community) return;
+  state.community = withDraft(state.community);
+  renderHome();
+});
 export function renderHome(message = '') {
   if (fusedTdzHome()) {
     state.page = 'week';

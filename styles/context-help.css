@@ -1,7 +1,7 @@
 .context-help-button { display:inline-flex; align-items:center; justify-content:center; flex:0 0 32px; width:32px; height:32px; min-width:32px; min-height:32px; margin:0 6px 0 0; padding:0; border:1px solid #485357; border-radius:50%; background:#171d20; color:#d4dfe2; font:inherit; font-size:16px; font-weight:600; line-height:1; cursor:pointer; align-self:center; }
 .context-help-button>span { pointer-events:none; }
-.context-help-button:hover { background:#263237; border-color:#82cdd2; }
-.context-help-button:focus-visible,.context-help-close:focus-visible { outline:2px solid #82cdd2; outline-offset:3px; }
+.context-help-button:hover { background:#263237; border-color:var(--em-accent); }
+.context-help-button:focus-visible,.context-help-close:focus-visible { outline:2px solid var(--em-accent); outline-offset:3px; }
 .context-help-dialog { box-sizing:border-box; width:min(520px,calc(100vw - 24px)); max-height:calc(100dvh - 32px); margin:auto; padding:0; border:1px solid #485357; border-radius:16px; background:#141a1d; color:#f0f4f5; box-shadow:0 20px 80px #0009; overflow:auto; overscroll-behavior:contain; text-align:left; }
 .context-help-dialog::backdrop { background:rgba(0,0,0,.65); }
 .context-help-dialog>header { display:flex; align-items:center; justify-content:space-between; gap:12px; position:sticky; top:0; padding:16px 18px; background:#141a1d; border-bottom:1px solid #344044; }
@@ -12,6 +12,6 @@
 
 .context-help-dialog ol { margin:0; padding-left:24px; color:#d5dfe2; font-size:15px; line-height:1.6; }
 .context-help-dialog li+li { margin-top:12px; }
-.context-help-dialog li::marker { color:#82cdd2; font-weight:700; }
+.context-help-dialog li::marker { color:var(--em-accent); font-weight:700; }
 .context-help-body a { justify-self:start; color:var(--em-accent-soft); }
 .registration-workspace-head>.context-help-button { margin:0; }

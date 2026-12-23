@@ -14,7 +14,7 @@ header.site-hero {
   overflow: hidden;
   isolation: isolate;
   background: #070a0c;
-  border-bottom: 1px solid rgba(91,210,215,.42);
+  border-bottom: 1px solid color-mix(in srgb, var(--em-accent) 42%, transparent);
   box-shadow: 0 16px 42px rgba(0,0,0,.38), inset 0 -1px rgba(231,182,83,.16);
 }
 
@@ -25,7 +25,7 @@ header.site-hero::before {
   z-index: 0;
   background:
     linear-gradient(180deg,rgba(5,8,10,.16),rgba(5,8,10,.38)),
-    url('/images/endurance-manager-banner.webp?v=39-optimized') center / cover no-repeat;
+    var(--community-banner, url('/images/endurance-manager-banner.webp?v=39-optimized')) center / cover no-repeat;
   filter: blur(18px) saturate(.92) brightness(.52);
   transform: scale(1.035);
   opacity: .92;
@@ -59,7 +59,7 @@ header.site-hero::after {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 40%;
+  object-position: center var(--banner-focus, 40%);
   image-rendering: auto;
 }
 
@@ -122,6 +122,28 @@ header.site-hero .brand-button.logo {
 @media (min-width: 761px) {
   .hero-picture { aspect-ratio: auto; height: var(--em-banner-height-thin); }
 }
+/* The banner a community sent: the same part of it on every computer. A wider screen shows it blurred on the sides. */
+@media (min-width: 1280px) {
+  :root[data-community-banner="own"] header.site-hero .hero-picture { width: 1280px; }
+}
+/* A community without a banner: its logo, its name and its colour. */
+:root[data-community-banner="drawn"] header.site-hero::before { display: none; }
+/* Its letters follow the height of the band, thinner on a phone and on the live wall. */
+.hero-picture.community-band {
+  container-type: size;
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 2.6vw, 36px);
+  width: 100%;
+  padding: 0 clamp(14px, 5vw, 64px);
+  overflow: hidden;
+  background:
+    linear-gradient(108deg, transparent 65%, var(--em-accent-fill) 65% 69.5%, transparent 69.5% 72%, color-mix(in srgb, var(--em-accent-fill) 72%, transparent) 72% 74%, transparent 74% 76.4%, color-mix(in srgb, var(--em-accent-fill) 60%, transparent) 76.4% 77.2%, transparent 77.2%),
+    linear-gradient(90deg, var(--em-bg) 54%, color-mix(in srgb, var(--em-accent-fill) 42%, var(--em-bg)) 74%, color-mix(in srgb, var(--em-accent-fill) 78%, var(--em-bg)));
+}
+.community-band img { width: 76cqh; height: 76cqh; flex: none; border-radius: 50%; object-fit: cover; }
+.community-band strong { max-width: 58cqw; overflow: hidden; color: var(--em-text); font: 800 min(54cqh, max(11px, 116cqw / var(--band-letters))) / 1.1 var(--em-font-condensed); text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
+.community-band img + strong { max-width: 46cqw; font-size: min(54cqh, max(11px, 92cqw / var(--band-letters))); }
 @media (max-width: 760px) {
   .hero-picture { aspect-ratio: auto; height: var(--em-banner-height-phone); }
   header.site-hero:has(source[data-em-mobile-banner])::before {

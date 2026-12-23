@@ -43,6 +43,7 @@ import {
   appearanceOf,
   allCommunities,
   communityUrl,
+  hasOwnBand,
   communitySlug,
   communityById,
   communityFromRow
@@ -128,6 +129,8 @@ async function myCommunities(env: Env, actor: Actor, community: Community, grant
         member: permissionsOf.has(item.id),
         home: item.id === actor.user!.homeCommunityId,
         bannerUrl: appearanceOf(item).bannerUrl?.replace('?', `?community=${item.slug}&`) || null,
+        bannerFocus: appearanceOf(item).bannerFocus,
+        ownBand: hasOwnBand(env, item),
         iracingSolo: iracingSoloEnabled(env, item),
         manageCrews: permissions.has('crews'),
         soloRaces: soloRacesEnabled(env, item),
@@ -172,6 +175,25 @@ async function api(request: Request, env: Env) {
       }
     });
   }
+  // Logo of its solo events: the same rules as the banner.
+  if (path === '/api/community/event-logo' && method === 'GET') {
+    const slug = url.searchParams.get('community') || '';
+    const row = /^[a-z0-9-]{1,40}$/.test(slug)
+      ? await env.DB.prepare(
+          'SELECT l.image, l.content_type FROM community_event_logos l JOIN communities c ON c.id=l.community_id WHERE c.slug=?'
+        )
+          .bind(slug)
+          .first()
+      : null;
+    if (!row) fail(404, 'Aucun logo.');
+    return new Response(new Uint8Array(row.image), {
+      headers: {
+        'Content-Type': row.content_type,
+        'Cache-Control': 'public, max-age=31536000, immutable',
+        'X-Content-Type-Options': 'nosniff'
+      }
+    });
+  }
   // « Contact » (legal.html): the invite of the official Discord server, set in the Administration of the main address.
   if (path === '/api/contact' && method === 'GET') {
     const official = await currentCommunity(env, null);
@@ -205,7 +227,15 @@ async function api(request: Request, env: Env) {
     const homeEntry = allowedCommunities.find(item => item.home && item.member);
     const home =
       homeEntry && !homeEntry.current
-        ? {slug: homeEntry.slug, name: homeEntry.name, accent: homeEntry.accent, bannerUrl: homeEntry.bannerUrl}
+        ? {
+            slug: homeEntry.slug,
+            name: homeEntry.name,
+            logoUrl: homeEntry.logoUrl,
+            accent: homeEntry.accent,
+            bannerUrl: homeEntry.bannerUrl,
+            bannerFocus: homeEntry.bannerFocus,
+            ownBand: homeEntry.ownBand
+          }
         : null;
     // The session name has already been resolved in this community. Read the
     // stream settings at most once for the two display fields, not for writes.
@@ -257,7 +287,7 @@ async function api(request: Request, env: Env) {
           name: community.name,
           shortName: community.shortName,
           discordInviteUrl: community.discordInviteUrl,
-          appearance: appearanceOf(community)
+          appearance: {...appearanceOf(community), ownBand: hasOwnBand(env, community)}
         },
         ...(url.searchParams.has('crewRequests') && access.status === 'member' && actor.user
           ? {crewRequests: await listCrewRequests(env, actor, community).catch(() => null)}
@@ -449,6 +479,7 @@ async function api(request: Request, env: Env) {
         shortName: item.shortName || item.name,
         accent: appearanceOf(item).accent,
         logoUrl: appearanceOf(item).logoUrl,
+        eventLogoUrl: appearanceOf(item).eventLogoUrl,
         url: `${communityUrl(env, item)}/`,
         eventTdz: tdzOnly(item, isDevelopment(env)),
         ...(link ? {streamUrl: link} : {})

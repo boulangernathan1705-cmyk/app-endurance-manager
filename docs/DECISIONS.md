@@ -262,3 +262,20 @@ Statut : `En test` (dev). Remplace les horaires qu'on ouvre et referme.
 - Les pages gardent `lang="fr"` (le navigateur propose alors la traduction). Les noms de pilotes, d'équipages, de courses et de communautés portent `translate="no"` : les mettre aussi dans tout nouvel affichage d'un nom.
 - La traduction du navigateur remplace les textes de la page : ne jamais relire un texte affiché pour décider quelque chose. Contrôle : `tests/compat/browser-translation.spec.ts`.
 - Les fenêtres de confirmation du navigateur (`confirm`, `alert`) ne sont pas traduites par lui.
+
+## Apparence par communauté (23 décembre 2026)
+
+Statut : `En test` (dev). Choix de Nathan sur la page « Apparence et personnalisation : le point ».
+
+- La couleur choisie remplit les boutons telle quelle ; les textes prennent seuls une teinte lisible (contraste de 4,5). Les
+  couleurs d'état (présent, absent), de catégorie et de simulateur ne changent jamais.
+- Sans image envoyée : une bande faite par le site (logo, nom, couleur). L'adresse principale garde la bannière du site.
+- Avec une image : la même partie sur tous les ordinateurs (1 280 px de large, les côtés remplis par l'image floutée),
+  choisie par l'admin. La hauteur de la bande ne change pas.
+- Page des visiteurs : logo, nom, une phrase de 100 caractères et les liens ; jamais une course. Sans phrase, le texte du site.
+- Trois liens au plus, en https, en touchant le logo du menu. Refusé : les mettre en bas de page.
+- Un logo pour tous les events solo d'une communauté (pas un par event) ; TDZ et Gridfest gardent les leurs.
+- Aperçu de l'administration : le vrai calendrier dans un cadre. Seules les pages `/lmu/` et `/iracing/` avec `?apercu=`
+  peuvent être encadrées, et seulement par le site lui-même.
+- Bot : les cartes sans simulateur et l'affiche du jour sans stream prennent la couleur ; une affiche déjà postée reste.
+- Écartés : police, arrondis, fond, thème clair, CSS libre, ordre et mots du menu par communauté.

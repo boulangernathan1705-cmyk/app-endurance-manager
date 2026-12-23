@@ -9,14 +9,16 @@ export function resetCropper() {
   cropper = null;
 }
 function drawCropper() {
-  const {canvas, bitmap, zoom} = cropper,
+  const {canvas, bitmap, zoom, whole} = cropper,
     W = canvas.width,
     H = canvas.height;
-  const scale = Math.max(W / bitmap.width, H / bitmap.height) * zoom,
+  // A logo of any shape is shown whole; the other pictures cover their frame.
+  const scale = Math[whole ? 'min' : 'max'](W / bitmap.width, H / bitmap.height) * zoom,
     w = bitmap.width * scale,
     h = bitmap.height * scale;
-  cropper.x = Math.min(0, Math.max(W - w, cropper.x ?? (W - w) / 2));
-  cropper.y = Math.min(0, Math.max(H - h, cropper.y ?? (H - h) / 2));
+  const kept = (at: number | null, room: number) => (room >= 0 ? room / 2 : Math.min(0, Math.max(room, at ?? room / 2)));
+  cropper.x = kept(cropper.x, W - w);
+  cropper.y = kept(cropper.y, H - h);
   const context = canvas.getContext('2d');
   context.clearRect(0, 0, W, H);
   context.drawImage(bitmap, cropper.x, cropper.y, w, h);
@@ -33,19 +35,20 @@ export function setZoom(zoom: number) {
 }
 export async function openCropper(file: File, container: HTMLElement) {
   const bitmap = await createImageBitmap(file);
-  const bot = container.dataset.imageKind === 'bot';
+  const kind = container.dataset.imageKind!,
+    square = kind !== 'banner';
   container.querySelector('.banner-cropper')?.remove();
   const box = document.createElement('div');
-  box.className = `banner-cropper${bot ? ' bot-cropper' : ''}`;
-  box.innerHTML = `<div class="banner-crop-frame"><canvas width="${bot ? 512 : 2048}" height="512" aria-label="${bot ? 'Cadrage du logo' : 'Cadrage de la bannière'}"></canvas></div>
+  box.className = `banner-cropper${square ? ` ${kind}-cropper` : ''}`;
+  box.innerHTML = `<div class="banner-crop-frame"><canvas width="${square ? 512 : 2048}" height="512" aria-label="${square ? 'Cadrage du logo' : 'Cadrage de la bannière'}"></canvas></div>
     <label class="banner-crop-zoom">Zoom<input type="range" min="1" max="4" step="0.01" value="1" data-banner-zoom></label>
     <p class="members-help">Fais glisser l’image pour choisir la partie visible, et zoome si besoin.</p>
-    <div class="settings-actions"><button type="button" class="primary-button" data-banner-save>${bot ? 'Enregistrer le logo' : 'Enregistrer la bannière'}</button><button type="button" class="secondary-button" data-banner-cancel>Annuler</button></div>`;
+    <div class="settings-actions"><button type="button" class="primary-button" data-banner-save>${square ? 'Enregistrer le logo' : 'Enregistrer la bannière'}</button><button type="button" class="secondary-button" data-banner-cancel>Annuler</button></div>`;
   const shown = container.querySelector('.settings-banner-preview');
   shown.after(box);
   shown.hidden = true;
   const canvas = box.querySelector('canvas');
-  cropper = {canvas, bitmap, zoom: 1, x: null, y: null};
+  cropper = {canvas, bitmap, zoom: 1, x: null, y: null, whole: kind === 'event'};
   drawCropper();
   let drag: {x: number; y: number} | null = null;
   canvas.addEventListener('pointerdown', (event: any) => {
@@ -85,6 +88,14 @@ export async function bannerImage(canvas: HTMLCanvasElement) {
     let blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/webp', quality));
     if (blob?.type !== 'image/webp') blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/jpeg', quality));
     if (blob && blob.size <= 600000) return blob;
+  }
+  throw new Error('Cette image reste trop lourde : essaie une image plus simple.');
+}
+// Logo of the events: its transparency is kept.
+export async function eventLogoImage(canvas: HTMLCanvasElement) {
+  for (const [type, quality] of [['image/webp', 0.9], ['image/webp', 0.7], ['image/png']] as [string, number?][]) {
+    const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, type, quality));
+    if (blob?.type === type && blob.size <= 600000) return blob;
   }
   throw new Error('Cette image reste trop lourde : essaie une image plus simple.');
 }

@@ -118,6 +118,8 @@ export function raceUrl(siteUrl: string, departure: Row) {
   const space = String(departure.circuit || '').startsWith('iracing-') ? 'iracing' : 'lmu';
   return `${siteUrl}/${space}/#event=${encodeURIComponent(departure.eventId)}`;
 }
+// The cards of no sim in particular: the community's colour, or Endurance Manager's.
+const siteColor = (site: Site) => parseInt((site.accent || '#52d3d8').slice(1), 16);
 const SIM_COLORS: Record<string, number> = {lmu: 0xd8322c, iracing: 0x2f6fd6};
 const TYPE_LABELS: Record<string, string> = {special: 'Événement spécial', lmu: 'Championnat', private: 'Championnat privé'};
 const simOf = (departure: Row) => (String(departure.circuit || '').startsWith('iracing-') ? 'iracing' : 'lmu');
@@ -456,7 +458,7 @@ export function buildWeeklyDiscordPayload(
   const current = Array.isArray(snapshot.currentDepartures) ? snapshot.currentDepartures : [],
     future = Array.isArray(snapshot.futureDepartures) ? snapshot.futureDepartures : [];
   const period = snapshot.periodLabel || 'semaine à venir';
-  const header: Row = {title: cut(weekly ? `📝 Endurances${sim} · ${period}` : `📝 ${cap(period)}`, 256), color: 0x52d3d8};
+  const header: Row = {title: cut(weekly ? `📝 Endurances${sim} · ${period}` : `📝 ${cap(period)}`, 256), color: siteColor(site)};
   // « Semaine du … » leads to the site's home (« Accueil », the week of every sim), like the calendar's title (Nathan, 2026-11-01).
   if (siteUrl) header.url = `${siteUrl}/`;
   if (site.name) {
@@ -549,7 +551,7 @@ export function buildWeeklyDiscordPayload(
       blocks.length = 8;
       blocks.push({
         title: 'Autres courses de la semaine',
-        color: 0x52d3d8,
+        color: siteColor(site),
         description: cut(
           rest
             .map(group => {
@@ -600,7 +602,7 @@ function weekCards(card: Row, site: Site, siteUrl: string, period: string, head:
 // counts: the races of the week by sim ({lmu, iracing}), one box each for the sims of the channel.
 export function buildWeekHeadPayload(periodLabel: string, site: Site = {}, scope = 'all') {
   const siteUrl = String(site.url || '');
-  const embed: Row = {title: cut(`📝 ${cap(periodLabel || 'semaine à venir')}`, 256), color: 0x52d3d8};
+  const embed: Row = {title: cut(`📝 ${cap(periodLabel || 'semaine à venir')}`, 256), color: siteColor(site)};
   if (site.name) {
     embed.author = {name: cut(site.name, 256)};
     if (siteUrl) embed.author.url = `${siteUrl}/`;

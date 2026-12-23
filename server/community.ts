@@ -5,6 +5,8 @@
 // address, local preview, tests): the COMMUNITY variable (slug, "commu-dev" by default).
 import type {Community, Env, Row} from './types.ts';
 import {fail, communityLabel, baseDomain, origin} from './core.ts';
+import {isDevelopment} from './dev-environment.ts';
+import {readLinks, TAGLINE_MAX} from '../shared/community-links.ts';
 
 export const DEFAULT_COMMUNITY_SLUG = 'commu-dev';
 
@@ -72,8 +74,18 @@ export function appearanceOf(community: Community) {
     guild && appearance.discordIcon ? `https://cdn.discordapp.com/icons/${guild}/${appearance.discordIcon}.png?size=256` : null;
   // The banner sent by the admins (Réglages → Apparence); without one, the site's banner.
   const bannerUrl = Number.isInteger(appearance.bannerVersion) ? `/api/community/banner?v=${appearance.bannerVersion}` : null;
-  return {accent, logoUrl, bannerUrl};
+  // The part of the banner shown in the site's thin band, from the top (0) to the bottom (100).
+  const bannerFocus = Number.isInteger(appearance.bannerFocus) ? Math.min(100, Math.max(0, appearance.bannerFocus)) : 31;
+  // The logo of its solo events, public like the banner.
+  const eventLogoUrl = Number.isInteger(appearance.eventLogoVersion)
+    ? `/api/community/event-logo?community=${community.slug}&v=${appearance.eventLogoVersion}`
+    : null;
+  const tagline = typeof appearance.tagline === 'string' ? appearance.tagline.slice(0, TAGLINE_MAX) : '';
+  return {accent, logoUrl, bannerUrl, bannerFocus, eventLogoUrl, tagline, links: readLinks(appearance.links)};
 }
+// The main address keeps the site's own banner; a community elsewhere without a banner gets its band (shared/community-band.ts).
+export const hasOwnBand = (env: Env, community: Community) =>
+  isDevelopment(env) || (Boolean(baseDomain(env)) && community.slug !== communitySlug(env, null));
 
 // Solo races: a module each community turns on or off (settings of the members page).
 export const soloRacesEnabled = (env: Env, community: Community) => community?.modules?.soloRaces === true;

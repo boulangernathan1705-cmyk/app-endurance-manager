@@ -41,8 +41,15 @@ export const streamedStarts = (events: RaceEvent[]) =>
 export const mergedStream = (event: RaceEvent, starts: {startsAt: number; endsAt?: unknown}[]) =>
   isStream(event) && !joinableStream(event) && streamDuringEndurance(event.departures?.[0]?.startsAt, starts);
 
+// The logo a community sent for its solo events (Administration → Apparence).
+const communityEventLogo = (event: RaceEvent): string =>
+  isSolo(event) && !isOfficialSolo(event) && !isGrindfest(event) && !isStream(event)
+    ? (event.site ? event.site.eventLogoUrl : state.community?.appearance?.eventLogoUrl) || ''
+    : '';
 // Supplied OPEN/SAFE artwork, shared by the calendar, event and personal entries.
 export function eventAccessLogo(event: RaceEvent, {header = false} = {}) {
+  const own = tdzEvent(event) ? '' : communityEventLogo(event);
+  if (own) return `<img class="event-access-logo" src="${esc(own)}" alt="" width="300" height="300" loading="lazy" decoding="async">`;
   if ((!header && !tdzEvent(event)) || !isSolo(event) || isOfficialSolo(event) || isGrindfest(event) || isStream(event)) return '';
   const sim = SIMS.find(item => item.id === simForEvent(event))!;
   const access = event.access === 'safe' ? 'safe' : 'open';

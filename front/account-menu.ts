@@ -9,6 +9,8 @@ import {mainNavigation} from './main-navigation.ts';
 // On a phone, the main sections go to a bar at the bottom of the screen.
 import './tab-bar.ts';
 import './safari-resize.ts';
+import {applyAccent, applyBanner, installCommunityCard, showBadge} from './community-look.ts';
+import {onDraft, withDraft} from './look-preview.ts';
 const root: HTMLElement = document.getElementById('account-menu-root');
 
 const roleLabel = (role: string) =>
@@ -138,14 +140,10 @@ function applyCommunity(community: Community, communities: Community[] = [], ope
   if (openSite) return;
   // Vision pilote: his main community (account menu) gives the banner and the colour on every address; the logo and
   // the short name stay this address's (its administration, its crews).
-  const look = home
-    ? {...(community.appearance || {}), accent: home.accent || null, bannerUrl: home.bannerUrl || null}
-    : community.appearance || {};
+  const look = community.appearance || {};
   document.documentElement.dataset.community = community.slug;
-  if (look.accent) {
-    document.documentElement.style.setProperty('--community-accent', look.accent);
-    document.documentElement.dataset.communityAccent = 'true';
-  }
+  applyAccent(home ? home.accent : look.accent);
+  applyBanner(home || {name: community.name, ...look});
   if (community.shortName && !document.title.startsWith(`${community.shortName} · `))
     document.title = `${community.shortName} · ${document.title}`;
   if (look.logoUrl) {
@@ -156,31 +154,10 @@ function applyCommunity(community: Community, communities: Community[] = [], ope
       icon.type = 'image/png';
     }
   }
-  if (look.bannerUrl)
-    for (const image of document.querySelectorAll('.hero-banner')) {
-      image.closest('picture')?.querySelector('source[data-em-mobile-banner]')?.remove();
-      image.removeAttribute('srcset');
-      image.src = look.bannerUrl;
-    }
   // The community of this site next to the language flag: its Discord logo and its short name (the other
   // communities are in the account menu).
   const place = document.querySelector('.site-nav-shell .game-space-bar');
-  if (place && !place.querySelector('.community-badge')) {
-    const badge = document.createElement('span');
-    badge.className = 'community-badge';
-    badge.dataset.tip = `Communauté ${community.name}`;
-    badge.setAttribute('aria-label', `Communauté ${community.name}`);
-    if (look.logoUrl) {
-      const logo = document.createElement('img');
-      logo.src = look.logoUrl;
-      logo.alt = '';
-      badge.append(logo);
-    }
-    const name = document.createElement('strong');
-    name.textContent = community.shortName || community.name;
-    badge.append(name);
-    place.append(badge);
-  }
+  if (place) showBadge(place, community);
 }
 
 // Main address: a showcase with fictional races. Says so on every page, and where to go for a real community.
@@ -282,6 +259,7 @@ async function loadSession() {
       session.openSite === true,
       session.access === 'member' ? session.home : null
     );
+    onDraft(() => applyCommunity(withDraft(session.community), [], session.openSite === true));
     if (session.openSite) showcaseBanner(session.platformDiscordUrl);
     // EVENT TDZ on: the banner leads to the events (all sims).
     if (session.access === 'member' && !session.openSite) {
@@ -392,6 +370,7 @@ document.addEventListener('keydown', event => {
 });
 
 installContextHelp();
+installCommunityCard();
 
 void loadSession();
 activateLegacyHashAction();
