@@ -60,6 +60,7 @@ import {
   rerenderRegistrationSection,
   submitRegistration,
   registrationStep,
+  soloEntryGap,
   lastRegistrationStep,
   pilotEntries,
   prepareEntries,
@@ -135,6 +136,24 @@ function validateRegistrationStep(event: RaceEvent, draft: Row, step: number) {
   if (step === 2) checkEntryStream(event, draft);
   if (step === 2 && !draft.status) throw Error('Choisis au moins une heure de présence.');
 }
+function stepNote(message: string) {
+  const note = document.createElement('p');
+  note.className = 'registration-step-error';
+  note.setAttribute('role', 'alert');
+  note.textContent = message;
+  requestAnimationFrame(() => note.scrollIntoView?.({block: 'nearest'}));
+  return note;
+}
+// Solo entry, one screen: what is missing is said where it is missing.
+function showSoloEntryGap(form: HTMLFormElement) {
+  form.querySelector('.registration-step-error')?.remove();
+  const gap = soloEntryGap(state.drafts[form.dataset.departure!] || {});
+  if (!gap) return false;
+  const head = gap.round == null ? null : form.querySelector(`[data-round-box="${gap.round}"] .registration-round-head`);
+  if (head) head.after(stepNote(gap.message));
+  else form.prepend(stepNote(gap.message));
+  return true;
+}
 function goToRegistrationStep(event: RaceEvent, departure: Departure, target: any) {
   const draft = draftFor(departure),
     last = lastRegistrationStep(),
@@ -151,12 +170,7 @@ function goToRegistrationStep(event: RaceEvent, departure: Departure, target: an
   } catch (error) {
     const label = sheet?.querySelector('.registration-step-label');
     if (!label) throw error;
-    const note = document.createElement('p');
-    note.className = 'registration-step-error';
-    note.setAttribute('role', 'alert');
-    note.textContent = error.message;
-    label.after(note);
-    note.scrollIntoView?.({block: 'nearest'});
+    label.after(stepNote(error.message));
     return;
   }
   if (target.dataset.edit) draft.returnToSummary = true;
@@ -588,7 +602,12 @@ async function perform(action: string, target: any) {
       choice.category = target.dataset.value;
       choice.cars = [];
       choice.carAny = true;
-      rerenderRegistrationSection(event, departure, '', renderEvent);
+      rerenderRegistrationSection(
+        event,
+        departure,
+        `[data-action="solo-category"][data-round="${target.dataset.round}"][data-value="${CSS.escape(target.dataset.value)}"]`,
+        renderEvent
+      );
       break;
     }
     case 'category': {
@@ -1063,6 +1082,7 @@ document.addEventListener('submit', async event => {
     else if (form.dataset.kind === 'plan-channel') await (await import('./plan-streamer.ts')).submitChannel(form);
     else if (form.dataset.kind === 'solo-event') await (await loadSoloForm()).submitPlanEvent(form);
     else if (form.dataset.kind === 'registration') {
+      if (showSoloEntryGap(form)) return;
       const departureId = form.dataset.departure;
       const result = await submitRegistration(form, api);
       if (!(await finishPendingCrewJoin(departureId, result.id))) await refreshAfterSave(result.notice || 'Inscription enregistrée.');
