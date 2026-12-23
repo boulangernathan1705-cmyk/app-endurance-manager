@@ -47,6 +47,7 @@ test('each site has its own relay, that the pages may reach and no community may
     assert.ok(read('server/community-requests.ts').includes(`'${host.split('.')[0]}'`), host);
     assert.ok(relaySocketOrigins().includes(`wss://${host}`), host);
   }
+  assert.ok(read('wrangler.prod.jsonc').includes(`"RELAY_URL": "${RELAY_SITES[0]}"`), 'prod uses its own relay');
   assert.ok(read('wrangler.dev.jsonc').includes(`"RELAY_URL": "${RELAY_SITES[1]}"`), 'dev uses its own relay');
 });
 
