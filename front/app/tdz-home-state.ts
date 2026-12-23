@@ -292,11 +292,11 @@ export function kindFilters(): string[][] {
       : esc(state.soloLabel || 'Événements');
   return [
     ['all', 'Tout'],
+    ['mine', 'Mes courses'],
     ['lmu', 'Endurance LMU'],
     ['iracing', 'Endurance iRacing'],
     ['event', eventLabel],
-    ['stream', 'Streams'],
-    ['mine', 'Mes courses']
+    ['stream', 'Streams']
   ].filter(([k]) => state.soloVisible || !['event', 'stream'].includes(k));
 }
 export const kindChip = (action: string, [k, label]: string[], on: boolean) =>

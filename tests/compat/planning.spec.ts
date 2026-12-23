@@ -482,11 +482,11 @@ test("the calendar's filters, that can all be off: a blank month that fills with
     cards = page.locator('.plan-draft');
   await expect(page.locator('[data-action="plan-filter"]')).toHaveText([
     'Tout',
+    'Mes courses',
     'Endurance LMU',
     'Endurance iRacing',
     'Events TDZ',
-    'Streams',
-    'Mes courses'
+    'Streams'
   ]);
   // At first: the community's events and streams, not every race of the games.
   await expect(names).toHaveText(['Spa en stream', 'OPEN LMU']);

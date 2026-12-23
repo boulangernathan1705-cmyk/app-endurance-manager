@@ -80,7 +80,7 @@ for (const user of [ADMIN, PILOT])
   db.prepare(
     "INSERT OR REPLACE INTO memberships(community_id,user_id,discord_roles,status,checked_at,created_at) VALUES(?,?,'[]','member',?,?)"
   ).run(community.id, user, now, now);
-// Max rides in Apex Racing #7 at Spa (« Mes inscriptions »).
+// Max rides in Apex Racing #7 at Spa (« Mes courses »).
 const spa = one("SELECT * FROM events WHERE community_id=? AND name='6h de Spa'", community.id);
 const crew = one("SELECT * FROM crews WHERE event_id=? AND name='Apex Racing #7'", spa.id);
 const participant = crypto.randomUUID(),

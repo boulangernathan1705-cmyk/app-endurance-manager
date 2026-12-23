@@ -1,25 +1,8 @@
 import type {Crew, Departure, RaceEvent, Registration, Row} from '../types.ts';
-import {state, esc, pilotNameTip, button, api, pickableSlots, communityTag} from './core.ts';
+import {state, esc, button, api, pickableSlots, communityTag} from './core.ts';
 import {shortDateLabel, timeLabel as clockLabel} from '../dates.ts';
-import {hoursAxis, hoursBar, coverage as hoursCoverage} from './crews-page.ts';
 import {byPilot} from './pilot-card.ts';
 
-// « Mes inscriptions »: one thin bar per pilot under the hours of the race, then « Couverture » with the hours nobody drives.
-export function pilotLines(event: RaceEvent, departure: Departure, regs: Registration[]) {
-  return (
-    hoursAxis(event, departure) +
-    regs
-      .map(
-        (reg: Registration) =>
-          `<div class="crews-line${reg.mine ? ' is-mine' : ''}"><span>${(state.communities || []).length > 1 ? communityTag(reg) : ''}<span class="pilot-name" translate="no" ${pilotNameTip(reg)}>${esc(reg.name)}</span>${reg.soloDriver ? SOLO_BADGE : ''}${originInfo(reg)}</span>${hoursBar(event, departure, reg)}</div>`
-      )
-      .join('')
-  );
-}
-export function crewAvailability(event: RaceEvent, departure: Departure, regs: Registration[]) {
-  if (!regs.length) return '<p class="empty crew-empty-roster">Aucun pilote n’a encore rejoint cet équipage.</p>';
-  return `<section class="crew-pilot-lines" aria-label="Heures de chaque pilote">${pilotLines(event, departure, regs)}${hoursCoverage(event, departure, regs)}</section>`;
-}
 export const SOLO_BADGE = '<span class="solo-driver-badge" data-tip="Fait la course seul, sans équipier.">SOLO</span>';
 export const originInfo = (reg: Registration) =>
   reg.addedByName

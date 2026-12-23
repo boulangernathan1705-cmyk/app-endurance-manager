@@ -5,7 +5,6 @@ import {renderTimeAttack} from './time-attack-preview.ts';
 import {state, load, ensureTimeAttackFresh, can} from './core.ts';
 import {renderNav, renderHome} from './home-view.ts';
 import {renderEvent} from './event-view.ts';
-import {renderMyEntries} from './entries-view.ts';
 import {renderWeek} from './week-view.ts';
 import {renderCrewsPage} from './crews-page.ts';
 import {renderReviewsPage} from './after-race.ts';
@@ -28,7 +27,6 @@ export async function refreshAfterSave(message: string | (() => string), firstId
     await page.reloadPlanning();
     page.showPlanningDay(date, message, entered);
   } else if (state.page === 'event') renderEvent(message);
-  else if (state.page === 'my-entries') renderMyEntries();
   else if (state.page === 'week') renderWeek(message);
   else if (state.page === 'time-attack' && state.timeAttackPreview) renderTimeAttack();
   else if (state.page === 'lmu-solo' && state.access === 'member') renderLmuWeeklySolo();
@@ -44,7 +42,7 @@ export async function refresh({background = false, canRender = () => true}: {bac
   const defer = () => background && !sessionChanged && !canRender();
   if (defer()) return false;
   if (
-    !['event', 'my-entries', 'crews', 'reviews', 'lmu-solo', 'planning'].includes(state.page) ||
+    !['event', 'crews', 'reviews', 'lmu-solo', 'planning'].includes(state.page) ||
     (state.page === 'crews' && (state.access !== 'member' || !can('crews')))
   )
     await ensureTimeAttackFresh();
@@ -55,7 +53,6 @@ export async function refresh({background = false, canRender = () => true}: {bac
   renderNav();
   state.drafts = {};
   if (state.page === 'event') renderEvent();
-  else if (state.page === 'my-entries') renderMyEntries();
   else if (state.page === 'week') renderWeek();
   else if (state.page === 'time-attack' && state.timeAttackPreview) renderTimeAttack();
   else if (state.page === 'lmu-solo' && state.access === 'member') renderLmuWeeklySolo();

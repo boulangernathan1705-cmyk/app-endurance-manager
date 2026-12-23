@@ -90,8 +90,24 @@ export function pilotWindow(event: RaceEvent, departure: Departure, regs: Regist
     ${actionsRow(edit, more)}`;
 }
 
-// Opens the window of a crew or of a pilot (the id of one of his entries). Any choice made in it closes it first: what
-// follows (another window, a message) is never under it.
+// A window over the page. Any choice made in it closes it first: what follows (another window, a message) is never under it.
+export function showWindow(html: string, label: string, cls = '') {
+  const dialog = document.createElement('dialog');
+  dialog.className = `start-window${cls ? ` ${cls}` : ''}`;
+  dialog.setAttribute('role', 'dialog');
+  dialog.setAttribute('aria-label', label);
+  dialog.innerHTML = `<button type="button" class="start-window-close" aria-label="Fermer">×</button>${html}`;
+  document.body.append(dialog);
+  dialog.addEventListener('close', () => dialog.remove());
+  dialog.addEventListener('click', click => {
+    if (click.target === dialog || click.target!.closest('button,a')) dialog.close();
+  });
+  dialog.addEventListener('change', () => dialog.close());
+  // Another page (back button, link of a notification): the window goes with the race.
+  addEventListener('hashchange', () => dialog.close(), {once: true});
+  dialog.showModal();
+}
+// Opens the window of a crew or of a pilot (the id of one of his entries).
 export function openStartWindow(event: RaceEvent, departureId: string, id: string) {
   const departure = event.departures.find(item => item.id === departureId);
   if (!departure) return;
@@ -100,18 +116,9 @@ export function openStartWindow(event: RaceEvent, departureId: string, id: strin
       ? null
       : byPilot(departure.availability.filter(reg => reg.status !== 'unavailable')).find(list => list.some(reg => reg.id === id));
   if (!crew && !regs) return;
-  const dialog = document.createElement('dialog');
-  dialog.className = `start-window${crew ? ` ${crewColors(event)(crew)}` : ''}`;
-  dialog.setAttribute('role', 'dialog');
-  dialog.setAttribute('aria-label', crew ? `Équipage ${crew.name}` : regs![0].name);
-  dialog.innerHTML = `<button type="button" class="start-window-close" aria-label="Fermer">×</button>${crew ? crewWindow(event, departure, crew) : pilotWindow(event, departure, regs!)}`;
-  document.body.append(dialog);
-  dialog.addEventListener('close', () => dialog.remove());
-  dialog.addEventListener('click', click => {
-    if (click.target === dialog || click.target!.closest('button')) dialog.close();
-  });
-  dialog.addEventListener('change', () => dialog.close());
-  // Another page (back button, link of a notification): the window goes with the race.
-  addEventListener('hashchange', () => dialog.close(), {once: true});
-  dialog.showModal();
+  showWindow(
+    crew ? crewWindow(event, departure, crew) : pilotWindow(event, departure, regs!),
+    crew ? `Équipage ${crew.name}` : regs![0].name,
+    crew ? crewColors(event)(crew) : ''
+  );
 }

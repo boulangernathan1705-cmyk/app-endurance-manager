@@ -321,10 +321,6 @@ html[data-game] .race-card.is-solo .solo-card-foot .race-situation { margin-left
 @media (max-width: 600px) { html[data-game] .race-card .race-card-type-logo:empty { display: none; } }
 .event-access-logo { display: block; width: 100%; height: 100%; object-fit: contain; }
 html[data-game] .race-card .race-card-type-logo:has(.event-access-logo) { padding: 8px; background: none; border: 0; }
-html[data-game] #app .my-entry-race .race-card-top > .event-access-logo { flex: none; align-self: center; width: 80px; height: 80px; margin-left: auto; }
-@media (max-width: 600px) {
-  html[data-game] #app .my-entry-race .race-card-top > .event-access-logo { width: 48px; height: 48px; }
-}
 html[data-game] #app .race-header .event-type-panel { flex: none; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(255, 255, 255, .12); border-radius: 12px; background: rgba(255, 255, 255, .03); }
 html[data-game] #app .race-header .event-type-panel span { font-weight: 900; letter-spacing: .06em; text-transform: uppercase; color: var(--sim, var(--em-accent-soft)); text-align: center; padding: 0 10px; overflow-wrap: anywhere; }
 /* « M'inscrire » is always unfolded: icon and label, one click enters the pilot. */
@@ -749,9 +745,6 @@ html[data-game] #app .race-header .race-meta .race-header-time { margin: 0; padd
 .solo-session-pill { flex: none; width: auto; padding: 5px 8px; border: 1px solid rgba(255,255,255,.16); border-radius: 7px; background: rgba(255,255,255,.04); color: var(--em-text); font-size: 12px; line-height: 1.2; }
 
 /* Multiple entries in one race share a header; each start keeps its own crew details. */
-html[data-game] #app .my-entry-slot + .my-entry-slot { border-top: 1px solid var(--border); }
-html[data-game] #app .my-entry-slot-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0; padding: 14px 16px; font-size: 15px; }
-html[data-game] #app .my-entry-slot-heading .race-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 
 /* Keyboard: every button, link and fold of the site shows where the focus is (audit R07). */
 #app button:focus-visible, #app a:focus-visible, #app summary:not([tabindex="-1"]):focus-visible, #app [role="button"]:focus-visible,

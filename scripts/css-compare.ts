@@ -75,7 +75,6 @@ async function snap(file: string) {
     [`/lmu/#event=${race('24h du Mans')}`, admin],
     [`/lmu/#event=${race('6h de Spa')}`, pilot],
     [`/lmu/#event=${race()}`, pilot],
-    ['/lmu/#inscriptions', pilot],
     ['/lmu/#semaine', admin],
     ['/lmu/#equipages', admin],
     ['/events/', admin],

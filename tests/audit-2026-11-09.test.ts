@@ -24,12 +24,6 @@ test('a step of the entry that misses something says it under its title, not in 
   hasCode(read('front/app/registration.ts'), /const next=step<last\?button\('registration-step'/);
 });
 
-test('« Mes inscriptions » has one title; its two groups are named only when the pilot manages other entries', () => {
-  const entries = read('front/app/entries-view.ts');
-  lacksCode(entries, /ESPACE PILOTE/);
-  hasCode(entries, /\$\{managed\?`<div class="native-my-entries-group-heading">/);
-});
-
 test('the administrators are told in the bell when the bot loses a right, once', () => {
   assert.ok(NOTIFICATION_KINDS.includes('discord_error'));
   const recap = read('server/recap-discord.ts');
@@ -49,10 +43,8 @@ test('a stream keeps its logo beside its name and time in a day of the month', (
   assert.doesNotMatch(css, /,\.cal-main \.cal-day \.cal-logo-text\{/);
 });
 
-test('race page: thin hour bars and « Couverture », managers can manage crews directly from the race page', async () => {
+test('race page: managers can manage crews directly from the race page', async () => {
   const crews = read('front/app/crews.ts');
-  hasCode(crews, /hoursAxis\(event,departure\)/);
-  hasCode(crews, /hoursCoverage\(event,departure,regs\)/);
   lacksCode(crews, /renderAvailabilityTimeline/);
   const view = read('front/app/event-view.ts');
   hasCode(view, /crew:departure=>crewButton\(event,departure\)/);

@@ -139,6 +139,35 @@ main:not(.charte):has(.home-layout) { max-width: 2400px; }
 .home-next-go { display: block; width: 100%; margin-top: 8px; padding: 8px; border: 0; border-radius: var(--em-radius-sm); background: var(--em-warn); color: #111; font: inherit; font-weight: 800; text-align: center; text-decoration: none; cursor: pointer; }
 .home-next-go:hover { filter: brightness(1.08); }
 
+/* « Mes courses »: the pilot's starts, one line each. Folded, a phone shows the next one and a computer the first four. */
+.home-next-box.my-races { padding-bottom: var(--em-space-1); }
+.home-next-box.my-races.is-short { padding-bottom: var(--em-space-3); }
+.my-races .home-next-label { display: flex; justify-content: space-between; }
+.my-races ul { margin: 0; padding: 0; list-style: none; container-type: inline-size; }
+.my-races li + li { border-top: 1px solid var(--em-line); }
+html[data-game] #app .my-race { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; align-items: center; gap: 0 var(--em-space-2); width: 100%; min-height: 44px; margin: 0; padding: var(--em-space-1) 0; border: 0; border-radius: 0; background: none; color: var(--em-text); font: inherit; font-size: var(--em-text-sm); text-align: left; cursor: pointer; }
+.my-race > span { min-width: 0; }
+.my-race-when, .my-race-name { display: grid; }
+.my-race-when { color: var(--em-warn); }
+.my-race-name :is(strong, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.my-race-name strong { color: var(--em-text-strong); font-size: var(--em-text-md); }
+.my-race-name small { color: var(--em-muted); }
+.my-race:hover strong { color: var(--em-accent); }
+@container (max-width: 300px) {
+  html[data-game] #app .my-race { grid-template-columns: 76px minmax(0, 1fr); padding-block: var(--em-space-2); }
+  .my-race > .my-race-when { grid-row: 1 / span 2; }
+  .my-race > .week-chip { margin-top: 2px; }
+}
+html[data-game] #app .my-races-toggle { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; margin: auto 0 0; padding: 0; border: 0; border-top: 1px solid var(--em-line); border-radius: 0; background: none; color: var(--em-text-soft); font: inherit; font-size: var(--em-text-sm); font-weight: 700; cursor: pointer; }
+.my-races-toggle em { color: var(--em-warn); font-style: normal; }
+@media (max-width: 760px) {
+  .my-races:not(.is-open) li:nth-child(n + 2), .my-races-toggle .is-wide { display: none; }
+}
+@media (min-width: 761px) {
+  .my-races:not(.is-open) li:nth-child(n + 5), .my-races-toggle .is-phone { display: none; }
+  html[data-game] #app .my-races.is-short .my-races-toggle { display: none; }
+}
+
 @media (max-width: 960px) and (min-width: 761px) {
   .home-layout { grid-template-columns: minmax(0, 1fr); }
   .home-side { order: -1; }
@@ -247,7 +276,6 @@ main:not(.charte):has(.home-layout) { max-width: 2400px; }
 }
 .home-crews-box .home-next-go { background: var(--em-accent); color: var(--em-bg); }
 
-/* Counter of the « Équipages » tab. */
 .nav-count { display: inline-block; min-width: 18px; margin-left: 6px; padding: 1px 5px; border-radius: var(--em-radius-pill); background: var(--em-danger); color: var(--em-text-strong); font-size: 11px; font-weight: 800; line-height: 1.4; text-align: center; }
 
 /* TDZ Accueil — agenda de la semaine (vue Liste). */
