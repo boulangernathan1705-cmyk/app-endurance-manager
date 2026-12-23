@@ -7,9 +7,10 @@ import {gameForEvent, gameEnteredLabel, lmp2Car} from '../../shared/catalog.ts';
 
 export function crewHead(event: RaceEvent, crew: Crew, {mine = false, badges = '', noCar = '', open = ''} = {}) {
   const entered = gameEnteredLabel(gameForEvent(event));
-  // On the card of a start, the category is enough where it has a single car (LMP2).
+  // On the card of a start, the logo of the car, its model on hover (Nathan 2026-12-23). The category is enough where
+  // it has a single car (LMP2).
   const car = open && lmp2Car(crew.category) ? '' : crew.car || '';
-  const facts = `${car || noCar ? `<span class="crew-car"${car ? '' : ' data-tip="Le responsable choisit la voiture dans « Gérer »."'}>${carLabel(car, noCar)}</span>` : ''}${crew.gameEntered ? `<span class="crew-entered">✓<span class="crew-entered-text"> ${entered}</span></span>` : ''}`;
+  const facts = `${car || noCar ? `<span class="crew-car" data-tip="${car ? esc(car) : 'Le responsable choisit la voiture dans « Gérer ».'}">${carLabel(car, noCar)}</span>` : ''}${crew.gameEntered ? `<span class="crew-entered">✓<span class="crew-entered-text"> ${entered}</span></span>` : ''}`;
   const about = `${mine ? '<span class="planning-tag is-mine">Ton équipage</span>' : ''}${badges}${facts ? `<span class="crew-facts">${facts}</span>` : ''}`;
   return `<span class="crew-head"><span class="crew-name">${event.mixedCommunities ? communityTag(crew) : ''}${logo(crew.category)}${open ? `<button type="button" class="crew-open" ${open}><strong>${esc(crew.name)}</strong></button>` : `<strong>${esc(crew.name)}</strong>`}</span>${about ? `<span class="crew-about">${about}</span>` : ''}</span>`;
 }

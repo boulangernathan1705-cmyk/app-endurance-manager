@@ -22,13 +22,15 @@ export function byPilot(regs: Registration[]): Registration[][] {
   return [...pilots.values()];
 }
 
+export const wishedCars = (reg: Registration): string[] =>
+  reg.carAny || lmp2Car(reg.category) ? [] : reg.cars?.length ? reg.cars : reg.car ? [reg.car] : [];
 // What a pilot can drive, on one line under his name: each category, then in small the cars he would like there.
 // The pilot comes first, his cars are a detail (Nathan 2026-12-23): no brand logo, and nothing when any car suits him
 // or when the category has a single one (LMP2).
 export function pilotCars(regs: Registration[], game?: 'lmu' | 'iracing') {
   return `<div class="pilot-cars">${regs
     .map(reg => {
-      const cars = reg.carAny || lmp2Car(reg.category) ? [] : reg.cars?.length ? reg.cars : reg.car ? [reg.car] : [];
+      const cars = wishedCars(reg);
       return `<span class="pilot-cars-category" data-tip="${esc([reg.category, ...cars].join(' · '))}">${logo(reg.category, game, reg.category)}${cars.length ? `<span class="pilot-cars-list">${esc(cars.map(carModelName).join(', '))}</span>` : ''}</span>`;
     })
     .join('')}</div>`;

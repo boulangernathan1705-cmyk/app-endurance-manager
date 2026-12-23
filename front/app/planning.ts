@@ -9,7 +9,7 @@ import {eventMinutes, raceFinishAt} from '../../shared/duration.ts';
 import {raceDays, parisDayKey as dayKey} from '../../shared/start-times.ts';
 import {state, esc, logo, sortedCrews, pilotCount, pickableSlots} from './core.ts';
 import {crewColors} from './crew-colors.ts';
-import {pilotName, byPilot} from './pilot-card.ts';
+import {pilotName, byPilot, wishedCars} from './pilot-card.ts';
 import {crewHead} from './crew-head.ts';
 import {crewPlace, joinButton} from './crews.ts';
 import {absenceText, pilotAbsence, uncoveredText} from './crews-page.ts';
@@ -59,6 +59,10 @@ const CLOCK =
 const clock = (absence: string) =>
   absence ? `<span class="pilot-clock" data-tip="${esc(absence)}">${CLOCK}<span class="sr-only"> ${esc(absence)}</span></span>` : '';
 
+// A category of a pilot without a crew; on hover, the cars he would like there.
+const wishLogo = (category: string, regs: Registration[]) =>
+  `<span class="pilot-wish" data-tip="${esc([category, ...regs.filter(reg => reg.category === category).flatMap(wishedCars)].join(' · '))}">${logo(category)}</span>`;
+
 // The small cards of a start (Nathan 2026-12-23), the same whatever their number: one per crew with one pilot per line,
 // « + Créer un équipage » for those who can, then the pilots without a crew, with their categories
 // (every pilot of a solo event, under how many they are).
@@ -87,7 +91,7 @@ export function startCrews(event: RaceEvent, departure: Departure, crewAction: C
   const freePilots = free
     .map(
       ({regs, own}) =>
-        `<button type="button" class="planning-pilot planning-free-pilot" ${attrs(regs[0].id)}>${pilotName(regs[0], {tag: event.mixedCommunities})}${own.map(category => logo(category)).join('')}${clock(pilotAbsence(event, departure, regs))}</button>`
+        `<button type="button" class="planning-pilot planning-free-pilot" ${attrs(regs[0].id)}>${pilotName(regs[0], {tag: event.mixedCommunities})}${own.map(category => wishLogo(category, regs)).join('')}${clock(pilotAbsence(event, departure, regs))}</button>`
     )
     .join('');
   const ask =

@@ -257,6 +257,21 @@ for (const width of [390, 1366])
     await expect(page.locator('.registration-sheet')).toBeVisible();
   });
 
+test('the model of a car shows when the mouse is on its logo, the cars a pilot would like on his category', async ({page}) => {
+  const race = structuredClone(event),
+    day = race.departures[0];
+  day.crews[0].car = 'Ferrari 499P';
+  Object.assign(day.crews[1], {registrationIds: []});
+  Object.assign(day.availability[1], {carAny: false, cars: ['Porsche 963']});
+  await open(page, 1366, race);
+  const first = page.locator('.planning-start').first(),
+    tip = page.locator('.em-tip');
+  await first.locator('[data-crew-line] .crew-car').hover();
+  await expect(tip).toHaveText('Ferrari 499P');
+  await first.locator('.pilot-wish').hover();
+  await expect(tip).toHaveText('Hypercar · Porsche 963');
+});
+
 test('the hours nobody drives are on the card, on the left', async ({page}) => {
   const race = {...structuredClone(event), departures: [structuredClone(event.departures[0])]} as any;
   race.departures[0].availability[0].status = 'h1,h2,h3,h4';
