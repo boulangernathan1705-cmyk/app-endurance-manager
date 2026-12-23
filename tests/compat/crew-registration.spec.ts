@@ -65,7 +65,6 @@ for (const identity of ['member', 'external'])
       await route.fulfill({contentType: 'application/json', body: JSON.stringify(data)});
     });
     await page.addInitScript(() => {
-      localStorage.setItem('endurance_manager_locale', 'fr');
       document.cookie = 'em_sim=lmu; Path=/';
     });
     await page.goto(`/lmu/#event=${EVENT}`);

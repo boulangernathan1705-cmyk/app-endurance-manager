@@ -21,7 +21,6 @@ const common = path =>
         : {ok: true};
 const open = async page => {
   await page.addInitScript(() => {
-    localStorage.setItem('endurance_manager_locale', 'fr');
     document.cookie = 'em_sim=lmu; Path=/';
   });
   await page.goto('/lmu/#time-attack');

@@ -145,7 +145,7 @@ function cellHtml({event, departure, departures = []}: Row, featured = false) {
     event,
     departure,
     `cal-cell t-${type} ${colorClass(event)}${featured ? ' cal-feature' : ''}${trackCard ? ` is-endurance endurance-sim-${enduranceSim(event)}` : ''}`,
-    `<span class="cal-art" aria-hidden="true">${monthArtwork(event, false, !featured)}</span><span class="cal-copy"><b title="${esc(event.name)}">${siteBadge(event, {official: true})}${esc(event.name)}</b><small><strong${monthShowsDuration(event) ? ' class="cal-duration" title="Durée de la course"' : ''}>${esc(time)}</strong>${streamMark}${info ? `<span class="cal-count">${esc(info)}</span>` : ''}${count > 1 ? `<span class="cal-count">${count} départs</span>` : ''}${mine}</small></span>`
+    `<span class="cal-art" aria-hidden="true">${monthArtwork(event, false, !featured)}</span><span class="cal-copy"><b translate="no" title="${esc(event.name)}">${siteBadge(event, {official: true})}${esc(event.name)}</b><small><strong${monthShowsDuration(event) ? ' class="cal-duration" title="Durée de la course"' : ''}>${esc(time)}</strong>${streamMark}${info ? `<span class="cal-count">${esc(info)}</span>` : ''}${count > 1 ? `<span class="cal-count">${count} départs</span>` : ''}${mine}</small></span>`
   );
 }
 const shortName = (name: string) => String(name || '').replace(/^(OPEN|SAFE|BOULOULES|Training|Stream)\s+/i, '');

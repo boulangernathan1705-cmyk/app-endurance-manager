@@ -29,7 +29,6 @@ import {
   siteEventHref
 } from './core.ts';
 import {crewAvailability, pilotLines, groupByPilot} from './crews.ts';
-import {localeTag} from '../i18n.ts';
 
 // Same date block as the race cards, for this entry's own start.
 const departureDateBlock = (departure: Departure) => dateBlock(departure.startsAt);
@@ -63,8 +62,8 @@ function soloCard({event, departure, reg}: Row, grouped = false) {
     <div class="native-my-entry-header">
       
       <span class="race-card-top"><span class="endurance-card-aside">${departureDateBlock(departure)}${enduranceHeader(event)}</span><span class="race-head">
-        ${reg.managed ? `<strong class="ux-managed-entry-name">${esc(reg.name)}</strong>` : ''}
-        <h2 class="event-name">${siteBadge(event)}${esc(event.name)}</h2>
+        ${reg.managed ? `<strong class="ux-managed-entry-name" translate="no">${esc(reg.name)}</strong>` : ''}
+        <h2 class="event-name" translate="no">${siteBadge(event)}${esc(event.name)}</h2>
         <span class="race-meta">${soloCardMeta(event)}</span>
         <span class="race-badges">${accessBadge(event)}${category}<span class="race-start">${esc(departureLabel(departure))}</span>${situation}</span>
       </span>${eventAccessLogo(event) || circuitVisual(event.circuit, true)}</span>
@@ -114,7 +113,7 @@ function card({event, departure, reg}: Row, grouped = false) {
   const actions = `<div class="my-entry-personal-actions">${next}${!categoryMode || crew ? manageLink(event, departure, reg) : ''}${crew && state.combos && !foreignSite(event) && memoHref(event, crew.car, crew.id) ? `<a class="secondary-button" href="${esc(memoHref(event, crew.car, crew.id))}">Fiche mémo</a>` : ''}</div>`;
   const ownCrewBody = crew
     ? `<article class="ux-my-own-crew ${catalogForGame(game).categories[crew.category]?.css || ''}">
-    <div class="ux-my-own-crew-head"><div class="ux-my-own-crew-identity">${logo(crew.category, game)}<div><strong>${esc(crew.name)}</strong><span>${carLabel(crew.car, 'Voiture à définir')}</span></div></div>${crew.gameEntered ? `<span class="ux-my-crew-state">✓ ${gameEnteredLabel(game)}</span>` : ''}</div>
+    <div class="ux-my-own-crew-head"><div class="ux-my-own-crew-identity">${logo(crew.category, game)}<div><strong translate="no">${esc(crew.name)}</strong><span>${carLabel(crew.car, 'Voiture à définir')}</span></div></div>${crew.gameEntered ? `<span class="ux-my-crew-state">✓ ${gameEnteredLabel(game)}</span>` : ''}</div>
     <p class="my-entry-members">${esc(members.map((member: Row) => member.name).join(' · ')) || 'Aucun pilote'}</p><p class="my-entry-coverage ${covered === duration ? 'is-ok' : 'is-warn'}">${covered === duration ? 'Course couverte' : durationLabel(duration - covered) + ' non couvertes'}</p>
     <details class="my-entry-availability" id="entry-hours-${esc(reg.id)}"><summary>Disponibilités de l’équipage</summary>${crewAvailability(event, departure, members)}</details>${actions}
   </article>`
@@ -133,8 +132,8 @@ function card({event, departure, reg}: Row, grouped = false) {
     <div class="native-my-entry-header">
       
       <span class="race-card-top"><span class="endurance-card-aside">${departureDateBlock(departure)}${enduranceHeader(event)}</span><span class="race-head">
-        ${reg.managed ? `<strong class="ux-managed-entry-name">${esc(reg.name)}</strong>` : ''}
-        <h2 class="event-name">${siteBadge(event)}${esc(event.name)}</h2>
+        ${reg.managed ? `<strong class="ux-managed-entry-name" translate="no">${esc(reg.name)}</strong>` : ''}
+        <h2 class="event-name" translate="no">${siteBadge(event)}${esc(event.name)}</h2>
         <span class="race-meta">${esc(circuitLabel(event.circuit, enduranceSim(event)))}</span>
         <span class="race-badges">${eventTypeBadge(event.eventType, game)}${(reg.groupCategories || [reg.category]).map((category: string) => badge(category, game)).join('')}<span class="race-start">${esc(departureLabel(departure))}</span>${situation}</span>
       </span>${circuitVisual(event.circuit, true)}</span>
@@ -151,7 +150,7 @@ function departureLabel(departure: Departure) {
 
 function slotCard(departure: Departure, reg: Registration, badges: string, body: string, columns = false) {
   return `<section class="my-entry-slot" id="entry-${reg.id}" data-entry-departure="${departure.id}">
-    <h3 class="my-entry-slot-heading"><span>${esc(new Date(departure.startsAt).toLocaleDateString(localeTag(), {timeZone: 'Europe/Paris', weekday: 'short', day: 'numeric', month: 'short'}))} · ${esc(departureLabel(departure))}</span><span class="race-badges">${badges}</span></h3>
+    <h3 class="my-entry-slot-heading"><span>${esc(new Date(departure.startsAt).toLocaleDateString('fr-FR', {timeZone: 'Europe/Paris', weekday: 'short', day: 'numeric', month: 'short'}))} · ${esc(departureLabel(departure))}</span><span class="race-badges">${badges}</span></h3>
     <div class="native-my-entry-body${columns ? ' my-entry-focus' : ''}">${body}</div>
   </section>`;
 }
@@ -173,8 +172,8 @@ function raceCards(list: any[]) {
       return `<article class="native-my-entry-card race-card my-entry-race my-entry-grouped ${solo ? `is-solo is-solo-${event.access || 'open'} sim-${simForEvent(event)}` : `is-endurance endurance-sim-${enduranceSim(event)} event-type-${event.eventType || 'private'}`}" data-entry-event="${event.id}">
       <div class="native-my-entry-header">
         <span class="race-card-top">${solo ? departureDateBlock(departure) : `<span class="endurance-card-aside">${departureDateBlock(departure)}${enduranceHeader(event)}</span>`}<span class="race-head">
-          ${reg.managed ? `<strong class="ux-managed-entry-name">${esc(reg.name)}</strong>` : ''}
-          <h2 class="event-name">${siteBadge(event)}${esc(event.name)}</h2>
+          ${reg.managed ? `<strong class="ux-managed-entry-name" translate="no">${esc(reg.name)}</strong>` : ''}
+          <h2 class="event-name" translate="no">${siteBadge(event)}${esc(event.name)}</h2>
           <span class="race-meta">${solo ? soloCardMeta(event) : esc(circuitLabel(event.circuit, enduranceSim(event)))}</span>
           <span class="race-badges">${solo ? accessBadge(event) : eventTypeBadge(event.eventType, enduranceSim(event))}${[
             ...new Set<string>(items.flatMap((item: Row) => item.reg.groupCategories || [item.reg.category]))
@@ -183,7 +182,7 @@ function raceCards(list: any[]) {
             .map(category => badge(category, enduranceSim(event)))
             .join(
               ''
-            )}<span class="race-start">${starts.length} créneau${starts.length > 1 ? 'x' : ''}</span>${starts.map(start => `<span class="race-start">${esc(new Date(start.startsAt).toLocaleDateString(localeTag(), {timeZone: 'Europe/Paris', day: 'numeric', month: 'short'}))} · ${esc(departureLabel(start))}</span>`).join('')}</span>
+            )}<span class="race-start">${starts.length} créneau${starts.length > 1 ? 'x' : ''}</span>${starts.map(start => `<span class="race-start">${esc(new Date(start.startsAt).toLocaleDateString('fr-FR', {timeZone: 'Europe/Paris', day: 'numeric', month: 'short'}))} · ${esc(departureLabel(start))}</span>`).join('')}</span>
         </span>${solo ? eventAccessLogo(event) || circuitVisual(event.circuit, true) : circuitVisual(event.circuit, true)}</span>
         <a class="primary-button native-my-entry-open-event" href="${href(event)}">Voir ${solo ? 'l’événement' : 'la course'}</a>
       </div>

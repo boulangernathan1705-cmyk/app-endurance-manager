@@ -18,7 +18,6 @@ test('manager can add, edit and clear the optional world record without changing
     entries: [{id: 'self', name: 'Pilote test', ms: 81000}]
   };
   const writes = [];
-  await page.addInitScript(() => localStorage.setItem('endurance_manager_locale', 'fr'));
   await page.route('**/api/**', route => {
     const req = route.request(),
       path = new URL(req.url()).pathname;

@@ -55,7 +55,7 @@ test('a page script removed by a deployment reloads the page once, never in a lo
     opened <= missing ? route.fulfill({status: 404, contentType: 'text/plain', body: 'missing'}) : route.continue()
   );
   await page.goto('/privacy', {waitUntil: 'commit'});
-  await expect(page.locator('[data-language-toggle]')).toBeVisible();
+  await expect(page.locator('.context-help-button')).toBeVisible();
   expect(opened).toBe(2);
   missing = Infinity;
   opened = 0;

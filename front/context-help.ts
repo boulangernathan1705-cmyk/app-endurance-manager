@@ -1,5 +1,4 @@
 import type {Session} from './types.ts';
-import {getLocale} from './i18n.ts';
 
 const esc = (value: unknown) =>
   String(value ?? '').replace(
@@ -62,7 +61,7 @@ function currentContext() {
 function syncLauncher() {
   if (!launcher || document.querySelector('dialog.context-help-dialog')) return;
   const {topic, permissions, workspace} = currentContext();
-  const label = getLocale() === 'en' ? 'Help' : 'Aide';
+  const label = 'Aide';
   launcher.dataset.contextHelp = topic;
   launcher.dataset.helpPermissions = JSON.stringify(permissions);
   launcher.setAttribute('aria-label', label);
@@ -120,14 +119,12 @@ export async function openContextHelp(trigger: any) {
     permissions = JSON.parse(trigger.dataset.helpPermissions || '[]');
   } catch {}
   if (!Array.isArray(permissions)) permissions = [];
-  const help = contextHelp(trigger.dataset.contextHelp, permissions, getLocale()) || contextHelp('general', permissions, getLocale());
+  const help = contextHelp(trigger.dataset.contextHelp, permissions) || contextHelp('general', permissions);
   if (!help) return;
-  const closeLabel = getLocale() === 'en' ? 'Close help' : 'Fermer l’aide';
   const dialog = document.createElement('dialog');
   dialog.className = 'context-help-dialog';
   dialog.setAttribute('aria-labelledby', 'context-help-title');
-  dialog.dataset.i18nIgnore = 'true';
-  dialog.innerHTML = `<header><h2 id="context-help-title">${esc(help[0])}</h2><button type="button" class="context-help-close" aria-label="${closeLabel}" autofocus>×</button></header><div class="context-help-body">${help[1].map(([title, body]) => `<section><h3>${esc(title)}</h3>${Array.isArray(body) ? `<ol>${body.map(text => `<li>${esc(text)}</li>`).join('')}</ol>` : `<p>${esc(body)}</p>`}</section>`).join('')}</div>`;
+  dialog.innerHTML = `<header><h2 id="context-help-title">${esc(help[0])}</h2><button type="button" class="context-help-close" aria-label="Fermer l’aide" autofocus>×</button></header><div class="context-help-body">${help[1].map(([title, body]) => `<section><h3>${esc(title)}</h3>${Array.isArray(body) ? `<ol>${body.map(text => `<li>${esc(text)}</li>`).join('')}</ol>` : `<p>${esc(body)}</p>`}</section>`).join('')}</div>`;
   const close = () => dialog.close();
   dialog.querySelector('button').addEventListener('click', close);
   dialog.addEventListener('click', event => {

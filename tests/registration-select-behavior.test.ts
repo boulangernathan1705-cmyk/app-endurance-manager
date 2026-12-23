@@ -12,7 +12,7 @@ test('inscrire un autre pilote n’ouvre pas automatiquement la liste des pilote
 
   hasCode(behavior, /ux-summary-registration-other\[data-action="new-registration"\]/);
   lacksCode(behavior, /\.focus\s*\(/);
-  hasCode(registration, /Choose a driver.*Choisir un pilote/);
-  hasCode(registration, /Other driver.*Autre pilote/);
+  hasCode(registration, />Choisir un pilote<\/option>/);
+  hasCode(registration, />Autre pilote<\/option>/);
   assert.match(html, /registration-select-behavior\.mjs\?v=1/);
 });

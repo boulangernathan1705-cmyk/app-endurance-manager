@@ -63,7 +63,7 @@ export function categoryEntryBar(event: RaceEvent) {
     .flatMap((departure: Departure) => departure.crews || [])
     .find((crew: Crew) => own.some((item: Row) => (crew.registrationIds || []).includes(item.reg.id)));
   const status = crew
-    ? `<span class="category-entry-mine">${logo(crew.category)}<strong>${esc(crew.name)}</strong><em>Ton équipage</em></span>`
+    ? `<span class="category-entry-mine">${logo(crew.category)}<strong translate="no">${esc(crew.name)}</strong><em>Ton équipage</em></span>`
     : `<span class="category-entry-mine">${cats.map(category => `${logo(category)}<strong>${esc(category)}</strong>`).join('')}<em>${starts} départ${starts > 1 ? 's' : ''} possible${starts > 1 ? 's' : ''}</em><em class="is-waiting">En attente d’équipage</em></span>`;
   return `<section class="category-entry-bar is-entered"><div>${status}</div>${crew ? '' : `<span class="category-entry-bar-actions">${button('category-entry-open', 'Modifier', '', 'primary-button')}${button('category-entry-withdraw', 'Me désinscrire de tous les créneaux', '', 'danger-button')}</span>`}</section>`;
 }
@@ -394,7 +394,7 @@ export function categoryEntryBoard(event: RaceEvent) {
           return `<td class="${n >= total ? 'is-whole' : 'is-part'}${placedIn ? ' is-muted' : ''}"><span>${n >= total ? '✓ Toute' : `${n} h / ${total}`}</span></td>`;
         })
         .join('');
-      return `<tr class="${placedIn ? 'is-placed' : ''}"><th><span class="ce-board-name" ${pilotNameTip(reg)}>${event.mixedCommunities ? communityTag(reg) : ''}${esc(reg.name)}</span><span class="ce-board-cats">${[...pilot.cats].map(category => logo(category)).join('')}</span><span class="ce-board-car">${esc(registrationCarLabel(reg))}</span>${reg.preferredPilot ? `<span class="ce-board-wish">Avec ${esc(reg.preferredPilot)}</span>` : ''}</th>${cells}</tr>`;
+      return `<tr class="${placedIn ? 'is-placed' : ''}"><th><span class="ce-board-name" translate="no" ${pilotNameTip(reg)}>${event.mixedCommunities ? communityTag(reg) : ''}${esc(reg.name)}</span><span class="ce-board-cats">${[...pilot.cats].map(category => logo(category)).join('')}</span><span class="ce-board-car">${esc(registrationCarLabel(reg))}</span>${reg.preferredPilot ? `<span class="ce-board-wish">Avec ${esc(reg.preferredPilot)}</span>` : ''}</th>${cells}</tr>`;
     })
     .join('');
   const chips = [['', 'Toutes'], ...event.categories.map((category: string) => [category, category])]
