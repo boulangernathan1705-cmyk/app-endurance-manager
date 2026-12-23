@@ -102,7 +102,6 @@ main {
 ========================================================= */
 
 .primary-button {
-  border: 0;
 
   font-weight: 900;
 
@@ -111,23 +110,14 @@ main {
   border-radius: 4px;
 }
 
-.primary-button:hover {
-  filter: brightness(1.08);
-}
-
 .secondary-button {
   border: 1px solid var(--border);
-  color: var(--text);
 
   font-weight: 800;
 
   padding: 10px 15px;
 
   border-radius: 4px;
-}
-
-.secondary-button:hover {
-  background: var(--panel3);
 }
 
 
@@ -168,8 +158,6 @@ main {
 
 .event-card:hover {
   background: var(--panel2);
-
-  border-color: #3a4045;
 }
 
 .event-card::before {
@@ -197,8 +185,7 @@ main {
 .event-card.archived { opacity: .58; filter: saturate(.55); }
 .event-card.archived:hover { opacity: .82; filter: saturate(.8); }
 .event-filter { display: inline-flex; gap: 5px; margin: 2px 0 16px; padding: 4px; border: 1px solid #303a3f; border-radius: 9px; background: #111719; }
-.event-filter-button { min-height: 36px; padding: 7px 13px; border: 1px solid transparent; border-radius: 6px; color: #aebcbe; background: transparent; font-size: 13px; font-weight: 800; }
-.event-filter-button[aria-pressed="true"] { color: #edfff3; border-color: #438768; background: #1c4032; }
+.event-filter-button { min-height: 36px; padding: 7px 13px; border: 1px solid transparent; border-radius: 6px; font-size: 13px; font-weight: 800; }
 
 .event-name {
   font-size: 17px;
@@ -210,7 +197,6 @@ main {
 .event-countdown {
   margin-top: 10px;
   color: var(--green);
-  font-size: 12px;
   font-weight: 800;
 }
 
@@ -251,8 +237,6 @@ main {
 
 .form-label {
   display: block;
-
-  font-size: 11px;
   font-weight: 900;
 
   text-transform: uppercase;
@@ -265,21 +249,13 @@ main {
 input {
   width: 100%;
 
-  background: var(--panel2);
-
   border: 1px solid var(--border);
-
-  color: var(--text);
 
   border-radius: 4px;
 
   padding: 11px;
 
   outline: none;
-}
-
-input:focus {
-  border-color: var(--green);
 }
 
 .departure-fields {
@@ -388,7 +364,6 @@ input:focus {
 }
 
 .departure-date {
-  font-size: 13px;
 
   font-weight: 900;
 
@@ -470,8 +445,6 @@ input:focus {
 
   min-height: 34px;
 
-  padding: 5px 7px;
-
   background: var(--panel2);
 
   border: 1px solid rgba(255,255,255,.035);
@@ -529,17 +502,11 @@ input:focus {
 
   border-radius: 3px;
 
-  background: #25282b;
-
-  color: var(--muted);
-
   font-size: 11px;
 }
 
 .edit-button:hover {
   color: var(--text);
-
-  background: #303438;
 }
 
 
@@ -567,8 +534,6 @@ input:focus {
   margin-bottom: 8px;
 
   text-transform: uppercase;
-
-  color: var(--muted);
 
   letter-spacing: .7px;
 }
@@ -700,34 +665,18 @@ input:focus {
 
 .category-button.active.hyper {
   background: var(--blue);
-
-  border-color: var(--blue);
-
-  color: #071017;
 }
 
 .category-button.active.lmp2 {
   background: var(--green);
-
-  border-color: var(--green);
-
-  color: #07100a;
 }
 
 .category-button.active.lmp3 {
   background: var(--yellow);
-
-  border-color: var(--yellow);
-
-  color: #151200;
 }
 
 .category-button.active.gt3 {
   background: var(--red);
-
-  border-color: var(--red);
-
-  color: white;
 }
 
 
@@ -744,11 +693,6 @@ input:focus {
 }
 
 .save-button {
-  border: 0;
-
-  background: var(--accent);
-
-  color: #07100a;
 
   font-size: 10px;
 
@@ -757,10 +701,6 @@ input:focus {
   padding: 9px 15px;
 
   border-radius: 4px;
-}
-
-.save-button:hover {
-  filter: brightness(1.08);
 }
 
 

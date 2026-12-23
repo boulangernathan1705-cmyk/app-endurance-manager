@@ -174,8 +174,6 @@ html[data-game] #app .pilot-preference { font-size: 13px !important; }
 
 /* Étape 1 « Catégorie et voiture » (2026-12-21) : catégories sur une ligne, leurs voitures juste dessous. */
 .registration-category-list.is-compact { grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); }
-.registration-category-cars { padding-top: var(--em-space-2); border-top: 1px solid var(--em-border); }
-.registration-category-cars .car-preference-panel { margin-top: var(--em-space-3); }
 @media (max-width: 600px) {
   .registration-category-list.is-compact { grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); }
   .registration-sheet .registration-category-list.is-compact .category-button { flex-direction: column; justify-content: center; gap: var(--em-space-1); min-height: 76px; padding: var(--em-space-2) var(--em-space-1); text-align: center; }

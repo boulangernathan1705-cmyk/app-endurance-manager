@@ -128,8 +128,7 @@ main { position: relative; }
 .departure,
 .departure-fold,
 .event-header,
-.empty,
-.crew-card {
+.empty {
   background-color: rgba(12,17,19,.92);
   border-color: rgba(73,118,123,.52);
   box-shadow: 0 12px 30px rgba(0,0,0,.16), inset 0 1px rgba(255,255,255,.025);
@@ -177,8 +176,7 @@ main { position: relative; }
 .secondary-button:hover,
 .edit-button:hover,
 .event-filter-button:hover { border-color: rgba(89,207,212,.62); background: #192528; }
-.event-filter-button[aria-pressed="true"],
-.registration-nav-button[aria-pressed="true"] {
+.event-filter-button[aria-pressed="true"] {
   border-color: rgba(91,213,218,.72);
   background: linear-gradient(180deg,#1f5f64,#17484d);
   color: #eaffff;
@@ -199,8 +197,7 @@ textarea:focus { border-color: var(--brand-cyan); box-shadow: 0 0 0 2px rgba(89,
 
 /* Accent treatments */
 .event-period-heading,
-.fold-section > h2,
-.crew-heading {
+.fold-section > h2 {
   border-color: rgba(76,129,134,.42);
 }
 .event-period-heading::after {

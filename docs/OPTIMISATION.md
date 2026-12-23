@@ -74,6 +74,12 @@ Le build publie le CSS commun avec une empreinte SHA-256 de ses octets compilés
 - Les modules un par un (`/front/*.mjs`, `/shared/*.mjs`) restent publiés pour les pages ouvertes avant ce changement ; ils pourront disparaître une fois la version suivante en prod.
 - `LOCAL_HTTP=1` (tests du navigateur) : l'adresse des modules que les tests importent renvoie au module de la page. L'audit refuse ce build ailleurs.
 
+### CSS : une seule adresse pour la feuille commune, et les styles morts retirés
+
+Toutes les pages, y compris les murs et les pages d'information, chargent la même feuille `/assets/css/app-<empreinte>.css` : venir du site ne la télécharge plus une seconde fois (89 Ko compressés en gzip). Les feuilles propres à une page (`/assets/css/page-<nom>-<empreinte>.css`) sont gardées 30 jours elles aussi. Les adresses sans empreinte (`/app.css`, `/page-<nom>.css`) restent publiées pour le secours de `front/compat.ts` et les pages déjà ouvertes.
+
+Le 23 décembre 2026, les styles qui ne pouvaient plus servir ont été retirés des sources : 67 classes qu'aucun code n'écrit, et 114 déclarations toujours remplacées plus loin par le même sélecteur dans le même contexte. `scripts/css-compare.ts` : aucune différence sur 20 pages, en 1366, 820 et 390 pixels. `app.css` passe de 91,9 à 89,0 Ko compressés : presque tout le reste sert vraiment. Découper la feuille par page ferait télécharger plus à qui passe de l'accueil à LMU : ne pas le faire sans mesure contraire.
+
 ### Navigation mobile : éviter la reconstruction à l’identique
 
 La barre inférieure observe toujours les modifications de navigation et de contenu. Elle compare désormais le HTML source de ses onglets avant de remplacer le DOM : un rafraîchissement sans changement de libellé, destination, état actif, compteur ou permission conserve les liens et leur focus. Les changements réels et la disparition/réapparition de la barre restent traités, y compris les traductions. Aucun appel réseau supplémentaire ; le gain de mutations DOM reste à mesurer. Le test de compatibilité couvre un rafraîchissement, le changement de permissions, la navigation et la suppression/recréation de la barre.

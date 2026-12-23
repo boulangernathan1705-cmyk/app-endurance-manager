@@ -70,10 +70,4 @@
     min-width: 0;
     margin-top: 0;
   }
-
-  .event-card.event-card-harmonized .crew-summary-list,
-  .event-card.event-card-harmonized .crew-summary-card {
-    width: 100%;
-    min-width: 0;
-  }
 }
