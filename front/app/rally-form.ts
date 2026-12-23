@@ -32,7 +32,7 @@ export function renderRallyEventForm(event: RaceEvent | null = null, start: Row 
     /<button[^>]*data-action="remove-departure"[^>]*>.*?<\/button>/,
     ''
   );
-  const body = formSheet(event?.draft ? null : event, `${kind || 'Soirée rallye'} · ${longDay(departure.date)}`, 'planning');
+  const body = formSheet(event?.draft ? null : event, `${kind || 'Soirée rallye'} · ${longDay(departure.date)}`, 'create-event');
   state.editingEvent = event;
   body.innerHTML = `<form class="form-panel event-creation solo-event-form rally-event-form plan-sheet plan-event" data-kind="rally-event" novalidate><p class="plan-error" role="alert" data-plan-error hidden></p>
     ${previewBox()}

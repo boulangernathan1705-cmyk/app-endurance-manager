@@ -1,4 +1,4 @@
-// Standalone help page: the help follows the connected pilot's rights and the community's modules.
+// Standalone help page: the admins' questions show to admins only.
 async function renderStandaloneHelp() {
   let session = null;
   try {

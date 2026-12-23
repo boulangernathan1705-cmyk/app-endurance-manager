@@ -172,6 +172,14 @@ async function api(request: Request, env: Env) {
       }
     });
   }
+  // « Contact » (legal.html): the invite of the official Discord server, set in the Administration of the main address.
+  if (path === '/api/contact' && method === 'GET') {
+    const official = await currentCommunity(env, null);
+    return new Response(null, {
+      status: 302,
+      headers: {Location: official.discordInviteUrl || '/legal.html#contact', 'Cache-Control': 'no-store'}
+    });
+  }
   const actor = await identity(request, env);
   // Every request below works inside one community (separation entry point, server/community.ts), with
   // the permissions the player's Discord roles give in it (server/access.ts).

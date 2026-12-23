@@ -60,8 +60,6 @@ const {CATEGORIES, EVENT_TYPES, CIRCUITS, CIRCUIT_IDS, categories, CARS, GAME_CA
   pathToFileURL(catalogPath).href + `?audit=${Date.now()}`
 );
 
-const helpSource = searchable.find(item => item.path === 'help.ts')?.content || '';
-const helpShots = [...helpSource.matchAll(/\bhelpScreenshot\(\s*['"]([^'"]+)['"]/g)].map(match => `images/help/${match[1]}.jpg`);
 const eventAccessLogos = [
   ...EVENT_SIMS.flatMap((sim: {id: string}) =>
     ['open', 'safe'].map(access => `images/event-access/${eventLogoName({sim: sim.id, access})}.png`)
@@ -76,7 +74,6 @@ const dynamicAssets = new Set([
   ...CATEGORY_EMOJI_NAMES.map(name => `images/discord-emojis/${name.slice(3)}.png`),
   ...MEMO_CAR_IMAGE_IDS.map(id => `images/memo-cars/${id}.webp`),
   ...eventAccessLogos,
-  ...helpShots,
   ...[180, 192, 512].map(size => `images/app-icon-${size}.png`)
 ]);
 for (const asset of dynamicAssets) {
@@ -121,7 +118,7 @@ const workerCore = searchable.find(item => item.path === 'server/core.ts')?.cont
 const gameTemplate = searchable.find(item => item.path === 'game.html')?.content || '';
 const hub = searchable.find(item => item.path === 'index.html')?.content || '';
 const accountMenu = searchable.find(item => item.path === 'front/account-menu.ts')?.content || '';
-const trustPage = searchable.find(item => item.path === 'about.html')?.content || '';
+const trustPage = searchable.find(item => item.path === 'privacy.html')?.content || '';
 if (!app.includes('./front/app/actions.ts')) warnings.push('app.ts doit rester le point d’entrée de la base front modulaire.');
 if (!appCore.includes('../../shared/catalog.ts')) warnings.push('La base front commune n’utilise pas le catalogue partagé.');
 if (!appCore.includes('../schedule.ts')) warnings.push('La base front commune n’utilise pas le module de calendrier partagé.');
@@ -329,13 +326,13 @@ for (const fragment of requiredHeaderFragments)
   if (!publicHeaders.includes(fragment)) warnings.push(`En-tête de sécurité manquant dans le build : ${fragment}`);
 if (!publicRobots.includes('Disallow: /api/') || !publicRobots.includes('Sitemap: https://endurance-manager.app/sitemap.xml'))
   warnings.push('robots.txt doit exclure les API et déclarer le sitemap canonique.');
-if (!publicSitemap.includes('https://endurance-manager.app/about.html'))
-  warnings.push('Le sitemap doit référencer la page publique À propos & sécurité.');
+if (!publicSitemap.includes('https://endurance-manager.app/privacy.html'))
+  warnings.push('Le sitemap doit référencer la page publique Confidentialité.');
 if (!publicSecurity.includes('Canonical: https://endurance-manager.app/.well-known/security.txt'))
   warnings.push('security.txt doit déclarer son URL canonique.');
-if (!publicSecurity.includes('Policy: https://endurance-manager.app/about.html#security'))
+if (!publicSecurity.includes('Policy: https://endurance-manager.app/privacy.html#security'))
   warnings.push('security.txt doit renvoyer vers la politique de sécurité publique.');
-if (!(await exists(resolve(publicDir, 'about.html')))) warnings.push('La page publique À propos & sécurité doit être publiée.');
+if (!(await exists(resolve(publicDir, 'privacy.html')))) warnings.push('La page publique Confidentialité doit être publiée.');
 
 console.log('=== Audit App Endurance Manager ===');
 console.log(`Fichiers analysés : ${rows.length}`);

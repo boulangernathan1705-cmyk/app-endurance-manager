@@ -2,19 +2,10 @@
 // calendar's cards. Official races are there by themselves; « ＋ » on a day adds an event of the community, « Pas publié »
 // until the planning is published, at once or at a chosen time. Everyone who creates the races sees the same planning:
 // each card says where it stands and, with several streamers, whose it is.
+import {helpContext} from '../context-help.ts';
 import type {Departure, RaceEvent, Registration, Row} from '../types.ts';
 import {monthWeeks, parisDay} from '../week-days.ts';
-import {
-  app,
-  state,
-  button,
-  contextHelpMarker as helpContext,
-  esc,
-  foreignSite,
-  loadArchive,
-  notifyRender,
-  otherGameEndurances
-} from './core.ts';
+import {app, state, button, esc, foreignSite, loadArchive, notifyRender, otherGameEndurances} from './core.ts';
 import {commitStaticHtml} from './static-render.ts';
 import {block, fitCalendarCards, otherEndurances, weekStarts} from './week-view.ts';
 import {homeMatches, kindChip, kindFilters} from './tdz-home-state.ts';

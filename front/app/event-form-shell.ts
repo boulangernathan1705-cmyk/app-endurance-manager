@@ -1,11 +1,12 @@
 import type {RaceEvent} from '../types.ts';
-import {app, state, esc, button, contextHelpMarker as helpContext} from './core.ts';
+import {app, state, esc, button} from './core.ts';
+import {helpContext} from '../context-help.ts';
 import {renderPlanning} from './plan-page.ts';
 import {renderEvent} from './event-view.ts';
 
 // Preparing an event or changing a race: a window over the page, as entering a race. The page behind stays the planning
 // (or the race being changed); « Fermer » goes back to it. Returns where the form goes.
-export function formSheet(event: RaceEvent | null, title: string, helpTopic = 'create-race') {
+export function formSheet(event: RaceEvent | null, title: string, helpTopic = 'create-endurance') {
   if (event && state.events.some(item => item.id === event.id)) {
     state.currentEventId = event.id;
     renderEvent();

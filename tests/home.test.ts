@@ -59,7 +59,7 @@ test('simulator spaces remember the choice and the logo leads to the chosen simu
     readFileSync(new URL('../front/game-context.ts', import.meta.url), 'utf8'),
     /em_sim=\$\{game\}; path=\/; max-age=31536000; SameSite=Lax/
   );
-  for (const page of ['game.html', 'members.html', 'help.html', 'about.html'])
+  for (const page of ['game.html', 'members.html', 'help.html', 'privacy.html'])
     assert.match(readFileSync(new URL(`../${page}`, import.meta.url), 'utf8'), /class="brand-button logo" href="\/"/, page);
   const prod = JSON.parse(readFileSync(new URL('../wrangler.prod.jsonc', import.meta.url), 'utf8'));
   // The site's pages and the API go through the Worker (the address says which community); everything else is

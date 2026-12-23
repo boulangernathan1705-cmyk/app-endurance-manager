@@ -52,7 +52,10 @@ Devise : « La simplicité, c'est la sophistication suprême » : interface la p
 
 ## Règles de travail
 
-- `CHANGELOG.md` s’écrit à la publication, dans une section `## vX.Y — date`. Il alimente la page Nouveautés.
+- `CHANGELOG.md` s’écrit à la publication, dans une section `## vX.Y — date`, et alimente la page Nouveautés. Seulement ce qui se
+  voit : vraie nouveauté, changement d’habitude, bug gênant ; 3 lignes au plus par version, une phrase courte chacune. Rien de
+  visible : pas de section. Réservé aux admins : `### 🛠️ Pour les admins`, en dernier. Une seule communauté :
+  `- **TDZ** · **Sujet** : …`. Le mois fini, ses versions deviennent un seul résumé `## Mois année` (décision de Nathan, 23/12/2026).
 - Un correctif urgent autorisé en production passe par une branche `hotfix/*` depuis `main`, puis `main` est resynchronisée vers `dev`.
 - Nouveau style : variables `var(--em-…)` de `styles/tokens.css`, pas de valeur brute.
 - Bannière : une bande fine sur toutes les pages, ordinateur et téléphone (`styles/banner-media.css`).
