@@ -1,9 +1,10 @@
 import type {Crew, Departure, RaceEvent, Registration, Row, Session} from './front/types.ts';
 import {helpContext} from './front/context-help.ts';
-import {CARS, lmp2Car, categories as categoryCatalog} from './shared/catalog.ts';
+import {CARS, lmp2Car} from './shared/catalog.ts';
 import {shortDateLabel, timeLabel} from './front/dates.ts';
-import {hoursAxis, hoursBar, hoursText, coverage as hoursCoverage} from './front/app/crews-page.ts';
-import {communityTag} from './front/app/core.ts';
+import {hoursAxis, hoursBar, coverage as hoursCoverage} from './front/app/crews-page.ts';
+import {carLabel, communityTag, logo} from './front/app/core.ts';
+import {confirmDialog} from './front/app/confirm-dialog.ts';
 import {introduceCommunitiesOnce} from './front/community-intro.ts';
 
 const app = document.getElementById('app');
@@ -80,21 +81,6 @@ function defaultDeparture(event: RaceEvent, preferredId = '') {
   return future.find((departure: Departure) => departure.id === visibleId) || (preferredId ? null : future[0]) || null;
 }
 
-function registrationCarLabel(registration: Registration) {
-  if (registration?.carAny) return 'N’importe quelle voiture';
-  if (registration?.cars?.length) return registration.cars.join(' · ');
-  return registration?.car || 'Pas de préférence';
-}
-
-function coversHour(registration: Registration, index: number) {
-  return (
-    registration?.status === 'whole' ||
-    String(registration?.status || '')
-      .split(',')
-      .includes(`h${index + 1}`)
-  );
-}
-
 function assignedIds(departure: Departure, exceptCrewId = null) {
   return new Set(
     (departure?.crews || []).filter((crew: Crew) => crew.id !== exceptCrewId).flatMap((crew: Crew) => crew.registrationIds || [])
@@ -137,45 +123,52 @@ function availableCandidates(event: RaceEvent, departure: Departure, category: s
   });
 }
 
-function coverageData(event: RaceEvent, departure: Departure, registrationIds: string[]) {
-  const duration = Number(event?.durationHours) || 6;
-  const registrations = (registrationIds || [])
-    .map((id: string) => departure?.availability?.find((registration: Registration) => registration.id === id))
-    .filter(registration => registration !== undefined);
-  const counts = Array.from(
-    {length: duration},
-    (_, index) => registrations.filter((registration: Registration) => coversHour(registration, index)).length
-  );
-  const covered = counts.filter(Boolean).length;
-  return {duration, registrations, counts, covered, missing: Math.max(0, duration - covered)};
-}
+const selectedRegistrations = (departure: Departure): Registration[] =>
+  (departure?.availability || []).filter((registration: Registration) => (builderState?.registrationIds || []).includes(registration.id));
 
+// How many of the ticked pilots want each car, on the car itself: chosen from what the crew wants (Nathan 2026-12-23).
+function carWish(departure: Departure, car: string) {
+  const names = selectedRegistrations(departure)
+    .filter((registration: Registration) => registration.cars?.includes(car))
+    .map((registration: Registration) => registration.name);
+  const who = `Voulue par ${names.join(', ')}`;
+  return names.length ? `<b data-tip="${esc(who)}" aria-label="${esc(who)}">${names.length}</b>` : '';
+}
+const wishHint = (departure: Departure) =>
+  selectedRegistrations(departure).some((registration: Registration) => registration.cars?.length)
+    ? 'Le chiffre : pilotes cochés qui la veulent.'
+    : '';
+
+// The crew's hours put together, under those of its pilots.
 function coverageMarkup(event: RaceEvent, departure: Departure) {
-  const coverage = coverageData(event, departure, builderState?.registrationIds || []);
-  const selectedCount = coverage.registrations.length;
-  const message = !selectedCount
-    ? 'Aucun pilote sélectionné.'
-    : coverage.missing
-      ? `${coverage.missing} h de course ${coverage.missing > 1 ? 'ne sont' : 'n’est'} pas encore couverte${coverage.missing > 1 ? 's' : ''}.`
-      : 'Toutes les heures de course sont couvertes par la sélection actuelle.';
-  return `<div class="crew-builder-coverage-heading"><div><span class="crew-builder-step-label">COUVERTURE PRÉVUE</span><strong>${coverage.covered}/${coverage.duration} h couvertes</strong></div><span>${selectedCount} pilote${selectedCount > 1 ? 's' : ''}</span></div>
-    ${selectedCount ? `<div class="crew-builder-coverage-bars">${hoursAxis(event, departure)}${coverage.registrations.map((registration: Registration) => `<div class="crews-line"><span>${esc(registration.name)}</span>${hoursBar(event, departure, registration)}</div>`).join('')}${hoursCoverage(event, departure, coverage.registrations)}</div>` : `<p class="crew-builder-coverage-message">${esc(message)}</p>`}`;
+  const selected = selectedRegistrations(departure);
+  return selected.length ? hoursCoverage(event, departure, selected) : '';
 }
 
-function pilotCard(event: RaceEvent, departure: Departure, registration: Registration, disabled = false, required = false) {
+// One pilot per line: who he is and what he wishes, then his hours under the same scale as the others.
+function pilotLine(event: RaceEvent, departure: Departure, registration: Registration, required = false) {
   const checked = builderState.registrationIds.includes(registration.id);
-  const lock = disabled || required;
-  return `<label class="crew-builder-pilot ${checked ? 'is-selected' : ''}${lock ? ' is-locked' : ''}">
-    <span class="crew-builder-pilot-head"><input type="checkbox" name="builderPilot" value="${registration.id}" ${checked ? 'checked' : ''} ${lock ? 'disabled' : ''}><span>${communityTag(registration)}<strong>${esc(registration.name)}</strong>${required ? '<em>Responsable de l’équipage</em>' : ''}<small>${esc(registrationCarLabel(registration))}</small></span></span>
-    <span class="crew-builder-pilot-wish">Coéquipier souhaité : <strong>${esc(registration.preferredPilot || 'aucune préférence')}</strong></span>${registration.comment ? `<span class="crew-builder-pilot-wish">« ${esc(registration.comment)} »</span>` : ''}
-    <span class="pilot-hours">${hoursAxis(event, departure)}${hoursBar(event, departure, registration)}<small>${esc(hoursText(event, departure, registration))}</small></span>
+  const cars =
+    !lmp2Car(registration.category) && registration.cars?.length
+      ? registration.cars.map((car: string) => `<span class="pilot-cars-item">${carLabel(car, '')}</span>`).join('')
+      : '';
+  const wishes = [
+    required ? 'Responsable' : '',
+    registration.preferredPilot ? `Avec ${registration.preferredPilot}` : '',
+    registration.comment ? `« ${registration.comment} »` : ''
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  return `<label class="crew-builder-pilot ${checked ? 'is-selected' : ''}${required ? ' is-locked' : ''}">
+    <input type="checkbox" name="builderPilot" value="${registration.id}" ${checked ? 'checked' : ''} ${required ? 'disabled' : ''}>
+    <span class="crew-builder-pilot-who"><strong>${communityTag(registration)}${esc(registration.name)}</strong>${cars || wishes ? `<small>${cars}${wishes ? `<span>${esc(wishes)}</span>` : ''}</small>` : ''}</span>
+    ${hoursBar(event, departure, registration)}
   </label>`;
 }
 
 function submitLabel() {
   const count = builderState?.registrationIds?.length || 0;
-  if (builderState?.mode === 'edit') return `Enregistrer l’équipage${count ? ` · ${count} pilote${count > 1 ? 's' : ''}` : ''}`;
-  return `Créer l’équipage${count ? ` · ${count} pilote${count > 1 ? 's' : ''}` : ''}`;
+  return `${builderState?.mode === 'edit' ? 'Enregistrer' : 'Créer l’équipage'}${count ? ` · ${count} pilote${count > 1 ? 's' : ''}` : ''}`;
 }
 
 function createCategories(event: RaceEvent, departure: Departure) {
@@ -227,7 +220,7 @@ function communityMarkup(event: RaceEvent, departure: Departure) {
   const options = builderState.communityOptions || [];
   return `<div class="crew-builder-overlay" data-crew-builder-overlay><section class="crew-builder-panel registration-sheet" data-crew-builder-panel role="dialog" aria-modal="true" aria-labelledby="crew-builder-title">
     <div class="registration-workspace-head"><div class="registration-workspace-title"><h2 id="crew-builder-title" tabindex="-1">${builderState.siteManager ? 'Créer un nouvel équipage' : 'Créer mon équipage'}</h2><p>${esc(event.name)} · ${esc(shortDateLabel(departure.startsAt))} · ${esc(timeLabel(departure.time))}</p></div><span class="registration-workspace-actions">${helpContext('crew')}<button type="button" class="secondary-button registration-close-button" data-crew-builder-cancel>Fermer</button></span></div>
-    <div class="registration-stepper"><p class="registration-step-label">Étape 1 · Communauté</p>
+    <div class="registration-stepper"><p class="registration-step-label">Communauté</p>
       <div class="community-choice"><span class="form-label">Pour quelle communauté ?</span><p class="registration-step-help">Course officielle : un équipage réunit les pilotes d’une seule communauté.</p>
       <div class="community-choice-list">${options.map((item: Row) => `<button type="button" class="community-choice-button" data-crew-builder-community="${esc(item.id)}">${item.logoUrl ? `<img src="${esc(item.logoUrl)}" alt="">` : `<span class="community-choice-short" style="--tag:${esc(item.accent || '#8e9996')}">${esc(String(item.shortName || item.name).slice(0, 4))}</span>`}<strong>${esc(item.name)}</strong></button>`).join('')}</div></div>
     </div>
@@ -264,79 +257,51 @@ function panelMarkup(event: RaceEvent) {
       builderState.registrationIds.unshift(builderState.ownerRegistrationId);
   }
   const memberCategoryLocked = editMode && builderState.originalRegistrationIds.length > 0;
-  const categoryDisabled = memberCategoryLocked;
   const title = editMode
     ? `Gérer « ${esc(builderState.name || 'Équipage')} »`
     : builderState.manager
       ? 'Créer un nouvel équipage'
       : 'Créer mon équipage';
-  const description = editMode
-    ? 'Modifie le nom, la voiture et la composition.'
-    : builderState.manager
-      ? 'Crée l’équipage sur ce départ puis choisis les pilotes déjà inscrits.'
-      : 'Tu deviens responsable de l’équipage et tu y es ajouté automatiquement.';
   const enteredNote = builderState.gameEntered
     ? '<p class="crew-builder-warning">Cet équipage est déjà inscrit dans le jeu : pense à y faire aussi tes changements.</p>'
     : '';
   const categoryNote = memberCategoryLocked
-    ? '<p class="crew-builder-help">Pour changer de catégorie, retire d’abord tous les pilotes de cet équipage.</p>'
+    ? '<small class="crew-builder-help">Pour changer, retire d’abord tous les pilotes.</small>'
     : '';
 
-  const step = Math.min(3, Math.max(1, Number(builderState.step) || 1));
-  const pane = (n: number, content: string) =>
-    `<section class="crew-builder-step" data-builder-step="${n}" ${editMode ? (n === 3 ? 'hidden' : '') : n === step ? '' : 'hidden'}>${content}</section>`;
-  const selected = (builderState.registrationIds || [])
-    .map((id: string) => departure.availability.find((reg: Registration) => reg.id === id))
-    .filter(Boolean);
-  const coverage = coverageData(event, departure, builderState.registrationIds || []);
-  const summaryRow = (n: number, label: string, value: unknown) =>
-    `<button type="button" class="registration-summary-row" data-crew-builder-step="${n}"><span>${label}</span><strong>${value}</strong><em>Modifier</em></button>`;
-  const nav = editMode
-    ? `<div class="registration-step-nav"><button type="submit" class="primary-button registration-next" data-crew-builder-submit>Enregistrer les modifications</button></div>`
-    : `<div class="registration-step-nav">${step > 1 ? `<button type="button" class="secondary-button registration-back" data-crew-builder-step="${step - 1}">Retour</button>` : ''}${step < 3 ? `<button type="button" class="primary-button registration-next" data-crew-builder-step="${step + 1}">Continuer</button>` : `<button type="submit" class="primary-button registration-next" data-crew-builder-submit>${submitLabel()}</button>`}</div>`;
-  const steps = ['Équipage', 'Pilotes', 'Récapitulatif'];
   const foreign = Boolean(builderState.communityId && builderState.communityId !== (sessionCache?.community?.id || ''));
-  const categoryCards = categories
+  // Locked by its pilots: only the crew's category, nothing else to choose.
+  const categoryChips = (memberCategoryLocked ? [builderState.category] : categories)
     .map((category: string) => {
-      const config = categoryCatalog[category],
-        image = config?.image ? `<img class="category-logo" src="/images/${esc(config.image)}" alt="">` : '';
-      const count = availableCandidates(event, departure, category, editMode ? builderState.crewId : null).length;
-      return `<button type="button" class="category-button ${config?.css || ''} ${category === builderState.category ? 'active' : ''}" data-crew-builder-category="${esc(category)}" aria-pressed="${category === builderState.category}" ${categoryDisabled ? 'disabled' : ''}>${image}<span class="registration-category-copy"><strong>${esc(category)}</strong><small>${count} pilote${count > 1 ? 's' : ''} disponible${count > 1 ? 's' : ''}</small></span></button>`;
+      const count = availableCandidates(event, departure, category, editMode ? builderState.crewId : null).length,
+        active = category === builderState.category;
+      return `<button type="button" class="race-filter-chip${active ? ' active' : ''}" data-crew-builder-category="${esc(category)}" aria-pressed="${active}" ${memberCategoryLocked ? 'disabled' : ''}>${logo(category, context?.game)}<span>${esc(category)}</span><small aria-label="${count} pilote${count > 1 ? 's' : ''} disponible${count > 1 ? 's' : ''}">${count}</small></button>`;
     })
     .join('');
-  const carCards = ['', ...(CARS[builderState.category] || [])]
+  const carChips = ['', ...(CARS[builderState.category] || [])]
     .map(
-      car =>
-        `<label class="car-preference-option"><input type="radio" name="builderCar" value="${esc(car)}" ${car === builderState.car ? 'checked' : ''}><span>${esc(car || 'Voiture à définir')}</span></label>`
+      (car: string) =>
+        `<label class="race-filter-chip"><input type="radio" name="builderCar" value="${esc(car)}" aria-label="${esc(car || 'À définir')}" ${car === builderState.car ? 'checked' : ''}>${carLabel(car, 'À définir')}<span data-crew-builder-wish="${esc(car)}">${car ? carWish(departure, car) : ''}</span></label>`
     )
     .join('');
+  // The crew's pilots first, as it was when the window opened: a line never moves under the pointer.
+  const original = new Set([builderState.ownerRegistrationId, ...builderState.originalRegistrationIds]);
+  const pilots = [...candidates].sort((a: Registration, b: Registration) => Number(original.has(b.id)) - Number(original.has(a.id)));
   return `<div class="crew-builder-overlay" data-crew-builder-overlay><section class="crew-builder-panel registration-sheet" data-crew-builder-panel data-crew-foreign="${foreign}" role="dialog" aria-modal="true" aria-labelledby="crew-builder-title">
     <div class="registration-workspace-head"><div class="registration-workspace-title"><h2 id="crew-builder-title" tabindex="-1">${title}</h2><p>${esc(event.name)} · ${esc(shortDateLabel(departure.startsAt))} · ${esc(timeLabel(departure.time))}</p></div><span class="registration-workspace-actions">${helpContext('crew')}<button type="button" class="secondary-button registration-close-button" data-crew-builder-cancel>Fermer</button></span></div>
-    <form class="crew-builder-form registration-stepper" data-crew-builder-form data-step="${step}">
-      ${editMode ? '' : `<div class="registration-progress" aria-hidden="true">${steps.map((_, index) => `<span class="${index < step ? 'done' : ''}"></span>`).join('')}</div><p class="registration-step-label">Étape ${step} sur 3 · ${steps[step - 1]}</p>`}
-      ${pane(
-        1,
-        `<p class="registration-step-help">${description}</p>
-        <div class="crew-builder-fields">
-          <div class="category-area"><span class="form-label">Catégorie</span><input type="hidden" name="builderCategory" value="${esc(builderState.category)}"><div class="categories registration-category-list">${categoryCards}</div></div>
-          <label>Nom de l’équipage${gamePrefix(`<input name="builderName" maxlength="60" required value="${esc(builderState.name)}" placeholder="Ex. Équipage Alpha">`)}</label>
-          ${lmp2Car(builderState.category) ? '' : `<fieldset class="car-preference-panel"><legend class="form-label">Voiture</legend><div class="car-preference-grid">${carCards}</div></fieldset>`}
-        </div>${categoryNote}`
-      )}
-      ${pane(
-        2,
-        `${enteredNote}<p class="registration-step-help">${editMode ? 'Coche ou décoche les pilotes que tu veux dans cet équipage.' : 'Choisis les pilotes inscrits en ' + esc(builderState.category) + ' sur ce départ. Tu peux aussi le faire plus tard.'}</p>
-        <div class="crew-builder-pilots">${candidates.length ? candidates.map((registration: Registration) => pilotCard(event, departure, registration, false, registration.id === builderState.ownerRegistrationId)).join('') : '<p class="crew-builder-empty">Aucun pilote disponible dans cette catégorie.</p>'}</div>
-        <section class="crew-builder-coverage" data-crew-builder-coverage>${coverageMarkup(event, departure)}</section>
-        ${!builderState.gameEntered ? '<p class="registration-step-help">Un pilote ne peut appartenir qu’à un équipage sur un même départ. Son affectation remplace ses autres inscriptions de catégorie sur ce départ.</p>' : ''}`
-      )}
-      ${pane(
-        3,
-        `<div class="registration-summary">${summaryRow(1, 'Équipage', esc(builderState.name || '—'))}${summaryRow(1, 'Catégorie', esc(builderState.category || '—'))}${summaryRow(1, 'Voiture', esc(builderState.car || 'À définir'))}${summaryRow(2, 'Pilotes', selected.length ? esc(selected.map((reg: Registration) => reg.name).join(', ')) : 'Aucun pour l’instant')}${summaryRow(2, 'Couverture', `${coverage.covered}/${coverage.duration} h`)}</div>
-        <p class="registration-step-help">Les inscriptions des pilotes restent conservées lorsqu’ils quittent un équipage.</p>`
-      )}
+    <form class="crew-builder-form" data-crew-builder-form>
+      ${enteredNote}
+      <div class="crew-builder-fields">
+        <label class="crew-builder-name"><span class="form-label">Nom de l’équipage</span>${gamePrefix(`<input name="builderName" maxlength="60" required value="${esc(builderState.name)}" placeholder="Ex. Équipage Alpha">`)}</label>
+        <div role="group" aria-label="Catégorie"><span class="form-label">Catégorie${categoryNote}</span><input type="hidden" name="builderCategory" value="${esc(builderState.category)}"><div class="entry-car-list">${categoryChips}</div></div>
+      </div>
+      ${lmp2Car(builderState.category) ? '' : `<fieldset class="crew-builder-cars"><legend class="form-label">Voiture<small class="crew-builder-help" data-crew-builder-wish-hint>${wishHint(departure)}</small></legend><div class="entry-car-list">${carChips}</div></fieldset>`}
+      <section class="crew-builder-lineup"><div class="crew-builder-lineup-top"><div class="crew-builder-lineup-head"><span class="form-label">Pilotes</span></div>${pilots.length ? hoursAxis(event, departure) : ''}</div>
+        ${pilots.length ? `<div class="crew-builder-pilots">${pilots.map((registration: Registration) => pilotLine(event, departure, registration, registration.id === builderState.ownerRegistrationId)).join('')}</div>` : '<p class="crew-builder-empty">Aucun pilote disponible dans cette catégorie.</p>'}
+        <div data-crew-builder-coverage>${coverageMarkup(event, departure)}</div>
+      </section>
       <p class="creation-error crew-builder-error" data-crew-builder-error hidden></p>
-      ${nav}
+      <div class="registration-step-nav"><button type="submit" class="primary-button registration-next" data-crew-builder-submit>${submitLabel()}</button></div>
     </form>
   </section></div>`;
 }
@@ -362,12 +327,19 @@ function selectBuilderCategory(event: RaceEvent, category: string) {
       : null;
   builderState.registrationIds = builderState.ownerRegistrationId ? [builderState.ownerRegistrationId] : [];
   renderPanel(event);
+  builderPanel?.querySelector('[data-crew-builder-category][aria-pressed="true"]')?.focus({preventScroll: true});
 }
 
 function updateCoverage(event: RaceEvent) {
   const departure = event?.departures?.find((item: Departure) => item.id === builderState?.departureId);
   const coverage = builderPanel?.querySelector('[data-crew-builder-coverage]');
   if (coverage && departure) coverage.innerHTML = coverageMarkup(event, departure);
+  if (departure) {
+    for (const wish of builderPanel?.querySelectorAll('[data-crew-builder-wish]') || [])
+      wish.innerHTML = wish.dataset.crewBuilderWish ? carWish(departure, wish.dataset.crewBuilderWish) : '';
+    const hint = builderPanel?.querySelector('[data-crew-builder-wish-hint]');
+    if (hint) hint.textContent = wishHint(departure);
+  }
   const submit = builderPanel?.querySelector('[data-crew-builder-submit]');
   if (submit) submit.textContent = submitLabel();
 }
@@ -377,6 +349,18 @@ function showBuilderError(message: string) {
   if (!box) return;
   box.textContent = message;
   box.hidden = false;
+}
+
+// What the window holds, to know whether closing it would lose something.
+let openedWith = '',
+  opener: HTMLElement | null = null;
+const contents = () =>
+  JSON.stringify([builderState?.name, builderState?.category, builderState?.car, [...(builderState?.registrationIds || [])].sort()]);
+async function askToClose() {
+  if (submitting) return;
+  if (contents() !== openedWith && !(await confirmDialog('Fermer sans enregistrer ?', 'Tes changements seront perdus.', 'Fermer'))) return;
+  closeBuilder();
+  if (opener?.isConnected) opener.focus({preventScroll: true});
 }
 
 function closeBuilder() {
@@ -428,7 +412,7 @@ async function refreshMainView() {
   document.dispatchEvent(new CustomEvent('endurance:refresh'));
 }
 
-// `options` (« Équipages » page): {eventId, game, registrationIds, name, category, car, step, requestId}, a crew
+// `options` (« Équipages » page): {eventId, game, registrationIds, name, category, car, requestId}, a crew
 // already filled in (a pilot's request, or the pilots ticked on the page).
 async function openBuilder(crewId = null, preferredDepartureId = '', preset: Row = {}) {
   if (preset.eventId) {
@@ -473,8 +457,7 @@ async function openBuilder(crewId = null, preferredDepartureId = '', preset: Row
         gameEntered: !!found.crew.gameEntered,
         ownerRegistrationId: null,
         registrationIds: [...(found.crew.registrationIds || [])],
-        originalRegistrationIds: [...(found.crew.registrationIds || [])],
-        step: 3
+        originalRegistrationIds: [...(found.crew.registrationIds || [])]
       };
     } else {
       const departure = defaultDeparture(event, preferredDepartureId);
@@ -497,8 +480,7 @@ async function openBuilder(crewId = null, preferredDepartureId = '', preset: Row
         gameEntered: false,
         ownerRegistrationId: null,
         registrationIds: [],
-        originalRegistrationIds: [],
-        step: 1
+        originalRegistrationIds: []
       };
       const prefilled = Boolean(preset.registrationIds?.length || preset.category);
       // Only one possible community (always, on a race of the site's community): chosen already. Prefilled from the
@@ -512,11 +494,11 @@ async function openBuilder(crewId = null, preferredDepartureId = '', preset: Row
         builderState.car = preset.car || '';
         builderState.registrationIds = [...(preset.registrationIds || [])];
         builderState.requestId = preset.requestId || null;
-        builderState.step = Math.min(3, Math.max(1, Number(preset.step) || 1));
       }
     }
 
     renderPanel(event, {scroll: true});
+    openedWith = contents();
     // The first crew: how communities work, explained once.
     if (!crewId)
       introduceCommunitiesOnce(
@@ -618,7 +600,7 @@ async function submitBuilder(form: HTMLFormElement) {
         )
         .map((reg: Registration) => `${reg.name} · ${reg.category} · ${date(d.startsAt)}`);
     });
-    if (removed.length && !confirm('Ces inscriptions concurrentes seront retirées :\n\n' + removed.join('\n') + '\n\nContinuer ?')) return;
+    if (removed.length && !(await confirmDialog('Retirer les autres inscriptions ?', removed.join(' ; '), 'Continuer'))) return;
     const result = mode === 'edit' ? await editCrew() : await createCrew();
     const suffix = result.removedRegistrations
       ? ` ${result.removedRegistrations} autre(s) inscription(s) des pilotes ont été retirées.`
@@ -642,6 +624,7 @@ document.addEventListener('click', (event: any) => {
   if (create) {
     event.preventDefault();
     const data = create.dataset;
+    opener = create;
     void openBuilder(
       null,
       data.departure || '',
@@ -653,7 +636,6 @@ document.addEventListener('click', (event: any) => {
             name: data.name || '',
             category: data.category || '',
             car: data.car || '',
-            step: data.step,
             requestId: data.request || ''
           }
         : {}
@@ -664,12 +646,13 @@ document.addEventListener('click', (event: any) => {
   if (edit) {
     event.preventDefault();
     event.stopPropagation();
+    opener = edit;
     void openBuilder(edit.dataset.id, '', edit.dataset.event ? {eventId: edit.dataset.event, game: edit.dataset.game} : {});
     return;
   }
   if (event.target.closest('[data-crew-builder-cancel]') || event.target.matches?.('[data-crew-builder-overlay]')) {
     event.preventDefault();
-    closeBuilder();
+    void askToClose();
     return;
   }
   const communityButton = event.target.closest('[data-crew-builder-community]');
@@ -699,26 +682,6 @@ document.addEventListener('click', (event: any) => {
       .catch(() => {});
     return;
   }
-  const stepButton = event.target.closest('[data-crew-builder-step]');
-  if (stepButton && builderState) {
-    event.preventDefault();
-    const form = stepButton.closest('[data-crew-builder-form]');
-    const wanted = Number(stepButton.dataset.crewBuilderStep);
-    const current = Number(builderState.step) || 1;
-    if (form?.elements.builderName) builderState.name = form.elements.builderName.value.trim();
-    if (wanted > current && !builderState.name) {
-      showBuilderError('Indique le nom de l’équipage.');
-      form?.elements.builderName?.focus();
-      return;
-    }
-    builderState.step = wanted;
-    loadEvents()
-      .then(events => {
-        const current = events.find((item: Departure) => item.id === builderState?.eventId);
-        if (current) renderPanel(current, {scroll: true});
-      })
-      .catch(() => {});
-  }
 });
 
 document.addEventListener('keydown', (event: any) => {
@@ -726,9 +689,27 @@ document.addEventListener('keydown', (event: any) => {
     event.key === 'Escape' &&
     builderState &&
     app?.querySelector('[data-crew-builder-panel]') &&
-    !document.querySelector('[data-ux-error-modal]')
-  )
-    closeBuilder();
+    !document.querySelector('[data-ux-error-modal], [data-community-intro], dialog[open]')
+  ) {
+    event.preventDefault();
+    void askToClose();
+  }
+  // The page behind stays out of reach of the keyboard while the window is open.
+  if (
+    event.key === 'Tab' &&
+    builderPanel?.isConnected &&
+    !document.querySelector('[data-registration-modal], [data-community-intro], dialog[open]')
+  ) {
+    const stops = [
+      ...builderPanel.querySelectorAll('button:not(:disabled), input:not(:disabled):not([type="hidden"]):not([type="radio"]:not(:checked))')
+    ].filter((item: any) => item.offsetParent);
+    const inside = builderPanel.contains(document.activeElement),
+      end = event.shiftKey ? stops[0] : stops.at(-1);
+    if (!inside || document.activeElement === end) {
+      event.preventDefault();
+      (event.shiftKey ? stops.at(-1) : stops[0])?.focus();
+    }
+  }
 });
 
 document.addEventListener('input', (event: any) => {
@@ -764,10 +745,6 @@ document.addEventListener('submit', (event: any) => {
   const form = event.target.closest('[data-crew-builder-form]');
   if (!form) return;
   event.preventDefault();
-  if (builderState?.mode !== 'edit' && (Number(builderState?.step) || 1) < 3) {
-    form.querySelector('.registration-next')?.click();
-    return;
-  }
   void submitBuilder(form);
 });
 

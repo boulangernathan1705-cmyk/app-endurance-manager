@@ -369,52 +369,20 @@ export function guidedHelp(topic: string, locale = 'fr') {
       'Une seule inscription couvre toute la soirée.',
       'One entry covers the whole evening.'
     ),
-    'crew-1': guide(
-      'Équipage · Voiture et nom',
-      'Crew · Car and name',
+    'crew-form': guide(
+      'Composer un équipage',
+      'Build a crew',
       [
-        'Vérifie ou sélectionne la catégorie proposée.',
-        'Renseigne le « Nom de l’équipage ».',
-        'Choisis la voiture, ou « Voiture à définir » si le choix n’est pas encore fait.',
-        'Appuie sur « Continuer ».'
+        'Donne un nom à l’équipage et choisis sa catégorie.',
+        'Choisis la voiture, ou « À définir » si ce n’est pas encore décidé.',
+        'Coche les pilotes. « Couverture » montre en rouge les heures sans personne.',
+        'Appuie sur le bouton en bas pour créer l’équipage ou enregistrer.'
       ],
       [
-        'Check or select the offered category.',
-        'Fill in “Crew name”.',
-        'Choose the car, or “Car to be decided” if not chosen yet.',
-        'Tap “Continue”.'
-      ]
-    ),
-    'crew-2': guide(
-      'Équipage · Pilotes',
-      'Crew · Drivers',
-      [
-        'Coche les pilotes que tu souhaites placer dans l’équipage.',
-        'Regarde leurs disponibilités et les heures qui restent sans pilote.',
-        'Décoche un pilote pour le retirer de ta sélection, si la composition est modifiable.',
-        'Appuie sur « Continuer ».'
-      ],
-      [
-        'Tick the drivers you want to place in the crew.',
-        'Check their availability and hours still missing a driver.',
-        'Untick a driver to remove them from your selection, if the lineup can be edited.',
-        'Tap “Continue”.'
-      ]
-    ),
-    'crew-3': guide(
-      'Équipage · Confirmer',
-      'Crew · Confirm',
-      [
-        'Vérifie le nom, la catégorie, la voiture et les pilotes.',
-        'Regarde la couverture des heures de course.',
-        'Utilise « Modifier » sur une ligne pour corriger un choix.',
-        'Appuie sur le bouton final en bas pour créer l’équipage ou enregistrer ses modifications.'
-      ],
-      [
-        'Check the name, category, car and drivers.',
-        'Check the race-hours coverage.',
-        'Use “Edit” on a row to correct a choice.',
-        'Tap the final button at the bottom to create the crew or save its changes.'
+        'Name the crew and choose its category.',
+        'Choose the car, or “To be decided” if not chosen yet.',
+        'Tick the drivers. “Coverage” shows in red the hours with nobody.',
+        'Tap the button at the bottom to create the crew or save.'
       ]
     )
   };

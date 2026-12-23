@@ -56,6 +56,11 @@ const EN = new Map(
     Équipage: 'Crew',
     Départ: 'Start',
     'Nom de l’équipage': 'Crew name',
+    'Pour changer, retire d’abord tous les pilotes.': 'To change it, first remove every driver.',
+    'Le chiffre : pilotes cochés qui la veulent.': 'The number: ticked drivers who want it.',
+    'Fermer sans enregistrer ?': 'Close without saving?',
+    'Tes changements seront perdus.': 'Your changes will be lost.',
+    'Retirer les autres inscriptions ?': 'Remove the other entries?',
     Voiture: 'Car',
     Composition: 'Lineup',
     'Modifie le nom, la voiture et la composition.': 'Edit the name, car and lineup.',
@@ -313,7 +318,7 @@ export function translateExtendedTextForLocale(value: unknown, locale = getLocal
 }
 
 const SKIP =
-  '[data-i18n-ignore],.account-name,.account-trigger-copy strong,.account-popover-profile strong,.event-name,.event-title,.native-my-entry-title h2,.pilot-name,.crew-summary-title strong,.crew-name strong,.ux-my-own-crew-identity strong,.ux-my-other-crew-main strong,.ux-managed-entry-name,.hub-next-race h3,.members-identity strong,.crew-builder-pilot-head strong,script,style,code,pre,textarea';
+  '[data-i18n-ignore],.account-name,.account-trigger-copy strong,.account-popover-profile strong,.event-name,.event-title,.native-my-entry-title h2,.pilot-name,.crew-summary-title strong,.crew-name strong,.ux-my-own-crew-identity strong,.ux-my-other-crew-main strong,.ux-managed-entry-name,.hub-next-race h3,.members-identity strong,.crew-builder-pilot-who strong,script,style,code,pre,textarea';
 function textNode(node: any, locale: string) {
   const parent = node.parentElement;
   if (!parent || parent.closest(SKIP)) return;
