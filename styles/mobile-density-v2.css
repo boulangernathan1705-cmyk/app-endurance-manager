@@ -7,7 +7,7 @@
     padding: 0 0 3px !important;
   }
 
-  .game-space-bar strong {
+  .game-space-bar strong:not(.community-card *) {
     font-size: 9.5px !important;
     letter-spacing: .11em !important;
   }

@@ -232,7 +232,8 @@ function clearCommunity(env: Env, cid: string) {
       'community_accesses',
       'community_recaps',
       'discord_weekly_state',
-      'community_banners'
+      'community_banners',
+      'community_event_logos'
     ].map(table => `DELETE FROM ${table} WHERE community_id=?`)
   ].map(sql => env.DB.prepare(sql).bind(cid));
 }

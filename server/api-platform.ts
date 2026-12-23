@@ -171,7 +171,8 @@ export async function platformApi({path, method, request, env, actor, community,
         'community_accesses',
         'community_recaps',
         'discord_weekly_state',
-        'community_banners'
+        'community_banners',
+        'community_event_logos'
       ].map(table => env.DB.prepare(`DELETE FROM ${table} WHERE community_id=?`).bind(row.id)),
       env.DB.prepare('DELETE FROM communities WHERE id=?').bind(row.id)
     ]);

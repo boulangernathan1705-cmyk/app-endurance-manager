@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {isCommunityPage, freshPageRequest, withCommunityLook} from '../server/community-look.ts';
+import {isCommunityPage, freshPageRequest, withCommunityLook, framedForPreview} from '../server/community-look.ts';
 
 // Records the handlers and runs them on fake elements: enough to check what the page would get.
 class FakeRewriter {
@@ -60,9 +60,22 @@ test('a community page comes with its banner, logo and colour, never the site ba
     const root = element({lang: 'fr'});
     on('html').element(root);
     assert.equal(root.attributes['data-community'], 'tdz');
-    assert.equal(root.attributes.style, '--community-accent:#ff7b00');
-    // No banner of its own: the site banner stays.
-    const plain: any = withCommunityLook(html(), {slug: 'fmt', appearance: {accent: '#50d779'}} as any);
+    assert.equal(
+      root.attributes.style,
+      '--community-accent:#ff7b00;--community-fill:#ff7b00;--community-on-fill:#071012;--community-banner:url(/api/community/banner?v=12);--banner-focus:31%'
+    );
+    // No banner of its own: its band, with its name, takes the place of the site's banner.
+    const plain: any = withCommunityLook(html(), {slug: 'demo', name: 'Les <Rapides>', appearance: {accent: '#50d779'}} as any);
+    let band = '';
+    plain.handlers
+      .find(([name]) => name === 'picture.hero-picture')[1]
+      .element({
+        replace(markup) {
+          band = markup;
+        }
+      });
+    assert.match(band, /community-band/);
+    assert.doesNotMatch(band, /<Rapides>/);
     assert.equal(
       plain.handlers.some(([name]) => name === 'img.hero-banner'),
       false
@@ -85,4 +98,14 @@ test('only the pages of a community site are rewritten, asked again in full', ()
     } as any).headers.get('Content-Type'),
     'application/json'
   );
+});
+
+test('only the preview of the calendar may be framed, by the site itself', () => {
+  const page = () =>
+    new Response('', {headers: {'Content-Security-Policy': "default-src 'self'; frame-ancestors 'none'", 'X-Frame-Options': 'DENY'}});
+  const at = path => framedForPreview(new Request(`https://demo.example${path}`), page()).headers;
+  assert.match(at('/lmu/?apercu=membre').get('Content-Security-Policy')!, /frame-ancestors 'self'/);
+  assert.equal(at('/lmu/?apercu=membre').get('X-Frame-Options'), 'SAMEORIGIN');
+  for (const path of ['/lmu/', '/members.html?apercu=membre', '/?apercu=membre'])
+    assert.equal(at(path).get('X-Frame-Options'), 'DENY', path);
 });

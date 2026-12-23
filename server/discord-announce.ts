@@ -6,7 +6,7 @@ import {communityById} from './community.ts';
 import {iracingSoloSql} from './iracing-visibility.ts';
 import {loadWeeklyDiscordSnapshot, siteOf} from './discord-weekly-snapshot.ts';
 import {parisDay, raceUrl} from './discord-weekly-format.ts';
-import {posterModel, posterHtml, posterText, renderPoster} from './discord-poster.ts';
+import {POSTER_ORANGE, posterModel, posterHtml, posterText, renderPoster} from './discord-poster.ts';
 import {discordRequest} from './recap-discord.ts';
 import {discordAbsentButton} from './discord-interactions.ts';
 import {parseLayout} from './discord-layout.ts';
@@ -414,7 +414,10 @@ function posterPayload(model: Row, list: Row[], absent: ((eventId: string) => Ro
         ]
       });
   }
-  const embed: Row = {description: posterText(model), color: model.gridfest ? 0xff7b00 : model.live ? 0x9146ff : 0xe8792b};
+  const embed: Row = {
+    description: posterText(model),
+    color: model.gridfest ? 0xff7b00 : model.live ? 0x9146ff : parseInt((model.accent || POSTER_ORANGE).slice(1), 16)
+  };
   if (model.live && /^https:\/\//.test(model.banner || '')) embed.image = {url: model.banner};
   return {content: '', embeds: [embed], components: rows, allowed_mentions: {parse: []}, poster: posterHtml(model)};
 }

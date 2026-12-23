@@ -142,6 +142,7 @@ export interface Site {
   name?: string;
   logoUrl?: string;
   bannerUrl?: string;
+  accent?: string | null;
   streamUrl?: string;
   streamName?: string;
   streams?: {item: string; time: string}[];

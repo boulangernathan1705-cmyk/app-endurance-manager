@@ -341,7 +341,7 @@ await writeFile(
     .map(origin => ' ' + origin)
     .join(
       ''
-    )}; font-src 'self' data:; media-src 'none'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; frame-src 'none'; form-action 'self'; worker-src 'self'; manifest-src 'self'${process.env.LOCAL_HTTP === '1' ? '' : '; upgrade-insecure-requests'}
+    )}; font-src 'self' data:; media-src 'none'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; frame-src 'self'; form-action 'self'; worker-src 'self'; manifest-src 'self'${process.env.LOCAL_HTTP === '1' ? '' : '; upgrade-insecure-requests'}
   Strict-Transport-Security: max-age=63072000; includeSubDomains
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer

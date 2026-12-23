@@ -1,5 +1,7 @@
 import type {Community} from './types.ts';
 import {appearanceOf} from './community.ts';
+import {accentVariables} from '../shared/accent.ts';
+import {communityBand} from '../shared/community-band.ts';
 
 // Pages of a community's site come with its banner, logo and colour already in place: the browser never shows
 // the site's own banner first, then swaps it once /api/session has answered (front/account-menu.ts does it again).
@@ -24,8 +26,7 @@ export function freshPageRequest(request: Request) {
 export function withCommunityLook(response: Response, community: Community | null) {
   const type = response.headers.get('Content-Type') || '';
   if (!community || response.status !== 200 || !type.includes('text/html') || typeof HTMLRewriter === 'undefined') return response;
-  const {bannerUrl, logoUrl, accent} = appearanceOf(community);
-  if (!bannerUrl && !logoUrl && !accent) return response;
+  const {bannerUrl, bannerFocus, logoUrl, accent} = appearanceOf(community);
   const page = new Response(response.body, response);
   page.headers.delete('ETag');
   page.headers.delete('Last-Modified');
@@ -33,10 +34,14 @@ export function withCommunityLook(response: Response, community: Community | nul
   let rewriter = new HTMLRewriter().on('html', {
     element(html: any) {
       html.setAttribute('data-community', community.slug);
-      if (accent) {
-        html.setAttribute('style', `--community-accent:${accent}`);
-        html.setAttribute('data-community-accent', 'true');
-      }
+      const variables: Record<string, string> = {
+        ...(accent ? accentVariables(accent) : {}),
+        ...(bannerUrl ? {'--community-banner': `url(${bannerUrl})`, '--banner-focus': `${bannerFocus}%`} : {})
+      };
+      const style = Object.entries(variables).map(([name, value]) => `${name}:${value}`);
+      if (style.length) html.setAttribute('style', style.join(';'));
+      if (accent) html.setAttribute('data-community-accent', 'true');
+      html.setAttribute('data-community-banner', bannerUrl ? 'own' : 'drawn');
     }
   });
   if (bannerUrl)
@@ -60,6 +65,18 @@ export function withCommunityLook(response: Response, community: Community | nul
           }
         }
       });
+  else
+    rewriter = rewriter
+      .on('picture.hero-picture', {
+        element(picture: any) {
+          picture.replace(communityBand(community.name, logoUrl), {html: true});
+        }
+      })
+      .on('link[rel="preload"][as="image"]', {
+        element(link: any) {
+          if ((link.getAttribute('href') || '').includes('-banner')) link.remove();
+        }
+      });
   if (logoUrl)
     rewriter = rewriter
       .on('img.brand-mark', {
@@ -74,4 +91,16 @@ export function withCommunityLook(response: Response, community: Community | nul
         }
       });
   return rewriter.transform(page);
+}
+
+// Administration → Apparence shows the real calendar in a frame (front/look-preview.ts): those pages alone may be framed,
+// and only by the site itself.
+export function framedForPreview(request: Request, response: Response) {
+  const url = new URL(request.url);
+  if (!url.searchParams.has('apercu') || !/^\/(?:lmu|iracing)\/$/.test(url.pathname)) return response;
+  const page = new Response(response.body, response);
+  const policy = page.headers.get('Content-Security-Policy');
+  if (policy) page.headers.set('Content-Security-Policy', policy.replace("frame-ancestors 'none'", "frame-ancestors 'self'"));
+  page.headers.set('X-Frame-Options', 'SAMEORIGIN');
+  return page;
 }

@@ -8,6 +8,7 @@ import {countdown, dateLabel, groupEvents} from '../schedule.ts';
 import {renderAvailabilityTimeline} from '../timeline.ts';
 import {circuitMapConfig, circuitMapSource} from '../../shared/circuit-maps.ts';
 import {officialBadge} from './official-badge.ts';
+import {accentLook} from '../../shared/accent.ts';
 import {carBrand, carModelName} from '../../shared/car-brands.ts';
 
 export {
@@ -105,7 +106,7 @@ export const communityTag = (item: Row) => {
   const tip = `data-tip="Communauté ${esc(community.name)}" aria-label="Communauté ${esc(community.name)}"`;
   return community.logoUrl
     ? `<span class="community-tag has-logo" ${tip}><img src="${esc(community.logoUrl)}" alt=""></span>`
-    : `<span class="community-tag" translate="no" style="--tag:${esc(community.accent || '#8e9996')}" ${tip}>${esc(String(community.shortName || community.name).slice(0, 4))}</span>`;
+    : `<span class="community-tag" translate="no" style="--tag:${esc(community.accent ? accentLook(community.accent).text : '#8e9996')}" ${tip}>${esc(String(community.shortName || community.name).slice(0, 4))}</span>`;
 };
 // Vision pilote: the community of a race in the pilot's calendar (several communities): its logo or short name.
 // An official race (common to every community, visible everywhere) says its kind instead (officialBadge).

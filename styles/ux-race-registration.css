@@ -40,7 +40,7 @@ body:has(.fold-registration:not([hidden])) { overflow: hidden; }
 .registration-stepper { display: flex; flex-direction: column; gap: 12px; }
 .registration-progress { display: flex; gap: 4px; }
 .registration-progress span { flex: 1; height: 4px; border-radius: 2px; background: var(--panel3, #1d2023); }
-.registration-progress span.done { background: #52d3d8; }
+.registration-progress span.done { background: var(--em-accent); }
 .registration-step-label { margin: -4px 0 0; color: var(--muted, #92979c); font-size: 13px; font-weight: 700; }
 .registration-step[hidden] { display: none; }
 .registration-step { display: flex; flex-direction: column; gap: 12px; }
@@ -85,7 +85,7 @@ body:has(.fold-registration:not([hidden])) { overflow: hidden; }
 .registration-summary-row > span { color: var(--muted, #92979c); font-size: 13px; }
 .registration-summary-row > strong { align-items: center; min-width: 0; }
 .registration-summary-row > strong .category-logo { width: 28px; height: auto; }
-.registration-summary-row > em { font-style: normal; font-size: 13px; font-weight: 700; color: #52d3d8; }
+.registration-summary-row > em { font-style: normal; font-size: 13px; font-weight: 700; color: var(--em-accent); }
 .registration-danger-zone { display: flex; justify-content: flex-start; }
 
 .registration-step-nav {
@@ -145,7 +145,7 @@ body:has(.fold-registration:not([hidden])) { overflow: hidden; }
   background: rgba(49, 184, 107, .14);
   color: #8ff0b6;
 }
-.event-situation.is-registered { border-color: rgba(82, 211, 216, .6); background: rgba(82, 211, 216, .1); color: #9eeef2; }
+.event-situation.is-registered { border-color: color-mix(in srgb, var(--em-accent) 60%, transparent); background: color-mix(in srgb, var(--em-accent) 10%, transparent); color: var(--em-accent-soft); }
 html[data-game] .event-card .event-category-badges { display: flex; flex-wrap: wrap; gap: 6px; }
 
 /* ---------- Page de course plus aérée : tailles de texte lisibles, espaces réguliers ---------- */

@@ -10,6 +10,7 @@
 import type {Community, Env, Row, Site} from './types.ts';
 import {catalogForGame, normalizeTdzEventType} from '../shared/catalog.ts';
 import {durationLabel} from '../shared/duration.ts';
+import {accentLook} from '../shared/accent.ts';
 import {streamPlatform} from '../shared/stream.ts';
 
 const TIME_ZONE = 'Europe/Paris';
@@ -246,6 +247,7 @@ export function posterModel(
   if (!live) {
     // The day alone: the message is the announcement (Nathan, 2026-11-03: « on sait que c’est une annonce »).
     model.head = `📅 ${model.day}`;
+    if (site.accent) model.accent = site.accent;
     return model;
   }
   model.rest = others(below);
@@ -344,9 +346,12 @@ function blockHtml(block: Row) {
 <div class=row><span class=chip>${html(block.sim === 'stream' ? 'STREAM' : simLabel.toUpperCase())}</span>${block.chips.map(([label, kind]: Fact) => `<span class="chip ${kind}">${html(label)}</span>`).join('')}${block.facts.map(factHtml).join('')}</div>
 ${block.note ? `<div class=note>${html(block.note)}</div>` : ''}</div>${/^(https:|data:image\/)/.test(block.logo || '') ? `<img class=lg src="${html(block.logo)}" onerror="this.remove()">` : ''}</div>${lines}${more}${streamers}</div>`;
 }
+// The day's poster without a stream, for a community without a colour of its own.
+export const POSTER_ORANGE = '#e8792b';
 // The poster's page, for the browser. Pictures: https addresses (the site's) or inline ones only.
 export function posterHtml(model: Row) {
-  const accent = model.gridfest ? GRIDFEST : model.live ? '#9146ff' : '#e8792b';
+  const accent = model.gridfest ? GRIDFEST : model.live ? '#9146ff' : model.accent || POSTER_ORANGE;
+  const title = model.live ? (model.gridfest ? '#ffcf4d' : '#ff4d6d') : model.accent ? accentLook(model.accent).text : '#ffb35c';
   const top = model.live
     ? model.gridfest
       ? '🎉 C’EST LE GRIDFEST'
@@ -355,7 +360,7 @@ export function posterHtml(model: Row) {
   const logo =
     model.gridfest && model.blocks[0]?.logo ? `<img class=logo src="${html(model.blocks[0].logo)}" onerror="this.remove()">` : '';
   const blocks = model.gridfest ? model.blocks.map((block: Row) => ({...block, logo: ''})) : model.blocks;
-  return `<!doctype html><html lang=fr><meta charset=utf-8><style>${CSS}</style><body><div class="card${model.gridfest ? ' gf' : ''}" style="--c:${accent};--t:${model.live ? (model.gridfest ? '#ffcf4d' : '#ff4d6d') : '#ffb35c'}">
+  return `<!doctype html><html lang=fr><meta charset=utf-8><style>${CSS}</style><body><div class="card${model.gridfest ? ' gf' : ''}" style="--c:${accent};--t:${title}">
 ${model.live && /^https:/.test(model.banner) ? `<img class=ban src="${html(model.banner)}" onerror="this.remove()">` : ''}<div class=in>${logo}
 <div class=top>${top}${model.live ? `<span class=day>· ${html(model.day)}</span>` : ''}</div>
 ${model.big ? `<div class=big>${html(model.big)}</div>` : ''}${model.who ? `<div class=who>${model.who}</div>` : ''}
