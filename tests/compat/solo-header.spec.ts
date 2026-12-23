@@ -85,12 +85,12 @@ for (const count of [1, 2])
           expect(await settingsRegion.locator('.solo-session-pill svg').count()).toBeGreaterThan(0);
         }
         expect(await page.locator('.race-header').evaluate((el: any) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
-        const share = await page.locator('.race-controls [data-action="share-event"]').boundingBox();
+        const share = await page.locator('.race-controls-actions > [data-action="share-event"]').boundingBox();
         const menu = await page.locator('.race-controls .race-actions-menu > summary').boundingBox();
         expect(share.x + share.width).toBeLessThan(menu.x);
       } else expect(Math.abs(title.y - date.y)).toBeLessThan(15);
       await expect(page.locator('.race-header')).not.toContainText('test-password');
-      await expect(page.locator('.race-controls [data-action="share-event"]')).toBeVisible();
+      await expect(page.locator('.race-controls-actions > [data-action="share-event"]')).toBeVisible();
       if (count === 1) {
         await expect(page.locator('.solo-session-row').first()).toContainText('Essais · 5 min');
         await expect(page.locator('.solo-session-row').first()).toContainText('Qualifs · 10 min');

@@ -6,6 +6,9 @@
 
 - **Calendrier** : le site demande moins de travail à sa base de données. Rien ne change à l'écran ; les courses passées d'une page laissée ouverte se mettent à jour toutes les 15 minutes, et tout de suite après une de tes actions.
 - **Page d'une course** : le logo de la communauté ne s'affiche que si plusieurs communautés sont visibles.
+- **Absent** : tu le dis une seule fois, pour toute la course, plus sur chaque horaire. « Retirer mon absence » l'annule.
+- **Heures de présence** : la barre va jusqu'à la vraie fin de la course, essais et qualifs compris.
+- **Sur téléphone** : la date et le nom de la course ne sont plus cachés par les boutons, rangés dans le menu ⋯.
 
 ## v3.0.15 — 23 décembre 2026
 

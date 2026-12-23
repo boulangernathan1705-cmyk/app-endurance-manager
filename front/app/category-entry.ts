@@ -55,7 +55,7 @@ export function categoryEntryBar(event: RaceEvent) {
   const own = mine(event);
   if (!own.length)
     return (event.absences || []).some((item: Row) => item.mine)
-      ? `<section class="category-entry-bar"><div><span class="category-entry-mine"><strong>Tu es noté absent</strong></span></div>${button('category-entry-open', 'M’inscrire', '', 'primary-button')}</section>`
+      ? `<section class="category-entry-bar"><div><span class="category-entry-mine"><strong>Tu es noté absent</strong></span></div><span class="category-entry-bar-actions">${button('category-entry-open', 'M’inscrire', '', 'primary-button')}${button('event-absence-cancel', 'Retirer mon absence', `data-id="${event.id}"`, 'secondary-button')}</span></section>`
       : '';
   const cats = [...new Set(own.map((item: Row) => item.reg.category))],
     starts = new Set(own.map((item: Row) => item.departure.id)).size;
@@ -72,11 +72,7 @@ export function categoryEntryBar(event: RaceEvent) {
 // or unticks the hours he is not there.
 const raceHours = (event: RaceEvent) => Math.ceil(eventMinutes(event) / 60);
 const covered = (event: RaceEvent, status: string) => (status === 'whole' ? raceHours(event) : status ? status.split(',').length : 0);
-// 'no': the pilot said « Absent » on this start (shown, never saved).
-const statusOf = (departure: Pick<Departure, 'id'>) => {
-  const value = draft.starts[departure.id] || '';
-  return value === 'no' ? '' : value;
-};
+const statusOf = (departure: Pick<Departure, 'id'>) => draft.starts[departure.id] || '';
 function matches(event: RaceEvent) {
   return future(event)
     .map((departure: Departure) => ({departure, status: statusOf(departure)}))
@@ -117,15 +113,13 @@ export function closeCategoryEntry() {
 const hoursText = (event: RaceEvent, status: string) =>
   status === 'whole' ? 'toute la course' : `${covered(event, status)} h sur ${raceHours(event)}`;
 // One start, as on the race page: its end, who is already there (pilots without a crew by category, crews), and
-// « M'inscrire » / « Absent ». Once entered, « Toute la course » and the hour line (a click removes an hour).
+// « M'inscrire » (a second click takes it back). Once entered, « Toute la course » and the hour line (a click removes an hour).
 const ICON = (path: string) =>
   `<span class="planning-quick-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="${path}"/></svg></span>`;
 const ICON_REGISTER = ICON('M8 7a4 4 0 1 0 8 0a4 4 0 0 0-8 0M6 21v-2a4 4 0 0 1 4-4h4M16 19h6M19 16v6');
-const ICON_ABSENT = ICON('M8 7a4 4 0 1 0 8 0a4 4 0 0 0-8 0M6 21v-2a4 4 0 0 1 4-4h3M17 16l4 4M21 16l-4 4');
 function startCard(event: RaceEvent, departure: Departure) {
   const status = statusOf(departure),
-    on = Boolean(status),
-    absent = draft.starts[departure.id] === 'no';
+    on = Boolean(status);
   const start = Number(departure.startsAt),
     end = raceFinishAt(start, eventMinutes(event));
   const endDay = dayKey(end) !== dayKey(start) ? ` le ${weekdayLabel(end)}` : '';
@@ -141,7 +135,7 @@ function startCard(event: RaceEvent, departure: Departure) {
     ),
     crews.length ? `<span class="ce-start-crews">${crews.length} équipage${crews.length > 1 ? 's' : ''}</span>` : ''
   ].join('');
-  const choice = `<button type="button" class="planning-quick-button is-labelled${on ? ' is-active' : ''}" data-action="category-entry-start" data-value="yes" data-departure="${departure.id}" aria-pressed="${on}">${ICON_REGISTER}<span class="planning-quick-label">${on ? 'Inscrit' : 'M’inscrire'}</span></button><button type="button" class="planning-quick-button is-labelled is-absence${absent ? ' is-active' : ''}" data-action="category-entry-start" data-value="no" data-departure="${departure.id}" aria-pressed="${absent}">${ICON_ABSENT}<span class="planning-quick-label">Absent</span></button>`;
+  const choice = `<button type="button" class="planning-quick-button is-labelled${on ? ' is-active' : ''}" data-action="category-entry-start" data-departure="${departure.id}" aria-pressed="${on}">${ICON_REGISTER}<span class="planning-quick-label">${on ? 'Inscrit' : 'M’inscrire'}</span></button>`;
   const line = on
     ? renderAvailabilityTimeline({
         departure,
@@ -149,13 +143,14 @@ function startCard(event: RaceEvent, departure: Departure) {
         status,
         interactive: true,
         absence: true,
+        finishAt: raceFinishAt(departure.startsAt, eventMinutes(event)),
         label: 'Heures de présence'
       }).replaceAll('data-action="availability"', 'data-action="category-entry-hour"')
     : '';
   const hours = on
     ? `<div class="ce-start-hours"><div class="ce-start-hours-head"><span>Heures de présence${status === 'whole' ? '' : ` · <b class="is-part">${hoursText(event, status)}</b>`}</span>${button('category-entry-whole', 'Toute la course', `data-departure="${departure.id}" aria-pressed="${status === 'whole'}"`, `ce-whole${status === 'whole' ? ' active' : ''}`)}</div>${line}</div>`
     : '';
-  return `<div class="ce-start${on ? ' is-on' : ''}${absent ? ' is-absent' : ''}"><div class="ce-start-top"><strong>${esc(timeLabel(departure.time))}</strong><span class="planning-start-end">→ ${esc(timeAt(end))}${esc(endDay)}</span>${info ? `<span class="ce-start-info">${info}</span>` : ''}</div><div class="ce-start-choice">${choice}</div>${hours}</div>`;
+  return `<div class="ce-start${on ? ' is-on' : ''}"><div class="ce-start-top"><strong>${esc(timeLabel(departure.time))}</strong><span class="planning-start-end">→ ${esc(timeAt(end))}${esc(endDay)}</span>${info ? `<span class="ce-start-info">${info}</span>` : ''}</div><div class="ce-start-choice">${choice}</div>${hours}</div>`;
 }
 function startsPane(event: RaceEvent) {
   return `<div class="ce-intro"><h3>Quels départs peux-tu faire ?</h3></div><div class="ce-start-days">${days(event)
@@ -243,10 +238,8 @@ export function categoryEntryAction(event: RaceEvent, action: string, target: an
   const toggle = (list: any[], value: unknown) => (list.includes(value) ? list.filter((item: Row) => item !== value) : [...list, value]);
   if (action === 'category-entry-category') draft.categories = toggle(draft.categories, target.dataset.value);
   if (action === 'category-entry-start') {
-    const id = target.dataset.departure,
-      yes = target.dataset.value === 'yes',
-      on = statusOf({id});
-    draft.starts[id] = yes ? on || 'whole' : draft.starts[id] === 'no' ? '' : 'no';
+    const id = target.dataset.departure;
+    draft.starts[id] = statusOf({id}) ? '' : 'whole';
   }
   if (action === 'category-entry-whole') draft.starts[target.dataset.departure] = 'whole';
   if (action === 'category-entry-hour') {

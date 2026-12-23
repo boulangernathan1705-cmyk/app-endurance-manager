@@ -562,3 +562,10 @@ html[data-game] #app .race-header .race-header-stream svg { fill: currentColor; 
 @media (max-width: 760px) {
   html[data-game] #app .race-header.is-joined-race .endurance-detail-hero > .joined-race-streamer { grid-row: 2; width: min(100%, 84px); }
 }
+/* Phone: the date and the start on one line, the stream under them, a smaller streamer. */
+@media (max-width: 760px) {
+  html[data-game] #app .race-header.is-joined-race .endurance-detail-meta { gap: var(--em-space-1) var(--em-space-2); }
+  html[data-game] #app .race-header.is-joined-race .race-header-time { padding: 3px var(--em-space-2); font-size: var(--em-text-md); }
+  html[data-game] #app .race-header.is-joined-race .endurance-detail-hero > .joined-race-streamer { width: 60px; }
+  html[data-game] #app .race-header.is-joined-race .joined-race-streamer .stream-initials { width: 60px; height: 60px; font-size: var(--em-text-xl); }
+}

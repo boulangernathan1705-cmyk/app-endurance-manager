@@ -43,6 +43,7 @@ import {
   isSolo,
   isOfficialSolo,
   joinHero,
+  joinedTitle,
   joinHeaderClass,
   headerStream,
   joinNote,
@@ -122,17 +123,30 @@ const ICON_MORE = QUICK_ICON('M5 12h.01M12 12h.01M19 12h.01');
 const ICON_ABSENT = QUICK_ICON('M8 7a4 4 0 1 0 8 0a4 4 0 0 0-8 0M6 21v-2a4 4 0 0 1 4-4h3M17 16l4 4M21 16l-4 4');
 // A pilot with a small minus: « Me désinscrire ».
 const ICON_UNREGISTER = QUICK_ICON('M8 7a4 4 0 1 0 8 0a4 4 0 0 0-8 0M6 21v-2a4 4 0 0 1 4-4h4M16 19h6');
-// « Je serai absent » next to « M'inscrire » (the absence is for the whole event); once said, a click withdraws it.
+// « Absent » is for the whole race: one button above the starts, never one per start (Nathan 2026-12-23). An event has
+// a single start, so its button stays next to « M'inscrire ».
 function absenceButton(event: RaceEvent, text = 'Absent') {
   if (!state.user) return '';
-  const absent = (event.absences || []).some((item: Row) => item.mine);
   const entered = (event.departures || []).some((departure: Departure) =>
     (departure.availability || []).some((reg: Registration) => reg.mine && reg.status !== 'unavailable')
   );
-  if (entered && !absent) return '';
-  const label = text,
-    tip = absent ? 'Tu es noté absent : clique pour retirer ton absence' : 'Je serai absent';
-  return `<button type="button" class="planning-quick-button is-labelled is-absence${absent ? ' is-active' : ''}" data-action="${absent ? 'event-absence-cancel' : 'event-absence'}" data-id="${event.id}" data-tip="${esc(tip)}" aria-label="${esc(tip)}"><span class="planning-quick-icon">${ICON_ABSENT}</span><span class="planning-quick-label">${esc(label)}</span></button>`;
+  // Once absent, one line above the starts says it for the whole event (absenceStatus).
+  if (entered || isAbsent(event) || !(event.departures || []).some((departure: Departure) => !(Number(departure.startsAt) <= Date.now())))
+    return '';
+  const tip = 'Je serai absent';
+  return `<button type="button" class="planning-quick-button is-labelled is-absence" data-action="event-absence" data-id="${event.id}" data-tip="${tip}" aria-label="${tip}"><span class="planning-quick-icon">${ICON_ABSENT}</span><span class="planning-quick-label">${esc(text)}</span></button>`;
+}
+const isAbsent = (event: RaceEvent) => (event.absences || []).some((item: Row) => item.mine);
+// The pilot said he will miss the event: his status once, above the starts, on every screen. Entering a start replaces it.
+function absenceStatus(event: RaceEvent) {
+  if (
+    !state.user ||
+    !isAbsent(event) ||
+    categoryEntryOn(event) ||
+    !(event.departures || []).some((departure: Departure) => !(Number(departure.startsAt) <= Date.now()))
+  )
+    return '';
+  return `<section class="absence-status"><span class="planning-quick-icon">${ICON_ABSENT}</span><p><strong>Tu es noté absent</strong><small>${isSolo(event) ? 'T’inscrire remplace ton absence.' : 'Pour toute la course. T’inscrire à un départ remplace ton absence.'}</small></p>${button('event-absence-cancel', 'Retirer mon absence', `data-id="${event.id}"`, 'secondary-button')}</section>`;
 }
 // The pilot's own entry, always unfolded: one click enters him (or opens his entry). The other choices
 // (another category, another pilot) sit in a small « … » menu, the crew in its own square.
@@ -223,7 +237,7 @@ function quickActions(event: RaceEvent, departure: Departure) {
       : `<span class="planning-quick-menu-wrap">${square(ICON_MORE, 'Autres inscriptions', 'data-action="quick-menu" aria-haspopup="menu" aria-expanded="false"')}<span class="planning-quick-menu" role="menu" hidden>${more.map(item => `<button type="button" role="menuitem" class="planning-quick-item" data-action="${item.action}" data-departure="${departure.id}" ${item.extra}>${esc(item.label)}</button>`).join('')}</span></span>`;
   // The single crew action lives in the opened departure’s crew section.
   const crew = '';
-  const absence = absenceButton(event);
+  const absence = solo ? absenceButton(event) : '';
   return register || absence || menu || crew ? `<span class="planning-quick">${register}${unregister}${absence}${menu}${crew}</span>` : '';
 }
 
@@ -249,7 +263,7 @@ function grindfestRounds(event: RaceEvent, departure: Departure) {
     rounds.length > 1
       ? `<div class="grindfest-rounds">${rounds.map((round: Row, index: number) => `<section class="grindfest-round"><h3>Manche ${index + 1} · ${esc(eventCircuitName(event, round.circuit))}</h3>${roundTiles(round)}</section>`).join('')}</div>`
       : '';
-  return `<div class="solo-round-starts is-gridfest" id="departure-${departure.id}"><details class="planning-start solo-round-start is-single has-quick${mine ? ' is-mine' : ''}" open><summary><span class="planning-start-head solo-round-head"><span class="solo-subtitle">Pilotes <span class="count-pill">${pilots} / ${event.capacity}</span></span>${mine ? '<span class="planning-tag is-mine">Inscrit</span>' : ''}</span>${quickActions(event, departure)}</summary><div class="departure-fold planning-body"><div class="departure-fold-body">${editor}${streamerColumns(event, departure)}</div></div></details>${program}${gridfestPasswordPanel(event)}</div>`;
+  return `<div class="solo-round-starts is-gridfest" id="departure-${departure.id}"><details class="planning-start solo-round-start is-single has-quick${mine ? ' is-mine' : ''}" open><summary><span class="planning-start-head solo-round-head"><span class="solo-subtitle">Pilotes <span class="count-pill">${pilots} / ${event.capacity}</span></span>${mine ? '<span class="planning-tag is-mine">Tu es inscrit</span>' : ''}</span>${quickActions(event, departure)}</summary><div class="departure-fold planning-body"><div class="departure-fold-body">${editor}${streamerColumns(event, departure)}</div></div></details>${program}${gridfestPasswordPanel(event)}</div>`;
 }
 function roundCards(event: RaceEvent, departure: Departure) {
   if (!isSolo(event)) return '';
@@ -268,7 +282,7 @@ function roundCards(event: RaceEvent, departure: Departure) {
       mine = own && own.status !== 'unavailable',
       capacity = Number(event.capacity) || null;
     // One round: a plain frame, always open (it doesn't fold); its details stay at the top of the page.
-    return `<div class="solo-round-starts" id="departure-${departure.id}"><details class="planning-start solo-round-start is-single has-quick${mine ? ' is-mine' : ''}" open><summary><span class="planning-start-head solo-round-head"><span class="solo-subtitle">Pilotes <span class="count-pill">${pilots}${capacity ? ` / ${capacity}` : ''}</span></span>${mine ? '<span class="planning-tag is-mine">Inscrit</span>' : ''}</span>${quickActions(event, departure)}</summary><div class="departure-fold planning-body"><div class="departure-fold-body">${editor}${soloEntryList(
+    return `<div class="solo-round-starts" id="departure-${departure.id}"><details class="planning-start solo-round-start is-single has-quick${mine ? ' is-mine' : ''}" open><summary><span class="planning-start-head solo-round-head"><span class="solo-subtitle">Pilotes <span class="count-pill">${pilots}${capacity ? ` / ${capacity}` : ''}</span></span>${mine ? '<span class="planning-tag is-mine">Tu es inscrit</span>' : ''}</span>${quickActions(event, departure)}</summary><div class="departure-fold planning-body"><div class="departure-fold-body">${editor}${soloEntryList(
       event,
       departure,
       (departure.availability || []).filter((reg: Registration) => reg.status !== 'unavailable'),
@@ -317,7 +331,7 @@ function multiRounds(event: RaceEvent, departure: Departure, rounds: Row[], edit
     .map((round: Row, index: number) => {
       const capacity = Number(round.capacity) || null,
         count = roundPilots(event, index, departure);
-      return `<section class="solo-round-card${mineIn.includes(index) ? ' is-mine' : ''}"><p class="solo-round-card-title"><small>Manche ${index + 1}</small><strong>${esc(eventCircuitName(event, round.circuit))}</strong>${mineIn.includes(index) ? '<span class="planning-tag is-mine">Inscrit</span>' : ''}</p>${roundTiles(round)}${same ? '' : `<p class="solo-round-card-count">${capacity ? `<strong>${count} / ${capacity}</strong> places prises` : `${count} pilote${count > 1 ? 's' : ''}`}</p>${roundEntries(event, departure, index)}`}</section>`;
+      return `<section class="solo-round-card${mineIn.includes(index) ? ' is-mine' : ''}"><p class="solo-round-card-title"><small>Manche ${index + 1}</small><strong>${esc(eventCircuitName(event, round.circuit))}</strong>${mineIn.includes(index) ? '<span class="planning-tag is-mine">Tu es inscrit</span>' : ''}</p>${roundTiles(round)}${same ? '' : `<p class="solo-round-card-count">${capacity ? `<strong>${count} / ${capacity}</strong> places prises` : `${count} pilote${count > 1 ? 's' : ''}`}</p>${roundEntries(event, departure, index)}`}</section>`;
     })
     .join('');
   const list = same
@@ -489,7 +503,9 @@ export function renderEvent(message = '') {
   const manageActions = `${canEditRace(event) ? button('edit-event', 'Modifier l’événement', `data-id="${event.id}"`, 'secondary-button') : ''}${state.manager && !event.official && !isSolo(event) ? button('make-official', 'Rendre officielle', `data-id="${event.id}"`, 'link-button') : ''}${canEditRace(event) ? button('delete-event', `${trash}<span>Supprimer l’événement</span>`, `data-id="${event.id}"`, 'danger-link') : ''}`;
   const shareAction = button('share-event', 'Copier le lien', `data-id="${event.id}"`, 'link-button');
   const memo = state.combos ? memoHrefForEvent(event) : '';
-  const eventActions = `<span class="race-header-actions">${manageActions ? `<details class="race-actions-menu"><summary aria-label="Actions de la course">⋯</summary><div class="race-actions-popover">${manageActions}</div></details>` : ''}</span>`;
+  const memoLink = memo ? `<a class="secondary-button race-memo-link" href="${esc(memo)}">Fiche mémo</a>` : '';
+  // On a narrow header, the memo and the link are in the « ⋯ » menu too: nothing lies over the date or the badges.
+  const eventActions = `<span class="race-header-actions"><details class="race-actions-menu${manageActions ? '' : ' is-narrow-only'}"><summary aria-label="Actions de la course">⋯</summary><div class="race-actions-popover"><span class="race-actions-narrow">${memoLink}${shareAction}</span>${manageActions}</div></details></span>`;
   const visible = [...future, ...undated];
   const upcoming = visible
     .map(({departure, index}) =>
@@ -509,7 +525,7 @@ export function renderEvent(message = '') {
       ? renderPlanning(event, days, departure => departureFoldBody(event, departure), {
           quick: departure => quickActions(event, departure),
           cards: departure => roundCards(event, departure),
-          absence: absenceButton(event, 'Absent pour cette course')
+          absence: isSolo(event) ? '' : absenceButton(event, 'Absent pour cette course')
         })
       : `<section class="departure-accordion" aria-label="Départs de la course">${upcoming}${renderPastDepartures(event, past)}</section>`;
   // Endurances: the badges sit under the date, the race settings (icons) under the circuit.
@@ -532,7 +548,7 @@ export function renderEvent(message = '') {
   const panorama = joined ? joinHeaderClass(event) : solo ? '' : endurancePanoramaClass(event, sim);
   const detailContent = `<div class="race-card-top endurance-detail-content"><div class="race-head"><div class="endurance-detail-meta">${raceDate}${badges}</div><h1 class="event-title event-name">${esc(event.name)}</h1><span class="race-meta">${esc(circuitLabel(event.circuit, game))}</span>${raceInfoChips(event)}</div></div>`;
   const joinContent = () =>
-    `<div class="race-card-top endurance-detail-content"><div class="race-head"><div class="endurance-detail-meta">${raceDate}${soloHeaderTime(event, next)}</div><h1 class="event-title event-name">${esc(event.name)}</h1><span class="race-meta">${soloCardMeta(event)}</span>${soloHeaderChips(event, {icons: true})}</div></div>`;
+    `<div class="race-card-top endurance-detail-content"><div class="race-head"><div class="endurance-detail-meta">${raceDate}${soloHeaderTime(event, next)}</div><h1 class="event-title event-name">${esc(joinedTitle(event))}</h1><span class="race-meta">${soloCardMeta(event)}</span>${soloHeaderChips(event, {icons: true})}</div></div>`;
   const header = joined
     ? joinHero(event, joinContent())
     : solo
@@ -568,7 +584,7 @@ export function renderEvent(message = '') {
         })
         .join('')}</section>`
     : '';
-  const markup = `${panorama ? '<div class="race-hero">' : ''}<div class="event-header event-header-compact race-header event-type-${event.eventType || 'private'}${joined ? panorama : solo ? ` is-solo-${event.access || 'open'} sim-${simForEvent(event)}` : ` is-endurance-detail endurance-sim-${sim}${panorama}`}${isGrindfest(event) ? ' is-gridfest' : ''}${tdzArtwork}"${solo ? ` data-race-kind="${calendarType(event)}"` : ''} data-event-id="${event.id}">${header}</div><div id="crew-builder-root"></div>${message ? `<p class="creation-success" role="status">${esc(message)}</p>` : ''}<div class="race-controls">${communityFilter(present, chosen)}<span class="race-controls-actions">${helpContext(isGrindfest(event) ? 'grindfest' : simForEvent(event) === 'acrally' ? 'rally' : isSolo(event) ? 'solo' : 'race')}${memo ? `<a class="secondary-button" href="${esc(memo)}">Fiche mémo</a>` : ''}${shareAction}${eventActions}</span></div>${panorama ? '</div>' : ''}${overlapNote}${linkedStreamsNote}${gate || `${categoryEntryBar(full)}${categoryEntryBoard(event)}${soloPasswordBlock(full)}${starts}${freeStream ? '' : absencesSection(event, !!(next || undated.length))}`}${hasReview || hasStream ? `<section class="review-event-bar" data-review-bar hidden aria-label="Commentaires et avis"></section>` : ''}`;
+  const markup = `${panorama ? '<div class="race-hero">' : ''}<div class="event-header event-header-compact race-header event-type-${event.eventType || 'private'}${joined ? panorama : solo ? ` is-solo-${event.access || 'open'} sim-${simForEvent(event)}` : ` is-endurance-detail endurance-sim-${sim}${panorama}`}${isGrindfest(event) ? ' is-gridfest' : ''}${tdzArtwork}"${solo ? ` data-race-kind="${calendarType(event)}"` : ''} data-event-id="${event.id}">${header}</div><div id="crew-builder-root"></div>${message ? `<p class="creation-success" role="status">${esc(message)}</p>` : ''}<div class="race-controls">${communityFilter(present, chosen)}<span class="race-controls-actions">${helpContext(isGrindfest(event) ? 'grindfest' : simForEvent(event) === 'acrally' ? 'rally' : isSolo(event) ? 'solo' : 'race')}${memoLink}${shareAction}${eventActions}</span></div>${panorama ? '</div>' : ''}${overlapNote}${linkedStreamsNote}${gate || `${categoryEntryBar(full)}${categoryEntryBoard(event)}${soloPasswordBlock(full)}${freeStream ? '' : absenceStatus(event)}${starts}${freeStream ? '' : absencesSection(event, !!(next || undated.length))}`}${hasReview || hasStream ? `<section class="review-event-bar" data-review-bar hidden aria-label="Commentaires et avis"></section>` : ''}`;
   // User-driven actions and mounted forms keep their full render lifecycle. Reviews have independent data.
   const interactive =
     state.busy ||

@@ -28,7 +28,8 @@ html[data-game] #app .race-start > .planning-body { padding: 0 var(--em-space-3)
 /* Several days side by side: a closed start keeps one button, the others come when it opens. */
 @media (min-width: 761px) {
   .is-table .race-start:not([open]) { container-type: inline-size; }
-  .is-table .race-start:not([open]) .planning-quick > :not(.is-primary) { display: none; }
+  html[data-game] #app .is-table .race-start:not([open]) .planning-quick > .planning-quick-button:not(.is-primary) { display: none; }
+  .is-table .race-start:not([open]) .planning-quick > .planning-quick-menu-wrap { display: none; }
   .is-table .race-start:not([open]) .planning-count { display: block; grid-column: 2; grid-row: 1; min-width: 0; overflow: hidden; color: var(--em-muted); font-size: var(--em-text-sm); text-overflow: ellipsis; white-space: nowrap; }
   .is-table .race-start:not([open]) .planning-row[data-crew-line] > .planning-pilot-names { flex: 1 0 100%; }
   /* Five or seven days at once: no room beside the hours, the button goes under them. */
@@ -41,3 +42,11 @@ html[data-game] #app .race-start > .planning-body { padding: 0 var(--em-space-3)
   html[data-game] #app .race-start .planning-quick { grid-column: 1 / -1; grid-row: 2; justify-self: start; }
   html[data-game] #app .race-start .planning-quick-button { height: 44px; min-width: 44px; }
 }
+
+/* « Tu es noté absent »: the pilot's own status, once, above the starts. */
+.absence-status { display: flex; flex-wrap: wrap; align-items: center; gap: var(--em-space-2) var(--em-space-3); margin: var(--em-space-4) 0; padding: var(--em-space-2) var(--em-space-3); border: 1px solid color-mix(in srgb, var(--em-kind-event) 45%, var(--em-line)); border-radius: var(--em-radius-card); background: var(--em-panel); }
+.absence-status svg { display: block; flex: none; width: 20px; height: 20px; color: var(--em-kind-event); }
+html[data-game] #app .absence-status > button { width: auto; min-height: var(--em-control-height); padding: 0 var(--em-space-3); font-size: var(--em-text-sm); }
+.absence-status p { display: grid; flex: 1 1 200px; margin: 0; }
+.absence-status small { color: var(--em-muted); font-size: var(--em-text-sm); }
+@media (max-width: 760px) { html[data-game] #app .absence-status > button { min-height: 44px; } }

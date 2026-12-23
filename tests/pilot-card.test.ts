@@ -90,7 +90,7 @@ test('free pilots: one card per pilot with every category, the viewer first, no 
   // The cars are a detail: one small line under the name, no brand logo, nothing when any car suits him.
   assert.equal(html.match(/<div class="pilot-cars">/g)!.length, 2);
   assert.equal(html.match(/class="pilot-cars-category"/g)!.length, 4);
-  assert.match(html, /title="Hypercar · Ferrari 499P">.*?<span class="pilot-cars-list">499P<\/span>/);
+  assert.match(html, /data-tip="Hypercar · Ferrari 499P">.*?<span class="pilot-cars-list">499P<\/span>/);
   assert.match(html, />296</);
   assert.equal(html.match(/pilot-cars-list/g)!.length, 2);
   assert.doesNotMatch(html, /car-brand|Peu importe/);
@@ -134,7 +134,7 @@ test('a crew: absences beside the names, « Inscrit dans LMU » once validated, 
   assert.match(before, /Personne 18h–21h30/);
   assert.match(before, /data-action="join-crew"/);
   assert.match(before, /Marquer « Inscrit dans LMU »/);
-  assert.match(after, /✓ Inscrit</);
+  assert.match(after, /✓ Inscrit dans LMU</);
   assert.doesNotMatch(after, /data-action="join-crew"/);
   assert.match(after, /Retirer « Inscrit dans LMU »/);
   assert.doesNotMatch(before + after, /Ouvert|Fermé|crews-bar/);

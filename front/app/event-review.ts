@@ -168,6 +168,7 @@ function mountRating(card: HTMLElement, path: string, summary: any) {
           esc(label(own)) +
           '</span>' +
           (summary.canVote ? '<div class="event-review-stars" role="group" aria-label="Ta note">' + stars(own, halves) + '</div>' : '') +
+          (summary.canVote ? '<small class="review-own-hint">Un clic l’enregistre, tu peux la changer.</small>' : '') +
           (summary.canDelete ? '<button type="button" class="link-button" data-delete-review>Retirer ma note</button>' : '') +
           '</div>'
         : '');
@@ -545,7 +546,9 @@ export function reviewCommunityLinks() {
   const here = state.community?.id;
   const options = (state.communities || []).filter(c => c.id !== here && c.member !== false && /^https:\/\//.test(c.url || ''));
   return options.length
-    ? '<div class="review-community-links"><span>Autre communauté :</span> ' +
+    ? '<div class="review-community-links"><span>Avis de <strong>' +
+        esc(state.community?.name || '') +
+        '</strong>. Voir ceux de :</span> ' +
         options
           .map(
             c =>

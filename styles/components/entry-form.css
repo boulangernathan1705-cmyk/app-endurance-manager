@@ -32,3 +32,5 @@ html body .presence-days.is-absence .presence-hour:not(.is-present) { border-col
 .crew-game-prefix > span { display: flex; align-items: center; flex: none; padding: 0 var(--em-space-3); background: var(--em-panel-2); color: var(--em-muted); font-size: var(--em-text-sm); }
 .crew-builder-overlay .crew-game-prefix > input { flex: 1; min-width: 0; border: 0; border-radius: 0; }
 @media (max-width: 360px) { .crew-game-prefix { flex-direction: column; } .crew-game-prefix > span { padding-block: var(--em-space-1); } }
+
+.entry-finish { margin: var(--em-space-2) 0 0; color: var(--em-muted); font-size: var(--em-text-sm); }
