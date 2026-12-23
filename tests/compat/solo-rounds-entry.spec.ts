@@ -100,6 +100,8 @@ for (const width of [1366, 390])
     const rounds = sheet.locator('[name="soloRound"]');
     await expect(rounds).toHaveCount(2);
     await expect(rounds.nth(1)).toBeChecked();
+    // The window takes the focus on its title one frame after it opens: the keyboard comes after.
+    await expect(sheet.locator('h2[tabindex]')).toBeFocused();
     await rounds.nth(1).press('Space');
     await expect(rounds.nth(1)).toBeFocused();
     await expect(sheet.locator('.registration-round').nth(1)).toContainText('Je ne la fais pas');
