@@ -93,9 +93,8 @@ body:has([data-crew-builder-overlay]) { overflow: hidden; }
   padding: 24px;
   background: rgba(4, 8, 10, .72);
 }
-.crew-builder-overlay .crew-builder-panel { margin: 0 !important; max-width: 680px; }
+.crew-builder-overlay .crew-builder-panel { margin: 0 !important; }
 
-.crew-builder-overlay .crew-builder-pilots { display: grid; gap: 8px; }
 @media (max-width: 760px) {
   .crew-builder-overlay { align-items: flex-end; padding: 0; }
   .crew-builder-overlay .crew-builder-panel { max-width: none; max-height: 92vh; border-radius: 18px 18px 0 0; padding: 14px 14px 0; }
