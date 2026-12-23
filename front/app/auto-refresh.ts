@@ -4,6 +4,7 @@
 import {app, state} from './core.ts';
 import {isIdle, onWake} from '../idle.ts';
 import {organiserIsBusy} from './crews-page.ts';
+import {setBusyCheck} from '../lazy-load.ts';
 import {syncPlanning} from './planning.ts';
 
 const INTERVAL_MS = 60000;
@@ -32,6 +33,7 @@ export function pilotIsBusy() {
     return true;
   return false;
 }
+setBusyCheck(pilotIsBusy);
 
 function openSections(): [string, boolean][] {
   return [...app.querySelectorAll('details')].flatMap(details => {

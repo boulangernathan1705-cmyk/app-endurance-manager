@@ -200,3 +200,34 @@ test('one compact help control follows endurance creation steps and returns to t
   expect(writes).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+test('help removed by a deployment never loses what is typed, and otherwise reloads the page once', async ({page}) => {
+  await setup(page, {permissions: ['access', 'endurance', 'create_race']});
+  await page.route('**/front/version.json', route => route.fulfill({json: {build: 'next'}}));
+  await page.route('**/assets/js/context-help-content-*.js', route =>
+    route.fulfill({status: 404, contentType: 'text/plain', body: 'missing'})
+  );
+  let loads = 0,
+    asked = 0;
+  page.on('load', () => loads++);
+  page.on('request', request => {
+    if (request.url().includes('/front/version.json')) asked++;
+  });
+  const help = page.locator('button.context-help-button');
+  await page.evaluate(async () => (await import('/front/app/event-form.mjs')).renderEventForm());
+  await page.locator('[name="eventName"]').fill('Course guidée');
+  await help.click();
+  await expect.poll(() => asked).toBe(1);
+  await page.waitForTimeout(300);
+  expect(loads).toBe(0);
+  await expect(page.locator('[name="eventName"]')).toHaveValue('Course guidée');
+  await page.goto('/lmu/?accueil');
+  await expect(help).toBeVisible();
+  loads = 0;
+  await help.click();
+  await expect.poll(() => loads).toBe(1);
+  await expect(help).toBeVisible();
+  await help.click();
+  await page.waitForTimeout(500);
+  expect(loads).toBe(1);
+});

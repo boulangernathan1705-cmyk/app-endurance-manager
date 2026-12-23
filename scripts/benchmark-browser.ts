@@ -131,7 +131,7 @@ async function fixtureServer(directory: string) {
       const body = await readFile(file),
         tag = '"' + createHash('sha256').update(body).digest('hex') + '"';
       // Model the production asset policy, not the private dev gate. Uncompressed body bytes.
-      const cache = path.startsWith('/assets/css/')
+      const cache = /^\/assets\/(?:css|js)\//.test(path)
         ? 'public, max-age=2592000, immutable'
         : path.startsWith('/images/endurance/')
           ? 'public, max-age=2592000'
