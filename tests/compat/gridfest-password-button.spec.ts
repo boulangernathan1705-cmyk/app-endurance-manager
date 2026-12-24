@@ -49,8 +49,8 @@ test('Gridfest send button works when race list omits the secret', async ({page}
     'data-id',
     'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
   );
-  page.on('dialog', dialog => dialog.accept());
   await page.getByRole('button', {name: 'Envoyer le mot de passe', exact: true}).click();
+  await page.locator('.confirm-dialog [data-confirm="yes"]').click();
   await expect(page.locator('[data-gridfest-password-status]')).toContainText('1 / 1');
   expect(sends).toBe(1);
   await expect(page.locator('[data-kind="registration"]')).toHaveCount(0);
