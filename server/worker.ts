@@ -37,6 +37,7 @@ import {racesPath} from './races-path.ts';
 import {eventListTag, matchesEventTag} from './event-revision.ts';
 import {measureRequest} from './request-metrics.ts';
 import {agendaApi, agendaFeed} from './agenda.ts';
+import {alertsApi} from './alerts.ts';
 import {crewCallsApi} from './crew-calls.ts';
 import {TDZ_EVENT_TYPES, normalizeTdzDetails, tdzOnly, eventsLabel} from '../shared/catalog.ts';
 import {
@@ -359,6 +360,8 @@ async function api(request: Request, env: Env) {
   }
   const agendaLink = await agendaApi(path, method, env, actor.user?.id);
   if (agendaLink) return agendaLink;
+  const alerts = await alertsApi(path, method, request, env, actor.user?.id);
+  if (alerts) return alerts;
   // The explanation of communities has been read: not shown again, on any device.
   if (path === '/api/me/community-intro' && method === 'POST') {
     if (!actor.user) fail(401, 'Connecte-toi avec Discord.');

@@ -350,6 +350,7 @@ root?.addEventListener('click', async event => {
     const button = event.target!.closest('[data-account-logout]');
     button.disabled = true;
     try {
+      await import('./alerts.ts').then(({forgetDevice}) => forgetDevice()).catch(() => {});
       await fetch('/api/auth/logout', {
         method: 'POST',
         credentials: 'same-origin',

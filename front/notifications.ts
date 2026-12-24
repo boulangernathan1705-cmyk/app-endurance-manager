@@ -1,6 +1,6 @@
 // The bell next to the account (signed-in players): what happens on the races the player is entered in, with the
 // number of notifications not read yet. Opening it marks them read; each one opens its race.
-import type {Row} from './types.ts';
+import {noticeLink, noticeStart, noticeText, type Notice} from '../shared/notification-text.ts';
 import {isIdle, onWake} from './idle.ts';
 const esc = (value: unknown) =>
   String(value ?? '').replace(
@@ -12,106 +12,12 @@ const RETURN_STALE_MS = 20000;
 let lastSuccessfulRead: number | null = null;
 let lastBellLabel: string | null = null,
   lastListMarkup: string | null = null;
-const CHANGES: Record<string, string> = {
-  starts: 'horaires',
-  circuit: 'circuit',
-  duration: 'durée',
-  name: 'nom',
-  categories: 'catégories',
-  rounds: 'format',
-  driverChangeRequired: 'règles d’équipage'
-};
 let wrap: any = null,
-  items: Row[] = [],
+  items: Notice[] = [],
   unread = 0,
   loading = false;
 
-const b = (value: unknown) => `<strong>${esc(value)}</strong>`;
-// The sentence of each notification (server/notifications.ts).
-function sentence(item: Row) {
-  const crew = b(item.crewName || 'sans nom');
-  switch (item.kind) {
-    case 'entry':
-      return `${b(item.pilot)} s’est inscrit sur ton départ${item.category && item.category !== '*' ? ` en ${esc(item.category)}` : ''}`;
-    case 'entered_by':
-      return `${b(item.by)} t’a inscrit${item.category && item.category !== '*' ? ` en ${esc(item.category)}` : ''}`;
-    case 'crew_join':
-      return `${b(item.pilot)} a rejoint ton équipage ${crew}`;
-    case 'crew_added':
-      return `${b(item.by)} t’a ajouté à l’équipage ${crew}`;
-    case 'crew_leave':
-      return `${b(item.pilot)} a quitté ton équipage ${crew}`;
-    case 'crew_removed':
-      return `${b(item.by)} t’a retiré de l’équipage ${crew}`;
-    case 'crew_deleted':
-      return `L’équipage ${crew} a été supprimé${item.by ? ` par ${b(item.by)}` : ''}`;
-    case 'crew_start':
-      return `Ton équipage ${crew} a choisi son départ`;
-    case 'crew_car':
-      return item.car ? `Ton équipage ${crew} roulera en ${b(item.car)}` : `Ton équipage ${crew} n’a plus de voiture choisie`;
-    case 'withdrawn':
-      return `${b(item.pilot)} s’est désinscrit : une place se libère dans ton équipage ${crew}`;
-    case 'removed_by':
-      return `${item.by ? b(item.by) : 'Un admin'} a retiré ton inscription`;
-    case 'race_changed': {
-      if (item.officialStatus === 'cancelled') return 'iRacing a annulé cette course';
-      if (item.officialStatus === 'postponed') return 'iRacing a reporté cette course';
-      if (item.officialStatus === 'confirmed') return 'iRacing a confirmé la reprise de cette course';
-      const what = (item.changes || []).map((key: string) => CHANGES[key]).filter(Boolean);
-      if (item.officialReview) return `iRacing a publié un changement à vérifier${what.length ? ` : ${esc(what.join(', '))}` : ''}`;
-      return `La course a été modifiée${what.length ? ` : ${esc(what.join(', '))}` : ''}${item.previousName ? ` (ancien nom : ${esc(item.previousName)})` : ''}`;
-    }
-    case 'choose_departure':
-      return item.manage
-        ? `Choisis l’horaire de ton équipage ${crew}`
-        : item.crewName
-          ? `Ton équipage ${crew} doit choisir son horaire`
-          : 'Choisis ton horaire pour compléter ton inscription';
-    case 'race_deleted':
-      return 'La course a été supprimée';
-    case 'crew_request':
-      return `${b(item.pilot)} demande un équipage : ${crew}`;
-    case 'crew_request_accepted':
-      return `Ta demande est acceptée : tu roules avec l’équipage ${crew}`;
-    case 'crew_request_refused':
-      return `Ta demande d’équipage ${crew} n’a pas été retenue`;
-    case 'discord_error':
-      return item.rights
-        ? `Il manque un droit au bot Discord : ${esc(item.message || '')}`
-        : `Le bot Discord ne peut plus publier${item.message ? ` : ${esc(item.message)}` : ''}`;
-    case 'roles_changed':
-      return `Des rôles ont changé sur Discord : ${esc(item.message || '')}`;
-    case 'event_review_reply':
-      return `${b(item.by)} a répondu dans ta discussion.`;
-    case 'event_review':
-      return 'L’événement est terminé ! Donne-nous ton avis.';
-    case 'race_official':
-      return 'La course est devenue officielle : toutes les communautés peuvent s’y inscrire';
-    case 'official_lookalike':
-      return `${b(item.by)} a créé une course qui ressemble à l’officielle ${b(item.official)} : vérifie-la et rends-la officielle si besoin`;
-    case 'community_ready':
-      return `Ton espace ${b(item.eventName)} est prêt : ouvre-le pour l’installer`;
-    case 'planning_unpublished':
-      return item.reason ? `Pas publié à l’heure prévue : ${esc(item.reason)}` : 'Pas encore publié : les pilotes ne le voient pas';
-    case 'race_reminder':
-      return `Rappel : ta course commence dans moins de 24 h${item.crewName ? ` avec ton équipage ${crew}` : ''}${discordChannel(item) ? ' · ouvre le salon de l’équipage sur Discord' : ''}`;
-    default:
-      return 'Du nouveau sur une de tes courses';
-  }
-}
-
-function startLabel(item: Row) {
-  if (item.tbd) return 'horaire à définir';
-  if (!item.startsAt) return '';
-  return new Intl.DateTimeFormat('fr-FR', {
-    timeZone: 'Europe/Paris',
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit'
-  }).format(new Date(item.startsAt));
-}
+const mark = {name: (value: unknown) => `<strong>${esc(value)}</strong>`, text: esc};
 
 function ago(seconds: number) {
   const minutes = Math.max(0, Math.round((Date.now() / 1000 - seconds) / 60));
@@ -123,33 +29,10 @@ function ago(seconds: number) {
   return `il y a ${days} j`;
 }
 
-// The reminder of a crew with its channel on Discord opens the channel (server/crew-discord.ts).
-const discordChannel = (item: Row) =>
-  item.kind === 'race_reminder' && /^https:\/\/discord\.com\/channels\/\d+\/\d+$/.test(item.channelUrl || '') ? item.channelUrl : '';
-
-function link(item: Row) {
-  // The bot in trouble: its setting, in the administration.
-  if (item.kind === 'discord_error') return '/members#discord';
-  if (item.kind === 'roles_changed') return '/members#acces';
-  // The space just made: its address, or the page that says how to install it.
-  if (item.kind === 'community_ready') return '/demande-communaute.html';
-  if (!item.eventId || item.kind === 'race_deleted') return '';
-  if (discordChannel(item)) return discordChannel(item);
-  // A crew request opens the organisers' « Équipages » page on its start.
-  if (item.kind === 'crew_request')
-    return `/${item.game === 'iracing' ? 'iracing' : 'lmu'}/#equipages${item.departureId ? `=${item.departureId}` : ''}`;
-  // A race of another community opens on its address.
-  const site = /^https:\/\/[a-z0-9.-]+$/i.test(String(item.site?.url || '').replace(/\/$/, ''))
-    ? String(item.site.url).replace(/\/$/, '')
-    : '';
-  if (item.kind === 'planning_unpublished') return `${site}/${item.game === 'iracing' ? 'iracing' : 'lmu'}/#planning`;
-  return `${site}/${item.game === 'iracing' ? 'iracing' : 'lmu'}/#event=${item.eventId}${['event_review', 'event_review_reply'].includes(item.kind) ? '&view=reviews' : ''}`;
-}
-
-function itemMarkup(item: Row) {
-  const where = [item.eventName, startLabel(item)].filter(Boolean).map(esc).join(' · ');
-  const body = `<span class="notif-text">${sentence(item)}</span><span class="notif-meta">${where}</span><span class="notif-time">${ago(item.createdAt)}</span>`;
-  const href = link(item),
+function itemMarkup(item: Notice) {
+  const where = [item.eventName, noticeStart(item)].filter(Boolean).map(esc).join(' · ');
+  const body = `<span class="notif-text">${noticeText(item, mark)}</span><span class="notif-meta">${where}</span><span class="notif-time">${ago(item.createdAt || 0)}</span>`;
+  const href = noticeLink(item),
     css = `notif-item${item.read ? '' : ' is-unread'}`;
   return href ? `<a class="${css}" href="${esc(href)}" role="menuitem">${body}</a>` : `<span class="${css}">${body}</span>`;
 }
@@ -204,6 +87,7 @@ function setOpen(open: boolean) {
   if (open) panel.style.setProperty('--notif-top', `${Math.round(bell.getBoundingClientRect().bottom + 6)}px`);
   bell.setAttribute('aria-expanded', String(open));
   wrap.classList.toggle('is-open', open);
+  if (open) void import('./alerts.ts').then(({showAlerts}) => showAlerts(wrap.querySelector('.notif-foot')));
   if (open && unread) {
     unread = 0;
     render();
@@ -233,7 +117,7 @@ export function installNotifications(root: HTMLElement | null) {
       <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22Zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2Z"/></svg>
       <span class="notif-count" hidden></span>
     </button>
-    <div class="notif-panel" role="menu" hidden><div class="notif-head">Notifications</div><div class="notif-list"></div></div>`;
+    <div class="notif-panel" role="menu" hidden><div class="notif-head">Notifications</div><div class="notif-list"></div><div class="notif-foot" hidden></div></div>`;
   root.before(wrap);
   render();
   wrap.querySelector('.notif-bell').addEventListener('click', () => setOpen(wrap.querySelector('.notif-panel').hidden));
