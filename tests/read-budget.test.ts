@@ -35,7 +35,7 @@ test('the threads to fill only come from the threads still open', () => {
 
 test('the bell counts the unread notifications only', () => {
   const visible = source('notifications.ts').match(/const VISIBLE =\s+"([^"]+)"/)![1];
-  assert.match(plan(`SELECT COUNT(*) AS n FROM notifications WHERE ${visible} AND read_at IS NULL`), /notifications_unread/);
+  assert.match(plan(`SELECT COUNT(DISTINCT id) AS n FROM notifications WHERE ${visible} AND read_at IS NULL`), /notifications_unread/);
 });
 
 test('the reminders read the coming races once, whatever the number of communities', () => {

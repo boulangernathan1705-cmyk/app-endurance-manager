@@ -1,6 +1,7 @@
 // The bell outside the site (Nathan 2026-12-24): what the bell says also reaches the pilot by a private message of the bot on
 // Discord, or by a notification of his phone or computer. Each is switched on by the pilot, under the bell, and says so at
-// once: a refusal is known right then. A message already read on the site is not sent.
+// once: a refusal is known right then. A message already read on the site is not sent, nor are the sign-ups of the other
+// pilots (8 notifications in 10): they stay in the bell.
 import type {Env, Row} from './types.ts';
 import {fail, id, json, now, origin} from './core.ts';
 import {membershipsPermissions} from './access.ts';
@@ -70,7 +71,7 @@ export async function alertsApi(path: string, method: string, request: Request, 
   return json({ok: true});
 }
 
-const HELLO = 'C’est allumé. Tu recevras ici les messages de la cloche.';
+const HELLO = 'C’est allumé. Tu recevras ici les messages de la cloche, sauf les inscriptions des autres pilotes.';
 async function switchOnDiscord(env: Env, userId: string) {
   if (isDevelopment(env)) fail(503, 'Le site d’essai n’écrit pas sur Discord.');
   if (!botToken(env)) fail(503, 'Le bot Discord n’est pas disponible.');
@@ -134,7 +135,7 @@ export async function sendAlerts(env: Env, at = now()): Promise<number> {
       await env.DB.prepare(
         `INSERT OR IGNORE INTO alert_sent(notification_id,channel_id,sent_at)
       SELECT n.id,a.id,?1 FROM alert_channels a JOIN notifications n ON n.user_id=a.user_id AND n.created_at>=MAX(a.created_at,?1-${FRESH})
-      WHERE a.site=?2 AND n.read_at IS NULL ${isDevelopment(env) ? "AND a.kind='push'" : ''}
+      WHERE a.site=?2 AND n.read_at IS NULL AND n.kind!='entry' ${isDevelopment(env) ? "AND a.kind='push'" : ''}
         AND NOT EXISTS(SELECT 1 FROM alert_sent s WHERE s.notification_id=n.id AND s.channel_id=a.id)
       ORDER BY n.created_at,n.rowid LIMIT ${PER_RUN} RETURNING notification_id,channel_id`
       )

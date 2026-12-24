@@ -34,7 +34,7 @@ function ago(seconds: number) {
 
 function itemMarkup(item: Notice) {
   const where = [item.eventName, noticeStart(item)].filter(Boolean).map(esc).join(' · ');
-  const body = `<span class="notif-text">${noticeText(item, mark)}</span><span class="notif-meta">${where}</span><span class="notif-time">${ago(item.createdAt || 0)}</span>`;
+  const body = `<span class="notif-text">${noticeText(item, mark)}</span>${item.todo ? '<span class="notif-todo">À faire</span>' : ''}<span class="notif-meta">${where}</span><span class="notif-time">${ago(item.createdAt || 0)}</span>`;
   const href = noticeLink(item),
     css = `notif-item${item.read ? '' : ' is-unread'}`;
   return href ? `<a class="${css}" href="${esc(href)}" role="menuitem">${body}</a>` : `<span class="${css}">${body}</span>`;

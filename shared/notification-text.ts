@@ -11,6 +11,11 @@ export interface Notice {
   tbd?: boolean;
   departureId?: string;
   pilot?: string;
+  // The sign-ups of a race, on one line: the two latest pilots, and how many more.
+  pilots?: string[];
+  others?: number;
+  // It still waits for an answer from the reader.
+  todo?: boolean;
   by?: string;
   crewName?: string;
   category?: string;
@@ -49,8 +54,13 @@ export function noticeText(item: Notice, mark: Mark = plain): string {
     b = mark.name;
   const crew = b(item.crewName || 'sans nom');
   switch (item.kind) {
-    case 'entry':
+    case 'entry': {
+      const [first, second] = item.pilots || [],
+        others = item.others || 0;
+      if (second)
+        return `${b(first)}${others ? ', ' : ' et '}${b(second)}${others ? ` et ${others} autre${others > 1 ? 's' : ''}` : ''} se sont inscrits sur ta course`;
       return `${b(item.pilot)} s’est inscrit sur ton départ${item.category && item.category !== '*' ? ` en ${esc(item.category)}` : ''}`;
+    }
     case 'entered_by':
       return `${b(item.by)} t’a inscrit${item.category && item.category !== '*' ? ` en ${esc(item.category)}` : ''}`;
     case 'crew_join':
@@ -84,7 +94,7 @@ export function noticeText(item: Notice, mark: Mark = plain): string {
         ? `Choisis l’horaire de ton équipage ${crew}`
         : item.crewName
           ? `Ton équipage ${crew} doit choisir son horaire`
-          : 'Choisis ton horaire pour compléter ton inscription';
+          : 'Choisis ton horaire';
     case 'race_deleted':
       return 'La course a été supprimée';
     case 'crew_request':
@@ -102,9 +112,9 @@ export function noticeText(item: Notice, mark: Mark = plain): string {
     case 'event_review_reply':
       return `${b(item.by)} a répondu dans ta discussion.`;
     case 'event_review':
-      return 'L’événement est terminé ! Donne-nous ton avis.';
+      return 'C’est fini : donne ton avis';
     case 'race_official':
-      return 'La course est devenue officielle : toutes les communautés peuvent s’y inscrire';
+      return 'La course est devenue officielle';
     case 'official_lookalike':
       return `${b(item.by)} a créé une course qui ressemble à l’officielle ${b(item.official)} : vérifie-la et rends-la officielle si besoin`;
     case 'community_ready':
@@ -112,7 +122,7 @@ export function noticeText(item: Notice, mark: Mark = plain): string {
     case 'planning_unpublished':
       return item.reason ? `Pas publié à l’heure prévue : ${esc(item.reason)}` : 'Pas encore publié : les pilotes ne le voient pas';
     case 'race_reminder':
-      return `Rappel : ta course commence dans moins de 24 h${item.crewName ? ` avec ton équipage ${crew}` : ''}${discordChannel(item) ? ' · ouvre le salon de l’équipage sur Discord' : ''}`;
+      return `Départ dans moins de 24 h${item.crewName ? ` avec ${crew}` : ''}`;
     default:
       return 'Du nouveau sur une de tes courses';
   }
@@ -121,14 +131,12 @@ export function noticeText(item: Notice, mark: Mark = plain): string {
 export function noticeStart(item: Notice): string {
   if (item.tbd) return 'horaire à définir';
   if (!item.startsAt) return '';
-  return new Intl.DateTimeFormat('fr-FR', {
-    timeZone: 'Europe/Paris',
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit'
-  }).format(new Date(item.startsAt));
+  const at = new Date(item.startsAt),
+    timeZone = 'Europe/Paris';
+  const day = new Intl.DateTimeFormat('fr-FR', {timeZone, weekday: 'short', day: 'numeric', month: 'short'}).format(at);
+  const [hour, minute] = new Intl.DateTimeFormat('fr-FR', {timeZone, hour: '2-digit', minute: '2-digit'}).format(at).split(':');
+  // As on the calendar: « 21h », « 9h30 ».
+  return `${day} ${Number(hour)}h${minute === '00' ? '' : minute}`;
 }
 
 // The reminder of a crew with its channel on Discord opens the channel (server/crew-discord.ts).
