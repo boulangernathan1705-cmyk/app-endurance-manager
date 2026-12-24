@@ -133,3 +133,56 @@ test('unchanged notification markup preserves the focused link; changed content 
   await expect(link).toContainText('Camille');
   expect(reads).toBe(3);
 });
+
+test('the bell shows the five latest, then five more at a time, and its switches stay within reach (Nathan 2026-12-24)', async ({page}) => {
+  const now = Date.parse('2030-11-06T09:00:00Z');
+  await page.clock.setFixedTime(now);
+  const notifications = Array.from({length: 12}, (_, index) => ({
+    kind: 'entry',
+    pilot: `Pilote ${index + 1}`,
+    eventId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    eventName: '6h de Spa',
+    game: 'lmu',
+    createdAt: now / 1000 - index * 3600,
+    read: true
+  }));
+  await page.route('**/api/**', route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === '/api/session')
+      return route.fulfill({
+        json: {
+          access: 'member',
+          user: {id: '1', name: 'Pilote test', communityIntroSeen: true},
+          permissions: ['access', 'endurance'],
+          community: {id: 'test', name: 'Test', slug: 'test', appearance: {}},
+          crewRequests: []
+        }
+      });
+    if (path === '/api/notifications') return route.fulfill({json: {notifications, unread: 0}});
+    if (path === '/api/me/alerts') return route.fulfill({json: {discord: false, devices: [], key: ''}});
+    if (['/api/races', '/api/events'].includes(path)) return route.fulfill({json: {events: []}});
+    if (path === '/api/participants') return route.fulfill({json: {participants: []}});
+    return route.fulfill({json: {ok: true}});
+  });
+  await page.goto('/lmu/');
+  const items = page.locator('.notif-item'),
+    more = page.getByRole('button', {name: 'Afficher plus'}),
+    discord = page.locator('[data-alert="discord"]');
+  await expect(items).toHaveCount(5);
+  await page.locator('.notif-bell').click();
+  await discord.click({trial: true});
+  await more.click();
+  await expect(items).toHaveCount(10);
+  await expect(items.nth(5)).toBeFocused();
+  await more.click();
+  await expect(items).toHaveCount(12);
+  await expect(more).toBeHidden();
+  await discord.click({trial: true});
+  // Closed then opened again: the five latest.
+  const close = page.locator('.notif-close');
+  if (await close.isVisible()) await close.click();
+  else await page.keyboard.press('Escape');
+  await expect(items.first()).toBeHidden();
+  await page.locator('.notif-bell').click();
+  await expect(items).toHaveCount(5);
+});
