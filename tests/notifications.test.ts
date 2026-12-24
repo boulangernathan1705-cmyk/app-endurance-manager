@@ -4,6 +4,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {readFileSync, readdirSync} from 'node:fs';
 import worker from '../server/worker.ts';
 import {notify, purgeNotifications} from '../server/notifications.ts';
+import {noticeStart, noticeText} from '../shared/notification-text.ts';
 import {linkTestServer, allowCrews, setMember, ORGA_ROLE} from './fixtures/discord-server.ts';
 
 // Notifications of the bell (migration 0043), with every migration applied and two communities.
@@ -302,7 +303,7 @@ test('unread count reuses complete visible lists but includes older unread notif
   const insert = DB.db.prepare(
     "INSERT INTO notifications(id,user_id,community_id,official,kind,data,created_at,read_at) VALUES(?,?,?,?,'entry','{}',?,?)"
   );
-  const countReads = () => reads.filter(sql => sql.includes('SELECT COUNT(*) AS n FROM notifications')).length;
+  const countReads = () => reads.filter(sql => sql.includes('SELECT COUNT(DISTINCT ')).length;
   async function check(size, unread, queries) {
     reads.length = 0;
     const r = await req('/api/notifications', 'GET', null, 'pilot');
@@ -333,4 +334,97 @@ test('unread count reuses complete visible lists but includes older unread notif
   assert.equal((await req('/api/notifications/read', 'POST', {}, 'pilot')).status, 200);
   await check(30, 0, 1);
   assert.equal(DB.db.prepare("SELECT read_at FROM notifications WHERE id='hidden'").get().read_at, null);
+});
+
+test('the sign-ups of a race make one line, back up and unread with each new pilot (Nathan 2026-12-24)', async () => {
+  const {env, req, login} = harness();
+  await login(PILOT, 'pilot', 'Alice');
+  const spa = {id: 'spa', name: '6h de Spa', circuit: 'spa'},
+    monza = {id: 'monza', name: 'Monza', circuit: 'monza'},
+    to = [{user_id: PILOT, community_id: DEV}],
+    start = {startsAt: Date.parse('2090-10-15T18:00:00Z')},
+    list = async () => (await req('/api/notifications', 'GET', null, 'pilot')).data;
+  await notify(env, to, 'entry', spa, {departure: start, pilot: 'Bob', category: 'GT3'});
+  let {notifications, unread} = await list();
+  assert.equal(noticeText(notifications[0]), 'Bob s’est inscrit sur ton départ en GT3');
+  // The same pilot in another category counts once.
+  await notify(env, to, 'entry', spa, {departure: start, pilot: 'Bob', category: 'Hypercar'});
+  await notify(env, to, 'entry', spa, {departure: start, pilot: 'Zoé'});
+  ({notifications, unread} = await list());
+  assert.deepEqual([notifications.length, unread, notifications[0].others, notifications[0].startsAt], [1, 1, 0, start.startsAt]);
+  assert.match(noticeText(notifications[0]), /^(Bob et Zoé|Zoé et Bob) se sont inscrits sur ta course$/);
+  await req('/api/notifications/read', 'POST', {}, 'pilot');
+  assert.deepEqual([(await list()).unread, (await list()).notifications[0].read], [0, true]);
+  await notify(env, to, 'crew_join', monza, {pilot: 'Max', crewName: 'A'});
+  for (let i = 0; i < 40; i++) await notify(env, to, 'entry', spa, {departure: {startsAt: start.startsAt + 3600_000}, pilot: `P${i}`});
+  ({notifications, unread} = await list());
+  assert.deepEqual(notifications.map(item => item.kind).sort(), ['crew_join', 'entry'], 'forty sign-ups hide nothing');
+  const line = notifications.find(item => item.kind === 'entry');
+  assert.deepEqual([unread, line.read, line.pilots.length, line.others], [2, false, 2, 40]);
+  assert.equal(line.startsAt, undefined, 'two starts on one line: no hour');
+  assert.match(noticeText(line), / et 40 autres se sont inscrits sur ta course$/);
+});
+
+test('« À faire » stays only while an answer is awaited', async () => {
+  const {DB, env, req, login} = harness();
+  await login(ADMIN, 'admin', 'Orga');
+  await login(PILOT, 'pilot', 'Alice');
+  assert.equal((await req('/api/events', 'POST', race, 'admin')).status, 201);
+  const event = (await req('/api/events', 'GET', null, 'admin')).data.events[0],
+    departure = event.departures[0],
+    base = `/api/events/${event.id}/departures/${departure.id}`;
+  const todo = async actor =>
+    (await req('/api/notifications', 'GET', null, actor)).data.notifications.filter(item => item.todo).map(item => item.kind);
+  const entry = await req(base + '/registrations', 'POST', {name: 'x', category: 'GT3', status: 'whole'}, 'pilot');
+  assert.equal(entry.status, 201);
+  const me = [{user_id: PILOT, community_id: DEV}],
+    row = {id: event.id, name: event.name, circuit: 'spa', community_id: DEV};
+  // A crew request, until it is handled.
+  DB.db
+    .prepare(
+      "INSERT INTO crew_requests(id,community_id,event_id,departure_id,user_id,name,category,created_at) VALUES('q',?,?,?,?,'Les Bleus','GT3',0)"
+    )
+    .run(DEV, event.id, departure.id, DB.db.prepare('SELECT user_id FROM participants WHERE user_id IS NOT NULL').get().user_id);
+  await notify(env, me, 'crew_request', row, {pilot: 'Bob', crewName: 'Les Bleus', departureId: departure.id});
+  assert.deepEqual(await todo('pilot'), ['crew_request']);
+  DB.db.exec("UPDATE crew_requests SET status='accepted'");
+  assert.deepEqual(await todo('pilot'), []);
+  // A review, until it closes.
+  await notify(env, me, 'event_review', row);
+  DB.db.prepare("UPDATE communities SET modules=json_set(modules,'$.eventReviews',1) WHERE id=?").run(DEV);
+  const session = DB.db.prepare('INSERT OR REPLACE INTO event_review_sessions(event_id,community_id,opens_at,closes_at) VALUES(?,?,0,?)');
+  session.run(event.id, DEV, Date.now() + 60_000);
+  assert.deepEqual(await todo('pilot'), ['event_review']);
+  session.run(event.id, DEV, Date.now() - 60_000);
+  assert.deepEqual(await todo('pilot'), []);
+  // A time to choose, until the pilot has one.
+  await notify(env, me, 'choose_departure', row);
+  assert.deepEqual(await todo('pilot'), []);
+  const waiting = {...departure, id: 'attente', tbd: true};
+  DB.db.prepare('UPDATE events SET departures=? WHERE id=?').run(JSON.stringify([departure, waiting]), event.id);
+  DB.db.prepare("UPDATE registrations SET departure_id='attente' WHERE event_id=?").run(event.id);
+  assert.deepEqual(await todo('pilot'), ['choose_departure']);
+  // His crew's time is its manager's to choose, not his.
+  DB.db.exec("DELETE FROM notifications WHERE kind='choose_departure'");
+  await notify(env, me, 'choose_departure', row, {crewName: 'Les Bleus'});
+  assert.deepEqual(await todo('pilot'), []);
+  await notify(env, me, 'choose_departure', row, {crewName: 'Les Bleus', manage: true});
+  assert.deepEqual(await todo('pilot'), []);
+  DB.db
+    .prepare(
+      "INSERT INTO crews(id,event_id,departure_id,community_id,name,category,created_at) VALUES('c',?,'attente',?,'Les Bleus','GT3',0)"
+    )
+    .run(event.id, DEV);
+  assert.deepEqual(await todo('pilot'), ['choose_departure']);
+});
+
+test('the messages are short, and the hours written as on the calendar', () => {
+  assert.equal(noticeText({kind: 'race_reminder', crewName: 'Apex #7'}), 'Départ dans moins de 24 h avec Apex #7');
+  assert.equal(noticeText({kind: 'race_reminder'}), 'Départ dans moins de 24 h');
+  assert.equal(noticeText({kind: 'event_review'}), 'C’est fini : donne ton avis');
+  assert.equal(noticeText({kind: 'race_official'}), 'La course est devenue officielle');
+  assert.equal(noticeText({kind: 'choose_departure'}), 'Choisis ton horaire');
+  assert.equal(noticeText({kind: 'entry', pilots: ['Alex', 'Sami'], others: 1}), 'Alex, Sami et 1 autre se sont inscrits sur ta course');
+  assert.equal(noticeStart({kind: 'entry', startsAt: Date.parse('2026-12-26T20:00:00Z')}), 'sam. 26 déc. 21h');
+  assert.equal(noticeStart({kind: 'entry', startsAt: Date.parse('2026-12-26T08:30:00Z')}), 'sam. 26 déc. 9h30');
 });
