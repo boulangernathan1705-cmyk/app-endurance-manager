@@ -36,6 +36,7 @@ export function savedAnswers(): Row {
       };
   return {
     ...answers,
+    calls: answers.calls || 'thread',
     week: {...answers.week},
     calendarPingDay: answers.calendarPing ? String(answers.calendarPing.day) : '',
     calendarPingTime: answers.calendarPing?.time || '08:00'
@@ -94,27 +95,33 @@ export function layoutOf(answers: Row, places: Row[] | null): Row {
     stream: text('stream'),
     streamName: text('streamName'),
     requests: text('requests'),
+    calls: text('calls') || 'thread',
     calendarPingDay: pinged || '',
     calendarPingTime: pinged ? text('calendarPingTime') : ''
   };
 }
 
-// The five things the bot does, and the answers each one holds (to say which one is being changed).
-export type Task = 'fils' | 'cal' | 'voc' | 'aff' | 'dem';
+// The six things the bot does, and the answers each one holds (to say which one is being changed).
+export type Task = 'fils' | 'cal' | 'voc' | 'aff' | 'dem' | 'cher';
 export const TASKS: Record<Task, {name: string; keys: string[]}> = {
   fils: {name: 'Courses de la semaine', keys: ['mode', 'sims', 'split', 'week', 'under', 'copy']},
   cal: {name: 'Calendrier des events', keys: ['showEvents', 'events', 'calendarPingDay', 'calendarPingTime']},
   voc: {name: 'Vocaux d’équipage', keys: ['voices', 'pit', 'pitAt', 'pitCopy', 'reminders']},
   aff: {name: 'Affiche du jour', keys: ['announce', 'stream', 'streamName']},
-  dem: {name: 'Demandes d’équipage', keys: ['requests']}
+  dem: {name: 'Demandes d’équipage', keys: ['requests']},
+  cher: {name: 'Recherche de pilotes', keys: ['calls']}
 };
-export const isOn = (task: Task, answers: Row) =>
+const hasThreads = (answers: Row) =>
+  answers.mode === 'events' || (apart(answers) ? simsOf(answers).some(sim => answers.week?.[sim]) : Boolean(answers.week?.all));
+export const isOn = (task: Task, answers: Row): boolean =>
   ({
-    fils: answers.mode === 'events' || (apart(answers) ? simsOf(answers).some(sim => answers.week?.[sim]) : Boolean(answers.week?.all)),
+    fils: hasThreads(answers),
     cal: showsEvents(answers),
     voc: answers.voices === true,
     aff: Boolean(answers.announce),
-    dem: Boolean(answers.requests)
+    dem: Boolean(answers.requests),
+    // In the race's thread by default: nothing without threads.
+    cher: answers.calls === 'thread' ? hasThreads(answers) : answers.calls !== 'off'
   })[task];
 
 // A new community: the channels that already have the right name, open to all, where the bot may write.

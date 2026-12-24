@@ -161,3 +161,9 @@ html[data-game] #app .crews-place-list button { display: grid; align-content: ce
 @media (prefers-reduced-motion: no-preference) {
   .crews-page :is(.crews-crew, .crews-pool, .crews-new, .crews-card) { transition: border-color var(--em-motion-fast), background-color var(--em-motion-fast), opacity var(--em-motion-fast); }
 }
+/* « Chercher un pilote »: the message as Discord shows it, read before it is sent. */
+.crews-call { width: 100%; }
+.crew-call-where { margin: 0; color: var(--em-text-soft); }
+.crew-call-message { display: grid; gap: var(--em-space-1); padding: var(--em-space-3) var(--em-space-4); border-left: 4px solid var(--em-warn); border-radius: var(--em-radius-sm); background: var(--em-bg); overflow-wrap: anywhere; }
+.crew-call-message > strong { margin-bottom: var(--em-space-1); }
+.crew-call-message > u { margin-top: var(--em-space-2); color: var(--em-accent-soft); }

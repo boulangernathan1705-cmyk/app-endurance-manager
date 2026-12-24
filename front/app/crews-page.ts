@@ -15,6 +15,7 @@ import {raceDayGroups, LONG_RACE_HOURS} from '../timeline.ts';
 import {waitingCrewEntries, belongsToCommunity} from '../admin-todo.ts';
 import {crewColors} from './crew-colors.ts';
 import {crewReady, groupStarts, pilotKey, rosterAt} from '../crews-overview.ts';
+import {callOf, readCalls} from './crew-call.ts';
 
 const DAY = 86400000,
   HORIZON = 14 * DAY,
@@ -323,7 +324,11 @@ function crewCard(start: CrewStart, crew: Crew, color: string) {
     name = esc(crew.name);
   const open = Boolean(crew.canManage) && !isLocked(start);
   const [text, tone] = crewState(start, crew, regs),
-    entered = gameEnteredLabel(game);
+    entered = gameEnteredLabel(game),
+    looking = open && !departure.tbd && !departure.hideClock && uncoveredText(event, departure, regs) ? callOf(crew.id) : '';
+  const call = looking
+    ? `<button type="button" class="${looking === 'open' ? 'link-button' : 'secondary-button'} crews-call" data-crews-do="call" data-id="${id}">${looking === 'open' ? 'Recherche en cours' : 'Chercher un pilote'}</button>`
+    : '';
   // Another start of the race, for the whole crew.
   const others = open
     ? (event.departures || []).filter(item => item.id !== departure.id && !item.tbd && Number(item.startsAt) > Date.now())
@@ -340,7 +345,7 @@ function crewCard(start: CrewStart, crew: Crew, color: string) {
     ${open ? carChoice(start, crew, regs) : `<span class="crew-car">${carLabel(crew.car || '', 'Voiture à choisir')}</span>`}
     <div class="crews-cards">${regs.map(reg => pilotCard(start, [reg], {inCrew: true, still: !open})).join('') || '<p class="crews-empty">Glisse un pilote ici</p>'}</div>
     <div data-crews-bar>${crewBar(event, departure, regs)}</div>
-    <p class="crews-state ${tone}" data-crews-state>${esc(text)}</p>
+    <p class="crews-state ${tone}" data-crews-state>${esc(text)}</p>${call}
   </article>`;
 }
 
@@ -421,6 +426,7 @@ export function renderCrewsPage(focus = state.crewsFocus || '', {scroll = true} 
     return false;
   }
   state.page = 'crews';
+  void readCalls(() => state.page === 'crews' && !organiserIsBusy() && renderCrewsPage(state.crewsFocus, {scroll: false}));
   state.currentEventId = null;
   state.crewsFocus = focus;
   const groups = raceGroups(focus),

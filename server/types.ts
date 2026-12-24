@@ -126,6 +126,7 @@ export interface Layout {
   stream?: string;
   streamName?: string;
   requests?: string;
+  calls?: string;
   calendarPing?: {day: number; time: string; from?: number};
 }
 // Un message Discord. Les cartes et boutons gardent la forme demandée par Discord.

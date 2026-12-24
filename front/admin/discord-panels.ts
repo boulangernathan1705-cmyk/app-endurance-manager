@@ -196,6 +196,23 @@ export function panelMarkup(task: Task, answers: Row, all: Row[] | null, message
           )
         )}
         ${missing.length ? rightsIn(`# ${esc(chosen!.name)}`, missing) : ''}`;
+    },
+    cher() {
+      const value = answers.calls || 'thread',
+        chosen = channels.find(item => item.id === value),
+        missing = chosen ? canWrite(chosen) : [],
+        texts = channels.filter(item => item.type === 0);
+      return `${head('Quand un équipage a un trou, tes responsables l’envoient depuis Équipages. Sans ping.')}
+        ${field(
+          'Où',
+          `<select name="calls">${known(value, `${option('thread', 'Dans le fil de la course', value)}${option('off', 'Ne pas publier', value)}<optgroup label="Dans un salon">${texts.map(item => option(item.id, `# ${esc(item.name)}${noRights(!canWrite(item).length)}`, value)).join('')}</optgroup>`)}</select>`,
+          value === 'thread'
+            ? 'Le bot ouvre le fil s’il n’existe pas encore.'
+            : value === 'off'
+              ? ''
+              : 'Un message par recherche, avec son fil.'
+        )}
+        ${missing.length ? rightsIn(`# ${esc(chosen!.name)}`, missing) : ''}`;
     }
   };
   return `<button type="button" class="sp-button is-quiet sp-panel-close" data-discord-close>Fermer</button>${panels[task]()}${notes}${message ? `<div class="sp-message"><h3>Ce que tes pilotes voient</h3>${message}</div>` : ''}`;
@@ -219,7 +236,8 @@ const EXAMPLES: Record<Task, string> = {
   cal: '<strong>🗓️ Cette semaine</strong><span>mercredi 20h30 · Monza\ndimanche 19h · Fuji</span><u>S’inscrire</u>',
   voc: '<strong>Départ dans 1 heure</strong><span>6h de Spa · Équipage A\nAlex, Léa, Tom</span><u>Voir sur le site</u>',
   aff: '<strong>Aujourd’hui</strong><span>15h · 6h de Spa · 2 équipages\n20h30 · Event GT3 à Monza</span><u>S’inscrire</u>',
-  dem: '<strong>🙋 Jules cherche un équipage</strong><span>6h de Spa · 15h · GT3</span><u>Voir la demande</u>'
+  dem: '<strong>🙋 Jules cherche un équipage</strong><span>6h de Spa · 15h · GT3</span><u>Voir la demande</u>',
+  cher: '<strong>🙋 Équipage B cherche un pilote</strong><span>6h de Spa · 🏎️ LMU\n🟢 Sam. 26 déc. · 15h00\n🕔 À couvrir : 19h00–21h30\n🚗 BMW M4 LMGT3\n👥 Sara, Nico</span><u>Je peux rouler</u>'
 };
 // The real message of the week when the server gave it (previews: /api/community/recap/preview), else an example.
 export function messageMarkup(task: Task, previews: Row[], avatar = '') {
