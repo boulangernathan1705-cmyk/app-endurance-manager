@@ -25,7 +25,7 @@ Dernière mise à jour vérifiée : **24 décembre 2026** (à actualiser après 
 ## Points à vérifier hors dépôt
 
 - **Aperçus Discord des liens courts (`/c/...`)** : `dev` étant privé, le rendu réel dans un salon Discord se vérifie juste après la mise en production de `v3.0.19`.
-- **Observabilité Cloudflare (site + relais du mur)** : ajout des traces sur le site et activation de `observability` sur le relais (`wrangler.relay-prod.jsonc`) en attente de validation du coût par Nathan.
+- **Observabilité Cloudflare (site + relais du mur)** : configurée sur `dev` pour `v3.0.19` (traces à 10 % sur le site ; logs et traces à 100 % sur le relais avec `redact_query_string: true` pour masquer `?pass=`). Le relais prod sera redéployé lors de la fusion `dev → main` (à faire hors endurance active).
 - **Mesures terrain Cloudflare / D1 / mobile physique** : comparer les relevés réels `event=request_usage` et D1 Insights en production suite aux optimisations de décembre (`#1224`, `#1235`, migration `0129`, cache Edge des images communautaires), ainsi que le comportement en session SimHub réelle (voir [OPTIMISATION.md](OPTIMISATION.md)).
 - **Bot Discord (2 points ouverts)** : diagnostic vocal élargi (refus historique sur `commu-dev`) et confirmation réelle sur client Discord de l'adhésion aux fils par édition de mentions (voir [DISCORD_BOT_AUDIT_2026-10-31.md](DISCORD_BOT_AUDIT_2026-10-31.md)).
 

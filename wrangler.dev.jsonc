@@ -8,7 +8,7 @@
   "account_id": "880b4cbe0740cbc099a25c17773c0ec7",
   "keep_vars": true,
   "minify": true,
-  "observability": {"enabled": true, "head_sampling_rate": 0.1, "redact_query_string": true},
+  "observability": {"enabled": true, "head_sampling_rate": 0.1, "redact_query_string": true, "traces": {"enabled": true, "head_sampling_rate": 0.1}},
   "build": { "command": "npm run build:workers" },
   // No Cron Trigger on dev: the free plan allows 5 for the whole account, and dev's Discord modules stay off.
   "triggers": {

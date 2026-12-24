@@ -303,4 +303,4 @@ Statut : `Validé` / `En développement` (lots sur `dev` avant `v3.0.19`).
 - **Dialogues dans la page (`4A`)** : remplacement des 21 popups natives `confirm()` / `alert()` / `prompt()` par les modales maison (`front/confirm-dialog.ts`), cohérentes visuellement et traduisibles par le navigateur.
 - **Hygiène technique (`5A`)** : cliquet anti-régression TypeScript (`tests/ts-any-guard.test.ts`), retrait du vieux mode Pages dans `scripts/build.ts`, `security.txt` en français seul, nettoyage de `run_worker_first` dans `wrangler.prod.jsonc` et mise à jour documentaire.
 - **PR plugin SimHub (`6`)** : fermeture de `#1033` (version `0.4.15` dépassée) ; conservation de `#1052` (draft modèle énergétique commun).
-- **Observabilité Cloudflare (`3`)** : en attente de validation du coût par Nathan avant modification de `wrangler.prod.jsonc` / `wrangler.relay-prod.jsonc`.
+- **Observabilité Cloudflare (`3`)** : validé et configuré sur `dev` pour `v3.0.19` (`traces` à 10 % sur `wrangler.{dev,prod}.jsonc` ; logs et traces à 100 % avec `redact_query_string: true` sur `wrangler.relay-{dev,prod}.jsonc`).
