@@ -7,6 +7,7 @@ import {alertsApi, purgeAlerts, sendAlerts} from '../server/alerts.ts';
 import {encryptPush, fromBase64Url, pushAddress, toBase64Url} from '../server/web-push.ts';
 import {deviceAlerts} from '../front/alerts.ts';
 import {noticeText} from '../shared/notification-text.ts';
+import {NOTIFICATION_KINDS} from '../server/notifications.ts';
 import {linkTestServer, setMember, DEV_COMMUNITY} from './fixtures/discord-server.ts';
 
 const PILOT = '222222222222222222',
@@ -175,6 +176,20 @@ test('a device switched on receives, once and signed, what the bell received and
   assert.equal(await sendAlerts(env, NOW + 9), 0);
   assert.equal(db.prepare('SELECT count(*) n FROM alert_channels').get()!.n, 0);
   await purgeAlerts(env);
+});
+
+test('every message of the bell leaves, except the sign-ups of the other pilots (Nathan 2026-12-24)', async t => {
+  const {db, env, notice, api} = setup(),
+    phone = browser(),
+    sent = outside(t, () => new Response(null, {status: 201}));
+  await api('POST', {kind: 'push', address: DEVICE, p256dh: phone.p256dh, auth: phone.auth});
+  for (const kind of NOTIFICATION_KINDS) {
+    notice(kind, PILOT, {pilot: 'Bob', crewName: 'A'});
+    db.prepare('UPDATE notifications SET kind=? WHERE id=?').run(kind, kind);
+  }
+  while (await sendAlerts(env, NOW + 6));
+  const tags = sent.slice(1).map(({init}) => phone.read(init.body).tag);
+  assert.deepEqual(tags.sort(), NOTIFICATION_KINDS.filter(kind => kind !== 'entry').sort());
 });
 
 test('a passing failure is tried again; a device that forgot the site is switched off', async t => {

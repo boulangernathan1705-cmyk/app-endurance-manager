@@ -2350,6 +2350,8 @@ test('a start removed with pilots on it: they wait without a time and are asked 
   await login(PILOT, 'pilot');
   await login(OTHER, 'other');
   DB.db.exec(readFileSync(new URL('../migrations/0043_notifications.sql', import.meta.url), 'utf8'));
+  DB.db.exec(readFileSync(new URL('../migrations/0091_crew_requests.sql', import.meta.url), 'utf8'));
+  DB.db.exec(readFileSync(new URL('../migrations/0107_event_reviews.sql', import.meta.url), 'utf8'));
   const base = {name: '6h FUJI', circuit: 'fuji', categories: ['Hypercar'], durationMinutes: 360, schedulePending: false};
   const created = await req(
     '/api/events',
@@ -2409,6 +2411,7 @@ test('a start removed with pilots on it: they wait without a time and are asked 
   assert.equal((await enter(waiting, 'admin', 'Nathan')).status, 409, 'no new entry without a time once real times exist');
   const notes = async actor => (await req('/api/notifications', 'GET', null, actor)).data.notifications;
   assert.equal((await notes('admin')).find(n => n.kind === 'choose_departure')?.manage, true, 'the crew manager picks the time');
+  assert.equal((await notes('admin')).find(n => n.kind === 'choose_departure')?.todo, true);
   const leoNote = (await notes('pilot')).find(n => n.kind === 'choose_departure');
   assert.equal(leoNote?.crewName, 'Les Tondeuz');
   assert.equal(leoNote?.manage, undefined);
