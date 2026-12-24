@@ -141,7 +141,7 @@ test('the bell shows the five latest, then five more at a time, and its switches
     kind: 'entry',
     pilot: `Pilote ${index + 1}`,
     eventId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
-    eventName: '6h de Spa',
+    eventName: 'Endurance de Spa-Francorchamps, manche 3 du championnat',
     game: 'lmu',
     createdAt: now / 1000 - index * 3600,
     read: true
@@ -185,4 +185,9 @@ test('the bell shows the five latest, then five more at a time, and its switches
   await expect(items.first()).toBeHidden();
   await page.locator('.notif-bell').click();
   await expect(items).toHaveCount(5);
+  // The five of them fit, the button under them too, and a long name of race leaves the time whole.
+  expect(await page.locator('.notif-panel').evaluate(panel => panel.scrollHeight - panel.clientHeight)).toBeLessThanOrEqual(1);
+  const row = items.first();
+  expect(await row.locator('.notif-time').evaluate(time => time.scrollWidth <= time.clientWidth + 1)).toBe(true);
+  expect(await row.evaluate(item => item.scrollWidth <= item.clientWidth)).toBe(true);
 });
