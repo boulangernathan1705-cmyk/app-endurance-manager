@@ -307,7 +307,7 @@ Statut : `En production` (`v3.0.19`).
 
 ## Page d'une course et inscription endurance (24 décembre 2026)
 
-Statut : `En développement`, sur la branche `ux/course-et-inscription-endurance`. Choix de Nathan sur les pages « Page d'une
+Statut : `En développement` (PR #1264 vers `dev`). Choix de Nathan sur les pages « Page d'une
 course d'endurance, vue par un pilote » et « Inscription endurance et espaces entre pilotes ».
 
 - **« Toi » en premier** dans « Sans équipage », avec son étiquette : la règle du 22 décembre s'était perdue le 23. Les events
