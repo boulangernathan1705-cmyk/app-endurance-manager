@@ -10,6 +10,11 @@ import type {RaceLink} from '../shared/race-link.ts';
 const SITE_NAME = 'Endurance Manager';
 const SITE_TEXT = 'Inscriptions, disponibilités et équipages pour les courses d’endurance sur Le Mans Ultimate et iRacing.';
 const COMMUNITY_TEXT = 'Le calendrier de la communauté, les inscriptions et les équipages.';
+const TDZ_HOME = {
+  title: 'L’univers de La Praline · TDZ',
+  text: 'Créateur de la communauté des Tondeuz Agazon.',
+  image: {url: '/images/tdz/la-praline.webp', width: 658, height: 659, small: true}
+};
 const BAND = {width: 1280, height: 240};
 
 interface Picture {
@@ -114,6 +119,8 @@ export function previewOf(community: Community | null, pathname: string, race: R
     const band = circuitBand(String(race.circuit || ''));
     return {site, title: race.name, text: raceText(race), image: band ? {url: band, ...BAND} : logo};
   }
+  // The « Accueil » made for TDZ (tdz.html): its own title, sentence and portrait.
+  if (community?.slug === 'tdz' && /^\/(?:tdz\/?)?$/.test(pathname)) return {site: SITE_NAME, ...TDZ_HOME};
   const image: Picture = !community
     ? {url: '/images/endurance-manager-banner.webp', width: 2048, height: 512}
     : look?.bannerUrl
@@ -152,7 +159,7 @@ export function previewTags(preview: Preview, url: URL) {
 
 const PREVIEW_BOT = /bot|facebookexternalhit|whatsapp|discord|twitter|slack|telegram/i;
 const isPreviewPage = (pathname: string) =>
-  pathname === '/' || /^\/(?:lmu|iracing|events|time-attack|solo)\/?$/.test(pathname) || Boolean(readRacePath(pathname));
+  pathname === '/' || /^\/(?:lmu|iracing|events|time-attack|solo|tdz)\/?$/.test(pathname) || Boolean(readRacePath(pathname));
 
 // `site`: the community of the address, whose races and the official ones are the only ones shown.
 export async function withLinkPreview(

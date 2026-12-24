@@ -96,6 +96,8 @@ button:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:3px}
 @keyframes slide-in{from{transform:translateY(6px);opacity:0}}
 .slide h2{font-size:clamp(20px,2.1vw,32px);line-height:.98;letter-spacing:-.045em;margin:0 0 8px;font-weight:850}
 .slide .big{font-size:clamp(27px,3vw,45px);color:var(--accent);font-weight:900;letter-spacing:-.06em;line-height:1}
+.slide .next-when{margin:0 0 8px;font-size:clamp(17px,1.5vw,22px);color:var(--accent);font-weight:800;letter-spacing:-.02em;line-height:1.2}
+.slide .next-when:first-letter{text-transform:uppercase}
 .slide p{font-size:clamp(13px,1.15vw,16px);color:#e1e9e9;line-height:1.35;margin:5px 0}
 .keyword-row{display:flex;gap:5px;flex-wrap:wrap;margin-top:10px}
 .keyword{font-size:clamp(11px,.95vw,13px);padding:4px 8px;border:1px solid #ffffff19;border-radius:6px;color:#e9eeee;background:#ffffff06;white-space:nowrap}

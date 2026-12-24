@@ -44,7 +44,9 @@ Ne pas inventer de comportement à partir de ce résumé : pour les détails d'u
 
 - Un visiteur non connecté de `tdz.endurance-manager.app` voit une page faite pour TDZ, sur le concept de La Praline : son portrait au centre, six univers autour (Streaming, YouTube, Évents, Coaching, Partenaires, Shop) qui s'ouvrent au survol ou au toucher. « Rejoindre le Discord » reste toujours visible. Un membre connecté garde le calendrier ; la page reste ouverte à `/tdz`.
 - La page a son propre style et ne suit pas la charte (choix de Nathan). Les autres communautés gardent leur accueil.
-- Écarts avec la maquette reçue : « Mes inscriptions » absent (page supprimée), images non étirées, textes des cartes jamais coupés. Un lien sans adresse connue n'est pas affiché (shop, liens affiliés).
+- Écarts avec la maquette reçue : « Mes inscriptions » absent (page supprimée), et pas de lien qui ne mène un visiteur qu'à la connexion (Calendrier, Time attack, Équipages) : seulement « Se connecter », images non étirées, textes des cartes jamais coupés. Un lien sans adresse connue n'est pas affiché (shop, liens affiliés).
+- Sous le titre : « Créateur de la communauté des Tondeuz Agazon. » (mots de Nathan). Le lien collé dans Discord montre le titre, cette phrase et le portrait.
+- La carte Évents montre, sans connexion, le prochain évent OPEN : jour, heure, jeu, circuits, nombre d'inscrits ; jamais un pilote, un mot de passe ou une note, jamais un évent SAFE, un stream ou un évent « Pas publié ». Sans évent à venir, le texte d'origine reste. Accord de La Praline à demander avant la production.
 - Modules : `tdz.html` (textes, prix, liens), `styles/pages/tdz-home.css`, `front/tdz-home.ts`, `server/tdz-home.ts`. Statut : `En test`.
 
 ## Mes courses dans le calendrier (23 décembre 2026)

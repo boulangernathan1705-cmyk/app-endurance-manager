@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {existsSync, readFileSync} from 'node:fs';
-import {tdzHome} from '../server/tdz-home.ts';
+import {DatabaseSync} from 'node:sqlite';
+import {existsSync, readFileSync, readdirSync} from 'node:fs';
+import {nextEvent, nextEventHtml, tdzHome} from '../server/tdz-home.ts';
+import {previewOf} from '../server/link-preview.ts';
 
 const production: any = {BASE_DOMAIN: 'endurance-manager.app', APP_ORIGIN: 'https://endurance-manager.app'};
 const tdz: any = {id: 't', slug: 'tdz'},
@@ -44,4 +46,108 @@ test('the page respects the security rules of the site, and its files exist', ()
   for (const [link] of html.matchAll(/<a [^>]*target="_blank"[^>]*>/g)) assert.match(link, /rel="noopener noreferrer"/);
   const names = [...html.matchAll(/aria-controls="([^"]+)"/g)].map(match => match[1]);
   for (const name of names) assert.ok(html.includes(`id="${name}"`), name);
+});
+
+test('no link of the page leads a visitor to a sign-in, except « Se connecter »', () => {
+  const html = readFileSync(new URL('../tdz.html', import.meta.url), 'utf8');
+  const inside = [...html.matchAll(/<a [^>]*href="(\/[^"]*)"/g)].map(match => match[1]);
+  assert.deepEqual([...new Set(inside)].sort(), ['/api/auth/discord?return=%2F', '/legal.html', '/privacy.html', '/tdz']);
+});
+
+test('the link of TDZ shows its page; its calendar and the other communities keep theirs', () => {
+  const community: any = {id: 't', slug: 'tdz', name: 'TDZ', appearance: {tagline: 'Autre phrase'}};
+  for (const path of ['/', '/tdz']) {
+    const preview = previewOf(community, path, null);
+    assert.equal(preview.title, 'L’univers de La Praline · TDZ');
+    assert.equal(preview.text, 'Créateur de la communauté des Tondeuz Agazon.');
+    assert.ok(existsSync(new URL('..' + preview.image.url, import.meta.url)));
+  }
+  assert.equal(previewOf(community, '/events/', null).title, 'TDZ');
+  assert.equal(previewOf({...community, slug: 'fmt', name: 'FMT'}, '/', null).title, 'FMT');
+});
+
+test('the next event: the first one open to all, without a pilot, a password or a note', async () => {
+  const db = new DatabaseSync(':memory:');
+  for (const name of readdirSync(new URL('../migrations/', import.meta.url))
+    .filter(file => file.endsWith('.sql'))
+    .sort())
+    db.exec(readFileSync(new URL(`../migrations/${name}`, import.meta.url), 'utf8'));
+  db.exec('PRAGMA foreign_keys=OFF;');
+  for (const [id, slug, guild] of [
+    ['t', 'tdz', '1'],
+    ['o', 'autre', '2']
+  ])
+    db.prepare('INSERT INTO communities(id,slug,name,short_name,discord_guild_id,created_at) VALUES(?,?,?,?,?,0)').run(
+      id,
+      slug,
+      slug,
+      slug,
+      guild
+    );
+  const DB = {
+    prepare: (sql: string) => {
+      let values: any[] = [];
+      const statement = {
+        bind: (...params: any[]) => ((values = params), statement),
+        first: async () => db.prepare(sql).get(...values) || null,
+        all: async () => ({results: db.prepare(sql).all(...values)})
+      };
+      return statement;
+    }
+  };
+  const env: any = {...production, DB},
+    community: any = {id: 't', slug: 'tdz', modules: {soloRaces: true}},
+    at = Date.parse('2026-12-24T19:00:00Z');
+  const add = (id: string, start: string, columns: any = {}) => {
+    const row: any = {
+      id,
+      name: 'OPEN LMU',
+      sim: 'lmu',
+      circuit: 'spa',
+      format: 'solo',
+      access: 'open',
+      categories: '[]',
+      rounds: JSON.stringify([{circuit: 'spa'}, {circuit: 'monza'}]),
+      departures: JSON.stringify([{id: 'd', startsAt: Date.parse(start)}]),
+      details: JSON.stringify({type: 'OPEN', password: 'secret', note: 'Vocal 3'}),
+      community_id: 't',
+      created_by: 'u',
+      created_at: 0,
+      ...columns
+    };
+    db.prepare(`INSERT INTO events(${Object.keys(row)}) VALUES(${Object.keys(row).map(() => '?')})`).run(...(Object.values(row) as any[]));
+  };
+  for (const id of ['p1', 'p2', 'p3'])
+    db.prepare("INSERT INTO participants(id,name,guest_hash,community_id,created_at) VALUES(?,'Alice',?,'t',0)").run(id, id);
+  const enter = (id: string, participant: string, status = 'whole') =>
+    db
+      .prepare(
+        `INSERT INTO registrations(id,event_id,departure_id,guest_hash,name,name_key,category,status,created_at,participant_id,community_id)
+        VALUES(?,'next','d',?,'Alice',?,'*',?,0,?,'t')`
+      )
+      .run(id, id, participant, status, participant);
+  assert.equal(await nextEvent(env, community, at), null);
+  add('past', '2026-12-24T18:00:00Z');
+  add('safe', '2026-12-25T20:00:00Z', {access: 'safe'});
+  add('stream', '2026-12-25T20:00:00Z', {sim: 'stream'});
+  add('gridfest', '2026-12-25T20:00:00Z', {details: JSON.stringify({type: 'Gridfest'})});
+  add('elsewhere', '2026-12-25T20:00:00Z', {community_id: 'o'});
+  add('endurance', '2026-12-25T20:00:00Z', {format: 'endurance'});
+  add('cancelled', '2026-12-25T20:00:00Z', {official_schedule_status: 'cancelled'});
+  assert.equal(await nextEvent(env, community, at), null);
+  add('later', '2027-01-02T20:00:00Z');
+  add('next', '2027-01-01T20:00:00Z');
+  assert.deepEqual(await nextEvent(env, community, at), {
+    when: 'vendredi 1er janvier · 21h',
+    what: 'OPEN LMU · Spa-Francorchamps WEC, Monza WEC'
+  });
+  enter('r1', 'p1');
+  enter('r2', 'p2');
+  enter('r3', 'p3', 'unavailable');
+  assert.match((await nextEvent(env, community, at))!.what, / · 2 inscrits$/);
+  assert.equal(await nextEvent(env, {...community, modules: {}}, at), null);
+  assert.equal(
+    nextEventHtml({when: 'a', what: '<img src=x>'}),
+    '<h2>Prochain évent</h2><p class="next-when">a</p><p>&#60;img src=x&#62;</p>'
+  );
 });
