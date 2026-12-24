@@ -4,6 +4,7 @@ import {timeAttackTopic} from '../../shared/feedback-topics.ts';
 import {topicReviewMarkup, mountTopicReviews, unsentMessage} from './event-review.ts';
 // Monthly TDZ challenge. The old local preview is retained for isolated design fixtures only.
 import {app, state, esc, notifyRender, can, api} from './core.ts';
+import {confirmDialog, promptDialog} from './confirm-dialog.ts';
 import {EVENT_SIMS, simCatalog} from '../../shared/catalog.ts';
 import {parisMonth} from '../../shared/season.ts';
 import {parisDay} from '../week-days.ts';
@@ -1533,14 +1534,16 @@ async function moderate(button: HTMLElement) {
   let method = 'DELETE',
     path = '/api/time-attack/combo';
   if (deletingCombo) {
-    if (!window.confirm('Supprimer définitivement ce défi sans chrono ?')) return;
+    if (!(await confirmDialog('Supprimer ce défi ?', 'Ce défi sans chrono sera supprimé définitivement.', 'Supprimer'))) return;
   } else {
     const entry = (c.entries || []).find((r: Row) => r.entryId === (button.dataset.taCorrect || button.dataset.taDeleteLap));
     if (!entry) return;
     path = '/api/time-attack/lap';
     Object.assign(payload, {entryId: entry.entryId, expectedMs: entry.ms});
     if (button.hasAttribute('data-ta-correct')) {
-      const value = window.prompt('Nouveau chrono de ' + entry.name + ' (ex. 1:21.500)', lapLabel(entry.ms));
+      const value = await promptDialog(`Corriger le chrono de ${entry.name}`, 'Format attendu : 1:21.500', lapLabel(entry.ms), 'Valider', {
+        placeholder: '1:21.500'
+      });
       if (value === null) return;
       const ms = parseLap(formatLapInput(value));
       if (ms === null) {
@@ -1548,10 +1551,15 @@ async function moderate(button: HTMLElement) {
         renderLiveTimeAttack();
         return;
       }
-      if (!window.confirm('Confirmer la correction de ' + entry.name + ' : ' + lapLabel(ms) + ' ?')) return;
+      if (
+        !(await confirmDialog(`Confirmer la correction de ${entry.name} ?`, `Nouveau chrono : ${lapLabel(ms)}.`, 'Confirmer', {
+          danger: false
+        }))
+      )
+        return;
       payload.ms = ms;
       method = 'PUT';
-    } else if (!window.confirm('Supprimer le chrono de ' + entry.name + ' ?')) return;
+    } else if (!(await confirmDialog(`Supprimer le chrono de ${entry.name} ?`, '', 'Supprimer'))) return;
   }
   liveSaving = true;
   button.disabled = true;

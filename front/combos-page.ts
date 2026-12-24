@@ -5,6 +5,7 @@ import type {Row} from './types.ts';
 import {memoPicker} from './combos-picker.ts';
 import {memoCandidates, memoRequestLabel, NOTE_THEMES} from '../shared/memo-links.ts';
 import {COLORS, CONDITIONS, NIGHT_BELOW} from '../shared/combos.ts';
+import {confirmDialog} from './confirm-dialog.ts';
 import {
   known,
   paceStats,
@@ -425,7 +426,12 @@ async function ignoreLaps(which: string, ignored: boolean) {
     data = a.sessions.get(a.mine);
   if (!data) return;
   const laps = which === 'all' ? data.list.map((lap: any) => lap.n) : [Number(which)];
-  if (which === 'all' && ignored && !confirm('Retirer tous les tours de cette séance des fiches ? Tu pourras les remettre.')) return;
+  if (
+    which === 'all' &&
+    ignored &&
+    !(await confirmDialog('Retirer tous les tours ?', 'Tu pourras les remettre plus tard dans les fiches.', 'Retirer'))
+  )
+    return;
   await act(
     () => call('/api/combos/laps', 'PATCH', {session: a.mine, laps, ignored}),
     ignored ? 'Tour retiré des fiches.' : 'Tour remis dans les fiches.'
@@ -1577,12 +1583,13 @@ app.addEventListener('click', async (event: any) => {
       render();
       break;
     case 'delete-note':
-      if (!confirm('Supprimer cette note ?')) return;
+      if (!(await confirmDialog('Supprimer cette note ?', '', 'Supprimer'))) return;
       await act(() => call(`/api/combos/notes/${encodeURIComponent(target.dataset.id)}`, 'DELETE', {}));
       await loadSheet();
       break;
     case 'delete-period':
-      if (!confirm('Supprimer cette période ? Les séances restent, seules leurs étiquettes changent.')) return;
+      if (!(await confirmDialog('Supprimer cette période ?', 'Les séances restent, seules leurs étiquettes changent.', 'Supprimer')))
+        return;
       await act(() => call(`/api/combos/periods/${encodeURIComponent(target.dataset.id)}`, 'DELETE', {}));
       if (view.event === target.dataset.id) view.event = '';
       if (view.version === target.dataset.id) view.version = '';

@@ -35,3 +35,16 @@ test('le code du projet est écrit en TypeScript, jamais directement en JavaScri
     .filter(file => /\.(?:mjs|cjs|js|jsx)$/.test(file));
   assert.deepEqual(handWritten, []);
 });
+
+test('aucune boîte de dialogue native confirm/alert/prompt dans les pages du site', () => {
+  const files = [...scripts('front'), 'app.ts', 'crew-builder.ts', 'help.ts'];
+  const strip = (source: string) =>
+    source.replace(
+      /("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|\/\*[\s\S]*?\*\/|\/\/.*$/gm,
+      (_match, literal: string | undefined) => (literal ? '""' : '')
+    );
+  const offenders = files.filter(file =>
+    /(?:^|[^\w$])(?:window\.)?(?:confirm|alert|prompt)\s*\(/.test(strip(readFileSync(join(root, file), 'utf8')))
+  );
+  assert.deepEqual(offenders, [], 'Utilise front/confirm-dialog.ts (confirmDialog / alertDialog / promptDialog)');
+});

@@ -5,6 +5,7 @@
 import type {Row} from './types.ts';
 import {installerFor} from '../shared/combos.ts';
 import {scrollBehavior} from './motion.ts';
+import {confirmDialog} from './confirm-dialog.ts';
 
 const body = document.getElementById('simhub-body');
 const pill = document.getElementById('simhub-pill');
@@ -186,7 +187,13 @@ const download = () =>
   });
 
 async function newCode() {
-  if (view.link?.linked && !confirm('Un nouveau code remplace l’ancien : il faudra le recoller dans SimHub. Continuer ?')) return;
+  if (
+    view.link?.linked &&
+    !(await confirmDialog('Créer un nouveau code ?', 'Il remplace l’ancien : il faudra le recoller dans SimHub.', 'Continuer', {
+      danger: false
+    }))
+  )
+    return;
   view.busy = true;
   await act(async () => {
     view.code = (await call('/api/combos/link', 'POST')).code;
@@ -218,7 +225,14 @@ document.getElementById('simhub-app').addEventListener('click', async (event: an
       render();
       break;
     case 'unlink':
-      if (!confirm('Retirer la liaison ? Ton plugin n’enverra plus rien tant que tu ne recolles pas un nouveau code.')) return;
+      if (
+        !(await confirmDialog(
+          'Retirer la liaison ?',
+          'Ton plugin n’enverra plus rien tant que tu ne recolles pas un nouveau code.',
+          'Retirer'
+        ))
+      )
+        return;
       await act(async () => {
         await call('/api/combos/link', 'DELETE');
         view.link = await call('/api/combos/link');

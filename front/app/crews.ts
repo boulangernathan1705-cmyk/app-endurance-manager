@@ -2,6 +2,7 @@ import type {Crew, Departure, RaceEvent, Registration, Row} from '../types.ts';
 import {state, esc, button, api, pickableSlots, communityTag} from './core.ts';
 import {shortDateLabel, timeLabel as clockLabel} from '../dates.ts';
 import {byPilot} from './pilot-card.ts';
+import {confirmDialog} from './confirm-dialog.ts';
 
 export const SOLO_BADGE = '<span class="solo-driver-badge" data-tip="Fait la course seul, sans équipier.">SOLO</span>';
 export const originInfo = (reg: Registration) =>
@@ -81,7 +82,12 @@ export async function pickSlot(select: any) {
   const path = select.dataset.kind === 'crew' ? `/api/crews/${select.dataset.id}` : `/api/registrations/${select.dataset.id}/departure`;
   if (
     select.dataset.kind === 'crew' &&
-    !confirm('Déplacer cet équipage avec tous ses pilotes ? Les disponibilités du nouveau départ seront vérifiées.')
+    !(await confirmDialog(
+      'Déplacer cet équipage ?',
+      'Tous ses pilotes seront déplacés et leurs disponibilités vérifiées sur le nouveau départ.',
+      'Déplacer',
+      {danger: false}
+    ))
   ) {
     select.value = '';
     return false;
