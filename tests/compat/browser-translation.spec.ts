@@ -83,9 +83,9 @@ test('the site stays usable once translated by the browser, and names keep their
   await expect(page.locator('.account-trigger-copy strong')).toHaveText('Poulet');
   await page.locator('#app button[data-action]:visible').filter({hasText: 'M’inscrire'}).first().click();
   const dialog = page.locator('[role="dialog"]:visible').last();
-  await expect(dialog).toContainText('EN Étape 1 sur 3');
+  await expect(dialog).toContainText('EN Étape 1 sur 2');
   await dialog.getByText('EN Toutes', {exact: true}).click();
   await dialog.getByRole('button', {name: 'EN Continuer'}).click();
-  await expect(page.locator('[role="dialog"]:visible').last()).toContainText('Étape 2 sur 3');
+  await expect(page.locator('[role="dialog"]:visible').last()).toContainText('Étape 2 sur 2');
   expect(errors).toEqual([]);
 });
