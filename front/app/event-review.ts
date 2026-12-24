@@ -122,10 +122,13 @@ export async function mountReviewPage(
     panel.innerHTML = '<p class="review-empty">Les commentaires et avis ne sont pas disponibles pour cet événement.</p>';
     return;
   }
-  panel.innerHTML =
-    '<div class="review-rating-card"><div class="review-marks"></div><p class="review-rating-status" role="status"></p></div>';
-  mountRating(panel.querySelector('.review-rating-card'), path, data);
-  mountThreads(panel, path, data);
+  // Before the race starts and without any rating yet, hide the empty rating box and tell when ratings open (Nathan 2026-12-24).
+  const ratingSoon = !data.canVote && data.average == null && !data.own && !data.archived && data.ratingStatus !== 'closed';
+  panel.innerHTML = ratingSoon
+    ? ''
+    : '<div class="review-rating-card"><div class="review-marks"></div><p class="review-rating-status" role="status"></p></div>';
+  if (!ratingSoon) mountRating(panel.querySelector('.review-rating-card'), path, data);
+  mountThreads(panel, path, data, {ratingSoon});
   if (focus) {
     panel.tabIndex = -1;
     panel.focus({preventScroll: true});
@@ -239,7 +242,7 @@ function mountRating(card: HTMLElement, path: string, summary: any) {
     );
 }
 
-function mountThreads(panel: HTMLElement, path: string, data: any) {
+function mountThreads(panel: HTMLElement, path: string, data: any, {ratingSoon = false} = {}) {
   if (!data.canReadThreads) return;
   const scope = threadScope(path, data);
   if (threadCache?.scope !== scope) threadCache = {scope, path, pages: new Map()};
@@ -248,6 +251,7 @@ function mountThreads(panel: HTMLElement, path: string, data: any) {
   section.className = 'event-review-threads';
   section.innerHTML =
     '<div class="review-discussion-head"><h3>Discussion</h3><span data-discussion-count></span></div>' +
+    (ratingSoon ? '<p class="review-rating-note">Les notes s’ouvrent au départ de la course.</p>' : '') +
     (data.replyClosed ? '<p class="review-closed">Les commentaires sont clos.</p>' : '') +
     '<div class="review-comment-host"></div><div class="event-review-thread-list"></div>';
   panel.append(section);

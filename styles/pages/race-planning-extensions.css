@@ -50,7 +50,7 @@ html[data-game] #app .race-controls-actions > .race-memo-link { display: inline-
 @media (max-width: 1000px) {
   html[data-game] #app .race-hero .race-controls-actions > :is(.race-memo-link, [data-action="share-event"]) { display: none; }
   .race-hero .race-actions-menu.is-narrow-only { display: block; }
-  .race-hero .race-actions-narrow { display: grid; gap: var(--em-space-2); justify-items: start; }
+  .race-hero .race-actions-narrow { display: contents; }
 }
 @media (min-width: 761px) and (max-width: 1000px) {
   html[data-game] #app .race-hero .race-header.endurance-pano .endurance-detail-hero { grid-template-columns: minmax(0, 1fr) 252px 64px; }

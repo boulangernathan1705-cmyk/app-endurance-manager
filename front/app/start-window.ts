@@ -7,7 +7,7 @@ import {crewHead} from './crew-head.ts';
 import {absenceText, pilotAbsence, uncoveredText} from './crews-page.ts';
 import {pilotName, pilotCars, pilotNote, byPilot} from './pilot-card.ts';
 import {crewPlace, joinButton, slotPicker, startHasBegun, originInfo, SOLO_BADGE} from './crews.ts';
-import {gameForEvent, gameEnteredLabel} from '../../shared/catalog.ts';
+import {gameForEvent, gameEnteredLabel, lmp2Car} from '../../shared/catalog.ts';
 
 const actionsRow = (main: string, more = '') =>
   `${main ? `<div class="start-window-actions">${main}</div>` : ''}${more ? `<div class="start-window-more">${more}</div>` : ''}`;
@@ -56,7 +56,14 @@ export function crewWindow(event: RaceEvent, departure: Departure, crew: Crew) {
         button('delete-crew', 'Supprimer l’équipage', attrs, 'danger-link')
       ].join('')
     : '';
+  // Three readiness checks before the start (Nathan 2026-12-24): car, coverage and game entry.
+  const carOk = Boolean(crew.car || lmp2Car(crew.category));
+  const coverOk = Boolean(regs.length && !missing);
+  const checklist = open
+    ? `<div class="crew-readiness" aria-label="Préparation de l’équipage"><span class="crew-check ${carOk ? 'is-ok' : 'is-warn'}">${carOk ? '✓' : '○'} Voiture</span><span class="crew-check ${coverOk ? 'is-ok' : 'is-warn'}">${coverOk ? '✓' : '○'} Couverture</span><span class="crew-check ${crew.gameEntered ? 'is-ok' : 'is-warn'}">${crew.gameEntered ? '✓' : '○'} ${esc(entered)}</span></div>`
+    : '';
   return `<div class="start-window-head">${crewHead(event, crew, {mine: Boolean(own), badges: badge, noCar: 'Voiture à choisir'})}</div>
+    ${checklist}
     <div class="start-window-pilots">${pilots || '<span class="planning-no-pilot">Aucun pilote</span>'}</div>
     ${missing ? `<p class="crew-missing">${esc(missing)}</p>` : ''}
     ${actionsRow(main, more)}`;
@@ -80,9 +87,17 @@ export function pilotWindow(event: RaceEvent, departure: Departure, regs: Regist
   const edit = editable
     ? button('edit-registration', 'Modifier l’inscription', `data-id="${editable.id}" data-departure="${departure.id}"`, 'secondary-button')
     : '';
+  const remove = editable
+    ? button(
+        'delete-registration',
+        editable.mine ? 'Me désinscrire' : 'Supprimer l’inscription',
+        `data-id="${editable.id}" data-departure="${departure.id}"`,
+        'danger-link'
+      )
+    : '';
   const more = startHasBegun(departure)
     ? ''
-    : `${event.officialScheduleStatus ? '' : assignControl(event, departure, regs)}${editable ? slotPicker(event, departure, {kind: 'registration', id: editable.id, version: editable.version, label: 'Choisir le départ'}) : ''}`;
+    : `${event.officialScheduleStatus ? '' : assignControl(event, departure, regs)}${editable ? slotPicker(event, departure, {kind: 'registration', id: editable.id, version: editable.version, label: 'Choisir le départ'}) : ''}${remove}`;
   return `<div class="start-window-head">${event.mixedCommunities ? communityTag(reg) : ''}${pilotName(reg)}${reg.mine ? '<span class="planning-tag is-mine">Toi</span>' : ''}${regs.some(item => item.soloDriver) ? SOLO_BADGE : ''}${originInfo(reg)}</div>
     ${pilotCars(regs)}
     ${absence ? `<p class="pilot-absence">${esc(absence)}</p>` : ''}
