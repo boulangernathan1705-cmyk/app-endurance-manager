@@ -146,6 +146,11 @@ html[data-game] #app .crews-place-list button { display: grid; align-content: ce
 @media (max-width: 760px) {
   .crews-board { grid-template-columns: minmax(0, 1fr); }
   .crews-pool { position: static; max-height: none; }
+  /* « À placer »: the logos follow the name, on one line when there are only logos (Nathan 2026-12-24). */
+  html[data-game] #app .crews-pool .crews-card { display: flex; flex-wrap: wrap; align-items: center; gap: var(--em-space-1) var(--em-space-2); }
+  .crews-pool .crews-card-head { display: contents; }
+  .crews-pool .crews-card > :not(.crews-card-head) { order: 1; }
+  .crews-pool .crews-card-head .pilot-absence { order: 2; }
   html[data-game] #app :is(.crews-car, input.crews-name) { min-height: 44px; }
   .crews-more > summary { width: 44px; height: 44px; }
   html[data-game] #app .crews-new { min-height: 90px; }
