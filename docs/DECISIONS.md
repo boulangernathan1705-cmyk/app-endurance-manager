@@ -312,3 +312,16 @@ Règle commune : aucune nouvelle page, aucun geste de plus pour un pilote, rien 
 - **Première course** : sur un event, une ligne au-dessus des pilotes nomme ceux qui n'ont encore roulé aucune course dans la communauté, vue par tous jusqu'au départ. Sur une endurance, seuls les responsables le voient, avec l'étiquette « 1re course » de la page Équipages. Inscrit à plusieurs courses : seule la plus proche compte. Modules : `server/first-race.ts`, `firstRaceLine` (`front/app/solo.ts`), `front/app/crews-page.ts`. Statut : `En test`.
 - **Validés, à venir dans leurs PR** : synchro de l'agenda depuis le menu du compte, que le pilote peut supprimer ; recherche d'un pilote sur Discord depuis Équipages ; notifications sur Discord et sur le téléphone, allumées dans la cloche.
 - **Refusés** : « Toujours partant » (inscription d'office aux events réguliers), podium en trois touches, classement du mois, vote du circuit, pari sur le vainqueur, bilan du mois pour l'admin.
+
+## Page d'un event endurance : finition (24 décembre 2026)
+
+Statut : `En développement` (branche `ux/event-endurance-suite` vers `dev`). Choix de Nathan sur l'audit « Page d'un event endurance : le point ».
+
+- **Voitures dans « Créer / Gérer un équipage » (mobile uniquement)** : sous 760 px, seules « À définir », la voiture choisie et les voitures voulues par les pilotes cochés s'affichent d'abord, suivies d'un bouton « + N autres voitures » pour déplier le reste. Sur ordinateur, toutes les voitures restent visibles comme avant.
+- **Fenêtre d'un pilote sans équipage** : ajout de « Supprimer l'inscription » (ou « Me désinscrire » pour le pilote lui-même) avec la confirmation dans la page, réservé aux inscriptions modifiables.
+- **Note de la communauté avant le départ** : tant que la course n'est pas partie et qu'aucune note n'existe, le cadre vide « Note de la communauté · Pas encore de note » est masqué au profit d'une Discussion pleine largeur qui précise « Les notes s'ouvrent au départ de la course. ».
+- **Menu `⋯` de la course** : alignement uniforme à gauche, sans mélange de bordures et soulignements, avec séparateur discret avant « Supprimer l'événement ».
+- **Préparation d'un équipage** : trois coches compactes en haut de la fenêtre d'un équipage avant le départ (`Voiture`, `Couverture`, `Inscrit dans LMU / iRacing`).
+- **Refusés pour l'instant** : lien « Organiser → » vers Équipages dans « Sans équipage », bouton « Suivre sur le muret » sur la carte d'équipage le jour J.
+- Modules : `crew-builder.ts`, `crew-builder.css`, `front/app/start-window.ts`, `styles/components/race-start.css`, `front/app/event-review.ts`, `styles/ux-departure-planning.css`, `styles/pages/race-planning-extensions.css`.
+
