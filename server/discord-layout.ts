@@ -15,6 +15,7 @@
 //   announce: the text or announcement channel of the morning announcement (server/discord-announce.ts), '' for none
 //   stream: the community's stream, linked in the intro of the announcement, '' for none
 //   requests: the text channel where the bot posts the pilots' crew requests (server/crew-request-discord.ts), '' for none
+//   calls: where « Chercher un pilote » is posted (server/crew-calls.ts): a text channel, 'off', absent for the race's thread
 //   calendarPing: {day:1 (Monday) … 7 (Sunday), time:'HH:MM', from}, the weekly @everyone under the calendar
 //     (server/discord-calendar-ping.ts); absent for none
 // Discord shows every name in the same size: an emoji in front makes the bot's own stand out (custom emojis are not allowed
@@ -99,6 +100,10 @@ export function layoutInput(input: Form) {
   const requests = String(input.requests ?? '').trim();
   if (requests && !ID.test(requests)) throw bad('Choisis le salon des demandes d’équipage.');
   if (requests) layout.requests = requests;
+  // « Chercher un pilote »: in the race's thread unless a channel, or nothing, is chosen.
+  const calls = String(input.calls ?? '').trim();
+  if (calls && calls !== 'thread' && calls !== 'off' && !ID.test(calls)) throw bad('Choisis le salon de la recherche de pilotes.');
+  if (calls && calls !== 'thread') layout.calls = calls;
   const ping = calendarPingInput(input.calendarPingDay, input.calendarPingTime);
   if (ping) layout.calendarPing = ping;
   return layout;

@@ -7,6 +7,7 @@ import {app, state, api, esc, showError, invalidateOtherEndurances} from './core
 import {invalidateStaticHtml} from './static-render.ts';
 import {confirmDialog} from './confirm-dialog.ts';
 import {refresh} from './refresh.ts';
+import {openCall} from './crew-call.ts';
 import {blockedPilots, concurrentEntries} from '../crews-overview.ts';
 import {
   board,
@@ -312,6 +313,11 @@ async function act(button: HTMLElement) {
   else if (what === 'cancel') {
     board.choosing = null;
     draw();
+  } else if (what === 'call' && crew) {
+    void openCall(id, text => {
+      say(text);
+      draw();
+    });
   } else if (what === 'entered' && crew) changeCrew(id, {gameEntered: !crew.gameEntered});
   else if (what === 'start') void moveCrew(id, departure);
   else if (what === 'delete' && crew) {

@@ -79,6 +79,8 @@ export const scopeOf = (settings: Row) => {
           ? 'iracing'
           : null;
 };
+// « Chercher un pilote » writes in the race's thread (server/crew-calls.ts): only where the setting gives it one.
+export const hasRaceThread = (settings: Row, event: Row) => raceOn(settings, event);
 // Whether a race gets its own place (its thread, or its category before the setting asked question by question).
 const raceOn = (settings: Row, event?: Row | null) => {
   const scope = scopeOf(settings);
@@ -373,6 +375,19 @@ export async function validateDiscordLayout(
     layout.calendarPing.from =
       before?.day === layout.calendarPing.day && before.time === layout.calendarPing.time && before.from ? before.from : Date.now();
   }
+  if (/^\d{15,22}$/.test(String(layout.calls || ''))) {
+    const place = destinations.find(item => item.id === layout.calls && item.type === 0);
+    if (!place)
+      throw Object.assign(
+        new Error('Choisis un salon qui existe sur le serveur Discord de cette communauté pour la recherche de pilotes.'),
+        {status: 400}
+      );
+    const missing = (place.announceMissing || []).filter(right => !['Mentionner @everyone', 'Voir les anciens messages'].includes(right));
+    if (missing.length)
+      throw Object.assign(new Error(`Dans les permissions du salon « ${place.name} », autorise le bot : ${missing.join(', ')}.`), {
+        status: 400
+      });
+  }
   if (layout.requests) {
     const place = destinations.find(item => item.id === layout.requests && [0, 5].includes(item.type));
     if (!place)
@@ -533,6 +548,7 @@ export function eventDeletionTime(event: Row | null | undefined) {
     Math.max(weekTurnAfter(last), last + (minutes + 30) * 60000) + (event?.official_schedule_status === 'postponed' ? POSTPONED_HOLD : 0)
   );
 }
+const inScope = (event: Row, scope: string) => scope === 'all' || scope === (isIracing(event) ? 'iracing' : 'lmu');
 // The races that get their thread now: from the Monday of the week of a start until it is over.
 export function racesOpenNow(events: Row[], scope: string, timestamp: number) {
   return events
@@ -572,14 +588,25 @@ async function enteredRaces(env: Env, community: Community) {
 // races: all of them when the community shows them on its site (module « iracingImport »), otherwise only those where it
 // has something.
 async function openRaces(env: Env, community: Community, events: Row[], scope: string, timestamp: number) {
-  if (community.modules?.iracingImport === true) return racesOpenNow(events, scope, timestamp);
+  // « Chercher un pilote » before the week of the race: its thread opens now (server/crew-calls.ts).
+  const called = new Set(
+    (
+      (await env.DB.prepare('SELECT event_id FROM crew_calls WHERE community_id=? AND closed_at IS NULL').bind(community.id).all())
+        .results || []
+    ).map(row => row.event_id)
+  );
+  const early = events.filter(event => called.has(event.id) && inScope(event, scope)).map(event => event.id);
+  const withCalled = (ids: string[]) => [...new Set([...ids, ...early])];
+  if (community.modules?.iracingImport === true) return withCalled(racesOpenNow(events, scope, timestamp));
   const entered = await enteredRaces(env, community);
-  return racesOpenNow(
-    events.filter(
-      (event: Row) => event.community_id !== 'official' || !String(event.circuit || '').startsWith('iracing-') || entered.has(event.id)
-    ),
-    scope,
-    timestamp
+  return withCalled(
+    racesOpenNow(
+      events.filter(
+        (event: Row) => event.community_id !== 'official' || !String(event.circuit || '').startsWith('iracing-') || entered.has(event.id)
+      ),
+      scope,
+      timestamp
+    )
   );
 }
 // The races that should have their Discord thread now: [{id, name, circuit, departures, …}] (the diagnostic).

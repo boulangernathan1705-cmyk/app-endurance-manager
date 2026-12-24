@@ -1,6 +1,7 @@
 import type {Actor, Community, Env, Row} from './types.ts';
 import worker from './worker.ts';
 import {purgeAgendaLinks} from './agenda.ts';
+import {followAllCrewCalls, followCrewCalls} from './crew-calls.ts';
 import {homePage} from './home.ts';
 import {isWeeklyDiscordMutation, mutationTarget} from './discord-weekly-format.ts';
 import {syncWeeklyDiscord, syncDueRecaps} from './discord-weekly.ts';
@@ -148,6 +149,10 @@ export async function flushDiscord(env: Env, limit = 3) {
         .bind(row.community_id, row.event_id, Date.now())
         .run();
     }
+    // « Chercher un pilote »: posted once the race's thread is open, then as its crew changes.
+    await followCrewCalls(env, community).catch(error =>
+      console.error('Crew calls failed', error instanceof Error ? error.message : 'unknown')
+    );
     // The voices of its crews on Discord follow (a new pilot, another car…).
     if (community.modules?.crewChannels === true)
       await syncCrewDiscord(env, Date.now(), {community, requests: 6}).catch(error =>
@@ -409,6 +414,7 @@ export default {
     run('Event recap cleanup failed', () => cleanupEventRecaps(env, at.getTime()));
     // The Discord cards of crew requests no longer useful (start passed, pilot placed or gone).
     if (env.DISCORD_BOT_TOKEN) run('Crew request cards cleanup failed', () => cleanCrewRequestCards(env, at.getTime()));
+    run('Crew calls cleanup failed', () => followAllCrewCalls(env));
     // :07 Members and Discord roles not checked for a day are checked again by the bot, a few at a time.
     if (slot === 0 && env.DISCORD_BOT_TOKEN)
       run('Membership check failed', async () => refreshMemberships(env, await allCommunities(env), 12));

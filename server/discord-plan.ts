@@ -174,6 +174,13 @@ export async function discordPlan(env: Env, community: Community, input: Form | 
   };
   writes('Affiche du jour', after?.announce, before?.announce);
   writes('Demandes d’équipage', after?.requests, before?.requests);
+  const calls = (layout: Layout | null) => (layout ? String(layout.calls || 'thread') : 'off');
+  if (before && calls(after) !== calls(before))
+    notes.push(
+      calls(after) === 'off'
+        ? 'Recherche de pilotes : le bot arrête.'
+        : `Recherche de pilotes dans ${calls(after) === 'thread' ? 'le fil de la course' : `# ${named.get(calls(after))?.name || ''}`}.`
+    );
   if (after?.calendarPing && (after.calendarPing.day !== before?.calendarPing?.day || after.calendarPing.time !== before.calendarPing.time))
     notes.push('Un message préviendra @everyone du calendrier, une fois par semaine.');
 

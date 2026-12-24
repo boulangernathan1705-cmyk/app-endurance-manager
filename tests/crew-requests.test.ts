@@ -4,6 +4,8 @@ import {DatabaseSync} from 'node:sqlite';
 import {readFileSync, readdirSync} from 'node:fs';
 import worker from '../server/worker.ts';
 import {linkTestServer, setMember, ORGA_ROLE} from './fixtures/discord-server.ts';
+import {callsPlace, followCrewCalls, openHours} from '../server/crew-calls.ts';
+import {expectedRaceThreads} from '../server/recap-discord.ts';
 import {crewRequestCard, requestsChannel, cleanCrewRequestCards} from '../server/crew-request-discord.ts';
 import {layoutInput} from '../server/discord-layout.ts';
 
@@ -367,4 +369,115 @@ test('placed in a crew, the pilot leaves his other starts of the same day, not t
     dep => dep.availability.filter(reg => reg.mine).length
   );
   assert.deepEqual(mine, [1, 0, 1]);
+});
+
+// « Chercher un pilote » (Nathan 2026-12-24): one message per crew with a hole, in the race's thread or a channel; it turns
+// green once every hour is covered.
+test('a crew with a hole looks for a pilot on Discord: read, sent once, green once complete', async () => {
+  const {DB, env, req, login} = harness();
+  await login(ADMIN, 'admin');
+  await login(ORGA, 'orga', [ORGA_ROLE]);
+  await login(PILOT, 'pilot');
+  await login(MATE, 'mate');
+  await req('/api/events', 'POST', {name: '6h test', categories: ['GT3'], departures: [{date: '2090-10-15', time: '15:00'}]}, 'admin');
+  const event = (await req('/api/events', 'GET', null, 'pilot')).data.events[0],
+    base = `/api/events/${event.id}/departures/${event.departures[0].id}`;
+  DB.db.prepare('UPDATE events SET duration_minutes=360,duration_hours=6').run();
+  const mine = (await req(base + '/registrations', 'POST', {name: 'Pilot', category: 'GT3', status: 'h1,h2,h3,h4'}, 'pilot')).data.id;
+  const mate = (await req(base + '/registrations', 'POST', {name: 'Mate', category: 'GT3', status: 'h5,h6'}, 'mate')).data.id;
+  const crew = (await req(base + '/crews', 'POST', {name: 'Team Dune', category: 'GT3', join: false}, 'orga')).data.id;
+  const version = () => DB.db.prepare('SELECT version FROM crews WHERE id=?').get(crew).version;
+  const join = id => req(`/api/crews/${crew}/members`, 'POST', {registrationId: id, version: version()}, 'orga');
+  assert.equal((await join(mine)).status, 200);
+  const community = DB.db.prepare('SELECT id, slug FROM communities LIMIT 1').get();
+  const setting = calls =>
+    DB.db
+      .prepare(
+        `INSERT OR REPLACE INTO community_recap_settings(community_id,mode,scope,guild_id,destination_id,destination_name,layout) VALUES(?,?,?,?,?,?,?)`
+      )
+      .run(community.id, 'events', 'all', 'g', '', '', JSON.stringify({v: 1, mode: 'events', sims: 'all', ...(calls ? {calls} : {})}));
+  const call = `/api/crews/${crew}/call`;
+  env.DISCORD_BOT_TOKEN = 'bot';
+  const sent = [],
+    realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init: any = {}) => {
+    sent.push({url: String(url), method: init.method, body: init.body ? JSON.parse(init.body) : null});
+    return new Response(JSON.stringify({id: '800000000000000009', name: 'recherche'}), {headers: {'Content-Type': 'application/json'}});
+  };
+  const messages = () => sent.filter(item => item.method === 'POST' && item.url.endsWith('/messages'));
+  try {
+    // No Discord setting, or switched off: no button, nothing sent.
+    assert.equal((await req('/api/crew-calls', 'GET', null, 'orga')).data.on, false);
+    setting('off');
+    assert.equal((await req('/api/crew-calls', 'GET', null, 'orga')).data.on, false);
+    assert.equal((await req(call, 'POST', {}, 'orga')).status, 409);
+    setting('');
+    assert.deepEqual((await req('/api/crew-calls', 'GET', null, 'orga')).data, {on: true, crews: []});
+    assert.equal((await req(call, 'POST', {}, 'pilot')).status, 403, 'organisers only');
+    const read = (await req(call, 'GET', null, 'orga')).data;
+    assert.equal(read.title, '🙋 Team Dune cherche un pilote');
+    assert.ok(read.lines.includes('🕔 À couvrir : **19h00–21h30**'), 'until the real finish');
+    assert.deepEqual([read.place, read.ready], ['thread', false]);
+    // Its thread is not open yet: the bot's next pass opens it, then posts.
+    const asked = await req(call, 'POST', {}, 'orga');
+    assert.deepEqual([asked.status, asked.data.posted, messages().length], [201, false, 0]);
+    assert.equal(DB.db.prepare('SELECT count(*) n FROM discord_pending_races WHERE event_id=?').get(event.id).n, 1);
+    const site = {...community, modules: {}} as any,
+      settings = DB.db.prepare('SELECT * FROM community_recap_settings').get();
+    assert.deepEqual(
+      (await expectedRaceThreads(env, site, settings)).map(item => item.id),
+      [event.id],
+      'long before its week'
+    );
+    assert.equal((await req(call, 'POST', {}, 'orga')).status, 409, 'one search per crew');
+    await followCrewCalls(env, site);
+    assert.equal(messages().length, 0);
+    DB.db
+      .prepare(
+        "INSERT INTO discord_recap_publications(community_id,event_id,guild_id,marker,channel_id,in_thread) VALUES(?,?,'g','m','900000000000000007',1)"
+      )
+      .run(community.id, event.id);
+    await followCrewCalls(env, site);
+    await followCrewCalls(env, site);
+    assert.equal(messages().length, 1, 'posted once');
+    assert.ok(messages()[0].url.endsWith('/channels/900000000000000007/messages'));
+    assert.deepEqual(messages()[0].body.allowed_mentions, {parse: []});
+    assert.match(messages()[0].body.embeds[0].description, /\[Je peux rouler\]\(https:\/\/[^)]+\/c\//);
+    // Mate covers the end: green, and the search is over.
+    assert.equal((await join(mate)).status, 200);
+    sent.length = 0;
+    await followCrewCalls(env, site);
+    const edit = sent.find(item => item.method === 'PATCH');
+    assert.equal(edit.body.embeds[0].title, '✅ Team Dune est complet');
+    assert.match(edit.body.embeds[0].description, /Merci à \*\*Pilot \d+\*\*/);
+    assert.deepEqual((await req('/api/crew-calls', 'GET', null, 'orga')).data.crews, []);
+    // A channel: posted at once, with a thread to answer; the crew deleted, its message goes.
+    setting('900000000000000003');
+    DB.db.prepare('DELETE FROM crew_members WHERE registration_id=?').run(mate);
+    sent.length = 0;
+    assert.equal((await req(call, 'POST', {}, 'orga')).data.posted, true);
+    assert.ok(messages()[0].url.endsWith('/channels/900000000000000003/messages'));
+    assert.ok(sent.some(item => item.url.endsWith('/messages/800000000000000009/threads')));
+    DB.db.prepare('DELETE FROM crews WHERE id=?').run(crew);
+    await followCrewCalls(env, site);
+    assert.ok(sent.some(item => item.method === 'DELETE' && item.url.endsWith('/messages/800000000000000009')));
+    assert.equal(DB.db.prepare('SELECT count(*) n FROM crew_calls WHERE closed_at IS NULL').get().n, 0);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+test('the setting of the calls: the thread by default, off or a channel; never on dev', async () => {
+  const input = (calls?: string) => layoutInput({mode: 'events', sims: 'all', under: 'top', calls});
+  assert.equal(input().calls, undefined);
+  assert.equal(input('thread').calls, undefined);
+  assert.equal(input('off').calls, 'off');
+  assert.throws(() => input('général'), /recherche de pilotes/);
+  assert.equal(callsPlace(null), '');
+  assert.equal(callsPlace({enabled: 1, layout: '{}'}), 'thread');
+  assert.equal(callsPlace({enabled: 0, layout: '{}'}), '');
+  assert.equal(await followCrewCalls({SITE_ENV: 'development', DISCORD_BOT_TOKEN: 'bot'} as any, {id: 'x'} as any), 0);
+  const race = {duration_minutes: 150},
+    start = Date.UTC(2026, 11, 26, 14);
+  assert.deepEqual(openHours(race, start, ['h2']), ['15h00–16h00', '17h00–18h00'], '2 h 30, then 30 minutes before the green flag');
 });
