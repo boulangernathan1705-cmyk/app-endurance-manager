@@ -179,14 +179,21 @@ test('the bell shows the five latest, then five more at a time, and its switches
   await expect(more).toBeHidden();
   await discord.click({trial: true});
   // Closed then opened again: the five latest.
-  const close = page.locator('.notif-close');
-  if (await close.isVisible()) await close.click();
-  else await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
   await expect(items.first()).toBeHidden();
   await page.locator('.notif-bell').click();
   await expect(items).toHaveCount(5);
-  // The five of them fit, the button under them too, and a long name of race leaves the time whole.
-  expect(await page.locator('.notif-panel').evaluate(panel => panel.scrollHeight - panel.clientHeight)).toBeLessThanOrEqual(1);
+  // A small panel under the bell, within the screen and above the bar at the bottom of a phone.
+  const box = (await page.locator('.notif-panel').boundingBox())!,
+    bell = (await page.locator('.notif-bell').boundingBox())!,
+    bar = await page.evaluate(() => document.querySelector('.tab-bar')?.getBoundingClientRect().toJSON()),
+    screen = page.viewportSize()!;
+  expect(box.y - bell.y - bell.height).toBeGreaterThanOrEqual(0);
+  expect(box.y - bell.y - bell.height).toBeLessThanOrEqual(16);
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(screen.width);
+  expect(box.y + box.height).toBeLessThanOrEqual(bar?.height ? bar.y : screen.height);
+  // A long name of race leaves the time whole.
   const row = items.first();
   expect(await row.locator('.notif-time').evaluate(time => time.scrollWidth <= time.clientWidth + 1)).toBe(true);
   expect(await row.evaluate(item => item.scrollWidth <= item.clientWidth)).toBe(true);
