@@ -1,5 +1,9 @@
 # Nouveautés d'Endurance Manager
 
+## v3.0.21 — 24 décembre 2026
+
+- **Notifications** : les 5 dernières, puis « Afficher plus » ; les inscriptions d'une course tiennent sur une ligne, et « À faire » signale ce qui attend ta réponse.
+
 ## v3.0.20 — 24 décembre 2026
 
 - **Notifications** : dans la cloche, choisis d'être aussi prévenu sur Discord ou sur ton téléphone.
