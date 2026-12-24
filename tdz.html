@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta name="description" content="Les univers de La Praline, créateur de contenu simracing et fondateur de la communauté Tondeuz Agazon.">
+<meta name="description" content="Les univers de La Praline, créateur de la communauté des Tondeuz Agazon.">
 <title>L’univers de La Praline · TDZ</title>
 <link rel="icon" href="/images/endurance-manager-logo.webp" type="image/webp">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -19,9 +19,6 @@
   <a class="wordmark" href="/tdz" aria-label="TDZ Driver Academy, accueil"><span>TDZ<svg viewBox="0 0 24 20" aria-hidden="true"><path fill="currentColor" d="M5 0h19l-5 20H0z"/><path stroke="#141a1d" stroke-width="1.6" d="m4 3 14 17M8 0l12 15M13 0l9 11M1 8l9 12"/></svg></span><small>DRIVER ACADEMY</small></a>
   <nav id="tdz-nav" aria-label="Navigation du site">
     <a class="selected" href="/tdz" aria-current="page">Accueil</a>
-    <a href="/events/">Calendrier</a>
-    <a href="/time-attack">Time attack</a>
-    <a href="/lmu/#equipages">Équipages</a>
     <a class="nav-login" href="/api/auth/discord?return=%2F">Se connecter</a>
   </nav>
   <div class="topbar-actions">
@@ -31,7 +28,7 @@
   </div>
 </header>
 <main class="universe">
-  <div class="intro"><h1>L’univers de <span>La Praline.</span></h1><p>Le simracing, ensemble.</p></div>
+  <div class="intro"><h1>L’univers de <span>La Praline.</span></h1><p>Créateur de la communauté des Tondeuz Agazon.</p></div>
   <div class="cloud" id="cloud">
     <div class="ambient" aria-hidden="true"></div>
     <div class="center">
@@ -66,9 +63,10 @@
         <div class="details" id="events-details" inert>
           <div class="detail-title">Évents Tondeuz</div><button type="button" class="close-card" aria-label="Fermer Évents Tondeuz"><svg viewBox="0 0 16 16" aria-hidden="true"><path stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="m3 3 10 10M13 3 3 13"/></svg></button>
           <div class="slides">
-            <div class="slide"><h2>On roule ensemble.</h2><p>Des évents chaque semaine.<br>Des endurances le week-end.</p><div class="keyword-row"><span class="keyword">LMU</span><span class="keyword">iRacing</span><span class="keyword">AC EVO</span><span class="keyword">AMS2</span><span class="keyword">AC Rally</span></div></div>
+            <!-- Le prochain évent ouvert à tous remplace ce texte (server/tdz-home.ts) ; sans évent à venir, il reste. -->
+            <div class="slide"><div id="next-event"><h2>On roule ensemble.</h2><p>Des évents chaque semaine.<br>Des endurances le week-end.</p></div><div class="keyword-row"><span class="keyword">LMU</span><span class="keyword">iRacing</span><span class="keyword">AC EVO</span><span class="keyword">AMS2</span><span class="keyword">AC Rally</span></div></div>
           </div>
-          <div class="detail-actions"><a class="action" href="/events/">Voir le calendrier</a></div>
+          <div class="detail-actions"><a class="action" href="https://discord.gg/dKAHQ7ABMP" target="_blank" rel="noopener noreferrer">Participer sur Discord</a></div>
         </div>
       </article>
       <article class="node left" id="coaching">

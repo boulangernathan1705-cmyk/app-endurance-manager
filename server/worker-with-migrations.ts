@@ -4,7 +4,7 @@ import {purgeAgendaLinks} from './agenda.ts';
 import {purgeAlerts, sendAlerts} from './alerts.ts';
 import {followAllCrewCalls, followCrewCalls} from './crew-calls.ts';
 import {homePage} from './home.ts';
-import {tdzHome} from './tdz-home.ts';
+import {tdzHome, withNextEvent} from './tdz-home.ts';
 import {isWeeklyDiscordMutation, mutationTarget} from './discord-weekly-format.ts';
 import {syncWeeklyDiscord, syncDueRecaps} from './discord-weekly.ts';
 import {cleanup, communityLabel, origin, privateDevelopment, devAccountAllowed, identity} from './core.ts';
@@ -344,7 +344,11 @@ export default {
     }
     const weeklyMutation = isWeeklyDiscordMutation(request);
     const target = weeklyMutation && env?.DB ? await discordMutationTarget(env, request) : null;
-    const response = framedForPreview(asked, await preview(withCommunityLook(await worker.fetch(request, env), lookOf)));
+    const answer = async () => {
+      const page = await worker.fetch(request, env);
+      return own ? withNextEvent(page, env, lookOf || (await currentCommunity(env, asked).catch(() => null))) : page;
+    };
+    const response = framedForPreview(asked, await preview(withCommunityLook(await answer(), lookOf)));
     if (weeklyMutation && response.ok) queueWeeklySync(env, ctx, request, target?.eventId, target?.communityId, target?.shared);
     // A WebSocket opening (mur des stands) goes back untouched: a copied response would lose its socket.
     if (response.status === 101) return response;
