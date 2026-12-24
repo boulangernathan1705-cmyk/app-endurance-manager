@@ -4,7 +4,7 @@
   "compatibility_date": "2026-09-07",
   "keep_vars": true,
   "minify": true,
-  "observability": {"enabled": true, "head_sampling_rate": 0.1, "redact_query_string": true},
+  "observability": {"enabled": true, "head_sampling_rate": 0.1, "redact_query_string": true, "traces": {"enabled": true, "head_sampling_rate": 0.1}},
   "build": { "command": "npm run build:workers" },
   "triggers": {
     "crons": ["* * * * *"]
