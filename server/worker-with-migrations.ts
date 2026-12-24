@@ -4,6 +4,7 @@ import {purgeAgendaLinks} from './agenda.ts';
 import {purgeAlerts, sendAlerts} from './alerts.ts';
 import {followAllCrewCalls, followCrewCalls} from './crew-calls.ts';
 import {homePage} from './home.ts';
+import {tdzHome} from './tdz-home.ts';
 import {isWeeklyDiscordMutation, mutationTarget} from './discord-weekly-format.ts';
 import {syncWeeklyDiscord, syncDueRecaps} from './discord-weekly.ts';
 import {cleanup, communityLabel, origin, privateDevelopment, devAccountAllowed, identity} from './core.ts';
@@ -305,7 +306,11 @@ export default {
     const preview = (page: Response) =>
       withLinkPreview(asked, env, page, {community: lookOf, site: () => currentCommunity(env, asked).catch(() => null)});
     // « / », a race, Time Attack, Courses Solo: the game page, which opens the page its address names.
-    const appAddress = isAppAddress(request);
+    // The « Accueil » made for TDZ, for those who are not signed in (server/tdz-home.ts).
+    const own = tdzHome(request, env, lookOf);
+    if (own instanceof Response) return own;
+    const appAddress = !own && isAppAddress(request);
+    if (own) request = freshPageRequest(own);
     if (lookOf || appAddress) request = freshPageRequest(request);
     if (appAddress) request = new Request(new URL('/lmu/' + new URL(request.url).search, request.url), request);
     if (development && pathname === '/robots.txt') return devRobots();
@@ -333,7 +338,7 @@ export default {
         .first())
     )
       return communityNotFound();
-    if (pathname === '/' && !appAddress && ['GET', 'HEAD'].includes(request.method) && env?.ASSETS) {
+    if (pathname === '/' && !own && !appAddress && ['GET', 'HEAD'].includes(request.method) && env?.ASSETS) {
       const home = withoutEdgeScripts(await preview(withCommunityLook(await homePage(request, env), lookOf)));
       return development ? markDevelopmentResponse(home, env) : home;
     }

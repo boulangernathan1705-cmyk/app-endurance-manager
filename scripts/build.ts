@@ -226,6 +226,17 @@ await writeFile(new URL('lmu/index.html', out), gameHtml);
 await writeFile(new URL('iracing/index.html', out), gameHtml);
 await writeFile(new URL('events/index.html', out), gameHtml);
 
+// The « Accueil » of TDZ's visitors has a look of its own: its stylesheet alone, never the common one.
+const tdzStylesheet = '<link rel="stylesheet" href="/styles/pages/tdz-home.css">';
+const sourceTdz = await readFile(root + 'tdz.html', 'utf8');
+if (!sourceTdz.includes(tdzStylesheet)) throw new Error('tdz.html doit charger sa feuille de style.');
+await writeFile(
+  new URL('tdz.html', out),
+  withBuildId(
+    injectCompat(sourceTdz.replace(tdzStylesheet, stylesheetTag(await writeBundle('page-tdz.css', ['styles/pages/tdz-home.css']))))
+  )
+);
+
 // The information pages: the same common file as the rest of the site, already in the browser's cache, then their own.
 const informationHtml = (source: string) => {
   if (!source.includes('<link rel="stylesheet" href="/app.css">')) throw new Error('Page d’information sans feuille commune.');
