@@ -304,3 +304,25 @@ Statut : `En production` (`v3.0.19`).
 - **Hygiène technique (`5A`)** : cliquet anti-régression TypeScript (`tests/ts-any-guard.test.ts`), retrait du vieux mode Pages dans `scripts/build.ts`, `security.txt` en français seul, nettoyage de `run_worker_first` dans `wrangler.prod.jsonc` et mise à jour documentaire.
 - **PR plugin SimHub (`6`)** : fermeture de `#1033` (version `0.4.15` dépassée) ; conservation de `#1052` (draft modèle énergétique commun).
 - **Observabilité Cloudflare (`3`)** : validé et déployé avec `v3.0.19` (`traces` à 10 % sur `wrangler.{dev,prod}.jsonc` ; logs et traces à 100 % avec `redact_query_string: true` sur `wrangler.relay-{dev,prod}.jsonc`).
+
+## Page d'une course et inscription endurance (24 décembre 2026)
+
+Statut : `En développement`, sur la branche `ux/course-et-inscription-endurance`. Choix de Nathan sur les pages « Page d'une
+course d'endurance, vue par un pilote » et « Inscription endurance et espaces entre pilotes ».
+
+- **« Toi » en premier** dans « Sans équipage », avec son étiquette : la règle du 22 décembre s'était perdue le 23. Les events
+  solo ne changent pas.
+- **Inscription en deux écrans** : catégories et voitures, puis les heures. Le récapitulatif du 21 décembre est retiré, il
+  répétait les deux écrans. « Continuer » reste. Sous les heures : le stream (pour ceux qui y ont droit), les autres horaires,
+  puis « Coéquipiers souhaités, commentaire » replié tant qu'il est vide. Ce qui manque se dit sous le titre de l'étape.
+- **Écran « Tes heures »** : tout part de la gauche, un seul écart entre les blocs, plus de bouton tout en majuscules. Le
+  Gridfest et les events solo gardent leur inscription.
+- **Horloge d'absence** : juste après le nom et les logos dans « Sans équipage », où deux pilotes partagent une ligne. Elle reste
+  à droite dans les équipages, un pilote par ligne.
+- **Écart au téléphone** : 28 px d'un pilote au suivant dans « Sans équipage » (32 avant), 24 dans les équipages, inchangé.
+- **« À placer » au téléphone** : les logos suivent le nom, sur une ligne quand il y a la place.
+- **Refusé pour l'instant**, à reproposer seulement si ça redevient utile (un refus n'est pas définitif, Nathan) : agrandir la
+  zone à toucher d'un pilote sans équipage, dire ses heures en trois touches sur une longue course, montrer les heures où il
+  manque du monde, retrouver ses anciens coéquipiers d'une touche, s'inscrire en une phrase.
+- Modules : `front/app/planning.ts`, `front/app/registration.ts`, `front/app/actions.ts`, `styles/components/race-start.css`,
+  `styles/components/entry-form.css`, `styles/pages/crew-organisers.css`.
