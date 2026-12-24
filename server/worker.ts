@@ -36,6 +36,7 @@ import {communityRequestsApi} from './community-requests.ts';
 import {racesPath} from './races-path.ts';
 import {eventListTag, matchesEventTag} from './event-revision.ts';
 import {measureRequest} from './request-metrics.ts';
+import {agendaApi, agendaFeed} from './agenda.ts';
 import {TDZ_EVENT_TYPES, normalizeTdzDetails, tdzOnly, eventsLabel} from '../shared/catalog.ts';
 import {
   soloRacesEnabled,
@@ -150,6 +151,9 @@ async function api(request: Request, env: Env) {
   if (url.origin !== canonical) fail(403, 'Utilise l’adresse principale du site pour cette action.');
   // The SimHub plugin of the fiches combo (server/combos.ts): no browser, only the pilot's own key.
   if (path.startsWith('/api/combos/plugin/')) return combosPlugin(path, request, env);
+  // The pilot's races, read by the calendar of his phone (server/agenda.ts): no browser either, its address is the key.
+  const agenda = await agendaFeed(path, method, env);
+  if (agenda) return agenda;
   if (!['GET', 'HEAD'].includes(method)) {
     if (request.headers.get('Origin') !== canonical) fail(403, 'Origine de la requête refusée.');
     await rateLimit(request, env, 'write', 80);
@@ -352,6 +356,8 @@ async function api(request: Request, env: Env) {
       .run();
     return json({ok: true, communityId: wanted});
   }
+  const agendaLink = await agendaApi(path, method, env, actor.user?.id);
+  if (agendaLink) return agendaLink;
   // The explanation of communities has been read: not shown again, on any device.
   if (path === '/api/me/community-intro' && method === 'POST') {
     if (!actor.user) fail(401, 'Connecte-toi avec Discord.');

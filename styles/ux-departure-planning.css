@@ -297,6 +297,13 @@ html[data-game="iracing"] .race-filter-chip .category-logo { border-radius: 50%;
 .community-intro li strong { color: var(--em-text); }
 .community-intro-foot { margin: 0; color: var(--em-muted); font-size: 13px; }
 .community-intro .primary-button { justify-self: end; min-width: 160px; }
+.agenda-dialog p { color: var(--em-text-soft); }
+.agenda-dialog details { display: grid; }
+.agenda-dialog summary { min-height: var(--em-control-height); display: flex; align-items: center; color: var(--em-accent-soft); cursor: pointer; }
+.agenda-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--em-space-3); }
+.agenda-actions > a { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.agenda-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--em-space-3); }
+.agenda-foot > :only-child { margin-left: auto; }
 
 /* Official race: the communities shown on the planning (chips above the starts). */
 .race-community-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 12px; }
