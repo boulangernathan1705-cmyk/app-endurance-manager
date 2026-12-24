@@ -173,10 +173,44 @@ test('the page only shows a race of its own community or an official one', async
     await open();
     assert.doesNotMatch(seen.head, /Heures de Spa/);
     assert.match(seen.head, /Ma communauté/);
+    assert.equal(seen['html data-game'], undefined, 'a foreign race must not leak its simulator');
     row = null;
     await open();
     assert.match(seen.head, /Ma communauté/);
     assert.equal(seen['html data-game'], undefined);
+  } finally {
+    delete (globalThis as any).HTMLRewriter;
+  }
+});
+
+test('static pages keep their ETag for browsers while preview bots still get Open Graph tags', async () => {
+  const env: any = {};
+  const seen: Record<string, any> = {};
+  (globalThis as any).HTMLRewriter = class {
+    on(selector: string, handler: any) {
+      handler.element({
+        append: (tags: string) => (seen[selector] = tags),
+        setAttribute: (name: string, value: string) => (seen[`${selector} ${name}`] = value)
+      });
+      return this;
+    }
+    transform(response: Response) {
+      return response;
+    }
+  };
+  const open = async (path: string, agent: string) => {
+    for (const key of Object.keys(seen)) delete seen[key];
+    const response = new Response('<html></html>', {headers: {'Content-Type': 'text/html', ETag: '"static-etag"'}});
+    const request = new Request('https://ma-commu.example' + path, {headers: {'User-Agent': agent}});
+    return withLinkPreview(request, env, response, {community, site: async () => community});
+  };
+  try {
+    const human = await open('/help.html', 'Mozilla/5.0');
+    assert.equal(human.headers.get('ETag'), '"static-etag"');
+    assert.equal(seen.head, undefined);
+    const bot = await open('/help.html', 'Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)');
+    assert.equal(bot.headers.get('ETag'), null);
+    assert.match(seen.head, /og:title/);
   } finally {
     delete (globalThis as any).HTMLRewriter;
   }
