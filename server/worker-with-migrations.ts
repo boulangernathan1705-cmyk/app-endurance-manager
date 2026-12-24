@@ -1,6 +1,7 @@
 import type {Actor, Community, Env, Row} from './types.ts';
 import worker from './worker.ts';
 import {purgeAgendaLinks} from './agenda.ts';
+import {purgeAlerts, sendAlerts} from './alerts.ts';
 import {followAllCrewCalls, followCrewCalls} from './crew-calls.ts';
 import {homePage} from './home.ts';
 import {isWeeklyDiscordMutation, mutationTarget} from './discord-weekly-format.ts';
@@ -361,6 +362,8 @@ export default {
       ctx.waitUntil(task().catch((error: unknown) => console.error(label, error instanceof Error ? error.message : 'unknown')));
     // The planning's events go online at the minute chosen (one indexed read when nothing is due).
     run('Planning publication failed', () => publishDue(env, at.getTime()));
+    // What the bell received, on Discord and on the devices of the pilots who asked for it.
+    run('Alerts failed', () => sendAlerts(env, Math.floor(at.getTime() / 1000)));
     if (!job) return;
     // About every 5 minutes: crew vocals and race reminders.
     if (job === 'crews') {
@@ -396,6 +399,7 @@ export default {
     run('Scheduled cleanup failed', () => cleanup(env));
     // Notifications of the bell older than 30 days.
     run('Notifications cleanup failed', () => purgeNotifications(env));
+    run('Alerts cleanup failed', () => purgeAlerts(env));
     run('Agenda links cleanup failed', () => purgeAgendaLinks(env));
     run('Planning reminder failed', () => remindUnpublished(env, at.getTime()));
     run('Planning cleanup failed', () => purgeDrafts(env, at.getTime()));

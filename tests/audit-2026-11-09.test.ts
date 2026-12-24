@@ -28,8 +28,8 @@ test('the administrators are told in the bell when the bot loses a right, once',
   assert.ok(NOTIFICATION_KINDS.includes('discord_error'));
   const recap = read('server/recap-discord.ts');
   hasCode(recap, /!before\?\.last_error && \[401,403,404\]\.includes\(error\.status\)/);
-  hasCode(read('front/notifications.ts'), /case 'discord_error'/);
-  hasCode(read('front/notifications.ts'), /'\/members#discord'/);
+  hasCode(read('shared/notification-text.ts'), /case 'discord_error'/);
+  hasCode(read('shared/notification-text.ts'), /'\/members#discord'/);
 });
 
 test('« Nouveautés » shows the latest versions, the older ones behind a button', () => {
