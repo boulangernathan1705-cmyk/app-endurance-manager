@@ -37,6 +37,7 @@ import {racesPath} from './races-path.ts';
 import {eventListTag, matchesEventTag} from './event-revision.ts';
 import {measureRequest} from './request-metrics.ts';
 import {agendaApi, agendaFeed} from './agenda.ts';
+import {crewCallsApi} from './crew-calls.ts';
 import {TDZ_EVENT_TYPES, normalizeTdzDetails, tdzOnly, eventsLabel} from '../shared/catalog.ts';
 import {
   soloRacesEnabled,
@@ -551,6 +552,9 @@ async function api(request: Request, env: Env) {
       ).results
     });
   }
+  // « Chercher un pilote » for a crew (server/crew-calls.ts).
+  const callAnswer = await crewCallsApi(path, method, env, actor, community);
+  if (callAnswer) return callAnswer;
   // Crews and crew requests (server/api-crews.ts).
   const crewAnswer = await crewsApi({path, method, request, env, actor, community});
   if (crewAnswer) return crewAnswer;

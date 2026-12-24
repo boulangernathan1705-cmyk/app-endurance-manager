@@ -140,6 +140,14 @@ function serverGroups(answers: Row, places: Row[], found: Row | null): Group[] {
       else after(answers.pitAt, [own('pit', answers.pitCopy, answers.pitAt, voices(sims))]);
   }
   if (answers.announce) at(answers.announce, [{name: 'Affiche du jour', kind: 'message', bot: true, task: 'aff'}]);
+  if (isOn('cher', answers)) {
+    const call: Line = {name: 'Recherche de pilotes', kind: 'message', bot: true, task: 'cher'};
+    if (answers.calls !== 'thread') at(answers.calls, [call]);
+    else {
+      const lines = groups.find(group => group.lines.some(item => item.kind === 'thread'))?.lines;
+      lines?.splice(lines.findIndex(item => item.kind === 'thread') + 1, 0, call);
+    }
+  }
   if (answers.requests) at(answers.requests, [{name: 'Demandes d’équipage', kind: 'message', bot: true, task: 'dem'}]);
   return groups;
 }
