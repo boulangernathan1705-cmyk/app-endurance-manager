@@ -222,6 +222,24 @@ test('several communities never widen a right: an organiser here is a pilot ther
   );
 });
 
+// « 1re course » (Nathan 2026-12-24): on an endurance, told only to those who make the crews.
+test('a newcomer of an endurance is marked for the crew makers, never for the other pilots nor himself', async () => {
+  const {req, DB} = await setup();
+  linkTestServer(DB.db, DEV); // the usual rights: a plain pilot does not make the crews here
+  const mine = async actor => (await calendar(req, actor)).find(event => event.name === 'Course DEV');
+  const event = await mine('mate');
+  const path = `/api/events/${event.id}/departures/${event.departures[0].id}/registrations`;
+  assert.equal((await req(path, 'POST', {name: 'x', category: 'GT3', status: 'whole'}, 'mate')).status, 201);
+  const entry = async actor => (await mine(actor)).departures[0].availability.find(reg => reg.name === 'Bob');
+  assert.equal((await entry('admin')).firstRace, true);
+  assert.equal('firstRace' in (await entry('pilot')), false);
+  assert.equal('firstRace' in (await entry('mate')), false);
+  // An event is a welcome: everybody is told.
+  DB.db.exec(`UPDATE communities SET modules=json_set(modules,'$.soloRaces',json('true'))`);
+  DB.db.prepare("UPDATE events SET format='solo' WHERE id=?").run(event.id);
+  assert.equal((await entry('pilot'))?.firstRace, true);
+});
+
 test('the main community gives the banner on every address, only among his communities', async () => {
   const {req} = await setup();
   assert.equal((await req('/api/session', 'GET', null, 'pilot')).data.home, null);

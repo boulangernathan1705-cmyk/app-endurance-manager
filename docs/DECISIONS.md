@@ -304,3 +304,11 @@ Statut : `En production` (`v3.0.19`).
 - **Hygiène technique (`5A`)** : cliquet anti-régression TypeScript (`tests/ts-any-guard.test.ts`), retrait du vieux mode Pages dans `scripts/build.ts`, `security.txt` en français seul, nettoyage de `run_worker_first` dans `wrangler.prod.jsonc` et mise à jour documentaire.
 - **PR plugin SimHub (`6`)** : fermeture de `#1033` (version `0.4.15` dépassée) ; conservation de `#1052` (draft modèle énergétique commun).
 - **Observabilité Cloudflare (`3`)** : validé et déployé avec `v3.0.19` (`traces` à 10 % sur `wrangler.{dev,prod}.jsonc` ; logs et traces à 100 % avec `redact_query_string: true` sur `wrangler.relay-{dev,prod}.jsonc`).
+
+## Futurs ajouts du site (24 décembre 2026, choix de Nathan)
+
+Règle commune : aucune nouvelle page, aucun geste de plus pour un pilote, rien d'allumé sans que le pilote ou l'admin le demande.
+
+- **Première course** : sur un event, une ligne au-dessus des pilotes nomme ceux qui n'ont encore roulé aucune course dans la communauté, vue par tous jusqu'au départ. Sur une endurance, seuls les responsables le voient, avec l'étiquette « 1re course » de la page Équipages. Inscrit à plusieurs courses : seule la plus proche compte. Modules : `server/first-race.ts`, `firstRaceLine` (`front/app/solo.ts`), `front/app/crews-page.ts`. Statut : `En test`.
+- **Validés, à venir dans leurs PR** : synchro de l'agenda depuis le menu du compte, que le pilote peut supprimer ; recherche d'un pilote sur Discord depuis Équipages ; notifications sur Discord et sur le téléphone, allumées dans la cloche.
+- **Refusés** : « Toujours partant » (inscription d'office aux events réguliers), podium en trois touches, classement du mois, vote du circuit, pari sur le vainqueur, bilan du mois pour l'admin.

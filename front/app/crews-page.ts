@@ -294,7 +294,7 @@ function pilotCard(start: CrewStart, regs: Registration[], {inCrew = false, stil
   const main = regs[0],
     key = pilotKey(main),
     absence = pilotAbsence(start.event, start.departure, regs);
-  const content = `<span class="crews-card-head">${pilotName(main)}${absence ? `<span class="pilot-absence">${esc(absence)}</span>` : ''}</span>${inCrew ? carWish(main) : `${pilotCars(regs, start.game as 'lmu' | 'iracing')}${pilotNote(regs)}`}`;
+  const content = `<span class="crews-card-head">${pilotName(main)}${main.firstRace ? '<span class="crews-first">1re course</span>' : ''}${absence ? `<span class="pilot-absence">${esc(absence)}</span>` : ''}</span>${inCrew ? carWish(main) : `${pilotCars(regs, start.game as 'lmu' | 'iracing')}${pilotNote(regs)}`}`;
   return still
     ? `<div class="crews-card is-still">${content}</div>`
     : `<button type="button" class="crews-card" data-crews-pilot="${esc(key)}" aria-pressed="${board.selected === key}">${content}</button>`;

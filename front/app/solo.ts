@@ -435,6 +435,15 @@ interface EntryListOptions {
 // The pilots of a solo event (or of one of its rounds), all together: by category in the order of the round
 // (« Peu importe » last), then in the order they entered; small cards with the category logo (no car).
 const EDIT_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4ZM14 6l4 4"/></svg>';
+// The pilots who race here for the first time, told to everybody before the start (Nathan 2026-12-24).
+export function firstRaceLine(departure: Departure) {
+  if (departure.startsAt <= Date.now()) return '';
+  // Entered in two categories: named once.
+  const pilots = new Map((departure.availability || []).filter(reg => reg.firstRace).map(reg => [reg.participantId || reg.id, reg]));
+  return pilots.size
+    ? `<p class="solo-first-race"><strong>Première course ici</strong>${[...pilots.values()].map(reg => pilotName(reg)).join('')}</p>`
+    : '';
+}
 export function soloEntryList(
   event: RaceEvent,
   departure: Departure,
