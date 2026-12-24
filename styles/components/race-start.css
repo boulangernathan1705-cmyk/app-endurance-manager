@@ -49,8 +49,10 @@ html[data-game] #app .crew-open { width: auto; min-width: 0; min-height: 0; padd
 .pilot-wish { flex: none; display: grid; }
 .pilot-wish .category-logo { display: block; width: 16px; height: 16px; object-fit: contain; }
 .pilot-wish .category-text-logo { width: auto; color: var(--em-muted); font-size: 9px; }
-/* Away for a part of the race: a clock at the end of his line. */
+/* Away for a part of the race: a clock at the end of his line; right after his name and categories when several pilots
+   without a crew share a line (Nathan 2026-12-24), or it reads as the next pilot's. */
 .pilot-clock { flex: none; display: grid; margin-left: auto; color: var(--em-warn); }
+.planning-free-pilot .pilot-clock { margin-left: 0; }
 .pilot-clock svg { display: block; width: 14px; height: 14px; }
 .planning-no-crew, .planning-no-pilot { flex: none; color: var(--em-muted); font-size: var(--em-text-sm); line-height: 20px; }
 .planning-no-crew { font-weight: 600; }
@@ -101,6 +103,8 @@ html[data-game] #app .planning-ask { align-self: start; width: auto; min-height:
   .race-start .planning-start-head > :is(.planning-start-end, .planning-count) { flex-basis: 100%; text-align: left; }
   .race-start-line > :is(.planning-quick, .planning-toggle) { align-self: start; }
   html[data-game] #app button.planning-free-pilot { min-height: 28px; }
+  /* 28 px from one pilot to the next, 24 in the crews (Nathan 2026-12-24). */
+  .planning-row[data-free-pilots] .planning-pilot-names { row-gap: 0; }
   html[data-game] #app .planning-row > .crew-join-button { min-height: 44px; }
 }
 
