@@ -64,6 +64,7 @@ export interface Registration {
   // Place dans la file d'attente (null : une place est réservée), pour la course ou manche par manche.
   waitlistPosition?: number | null;
   roundWaitlist?: (number | null)[];
+  firstRace?: boolean;
 }
 
 export interface Crew {

@@ -51,6 +51,7 @@ import {
   eventAccessLogo,
   accessBadge,
   soloCardMeta,
+  firstRaceLine,
   soloEventDetails,
   soloPasswordBlock,
   soloHeaderChips,
@@ -284,7 +285,7 @@ function roundCards(event: RaceEvent, departure: Departure) {
       own = ownRegistration(departure),
       mine = own && own.status !== 'unavailable',
       capacity = Number(event.capacity) || null;
-    return `<div class="solo-round-starts" id="departure-${departure.id}"><details class="planning-start solo-round-start is-single has-quick${mine ? ' is-mine' : ''}" open><summary><span class="planning-start-head solo-round-head"><span class="solo-subtitle">Pilotes <span class="count-pill">${pilots}${capacity ? ` / ${capacity}` : ''}</span></span>${mine ? '<span class="planning-tag is-mine">Tu es inscrit</span>' : ''}</span>${quickActions(event, departure)}</summary><div class="departure-fold planning-body"><div class="departure-fold-body">${editor}${soloEntryList(
+    return `<div class="solo-round-starts" id="departure-${departure.id}"><details class="planning-start solo-round-start is-single has-quick${mine ? ' is-mine' : ''}" open><summary><span class="planning-start-head solo-round-head"><span class="solo-subtitle">Pilotes <span class="count-pill">${pilots}${capacity ? ` / ${capacity}` : ''}</span></span>${mine ? '<span class="planning-tag is-mine">Tu es inscrit</span>' : ''}</span>${quickActions(event, departure)}</summary><div class="departure-fold planning-body"><div class="departure-fold-body">${editor}${firstRaceLine(departure)}${soloEntryList(
       event,
       departure,
       (departure.availability || []).filter((reg: Registration) => reg.status !== 'unavailable'),
@@ -294,7 +295,7 @@ function roundCards(event: RaceEvent, departure: Departure) {
   const rounds: Row[] = event.rounds?.length
     ? event.rounds
     : [{circuit: event.circuit, durationMinutes: event.durationMinutes, categories: event.categories}];
-  return `<div class="solo-round-starts is-rounds" id="departure-${departure.id}">${entryBlock(event, departure, rounds)}${editor}<div class="solo-round-cards">${rounds.map((round, index) => roundCard(event, departure, round, index, rounds.length > 1)).join('')}</div></div>`;
+  return `<div class="solo-round-starts is-rounds" id="departure-${departure.id}">${entryBlock(event, departure, rounds)}${editor}${firstRaceLine(departure)}<div class="solo-round-cards">${rounds.map((round, index) => roundCard(event, departure, round, index, rounds.length > 1)).join('')}</div></div>`;
 }
 
 // The entry in ONE block at the top (« M'inscrire », « Absent »), then a card per round: its circuit, its format and its
