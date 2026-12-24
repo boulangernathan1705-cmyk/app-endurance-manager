@@ -17,7 +17,7 @@
     "run_worker_first": ["/", "/index*", "/api/*", "/downloads/simhub/pits/v1/*", "/telemetry/*", "/discord/*", "/manifest.webmanifest", "/app-icon.png",
       "/lmu*", "/iracing*", "/events*", "/c/*", "/time-attack*", "/solo*", "/members*", "/help*", "/about*", "/legal*", "/privacy*", "/changelog*", "/circuit-credits*",
       "/demande-communaute*", "/gestionnaire*", "/fiches-combo*", "/simhub*", "/mur*", "/charte*",
-      "!/front/*", "!/shared/*", "!/images/*", "!/app.css", "!/app.js", "!/crew-builder.js", "!/help.js", "!/help.css", "!/privacy.css", "!/sw.js"]
+      "!/front/*", "!/shared/*", "!/images/*", "!/app.css", "!/help.css", "!/privacy.css", "!/sw.js"]
   },
   "routes": [
     { "pattern": "endurance-manager.app", "custom_domain": true },

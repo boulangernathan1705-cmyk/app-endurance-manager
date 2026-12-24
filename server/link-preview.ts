@@ -150,6 +150,10 @@ export function previewTags(preview: Preview, url: URL) {
     .join('');
 }
 
+const PREVIEW_BOT = /bot|facebookexternalhit|whatsapp|discord|twitter|slack|telegram/i;
+const isPreviewPage = (pathname: string) =>
+  pathname === '/' || /^\/(?:lmu|iracing|events|time-attack|solo)\/?$/.test(pathname) || Boolean(readRacePath(pathname));
+
 // `site`: the community of the address, whose races and the official ones are the only ones shown.
 export async function withLinkPreview(
   request: Request,
@@ -162,7 +166,8 @@ export async function withLinkPreview(
     !['GET', 'HEAD'].includes(request.method) ||
     response.status !== 200 ||
     !(response.headers.get('Content-Type') || '').includes('text/html') ||
-    typeof HTMLRewriter === 'undefined'
+    typeof HTMLRewriter === 'undefined' ||
+    (!isPreviewPage(url.pathname) && !PREVIEW_BOT.test(request.headers.get('User-Agent') || ''))
   )
     return response;
   const link = readRacePath(url.pathname);
@@ -180,10 +185,10 @@ export async function withLinkPreview(
     }
   });
   // The simulator of the race, known before the page starts (front/game-context.ts).
-  if (race)
+  if (shown)
     rewriter = rewriter.on('html', {
       element(html: any) {
-        html.setAttribute('data-game', gameForEvent(race));
+        html.setAttribute('data-game', gameForEvent(shown));
       }
     });
   // The coloured edge of Discord's preview; elsewhere the same tag colours the phone's browser.

@@ -156,43 +156,57 @@ async function api(request: Request, env: Env) {
   }
   if (path === '/api/auth/discord' && method === 'GET') return oauthStart(request, env);
   if (path === '/api/auth/discord/callback' && method === 'GET') return oauthCallback(request, env);
-  // Banner of the community: public (shown on the welcome screen too), cached for good (its address changes with it),
-  // answered before the sign-in and access checks it does not need.
-  if (path === '/api/community/banner' && method === 'GET') {
-    const row = await env.DB.prepare(
-      'SELECT b.image, b.content_type FROM community_banners b JOIN communities c ON c.id=b.community_id WHERE c.slug=?'
-    )
-      .bind(
-        /^[a-z0-9-]{1,40}$/.test(url.searchParams.get('community') || '') ? url.searchParams.get('community') : communitySlug(env, request)
-      )
-      .first();
-    if (!row) fail(404, 'Aucune bannière.');
-    return new Response(new Uint8Array(row.image), {
+  // Public community images (banner, solo event logo) live in D1: keep them in Cloudflare's edge cache when available
+  // so fresh visitors and Discord preview bots do not hit D1 on every load.
+  const serveCachedCommunityImage = async (load: () => Promise<Row | null>, notFoundMessage: string, versioned: boolean) => {
+    const cache = typeof caches !== 'undefined' ? (caches as unknown as {default?: Cache}).default : undefined;
+    const cacheKey = cache ? new Request(url.href, {method: 'GET'}) : null;
+    if (cache && cacheKey) {
+      const hit = await cache.match(cacheKey).catch(() => undefined);
+      if (hit) return hit;
+    }
+    const row = await load();
+    if (!row) fail(404, notFoundMessage);
+    const response = new Response(new Uint8Array(row.image), {
       headers: {
         'Content-Type': row.content_type,
-        'Cache-Control': 'public, max-age=31536000, immutable',
+        'Cache-Control': versioned ? 'public, max-age=31536000, immutable' : 'public, max-age=300',
         'X-Content-Type-Options': 'nosniff'
       }
     });
+    if (cache && cacheKey) await cache.put(cacheKey, response.clone()).catch(() => {});
+    return response;
+  };
+  // Banner of the community: public (shown on the welcome screen too), cached for good (its address changes with it),
+  // answered before the sign-in and access checks it does not need.
+  if (path === '/api/community/banner' && method === 'GET') {
+    const slug = /^[a-z0-9-]{1,40}$/.test(url.searchParams.get('community') || '')
+      ? url.searchParams.get('community')
+      : communitySlug(env, request);
+    return serveCachedCommunityImage(
+      () =>
+        env.DB.prepare('SELECT b.image, b.content_type FROM community_banners b JOIN communities c ON c.id=b.community_id WHERE c.slug=?')
+          .bind(slug)
+          .first(),
+      'Aucune bannière.',
+      Boolean(url.searchParams.get('v'))
+    );
   }
   // Logo of its solo events: the same rules as the banner.
   if (path === '/api/community/event-logo' && method === 'GET') {
     const slug = url.searchParams.get('community') || '';
-    const row = /^[a-z0-9-]{1,40}$/.test(slug)
-      ? await env.DB.prepare(
-          'SELECT l.image, l.content_type FROM community_event_logos l JOIN communities c ON c.id=l.community_id WHERE c.slug=?'
-        )
-          .bind(slug)
-          .first()
-      : null;
-    if (!row) fail(404, 'Aucun logo.');
-    return new Response(new Uint8Array(row.image), {
-      headers: {
-        'Content-Type': row.content_type,
-        'Cache-Control': 'public, max-age=31536000, immutable',
-        'X-Content-Type-Options': 'nosniff'
-      }
-    });
+    return serveCachedCommunityImage(
+      () =>
+        /^[a-z0-9-]{1,40}$/.test(slug)
+          ? env.DB.prepare(
+              'SELECT l.image, l.content_type FROM community_event_logos l JOIN communities c ON c.id=l.community_id WHERE c.slug=?'
+            )
+              .bind(slug)
+              .first()
+          : Promise.resolve(null),
+      'Aucun logo.',
+      Boolean(url.searchParams.get('v'))
+    );
   }
   // « Contact » (legal.html): the invite of the official Discord server, set in the Administration of the main address.
   if (path === '/api/contact' && method === 'GET') {
