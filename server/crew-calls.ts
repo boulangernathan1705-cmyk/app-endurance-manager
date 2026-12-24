@@ -117,7 +117,7 @@ export function callText({crew, event, startsAt, pilots, holes}: Omit<CrewCall, 
       race,
       when,
       `🕔 À couvrir : **${holes.join(', ')}**`,
-      `🚗 ${[safe(crew.car) || 'Voiture à choisir', safe(crew.category)].filter(Boolean).join(' · ')}`,
+      `🚗 ${[safe(crew.car) || 'Voiture à choisir', String(crew.car || '').includes(crew.category) ? '' : safe(crew.category)].filter(Boolean).join(' · ')}`,
       ...(pilots.length ? [`👥 ${pilots.map(pilot => pilot.name).join(', ')}`] : [])
     ]
   };
