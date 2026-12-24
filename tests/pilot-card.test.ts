@@ -292,3 +292,16 @@ test('step 1 shows the cars of every category chosen, « Peu importe » first; n
   assert.match(html, /data-value="Ferrari 296 LMGT3" aria-pressed="false"/);
   assert.doesNotMatch(html, /data-action="entry-car"[^>]*LMP2/);
 });
+
+test('without a crew, the viewer is first and marked « Toi »; the others keep their order (Nathan 2026-12-24)', () => {
+  const others = [reg('1', 'Alix', 'Hypercar'), reg('2', 'Bob', 'GT3'), reg('3', 'Chloé', 'GT3')];
+  const names = (html: string) => [...html.matchAll(/planning-free-pilot[^>]*data-id="(\w+)"/g)].map(match => match[1]);
+  const mine = reg('4', 'Zoé', 'GT3', 'whole', {mine: true, canEdit: true});
+  assert.deepEqual(names(startCrews(event, start(others))), ['1', '2', '3']);
+  const html = startCrews(event, start([...others, mine]));
+  assert.deepEqual(names(html), ['4', '1', '2', '3']);
+  assert.equal(html.match(/>Toi</g)!.length, 1);
+  assert.doesNotMatch(startCrews(event, start(others)), />Toi</);
+  // A solo event has no crews: its list does not change.
+  assert.doesNotMatch(startCrews({...event, format: 'solo'}, start([...others, mine])), />Toi</);
+});
