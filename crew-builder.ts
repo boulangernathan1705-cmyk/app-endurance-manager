@@ -278,12 +278,21 @@ function panelMarkup(event: RaceEvent) {
       return `<button type="button" class="race-filter-chip${active ? ' active' : ''}" data-crew-builder-category="${esc(category)}" aria-pressed="${active}" ${memberCategoryLocked ? 'disabled' : ''}>${logo(category, context?.game)}<span>${esc(category)}</span><small aria-label="${count} pilote${count > 1 ? 's' : ''} disponible${count > 1 ? 's' : ''}">${count}</small></button>`;
     })
     .join('');
-  const carChips = ['', ...(CARS[builderState.category] || [])]
-    .map(
-      (car: string) =>
-        `<label class="race-filter-chip"><input type="radio" name="builderCar" value="${esc(car)}" aria-label="${esc(car || 'À définir')}" ${car === builderState.car ? 'checked' : ''}>${carLabel(car, 'À définir')}<span data-crew-builder-wish="${esc(car)}">${car ? carWish(departure, car) : ''}</span></label>`
-    )
+  const allCars = CARS[builderState.category] || [];
+  const wantedCars = new Set(
+    allCars.filter((car: string) => selectedRegistrations(departure).some((reg: Registration) => reg.cars?.includes(car)))
+  );
+  const shownMobile = new Set(['', ...(builderState.car ? [builderState.car] : []), ...wantedCars]);
+  const extraCount = allCars.filter((car: string) => !shownMobile.has(car)).length;
+  const carChips = ['', ...allCars]
+    .map((car: string) => {
+      const extra = car && !shownMobile.has(car) ? ' is-extra-car' : '';
+      return `<label class="race-filter-chip${extra}" data-crew-builder-car="${esc(car)}"><input type="radio" name="builderCar" value="${esc(car)}" aria-label="${esc(car || 'À définir')}" ${car === builderState.car ? 'checked' : ''}>${carLabel(car, 'À définir')}<span data-crew-builder-wish="${esc(car)}">${car ? carWish(departure, car) : ''}</span></label>`;
+    })
     .join('');
+  const moreCarsBtn = extraCount
+    ? `<button type="button" class="race-filter-chip crew-cars-more" data-crew-builder-more-cars aria-expanded="${Boolean(builderState.showAllCars)}">+ ${extraCount} autre${extraCount > 1 ? 's' : ''} voiture${extraCount > 1 ? 's' : ''}</button>`
+    : '';
   // The crew's pilots first, as it was when the window opened: a line never moves under the pointer.
   const original = new Set([builderState.ownerRegistrationId, ...builderState.originalRegistrationIds]);
   const pilots = [...candidates].sort((a: Registration, b: Registration) => Number(original.has(b.id)) - Number(original.has(a.id)));
@@ -295,7 +304,7 @@ function panelMarkup(event: RaceEvent) {
         <label class="crew-builder-name"><span class="form-label">Nom de l’équipage</span>${gamePrefix(`<input name="builderName" maxlength="60" required value="${esc(builderState.name)}" placeholder="Ex. Équipage Alpha">`)}</label>
         <div role="group" aria-label="Catégorie"><span class="form-label">Catégorie${categoryNote}</span><input type="hidden" name="builderCategory" value="${esc(builderState.category)}"><div class="entry-car-list">${categoryChips}</div></div>
       </div>
-      ${lmp2Car(builderState.category) ? '' : `<fieldset class="crew-builder-cars"><legend class="form-label">Voiture<small class="crew-builder-help" data-crew-builder-wish-hint>${wishHint(departure)}</small></legend><div class="entry-car-list">${carChips}</div></fieldset>`}
+      ${lmp2Car(builderState.category) ? '' : `<fieldset class="crew-builder-cars${builderState.showAllCars || !extraCount ? ' is-all-cars' : ''}"><legend class="form-label">Voiture<small class="crew-builder-help" data-crew-builder-wish-hint>${wishHint(departure)}</small></legend><div class="entry-car-list">${carChips}${moreCarsBtn}</div></fieldset>`}
       <section class="crew-builder-lineup"><div class="crew-builder-lineup-top"><div class="crew-builder-lineup-head"><span class="form-label">Pilotes</span></div>${pilots.length ? hoursAxis(event, departure) : ''}</div>
         ${pilots.length ? `<div class="crew-builder-pilots">${pilots.map((registration: Registration) => pilotLine(event, departure, registration, registration.id === builderState.ownerRegistrationId)).join('')}</div>` : '<p class="crew-builder-empty">Aucun pilote disponible dans cette catégorie.</p>'}
         <div data-crew-builder-coverage>${coverageMarkup(event, departure)}</div>
@@ -321,6 +330,7 @@ function selectBuilderCategory(event: RaceEvent, category: string) {
   if (!departure || !event.categories.includes(category)) return;
   builderState.category = category;
   builderState.car = '';
+  builderState.showAllCars = false;
   builderState.ownerRegistrationId =
     !builderState.manager && builderState.mode === 'create'
       ? ownAvailableRegistrations(departure).find((reg: Registration) => reg.category === category)?.id || null
@@ -335,6 +345,19 @@ function updateCoverage(event: RaceEvent) {
   const coverage = builderPanel?.querySelector('[data-crew-builder-coverage]');
   if (coverage && departure) coverage.innerHTML = coverageMarkup(event, departure);
   if (departure) {
+    const wanted = new Set(selectedRegistrations(departure).flatMap((registration: Registration) => registration.cars || []));
+    let extraCount = 0;
+    for (const chip of builderPanel?.querySelectorAll('[data-crew-builder-car]') || []) {
+      const car = chip.dataset.crewBuilderCar || '';
+      const isExtra = Boolean(car && car !== builderState.car && !wanted.has(car));
+      chip.classList.toggle('is-extra-car', isExtra);
+      if (isExtra) extraCount++;
+    }
+    const more = builderPanel?.querySelector('[data-crew-builder-more-cars]');
+    if (more) {
+      more.textContent = `+ ${extraCount} autre${extraCount > 1 ? 's' : ''} voiture${extraCount > 1 ? 's' : ''}`;
+      more.hidden = extraCount === 0 || Boolean(builderState.showAllCars);
+    }
     for (const wish of builderPanel?.querySelectorAll('[data-crew-builder-wish]') || [])
       wish.innerHTML = wish.dataset.crewBuilderWish ? carWish(departure, wish.dataset.crewBuilderWish) : '';
     const hint = builderPanel?.querySelector('[data-crew-builder-wish-hint]');
@@ -667,6 +690,15 @@ document.addEventListener('click', (event: any) => {
         renderPanel(current, {scroll: true});
       })
       .catch(() => {});
+    return;
+  }
+  const moreCarsButton = event.target.closest('[data-crew-builder-more-cars]');
+  if (moreCarsButton && builderState) {
+    event.preventDefault();
+    builderState.showAllCars = true;
+    moreCarsButton.closest('.crew-builder-cars')?.classList.add('is-all-cars');
+    moreCarsButton.setAttribute('aria-expanded', 'true');
+    moreCarsButton.hidden = true;
     return;
   }
   const categoryButton = event.target.closest('[data-crew-builder-category]');

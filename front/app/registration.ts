@@ -213,12 +213,6 @@ export function toggleEntryCar(draft: Row, category: string, car: string) {
   draft.carsBy[category] = !car ? [] : cars.includes(car) ? cars.filter((item: string) => item !== car) : [...cars, car];
   syncEntryDraft(draft);
 }
-const wantedCars = (draft: Row, category: string) => {
-  const cars = carsOf(draft, category);
-  return cars.length
-    ? cars.map((car: string) => `<span class="pilot-cars-item">${carLabel(car, '')}</span>`).join('')
-    : '<span class="pilot-any-car">Peu importe la voiture</span>';
-};
 // Under the categories: the cars of each one, all in view (Nathan 2026-12-22), « Peu importe » until he picks some.
 // None in LMP2, a single car.
 export function entryCars(departure: Departure, draft: Row) {
@@ -317,13 +311,12 @@ export function renderRegistrationForm(event: RaceEvent, departure: Departure, s
 }
 
 // Step-by-step version of the same form, used in the registration panel of a departure:
-// 1 identity + category and its cars (Nathan 2026-12-21: the cars of the category show under it), 2 hours, 3 summary. Every field stays in the form (hidden steps
+// 1 identity + category and its cars (Nathan 2026-12-21: the cars of the category show under it), 2 hours and the rest. Every field stays in the form (hidden steps
 // are only hidden), so submitRegistration reads it exactly like the one-page form.
-// A race with other starts open to the same entry gets one more step before the summary: 4 other starts, 5 summary.
 // Opened from the « Planning » page (plan-entry.mjs): the streamer's own window, the card on top, his stream with his hours.
 const fromPlanning = (departure: Departure) => state.page === 'form' && state.planEntry?.departureId === departure.id;
-export const REGISTRATION_STEPS = ['Catégories et voitures', 'Heures de présence', 'Récapitulatif'];
-export function registrationStep(stateDraft: Row, last = 3) {
+export const REGISTRATION_STEPS = ['Catégories et voitures', 'Tes heures'];
+export function registrationStep(stateDraft: Row, last = 2) {
   const step = Number(stateDraft.step) || (stateDraft.id ? last : 1);
   return Math.min(last, Math.max(1, step));
 }
@@ -552,10 +545,15 @@ const startLabel = (item: Row) =>
   `${weekdayLabel(item.startsAt)} ${String(item.time || '')
     .replace(/^0?(\d+):00$/, '$1h')
     .replace(':', 'h')}`;
-// Three steps (category and cars, hours, summary): the other starts of the race are offered in the summary
-// (Nathan 2026-11-03, one screen less; 2026-12-21, category and cars on one screen).
+// Two steps (Nathan 2026-12-24, no summary any more: it only repeated them): category and cars, then the hours with the
+// other starts of the race under them.
 export function lastRegistrationStep() {
-  return 3;
+  return 2;
+}
+// Rarely filled in: folded, unless there is something in it or the pilot opened it.
+function moreFields(departure: Departure, stateDraft: Row) {
+  const open = stateDraft.moreOpen ?? Boolean((stateDraft.preferredPilot && !stateDraft.soloDriver) || stateDraft.comment);
+  return `<details class="registration-more" data-departure="${departure.id}"${open ? ' open' : ''}><summary>${stateDraft.soloDriver ? 'Commentaire' : 'Coéquipiers souhaités, commentaire'}</summary>${preferredPilotField(stateDraft, departure)}</details>`;
 }
 function otherStartsField(event: RaceEvent, departure: Departure, stateDraft: Row) {
   const starts = otherStartsFor(event, departure, stateDraft);
@@ -611,10 +609,10 @@ export function renderSteppedRegistration(event: RaceEvent, departure: Departure
   const duration = event.durationHours || 6,
     step = registrationStep(stateDraft, last);
   const planning = fromPlanning(departure) && canStream(event, stateDraft),
-    steps = planning ? [REGISTRATION_STEPS[0], 'Stream et présence', REGISTRATION_STEPS[2]] : REGISTRATION_STEPS;
+    other = Boolean(stateDraft.forOther),
+    steps = [REGISTRATION_STEPS[0], planning ? 'Stream et présence' : other ? 'Ses heures' : REGISTRATION_STEPS[1]];
   prepareEntries(departure, stateDraft);
-  const other = Boolean(stateDraft.forOther),
-    linkedOther = other && !!(stateDraft.participantUserId || stateDraft.discordLinked);
+  const linkedOther = other && !!(stateDraft.participantUserId || stateDraft.discordLinked);
   const manualOther = other && !linkedOther && !!stateDraft.manualOther,
     guestSelf = !other && !state.user;
   const pane = (n: number, content: string) =>
@@ -635,19 +633,16 @@ export function renderSteppedRegistration(event: RaceEvent, departure: Departure
     .join('');
   const several = event.categories.length > 1 && !stateDraft.locked;
   const identity = identityFields(stateDraft, departure, manualOther, linkedOther, guestSelf, false);
-  const summaryRow = (n: number, label: string, value: unknown) =>
-    `<button type="button" class="registration-summary-row" data-action="registration-step" data-departure="${departure.id}" data-step="${n}" data-edit="true"><span>${label}</span><strong>${value}</strong><em>Modifier</em></button>`;
-  const pilot = stateDraft.name || (!other ? state.user?.name : '') || '';
   // « Continuer » on every step (Nathan 2026-12-21): a choice never moves on by itself, the pilot checks it first.
   const next =
     step < last
       ? button(
           'registration-step',
-          stateDraft.returnToSummary ? 'Revenir au récapitulatif' : 'Continuer',
-          `data-departure="${departure.id}" data-step="${stateDraft.returnToSummary ? last : step + 1}"`,
+          'Continuer',
+          `data-departure="${departure.id}" data-step="${step + 1}"`,
           'primary-button registration-next'
         )
-      : `<button type="submit" class="save-button registration-next">${stateDraft.id ? 'ENREGISTRER' : other ? 'INSCRIRE LE PILOTE' : 'VALIDER MON INSCRIPTION'}</button>`;
+      : `<button type="submit" class="save-button registration-next">${stateDraft.id ? 'Enregistrer' : other ? 'Inscrire le pilote' : 'M’inscrire'}</button>`;
   // Present all along, he touches the hours he will be away (Nathan 2026-12-22).
   const away = stateDraft.status !== 'whole',
     hours = hoursSummary(event, departure, stateDraft.status),
@@ -659,12 +654,11 @@ export function renderSteppedRegistration(event: RaceEvent, departure: Departure
   const allAway = stateDraft.status
     ? ''
     : `<p class="entry-all-away">${other ? 'Il ne sera pas là du tout ?' : 'Tu ne seras pas là du tout ?'} ${stateDraft.id ? button('delete-registration', other ? 'Supprimer l’inscription' : 'Me désinscrire', `data-id="${stateDraft.id}" data-departure="${departure.id}"`, 'link-button') : !other && !entered && state.user ? button('event-absence', 'Me noter absent', `data-id="${event.id}"`, 'link-button') : ''}</p>`;
-  return `<form class="form-section registration-form registration-stepper" data-kind="registration" data-departure="${departure.id}" data-step="${step}" data-last-step="${last}">
+  return `<form class="form-section registration-form registration-stepper is-race-entry" data-kind="registration" data-departure="${departure.id}" data-step="${step}" data-last-step="${last}">
 <div class="registration-progress" aria-hidden="true">${steps.map((_, index) => `<span class="${index < step ? 'done' : ''}"></span>`).join('')}</div>
 <p class="registration-step-label">Étape ${step} sur ${last} · ${step === 1 && identity ? 'Pilote et catégories' : steps[step - 1]}</p>
 ${pane(1, `${communityLine(event, departure, stateDraft)}${identity}<div class="category-area"><div class="entry-categories-head"><span class="form-label">Dans quelles catégories ${other ? 'ce pilote veut-il' : 'veux-tu'} rouler ?</span>${several ? button('category', 'Toutes', `data-departure="${departure.id}" data-value="*" aria-pressed="${all}"`, `race-filter-chip${all ? ' active' : ''}`) : ''}</div><div class="categories registration-category-list is-compact">${categoryButtons}</div></div>${stateDraft.locked && stateDraft.id ? `<p class="registration-step-help">${other ? 'Ce pilote est' : 'Tu es'} dans un équipage : sa catégorie ne change pas.</p>` : ''}${entryCars(departure, stateDraft)}`)}
-${pane(2, `${planning ? streamField(event, departure, stateDraft) : ''}<div class="registration-choices"><span class="form-label">${other ? 'Ses heures' : 'Tes heures'} (${durationLabel(eventMinutes(event))})</span><p class="availability-hint">${hint}</p>${renderAvailabilityTimeline({departure, duration, status: stateDraft.status, interactive: true, absence: true, finishAt: raceFinishAt(departure.startsAt, eventMinutes(event)), label: 'Heures de présence'})}${finishNote(event, departure)}<p class="entry-hours${away ? ' is-away' : ''}"><strong>${esc(hours)}</strong>${solo}${away ? button('availability', 'Présent toute la course', `data-departure="${departure.id}" data-value="whole"`, 'link-button') : ''}</p>${allAway}<div class="special-availability">${button('solo-driver', 'JE LA FAIS TOUT SEUL', `data-departure="${departure.id}" aria-pressed="${!!stateDraft.soloDriver}"`, `special-button solo-driver ${stateDraft.soloDriver ? 'active' : ''}`)}</div>${soloDriverNotice(event, stateDraft)}</div>`)}
-${pane(last, `<div class="registration-summary">${pilot ? `<div class="registration-summary-row is-static"><span>Pilote</span><strong>${esc(pilot)}</strong></div>` : ''}${summaryRow(1, chosen.length > 1 ? 'Catégories' : 'Catégorie', chosen.map(category => `<span class="entry-summary-line">${logo(category)}${wantedCars(stateDraft, category)}</span>`).join('') || '—')}${summaryRow(2, 'Présence', esc(hours) + solo)}${planning ? summaryRow(2, 'Stream', stateDraft.stream ? esc(streamSpan(stateDraft.stream.start, stateDraft.stream.end).replace(/\b0(?=\d)/g, '')) : 'Non') : ''}</div>${otherStartsField(event, departure, stateDraft)}${soloDriverNotice(event, stateDraft)}${planning ? '' : streamField(event, departure, stateDraft)}${preferredPilotField(stateDraft, departure)}${stateDraft.id ? `<div class="registration-danger-zone">${button('delete-registration', other ? 'Supprimer l’inscription' : 'Me désinscrire', `data-id="${stateDraft.id}" data-departure="${departure.id}"`, 'danger-button')}</div>` : ''}`)}
+${pane(2, `${planning ? streamField(event, departure, stateDraft) : ''}<div class="registration-choices"><span class="form-label">${other ? 'Ses heures' : 'Tes heures'} (${durationLabel(eventMinutes(event))})</span><p class="availability-hint">${hint}</p>${renderAvailabilityTimeline({departure, duration, status: stateDraft.status, interactive: true, absence: true, finishAt: raceFinishAt(departure.startsAt, eventMinutes(event)), label: 'Heures de présence'})}${finishNote(event, departure)}<p class="entry-hours${away ? ' is-away' : ''}"><strong>${esc(hours)}</strong>${solo}${away ? button('availability', 'Présent toute la course', `data-departure="${departure.id}" data-value="whole"`, 'link-button') : ''}</p>${allAway}<div class="special-availability">${button('solo-driver', 'Je la fais tout seul', `data-departure="${departure.id}" aria-pressed="${!!stateDraft.soloDriver}"`, `special-button solo-driver ${stateDraft.soloDriver ? 'active' : ''}`)}</div>${soloDriverNotice(event, stateDraft)}</div>${planning ? '' : streamField(event, departure, stateDraft)}${otherStartsField(event, departure, stateDraft)}${moreFields(departure, stateDraft)}${stateDraft.id ? `<div class="registration-danger-zone">${button('delete-registration', other ? 'Supprimer l’inscription' : 'Me désinscrire', `data-id="${stateDraft.id}" data-departure="${departure.id}"`, 'danger-button')}</div>` : ''}`)}
 <div class="registration-step-nav">${step > 1 ? button('registration-step', 'Retour', `data-departure="${departure.id}" data-step="${step - 1}"`, 'secondary-button registration-back') : ''}${next}</div>
 </form>`;
 }
@@ -709,6 +703,16 @@ export function rerenderRegistrationSection(event: RaceEvent, departure: Departu
   requestAnimationFrame(restoreTimelineOffsets);
 }
 
+if (typeof document !== 'undefined')
+  document.addEventListener(
+    'toggle',
+    event => {
+      const box = event.target as HTMLDetailsElement,
+        draft = box.matches?.('.registration-more') && state.drafts[box.dataset.departure!];
+      if (draft && box.isConnected) draft.moreOpen = box.open;
+    },
+    true
+  );
 if (typeof document !== 'undefined')
   document.addEventListener(
     'change',

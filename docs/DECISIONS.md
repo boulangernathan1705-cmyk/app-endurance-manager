@@ -45,7 +45,7 @@ Ne pas inventer de comportement à partir de ce résumé : pour les détails d'u
 - La page « Mes inscriptions » est supprimée ; `#inscriptions` ouvre le calendrier. L'encadré « Mes courses » (`front/app/my-races.ts`) montre la prochaine course et déplie les autres (une seule course : une ligne, titre « Ta prochaine course »). Toucher une ligne ouvre une petite fenêtre : voir, modifier, se désinscrire.
 - Encadrés autour du calendrier : même gabarit pour Mes courses, Équipages à former, Time Attack et Avis, trois lignes au plus, puis « Tout voir » ; un encadré sans rien à montrer disparaît. Au téléphone, Time Attack et Avis viennent après le calendrier.
 - Filtre « Mes courses » juste après « Tout ». Une carte avec plusieurs départs dit l'équipage et les départs encore sans équipage.
-- Les inscriptions faites pour un autre pilote se gèrent sur la page de la course. Non retenu : alerte de chevauchement. À revoir : agenda du téléphone.
+- Les inscriptions faites pour un autre pilote se gèrent sur la page de la course. Non retenu : alerte de chevauchement. Agenda du téléphone : voir « Futurs ajouts du site ».
 
 ## Raccourcis vers une inscription (2 décembre 2026)
 
@@ -304,3 +304,47 @@ Statut : `En production` (`v3.0.19`).
 - **Hygiène technique (`5A`)** : cliquet anti-régression TypeScript (`tests/ts-any-guard.test.ts`), retrait du vieux mode Pages dans `scripts/build.ts`, `security.txt` en français seul, nettoyage de `run_worker_first` dans `wrangler.prod.jsonc` et mise à jour documentaire.
 - **PR plugin SimHub (`6`)** : fermeture de `#1033` (version `0.4.15` dépassée) ; conservation de `#1052` (draft modèle énergétique commun).
 - **Observabilité Cloudflare (`3`)** : validé et déployé avec `v3.0.19` (`traces` à 10 % sur `wrangler.{dev,prod}.jsonc` ; logs et traces à 100 % avec `redact_query_string: true` sur `wrangler.relay-{dev,prod}.jsonc`).
+
+## Futurs ajouts du site (24 décembre 2026, choix de Nathan)
+
+Règle commune : aucune nouvelle page, aucun geste de plus pour un pilote, rien d'allumé sans que le pilote ou l'admin le demande.
+
+- **Première course** : sur un event, une ligne au-dessus des pilotes nomme ceux qui n'ont encore roulé aucune course dans la communauté, vue par tous jusqu'au départ. Sur une endurance, seuls les responsables le voient, avec l'étiquette « 1re course » de la page Équipages. Inscrit à plusieurs courses : seule la plus proche compte. Modules : `server/first-race.ts`, `firstRaceLine` (`front/app/solo.ts`), `front/app/crews-page.ts`. Statut : `En test`.
+- **Synchro de l'agenda** : « Synchroniser mon agenda » dans le menu du compte, pas dans la fenêtre d'une course. Une vraie synchro à sens unique, par une adresse propre au pilote ; seulement ses courses, son équipage et sa voiture, jamais le nom d'un autre pilote. iPhone et Mac : agenda Apple ; ordinateur : Google Agenda ; téléphone Android : la fenêtre explique que Google n'accepte la synchro que depuis un ordinateur. « Supprimer la synchro » vide l'agenda à sa lecture suivante. Modules : `server/agenda.ts`, `front/agenda.ts`, migration 0134. Statut : `En test` ; vrai agenda à essayer après la mise en production (dev est privé, Google n'y lit rien).
+- **Chercher un pilote** : bouton dans la page Équipages, seulement quand l'équipage a des heures sans personne. Le responsable relit le message, puis le bot l'envoie, sans ping. Réglage « Recherche de pilotes » dans Administration › Discord : fil de la course (d'office, le bot l'ouvre même avant la semaine de la course), un salon (un message et son fil), ou ne pas publier. Une recherche par équipage ; le message suit l'équipage, passe au vert quand tout est couvert et disparaît si l'équipage est supprimé ou au départ. Modules : `server/crew-calls.ts`, `front/app/crew-call.ts`, migration 0135. Statut : `En test` ; vrai salon à essayer après la mise en production (rien n'est envoyé depuis dev).
+- **Notifications hors du site** : en bas de la cloche, « Me prévenir aussi » sur Discord (message privé du bot) et sur ce téléphone ou cet ordinateur. Éteintes au départ, mêmes messages que la cloche, envoyés dans la minute ; un message déjà lu sur le site n'est pas renvoyé. Allumer envoie un premier message : un refus de Discord ou du navigateur se voit tout de suite. iPhone : seulement depuis l'icône de l'écran d'accueil, la ligne l'explique. Se déconnecter éteint l'appareil. La clé d'envoi est créée par le site lui-même et gardée dans D1 (rien à coller dans Cloudflare) ; elle ne sert qu'à écrire aux appareils inscrits. Une copie de la base sur dev n'écrit à personne. Modules : `server/alerts.ts`, `server/web-push.ts`, `front/alerts.ts`, `shared/notification-text.ts`, `sw.ts`, migration 0136. Statut : `En test` ; vrai téléphone et vrai message Discord à essayer après la mise en production.
+- **Refusés** : « Toujours partant » (inscription d'office aux events réguliers), podium en trois touches, classement du mois, vote du circuit, pari sur le vainqueur, bilan du mois pour l'admin.
+
+## Page d'un event endurance : finition (24 décembre 2026)
+
+Statut : `En développement` (branche `ux/event-endurance-suite` vers `dev`). Choix de Nathan sur l'audit « Page d'un event endurance : le point ».
+
+- **Voitures dans « Créer / Gérer un équipage » (mobile uniquement)** : sous 760 px, seules « À définir », la voiture choisie et les voitures voulues par les pilotes cochés s'affichent d'abord, suivies d'un bouton « + N autres voitures » pour déplier le reste. Sur ordinateur, toutes les voitures restent visibles comme avant.
+- **Fenêtre d'un pilote sans équipage** : ajout de « Supprimer l'inscription » (ou « Me désinscrire » pour le pilote lui-même) avec la confirmation dans la page, réservé aux inscriptions modifiables.
+- **Note de la communauté avant le départ** : tant que la course n'est pas partie et qu'aucune note n'existe, le cadre vide « Note de la communauté · Pas encore de note » est masqué au profit d'une Discussion pleine largeur qui précise « Les notes s'ouvrent au départ de la course. ».
+- **Menu `⋯` de la course** : alignement uniforme à gauche, sans mélange de bordures et soulignements, avec séparateur discret avant « Supprimer l'événement ».
+- **Préparation d'un équipage** : trois coches compactes en haut de la fenêtre d'un équipage avant le départ (`Voiture`, `Couverture`, `Inscrit dans LMU / iRacing`).
+- **Refusés pour l'instant** : lien « Organiser → » vers Équipages dans « Sans équipage », bouton « Suivre sur le muret » sur la carte d'équipage le jour J.
+- Modules : `crew-builder.ts`, `crew-builder.css`, `front/app/start-window.ts`, `styles/components/race-start.css`, `front/app/event-review.ts`, `styles/ux-departure-planning.css`, `styles/pages/race-planning-extensions.css`.
+
+## Page d'une course et inscription endurance (24 décembre 2026)
+
+Statut : `En développement` (PR #1264 vers `dev`). Choix de Nathan sur les pages « Page d'une
+course d'endurance, vue par un pilote » et « Inscription endurance et espaces entre pilotes ».
+
+- **« Toi » en premier** dans « Sans équipage », avec son étiquette : la règle du 22 décembre s'était perdue le 23. Les events
+  solo ne changent pas.
+- **Inscription en deux écrans** : catégories et voitures, puis les heures. Le récapitulatif du 21 décembre est retiré, il
+  répétait les deux écrans. « Continuer » reste. Sous les heures : le stream (pour ceux qui y ont droit), les autres horaires,
+  puis « Coéquipiers souhaités, commentaire » replié tant qu'il est vide. Ce qui manque se dit sous le titre de l'étape.
+- **Écran « Tes heures »** : tout part de la gauche, un seul écart entre les blocs, plus de bouton tout en majuscules. Le
+  Gridfest et les events solo gardent leur inscription.
+- **Horloge d'absence** : juste après le nom et les logos dans « Sans équipage », où deux pilotes partagent une ligne. Elle reste
+  à droite dans les équipages, un pilote par ligne.
+- **Écart au téléphone** : 28 px d'un pilote au suivant dans « Sans équipage » (32 avant), 24 dans les équipages, inchangé.
+- **« À placer » au téléphone** : les logos suivent le nom, sur une ligne quand il y a la place.
+- **Refusé pour l'instant**, à reproposer seulement si ça redevient utile (un refus n'est pas définitif, Nathan) : agrandir la
+  zone à toucher d'un pilote sans équipage, dire ses heures en trois touches sur une longue course, montrer les heures où il
+  manque du monde, retrouver ses anciens coéquipiers d'une touche, s'inscrire en une phrase.
+- Modules : `front/app/planning.ts`, `front/app/registration.ts`, `front/app/actions.ts`, `styles/components/race-start.css`,
+  `styles/components/entry-form.css`, `styles/pages/crew-organisers.css`.

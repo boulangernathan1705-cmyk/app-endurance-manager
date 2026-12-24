@@ -14,3 +14,18 @@ worker.addEventListener('fetch', (event: any) => {
   if (event.request.mode !== 'navigate') return;
   event.respondWith(fetch(event.request).catch(() => caches.match('/offline')));
 });
+// A notification of the bell (server/alerts.ts): shown, and opens its race.
+interface PushNotice {
+  data?: {json: () => {title: string; body: string; url: string; tag: string}};
+  notification?: {close: () => void; data?: {url?: string}};
+  waitUntil: (work: Promise<unknown>) => void;
+}
+worker.addEventListener('push', (event: PushNotice) => {
+  if (!event.data) return;
+  const {title, body, url, tag} = event.data.json();
+  event.waitUntil(worker.registration.showNotification(title, {body, tag, icon: '/images/app-icon-192.png', data: {url}}));
+});
+worker.addEventListener('notificationclick', (event: PushNotice) => {
+  event.notification?.close();
+  event.waitUntil(worker.clients.openWindow(event.notification?.data?.url || '/'));
+});

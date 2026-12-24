@@ -97,16 +97,16 @@ test('crew assignment still locks extra categories', () => {
   assert.match(migration, /CREATE TRIGGER participant_assigned_insert BEFORE INSERT ON registrations/);
 });
 
-test('the summary offers the same entry on the other starts of the race', () => {
+test('the last step offers the same entry on the other starts of the race', () => {
   hasCode(registration, /Ajouter d’autres horaires \?/);
   // Only a new entry of one's own, on future starts where he is not entered yet.
   hasCode(registration, /if\(stateDraft\.id\|\|stateDraft\.forOther\|\|stateDraft\.locked\|\|!stateDraft\.category\)return \[\];/);
   hasCode(registration, /!\(item\.availability\|\|\[\]\)\.some\(\(reg: Registration\)=>reg\.mine\)/);
   hasCode(registration, /for\(const other of others\)for\(const category of draft\.categories\)items\.push/);
   hasCode(actions, /refreshAfterSave\(result\.notice\|\|'Inscription enregistrée\.'\)/);
-  // Offered in the summary (3 steps: category and cars, hours, summary); Enter only submits on the last step.
-  hasCode(registration, /export function lastRegistrationStep\(\)\{return 3;\}/);
-  hasCode(registration, /<\/div>\$\{otherStartsField\(event,departure,stateDraft\)\}/);
+  // Two steps, no summary (Nathan 2026-12-24): under the hours; Enter only submits on the last step.
+  hasCode(registration, /export function lastRegistrationStep\(\)\{return 2;\}/);
+  hasCode(registration, /\$\{otherStartsField\(event,departure,stateDraft\)\}\$\{moreFields\(departure,stateDraft\)\}/);
   hasCode(registration, /data-last-step="\$\{last\}"/);
 });
 
@@ -114,10 +114,20 @@ test('no choice moves on by itself: « Continuer » on every step (Nathan 2026-1
   const actions = fs.readFileSync('front/app/actions.ts', 'utf8');
   lacksCode(actions, /advanceRegistration/);
   hasCode(registration, /const next=step<last\?button\('registration-step'/);
-  // Back to the summary when coming from it.
-  hasCode(registration, /stateDraft\.returnToSummary\?last:step\+1/);
 });
 
 test('step 1: several categories, « Peu importe la voiture » unless the pilot picks some (Nathan 2026-12-22)', () => {
-  hasCode(registration, /export const REGISTRATION_STEPS=\['Catégories et voitures','Heures de présence','Récapitulatif'\];/);
+  hasCode(registration, /export const REGISTRATION_STEPS=\['Catégories et voitures','Tes heures'\];/);
+});
+
+test('two steps: the last one saves, says what is missing under its title, and folds what is rarely filled in (Nathan 2026-12-24)', () => {
+  lacksCode(registration.slice(registration.indexOf('export function renderSteppedRegistration')), /registration-summary|Récapitulatif/);
+  hasCode(registration, /stateDraft\.id\?'Enregistrer':other\?'Inscrire le pilote':'M’inscrire'/);
+  hasCode(actions, /if\(showSoloEntryGap\(form\)\|\|showRaceEntryGap\(form\)\)return;/);
+  // Opened when there is something in it; the stream of an admin stays in view.
+  hasCode(
+    registration,
+    /stateDraft\.moreOpen\?\?Boolean\(\(stateDraft\.preferredPilot&&!stateDraft\.soloDriver\)\|\|stateDraft\.comment\)/
+  );
+  hasCode(registration, /\$\{planning\?'':streamField\(event,departure,stateDraft\)\}\$\{otherStartsField/);
 });

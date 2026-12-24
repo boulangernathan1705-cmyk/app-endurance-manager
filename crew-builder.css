@@ -79,9 +79,13 @@
 .crew-builder-error { margin: 0; }
 .crew-builder-result { margin: 8px 0 14px; }
 
+.crew-cars-more { display: none; border-style: dashed; color: var(--em-muted); }
+
 @media (max-width: 760px) {
   .crew-builder-fields { grid-template-columns: minmax(0, 1fr); }
   .crew-builder-form .entry-car-list .race-filter-chip { min-height: 44px; padding-inline: var(--em-space-2); }
+  .crew-builder-cars:not(.is-all-cars) .is-extra-car { display: none; }
+  .crew-builder-cars:not(.is-all-cars) .crew-cars-more:not([hidden]) { display: inline-flex; }
   .crew-builder-cars .race-filter-chip .car-brand { margin-right: var(--em-space-1); }
   .crew-builder-lineup .crew-builder-register-pilot { min-height: 44px; }
   .crew-builder-fields input { height: 44px; }

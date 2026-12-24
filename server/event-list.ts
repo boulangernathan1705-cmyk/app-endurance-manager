@@ -4,12 +4,13 @@ import {lmp2Car, normalizeTdzDetails, simForEvent} from '../shared/catalog.ts';
 import {LEGACY_CAR_ALIASES, owned, personal} from './core.ts';
 import {appearanceOf, communityFromRow, soloRacesEnabled} from './community.ts';
 import {membershipsPermissions} from './access.ts';
-import {OFFICIAL, canManageRegistration, isRegistrationManager} from './api-shared.ts';
+import {OFFICIAL, can, canManageRegistration, isRegistrationManager} from './api-shared.ts';
 import {canManageCrew, categoryCrewManaged} from './api-crews.ts';
 import {isDevelopment} from './dev-environment.ts';
 import {iracingSoloSql} from './iracing-visibility.ts';
 import {publicIdentity} from './discord-display-identity.ts';
 import {streamCrews} from './stream-crew.ts';
+import {firstRaceEntries} from './first-race.ts';
 
 // Keep the read decision and the serializer's visibility rule identical.
 function canSeeRegistrationCreator(reg: Row, actor: Actor) {
@@ -298,11 +299,18 @@ async function describeEvents(
     const identity = pilotNames.get(item.user_id)?.find((row: Row) => row.communityId === community.id);
     absences.get(item.event_id).push({name, mine: item.user_id === player, ...(identity ? publicIdentity(identity) : {})});
   }
+  // Everybody may welcome a newcomer on an event; on an endurance, only those who make the crews are told.
+  const firsts = await firstRaceEntries(env, registrations, eventsById, community.id, at);
+  const showsFirst = (reg: Row) =>
+    firsts.has(String(reg.id)) && (eventsById.get(reg.event_id)?.format === 'solo' || can(actor, 'crews') || can(actor, 'admin'));
   const grouped = new Map();
   for (const reg of registrations) {
     const key = `${reg.event_id}:${reg.departure_id}`;
     if (!grouped.has(key)) grouped.set(key, []);
-    grouped.get(key).push(publicRegistration(reg, actor, community, names, perms, official, pilotNames, streamUrls));
+    grouped.get(key).push({
+      ...publicRegistration(reg, actor, community, names, perms, official, pilotNames, streamUrls),
+      ...(showsFirst(reg) ? {firstRace: true} : {})
+    });
   }
   const crewsByDeparture = new Map();
   for (const crew of crews) {

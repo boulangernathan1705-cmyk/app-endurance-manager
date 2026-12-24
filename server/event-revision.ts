@@ -36,7 +36,7 @@ export async function eventListTag(
   if (!row) return null;
   return `W/"${await hash(
     JSON.stringify([
-      'events-v2',
+      'events-v3',
       row,
       origin,
       community.id,

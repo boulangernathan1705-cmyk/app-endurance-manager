@@ -86,12 +86,22 @@ export function startCrews(event: RaceEvent, departure: Departure, crewAction: C
       ? `<button type="button" class="planning-row planning-new-crew" ${crewAction.attrs}>+ ${crewAction.label}</button>`
       : '';
   const free = byPilot((departure.availability || []).filter((reg: Registration) => reg.status !== 'unavailable' && !assigned.has(reg.id)))
-    .map(regs => ({regs, own: event.categories.filter((category: string) => regs.some(reg => reg.category === category))}))
-    .sort((a, b) => event.categories.indexOf(a.own[0]) - event.categories.indexOf(b.own[0]) || a.own.length - b.own.length);
+    .map(regs => ({
+      regs,
+      own: event.categories.filter((category: string) => regs.some(reg => reg.category === category)),
+      me: !isSolo(event) && regs.some(reg => reg.mine)
+    }))
+    // The viewer first, marked « Toi » (Nathan 2026-12-24): he finds his entry at once, however many they are.
+    .sort(
+      (a, b) =>
+        Number(b.me) - Number(a.me) ||
+        event.categories.indexOf(a.own[0]) - event.categories.indexOf(b.own[0]) ||
+        a.own.length - b.own.length
+    );
   const freePilots = free
     .map(
-      ({regs, own}) =>
-        `<button type="button" class="planning-pilot planning-free-pilot" ${attrs(regs[0].id)}>${pilotName(regs[0], {tag: event.mixedCommunities})}${own.map(category => wishLogo(category, regs)).join('')}${clock(pilotAbsence(event, departure, regs))}</button>`
+      ({regs, own, me}) =>
+        `<button type="button" class="planning-pilot planning-free-pilot" ${attrs(regs[0].id)}>${pilotName(regs[0], {tag: event.mixedCommunities})}${me ? '<span class="planning-tag is-mine">Toi</span>' : ''}${own.map(category => wishLogo(category, regs)).join('')}${clock(pilotAbsence(event, departure, regs))}</button>`
     )
     .join('');
   const ask =
