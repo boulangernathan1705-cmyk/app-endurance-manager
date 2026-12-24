@@ -60,13 +60,11 @@ for (const admin of [true, false])
       .first()
       .click();
     const form = page.locator('form[data-kind="registration"]');
-    // « Continuer » on every step (Nathan 2026-12-21): categories and cars, then hours, then summary.
+    // « Continuer » on every step (Nathan 2026-12-21): categories and cars, then hours and the rest.
     await form.locator('[data-action="category"]').first().click();
     await expect(form.locator('.registration-step-label')).toContainText('Catégories et voitures');
     await form.locator('.registration-next').click();
-    await expect(form.locator('.registration-step-label')).toContainText('Heures de présence');
-    await form.locator('.registration-next').click();
-    await expect(form.locator('.registration-step-label')).toContainText('Récapitulatif');
+    await expect(form.locator('.registration-step-label')).toContainText('Étape 2 sur 2 · Tes heures');
     const box = form.locator('[data-registration-stream]');
     if (!admin) {
       await expect(box).toHaveCount(0);
