@@ -1,18 +1,14 @@
 import type {Community} from './types.ts';
 import {appearanceOf} from './community.ts';
 import {accentVariables} from '../shared/accent.ts';
+import {asksPage} from './link-preview.ts';
 import {communityBand} from '../shared/community-band.ts';
 
 // Pages of a community's site come with its banner, logo and colour already in place: the browser never shows
 // the site's own banner first, then swaps it once /api/session has answered (front/account-menu.ts does it again).
 export function isCommunityPage(request: Request, label: string) {
   const url = new URL(request.url);
-  return (
-    Boolean(label) &&
-    ['GET', 'HEAD'].includes(request.method) &&
-    !url.pathname.startsWith('/api/') &&
-    (request.headers.get('Accept') || '').includes('text/html')
-  );
+  return Boolean(label) && ['GET', 'HEAD'].includes(request.method) && !url.pathname.startsWith('/api/') && asksPage(request);
 }
 
 // The page differs from the static file: asked again in full (no 304 from the file's ETag) and never kept as is.

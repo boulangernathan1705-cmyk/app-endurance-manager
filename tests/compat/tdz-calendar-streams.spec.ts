@@ -368,10 +368,10 @@ for (const scenario of [
         'https://www.twitch.tv/tondeuz'
       );
     }
-    // /events/ is canonicalized by the SPA to /lmu/#accueil via replaceState.
+    // /events/ is canonicalized by the SPA to « / » via replaceState.
     // Navigating to that same URL is not a guaranteed document reload (Firefox).
     // Switch the actual view in place and verify that the chosen week stays selected.
-    await expect(page).toHaveURL(/\/lmu\/#accueil$/);
+    await expect(page).toHaveURL('/');
     await page.getByRole('button', {name: 'Semaine', exact: true}).click();
     await expect(page.locator('.week-label')).toContainText(nextWeek ? 'La semaine prochaine' : 'Cette semaine');
     const card = page.locator('.week-block').filter({hasText: 'Nurburgring Endurance Championship'});

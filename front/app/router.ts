@@ -1,12 +1,16 @@
-// Keeps the address bar in sync with the page, so a race can be shared as a link
-// (/lmu/#event=<id>) and the browser Back button returns to the previous page.
+// Keeps the address bar in sync with the page, so a race can be shared as a link (/c/spa-9f1c3b, shared/race-link.ts)
+// and the browser Back button returns to the previous page. What follows a # never reaches the server, so Discord cannot
+// show it: the « Accueil » (/), Time Attack (/time-attack) and Courses Solo (/solo) have an address of their own too.
+// The older links (/lmu/#event=<id>, /lmu/#accueil…) still open their page and take its new address.
 // The events calendar (every sim) has its own address, /events/, so a copied link never names a sim.
 import type {Crew, RaceEvent, Route, Row} from '../types.ts';
 import {fusedTdzHome, setHomeView, setHomeFilters, resetHomeDate, homeView, homeFilters} from './tdz-home-state.ts';
 import {app, state, activeGame, loadArchive, showError, can, ensureTimeAttackFresh, foreignSite, siteEventHref} from './core.ts';
 
 import {renderTopicDiscussion} from './event-review.ts';
-import {eventTarget, eventHash} from '../event-links.ts';
+import {eventTarget, focusHash, focusTarget} from '../event-links.ts';
+import {linkedRace, linksTo, racePath, readRacePath} from '../../shared/race-link.ts';
+import {previewView} from '../look-preview.ts';
 const SOLO_HASH = '#solo';
 // « Accueil » (#accueil); its first address, #semaine, and the former « Mes inscriptions » page still lead there.
 const WEEK_HASH = '#accueil';
@@ -15,7 +19,14 @@ const OLD_ENTRIES_HASH = '#inscriptions';
 // The organisers' « Équipages » page, opened on a start with #equipages=<start id>.
 const CREWS_HASH = /^#equipages(?:=([a-f0-9-]{36}))?$/i;
 const EVENTS_PATH = '/events/';
-const onEvents = () => /^\/events\/?$/i.test(location.pathname);
+const HOME_PATH = '/';
+const TIME_ATTACK_PATH = '/time-attack';
+const LMU_SOLO_PATH = '/solo';
+const onPath = (path: string) => location.pathname.toLowerCase().replace(/(.)\/$/, '$1') === path.replace(/(.)\/$/, '$1');
+const onEvents = () => onPath(EVENTS_PATH);
+// The pages without an address of their own stay in the space of the simulator.
+const gamePath = () => `/${activeGame}/${location.search}`;
+const onHome = () => location.hash.toLowerCase() === WEEK_HASH || (onPath(HOME_PATH) && !location.hash);
 // Les pages que l'adresse peut ouvrir (front/app/actions les fournit).
 type Views = Record<string, (...args: any[]) => any>;
 let views: Views;
@@ -32,8 +43,7 @@ const homeSnapshot = () => ({
   scroll: scrollY
 });
 function saveHomeHistory() {
-  if (location.hash.toLowerCase() === WEEK_HASH && state.page === 'week')
-    history.replaceState({...history.state, emHome: homeSnapshot()}, '', location.href);
+  if (onHome() && state.page === 'week') history.replaceState({...history.state, emHome: homeSnapshot()}, '', location.href);
 }
 function restoreHome(snapshot: Row) {
   setHomeView(snapshot.view);
@@ -57,14 +67,12 @@ export function routeFromLocation() {
     return {page: 'home', list: 'solo'};
   }
   if (hash === OLD_ENTRIES_HASH) {
-    history.replaceState(null, '', location.pathname + location.search + WEEK_HASH);
     return {page: 'week'};
   }
   if (hash === OLD_WEEK_HASH) {
-    history.replaceState(null, '', location.pathname + location.search + WEEK_HASH);
     return {page: 'week', forceWeek: true};
   }
-  if (hash === WEEK_HASH) {
+  if (onHome()) {
     const back =
       (globalThis.performance?.getEntriesByType('navigation')?.[0] as PerformanceNavigationTiming | undefined)?.type === 'back_forward';
     return {page: 'week', restore: back ? history.state?.emHome : null};
@@ -86,37 +94,68 @@ export function routeFromLocation() {
   if (hash === '#avis') return {page: 'reviews'};
   const crews = location.hash.match(CREWS_HASH);
   if (crews) return {page: 'crews', departureId: crews[1] || ''};
+  const link = readRacePath(location.pathname);
+  if (link) return {page: 'event', link, ...focusTarget(location.hash)};
+  if (onPath(TIME_ATTACK_PATH)) return {page: 'time-attack'};
+  if (onPath(LMU_SOLO_PATH)) return {page: 'lmu-solo'};
   if (onEvents()) return {page: 'home', list: 'solo'};
+  if (onPath(HOME_PATH)) return {page: 'week'};
   return {page: 'home', list: 'endurance'};
 }
 
 function addressFor(detail: Row) {
-  const here = location.pathname + location.search;
-  if (detail.page === 'event' && detail.eventId) return here + eventHash(detail.eventId, state.eventLinkFocus || {});
-  if (detail.page === 'week') return `${here}${WEEK_HASH}`;
-  if (detail.page === 'time-attack') return `${here}#time-attack`;
+  // A visitor keeps the address he came with, to come back to it once signed in; so does the look's preview frame.
+  if (previewView || state.access !== 'member') return null;
+  const here = gamePath();
+  if (detail.page === 'event' && detail.eventId) {
+    const event = state.events.find(item => item.id === detail.eventId);
+    return event ? racePath(event, state.events) + focusHash(state.eventLinkFocus || {}) : null;
+  }
+  if (detail.page === 'week') return HOME_PATH;
+  if (detail.page === 'time-attack') return TIME_ATTACK_PATH;
   if (detail.page === 'lmu-solo')
-    return `${here}#courses-solo${state.lmuSoloTab === 'championships' ? '=championnats' : state.lmuSoloTarget ? '=daily' : ''}${state.lmuSoloTarget ? '&detail=' + encodeURIComponent(state.lmuSoloTarget) : ''}`;
+    return `${LMU_SOLO_PATH}${state.lmuSoloTab === 'championships' ? '#courses-solo=championnats' : state.lmuSoloTarget ? '#courses-solo=daily' : ''}${state.lmuSoloTarget ? '&detail=' + encodeURIComponent(state.lmuSoloTarget) : ''}`;
   if (detail.page === 'topic-discussion') return here + '#discussion=' + encodeURIComponent(state.topicDiscussion || '');
   if (detail.page === 'reviews') return `${here}#avis`;
   if (detail.page === 'planning') return `${here}#planning`;
   if (detail.page === 'crews') return `${here}#equipages${state.crewsFocus ? `=${state.crewsFocus}` : ''}`;
-  if (detail.page === 'home')
-    return detail.list === 'solo' ? EVENTS_PATH + location.search : onEvents() ? `/${activeGame}/${location.search}` : here;
+  if (detail.page === 'home') return detail.list === 'solo' ? EVENTS_PATH + location.search : here;
   return null; // Event form: keep the current address.
+}
+
+// The address already names this page, in its older or a longer form: it is replaced, so that « Back » leaves the page.
+function namesPage(detail: Row) {
+  const hash = location.hash.toLowerCase();
+  if (detail.page === 'event') {
+    const target = eventTarget(location.hash);
+    return target ? target.eventId === detail.eventId : linksTo(readRacePath(location.pathname), detail.eventId);
+  }
+  if (detail.page === 'week') return [WEEK_HASH, OLD_WEEK_HASH, OLD_ENTRIES_HASH].includes(hash);
+  if (detail.page === 'time-attack') return hash === '#time-attack';
+  return detail.page === 'lmu-solo' && (hash === '#courses-solo' || (hash.startsWith('#courses-solo=') && !onPath(LMU_SOLO_PATH)));
 }
 
 function bringPageIntoView() {
   if (app.getBoundingClientRect().top < 0) app.scrollIntoView({block: 'start'});
 }
 
+// The page asked for is not open to him: its address gives way to the home's, « Back » does not lead to it again.
+function leaveAddress() {
+  if (state.access === 'member') history.replaceState(null, '', fusedTdzHome() ? HOME_PATH : gamePath());
+}
+
 export async function applyRoute(route: Route, message = '') {
   if (['home', 'week', 'time-attack'].includes(route.page)) await ensureTimeAttackFresh();
   if (route.page === 'event') {
+    if (state.access !== 'member') {
+      views.renderHome(message);
+      return;
+    }
+    const find = () => (route.link ? linkedRace(state.events, route.link) : state.events.find(item => item.id === route.eventId));
     // A shared link can point to a past race: fetch the archive before giving up.
-    if (!state.events.some((event: RaceEvent) => event.id === route.eventId) && !state.archiveLoaded) await loadArchive();
-    if (state.events.some((event: RaceEvent) => event.id === route.eventId)) {
-      const event = state.events.find(item => item.id === route.eventId)!;
+    if (!find() && !state.archiveLoaded) await loadArchive();
+    const event: RaceEvent | undefined = find();
+    if (event) {
       // Vision pilote: a race of another of his communities is opened on its own address.
       if (foreignSite(event)) {
         location.replace(
@@ -150,7 +189,7 @@ export async function applyRoute(route: Route, message = '') {
       if (departure || route.view) await views.focusEventTarget?.(event, departure, route);
       return;
     }
-    history.replaceState(null, '', location.pathname + location.search);
+    leaveAddress();
     await ensureTimeAttackFresh();
     views.renderHome(message || 'Cette course n’est plus disponible.');
     return;
@@ -164,6 +203,7 @@ export async function applyRoute(route: Route, message = '') {
       views.renderTimeAttack();
       return;
     }
+    leaveAddress();
     views.renderHome(message);
     return;
   }
@@ -176,6 +216,7 @@ export async function applyRoute(route: Route, message = '') {
     await views.renderLmuWeeklySolo({tab: route.tab === 'championnats' ? 'championships' : 'weekly', target: route.target});
     return;
   }
+  if (route.page === 'lmu-solo') leaveAddress();
   if (route.page === 'topic-discussion' && state.access === 'member' && state.eventReviews && route.target) {
     await renderTopicDiscussion(route.target);
     return;
@@ -208,7 +249,7 @@ export async function applyRoute(route: Route, message = '') {
     setHomeView(saved === 'list' ? 'list' : 'month');
     resetHomeDate();
     setHomeFilters(state.soloVisible ? ['event'] : []);
-    history.replaceState(null, '', `/${activeGame}/${location.search}${WEEK_HASH}`);
+    history.replaceState(null, '', HOME_PATH);
     views.renderWeek();
     return;
   }
@@ -216,7 +257,7 @@ export async function applyRoute(route: Route, message = '') {
     setHomeView('list');
     resetHomeDate();
     setHomeFilters([activeGame]);
-    history.replaceState(null, '', `/${activeGame}/${location.search}${WEEK_HASH}`);
+    history.replaceState(null, '', HOME_PATH);
     views.renderWeek(message);
     return;
   }
@@ -224,10 +265,35 @@ export async function applyRoute(route: Route, message = '') {
   views.renderHome(message);
 }
 
+// A link to another page of this simulator's space opens in place: the browser would load the whole site again, the
+// addresses no longer differing by their # only.
+function followLink(event: MouseEvent) {
+  const link = event.target!.closest('a[href]') as HTMLAnchorElement | null;
+  if (!link || state.access !== 'member' || event.defaultPrevented || event.button) return;
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.target || link.hasAttribute('download')) return;
+  const url = new URL(link.href);
+  const inPlace = [HOME_PATH, TIME_ATTACK_PATH].includes(url.pathname) || (url.pathname === `/${activeGame}/` && Boolean(url.hash));
+  if (url.origin !== location.origin || url.search || !inPlace) return;
+  event.preventDefault();
+  if (url.href !== location.href) history.pushState(null, '', url.href);
+  openAddress();
+}
+function openAddress() {
+  const route = routeFromLocation();
+  if (route.page === 'week' && history.state?.emHome) route.restore = history.state.emHome;
+  applyRoute(route)
+    .then(() => {
+      if (['home', 'week'].includes(route.page)) requestAnimationFrame(() => scrollTo(0, homeScroll));
+      else bringPageIntoView();
+    })
+    .catch(showError);
+}
+
 export function installRouter(renderers: Views) {
   views = renderers;
   let currentPage = state.page;
   document.addEventListener('click', saveHomeHistory, true);
+  document.addEventListener('click', followLink);
   addEventListener('pagehide', saveHomeHistory);
   document.addEventListener('endurance:render', event => {
     const detail = event.detail || {};
@@ -236,7 +302,8 @@ export function installRouter(renderers: Views) {
     currentPage = detail.page!;
     const wanted = addressFor(detail);
     if (wanted === null) return;
-    if (location.pathname + location.search + location.hash !== wanted) history.pushState(null, '', wanted);
+    if (location.pathname + location.search + location.hash !== wanted)
+      history[namesPage(detail) ? 'replaceState' : 'pushState'](null, '', wanted);
     else {
       if (detail.page === 'week') saveHomeHistory();
       return;
@@ -244,14 +311,5 @@ export function installRouter(renderers: Views) {
     if (detail.page === 'week') saveHomeHistory();
     if (changedPage || detail.page === 'event') bringPageIntoView();
   });
-  addEventListener('popstate', () => {
-    const route = routeFromLocation();
-    if (route.page === 'week' && history.state?.emHome) route.restore = history.state.emHome;
-    applyRoute(route)
-      .then(() => {
-        if (['home', 'week'].includes(route.page)) requestAnimationFrame(() => scrollTo(0, homeScroll));
-        else bringPageIntoView();
-      })
-      .catch(showError);
-  });
+  addEventListener('popstate', openAddress);
 }

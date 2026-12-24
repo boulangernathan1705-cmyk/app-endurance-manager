@@ -81,6 +81,7 @@ import {
 } from './category-entry.ts';
 import {installRouter, routeFromLocation, applyRoute} from './router.ts';
 import {eventHref} from '../event-links.ts';
+import {racePath} from '../../shared/race-link.ts';
 import {installAutoRefresh} from './auto-refresh.ts';
 import {introduceCommunitiesOnce} from '../community-intro.ts';
 import {scrollBehavior} from '../motion.ts';
@@ -883,7 +884,9 @@ async function perform(action: string, target: any) {
       if (await cancelCrewRequest(target.dataset.id)) await refreshAfterSave('Demande annulée.');
       break;
     case 'share-event': {
-      const link = `${location.origin}${location.pathname}#event=${target.dataset.id}`;
+      const race = state.events.find(item => item.id === target.dataset.id);
+      if (!race) break;
+      const link = location.origin + racePath(race, state.events);
       try {
         await navigator.clipboard.writeText(link);
       } catch {
@@ -892,7 +895,7 @@ async function perform(action: string, target: any) {
       }
       target.textContent = 'Lien copié ✓';
       setTimeout(() => {
-        if (target.isConnected) target.textContent = 'Copier le lien de la course';
+        if (target.isConnected) target.textContent = 'Copier le lien';
       }, 2500);
       break;
     }
