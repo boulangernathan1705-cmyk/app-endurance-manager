@@ -106,6 +106,10 @@ function siteOrigin(request: Request, env: Env) {
   const url = new URL(request.url);
   return communityLabel(url, env) ? url.origin : origin(env);
 }
+// The browser holds a sign-in, valid or not: enough to choose the page, never to give access.
+function hasSessionCookie(request: Request, env: Env) {
+  return Boolean(cookie(request, cookieNames(env).session));
+}
 function json(data: Row, status = 200, cookies: string[] = []) {
   return jsonText(JSON.stringify(data), status, cookies);
 }
@@ -1055,6 +1059,7 @@ export {
   token,
   hash,
   cookie,
+  hasSessionCookie,
   SESSION_DAYS,
   setCookie,
   cookieNames,

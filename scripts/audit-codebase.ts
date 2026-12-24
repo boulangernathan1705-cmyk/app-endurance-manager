@@ -243,8 +243,9 @@ if (!publicCss.trim()) warnings.push('Le bundle public/app.css est absent ou vid
 if ((await readable(resolve(publicDir, versionedCssPath))) !== publicCss)
   warnings.push('Le CSS versionné doit correspondre octet pour octet au CSS commun.');
 // One address for the common stylesheet on every page: another one would download it a second time.
+// tdz.html has its own look and loads its own stylesheet only.
 for (const name of await readdir(publicDir)) {
-  if (!name.endsWith('.html') || ['404.html', 'offline.html'].includes(name)) continue;
+  if (!name.endsWith('.html') || ['404.html', 'offline.html', 'tdz.html'].includes(name)) continue;
   const page = await readable(resolve(publicDir, name));
   if (!page.includes(`href="/${versionedCssPath}" data-em-css-fallback="/app.css"`) || page.includes('href="/app.css"'))
     warnings.push(`Le build ${name} doit charger la feuille commune versionnée.`);
