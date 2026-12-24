@@ -26,6 +26,7 @@ Devise : « La simplicité, c'est la sophistication suprême » : interface la p
 | Styles | `styles/tokens.css` (valeurs de la charte), `styles/*.css` ; `ux-refresh.css` est la grosse couche finale : y retirer plutôt qu'y ajouter ; vérifier un changement avec `scripts/css-compare.ts` (styles calculés avant/après) |
 | Cloche (notifications du site) | `server/notifications.ts`, `front/notifications.ts` |
 | Page Équipages des responsables | `front/app/crews-page.ts` (dessin, heures), `front/app/crews-board.ts` (glisser, enregistrement, « Annuler ») ; assistant d'équipage `crew-builder.ts` |
+| Première course d'un pilote (ligne d'un event, étiquette des responsables) | `server/first-race.ts`, `firstRaceLine` dans `front/app/solo.ts`, `front/app/crews-page.ts` |
 | Plugin SimHub | Dépôt à part `endurance-manager-plugin` (seule source du code, jamais une copie locale) ; ici seulement `connectors/simhub-plugin/` (DLL, `plugin.json` et installeur servis pour la mise à jour, voir son `README.md`) et le côté serveur (`server/combos.ts`, `server/live.ts`, `shared/live.ts`) |
 | Base D1 | `migrations/NNNN_nom.sql` (numéro suivant le dernier) |
 | Build | `scripts/bundle.ts` (JavaScript de chaque page), `scripts/build.ts` (toute nouvelle page `.html` s'y ajoute, et dans `run_worker_first` de `wrangler.prod.jsonc`) |
