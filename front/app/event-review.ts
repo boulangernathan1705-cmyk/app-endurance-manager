@@ -3,6 +3,7 @@ import {api} from './api-client.ts';
 import {app, esc, state, notifyRender} from './core.ts';
 import {initials, roleTextStyle, reviewAvatarUrl} from '../discord-display-identity.ts';
 import {discussionIcon} from './review-summary.ts';
+import {alertDialog, confirmDialog} from './confirm-dialog.ts';
 function reviewIdentity(row: Row, tag = '') {
   const src = reviewAvatarUrl(row, state.user!);
   return (
@@ -272,7 +273,7 @@ function mountThreads(panel: HTMLElement, path: string, data: any) {
       cache.pages.clear();
       await refresh();
     } catch (error) {
-      alert(error.message);
+      await alertDialog('Impossible d’enregistrer', error.message || 'Une erreur est survenue.');
     } finally {
       if (button) {
         button.disabled = false;
@@ -407,9 +408,10 @@ function mountThreads(panel: HTMLElement, path: string, data: any) {
             })
           );
         choices.append(
-          action('Supprimer', e => {
-            if (confirm('Supprimer ce message ? Les réponses sont conservées.'))
-              void mutate(url, 'DELETE', undefined, () => load(), e.currentTarget as HTMLElement);
+          action('Supprimer', async e => {
+            const button = e.currentTarget as HTMLElement;
+            if (await confirmDialog('Supprimer ce message ?', 'Les réponses sont conservées.', 'Supprimer'))
+              void mutate(url, 'DELETE', undefined, () => load(), button);
           })
         );
         element.querySelector('.event-review-thread-head').append(menu);

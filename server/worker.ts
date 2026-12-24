@@ -43,6 +43,7 @@ import {
   appearanceOf,
   allCommunities,
   communityUrl,
+  hasOwnBand,
   communitySlug,
   communityById,
   communityFromRow
@@ -128,6 +129,8 @@ async function myCommunities(env: Env, actor: Actor, community: Community, grant
         member: permissionsOf.has(item.id),
         home: item.id === actor.user!.homeCommunityId,
         bannerUrl: appearanceOf(item).bannerUrl?.replace('?', `?community=${item.slug}&`) || null,
+        bannerFocus: appearanceOf(item).bannerFocus,
+        ownBand: hasOwnBand(env, item),
         iracingSolo: iracingSoloEnabled(env, item),
         manageCrews: permissions.has('crews'),
         soloRaces: soloRacesEnabled(env, item),
@@ -153,24 +156,57 @@ async function api(request: Request, env: Env) {
   }
   if (path === '/api/auth/discord' && method === 'GET') return oauthStart(request, env);
   if (path === '/api/auth/discord/callback' && method === 'GET') return oauthCallback(request, env);
-  // Banner of the community: public (shown on the welcome screen too), cached for good (its address changes with it),
-  // answered before the sign-in and access checks it does not need.
-  if (path === '/api/community/banner' && method === 'GET') {
-    const row = await env.DB.prepare(
-      'SELECT b.image, b.content_type FROM community_banners b JOIN communities c ON c.id=b.community_id WHERE c.slug=?'
-    )
-      .bind(
-        /^[a-z0-9-]{1,40}$/.test(url.searchParams.get('community') || '') ? url.searchParams.get('community') : communitySlug(env, request)
-      )
-      .first();
-    if (!row) fail(404, 'Aucune bannière.');
-    return new Response(new Uint8Array(row.image), {
+  // Public community images (banner, solo event logo) live in D1: keep them in Cloudflare's edge cache when available
+  // so fresh visitors and Discord preview bots do not hit D1 on every load.
+  const serveCachedCommunityImage = async (load: () => Promise<Row | null>, notFoundMessage: string, versioned: boolean) => {
+    const cache = typeof caches !== 'undefined' ? (caches as unknown as {default?: Cache}).default : undefined;
+    const cacheKey = cache ? new Request(url.href, {method: 'GET'}) : null;
+    if (cache && cacheKey) {
+      const hit = await cache.match(cacheKey).catch(() => undefined);
+      if (hit) return hit;
+    }
+    const row = await load();
+    if (!row) fail(404, notFoundMessage);
+    const response = new Response(new Uint8Array(row.image), {
       headers: {
         'Content-Type': row.content_type,
-        'Cache-Control': 'public, max-age=31536000, immutable',
+        'Cache-Control': versioned ? 'public, max-age=31536000, immutable' : 'public, max-age=300',
         'X-Content-Type-Options': 'nosniff'
       }
     });
+    if (cache && cacheKey) await cache.put(cacheKey, response.clone()).catch(() => {});
+    return response;
+  };
+  // Banner of the community: public (shown on the welcome screen too), cached for good (its address changes with it),
+  // answered before the sign-in and access checks it does not need.
+  if (path === '/api/community/banner' && method === 'GET') {
+    const slug = /^[a-z0-9-]{1,40}$/.test(url.searchParams.get('community') || '')
+      ? url.searchParams.get('community')
+      : communitySlug(env, request);
+    return serveCachedCommunityImage(
+      () =>
+        env.DB.prepare('SELECT b.image, b.content_type FROM community_banners b JOIN communities c ON c.id=b.community_id WHERE c.slug=?')
+          .bind(slug)
+          .first(),
+      'Aucune bannière.',
+      Boolean(url.searchParams.get('v'))
+    );
+  }
+  // Logo of its solo events: the same rules as the banner.
+  if (path === '/api/community/event-logo' && method === 'GET') {
+    const slug = url.searchParams.get('community') || '';
+    return serveCachedCommunityImage(
+      () =>
+        /^[a-z0-9-]{1,40}$/.test(slug)
+          ? env.DB.prepare(
+              'SELECT l.image, l.content_type FROM community_event_logos l JOIN communities c ON c.id=l.community_id WHERE c.slug=?'
+            )
+              .bind(slug)
+              .first()
+          : Promise.resolve(null),
+      'Aucun logo.',
+      Boolean(url.searchParams.get('v'))
+    );
   }
   // « Contact » (legal.html): the invite of the official Discord server, set in the Administration of the main address.
   if (path === '/api/contact' && method === 'GET') {
@@ -205,7 +241,15 @@ async function api(request: Request, env: Env) {
     const homeEntry = allowedCommunities.find(item => item.home && item.member);
     const home =
       homeEntry && !homeEntry.current
-        ? {slug: homeEntry.slug, name: homeEntry.name, accent: homeEntry.accent, bannerUrl: homeEntry.bannerUrl}
+        ? {
+            slug: homeEntry.slug,
+            name: homeEntry.name,
+            logoUrl: homeEntry.logoUrl,
+            accent: homeEntry.accent,
+            bannerUrl: homeEntry.bannerUrl,
+            bannerFocus: homeEntry.bannerFocus,
+            ownBand: homeEntry.ownBand
+          }
         : null;
     // The session name has already been resolved in this community. Read the
     // stream settings at most once for the two display fields, not for writes.
@@ -257,7 +301,7 @@ async function api(request: Request, env: Env) {
           name: community.name,
           shortName: community.shortName,
           discordInviteUrl: community.discordInviteUrl,
-          appearance: appearanceOf(community)
+          appearance: {...appearanceOf(community), ownBand: hasOwnBand(env, community)}
         },
         ...(url.searchParams.has('crewRequests') && access.status === 'member' && actor.user
           ? {crewRequests: await listCrewRequests(env, actor, community).catch(() => null)}
@@ -449,6 +493,7 @@ async function api(request: Request, env: Env) {
         shortName: item.shortName || item.name,
         accent: appearanceOf(item).accent,
         logoUrl: appearanceOf(item).logoUrl,
+        eventLogoUrl: appearanceOf(item).eventLogoUrl,
         url: `${communityUrl(env, item)}/`,
         eventTdz: tdzOnly(item, isDevelopment(env)),
         ...(link ? {streamUrl: link} : {})

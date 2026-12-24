@@ -3,6 +3,7 @@
 
 import type * as Shared from '../shared/types.ts';
 import type {Crew} from '../shared/types.ts';
+import type {RaceLink} from '../shared/race-link.ts';
 
 export type {Registration, Round, Crew, Sim, EventDetails, Streamer, CommunityBadge} from '../shared/types.ts';
 
@@ -85,6 +86,8 @@ export interface EventFocus {
 export interface Route extends EventFocus {
   page: string;
   eventId?: string;
+  // Adresse courte d'une course (/c/spa-9f1c3b), avant que les courses soient lues.
+  link?: RaceLink;
   list?: string;
   target?: string;
   tab?: string;

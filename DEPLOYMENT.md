@@ -28,6 +28,8 @@ modifier la règle dans la feuille du composant et vérifier le rendu avant/apr�
 assemblées dans `app.css` au build, sans requêtes CSS supplémentaires.
 La bannière a la même taille sur toutes les pages : une bande fine, sur ordinateur (`--em-banner-height-thin`)
 comme sur téléphone (`--em-banner-height-phone`) ; seul le mur des stands garde sa bande extra-fine.
+La couleur d'une communauté remplit les boutons avec `--em-accent-fill` et `--em-on-accent`, et écrit les textes avec
+`--em-accent` (éclaircie si besoin, `shared/accent.ts`) ; ce qui est choisi prend `--em-chosen`. Jamais de turquoise en dur.
 
 Les tests visuels (`tests/visual`, `npm run visual:test`) comparent la charte, l'accueil et le tableau des équipages
 à leurs captures de référence (`tests/visual/__screenshots__`), sur ordinateur et téléphone. Ils tournent dans le

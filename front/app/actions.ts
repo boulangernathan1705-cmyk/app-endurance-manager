@@ -52,7 +52,7 @@ const renderEventFormLazy = async (...args: Parameters<typeof import('./event-fo
 import {refresh, refreshAfterSave} from './refresh.ts';
 import {saveEvent} from './plan-data.ts';
 import {confirmMakeOfficial} from './make-official.ts';
-import {confirmDialog} from './confirm-dialog.ts';
+import {confirmDialog, promptDialog} from './confirm-dialog.ts';
 import {
   draftFor,
   registrationDraft,
@@ -81,6 +81,7 @@ import {
 } from './category-entry.ts';
 import {installRouter, routeFromLocation, applyRoute} from './router.ts';
 import {eventHref} from '../event-links.ts';
+import {racePath} from '../../shared/race-link.ts';
 import {installAutoRefresh} from './auto-refresh.ts';
 import {introduceCommunitiesOnce} from '../community-intro.ts';
 import {scrollBehavior} from '../motion.ts';
@@ -722,7 +723,8 @@ async function perform(action: string, target: any) {
       const crew = departure?.crews.find(item => item.id === target.dataset.id);
       const reg = departure?.availability.find(item => item.id === target.dataset.registration);
       if (!crew || !reg) throw Error('Équipage ou inscription introuvable. Actualise la page.');
-      if (!confirm(`Quitter « ${crew.name} » ? Ton inscription à la course sera conservée.${inCommunity()}`)) return;
+      if (!(await confirmDialog(`Quitter « ${crew.name} » ?`, `Ton inscription à la course sera conservée.${inCommunity()}`, 'Quitter')))
+        return;
       await api(`/api/crews/${crew.id}/members/${reg.id}`, 'DELETE', {version: crew.version});
       await refreshAfterSave(`Tu as quitté « ${crew.name} ».`);
       break;
@@ -735,7 +737,14 @@ async function perform(action: string, target: any) {
       if (!crew) throw Error('Équipage introuvable.');
       state.selectedDepartureId = departure.id;
       if (action === 'delete-crew') {
-        if (!confirm(`Supprimer « ${crew.name} » ? Les inscriptions des pilotes seront conservées.${inCommunity()}`)) return;
+        if (
+          !(await confirmDialog(
+            `Supprimer « ${crew.name} » ?`,
+            `Les inscriptions des pilotes seront conservées.${inCommunity()}`,
+            'Supprimer'
+          ))
+        )
+          return;
         await api(`/api/crews/${crew.id}`, 'DELETE', {version: crew.version});
       } else if (action === 'add-crew-pilot') {
         const registrationId = target.dataset.registration;
@@ -744,7 +753,8 @@ async function perform(action: string, target: any) {
         await refreshAfterSave(`Pilote affecté. ${result.removedRegistrations || 0} autre(s) inscription(s) retirée(s) pour ce départ.`);
         return;
       } else {
-        if (!confirm(`Retirer ce pilote de l’équipage ? Son inscription sera conservée.${inCommunity()}`)) return;
+        if (!(await confirmDialog('Retirer ce pilote de l’équipage ?', `Son inscription sera conservée.${inCommunity()}`, 'Retirer')))
+          return;
         await api(`/api/crews/${crew.id}/members/${target.dataset.registration}`, 'DELETE', {version: crew.version});
       }
       await refreshAfterSave('Équipages mis à jour.');
@@ -830,7 +840,14 @@ async function perform(action: string, target: any) {
       (await loadEventForm()).updateRemoveButtons();
       break;
     case 'delete-event':
-      if (!confirm(`Supprimer « ${event.name} » et toutes ses inscriptions ? Cette suppression est définitive.${inCommunity()}`)) return;
+      if (
+        !(await confirmDialog(
+          `Supprimer « ${event.name} » ?`,
+          `Toutes ses inscriptions seront supprimées définitivement.${inCommunity()}`,
+          'Supprimer'
+        ))
+      )
+        return;
       await api(`/api/races/${event.id}`, 'DELETE', {version: event.version});
       state.page = 'home';
       await refreshAfterSave('Événement supprimé.');
@@ -883,16 +900,18 @@ async function perform(action: string, target: any) {
       if (await cancelCrewRequest(target.dataset.id)) await refreshAfterSave('Demande annulée.');
       break;
     case 'share-event': {
-      const link = `${location.origin}${location.pathname}#event=${target.dataset.id}`;
+      const race = state.events.find(item => item.id === target.dataset.id);
+      if (!race) break;
+      const link = location.origin + racePath(race, state.events);
       try {
         await navigator.clipboard.writeText(link);
       } catch {
-        window.prompt('Copie le lien de la course :', link);
+        await promptDialog('Copier le lien de la course', 'Sélectionne et copie cette adresse :', link, 'Fermer', {readOnly: true});
         break;
       }
       target.textContent = 'Lien copié ✓';
       setTimeout(() => {
-        if (target.isConnected) target.textContent = 'Copier le lien de la course';
+        if (target.isConnected) target.textContent = 'Copier le lien';
       }, 2500);
       break;
     }
@@ -919,7 +938,14 @@ document.addEventListener('change', async event => {
       showError(Error('Affectation indisponible. Actualise la page.'));
       return;
     }
-    if (!confirm(`Affecter ${reg.name} à « ${target.name} » ? Ses autres inscriptions concurrentes pourront être retirées.`)) {
+    if (
+      !(await confirmDialog(
+        `Affecter ${reg.name} à « ${target.name} » ?`,
+        'Ses autres inscriptions concurrentes pourront être retirées.',
+        'Affecter',
+        {danger: false}
+      ))
+    ) {
       field.value = '';
       return;
     }

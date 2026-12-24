@@ -60,9 +60,9 @@ test('category entry sends one request for each community of the pilot', async (
     else if (path.includes('/notifications')) data = {notifications: [], unread: 0};
     return route.fulfill({contentType: 'application/json', body: JSON.stringify(data)});
   });
-  page.on('dialog', dialog => dialog.accept());
   await page.goto(`/lmu/#event=${event.id}`);
   await page.locator('[data-action="category-entry-withdraw"]').click();
+  await page.locator('.confirm-dialog [data-confirm="yes"]').click();
   await expect.poll(() => sent.length).toBe(2);
   expect(sent.map(({remove, communityId}) => ({ids: remove.map((item: any) => item.id), communityId}))).toEqual([
     {ids: ['reg-1', 'reg-2'], communityId: undefined},

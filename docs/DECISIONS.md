@@ -32,7 +32,7 @@ Ne pas inventer de comportement à partir de ce résumé : pour les détails d'u
 - Voitures voulues (Nathan, 23 décembre) : écrites sur la carte de chaque pilote, dans la liste comme dans l’équipage ; celles de ses pilotes passent en premier dans le choix de la voiture, avec leur nombre. Rien quand toutes lui vont, ni en LMP2.
 - Le nom et la voiture se changent dans la carte ; une seule barre de couverture par équipage. Une demande est un équipage en pointillés, à créer ou à refuser.
 - Retirés : compteurs, filtres, période, comparatif, propositions automatiques et l’« atelier » de dev.
-- Modules : `front/app/crews-page.ts` (dessin, heures), `front/app/crews-board.ts` (gestes, enregistrement), `front/crews-overview.ts` (calculs), `styles/pages/crew-organisers.css`. Statut : `En test`.
+- Modules : `front/app/crews-page.ts` (dessin, heures), `front/app/crews-board.ts` (gestes, enregistrement), `front/crews-overview.ts` (calculs), `styles/pages/crew-organisers.css`. Statut : `En production` (`v3.0.16`).
 
 ## Équipages – tableau des responsables (2 décembre 2026)
 
@@ -99,7 +99,7 @@ Ne pas inventer de comportement à partir de ce résumé : pour les détails d'u
   - Contexte : permettre aux communautés qui le souhaitent d’avoir un accueil personnalisé, une page partenaires et une page boutique sans développer un site indépendant par communauté.
   - Repères retenus pour le pilote TDZ : conserver les repères graphiques EM, garder la photo de la Praline au fil de la page (éventuellement réduite après présentation), présenter la communauté aux nouveaux arrivants, conserver le lien boutique selon l’approche B validée précédemment. Maquettes PC + mobile obligatoires avant réalisation.
 
-- **21/12/2026 · Récupération automatique des endurances officielles LMU** — _Statut : En développement (dev)._ Nathan : deux vérifications automatiques, le mardi et le jeudi à 20 h (heure de Paris), le bouton manuel restant disponible. Corrections de l’audit : année des dates de janvier, doublons entre le calendrier lemansultimate.com et Discord, signalement des courses retirées, ordre des messages Discord (Courses Solo comprises). Voir [LMU_SYNC.md](LMU_SYNC.md).
+- **21/12/2026 · Récupération automatique des endurances officielles LMU** — _Statut : En production (`v3.0.14`–`v3.0.15`)._ Nathan : deux vérifications automatiques, le mardi et le jeudi à 20 h (heure de Paris), le bouton manuel restant disponible. Corrections de l’audit : année des dates de janvier, doublons entre le calendrier lemansultimate.com et Discord, signalement des courses retirées, ordre des messages Discord (Courses Solo comprises). Voir [LMU_SYNC.md](LMU_SYNC.md).
 - **17/12/2026 · Récupération automatique des endurances officielles LMU** — _Statut : remplacé par l’entrée du 21/12/2026._
   - Cadre validé : fréquence volontairement faible (1 vérification/jour max en temps normal ; le mardi, 2 vérifications envisagées à 7 h et 19 h heure de Paris), récupération incrémentale, déduplication, tolérance aux pannes et traçabilité. Sources officielles et autorisées en lecture seule uniquement (RaceControl à étudier sans présumer d’autorisation) ; **ne pas utiliser RaceOS via Steam**, pas de contournement ni de scraping agressif, aucun identifiant exposé.
 
@@ -108,11 +108,11 @@ Ne pas inventer de comportement à partir de ce résumé : pour les détails d'u
 
 ## Commentaires et avis — 17 décembre 2026
 
-- **Statut : En développement** — PR #1136. Un espace par événement et communauté dès le premier départ daté, une note par membre et des commentaires multiples indépendants. Lecture sans vote, réponses et cœurs, badge Pilote, suppression/édition et modération. Les anciennes notes sont dédoublonnées par date de modification ; les textes sont conservés. La cloche reste distincte et ne sollicite que les pilotes non notants en fin de course. Délais historiques préservés depuis la fin. Voir [EVENT_REVIEWS.md](EVENT_REVIEWS.md).
+- **Statut : En production (`v3.0.14`)** — PR #1136. Un espace par événement et communauté dès le premier départ daté, une note par membre et des commentaires multiples indépendants. Lecture sans vote, réponses et cœurs, badge Pilote, suppression/édition et modération. Les anciennes notes sont dédoublonnées par date de modification ; les textes sont conservés. La cloche reste distincte et ne sollicite que les pilotes non notants en fin de course. Délais historiques préservés depuis la fin. Voir [EVENT_REVIEWS.md](EVENT_REVIEWS.md).
 
 - **18/12/2026 · Vue Mois (D1–D6, validation Nathan)** — La grille reste une synthèse illustrée à 7 colonnes : deux gabarits cohérents, deux événements visibles puis compteur exact, simulateur/durée/nombre total de départs pour une endurance. Un stream associé est signalé sans remplacer la durée ni créer un événement indépendant. Les streams (y compris les endurances streamées) sont prioritaires dans les listes du jour, devant les autres événements. Le jour sélectionné réutilise les cartes Semaine/Liste, à droite si la largeur utile le permet, sinon sous sa semaine ; catégories, horaires, liens de stream et compteurs réels restent accessibles. Regroupement partagé des départs par jour de Paris, archives et départs à horaire inconnu inclus. Aucun changement de collecte, de données ni de coût. Validation sur dev avant production.
 
-- **18/12/2026 · Synchronisation manuelle LMU et module « Courses Solo LMU » (validation Nathan)** — _Statut : En test sur `dev` (remplace la piste d’étude du 17/12/2026)._
+- **18/12/2026 · Synchronisation manuelle LMU et module « Courses Solo LMU » (validation Nathan)** — _Statut : En production (`v3.0.14`–`v3.0.15`, remplace la piste d’étude du 17/12/2026)._
   - Audit RaceControl v1.5 : site dynamique derrière mur de connexion et position officielle Studio 397 (4 nov. et 3 déc. 2026) interdisant les outils authentifiés / appels automatisés non publics → **aucun appel vers `racecontrol.gg` ni aucun compte joueur**.
   - Modules : `migrations/0124_lmu_sync.sql`, `server/lmu-parsers.ts`, `server/lmu-sync.ts`, `server/api-platform.ts`, `server/api-community.ts`, `server/worker.ts`, `front/admin/lmu-supervision.ts`, `front/members-page.ts`, `front/tab-bar.ts`, `front/app/lmu-weekly-solo.ts`, `styles/pages/lmu-weekly-solo.css`, `styles/tokens.css`.
   - Décision : déclenchement manuel par gestionnaire de plateforme (**Espace gestionnaire → Calendriers**, aucun Cron) depuis 3 sources officielles autorisées (`lemansultimate.com`, URL permanente du forum `community.lemansultimate.com` avec détection automatique de la dernière saison, salon Discord officiel suivi + secours copier-coller). Seules les **endurances équipe (Special Events Team)** et le **Championnat Équipe (`TEAM CHAMPIONSHIP`)** entrent dans le calendrier Endurance (`community_id='official'`, `created_by='system:lmu'`).
@@ -170,7 +170,7 @@ Le bloc d’avis embarqué reprend la présentation compacte des discussions d�
 
 ### 22 décembre 2026 — Page d’un event endurance, 9 choix (demandes de Nathan)
 
-Statut : `En test`. Remplace « équipage ouvert / fermé » du 2 décembre et la règle de novembre sur le nom complet des voitures.
+Statut : `En production` (`v3.0.15`). Remplace « équipage ouvert / fermé » du 2 décembre et la règle de novembre sur le nom complet des voitures.
 
 - **Les pilotes** : une carte par pilote (photo et couleur Discord, sinon ses initiales), toutes ses catégories dedans, le pilote connecté en premier (« Toi »). Aucune barre d’heures dans la fiche : seules les absences s’écrivent (« Absent 15h–18h »), et une heure sans personne s’écrit en rouge. Filtre par catégorie à partir de 12 pilotes sans équipage. Les barres d’heures restent sur la page Équipages.
 - **Voitures** : la marque disparaît partout où son logo est là ; sans logo, elle reste. Nom complet dans les listes de choix et au survol.
@@ -185,14 +185,14 @@ Statut : `En test`. Remplace « équipage ouvert / fermé » du 2 décembre et l
 
 ### 23 décembre 2026 — Logo de communauté sur les pilotes et les équipages (choix de Nathan)
 
-Statut : `En test`.
+Statut : `En production` (`v3.0.16`).
 
 - Sur la page d’une course, il ne s’affiche que si plusieurs communautés sont visibles en même temps : c’est lui qui les distingue. Avec une seule (la page ou le filtre le dit déjà), aucun logo.
 - Page « Équipages » : jamais, elle ne montre que sa communauté.
 
 ### 23 décembre 2026 — Events solo, mêmes pages partout (choix de Nathan)
 
-Statut : `En test`.
+Statut : `En production` (`v3.0.17`).
 
 - **Course officielle streamée** (Daily, Hebdo, championnat) : la page d’une course LMU, circuit en fond, logo du streamer à la place du tracé. « M’inscrire » et « Absent » comme les autres events.
 - **Stream** : étiquette violette à côté du départ, partout. **Pilotes** : photo et couleur Discord.
@@ -223,7 +223,7 @@ Mesures du 22 décembre 2026, sur un serveur cloud sans carte graphique, jamais 
 
 ### 23 décembre 2026 — Audit UX : lisibilité de la page d'une course
 
-Statut : `En test` (dev).
+Statut : `En production` (`v3.0.16`).
 
 - « Inscrit dans LMU » / « Inscrit dans iRacing » se dit d'un équipage, « Tu es inscrit » du pilote.
 - Endurance : un seul « Absent pour cette course », au-dessus des départs, plus jamais un par horaire (demande de Nathan). Une fois dite, l'absence s'écrit une fois, au-dessus des départs, avec « Retirer mon absence ».
@@ -232,12 +232,12 @@ Statut : `En test` (dev).
 
 ### 23 décembre 2026 — Créer et gérer un équipage sur une seule page (choix de Nathan)
 
-Statut : `Validé`. Nom, catégorie, voiture et pilotes ensemble, pour la création comme pour la gestion : ni étapes ni récapitulatif.
+Statut : `En production` (`v3.0.16`). Nom, catégorie, voiture et pilotes ensemble, pour la création comme pour la gestion : ni étapes ni récapitulatif.
 Une ligne par pilote, une seule échelle d'heures. Fermer avec des changements non enregistrés demande une confirmation.
 
 ### 23 décembre 2026 — Page d'une course : une seule vue par horaire (choix de Nathan)
 
-Statut : `En test` (dev). Remplace les horaires qu'on ouvre et referme.
+Statut : `En production` (`v3.0.17`). Remplace les horaires qu'on ouvre et referme.
 
 - Un horaire ne s'ouvre plus : il montre toujours ses petites cartes. Toucher un équipage ou un pilote ouvre une petite
   fenêtre (en bas de l'écran au téléphone) avec ses heures d'absence, ses voitures, son commentaire et tous les boutons.
@@ -262,3 +262,45 @@ Statut : `En test` (dev). Remplace les horaires qu'on ouvre et referme.
 - Les pages gardent `lang="fr"` (le navigateur propose alors la traduction). Les noms de pilotes, d'équipages, de courses et de communautés portent `translate="no"` : les mettre aussi dans tout nouvel affichage d'un nom.
 - La traduction du navigateur remplace les textes de la page : ne jamais relire un texte affiché pour décider quelque chose. Contrôle : `tests/compat/browser-translation.spec.ts`.
 - Les fenêtres de confirmation du navigateur (`confirm`, `alert`) ne sont pas traduites par lui.
+
+## Apparence par communauté (23 décembre 2026)
+
+Statut : `En production` (`v3.0.19`). Choix de Nathan sur la page « Apparence et personnalisation : le point ».
+
+- La couleur choisie remplit les boutons telle quelle ; les textes prennent seuls une teinte lisible (contraste de 4,5). Les
+  couleurs d'état (présent, absent), de catégorie et de simulateur ne changent jamais.
+- Sans image envoyée : une bande faite par le site (logo, nom, couleur). L'adresse principale garde la bannière du site.
+- Avec une image : la même partie sur tous les ordinateurs (1 280 px de large, les côtés remplis par l'image floutée),
+  choisie par l'admin. La hauteur de la bande ne change pas.
+- Page des visiteurs : logo, nom, une phrase de 100 caractères et les liens ; jamais une course. Sans phrase, le texte du site.
+- Trois liens au plus, en https, en touchant le logo du menu. Refusé : les mettre en bas de page.
+- Un logo pour tous les events solo d'une communauté (pas un par event) ; TDZ et Gridfest gardent les leurs.
+- Aperçu de l'administration : le vrai calendrier dans un cadre. Seules les pages `/lmu/` et `/iracing/` avec `?apercu=`
+  peuvent être encadrées, et seulement par le site lui-même.
+- Bot : les cartes sans simulateur et l'affiche du jour sans stream prennent la couleur ; une affiche déjà postée reste.
+- Écartés : police, arrondis, fond, thème clair, CSS libre, ordre et mots du menu par communauté.
+
+## Lien partagé sur Discord (24 décembre 2026)
+
+Statut : `En production` (`v3.0.19`). Choix de Nathan sur la page « Le lien collé dans Discord : le point ».
+
+- Adresse d'une course : `/c/spa-9f1c3b`, le circuit puis le début de son identifiant. Seul le code trouve la course ; il
+  s'allonge si deux courses se ressemblent. Les anciens liens (`/lmu/#event=…`) marchent toujours, sans date de fin.
+- Aperçu d'une course : communauté, nom, date, départs, simulateur, catégories et la bande du circuit. Visible par toute
+  personne qui a le lien : jamais un pilote, un équipage, un nombre d'inscrits ou un mot de passe. Circuit surprise : le logo.
+  Course pas publiée ou d'une autre communauté : l'aperçu de la communauté.
+- Lien du site : nom, phrase d'accueil, couleur et bannière envoyée ; sans bannière, le logo.
+- Une page à partager a sa propre adresse, car Discord ne voit rien après un `#` : `/` (accueil), `/time-attack`, `/solo`,
+  `/events/`. L'ajouter dans `isAppAddress`, le routeur et `run_worker_first` de `wrangler.prod.jsonc`.
+- Écartés : une affiche dessinée à chaque lien (doublon de l'affiche du jour), le code seul.
+
+## Audit et consolidation (24 décembre 2026)
+
+Statut : `En production` (`v3.0.19`).
+
+- **Correctifs pré-`v3.0.19` (`1A`)** : `data-game` filtré sur `shown` et préservation d'`ETag` hors bots/pages d'aperçu dans `server/link-preview.ts` ; fermeture propre des modales (`popstate` + `hashchange` + `AbortController`) ; cache Edge Cloudflare (`caches.default`) pour les bannières et logos stockés en D1.
+- **Pause fonctionnelle courte après `v3.0.19` (`2A`)** : laisser les pilotes et admins éprouver les versions `v3.0.14`–`v3.0.19` et relever les mesures réelles Cloudflare D1 Insights / Workers Observability avant d'ouvrir les pages communautaires TDZ.
+- **Dialogues dans la page (`4A`)** : remplacement des 21 popups natives `confirm()` / `alert()` / `prompt()` par les modales maison (`front/confirm-dialog.ts`), cohérentes visuellement et traduisibles par le navigateur.
+- **Hygiène technique (`5A`)** : cliquet anti-régression TypeScript (`tests/ts-any-guard.test.ts`), retrait du vieux mode Pages dans `scripts/build.ts`, `security.txt` en français seul, nettoyage de `run_worker_first` dans `wrangler.prod.jsonc` et mise à jour documentaire.
+- **PR plugin SimHub (`6`)** : fermeture de `#1033` (version `0.4.15` dépassée) ; conservation de `#1052` (draft modèle énergétique commun).
+- **Observabilité Cloudflare (`3`)** : validé et déployé avec `v3.0.19` (`traces` à 10 % sur `wrangler.{dev,prod}.jsonc` ; logs et traces à 100 % avec `redact_query_string: true` sur `wrangler.relay-{dev,prod}.jsonc`).

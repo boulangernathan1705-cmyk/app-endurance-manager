@@ -98,13 +98,19 @@ export function showWindow(html: string, label: string, cls = '') {
   dialog.setAttribute('aria-label', label);
   dialog.innerHTML = `<button type="button" class="start-window-close" aria-label="Fermer">×</button>${html}`;
   document.body.append(dialog);
-  dialog.addEventListener('close', () => dialog.remove());
+  const listeners = new AbortController();
+  dialog.addEventListener('close', () => {
+    listeners.abort();
+    dialog.remove();
+  });
   dialog.addEventListener('click', click => {
     if (click.target === dialog || click.target!.closest('button,a')) dialog.close();
   });
   dialog.addEventListener('change', () => dialog.close());
   // Another page (back button, link of a notification): the window goes with the race.
-  addEventListener('hashchange', () => dialog.close(), {once: true});
+  const close = () => dialog.close();
+  addEventListener('popstate', close, {signal: listeners.signal});
+  addEventListener('hashchange', close, {signal: listeners.signal});
   dialog.showModal();
 }
 // Opens the window of a crew or of a pilot (the id of one of his entries).

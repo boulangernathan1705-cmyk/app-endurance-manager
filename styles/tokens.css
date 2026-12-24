@@ -24,6 +24,16 @@
   /* The community's colour (its own on its subdomain), and the states */
   --em-accent: var(--community-accent, #52d3d8);
   --em-accent-soft: #7fe3ea;
+  /* A button in the colour, and its text; then what is chosen (a filter, a tab, a start) */
+  --em-accent-fill: var(--community-fill, var(--em-accent));
+  --em-on-accent: var(--community-on-fill, #071012);
+  --em-chosen: linear-gradient(180deg, #1f5f64, #17484d);
+  --em-chosen-line: rgba(91, 213, 218, .72);
+  /* Discord, where the site draws one of its messages (Administration) */
+  --em-discord: #5865f2;
+  --em-discord-bg: #313338;
+  --em-discord-card: #2b2d31;
+  --em-discord-text: #dbdee1;
   --em-ok: #3ecf8e;
   /* Present for the whole race: never the community's colour, it would look like « a part only » on an orange site */
   --em-present: #4fd1c5;
@@ -116,6 +126,15 @@
   --em-motion-moderate: 160ms;
   --em-motion-slow: 240ms;
   --em-ease: cubic-bezier(.2, 0, 0, 1);
+}
+
+/* A community with its own colour (shared/accent.ts): the colours of the site made from its own turquoise follow it. */
+:root[data-community-accent] {
+  --em-accent-soft: color-mix(in srgb, var(--em-accent) 78%, #ffffff);
+  --em-chosen: linear-gradient(180deg, color-mix(in srgb, var(--em-accent-fill) 46%, #0b1113), color-mix(in srgb, var(--em-accent-fill) 34%, #0b1113));
+  --em-chosen-line: color-mix(in srgb, var(--em-accent) 72%, transparent);
+  --accent: var(--em-accent);
+  --brand-cyan: var(--em-accent);
 }
 
 /* When the device asks for less motion: nothing travels or loops, colours still fade (fewer and gentler, not none).

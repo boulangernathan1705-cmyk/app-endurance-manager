@@ -25,7 +25,7 @@ import {
   communityTag,
   entryCommunities,
   communityChoice,
-  linkEventId
+  openedByLink
 } from './core.ts';
 import {timeInput} from './solo-form-fields.ts';
 import {streamIcon} from './stream-mark.ts';
@@ -146,7 +146,7 @@ export function draftFor(departure: Departure) {
     const choices = entryCommunities(),
       here = choices.some(community => community.id === state.community?.id);
     if (!mine && state.user && here && choices.length === 1) state.drafts[departure.id].communityId = state.community!.id;
-    else if (!mine && state.user && here && linkEventId === state.currentEventId)
+    else if (!mine && state.user && here && openedByLink(state.currentEventId))
       state.drafts[departure.id].suggestedCommunityId = state.community!.id;
   }
   return state.drafts[departure.id];

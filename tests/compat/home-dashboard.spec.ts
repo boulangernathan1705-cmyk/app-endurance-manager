@@ -181,7 +181,7 @@ for (const width of [1440, 390])
     // One line; its window leads to the race.
     await next.locator('.my-race').click();
     await page.locator('dialog.start-window').getByRole('link', {name: 'Voir la course'}).click();
-    await expect(page).toHaveURL(/#event=aaaaaaaa/);
+    await expect(page).toHaveURL(/\/c\/[a-z-]+-aaaaaa/);
   });
 
 // Signed up nowhere: no next-race box. Those who may create races add an event or announce a stream from here.

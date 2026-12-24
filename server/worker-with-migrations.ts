@@ -1,6 +1,6 @@
 import type {Actor, Community, Env, Row} from './types.ts';
 import worker from './worker.ts';
-import {homeRedirect, homePage} from './home.ts';
+import {homePage} from './home.ts';
 import {isWeeklyDiscordMutation, mutationTarget} from './discord-weekly-format.ts';
 import {syncWeeklyDiscord, syncDueRecaps} from './discord-weekly.ts';
 import {cleanup, communityLabel, origin, privateDevelopment, devAccountAllowed, identity} from './core.ts';
@@ -20,7 +20,8 @@ import {syncTimeAttackAnnouncements} from './time-attack-discord.ts';
 import {syncCalendarPings} from './discord-calendar-ping.ts';
 import {allCommunities, currentCommunity, communityById, communitySlug, appearanceOf} from './community.ts';
 import {isDevelopment, devRobots, markDevelopmentResponse, withoutProductionCookies} from './dev-environment.ts';
-import {isCommunityPage, freshPageRequest, withCommunityLook} from './community-look.ts';
+import {isCommunityPage, freshPageRequest, withCommunityLook, framedForPreview} from './community-look.ts';
+import {isAppAddress, withLinkPreview} from './link-preview.ts';
 import {cleanCrewRequestCards} from './crew-request-discord.ts';
 import {retryGridfestPasswords} from './gridfest-discord.ts';
 import {publishDue, purgeDrafts, remindUnpublished} from './planning.ts';
@@ -293,7 +294,13 @@ export default {
       env?.DB && isCommunityPage(request, communityLabel(new URL(request.url), env))
         ? await currentCommunity(env, request).catch(() => null)
         : null;
-    if (lookOf) request = freshPageRequest(request);
+    const asked = request;
+    const preview = (page: Response) =>
+      withLinkPreview(asked, env, page, {community: lookOf, site: () => currentCommunity(env, asked).catch(() => null)});
+    // « / », a race, Time Attack, Courses Solo: the game page, which opens the page its address names.
+    const appAddress = isAppAddress(request);
+    if (lookOf || appAddress) request = freshPageRequest(request);
+    if (appAddress) request = new Request(new URL('/lmu/' + new URL(request.url).search, request.url), request);
     if (development && pathname === '/robots.txt') return devRobots();
     // The former « À propos » page: its text is on the « Confidentialité » page (its #connexion and #security too).
     if (/^\/about(?:\.html)?$/.test(pathname)) return new Response(null, {status: 301, headers: {Location: '/privacy.html'}});
@@ -319,17 +326,13 @@ export default {
         .first())
     )
       return communityNotFound();
-    if (pathname === '/' && ['GET', 'HEAD'].includes(request.method)) {
-      const redirect = homeRedirect(request);
-      if (redirect) return redirect;
-      if (env?.ASSETS) {
-        const home = withoutEdgeScripts(withCommunityLook(await homePage(request, env), lookOf));
-        return development ? markDevelopmentResponse(home, env) : home;
-      }
+    if (pathname === '/' && !appAddress && ['GET', 'HEAD'].includes(request.method) && env?.ASSETS) {
+      const home = withoutEdgeScripts(await preview(withCommunityLook(await homePage(request, env), lookOf)));
+      return development ? markDevelopmentResponse(home, env) : home;
     }
     const weeklyMutation = isWeeklyDiscordMutation(request);
     const target = weeklyMutation && env?.DB ? await discordMutationTarget(env, request) : null;
-    const response = withCommunityLook(await worker.fetch(request, env), lookOf);
+    const response = framedForPreview(asked, await preview(withCommunityLook(await worker.fetch(request, env), lookOf)));
     if (weeklyMutation && response.ok) queueWeeklySync(env, ctx, request, target?.eventId, target?.communityId, target?.shared);
     // A WebSocket opening (mur des stands) goes back untouched: a copied response would lose its socket.
     if (response.status === 101) return response;

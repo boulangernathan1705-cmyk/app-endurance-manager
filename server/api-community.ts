@@ -25,6 +25,7 @@ import {siteOf} from './discord-weekly-snapshot.ts';
 import {announceStream, sendAnnouncementPreview} from './discord-announce.ts';
 import {HttpError, fail, now, json, administrators, body, rateLimit, text} from './core.ts';
 import {TDZ_EVENT_TYPES, tdzOnly, eventsLabel} from '../shared/catalog.ts';
+import {isLinkUrl, LINK_LABEL_MAX, LINKS_MAX, TAGLINE_MAX} from '../shared/community-links.ts';
 import {appearanceOf, communityUrl, soloRacesEnabled} from './community.ts';
 import {isDevelopment, lmuSoloAvailable} from './dev-environment.ts';
 import {requirePermission, PERMISSIONS, discordGuild, keepDiscordLook, memberPermissions, refreshCommunityMembers} from './access.ts';
@@ -33,6 +34,11 @@ import {syncIracingEvents} from './iracing-import.ts';
 import {combosEnabled} from './combos.ts';
 import {parseLayout} from './discord-layout.ts';
 import {checkCrewAccess, validateCrewAccess, serverCategories, CREW_BOT_PERMISSIONS} from './crew-discord.ts';
+// The pictures a community sends: their table, and the version kept in its appearance (the address changes with it).
+const SENT_IMAGES: Record<string, {table: string; version: string}> = {
+  '/api/community/banner': {table: 'community_banners', version: 'bannerVersion'},
+  '/api/community/event-logo': {table: 'community_event_logos', version: 'eventLogoVersion'}
+};
 // Body of an image upload (the banner), read up to `limit` bytes.
 async function imageBody(request: Request, limit: number) {
   const reader = request.body?.getReader();
@@ -230,14 +236,16 @@ export async function communityApi(call: ApiCall) {
       crews: await crewDiscordState(env, community)
     });
   }
-  // Banner sent by the admins: the image itself (already resized by the browser), WebP, JPEG or PNG, 600 KB at most.
-  if (path === '/api/community/banner' && ['PUT', 'DELETE'].includes(method)) {
+  // Banner and logo of the solo events, sent by the admins: the image itself (already resized by the browser), WebP,
+  // JPEG or PNG, 600 KB at most.
+  const sent = SENT_IMAGES[path];
+  if (sent && ['PUT', 'DELETE'].includes(method)) {
     requirePermission(actor, 'admin');
     const appearance: Row = {...community.appearance};
     if (method === 'DELETE') {
-      delete appearance.bannerVersion;
+      delete appearance[sent.version];
       await env.DB.batch([
-        env.DB.prepare('DELETE FROM community_banners WHERE community_id=?').bind(community.id),
+        env.DB.prepare(`DELETE FROM ${sent.table} WHERE community_id=?`).bind(community.id),
         env.DB.prepare('UPDATE communities SET appearance=? WHERE id=?').bind(JSON.stringify(appearance), community.id)
       ]);
       return json({ok: true});
@@ -245,15 +253,16 @@ export async function communityApi(call: ApiCall) {
     const image = await imageBody(request, 600000);
     const type = imageType(image);
     if (!type) fail(400, 'Envoie une image WebP, JPEG ou PNG.');
-    appearance.bannerVersion = now();
+    appearance[sent.version] = now();
     await env.DB.batch([
       env.DB.prepare(
-        `INSERT INTO community_banners(community_id,image,content_type,updated_at) VALUES(?,?,?,?)
+        `INSERT INTO ${sent.table}(community_id,image,content_type,updated_at) VALUES(?,?,?,?)
         ON CONFLICT(community_id) DO UPDATE SET image=excluded.image,content_type=excluded.content_type,updated_at=excluded.updated_at`
       ).bind(community.id, image, type, now()),
       env.DB.prepare('UPDATE communities SET appearance=? WHERE id=?').bind(JSON.stringify(appearance), community.id)
     ]);
-    return json({ok: true, bannerUrl: `/api/community/banner?v=${appearance.bannerVersion}`});
+    const look = appearanceOf({...community, appearance});
+    return json({ok: true, bannerUrl: look.bannerUrl, eventLogoUrl: look.eventLogoUrl});
   }
   // Logo of the bot on this community's Discord server only (Discord: Modify Current Member, avatar as a data URI,
   // PNG or JPEG). Without one, the bot keeps its own logo, the same everywhere.
@@ -305,6 +314,20 @@ export async function communityApi(call: ApiCall) {
       shortName = text(input.shortName, 12, 'Nom court');
     if (input.accent !== null && !/^#[0-9a-f]{6}$/i.test(input.accent || '')) fail(400, 'Choisis une couleur valide.');
     const appearance: Row = {...community.appearance, accent: input.accent || null};
+    // Each of the next ones is kept as it is when it is not sent.
+    if (input.tagline !== undefined) appearance.tagline = input.tagline ? text(input.tagline, TAGLINE_MAX, 'Phrase d’accueil') : '';
+    if (input.bannerFocus !== undefined) {
+      if (!Number.isInteger(input.bannerFocus) || input.bannerFocus < 0 || input.bannerFocus > 100) fail(400, 'Bande visible invalide.');
+      appearance.bannerFocus = input.bannerFocus;
+    }
+    if (input.links !== undefined) {
+      if (!Array.isArray(input.links) || input.links.length > LINKS_MAX) fail(400, `${LINKS_MAX} liens au plus.`);
+      appearance.links = input.links.map((link: Row) => {
+        const label = text(link?.label, LINK_LABEL_MAX, 'Nom du lien');
+        if (!isLinkUrl(link.url)) fail(400, `« ${label} » : colle une adresse complète, qui commence par https://`);
+        return {label, url: link.url};
+      });
+    }
     delete appearance.palette;
     delete appearance.defaultMode;
     await env.DB.prepare('UPDATE communities SET name=?, short_name=?, appearance=? WHERE id=?')

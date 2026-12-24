@@ -6,6 +6,7 @@ import {helpContext} from '../context-help.ts';
 // then makes the crews on a start.
 import {weekdayLong, weekdayLabel, dayMonthShort, timeLabel, timeAt} from '../dates.ts';
 import {eventMinutes, raceFinishAt} from '../../shared/duration.ts';
+import {confirmDialog} from './confirm-dialog.ts';
 import {
   state,
   esc,
@@ -314,7 +315,11 @@ export async function withdrawCategoryEntry(event: RaceEvent) {
   const own = mine(event).filter((item: Row) => !placed(event, item.reg));
   if (
     !own.length ||
-    !confirm(`Retirer ton inscription sur les ${new Set(own.map((item: Row) => item.departure.id)).size} départ(s) de ${event.name} ?`)
+    !(await confirmDialog(
+      'Retirer tes inscriptions ?',
+      `Ton inscription sera retirée sur les ${new Set(own.map((item: Row) => item.departure.id)).size} départ(s) de ${event.name}.`,
+      'Retirer'
+    ))
   )
     return false;
   await saveEntries(

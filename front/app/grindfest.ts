@@ -4,6 +4,7 @@ import {isGrindfest, streamersOf} from '../../shared/grindfest.ts';
 import {soloEntryList} from './solo.ts';
 import {isTrainingType} from '../../shared/catalog.ts';
 import {typeOf} from './solo-form-fields.ts';
+import {confirmDialog} from './confirm-dialog.ts';
 
 // The streamer's logo, or its initial on a coloured tile when it has none.
 export function streamerLogo(streamer: Row, extra = '') {
@@ -158,7 +159,13 @@ if (typeof document !== 'undefined') {
       race = state.events.find((item: Row) => item.id === panel?.dataset.gridfestPasswordPanel);
     if (!race || !state.grindfest || !isGrindfest(race) || !isAdmin()) return;
     const send = target.dataset.gridfestPasswords === 'send';
-    if (send && !confirm('Envoyer le mot de passe par MP Discord aux pilotes confirmés ?')) return;
+    if (
+      send &&
+      !(await confirmDialog('Envoyer le mot de passe ?', 'Il sera envoyé par message privé Discord aux pilotes confirmés.', 'Envoyer', {
+        danger: false
+      }))
+    )
+      return;
     state.busy = true;
     const controls = [...panel.querySelectorAll('button')],
       disabled = controls.map(button => button.disabled);

@@ -132,12 +132,27 @@ test('modules and look are changed on what the pilots see', async ({page}) => {
     .click();
   await expect(page.getByRole('button', {name: 'Enregistrer'})).toBeDisabled();
   await page.getByLabel('Nom', {exact: true}).fill('Autre nom');
-  await expect(page.locator('[data-preview-name]')).toHaveText('Autre nom');
+  await page.getByLabel('Nom court').fill('AUTRE');
+  // The preview is the site itself, in a frame, with what is being written.
+  await expect(page.frameLocator('[data-look-frame] iframe').locator('.community-badge')).toHaveText('AUTRE');
+  await page.getByRole('button', {name: 'Discord', exact: true}).click();
+  await expect(page.locator('.sp-discord-embed')).toContainText('Autre nom');
   await page.getByLabel('Couleur 3').check();
   await page.getByRole('button', {name: 'Enregistrer'}).click();
   await expect
     .poll(() => writes.at(-1))
-    .toEqual(['PATCH', '/api/community/appearance', {name: 'Autre nom', shortName: 'T', accent: '#e5484d'}]);
+    .toEqual([
+      'PATCH',
+      '/api/community/appearance',
+      {
+        name: 'Autre nom',
+        shortName: 'AUTRE',
+        tagline: '',
+        accent: '#e5484d',
+        bannerFocus: 31,
+        links: []
+      }
+    ]);
 });
 
 test('a new community is welcomed with the usual answer, nothing saved before « Garder »', async ({page}) => {

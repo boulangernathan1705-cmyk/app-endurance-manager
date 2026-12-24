@@ -53,7 +53,7 @@ test('background refresh preserves unchanged mobile navigation and updates chang
   await refresh();
   await expect(bar.locator('[data-tab="nav-crews-button"]')).toHaveCount(0);
   await calendar.click();
-  await expect(page).toHaveURL(/#accueil$/);
+  await expect(page).toHaveURL('/');
   await expect(bar.locator('[data-tab="nav-week-button"]')).toHaveAttribute('aria-current', 'page');
   access = 'anonymous';
   await refresh();

@@ -4,7 +4,7 @@
   "compatibility_date": "2026-09-07",
   "keep_vars": true,
   "minify": true,
-  "observability": {"enabled": true, "head_sampling_rate": 0.1, "redact_query_string": true},
+  "observability": {"enabled": true, "head_sampling_rate": 0.1, "redact_query_string": true, "traces": {"enabled": true, "head_sampling_rate": 0.1}},
   "build": { "command": "npm run build:workers" },
   "triggers": {
     "crons": ["* * * * *"]
@@ -15,9 +15,9 @@
     "binding": "ASSETS",
     "not_found_handling": "404-page",
     "run_worker_first": ["/", "/index*", "/api/*", "/downloads/simhub/pits/v1/*", "/telemetry/*", "/discord/*", "/manifest.webmanifest", "/app-icon.png",
-      "/lmu*", "/iracing*", "/events*", "/members*", "/help*", "/about*", "/legal*", "/privacy*", "/changelog*", "/circuit-credits*",
+      "/lmu*", "/iracing*", "/events*", "/c/*", "/time-attack*", "/solo*", "/members*", "/help*", "/about*", "/legal*", "/privacy*", "/changelog*", "/circuit-credits*",
       "/demande-communaute*", "/gestionnaire*", "/fiches-combo*", "/simhub*", "/mur*", "/charte*",
-      "!/front/*", "!/shared/*", "!/images/*", "!/app.css", "!/app.js", "!/crew-builder.js", "!/help.js", "!/help.css", "!/privacy.css", "!/sw.js"]
+      "!/front/*", "!/shared/*", "!/images/*", "!/app.css", "!/help.css", "!/privacy.css", "!/sw.js"]
   },
   "routes": [
     { "pattern": "endurance-manager.app", "custom_domain": true },

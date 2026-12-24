@@ -1,5 +1,14 @@
 # Nouveautés d'Endurance Manager
 
+## v3.0.19 — 24 décembre 2026
+
+- **Liens partagés sur Discord** : une adresse courte pour chaque course (`/c/…`) avec son aperçu (circuit, date, départs, catégories) et retour sur la course après connexion.
+- **Confirmations dans la page** : toutes les fenêtres de confirmation suivent désormais l'apparence du site et se traduisent avec le navigateur.
+
+### 🛠️ Pour les admins
+
+- **Apparence par communauté** : couleur auto-contrastée, bannière cadrable ou bande générée, phrase d'accueil visiteurs, jusqu'à trois liens sur le logo, logo dédié aux events solo et aperçu en direct.
+
 ## v3.0.18 — 23 décembre 2026
 
 - **Mes courses** : retrouve et modifie tes inscriptions directement depuis le calendrier.

@@ -14,7 +14,6 @@ import {publishModules, toJavaScript} from './typescript.ts';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const out = new URL('../public/', import.meta.url);
-const workers = process.argv.includes('--workers');
 const versionCircuitPhoto = createCircuitPhotoVersioner(root);
 const stylesheetTagPattern = /<link\b[^>]*\brel=["']stylesheet["'][^>]*>/gi;
 const cssImportPattern = /@import\s+url\(\s*(["']?)([^"')]+)\1\s*\)\s*;/gi;
@@ -325,14 +324,6 @@ for (const folder of ['front/', 'shared/'])
     if (/\.(mjs|md)$/.test(path) && !exposedModules.includes(path)) await rm(new URL(path.slice(1), out));
   }
 
-if (!workers) {
-  await copyFile(root + 'server/worker.ts', new URL('_worker.js', out));
-  await writeFile(
-    new URL('_routes.json', out),
-    JSON.stringify({version: 1, include: ['/api/*', '/telemetry/*'], exclude: []}, null, 2) + '\n'
-  );
-}
-
 // LOCAL_HTTP=1: the browser tests run the site over http on the test machine (Safari would upgrade to https).
 await writeFile(
   new URL('_headers', out),
@@ -341,7 +332,7 @@ await writeFile(
     .map(origin => ' ' + origin)
     .join(
       ''
-    )}; font-src 'self' data:; media-src 'none'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; frame-src 'none'; form-action 'self'; worker-src 'self'; manifest-src 'self'${process.env.LOCAL_HTTP === '1' ? '' : '; upgrade-insecure-requests'}
+    )}; font-src 'self' data:; media-src 'none'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; frame-src 'self'; form-action 'self'; worker-src 'self'; manifest-src 'self'${process.env.LOCAL_HTTP === '1' ? '' : '; upgrade-insecure-requests'}
   Strict-Transport-Security: max-age=63072000; includeSubDomains
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
@@ -443,7 +434,7 @@ await writeFile(
   new URL('.well-known/security.txt', out),
   `Contact: https://endurance-manager.app/legal.html#contact
 Expires: 2027-09-01T00:00:00.000Z
-Preferred-Languages: fr, en
+Preferred-Languages: fr
 Canonical: https://endurance-manager.app/.well-known/security.txt
 Policy: https://endurance-manager.app/privacy.html#security
 `
@@ -455,5 +446,5 @@ for (const warning of assetBudget.warnings) console.warn(warning);
 if (assetBudget.errors.length) throw new Error(assetBudget.errors.join('\n'));
 
 console.log(
-  `Build ready: public/ (${workers ? 'Workers' : 'Pages'}, accueil + LMU + iRacing + membres + gestionnaire + aide + confiance, ${uniqueStylesheetPaths.length} feuilles CSS -> app.css)`
+  `Build ready: public/ (Workers, accueil + LMU + iRacing + membres + gestionnaire + aide + confiance, ${uniqueStylesheetPaths.length} feuilles CSS -> app.css)`
 );

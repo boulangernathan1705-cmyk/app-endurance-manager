@@ -416,7 +416,7 @@ test('mainNavigation exposes Courses Solo only on LMU when lmuWeeklySolo is true
     lmuOn.map(i => i.label),
     ['Calendrier', 'Courses Solo']
   );
-  assert.equal(lmuOn[1].href, '/lmu/#courses-solo');
+  assert.equal(lmuOn[1].href, '/solo');
 
   const iracing = mainNavigation({access: 'member', permissions: [], lmuWeeklySolo: true}, 'iracing');
   assert.deepEqual(

@@ -5,6 +5,7 @@ import type {Crew, Departure, RaceEvent, Registration, Row} from '../types.ts';
 import {state, esc, api, CARS, lmp2Car, showError} from './core.ts';
 import {refreshAfterSave} from './refresh.ts';
 import {timeLabel} from '../dates.ts';
+import {confirmDialog} from './confirm-dialog.ts';
 
 // La demande en cours, null quand la fenêtre est fermée.
 let open: any = null;
@@ -82,7 +83,7 @@ export function openCrewRequest(event: RaceEvent, departureId: string) {
   render();
 }
 export async function cancelCrewRequest(id: string) {
-  if (!confirm('Annuler ta demande d’équipage ?')) return false;
+  if (!(await confirmDialog('Annuler ta demande d’équipage ?', '', 'Annuler la demande'))) return false;
   await api(`/api/crew-requests/${id}/cancel`, 'POST', {});
   close();
   return true;

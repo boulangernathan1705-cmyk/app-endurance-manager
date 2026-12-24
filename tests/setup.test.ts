@@ -259,6 +259,34 @@ test("community banner: sent by its admins (checked image, 600 KB at most), publ
   assert.equal((await as(OWNER, '/api/session')).data.community.appearance.bannerUrl, null, "the site's banner again");
 });
 
+test('appearance: a sentence, three https links and the visible part of the banner, by the admins only', async t => {
+  fakeDiscord(t);
+  const {as} = setup();
+  await as(OWNER, '/api/community/setup');
+  await as(PILOT, '/api/community/setup');
+  const base = {name: 'Ma communauté', shortName: 'MC', accent: '#8a15ff'},
+    link = {label: 'La chaîne', url: 'https://example.com/live'};
+  const send = (data, user = OWNER) => as(user, '/api/community/appearance', 'PATCH', {...base, ...data});
+  const look = async () => (await as(OWNER, '/api/session')).data.community.appearance;
+  assert.equal((await send({tagline: 'Bonjour'}, PILOT)).status, 403);
+  assert.equal((await send({tagline: 'On roule le samedi.', links: [link], bannerFocus: 70})).status, 200);
+  const saved = await look();
+  assert.deepEqual([saved.tagline, saved.links, saved.bannerFocus], ['On roule le samedi.', [link], 70]);
+  // What is not sent stays; a wrong value changes nothing.
+  assert.equal((await send({})).status, 200);
+  for (const wrong of [
+    {tagline: 'x'.repeat(101)},
+    {bannerFocus: 101},
+    {links: [link, link, link, link]},
+    {links: [{label: 'Piège', url: 'javascript:alert(1)'}]},
+    {links: [{label: '', url: link.url}]}
+  ])
+    assert.equal((await send(wrong)).status, 400, JSON.stringify(wrong));
+  assert.deepEqual((await look()).links, [link]);
+  assert.equal((await send({tagline: '', links: []})).status, 200);
+  assert.equal((await look()).tagline, '');
+});
+
 test("bot logo: set on the community's own Discord server by its admins (PNG or JPEG), removed back to the shared logo", async t => {
   fakeDiscord(t);
   const calls = [];

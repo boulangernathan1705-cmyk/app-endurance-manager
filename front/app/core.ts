@@ -1,5 +1,6 @@
 import type {AppState, Departure, EventFocus, RaceEvent, Registration, Row} from '../types.ts';
-import {eventHref} from '../event-links.ts';
+import {eventHref, eventTarget} from '../event-links.ts';
+import {linksTo, readRacePath} from '../../shared/race-link.ts';
 import {api, reportClientError} from './api-client.ts';
 import {readGameSession} from '../initial-session.ts';
 import {createRaceService} from './race-service.ts';
@@ -8,6 +9,7 @@ import {countdown, dateLabel, groupEvents} from '../schedule.ts';
 import {renderAvailabilityTimeline} from '../timeline.ts';
 import {circuitMapConfig, circuitMapSource} from '../../shared/circuit-maps.ts';
 import {officialBadge} from './official-badge.ts';
+import {accentLook} from '../../shared/accent.ts';
 import {carBrand, carModelName} from '../../shared/car-brands.ts';
 
 export {
@@ -30,13 +32,10 @@ export const nav = document.getElementById('navigation');
 export const activeGame = (globalThis as any).__ENDURANCE_GAME__ === 'iracing' ? 'iracing' : 'lmu';
 // The race named by the address when the page opened (a link from a community's Discord, or shared): on an official
 // race, that address's community is ticked for him to confirm (registration.mjs).
-export const linkEventId = (() => {
-  try {
-    return new URLSearchParams(String(location.hash || '').replace(/^#/, '')).get('event') || '';
-  } catch {
-    return '';
-  }
-})();
+const openedLink = readRacePath(globalThis.location?.pathname || ''),
+  openedEvent = eventTarget(globalThis.location?.hash || '')?.eventId;
+export const openedByLink = (eventId: string | null) =>
+  Boolean(eventId && (openedEvent ? openedEvent === eventId : linksTo(openedLink, eventId)));
 
 export const state: AppState = {
   events: [],
@@ -105,7 +104,7 @@ export const communityTag = (item: Row) => {
   const tip = `data-tip="Communauté ${esc(community.name)}" aria-label="Communauté ${esc(community.name)}"`;
   return community.logoUrl
     ? `<span class="community-tag has-logo" ${tip}><img src="${esc(community.logoUrl)}" alt=""></span>`
-    : `<span class="community-tag" translate="no" style="--tag:${esc(community.accent || '#8e9996')}" ${tip}>${esc(String(community.shortName || community.name).slice(0, 4))}</span>`;
+    : `<span class="community-tag" translate="no" style="--tag:${esc(community.accent ? accentLook(community.accent).text : '#8e9996')}" ${tip}>${esc(String(community.shortName || community.name).slice(0, 4))}</span>`;
 };
 // Vision pilote: the community of a race in the pilot's calendar (several communities): its logo or short name.
 // An official race (common to every community, visible everywhere) says its kind instead (officialBadge).

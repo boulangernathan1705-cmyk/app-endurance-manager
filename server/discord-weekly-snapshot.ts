@@ -34,6 +34,7 @@ export function siteOf(env: Env, community: Community) {
     url,
     name: community.name,
     logoUrl: look.logoUrl || undefined,
+    accent: look.accent,
     bannerUrl: `${url}${look.bannerUrl || '/images/endurance-manager-banner.webp'}`
   };
 }
