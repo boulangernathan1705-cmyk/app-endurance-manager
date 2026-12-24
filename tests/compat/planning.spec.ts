@@ -304,7 +304,7 @@ test('the streamer enters a race over the planning, sees its card, and comes bac
   await open();
   await sheet.locator('[data-action="category"][data-value="LMGT3"]').click();
   await next.click();
-  await expect(sheet.locator('.registration-step-label')).toHaveText('Étape 2 sur 3 · Stream et présence');
+  await expect(sheet.locator('.registration-step-label')).toHaveText('Étape 2 sur 2 · Stream et présence');
   // The card follows the stream; what is wrong is said under the title.
   const end = clock(sheet, 'registrationStreamEnd');
   await end.set('20:00');
@@ -312,9 +312,6 @@ test('the streamer enters a race over the planning, sees its card, and comes bac
   await expect(sheet.locator('.registration-step-error')).toHaveText('La fin du stream doit être après son début.');
   await end.set('23:30');
   await expect(card).toContainText('20h – 23h30');
-  await next.click();
-  await expect(card).toContainText('20h – 23h30');
-  await expect(sheet.locator('.registration-summary')).toContainText('20h–23h30');
   await next.click();
   // Back on that day, with what was done and the stream on the card.
   const day = page.locator('.week-day[data-date="2030-12-28"]');

@@ -1,5 +1,14 @@
 # Nouveautés d'Endurance Manager
 
+## v3.0.20 — 24 décembre 2026
+
+- **Notifications** : dans la cloche, choisis d'être aussi prévenu sur Discord ou sur ton téléphone.
+- **Agenda** : « Synchroniser mon agenda », dans le menu de ton compte, y met tes courses et les tient à jour.
+
+### 🛠️ Pour les admins
+
+- **Chercher un pilote** : quand un équipage a des heures sans personne, le bot publie la recherche sur Discord.
+
 ## v3.0.19 — 24 décembre 2026
 
 - **Liens partagés sur Discord** : une adresse courte pour chaque course (`/c/…`) avec son aperçu (circuit, date, départs, catégories) et retour sur la course après connexion.

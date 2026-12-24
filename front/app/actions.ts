@@ -156,6 +156,21 @@ function showSoloEntryGap(form: HTMLFormElement) {
   else form.prepend(stepNote(gap.message));
   return true;
 }
+// Race entry: what its last step misses is said under its title too, like the steps before (audit 2026-11-09).
+function showRaceEntryGap(form: HTMLFormElement) {
+  const draft = state.drafts[form.dataset.departure!],
+    event = state.events.find(item => item.id === state.currentEventId),
+    label = form.matches('.is-race-entry') && form.querySelector('.registration-step-label');
+  if (!draft || !event || !label) return false;
+  form.querySelector('.registration-step-error')?.remove();
+  try {
+    for (let step = 1; step <= lastRegistrationStep(); step++) validateRegistrationStep(event, draft, step);
+  } catch (error) {
+    label.after(stepNote(error.message));
+    return true;
+  }
+  return false;
+}
 function goToRegistrationStep(event: RaceEvent, departure: Departure, target: any) {
   const draft = draftFor(departure),
     last = lastRegistrationStep(),
@@ -1125,7 +1140,7 @@ document.addEventListener('submit', async event => {
     else if (form.dataset.kind === 'plan-channel') await (await import('./plan-streamer.ts')).submitChannel(form);
     else if (form.dataset.kind === 'solo-event') await (await loadSoloForm()).submitPlanEvent(form);
     else if (form.dataset.kind === 'registration') {
-      if (showSoloEntryGap(form)) return;
+      if (showSoloEntryGap(form) || showRaceEntryGap(form)) return;
       const departureId = form.dataset.departure;
       const result = await submitRegistration(form, api);
       if (!(await finishPendingCrewJoin(departureId, result.id))) await refreshAfterSave(result.notice || 'Inscription enregistrée.');
