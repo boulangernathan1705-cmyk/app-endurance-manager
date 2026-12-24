@@ -189,7 +189,7 @@
   padding: 8px;
   border: 1px solid rgba(82,116,121,.72);
   border-radius: 12px;
-  background: rgba(7,12,15,.98);
+  background: var(--em-bg);
   box-shadow: 0 18px 42px rgba(0,0,0,.42);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
@@ -376,12 +376,12 @@
   padding: 6px;
   border: 1px solid rgba(82,116,121,.72);
   border-radius: 12px;
-  background: rgba(7,12,15,.98);
+  background: var(--em-bg);
   box-shadow: 0 18px 42px rgba(0,0,0,.42);
 }
 
 .notif-head {
-  padding: 6px 8px 8px;
+  padding: 6px 10px 8px 14px;
   color: #99a3a0;
   font-size: 11px;
   font-weight: 800;
@@ -470,10 +470,6 @@ a.notif-item:focus-visible {
   line-height: 1.45;
 }
 
-.notif-close {
-  display: none;
-}
-
 .notif-more {
   width: 100%;
   min-height: 40px;
@@ -500,7 +496,7 @@ a.notif-item:focus-visible {
   position: sticky;
   bottom: -6px;
   margin: 6px -6px -6px;
-  padding: var(--em-space-2) var(--em-space-4) var(--em-space-3);
+  padding: var(--em-space-2) var(--em-space-4) var(--em-space-3) 20px;
   border-top: 1px solid var(--em-line);
   background: var(--em-surface);
 }
@@ -578,47 +574,19 @@ a.notif-item:focus-visible {
     min-height: 38px;
   }
 
+  /* Un petit panneau sous la cloche, calé à droite de la barre du haut, qui s'arrête avant la barre du bas. */
+  .account-bar .notif-wrap {
+    position: static;
+  }
+
   .notif-panel {
-    position: fixed;
-    top: calc(var(--notif-top, 64px) + 6px);
-    left: 12px;
-    right: 12px;
-    width: auto;
-    max-height: calc(100dvh - var(--notif-top, 64px) - 12px);
+    width: min(330px, calc(100vw - 24px));
+    max-height: min(560px, calc(100dvh - var(--notif-top, 64px) - 82px - env(safe-area-inset-bottom)));
   }
 
-  /* Une feuille en bas de l'écran, au-dessus de la barre de navigation. */
-  .notif-panel:popover-open {
-    inset: auto 0 0;
-    margin: 0;
-    max-height: 85dvh;
-    padding-bottom: 0;
-    border-width: 1px 0 0;
-    border-radius: var(--em-radius-lg) var(--em-radius-lg) 0 0;
-  }
-
-  .notif-panel:popover-open .notif-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 0 0 var(--em-space-2);
-  }
-
-  .notif-panel:popover-open .notif-close {
-    display: block;
-    width: 44px;
-    height: 44px;
-    border: 0;
-    background: none;
-    color: var(--em-text-soft);
-    font-size: 24px;
-    line-height: 1;
-  }
-
-  .notif-panel:popover-open .notif-foot {
-    bottom: 0;
-    margin-bottom: 0;
-    padding-bottom: calc(var(--em-space-3) + env(safe-area-inset-bottom));
+  /* La place va à la liste : les interrupteurs suivent, au lieu de rester collés en bas. */
+  .notif-foot {
+    position: static;
   }
 }
 

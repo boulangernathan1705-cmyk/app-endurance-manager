@@ -94,11 +94,6 @@ function setOpen(open: boolean) {
   }
   panel.style.setProperty('--notif-top', `${Math.max(0, Math.round(bell.getBoundingClientRect().bottom))}px`);
   panel.hidden = !open;
-  // Phones: a sheet above everything, the bar at the bottom of the screen included.
-  if (open && panel.showPopover && matchMedia('(max-width: 760px)').matches) {
-    panel.popover = 'manual';
-    panel.showPopover();
-  } else if (!open) panel.removeAttribute('popover');
   bell.setAttribute('aria-expanded', String(open));
   wrap.classList.toggle('is-open', open);
   if (open) void import('./alerts.ts').then(({showAlerts}) => showAlerts(wrap.querySelector('.notif-foot')));
@@ -131,14 +126,13 @@ export function installNotifications(root: HTMLElement | null) {
       <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22Zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2Z"/></svg>
       <span class="notif-count" hidden></span>
     </button>
-    <div class="notif-panel" role="menu" hidden><div class="notif-head">Notifications<button type="button" class="notif-close" aria-label="Fermer">×</button></div><div class="notif-list"></div><button type="button" class="notif-more" hidden>Afficher plus</button><div class="notif-foot" hidden></div></div>`;
+    <div class="notif-panel" role="menu" hidden><div class="notif-head">Notifications</div><div class="notif-list"></div><button type="button" class="notif-more" hidden>Afficher plus</button><div class="notif-foot" hidden></div></div>`;
   root.before(wrap);
   render();
   wrap.querySelector('.notif-bell').addEventListener('click', () => setOpen(wrap.querySelector('.notif-panel').hidden));
   wrap.querySelector('.notif-list').addEventListener('click', (event: Event) => {
     if (event.target!.closest('a')) setOpen(false);
   });
-  wrap.querySelector('.notif-close').addEventListener('click', () => setOpen(false));
   wrap.querySelector('.notif-more').addEventListener('click', () => {
     const first = shown;
     shown += PAGE;
