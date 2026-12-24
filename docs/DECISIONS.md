@@ -45,7 +45,7 @@ Ne pas inventer de comportement à partir de ce résumé : pour les détails d'u
 - La page « Mes inscriptions » est supprimée ; `#inscriptions` ouvre le calendrier. L'encadré « Mes courses » (`front/app/my-races.ts`) montre la prochaine course et déplie les autres (une seule course : une ligne, titre « Ta prochaine course »). Toucher une ligne ouvre une petite fenêtre : voir, modifier, se désinscrire.
 - Encadrés autour du calendrier : même gabarit pour Mes courses, Équipages à former, Time Attack et Avis, trois lignes au plus, puis « Tout voir » ; un encadré sans rien à montrer disparaît. Au téléphone, Time Attack et Avis viennent après le calendrier.
 - Filtre « Mes courses » juste après « Tout ». Une carte avec plusieurs départs dit l'équipage et les départs encore sans équipage.
-- Les inscriptions faites pour un autre pilote se gèrent sur la page de la course. Non retenu : alerte de chevauchement. À revoir : agenda du téléphone.
+- Les inscriptions faites pour un autre pilote se gèrent sur la page de la course. Non retenu : alerte de chevauchement. Agenda du téléphone : voir « Futurs ajouts du site ».
 
 ## Raccourcis vers une inscription (2 décembre 2026)
 
@@ -310,5 +310,6 @@ Statut : `En production` (`v3.0.19`).
 Règle commune : aucune nouvelle page, aucun geste de plus pour un pilote, rien d'allumé sans que le pilote ou l'admin le demande.
 
 - **Première course** : sur un event, une ligne au-dessus des pilotes nomme ceux qui n'ont encore roulé aucune course dans la communauté, vue par tous jusqu'au départ. Sur une endurance, seuls les responsables le voient, avec l'étiquette « 1re course » de la page Équipages. Inscrit à plusieurs courses : seule la plus proche compte. Modules : `server/first-race.ts`, `firstRaceLine` (`front/app/solo.ts`), `front/app/crews-page.ts`. Statut : `En test`.
-- **Validés, à venir dans leurs PR** : synchro de l'agenda depuis le menu du compte, que le pilote peut supprimer ; recherche d'un pilote sur Discord depuis Équipages ; notifications sur Discord et sur le téléphone, allumées dans la cloche.
+- **Synchro de l'agenda** : « Synchroniser mon agenda » dans le menu du compte, pas dans la fenêtre d'une course. Une vraie synchro à sens unique, par une adresse propre au pilote ; seulement ses courses, son équipage et sa voiture, jamais le nom d'un autre pilote. iPhone et Mac : agenda Apple ; ordinateur : Google Agenda ; téléphone Android : la fenêtre explique que Google n'accepte la synchro que depuis un ordinateur. « Supprimer la synchro » vide l'agenda à sa lecture suivante. Modules : `server/agenda.ts`, `front/agenda.ts`, migration 0134. Statut : `En test` ; vrai agenda à essayer après la mise en production (dev est privé, Google n'y lit rien).
+- **Validés, à venir dans leurs PR** : recherche d'un pilote sur Discord depuis Équipages ; notifications sur Discord et sur le téléphone, allumées dans la cloche.
 - **Refusés** : « Toujours partant » (inscription d'office aux events réguliers), podium en trois touches, classement du mois, vote du circuit, pari sur le vainqueur, bilan du mois pour l'admin.

@@ -106,7 +106,7 @@ function renderConnected(user: Row, communities: Community[] = [], manager = fal
     </button>
     <div class="account-popover" role="menu" hidden>
       <div class="account-popover-profile">${avatarMarkup(user)}<span><strong translate="no">${esc(user.name)}</strong><small>${roleLabel(user.role)}</small></span></div>
-      ${manage}${manager ? '<a class="account-menu-item" href="/gestionnaire.html">Espace gestionnaire <b class="nav-count" data-manager-count hidden></b></a>' : ''}${communitiesMarkup(communities)}
+      ${manage}${manager ? '<a class="account-menu-item" href="/gestionnaire.html">Espace gestionnaire <b class="nav-count" data-manager-count hidden></b></a>' : ''}<button type="button" class="account-menu-item" data-agenda-open>Synchroniser mon agenda</button>${communitiesMarkup(communities)}
       <span class="account-menu-separator" aria-hidden="true"></span>
       <button type="button" class="account-menu-item account-menu-logout" data-account-logout>Déconnexion</button>
     </div>
@@ -334,6 +334,11 @@ root?.addEventListener('click', async event => {
     } catch {
       homeToggle.disabled = false;
     }
+    return;
+  }
+  if (event.target!.closest('[data-agenda-open]')) {
+    closeMenu();
+    void import('./agenda.ts').then(({openAgenda}) => openAgenda());
     return;
   }
   if (event.target!.closest('[data-community-intro-open]')) {

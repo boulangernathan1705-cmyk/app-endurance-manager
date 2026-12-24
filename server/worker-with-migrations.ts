@@ -1,5 +1,6 @@
 import type {Actor, Community, Env, Row} from './types.ts';
 import worker from './worker.ts';
+import {purgeAgendaLinks} from './agenda.ts';
 import {homePage} from './home.ts';
 import {isWeeklyDiscordMutation, mutationTarget} from './discord-weekly-format.ts';
 import {syncWeeklyDiscord, syncDueRecaps} from './discord-weekly.ts';
@@ -390,6 +391,7 @@ export default {
     run('Scheduled cleanup failed', () => cleanup(env));
     // Notifications of the bell older than 30 days.
     run('Notifications cleanup failed', () => purgeNotifications(env));
+    run('Agenda links cleanup failed', () => purgeAgendaLinks(env));
     run('Planning reminder failed', () => remindUnpublished(env, at.getTime()));
     run('Planning cleanup failed', () => purgeDrafts(env, at.getTime()));
     run('Event review solicitations failed', () => solicitEventReviews(env, at.getTime()));
