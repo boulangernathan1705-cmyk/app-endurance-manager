@@ -65,7 +65,10 @@ test('the manager sees a community as a pilot, an organiser and an admin, then c
   seen.length = 0;
   await page.goto('/members.html#modules');
   await expect(bar.getByRole('button', {name: 'Admin'})).toHaveAttribute('aria-pressed', 'true');
-  await page.getByRole('switch', {name: 'COURSES iRACING'}).click({force: true});
+  const module = page.getByRole('switch', {name: 'COURSES iRACING'});
+  // Away from the bar at the bottom of a small phone, as a finger would.
+  await module.evaluate(item => item.scrollIntoView({block: 'center'}));
+  await module.click({force: true});
   await expect(page.locator('.sp-toast')).toContainText('rien n’est enregistré');
   everyRequest('admin');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
