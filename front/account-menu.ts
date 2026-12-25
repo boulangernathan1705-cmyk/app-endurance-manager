@@ -1,3 +1,5 @@
+// First, so that a failure of the other modules is reported too.
+import './error-watch.ts';
 import {managedSite, rememberSites} from './app-site.ts';
 import {pageSession} from './page-session.ts';
 import {installViewBar, quitView} from './view-as.ts';
@@ -115,7 +117,7 @@ function renderConnected(user: Row, communities: Community[] = [], manager = fal
           : '';
 
   root.innerHTML = `<div class="account-menu">
-    <button type="button" class="account-trigger" aria-haspopup="menu" aria-expanded="false">
+    <button type="button" class="account-trigger" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(`Mon compte : ${user.name}`)}">
       ${avatarMarkup(user)}
       <span class="account-trigger-copy"><strong translate="no">${esc(user.name)}</strong><small>${roleLabel(user.role)}</small></span>
       <span class="account-chevron" aria-hidden="true">⌄</span>

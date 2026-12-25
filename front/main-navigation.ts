@@ -12,8 +12,9 @@ export function mainNavigation(session: Session, game = 'lmu'): NavItem[] {
     base = '/' + sim + '/';
   if (session.access !== 'member') return [];
   const items: NavItem[] = [{href: '/', label: 'Calendrier', css: 'nav-week-button', action: 'week'}];
-  if (sim === 'lmu' && session.lmuWeeklySolo === true)
-    items.push({href: '/solo', label: 'Courses Solo', css: 'nav-lmu-solo-button', action: 'lmu-solo'});
+  // The calendar is the same for every sim: after an iRacing race the entry stays, as a link to the LMU pages.
+  if (session.lmuWeeklySolo === true)
+    items.push({href: '/solo', label: 'Courses Solo', css: 'nav-lmu-solo-button', action: sim === 'lmu' ? 'lmu-solo' : undefined});
   // The menu is the one of the community shown (Nathan 2026-12-25); the calendar keeps the races of all of his.
   const can = (permission: string) => (session.permissions || []).includes(permission);
   if (session.timeAttackPreview === true)

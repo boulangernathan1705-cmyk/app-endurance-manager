@@ -49,9 +49,16 @@ export async function discordMutationTarget(env: Env, request: Request) {
   if (target.kind === 'events') {
     // Official race entries can belong to a different community than the current site.
     let communityId = null;
-    if (request.method === 'POST' && /\/(registrations|crews)$/.test(new URL(request.url).pathname)) {
+    if (/^(POST .*\/(registrations|crews)|PUT .*\/entries)$/.test(`${request.method} ${new URL(request.url).pathname}`)) {
       try {
-        communityId = (await request.clone().json<Row>()).communityId || null;
+        const input = await request.clone().json<Row>();
+        communityId = input.communityId || null;
+        // Entries already there keep their community (server/entries.ts), read before they are removed.
+        const known = [input.items, input.remove].flat().find(item => item?.id)?.id;
+        if (known)
+          communityId =
+            (await env.DB.prepare('SELECT community_id FROM registrations WHERE id=?').bind(String(known)).first())?.community_id ||
+            communityId;
       } catch {}
     }
     const direct = /\/api\/(?:events|races)\/[^/]+(?:\/official)?$/.test(new URL(request.url).pathname);

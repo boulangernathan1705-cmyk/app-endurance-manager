@@ -1,9 +1,10 @@
 // Standalone help page: the admins' questions show to admins only.
+import {pageSession} from './page-session.ts';
+
 async function renderStandaloneHelp() {
   let session = null;
   try {
-    const response = await fetch('/api/session', {credentials: 'same-origin', cache: 'no-store'});
-    if (response.ok) session = await response.json();
+    session = await pageSession();
   } catch {}
   try {
     const module = await import('../help.ts');
