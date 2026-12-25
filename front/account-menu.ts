@@ -1,4 +1,5 @@
 import {managedSite, rememberSites} from './app-site.ts';
+import {pageSession} from './page-session.ts';
 import {installViewBar, quitView} from './view-as.ts';
 import type {Community, Row, Session} from './types.ts';
 import {avatarUrl} from './profile-avatar.ts';
@@ -253,20 +254,14 @@ function unifyNav(session: Session) {
 // Installable app (home screen): the service worker only shows an offline page, it never caches the races.
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/sw.js').catch(() => {});
 
-async function standaloneSession() {
-  const response = await fetch('/api/session', {credentials: 'same-origin', cache: 'no-store'});
-  if (!response.ok) throw new Error('session');
-  return response.json();
-}
-
 async function loadSession() {
   if (!root) return;
   try {
     // Only the shared game template has both startup consumers. If its
     // richer session read fails, retain the account's independent recovery.
     const session = document.body.hasAttribute('data-game-workspace')
-      ? await import('./initial-session.ts').then(({readGameSession}) => readGameSession('account')).catch(standaloneSession)
-      : await standaloneSession();
+      ? await import('./initial-session.ts').then(({readGameSession}) => readGameSession('account')).catch(pageSession)
+      : await pageSession();
     rememberSites([...(session.communities || []), ...(session.elsewhere || [])]);
     installContextHelp();
     // The manager's space on a community: its administration gives the page its look (front/members-page.ts).

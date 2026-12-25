@@ -2,6 +2,7 @@
 // a decision, the communities, the official calendars, the modules. Then a tab per community, with its administration
 // as its administrators see it (front/members-page.ts).
 import {managedSite} from './app-site.ts';
+import {pageSession} from './page-session.ts';
 import {api, esc, say} from './space-ui.ts';
 import {readState, state} from './manager/state.ts';
 import {openTodo, verifyMarkup} from './manager/verify.ts';
@@ -83,7 +84,7 @@ async function openAdministration() {
 async function start() {
   try {
     // Asked at this address: the rights of a manager are the same everywhere.
-    const session = await api('/api/session');
+    const session = await pageSession();
     if (!session.user) location.replace('/');
     else if (!session.manager) throw new Error('Cette page est réservée au gestionnaire d’Endurance Manager.');
     else if (managedSite()) await openAdministration();

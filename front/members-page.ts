@@ -3,6 +3,7 @@
 // The managers of Endurance Manager have a page of their own (front/manager-page.ts), which shows this one, the same, in
 // the tab of each community.
 import {managedSite} from './app-site.ts';
+import {pageSession} from './page-session.ts';
 import {viewAs} from './view-as.ts';
 import {applyAccent, applyBanner} from './community-look.ts';
 import type {Row} from './types.ts';
@@ -254,7 +255,8 @@ addEventListener('hashchange', () => {
 
 async function start() {
   try {
-    const session: Row = await api('/api/session');
+    // In the manager's space, the session of the community shown.
+    const session: Row = await (managedSite() ? api('/api/session') : pageSession());
     // The old tab « Plateforme » is a page of its own.
     if (session.manager && location.hash === '#platform') return location.replace('/gestionnaire.html');
     // A visitor who is not signed in goes to the welcome screen (Discord sign-in).
