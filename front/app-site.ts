@@ -4,7 +4,9 @@
 // its address and nothing here changes anything.
 // The manager's space too shows the administration of any community at one address: gestionnaire.html?commu=tdz. The
 // community stays the same as long as the page is open, so a setting can never reach another one.
+// « Voir comme » (front/view-as.ts) works the same way in every browser, for the time the manager looks at a community.
 import type {Community} from './types.ts';
+import {viewed, viewHeaders} from './view-as.ts';
 
 // Also read by front/game-context.ts, before the modules. Lasts as long as the app stays open.
 const CHOSEN = 'em_site',
@@ -43,14 +45,18 @@ function followArrival(communities: Partial<Community>[]) {
   else location.replace(new URL(withoutArrival(), item.url).href);
 }
 
-export const chosenSite = () => framedSite() || (installedApp() ? stored(CHOSEN) : '');
+// Another community stays on this address instead of opening its own.
+const inPlace = () => installedApp() || Boolean(viewed());
+export const chosenSite = () => framedSite() || viewed()?.slug || (installedApp() ? stored(CHOSEN) : '');
 export const siteHeaders = (): Record<string, string> => {
   const slug = managedSite() || chosenSite();
-  return slug ? {'X-EM-Community': slug} : {};
+  return slug ? {'X-EM-Community': slug, ...viewHeaders()} : {};
 };
 
 // The addresses of his communities: {origin: slug}.
 function sites(): Record<string, string> {
+  const view = viewed();
+  if (view) return /^https?:\/\//.test(view.url) ? {[new URL(view.url).origin]: view.slug} : {};
   try {
     return JSON.parse(stored(SITES) || '{}');
   } catch {
@@ -58,6 +64,7 @@ function sites(): Record<string, string> {
   }
 }
 export function rememberSites(communities: Partial<Community>[]) {
+  if (viewed()) return;
   if (!installedApp()) return followArrival(communities);
   const known = sites();
   for (const {url, slug} of communities) if (slug && /^https?:\/\//.test(url || '')) known[new URL(url!).origin] = slug;
@@ -82,13 +89,13 @@ export function siteAddress() {
 // Opens an address of the site; in the installed app, another community's opens in place.
 export function openSite(href: string, {replace = false} = {}) {
   const url = new URL(href, location.href),
-    slug = installedApp() ? sites()[url.origin] : '';
+    slug = inPlace() ? sites()[url.origin] : '';
   if (!slug) {
     if (replace) location.replace(href);
     else location.assign(href);
     return;
   }
-  sessionStorage.setItem(CHOSEN, slug);
+  if (!viewed()) sessionStorage.setItem(CHOSEN, slug);
   const path = url.pathname + url.search + url.hash,
     samePage = url.pathname + url.search === location.pathname + location.search;
   if (replace || samePage) location.replace(path);
@@ -107,8 +114,8 @@ function followSite(event: MouseEvent) {
   openSite(link.href);
 }
 
-if (installedApp()) document.addEventListener('click', followSite, true);
-if (installedApp() || framedSite()) {
+if (inPlace()) document.addEventListener('click', followSite, true);
+if (inPlace() || framedSite()) {
   // Every page reads the API with its own fetch: the community is named once, here.
   const send = window.fetch.bind(window);
   window.fetch = (input: RequestInfo | URL, init: RequestInit = {}) => {
@@ -116,6 +123,7 @@ if (installedApp() || framedSite()) {
     const headers = new Headers(init.headers);
     // The administration of a community, in the manager's space, already names its own.
     if (!headers.has('X-EM-Community')) headers.set('X-EM-Community', chosenSite());
+    for (const [name, value] of Object.entries(viewHeaders())) headers.set(name, value);
     return send(input, {...init, headers});
   };
 }

@@ -26,15 +26,22 @@
     } catch {}
   }
 
-  // The installed app on another of his communities, or the frame of « Apparence » (front/app-site.ts).
-  let site = '';
+  // The installed app on another of his communities, the frame of « Apparence » (front/app-site.ts), or « Voir comme »
+  // (front/view-as.ts).
+  let site = '',
+    role = '';
   try {
     if (parent !== window && /[?&]apercu=/.test(location.search))
       site = /[?&]commu=([a-z0-9-]{1,40})(?:&|$)/.exec(location.search)?.[1] || '';
-    else if ((navigator as Navigator & {standalone?: boolean}).standalone === true || matchMedia('(display-mode: standalone)').matches) {
+    else if (sessionStorage.getItem('em_view') && !/[?&]dans=/.test(location.search)) {
+      const view = JSON.parse(sessionStorage.getItem('em_view')!);
+      site = view.slug;
+      role = view.role;
+    } else if ((navigator as Navigator & {standalone?: boolean}).standalone === true || matchMedia('(display-mode: standalone)').matches) {
       // Opened by a notification (sw.ts): its community is the one shown from now on.
       const opened = /[?&]dans=([a-z0-9-]{1,40})(?=&|$)/.exec(location.search);
       if (opened) {
+        sessionStorage.removeItem('em_view');
         sessionStorage.setItem('em_site', opened[1]);
         history.replaceState(null, '', location.pathname + location.search.replace(opened[0], '').replace(/^&/, '?') + location.hash);
       }
@@ -48,7 +55,7 @@
     reads[path] = fetch(path, {
       credentials: 'same-origin',
       cache: 'no-store',
-      headers: {Accept: 'application/json', ...(site ? {'X-EM-Community': site} : {})}
+      headers: {Accept: 'application/json', ...(site ? {'X-EM-Community': site} : {}), ...(role ? {'X-EM-View': role} : {})}
     });
     reads[path].catch(() => {});
   };

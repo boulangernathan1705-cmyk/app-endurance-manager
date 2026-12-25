@@ -392,11 +392,15 @@ course d'endurance, vue par un pilote » et « Inscription endurance et espaces 
   administrateurs la voient (`gestionnaire.html?commu=tdz`, chaque requête nomme la communauté). Un onglet « Modules » de plus,
   sans rien remplacer : une ligne par module, une case par communauté, enregistrée tout de suite avec « Annuler ». Rien de
   Discord dans ce tableau.
+- **« Voir comme »** : depuis l’onglet d’une communauté, le gestionnaire ouvre le vrai site avec les droits d’un pilote, d’un
+  responsable ou d’un admin (ceux que la plupart ont vraiment), jamais avec le compte d’une personne. Une barre jaune le
+  rappelle sur chaque page, change de rôle et ramène à l’onglet. Le serveur refuse tout enregistrement tant qu’elle est là
+  (en-tête `X-EM-View`). Écarté : l’aperçu réduit dans l’onglet.
 - **« Les communautés »** : la liste de ce que chacune ouvre, sans réglage.
 - **Notification du téléphone** : elle ouvre sa course dans l’appli, même d’une autre communauté (`sw.ts`, `?dans=tdz`).
 - **Nouvelle communauté** : elle démarre avec les modules de ses simulateurs, rien sur Discord.
 - **Refusés** : cacher des modules pour soi, dire à l’admin qui voit encore un module éteint, proposer un module déjà suivi
   ailleurs, prêter un module une semaine.
 - Modules : `front/main-navigation.ts`, `front/app/core.ts`, `front/app/category-entry.ts`, `front/community-intro.ts`,
-  `front/account-menu.ts`, `front/manager/tabs.ts`, `front/manager/modules.ts`, `front/members-page.ts`, `server/api-shared.ts`,
-  `server/api-platform.ts`, migration 0137.
+  `front/account-menu.ts`, `front/manager/tabs.ts`, `front/manager/modules.ts`, `front/members-page.ts`, `front/view-as.ts`,
+  `server/access.ts` (`roleAccess`), `server/api-shared.ts`, `server/api-platform.ts`, migration 0137.

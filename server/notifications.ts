@@ -3,7 +3,7 @@
 // notification never stops the action itself (an error is only written to the logs).
 import type {Actor, Community, Env, Row} from './types.ts';
 import {id, now, fail, json} from './core.ts';
-import {membershipsPermissions} from './access.ts';
+import {readerPermissions} from './access.ts';
 import {communityUrl} from './community.ts';
 
 const KEEP_DAYS = 30;
@@ -182,7 +182,7 @@ async function stillToDo(env: Env, rows: Row[]): Promise<Set<string>> {
 
 async function pilotSites(env: Env, actor: Actor, community: Community) {
   const sites = new Map<string, {url: string; shortName: string} | null>([[community.id, null]]);
-  for (const [communityId, {community: item}] of await membershipsPermissions(env, actor.user!.id, {manager: actor.manager})) {
+  for (const [communityId, {community: item}] of await readerPermissions(env, actor)) {
     if (communityId !== community.id) sites.set(communityId, {url: communityUrl(env, item), shortName: item.shortName || item.name});
   }
   return sites;

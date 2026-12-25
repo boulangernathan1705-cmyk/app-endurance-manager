@@ -394,6 +394,45 @@ export async function communityAccess(
   return permissions.has('access') ? {status: 'member', permissions, manager: false} : none('forbidden');
 }
 
+// « Voir comme » (front/view-as.ts): a platform manager looks at one community with the rights of one of its roles, never
+// as a member of it. Only read: every change is refused as soon as the request says so (server/worker.ts).
+const VIEW_HEADER = 'X-EM-View';
+const VIEW_ROLES: Record<string, (granted: Set<Permission>) => boolean> = {
+  pilote: granted => !granted.has('crews') && !granted.has('admin'),
+  responsable: granted => granted.has('crews') && !granted.has('admin'),
+  admin: granted => granted.has('admin')
+};
+export const isViewing = (request: Request) => request.headers.has(VIEW_HEADER);
+export const viewedRole = (request: Request) => {
+  const role = request.headers.get(VIEW_HEADER) || '';
+  return Object.hasOwn(VIEW_ROLES, role) ? role : '';
+};
+// The rights most of its pilots (or organisers) really have; the usual ones when nobody has this role yet.
+export async function roleAccess(env: Env, community: Community, role: string): Promise<Access> {
+  const access = (permissions: Iterable<Permission>): Access => ({status: 'member', permissions: new Set(permissions), manager: false});
+  if (role === 'admin') return access(ALL_PERMISSIONS);
+  const [rights, members] = await Promise.all([
+    env.DB.prepare('SELECT discord_role_id, permissions FROM community_role_permissions WHERE community_id=?').bind(community.id).all(),
+    env.DB.prepare(
+      "SELECT discord_roles, COUNT(*) AS total FROM memberships WHERE community_id=? AND status='member' AND discord_admin=0 GROUP BY discord_roles"
+    )
+      .bind(community.id)
+      .all()
+  ]);
+  const found = new Map<string, {permissions: Set<Permission>; total: number}>();
+  for (const {discord_roles, total} of members.results || []) {
+    const permissions = permissionsFromRows(community, JSON.parse(discord_roles || '[]'), rights.results || []);
+    if (!permissions.has('access') || !VIEW_ROLES[role](permissions)) continue;
+    const key = [...permissions].sort().join();
+    found.set(key, {permissions, total: total + (found.get(key)?.total || 0)});
+  }
+  const usual = [...found.values()].sort((x, y) => y.total - x.total)[0];
+  return access(usual?.permissions || ['access', ...DEFAULT_EVERYONE, ...(role === 'responsable' ? (['crews'] as const) : [])]);
+}
+// The communities the reader sees, with his rights in each: only the one he looks at during « Voir comme ».
+export const readerPermissions = async (env: Env, actor: Actor): Promise<Map<string, Row>> =>
+  actor.viewing || membershipsPermissions(env, actor.user?.id || '', {manager: actor.manager});
+
 export function requirePermission(
   actor: Actor,
   permission: Permission,

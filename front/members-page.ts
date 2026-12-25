@@ -3,6 +3,8 @@
 // The managers of Endurance Manager have a page of their own (front/manager-page.ts), which shows this one, the same, in
 // the tab of each community.
 import {managedSite} from './app-site.ts';
+import {pageSession} from './page-session.ts';
+import {viewAs} from './view-as.ts';
 import {applyAccent, applyBanner} from './community-look.ts';
 import type {Row} from './types.ts';
 import {api, esc, openSheet, plural, say, sheetError, sheetHead} from './space-ui.ts';
@@ -144,7 +146,7 @@ function render() {
   };
   const inviting = showcase() ? '' : '<button type="button" class="sp-button" data-invite>Inviter des membres</button>';
   const head = managedSite()
-    ? `<h2 class="sp-name" translate="no">${esc(settings.community.name)}</h2><span class="sp-actions"><button type="button" class="sp-button" data-community-sheet>Fiche</button>${inviting}</span>`
+    ? `<h2 class="sp-name" translate="no">${esc(settings.community.name)}</h2><span class="sp-actions"><button type="button" class="sp-button" data-community-sheet>Fiche</button><button type="button" class="sp-button" data-view-as>Voir comme un pilote</button>${inviting}</span>`
     : `<h1 class="page-title">${current === 'bienvenue' ? 'BIENVENUE' : 'ADMINISTRATION'}</h1>${inviting}`;
   app.innerHTML = `${managedSite() ? '' : helpContext('admin')}<div class="sp-head">${head}</div>
     <nav class="sp-pages" aria-label="Administration">${pages()
@@ -187,7 +189,11 @@ app.addEventListener('click', async (event: any) => {
   const button = event.target!.closest('button') as HTMLButtonElement | null;
   if (!button) return;
   const {dataset} = button;
-  if (dataset.role) openRole(dataset.role, refresh);
+  if (dataset.viewAs !== undefined) {
+    const {slug, shortName, name, url} = state.session.community;
+    const site = (state.session.communities || []).find((item: Row) => item.current)?.url;
+    viewAs({slug, name: shortName || name, url: site || url || ''});
+  } else if (dataset.role) openRole(dataset.role, refresh);
   else if (dataset.accessEdit !== undefined) openAccess(dataset.accessEdit, refresh);
   else if (dataset.member) openMember(dataset.member, refresh);
   else if (dataset.people !== undefined) {
@@ -249,7 +255,8 @@ addEventListener('hashchange', () => {
 
 async function start() {
   try {
-    const session: Row = await api('/api/session');
+    // In the manager's space, the session of the community shown.
+    const session: Row = await (managedSite() ? api('/api/session') : pageSession());
     // The old tab « Plateforme » is a page of its own.
     if (session.manager && location.hash === '#platform') return location.replace('/gestionnaire.html');
     // A visitor who is not signed in goes to the welcome screen (Discord sign-in).
