@@ -271,6 +271,9 @@ button.community-badge:is(:hover, [aria-expanded="true"]) { background: var(--em
 .race-filter-chip:hover { border-color: color-mix(in srgb, var(--em-accent) 60%, transparent); }
 .race-filter-chip.active { border-color: var(--em-accent); background: color-mix(in srgb, var(--em-accent) 16%, transparent); color: var(--em-text-strong); }
 .race-filter-chip img:not(.category-logo) { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; }
+/* « FMT · TDZ » above an organisers' page (front/community-switch.ts). */
+.community-switch { margin: 0 0 var(--em-space-4); }
+.community-switch .race-filter-chip { min-height: 44px; text-decoration: none; }
 /* Category logos as on the cars: square on LMU, round on iRacing. */
 .race-filter-chip .category-logo { width: 22px; height: auto; border-radius: 0; }
 html[data-game="iracing"] .race-filter-chip .category-logo { border-radius: 50%; }

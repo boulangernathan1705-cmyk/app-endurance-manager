@@ -1,5 +1,6 @@
 // HTTP transport for the race workspace, including its conditional reads and diagnostics.
 import type {Row} from '../types.ts';
+import {siteHeaders} from '../app-site.ts';
 import {takeLaunchRead} from './launch-reads.ts';
 const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 const tick = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
@@ -49,6 +50,7 @@ function xhrApi(path: string, method: string, data: unknown, priorDetail = '') {
     request.withCredentials = true;
     request.setRequestHeader('Accept', 'application/json');
     if (method !== 'GET') request.setRequestHeader('Content-Type', 'application/json');
+    for (const [name, value] of Object.entries(siteHeaders())) request.setRequestHeader(name, value);
     request.onload = () => {
       const elapsed = Math.round(tick() - started);
       let result;

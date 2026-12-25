@@ -861,7 +861,7 @@ test('the Plugin SimHub page: one tab in the menu and the phone bar, the fiche a
   );
   hasCode(
     readFileSync(new URL('../front/main-navigation.ts', import.meta.url), 'utf8'),
-    /session\.combos===true\)items\.push\(\{href:'\/simhub\.html',label:'Espace pilote',css:'nav-plugin-button'/
+    /section\('combos', session\.combos === true, \{href: '\/simhub\.html', label: 'Espace pilote', css: 'nav-plugin-button'/
   );
   hasCode(readFileSync(new URL('../front/tab-bar.ts', import.meta.url), 'utf8'), /\['nav-plugin-button', 'Pilote'/);
 });

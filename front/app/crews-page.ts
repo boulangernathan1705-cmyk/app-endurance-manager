@@ -1,3 +1,4 @@
+import {communitySwitch} from '../community-switch.ts';
 import type {Crew, CrewGroup, CrewStart, Departure, RaceEvent, Registration, Row} from '../types.ts';
 import {commitStaticHtml, invalidateStaticHtml} from './static-render.ts';
 import {helpContext} from '../context-help.ts';
@@ -6,7 +7,7 @@ import {helpContext} from '../context-help.ts';
 // a pilot's card and drops it in a crew, in another one, back in the list, or on « Nouvel équipage » (crews-board.ts).
 // This file draws the page, and holds the hours of a pilot and of a crew used by the race page too.
 import {pilotName, pilotCars, pilotNote} from './pilot-card.ts';
-import {app, state, esc, coversHour, can, logo, notifyRender, carLabel, otherGameEndurances, foreignSite} from './core.ts';
+import {activeGame, app, state, esc, coversHour, can, logo, notifyRender, carLabel, otherGameEndurances, foreignSite} from './core.ts';
 import {gameForEvent, gameEnteredLabel, catalogForGame, lmp2Car} from '../../shared/catalog.ts';
 import {carModelName} from '../../shared/car-brands.ts';
 import {eventHref} from '../event-links.ts';
@@ -460,6 +461,7 @@ export function renderCrewsPage(focus = state.crewsFocus || '', {scroll = true} 
     app,
     `<div class="crews-page" data-crews-page>
     <div class="crews-head"><h1 class="page-title">ÉQUIPAGES</h1>${helpContext('crews')}${start ? `<a class="link-button" href="${esc(eventHref(start.game, start.event.id, {departureId: start.departure.id, view: 'crews'}))}">Voir la course →</a>` : ''}</div>
+    ${communitySwitch(state.communities, 'manageCrews', `/${activeGame}/#equipages`)}
     <div class="crews-races" role="group" aria-label="Courses">${races}</div>
     <div class="crews-starts" role="group" aria-label="Départs" ${starts ? '' : 'hidden'}>${starts}</div>
     <div class="crews-board">${

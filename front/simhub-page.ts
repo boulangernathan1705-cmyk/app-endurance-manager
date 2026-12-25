@@ -2,6 +2,7 @@
 // and « Mur des stands » (front/pit-wall.ts, also alone in full screen at mur.html) load the first time they are shown.
 // The plugin's install and link to the site sit in a pill at the top right that opens them. The testers' reports are in
 // the manager's space (gestionnaire.html).
+import {siteAddress} from './app-site.ts';
 import type {Row} from './types.ts';
 import {installerFor} from '../shared/combos.ts';
 import {scrollBehavior} from './motion.ts';
@@ -182,7 +183,7 @@ const download = () =>
     if (!response.ok) throw Error('Installeur indisponible pour l’instant.');
     save(
       'Installer le plugin Endurance Manager.cmd',
-      new Blob([installerFor(await response.text(), location.origin)], {type: 'application/octet-stream'})
+      new Blob([installerFor(await response.text(), siteAddress())], {type: 'application/octet-stream'})
     );
   });
 

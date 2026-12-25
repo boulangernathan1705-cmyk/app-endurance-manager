@@ -357,3 +357,13 @@ course d'endurance, vue par un pilote » et « Inscription endurance et espaces 
   suivante. Les modifications attendent toujours les rôles du moment. Les données partent dès l’ouverture et l’accueil se
   dessine une seule fois.
 - Modules : `server/access.ts`, `front/game-context.ts`, `front/app/launch-reads.ts`, `front/app/core.ts`.
+
+## Une seule appli pour toutes ses communautés (25 décembre 2026)
+
+- **Constat** (Nathan) : dans l’appli installée, Time Attack s’ouvrait dans un petit navigateur : le téléphone sort de l’appli
+  dès que l’adresse change. Il fallait aussi changer de communauté pour retrouver ses modules.
+- **Dans l’appli** : une autre communauté s’ouvre sur place, chaque requête la nomme (`X-EM-Community`). Seuls comptent les
+  droits du pilote dans celle-ci. Dans un navigateur, chaque communauté garde son adresse.
+- **Menu** (vision pilote du 15 décembre) : un module ouvert dans une de ses communautés est dans son menu partout. Planning,
+  Équipages et Administration proposent le choix de la communauté quand il en a plusieurs.
+- Modules : `front/app-site.ts`, `front/community-switch.ts`, `front/main-navigation.ts`, `server/community.ts`.

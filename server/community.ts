@@ -32,7 +32,18 @@ function toCommunity(row: Row): Community {
   };
 }
 
+// The installed app shows any community of the pilot at its one address (front/app-site.ts): the request names it. Only
+// the community changes: the rights are the reader's own in it, like at its address. A picture cannot send a header.
+export function namedCommunity(env: Env, request: Request) {
+  const url = new URL(request.url);
+  if (!baseDomain(env) || !url.pathname.startsWith('/api/')) return '';
+  const slug =
+    request.headers.get('X-EM-Community') || (url.pathname === '/api/time-attack/photo' && url.searchParams.get('community')) || '';
+  return /^[a-z0-9-]{1,40}$/.test(slug) ? slug : '';
+}
 export function communitySlug(env: Env, request: Request | null) {
+  const named = request && namedCommunity(env, request);
+  if (named) return named;
   const label = request ? communityLabel(new URL(request.url), env) : '';
   return label || String(env?.COMMUNITY || DEFAULT_COMMUNITY_SLUG).toLowerCase();
 }
