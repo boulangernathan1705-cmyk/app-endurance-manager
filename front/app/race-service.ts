@@ -20,14 +20,10 @@ export function createRaceService(activeGame: string) {
   let archive: {events: RaceEvent[]; at: number} | null = null;
   // Vision pilote: a pilot of several communities reads his calendar (all of them), whatever the address.
   let everywhere = '';
+  const racesPath = (game: string, scope: string) => `/api/races?game=${encodeURIComponent(game)}&scope=${scope}${everywhere}`;
   async function fetchEvents(scope: string) {
     if (!eventResponses.has(scope)) eventResponses.set(scope, {});
-    const result = await api(
-      `/api/races?game=${encodeURIComponent(activeGame)}&scope=${scope}${everywhere}`,
-      'GET',
-      undefined,
-      eventResponses.get(scope)
-    );
+    const result = await api(racesPath(activeGame, scope), 'GET', undefined, eventResponses.get(scope));
     return (Array.isArray(result.events) ? result.events : []).filter(
       (event: RaceEvent) => event.format === 'solo' || gameForEvent(event) === activeGame
     );
@@ -60,7 +56,7 @@ export function createRaceService(activeGame: string) {
       scope === 'archived' ? cache.events.filter(event => !otherEndurancesCache.events.some(({id}) => id === event.id)) : cache.events;
     if (Date.now() - cache.at < (scope === 'archived' ? ARCHIVE_FRESH_MS : 60000)) return shown();
     cache.listeners.set(view, onLoad);
-    cache.pending ??= api(`/api/races?game=${otherGame}&scope=${scope}${everywhere}`, 'GET', undefined, cache.response)
+    cache.pending ??= api(racesPath(otherGame, scope), 'GET', undefined, cache.response)
       .then(result => {
         if (cache !== (scope === 'archived' ? otherArchiveCache : otherEndurancesCache)) return;
         cache.events = (Array.isArray(result.events) ? result.events : [])
@@ -81,6 +77,16 @@ export function createRaceService(activeGame: string) {
     return shown();
   }
 
+  // The other simulator's races, before the calendar's first drawing: it then finds them already here.
+  async function otherGameReady(scope: string) {
+    otherGameEndurances('launch', () => {}, scope);
+    await (scope === 'archived' ? otherArchiveCache : otherEndurancesCache).pending;
+  }
+  const launchPaths = () => ({
+    upcoming: racesPath(activeGame, 'upcoming'),
+    home: [racesPath(activeGame, 'archived'), racesPath(otherGame, 'upcoming'), racesPath(otherGame, 'archived')]
+  });
+
   function setSession(sessionKey: string, {pilotCalendar = false} = {}) {
     everywhere = pilotCalendar ? '&everywhere=1' : '';
     if (sessionKey !== eventSession) {
@@ -92,5 +98,14 @@ export function createRaceService(activeGame: string) {
     }
   }
 
-  return {fetchEvents, fetchArchive, setSession, otherGameEvent, invalidateOtherEndurances, otherGameEndurances};
+  return {
+    fetchEvents,
+    fetchArchive,
+    setSession,
+    otherGameEvent,
+    invalidateOtherEndurances,
+    otherGameEndurances,
+    otherGameReady,
+    launchPaths
+  };
 }

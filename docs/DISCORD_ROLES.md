@@ -25,7 +25,7 @@ Sans accès, le compte peut se connecter avec Discord mais voit « Accès réser
 
 ## Synchronisation
 
-Le bot lit les rôles uniquement sur le Discord lié à la communauté. Lors d’une visite, les rôles sont revérifiés après dix minutes ; la tâche planifiée vérifie aussi les membres quotidiennement. **Relire tous les rôles sur Discord** (« Tous les membres »), ou « Relire ses rôles » dans la fiche d’un membre, permet une vérification immédiate. Une modification sur le site s’applique dès la prochaine requête, sans nouvelle connexion.
+Le bot lit les rôles uniquement sur le Discord lié à la communauté. Lors d’une visite, les rôles sont revérifiés après dix minutes, après la réponse quand le membre a déjà « Accès » : la page n’attend pas Discord et un rôle changé compte à la réponse suivante (une modification, elle, attend toujours) ; la tâche planifiée vérifie aussi les membres quotidiennement. **Relire tous les rôles sur Discord** (« Tous les membres »), ou « Relire ses rôles » dans la fiche d’un membre, permet une vérification immédiate. Une modification sur le site s’applique dès la prochaine requête, sans nouvelle connexion.
 
 Toutes les heures, le bot compare aussi les rôles rangés dans un accès avec Discord. Un rôle renommé, supprimé ou devenu administrateur est signalé une fois dans la cloche des admins, et reste en haut de l’administration jusqu’à « C’est vu ». Les droits ne changent jamais tout seuls.
 

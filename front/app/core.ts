@@ -4,6 +4,7 @@ import {linksTo, readRacePath} from '../../shared/race-link.ts';
 import {api, reportClientError} from './api-client.ts';
 import {readGameSession} from '../initial-session.ts';
 import {createRaceService} from './race-service.ts';
+import {dropLaunchReads, rememberLaunchReads} from './launch-reads.ts';
 import {CATEGORIES, EVENT_TYPES, CIRCUITS, categories, CARS, lmp2Car, gameForEvent, catalogForGame} from '../../shared/catalog.ts';
 import {countdown, dateLabel, groupEvents} from '../schedule.ts';
 import {renderAvailabilityTimeline} from '../timeline.ts';
@@ -337,7 +338,12 @@ export async function ensureTimeAttackFresh() {
   return request.promise;
 }
 
-export async function load({background = false} = {}) {
+// The first drawing of the calendar waits this long, at most, for the past races and the other simulator's.
+const LAUNCH_WAIT_MS = 300;
+let launchArchive: Promise<RaceEvent[]> | null = null;
+
+// home: the page opens on the calendar, drawn once with everything it shows.
+export async function load({background = false, home = false} = {}) {
   // The community is only open to the members of its Discord server: nothing else is loaded otherwise.
   const session = await readGameSession('app');
   // Account, community settings or permissions changed: discard both private representations.
@@ -381,12 +387,20 @@ export async function load({background = false} = {}) {
   if (skipTimeAttack) timeAttackDeferred = true;
   // These reads depend on the authenticated session, not on each other's results.
   // Keep the same permissions, error handling and per-session participant cache.
-  const [upcoming, archived, timeAttackData, participants] = await Promise.all([
+  const beside = home && member ? loadBeside() : null;
+  let [upcoming, archived, timeAttackData, participants] = await Promise.all([
     member ? races.fetchEvents('upcoming') : [],
     member && state.archiveLoaded ? races.fetchArchive({background}) : [],
     session.timeAttackLive === true && !skipTimeAttack ? readTimeAttack() : null,
     participantsNeeded ? (session.user && member ? api('/api/participants').then(result => result.participants) : []) : state.participants
   ]);
+  if (beside) {
+    const past = await Promise.race([beside, new Promise<null>(resolve => setTimeout(resolve, LAUNCH_WAIT_MS, null))]);
+    if (past) {
+      archived = past;
+      state.archiveLoaded = true;
+    }
+  }
   state.user = session.user;
   state.discordReady = session.discordReady;
   // Solo races and SAFE drivers only where the site enables them (dev for now).
@@ -439,11 +453,30 @@ export async function load({background = false} = {}) {
   }
   if (state.user && !state.pilotName) state.pilotName = state.user.name.slice(0, 32);
   state.crewRequests = member && state.user ? (crewRequests ?? ((await api('/api/crew-requests').catch(() => null))?.requests || [])) : [];
+  const paths = races.launchPaths();
+  rememberLaunchReads(
+    activeGame,
+    member && state.user
+      ? {
+          always: [paths.upcoming, '/api/participants', ...(session.timeAttackLive === true ? ['/api/time-attack'] : [])],
+          home: paths.home
+        }
+      : null
+  );
+  dropLaunchReads();
   return {sessionChanged: !sameTimeAttackScope};
+}
+// The past races, once the other simulator's are here too; null when they could not be read (the calendar asks again).
+async function loadBeside() {
+  launchArchive = races.fetchArchive().finally(() => {
+    launchArchive = null;
+  });
+  const [past] = await Promise.all([launchArchive.catch(() => null), races.otherGameReady('upcoming'), races.otherGameReady('archived')]);
+  return past;
 }
 export async function loadArchive() {
   if (state.archiveLoaded) return;
-  const archived = await races.fetchArchive();
+  const archived = await (launchArchive ?? races.fetchArchive());
   state.events = markUndefinedStarts(mergeEvents(state.events, archived));
   state.archiveLoaded = true;
 }
