@@ -1,3 +1,4 @@
+import {rememberSites} from './app-site.ts';
 import type {Community, Row, Session} from './types.ts';
 import {avatarUrl} from './profile-avatar.ts';
 import {installContextHelp} from './context-help.ts';
@@ -252,6 +253,7 @@ async function loadSession() {
     const session = document.body.hasAttribute('data-game-workspace')
       ? await import('./initial-session.ts').then(({readGameSession}) => readGameSession('account')).catch(standaloneSession)
       : await standaloneSession();
+    rememberSites([...(session.communities || []), ...(session.elsewhere || [])]);
     installContextHelp();
     applyCommunity(
       session.community,

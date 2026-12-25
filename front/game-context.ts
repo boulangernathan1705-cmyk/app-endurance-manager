@@ -26,17 +26,27 @@
     } catch {}
   }
 
+  // The installed app on another of his communities (front/app-site.ts).
+  let site = '';
+  try {
+    if ((navigator as Navigator & {standalone?: boolean}).standalone === true || matchMedia('(display-mode: standalone)').matches)
+      site = sessionStorage.getItem('em_site') || '';
+  } catch {}
   // What the page read when it last opened (front/app/launch-reads.ts) is asked right now, before its styles and scripts.
   const reads: Record<string, Promise<Response>> = {};
   const read = (path: string) => {
     if (!path.startsWith('/api/') || path in reads) return;
-    reads[path] = fetch(path, {credentials: 'same-origin', cache: 'no-store', headers: {Accept: 'application/json'}});
+    reads[path] = fetch(path, {
+      credentials: 'same-origin',
+      cache: 'no-store',
+      headers: {Accept: 'application/json', ...(site ? {'X-EM-Community': site} : {})}
+    });
     reads[path].catch(() => {});
   };
   globalThis.__EM_LAUNCH_READS__ = reads;
   read('/api/session?crewRequests=1');
   try {
-    const saved = JSON.parse(localStorage.getItem(`em_launch_${game}`) || '{}');
+    const saved = JSON.parse(localStorage.getItem(`em_launch_${game}${site && `_${site}`}`) || '{}');
     const home = /^(?:#accueil)?$/i.test(location.hash) && /^\/(?:(?:events|lmu|iracing)\/?)?$/i.test(location.pathname);
     for (const path of [...(saved.always || []), ...(home ? saved.home || [] : [])]) read(String(path));
   } catch {}

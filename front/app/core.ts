@@ -1,3 +1,4 @@
+import {openSite, rememberSites} from '../app-site.ts';
 import type {AppState, Departure, EventFocus, RaceEvent, Registration, Row} from '../types.ts';
 import {eventHref, eventTarget} from '../event-links.ts';
 import {linksTo, readRacePath} from '../../shared/race-link.ts';
@@ -361,11 +362,12 @@ export async function load({background = false, home = false} = {}) {
   state.openSite = session.openSite === true;
   state.platformDiscordUrl = session.platformDiscordUrl || null;
   state.elsewhere = Array.isArray(session.elsewhere) ? session.elsewhere : [];
+  rememberSites([...state.communities, ...state.elsewhere]);
   const member = session.access === 'member';
   // Vision pilote: every address leads a signed-in pilot to his calendar. Not a member here: his main community's
   // address (else his first one), with the same page and race.
   if (session.user && ['not-member', 'forbidden'].includes(session.access) && /^https:\/\//.test(state.elsewhere[0]?.url || '')) {
-    location.replace(state.elsewhere[0].url!.replace(/\/$/, '') + location.pathname + location.search + location.hash);
+    openSite(state.elsewhere[0].url!.replace(/\/$/, '') + location.pathname + location.search + location.hash, {replace: true});
     return {sessionChanged: false};
   }
   const userChanged = (session.user?.id || null) !== (state.user?.id || null);
