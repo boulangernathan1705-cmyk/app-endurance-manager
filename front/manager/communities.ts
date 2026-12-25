@@ -1,5 +1,6 @@
 // « Communautés »: a card per community with its banner, the requests first. A card opens its sheet; a request opens the
 // creation, already filled in.
+import {managedSite} from '../app-site.ts';
 import type {Row} from '../types.ts';
 import {api, closeSheet, copyText, esc, openSheet, plural, say, sheetError, sheetHead, stamp} from '../space-ui.ts';
 import {state} from './state.ts';
@@ -99,7 +100,7 @@ export function openCommunity(slug: string, done: () => Promise<void>) {
     ${closed ? `<details class="sp-details"><summary>Derniers fils fermés</summary><ul class="sp-rows">${closed}</ul></details>` : ''}
     <p class="sp-status" role="status" data-sheet-status></p>
     <div class="sp-actions">${item.deletable ? '<button type="button" class="sp-button is-danger" data-delete>Supprimer</button>' : ''}${official ? '<button type="button" class="sp-button" data-official-setup>Mettre en place le serveur</button>' : ''}
-      <a class="sp-button" href="${esc(item.url)}/" target="_blank" rel="noopener">Ouvrir le site</a><a class="sp-button is-primary" href="${esc(item.url)}/members.html" target="_blank" rel="noopener">Administrer</a></div>`);
+      <a class="sp-button" href="${esc(item.url)}/" target="_blank" rel="noopener">Ouvrir le site</a>${managedSite() === slug ? '' : `<a class="sp-button is-primary" href="?commu=${esc(slug)}">Administrer</a>`}</div>`);
   sheet.querySelector('[data-copy-invite]')?.addEventListener('click', () => void copyText(item.botInviteUrl, 'Invitation copiée.'));
   sheet.querySelector('[data-plugin]').addEventListener('change', async (event: Event) => {
     const box = event.target as HTMLInputElement;

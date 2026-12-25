@@ -1,6 +1,9 @@
 // « Administration » (members.html): what the admins of a community set, in four pages on one line, like the crews page:
 // who comes in, Discord, the modules, the look. What blocks something is said above; when all is well, nothing is.
-// The managers of Endurance Manager have a page of their own (front/manager-page.ts).
+// The managers of Endurance Manager have a page of their own (front/manager-page.ts), which shows this one, the same, in
+// the tab of each community.
+import {managedSite} from './app-site.ts';
+import {applyAccent, applyBanner} from './community-look.ts';
 import type {Row} from './types.ts';
 import {api, esc, openSheet, plural, say, sheetError, sheetHead} from './space-ui.ts';
 import {accesses, readState, state} from './admin/state.ts';
@@ -44,11 +47,12 @@ const PAGES: Record<string, () => string> = {
 // The addresses of the tabs before the two spaces.
 const OLD: Record<string, string> = {roles: 'acces', members: 'acces', people: 'acces', eventReviews: 'modules', look: 'apparence'};
 // The showcase (main address) has no Discord server and nobody real: only its modules and its look.
-const pages = () => (state.session.openSite ? ['modules', 'apparence'] : ['acces', 'discord', 'modules', 'apparence']);
+const showcase = () => state.session.openSite || (managedSite() !== '' && !state.setup.guild?.id);
+const pages = () => (showcase() ? ['modules', 'apparence'] : ['acces', 'discord', 'modules', 'apparence']);
 function page() {
   const hash = location.hash.slice(1),
     wanted = OLD[hash] || hash;
-  if (!state.session.openSite && welcomeLeft() && (wanted === 'bienvenue' || (!hash && welcomeFirst()))) return 'bienvenue';
+  if (!showcase() && welcomeLeft() && (wanted === 'bienvenue' || (!hash && welcomeFirst()))) return 'bienvenue';
   return pages().includes(wanted) ? wanted : pages()[0];
 }
 
@@ -67,7 +71,7 @@ const crewProblem = (crews: Row) => {
   return missing ? `Il manque au bot : ${missing}.` : 'Le bot n’a pas ses droits pour les créer.';
 };
 function problems(current: string) {
-  if (state.session.openSite) return [];
+  if (showcase()) return [];
   const {setup, settings} = state,
     recap = setup.botRecap,
     crews = settings.crews || {},
@@ -138,7 +142,11 @@ function render() {
     modules: ['Modules', plural(modulesOn(), 'allumé'), false],
     apparence: ['Apparence', 'Nom, couleur, bannière', false]
   };
-  app.innerHTML = `${helpContext('admin')}<div class="sp-head"><h1 class="page-title">${current === 'bienvenue' ? 'BIENVENUE' : 'ADMINISTRATION'}</h1>${state.session.openSite ? '' : '<button type="button" class="sp-button" data-invite>Inviter des membres</button>'}</div>
+  const inviting = showcase() ? '' : '<button type="button" class="sp-button" data-invite>Inviter des membres</button>';
+  const head = managedSite()
+    ? `<h2 class="sp-name" translate="no">${esc(settings.community.name)}</h2><span class="sp-actions"><button type="button" class="sp-button" data-community-sheet>Fiche</button>${inviting}</span>`
+    : `<h1 class="page-title">${current === 'bienvenue' ? 'BIENVENUE' : 'ADMINISTRATION'}</h1>${inviting}`;
+  app.innerHTML = `${managedSite() ? '' : helpContext('admin')}<div class="sp-head">${head}</div>
     <nav class="sp-pages" aria-label="Administration">${pages()
       .map(key => {
         const [title, sub, warn] = cards[key];
@@ -248,6 +256,11 @@ async function start() {
     if (!session.user) return location.replace('/');
     if (!(session.permissions || []).includes('admin')) throw new Error('Accès réservé aux administrateurs de la communauté.');
     state.session = session;
+    if (managedSite()) {
+      const {name, appearance} = session.community;
+      applyAccent(appearance?.accent);
+      applyBanner({name, ...appearance});
+    }
     await refresh();
   } catch (error: any) {
     app.innerHTML = `<section class="sp-card"><h1 class="page-title">Accès impossible</h1><p>${esc(error.message)}</p><div class="sp-actions is-left"><a class="sp-button" href="/">Retour à l’accueil</a></div></section>`;
