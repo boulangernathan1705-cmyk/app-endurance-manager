@@ -104,7 +104,7 @@ test("« Accueil » is reached from the bar and its own address, and shows both 
   lacksCode(view, /départ\$\{count/);
   hasCode(view, /\['mine','Mes courses'\],\['lmu','Endurance LMU'\],\['iracing','Endurance iRacing'\]/);
   // The other simulator's endurances open in its own space.
-  hasCode(read('front/app/race-service.ts'), /\/api\/races\?game=\$\{otherGame\}&scope=\$\{scope\}/);
+  hasCode(read('front/app/race-service.ts'), /api\(racesPath\(otherGame,scope\)/);
   hasCode(read('front/app/race-service.ts'), /otherGameEndurances\(view: string, onLoad: \(\) => void, scope='upcoming'\)/);
   hasCode(view, /eventHref\(event\.otherGame,event\.id,destination\)/);
 });

@@ -61,3 +61,21 @@ test('a race just started keeps the fresh copy of the upcoming list, not the kep
     ['past']
   );
 });
+
+test('the other simulator’s races are here before the first drawing, read once', async t => {
+  const reads: string[] = [];
+  t.mock.method(globalThis, 'fetch', async (path: string) => {
+    reads.push(path);
+    return new Response(JSON.stringify({events: [{id: 'autre', circuit: 'iracing-spa'}]}));
+  });
+  const races = createRaceService('lmu');
+  races.setSession('max', {pilotCalendar: true});
+  await races.otherGameReady('upcoming');
+  assert.deepEqual(
+    races.otherGameEndurances('calendar', () => assert.fail('no second drawing')).map(event => event.id),
+    ['autre']
+  );
+  assert.deepEqual(reads, ['/api/races?game=iracing&scope=upcoming&everywhere=1']);
+  // The addresses remembered for the next opening are the ones really read.
+  assert.ok(races.launchPaths().home.includes(reads[0]));
+});

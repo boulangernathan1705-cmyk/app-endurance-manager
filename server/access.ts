@@ -54,6 +54,9 @@ const CHECK_EVERY = 24 * 3600; // seconds, the daily check of every member
 // The player on the site: roles asked again after 10 minutes, so a role given on Discord soon counts here.
 const VISIT_CHECK_EVERY = 10 * 60;
 const ADMIN_WRITE_CHECK_EVERY = 60;
+// Checked after the answer rather than before it, up to two missed daily checks; not twice within a minute.
+const LATER_CHECK_MAX_AGE = 2 * CHECK_EVERY;
+const LATER_CHECK_PAUSE = 60;
 // Not on the server yet: asked again after a minute, so a player who has just joined gets in on their next visit.
 const NOT_MEMBER_CHECK_EVERY = 60;
 const UNKNOWN_MEMBER = 10007; // Discord: this user is not on the server (a 404 can also mean the bot is not on it)
@@ -323,7 +326,25 @@ export interface Access {
   permissions: Set<Permission>;
   manager: boolean;
 }
-export async function communityAccess(env: Env, actor: Actor, community: Community, {open = false, write = false} = {}): Promise<Access> {
+// Checks under way after the answer, by community and player: the page's other requests do not start them again.
+const laterChecks = new Map<string, number>();
+function checkLater(env: Env, community: Community, userId: string, later: (work: Promise<unknown>) => void) {
+  const key = `${community.id}:${userId}`,
+    time = now();
+  if ((laterChecks.get(key) || 0) > time) return;
+  if (laterChecks.size >= 500) laterChecks.clear();
+  laterChecks.set(key, time + LATER_CHECK_PAUSE);
+  later(checkMembership(env, community, userId).catch(() => null));
+}
+
+// later (ctx.waitUntil): a member who already has « Accès » does not wait for Discord to open a page. His roles are
+// asked after the answer and count at the next one (Nathan 2026-12-25).
+export async function communityAccess(
+  env: Env,
+  actor: Actor,
+  community: Community,
+  {open = false, write = false, later}: {open?: boolean; write?: boolean; later?: (work: Promise<unknown>) => void} = {}
+): Promise<Access> {
   const none = (status: string): Access => ({status, permissions: new Set(), manager: false});
   if (privateDevelopment(env)) {
     if (!actor.user) return none('anonymous');
@@ -342,8 +363,17 @@ export async function communityAccess(env: Env, actor: Actor, community: Communi
   // Managers are checked too (to appear on the members page when they are on the server), but their access never depends on it.
   // Discord not answering: the roles known last time stay (never an error for a member already checked).
   const recheck = membership?.status === 'member' ? VISIT_CHECK_EVERY : NOT_MEMBER_CHECK_EVERY;
+  const savedRoles = (row: Row) => JSON.parse(row.discord_roles || '[]');
+  const permissionsFor = (row: Row) => (row.discord_admin ? new Set(ALL_PERMISSIONS) : rolePermissions(env, community, savedRoles(row)));
   let checked = false;
   if (!membership || membership.checked_at < now() - recheck) {
+    if (later && !write && membership?.status === 'member' && membership.checked_at > now() - LATER_CHECK_MAX_AGE) {
+      const known = manager ? new Set(ALL_PERMISSIONS) : await permissionsFor(membership);
+      if (known.has('access')) {
+        checkLater(env, community, actor.user.id, later);
+        return {status: 'member', permissions: known, manager};
+      }
+    }
     checked = true;
     membership =
       (await checkMembership(env, community, actor.user.id).catch(error => {
@@ -355,8 +385,6 @@ export async function communityAccess(env: Env, actor: Actor, community: Communi
   // ...but not forever: roles nobody could check for a week (bot removed, Discord refusing) no longer open the site.
   if (!membership || membership.checked_at < now() - STALE_ROLES) return none('unavailable');
   if (membership.status !== 'member') return none('not-member');
-  const savedRoles = (row: Row) => JSON.parse(row.discord_roles || '[]');
-  const permissionsFor = (row: Row) => (row.discord_admin ? new Set(ALL_PERMISSIONS) : rolePermissions(env, community, savedRoles(row)));
   let permissions = await permissionsFor(membership);
   if (write && permissions.has('admin') && membership.checked_at < now() - ADMIN_WRITE_CHECK_EVERY) {
     const fresh = checked ? null : await checkMembership(env, community, actor.user.id).catch(() => null);

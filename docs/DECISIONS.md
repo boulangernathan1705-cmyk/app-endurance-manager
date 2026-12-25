@@ -359,3 +359,10 @@ course d'endurance, vue par un pilote » et « Inscription endurance et espaces 
   manque du monde, retrouver ses anciens coéquipiers d'une touche, s'inscrire en une phrase.
 - Modules : `front/app/planning.ts`, `front/app/registration.ts`, `front/app/actions.ts`, `styles/components/race-start.css`,
   `styles/components/entry-form.css`, `styles/pages/crew-organisers.css`.
+
+## Lancement du site plus rapide (25 décembre 2026)
+
+- **Validé** (Nathan) : un membre déjà connu n’attend plus Discord pour ouvrir le site ; un rôle retiré compte à la réponse
+  suivante. Les modifications attendent toujours les rôles du moment. Les données partent dès l’ouverture et l’accueil se
+  dessine une seule fois.
+- Modules : `server/access.ts`, `front/game-context.ts`, `front/app/launch-reads.ts`, `front/app/core.ts`.

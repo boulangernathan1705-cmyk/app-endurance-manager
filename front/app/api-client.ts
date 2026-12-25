@@ -1,5 +1,6 @@
 // HTTP transport for the race workspace, including its conditional reads and diagnostics.
 import type {Row} from '../types.ts';
+import {takeLaunchRead} from './launch-reads.ts';
 const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 const tick = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 // Refused by the server: its words, and its status for the pages that act on it (409: changed meanwhile).
@@ -108,13 +109,15 @@ export async function api(path: string, method = 'GET', data?: unknown, conditio
       const headers: Record<string, string> =
         method === 'GET' ? {Accept: 'application/json'} : {Accept: 'application/json', 'Content-Type': 'application/json'};
       if (method === 'GET' && conditional?.tag && conditional.data) headers['If-None-Match'] = conditional.tag;
-      const response = await fetch(path, {
-        method,
-        credentials: 'same-origin',
-        cache: 'no-store',
-        headers,
-        body: method === 'GET' ? undefined : JSON.stringify(data || {})
-      });
+      const early = method === 'GET' ? takeLaunchRead(path) : undefined;
+      const response = await (early ??
+        fetch(path, {
+          method,
+          credentials: 'same-origin',
+          cache: 'no-store',
+          headers,
+          body: method === 'GET' ? undefined : JSON.stringify(data || {})
+        }));
       if (response.status === 304 && conditional?.tag && conditional.data) return structuredClone(conditional.data);
       const elapsed = Math.round(tick() - started);
       const text = await response.text();

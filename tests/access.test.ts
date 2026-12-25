@@ -399,6 +399,50 @@ test('a role given on Discord counts on the site 10 minutes later (or at once wi
   assert.ok(calls.length > 0);
 });
 
+test('a known member opens the page without waiting for Discord: his roles are checked after the answer', async t => {
+  const {DB, env, community} = setup();
+  const members = {[PILOT]: [ORGA_ROLE]};
+  const calls = fakeDiscord(t, members);
+  const works: Promise<unknown>[] = [];
+  const later = (work: Promise<unknown>) => void works.push(work);
+  const visit = (options = {}) => communityAccess(env, {user: {id: PILOT} as any}, community, {later, ...options});
+  // Never checked: Discord is asked first.
+  assert.ok((await visit()).permissions.has('create_race'));
+  assert.equal(works.length, 0);
+  members[PILOT] = [];
+  DB.db.prepare('UPDATE memberships SET checked_at=checked_at-700').run();
+  assert.ok((await visit()).permissions.has('create_race'), 'the known roles open this page');
+  assert.equal(works.length, 1);
+  await visit();
+  assert.equal(works.length, 1, 'the page’s other requests do not ask Discord again');
+  await works[0];
+  assert.ok(!(await visit()).permissions.has('create_race'), 'the role taken off counts at the next answer');
+  // A change always waits for the roles of the moment.
+  members[PILOT] = [ORGA_ROLE];
+  DB.db.prepare('UPDATE memberships SET checked_at=checked_at-700').run();
+  assert.ok((await visit({write: true})).permissions.has('create_race'));
+  assert.equal(works.length, 1);
+  // Not seen by the daily check either: Discord first.
+  members[PILOT] = [];
+  DB.db.prepare('UPDATE memberships SET checked_at=checked_at-3*24*3600').run();
+  const asked = calls.length;
+  assert.ok(!(await visit()).permissions.has('create_race'));
+  assert.ok(calls.length > asked);
+  assert.equal(works.length, 1);
+});
+
+test('without « Accès » yet, a role just given opens the site at this visit', async t => {
+  const {DB, env, community} = setup();
+  DB.db.prepare('UPDATE community_role_permissions SET permissions=? WHERE discord_role_id=?').run('[]', GUILD);
+  const members = {[PILOT]: []};
+  fakeDiscord(t, members);
+  const visit = () => communityAccess(env, {user: {id: PILOT} as any}, community, {later: () => assert.fail('Discord is asked first')});
+  assert.equal((await visit()).status, 'forbidden');
+  members[PILOT] = [ADMIN_ROLE];
+  DB.db.prepare('UPDATE memberships SET checked_at=checked_at-700').run();
+  assert.equal((await visit()).status, 'member');
+});
+
 test('Discord not answering: a member already checked keeps the roles known last time', async t => {
   const {DB, env, community} = setup();
   fakeDiscord(t, {[PILOT]: [ORGA_ROLE]});

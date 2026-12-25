@@ -345,7 +345,7 @@ export default {
     const weeklyMutation = isWeeklyDiscordMutation(request);
     const target = weeklyMutation && env?.DB ? await discordMutationTarget(env, request) : null;
     const answer = async () => {
-      const page = await worker.fetch(request, env);
+      const page = await worker.fetch(request, env, ctx);
       return own ? withNextEvent(page, env, lookOf || (await currentCommunity(env, asked).catch(() => null))) : page;
     };
     const response = framedForPreview(asked, await preview(withCommunityLook(await answer(), lookOf)));

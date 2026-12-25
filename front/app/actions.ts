@@ -1209,7 +1209,7 @@ async function start() {
       history.replaceState(null, '', location.pathname);
       state.flash = 'La connexion Discord n’a pas abouti. Tu peux réessayer.';
     }
-    await load();
+    await load({home: ['home', 'week'].includes(routeFromLocation().page)});
     renderNav();
     installRouter({
       renderReviewsPage,

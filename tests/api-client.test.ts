@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {api} from '../front/app/api-client.ts';
+import {dropLaunchReads} from '../front/app/launch-reads.ts';
 import {hasCode} from './source.ts';
 
 test('the site never sends a creation or a change twice by itself after a network error', () => {
@@ -40,4 +41,30 @@ test('valid server error retains its message without diagnostic encoding', async
   t.mock.method(globalThis, 'fetch', async () => ({ok: false, status: 403, text: async () => JSON.stringify({error: 'Accès refusé'})}));
   await assert.rejects(api('/api/races'), /Accès refusé/);
   assert.equal(calls.mock.callCount(), 0);
+});
+
+test('a read started before the scripts serves once, then the server is asked again', async t => {
+  const answer = (name: string) => new Response(JSON.stringify({name}), {headers: {ETag: `"${name}"`}});
+  const fetched = t.mock.method(globalThis, 'fetch', async (path: string, options: any) =>
+    answer(options.headers['If-None-Match'] || 'serveur')
+  );
+  const kept = {};
+  globalThis.__EM_LAUNCH_READS__ = {
+    '/api/races': Promise.resolve(answer('lancement')),
+    '/api/participants': Promise.resolve(answer('ancien'))
+  };
+  assert.deepEqual(await api('/api/races', 'GET', undefined, kept), {name: 'lancement'});
+  assert.equal(fetched.mock.callCount(), 0);
+  // Its tag is kept like any other.
+  assert.deepEqual(await api('/api/races', 'GET', undefined, kept), {name: '"lancement"'});
+  dropLaunchReads();
+  assert.deepEqual(await api('/api/participants'), {name: 'serveur'});
+});
+
+test('a read started too early and lost is asked again', async t => {
+  t.mock.method(globalThis, 'fetch', async () => new Response('{"name":"serveur"}'));
+  const lost = Promise.reject(new TypeError('Load failed'));
+  lost.catch(() => {});
+  globalThis.__EM_LAUNCH_READS__ = {'/api/races': lost};
+  assert.deepEqual(await api('/api/races'), {name: 'serveur'});
 });
