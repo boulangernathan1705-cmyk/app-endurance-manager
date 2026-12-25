@@ -681,3 +681,18 @@ test('daily check: a server the bot has left never holds up the members of the o
     'nobody marked as gone without an answer'
   );
 });
+
+test('the members page reads what the roles allow once, not once per member', async () => {
+  const {memberPermissions} = await import('../server/access.ts');
+  const env: any = {
+    DB: {
+      prepare() {
+        throw new Error('no query expected');
+      }
+    }
+  };
+  const community: any = {id: 'c', discordGuildId: '1'};
+  const rows = [{discord_role_id: '2', permissions: '["access","crews"]'}];
+  assert.ok((await memberPermissions(env, community, {discord_roles: '["2"]'}, rows)).has('crews'));
+  assert.equal((await memberPermissions(env, community, {discord_roles: '[]'}, rows)).has('crews'), false);
+});

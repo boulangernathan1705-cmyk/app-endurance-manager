@@ -28,7 +28,15 @@ import {TDZ_EVENT_TYPES, tdzOnly, eventsLabel} from '../shared/catalog.ts';
 import {isLinkUrl, LINK_LABEL_MAX, LINKS_MAX, TAGLINE_MAX} from '../shared/community-links.ts';
 import {appearanceOf, communityUrl, soloRacesEnabled} from './community.ts';
 import {isDevelopment, lmuSoloAvailable} from './dev-environment.ts';
-import {requirePermission, PERMISSIONS, discordGuild, keepDiscordLook, memberPermissions, refreshCommunityMembers} from './access.ts';
+import {
+  requirePermission,
+  PERMISSIONS,
+  discordGuild,
+  keepDiscordLook,
+  memberPermissions,
+  refreshCommunityMembers,
+  rolePermissionRows
+} from './access.ts';
 import {accessesApi, accessSettings} from './accesses.ts';
 import {syncIracingEvents} from './iracing-import.ts';
 import {combosEnabled} from './combos.ts';
@@ -175,6 +183,8 @@ export async function communityApi(call: ApiCall) {
       ).results || [];
     const discord = community.discordGuildId ? await discordGuild(env, community.discordGuildId) : null;
     const roleNames = new Map((discord?.roles || []).map(role => [role.id, role.name]));
+    // Read once for everyone: a query per member would pass Cloudflare's limit on a large server.
+    const access = await rolePermissionRows(env, community);
     const members = [];
     for (const row of rows)
       members.push({
@@ -184,7 +194,7 @@ export async function communityApi(call: ApiCall) {
         discordAdmin: Boolean(row.discord_admin),
         manager: administrators(env).includes(row.user_id),
         roles: JSON.parse(row.discord_roles || '[]').map((roleId: string) => ({id: roleId, name: roleNames.get(roleId) || roleId})),
-        permissions: [...(await memberPermissions(env, community, row))],
+        permissions: [...(await memberPermissions(env, community, row, access))],
         checkedAt: row.checked_at
       });
     return json({community: {name: community.name, discordServer: discord?.name || null}, members, permissions: PERMISSIONS});
