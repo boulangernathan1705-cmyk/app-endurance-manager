@@ -2,6 +2,8 @@
 // another of his communities therefore stays on the app's address and every request names the community instead
 // (X-EM-Community, server/community.ts): only the reader's own rights in it count. In a browser, each community keeps
 // its address and nothing here changes anything.
+// The manager's space too shows the administration of any community at one address: gestionnaire.html?commu=tdz. The
+// community stays the same as long as the page is open, so a setting can never reach another one.
 import type {Community} from './types.ts';
 
 // Also read by front/game-context.ts, before the modules. Lasts as long as the app stays open.
@@ -20,9 +22,14 @@ const installedApp = () =>
   ((navigator as Navigator & {standalone?: boolean}).standalone === true ||
     window.matchMedia?.('(display-mode: standalone)').matches === true);
 
-export const chosenSite = () => (installedApp() ? stored(CHOSEN) : '');
+const named = () => /[?&]commu=([a-z0-9-]{1,40})(?:&|$)/.exec(typeof location === 'undefined' ? '' : location.search || '')?.[1] || '';
+export const managedSite = () => (named() && /^\/gestionnaire(?:\.html)?$/.test(location.pathname) ? named() : '');
+// The real calendar in the frame of « Apparence » (front/look-preview.ts): the same community as the page around it.
+const framedSite = () => (named() && window.parent !== window && /[?&]apercu=/.test(location.search) ? named() : '');
+
+export const chosenSite = () => framedSite() || (installedApp() ? stored(CHOSEN) : '');
 export const siteHeaders = (): Record<string, string> => {
-  const slug = chosenSite();
+  const slug = managedSite() || chosenSite();
   return slug ? {'X-EM-Community': slug} : {};
 };
 
@@ -45,7 +52,7 @@ export function rememberSites(communities: Partial<Community>[]) {
 
 // A picture cannot send the header: its address names the community.
 export function sitePicture(url: string) {
-  const slug = chosenSite();
+  const slug = managedSite() || chosenSite();
   if (!slug || !url.startsWith('/api/') || /[?&]community=/.test(url)) return url;
   return `${url}${url.includes('?') ? '&' : '?'}community=${slug}`;
 }
@@ -84,14 +91,15 @@ function followSite(event: MouseEvent) {
   openSite(link.href);
 }
 
-if (installedApp()) {
-  document.addEventListener('click', followSite, true);
+if (installedApp()) document.addEventListener('click', followSite, true);
+if (installedApp() || framedSite()) {
   // Every page reads the API with its own fetch: the community is named once, here.
   const send = window.fetch.bind(window);
   window.fetch = (input: RequestInfo | URL, init: RequestInit = {}) => {
     if (typeof input !== 'string' || !input.startsWith('/api/') || !chosenSite()) return send(input, init);
     const headers = new Headers(init.headers);
-    headers.set('X-EM-Community', chosenSite());
+    // The administration of a community, in the manager's space, already names its own.
+    if (!headers.has('X-EM-Community')) headers.set('X-EM-Community', chosenSite());
     return send(input, {...init, headers});
   };
 }

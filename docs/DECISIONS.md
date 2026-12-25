@@ -387,9 +387,15 @@ course d'endurance, vue par un pilote » et « Inscription endurance et espaces 
 - **iRacing éteint** : cette communauté n’est plus proposée sur une course officielle iRacing, le serveur refuse aussi. Les
   inscriptions déjà faites restent et se modifient.
 - **Menu du compte** : un admin y trouve une ligne « Administration » par communauté qu’il administre, avec son nom.
+  Le gestionnaire ne l’a pas : tout est dans son espace.
+- **Espace gestionnaire** : un onglet par communauté, sur la ligne des autres onglets. Il montre l’administration comme ses
+  administrateurs la voient (`gestionnaire.html?commu=tdz`, chaque requête nomme la communauté). Un onglet « Modules » de plus,
+  sans rien remplacer : une ligne par module, une case par communauté, enregistrée tout de suite avec « Annuler ». Rien de
+  Discord dans ce tableau.
 - **« Les communautés »** : la liste de ce que chacune ouvre, sans réglage.
 - **Nouvelle communauté** : elle démarre avec les modules de ses simulateurs, rien sur Discord.
 - **Refusés** : cacher des modules pour soi, dire à l’admin qui voit encore un module éteint, proposer un module déjà suivi
   ailleurs, prêter un module une semaine.
 - Modules : `front/main-navigation.ts`, `front/app/core.ts`, `front/app/category-entry.ts`, `front/community-intro.ts`,
-  `front/account-menu.ts`, `server/api-shared.ts`, `server/api-platform.ts`, migration 0137.
+  `front/account-menu.ts`, `front/manager/tabs.ts`, `front/manager/modules.ts`, `front/members-page.ts`, `server/api-shared.ts`,
+  `server/api-platform.ts`, migration 0137.

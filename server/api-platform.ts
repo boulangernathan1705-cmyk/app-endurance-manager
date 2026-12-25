@@ -1,5 +1,6 @@
 // The platform managers' actions, behind the page « Espace gestionnaire » (called by server/worker.ts).
 import type {ApiCall, Form} from './types.ts';
+import {grindfestAvailable} from '../shared/grindfest.ts';
 import {fail, now, baseDomain, json, body, text, rateLimit} from './core.ts';
 import {closeCommunityRequest} from './community-requests.ts';
 import {allCommunities, appearanceOf, communityUrl, communitySlug} from './community.ts';
@@ -243,6 +244,8 @@ export async function platformApi({path, method, request, env, actor, community,
         pilots: Number(count?.pilots) || 0,
         admins: names.filter(row => row.community_id === item.id).map(row => row.name),
         modules: Object.keys(item.modules || {}).filter(key => item.modules[key] === true),
+        main: item.slug === communitySlug(env, null),
+        gridfest: grindfestAvailable(item, isDevelopment(env)),
         // An empty community (no race, no pilot) is the only one that can be deleted, never the main address's.
         deletable: !Number(count?.used) && item.slug !== communitySlug(env, null)
       });

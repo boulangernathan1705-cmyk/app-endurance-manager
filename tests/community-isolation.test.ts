@@ -312,3 +312,31 @@ test('the community named by the request (installed app) gives only what its own
   assert.notEqual(main.access, 'member');
   assert.equal((await call(A, MALLORY, '/api/session', 'GET', undefined, {'X-EM-Community': 'inconnue'})).status, 404);
 });
+
+test('the manager sets a community from any address: only the one named changes, and its admins stay in their own', async () => {
+  const {db, call, env} = await setup();
+  const all = () =>
+    Object.fromEntries(
+      db
+        .prepare('SELECT slug,name,modules,appearance FROM communities')
+        .all()
+        .map(row => [row.slug, JSON.stringify(row)])
+    );
+  const change = (user, slug, data, path = '/api/community/modules') => call(A, user, path, 'PATCH', data, {'X-EM-Community': slug});
+  const before = all();
+  assert.equal((await change(MALLORY, 'commu-test', {eventReviews: true})).status, 403, 'an admin of the other community');
+  assert.deepEqual(all(), before);
+  env.ADMIN_DISCORD_IDS = MALLORY;
+  assert.equal((await change(MALLORY, 'commu-test', {eventReviews: true, combos: true})).status, 200);
+  assert.equal(
+    (await change(MALLORY, 'commu-test', {name: 'Commu Test', shortName: 'TEST', accent: '#d23b3b'}, '/api/community/appearance')).status,
+    200
+  );
+  const after = all();
+  assert.deepEqual(
+    Object.keys(after).filter(slug => after[slug] !== before[slug]),
+    ['commu-test']
+  );
+  const session = JSON.parse((await call(A, MALLORY, '/api/session', 'GET', undefined, {'X-EM-Community': 'commu-test'})).text);
+  assert.deepEqual([session.community.slug, session.manager, session.permissions.includes('admin')], ['commu-test', true, true]);
+});

@@ -26,10 +26,12 @@
     } catch {}
   }
 
-  // The installed app on another of his communities (front/app-site.ts).
+  // The installed app on another of his communities, or the frame of « Apparence » (front/app-site.ts).
   let site = '';
   try {
-    if ((navigator as Navigator & {standalone?: boolean}).standalone === true || matchMedia('(display-mode: standalone)').matches)
+    if (parent !== window && /[?&]apercu=/.test(location.search))
+      site = /[?&]commu=([a-z0-9-]{1,40})(?:&|$)/.exec(location.search)?.[1] || '';
+    else if ((navigator as Navigator & {standalone?: boolean}).standalone === true || matchMedia('(display-mode: standalone)').matches)
       site = sessionStorage.getItem('em_site') || '';
   } catch {}
   // What the page read when it last opened (front/app/launch-reads.ts) is asked right now, before its styles and scripts.
