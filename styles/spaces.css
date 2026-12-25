@@ -301,6 +301,7 @@ button.sp-line:hover { border-color: var(--em-line-strong); }
 }
 @media (max-width: 760px) {
   .sp-main { padding: var(--em-space-3) var(--em-space-3) 96px; }
+  .sp-toast { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); width: max-content; }
   .sp-pages { gap: 6px; }
   .sp-tabs { flex-direction: column; gap: 0; }
   .sp-tabs > div + div:not(:empty) { padding-left: 0; border-top: 1px solid var(--em-line); border-left: 0; }
@@ -327,6 +328,7 @@ button.sp-line:hover { border-color: var(--em-line-strong); }
   .sp-sheet { width: 100%; max-width: 100%; max-height: 92dvh; margin: auto 0 0; border-radius: var(--em-radius-lg) var(--em-radius-lg) 0 0; }
   .sp-sheet-body { padding: var(--em-space-4) var(--em-space-4) calc(var(--em-space-4) + env(safe-area-inset-bottom, 0px)); }
   .sp-actions > .sp-button { flex: 1 1 auto; min-height: 44px; }
+  #members-app .sp-head:has(.sp-name) .sp-actions { flex: 1 1 100%; flex-wrap: wrap; }
   .sp-discord-page { grid-template-columns: minmax(0, 1fr); }
   .sp-panel { position: fixed; width: 100%; max-width: 100%; max-height: 92dvh; margin: auto 0 0; padding: var(--em-space-4) var(--em-space-4) calc(var(--em-space-4) + env(safe-area-inset-bottom, 0px)); border-radius: var(--em-radius-lg) var(--em-radius-lg) 0 0; overflow: auto; overscroll-behavior: contain; }
   .sp-panel::backdrop { background: color-mix(in srgb, var(--em-bg) 78%, transparent); }

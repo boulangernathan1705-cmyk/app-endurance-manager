@@ -65,6 +65,19 @@ test('mobile interface stays compact without horizontal overflow across main pag
   await expect(page.locator('.page-title').or(page.locator('.community-gate'))).toBeVisible();
 });
 
+// The menu and the page read it together: a late answer must not be cut by the way back to the welcome screen.
+test('the administration asks the session once, and sends a visitor to the welcome screen', async ({page}) => {
+  let sessions = 0;
+  await page.route('**/api/session', async route => {
+    if (/\/members/.test(route.request().frame().url()) && sessions++ === 0) await new Promise(done => setTimeout(done, 500));
+    await route.fallback();
+  });
+  await page.goto('/members.html');
+  await expect(page).toHaveURL(/\/$/);
+  expect(sessions).toBe(1);
+  expect(apiFailures).toEqual([]);
+});
+
 test('LMU space opens from home', async ({page}) => {
   await openAndCheck(page, '/?accueil');
   const link = page.locator('.game-hub-enter[href="/lmu/"]');
