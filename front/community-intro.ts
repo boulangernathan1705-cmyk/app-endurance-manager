@@ -29,22 +29,35 @@ function markSeen({account = true} = {}) {
     }).catch(() => {});
 }
 
+const mark = (item: Row) =>
+  item.logoUrl
+    ? `<img class="account-community-logo" src="${esc(item.logoUrl)}" alt="">`
+    : `<span class="account-community-logo is-short">${esc(String(item.shortName || item.name).slice(0, 4))}</span>`;
+
+// What each community opens to him, in the words of the menu and the calendar.
+const MODULES: [string, string][] = [
+  ['soloRaces', 'Events'],
+  ['iracingImport', 'Courses iRacing'],
+  ['lmuWeeklySolo', 'Courses Solo'],
+  ['timeAttack', 'Time Attack'],
+  ['combos', 'Espace pilote']
+];
+const opens = (item: Community) => ['Endurances', ...MODULES.filter(([key]) => item[key] === true).map(([, name]) => name)].join(' · ');
+
 // `forced`: the first time, only « J'ai compris » closes it; reopened from the menu, Escape and a click outside too.
-export function showCommunityIntro({forced = false, communityName = ''} = {}) {
+export function showCommunityIntro(communities: Community[], {forced = false} = {}) {
   document.querySelector('[data-community-intro]')?.remove();
-  const here = communityName ? `<strong>${esc(communityName)}</strong>` : 'ta communauté';
   const overlay = document.createElement('div');
   overlay.className = 'community-intro-overlay';
   overlay.dataset.communityIntro = 'true';
   overlay.innerHTML = `<section class="community-intro" role="dialog" aria-modal="true" aria-labelledby="community-intro-title">
-    <h2 id="community-intro-title">Comment fonctionnent les communautés</h2>
-    <ul>
-      <li><span aria-hidden="true">🔒</span><p><strong>Chaque communauté est privée.</strong> Les courses, les inscriptions et les équipages de ${here} ne sont vus que par ses membres : les autres communautés n’en voient rien.</p></li>
-      <li><span aria-hidden="true">🏁</span><p><strong>Les courses officielles sont communes</strong> (endurances iRacing, courses LMU officielles). Tu t’y inscris avec l’une de tes communautés, et tu n’y vois que les pilotes des communautés dont tu fais partie.</p></li>
-      <li><span aria-hidden="true">👥</span><p><strong>Un équipage réunit les pilotes d’une seule communauté.</strong> Le logo devant chaque pilote et chaque équipage indique la sienne.</p></li>
-      <li><span aria-hidden="true">↔</span><p><strong>Tu es dans plusieurs communautés :</strong> passe de l’une à l’autre depuis ton menu, rubrique « Mes communautés ».</p></li>
-    </ul>
-    <p class="community-intro-foot">Tu retrouves ce message à tout moment dans ton menu (clic sur ton nom), « Les communautés ».</p>
+    <h2 id="community-intro-title">Tes communautés</h2>
+    <p>Ton calendrier les réunit toutes. Le menu montre les modules de celle que tu ouvres.</p>
+    <ul>${communities
+      .filter(item => item.member !== false)
+      .map(item => `<li>${mark(item)}<p><strong translate="no">${esc(item.name)}</strong>${esc(opens(item))}</p></li>`)
+      .join('')}</ul>
+    <p class="community-intro-foot">Course officielle : tu choisis ta communauté en t’inscrivant. Chaque communauté est privée : seuls ses membres voient ses courses et ses équipages.</p>
     <button type="button" class="primary-button" data-community-intro-ok>J’ai compris</button>
   </section>`;
   const close = () => {
@@ -65,8 +78,8 @@ export function showCommunityIntro({forced = false, communityName = ''} = {}) {
 }
 
 // The first entry or crew of a pilot of several communities (on any device): the explanation first.
-export function introduceCommunitiesOnce(communityName = '', communityCount = 0, seenByAccount = false) {
-  if (communityCount < 2) return;
+export function introduceCommunitiesOnce(communities: Community[], seenByAccount = false) {
+  if (communities.length < 2) return;
   if (seenByAccount) {
     markSeen({account: false});
     return;
@@ -75,7 +88,7 @@ export function introduceCommunitiesOnce(communityName = '', communityCount = 0,
     markSeen();
     return;
   }
-  showCommunityIntro({forced: true, communityName});
+  showCommunityIntro(communities, {forced: true});
 }
 
 // Vision pilote: the first time a pilot of several communities signs in, he chooses his main community (its banner and
@@ -83,10 +96,6 @@ export function introduceCommunitiesOnce(communityName = '', communityCount = 0,
 export function askHomeCommunity(communities: Community[] = []) {
   const list = communities.filter(item => item.id && item.member !== false);
   if (list.length < 2 || document.querySelector('[data-home-choice]')) return;
-  const mark = (item: Row) =>
-    item.logoUrl
-      ? `<img class="account-community-logo" src="${esc(item.logoUrl)}" alt="">`
-      : `<span class="account-community-logo is-short">${esc(String(item.shortName || item.name).slice(0, 4))}</span>`;
   const overlay = document.createElement('div');
   overlay.className = 'community-intro-overlay';
   overlay.dataset.homeChoice = 'true';

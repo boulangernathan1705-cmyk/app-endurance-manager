@@ -11,7 +11,7 @@ import {
   token,
   validateRegistration
 } from './core.ts';
-import {OFFICIAL, actingCommunity, can, canManageRegistration, departureById} from './api-shared.ts';
+import {OFFICIAL, actingCommunity, can, canManageRegistration, departureById, requireShown} from './api-shared.ts';
 import {requirePermission} from './access.ts';
 import {botRecapSettings} from './recap-discord.ts';
 import {parseLayout} from './discord-layout.ts';
@@ -103,6 +103,7 @@ export async function saveEntries({
     if (departureById(event, reg.departure_id).startsAt <= Date.now())
       fail(409, 'Ce départ est passé. Les inscriptions sont verrouillées.');
   }
+  if (added.length && !first) requireShown(event, here);
   if (added.length && event.official_schedule_status) fail(409, 'Les inscriptions sont suspendues pour cette course iRacing.');
   const realTimes = JSON.parse(event.departures).some((d: Row) => !d.tbd && d.startsAt > Date.now());
   for (const item of added) {

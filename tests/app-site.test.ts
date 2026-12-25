@@ -6,7 +6,7 @@ import {mainNavigation} from '../front/main-navigation.ts';
 const FMT = {id: 'f', name: 'FMT', shortName: 'FMT', url: 'https://fmt.site.example/', slug: 'fmt', current: true},
   TDZ = {id: 't', name: 'Tondeuz', shortName: 'TDZ', url: 'https://tdz.site.example/', slug: 'tdz', current: false};
 
-test('a module of any of his communities is in his menu on every address, and opens where it exists', () => {
+test('the menu is the one of the community shown, whatever his other communities have', () => {
   const session: any = {
     access: 'member',
     permissions: ['crews'],
@@ -19,11 +19,7 @@ test('a module of any of his communities is in his menu on every address, and op
     mainNavigation(session, 'lmu').map(({label, href, action}) => [label, href, action]),
     [
       ['Calendrier', '/', 'week'],
-      ['Time Attack', 'https://tdz.site.example/time-attack', undefined],
-      ['Planning', 'https://tdz.site.example/lmu/#planning', undefined],
-      // He has it here: this community first.
-      ['Équipages', '/lmu/#equipages', 'crews-page'],
-      ['Espace pilote', 'https://tdz.site.example/simhub.html', undefined]
+      ['Équipages', '/lmu/#equipages', 'crews-page']
     ]
   );
 });

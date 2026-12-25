@@ -4,7 +4,7 @@ import {fail, now, baseDomain, json, body, text, rateLimit} from './core.ts';
 import {closeCommunityRequest} from './community-requests.ts';
 import {allCommunities, appearanceOf, communityUrl, communitySlug} from './community.ts';
 import {isDevelopment} from './dev-environment.ts';
-import {discordGuild} from './access.ts';
+import {communityAdmins, discordGuild} from './access.ts';
 import {closeErrorGroup, platformTodo, pluginReport, readPluginReport} from './platform-todo.ts';
 import {notify} from './notifications.ts';
 import {fillTdzCopy, removeTdzCopy} from './demo-tdz.ts';
@@ -16,6 +16,12 @@ import {lmuSupervision, saveLmuConfig, syncLmuEvents, importPastedLmu, resolveLm
 import {checkClosedDiscordThread, discordSupervision} from './discord-supervision.ts';
 import {discordPreviewAvailable, diagnoseDiscordPreview} from './discord-test-preview.ts';
 import {realDiscordPreview} from './discord-real-preview.ts';
+// What a new community starts with, from its simulators: its admins turn the rest on or off. Nothing on Discord.
+const FIRST_MODULES: Record<string, string[]> = {
+  lmu: ['soloRaces', 'lmuWeeklySolo'],
+  iracing: ['iracingImport', 'soloRaces'],
+  both: ['iracingImport', 'soloRaces', 'lmuWeeklySolo']
+};
 // Answers the request when it is one of the platform's actions, else null.
 export async function platformApi({path, method, request, env, actor, community, mainAddress}: ApiCall): Promise<Response | null> {
   if (path === '/api/platform/todo' && method === 'GET') {
@@ -200,15 +206,22 @@ export async function platformApi({path, method, request, env, actor, community,
           (SELECT COUNT(*) FROM memberships m WHERE m.community_id=c.id) AS members,
           (SELECT COUNT(*) FROM participants p WHERE p.community_id=c.id AND p.user_id IS NOT NULL) AS pilots,
           (SELECT COUNT(*) FROM participants p WHERE p.community_id=c.id)
-            + (SELECT COUNT(*) FROM events e WHERE e.community_id=c.id) AS used,
-          (SELECT json_group_array(COALESCE(NULLIF(m.nickname,''), u.name)) FROM memberships m JOIN users u ON u.id=m.user_id
-            WHERE m.community_id=c.id AND m.discord_admin=1) AS admins
+            + (SELECT COUNT(*) FROM events e WHERE e.community_id=c.id) AS used
         FROM communities c`
       ).all()
     ]);
     const guilds = await Promise.all(
       communities.map(item => (item.discordGuildId ? discordGuild(env, item.discordGuildId).catch(() => null) : null))
     );
+    // Administrators of their Discord server, or by one of their roles (« Administrer »).
+    const admins = (await Promise.all(communities.map(item => communityAdmins(env, item)))).flat();
+    const {results: names} = await env.DB.prepare(
+      `SELECT m.community_id, COALESCE(NULLIF(m.nickname,''), u.name) AS name FROM json_each(?) j
+        JOIN memberships m ON m.user_id=json_extract(j.value,'$.user_id') AND m.community_id=json_extract(j.value,'$.community_id')
+        JOIN users u ON u.id=m.user_id ORDER BY name COLLATE NOCASE`
+    )
+      .bind(JSON.stringify(admins))
+      .all();
     for (const [index, item] of communities.entries()) {
       const discord = guilds[index],
         count = counts.find(row => row.id === item.id),
@@ -228,7 +241,7 @@ export async function platformApi({path, method, request, env, actor, community,
         bannerUrl: look.bannerUrl ? communityUrl(env, item) + look.bannerUrl : null,
         members: Number(count?.members) || 0,
         pilots: Number(count?.pilots) || 0,
-        admins: JSON.parse(count?.admins || '[]'),
+        admins: names.filter(row => row.community_id === item.id).map(row => row.name),
         modules: Object.keys(item.modules || {}).filter(key => item.modules[key] === true),
         // An empty community (no race, no pilot) is the only one that can be deleted, never the main address's.
         deletable: !Number(count?.used) && item.slug !== communitySlug(env, null)
@@ -257,11 +270,14 @@ export async function platformApi({path, method, request, env, actor, community,
     const guildId = String(input.guildId || '').trim();
     if (!/^\d{15,22}$/.test(guildId))
       fail(400, 'L’ID du serveur Discord : un nombre de 17 à 20 chiffres (clic droit sur le serveur → Copier l’identifiant du serveur).');
+    const games = String(input.games || '');
+    if (games && !Object.hasOwn(FIRST_MODULES, games)) fail(400, 'Choisis le ou les simulateurs de la communauté.');
+    const modules = Object.fromEntries((FIRST_MODULES[games] || []).map(key => [key, true]));
     if (await env.DB.prepare('SELECT 1 FROM communities WHERE discord_guild_id=?').bind(guildId).first())
       fail(409, 'Ce serveur Discord est déjà relié à une communauté.');
     try {
-      await env.DB.prepare('INSERT INTO communities(id,slug,name,short_name,discord_guild_id,created_at) VALUES(?,?,?,?,?,?)')
-        .bind(crypto.randomUUID(), slug, name, shortName, guildId, now())
+      await env.DB.prepare('INSERT INTO communities(id,slug,name,short_name,discord_guild_id,modules,created_at) VALUES(?,?,?,?,?,?,?)')
+        .bind(crypto.randomUUID(), slug, name, shortName, guildId, JSON.stringify(modules), now())
         .run();
     } catch (error) {
       if (/UNIQUE|CHECK|constraint/i.test(String(error?.message)))

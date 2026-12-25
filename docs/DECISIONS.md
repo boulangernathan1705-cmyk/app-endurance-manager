@@ -373,6 +373,23 @@ course d'endurance, vue par un pilote » et « Inscription endurance et espaces 
   dès que l’adresse change. Il fallait aussi changer de communauté pour retrouver ses modules.
 - **Dans l’appli** : une autre communauté s’ouvre sur place, chaque requête la nomme (`X-EM-Community`). Seuls comptent les
   droits du pilote dans celle-ci. Dans un navigateur, chaque communauté garde son adresse.
-- **Menu** (vision pilote du 15 décembre) : un module ouvert dans une de ses communautés est dans son menu partout. Planning,
-  Équipages et Administration proposent le choix de la communauté quand il en a plusieurs.
+- **Menu** : remplacé le jour même, voir « Les modules, communauté par communauté ». Planning et Équipages proposent le choix de
+  la communauté quand il en a plusieurs.
 - Modules : `front/app-site.ts`, `front/community-switch.ts`, `front/main-navigation.ts`, `server/community.ts`.
+
+## Les modules, communauté par communauté (25 décembre 2026)
+
+- **Une page, sa communauté** (Nathan, remplace le menu commun de la vision pilote du 15 décembre) : le menu ne montre que les
+  modules et les droits de la communauté ouverte. Le calendrier, lui, garde les courses de toutes ses communautés.
+- **Course officielle** : la communauté est demandée d’abord, sur toutes les adresses, « Inscription par catégorie » comprise ; la
+  suite suit les réglages de celle choisie. « Toujours avec celle-ci » (jamais coché d’avance) évite la question ensuite, et la
+  communauté reste modifiable dans l’inscription.
+- **iRacing éteint** : cette communauté n’est plus proposée sur une course officielle iRacing, le serveur refuse aussi. Les
+  inscriptions déjà faites restent et se modifient.
+- **Menu du compte** : un admin y trouve une ligne « Administration » par communauté qu’il administre, avec son nom.
+- **« Les communautés »** : la liste de ce que chacune ouvre, sans réglage.
+- **Nouvelle communauté** : elle démarre avec les modules de ses simulateurs, rien sur Discord.
+- **Refusés** : cacher des modules pour soi, dire à l’admin qui voit encore un module éteint, proposer un module déjà suivi
+  ailleurs, prêter un module une semaine.
+- Modules : `front/main-navigation.ts`, `front/app/core.ts`, `front/app/category-entry.ts`, `front/community-intro.ts`,
+  `front/account-menu.ts`, `server/api-shared.ts`, `server/api-platform.ts`, migration 0137.

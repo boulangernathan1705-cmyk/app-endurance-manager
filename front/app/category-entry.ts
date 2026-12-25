@@ -20,15 +20,25 @@ import {
   lmp2Car,
   communityTag,
   registrationCarLabel,
-  renderAvailabilityTimeline
+  renderAvailabilityTimeline,
+  communityChoice,
+  entryCommunities,
+  entryCommunityId,
+  chooseEntryCommunity
 } from './core.ts';
 import {groupByPilot} from './crews.ts';
 import {hoursAxis, hoursBar} from './crews-page.ts';
 
 const future = (event: RaceEvent) =>
   (event.departures || []).filter((departure: Departure) => !departure.tbd && Number(departure.startsAt) > Date.now());
+const severalStarts = (event: RaceEvent) => event?.format !== 'solo' && future(event).length > 1;
+// On an official race, the community he enters with decides, wherever he is; not known yet, the address's.
 export function categoryEntryOn(event: RaceEvent) {
-  return state.categoryEntry === true && event?.format !== 'solo' && future(event).length > 1;
+  if (!severalStarts(event)) return false;
+  const own = mine(event).map(({reg}) => reg.community?.id),
+    ids = event.official ? (own.length ? own : [entryCommunityId(event)]) : [],
+    entered = (state.communities || []).filter((item: Row) => ids.includes(item.id));
+  return entered.length ? entered.some((item: Row) => item.categoryEntry === true) : state.categoryEntry === true;
 }
 // The pilot's own entries on the race's starts still to come.
 function mine(event: RaceEvent) {
@@ -92,10 +102,15 @@ function days(event: RaceEvent) {
 
 let draft: any = null;
 export function openCategoryEntry(event: RaceEvent) {
-  const own = mine(event);
+  const own = mine(event),
+    community = own.length ? '' : entryCommunityId(event),
+    // An official race and several communities: a first step asks which one, unless it is known.
+    asks = Boolean(event.official && !own.length && entryCommunities(event).length > 1);
   draft = {
     eventId: event.id,
-    step: 1,
+    step: asks && !community ? 0 : 1,
+    community,
+    asks,
     categories: [...new Set(own.map((item: Row) => item.reg.category))],
     cars: Object.fromEntries(
       event.categories.map((category: string) => {
@@ -184,18 +199,21 @@ export function renderCategoryEntry(event: RaceEvent) {
   const concerned = found.length
     ? `<ul class="ce-concerned-list">${found.map(({departure, status}) => `<li><div class="ce-concerned-heading"><strong>${esc(weekdayLabel(departure.startsAt))} ${esc(dayMonthShort(departure.startsAt))} · ${esc(timeLabel(departure.time))}</strong><span class="${status === 'whole' ? 'is-whole' : 'is-part'}">${status === 'whole' ? 'Toute la course' : esc(hoursText(event, status))}</span></div><div class="pilot-hours">${hoursAxis(event, departure)}${hoursBar(event, departure, {status} as Registration)}</div></li>`).join('')}</ul>`
     : '<p class="ce-empty">Aucun départ choisi.</p>';
-  const summary = `<div class="registration-summary"><div class="registration-summary-row is-static"><span>Pilote</span><strong>${esc(state.user?.name || '')}</strong></div><button type="button" class="registration-summary-row" data-action="category-entry-step" data-step="1"><span>Catégories</span><strong>${draft.categories.map((category: string) => `${esc(category)}${draft.cars[category].length ? ` (${draft.cars[category].map(esc).join(', ')})` : ''}`).join(' ou ')}</strong><em>Modifier</em></button><button type="button" class="registration-summary-row" data-action="category-entry-step" data-step="2"><span>Départs</span><strong>${found.length} départ${found.length > 1 ? 's' : ''}</strong><em>Modifier</em></button></div><h4 class="ce-subtitle">Tes départs possibles</h4>${concerned}`;
+  const community = draft.asks ? entryCommunities(event).find((item: Row) => item.id === draft.community) : null;
+  const summary = `<div class="registration-summary"><div class="registration-summary-row is-static"><span>Pilote</span><strong>${esc(state.user?.name || '')}</strong></div>${community ? `<button type="button" class="registration-summary-row" data-action="category-entry-step" data-step="0"><span>Communauté</span><strong>${esc(community.name)}</strong><em>Modifier</em></button>` : ''}<button type="button" class="registration-summary-row" data-action="category-entry-step" data-step="1"><span>Catégories</span><strong>${draft.categories.map((category: string) => `${esc(category)}${draft.cars[category].length ? ` (${draft.cars[category].map(esc).join(', ')})` : ''}`).join(' ou ')}</strong><em>Modifier</em></button><button type="button" class="registration-summary-row" data-action="category-entry-step" data-step="2"><span>Départs</span><strong>${found.length} départ${found.length > 1 ? 's' : ''}</strong><em>Modifier</em></button></div><h4 class="ce-subtitle">Tes départs possibles</h4>${concerned}`;
   const tally = `<div class="ce-tally${found.length ? '' : ' is-empty'}"><b>${found.length}</b><span><strong>départ${found.length > 1 ? 's' : ''} possible${found.length > 1 ? 's' : ''}</strong><em>${partial ? `dont ${partial} en partie · ` : ''}${draft.categories.map(esc).join(' ou ')}</em></span></div>`;
-  const ready = step === 1 ? draft.categories.length > 0 : found.length > 0;
+  const ready = step === 0 ? Boolean(draft.picked || draft.community) : step === 1 ? draft.categories.length > 0 : found.length > 0;
   const next =
-    step < 3
-      ? button(
-          'category-entry-step',
-          step === 1 ? 'Continuer' : 'Voir le récapitulatif',
-          `data-step="${step + 1}" ${ready ? '' : 'disabled'}`,
-          'primary-button registration-next'
-        )
-      : `<button type="button" class="primary-button registration-next" data-action="category-entry-save" ${ready ? '' : 'disabled'}>Confirmer mon inscription</button>`;
+    step === 0
+      ? button('category-entry-community-confirm', 'Continuer', ready ? '' : 'disabled', 'primary-button registration-next')
+      : step < 3
+        ? button(
+            'category-entry-step',
+            step === 1 ? 'Continuer' : 'Voir le récapitulatif',
+            `data-step="${step + 1}" ${ready ? '' : 'disabled'}`,
+            'primary-button registration-next'
+          )
+        : `<button type="button" class="primary-button registration-next" data-action="category-entry-save" ${ready ? '' : 'disabled'}>Confirmer mon inscription</button>`;
   const carChoice = draft.categories
     .filter((category: string) => (CARS[category] || []).length && !lmp2Car(category))
     .map(
@@ -204,19 +222,31 @@ export function renderCategoryEntry(event: RaceEvent) {
     )
     .join('');
   const body =
-    step === 1
-      ? `<div class="ce-intro"><h3>Dans quelles catégories veux-tu rouler ?</h3><p>Une ou plusieurs. Ce choix vaut pour tous tes départs.</p></div><div class="categories category-entry-categories">${cats}</div>${carChoice}`
-      : step === 2
-        ? startsPane(event)
-        : summary;
+    step === 0
+      ? communityChoice(entryCommunities(event), {
+          action: 'category-entry-community',
+          selected: draft.picked || draft.community,
+          help: 'Tu rejoins les équipages de cette communauté.',
+          remember: true
+        })
+      : step === 1
+        ? `<div class="ce-intro"><h3>Dans quelles catégories veux-tu rouler ?</h3><p>Une ou plusieurs. Ce choix vaut pour tous tes départs.</p></div><div class="categories category-entry-categories">${cats}</div>${carChoice}`
+        : step === 2
+          ? startsPane(event)
+          : summary;
+  const names = [...(draft.asks ? ['Communauté'] : []), 'Catégories', 'Départs', draft.asks ? 'Récap' : 'Récapitulatif'],
+    at = draft.asks ? step : step - 1;
+  const tabs = names
+    .map((name, index) => `<span class="${index === at ? 'active' : index < at ? 'done' : ''}">${index + 1}. ${name}</span>`)
+    .join('');
   const overlay = document.createElement('div');
   overlay.className = 'crew-builder-overlay';
   overlay.dataset.categoryEntry = 'true';
   overlay.innerHTML = `<section class="crew-builder-panel registration-sheet category-entry-sheet" data-step="${step}" role="dialog" aria-modal="true" aria-labelledby="category-entry-title">
     <div class="registration-workspace-head"><div class="registration-workspace-title"><h2 id="category-entry-title">Ton inscription</h2><p>${esc(event.name)} · ${total} départs sur ${list.length} jour${list.length > 1 ? 's' : ''}</p></div><span class="registration-workspace-actions">${helpContext('entry')}${button('category-entry-close', 'Fermer', '', 'secondary-button registration-close-button')}</span></div>
-    <div class="registration-stepper"><div class="ce-tabs">${['Catégories', 'Départs', 'Récapitulatif'].map((name, index) => `<span class="${index + 1 === step ? 'active' : index + 1 < step ? 'done' : ''}">${index + 1}. ${name}</span>`).join('')}</div>
+    <div class="registration-stepper"><div class="ce-tabs">${tabs}</div>
       <section class="registration-step">${body}</section>
-      <div class="ce-footer">${step > 1 ? tally : ''}<div class="registration-step-nav">${step > 1 ? button('category-entry-step', 'Retour', `data-step="${step - 1}"`, 'secondary-button registration-back') : ''}${next}</div>${step === 3 ? '<p class="ce-footnote">Une seule inscription, quel que soit le nombre de départs.</p>' : ''}</div>
+      <div class="ce-footer">${step > 1 ? tally : ''}<div class="registration-step-nav">${step > (draft.asks ? 0 : 1) ? button('category-entry-step', 'Retour', `data-step="${step - 1}"`, 'secondary-button registration-back') : ''}${next}</div>${step === 3 ? '<p class="ce-footnote">Une seule inscription, quel que soit le nombre de départs.</p>' : ''}</div>
     </div></section>`;
   document.getElementById('app')?.appendChild(overlay);
   overlay.querySelector('.registration-sheet').scrollTop = keep;
@@ -232,10 +262,11 @@ export function categoryEntryAction(event: RaceEvent, action: string, target: an
     return true;
   }
   if (action === 'category-entry-step') {
-    draft.step = Number(target.dataset.step) || 1;
+    draft.step = Number(target.dataset.step);
     renderCategoryEntry(event);
     return true;
   }
+  if (action === 'category-entry-community') draft.picked = target.dataset.community;
   const toggle = (list: any[], value: unknown) => (list.includes(value) ? list.filter((item: Row) => item !== value) : [...list, value]);
   if (action === 'category-entry-category') draft.categories = toggle(draft.categories, target.dataset.value);
   if (action === 'category-entry-start') {
@@ -261,6 +292,15 @@ export function categoryEntryAction(event: RaceEvent, action: string, target: an
   renderCategoryEntry(event);
   return true;
 }
+// The community step confirmed: his entry goes on with that community's settings, here or on each start of the page.
+export async function confirmEntryCommunity(event: RaceEvent) {
+  const always = document.querySelector('[data-category-entry] [name="entryAlways"]') as HTMLInputElement;
+  const community = draft.picked || draft.community;
+  await chooseEntryCommunity(event, community, always.checked);
+  Object.assign(draft, {community, step: draft.categories.length && matches(event).length ? 3 : 1});
+  if (categoryEntryOn(event)) renderCategoryEntry(event);
+  else closeCategoryEntry();
+}
 // The entries follow the choice: added where missing, hours updated, withdrawn where no longer wanted, in one request
 // (server/entries.ts). On an official race the pilot may have entered his starts through several of his communities: the
 // server takes one community at a time, so each has its own request. A start stays with the community it was entered with.
@@ -268,7 +308,7 @@ async function saveEntries(event: RaceEvent, own: Row[], items: Row[], remove: R
   const site = state.community?.id || '',
     batches = new Map<string, {items: Row[]; remove: Row[]}>();
   const batch = (reg?: Registration) => {
-    const id = reg?.community?.id || site;
+    const id = reg?.community?.id || draft?.community || site;
     if (!batches.has(id)) batches.set(id, {items: [], remove: []});
     return batches.get(id)!;
   };
@@ -335,7 +375,7 @@ export async function withdrawCategoryEntry(event: RaceEvent) {
 // For the TM: every pilot of the race against every start, with his categories, cars and hours; the best start of
 // each category stands out, and a start opens the crew builder there.
 export function categoryEntryBoard(event: RaceEvent) {
-  if (!categoryEntryOn(event) || !can('crews')) return '';
+  if (state.categoryEntry !== true || !severalStarts(event) || !can('crews')) return '';
   const starts = future(event),
     saved = state.categoryEntryBoard?.[event.id] || '',
     filter = event.categories.includes(saved) ? saved : '';

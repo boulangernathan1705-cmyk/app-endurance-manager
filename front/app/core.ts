@@ -50,6 +50,7 @@ export const state: AppState = {
   permissions: [],
   community: null,
   communities: [],
+  entryChoice: {},
   elsewhere: [],
   platformDiscordUrl: null,
   drafts: {},
@@ -129,14 +130,40 @@ export const siteEventHref = (event: RaceEvent, game: string, focus: EventFocus 
 export const entryCommunities = (event = state.events.find((item: Row) => item.id === state.currentEventId)) => {
   const list = (state.communities || []).filter(
     (item: Row) =>
-      item.id && (!(event?.official && event?.format === 'solo' && gameForEvent(event) === 'iracing') || item.iracingSolo !== false)
+      item.id &&
+      (!event?.official || gameForEvent(event) !== 'iracing' || item[event.format === 'solo' ? 'iracingSolo' : 'iracingImport'] !== false)
   );
   const here = list.find((item: Row) => item.id === state.community?.id);
   return here ? [here, ...list.filter((item: Row) => item !== here)] : list;
 };
+// The community of his next entry on an official race: the only one possible, the one he just chose, or the one he always
+// enters with. Empty: he is asked.
+export function entryCommunityId(event: RaceEvent) {
+  if (!event.official || !state.user) return '';
+  const list = entryCommunities(event);
+  if (list.length === 1) return list[0].id;
+  const wanted = state.entryChoice[event.id] ?? state.user.entryCommunityId;
+  return list.some((item: Row) => item.id === wanted) ? wanted : '';
+}
+// His choice for this race; « Toujours avec celle-ci » keeps it on his account for the next ones, unticked it is forgotten.
+export async function chooseEntryCommunity(event: RaceEvent, communityId: string, always: boolean) {
+  state.entryChoice[event.id] = communityId;
+  const saved = state.user!.entryCommunityId || '',
+    wanted = always ? communityId : saved === communityId ? '' : saved;
+  if (wanted === saved) return;
+  await api('/api/me/entry-community', 'PUT', {communityId: wanted});
+  state.user!.entryCommunityId = wanted;
+}
 // Choice of the community, first step of an entry or a crew on an official race: one button per community.
-export function communityChoice(options: Row[], {action, attrs = '', selected = '', title = 'Avec quelle communauté ?', help = ''}: Row) {
-  return `<div class="community-choice"><span class="form-label">${esc(title)}</span>${help ? `<p class="registration-step-help">${esc(help)}</p>` : ''}<div class="community-choice-list">${options.map((item: Row) => `<button type="button" class="community-choice-button${item.id === selected ? ' active' : ''}" data-action="${action}" data-community="${esc(item.id)}" ${attrs} aria-pressed="${item.id === selected}">${item.logoUrl ? `<img src="${esc(item.logoUrl)}" alt="">` : `<span class="community-choice-short" style="--tag:${esc(item.accent || '#8e9996')}">${esc(String(item.shortName || item.name).slice(0, 4))}</span>`}<strong>${esc(item.name)}</strong></button>`).join('')}</div></div>`;
+export function communityChoice(
+  options: Row[],
+  {action, attrs = '', selected = '', title = 'Avec quelle communauté ?', help = '', remember = false}: Row
+) {
+  return `<div class="community-choice"><span class="form-label">${esc(title)}</span>${help ? `<p class="registration-step-help">${esc(help)}</p>` : ''}<div class="community-choice-list">${options.map((item: Row) => `<button type="button" class="community-choice-button${item.id === selected ? ' active' : ''}" data-action="${action}" data-community="${esc(item.id)}" ${attrs} aria-pressed="${item.id === selected}">${item.logoUrl ? `<img src="${esc(item.logoUrl)}" alt="">` : `<span class="community-choice-short" style="--tag:${esc(item.accent || '#8e9996')}">${esc(String(item.shortName || item.name).slice(0, 4))}</span>`}<strong>${esc(item.name)}</strong></button>`).join('')}</div>${
+    remember
+      ? `<label class="community-always"><input type="checkbox" name="entryAlways" ${selected && selected === state.user?.entryCommunityId ? 'checked' : ''}><span>Toujours avec celle-ci<small>Le site ne te demandera plus. Tu pourras changer dans l’inscription.</small></span></label>`
+      : ''
+  }</div>`;
 }
 
 export function notifyRender() {
