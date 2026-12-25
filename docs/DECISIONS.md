@@ -357,3 +357,41 @@ course d'endurance, vue par un pilote » et « Inscription endurance et espaces 
   suivante. Les modifications attendent toujours les rôles du moment. Les données partent dès l’ouverture et l’accueil se
   dessine une seule fois.
 - Modules : `server/access.ts`, `front/game-context.ts`, `front/app/launch-reads.ts`, `front/app/core.ts`.
+
+## Une seule appli pour toutes ses communautés (25 décembre 2026)
+
+- **Constat** (Nathan) : dans l’appli installée, Time Attack s’ouvrait dans un petit navigateur : le téléphone sort de l’appli
+  dès que l’adresse change. Il fallait aussi changer de communauté pour retrouver ses modules.
+- **Dans l’appli** : une autre communauté s’ouvre sur place, chaque requête la nomme (`X-EM-Community`). Seuls comptent les
+  droits du pilote dans celle-ci. Dans un navigateur, chaque communauté garde son adresse.
+- **Menu** : remplacé le jour même, voir « Les modules, communauté par communauté ». Planning et Équipages proposent le choix de
+  la communauté quand il en a plusieurs.
+- Modules : `front/app-site.ts`, `front/community-switch.ts`, `front/main-navigation.ts`, `server/community.ts`.
+
+## Les modules, communauté par communauté (25 décembre 2026)
+
+- **Une page, sa communauté** (Nathan, remplace le menu commun de la vision pilote du 15 décembre) : le menu ne montre que les
+  modules et les droits de la communauté ouverte. Le calendrier, lui, garde les courses de toutes ses communautés.
+- **Course officielle** : la communauté est demandée d’abord, sur toutes les adresses, « Inscription par catégorie » comprise ; la
+  suite suit les réglages de celle choisie. « Toujours avec celle-ci » (jamais coché d’avance) évite la question ensuite, et la
+  communauté reste modifiable dans l’inscription.
+- **iRacing éteint** : cette communauté n’est plus proposée sur une course officielle iRacing, le serveur refuse aussi. Les
+  inscriptions déjà faites restent et se modifient.
+- **Menu du compte** : un admin y trouve une ligne « Administration » par communauté qu’il administre, avec son nom.
+  Le gestionnaire ne l’a pas : tout est dans son espace.
+- **Espace gestionnaire** : un onglet par communauté, sur la ligne des autres onglets. Il montre l’administration comme ses
+  administrateurs la voient (`gestionnaire.html?commu=tdz`, chaque requête nomme la communauté). Un onglet « Modules » de plus,
+  sans rien remplacer : une ligne par module, une case par communauté, enregistrée tout de suite avec « Annuler ». Rien de
+  Discord dans ce tableau.
+- **« Voir comme »** : depuis l’onglet d’une communauté, le gestionnaire ouvre le vrai site avec les droits d’un pilote, d’un
+  responsable ou d’un admin (ceux que la plupart ont vraiment), jamais avec le compte d’une personne. Une barre jaune le
+  rappelle sur chaque page, change de rôle et ramène à l’onglet. Le serveur refuse tout enregistrement tant qu’elle est là
+  (en-tête `X-EM-View`). Écarté : l’aperçu réduit dans l’onglet.
+- **« Les communautés »** : la liste de ce que chacune ouvre, sans réglage.
+- **Notification du téléphone** : elle ouvre sa course dans l’appli, même d’une autre communauté (`sw.ts`, `?dans=tdz`).
+- **Nouvelle communauté** : elle démarre avec les modules de ses simulateurs, rien sur Discord.
+- **Refusés** : cacher des modules pour soi, dire à l’admin qui voit encore un module éteint, proposer un module déjà suivi
+  ailleurs, prêter un module une semaine.
+- Modules : `front/main-navigation.ts`, `front/app/core.ts`, `front/app/category-entry.ts`, `front/community-intro.ts`,
+  `front/account-menu.ts`, `front/manager/tabs.ts`, `front/manager/modules.ts`, `front/members-page.ts`, `front/view-as.ts`,
+  `server/access.ts` (`roleAccess`), `server/api-shared.ts`, `server/api-platform.ts`, migration 0137.

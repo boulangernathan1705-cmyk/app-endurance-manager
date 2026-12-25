@@ -14,6 +14,33 @@
 .sp-pages a:hover { border-color: var(--em-line-strong); }
 .sp-pages a[aria-current] { border-color: var(--em-accent); background: var(--em-surface-raised); }
 
+/* The manager's space: its own pages, then a tab per community, in its colour. */
+.sp-tabs { display: flex; gap: var(--em-space-2) var(--em-space-4); margin: 0 0 var(--em-space-5); border-bottom: 1px solid var(--em-line); }
+#manager-tabs:empty { display: none; }
+.sp-tabs > div { position: relative; display: flex; gap: var(--em-space-1); min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.sp-tabs > div + div:not(:empty) { padding-left: var(--em-space-4); border-left: 1px solid var(--em-line-strong); }
+.sp-tabs a { flex: none; display: inline-flex; align-items: center; gap: 7px; min-height: var(--em-control-height-touch); padding: 0 var(--em-space-3); border-bottom: 2px solid transparent; color: var(--em-muted); font-weight: 700; text-decoration: none; white-space: nowrap; }
+.sp-tabs a:hover { color: var(--em-text); }
+.sp-tabs a[aria-current] { border-color: var(--sp-color, var(--em-accent)); color: var(--em-text-strong); }
+.sp-tabs i { width: 9px; height: 9px; border-radius: 50%; background: var(--sp-color, var(--em-line-strong)); }
+#members-app .sp-head:has(.sp-name) { flex-wrap: wrap; margin-bottom: var(--em-space-3); }
+#members-app .sp-head .sp-actions { flex: none; flex-wrap: nowrap; }
+.sp-name { margin: 0; color: var(--em-text-strong); font-size: var(--em-text-xl); }
+
+/* « Modules » of every community: a box is on in the colour of its community. */
+.sp-main .sp-matrix { padding: var(--em-space-2) var(--em-space-4); overflow-x: auto; }
+.sp-matrix table { width: 100%; border-collapse: collapse; }
+.sp-matrix tbody tr { border-top: 1px solid var(--em-line); }
+.sp-matrix tbody tr:hover { background: color-mix(in srgb, var(--em-text) 4%, transparent); }
+.sp-matrix :is(th, td) { padding: 3px; text-align: center; }
+.sp-matrix tr > :first-child { position: sticky; z-index: 1; left: 0; padding-right: var(--em-space-3); background: var(--em-panel); font-size: var(--em-text-md); text-align: left; }
+.sp-matrix thead a { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 40px; border-bottom: 2px solid var(--sp-color, var(--em-line-strong)); color: var(--em-text); font-size: var(--em-text-sm); text-decoration: none; }
+.sp-matrix thead a:hover { color: var(--em-text-strong); }
+.sp-box { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
+.sp-box svg { box-sizing: border-box; width: 26px; height: 26px; padding: 3px; border: 1px solid var(--em-line-strong); border-radius: var(--em-radius-sm); fill: none; stroke: transparent; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.sp-box:hover svg { border-color: var(--em-text); }
+.sp-box[aria-checked="true"] svg { border-color: var(--sp-color, var(--em-text-soft)); background: color-mix(in srgb, var(--sp-color, var(--em-text-soft)) 28%, var(--em-panel)); stroke: var(--em-text-strong); }
+
 .sp-button { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-height: var(--em-control-height); padding: 0 var(--em-space-4); border: 1px solid var(--em-line-strong); border-radius: var(--em-radius-button); background: var(--em-surface-raised); color: var(--em-text); font: inherit; font-size: var(--em-text-sm); font-weight: 700; text-decoration: none; white-space: nowrap; cursor: pointer; }
 label.sp-button { position: relative; }
 .sp-button:hover { border-color: var(--em-accent); }
@@ -274,7 +301,15 @@ button.sp-line:hover { border-color: var(--em-line-strong); }
 }
 @media (max-width: 760px) {
   .sp-main { padding: var(--em-space-3) var(--em-space-3) 96px; }
+  .sp-toast { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); width: max-content; }
   .sp-pages { gap: 6px; }
+  .sp-tabs { flex-direction: column; gap: 0; }
+  .sp-tabs > div + div:not(:empty) { padding-left: 0; border-top: 1px solid var(--em-line); border-left: 0; }
+  .sp-tabs a { padding: 0 10px; font-size: var(--em-text-sm); }
+  .sp-main .sp-matrix { padding: var(--em-space-1) var(--em-space-2); }
+  .sp-matrix tr > :first-child { padding-right: var(--em-space-1); font-size: var(--em-text-sm); }
+  .sp-matrix :is(th, td) { padding: 0; }
+  .sp-matrix thead a, .sp-box { width: 40px; min-width: 0; }
   .sp-pages a { flex: 1 1 auto; min-width: 0; padding: var(--em-space-2); }
   .sp-grid, .sp-grid.is-two, .sp-grid.is-fine { grid-template-columns: minmax(0, 1fr); }
   .sp-pages:has(> :nth-child(4)) { display: grid; grid-template-columns: 1fr 1fr; }
@@ -293,6 +328,7 @@ button.sp-line:hover { border-color: var(--em-line-strong); }
   .sp-sheet { width: 100%; max-width: 100%; max-height: 92dvh; margin: auto 0 0; border-radius: var(--em-radius-lg) var(--em-radius-lg) 0 0; }
   .sp-sheet-body { padding: var(--em-space-4) var(--em-space-4) calc(var(--em-space-4) + env(safe-area-inset-bottom, 0px)); }
   .sp-actions > .sp-button { flex: 1 1 auto; min-height: 44px; }
+  #members-app .sp-head:has(.sp-name) .sp-actions { flex: 1 1 100%; flex-wrap: wrap; }
   .sp-discord-page { grid-template-columns: minmax(0, 1fr); }
   .sp-panel { position: fixed; width: 100%; max-width: 100%; max-height: 92dvh; margin: auto 0 0; padding: var(--em-space-4) var(--em-space-4) calc(var(--em-space-4) + env(safe-area-inset-bottom, 0px)); border-radius: var(--em-radius-lg) var(--em-radius-lg) 0 0; overflow: auto; overscroll-behavior: contain; }
   .sp-panel::backdrop { background: color-mix(in srgb, var(--em-bg) 78%, transparent); }

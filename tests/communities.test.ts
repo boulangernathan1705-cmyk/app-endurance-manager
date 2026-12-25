@@ -1052,3 +1052,72 @@ test('added starts and confirmed reopening notify entrants once', async () => {
     1
   );
 });
+
+test('an official iRacing race takes new entries only from the communities that show iRacing; the entries made stay', async () => {
+  const {DB, req, login, inCommunity} = harness();
+  await login(ADMIN, 'admin');
+  await login(PILOT, 'pilot');
+  const show = (id, on) => DB.db.prepare('UPDATE communities SET modules=? WHERE id=?').run(JSON.stringify({iracingImport: on}), id);
+  show(DEV, true);
+  show(TEST, true);
+  await req('/api/events', 'POST', {...race, circuit: 'iracing-daytona', categories: ['GTP', 'GT3'], official: true}, 'admin');
+  const {id, categories} = DB.db.prepare("SELECT id, categories FROM events WHERE community_id='official'").get(),
+    [first, second] = JSON.parse(categories),
+    departureId = JSON.parse(DB.db.prepare('SELECT departures FROM events WHERE id=?').get(id).departures)[0].id;
+  const item = category => ({departureId, category, status: 'whole', cars: [], carAny: true});
+  const enter = body => req(`/api/races/${id}/entries`, 'PUT', {name: 'Leo', ...body}, 'pilot');
+  assert.equal((await enter({items: [item(first)], communityId: TEST})).status, 200);
+  show(TEST, false);
+  const reg = DB.db.prepare('SELECT id, version, community_id FROM registrations').get();
+  assert.equal(reg.community_id, TEST);
+  // Made before the module went off: he can still change it.
+  assert.equal((await enter({items: [{...item(first), id: reg.id, version: reg.version, status: 'h1'}]})).status, 200);
+  const saved = DB.db.prepare('SELECT id, version FROM registrations').get();
+  assert.equal((await enter({remove: [{id: saved.id, version: saved.version}]})).status, 200);
+  for (const refused of [
+    await enter({items: [item(second)], communityId: TEST}),
+    await req(
+      `/api/events/${id}/departures/${departureId}/registrations`,
+      'POST',
+      {name: 'Leo', ...item(second), communityId: TEST},
+      'pilot'
+    )
+  ]) {
+    assert.equal(refused.status, 409);
+    assert.match(refused.data.error, /n’affiche pas les courses iRacing/);
+  }
+  inCommunity('commu-dev');
+  assert.equal((await enter({items: [item(second)]})).status, 200);
+});
+
+test('« Toujours avec celle-ci »: kept on the account, only for one of his communities, and taken back', async () => {
+  const {DB, req, login} = harness();
+  await login(PILOT, 'pilot');
+  const always = communityId => req('/api/me/entry-community', 'PUT', {communityId}, 'pilot');
+  const kept = async () => (await req('/api/session', 'GET', null, 'pilot')).data.user.entryCommunityId;
+  assert.equal(await kept(), '', 'asked each time unless he says otherwise');
+  assert.equal((await always(TEST)).status, 200);
+  assert.equal(await kept(), TEST);
+  DB.db.prepare("UPDATE memberships SET status='left' WHERE user_id=? AND community_id=?").run(PILOT, TEST);
+  assert.equal((await always(TEST)).status, 403);
+  assert.equal((await always('')).status, 200);
+  assert.equal(await kept(), '');
+  assert.equal((await req('/api/me/entry-community', 'PUT', {communityId: DEV})).status, 401);
+});
+
+test('the manager sees the admins of a community, by their Discord server or by one of their roles', async () => {
+  const {DB, req, login} = harness();
+  await login(ADMIN, 'admin');
+  await login(PILOT, 'pilot');
+  const admins = async () => {
+    const {communities} = (await req('/api/platform/communities', 'GET', null, 'admin')).data;
+    return communities.find(item => item.slug === 'commu-test').admins;
+  };
+  DB.db.prepare('UPDATE memberships SET discord_admin=0').run();
+  assert.deepEqual(await admins(), []);
+  DB.db
+    .prepare('INSERT INTO community_role_permissions(community_id,discord_role_id,permissions,updated_at) VALUES(?,?,?,0)')
+    .run(TEST, '900000000000000777', JSON.stringify(['access', 'admin']));
+  setMember(DB.db, PILOT, ['900000000000000777'], {communityId: TEST});
+  assert.deepEqual(await admins(), [`Pilot ${PILOT}`]);
+});

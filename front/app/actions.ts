@@ -1,10 +1,11 @@
+import {openSite, siteAddress} from '../app-site.ts';
 import type {Crew, Departure, RaceEvent, Registration, Route, Row} from '../types.ts';
 import {renderTimeAttack} from './time-attack-preview.ts';
 import {renderLmuWeeklySolo} from './lmu-weekly-solo.ts';
 import {parisMonth} from '../../shared/season.ts';
 import {fusedTdzHome, setHomeView, resetHomeDate, toggleHomeAdvanced, resetHomeAdvanced, clearAllHomeFilters} from './tdz-home-state.ts';
 import {renderTdzCalendar} from './home-view.ts';
-import {entryCommunities, ensureTimeAttackFresh, foreignSite, siteEventHref} from './core.ts';
+import {entryCommunities, chooseEntryCommunity, ensureTimeAttackFresh, foreignSite, siteEventHref} from './core.ts';
 import {app, state, api, load, loadArchive, showError, countdown, CARS, inCommunity, can, activeGame} from './core.ts';
 import {renderNav, renderHome, setCalendarView, toggleRaceFilter, resetRaceFilters, simChosen, openSimChooser} from './home-view.ts';
 import {communityView, renderEvent, togglePlanningCommunity} from './event-view.ts';
@@ -77,7 +78,9 @@ import {
   categoryEntryAction,
   saveCategoryEntry,
   withdrawCategoryEntry,
-  categoryEntryBoardFilter
+  categoryEntryBoardFilter,
+  categoryEntryOn,
+  confirmEntryCommunity
 } from './category-entry.ts';
 import {installRouter, routeFromLocation, applyRoute} from './router.ts';
 import {eventHref} from '../event-links.ts';
@@ -99,11 +102,7 @@ function enteredMessage(eventId: string, departureId: string, round: number | nu
 // The registration panel opens over the race: move keyboard and screen-reader focus into it.
 function revealRegistration(departureId: string) {
   // The first entry: how communities work, explained once.
-  introduceCommunitiesOnce(
-    state.openSite ? '' : state.community?.name || '',
-    (state.communities || []).length,
-    state.user?.communityIntroSeen === true
-  );
+  introduceCommunitiesOnce(state.communities || [], state.user?.communityIntroSeen === true);
   requestAnimationFrame(() =>
     document
       .getElementById(`departure-${departureId}`)
@@ -257,11 +256,7 @@ function beginCrewJoin(event: RaceEvent, departure: Departure, crew: Crew) {
   state.registrationOpen.add(departure.id);
   renderEvent();
   document.getElementById(`departure-${departure.id}`)?.scrollIntoView({block: 'start', behavior: scrollBehavior()});
-  introduceCommunitiesOnce(
-    state.openSite ? '' : state.community?.name || '',
-    (state.communities || []).length,
-    state.user?.communityIntroSeen === true
-  );
+  introduceCommunitiesOnce(state.communities || [], state.user?.communityIntroSeen === true);
 }
 
 async function finishPendingCrewJoin(departureId: string, registrationId: string) {
@@ -431,7 +426,7 @@ async function perform(action: string, target: any) {
     case 'open': {
       const targetEvent = state.events.find(event => event.id === target.dataset.id) || otherGameEvent(target.dataset.id);
       if (targetEvent && foreignSite(targetEvent)) {
-        location.href = siteEventHref(targetEvent, targetEvent.otherGame || activeGame, {departureId: target.dataset.departure});
+        openSite(siteEventHref(targetEvent, targetEvent.otherGame || activeGame, {departureId: target.dataset.departure}));
         break;
       }
       if (!state.events.some(event => event.id === target.dataset.id) && targetEvent?.otherGame) {
@@ -499,7 +494,7 @@ async function perform(action: string, target: any) {
         draft = draftFor(departure),
         communityId = target.dataset.community || '';
       if (!communityId) {
-        draft.communityId = '';
+        Object.assign(draft, {communityId: '', suggestedCommunityId: draft.communityId, changing: true});
         state.registrationOpen.add(departure.id);
         rerenderRegistrationSection(event, departure, '', renderEvent);
         break;
@@ -512,6 +507,7 @@ async function perform(action: string, target: any) {
         choice.classList.toggle('active', selected);
         choice.setAttribute('aria-pressed', String(selected));
       });
+      form.elements.entryAlways.checked = communityId === state.user?.entryCommunityId;
       form.querySelector('[data-action="registration-community-confirm"]').disabled = false;
       break;
     }
@@ -520,7 +516,15 @@ async function perform(action: string, target: any) {
         communityId = form?.dataset.selectedCommunity;
       if (!entryCommunities().some(item => item.id === communityId)) throw Error('Choisis une communauté.');
       const departure = event.departures.find(item => item.id === target.dataset.departure)!;
+      await chooseEntryCommunity(event, communityId, form.elements.entryAlways.checked);
       draftFor(departure).communityId = communityId;
+      // His entry follows the settings of the community he chose (« Inscription par catégorie »).
+      if (categoryEntryOn(event)) {
+        state.registrationOpen.delete(departure.id);
+        renderEvent();
+        openCategoryEntry(event);
+        break;
+      }
       state.registrationOpen.add(departure.id);
       rerenderRegistrationSection(event, departure, '', renderEvent);
       break;
@@ -684,12 +688,17 @@ async function perform(action: string, target: any) {
       break;
     case 'category-entry-close':
     case 'category-entry-step':
+    case 'category-entry-community':
     case 'category-entry-category':
     case 'category-entry-start':
     case 'category-entry-whole':
     case 'category-entry-hour':
     case 'category-entry-car':
       categoryEntryAction(event, action, target);
+      break;
+    case 'category-entry-community-confirm':
+      await confirmEntryCommunity(event);
+      if (!categoryEntryOn(event)) renderEvent();
       break;
     case 'category-entry-save':
       await saveCategoryEntry(event);
@@ -917,7 +926,7 @@ async function perform(action: string, target: any) {
     case 'share-event': {
       const race = state.events.find(item => item.id === target.dataset.id);
       if (!race) break;
-      const link = location.origin + racePath(race, state.events);
+      const link = siteAddress() + racePath(race, state.events);
       try {
         await navigator.clipboard.writeText(link);
       } catch {

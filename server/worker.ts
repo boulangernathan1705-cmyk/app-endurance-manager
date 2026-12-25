@@ -60,6 +60,10 @@ import {
   displayRole,
   ALL_PERMISSIONS,
   membershipsPermissions,
+  isViewing,
+  readerPermissions,
+  roleAccess,
+  viewedRole,
   refreshPrivateDisplayIdentity
 } from './access.ts';
 // Solo races: a module each community turns on or off (settings of the members page).
@@ -68,7 +72,7 @@ import {communityApi} from './api-community.ts';
 import {platformApi} from './api-platform.ts';
 import {crewsApi, listCrewRequests} from './api-crews.ts';
 import {isStreamer, registrationStream, mayStream, saveEntries} from './entries.ts';
-import {OFFICIAL, eventById, actingCommunity, departureById, slotFor, can, canManageRegistration} from './api-shared.ts';
+import {OFFICIAL, eventById, actingCommunity, departureById, slotFor, can, canManageRegistration, requireShown} from './api-shared.ts';
 import {listEvents, listPilotCalendar} from './event-list.ts';
 import {plainSoloInput, checkNewEvent, insertEvent, tellManagersOfficialLookalike} from './event-create.ts';
 import {planningApi} from './planning.ts';
@@ -99,7 +103,7 @@ function showcaseSlug(env: Env) {
 // manager (every permission everywhere), the same communities as his list (myCommunities), so that every address shows
 // him the same calendar (Nathan 2026-12-16: the TDZ events were missing from the FMT address).
 async function calendarGrants(env: Env, actor: Actor) {
-  if (!actor.manager) return membershipsPermissions(env, actor.user!.id);
+  if (!actor.manager) return readerPermissions(env, actor);
   const showcase = showcaseSlug(env);
   return new Map(
     (await allCommunities(env))
@@ -110,7 +114,7 @@ async function calendarGrants(env: Env, actor: Actor) {
 async function myCommunities(env: Env, actor: Actor, community: Community, granted: Map<string, Row> | null = null) {
   const domain = baseDomain(env);
   if (!domain || !actor.user) return [];
-  const permissionsOf = granted || (await membershipsPermissions(env, actor.user.id, {manager: actor.manager}));
+  const permissionsOf = granted || (await readerPermissions(env, actor));
   const list = actor.manager ? await allCommunities(env) : [...permissionsOf.values()].map(item => item.community);
   const showcase = showcaseSlug(env);
   return list
@@ -135,7 +139,13 @@ async function myCommunities(env: Env, actor: Actor, community: Community, grant
         bannerFocus: appearanceOf(item).bannerFocus,
         ownBand: hasOwnBand(env, item),
         iracingSolo: iracingSoloEnabled(env, item),
+        iracingImport: item.modules?.iracingImport === true,
+        categoryEntry: item.modules?.categoryEntry === true,
+        // The organisers' pages he has there (front/community-switch.ts).
         manageCrews: permissions.has('crews'),
+        createRaces: permissions.has('create_race'),
+        administer: permissions.has('admin'),
+        combos: combosEnabled(item) && permissions.has('combos'),
         soloRaces: soloRacesEnabled(env, item),
         timeAttack: timeAttackAvailable(env, item),
         lmuWeeklySolo: lmuSoloAvailable(env) && item.modules?.lmuWeeklySolo === true
@@ -158,6 +168,7 @@ async function api(request: Request, env: Env, ctx?: ExecutionContext) {
   if (agenda) return agenda;
   if (!['GET', 'HEAD'].includes(method)) {
     if (request.headers.get('Origin') !== canonical) fail(403, 'Origine de la requête refusée.');
+    if (isViewing(request)) fail(403, 'Tu regardes seulement : rien n’est enregistré.');
     await rateLimit(request, env, 'write', 80);
   }
   if (path === '/api/auth/discord' && method === 'GET') return oauthStart(request, env);
@@ -228,13 +239,19 @@ async function api(request: Request, env: Env, ctx?: ExecutionContext) {
   const community = await currentCommunity(env, request);
   // The main address of the platform (endurance-manager.app) is a showcase: fictional races anyone can look at.
   // Once the official Discord server is linked to it, it is the official community, like any other.
-  const mainAddress = Boolean(baseDomain(env)) && url.hostname === baseDomain(env);
+  // Its own community only: another one named by the request keeps its doors.
+  const mainAddress = Boolean(baseDomain(env)) && url.hostname === baseDomain(env) && community.slug === communitySlug(env, null);
   const openSite = mainAddress && !community.discordGuildId;
-  const access = await communityAccess(env, actor, community, {
+  let access = await communityAccess(env, actor, community, {
     open: openSite,
     write: !['GET', 'HEAD'].includes(method),
     later: ctx?.waitUntil ? work => ctx.waitUntil(work) : undefined
   });
+  const viewed = access.manager ? viewedRole(request) : '';
+  if (viewed) {
+    access = await roleAccess(env, community, viewed);
+    actor.viewing = new Map([[community.id, {community, permissions: access.permissions}]]);
+  }
   actor.permissions = access.permissions;
   actor.manager = access.manager;
   if (actor.user) actor.user = {...actor.user, role: displayRole(access)};
@@ -269,9 +286,6 @@ async function api(request: Request, env: Env, ctx?: ExecutionContext) {
       member && (soloRacesEnabled(env, community) || (actor.user && !adminStream))
         ? await botRecapSettings(env, community).catch(() => null)
         : null;
-    const lmuSoloEnabled =
-      lmuSoloAvailable(env) &&
-      (community.modules?.lmuWeeklySolo === true || allowedCommunities.some(item => item.member !== false && item.lmuWeeklySolo === true));
     return json(
       {
         user: actor.user,
@@ -303,7 +317,7 @@ async function api(request: Request, env: Env, ctx?: ExecutionContext) {
         mayStream: member && (adminStream || Boolean(actor.user && isStreamer(actor.user.name, streamSettings))),
         communityStreamUrl: member && soloRacesEnabled(env, community) ? announceStream(streamSettings) : '',
         combos: combosEnabled(community) && access.permissions.has('combos'),
-        lmuWeeklySolo: member && lmuSoloEnabled,
+        lmuWeeklySolo: member && lmuSoloAvailable(env) && community.modules?.lmuWeeklySolo === true,
         lmuSoloAvailable: lmuSoloAvailable(env),
         community: {
           id: community.id,
@@ -332,7 +346,7 @@ async function api(request: Request, env: Env, ctx?: ExecutionContext) {
           ? allowedCommunities
               .filter(item => !item.current && item.member !== false)
               .sort((x, y) => Number(y.home) - Number(x.home))
-              .map(({name, url, logoUrl}) => ({name, url, logoUrl}))
+              .map(({name, slug, url, logoUrl}) => ({name, slug, url, logoUrl}))
           : [],
         openSite,
         platformDiscordUrl: /^https:\/\/(discord\.gg|discord\.com\/invite)\//.test(env.PLATFORM_DISCORD_URL || '')
@@ -346,7 +360,7 @@ async function api(request: Request, env: Env, ctx?: ExecutionContext) {
   // « Nouveautés » page: the pilot's communities and whether he administers each one (front/changelog.ts).
   if (path === '/api/changelog-audience' && method === 'GET') {
     if (!actor.user || actor.manager) return json({all: Boolean(actor.manager), communities: []});
-    const communities = [...(await membershipsPermissions(env, actor.user.id)).values()].map(({community: item, permissions}) => ({
+    const communities = [...(await readerPermissions(env, actor)).values()].map(({community: item, permissions}) => ({
       names: [item.slug, item.shortName, item.name].filter(Boolean),
       admin: permissions.has('admin')
     }));
@@ -358,6 +372,17 @@ async function api(request: Request, env: Env, ctx?: ExecutionContext) {
     const wanted = String((await body(request)).communityId || '');
     if (wanted && !(await membershipsPermissions(env, actor.user.id)).has(wanted)) fail(403, 'Tu n’es pas membre de cette communauté.');
     await env.DB.prepare('UPDATE users SET home_community_id=? WHERE id=?')
+      .bind(wanted || null, actor.user.id)
+      .run();
+    return json({ok: true, communityId: wanted});
+  }
+  // Official races: the community he always enters with, or none (he is asked each time).
+  if (path === '/api/me/entry-community' && method === 'PUT') {
+    if (!actor.user) fail(401, 'Connecte-toi avec Discord.');
+    const wanted = String((await body(request)).communityId || '');
+    if (wanted && !actor.manager && !(await membershipsPermissions(env, actor.user.id)).has(wanted))
+      fail(403, 'Tu n’es pas membre de cette communauté.');
+    await env.DB.prepare('UPDATE users SET entry_community_id=? WHERE id=?')
       .bind(wanted || null, actor.user.id)
       .run();
     return json({ok: true, communityId: wanted});
@@ -421,11 +446,7 @@ async function api(request: Request, env: Env, ctx?: ExecutionContext) {
     // Without the page (module off, or not open yet in production), the streamer still finds his race in the planning
     // (Nathan 2026-12-22).
     const allowed =
-      can(actor, 'create_race') ||
-      (lmuSoloAvailable(env) &&
-        (actor.manager === true ||
-          community.modules?.lmuWeeklySolo === true ||
-          (await myCommunities(env, actor, community)).some(item => item.member !== false && item.lmuWeeklySolo === true)));
+      can(actor, 'create_race') || (lmuSoloAvailable(env) && (actor.manager === true || community.modules?.lmuWeeklySolo === true));
     if (!allowed) fail(403, 'Le module Courses Solo LMU n’est pas activé sur cette communauté.');
     return json(await getLmuWeeklySolo(env));
   }
@@ -780,6 +801,7 @@ async function api(request: Request, env: Env, ctx?: ExecutionContext) {
     )
       fail(400, 'Un autre pilote s’inscrit dans la communauté du site.');
     const {community: here, actor: who} = await actingCommunity(env, actor, community, input.communityId, event);
+    requireShown(event, here);
     const solo = (event.format || 'endurance') === 'solo';
     // Own entry: "S'inscrire". Someone else's (Discord pilot or typed name): "Inscrire un autre pilote".
     const forOther = input.forOther === true || Boolean(input.participantUserId);

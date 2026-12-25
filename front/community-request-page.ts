@@ -1,5 +1,6 @@
 // « Demander un espace »: the manager of a Discord server asks for the space of their community. Signed in with
 // Discord (the request carries their account); the platform managers read it in « Espace gestionnaire ».
+import {pageSession} from './page-session.ts';
 import type {Row} from './types.ts';
 const app: HTMLElement = document.getElementById('request-app');
 const esc = (value: unknown) =>
@@ -73,7 +74,7 @@ function form(user: Row) {
 
 async function load() {
   try {
-    const session = await api('/api/session');
+    const session = await pageSession();
     if (!session.user) {
       const login = session.discordReady
         ? `<a class="welcome-discord" href="/api/auth/discord?return=${encodeURIComponent(location.pathname)}"><span>Se connecter avec Discord</span></a>`

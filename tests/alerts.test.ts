@@ -166,7 +166,8 @@ test('a device switched on receives, once and signed, what the bell received and
     title: '6h de Spa',
     body: 'Bob a rejoint ton équipage Les Bleus',
     url: 'https://site.example/lmu/#event=spa',
-    tag: 'new'
+    tag: 'new',
+    site: 'commu-dev'
   });
   assert.equal(await sendAlerts(env, NOW + 7), 0, 'never twice');
   // The same database copied on another site writes to nobody.
@@ -255,4 +256,32 @@ test('each device is told what it can do, and the sentence is the same everywher
   assert.match(deviceAlerts('iphone', false)!.note, /écran d’accueil/);
   assert.equal(deviceAlerts('computer', false), null);
   assert.equal(noticeText({kind: 'crew_start', crewName: 'A'}), 'Ton équipage A a choisi son départ');
+});
+
+test('a touched notification opens its page at the app’s own address, named with its community', async () => {
+  const on: Record<string, (event: any) => void> = {},
+    opened: string[] = [],
+    before = Object.getOwnPropertyDescriptor(globalThis, 'self');
+  Object.defineProperty(globalThis, 'self', {
+    configurable: true,
+    value: {
+      addEventListener: (name: string, run: any) => (on[name] = run),
+      location: {origin: 'https://fmt.site.example'},
+      clients: {openWindow: async (url: string) => void opened.push(url)}
+    }
+  });
+  try {
+    const file = '../sw.ts';
+    await import(file);
+    const touch = (data?: object) => on.notificationclick({notification: {close() {}, data}, waitUntil() {}});
+    touch({url: 'https://tdz.site.example/lmu/#event=spa', site: 'tdz'});
+    // Its own community too: the app may be showing another one.
+    touch({url: 'https://fmt.site.example/lmu/?x=1#event=spa', site: 'fmt'});
+    touch({url: 'https://discord.com/channels/1/2', site: ''});
+    touch();
+  } finally {
+    if (before) Object.defineProperty(globalThis, 'self', before);
+    else delete (globalThis as any).self;
+  }
+  assert.deepEqual(opened, ['/lmu/?dans=tdz#event=spa', '/lmu/?x=1&dans=fmt#event=spa', 'https://discord.com/channels/1/2', '/']);
 });

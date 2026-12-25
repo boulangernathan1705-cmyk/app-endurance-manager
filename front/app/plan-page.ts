@@ -2,10 +2,11 @@
 // calendar's cards. Official races are there by themselves; « ＋ » on a day adds an event of the community, « Pas publié »
 // until the planning is published, at once or at a chosen time. Everyone who creates the races sees the same planning:
 // each card says where it stands and, with several streamers, whose it is.
+import {communitySwitch} from '../community-switch.ts';
 import {helpContext} from '../context-help.ts';
 import type {Departure, RaceEvent, Registration, Row} from '../types.ts';
 import {monthWeeks, parisDay} from '../week-days.ts';
-import {app, state, button, esc, foreignSite, loadArchive, notifyRender, otherGameEndurances} from './core.ts';
+import {activeGame, app, state, button, esc, foreignSite, loadArchive, notifyRender, otherGameEndurances} from './core.ts';
 import {commitStaticHtml} from './static-render.ts';
 import {block, fitCalendarCards, otherEndurances, weekStarts} from './week-view.ts';
 import {homeMatches, kindChip, kindFilters} from './tdz-home-state.ts';
@@ -220,7 +221,7 @@ export function renderPlanning(message = '', date = '') {
     );
   commitStaticHtml(
     app,
-    `<div class="page-head home-head plan-head"><h1 class="page-title">PLANNING</h1><div class="week-nav" role="group" aria-label="Changer de mois">${step(-1, '‹', 'Mois précédent')}<span class="week-label">${esc(capital(format(`${value}-01`, {month: 'long', year: 'numeric'})))}</span>${step(1, '›', 'Mois suivant')}</div>${toolbar(kinds, thisMonth && parisDay(now) !== numberOf(`${value}-01`) ? `<button type="button" class="link-button" data-plan-past aria-expanded="${showPast}">${showPast ? 'Masquer' : 'Voir'} les jours passés</button>` : '')}${helpContext('planning')}</div>
+    `${communitySwitch(state.communities, 'createRaces', `/${activeGame}/#planning`)}<div class="page-head home-head plan-head"><h1 class="page-title">PLANNING</h1><div class="week-nav" role="group" aria-label="Changer de mois">${step(-1, '‹', 'Mois précédent')}<span class="week-label">${esc(capital(format(`${value}-01`, {month: 'long', year: 'numeric'})))}</span>${step(1, '›', 'Mois suivant')}</div>${toolbar(kinds, thisMonth && parisDay(now) !== numberOf(`${value}-01`) ? `<button type="button" class="link-button" data-plan-past aria-expanded="${showPast}">${showPast ? 'Masquer' : 'Voir'} les jours passés</button>` : '')}${helpContext('planning')}</div>
     ${date ? '' : done(message)}
     <div class="plan-days" aria-hidden="true">${WEEKDAYS.map(name => `<span>${name}</span>`).join('')}</div>
     <div class="home-week plan-page${showPast ? ' has-past' : ''}">${monthWeeks(value)

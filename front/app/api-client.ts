@@ -1,5 +1,7 @@
 // HTTP transport for the race workspace, including its conditional reads and diagnostics.
 import type {Row} from '../types.ts';
+import {siteHeaders} from '../app-site.ts';
+import {reportClientError} from '../error-report.ts';
 import {takeLaunchRead} from './launch-reads.ts';
 const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 const tick = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
@@ -14,33 +16,6 @@ function onlineLabel() {
 function diagnosticMessage(path: string, method: string, stage: string, extra = '') {
   return `Connexion au service impossible. Diagnostic : ${method} ${path} · ${stage} · navigateur en ligne : ${onlineLabel()}${extra ? ` · ${extra}` : ''}`;
 }
-export function reportClientError({kind = 'network', path = '', method = '', message = '', detail = ''}) {
-  try {
-    const payload = JSON.stringify({
-      kind,
-      page: location.pathname.slice(0, 160),
-      apiPath: String(path).slice(0, 160),
-      method: String(method).slice(0, 12),
-      message: String(message).slice(0, 500),
-      detail: String(detail).slice(0, 1000),
-      userAgent: navigator.userAgent.slice(0, 500),
-      viewport: `${innerWidth}x${innerHeight}`,
-      online: navigator.onLine !== false
-    });
-    // One report per error: the beacon when the browser accepts it, a keepalive fetch otherwise.
-    try {
-      if (navigator.sendBeacon?.('/telemetry/client-error', new Blob([payload], {type: 'text/plain;charset=UTF-8'}))) return;
-    } catch {}
-    fetch('/telemetry/client-error', {
-      method: 'POST',
-      credentials: 'same-origin',
-      cache: 'no-store',
-      keepalive: true,
-      headers: {'Content-Type': 'text/plain;charset=UTF-8'},
-      body: payload
-    }).catch(() => {});
-  } catch {}
-}
 function xhrApi(path: string, method: string, data: unknown, priorDetail = '') {
   return new Promise((resolve, reject) => {
     const started = tick();
@@ -49,6 +24,7 @@ function xhrApi(path: string, method: string, data: unknown, priorDetail = '') {
     request.withCredentials = true;
     request.setRequestHeader('Accept', 'application/json');
     if (method !== 'GET') request.setRequestHeader('Content-Type', 'application/json');
+    for (const [name, value] of Object.entries(siteHeaders())) request.setRequestHeader(name, value);
     request.onload = () => {
       const elapsed = Math.round(tick() - started);
       let result;

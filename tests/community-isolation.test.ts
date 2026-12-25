@@ -164,8 +164,8 @@ async function setup() {
     DISCORD_CLIENT_SECRET: 's',
     ASSETS: {fetch: async () => new Response('static')}
   };
-  async function call(site, user, path, method: any = 'GET', data?) {
-    const headers: any = {'CF-Connecting-IP': '10.0.0.1', Cookie: `__Secure-em_dev_session=${tokens[user]}`};
+  async function call(site, user, path, method: any = 'GET', data?, extra = {}) {
+    const headers: any = {...extra, 'CF-Connecting-IP': '10.0.0.1', Cookie: `__Secure-em_dev_session=${tokens[user]}`};
     if (method !== 'GET') {
       headers.Origin = site;
       headers['Content-Type'] = 'application/json';
@@ -177,7 +177,7 @@ async function setup() {
     );
     return {status: response.status, text: await response.text()};
   }
-  return {db, call};
+  return {db, call, env};
 }
 const snapshot = db =>
   ['events', 'registrations', 'crews', 'crew_members', 'crew_requests', 'combo_notes', 'combo_periods', 'notifications'].map(table =>
@@ -288,4 +288,114 @@ test('an admin enters the members of his community only, and keeps nothing on th
   assert.equal((await call(A, MALLORY, `/api/registrations/${id}`, 'DELETE', {version: 1})).status, 403);
   assert.equal((await call(A, MALLORY, url, 'POST', {...entry, category: 'LMP2', participantId})).status, 403);
   assert.equal((await call(A, MALLORY, url, 'POST', entry)).status, 201, 'his own entry');
+});
+
+test('the community named by the request (installed app) gives only what its own address gives', async () => {
+  const {db, call, env} = await setup();
+  const community = async (site, user, headers = {}) => {
+    const session = JSON.parse((await call(site, user, '/api/session', 'GET', undefined, headers)).text);
+    return {slug: session.community.slug, access: session.access, permissions: session.permissions.sort()};
+  };
+  for (const user of [MALLORY, BOBBY])
+    for (const [site, other, slug] of [
+      [A, B, 'commu-test'],
+      [B, A, 'commu-dev']
+    ])
+      assert.deepEqual(await community(site, user, {'X-EM-Community': slug}), await community(other, user), `${user} ${slug}`);
+  // From the main address too: the open showcase never opens another community.
+  db.prepare('UPDATE communities SET discord_guild_id=NULL WHERE id=?').run(CB);
+  env.APP_ORIGIN = 'https://endurance-manager.app';
+  const main = JSON.parse(
+    (await call('https://endurance-manager.app', MALLORY, '/api/session', 'GET', undefined, {'X-EM-Community': 'commu-test'})).text
+  );
+  assert.equal(main.openSite ?? false, false);
+  assert.notEqual(main.access, 'member');
+  assert.equal((await call(A, MALLORY, '/api/session', 'GET', undefined, {'X-EM-Community': 'inconnue'})).status, 404);
+});
+
+test('the manager sets a community from any address: only the one named changes, and its admins stay in their own', async () => {
+  const {db, call, env} = await setup();
+  const all = () =>
+    Object.fromEntries(
+      db
+        .prepare('SELECT slug,name,modules,appearance FROM communities')
+        .all()
+        .map(row => [row.slug, JSON.stringify(row)])
+    );
+  const change = (user, slug, data, path = '/api/community/modules') => call(A, user, path, 'PATCH', data, {'X-EM-Community': slug});
+  const before = all();
+  assert.equal((await change(MALLORY, 'commu-test', {eventReviews: true})).status, 403, 'an admin of the other community');
+  assert.deepEqual(all(), before);
+  env.ADMIN_DISCORD_IDS = MALLORY;
+  assert.equal((await change(MALLORY, 'commu-test', {eventReviews: true, combos: true})).status, 200);
+  assert.equal(
+    (await change(MALLORY, 'commu-test', {name: 'Commu Test', shortName: 'TEST', accent: '#d23b3b'}, '/api/community/appearance')).status,
+    200
+  );
+  const after = all();
+  assert.deepEqual(
+    Object.keys(after).filter(slug => after[slug] !== before[slug]),
+    ['commu-test']
+  );
+  const session = JSON.parse((await call(A, MALLORY, '/api/session', 'GET', undefined, {'X-EM-Community': 'commu-test'})).text);
+  assert.deepEqual([session.community.slug, session.manager, session.permissions.includes('admin')], ['commu-test', true, true]);
+});
+
+test('« Voir comme » gives the manager the rights of a role in one community, and changes nothing', async () => {
+  const {db, call, env} = await setup();
+  const session = async (user, headers) =>
+    JSON.parse((await call(A, user, '/api/session', 'GET', undefined, {'X-EM-Community': 'commu-test', ...headers})).text);
+  // For anyone else the role asked gives nothing.
+  assert.deepEqual((await session(MALLORY, {'X-EM-View': 'admin'})).permissions, (await session(MALLORY, {})).permissions);
+  env.ADMIN_DISCORD_IDS = MALLORY;
+  assert.equal((await session(MALLORY, {})).manager, true);
+  const seen: Record<string, string[]> = {};
+  for (const role of ['pilote', 'responsable', 'admin']) {
+    const {manager, permissions, communities, community, home} = await session(MALLORY, {'X-EM-View': role});
+    assert.deepEqual([manager, communities, community.slug, home], [false, [], 'commu-test', null], role);
+    seen[role] = permissions;
+  }
+  assert.deepEqual(
+    [seen.pilote, seen.responsable].map(list => [list.includes('access'), list.includes('crews'), list.includes('admin')]),
+    [
+      [true, false, false],
+      [true, true, false]
+    ]
+  );
+  assert.equal(seen.admin.includes('admin') && seen.admin.includes('manage_races'), true);
+  const as = {'X-EM-Community': 'commu-test', 'X-EM-View': 'admin'};
+  assert.equal((await call(A, MALLORY, '/api/platform/communities', 'GET', undefined, as)).status, 403);
+  // The rights most of its pilots have, not the usual ones.
+  const {id, discord_guild_id: guild} = db.prepare("SELECT id,discord_guild_id FROM communities WHERE slug='commu-test'").get();
+  db.prepare('DELETE FROM memberships WHERE community_id=?').run(id);
+  db.prepare('DELETE FROM community_role_permissions WHERE community_id=?').run(id);
+  for (const [role, permissions] of [
+    [guild, ['access', 'endurance']],
+    ['700000000000000001', ['solo_open', 'combos']]
+  ])
+    db.prepare('INSERT INTO community_role_permissions(community_id,discord_role_id,permissions,updated_at) VALUES(?,?,?,1)').run(
+      id,
+      role,
+      JSON.stringify(permissions)
+    );
+  for (const user of ['700000000000000011', '700000000000000012', '700000000000000013', '700000000000000014']) {
+    db.prepare('INSERT INTO users(id,name,created_at) VALUES(?,?,1)').run(user, user);
+    db.prepare(
+      "INSERT INTO memberships(community_id,user_id,discord_roles,discord_admin,status,checked_at,created_at) VALUES(?,?,?,0,'member',1,1)"
+    ).run(id, user, user.endsWith('1') ? '[]' : '["700000000000000001"]');
+  }
+  assert.deepEqual((await session(MALLORY, {'X-EM-View': 'pilote'})).permissions.sort(), ['access', 'combos', 'endurance', 'solo_open']);
+  // Every change is refused, whoever asks and whatever the role written.
+  const before = JSON.stringify(db.prepare('SELECT * FROM communities').all());
+  for (const role of ['pilote', 'admin', 'inconnu'])
+    for (const [path, method, data] of [
+      ['/api/community/modules', 'PATCH', {eventReviews: true}],
+      ['/api/notifications/read', 'POST', {}],
+      ['/api/me/home-community', 'PUT', {communityId: ''}]
+    ]) {
+      const answer = await call(A, MALLORY, path, method, data, {...as, 'X-EM-View': role});
+      assert.equal(answer.status, 403, `${role} ${path}`);
+      assert.match(answer.text, /rien n’est enregistré/);
+    }
+  assert.equal(JSON.stringify(db.prepare('SELECT * FROM communities').all()), before);
 });

@@ -1,5 +1,6 @@
 // « Apparence »: the real calendar in a frame (front/look-preview.ts), which follows the form while the admin chooses;
 // nothing is kept before « Enregistrer ». Pictures are kept as soon as they are sent.
+import {managedSite, siteHeaders, sitePicture} from '../app-site.ts';
 import type {Row} from '../types.ts';
 import {applyBanner} from '../community-look.ts';
 import {saveDraft} from '../look-preview.ts';
@@ -44,12 +45,12 @@ function discordCard({name, accent}: Look) {
   const look: Row = state.settings.community;
   return `<div class="sp-discord-shot"><img class="sp-discord-bot" src="${esc(look.botAvatarUrl || '/images/app-icon-192.png')}" alt=""><div>
     <strong>Endurance Manager <em>APP</em></strong>
-    <div class="sp-discord-embed" style="--sp-color:${esc(accent)}"><span>${look.logoUrl ? `<img src="${esc(look.logoUrl)}" alt="">` : ''}${esc(name)}</span><b>📝 Courses de la semaine</b><img src="${esc(look.bannerUrl || SITE_BANNER)}" alt=""></div></div></div>`;
+    <div class="sp-discord-embed" style="--sp-color:${esc(accent)}"><span>${look.logoUrl ? `<img src="${esc(look.logoUrl)}" alt="">` : ''}${esc(name)}</span><b>📝 Courses de la semaine</b><img src="${esc(sitePicture(look.bannerUrl || SITE_BANNER))}" alt=""></div></div></div>`;
 }
 const stage = () =>
   view === 'discord'
     ? discordCard(shown())
-    : `<div class="sp-frame is-${view}" data-look-frame><iframe src="/lmu/?apercu=${view === 'visiteurs' ? 'visiteur' : 'membre'}#accueil" title="Aperçu : ${VIEWS[view]}" tabindex="-1" inert></iframe></div>`;
+    : `<div class="sp-frame is-${view}" data-look-frame><iframe src="/lmu/?apercu=${view === 'visiteurs' ? 'visiteur' : 'membre'}${managedSite() && `&commu=${managedSite()}`}#accueil" title="Aperçu : ${VIEWS[view]}" tabindex="-1" inert></iframe></div>`;
 // The page keeps the width of a real screen, then is made smaller to fit.
 const sizes = new ResizeObserver(entries => {
   for (const {target, contentRect} of entries) {
@@ -96,7 +97,7 @@ export function lookMarkup() {
       ).join(
         ''
       )}<label class="is-free" style="--sp-color:${esc(now.accent)}"><input type="color" name="free" value="${esc(now.accent)}" aria-label="Une autre couleur"></label></fieldset>
-      ${picture('banner', 'Bannière', look.bannerUrl || '', !!look.bannerUrl, look.bannerUrl ? '' : 'Faite avec ton logo et ton nom')}
+      ${picture('banner', 'Bannière', sitePicture(look.bannerUrl || ''), !!look.bannerUrl, look.bannerUrl ? '' : 'Faite avec ton logo et ton nom')}
       ${look.bannerUrl ? `<label><span>Partie visible de la bannière</span><input type="range" name="bannerFocus" min="0" max="100" value="${now.bannerFocus}" aria-label="Partie visible de la bannière, du haut vers le bas"></label>` : ''}
       ${modules?.soloRaces && !modules.eventTdzAvailable ? picture('event', 'Logo des events', look.eventLogoUrl || '', !!look.eventLogoUrl, look.eventLogoUrl ? '' : 'Sur tes events solo') : ''}
       <div class="sp-bot"><span><strong data-links-label>${linksLabel(now)}</strong><small>En touchant ton logo</small></span><button type="button" class="sp-button" data-look-links>Modifier</button></div>
@@ -227,7 +228,7 @@ export async function chooseImage(input: HTMLInputElement, refresh: Refresh) {
       const response = await fetch(IMAGES[kind].path, {
         method: 'PUT',
         credentials: 'same-origin',
-        headers: {'Content-Type': image.type},
+        headers: {...siteHeaders(), 'Content-Type': image.type},
         body: image
       });
       const result = await response.json().catch(() => ({}));

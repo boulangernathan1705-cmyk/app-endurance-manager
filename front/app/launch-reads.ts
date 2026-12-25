@@ -1,4 +1,5 @@
 // The reads of a page's opening, started by front/game-context.ts before the page's own scripts have arrived.
+import {chosenSite} from '../app-site.ts';
 declare global {
   var __EM_LAUNCH_READS__: Record<string, Promise<Response>> | undefined;
 }
@@ -18,8 +19,9 @@ export function dropLaunchReads() {
 
 // The addresses only, never the answers. A visitor without access keeps none.
 export function rememberLaunchReads(game: string, reads: {always: string[]; home: string[]} | null) {
+  const site = chosenSite();
   try {
-    if (reads) localStorage.setItem(`em_launch_${game}`, JSON.stringify(reads));
-    else localStorage.removeItem(`em_launch_${game}`);
+    if (reads) localStorage.setItem(`em_launch_${game}${site && `_${site}`}`, JSON.stringify(reads));
+    else localStorage.removeItem(`em_launch_${game}${site && `_${site}`}`);
   } catch {}
 }

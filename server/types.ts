@@ -73,9 +73,11 @@ export interface Community {
 
 // Le joueur qui fait la demande, avec ses droits dans la communauté (server/access.ts).
 export interface Actor {
-  user: {id: string; name: string; role?: string; communityIntroSeen?: boolean; homeCommunityId?: string} | null;
+  user: {id: string; name: string; role?: string; communityIntroSeen?: boolean; homeCommunityId?: string; entryCommunityId?: string} | null;
   permissions?: Set<Permission>;
   manager?: boolean;
+  // « Voir comme »: the only community the manager sees, with the rights of the role chosen (server/access.ts).
+  viewing?: Map<string, {community: Community; permissions: Set<Permission>}>;
 }
 
 // Une demande à l'API, telle que server/worker.ts la confie à chaque module.

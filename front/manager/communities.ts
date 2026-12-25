@@ -1,5 +1,6 @@
 // « Communautés »: a card per community with its banner, the requests first. A card opens its sheet; a request opens the
 // creation, already filled in.
+import {managedSite} from '../app-site.ts';
 import type {Row} from '../types.ts';
 import {api, closeSheet, copyText, esc, openSheet, plural, say, sheetError, sheetHead, stamp} from '../space-ui.ts';
 import {state} from './state.ts';
@@ -99,7 +100,7 @@ export function openCommunity(slug: string, done: () => Promise<void>) {
     ${closed ? `<details class="sp-details"><summary>Derniers fils fermés</summary><ul class="sp-rows">${closed}</ul></details>` : ''}
     <p class="sp-status" role="status" data-sheet-status></p>
     <div class="sp-actions">${item.deletable ? '<button type="button" class="sp-button is-danger" data-delete>Supprimer</button>' : ''}${official ? '<button type="button" class="sp-button" data-official-setup>Mettre en place le serveur</button>' : ''}
-      <a class="sp-button" href="${esc(item.url)}/" target="_blank" rel="noopener">Ouvrir le site</a><a class="sp-button is-primary" href="${esc(item.url)}/members.html" target="_blank" rel="noopener">Administrer</a></div>`);
+      <a class="sp-button" href="${esc(item.url)}/" target="_blank" rel="noopener">Ouvrir le site</a>${managedSite() === slug ? '' : `<a class="sp-button is-primary" href="?commu=${esc(slug)}">Administrer</a>`}</div>`);
   sheet.querySelector('[data-copy-invite]')?.addEventListener('click', () => void copyText(item.botInviteUrl, 'Invitation copiée.'));
   sheet.querySelector('[data-plugin]').addEventListener('change', async (event: Event) => {
     const box = event.target as HTMLInputElement;
@@ -211,6 +212,9 @@ export function openRequest(id: string | null, done: () => Promise<void>) {
       ${field('name', 'Nom', item.communityName, 'maxlength="80"')}${field('shortName', 'Nom court', item.shortName, 'maxlength="12"')}
       <label><span>Adresse</span><span class="sp-address"><input name="slug" value="${esc(item.slug)}" required maxlength="40" pattern="[a-z0-9][a-z0-9\\-]{1,38}[a-z0-9]" autocapitalize="none" spellcheck="false"><small>.${esc(baseDomain || 'endurance-manager.app')}</small></span></label>
       ${field('guildId', 'ID du serveur Discord', item.guildId, 'inputmode="numeric" pattern="[0-9]{15,22}"')}
+      <label><span>Simulateurs</span><select name="games">${Object.entries(GAMES)
+        .map(([key, name]) => `<option value="${key}" ${key === (item.games || 'both') ? 'selected' : ''}>${name}</option>`)
+        .join('')}</select><small class="sp-muted">Allume ses premiers modules. Son administrateur règle le reste.</small></label>
       ${testSite ? '<p class="sp-warn">Version de test : crée la communauté depuis endurance-manager.app.</p>' : ''}
       <p class="sp-status" role="status" data-sheet-status></p>
       <div class="sp-actions">${item.id ? '<button type="button" class="sp-button" data-refuse>Refuser</button>' : ''}<button class="sp-button is-primary" ${testSite ? 'disabled' : ''}>Créer la communauté</button></div></form>`);

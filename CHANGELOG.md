@@ -1,5 +1,14 @@
 # Nouveautés d'Endurance Manager
 
+## v3.0.24 — 25 décembre 2026
+
+- **Plusieurs communautés** : le menu montre les modules de la communauté ouverte, et l'appli installée passe de l'une à l'autre sans ouvrir le navigateur.
+- **Inscription à une course officielle** : choisis la communauté avec laquelle tu roules, ou « Toujours avec celle-ci ».
+
+### 🛠️ Pour les admins
+
+- **Administration** : une ligne par communauté dans le menu de ton compte.
+
 ## v3.0.21 — 24 décembre 2026
 
 - **Notifications** : les 5 dernières, puis « Afficher plus » ; les inscriptions d'une course tiennent sur une ligne, et « À faire » signale ce qui attend ta réponse.

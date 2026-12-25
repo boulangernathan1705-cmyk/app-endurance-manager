@@ -1,5 +1,6 @@
 // The look of a community on a page: its colour, its banner and the card its logo opens. The page of a community's site
 // already comes with it (server/community-look.ts); here for a pilot's main community and for the preview of « Apparence ».
+import {sitePicture} from './app-site.ts';
 import type {Row} from './types.ts';
 import {accentVariables} from '../shared/accent.ts';
 import {communityBand} from '../shared/community-band.ts';
@@ -20,7 +21,7 @@ export function applyAccent(accent: string | null | undefined) {
 // look: {name, logoUrl, bannerUrl, bannerFocus, ownBand}. Its own image, else its band; the site's banner without either (main address).
 export function applyBanner(look: Row) {
   const root = document.documentElement,
-    own = look.bannerUrl || '',
+    own = sitePicture(look.bannerUrl || ''),
     kind = own ? 'own' : look.ownBand ? 'drawn' : '';
   if (kind) root.dataset.communityBanner = kind;
   else delete root.dataset.communityBanner;

@@ -1,3 +1,8 @@
+// First, so that a failure of the other modules is reported too.
+import './error-watch.ts';
+import {managedSite, rememberSites} from './app-site.ts';
+import {pageSession} from './page-session.ts';
+import {installViewBar, quitView} from './view-as.ts';
 import type {Community, Row, Session} from './types.ts';
 import {avatarUrl} from './profile-avatar.ts';
 import {installContextHelp} from './context-help.ts';
@@ -23,7 +28,7 @@ const esc = (value: unknown) =>
 const isHub = location.pathname === '/' || location.pathname.endsWith('/index.html');
 const isMembers = location.pathname.endsWith('/members.html');
 const isHelp = location.pathname.endsWith('/help.html');
-let siteCommunityName = '';
+let myCommunities: Community[] = [];
 
 function discordMark() {
   return `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.5 5.3A16.3 16.3 0 0 0 15.4 4l-.5 1.1a14.6 14.6 0 0 0-5.8 0L8.6 4a16.1 16.1 0 0 0-4.1 1.3C1.9 9.2 1.2 13 1.6 16.8A16.8 16.8 0 0 0 6.7 19l1.2-1.7c-.7-.3-1.4-.7-2-1.2l.5-.4c3.8 1.8 7.8 1.8 11.6 0l.5.4c-.6.5-1.3.9-2 1.2l1.2 1.7a16.7 16.7 0 0 0 5.1-2.2c.5-4.4-.9-8.2-3.3-11.5ZM8.5 14.7c-1.2 0-2.1-1.1-2.1-2.4 0-1.4.9-2.4 2.1-2.4s2.1 1.1 2.1 2.4-.9 2.4-2.1 2.4Zm7 0c-1.2 0-2.1-1.1-2.1-2.4 0-1.4.9-2.4 2.1-2.4s2.1 1.1 2.1 2.4-.9 2.4-2.1 2.4Z"/></svg>`;
@@ -96,10 +101,23 @@ function communitiesMarkup(communities: Community[]) {
 }
 
 function renderConnected(user: Row, communities: Community[] = [], manager = false) {
-  const manage = user.role === 'admin' ? `<a class="account-menu-item" href="/members.html">Administration</a>` : '';
+  // Several communities: one line for each he administers, named, wherever he is. The managers find them all in their space.
+  const administered = communities.filter(item => item.administer && (item.current || /^https?:\/\//.test(item.url || ''))),
+    manage = manager
+      ? ''
+      : communities.length
+        ? administered
+            .map(
+              item =>
+                `<a class="account-menu-item account-admin" href="${item.current ? '' : esc(item.url!.replace(/\/$/, ''))}/members.html"><span>Administration</span><small translate="no">${esc(item.shortName || item.name)}</small></a>`
+            )
+            .join('')
+        : user.role === 'admin'
+          ? `<a class="account-menu-item" href="/members.html">Administration</a>`
+          : '';
 
   root.innerHTML = `<div class="account-menu">
-    <button type="button" class="account-trigger" aria-haspopup="menu" aria-expanded="false">
+    <button type="button" class="account-trigger" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(`Mon compte : ${user.name}`)}">
       ${avatarMarkup(user)}
       <span class="account-trigger-copy"><strong translate="no">${esc(user.name)}</strong><small>${roleLabel(user.role)}</small></span>
       <span class="account-chevron" aria-hidden="true">⌄</span>
@@ -238,27 +256,24 @@ function unifyNav(session: Session) {
 // Installable app (home screen): the service worker only shows an offline page, it never caches the races.
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/sw.js').catch(() => {});
 
-async function standaloneSession() {
-  const response = await fetch('/api/session', {credentials: 'same-origin', cache: 'no-store'});
-  if (!response.ok) throw new Error('session');
-  return response.json();
-}
-
 async function loadSession() {
   if (!root) return;
   try {
     // Only the shared game template has both startup consumers. If its
     // richer session read fails, retain the account's independent recovery.
     const session = document.body.hasAttribute('data-game-workspace')
-      ? await import('./initial-session.ts').then(({readGameSession}) => readGameSession('account')).catch(standaloneSession)
-      : await standaloneSession();
+      ? await import('./initial-session.ts').then(({readGameSession}) => readGameSession('account')).catch(pageSession)
+      : await pageSession();
+    rememberSites([...(session.communities || []), ...(session.elsewhere || [])]);
     installContextHelp();
-    applyCommunity(
-      session.community,
-      Array.isArray(session.communities) ? session.communities : [],
-      session.openSite === true,
-      session.access === 'member' ? session.home : null
-    );
+    // The manager's space on a community: its administration gives the page its look (front/members-page.ts).
+    if (!managedSite())
+      applyCommunity(
+        session.community,
+        Array.isArray(session.communities) ? session.communities : [],
+        session.openSite === true,
+        session.access === 'member' ? session.home : null
+      );
     onDraft(() => applyCommunity(withDraft(session.community), [], session.openSite === true));
     if (session.openSite) showcaseBanner(session.platformDiscordUrl);
     // The LMU module's own tab (Plugin SimHub: simhub.html, fiches-combo.html): only for the roles that see the fiches combo.
@@ -269,7 +284,7 @@ async function loadSession() {
     if (!admin) for (const link of document.querySelectorAll('.nav-sections a[href="/members.html"]')) link.remove();
     unifyNav(session);
     removeObsoleteMemberTabs(session);
-    siteCommunityName = session.openSite ? '' : session.community?.name || '';
+    myCommunities = Array.isArray(session.communities) ? session.communities : [];
     if (session.user) {
       renderConnected(session.user, Array.isArray(session.communities) ? session.communities : [], session.manager === true);
       if (session.manager === true) void countManagerPoints();
@@ -343,12 +358,13 @@ root?.addEventListener('click', async event => {
   }
   if (event.target!.closest('[data-community-intro-open]')) {
     closeMenu();
-    showCommunityIntro({communityName: siteCommunityName});
+    showCommunityIntro(myCommunities);
     return;
   }
   if (event.target!.closest('[data-account-logout]')) {
     const button = event.target!.closest('[data-account-logout]');
     button.disabled = true;
+    quitView();
     try {
       await import('./alerts.ts').then(({forgetDevice}) => forgetDevice()).catch(() => {});
       await fetch('/api/auth/logout', {
@@ -373,6 +389,7 @@ document.addEventListener('keydown', event => {
   if (event.key === 'Escape') closeMenu();
 });
 
+installViewBar();
 installContextHelp();
 installCommunityCard();
 
