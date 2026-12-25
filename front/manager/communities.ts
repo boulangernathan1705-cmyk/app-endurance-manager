@@ -211,6 +211,9 @@ export function openRequest(id: string | null, done: () => Promise<void>) {
       ${field('name', 'Nom', item.communityName, 'maxlength="80"')}${field('shortName', 'Nom court', item.shortName, 'maxlength="12"')}
       <label><span>Adresse</span><span class="sp-address"><input name="slug" value="${esc(item.slug)}" required maxlength="40" pattern="[a-z0-9][a-z0-9\\-]{1,38}[a-z0-9]" autocapitalize="none" spellcheck="false"><small>.${esc(baseDomain || 'endurance-manager.app')}</small></span></label>
       ${field('guildId', 'ID du serveur Discord', item.guildId, 'inputmode="numeric" pattern="[0-9]{15,22}"')}
+      <label><span>Simulateurs</span><select name="games">${Object.entries(GAMES)
+        .map(([key, name]) => `<option value="${key}" ${key === (item.games || 'both') ? 'selected' : ''}>${name}</option>`)
+        .join('')}</select><small class="sp-muted">Allume ses premiers modules. Son administrateur règle le reste.</small></label>
       ${testSite ? '<p class="sp-warn">Version de test : crée la communauté depuis endurance-manager.app.</p>' : ''}
       <p class="sp-status" role="status" data-sheet-status></p>
       <div class="sp-actions">${item.id ? '<button type="button" class="sp-button" data-refuse>Refuser</button>' : ''}<button class="sp-button is-primary" ${testSite ? 'disabled' : ''}>Créer la communauté</button></div></form>`);

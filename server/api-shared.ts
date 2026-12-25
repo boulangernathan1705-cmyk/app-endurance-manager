@@ -44,6 +44,12 @@ export async function actingCommunity(
   if (access.status !== 'member') fail(403, `Tu n’es pas membre de la communauté ${target.name}.`);
   return {community: target, actor: {...actor, permissions: access.permissions, manager: access.manager}};
 }
+// A community that does not show the iRacing calendar takes no new entry on its races: its crews' organisers would never
+// see it. The entries already made stay and can still be changed.
+export function requireShown(event: Row, community: Community) {
+  if (event.community_id === OFFICIAL && String(event.circuit || '').startsWith('iracing-') && community.modules?.iracingImport !== true)
+    fail(409, `${community.name} n’affiche pas les courses iRacing.`);
+}
 export function departureById(event: Row, departureId: string) {
   const departure = JSON.parse(event.departures).find((d: Row) => d.id === departureId);
   if (!departure) fail(404, 'Départ introuvable.');

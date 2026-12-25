@@ -73,7 +73,7 @@ export interface Community {
 
 // Le joueur qui fait la demande, avec ses droits dans la communauté (server/access.ts).
 export interface Actor {
-  user: {id: string; name: string; role?: string; communityIntroSeen?: boolean; homeCommunityId?: string} | null;
+  user: {id: string; name: string; role?: string; communityIntroSeen?: boolean; homeCommunityId?: string; entryCommunityId?: string} | null;
   permissions?: Set<Permission>;
   manager?: boolean;
 }

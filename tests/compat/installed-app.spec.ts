@@ -59,9 +59,14 @@ test('installed app: another community’s pages open in place, and come back', 
   origin.fmt = here;
   await page.reload();
   const bar = page.locator('.tab-bar');
-  await expect(bar.locator('[data-tab="nav-time-attack-button"]')).toBeVisible();
+  // The menu is FMT's; TDZ, chosen in the account menu, brings its own.
+  await expect(bar.locator('[data-tab="nav-crews-button"]')).toBeVisible();
+  await expect(bar.locator('[data-tab="nav-time-attack-button"]')).toHaveCount(0);
   expect(asked.every(call => call.startsWith('fmt '))).toBe(true);
 
+  await page.locator('.account-trigger').click();
+  await expect(page.locator('.account-admin small')).toHaveText(['FMT', 'TDZ']);
+  await page.locator('.account-community', {hasText: 'Tondeuz Agazon'}).click();
   await bar.locator('[data-tab="nav-time-attack-button"]').click();
   await expect(page.locator('.ta-page')).toContainText('Time Attack');
   expect(page.url()).toBe(`${here}/time-attack`);

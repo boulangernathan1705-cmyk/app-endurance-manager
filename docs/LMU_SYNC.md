@@ -5,7 +5,7 @@ La synchronisation LMU tourne **automatiquement le mardi et le jeudi à 20 h (he
 ## Sources officielles utilisées
 
 1. **Actualités officielles `lemansultimate.com`** (API publique WordPress ou page `/news/`) :
-   - **Calendrier trimestriel des Special Events** : pré-crée à l’avance les endurances connues en *« Départ à préciser »* (`schedulePending: true`), en ignorant les circuits `TBA`.
+   - **Calendrier trimestriel des Special Events** : pré-crée à l’avance les endurances connues en _« Départ à préciser »_ (`schedulePending: true`), en ignorant les circuits `TBA`.
    - **Annonce de saison Online Championships** : détecte automatiquement le lien vers le fil officiel de la saison.
 2. **Forum officiel des Championnats de saison** (`community.lemansultimate.com`, lien permanent du forum `https://community.lemansultimate.com/` ou `.../index.php?forums/online-discussion.8/`, ou lien auto-détecté) :
    - Détecte automatiquement le fil de la **dernière saison en cours** (Season 14, puis Season 15, etc.) sans avoir à changer l’URL à chaque saison.
@@ -24,7 +24,7 @@ La synchronisation LMU tourne **automatiquement le mardi et le jeudi à 20 h (he
 
 - **Calendrier Endurance (`events`, `community_id = 'official'`, `created_by = 'system:lmu'`)** : reçoit **uniquement** les endurances équipe (**Special Events Team**) et le **Championnat Équipe** (`TEAM CHAMPIONSHIP`).
 - **Module « Courses Solo LMU » (`modules.lmuWeeklySolo`, désactivé par défaut)** : activable librement par chaque administrateur de communauté dans **Administration → Modules**. Il n’ouvre que l’onglet des pilotes : sans lui, un organisateur (`create_race`) lit quand même ce programme pour annoncer une course depuis le Planning.
-  - En Vision pilote (multi-communautés), le pilote accède au module dès qu’au moins une de ses communautés l’active.
+  - Le menu montre la page chez les communautés qui l’ont allumée, et seulement là (Nathan, 25 décembre 2026).
   - Accessible via un onglet dédié dans le menu principal (**Courses Solo** sur PC, **Solo LMU** dans la barre mobile), **sans encart supplémentaire dans le calendrier**.
   - **2 onglets distincts** (`/lmu/#courses-solo` et `/lmu/#courses-solo=championnats`, API `GET /api/lmu/weekly-solo`) :
     1. **Courses de la semaine** : Daily (**Bronze / Argent / Or**) et Hebdomadaires Solo.

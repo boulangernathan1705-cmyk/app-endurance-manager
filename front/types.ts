@@ -108,6 +108,8 @@ export interface AppState {
   manager?: boolean;
   community: Community | null;
   communities: Community[];
+  // Course officielle : la communauté choisie dans cette visite, par course (vide : la lui demander).
+  entryChoice: Record<string, string>;
   // Ses autres communautés, quand il n'est pas membre de celle de l'adresse.
   elsewhere: Community[];
   openSite?: boolean;

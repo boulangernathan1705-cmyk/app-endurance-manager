@@ -172,7 +172,7 @@ test('retired recap endpoints reject webhook configuration and tests without pub
 test('platform managers create a community, linked to its Discord server; nobody else can', async t => {
   fakeDiscord(t);
   const {DB, as} = setup();
-  const input = {name: 'Team Rookie', shortName: 'TRR', slug: 'team-rookie', guildId: '900000000000000099'};
+  const input = {name: 'Team Rookie', shortName: 'TRR', slug: 'team-rookie', guildId: '900000000000000099', games: 'lmu'};
   assert.equal((await as(OWNER, '/api/platform/communities', 'POST', input)).status, 403, 'community admins cannot');
   const created = await as(MANAGER, '/api/platform/communities', 'POST', input);
   assert.equal(created.status, 201);
@@ -181,6 +181,13 @@ test('platform managers create a community, linked to its Discord server; nobody
     DB.db.prepare("SELECT discord_guild_id FROM communities WHERE slug='team-rookie'").get().discord_guild_id,
     '900000000000000099'
   );
+  // It starts with the modules of its simulators, and nothing on Discord.
+  const modulesOf = slug => JSON.parse(DB.db.prepare('SELECT modules FROM communities WHERE slug=?').get(slug).modules);
+  assert.deepEqual(modulesOf('team-rookie'), {soloRaces: true, lmuWeeklySolo: true});
+  const other = {...input, slug: 'team-iracing', guildId: '900000000000000096'};
+  assert.equal((await as(MANAGER, '/api/platform/communities', 'POST', {...other, games: 'autre'})).status, 400);
+  assert.equal((await as(MANAGER, '/api/platform/communities', 'POST', {...other, games: 'iracing'})).status, 201);
+  assert.deepEqual(modulesOf('team-iracing'), {iracingImport: true, soloRaces: true});
   assert.equal(
     (await as(MANAGER, '/api/platform/communities', 'POST', {...input, slug: 'autre-nom'})).status,
     409,
@@ -196,7 +203,7 @@ test('platform managers create a community, linked to its Discord server; nobody
     400
   );
   const list = (await as(MANAGER, '/api/platform/communities')).data.communities;
-  assert.deepEqual(list.map(item => item.slug).sort(), ['commu-dev', 'team-rookie']);
+  assert.deepEqual(list.map(item => item.slug).sort(), ['commu-dev', 'team-iracing', 'team-rookie']);
   // Plugin SimHub: opened per community by the platform managers only.
   assert.equal(list.find(item => item.slug === 'team-rookie').plugin, false);
   assert.equal((await as(OWNER, '/api/platform/communities/team-rookie', 'PATCH', {plugin: true})).status, 403, 'community admins cannot');

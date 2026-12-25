@@ -105,3 +105,98 @@ test('category entry sends one request for each community of the pilot', async (
   });
   await expect(page.locator('.category-entry-bar button')).toHaveText(['M’inscrire', 'Retirer mon absence']);
 });
+
+// The community first, whatever the address (Nathan 2026-12-25): his entry then follows the settings of the one he picks, and
+// « Toujours avec celle-ci » is only his own choice.
+test('an official race asks which community before « Inscription par catégorie »', async ({page}) => {
+  const start = (id: string, day: string) => ({
+    id,
+    date: `2090-10-${day}`,
+    time: '14:00',
+    startsAt: Date.parse(`2090-10-${day}T14:00:00+02:00`),
+    availability: [],
+    crews: []
+  });
+  const event = {
+    id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    name: '6h de Spa',
+    format: 'endurance',
+    sim: 'lmu',
+    official: true,
+    eventType: 'special',
+    capacity: 30,
+    categories: ['Hypercar', 'GT3'],
+    circuit: 'spa',
+    durationMinutes: 360,
+    durationHours: 6,
+    version: 1,
+    departures: [start('start-1', '16'), start('start-2', '17')]
+  };
+  const sent: any[] = [];
+  let entryCommunityId = '';
+  await page.route('**/api/**', route => {
+    const path = new URL(route.request().url()).pathname;
+    let data: any = {ok: true};
+    if (path === '/api/session')
+      data = {
+        user: {id: '111111111111111111', name: 'Lou', communityIntroSeen: true, entryCommunityId},
+        access: 'member',
+        permissions: ['access', 'endurance'],
+        categoryEntry: true,
+        community: {id: 'here', slug: 'here', name: 'Ici', appearance: {}},
+        communities: [
+          {id: 'here', name: 'Ici', shortName: 'ICI', current: true, categoryEntry: true},
+          {id: 'there', name: 'Ailleurs', shortName: 'LA', url: 'https://ailleurs.test/', categoryEntry: false}
+        ]
+      };
+    else if (['/api/races', '/api/events'].includes(path)) data = {events: [event]};
+    else if (path === '/api/me/entry-community') entryCommunityId = route.request().postDataJSON().communityId;
+    else if (path === `/api/races/${event.id}/entries`) sent.push(route.request().postDataJSON());
+    else if (path === '/api/participants') data = {participants: []};
+    else if (path.includes('/notifications')) data = {notifications: [], unread: 0};
+    return route.fulfill({contentType: 'application/json', body: JSON.stringify(data)});
+  });
+  const sheet = page.locator('.category-entry-sheet'),
+    next = sheet.locator('.registration-next'),
+    always = page.locator('[name="entryAlways"]');
+  await page.goto(`/lmu/#event=${event.id}`);
+  await page.locator('[data-action="category-entry-open"]').click();
+  await expect(sheet.locator('.community-choice-button')).toHaveText([/Ici/, /Ailleurs/]);
+  await expect(next).toBeDisabled();
+  await sheet.locator('[data-community="here"]').click();
+  await expect(always).not.toBeChecked();
+  await always.check();
+  await next.click();
+  // The box says « always » for the one picked: the next race goes straight to the categories, and the summary can change it.
+  await expect(sheet.locator('.ce-tabs .active')).toHaveText('2. Catégories');
+  expect(entryCommunityId).toBe('here');
+  await page.reload();
+  await page.locator('[data-action="category-entry-open"]').click();
+  await expect(sheet.locator('.ce-tabs .active')).toHaveText('2. Catégories');
+  await sheet.locator('[data-value="GT3"]').first().click();
+  await next.click();
+  await sheet.locator('.ce-start-choice button').first().click();
+  await next.click();
+  await sheet.locator('.registration-summary-row', {hasText: 'Communauté'}).click();
+  await expect(always).toBeChecked();
+  // The other community has no « Inscription par catégorie »: the usual entry of each start takes over.
+  await sheet.locator('[data-community="there"]').click();
+  await expect(always).not.toBeChecked();
+  await next.click();
+  await expect(sheet).toHaveCount(0);
+  expect(entryCommunityId).toBe('here');
+  await page.locator('[data-action="my-registration"]').first().click();
+  await expect(page.locator('.registration-community-line strong')).toHaveText('Ailleurs');
+  // Back to the first one from there: its own form opens, and the entry goes to it.
+  await page.locator('[data-action="registration-community"]').click();
+  await page.locator('[data-action="registration-community"][data-community="here"]').click();
+  await page.locator('[data-action="registration-community-confirm"]').click();
+  await sheet.locator('[data-value="GT3"]').first().click();
+  await next.click();
+  await sheet.locator('.ce-start-choice button').first().click();
+  await next.click();
+  await sheet.locator('[data-action="category-entry-save"]').click();
+  await expect.poll(() => sent.length).toBe(1);
+  expect(sent[0].communityId).toBeUndefined();
+  expect(sent[0].items.map((item: any) => [item.departureId, item.category])).toEqual([['start-1', 'GT3']]);
+});

@@ -68,7 +68,7 @@ import {communityApi} from './api-community.ts';
 import {platformApi} from './api-platform.ts';
 import {crewsApi, listCrewRequests} from './api-crews.ts';
 import {isStreamer, registrationStream, mayStream, saveEntries} from './entries.ts';
-import {OFFICIAL, eventById, actingCommunity, departureById, slotFor, can, canManageRegistration} from './api-shared.ts';
+import {OFFICIAL, eventById, actingCommunity, departureById, slotFor, can, canManageRegistration, requireShown} from './api-shared.ts';
 import {listEvents, listPilotCalendar} from './event-list.ts';
 import {plainSoloInput, checkNewEvent, insertEvent, tellManagersOfficialLookalike} from './event-create.ts';
 import {planningApi} from './planning.ts';
@@ -135,6 +135,8 @@ async function myCommunities(env: Env, actor: Actor, community: Community, grant
         bannerFocus: appearanceOf(item).bannerFocus,
         ownBand: hasOwnBand(env, item),
         iracingSolo: iracingSoloEnabled(env, item),
+        iracingImport: item.modules?.iracingImport === true,
+        categoryEntry: item.modules?.categoryEntry === true,
         // The organisers' pages he has there (front/community-switch.ts).
         manageCrews: permissions.has('crews'),
         createRaces: permissions.has('create_race'),
@@ -274,9 +276,6 @@ async function api(request: Request, env: Env, ctx?: ExecutionContext) {
       member && (soloRacesEnabled(env, community) || (actor.user && !adminStream))
         ? await botRecapSettings(env, community).catch(() => null)
         : null;
-    const lmuSoloEnabled =
-      lmuSoloAvailable(env) &&
-      (community.modules?.lmuWeeklySolo === true || allowedCommunities.some(item => item.member !== false && item.lmuWeeklySolo === true));
     return json(
       {
         user: actor.user,
@@ -308,7 +307,7 @@ async function api(request: Request, env: Env, ctx?: ExecutionContext) {
         mayStream: member && (adminStream || Boolean(actor.user && isStreamer(actor.user.name, streamSettings))),
         communityStreamUrl: member && soloRacesEnabled(env, community) ? announceStream(streamSettings) : '',
         combos: combosEnabled(community) && access.permissions.has('combos'),
-        lmuWeeklySolo: member && lmuSoloEnabled,
+        lmuWeeklySolo: member && lmuSoloAvailable(env) && community.modules?.lmuWeeklySolo === true,
         lmuSoloAvailable: lmuSoloAvailable(env),
         community: {
           id: community.id,
@@ -363,6 +362,17 @@ async function api(request: Request, env: Env, ctx?: ExecutionContext) {
     const wanted = String((await body(request)).communityId || '');
     if (wanted && !(await membershipsPermissions(env, actor.user.id)).has(wanted)) fail(403, 'Tu n’es pas membre de cette communauté.');
     await env.DB.prepare('UPDATE users SET home_community_id=? WHERE id=?')
+      .bind(wanted || null, actor.user.id)
+      .run();
+    return json({ok: true, communityId: wanted});
+  }
+  // Official races: the community he always enters with, or none (he is asked each time).
+  if (path === '/api/me/entry-community' && method === 'PUT') {
+    if (!actor.user) fail(401, 'Connecte-toi avec Discord.');
+    const wanted = String((await body(request)).communityId || '');
+    if (wanted && !actor.manager && !(await membershipsPermissions(env, actor.user.id)).has(wanted))
+      fail(403, 'Tu n’es pas membre de cette communauté.');
+    await env.DB.prepare('UPDATE users SET entry_community_id=? WHERE id=?')
       .bind(wanted || null, actor.user.id)
       .run();
     return json({ok: true, communityId: wanted});
@@ -426,11 +436,7 @@ async function api(request: Request, env: Env, ctx?: ExecutionContext) {
     // Without the page (module off, or not open yet in production), the streamer still finds his race in the planning
     // (Nathan 2026-12-22).
     const allowed =
-      can(actor, 'create_race') ||
-      (lmuSoloAvailable(env) &&
-        (actor.manager === true ||
-          community.modules?.lmuWeeklySolo === true ||
-          (await myCommunities(env, actor, community)).some(item => item.member !== false && item.lmuWeeklySolo === true)));
+      can(actor, 'create_race') || (lmuSoloAvailable(env) && (actor.manager === true || community.modules?.lmuWeeklySolo === true));
     if (!allowed) fail(403, 'Le module Courses Solo LMU n’est pas activé sur cette communauté.');
     return json(await getLmuWeeklySolo(env));
   }
@@ -785,6 +791,7 @@ async function api(request: Request, env: Env, ctx?: ExecutionContext) {
     )
       fail(400, 'Un autre pilote s’inscrit dans la communauté du site.');
     const {community: here, actor: who} = await actingCommunity(env, actor, community, input.communityId, event);
+    requireShown(event, here);
     const solo = (event.format || 'endurance') === 'solo';
     // Own entry: "S'inscrire". Someone else's (Discord pilot or typed name): "Inscrire un autre pilote".
     const forOther = input.forOther === true || Boolean(input.participantUserId);
