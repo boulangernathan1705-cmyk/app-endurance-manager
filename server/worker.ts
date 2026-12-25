@@ -60,6 +60,10 @@ import {
   displayRole,
   ALL_PERMISSIONS,
   membershipsPermissions,
+  isViewing,
+  readerPermissions,
+  roleAccess,
+  viewedRole,
   refreshPrivateDisplayIdentity
 } from './access.ts';
 // Solo races: a module each community turns on or off (settings of the members page).
@@ -99,7 +103,7 @@ function showcaseSlug(env: Env) {
 // manager (every permission everywhere), the same communities as his list (myCommunities), so that every address shows
 // him the same calendar (Nathan 2026-12-16: the TDZ events were missing from the FMT address).
 async function calendarGrants(env: Env, actor: Actor) {
-  if (!actor.manager) return membershipsPermissions(env, actor.user!.id);
+  if (!actor.manager) return readerPermissions(env, actor);
   const showcase = showcaseSlug(env);
   return new Map(
     (await allCommunities(env))
@@ -110,7 +114,7 @@ async function calendarGrants(env: Env, actor: Actor) {
 async function myCommunities(env: Env, actor: Actor, community: Community, granted: Map<string, Row> | null = null) {
   const domain = baseDomain(env);
   if (!domain || !actor.user) return [];
-  const permissionsOf = granted || (await membershipsPermissions(env, actor.user.id, {manager: actor.manager}));
+  const permissionsOf = granted || (await readerPermissions(env, actor));
   const list = actor.manager ? await allCommunities(env) : [...permissionsOf.values()].map(item => item.community);
   const showcase = showcaseSlug(env);
   return list
@@ -164,6 +168,7 @@ async function api(request: Request, env: Env, ctx?: ExecutionContext) {
   if (agenda) return agenda;
   if (!['GET', 'HEAD'].includes(method)) {
     if (request.headers.get('Origin') !== canonical) fail(403, 'Origine de la requête refusée.');
+    if (isViewing(request)) fail(403, 'Tu regardes seulement : rien n’est enregistré.');
     await rateLimit(request, env, 'write', 80);
   }
   if (path === '/api/auth/discord' && method === 'GET') return oauthStart(request, env);
@@ -237,11 +242,16 @@ async function api(request: Request, env: Env, ctx?: ExecutionContext) {
   // Its own community only: another one named by the request keeps its doors.
   const mainAddress = Boolean(baseDomain(env)) && url.hostname === baseDomain(env) && community.slug === communitySlug(env, null);
   const openSite = mainAddress && !community.discordGuildId;
-  const access = await communityAccess(env, actor, community, {
+  let access = await communityAccess(env, actor, community, {
     open: openSite,
     write: !['GET', 'HEAD'].includes(method),
     later: ctx?.waitUntil ? work => ctx.waitUntil(work) : undefined
   });
+  const viewed = access.manager ? viewedRole(request) : '';
+  if (viewed) {
+    access = await roleAccess(env, community, viewed);
+    actor.viewing = new Map([[community.id, {community, permissions: access.permissions}]]);
+  }
   actor.permissions = access.permissions;
   actor.manager = access.manager;
   if (actor.user) actor.user = {...actor.user, role: displayRole(access)};
@@ -350,7 +360,7 @@ async function api(request: Request, env: Env, ctx?: ExecutionContext) {
   // « Nouveautés » page: the pilot's communities and whether he administers each one (front/changelog.ts).
   if (path === '/api/changelog-audience' && method === 'GET') {
     if (!actor.user || actor.manager) return json({all: Boolean(actor.manager), communities: []});
-    const communities = [...(await membershipsPermissions(env, actor.user.id)).values()].map(({community: item, permissions}) => ({
+    const communities = [...(await readerPermissions(env, actor)).values()].map(({community: item, permissions}) => ({
       names: [item.slug, item.shortName, item.name].filter(Boolean),
       admin: permissions.has('admin')
     }));

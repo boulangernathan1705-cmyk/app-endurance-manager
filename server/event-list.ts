@@ -3,7 +3,7 @@ import {assignStreamerWaitlist, grindfestEnabled, isGrindfest, streamersOf} from
 import {lmp2Car, normalizeTdzDetails, simForEvent} from '../shared/catalog.ts';
 import {LEGACY_CAR_ALIASES, owned, personal} from './core.ts';
 import {appearanceOf, communityFromRow, soloRacesEnabled} from './community.ts';
-import {membershipsPermissions} from './access.ts';
+import {readerPermissions} from './access.ts';
 import {OFFICIAL, can, canManageRegistration, isRegistrationManager} from './api-shared.ts';
 import {canManageCrew, categoryCrewManaged} from './api-crews.ts';
 import {isDevelopment} from './dev-environment.ts';
@@ -162,7 +162,7 @@ async function describeEvents(
   const otherPermissions = new Map(),
     readable = new Map<string, Pick<Community, 'id' | 'slug' | 'name'>>([[community.id, community]]);
   if (player)
-    for (const [communityId, item] of granted || (await membershipsPermissions(env, player, {manager: actor.manager}))) {
+    for (const [communityId, item] of granted || (await readerPermissions(env, actor))) {
       otherPermissions.set(communityId, item.permissions);
       if (communityId !== community.id) readable.set(communityId, item.community);
     }

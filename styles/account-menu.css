@@ -617,3 +617,69 @@ a.notif-item:focus-visible {
 .home-choice-button { display: flex; align-items: center; gap: var(--em-space-3); width: 100%; min-height: 48px; padding: var(--em-space-2) var(--em-space-3); border: 1px solid rgba(255, 255, 255, .14); border-radius: var(--em-radius-md); color: inherit; background: rgba(255, 255, 255, .04); font: inherit; text-align: left; cursor: pointer; }
 .home-choice-button:hover, .home-choice-button:focus-visible { border-color: var(--em-warn); }
 .home-choice-button .account-community-logo { width: 28px; height: 28px; }
+
+/* « Voir comme » (front/view-as.ts): always in sight, above everything that sticks to the top of the page. */
+.view-as {
+  position: sticky;
+  z-index: 90;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--em-space-3);
+  min-height: 44px;
+  padding: 0 var(--em-space-3);
+  background: var(--em-warn);
+  color: var(--em-bg);
+  font-size: var(--em-text-sm);
+}
+
+.view-as > div {
+  display: flex;
+}
+
+.view-as :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--em-space-3);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.view-as button[aria-pressed='true'] {
+  background: var(--em-bg);
+  color: var(--em-text-strong);
+}
+
+.view-as :is(a, button):focus-visible {
+  outline: 2px solid var(--em-bg);
+  outline-offset: -4px;
+}
+
+.view-as a {
+  text-decoration: underline;
+}
+
+@media (max-width: 760px) {
+  .view-as {
+    justify-content: space-between;
+    gap: 0;
+    padding: 0;
+  }
+
+  .view-as > span {
+    display: none;
+  }
+
+  .is-viewing-as .site-nav-shell {
+    top: 44px;
+  }
+}

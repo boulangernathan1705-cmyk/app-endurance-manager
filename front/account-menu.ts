@@ -1,4 +1,5 @@
 import {managedSite, rememberSites} from './app-site.ts';
+import {installViewBar, quitView} from './view-as.ts';
 import type {Community, Row, Session} from './types.ts';
 import {avatarUrl} from './profile-avatar.ts';
 import {installContextHelp} from './context-help.ts';
@@ -366,6 +367,7 @@ root?.addEventListener('click', async event => {
   if (event.target!.closest('[data-account-logout]')) {
     const button = event.target!.closest('[data-account-logout]');
     button.disabled = true;
+    quitView();
     try {
       await import('./alerts.ts').then(({forgetDevice}) => forgetDevice()).catch(() => {});
       await fetch('/api/auth/logout', {
@@ -390,6 +392,7 @@ document.addEventListener('keydown', event => {
   if (event.key === 'Escape') closeMenu();
 });
 
+installViewBar();
 installContextHelp();
 installCommunityCard();
 
