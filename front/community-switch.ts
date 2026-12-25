@@ -3,12 +3,8 @@ import type {Community, Row} from './types.ts';
 const esc = (value: unknown) =>
   String(value ?? '').replace(/[&<>"']/g, char => (({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}) as Row)[char]);
 
-export type CommunityPage = 'createRaces' | 'manageCrews' | 'administer' | 'combos' | 'timeAttack';
+export type CommunityPage = 'createRaces' | 'manageCrews';
 const address = (item: Community) => (/^https?:\/\//.test(item.url || '') ? item.url!.replace(/\/$/, '') : '');
-
-// Where this page is, for a pilot who does not have it in the community shown.
-export const elsewhere = (communities: Community[] | undefined, page: CommunityPage) =>
-  address((communities || []).find(item => item[page] === true && !item.current && address(item)) || ({} as Community));
 
 export function communitySwitch(communities: Community[] | undefined, page: CommunityPage, path: string) {
   const list = (communities || []).filter(item => item[page] === true && (item.current || address(item)));

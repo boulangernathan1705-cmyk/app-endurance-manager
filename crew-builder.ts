@@ -523,12 +523,7 @@ async function openBuilder(crewId = null, preferredDepartureId = '', preset: Row
     renderPanel(event, {scroll: true});
     openedWith = contents();
     // The first crew: how communities work, explained once.
-    if (!crewId)
-      introduceCommunitiesOnce(
-        session.openSite ? '' : session.community?.name || '',
-        (session.communities || []).length,
-        session.user?.communityIntroSeen === true
-      );
+    if (!crewId) introduceCommunitiesOnce(session.communities || [], session.user?.communityIntroSeen === true);
   } catch (error) {
     pendingMessage = {error: true, text: error?.message || 'Impossible d’ouvrir l’éditeur d’équipage.'};
     insertPendingMessage();

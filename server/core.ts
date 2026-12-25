@@ -184,6 +184,8 @@ async function identity(request: Request, env: Env): Promise<Actor & {renew?: ()
     if (user) user.communityIntroSeen = Boolean(row!.community_intro_seen);
     // His main community (migration 0120): its banner on every address.
     if (user) user.homeCommunityId = row!.home_community_id || '';
+    // The community he always enters official races with, if he asked for it (migration 0137).
+    if (user) user.entryCommunityId = row!.entry_community_id || '';
     if (row && row.session_expires_at < now() + (SESSION_DAYS - 1) * DAY)
       return {user, renew: () => renewSession(request, env, tokenHash, raw)};
   }

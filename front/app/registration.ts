@@ -25,6 +25,7 @@ import {
   communityTag,
   entryCommunities,
   communityChoice,
+  entryCommunityId,
   openedByLink
 } from './core.ts';
 import {timeInput} from './solo-form-fields.ts';
@@ -80,14 +81,15 @@ export function canEnterInOneClick(event: RaceEvent, departure: Departure) {
     !hasChoice(event) &&
     !optionalRounds(event) &&
     !ownRegistrations(departure).length &&
-    !(event.official && entryCommunities().length > 1)
+    !(event.official && entryCommunities(event).length > 1 && !entryCommunityId(event))
   );
 }
 export async function enterInOneClick(event: RaceEvent, departure: Departure, api: any) {
   return api(`/api/races/${event.id}/departures/${departure.id}/registrations`, 'POST', {
     name: state.user!.name.slice(0, 32),
     choices: soloRounds(event).map(round => ({category: round.categories?.[0] || ANY_CATEGORY, cars: [], carAny: true})),
-    forOther: false
+    forOther: false,
+    ...entryCommunity({communityId: entryCommunityId(event)})
   });
 }
 export function needsCommunityChoice(event: RaceEvent, departure: Departure, stateDraft: Row) {
@@ -101,23 +103,24 @@ export function needsCommunityChoice(event: RaceEvent, departure: Departure, sta
     !ownRegistrations(departure).length
   );
 }
-// Vision pilote: nothing is chosen for him. Opened from a link of a community's Discord (the race's address), that
-// community is ticked and he confirms it.
+// Nothing is chosen for him unless he asked for it (« Toujours avec celle-ci »). Opened from a link of a community's
+// Discord (the race's address), that community is ticked and he confirms it.
 function renderCommunityStep(departure: Departure, stateDraft: Row) {
   const suggested = entryCommunities().find(item => item.id === stateDraft.suggestedCommunityId);
-  const help = suggested
-    ? `Tu viens du Discord ${suggested.shortName || suggested.name} : confirme ou change.`
-    : 'Course officielle : chaque pilote y court avec l’une de ses communautés, et rejoint les équipages de celle-ci.';
+  const help =
+    suggested && !stateDraft.changing
+      ? `Tu viens du Discord ${suggested.shortName || suggested.name} : confirme ou change.`
+      : 'Course officielle : chaque pilote y court avec l’une de ses communautés, et rejoint les équipages de celle-ci.';
   return `<form class="form-section registration-form registration-stepper" data-kind="registration" data-departure="${departure.id}" data-step="0"${suggested ? ` data-selected-community="${esc(suggested.id)}"` : ''}>
 <p class="registration-step-label">Étape 1 · Communauté</p>
-${communityChoice(entryCommunities(), {action: 'registration-community', attrs: `data-departure="${departure.id}"`, selected: suggested?.id || '', help})}
+${communityChoice(entryCommunities(), {action: 'registration-community', attrs: `data-departure="${departure.id}"`, selected: suggested?.id || '', help, remember: true})}
 <div class="registration-step-nav">${button('registration-community-confirm', 'Continuer', `data-departure="${departure.id}"${suggested ? '' : ' disabled'}`, 'primary-button registration-next')}</div>
 </form>`;
 }
 // Community of the entry, above its first step (changeable until it is saved).
 function communityLine(event: RaceEvent, departure: Departure, stateDraft: Row) {
   if (!event.official || !stateDraft.communityId) return '';
-  const community = entryCommunities().find(item => item.id === stateDraft.communityId);
+  const community = (state.communities || []).find(item => item.id === stateDraft.communityId);
   if (!community) return '';
   const change =
     !stateDraft.id && !state.pendingCrewJoin && entryCommunities().length > 1
@@ -142,11 +145,17 @@ export function draftFor(departure: Departure) {
           version: null,
           forOther: false
         };
-    // One community: it is his. Several: he chooses (the address's one ticked when he came from its Discord link).
-    const choices = entryCommunities(),
-      here = choices.some(community => community.id === state.community?.id);
-    if (!mine && state.user && here && choices.length === 1) state.drafts[departure.id].communityId = state.community!.id;
-    else if (!mine && state.user && here && openedByLink(state.currentEventId))
+    // One community, or one he always enters with: it is set. Otherwise he chooses (the address's one ticked when he came
+    // from its Discord link).
+    const event = state.events.find(item => item.id === state.currentEventId),
+      known = !mine && event ? entryCommunityId(event) : '';
+    if (known) state.drafts[departure.id].communityId = known;
+    else if (
+      !mine &&
+      state.user &&
+      openedByLink(state.currentEventId) &&
+      entryCommunities().some(community => community.id === state.community?.id)
+    )
       state.drafts[departure.id].suggestedCommunityId = state.community!.id;
   }
   return state.drafts[departure.id];
@@ -657,7 +666,8 @@ export function renderSteppedRegistration(event: RaceEvent, departure: Departure
   return `<form class="form-section registration-form registration-stepper is-race-entry" data-kind="registration" data-departure="${departure.id}" data-step="${step}" data-last-step="${last}">
 <div class="registration-progress" aria-hidden="true">${steps.map((_, index) => `<span class="${index < step ? 'done' : ''}"></span>`).join('')}</div>
 <p class="registration-step-label">Étape ${step} sur ${last} · ${step === 1 && identity ? 'Pilote et catégories' : steps[step - 1]}</p>
-${pane(1, `${communityLine(event, departure, stateDraft)}${identity}<div class="category-area"><div class="entry-categories-head"><span class="form-label">Dans quelles catégories ${other ? 'ce pilote veut-il' : 'veux-tu'} rouler ?</span>${several ? button('category', 'Toutes', `data-departure="${departure.id}" data-value="*" aria-pressed="${all}"`, `race-filter-chip${all ? ' active' : ''}`) : ''}</div><div class="categories registration-category-list is-compact">${categoryButtons}</div></div>${stateDraft.locked && stateDraft.id ? `<p class="registration-step-help">${other ? 'Ce pilote est' : 'Tu es'} dans un équipage : sa catégorie ne change pas.</p>` : ''}${entryCars(departure, stateDraft)}`)}
+${communityLine(event, departure, stateDraft)}
+${pane(1, `${identity}<div class="category-area"><div class="entry-categories-head"><span class="form-label">Dans quelles catégories ${other ? 'ce pilote veut-il' : 'veux-tu'} rouler ?</span>${several ? button('category', 'Toutes', `data-departure="${departure.id}" data-value="*" aria-pressed="${all}"`, `race-filter-chip${all ? ' active' : ''}`) : ''}</div><div class="categories registration-category-list is-compact">${categoryButtons}</div></div>${stateDraft.locked && stateDraft.id ? `<p class="registration-step-help">${other ? 'Ce pilote est' : 'Tu es'} dans un équipage : sa catégorie ne change pas.</p>` : ''}${entryCars(departure, stateDraft)}`)}
 ${pane(2, `${planning ? streamField(event, departure, stateDraft) : ''}<div class="registration-choices"><span class="form-label">${other ? 'Ses heures' : 'Tes heures'} (${durationLabel(eventMinutes(event))})</span><p class="availability-hint">${hint}</p>${renderAvailabilityTimeline({departure, duration, status: stateDraft.status, interactive: true, absence: true, finishAt: raceFinishAt(departure.startsAt, eventMinutes(event)), label: 'Heures de présence'})}${finishNote(event, departure)}<p class="entry-hours${away ? ' is-away' : ''}"><strong>${esc(hours)}</strong>${solo}${away ? button('availability', 'Présent toute la course', `data-departure="${departure.id}" data-value="whole"`, 'link-button') : ''}</p>${allAway}<div class="special-availability">${button('solo-driver', 'Je la fais tout seul', `data-departure="${departure.id}" aria-pressed="${!!stateDraft.soloDriver}"`, `special-button solo-driver ${stateDraft.soloDriver ? 'active' : ''}`)}</div>${soloDriverNotice(event, stateDraft)}</div>${planning ? '' : streamField(event, departure, stateDraft)}${otherStartsField(event, departure, stateDraft)}${moreFields(departure, stateDraft)}${stateDraft.id ? `<div class="registration-danger-zone">${button('delete-registration', other ? 'Supprimer l’inscription' : 'Me désinscrire', `data-id="${stateDraft.id}" data-departure="${departure.id}"`, 'danger-button')}</div>` : ''}`)}
 <div class="registration-step-nav">${step > 1 ? button('registration-step', 'Retour', `data-departure="${departure.id}" data-step="${step - 1}"`, 'secondary-button registration-back') : ''}${next}</div>
 </form>`;
