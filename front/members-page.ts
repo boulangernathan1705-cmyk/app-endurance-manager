@@ -1,6 +1,7 @@
 // « Administration » (members.html): what the admins of a community set, in four pages on one line, like the crews page:
 // who comes in, Discord, the modules, the look. What blocks something is said above; when all is well, nothing is.
 // The managers of Endurance Manager have a page of their own (front/manager-page.ts).
+import {communitySwitch} from './community-switch.ts';
 import type {Row} from './types.ts';
 import {api, esc, openSheet, plural, say, sheetError, sheetHead} from './space-ui.ts';
 import {accesses, readState, state} from './admin/state.ts';
@@ -139,6 +140,7 @@ function render() {
     apparence: ['Apparence', 'Nom, couleur, bannière', false]
   };
   app.innerHTML = `${helpContext('admin')}<div class="sp-head"><h1 class="page-title">${current === 'bienvenue' ? 'BIENVENUE' : 'ADMINISTRATION'}</h1>${state.session.openSite ? '' : '<button type="button" class="sp-button" data-invite>Inviter des membres</button>'}</div>
+    ${communitySwitch(state.session.communities, 'administer', '/members.html')}
     <nav class="sp-pages" aria-label="Administration">${pages()
       .map(key => {
         const [title, sub, warn] = cards[key];

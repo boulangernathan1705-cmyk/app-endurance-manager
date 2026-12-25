@@ -1,3 +1,4 @@
+import {sitePicture} from '../app-site.ts';
 import {helpContext} from '../context-help.ts';
 import type {Row} from '../types.ts';
 import {timeAttackTopic} from '../../shared/feedback-topics.ts';
@@ -370,7 +371,7 @@ const keyOf = (c: Row) => c.month + '|' + c.sim;
 const currentChallenges = () =>
   state.timeAttackData?.challenges ??
   (state.timeAttackData?.current ? [{...state.timeAttackData.current, entries: state.timeAttackData.entries || []}] : []);
-const pictures = (c: Row) => c?.photos ?? (c?.photo ? [c.photo] : []);
+const pictures = (c: Row): string[] => (c?.photos ?? (c?.photo ? [c.photo] : [])).map(sitePicture);
 function liveReset() {
   const key = String(state.community?.id || '') + ':' + String(state.user?.id || '');
   if (key === liveScope) return;

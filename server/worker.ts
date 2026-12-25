@@ -135,7 +135,11 @@ async function myCommunities(env: Env, actor: Actor, community: Community, grant
         bannerFocus: appearanceOf(item).bannerFocus,
         ownBand: hasOwnBand(env, item),
         iracingSolo: iracingSoloEnabled(env, item),
+        // The organisers' pages he has there (front/community-switch.ts).
         manageCrews: permissions.has('crews'),
+        createRaces: permissions.has('create_race'),
+        administer: permissions.has('admin'),
+        combos: combosEnabled(item) && permissions.has('combos'),
         soloRaces: soloRacesEnabled(env, item),
         timeAttack: timeAttackAvailable(env, item),
         lmuWeeklySolo: lmuSoloAvailable(env) && item.modules?.lmuWeeklySolo === true
@@ -228,7 +232,8 @@ async function api(request: Request, env: Env, ctx?: ExecutionContext) {
   const community = await currentCommunity(env, request);
   // The main address of the platform (endurance-manager.app) is a showcase: fictional races anyone can look at.
   // Once the official Discord server is linked to it, it is the official community, like any other.
-  const mainAddress = Boolean(baseDomain(env)) && url.hostname === baseDomain(env);
+  // Its own community only: another one named by the request keeps its doors.
+  const mainAddress = Boolean(baseDomain(env)) && url.hostname === baseDomain(env) && community.slug === communitySlug(env, null);
   const openSite = mainAddress && !community.discordGuildId;
   const access = await communityAccess(env, actor, community, {
     open: openSite,
@@ -332,7 +337,7 @@ async function api(request: Request, env: Env, ctx?: ExecutionContext) {
           ? allowedCommunities
               .filter(item => !item.current && item.member !== false)
               .sort((x, y) => Number(y.home) - Number(x.home))
-              .map(({name, url, logoUrl}) => ({name, url, logoUrl}))
+              .map(({name, slug, url, logoUrl}) => ({name, slug, url, logoUrl}))
           : [],
         openSite,
         platformDiscordUrl: /^https:\/\/(discord\.gg|discord\.com\/invite)\//.test(env.PLATFORM_DISCORD_URL || '')

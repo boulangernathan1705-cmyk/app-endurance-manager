@@ -1,3 +1,4 @@
+import {openSite, siteAddress} from '../app-site.ts';
 import type {Crew, Departure, RaceEvent, Registration, Route, Row} from '../types.ts';
 import {renderTimeAttack} from './time-attack-preview.ts';
 import {renderLmuWeeklySolo} from './lmu-weekly-solo.ts';
@@ -431,7 +432,7 @@ async function perform(action: string, target: any) {
     case 'open': {
       const targetEvent = state.events.find(event => event.id === target.dataset.id) || otherGameEvent(target.dataset.id);
       if (targetEvent && foreignSite(targetEvent)) {
-        location.href = siteEventHref(targetEvent, targetEvent.otherGame || activeGame, {departureId: target.dataset.departure});
+        openSite(siteEventHref(targetEvent, targetEvent.otherGame || activeGame, {departureId: target.dataset.departure}));
         break;
       }
       if (!state.events.some(event => event.id === target.dataset.id) && targetEvent?.otherGame) {
@@ -917,7 +918,7 @@ async function perform(action: string, target: any) {
     case 'share-event': {
       const race = state.events.find(item => item.id === target.dataset.id);
       if (!race) break;
-      const link = location.origin + racePath(race, state.events);
+      const link = siteAddress() + racePath(race, state.events);
       try {
         await navigator.clipboard.writeText(link);
       } catch {

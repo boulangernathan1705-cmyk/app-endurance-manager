@@ -1,5 +1,6 @@
 // « Apparence »: the real calendar in a frame (front/look-preview.ts), which follows the form while the admin chooses;
 // nothing is kept before « Enregistrer ». Pictures are kept as soon as they are sent.
+import {sitePicture} from '../app-site.ts';
 import type {Row} from '../types.ts';
 import {applyBanner} from '../community-look.ts';
 import {saveDraft} from '../look-preview.ts';
@@ -96,7 +97,7 @@ export function lookMarkup() {
       ).join(
         ''
       )}<label class="is-free" style="--sp-color:${esc(now.accent)}"><input type="color" name="free" value="${esc(now.accent)}" aria-label="Une autre couleur"></label></fieldset>
-      ${picture('banner', 'Bannière', look.bannerUrl || '', !!look.bannerUrl, look.bannerUrl ? '' : 'Faite avec ton logo et ton nom')}
+      ${picture('banner', 'Bannière', sitePicture(look.bannerUrl || ''), !!look.bannerUrl, look.bannerUrl ? '' : 'Faite avec ton logo et ton nom')}
       ${look.bannerUrl ? `<label><span>Partie visible de la bannière</span><input type="range" name="bannerFocus" min="0" max="100" value="${now.bannerFocus}" aria-label="Partie visible de la bannière, du haut vers le bas"></label>` : ''}
       ${modules?.soloRaces && !modules.eventTdzAvailable ? picture('event', 'Logo des events', look.eventLogoUrl || '', !!look.eventLogoUrl, look.eventLogoUrl ? '' : 'Sur tes events solo') : ''}
       <div class="sp-bot"><span><strong data-links-label>${linksLabel(now)}</strong><small>En touchant ton logo</small></span><button type="button" class="sp-button" data-look-links>Modifier</button></div>

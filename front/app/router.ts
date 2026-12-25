@@ -3,6 +3,7 @@
 // show it: the « Accueil » (/), Time Attack (/time-attack) and Courses Solo (/solo) have an address of their own too.
 // The older links (/lmu/#event=<id>, /lmu/#accueil…) still open their page and take its new address.
 // The events calendar (every sim) has its own address, /events/, so a copied link never names a sim.
+import {openSite} from '../app-site.ts';
 import type {Crew, RaceEvent, Route, Row} from '../types.ts';
 import {fusedTdzHome, setHomeView, setHomeFilters, resetHomeDate, homeView, homeFilters} from './tdz-home-state.ts';
 import {app, state, activeGame, loadArchive, showError, can, ensureTimeAttackFresh, foreignSite, siteEventHref} from './core.ts';
@@ -158,13 +159,14 @@ export async function applyRoute(route: Route, message = '') {
     if (event) {
       // Vision pilote: a race of another of his communities is opened on its own address.
       if (foreignSite(event)) {
-        location.replace(
+        openSite(
           siteEventHref(event, activeGame, {
             departureId: route.departureId,
             crewId: route.crewId,
             registrationId: route.registrationId,
             view: route.view
-          })
+          }),
+          {replace: true}
         );
         return;
       }

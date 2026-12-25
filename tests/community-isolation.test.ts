@@ -164,8 +164,8 @@ async function setup() {
     DISCORD_CLIENT_SECRET: 's',
     ASSETS: {fetch: async () => new Response('static')}
   };
-  async function call(site, user, path, method: any = 'GET', data?) {
-    const headers: any = {'CF-Connecting-IP': '10.0.0.1', Cookie: `__Secure-em_dev_session=${tokens[user]}`};
+  async function call(site, user, path, method: any = 'GET', data?, extra = {}) {
+    const headers: any = {...extra, 'CF-Connecting-IP': '10.0.0.1', Cookie: `__Secure-em_dev_session=${tokens[user]}`};
     if (method !== 'GET') {
       headers.Origin = site;
       headers['Content-Type'] = 'application/json';
@@ -177,7 +177,7 @@ async function setup() {
     );
     return {status: response.status, text: await response.text()};
   }
-  return {db, call};
+  return {db, call, env};
 }
 const snapshot = db =>
   ['events', 'registrations', 'crews', 'crew_members', 'crew_requests', 'combo_notes', 'combo_periods', 'notifications'].map(table =>
@@ -288,4 +288,27 @@ test('an admin enters the members of his community only, and keeps nothing on th
   assert.equal((await call(A, MALLORY, `/api/registrations/${id}`, 'DELETE', {version: 1})).status, 403);
   assert.equal((await call(A, MALLORY, url, 'POST', {...entry, category: 'LMP2', participantId})).status, 403);
   assert.equal((await call(A, MALLORY, url, 'POST', entry)).status, 201, 'his own entry');
+});
+
+test('the community named by the request (installed app) gives only what its own address gives', async () => {
+  const {db, call, env} = await setup();
+  const community = async (site, user, headers = {}) => {
+    const session = JSON.parse((await call(site, user, '/api/session', 'GET', undefined, headers)).text);
+    return {slug: session.community.slug, access: session.access, permissions: session.permissions.sort()};
+  };
+  for (const user of [MALLORY, BOBBY])
+    for (const [site, other, slug] of [
+      [A, B, 'commu-test'],
+      [B, A, 'commu-dev']
+    ])
+      assert.deepEqual(await community(site, user, {'X-EM-Community': slug}), await community(other, user), `${user} ${slug}`);
+  // From the main address too: the open showcase never opens another community.
+  db.prepare('UPDATE communities SET discord_guild_id=NULL WHERE id=?').run(CB);
+  env.APP_ORIGIN = 'https://endurance-manager.app';
+  const main = JSON.parse(
+    (await call('https://endurance-manager.app', MALLORY, '/api/session', 'GET', undefined, {'X-EM-Community': 'commu-test'})).text
+  );
+  assert.equal(main.openSite ?? false, false);
+  assert.notEqual(main.access, 'member');
+  assert.equal((await call(A, MALLORY, '/api/session', 'GET', undefined, {'X-EM-Community': 'inconnue'})).status, 404);
 });
