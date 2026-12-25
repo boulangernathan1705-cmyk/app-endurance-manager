@@ -143,7 +143,7 @@ async function myCommunities(env: Env, actor: Actor, community: Community, grant
     })
     .filter(item => item !== null);
 }
-async function api(request: Request, env: Env) {
+async function api(request: Request, env: Env, ctx?: ExecutionContext) {
   if (!env.DB) fail(503, 'La base partagée n’est pas encore configurée.');
   const url = new URL(request.url),
     path = racesPath(url.pathname),
@@ -230,7 +230,11 @@ async function api(request: Request, env: Env) {
   // Once the official Discord server is linked to it, it is the official community, like any other.
   const mainAddress = Boolean(baseDomain(env)) && url.hostname === baseDomain(env);
   const openSite = mainAddress && !community.discordGuildId;
-  const access = await communityAccess(env, actor, community, {open: openSite, write: !['GET', 'HEAD'].includes(method)});
+  const access = await communityAccess(env, actor, community, {
+    open: openSite,
+    write: !['GET', 'HEAD'].includes(method),
+    later: ctx?.waitUntil ? work => ctx.waitUntil(work) : undefined
+  });
   actor.permissions = access.permissions;
   actor.manager = access.manager;
   if (actor.user) actor.user = {...actor.user, role: displayRole(access)};
@@ -1032,7 +1036,7 @@ function pageNotFound() {
   });
 }
 export default {
-  async fetch(request: Request, env: Env) {
+  async fetch(request: Request, env: Env, ctx?: ExecutionContext) {
     const pathname = new URL(request.url).pathname;
     if (pathname === '/telemetry/client-error') {
       try {
@@ -1056,7 +1060,7 @@ export default {
       return asset.status === 404 && (request.headers.get('Accept') || '').includes('text/html') ? pageNotFound() : asset;
     }
     try {
-      return await measureRequest(request, env, measuredEnv => api(request, measuredEnv));
+      return await measureRequest(request, env, measuredEnv => api(request, measuredEnv, ctx));
     } catch (error) {
       if (error instanceof HttpError) return json({error: error.message}, error.status);
       const message = String(error.message);
