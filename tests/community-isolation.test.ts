@@ -351,8 +351,8 @@ test('« Voir comme » gives the manager the rights of a role in one community, 
   assert.equal((await session(MALLORY, {})).manager, true);
   const seen: Record<string, string[]> = {};
   for (const role of ['pilote', 'responsable', 'admin']) {
-    const {manager, permissions, communities, community, home} = await session(MALLORY, {'X-EM-View': role});
-    assert.deepEqual([manager, communities, community.slug, home], [false, [], 'commu-test', null], role);
+    const {manager, permissions, communities, community} = await session(MALLORY, {'X-EM-View': role});
+    assert.deepEqual([manager, communities, community.slug], [false, [], 'commu-test'], role);
     seen[role] = permissions;
   }
   assert.deepEqual(
@@ -391,7 +391,7 @@ test('« Voir comme » gives the manager the rights of a role in one community, 
     for (const [path, method, data] of [
       ['/api/community/modules', 'PATCH', {eventReviews: true}],
       ['/api/notifications/read', 'POST', {}],
-      ['/api/me/home-community', 'PUT', {communityId: ''}]
+      ['/api/me/entry-community', 'PUT', {communityId: ''}]
     ]) {
       const answer = await call(A, MALLORY, path, method, data, {...as, 'X-EM-View': role});
       assert.equal(answer.status, 403, `${role} ${path}`);

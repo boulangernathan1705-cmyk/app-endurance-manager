@@ -26,10 +26,10 @@ export function withDraft(community: Row): any {
   if (!name) return community;
   return {...community, name, shortName, appearance: {...community.appearance, ...look}};
 }
-// The frame shows this community alone, never the admin's main one; a visitor has no account.
+// A visitor has no account.
 export function previewSession(session: Session): Session {
   if (!previewView) return session;
-  const shown = {...session, home: null, askHome: false, community: withDraft(session.community)};
+  const shown = {...session, community: withDraft(session.community)};
   return (
     previewView === 'visiteur' ? {...shown, access: 'anonymous', user: null, permissions: [], communities: [], manager: false} : shown
   ) as Session;

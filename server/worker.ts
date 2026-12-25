@@ -134,10 +134,6 @@ async function myCommunities(env: Env, actor: Actor, community: Community, grant
         url: `${communityUrl(env, item)}/`,
         current: item.slug === community.slug,
         member: permissionsOf.has(item.id),
-        home: item.id === actor.user!.homeCommunityId,
-        bannerUrl: appearanceOf(item).bannerUrl?.replace('?', `?community=${item.slug}&`) || null,
-        bannerFocus: appearanceOf(item).bannerFocus,
-        ownBand: hasOwnBand(env, item),
         iracingSolo: iracingSoloEnabled(env, item),
         iracingImport: item.modules?.iracingImport === true,
         categoryEntry: item.modules?.categoryEntry === true,
@@ -264,20 +260,6 @@ async function api(request: Request, env: Env, ctx?: ExecutionContext) {
   if (path === '/api/session' && method === 'GET') {
     // Both session lists derive from one freshly authorized community enumeration.
     const allowedCommunities = await myCommunities(env, actor, community);
-    // Vision pilote: his main community (account menu) gives the banner and the colour on every address.
-    const homeEntry = allowedCommunities.find(item => item.home && item.member);
-    const home =
-      homeEntry && !homeEntry.current
-        ? {
-            slug: homeEntry.slug,
-            name: homeEntry.name,
-            logoUrl: homeEntry.logoUrl,
-            accent: homeEntry.accent,
-            bannerUrl: homeEntry.bannerUrl,
-            bannerFocus: homeEntry.bannerFocus,
-            ownBand: homeEntry.ownBand
-          }
-        : null;
     // The session name has already been resolved in this community. Read the
     // stream settings at most once for the two display fields, not for writes.
     const member = access.status === 'member';
@@ -334,18 +316,10 @@ async function api(request: Request, env: Env, ctx?: ExecutionContext) {
         permissions: [...access.permissions],
         manager: access.manager,
         communities: allowedCommunities.length >= 2 ? allowedCommunities : [],
-        home,
-        // First sign-in with several communities: he chooses his main one (front/community-intro.ts, askHomeCommunity).
-        askHome:
-          access.status === 'member' &&
-          Boolean(actor.user) &&
-          !actor.user!.homeCommunityId &&
-          allowedCommunities.filter(item => item.member).length >= 2,
-        // His communities, his main one first: an address where he is not a member leads him to his calendar there.
+        // His communities: an address where he is not a member leads him to his calendar there.
         elsewhere: ['not-member', 'forbidden'].includes(access.status)
           ? allowedCommunities
               .filter(item => !item.current && item.member !== false)
-              .sort((x, y) => Number(y.home) - Number(x.home))
               .map(({name, slug, url, logoUrl}) => ({name, slug, url, logoUrl}))
           : [],
         openSite,
@@ -365,16 +339,6 @@ async function api(request: Request, env: Env, ctx?: ExecutionContext) {
       admin: permissions.has('admin')
     }));
     return json({all: false, communities});
-  }
-  // Vision pilote: his main community (its banner on every address), one of those where he has « Accès », or none.
-  if (path === '/api/me/home-community' && method === 'PUT') {
-    if (!actor.user) fail(401, 'Connecte-toi avec Discord.');
-    const wanted = String((await body(request)).communityId || '');
-    if (wanted && !(await membershipsPermissions(env, actor.user.id)).has(wanted)) fail(403, 'Tu n’es pas membre de cette communauté.');
-    await env.DB.prepare('UPDATE users SET home_community_id=? WHERE id=?')
-      .bind(wanted || null, actor.user.id)
-      .run();
-    return json({ok: true, communityId: wanted});
   }
   // Official races: the community he always enters with, or none (he is asked each time).
   if (path === '/api/me/entry-community' && method === 'PUT') {

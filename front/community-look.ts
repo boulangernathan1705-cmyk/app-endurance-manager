@@ -1,5 +1,5 @@
 // The look of a community on a page: its colour, its banner and the card its logo opens. The page of a community's site
-// already comes with it (server/community-look.ts); here for a pilot's main community and for the preview of « Apparence ».
+// already comes with it (server/community-look.ts); here for the installed app, which shows any community at one address, and the preview of « Apparence ».
 import {sitePicture} from './app-site.ts';
 import type {Row} from './types.ts';
 import {accentVariables} from '../shared/accent.ts';

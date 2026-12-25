@@ -43,7 +43,7 @@ test('installed app: another community’s pages open in place, and come back', 
         eventTdz: slug === 'tdz',
         timeAttackPreview: slug === 'tdz',
         timeAttackLive: slug === 'tdz',
-        community: {...community, appearance: {}},
+        community: {...community, appearance: {accent: slug === 'tdz' ? '#ff7a00' : '#d23b3b', ownBand: true}},
         communities: COMMUNITIES.map(item => ({...item, member: true, url: `${origin[item.slug]}/`, current: item.slug === slug}))
       };
     else if (['/api/events', '/api/races'].includes(pathname)) data = {events: []};
@@ -62,6 +62,8 @@ test('installed app: another community’s pages open in place, and come back', 
   // The menu is FMT's; TDZ, chosen in the account menu, brings its own.
   await expect(bar.locator('[data-tab="nav-crews-button"]')).toBeVisible();
   await expect(bar.locator('[data-tab="nav-time-attack-button"]')).toHaveCount(0);
+  const banner = page.locator('.site-hero .hero-picture');
+  await expect(banner).toContainText('FMT');
   expect(asked.every(call => call.startsWith('fmt '))).toBe(true);
 
   await page.locator('.account-trigger').click();
@@ -69,6 +71,7 @@ test('installed app: another community’s pages open in place, and come back', 
   await page.locator('.account-community', {hasText: 'Tondeuz Agazon'}).click();
   await bar.locator('[data-tab="nav-time-attack-button"]').click();
   await expect(page.locator('.ta-page')).toContainText('Time Attack');
+  await expect(banner).toContainText('Tondeuz Agazon');
   expect(page.url()).toBe(`${here}/time-attack`);
   expect(asked).toContain('tdz /api/time-attack');
 

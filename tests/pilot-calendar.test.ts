@@ -240,19 +240,13 @@ test('a newcomer of an endurance is marked for the crew makers, never for the ot
   assert.equal((await entry('pilot'))?.firstRace, true);
 });
 
-test('the main community gives the banner on every address, only among his communities', async () => {
-  const {req} = await setup();
-  assert.equal((await req('/api/session', 'GET', null, 'pilot')).data.home, null);
-  // First sign-in with several communities: he is asked to choose, once chosen never again.
-  assert.equal((await req('/api/session', 'GET', null, 'pilot')).data.askHome, true);
-  assert.equal((await req('/api/me/home-community', 'PUT', {communityId: TEST}, 'pilot')).status, 200);
-  assert.equal((await req('/api/session', 'GET', null, 'pilot')).data.askHome, false);
+// Banner and colour are those of the community open (Nathan 2026-12-25), even for a pilot who had chosen a main one.
+test('the session gives the look of the community open, never of another one', async () => {
+  const {req, DB} = await setup();
+  DB.db.prepare('UPDATE users SET home_community_id=?').run(TEST);
   const session = (await req('/api/session', 'GET', null, 'pilot')).data;
-  assert.equal(session.home.slug, 'commu-test');
-  assert.equal(session.communities.find(item => item.slug === 'commu-test').home, true);
-  assert.equal((await req('/api/me/home-community', 'PUT', {communityId: 'e0a1c0de-0000-4000-8000-0000000000ff'}, 'pilot')).status, 403);
-  assert.equal((await req('/api/me/home-community', 'PUT', {communityId: ''}, 'pilot')).status, 200);
-  assert.equal((await req('/api/session', 'GET', null, 'pilot')).data.home, null);
+  assert.equal(session.community.slug, 'commu-dev');
+  assert.deepEqual([session.home, session.askHome], [undefined, undefined]);
 });
 
 // A platform manager sees every community in his list: his calendar reads them all, on every address, even one

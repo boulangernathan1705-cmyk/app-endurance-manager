@@ -381,6 +381,9 @@ course d'endurance, vue par un pilote » et « Inscription endurance et espaces 
 
 - **Une page, sa communauté** (Nathan, remplace le menu commun de la vision pilote du 15 décembre) : le menu ne montre que les
   modules et les droits de la communauté ouverte. Le calendrier, lui, garde les courses de toutes ses communautés.
+- **Bannière et couleur** : celles de la communauté ouverte, comme le menu (sur FMT tout est FMT). La communauté principale et son
+  étoile ★ sont retirées : sous la bannière d’une autre, on croyait voir les mauvais modules. La colonne
+  `users.home_community_id` ne sert plus.
 - **Course officielle** : la communauté est demandée d’abord, sur toutes les adresses, « Inscription par catégorie » comprise ; la
   suite suit les réglages de celle choisie. « Toujours avec celle-ci » (jamais coché d’avance) évite la question ensuite, et la
   communauté reste modifiable dans l’inscription.
