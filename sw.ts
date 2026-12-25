@@ -14,18 +14,22 @@ worker.addEventListener('fetch', (event: any) => {
   if (event.request.mode !== 'navigate') return;
   event.respondWith(fetch(event.request).catch(() => caches.match('/offline')));
 });
-// A notification of the bell (server/alerts.ts): shown, and opens its race.
+// A notification of the bell (server/alerts.ts): shown, and opens its race. The page stays at the address of this site,
+// named with its community (`dans`, front/app-site.ts): on a phone, any other address would leave the installed app.
 interface PushNotice {
-  data?: {json: () => {title: string; body: string; url: string; tag: string}};
-  notification?: {close: () => void; data?: {url?: string}};
+  data?: {json: () => {title: string; body: string; url: string; tag: string; site?: string}};
+  notification?: {close: () => void; data?: {url?: string; site?: string}};
   waitUntil: (work: Promise<unknown>) => void;
 }
 worker.addEventListener('push', (event: PushNotice) => {
   if (!event.data) return;
-  const {title, body, url, tag} = event.data.json();
-  event.waitUntil(worker.registration.showNotification(title, {body, tag, icon: '/images/app-icon-192.png', data: {url}}));
+  const {title, body, url, tag, site} = event.data.json();
+  event.waitUntil(worker.registration.showNotification(title, {body, tag, icon: '/images/app-icon-192.png', data: {url, site}}));
 });
 worker.addEventListener('notificationclick', (event: PushNotice) => {
   event.notification?.close();
-  event.waitUntil(worker.clients.openWindow(event.notification?.data?.url || '/'));
+  const {url = '/', site} = event.notification?.data || {},
+    page = new URL(url, worker.location.origin);
+  if (site) page.searchParams.set('dans', site);
+  event.waitUntil(worker.clients.openWindow(site ? page.pathname + page.search + page.hash : url));
 });

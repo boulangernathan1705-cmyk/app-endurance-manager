@@ -1,4 +1,4 @@
-import {rememberSites} from './app-site.ts';
+import {managedSite, rememberSites} from './app-site.ts';
 import type {Community, Row, Session} from './types.ts';
 import {avatarUrl} from './profile-avatar.ts';
 import {installContextHelp} from './context-help.ts';
@@ -97,18 +97,20 @@ function communitiesMarkup(communities: Community[]) {
 }
 
 function renderConnected(user: Row, communities: Community[] = [], manager = false) {
-  // Several communities: one line for each he administers, named, wherever he is.
+  // Several communities: one line for each he administers, named, wherever he is. The managers find them all in their space.
   const administered = communities.filter(item => item.administer && (item.current || /^https?:\/\//.test(item.url || ''))),
-    manage = communities.length
-      ? administered
-          .map(
-            item =>
-              `<a class="account-menu-item account-admin" href="${item.current ? '' : esc(item.url!.replace(/\/$/, ''))}/members.html"><span>Administration</span><small translate="no">${esc(item.shortName || item.name)}</small></a>`
-          )
-          .join('')
-      : user.role === 'admin'
-        ? `<a class="account-menu-item" href="/members.html">Administration</a>`
-        : '';
+    manage = manager
+      ? ''
+      : communities.length
+        ? administered
+            .map(
+              item =>
+                `<a class="account-menu-item account-admin" href="${item.current ? '' : esc(item.url!.replace(/\/$/, ''))}/members.html"><span>Administration</span><small translate="no">${esc(item.shortName || item.name)}</small></a>`
+            )
+            .join('')
+        : user.role === 'admin'
+          ? `<a class="account-menu-item" href="/members.html">Administration</a>`
+          : '';
 
   root.innerHTML = `<div class="account-menu">
     <button type="button" class="account-trigger" aria-haspopup="menu" aria-expanded="false">
@@ -266,12 +268,14 @@ async function loadSession() {
       : await standaloneSession();
     rememberSites([...(session.communities || []), ...(session.elsewhere || [])]);
     installContextHelp();
-    applyCommunity(
-      session.community,
-      Array.isArray(session.communities) ? session.communities : [],
-      session.openSite === true,
-      session.access === 'member' ? session.home : null
-    );
+    // The manager's space on a community: its administration gives the page its look (front/members-page.ts).
+    if (!managedSite())
+      applyCommunity(
+        session.community,
+        Array.isArray(session.communities) ? session.communities : [],
+        session.openSite === true,
+        session.access === 'member' ? session.home : null
+      );
     onDraft(() => applyCommunity(withDraft(session.community), [], session.openSite === true));
     if (session.openSite) showcaseBanner(session.platformDiscordUrl);
     // The LMU module's own tab (Plugin SimHub: simhub.html, fiches-combo.html): only for the roles that see the fiches combo.

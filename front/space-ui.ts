@@ -1,14 +1,20 @@
 // What the two spaces share (members.html, gestionnaire.html): the calls to the server, the window, the short message with « Annuler ».
 import {shortDateLabel, timeAt} from './dates.ts';
 import {esc} from './admin/markup.ts';
+import {siteHeaders} from './app-site.ts';
 
 export {esc};
-export async function api(path: string, method = 'GET', data?: unknown) {
+// `community`: another one than the page's (the table of the manager's space). The platform itself has none.
+export async function api(path: string, method = 'GET', data?: unknown, community = '') {
   const response = await fetch(path, {
     method,
     credentials: 'same-origin',
     cache: 'no-store',
-    headers: method === 'GET' ? {} : {'Content-Type': 'application/json'},
+    headers: {
+      ...(path.startsWith('/api/platform/') ? {} : siteHeaders()),
+      ...(community ? {'X-EM-Community': community} : {}),
+      ...(method === 'GET' ? {} : {'Content-Type': 'application/json'})
+    },
     body: method === 'GET' ? undefined : JSON.stringify(data || {})
   });
   const result = await response.json().catch(() => ({}));

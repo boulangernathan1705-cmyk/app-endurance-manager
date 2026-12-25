@@ -1,6 +1,6 @@
 // « Apparence »: the real calendar in a frame (front/look-preview.ts), which follows the form while the admin chooses;
 // nothing is kept before « Enregistrer ». Pictures are kept as soon as they are sent.
-import {sitePicture} from '../app-site.ts';
+import {managedSite, siteHeaders, sitePicture} from '../app-site.ts';
 import type {Row} from '../types.ts';
 import {applyBanner} from '../community-look.ts';
 import {saveDraft} from '../look-preview.ts';
@@ -45,12 +45,12 @@ function discordCard({name, accent}: Look) {
   const look: Row = state.settings.community;
   return `<div class="sp-discord-shot"><img class="sp-discord-bot" src="${esc(look.botAvatarUrl || '/images/app-icon-192.png')}" alt=""><div>
     <strong>Endurance Manager <em>APP</em></strong>
-    <div class="sp-discord-embed" style="--sp-color:${esc(accent)}"><span>${look.logoUrl ? `<img src="${esc(look.logoUrl)}" alt="">` : ''}${esc(name)}</span><b>📝 Courses de la semaine</b><img src="${esc(look.bannerUrl || SITE_BANNER)}" alt=""></div></div></div>`;
+    <div class="sp-discord-embed" style="--sp-color:${esc(accent)}"><span>${look.logoUrl ? `<img src="${esc(look.logoUrl)}" alt="">` : ''}${esc(name)}</span><b>📝 Courses de la semaine</b><img src="${esc(sitePicture(look.bannerUrl || SITE_BANNER))}" alt=""></div></div></div>`;
 }
 const stage = () =>
   view === 'discord'
     ? discordCard(shown())
-    : `<div class="sp-frame is-${view}" data-look-frame><iframe src="/lmu/?apercu=${view === 'visiteurs' ? 'visiteur' : 'membre'}#accueil" title="Aperçu : ${VIEWS[view]}" tabindex="-1" inert></iframe></div>`;
+    : `<div class="sp-frame is-${view}" data-look-frame><iframe src="/lmu/?apercu=${view === 'visiteurs' ? 'visiteur' : 'membre'}${managedSite() && `&commu=${managedSite()}`}#accueil" title="Aperçu : ${VIEWS[view]}" tabindex="-1" inert></iframe></div>`;
 // The page keeps the width of a real screen, then is made smaller to fit.
 const sizes = new ResizeObserver(entries => {
   for (const {target, contentRect} of entries) {
@@ -228,7 +228,7 @@ export async function chooseImage(input: HTMLInputElement, refresh: Refresh) {
       const response = await fetch(IMAGES[kind].path, {
         method: 'PUT',
         credentials: 'same-origin',
-        headers: {'Content-Type': image.type},
+        headers: {...siteHeaders(), 'Content-Type': image.type},
         body: image
       });
       const result = await response.json().catch(() => ({}));

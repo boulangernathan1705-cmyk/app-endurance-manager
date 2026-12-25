@@ -89,3 +89,49 @@ test('installed app: another community’s pages open in place, and come back', 
   expect(new URL(page.url()).origin).toBe(here);
   expect(left).toEqual([]);
 });
+
+// What sw.ts opens when a notification is touched: ?dans= names the community of its race.
+for (const installed of [true, false])
+  test(`a notification of another community opens ${installed ? 'inside the installed app' : 'at its address in a browser'}`, async ({
+    page
+  }) => {
+    const asked: string[] = [];
+    if (installed) await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', {value: true}));
+    await page.route('https://tdz.site.example/**', route => route.fulfill({body: 'Tondeuz'}));
+    await page.route('**/api/**', route => {
+      const {pathname} = new URL(route.request().url()),
+        slug = route.request().headers()['x-em-community'] || 'fmt';
+      asked.push(slug);
+      const data: Record<string, unknown> = {
+        '/api/session': {
+          user: {id: '111111111111111111', name: 'Max', role: 'pilot', communityIntroSeen: true},
+          access: 'member',
+          permissions: ['access', 'endurance'],
+          community: {...COMMUNITIES.find(item => item.slug === slug), appearance: {}},
+          communities: COMMUNITIES.map(item => ({
+            ...item,
+            administer: false,
+            member: true,
+            url: `https://${item.slug}.site.example/`,
+            current: item.slug === slug
+          }))
+        },
+        '/api/events': {events: []},
+        '/api/races': {events: []},
+        '/api/participants': {participants: []}
+      };
+      return route.fulfill({json: data[pathname] ?? {ok: true}});
+    });
+    await page.goto('/lmu/?dans=tdz#accueil');
+    if (installed) {
+      await expect(page.locator('.community-badge')).toContainText('TDZ');
+      expect(page.url()).not.toContain('dans=');
+      expect(new Set(asked)).toEqual(new Set(['tdz']));
+      return;
+    }
+    await expect(page).toHaveURL('https://tdz.site.example/lmu/#accueil');
+    // Its own community: only the address is put right.
+    await page.goto('/lmu/?dans=fmt#accueil');
+    await expect(page.locator('.community-badge')).toContainText('FMT');
+    await expect.poll(() => page.url()).not.toContain('dans=');
+  });
