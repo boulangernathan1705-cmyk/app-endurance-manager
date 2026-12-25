@@ -339,7 +339,7 @@ export default {
     }
     const weeklyMutation = isWeeklyDiscordMutation(request);
     const target = weeklyMutation && env?.DB ? await discordMutationTarget(env, request) : null;
-    const response = framedForPreview(asked, await preview(withCommunityLook(await worker.fetch(request, env), lookOf)));
+    const response = framedForPreview(asked, await preview(withCommunityLook(await worker.fetch(request, env, ctx), lookOf)));
     if (weeklyMutation && response.ok) queueWeeklySync(env, ctx, request, target?.eventId, target?.communityId, target?.shared);
     // A WebSocket opening (mur des stands) goes back untouched: a copied response would lose its socket.
     if (response.status === 101) return response;
