@@ -34,6 +34,24 @@ test('deleting an entry uses its community, read before the row disappears', asy
     {eventId: event, communityId: 'fmt'}
   );
 });
+test('an endurance saved in one go syncs the community chosen, or the one of the entries already there', async () => {
+  const entries = (body: object) =>
+    new Request(`https://fmt.example/api/races/${event}/entries`, {method: 'PUT', body: JSON.stringify(body)});
+  const env: any = {
+    DB: {prepare: () => ({bind: (id: string) => ({first: async () => (id === registration ? {community_id: 'spm'} : null)})})}
+  };
+  const added = [{departureId: 'd', category: 'GT3'}];
+  assert.deepEqual(await discordMutationTarget(env, entries({communityId: 'tdz', items: added})), {eventId: event, communityId: 'tdz'});
+  assert.deepEqual(await discordMutationTarget(env, entries({items: added})), {eventId: event, communityId: null});
+  assert.deepEqual(await discordMutationTarget(env, entries({communityId: 'tdz', items: [{id: registration}]})), {
+    eventId: event,
+    communityId: 'spm'
+  });
+  assert.deepEqual(await discordMutationTarget(env, entries({remove: [{id: registration, version: 1}]})), {
+    eventId: event,
+    communityId: 'spm'
+  });
+});
 test('entries without explicit community keep the current site fallback', async () => {
   const request = new Request(`https://fmt.example/api/races/${event}/departures/${registration}/registrations`, {
     method: 'POST',

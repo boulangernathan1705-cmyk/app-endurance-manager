@@ -2,7 +2,7 @@ import {openSite, rememberSites} from '../app-site.ts';
 import type {AppState, Departure, EventFocus, RaceEvent, Registration, Row} from '../types.ts';
 import {eventHref, eventTarget} from '../event-links.ts';
 import {linksTo, readRacePath} from '../../shared/race-link.ts';
-import {api, reportClientError} from './api-client.ts';
+import {api} from './api-client.ts';
 import {readGameSession} from '../initial-session.ts';
 import {createRaceService} from './race-service.ts';
 import {dropLaunchReads, rememberLaunchReads} from './launch-reads.ts';
@@ -531,16 +531,3 @@ export function showError(error: any) {
   document.body.append(overlay);
   closeButton.focus();
 }
-
-addEventListener('error', event => {
-  if (event.error || event.message)
-    reportClientError({
-      kind: 'javascript',
-      message: event.message || event.error?.message || 'Erreur JavaScript',
-      detail: event.error?.stack || `${event.filename || ''}:${event.lineno || 0}:${event.colno || 0}`
-    });
-});
-addEventListener('unhandledrejection', event => {
-  const reason = event.reason;
-  reportClientError({kind: 'promise', message: reason?.message || String(reason || 'Promise rejetée'), detail: reason?.stack || ''});
-});

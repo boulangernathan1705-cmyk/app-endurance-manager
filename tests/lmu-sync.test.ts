@@ -410,7 +410,7 @@ test('Discord empty message content reports Message Content Intent diagnostic an
   assert.equal(parsePastedLmuText('rien ici').detected, 'unknown');
 });
 
-test('mainNavigation exposes Courses Solo only on LMU when lmuWeeklySolo is true', () => {
+test('mainNavigation shows Courses Solo when lmuWeeklySolo is true, as a plain link after iRacing', () => {
   const lmuOn = mainNavigation({access: 'member', permissions: [], lmuWeeklySolo: true}, 'lmu');
   assert.deepEqual(
     lmuOn.map(i => i.label),
@@ -420,8 +420,11 @@ test('mainNavigation exposes Courses Solo only on LMU when lmuWeeklySolo is true
 
   const iracing = mainNavigation({access: 'member', permissions: [], lmuWeeklySolo: true}, 'iracing');
   assert.deepEqual(
-    iracing.map(i => i.label),
-    ['Calendrier']
+    iracing.map(i => [i.href, i.action]),
+    [
+      ['/', 'week'],
+      ['/solo', undefined]
+    ]
   );
 
   const lmuOff = mainNavigation({access: 'member', permissions: [], lmuWeeklySolo: false}, 'lmu');

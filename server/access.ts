@@ -168,14 +168,18 @@ export async function checkMembership(
   return {status: 'member', discord_roles: JSON.stringify(roles), discord_admin: discordAdmin, checked_at: time};
 }
 
-async function rolePermissions(env: Env, community: Community, roles: string[], allowAdmin = true) {
-  const rows =
+// What each role of a community allows, as recorded.
+export async function rolePermissionRows(env: Env, community: Community): Promise<Row[]> {
+  return (
     (
       await env.DB.prepare('SELECT discord_role_id, permissions FROM community_role_permissions WHERE community_id=?')
         .bind(community.id)
         .all()
-    ).results || [];
-  return permissionsFromRows(community, roles, rows, allowAdmin);
+    ).results || []
+  );
+}
+async function rolePermissions(env: Env, community: Community, roles: string[], allowAdmin = true) {
+  return permissionsFromRows(community, roles, await rolePermissionRows(env, community), allowAdmin);
 }
 export function permissionsFromRows(community: Community, roles: string[], rows: Row[], allowAdmin = true) {
   const everyone = community.discordGuildId;
@@ -192,12 +196,7 @@ export function permissionsFromRows(community: Community, roles: string[], rows:
 // when a pilot asks for a crew. [{user_id, community_id}]
 async function membersAllowed(env: Env, community: Community, allowed: (granted: Set<Permission>) => boolean) {
   const everyone = community.discordGuildId;
-  const rows =
-    (
-      await env.DB.prepare('SELECT discord_role_id, permissions FROM community_role_permissions WHERE community_id=?')
-        .bind(community.id)
-        .all()
-    ).results || [];
+  const rows = await rolePermissionRows(env, community);
   const byRole = new Map(rows.map(row => [row.discord_role_id, normalizePermissions(JSON.parse(row.permissions || '[]'))]));
   const base = byRole.has(everyone) ? byRole.get(everyone) : DEFAULT_EVERYONE;
   const members =
@@ -223,12 +222,13 @@ export const crewOrganisers = (env: Env, community: Community) =>
 export const communityAdmins = (env: Env, community: Community) => membersAllowed(env, community, granted => granted.has('admin'));
 
 // Permissions of a stored membership (members page).
-export async function memberPermissions(env: Env, community: Community, membership: Row) {
+// `rows`: what the roles allow, when the caller already read it (rolePermissionRows).
+export async function memberPermissions(env: Env, community: Community, membership: Row, rows?: Row[]) {
   if (privateDevelopment(env) && membership.user_id && devAccountAllowed(env, membership.user_id)) {
     return new Set(administrators(env).includes(membership.user_id) ? ALL_PERMISSIONS : DEV_TESTER_PERMISSIONS);
   }
   if (membership.discord_admin) return new Set(ALL_PERMISSIONS);
-  return rolePermissions(env, community, JSON.parse(membership.discord_roles || '[]'));
+  return permissionsFromRows(community, JSON.parse(membership.discord_roles || '[]'), rows || (await rolePermissionRows(env, community)));
 }
 
 // The pilot's permissions in each community where he is a member, read at once (two queries whatever the number

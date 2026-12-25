@@ -4,6 +4,8 @@
 // asking the same question on top of them).
 // Translation (English) and the language button of the page.
 
+import {pageSession} from './page-session.ts';
+
 const esc = (value: unknown) =>
   String(value ?? '').replace(
     /[&<>"']/g,
@@ -15,7 +17,7 @@ async function showSignIn() {
   const box = document.getElementById('hub-login');
   if (!box) return;
   try {
-    const session = await (await fetch('/api/session', {credentials: 'same-origin', cache: 'no-store'})).json();
+    const session = await pageSession();
     if (session.user) {
       box.innerHTML = `<p class="hub-welcome-back">Content de te revoir, <strong>${esc(session.user.name)}</strong>. Choisis ta simu ci-dessous.</p>`;
       document.querySelector('.hub-trust')?.remove();
