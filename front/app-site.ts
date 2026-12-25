@@ -27,6 +27,22 @@ export const managedSite = () => (named() && /^\/gestionnaire(?:\.html)?$/.test(
 // The real calendar in the frame of « Apparence » (front/look-preview.ts): the same community as the page around it.
 const framedSite = () => (named() && window.parent !== window && /[?&]apercu=/.test(location.search) ? named() : '');
 
+// A notification opens its page at this address, named with its community (sw.ts): the installed app shows it in place,
+// a browser goes to its address as soon as the session gives it. front/game-context.ts does the first one earlier.
+const ARRIVAL = /[?&]dans=([a-z0-9-]{1,40})(?=&|$)/;
+const withoutArrival = () => location.pathname + location.search.replace(ARRIVAL, '').replace(/^&/, '?') + location.hash;
+const arrival = () => ARRIVAL.exec(typeof location === 'undefined' ? '' : location.search || '')?.[1] || '';
+if (arrival() && installedApp()) {
+  sessionStorage.setItem(CHOSEN, arrival());
+  history.replaceState(null, '', withoutArrival());
+}
+function followArrival(communities: Partial<Community>[]) {
+  const item = arrival() ? communities.find(({slug}) => slug === arrival()) : undefined;
+  if (!item) return;
+  if (item.current || !/^https?:\/\//.test(item.url || '')) history.replaceState(null, '', withoutArrival());
+  else location.replace(new URL(withoutArrival(), item.url).href);
+}
+
 export const chosenSite = () => framedSite() || (installedApp() ? stored(CHOSEN) : '');
 export const siteHeaders = (): Record<string, string> => {
   const slug = managedSite() || chosenSite();
@@ -42,7 +58,7 @@ function sites(): Record<string, string> {
   }
 }
 export function rememberSites(communities: Partial<Community>[]) {
-  if (!installedApp()) return;
+  if (!installedApp()) return followArrival(communities);
   const known = sites();
   for (const {url, slug} of communities) if (slug && /^https?:\/\//.test(url || '')) known[new URL(url!).origin] = slug;
   try {

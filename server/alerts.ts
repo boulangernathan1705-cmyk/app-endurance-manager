@@ -35,8 +35,9 @@ const discordCard = (title: string, text: string, url: string) => ({
   embeds: [{title: escaped(title).slice(0, 256), description: escaped(text).slice(0, 2000), ...(url ? {url} : {})}],
   allowed_mentions: {parse: []}
 });
-const pushText = (title: string, body: string, url: string, tag: string) =>
-  JSON.stringify({title: title.slice(0, 120), body: body.slice(0, 400), url, tag});
+// `site`: its community. A phone leaves the installed app for any other address, so sw.ts opens the page at the app's own.
+const pushText = (title: string, body: string, url: string, tag: string, site = '') =>
+  JSON.stringify({title: title.slice(0, 120), body: body.slice(0, 400), url, tag, site});
 
 export async function alertsApi(path: string, method: string, request: Request, env: Env, userId?: string): Promise<Response | null> {
   if (path !== '/api/me/alerts' || !['GET', 'POST', 'DELETE'].includes(method)) return null;
@@ -174,7 +175,8 @@ export async function sendAlerts(env: Env, at = now()): Promise<number> {
         ? discordFetch(env, 'POST', `/channels/${row.address}/messages`, discordCard(title, text, target))
         : sendPush(
             {address: row.address, p256dh: row.p256dh, auth: row.auth},
-            pushText(title, text, target, row.id),
+            // A link to Discord stays as it is.
+            pushText(title, text, target, row.id, community && new URL(target).origin === url ? community.slug : ''),
             keys!,
             origin(env),
             at

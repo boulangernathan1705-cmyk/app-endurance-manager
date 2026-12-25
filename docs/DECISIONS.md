@@ -393,6 +393,7 @@ course d'endurance, vue par un pilote » et « Inscription endurance et espaces 
   sans rien remplacer : une ligne par module, une case par communauté, enregistrée tout de suite avec « Annuler ». Rien de
   Discord dans ce tableau.
 - **« Les communautés »** : la liste de ce que chacune ouvre, sans réglage.
+- **Notification du téléphone** : elle ouvre sa course dans l’appli, même d’une autre communauté (`sw.ts`, `?dans=tdz`).
 - **Nouvelle communauté** : elle démarre avec les modules de ses simulateurs, rien sur Discord.
 - **Refusés** : cacher des modules pour soi, dire à l’admin qui voit encore un module éteint, proposer un module déjà suivi
   ailleurs, prêter un module une semaine.
