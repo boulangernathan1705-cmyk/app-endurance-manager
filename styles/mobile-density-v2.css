@@ -71,7 +71,7 @@
   }
 
   /* General page rhythm. */
-  main {
+  main:not(.sh-main) {
     padding-top: 8px !important;
     padding-bottom: 28px !important;
   }
