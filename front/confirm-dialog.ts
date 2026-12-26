@@ -1,3 +1,5 @@
+import {trapFocus} from './focus-trap.ts';
+
 // In-page dialogs replacing browser confirm() / alert() / prompt(): styled with the site's charte and translatable
 // by the browser (native popups are not). Standalone so pages outside /lmu/ (fiches combo, SimHub) reuse it cleanly.
 const escapeHtml = (value: unknown) =>
@@ -33,6 +35,7 @@ export function confirmDialog(title: string, text: string, action: string, optio
   dialog.className = 'community-intro confirm-dialog';
   dialog.setAttribute('aria-labelledby', titleId);
   dialog.innerHTML = `<h2 id="${titleId}">${escapeHtml(title)}</h2>${text ? `<p>${escapeHtml(text)}</p>` : ''}<div class="official-check-actions"><button type="button" class="secondary-button" data-confirm="no">Annuler</button><button type="button" class="${buttonClass}" data-confirm="yes">${escapeHtml(action)}</button></div>`;
+  const releaseFocus = trapFocus(dialog);
   document.body.append(dialog);
   const listeners = new AbortController();
   return new Promise<boolean>(resolve => {
@@ -42,6 +45,7 @@ export function confirmDialog(title: string, text: string, action: string, optio
     dialog.addEventListener('close', () => {
       listeners.abort();
       dialog.remove();
+      releaseFocus();
       resolve(dialog.returnValue === 'yes');
     });
     dialog.addEventListener('click', event => {
@@ -59,6 +63,7 @@ export function alertDialog(title: string, text: string, action = 'OK'): Promise
   dialog.className = 'community-intro confirm-dialog';
   dialog.setAttribute('aria-labelledby', titleId);
   dialog.innerHTML = `<h2 id="${titleId}">${escapeHtml(title)}</h2>${text ? `<p>${escapeHtml(text)}</p>` : ''}<div class="official-check-actions"><button type="button" class="primary-button" data-confirm="yes">${escapeHtml(action)}</button></div>`;
+  const releaseFocus = trapFocus(dialog);
   document.body.append(dialog);
   const listeners = new AbortController();
   return new Promise<void>(resolve => {
@@ -68,6 +73,7 @@ export function alertDialog(title: string, text: string, action = 'OK'): Promise
     dialog.addEventListener('close', () => {
       listeners.abort();
       dialog.remove();
+      releaseFocus();
       resolve();
     });
     dialog.addEventListener('click', event => {
@@ -92,6 +98,7 @@ export function promptDialog(
   dialog.className = 'community-intro confirm-dialog';
   dialog.setAttribute('aria-labelledby', titleId);
   dialog.innerHTML = `<h2 id="${titleId}">${escapeHtml(title)}</h2>${text ? `<p>${escapeHtml(text)}</p>` : ''}<form class="confirm-dialog-form"><input type="text" class="confirm-dialog-input" value="${escapeHtml(initialValue)}"${options.placeholder ? ` placeholder="${escapeHtml(options.placeholder)}"` : ''}${readOnly ? ' readonly' : ''} aria-labelledby="${titleId}"><div class="official-check-actions">${readOnly ? '' : `<button type="button" class="secondary-button" data-confirm="no">${escapeHtml(cancelLabel)}</button>`}<button type="submit" class="primary-button" data-confirm="yes">${escapeHtml(action)}</button></div></form>`;
+  const releaseFocus = trapFocus(dialog);
   document.body.append(dialog);
   const input = dialog.querySelector('.confirm-dialog-input') as HTMLInputElement;
   const form = dialog.querySelector('.confirm-dialog-form') as HTMLFormElement;
@@ -104,6 +111,7 @@ export function promptDialog(
       listeners.abort();
       const result = dialog.returnValue === 'yes' ? input.value : null;
       dialog.remove();
+      releaseFocus();
       resolve(result);
     });
     form.addEventListener('submit', (event: Event) => {

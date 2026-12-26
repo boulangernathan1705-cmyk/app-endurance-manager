@@ -20,7 +20,7 @@ let wrap: any = null,
   unread = 0,
   loading = false;
 
-const mark = {name: (value: unknown) => `<strong>${esc(value)}</strong>`, text: esc};
+const mark = {name: (value: unknown) => `<strong translate="no">${esc(value)}</strong>`, text: esc};
 
 function ago(seconds: number) {
   const minutes = Math.max(0, Math.round((Date.now() / 1000 - seconds) / 60));
@@ -33,7 +33,8 @@ function ago(seconds: number) {
 }
 
 function itemMarkup(item: Notice) {
-  const where = [item.eventName, noticeStart(item)].filter(Boolean).map(esc).join(' · ');
+  const name = item.eventName ? `<span translate="no">${esc(item.eventName)}</span>` : '';
+  const where = [name, noticeStart(item) ? esc(noticeStart(item)) : ''].filter(Boolean).join(' · ');
   const body = `<span class="notif-text">${noticeText(item, mark)}</span>${item.todo ? '<span class="notif-todo">À faire</span>' : ''}<span class="notif-meta">${where}</span><span class="notif-time">${ago(item.createdAt || 0)}</span>`;
   const href = noticeLink(item),
     css = `notif-item${item.read ? '' : ' is-unread'}`;

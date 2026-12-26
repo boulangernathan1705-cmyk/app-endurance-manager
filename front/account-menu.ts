@@ -205,9 +205,7 @@ function showcaseBanner(platformDiscordUrl: string) {
 }
 
 // A tab left by a previous navigation version must not survive alongside Accueil.
-const legacySection = (item: Row) =>
-  item.matches('.nav-events-button,.nav-endurance-button,[data-list="endurance"],[data-list="solo"]') ||
-  /^(endurance?s?|event(?:s)?(?: tdz)?)$/i.test(item.textContent.trim());
+const legacySection = (item: Row) => item.matches('.nav-events-button,.nav-endurance-button,[data-list="endurance"],[data-list="solo"]');
 function removeObsoleteMemberTabs(session: Session) {
   const nav = document.getElementById('navigation');
   if (!nav || session.access !== 'member') return;

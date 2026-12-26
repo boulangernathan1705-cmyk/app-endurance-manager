@@ -284,7 +284,7 @@ function header(feed: Row | null) {
   const facts = race
     ? `<div class="lw-fact"><span>Reste</span><b class="lw-num">${clock(left)}</b></div><div class="lw-fact"><span>Position</span><b class="lw-num">P${me.place || sorted.indexOf(me) + 1} · ${esc(me.cls)} P${classPlace}</b></div><div class="lw-fact"><span>Tour</span><b class="lw-num">${me.laps + 1}</b></div>`
     : `<div class="lw-fact"><span>Séance</span><b class="lw-num">${clock(left)}</b></div><div class="lw-fact"><span>Meilleur de l’équipe</span><b class="lw-num">${lapTime(Number.isFinite(best) ? best : null)}</b></div>`;
-  return `<div class="lw-top"><div><div class="lw-crumb">${esc(snap.track)} · ${race ? 'course' : snap.session >= 5 && snap.session <= 8 ? 'qualifications' : 'essais'}</div><h1>Mur des stands</h1></div>
+  return `<div class="lw-top"><div><div class="lw-crumb"><span translate="no">${esc(snap.track)}</span> · ${race ? 'course' : snap.session >= 5 && snap.session <= 8 ? 'qualifications' : 'essais'}</div><h1>Mur des stands</h1></div>
     <div class="lw-facts">${facts}</div>${linkState(feed)}</div>`;
 }
 

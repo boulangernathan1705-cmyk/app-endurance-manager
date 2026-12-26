@@ -775,14 +775,14 @@ function energy(rows: Row[]) {
       ]
         .map(laps => {
           const under = pilots.filter((row: Row) => stintProjection(100, row.ve, 0)! >= laps);
-          return `<tr><td>${laps} tours</td><td>${fr(100 / laps)}</td><td>${minutes(laps)}</td><td><div class="cb-names">${under.map((row: Row) => `<span style="--dc:${esc(row.color)}">${esc(row.name)}</span>`).join('') || '<span class="cb-src">aucun</span>'}</div></td></tr>`;
+          return `<tr><td>${laps} tours</td><td>${fr(100 / laps)}</td><td>${minutes(laps)}</td><td><div class="cb-names">${under.map((row: Row) => `<span translate="no" style="--dc:${esc(row.color)}">${esc(row.name)}</span>`).join('') || '<span class="cb-src">aucun</span>'}</div></td></tr>`;
         })
         .join('')}</tbody></table></div>`
     : '';
   const measured = rows.filter((row: Row) => !row.crew && known(row.fuel) && row.fuel > 0).sort((a: any, b: any) => a.fuel - b.fuel);
   const fuelChart =
     measured.length > 1
-      ? `<section class="cb-card cb-pace-chart"><h2>Carburant par tour</h2>${measured.map((row: Row) => `<div class="cb-pace-row" style="--dc:${esc(row.color)}"><span>${esc(row.name)}</span><strong>${fr(row.fuel)} L</strong><div class="cb-meter"><i style="width:${(100 * row.fuel) / measured.at(-1)!.fuel}%"></i></div></div>`).join('')}</section>`
+      ? `<section class="cb-card cb-pace-chart"><h2>Carburant par tour</h2>${measured.map((row: Row) => `<div class="cb-pace-row" style="--dc:${esc(row.color)}"><span translate="no">${esc(row.name)}</span><strong>${fr(row.fuel)} L</strong><div class="cb-meter"><i style="width:${(100 * row.fuel) / measured.at(-1)!.fuel}%"></i></div></div>`).join('')}</section>`
       : '';
   return `${fuelChart}<section><div class="cb-head"><h2>Énergie virtuelle</h2></div>
     <div class="cb-wrap"><table>${table}</table></div>${stints}
