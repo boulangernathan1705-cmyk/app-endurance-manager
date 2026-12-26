@@ -255,15 +255,21 @@ async function api(request: Request, env: Env, ctx?: ExecutionContext) {
   actor.permissions = access.permissions;
   actor.manager = access.manager;
   if (actor.user) actor.user = {...actor.user, role: displayRole(access)};
-  if (path === '/api/session' && method === 'GET' && actor.user && access.status === 'member')
-    actor.user.name = (await communityName(env, actor.user.id, community.id)) || actor.user.name;
+  const isSession = path === '/api/session' && method === 'GET';
+  const sessionGranted = isSession && actor.user ? await readerPermissions(env, actor) : null;
+  if (isSession && actor.user && access.status === 'member') {
+    const memberRow = sessionGranted?.get(community.id)?.row;
+    actor.user.name = memberRow
+      ? memberRow.nickname || actor.user.name
+      : (await communityName(env, actor.user.id, community.id)) || actor.user.name;
+  }
   // Requests for a new community: sent by anyone signed in with Discord, from any site (server/community-requests.ts).
   const requests = await communityRequestsApi(path, method, request, env, actor);
   if (requests) return requests;
   // Each opening of the site renews the sign-in (once a day at most), so it never runs out for a pilot who comes back.
-  if (path === '/api/session' && method === 'GET') {
+  if (isSession) {
     // Both session lists derive from one freshly authorized community enumeration.
-    const allowedCommunities = await myCommunities(env, actor, community);
+    const allowedCommunities = await myCommunities(env, actor, community, sessionGranted);
     // Vision pilote: his main community (account menu) gives the banner and the colour on every address.
     const homeEntry = allowedCommunities.find(item => item.home && item.member);
     const home =

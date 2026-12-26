@@ -42,3 +42,24 @@ test('the reminders read the coming races once, whatever the number of communiti
   const sql = source('race-bell-reminders.ts').match(/`(SELECT k\.value AS community_id[^`]+)LIMIT/)![1];
   assert.match(plan(sql), /^SEARCH e USING INDEX events_last_start_clock/);
 });
+
+test('the agenda lookup finds a pilot’s entries through participants_user_id', () => {
+  const sql = source('agenda.ts').match(/`(SELECT e\.id,e\.name,e\.sim[\s\S]+?LIMIT 500)`/)![1];
+  const steps = plan(sql);
+  assert.match(steps, /participants_user_id/);
+  assert.doesNotMatch(steps, /SCAN p\b/);
+});
+
+test('the alert dispatcher finds active channels through alert_channels_site', () => {
+  const sql = source('alerts.ts').match(/`(INSERT OR IGNORE INTO alert_sent[\s\S]+?LIMIT \$\{PER_RUN\}) RETURNING/i)![1];
+  const select = sql
+    .replace(/^INSERT OR IGNORE INTO alert_sent\([^)]+\)\s*/i, '')
+    .replace(/\$\{FRESH\}/g, '3600')
+    .replace(/\$\{isDevelopment\(env\)\s*\?\s*"[^"]*"\s*:\s*''\}/g, '')
+    .replace(/\$\{PER_RUN\}/g, '20')
+    .replace(/\?1/g, '10000')
+    .replace(/\?2/g, "'https://site.example'");
+  const steps = plan(select);
+  assert.match(steps, /alert_channels_site/);
+  assert.doesNotMatch(steps, /SCAN a\b/);
+});

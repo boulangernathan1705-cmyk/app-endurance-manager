@@ -5,7 +5,7 @@ import {fail, now, baseDomain, json, body, text, rateLimit} from './core.ts';
 import {closeCommunityRequest} from './community-requests.ts';
 import {allCommunities, appearanceOf, communityUrl, communitySlug} from './community.ts';
 import {isDevelopment} from './dev-environment.ts';
-import {communityAdmins, discordGuild} from './access.ts';
+import {communityAdminsBatch, discordGuild} from './access.ts';
 import {closeErrorGroup, platformTodo, pluginReport, readPluginReport} from './platform-todo.ts';
 import {notify} from './notifications.ts';
 import {fillTdzCopy, removeTdzCopy} from './demo-tdz.ts';
@@ -215,7 +215,7 @@ export async function platformApi({path, method, request, env, actor, community,
       communities.map(item => (item.discordGuildId ? discordGuild(env, item.discordGuildId).catch(() => null) : null))
     );
     // Administrators of their Discord server, or by one of their roles (« Administrer »).
-    const admins = (await Promise.all(communities.map(item => communityAdmins(env, item)))).flat();
+    const admins = await communityAdminsBatch(env, communities);
     const {results: names} = await env.DB.prepare(
       `SELECT m.community_id, COALESCE(NULLIF(m.nickname,''), u.name) AS name FROM json_each(?) j
         JOIN memberships m ON m.user_id=json_extract(j.value,'$.user_id') AND m.community_id=json_extract(j.value,'$.community_id')
