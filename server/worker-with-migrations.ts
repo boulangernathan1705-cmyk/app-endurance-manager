@@ -29,6 +29,7 @@ import {isAppAddress, withLinkPreview} from './link-preview.ts';
 import {cleanCrewRequestCards} from './crew-request-discord.ts';
 import {retryGridfestPasswords} from './gridfest-discord.ts';
 import {publishDue, purgeDrafts, remindUnpublished} from './planning.ts';
+import {enqueueGoogleAgendaForCommunity, flushGoogleAgendaOutbox, purgeExpiredGoogleAgendaStates} from './google-agenda-sync.ts';
 // The team's live room of the mur des stands (Durable Object, binding LIVE in the wrangler files).
 export {LiveRoom} from './live.ts';
 
@@ -356,7 +357,18 @@ export default {
       return own ? withNextEvent(page, env, lookOf || (await currentCommunity(env, asked).catch(() => null))) : page;
     };
     const response = framedForPreview(asked, await preview(withCommunityLook(await answer(), lookOf)));
-    if (weeklyMutation && response.ok) queueWeeklySync(env, ctx, request, target?.eventId, target?.communityId, target?.shared);
+    if (weeklyMutation && response.ok) {
+      queueWeeklySync(env, ctx, request, target?.eventId, target?.communityId, target?.shared);
+      if (env?.DB && ctx?.waitUntil) {
+        ctx.waitUntil(
+          enqueueGoogleAgendaForCommunity(env, target?.communityId ?? null, 'mutation', Boolean(target?.shared))
+            .then(queued => (queued > 0 ? flushGoogleAgendaOutbox(env, {limit: 5}) : 0))
+            .catch((error: unknown) =>
+              console.error('Google Agenda mutation sync failed', error instanceof Error ? error.message : 'unknown')
+            )
+        );
+      }
+    }
     // A WebSocket opening (mur des stands) goes back untouched: a copied response would lose its socket.
     if (response.status === 101) return response;
     const page = withoutEdgeScripts(response);
@@ -384,6 +396,7 @@ export default {
     // About every 5 minutes: crew vocals and race reminders.
     if (job === 'crews') {
       run('Crew Discord sync failed', () => syncCrewDiscord(env, at.getTime(), {requests: 8, largeCleanup: true}));
+      run('Google Agenda outbox failed', () => flushGoogleAgendaOutbox(env, {limit: 5, atMs: at.getTime()}));
       // Gridfest MPs refused for a reason that may pass: sent again by the bot (2 pilots, at most 12 requests).
       if (!isDevelopment(env)) run('Gridfest MP retry failed', () => retryGridfestPasswords(env, Math.floor(at.getTime() / 1000)));
       return;
@@ -417,6 +430,7 @@ export default {
     run('Notifications cleanup failed', () => purgeNotifications(env));
     run('Alerts cleanup failed', () => purgeAlerts(env));
     run('Agenda links cleanup failed', () => purgeAgendaLinks(env));
+    run('Google Agenda state cleanup failed', () => purgeExpiredGoogleAgendaStates(env, Math.floor(at.getTime() / 1000)));
     run('Planning reminder failed', () => remindUnpublished(env, at.getTime()));
     run('Planning cleanup failed', () => purgeDrafts(env, at.getTime()));
     run('Event review solicitations failed', () => solicitEventReviews(env, at.getTime()));

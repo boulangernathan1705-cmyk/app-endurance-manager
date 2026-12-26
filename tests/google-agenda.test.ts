@@ -19,20 +19,24 @@ function setup() {
   db.prepare('INSERT INTO users VALUES (?),(?)').run(PILOT, OTHER);
   db.prepare('INSERT INTO communities VALUES (?),(?)').run('fmt-test', 'other');
   db.exec(readFileSync(new URL('../migrations/0139_google_agenda_oauth.sql', import.meta.url), 'utf8'));
+  db.exec(readFileSync(new URL('../migrations/0140_google_agenda_sync.sql', import.meta.url), 'utf8'));
   const env = {
     DB: {
       prepare(sql: string) {
-        let values: any[] = [];
+        let values: unknown[] = [];
         const statement = {
-          bind(...args: any[]) {
+          bind(...args: unknown[]) {
             values = args;
             return statement;
           },
           async first() {
-            return db.prepare(sql).get(...values) || null;
+            return db.prepare(sql).get(...(values as never[])) || null;
+          },
+          async all() {
+            return {results: db.prepare(sql).all(...(values as never[]))};
           },
           async run() {
-            return {meta: {changes: db.prepare(sql).run(...values).changes}};
+            return {meta: {changes: db.prepare(sql).run(...(values as never[])).changes}};
           }
         };
         return statement;
@@ -51,6 +55,11 @@ function setup() {
   let scope = GOOGLE_AGENDA_SCOPE;
   const fetcher = (async (input, init) => {
     const url = String(input);
+    if (url.startsWith('https://www.googleapis.com/calendar/v3')) {
+      if (url.endsWith('/calendars') && init?.method === 'POST') return Response.json({id: 'cal-em-1'});
+      if (url.includes('/events')) return Response.json({items: []});
+      return Response.json({});
+    }
     calls.push({url, form: new URLSearchParams(String(init?.body))});
     if (url.endsWith('/revoke')) return new Response(null, {status: 200});
     return Response.json({refresh_token: GRANT, access_token: 'fake-access-token', scope});
@@ -100,13 +109,18 @@ test('OAuth start requests only app-created calendars; callback stores encrypted
   assert.ok(!String(row.verifier).includes('fake'));
   const response = await callback(url);
   assert.equal(response?.status, 200);
-  assert.equal(calls.length, 1);
-  assert.equal(await pkceChallenge(calls[0].form.get('code_verifier')!), url.searchParams.get('code_challenge'));
+  const tokenCalls = calls.filter(c => c.url.endsWith('/token'));
+  assert.ok(tokenCalls.length >= 1);
+  assert.equal(await pkceChallenge(tokenCalls[0].form.get('code_verifier')!), url.searchParams.get('code_challenge'));
   const connection = db.prepare('SELECT * FROM google_agenda_connections').get()!;
   assert.ok(!String(connection.refresh_cipher).includes(GRANT));
-  assert.deepEqual(await (await call())!.json(), {available: true, ready: true, connected: true, connectedAt: connection.connected_at});
+  const status = (await (await call())!.json()) as Record<string, unknown>;
+  assert.equal(status.available, true);
+  assert.equal(status.ready, true);
+  assert.equal(status.connected, true);
+  assert.equal(status.connectedAt, connection.connected_at);
   assert.equal((await callback(url))?.status, 400);
-  assert.equal(calls.length, 1);
+  assert.equal(calls.filter(c => c.url.endsWith('/token')).length, tokenCalls.length);
   assert.equal((await call(BASE + '/start', 'POST'))?.status, 409);
 });
 

@@ -7,7 +7,7 @@ Dernière mise à jour vérifiée : **26 décembre 2026** (à actualiser après 
 | Environnement | Branche Git | Worker Cloudflare | Base D1 | État vérifié |
 | --- | --- | --- | --- | --- |
 | Production (`endurance-manager.app`, `*.endurance-manager.app`) | `main` | `endurance-manager-prod` | `endurance-manager-prod` | **v3.0.24** (modules par communauté, lancement plus rapide, notifications regroupées/panneau mobile, agenda, recherche de pilote, première course), migrations jusqu'à `0137` (`0137_entry_community.sql`) |
-| Développement (`dev.endurance-manager.app` et `dev2.endurance-manager.app`) | `dev` | `endurance-manager-dev` | `endurance-manager-dev` | **v3.0.24 + lots de consolidation D1–D9 du 26 décembre 2026**, mode privé (`DEV_PRIVATE=on`), sans Cron, migrations jusqu'à `0138` (`0138_d1_read_indexes.sql`) |
+| Développement (`dev.endurance-manager.app` et `dev2.endurance-manager.app`) | `dev` | `endurance-manager-dev` | `endurance-manager-dev` | **v3.0.24 + consolidation D1–D9 + Google Agenda DEV lots 1–2**, mode privé (`DEV_PRIVATE=on`), sans Cron, migrations jusqu'à `0140` (`0140_google_agenda_sync.sql`) |
 | Relais mur des stands, un par site | `main`, `dev` | `endurance-manager-relais`, `endurance-manager-relais-dev` | Aucune (Durable Objects `LiveRoom`) | En ligne depuis le 23 décembre 2026 (`wrangler.relay-*.jsonc`) |
 | Plugin SimHub servi par le site | `connectors/simhub-plugin/v0/` | — | — | Version publique `0.4.7` (code source dans le dépôt distinct `endurance-manager-plugin`) |
 
