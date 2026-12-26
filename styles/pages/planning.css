@@ -112,5 +112,5 @@ main:not(.charte):has(.plan-page) { max-width: 2400px; }
   .plan-page .plan-day-add { float: right; width: 32px; height: 32px; }
   .plan-page .week-day-head { min-height: 32px; line-height: 32px; }
   .plan-page:has(+ .plan-bar) { padding-bottom: 96px; }
-  .plan-bar { position: fixed; right: 10px; bottom: 72px; left: 10px; }
+  .plan-bar { position: fixed; right: 10px; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); left: 10px; }
 }
