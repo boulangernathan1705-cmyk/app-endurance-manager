@@ -404,3 +404,22 @@ course d'endurance, vue par un pilote » et « Inscription endurance et espaces 
 - Modules : `front/main-navigation.ts`, `front/app/core.ts`, `front/app/category-entry.ts`, `front/community-intro.ts`,
   `front/account-menu.ts`, `front/manager/tabs.ts`, `front/manager/modules.ts`, `front/members-page.ts`, `front/view-as.ts`,
   `server/access.ts` (`roleAccess`), `server/api-shared.ts`, `server/api-platform.ts`, migration 0137.
+
+### 26 décembre 2026 : Site complet : performances, bugs et ergonomie
+
+Statut : `En développement` (lots D1 à D9 livrés un par un en PR dédiées vers `dev` ; D10 à D13 refusés cette fois).
+
+- **Corriger la perte de voiture sur un équipage iRacing** (D1).
+- **Remonter les barres d'action masquées au téléphone** (D2).
+- **Fermer les fuites entre communautés côté serveur** (D3).
+- **Fiabiliser les fenêtres, la PWA et les retours d'action** (D4).
+- **Réduire les lectures D1 redondantes et protéger les quotas** (D5).
+- **Alléger le chargement, la veille et le mur des stands** (D6).
+- **Corriger les contrastes, le clavier et la traduction** (D7).
+- **Corriger quatre petits bugs serveur (fusion, avis, Solo)** (D8).
+- **Resserrer les garde-fous CSS et actualiser la documentation** (D9).
+- **Refusé pour l'instant, à reproposer si ça redevient utile** :
+  - Signaler les équipages à finir dans Équipages à former (D10).
+  - Afficher un mémo Départ imminent dans Mes courses (D11).
+  - Créer une carte souvenir en fin d'endurance (D12).
+  - Ouvrir un Paddock du soir quand des équipages roulent (D13).
