@@ -610,7 +610,7 @@ test('session stream display shares settings and the resolved nickname without c
   assert.equal(data.mayStream, true);
   assert.equal(data.communityStreamUrl, 'https://twitch.tv/tdz');
   assert.equal(settingsReads(), 1);
-  assert.equal(reads.filter(sql => sql.includes('SELECT m.nickname FROM memberships m WHERE m.user_id=u.id')).length, 1);
+  assert.equal(reads.filter(sql => sql.includes('SELECT m.nickname FROM memberships m WHERE m.user_id=u.id')).length, 0);
   DB.db.prepare('UPDATE memberships SET nickname=? WHERE user_id=? AND community_id=?').run('Other nickname', user, cid);
   data = await session();
   assert.equal(data.mayStream, false);

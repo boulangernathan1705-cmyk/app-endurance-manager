@@ -220,6 +220,47 @@ export const crewOrganisers = (env: Env, community: Community) =>
   membersAllowed(env, community, granted => granted.has('crews') || granted.has('admin'));
 // The administrators of a community (told in the bell when its Discord bot can no longer publish).
 export const communityAdmins = (env: Env, community: Community) => membersAllowed(env, community, granted => granted.has('admin'));
+// Same rule as communityAdmins across several communities, in two D1 queries instead of two per community.
+export async function communityAdminsBatch(env: Env, communities: Community[]): Promise<{user_id: string; community_id: string}[]> {
+  if (!communities.length) return [];
+  const ids = JSON.stringify(communities.map(item => item.id));
+  const [roleResult, memberResult] = await Promise.all([
+    env.DB.prepare(
+      'SELECT community_id, discord_role_id, permissions FROM community_role_permissions WHERE community_id IN (SELECT value FROM json_each(?))'
+    )
+      .bind(ids)
+      .all(),
+    env.DB.prepare(
+      `SELECT community_id, user_id, discord_roles, discord_admin FROM memberships
+      WHERE community_id IN (SELECT value FROM json_each(?)) AND status='member' AND checked_at>=?`
+    )
+      .bind(ids, now() - STALE_ROLES)
+      .all()
+  ]);
+  const byCommunity = new Map(communities.map(item => [item.id, item]));
+  const rolesByCommunity = new Map<string, Map<string, Permission[]>>();
+  for (const row of roleResult.results || []) {
+    let map = rolesByCommunity.get(row.community_id);
+    if (!map) rolesByCommunity.set(row.community_id, (map = new Map()));
+    map.set(row.discord_role_id, normalizePermissions(JSON.parse(row.permissions || '[]')));
+  }
+  const admins: {user_id: string; community_id: string}[] = [];
+  for (const member of memberResult.results || []) {
+    const community = byCommunity.get(member.community_id);
+    if (!community) continue;
+    if (member.discord_admin) {
+      admins.push({user_id: member.user_id, community_id: member.community_id});
+      continue;
+    }
+    const byRole = rolesByCommunity.get(community.id);
+    const everyone = community.discordGuildId;
+    const base = everyone && byRole?.has(everyone) ? byRole.get(everyone)! : DEFAULT_EVERYONE;
+    const granted = new Set<Permission>(base);
+    for (const role of JSON.parse(member.discord_roles || '[]')) for (const permission of byRole?.get(role) || []) granted.add(permission);
+    if (granted.has('access') && granted.has('admin')) admins.push({user_id: member.user_id, community_id: member.community_id});
+  }
+  return admins;
+}
 
 // Permissions of a stored membership (members page).
 // `rows`: what the roles allow, when the caller already read it (rolePermissionRows).
@@ -250,7 +291,7 @@ export async function membershipsPermissions(env: Env, userId: string, {manager 
   const rows =
     (
       await env.DB.prepare(
-        `SELECT c.*,m.discord_roles,m.discord_admin FROM communities c JOIN memberships m ON m.community_id=c.id WHERE m.user_id=? AND m.status='member' AND m.checked_at>=? ORDER BY c.id`
+        `SELECT c.*,m.discord_roles,m.discord_admin,m.nickname FROM communities c JOIN memberships m ON m.community_id=c.id WHERE m.user_id=? AND m.status='member' AND m.checked_at>=? ORDER BY c.id`
       )
         .bind(userId, checkedSince)
         .all()

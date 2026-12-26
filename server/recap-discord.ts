@@ -2119,10 +2119,18 @@ export async function addThreadMembers(env: Env, timestamp = Date.now(), limit =
       if (error.budget || error.status === 429) return added;
       continue;
     }
-    for (const id of ids)
-      await env.DB.prepare('INSERT OR IGNORE INTO discord_thread_members(community_id,event_id,user_id,added_at) VALUES(?,?,?,?)')
-        .bind(thread.community_id, thread.event_id, id, timestamp)
-        .run();
+    if (ids.length) {
+      await env.DB.batch(
+        ids.map(id =>
+          env.DB.prepare('INSERT OR IGNORE INTO discord_thread_members(community_id,event_id,user_id,added_at) VALUES(?,?,?,?)').bind(
+            thread.community_id,
+            thread.event_id,
+            id,
+            timestamp
+          )
+        )
+      );
+    }
     added += ids.length;
     if (budget.left <= 0) break;
   }
