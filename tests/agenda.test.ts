@@ -164,6 +164,9 @@ test('each device is offered what works on it', () => {
   const url = 'https://site.example/api/agenda/abc.ics';
   assert.match(agendaChoices(url, 'iphone'), /href="webcal:\/\/site\.example\/api\/agenda\/abc\.ics"/);
   assert.doesNotMatch(agendaChoices(url, 'android'), /href=/);
+  assert.match(agendaChoices(url, 'android'), /Copier le lien/);
+  assert.match(agendaChoices(url, 'iphone'), /Copier le lien/);
+  assert.match(agendaChoices(url, 'iphone'), /Google Agenda/);
   assert.match(agendaChoices(url, 'computer'), /cid=webcal%3A%2F%2Fsite\.example/);
   assert.doesNotMatch(agendaChoices(url, 'computer'), /Apple/);
 });

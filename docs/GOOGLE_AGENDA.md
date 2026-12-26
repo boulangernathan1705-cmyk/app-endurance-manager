@@ -1,4 +1,6 @@
-# Google Agenda — bêta FMT (DEV uniquement)
+# Google Agenda — OAuth en réserve (DEV uniquement)
+
+**Décision Nathan du 26/12/2026 :** privilégier l’abonnement ICS, sans configuration Google Cloud. Le menu « Synchroniser mon agenda » utilise uniquement le lien privé révocable existant, compatible Apple/Google. L’OAuth ci-dessous est conservé en réserve, désactivé, et ne doit pas être activé sans nouvelle décision. Google peut actualiser le flux avec un délai de plusieurs heures.
 
 Décision de Nathan, 26 décembre 2026, ticket [#1298](https://github.com/boulangernathan1705-cmyk/app-endurance-manager/issues/1298).
 L'intégration nouvelle est Google uniquement ; l'ancien abonnement iCalendar (`/api/me/agenda`) n'est ni supprimé ni modifié.
