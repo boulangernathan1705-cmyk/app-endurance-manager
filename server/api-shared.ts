@@ -40,7 +40,7 @@ export async function actingCommunity(
   const target = await communityById(env, communityId);
   if (!target) fail(404, 'Communauté introuvable.');
   if (importedIracingSolo(event) && !iracingSoloEnabled(env, target)) fail(404, 'Événement introuvable.');
-  const access = await communityAccess(env, actor, target);
+  const access = await communityAccess(env, actor, target, {write: true});
   if (access.status !== 'member') fail(403, `Tu n’es pas membre de la communauté ${target.name}.`);
   return {community: target, actor: {...actor, permissions: access.permissions, manager: access.manager}};
 }

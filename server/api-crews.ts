@@ -206,7 +206,17 @@ export async function crewsApi({path, method, request, env, actor, community}: A
     const action = requestRoute[2];
     // Already accepted when its pilot joined the crew (acceptCrewRequests): the Discord card shows the full crew.
     if (row?.status === 'accepted' && action === 'accept' && can(actor, 'crews')) {
-      await decideCrewRequestCard(env, community, row, {status: 'accepted', by: actor.user!.name, crewId: input.crewId});
+      let verifiedCrewId = '';
+      if (input.crewId) {
+        const verifiedCrew = /^[a-f0-9-]{36}$/.test(input.crewId)
+          ? await env.DB.prepare('SELECT id FROM crews WHERE id=? AND event_id=? AND community_id=?')
+              .bind(input.crewId, row.event_id, community.id)
+              .first()
+          : null;
+        if (!verifiedCrew) fail(404, 'Équipage introuvable.');
+        verifiedCrewId = input.crewId;
+      }
+      await decideCrewRequestCard(env, community, row, {status: 'accepted', by: actor.user!.name, crewId: verifiedCrewId});
       return json({ok: true});
     }
     if (row?.status !== 'pending') fail(404, 'Cette demande a déjà été traitée. Actualise la page.');

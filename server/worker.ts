@@ -808,7 +808,7 @@ async function api(request: Request, env: Env, ctx?: ExecutionContext) {
     if (forOther)
       requirePermission(who, 'manage_registrations', 'Tu n’as pas l’autorisation d’inscrire un autre pilote dans cette communauté.');
     // Solo races: OPEN for "Courses solo OPEN" or "SAFE", SAFE only for "SAFE". Endurances: "Endurances".
-    else if (solo && !tdzOnly(community, isDevelopment(env)))
+    else if (solo && !tdzOnly(here, isDevelopment(env)))
       requirePermission(who, 'endurance', 'Tu n’as pas l’autorisation de t’inscrire aux événements de cette communauté.');
     else if (solo && event.access === 'safe')
       requirePermission(who, 'solo_safe', 'Cet événement est réservé aux pilotes SAFE. Demande à un administrateur du Discord.');
