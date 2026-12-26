@@ -192,7 +192,8 @@ async function follow(env: Env, community: Community, place: string, row: Row, t
     .bind(time, row.id, time - POSTING_SECONDS)
     .run();
   if (!mine.meta.changes) return false;
-  const sent = await discordRequest(env, 'POST', `/channels/${channel}/messages`, message, {left: 1});
+  const nonce = String(row.id).replace(/-/g, '').slice(0, 25);
+  const sent = await discordRequest(env, 'POST', `/channels/${channel}/messages`, {...message, nonce, enforce_nonce: true}, {left: 1});
   await env.DB.prepare('UPDATE crew_calls SET channel_id=?,message_id=?,content_hash=? WHERE id=?')
     .bind(channel, sent.id, digest, row.id)
     .run();
@@ -294,9 +295,12 @@ export async function crewCallsApi(path: string, method: string, env: Env, actor
   if (!env.DISCORD_BOT_TOKEN) fail(503, 'Le bot Discord n’est pas disponible.');
   if (open) fail(409, 'Une recherche est déjà en cours pour cet équipage.');
   const row = {id: newId(), crew_id: crewId, members: JSON.stringify(call.pilots.map(pilot => pilot.id))};
-  await env.DB.prepare('INSERT OR IGNORE INTO crew_calls(id,community_id,event_id,crew_id,members,created_at) VALUES(?,?,?,?,?,?)')
+  const inserted = await env.DB.prepare(
+    'INSERT OR IGNORE INTO crew_calls(id,community_id,event_id,crew_id,members,created_at) VALUES(?,?,?,?,?,?)'
+  )
     .bind(row.id, community.id, call.event.id, crewId, row.members, now())
     .run();
+  if (!inserted.meta.changes) fail(409, 'Une recherche est déjà en cours pour cet équipage.');
   if (!ready) {
     await askPass(env, community, call.event.id);
     return json({ok: true, posted: false}, 201);
