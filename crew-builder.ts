@@ -1,6 +1,7 @@
 import type {Crew, Departure, RaceEvent, Registration, Row, Session} from './front/types.ts';
 import {helpContext} from './front/context-help.ts';
-import {CARS, lmp2Car} from './shared/catalog.ts';
+import {lmp2Car} from './shared/catalog.ts';
+import {crewBuilderCars, crewBuilderCommunityOptions, crewBuilderGame} from './front/crew-builder-logic.ts';
 import {shortDateLabel, timeLabel} from './front/dates.ts';
 import {hoursAxis, hoursBar, coverage as hoursCoverage} from './front/app/crews-page.ts';
 import {carLabel, communityTag, logo} from './front/app/core.ts';
@@ -42,11 +43,12 @@ async function loadSession() {
   return sessionCache;
 }
 
+const currentFallbackGame = () => ((globalThis as any).__ENDURANCE_GAME__ === 'iracing' ? 'iracing' : 'lmu');
 let eventsCacheGame = '';
 async function loadEvents(force = false) {
   if (!force && app?.querySelector('[data-event-id]') && app.eventViewData) return app.eventViewData.events;
   // Crews are only built for upcoming starts of the current simulator (or of the race opened from « Équipages »).
-  const game = context?.game || ((globalThis as any).__ENDURANCE_GAME__ === 'iracing' ? 'iracing' : 'lmu');
+  const game = context?.game || currentFallbackGame();
   if (!force && eventsCache && eventsCacheGame === game) return eventsCache;
   eventsCacheGame = game;
   const result = await api(`/api/races?game=${game}&scope=upcoming`);
@@ -179,16 +181,7 @@ function createCategories(event: RaceEvent, departure: Departure) {
 // First step of a crew on an official race: the community it belongs to, any of the player's communities
 // whatever the site he is on (then its entries only, and his rights there).
 function communityOptions(event: RaceEvent, departure: Departure, session: Session) {
-  if (!event.official) return [];
-  const list = Array.isArray(session.communities) ? session.communities.filter((item: Row) => item.id) : [];
-  if (list.length > 1) return list;
-  // One community only: the site's one, or the one of his entry.
-  const site = session.community?.id || '';
-  const ids = new Set([
-    ...((session.permissions || []).includes('crews') ? [site] : []),
-    ...(departure?.availability || []).filter((reg: Registration) => reg.mine && reg.status !== 'unavailable').map(communityOf)
-  ]);
-  return [...ids].filter(Boolean).map(id => ({id, name: session.community?.id === id ? session.community.name : 'Communauté'}));
+  return crewBuilderCommunityOptions(event, departure, session, context?.game, currentFallbackGame());
 }
 // TDZ enters its crews in the game as « TONDEUZ AGAZON - name »: a reminder in front of the field, for whoever fills it in.
 // Never saved, nor shown on the site or Discord (Nathan 2026-12-22).
@@ -236,7 +229,9 @@ function panelMarkup(event: RaceEvent) {
     return `<section class="crew-builder-panel"><div class="crew-builder-heading"><div><span class="creation-kicker">FORMATION D’ÉQUIPAGE</span><h2>Aucun départ disponible</h2></div><button type="button" class="secondary-button" data-crew-builder-cancel>Fermer</button></div><p class="creation-help">Ce départ est déjà passé.</p></section>`;
   const categories = editMode ? event.categories : createCategories(event, departure);
   if (!categories.includes(builderState.category)) builderState.category = categories[0] || '';
-  if (!(CARS[builderState.category] || []).includes(builderState.car)) builderState.car = lmp2Car(builderState.category);
+  const game = crewBuilderGame(event, context?.game, currentFallbackGame());
+  const allCars = crewBuilderCars(event, builderState.category, context?.game, currentFallbackGame());
+  if (!allCars.includes(builderState.car)) builderState.car = lmp2Car(builderState.category);
   if (!builderState.category)
     return `<section class="crew-builder-panel"><div class="crew-builder-heading"><div><span class="creation-kicker">FORMATION D’ÉQUIPAGE</span><h2>Inscription nécessaire</h2><p>Inscris-toi d’abord sur ce départ${builderState.communityId && builderState.communityOptions?.length > 1 ? ' avec cette communauté' : ''} pour pouvoir créer ton équipage.</p></div>${builderState.communityOptions?.length > 1 ? '<button type="button" class="secondary-button" data-crew-builder-community="">Changer de communauté</button>' : ''}<button type="button" class="secondary-button" data-crew-builder-cancel>Fermer</button></div></section>`;
   const candidates = availableCandidates(event, departure, builderState.category, editMode ? builderState.crewId : null);
@@ -275,10 +270,9 @@ function panelMarkup(event: RaceEvent) {
     .map((category: string) => {
       const count = availableCandidates(event, departure, category, editMode ? builderState.crewId : null).length,
         active = category === builderState.category;
-      return `<button type="button" class="race-filter-chip${active ? ' active' : ''}" data-crew-builder-category="${esc(category)}" aria-pressed="${active}" ${memberCategoryLocked ? 'disabled' : ''}>${logo(category, context?.game)}<span>${esc(category)}</span><small aria-label="${count} pilote${count > 1 ? 's' : ''} disponible${count > 1 ? 's' : ''}">${count}</small></button>`;
+      return `<button type="button" class="race-filter-chip${active ? ' active' : ''}" data-crew-builder-category="${esc(category)}" aria-pressed="${active}" ${memberCategoryLocked ? 'disabled' : ''}>${logo(category, game)}<span>${esc(category)}</span><small aria-label="${count} pilote${count > 1 ? 's' : ''} disponible${count > 1 ? 's' : ''}">${count}</small></button>`;
     })
     .join('');
-  const allCars = CARS[builderState.category] || [];
   const wantedCars = new Set(
     allCars.filter((car: string) => selectedRegistrations(departure).some((reg: Registration) => reg.cars?.includes(car)))
   );
@@ -487,6 +481,8 @@ async function openBuilder(crewId = null, preferredDepartureId = '', preset: Row
       if (!departure) throw new Error('Ce départ n’est plus disponible. Actualise la page.');
       const own = ownAvailableRegistrations(departure);
       const options = communityOptions(event, departure, session);
+      if (event.official && crewBuilderGame(event, context?.game, currentFallbackGame()) === 'iracing' && !options.length)
+        throw new Error('Aucune de tes communautés n’affiche les courses iRacing.');
       if (!manager && !own.length && !options.some((item: Row) => item.manageCrews))
         throw new Error('Inscris-toi d’abord sur ce départ avant de créer ton équipage.');
       builderState = {
@@ -509,7 +505,12 @@ async function openBuilder(crewId = null, preferredDepartureId = '', preset: Row
       // Only one possible community (always, on a race of the site's community): chosen already. Prefilled from the
       // « Équipages » page: the site's community, whose pilots they are (asking would wipe the request).
       if (options.length <= 1) chooseCommunity(event, departure, options[0]?.id || '');
-      else if (prefilled) chooseCommunity(event, departure, session.community?.id || '');
+      else if (prefilled)
+        chooseCommunity(
+          event,
+          departure,
+          options.some((item: Row) => item.id === session.community?.id) ? session.community?.id || '' : options[0]?.id || ''
+        );
       // Prefilled (« Équipages » page): the request's or the ticked pilots, its name, category and car.
       if (prefilled) {
         if (preset.category && event.categories.includes(preset.category)) builderState.category = preset.category;
@@ -683,6 +684,7 @@ document.addEventListener('click', (event: any) => {
         if (!departure) return;
         chooseCommunity(current, departure, communityButton.dataset.crewBuilderCommunity);
         renderPanel(current, {scroll: true});
+        openedWith = contents();
       })
       .catch(() => {});
     return;
