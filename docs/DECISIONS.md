@@ -423,3 +423,7 @@ Statut : `Livré sur dev (en attente d'accord pour mise en production)` (lots D1
   - Afficher un mémo Départ imminent dans Mes courses (D11).
   - Créer une carte souvenir en fin d'endurance (D12).
   - Ouvrir un Paddock du soir quand des équipages roulent (D13).
+
+## 26/12/2026 — Google Agenda direct, bêta volontaire FMT
+
+**Statut : En développement (lot 1, DEV seulement).** Nathan retient Google Agenda pour la nouvelle intégration dans ses applications. Endurance Manager teste d'abord auprès de pilotes FMT volontaires sur le site DEV canonique, isolés par une liste dédiée et l'identifiant de la communauté de test côté serveur. Les anciens abonnements ICS restent disponibles. La connexion Google est distincte de Discord et limitée aux calendriers créés par l'application ; aucun accès aux autres agendas. Le lot 1 teste uniquement l'autorisation et la révocation, sans créer d'agenda ni transmettre de courses. La projection des inscriptions FMT, la réconciliation automatique et l'ouverture à la production feront l'objet de lots et de validations distincts, sans activation des autres communautés. Voir [GOOGLE_AGENDA.md](GOOGLE_AGENDA.md) et [ticket #1298](https://github.com/boulangernathan1705-cmyk/app-endurance-manager/issues/1298).

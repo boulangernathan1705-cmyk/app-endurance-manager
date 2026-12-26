@@ -56,6 +56,13 @@ export interface Env {
   RELAY_URL?: string;
   REQUEST_METRICS?: string;
   TEST_BANNER?: string;
+  // Beta Google Agenda: secrets and a separate DEV-only pilot allowlist.
+  GOOGLE_AGENDA_ENABLED?: string;
+  GOOGLE_AGENDA_COMMUNITY_ID?: string;
+  GOOGLE_AGENDA_TESTER_IDS?: string;
+  GOOGLE_AGENDA_CLIENT_ID?: string;
+  GOOGLE_AGENDA_CLIENT_SECRET?: string;
+  GOOGLE_AGENDA_KEY?: string;
 }
 
 // Une communauté, lue en base (server/community.ts).

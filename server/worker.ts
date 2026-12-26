@@ -37,6 +37,7 @@ import {racesPath} from './races-path.ts';
 import {eventListTag, matchesEventTag} from './event-revision.ts';
 import {measureRequest} from './request-metrics.ts';
 import {agendaApi, agendaFeed} from './agenda.ts';
+import {googleAgendaApi} from './google-agenda.ts';
 import {alertsApi} from './alerts.ts';
 import {crewCallsApi} from './crew-calls.ts';
 import {TDZ_EVENT_TYPES, normalizeTdzDetails, tdzOnly, eventsLabel} from '../shared/catalog.ts';
@@ -392,6 +393,16 @@ async function api(request: Request, env: Env, ctx?: ExecutionContext) {
       .bind(wanted || null, actor.user.id)
       .run();
     return json({ok: true, communityId: wanted});
+  }
+  if (path === '/api/me/google-agenda' || path.startsWith('/api/me/google-agenda/')) {
+    const rawSession = cookie(request, cookieNames(env).session);
+    const google = await googleAgendaApi(request, env, {
+      userId: actor.user?.id || '',
+      sessionHash: actor.user && /^[a-f0-9]{64}$/.test(rawSession) ? await hash(rawSession) : '',
+      communityId: community.id,
+      hasAccess: access.status === 'member' && access.permissions.has('access') && !actor.viewing && !isViewing(request)
+    });
+    if (google) return google;
   }
   const agendaLink = await agendaApi(path, method, env, actor.user?.id);
   if (agendaLink) return agendaLink;

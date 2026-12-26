@@ -49,6 +49,9 @@
     <h2>Connexion avec Discord</h2>
     <p>La connexion passe par la page officielle de Discord (Discord OAuth). <strong>Endurance Manager ne demande, ne reçoit et ne stocke jamais ton mot de passe Discord.</strong></p>
     <p>Nous recevons ton identifiant Discord, ton nom d’affichage et ton avatar (autorisation <code>identify</code>). Nous ne demandons ni ton adresse e-mail, ni l’accès à tes messages.</p>
+    <h3>Google Agenda (bêta facultative sur DEV)</h3>
+    <p>Les pilotes invités peuvent autoriser Endurance Manager à créer et gérer uniquement un agenda secondaire créé par l’application (autorisation <code>calendar.app.created</code>). La connexion Google est distincte de Discord. Ce premier essai enregistre seulement l’autorisation : aucune course n’est envoyée et aucun agenda n’est créé. Nous ne recevons pas ton mot de passe Google et ne lisons pas tes autres agendas.</p>
+    <p>Le jeton de renouvellement est chiffré côté serveur et conservé pour maintenir l’autorisation jusqu’à sa révocation. Déconnecte ton compte depuis « Synchroniser mon agenda » ou retire l’autorisation depuis <a href="https://myaccount.google.com/connections" rel="noopener noreferrer">ton compte Google</a>. Pour toute demande d’effacement ou difficulté, utilise le <a href="/legal.html#contact">contact</a>.</p>
     <p><strong>Le bot</strong> est invité par les administrateurs de ta communauté sur leur serveur. Il y lit qui est membre, avec quel pseudo et quels rôles, à ta connexion puis une fois par jour. Selon leurs réglages, il publie aussi des messages, crée et supprime des salons, des vocaux et des fils, et règle qui peut les voir. Il peut t’envoyer un message privé, par exemple le mot de passe d’un event. Il ne consulte pas tes autres serveurs.</p>
   </section>
 
