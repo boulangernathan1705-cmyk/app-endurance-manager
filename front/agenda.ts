@@ -108,7 +108,7 @@ export async function openAgenda() {
         `<p>${PROMISE}</p>${choices}`,
         '<button type="button" class="danger-link" data-agenda-remove>Supprimer la synchro</button>'
       );
-    else show('Synchroniser mon agenda', `<p>${PROMISE}</p>${choices}`);
+    else show('Synchroniser mon agenda', `<p>${PROMISE}</p>${choices}`, '<button type="button" class="danger-link" data-agenda-remove>Supprimer le lien</button>');
   } catch (error) {
     const message = error instanceof Error && error.message ? error.message : 'Impossible pour le moment. Réessaie dans un instant.';
     show('Synchroniser mon agenda', `<p>${esc(message)}</p>`);
