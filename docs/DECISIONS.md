@@ -407,17 +407,17 @@ course d'endurance, vue par un pilote » et « Inscription endurance et espaces 
 
 ### 26 décembre 2026 : Site complet : performances, bugs et ergonomie
 
-Statut : `En développement` (lots D1 à D9 livrés un par un en PR dédiées vers `dev` ; D10 à D13 refusés cette fois).
+Statut : `Livré sur dev (en attente d'accord pour mise en production)` (lots D1 à D9 livrés un par un en PR dédiées vers `dev` ; D10 à D13 refusés cette fois).
 
-- **Corriger la perte de voiture sur un équipage iRacing** (D1).
-- **Remonter les barres d'action masquées au téléphone** (D2).
-- **Fermer les fuites entre communautés côté serveur** (D3).
-- **Fiabiliser les fenêtres, la PWA et les retours d'action** (D4).
-- **Réduire les lectures D1 redondantes et protéger les quotas** (D5).
-- **Alléger le chargement, la veille et le mur des stands** (D6).
-- **Corriger les contrastes, le clavier et la traduction** (D7).
-- **Corriger quatre petits bugs serveur (fusion, avis, Solo)** (D8).
-- **Resserrer les garde-fous CSS et actualiser la documentation** (D9).
+- **Corriger la perte de voiture sur un équipage iRacing** (D1, PR `#1290` fusionnée sur `dev`).
+- **Remonter les barres d'action masquées au téléphone** (D2, PR `#1291` fusionnée sur `dev`).
+- **Fermer les fuites entre communautés côté serveur** (D3, PR `#1292` fusionnée sur `dev`).
+- **Fiabiliser les fenêtres, la PWA et les retours d'action** (D4, PR `#1293` fusionnée sur `dev`).
+- **Réduire les lectures D1 redondantes et protéger les quotas** (D5, PR `#1294` fusionnée sur `dev`).
+- **Alléger le chargement, la veille et le mur des stands** (D6, PR `#1295` fusionnée sur `dev`).
+- **Corriger les contrastes, le clavier et la traduction** (D7, PR `#1296` fusionnée sur `dev`).
+- **Corriger quatre petits bugs serveur (fusion, avis, Solo)** (D8, PR `#1297` fusionnée sur `dev`).
+- **Resserrer les garde-fous CSS et actualiser la documentation** (D9, PR dédiée sur `dev`).
 - **Refusé pour l'instant, à reproposer si ça redevient utile** :
   - Signaler les équipages à finir dans Équipages à former (D10).
   - Afficher un mémo Départ imminent dans Mes courses (D11).
