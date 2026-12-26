@@ -537,9 +537,11 @@ export async function unifiedFeedbackApi(path: string, method: string, request: 
   if (!message) fail(404, 'Commentaire introuvable.');
   if (action === 'replies') {
     if (method === 'GET') {
+      if (message.parent_id) return json({replies: [], more: false});
       const page = await messagePage(env, args, actor, admin, key, offsetOf(request), topic);
       return json({replies: page.reviews, more: page.more});
     }
+    if (message.parent_id) fail(400, 'Tu ne peux répondre qu’à un commentaire principal.');
     if (method !== 'POST' || !canReply || message.deleted_at) fail(403, 'Les réponses sont closes.');
     const input = await body(request, 8192);
     await rateLimit(request, env, 'event-feedback-message', 30);
