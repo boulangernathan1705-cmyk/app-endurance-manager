@@ -412,7 +412,8 @@ th.an-who { color: var(--dc) !important; }
 .cb-prep { margin-block:var(--em-space-4); }
 
 @media print {
-  body:has(.cb-prep) > :not(#combos-app),
+  body:has(.cb-prep) > :not(.sh-main),
+  main.sh-main:has(.cb-prep) > :not(#combos-app),
   #combos-app > :not(.cb-prep),
   .cb-prep .cb-no-print { display:none !important; }
   #simhub-app, #combos-app, .cb-prep { position:static !important; width:auto !important; max-width:none !important; }
