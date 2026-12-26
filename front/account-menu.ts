@@ -1,6 +1,6 @@
 // First, so that a failure of the other modules is reported too.
 import './error-watch.ts';
-import {managedSite, rememberSites} from './app-site.ts';
+import {clearAppSite, managedSite, rememberSites} from './app-site.ts';
 import {pageSession} from './page-session.ts';
 import {installViewBar, quitView} from './view-as.ts';
 import type {Community, Row, Session} from './types.ts';
@@ -365,6 +365,7 @@ root?.addEventListener('click', async event => {
     const button = event.target!.closest('[data-account-logout]');
     button.disabled = true;
     quitView();
+    clearAppSite();
     try {
       await import('./alerts.ts').then(({forgetDevice}) => forgetDevice()).catch(() => {});
       await fetch('/api/auth/logout', {

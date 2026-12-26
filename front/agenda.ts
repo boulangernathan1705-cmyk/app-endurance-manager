@@ -1,3 +1,4 @@
+import {clickedOutsideDialog} from './confirm-dialog.ts';
 // « Synchroniser mon agenda » (account menu, Nathan 2026-12-24): the pilot's races in the calendar of his phone or computer.
 // Each device is offered only what works on it: Google takes a synchronisation from a computer only.
 type Device = 'iphone' | 'android' | 'mac' | 'computer';
@@ -19,6 +20,12 @@ export function agendaChoices(url: string, device: Device): string {
 const PROMISE =
   'Tes courses s’ajoutent à ton agenda. Les nouvelles inscriptions, les changements d’heure et les désinscriptions suivent tout seuls.';
 
+const esc = (value: unknown) =>
+  String(value ?? '').replace(
+    /[&<>"']/g,
+    character => (({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}) as Record<string, string>)[character]
+  );
+
 export async function openAgenda() {
   document.querySelector('[data-agenda]')?.remove();
   const dialog = document.createElement('dialog');
@@ -35,15 +42,23 @@ export async function openAgenda() {
       headers: {'Content-Type': 'application/json'},
       body: '{}'
     });
-    if (!response.ok) throw new Error('agenda');
-    return response.json();
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || 'Impossible pour le moment. Réessaie dans un instant.');
+    return data;
   };
   let url = '';
-  dialog.addEventListener('close', () => dialog.remove());
+  const listeners = new AbortController();
+  const close = () => dialog.close();
+  addEventListener('popstate', close, {signal: listeners.signal});
+  addEventListener('hashchange', close, {signal: listeners.signal});
+  dialog.addEventListener('close', () => {
+    listeners.abort();
+    dialog.remove();
+  });
   dialog.addEventListener('click', async event => {
     const target = event.target instanceof Element ? event.target : null,
       button = target?.closest<HTMLButtonElement>('button');
-    if (target === dialog || button?.hasAttribute('data-agenda-close')) dialog.close();
+    if (clickedOutsideDialog(dialog, event) || button?.hasAttribute('data-agenda-close')) dialog.close();
     else if (button?.hasAttribute('data-agenda-copy')) {
       const copied = await navigator.clipboard.writeText(url).then(
         () => true,
@@ -58,7 +73,16 @@ export async function openAgenda() {
           'Synchro supprimée',
           '<p>Tes courses quitteront ton agenda à sa prochaine mise à jour. Il restera un agenda « Endurance Manager » vide, que tu peux effacer.</p>'
         );
-      } catch {
+      } catch (error) {
+        const message = error instanceof Error && error.message ? error.message : 'Impossible pour le moment. Réessaie dans un instant.';
+        let note = dialog.querySelector('[data-agenda-error]');
+        if (!note) {
+          note = document.createElement('p');
+          note.className = 'creation-error';
+          note.setAttribute('data-agenda-error', 'true');
+          dialog.querySelector('.agenda-foot')?.before(note);
+        }
+        note.textContent = message;
         button.disabled = false;
         button.textContent = 'Réessayer de supprimer';
       }
@@ -78,7 +102,8 @@ export async function openAgenda() {
         '<button type="button" class="danger-link" data-agenda-remove>Supprimer la synchro</button>'
       );
     else show('Synchroniser mon agenda', `<p>${PROMISE}</p>${choices}`);
-  } catch {
-    show('Synchroniser mon agenda', '<p>Impossible pour le moment. Réessaie dans un instant.</p>');
+  } catch (error) {
+    const message = error instanceof Error && error.message ? error.message : 'Impossible pour le moment. Réessaie dans un instant.';
+    show('Synchroniser mon agenda', `<p>${esc(message)}</p>`);
   }
 }

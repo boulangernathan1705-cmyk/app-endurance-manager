@@ -36,9 +36,11 @@ const severalStarts = (event: RaceEvent) => event?.format !== 'solo' && future(e
 export function categoryEntryOn(event: RaceEvent) {
   if (!severalStarts(event)) return false;
   const own = mine(event).map(({reg}) => reg.community?.id),
-    ids = event.official ? (own.length ? own : [entryCommunityId(event)]) : [],
+    ids = event.official ? (own.length ? own : [entryCommunityId(event)]) : event.site?.id ? [event.site.id] : [],
     entered = (state.communities || []).filter((item: Row) => ids.includes(item.id));
-  return entered.length ? entered.some((item: Row) => item.categoryEntry === true) : state.categoryEntry === true;
+  if (entered.length) return entered.some((item: Row) => item.categoryEntry === true);
+  if (!event.official && event.site && typeof event.site.categoryEntry === 'boolean') return event.site.categoryEntry;
+  return state.categoryEntry === true;
 }
 // The pilot's own entries on the race's starts still to come.
 function mine(event: RaceEvent) {
@@ -294,9 +296,9 @@ export function categoryEntryAction(event: RaceEvent, action: string, target: an
 }
 // The community step confirmed: his entry goes on with that community's settings, here or on each start of the page.
 export async function confirmEntryCommunity(event: RaceEvent) {
-  const always = document.querySelector('[data-category-entry] [name="entryAlways"]') as HTMLInputElement;
+  const always = document.querySelector('[data-category-entry] [name="entryAlways"]') as HTMLInputElement | null;
   const community = draft.picked || draft.community;
-  await chooseEntryCommunity(event, community, always.checked);
+  await chooseEntryCommunity(event, community, Boolean(always?.checked));
   Object.assign(draft, {community, step: draft.categories.length && matches(event).length ? 3 : 1});
   if (categoryEntryOn(event)) renderCategoryEntry(event);
   else closeCategoryEntry();

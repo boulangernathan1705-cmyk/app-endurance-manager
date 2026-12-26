@@ -55,33 +55,45 @@ export async function forgetDevice() {
 }
 
 let alerts: Alerts | null = null;
+let loading: Promise<void> | null = null;
+let pushKey = '';
 export async function showAlerts(foot: HTMLElement) {
-  if (alerts) return;
-  try {
-    alerts = (await call('GET')) as Alerts;
-  } catch {
-    return;
+  if (!alerts) {
+    if (!loading) {
+      loading = call('GET')
+        .then(data => {
+          alerts = data as Alerts;
+        })
+        .catch(() => {
+          loading = null;
+        });
+    }
+    await loading;
   }
+  if (!alerts) return;
   const {discord, devices, key} = alerts;
+  pushKey = key;
   const here = deviceAlerts(deviceOf(navigator), able());
   const current = here?.ready ? await subscription().catch(() => null) : null;
   foot.innerHTML = `<p>Me prévenir aussi</p>${row('discord', 'Sur Discord', 'En message privé', discord)}${
     here ? row('push', here.label, here.note, Boolean(current && devices.includes(current.endpoint)), here.ready) : ''
   }`;
   foot.hidden = false;
+  if (foot.dataset.alertsBound) return;
+  foot.dataset.alertsBound = 'true';
   foot.addEventListener('change', async event => {
     const input = event.target as HTMLInputElement,
       kind = input.dataset.alert as Kind,
-      note = input.closest('.notif-switch').querySelector('small'),
+      note = input.closest('.notif-switch')?.querySelector('small'),
       on = input.checked;
     input.disabled = true;
     try {
-      if (kind === 'push') await (on ? subscribe(key) : forgetDevice());
+      if (kind === 'push') await (on ? subscribe(pushKey) : forgetDevice());
       else await call(on ? 'POST' : 'DELETE', {kind});
-      note.textContent = on ? 'Allumé, un premier message arrive' : kind === 'push' ? 'Une notification' : 'En message privé';
+      if (note) note.textContent = on ? 'Allumé, un premier message arrive' : kind === 'push' ? 'Une notification' : 'En message privé';
     } catch (error) {
       input.checked = !on;
-      note.textContent = error instanceof Error ? error.message : 'Réessaie dans un instant.';
+      if (note) note.textContent = error instanceof Error ? error.message : 'Réessaie dans un instant.';
     }
     input.disabled = false;
   });

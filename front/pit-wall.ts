@@ -8,10 +8,13 @@ import type {Row} from './types.ts';
 import {bindMapMarkers, moveMapMarkers} from './live-map-markers.ts';
 import {COLORS} from '../shared/combos.ts';
 import {addToPath, isRace, lapsLeft, median, outlineLines, patch, readFeed, stationary, timeAt, LIVE_FOR} from '../shared/live.ts';
+import './app-site.ts';
+import {installViewBar} from './view-as.ts';
 
 const app = document.getElementById('pw-app');
 // Inside the « Plugin SimHub » page (simhub.html, tab « Mur des stands »), or alone in full screen (mur.html).
 const embed = app.closest('.sh-wall');
+if (!embed) installViewBar();
 const shown = () => document.visibilityState !== 'hidden' && !app.closest('[hidden]');
 const esc = (value: any) =>
   String(value ?? '').replace(

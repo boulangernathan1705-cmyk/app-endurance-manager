@@ -303,7 +303,7 @@ async function perform(action: string, target: any) {
         activeGame === 'lmu' &&
         (state.lmuWeeklySolo === true || (state.manager === true && state.lmuSoloAvailable === true))
       )
-        await renderLmuWeeklySolo();
+        await renderLmuWeeklySolo({reset: true});
       break;
     case 'home':
       if (target.dataset.list === 'solo' && fusedTdzHome()) {

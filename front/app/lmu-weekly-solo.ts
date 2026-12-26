@@ -798,10 +798,12 @@ function draw() {
   mountTopicReviews(app);
   if (!loading) notifyRender();
 }
-export async function renderLmuWeeklySolo({tab = '', target = ''} = {}) {
+export async function renderLmuWeeklySolo({tab = '', target = '', reset = false} = {}) {
   state.page = 'lmu-solo';
   if (tab === 'championships' || tab === 'weekly') {
     activeTab = tab;
+    detailView = null;
+  } else if (reset && !target) {
     detailView = null;
   }
   loading = true;
