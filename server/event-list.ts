@@ -320,7 +320,11 @@ async function describeEvents(
     absences.get(item.event_id).push({name, mine: item.user_id === player, ...(identity ? publicIdentity(identity) : {})});
   }
   // Everybody may welcome a newcomer on an event; on an endurance, only those who make the crews are told.
-  const firsts = await firstRaceEntries(env, registrations, eventsById, community.id, at);
+  const firstCandidates =
+    can(actor, 'crews') || can(actor, 'admin')
+      ? registrations
+      : registrations.filter(reg => eventsById.get(reg.event_id)?.format === 'solo');
+  const firsts = firstCandidates.length ? await firstRaceEntries(env, firstCandidates, eventsById, community.id, at) : new Set<string>();
   const showsFirst = (reg: Row) =>
     firsts.has(String(reg.id)) && (eventsById.get(reg.event_id)?.format === 'solo' || can(actor, 'crews') || can(actor, 'admin'));
   const grouped = new Map();
