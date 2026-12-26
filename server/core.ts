@@ -270,7 +270,21 @@ async function registrationParticipant(env: Env, actor: Actor, input: Form, data
   if (input.forOther === true) {
     // A manually entered name is an external pilot identity, never a site/Discord account.
     // Reuse only identities created by the same account so two pilots cannot take over each other's external profile.
-    const linkedUser = await env.DB.prepare('SELECT id FROM users WHERE lower(name)=lower(?) LIMIT 1').bind(data.name).first();
+    const linkedUser = community.discordGuildId
+      ? await env.DB.prepare(
+          `SELECT m.user_id AS id FROM memberships m JOIN users u ON u.id=m.user_id
+          WHERE m.community_id=? AND m.status='member' AND (lower(u.name)=lower(?) OR lower(COALESCE(m.nickname,''))=lower(?))
+          LIMIT 1`
+        )
+          .bind(cid, data.name, data.name)
+          .first()
+      : await env.DB.prepare(
+          `SELECT p.user_id AS id FROM participants p JOIN users u ON u.id=p.user_id
+          WHERE p.community_id=? AND p.user_id IS NOT NULL AND (lower(u.name)=lower(?) OR lower(p.name)=lower(?))
+          LIMIT 1`
+        )
+          .bind(cid, data.name, data.name)
+          .first();
     if (linkedUser) fail(409, 'Ce pseudo correspond à un pilote Discord. Sélectionne son compte dans la liste.');
     const existing = await env.DB.prepare(
       `SELECT * FROM participants
