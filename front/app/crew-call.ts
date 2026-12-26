@@ -46,7 +46,12 @@ export async function openCall(crewId: string, done: (text: string) => void) {
     title
   );
   const button = document.querySelector('dialog.start-window[open] [data-call]') as HTMLButtonElement | null;
+  let sending = false;
   button?.addEventListener('click', async () => {
+    if (sending) return;
+    sending = true;
+    button.disabled = true;
+    done(call.active ? 'Arrêt en cours…' : 'Envoi sur Discord…');
     try {
       const answer = await api(`/api/crews/${crewId}/call`, button.dataset.call, {});
       if (known) known.events = null;
@@ -54,6 +59,8 @@ export async function openCall(crewId: string, done: (text: string) => void) {
         call.active ? 'Recherche arrêtée' : answer.posted ? 'Message envoyé sur Discord' : 'Le bot ouvre le fil, puis envoie le message'
       );
     } catch (error) {
+      sending = false;
+      button.disabled = false;
       showError(error);
     }
   });

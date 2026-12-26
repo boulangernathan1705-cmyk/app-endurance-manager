@@ -424,6 +424,7 @@ function decorateEventView() {
 }
 
 async function refreshMainView() {
+  sessionCache = null;
   eventsCache = null;
   // The race page reloads its data and re-renders (front/app/actions.ts listens for this).
   document.dispatchEvent(new CustomEvent('endurance:refresh'));
@@ -778,6 +779,13 @@ document.addEventListener('submit', (event: any) => {
 });
 
 document.addEventListener('endurance:render', decorateEventView);
+document.addEventListener('endurance:refresh', () => {
+  sessionCache = null;
+  eventsCache = null;
+});
+window.addEventListener('pageshow', () => {
+  sessionCache = null;
+});
 document.addEventListener('crew-builder:pilot-registered', (event: any) => {
   if (!builderState || builderState.departureId !== event.detail?.departureId) return;
   builderState.pendingRegistrationId = event.detail.registrationId;

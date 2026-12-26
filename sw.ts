@@ -1,9 +1,9 @@
 // Endurance Manager as an installable app. Pages always come from the network (races and entries must be
 // fresh); without a connection, a small offline page is shown. Nothing else is cached, never the API.
 const worker = self as any;
-const CACHE = 'em-offline-v2';
+const CACHE = 'em-offline-v3';
 worker.addEventListener('install', (event: any) => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(['/offline'])));
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(['/offline', '/images/app-icon-192.png'])));
   worker.skipWaiting();
 });
 worker.addEventListener('activate', (event: any) => {
@@ -11,8 +11,13 @@ worker.addEventListener('activate', (event: any) => {
   worker.clients.claim();
 });
 worker.addEventListener('fetch', (event: any) => {
-  if (event.request.mode !== 'navigate') return;
-  event.respondWith(fetch(event.request).catch(() => caches.match('/offline')));
+  if (event.request.mode === 'navigate') {
+    event.respondWith(fetch(event.request).catch(() => caches.match('/offline')));
+    return;
+  }
+  if (event.request.method === 'GET' && new URL(event.request.url).pathname === '/images/app-icon-192.png') {
+    event.respondWith(fetch(event.request).catch(() => caches.match('/images/app-icon-192.png')));
+  }
 });
 // A notification of the bell (server/alerts.ts): shown, and opens its race. The page stays at the address of this site,
 // named with its community (`dans`, front/app-site.ts): on a phone, any other address would leave the installed app.
