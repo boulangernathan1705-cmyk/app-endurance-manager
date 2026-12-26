@@ -22,7 +22,7 @@ async function open(page, race) {
   await page.goto('/lmu/');
   await page.waitForFunction(async () => {
     const {state} = await import('/front/app/core.mjs');
-    return Boolean(state.user) && state.participantsLoaded;
+    return Boolean(state.user) && state.loaded;
   });
   await page.waitForLoadState('networkidle');
 }

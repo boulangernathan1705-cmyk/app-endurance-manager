@@ -64,7 +64,10 @@
   try {
     const saved = JSON.parse(localStorage.getItem(`em_launch_${game}${site && `_${site}`}`) || '{}');
     const home = /^(?:#accueil)?$/i.test(location.hash) && /^\/(?:(?:events|lmu|iracing)\/?)?$/i.test(location.pathname);
-    for (const path of [...(saved.always || []), ...(home ? saved.home || [] : [])]) read(String(path));
+    for (const path of [...(saved.always || []), ...(home ? saved.home || [] : [])]) {
+      if (path === '/api/participants') continue;
+      read(String(path));
+    }
   } catch {}
 
   const applyLabel = () => {

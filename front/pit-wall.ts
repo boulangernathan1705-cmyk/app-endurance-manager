@@ -172,10 +172,15 @@ function tellView(again = false) {
   socket.send(JSON.stringify(again ? {...state, again: true} : state));
   viewSent = text;
 }
-document.addEventListener('visibilitychange', () => tellView());
+document.addEventListener('visibilitychange', () => {
+  tellView();
+  syncGlide();
+  if (shown() && view.started && current()) render();
+});
 // The page's tabs (front/simhub-page.ts): hidden, the wall stops watching; shown again, it catches up.
 document.addEventListener('sh-panel', () => {
   tellView();
+  syncGlide();
   if (shown() && view.started) render();
 });
 
@@ -902,6 +907,7 @@ function lapGraphs(feed: Row) {
 }
 
 function drawCurves(feed: Row) {
+  if (document.hidden || !shown()) return;
   const list = teles.get(feed?.key) || [];
   if (!list.length) return;
   const end = performance.now() / 1000,
@@ -912,10 +918,17 @@ function drawCurves(feed: Row) {
       width = canvas.clientWidth,
       height = canvas.clientHeight;
     if (!width) continue;
-    canvas.width = width * ratio;
-    canvas.height = height * ratio;
+    const targetWidth = Math.round(width * ratio),
+      targetHeight = Math.round(height * ratio);
     const ctx = canvas.getContext('2d');
-    ctx.scale(ratio, ratio);
+    if (canvas.width !== targetWidth || canvas.height !== targetHeight) {
+      canvas.width = targetWidth;
+      canvas.height = targetHeight;
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    } else {
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+    }
     ctx.strokeStyle = style.getPropertyValue('--pw-grid');
     ctx.lineWidth = 1;
     for (const y of [0.25, 0.5, 0.75]) {
@@ -1126,10 +1139,21 @@ function map(feed: Row) {
   );
 }
 
+let glideId: number | null = null;
+const canGlide = () => !still && !document.hidden && shown() && view.tab === 'map' && Boolean(frame?.svg);
+function syncGlide() {
+  if (canGlide()) {
+    if (glideId === null) glideId = requestAnimationFrame(glide);
+  } else if (glideId !== null) {
+    cancelAnimationFrame(glideId);
+    glideId = null;
+  }
+}
 function glide() {
-  requestAnimationFrame(glide);
-  if (still || document.hidden || !frame?.svg || view.tab !== 'map') return;
+  glideId = null;
+  if (!canGlide()) return;
   moveMapMarkers(frame, placed, performance.now());
+  glideId = requestAnimationFrame(glide);
 }
 
 // ---------- The page ----------
@@ -1160,6 +1184,7 @@ function render() {
     previousSections = null;
     app.innerHTML = `${header(null)}<div class="pw-card pw-empty"><h1>Personne ne roule en ce moment</h1>
       <p>Le mur s’allume dès qu’un pilote de l’équipe roule avec le plugin SimHub, « Partager ma voiture en direct » coché. Cette page se met à jour toute seule.</p></div>`;
+    syncGlide();
     return;
   }
   const scroll = window.scrollY;
@@ -1171,6 +1196,7 @@ function render() {
     {selector: '.pw-panel-wrap', html: `<div class="pw-panel-wrap pw-${view.tab}" role="tabpanel">${PANELS[view.tab](feed)}</div>`}
   ]);
   if (frame) bindMapMarkers(frame, app.querySelector('.pw-map'));
+  syncGlide();
   if (scroll) window.scrollTo(0, scroll);
   if (view.tab === 'tele') drawCurves(feed);
   if (view.tab === 'map') fitMap();
@@ -1179,7 +1205,7 @@ function render() {
 // Between two complete messages (nine times a second), only what those quick messages move is redrawn: the speed and the
 // gear, the pedals, the wheel and the curves. The rest of the tab stays as it is until the next complete message.
 function renderQuick(feed: Row) {
-  if (!view.started || (view.tab !== 'car' && view.tab !== 'tele')) return;
+  if (!view.started || document.hidden || !shown() || (view.tab !== 'car' && view.tab !== 'tele')) return;
   const now = lastFrame(feed),
     panel = app.querySelector('.pw-panel-wrap');
   const parts =
@@ -1257,6 +1283,6 @@ async function start() {
   setInterval(() => {
     if (current() && shown()) render();
   }, 1000);
-  requestAnimationFrame(glide);
+  syncGlide();
 }
 start();

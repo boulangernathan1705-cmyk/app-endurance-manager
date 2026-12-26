@@ -149,7 +149,11 @@ function tellView(again = false) {
   socket.send(JSON.stringify(again ? {...state, again: true} : state));
   viewSent = text;
 }
-document.addEventListener('visibilitychange', () => tellView());
+document.addEventListener('visibilitychange', () => {
+  tellView();
+  syncGlide();
+  if (!document.hidden && view.started && current()) render();
+});
 
 // Only the session under way: a car's feed in a new session replaces its earlier ones (and is shown in their place).
 // pos: [id, x, z] of the cars, when the map is shown.
@@ -668,10 +672,21 @@ function mapPanel(feed: Row) {
 }
 
 // Between two redraws, only the cars move (nothing while the page is hidden or the map not shown).
+let glideId: number | null = null;
+const canGlide = () => !still && !document.hidden && Boolean(frame?.svg?.getClientRects().length);
+function syncGlide() {
+  if (canGlide()) {
+    if (glideId === null) glideId = requestAnimationFrame(glide);
+  } else if (glideId !== null) {
+    cancelAnimationFrame(glideId);
+    glideId = null;
+  }
+}
 function glide() {
-  requestAnimationFrame(glide);
-  if (still || document.hidden || !frame?.svg?.getClientRects().length) return;
+  glideId = null;
+  if (!canGlide()) return;
   moveMapMarkers(frame, placed, performance.now());
+  glideId = requestAnimationFrame(glide);
 }
 
 // What a stop of this kind costs: the lane on top of the same stretch of track (our stops this session, measured by
@@ -772,6 +787,7 @@ function render() {
   if (!feed) {
     app.innerHTML = `${header(null)}<section class="lw-panel"><h2>Personne ne partage en ce moment</h2>
       <p class="lw-empty">Le mur des stands s’allume dès qu’un pilote de l’équipe roule avec le plugin SimHub des fiches combo (version 1.3 ou plus, « Partager ma voiture en direct » coché). Cette page se met à jour toute seule.</p></section>`;
+    syncGlide();
     return;
   }
   loadTarget(feed);
@@ -783,6 +799,7 @@ function render() {
     <div class="lw-col">${panel('lw-board', 'board', board(feed))}${panel('lw-carpanel', 'car', carPanel(feed))}</div>
     <div class="lw-col">${panel('lw-map', 'map', mapPanel(feed))}${race ? panel('lw-race', 'race', racePanel(feed)) : ''}</div></div>`;
   if (frame) bindMapMarkers(frame, app.querySelector('#lw-map .lw-mapbox'));
+  syncGlide();
 }
 
 app.addEventListener('click', (event: any) => {
@@ -829,8 +846,8 @@ async function start() {
   connect();
   // Connection events already render the empty state; only a selected feed needs periodic updates.
   setInterval(() => {
-    if (current()) render();
+    if (!document.hidden && current()) render();
   }, 1000);
-  requestAnimationFrame(glide);
+  syncGlide();
 }
 start();

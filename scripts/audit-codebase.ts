@@ -280,8 +280,15 @@ if (await exists(resolve(publicDir, 'styles'))) warnings.push('Le dossier CSS so
 if (await exists(resolve(publicDir, 'styles.css')))
   warnings.push('styles.css est une source de build et ne doit pas être publié séparément.');
 if (await exists(resolve(publicDir, 'shared/relay-pass.ts'))) warnings.push('Le module de signature du relais doit rester côté serveur.');
-// Only content-versioned circuit artwork, immutable fonts and fingerprinted CSS may override the native static cache.
+// Only content-versioned circuit artwork, approved static image directories/banners, immutable fonts and fingerprinted assets may override the native static cache.
 const circuitCacheBlock = /^\/images\/endurance\/\*\r?\n  ! Cache-Control\r?\n  Cache-Control: public, max-age=2592000\r?\n(?=\r?\n|$)/m;
+const staticImageCacheBlocks = [
+  /^\/images\/brands\/\*\r?\n  ! Cache-Control\r?\n  Cache-Control: public, max-age=2592000\r?\n(?=\r?\n|$)/m,
+  /^\/images\/memo-cars\/\*\r?\n  ! Cache-Control\r?\n  Cache-Control: public, max-age=2592000\r?\n(?=\r?\n|$)/m,
+  /^\/images\/category-small\/\*\r?\n  ! Cache-Control\r?\n  Cache-Control: public, max-age=2592000\r?\n(?=\r?\n|$)/m,
+  /^\/images\/endurance-manager-banner\.webp\r?\n  ! Cache-Control\r?\n  Cache-Control: public, max-age=2592000\r?\n(?=\r?\n|$)/m,
+  /^\/images\/endurance-manager-banner-mobile\.webp\r?\n  ! Cache-Control\r?\n  Cache-Control: public, max-age=2592000\r?\n(?=\r?\n|$)/m
+];
 const fontCacheBlock =
   /^\/images\/fonts\/\*\r?\n  ! Cache-Control\r?\n  Cache-Control: public, max-age=2592000, immutable\r?\n(?=\r?\n|$)/m;
 const cssCacheBlock = /^\/assets\/css\/\*\r?\n  ! Cache-Control\r?\n  Cache-Control: public, max-age=2592000, immutable\r?\n(?=\r?\n|$)/m;
@@ -289,11 +296,11 @@ const jsCacheBlock = /^\/assets\/js\/\*\r?\n  ! Cache-Control\r?\n  Cache-Contro
 if (!fontCacheBlock.test(publicHeaders)) warnings.push('Cache polices statiques manquant ou invalide.');
 if (!cssCacheBlock.test(publicHeaders)) warnings.push('Cache CSS versionné manquant ou invalide.');
 if (!jsCacheBlock.test(publicHeaders)) warnings.push('Cache des scripts regroupés manquant ou invalide.');
-if (
-  /^\s*!?\s*Cache-Control:/im.test(
-    publicHeaders.replace(circuitCacheBlock, '').replace(fontCacheBlock, '').replace(cssCacheBlock, '').replace(jsCacheBlock, '')
-  )
-)
+const uncheckedHeaders = [circuitCacheBlock, ...staticImageCacheBlocks, fontCacheBlock, cssCacheBlock, jsCacheBlock].reduce(
+  (text, pattern) => text.replace(pattern, ''),
+  publicHeaders
+);
+if (/^\s*!?\s*Cache-Control:/im.test(uncheckedHeaders))
   warnings.push('Le cache statique hors ressources versionnées doit rester géré par Workers Static Assets et ses ETag natifs.');
 if (await exists(resolve(publicDir, 'assets/css'))) {
   const files = await readdir(resolve(publicDir, 'assets/css'));
