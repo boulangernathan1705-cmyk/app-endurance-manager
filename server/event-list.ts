@@ -24,6 +24,19 @@ function canSeeRegistrationCreator(reg: Row, actor: Actor) {
   );
 }
 
+function actorForRegistration(
+  reg: Row,
+  actor: Actor,
+  community: Community | null,
+  perms: Map<string, NonNullable<Actor['permissions']>>
+): Actor {
+  const foreign = Boolean(community && reg.community_id && reg.community_id !== community.id);
+  if (!foreign) return actor;
+  return perms.has(reg.community_id)
+    ? {...actor, permissions: perms.get(reg.community_id)}
+    : {...actor, permissions: new Set(), manager: false};
+}
+
 function publicRegistration(
   reg: Row,
   actor: Actor,
@@ -58,7 +71,7 @@ function publicRegistration(
   const otherNames = knownNames
     .filter((item: Row) => item.name !== displayName)
     .map(({communityId, communityName, name}: Row) => ({communityId, communityName, name}));
-  const canSeeCreator = canSeeRegistrationCreator(reg, actor);
+  const canSeeCreator = canSeeRegistrationCreator(reg, actorForRegistration(reg, actor, community, perms));
   const showStream = Boolean(
     reg.stream_time &&
     ((!foreign && (!community || reg.community_id === community.id)) ||
@@ -239,7 +252,9 @@ async function describeEvents(
     ...new Set(
       [
         ...registrations.map(reg => reg.participant_user_id),
-        ...registrations.filter(reg => canSeeRegistrationCreator(reg, actor)).map(reg => reg.owner_user_id),
+        ...registrations
+          .filter(reg => canSeeRegistrationCreator(reg, actorForRegistration(reg, actor, community, perms)))
+          .map(reg => reg.owner_user_id),
         ...absenceRows.map(item => item.user_id)
       ].filter(Boolean)
     )
@@ -280,7 +295,11 @@ async function describeEvents(
   const unnamed = new Set<string>([
     ...registrations.map(reg => reg.participant_user_id).filter(userId => userId && !pilotNames.has(userId)),
     ...registrations
-      .filter(reg => canSeeRegistrationCreator(reg, actor) && lacksName(reg.owner_user_id, reg.community_id))
+      .filter(
+        reg =>
+          canSeeRegistrationCreator(reg, actorForRegistration(reg, actor, community, perms)) &&
+          lacksName(reg.owner_user_id, reg.community_id)
+      )
       .map(reg => reg.owner_user_id),
     ...absenceRows.filter(item => lacksName(item.user_id, community.id)).map(item => item.user_id)
   ]);
@@ -289,7 +308,8 @@ async function describeEvents(
   );
   for (const reg of registrations) {
     reg.participant_global_name = globalNames.get(reg.participant_user_id) || '';
-    if (canSeeRegistrationCreator(reg, actor)) reg.creator_name = nameIn(reg.owner_user_id, reg.community_id);
+    if (canSeeRegistrationCreator(reg, actorForRegistration(reg, actor, community, perms)))
+      reg.creator_name = nameIn(reg.owner_user_id, reg.community_id);
   }
   const absences = new Map();
   for (const item of absenceRows) {
