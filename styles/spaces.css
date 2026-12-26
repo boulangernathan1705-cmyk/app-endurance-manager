@@ -337,6 +337,8 @@ button.sp-line:hover { border-color: var(--em-line-strong); }
   .sp-pill { min-height: 44px; }
   .sp-save { position: fixed; right: var(--em-space-3); bottom: calc(var(--em-space-3) + env(safe-area-inset-bottom, 0px)); left: var(--em-space-3); flex-wrap: wrap; }
   .sp-page:has(.sp-save:not([hidden])) { padding-bottom: 140px; }
+  body.has-tab-bar .sp-save { z-index: 60; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+  body.has-tab-bar .sp-page:has(.sp-save:not([hidden])) { padding-bottom: 204px; }
   .sp-save > div { flex: 1 0 100%; }
   .sp-save > .sp-button { flex: 1; min-height: 44px; }
   .sp-discord-foot { flex-wrap: wrap; }
