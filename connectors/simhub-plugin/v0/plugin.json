@@ -1,43 +1,53 @@
 {
-  "version": "0.4.7",
+  "version": "0.5.0",
   "edition": "PUBLIC",
-  "size": 2210816,
-  "sha256": "01E2F8DB0972AADDEB40393E3AA904EFD0C9D942C5649AD3B5E91C0677173634",
+  "size": 2217472,
+  "sha256": "381C36F1BF8642F248334961C15AE16B7A5A1ADAC787CC9224C4EDC44D13EC7E",
   "changes": [
     {
       "type": "nouveau",
-      "text": "Catalogue partagé des circuits validés, synchronisé au démarrage et utilisable hors ligne.",
-      "page": "mur"
+      "text": "LMU 1.5 reconnue. Une version du jeu pas encore vérifiée reste lue sur ce PC, mais rien n'est envoyé au site.",
+      "page": "relais"
     },
     {
-      "type": "nouveau",
-      "text": "Luminosité fixe ou adaptative LMU sur les dashs fournis et le mur pilote.",
-      "page": "displays"
-    },
-    {
-      "type": "corrige",
-      "text": "Black Box LMP2/LMP3 : ARB non réglables retirés ; transition visuelle des entrées tardives aux stands adoucie.",
-      "page": "mur"
-    },
-    {
-      "type": "corrige",
-      "text": "Mur pilote : un seul affichage récent, ancien dash d’origine sauvegardé et retiré, guide et secours navigateur corrigés.",
-      "page": "mur"
-    },
-    {
-      "type": "nouveau",
-      "text": "Premier accès aux commandes : conserver ses réglages ou repartir de zéro, préparation sauvegardée et essai réel à confirmer.",
-      "page": "bb"
-    },
-    {
-      "type": "corrige",
-      "text": "Rétroviseurs : réutilisation des commandes de siège existantes, préparation des liaisons nécessaires et appuis mieux gérés.",
+      "type": "mieux",
+      "text": "Tout s'appelle Endurance Manager : commandes « EM - … », propriétés EnduranceManagerCommandsPlugin, profil Stream Deck Racing.",
       "page": "bb"
     },
     {
       "type": "mieux",
-      "text": "État et résultat d’envoi des raccourcis de rétroviseurs dans le diagnostic.",
+      "text": "Repartir de zéro, Restaurer et Nettoyer vérifient d'abord le Control Mapper de SimHub : s'il a changé, rien n'est touché.",
       "page": "bb"
+    },
+    {
+      "type": "nouveau",
+      "text": "Les erreurs sont toujours notées sur ce PC (erreurs.log), même sans Aide au développement, et jointes au diagnostic copié.",
+      "page": "diagnostic"
+    },
+    {
+      "type": "mieux",
+      "text": "Mur pilote plus léger : la piste n'est plus redessinée à chaque image.",
+      "page": "mur"
+    },
+    {
+      "type": "corrige",
+      "text": "Mes affichages ne se vident plus après l'essai d'une autre version.",
+      "page": "mur"
+    },
+    {
+      "type": "nouveau",
+      "text": "Mur pilote : un seul bouton Ouvrir/Fermer dans Control Mapper, indépendant des autres écrans.",
+      "page": "mur"
+    },
+    {
+      "type": "mieux",
+      "text": "Chiffres de course publiés seulement sous les noms Endurance Manager (Course.…) ; plus aucun téléchargement chez Lovely Sim Racing.",
+      "page": "relais"
+    },
+    {
+      "type": "corrige",
+      "text": "Redémarrage de SimHub après une mise à jour : arrêt complet vérifié et journal de chaque étape.",
+      "page": "maj"
     }
   ]
 }
