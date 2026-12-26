@@ -1,4 +1,5 @@
 import {clickedOutsideDialog} from './confirm-dialog.ts';
+import {trapFocus} from './focus-trap.ts';
 // « Synchroniser mon agenda » (account menu, Nathan 2026-12-24): the pilot's races in the calendar of his phone or computer.
 // Each device is offered only what works on it: Google takes a synchronisation from a computer only.
 type Device = 'iphone' | 'android' | 'mac' | 'computer';
@@ -48,12 +49,14 @@ export async function openAgenda() {
   };
   let url = '';
   const listeners = new AbortController();
+  const releaseFocus = trapFocus(dialog);
   const close = () => dialog.close();
   addEventListener('popstate', close, {signal: listeners.signal});
   addEventListener('hashchange', close, {signal: listeners.signal});
   dialog.addEventListener('close', () => {
     listeners.abort();
     dialog.remove();
+    releaseFocus();
   });
   dialog.addEventListener('click', async event => {
     const target = event.target instanceof Element ? event.target : null,

@@ -366,13 +366,13 @@ function driverCard(feed: Row) {
     classPlace = sorted.filter((car: any) => car.cls === me.cls).indexOf(me) + 1;
   return `<div class="pw-driver pw-card">
     <div class="pw-carnum">#${esc(me.num || '--')}</div>
-    <div class="pw-who"><b>${esc(snap.me.driver || feedName(feed))}</b><span>${esc(snap.me.car || model(me))}</span></div>
+    <div class="pw-who"><b translate="no">${esc(snap.me.driver || feedName(feed))}</b><span translate="no">${esc(snap.me.car || model(me))}</span></div>
     <div class="pw-facts">
       <div><span>Position</span><b>P${placeOf(feed, me)}</b></div>
       <div><span>${esc(clsName(me.cls) || 'Catégorie')}</span><b style="color:${classColor(me.cls)}">P${classPlace}</b></div>
       <div><span>Tour</span><b>${(me.laps || 0) + 1}</b></div>
     </div>
-    <div class="pw-track">📍 ${esc(snap.track)}</div></div>`;
+    <div class="pw-track" translate="no">📍 ${esc(snap.track)}</div></div>`;
 }
 
 function carsStrip() {

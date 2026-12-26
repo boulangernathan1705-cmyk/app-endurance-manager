@@ -14,7 +14,7 @@
   --em-text: #eef3f2;
   --em-text-strong: #ffffff;
   --em-muted: #9aa6aa;
-  --em-faint: #5f6a6e;
+  --em-faint: #7e8b90;
   /* Boxes inside a page (a start, a day, a menu), whatever the community: always opaque */
   --em-surface: #111617;
   --em-surface-raised: #161c1e;
@@ -39,6 +39,7 @@
   --em-present: #4fd1c5;
   --em-warn: #e7b653;
   --em-danger: #e4483d;
+  --em-danger-badge: #c9362c;
   --em-danger-text: #ff8b82;
   /* One colour per kind of race, the same everywhere (week, home, cards) */
   --em-kind-lmu: #e5484d;

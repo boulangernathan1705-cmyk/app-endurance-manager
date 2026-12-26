@@ -157,7 +157,7 @@ html[data-game] #app .departure-planning { margin-top: 12px; }
 [data-tip]:not(button):not(a):not(summary):not(label) { cursor: help; }
 .planning-start [data-tip] { cursor: pointer; }
 .tip-info { display: inline-grid; place-items: center; width: 17px; height: 17px; margin-left: 4px; border: 1px solid var(--em-line-strong); border-radius: 50%; color: var(--em-muted); font-size: 11px; font-style: normal; line-height: 1; vertical-align: 1px; cursor: help; }
-.tip-info:hover { color: var(--em-accent); border-color: var(--em-accent); }
+.tip-info:hover, .tip-info:focus-visible { color: var(--em-accent); border-color: var(--em-accent); }
 
 /* ---------- Phone pass (≤ 760px): compact bar, race cards on fewer lines, categories on one row ---------- */
 @media (max-width: 760px) {
@@ -291,7 +291,7 @@ html[data-game="iracing"] .race-filter-chip .category-logo { border-radius: 50%;
 
 /* ---------- Tes communautés (une fois, puis depuis le menu du compte) ---------- */
 .community-intro-overlay { position: fixed; inset: 0; z-index: 10050; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, .66); backdrop-filter: blur(3px); }
-.community-intro { width: min(560px, 100%); max-height: calc(100vh - 32px); overflow: auto; display: grid; gap: 14px; padding: 24px; border: 1px solid color-mix(in srgb, var(--em-accent) 35%, transparent); border-radius: 16px; background: var(--em-surface); color: var(--em-text); box-shadow: 0 24px 60px rgba(0, 0, 0, .55); }
+.community-intro { width: min(560px, 100%); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow: auto; display: grid; gap: 14px; padding: 24px; border: 1px solid color-mix(in srgb, var(--em-accent) 35%, transparent); border-radius: 16px; background: var(--em-surface); color: var(--em-text); box-shadow: 0 24px 60px rgba(0, 0, 0, .55); }
 .community-intro h2 { margin: 0; font-size: 21px; color: var(--em-text); }
 .confirm-dialog { width: min(420px, calc(100% - 32px)); }
 .confirm-dialog::backdrop { background: rgba(0, 0, 0, .66); }
