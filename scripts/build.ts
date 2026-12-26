@@ -256,7 +256,10 @@ for (const name of ['app', 'crew-builder', 'help', 'sw'])
   await writeFile(new URL(`${name}.js`, out), toJavaScript(await readFile(`${root}${name}.ts`, 'utf8')));
 for (const file of ['privacy.css', 'offline.html', '404.html']) await copyFile(root + file, new URL(file, out));
 await copyFile(root + 'help.css', new URL('help.css', out));
-await cp(root + 'images', new URL('images/', out), {recursive: true});
+await cp(root + 'images', new URL('images/', out), {
+  recursive: true,
+  filter: path => !/\.(?:md|txt|json)$/i.test(path)
+});
 const publicModuleAsset = (path: string) => !path.endsWith('.map');
 await cp(root + 'front', new URL('front/', out), {recursive: true, filter: publicModuleAsset});
 await writeFile(new URL('front/version.json', out), JSON.stringify({build: BUILD_ID}) + '\n');
@@ -355,6 +358,26 @@ await writeFile(
   X-DNS-Prefetch-Control: off
 
 /images/endurance/*
+  ! Cache-Control
+  Cache-Control: public, max-age=2592000
+
+/images/brands/*
+  ! Cache-Control
+  Cache-Control: public, max-age=2592000
+
+/images/memo-cars/*
+  ! Cache-Control
+  Cache-Control: public, max-age=2592000
+
+/images/category-small/*
+  ! Cache-Control
+  Cache-Control: public, max-age=2592000
+
+/images/endurance-manager-banner.webp
+  ! Cache-Control
+  Cache-Control: public, max-age=2592000
+
+/images/endurance-manager-banner-mobile.webp
   ! Cache-Control
   Cache-Control: public, max-age=2592000
 
