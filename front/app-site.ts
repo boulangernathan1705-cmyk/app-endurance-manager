@@ -127,3 +127,10 @@ if (inPlace() || framedSite()) {
     return send(input, {...init, headers});
   };
 }
+
+export function clearAppSite() {
+  try {
+    sessionStorage.removeItem(CHOSEN);
+    sessionStorage.removeItem(SITES);
+  } catch {}
+}
