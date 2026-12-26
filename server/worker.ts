@@ -396,12 +396,18 @@ async function api(request: Request, env: Env, ctx?: ExecutionContext) {
   }
   if (path === '/api/me/google-agenda' || path.startsWith('/api/me/google-agenda/')) {
     const rawSession = cookie(request, cookieNames(env).session);
-    const google = await googleAgendaApi(request, env, {
-      userId: actor.user?.id || '',
-      sessionHash: actor.user && /^[a-f0-9]{64}$/.test(rawSession) ? await hash(rawSession) : '',
-      communityId: community.id,
-      hasAccess: access.status === 'member' && access.permissions.has('access') && !actor.viewing && !isViewing(request)
-    });
+    const google = await googleAgendaApi(
+      request,
+      env,
+      {
+        userId: actor.user?.id || '',
+        sessionHash: actor.user && /^[a-f0-9]{64}$/.test(rawSession) ? await hash(rawSession) : '',
+        communityId: community.id,
+        hasAccess: access.status === 'member' && access.permissions.has('access') && !actor.viewing && !isViewing(request)
+      },
+      fetch,
+      ctx
+    );
     if (google) return google;
   }
   const agendaLink = await agendaApi(path, method, env, actor.user?.id);

@@ -1,6 +1,8 @@
 import type {Env} from './types.ts';
+import {deleteManagedGoogleEvents, readGoogleSyncState, syncPilotGoogleAgenda} from './google-agenda-sync.ts';
 
-// First DEV lot: authorization only. No calendar or event is created yet.
+// DEV beta (Lot 2): OAuth authorization + automatic synchronization of the pilot's confirmed races
+// into a dedicated secondary calendar ("Endurance Manager").
 export const GOOGLE_AGENDA_SCOPE = 'https://www.googleapis.com/auth/calendar.app.created';
 export const GOOGLE_AGENDA_CALLBACK = '/api/me/google-agenda/callback';
 const BASE = '/api/me/google-agenda';
@@ -63,7 +65,10 @@ export async function unseal(secret: string, value: string, context: string): Pr
 export function googleAgendaEligible(env: Env, pilot: GoogleAgendaPilot, requestOrigin: string): boolean {
   // DEV has separate test communities, not the real FMT. Never enable on main,
   // and do not inherit platform managers' or DEV testers' broader permissions.
-  const ids = (env.GOOGLE_AGENDA_TESTER_IDS || '').split(',').map(value => value.trim());
+  const ids = (env.GOOGLE_AGENDA_TESTER_IDS || '')
+    .split(',')
+    .map(value => value.trim())
+    .filter(Boolean);
   return Boolean(
     env.SITE_ENV === 'development' &&
     env.APP_ORIGIN === 'https://dev.endurance-manager.app' &&
@@ -73,6 +78,7 @@ export function googleAgendaEligible(env: Env, pilot: GoogleAgendaPilot, request
     pilot.communityId === env.GOOGLE_AGENDA_COMMUNITY_ID &&
     pilot.hasAccess &&
     /^[a-f0-9]{64}$/.test(pilot.sessionHash) &&
+    ids.length > 0 &&
     ids.every(id => /^\d{15,22}$/.test(id)) &&
     ids.includes(pilot.userId)
   );
@@ -141,7 +147,8 @@ export async function googleAgendaApi(
   request: Request,
   env: Env,
   pilot: GoogleAgendaPilot,
-  fetcher: typeof fetch = fetch
+  fetcher: typeof fetch = fetch,
+  ctx?: Pick<ExecutionContext, 'waitUntil'>
 ): Promise<Response | null> {
   const url = new URL(request.url);
   const path = url.pathname;
@@ -157,7 +164,35 @@ export async function googleAgendaApi(
     const row = await env.DB.prepare('SELECT connected_at FROM google_agenda_connections WHERE user_id=? AND community_id=?')
       .bind(pilot.userId, pilot.communityId)
       .first();
-    return json({available: true, ready: true, connected: Boolean(row), connectedAt: row?.connected_at ?? null});
+    if (!row) {
+      return json({
+        available: true,
+        ready: true,
+        connected: false,
+        connectedAt: null,
+        status: 'idle',
+        lastSyncedAt: null,
+        lastError: null,
+        reconnectRequired: false,
+        syncedCount: 0,
+        pendingCount: 0,
+        pendingRaces: []
+      });
+    }
+    const syncState = await readGoogleSyncState(env, pilot.userId, pilot.communityId).catch(() => null);
+    return json({
+      available: true,
+      ready: true,
+      connected: true,
+      connectedAt: row.connected_at ?? null,
+      status: syncState?.status ?? 'idle',
+      lastSyncedAt: syncState?.lastSyncedAt ?? null,
+      lastError: syncState?.lastError ?? null,
+      reconnectRequired: syncState?.reconnectRequired ?? false,
+      syncedCount: syncState?.syncedCount ?? 0,
+      pendingCount: syncState?.pendingCount ?? 0,
+      pendingRaces: syncState?.pendingRaces ?? []
+    });
   }
   if (!configured(env))
     return callback
@@ -169,8 +204,15 @@ export async function googleAgendaApi(
   const redirectUri = env.APP_ORIGIN + GOOGLE_AGENDA_CALLBACK;
   if (path === BASE + '/start' && request.method === 'POST') {
     if (request.headers.get('Origin') !== url.origin) return error('Origine refusée.', 403);
-    const existing = await env.DB.prepare('SELECT 1 FROM google_agenda_connections WHERE user_id=?').bind(pilot.userId).first();
-    if (existing) return error('Déconnecte d’abord ton compte Google.', 409);
+    const existing = await env.DB.prepare(
+      `SELECT c.user_id, COALESCE(s.reconnect_required, 0) AS reconnect_required
+       FROM google_agenda_connections c
+       LEFT JOIN google_agenda_sync_state s ON s.user_id=c.user_id
+       WHERE c.user_id=?`
+    )
+      .bind(pilot.userId)
+      .first();
+    if (existing && Number(existing.reconnect_required || 0) !== 1) return error('Déconnecte d’abord ton compte Google.', 409);
     const state = randomHex();
     const verifier = randomHex();
     const stateHash = hex(await digest(state));
@@ -246,10 +288,24 @@ export async function googleAgendaApi(
         return callbackPage(false, 'Google n’a pas accordé exactement l’autorisation requise. Aucun accès n’a été enregistré.');
       }
       const cipher = await seal(secret, refresh, context(pilot, 'refresh'));
+      // Allow overwriting an expired grant (reconnect_required = 1) without duplicating the calendar or events.
+      const existing = await env.DB.prepare(
+        `SELECT c.user_id, COALESCE(s.reconnect_required, 0) AS reconnect_required
+         FROM google_agenda_connections c
+         LEFT JOIN google_agenda_sync_state s ON s.user_id=c.user_id
+         WHERE c.user_id=?`
+      )
+        .bind(pilot.userId)
+        .first();
+      if (existing && Number(existing.reconnect_required || 0) !== 1) {
+        await revoke(fetcher, refresh);
+        return callbackPage(false, 'Un compte Google est déjà connecté. Déconnecte-le d’abord si tu souhaites le remplacer.');
+      }
       const written = await env.DB.prepare(
         `INSERT INTO google_agenda_connections(user_id,community_id,refresh_cipher,connected_at)
          SELECT user_id,community_id,?,? FROM google_agenda_oauth_states WHERE user_id=? AND state_hash=? AND used_at IS NOT NULL
-         ON CONFLICT(user_id) DO NOTHING RETURNING user_id`
+         ON CONFLICT(user_id) DO UPDATE SET community_id=excluded.community_id,refresh_cipher=excluded.refresh_cipher,connected_at=excluded.connected_at
+         RETURNING user_id`
       )
         .bind(cipher, stamp, pilot.userId, stateHash)
         .first();
@@ -257,7 +313,19 @@ export async function googleAgendaApi(
         await revoke(fetcher, refresh);
         return callbackPage(false, 'La demande n’est plus active. Relance la connexion.');
       }
-      return callbackPage(true, 'L’autorisation est enregistrée. Cette première étape de test n’envoie encore aucune course vers Google.');
+      const initialSync = syncPilotGoogleAgenda(env, pilot.userId, {fetcher, reason: 'connect', reconcile: true});
+      if (ctx?.waitUntil) {
+        ctx.waitUntil(initialSync.catch(() => null));
+        return callbackPage(
+          true,
+          'L’autorisation est enregistrée. Ton agenda secondaire « Endurance Manager » et tes courses confirmées sont en cours de synchronisation.'
+        );
+      }
+      await initialSync.catch(() => null);
+      return callbackPage(
+        true,
+        'L’autorisation est enregistrée. Ton agenda secondaire « Endurance Manager » a été créé et tes courses confirmées sont synchronisées.'
+      );
     } catch {
       if (refresh) await revoke(fetcher, refresh);
       return callbackPage(false, 'La connexion n’a pas pu être enregistrée. Réessaie.');
@@ -266,8 +334,26 @@ export async function googleAgendaApi(
     }
   }
 
+  if (path === BASE + '/sync' && request.method === 'POST') {
+    if (request.headers.get('Origin') !== url.origin) return error('Origine refusée.', 403);
+    const result = await syncPilotGoogleAgenda(env, pilot.userId, {fetcher, reason: 'manual', reconcile: true});
+    const syncState = await readGoogleSyncState(env, pilot.userId, pilot.communityId).catch(() => null);
+    if (!result.ok && result.status === 'disconnected') return error('Aucun compte Google connecté.', 409);
+    if (!result.ok && result.status !== 'reconnect_required') {
+      return json({ok: false, status: result.status, error: result.error, ...syncState}, 502);
+    }
+    return json({ok: result.ok, ...syncState});
+  }
+
   if (path === BASE && request.method === 'DELETE') {
     if (request.headers.get('Origin') !== url.origin) return error('Origine refusée.', 403);
+    let deleteEvents = false;
+    try {
+      const body = (await request.json()) as {deleteEvents?: unknown};
+      deleteEvents = body?.deleteEvents === true;
+    } catch {
+      deleteEvents = false;
+    }
     await env.DB.prepare('DELETE FROM google_agenda_oauth_states WHERE user_id=?').bind(pilot.userId).run();
     const connection = await env.DB.prepare('SELECT refresh_cipher FROM google_agenda_connections WHERE user_id=? AND community_id=?')
       .bind(pilot.userId, pilot.communityId)
@@ -275,11 +361,21 @@ export async function googleAgendaApi(
     if (!connection) return json({ok: true});
     try {
       const refresh = await unseal(secret, String(connection.refresh_cipher), context(pilot, 'refresh'));
+      if (deleteEvents) {
+        const cleaned = await deleteManagedGoogleEvents(env, pilot.userId, pilot.communityId, refresh, fetcher);
+        if (!cleaned.ok) return error('La suppression des courses dans Google a échoué. Réessaie.', 502);
+      }
       if (!(await revoke(fetcher, refresh))) return error('La révocation Google a échoué. Réessaie.', 502);
+      await env.DB.prepare('DELETE FROM google_agenda_outbox WHERE user_id=?').bind(pilot.userId).run();
       await env.DB.prepare('DELETE FROM google_agenda_connections WHERE user_id=? AND community_id=? AND refresh_cipher=?')
         .bind(pilot.userId, pilot.communityId, connection.refresh_cipher)
         .run();
-      return json({ok: true});
+      await env.DB.prepare(
+        `UPDATE google_agenda_sync_state SET status='idle',reconnect_required=0,last_error=NULL,synced_count=?,updated_at=? WHERE user_id=?`
+      )
+        .bind(deleteEvents ? 0 : 0, stamp, pilot.userId)
+        .run();
+      return json({ok: true, deletedEvents: deleteEvents});
     } catch {
       return error('Impossible de terminer la déconnexion. Réessaie.', 502);
     }
