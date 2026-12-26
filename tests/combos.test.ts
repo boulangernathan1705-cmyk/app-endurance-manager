@@ -832,8 +832,8 @@ test('the Plugin SimHub page: one tab in the menu and the phone bar, the fiche a
     home,
     /class="nav-section-button nav-plugin-button" href="\/simhub\.html" data-module-link="combos" hidden aria-current="page">Espace pilote</
   );
-  assert.match(home, /<main hidden id="combos-app"[^>]*data-sh-panel="memo"/);
-  assert.match(home, /class="pw-body sh-wall" data-sh-panel="wall" hidden><main id="pw-app"/);
+  assert.match(home, /<div hidden id="combos-app"[^>]*data-sh-panel="memo"/);
+  assert.match(home, /class="pw-body sh-wall" data-sh-panel="wall"[^>]*hidden><div id="pw-app"/);
   assert.match(home, /data-panel="memo"[^>]*>Fiche mémo<\/a><a [^>]*data-panel="wall"[^>]*>Mur des stands<\/a>/);
   assert.doesNotMatch(home, /<script>|\son[a-z]+=/i, 'no inline script nor handler (CSP)');
   // The old address of the fiche leads to the page, with the combo it named.

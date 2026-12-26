@@ -99,7 +99,7 @@ export function raceInfoFields(event: RaceEvent | null) {
       .join('')}</select></label>` +
     `<label class="form-label"><span>${RACE_INFO_ICONS.tyres}Pneus</span><input name="raceTyres" type="number" inputmode="numeric" min="1" max="99" step="1" value="${esc(info.tyres ?? '')}" placeholder="Nombre"></label>` +
     `<label class="form-label"><span>${RACE_INFO_ICONS.grid}Grille</span><input name="raceGrid" type="number" inputmode="numeric" min="1" max="120" step="1" value="${esc(info.grid ?? '')}" placeholder="Voitures"></label>` +
-    `<label class="form-label"><span>${RACE_INFO_ICONS.fairShare}Partage du volant <span class="tip-info" data-tip="Fair share : chaque pilote de l’équipage doit rouler une part minimale de la course.">ⓘ</span></span><select name="raceFairShare">${option('', '—', fair)}${option('true', 'Activé', fair)}${option('false', 'Désactivé', fair)}</select></label>` +
+    `<label class="form-label"><span>${RACE_INFO_ICONS.fairShare}Partage du volant <span class="tip-info" tabindex="0" role="button" data-tip="Fair share : chaque pilote de l’équipage doit rouler une part minimale de la course.">ⓘ</span></span><select name="raceFairShare">${option('', '—', fair)}${option('true', 'Activé', fair)}${option('false', 'Désactivé', fair)}</select></label>` +
     `<div class="race-weather-fields"><span class="form-label"><span>${RACE_INFO_ICONS.weather}Météo prévue (créneaux LMU)</span></span><div class="race-weather-slots">${Array.from(
       {length: WEATHER_SLOTS},
       (_, index) =>

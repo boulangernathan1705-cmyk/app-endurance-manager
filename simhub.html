@@ -42,14 +42,16 @@
   </nav>
   <div class="account-bar"><div id="account-menu-root" class="account-menu-root" aria-live="polite"></div></div>
 </div>
+<main>
 <div id="simhub-app" class="members-main combos-page simhub-page" hidden><span hidden data-help-topic="plugin"></span>
   <div class="sh-head"><div><div class="cb-crumb">Le Mans Ultimate</div><h1>Espace pilote</h1></div><div id="simhub-pill" class="sh-pill-slot"></div></div>
   <div id="simhub-body" hidden></div>
-  <nav class="sh-tabs" role="tablist" aria-label="Espace pilote"><a role="tab" href="#memo" data-panel="memo" aria-selected="true">Fiche mémo</a><a role="tab" href="#mur" data-panel="wall" aria-selected="false">Mur des stands</a></nav>
+  <nav class="sh-tabs" role="tablist" aria-label="Espace pilote"><a id="sh-tab-memo" role="tab" href="#memo" data-panel="memo" aria-controls="combos-app" aria-selected="true" tabindex="0">Fiche mémo</a><a id="sh-tab-wall" role="tab" href="#mur" data-panel="wall" aria-controls="sh-panel-wall" aria-selected="false" tabindex="-1">Mur des stands</a></nav>
 </div>
-<main id="simhub-gate" class="members-main" aria-live="polite"><p class="members-loading">Chargement…</p></main>
-<main hidden id="combos-app" class="members-main combos-page" data-sh-panel="memo"><p class="members-loading" role="status">Chargement de la fiche mémo…</p></main>
-<div class="pw-body sh-wall" data-sh-panel="wall" hidden><main id="pw-app" class="pw-app"><p class="pw-loading" role="status">Chargement du mur des stands…</p></main></div>
+<div id="simhub-gate" class="members-main" aria-live="polite"><p class="members-loading">Chargement…</p></div>
+<div hidden id="combos-app" class="members-main combos-page" data-sh-panel="memo" role="tabpanel" aria-labelledby="sh-tab-memo"><p class="members-loading" role="status">Chargement de la fiche mémo…</p></div>
+<div id="sh-panel-wall" class="pw-body sh-wall" data-sh-panel="wall" role="tabpanel" aria-labelledby="sh-tab-wall" hidden><div id="pw-app" class="pw-app"><p class="pw-loading" role="status">Chargement du mur des stands…</p></div></div>
+</main>
 <footer class="site-footer"><a href="/changelog.html">Nouveautés</a><span aria-hidden="true">·</span><a href="/help.html">Aide</a><span aria-hidden="true">·</span><a href="/legal.html#contact">Contact</a><span aria-hidden="true">·</span><a href="/legal.html">Mentions légales</a><span aria-hidden="true">·</span><a href="/privacy.html">Confidentialité</a></footer>
 </body>
 </html>

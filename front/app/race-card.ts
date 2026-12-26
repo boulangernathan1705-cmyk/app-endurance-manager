@@ -22,7 +22,7 @@ export function calCard({item, attrs, rank, kind, extra = '', sr, pill, name, tr
     ${enduranceArtwork(item || {}, 'lmu')}
     <span class="week-block-body">
       <span class="calendar-card-top"><span class="calendar-card-identity"><span class="calendar-card-type"><span class="endurance-card-identity"><b>LMU</b> <span>${esc(kind)}</span></span></span>${sr ? `<span class="solo-card-sr">${esc(sr)}</span>` : ''}</span>${pill ? `<b class="endurance-card-duration endurance-card-duration-pill">${esc(pill)}</b>` : ''}</span>
-      <span class="calendar-card-main"><span class="week-block-title"><span class="week-block-name">${esc(name)}</span><span class="week-block-circuit">${esc(track)}</span></span>
+      <span class="calendar-card-main"><span class="week-block-title"><span class="week-block-name" translate="no">${esc(name)}</span><span class="week-block-circuit" translate="no">${esc(track)}</span></span>
       ${cats ? `<span class="calendar-card-detail"><span class="calendar-card-categories">${cats}</span></span>` : ''}${meta.length ? `<span class="calendar-list-meta solo-card-facts">${meta.map((t: Row) => `<span>${esc(t)}</span>`).join('')}</span>` : ''}</span>
       <span class="week-endurance-schedule"><span class="week-block-plan ${stream ? 'has-stream' : 'solo-card-cadence'}">${when}</span></span>
       ${after ? `<span class="week-block-facts"><span class="calendar-card-count solo-card-next">${after}</span></span>` : ''}

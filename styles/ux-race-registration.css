@@ -16,6 +16,7 @@ body:has(.fold-registration:not([hidden])) { overflow: hidden; }
 .registration-sheet {
   width: 100%;
   max-height: min(88vh, 860px);
+  max-height: min(88dvh, 860px);
   overflow-y: auto;
   overscroll-behavior: contain;
   box-sizing: border-box;
@@ -123,7 +124,7 @@ body:has(.fold-registration:not([hidden])) { overflow: hidden; }
 
 @media (max-width: 760px) {
   .fold-section.fold-registration:not([hidden]) { align-items: flex-end; padding: 0 !important; }
-  .registration-sheet { max-width: none; max-height: 92vh; border-radius: 18px 18px 0 0; padding: 14px 14px 0; }
+  .registration-sheet { max-width: none; max-height: 92vh; max-height: 92dvh; border-radius: 18px 18px 0 0; padding: 14px 14px 0; }
   .registration-step-nav { margin: 4px -14px 0; padding: 12px 14px calc(14px + env(safe-area-inset-bottom)); }
   .registration-sheet .registration-workspace-head { flex-wrap: nowrap; }
   .registration-workspace-title h2 { font-size: 22px; }

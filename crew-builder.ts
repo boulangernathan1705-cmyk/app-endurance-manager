@@ -6,6 +6,7 @@ import {shortDateLabel, timeLabel} from './front/dates.ts';
 import {hoursAxis, hoursBar, coverage as hoursCoverage} from './front/app/crews-page.ts';
 import {carLabel, communityTag, logo} from './front/app/core.ts';
 import {confirmDialog} from './front/app/confirm-dialog.ts';
+import {trapFocus} from './front/focus-trap.ts';
 import {introduceCommunitiesOnce} from './front/community-intro.ts';
 
 const app = document.getElementById('app');
@@ -309,11 +310,15 @@ function panelMarkup(event: RaceEvent) {
   </section></div>`;
 }
 
+let releaseBuilderTrap: (() => void) | null = null;
 function renderPanel(event: RaceEvent, {scroll = false} = {}) {
   const root = app?.querySelector('#crew-builder-root');
   if (!root) return;
+  releaseBuilderTrap?.();
+  releaseBuilderTrap = null;
   root.innerHTML = panelMarkup(event);
   builderPanel = root.querySelector('[data-crew-builder-panel]');
+  if (builderPanel instanceof HTMLElement) releaseBuilderTrap = trapFocus(builderPanel, {returnFocus: null});
   document.dispatchEvent(new CustomEvent('crew-builder:rendered'));
   if (scroll) builderPanel?.querySelector('#crew-builder-title')?.focus({preventScroll: true});
 }
@@ -381,6 +386,8 @@ async function askToClose() {
 }
 
 function closeBuilder() {
+  releaseBuilderTrap?.();
+  releaseBuilderTrap = null;
   builderState = null;
   const root = app?.querySelector('#crew-builder-root');
   if (root) root.replaceChildren();
