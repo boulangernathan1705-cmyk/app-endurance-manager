@@ -50,7 +50,7 @@ async function setup(page, {permissions = ['access', 'endurance']} = {}) {
   await page.goto('/lmu/');
   await page.waitForFunction(async () => {
     const {state} = await import('/front/app/core.mjs');
-    return state.user?.name === 'Nathan' && state.participantsLoaded;
+    return state.user?.name === 'Nathan' && state.loaded;
   });
   // The app's own first render follows its last request: let it land before drawing a page by hand.
   await page.waitForLoadState('networkidle');

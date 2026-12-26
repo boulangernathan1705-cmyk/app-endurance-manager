@@ -1,15 +1,16 @@
 // The streamer enters a race of the day without leaving the planning (Nathan 2026-12-22): his own window over the
 // month, « Je streame ce départ » already ticked, the race's card on top as the calendar will show it. Saved or closed,
 // he is back on that day of the planning. The form itself is the one of the race page (registration.mjs).
-import {app, state, entryCommunities, notifyRender} from './core.ts';
+import {app, state, entryCommunities, ensureParticipants, notifyRender} from './core.ts';
 import {canStream, defaultStream, draftFor, renderRegistrationWorkspace} from './registration.ts';
 import {parisDate, showPlanningDay} from './plan-page.ts';
 import {raceCard} from './plan-preview.ts';
 
-export function openPlanEntry(eventId: string, departureId: string) {
+export async function openPlanEntry(eventId: string, departureId: string) {
   const event = state.events.find(item => item.id === eventId),
     departure = event?.departures?.find(item => item.id === departureId);
   if (!event || !departure || departure.startsAt <= Date.now()) throw Error('Cette endurance n’est plus disponible.');
+  await ensureParticipants().catch(() => []);
   const date = parisDate(departure.startsAt);
   showPlanningDay(date);
   state.page = 'form';

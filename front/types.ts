@@ -141,6 +141,7 @@ export interface AppState {
   crewRequests: Row[];
   participants: Row[];
   participantsLoaded: boolean;
+  loaded?: boolean;
   planning?: any;
   timeAttackData?: any;
   // Page ouverte

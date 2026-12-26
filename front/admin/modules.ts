@@ -20,7 +20,7 @@ const PICTURES = {
   weekly: `<div class="sp-x-times"><b>LMGT3 · Monza</b><span>18h00</span><span>18h20</span><span>18h40</span><b>Hypercar · Fuji</b><span>18h10</span><span>18h40</span><span>19h10</span></div>`,
   events: race('events', 'Mer. · 20h30', 'EVENT GT3 · MONZA', '18 / 24') + race('events', 'Ven. · 21h', 'EVENT GT4 · IMOLA', 'Complet'),
   streamer: `<div class="sp-x-list"><span>Pour qui roules-tu ?</span><b class="is-on">Streamer 1</b><b>Streamer 2</b></div>`,
-  category: `<div class="sp-x-list"><span>Tes catégories</span><b class="is-on"><img src="/images/HC.png" alt=""></b><b><img src="/images/LMP2.png" alt=""></b><b class="is-on"><img src="/images/GT3.webp" alt=""></b></div>`,
+  category: `<div class="sp-x-list"><span>Tes catégories</span><b class="is-on"><img src="/images/HC.png" alt=""></b><b><img src="/images/LMP2.png" alt=""></b><b class="is-on"><img src="/images/category-small/GT3.webp" alt=""></b></div>`,
   reviews: `<div class="sp-x-review"><b aria-hidden="true">★★★★<i>★</i></b><p>« Belle course, départ un peu tard. »</p></div>`
 };
 

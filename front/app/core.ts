@@ -73,6 +73,7 @@ export const state: AppState = {
   pendingCrewJoin: null,
   archiveLoaded: false,
   participantsLoaded: false,
+  loaded: false,
   // « Demander un équipage »: the open requests (all of them for the organisers, his own for a pilot).
   crewRequests: [],
   crewsFocus: '',
@@ -340,9 +341,40 @@ function mergeEvents(...lists: RaceEvent[][]) {
 // the first time it is needed (Archivés filter, link to a past race) and then kept fresh.
 let timeAttackSessionKey: string | null = null,
   timeAttackDeferred = false,
-  deferredTimeAttackRead: {scope: string | null; previous: unknown; promise: Promise<void>} | null = null;
-const readTimeAttack = () => api('/api/time-attack').catch(error => ({error: error.message}));
+  deferredTimeAttackRead: {scope: string | null; previous: unknown; promise: Promise<void>} | null = null,
+  participantsRequest: {scope: string | null; promise: Promise<Row[]>} | null = null;
+const readTimeAttack = (knownMonth?: string) =>
+  api(knownMonth ? `/api/time-attack?active=1&knownMonth=${encodeURIComponent(knownMonth)}` : '/api/time-attack').catch(error => ({
+    error: error.message
+  }));
 const hidesTimeAttack = () => ['event', 'crews'].includes(state.page);
+
+// Load the members list on demand when a registration form opens, deduplicated per session scope.
+export async function ensureParticipants(): Promise<Row[]> {
+  if (state.participantsLoaded) return state.participants;
+  if (!state.user || state.access !== 'member') {
+    state.participants = [];
+    state.participantsLoaded = true;
+    return state.participants;
+  }
+  const scope = timeAttackSessionKey;
+  if (participantsRequest?.scope === scope) return participantsRequest.promise;
+  const request = {scope, promise: Promise.resolve<Row[]>([])};
+  request.promise = api('/api/participants')
+    .then(result => {
+      const list = Array.isArray(result?.participants) ? result.participants : [];
+      if (timeAttackSessionKey === scope) {
+        state.participants = list;
+        state.participantsLoaded = true;
+      }
+      return list;
+    })
+    .finally(() => {
+      if (participantsRequest === request) participantsRequest = null;
+    });
+  participantsRequest = request;
+  return request.promise;
+}
 
 // After a skipped background read, refresh before exposing the shortcut or
 // management/archives again. Never reuse a response across access scopes.
@@ -398,8 +430,12 @@ export async function load({background = false, home = false} = {}) {
     return {sessionChanged: false};
   }
   const userChanged = (session.user?.id || null) !== (state.user?.id || null);
-  const participantsNeeded = userChanged || accessChanged || !state.participantsLoaded;
   const sameTimeAttackScope = timeAttackSessionKey === sessionKey;
+  if (userChanged || accessChanged || !member || !sameTimeAttackScope) {
+    state.participants = [];
+    state.participantsLoaded = false;
+    participantsRequest = null;
+  }
   if (!sameTimeAttackScope || session.timeAttackLive !== true) {
     timeAttackDeferred = false;
     state.timeAttackData = null;
@@ -414,14 +450,20 @@ export async function load({background = false, home = false} = {}) {
     state.timeAttackData &&
     !state.timeAttackData.error;
   if (skipTimeAttack) timeAttackDeferred = true;
+  const knownTimeAttackMonth =
+    background &&
+    sameTimeAttackScope &&
+    state.timeAttackData &&
+    !state.timeAttackData.error &&
+    typeof state.timeAttackData.month === 'string'
+      ? state.timeAttackData.month
+      : undefined;
   // These reads depend on the authenticated session, not on each other's results.
-  // Keep the same permissions, error handling and per-session participant cache.
   const beside = home && member ? loadBeside() : null;
-  let [upcoming, archived, timeAttackData, participants] = await Promise.all([
+  let [upcoming, archived, timeAttackData] = await Promise.all([
     member ? races.fetchEvents('upcoming') : [],
     member && state.archiveLoaded ? races.fetchArchive({background}) : [],
-    session.timeAttackLive === true && !skipTimeAttack ? readTimeAttack() : null,
-    participantsNeeded ? (session.user && member ? api('/api/participants').then(result => result.participants) : []) : state.participants
+    session.timeAttackLive === true && !skipTimeAttack ? readTimeAttack(knownTimeAttackMonth) : null
   ]);
   if (beside) {
     const past = await Promise.race([beside, new Promise<null>(resolve => setTimeout(resolve, LAUNCH_WAIT_MS, null))]);
@@ -449,7 +491,9 @@ export async function load({background = false, home = false} = {}) {
   state.lmuWeeklySolo = session.lmuWeeklySolo === true;
   state.lmuSoloAvailable = session.lmuSoloAvailable === true;
   if (!skipTimeAttack) {
-    state.timeAttackData = timeAttackData;
+    if (timeAttackData?.activeOnly && state.timeAttackData && !state.timeAttackData.error)
+      state.timeAttackData = {...state.timeAttackData, ...timeAttackData, activeOnly: false};
+    else state.timeAttackData = timeAttackData;
     timeAttackDeferred = false;
   }
   state.grindfest = session.grindfest === true;
@@ -475,19 +519,15 @@ export async function load({background = false, home = false} = {}) {
     state.drafts = {};
     state.registrationOpen.clear();
   }
-  // The members list rarely changes: fetch it once per session instead of on every refresh.
-  if (participantsNeeded) {
-    state.participants = participants;
-    state.participantsLoaded = true;
-  }
   if (state.user && !state.pilotName) state.pilotName = state.user.name.slice(0, 32);
   state.crewRequests = member && state.user ? (crewRequests ?? ((await api('/api/crew-requests').catch(() => null))?.requests || [])) : [];
+  state.loaded = true;
   const paths = races.launchPaths();
   rememberLaunchReads(
     activeGame,
     member && state.user
       ? {
-          always: [paths.upcoming, '/api/participants', ...(session.timeAttackLive === true ? ['/api/time-attack'] : [])],
+          always: [paths.upcoming, ...(session.timeAttackLive === true ? ['/api/time-attack'] : [])],
           home: paths.home
         }
       : null

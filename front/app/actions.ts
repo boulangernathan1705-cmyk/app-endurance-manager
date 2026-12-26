@@ -5,7 +5,7 @@ import {renderLmuWeeklySolo} from './lmu-weekly-solo.ts';
 import {parisMonth} from '../../shared/season.ts';
 import {fusedTdzHome, setHomeView, resetHomeDate, toggleHomeAdvanced, resetHomeAdvanced, clearAllHomeFilters} from './tdz-home-state.ts';
 import {renderTdzCalendar} from './home-view.ts';
-import {entryCommunities, chooseEntryCommunity, ensureTimeAttackFresh, foreignSite, siteEventHref} from './core.ts';
+import {entryCommunities, chooseEntryCommunity, ensureParticipants, ensureTimeAttackFresh, foreignSite, siteEventHref} from './core.ts';
 import {app, state, api, load, loadArchive, showError, countdown, CARS, inCommunity, can, activeGame} from './core.ts';
 import {renderNav, renderHome, setCalendarView, toggleRaceFilter, resetRaceFilters, simChosen, openSimChooser} from './home-view.ts';
 import {communityView, renderEvent, togglePlanningCommunity} from './event-view.ts';
@@ -467,6 +467,7 @@ async function perform(action: string, target: any) {
         break;
       }
       delete state.drafts[target.dataset.departure];
+      await ensureParticipants().catch(() => []);
       state.registrationOpen.add(target.dataset.departure);
       renderEvent();
       revealRegistration(target.dataset.departure);
@@ -549,6 +550,7 @@ async function perform(action: string, target: any) {
       state.pendingCrewJoin = null;
       state.selectedDepartureId = target.dataset.departure;
       const departure = event.departures.find(item => item.id === target.dataset.departure)!;
+      await ensureParticipants().catch(() => []);
       state.drafts[departure.id] = {
         name: '',
         status: '',
@@ -572,6 +574,7 @@ async function perform(action: string, target: any) {
       const departure = event.departures.find(item => item.id === target.dataset.departure)!,
         reg = departure.availability.find(item => item.id === target.dataset.id);
       if (!reg?.canEdit) throw Error('Tu n’as pas l’autorisation de modifier cette inscription.');
+      await ensureParticipants().catch(() => []);
       state.selectedDepartureId = departure.id;
       state.drafts[departure.id] = registrationDraft(reg);
       state.registrationOpen.add(departure.id);
@@ -735,6 +738,7 @@ async function perform(action: string, target: any) {
         throw Error('Cet équipage ne peut plus être rejoint librement. Actualise la page.');
       state.selectedDepartureId = departure!.id;
       if (!reg) {
+        await ensureParticipants().catch(() => []);
         beginCrewJoin(event, departure!, crew);
         break;
       }
@@ -1169,13 +1173,16 @@ document.addEventListener(
   },
   true
 );
-setInterval(
-  () =>
-    document.querySelectorAll('[data-countdown]').forEach(element => {
-      element.textContent = countdown(Number(element.dataset.countdown));
-    }),
-  1000
-);
+const updateCountdowns = () =>
+  document.querySelectorAll('[data-countdown]').forEach(element => {
+    element.textContent = countdown(Number((element as HTMLElement).dataset.countdown));
+  });
+setInterval(() => {
+  if (!document.hidden) updateCountdowns();
+}, 1000);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) updateCountdowns();
+});
 
 async function focusEventTarget(event: RaceEvent, departure: Departure, route: Route) {
   if (

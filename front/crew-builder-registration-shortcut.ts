@@ -1,5 +1,5 @@
 import type {Row} from './types.ts';
-import {state, api, CARS} from './app/core.ts';
+import {state, api, CARS, ensureParticipants} from './app/core.ts';
 import {renderRegistrationForm, submitRegistration} from './app/registration.ts';
 
 let activeBuilder = {mode: '', departureId: ''};
@@ -82,10 +82,11 @@ function closeModal({discardDraft = true} = {}) {
   modalSubmitting = false;
 }
 
-function openModal(trigger: HTMLElement) {
+async function openModal(trigger: HTMLElement) {
   const event = currentEvent();
   const departure = event?.departures.find(item => item.id === trigger.dataset.departure);
   if (!event || !departure || departure.startsAt <= Date.now()) return;
+  await ensureParticipants().catch(() => []);
   closeModal();
   const category = trigger.dataset.category || '';
   state.pendingCrewJoin = null;
