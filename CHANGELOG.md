@@ -1,5 +1,9 @@
 # Nouveautés d'Endurance Manager
 
+## v3.0.26 — 27 décembre 2026
+
+- **Plugin SimHub 0.5.2** : nouveau profil Stream Deck pour le stand, qui s'ouvre sur les pneus et l'énergie, et écran du plugin rangé avec une seule liste d'affichages. La mise à jour se propose toute seule dans SimHub.
+
 ## v3.0.25 — 27 décembre 2026
 
 - **Plugin SimHub 0.5.0** : LMU 1.5 reconnue, mur pilote plus léger, erreurs notées sur ton PC pour le diagnostic, et « Repartir de zéro » vérifie le Control Mapper avant de toucher à quoi que ce soit. La mise à jour se propose toute seule dans SimHub.
