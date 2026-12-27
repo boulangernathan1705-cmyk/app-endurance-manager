@@ -46,8 +46,9 @@ test('the site stays usable once translated by the browser, and names keep their
         id: START,
         date: '2090-10-15',
         time: '14:00',
-        startsAt: Date.now() + 86400000,
-        endsAt: Date.now() + 108000000,
+        // Starts in a minute, so it stays in the current week on a Sunday night too.
+        startsAt: Date.now() + 60000,
+        endsAt: Date.now() + 21660000,
         availability: [],
         crews: []
       }
