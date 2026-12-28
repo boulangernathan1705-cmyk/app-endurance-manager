@@ -319,7 +319,7 @@ Statut : `En production` (`v3.0.19`).
 Règle commune : aucune nouvelle page, aucun geste de plus pour un pilote, rien d'allumé sans que le pilote ou l'admin le demande.
 
 - **Première course** : sur un event, une ligne au-dessus des pilotes nomme ceux qui n'ont encore roulé aucune course dans la communauté, vue par tous jusqu'au départ. Sur une endurance, seuls les responsables le voient, avec l'étiquette « 1re course » de la page Équipages. Inscrit à plusieurs courses : seule la plus proche compte. Modules : `server/first-race.ts`, `firstRaceLine` (`front/app/solo.ts`), `front/app/crews-page.ts`. Statut : `En test`.
-- **Synchro de l'agenda** : « Synchroniser mon agenda » dans le menu du compte, pas dans la fenêtre d'une course. Une vraie synchro à sens unique, par une adresse propre au pilote ; seulement ses courses, son équipage et sa voiture, jamais le nom d'un autre pilote. iPhone et Mac : agenda Apple ; ordinateur : Google Agenda ; téléphone Android : la fenêtre explique que Google n'accepte la synchro que depuis un ordinateur. « Supprimer la synchro » vide l'agenda à sa lecture suivante. Modules : `server/agenda.ts`, `front/agenda.ts`, migration 0134. Statut : `En test` ; vrai agenda à essayer après la mise en production (dev est privé, Google n'y lit rien).
+- **Synchro de l'agenda** : « Synchroniser mon agenda » dans le menu du compte, pas dans la fenêtre d'une course. Une vraie synchro à sens unique, par une adresse propre au pilote ; seulement ses courses, son équipage et sa voiture, jamais le nom d'un autre pilote. iPhone et Mac : agenda Apple ; ordinateur : Google Agenda ; « Copier le lien » partout, pour ajouter Google une fois depuis un ordinateur (28 décembre). « Supprimer la synchro » vide l'agenda à sa lecture suivante. Modules : `server/agenda.ts`, `front/agenda.ts`, migration 0134. Statut : `En test` ; vrai agenda à essayer après la mise en production (dev est privé, Google n'y lit rien).
 - **Chercher un pilote** : bouton dans la page Équipages, seulement quand l'équipage a des heures sans personne. Le responsable relit le message, puis le bot l'envoie, sans ping. Réglage « Recherche de pilotes » dans Administration › Discord : fil de la course (d'office, le bot l'ouvre même avant la semaine de la course), un salon (un message et son fil), ou ne pas publier. Une recherche par équipage ; le message suit l'équipage, passe au vert quand tout est couvert et disparaît si l'équipage est supprimé ou au départ. Modules : `server/crew-calls.ts`, `front/app/crew-call.ts`, migration 0135. Statut : `En test` ; vrai salon à essayer après la mise en production (rien n'est envoyé depuis dev).
 - **Notifications hors du site** : en bas de la cloche, « Me prévenir aussi » sur Discord (message privé du bot) et sur ce téléphone ou cet ordinateur. Éteintes au départ, mêmes messages que la cloche sauf les inscriptions des autres pilotes, envoyés dans la minute ; un message déjà lu sur le site n'est pas renvoyé. Allumer envoie un premier message : un refus de Discord ou du navigateur se voit tout de suite. iPhone : seulement depuis l'icône de l'écran d'accueil, la ligne l'explique. Se déconnecter éteint l'appareil. La clé d'envoi est créée par le site lui-même et gardée dans D1 (rien à coller dans Cloudflare) ; elle ne sert qu'à écrire aux appareils inscrits. Une copie de la base sur dev n'écrit à personne. Modules : `server/alerts.ts`, `server/web-push.ts`, `front/alerts.ts`, `shared/notification-text.ts`, `sw.ts`, migration 0136. Statut : `En test` ; vrai téléphone et vrai message Discord à essayer après la mise en production.
 - **Cloche** (Nathan, 24 décembre) : les 5 dernières notifications, puis 5 de plus à chaque « Afficher plus ». Au téléphone comme sur ordinateur, un petit panneau sous la cloche, qui s'arrête au-dessus de la barre du bas et se ferme en touchant à côté. Essayée puis refusée : la feuille en bas de l'écran.
@@ -407,7 +407,7 @@ course d'endurance, vue par un pilote » et « Inscription endurance et espaces 
 
 ### 26 décembre 2026 : Site complet : performances, bugs et ergonomie
 
-Statut : `Livré sur dev (en attente d'accord pour mise en production)` (lots D1 à D9 livrés un par un en PR dédiées vers `dev` ; D10 à D13 refusés cette fois).
+Statut : `Livré sur dev`, D1 à D8 repris dans la v3.0.27 (PR `#1307`) (lots D1 à D9 livrés un par un en PR dédiées vers `dev` ; D10 à D13 refusés cette fois).
 
 - **Corriger la perte de voiture sur un équipage iRacing** (D1, PR `#1290` fusionnée sur `dev`).
 - **Remonter les barres d'action masquées au téléphone** (D2, PR `#1291` fusionnée sur `dev`).
@@ -424,6 +424,18 @@ Statut : `Livré sur dev (en attente d'accord pour mise en production)` (lots D1
   - Créer une carte souvenir en fin d'endurance (D12).
   - Ouvrir un Paddock du soir quand des équipages roulent (D13).
 
-## 26/12/2026 — Google Agenda direct, bêta volontaire FMT
+### 28 décembre 2026 : Audit complet du site
 
-**Statut : En développement (lot 2 implémenté, DEV seulement).** Nathan retient Google Agenda pour la nouvelle intégration dans ses applications. Endurance Manager teste d'abord auprès de pilotes FMT volontaires sur le site DEV canonique, isolés par une liste dédiée et l'identifiant de la communauté de test côté serveur. Les anciens abonnements ICS restent disponibles. La connexion Google est distincte de Discord et limitée aux calendriers créés par l'application ; aucun accès aux autres agendas. Le lot 1 (OAuth + révocation, PR `#1300`) est complété par le lot 2 : création de l'agenda secondaire « Endurance Manager » (rouge en best-effort), projection stricte des inscriptions FMT (sans absent, annulée, TBD ni départ ambigu, sans noms d'autres pilotes), réconciliation idempotente, outbox D1 avec backoff, gestion de reconnexion après expiration et choix conserver/retirer à la déconnexion. La configuration Google Cloud OAuth DEV et la mise en production restent en attente de validation de Nathan. Voir [GOOGLE_AGENDA.md](GOOGLE_AGENDA.md) et [ticket #1298](https://github.com/boulangernathan1705-cmyk/app-endurance-manager/issues/1298).
+Statut : `En cours` (une PR par choix vers `dev`). Page de choix : 6 pris, 7 refusés.
+
+- **Corrections du 26 décembre en ligne** : D1 à D8 repris depuis `main` (v3.0.27, PR `#1307`), sans l'accueil TDZ ni l'agenda.
+- **Daytona 24 et Bathurst 12** : le nombre d'heures à la fin du nom est compris, une distance (« Bathurst 1000 ») jamais. Une
+  course spéciale écartée faute de durée apparaît dans « À vérifier » deux mois avant. « Dates à confirmer » dit « dès le 22 janv. ».
+- **Agenda** : seulement l'abonnement Apple et Google, sans compte Google à relier. La connexion Google directe du 26 décembre
+  (PR `#1300` et `#1301`, ticket `#1298`) est abandonnée et son code retiré ; elle n'a jamais été en production. Ses tables, vides,
+  restent dans la base de dev : les numéros 0139 et 0140 sont pris, la prochaine migration est 0141.
+- **Inscription** : le choix de la communauté n'est plus une « Étape 1 » ; les étapes se comptent à partir des catégories.
+- **« À vérifier »** : le message « ResizeObserver loop » des navigateurs, sans effet, n'est plus signalé.
+- **Refusé pour l'instant, à reproposer si ça redevient utile** : regrouper les séries iRacing sans inscrit, interrupteur pour
+  l'accueil TDZ, répondre seul aux demandes d'équipage oubliées, annoncer les nouveautés sur Discord, parrain de première course,
+  prévenir le prochain relais, duel entre deux communautés.
