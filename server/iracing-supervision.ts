@@ -195,7 +195,10 @@ export const applicableIssue = (issue: Row) => ['manual', 'occupied'].includes(i
 // A report that only says what iRacing has not published yet (duration, circuit, all the starts): the next checks complete
 // or add the race by themselves, there is nothing to confirm.
 const UNPUBLISHED = new Set(['duration', 'categories', 'series', 'starts', 'circuit', 'invalid', 'cancelled', 'postponed']);
-export function awaitsIracing(eventId: string | null | undefined, details: Row) {
+// A special event left out for its unknown duration is the exception: two months before it, the pilots need it (2026-12-28).
+const SPECIAL_NOTICE_MS = 60 * 86_400_000;
+export function awaitsIracing(eventId: string | null | undefined, details: Row, timestamp = Date.now()) {
+  if (!eventId && details.reason === 'duration' && Date.parse(details.incoming?.dateStart) - timestamp <= SPECIAL_NOTICE_MS) return false;
   if (Array.isArray(details.fields))
     return !details.fields.some((issue: Row) => applicableIssue(issue) || issue.reason === 'capacity' || issue.field === 'status');
   return UNPUBLISHED.has(details.reason) && (!eventId || !['cancelled', 'postponed'].includes(details.reason));
@@ -393,7 +396,7 @@ export async function iracingSupervision(env: Env, timestamp = Date.now()) {
     env.DB.prepare("SELECT payload FROM iracing_sync_sources WHERE name='manifest'").first()
   ]);
   const reports = conflicts.map((row: Row): Row => ({...row, details: JSON.parse(row.details)})),
-    awaited = reports.filter((row: Row) => awaitsIracing(row.event_id, row.details));
+    awaited = reports.filter((row: Row) => awaitsIracing(row.event_id, row.details, timestamp));
   return {
     sources,
     history: history.map((row: Row) => ({...row, summary: JSON.parse(row.summary)})),
