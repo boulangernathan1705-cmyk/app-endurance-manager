@@ -177,12 +177,14 @@ test('the bell shows the five latest, then five more at a time, and its switches
   await more.click();
   await expect(items).toHaveCount(12);
   await expect(more).toBeHidden();
-  await discord.click({trial: true});
-  // Closed then opened again: the five latest.
+  await discord.click();
+  await expect(discord).toBeEnabled();
+  // Closed then opened again: the five latest, and the switch as it was left.
   await page.keyboard.press('Escape');
   await expect(items.first()).toBeHidden();
   await page.locator('.notif-bell').click();
   await expect(items).toHaveCount(5);
+  await expect(discord).toBeChecked();
   // A small panel under the bell, within the screen and above the bar at the bottom of a phone.
   const box = (await page.locator('.notif-panel').boundingBox())!,
     bell = (await page.locator('.notif-bell').boundingBox())!,

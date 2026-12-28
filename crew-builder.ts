@@ -11,7 +11,9 @@ import {introduceCommunitiesOnce} from './front/community-intro.ts';
 
 const app = document.getElementById('app');
 let eventsCache: RaceEvent[] | null = null;
-let sessionCache: any = null;
+let sessionCache: any = null,
+  // Read again at the next opening; an open window keeps the session it was drawn with.
+  sessionStale = false;
 let builderState: any = null;
 let builderPanel: any = null;
 let pendingMessage: any = null;
@@ -40,7 +42,10 @@ async function api(path: string, method = 'GET', data?: Row) {
 }
 
 async function loadSession() {
-  if (!sessionCache) sessionCache = await api('/api/session');
+  if (!sessionCache || sessionStale) {
+    sessionCache = await api('/api/session');
+    sessionStale = false;
+  }
   return sessionCache;
 }
 
@@ -431,7 +436,7 @@ function decorateEventView() {
 }
 
 async function refreshMainView() {
-  sessionCache = null;
+  sessionStale = true;
   eventsCache = null;
   // The race page reloads its data and re-renders (front/app/actions.ts listens for this).
   document.dispatchEvent(new CustomEvent('endurance:refresh'));
@@ -787,11 +792,11 @@ document.addEventListener('submit', (event: any) => {
 
 document.addEventListener('endurance:render', decorateEventView);
 document.addEventListener('endurance:refresh', () => {
-  sessionCache = null;
+  sessionStale = true;
   eventsCache = null;
 });
 window.addEventListener('pageshow', () => {
-  sessionCache = null;
+  sessionStale = true;
 });
 document.addEventListener('crew-builder:pilot-registered', (event: any) => {
   if (!builderState || builderState.departureId !== event.detail?.departureId) return;
