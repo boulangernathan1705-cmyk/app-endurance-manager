@@ -53,7 +53,7 @@ test('les correctifs de fiabilité D4 sont câblés sur les fenêtres, la PWA, l
   hasCode(alerts, /if\(foot\.dataset\.alertsBound\)return;/);
 
   const crewBuilder = read('crew-builder.ts');
-  hasCode(crewBuilder, /document\.addEventListener\('endurance:refresh',\(\)=>\{sessionCache=null;/);
+  hasCode(crewBuilder, /document\.addEventListener\('endurance:refresh',\(\)=>\{sessionStale=true;/);
 
   const solo = read('front/app/lmu-weekly-solo.ts');
   hasCode(solo, /export async function renderLmuWeeklySolo\(\{tab='',target='',reset=false\}=\{\}\)/);

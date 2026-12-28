@@ -90,6 +90,9 @@ export async function showAlerts(foot: HTMLElement) {
     try {
       if (kind === 'push') await (on ? subscribe(pushKey) : forgetDevice());
       else await call(on ? 'POST' : 'DELETE', {kind});
+      // Kept for the next opening of the bell, which draws the switches again.
+      if (kind === 'discord') alerts!.discord = on;
+      else if (on) alerts!.devices.push((await subscription())?.endpoint || '');
       if (note) note.textContent = on ? 'Allumé, un premier message arrive' : kind === 'push' ? 'Une notification' : 'En message privé';
     } catch (error) {
       input.checked = !on;
