@@ -588,6 +588,7 @@ test('a special event left out for its unknown duration is told to the manager t
   await h.sync(Date.parse('2026-09-01T12:00:00Z'));
   assert.deepEqual(await told(Date.parse('2026-09-01T12:00:00Z')), []);
   assert.deepEqual(await told(NOW), ['Daytona Classic']);
+  assert.deepEqual(await told(Date.parse('2026-11-23T12:00:00Z')), []);
   h.feed.season.special_events = special('Daytona 24');
   await h.sync(NOW);
   assert.deepEqual(await told(NOW), []);

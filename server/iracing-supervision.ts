@@ -198,7 +198,12 @@ const UNPUBLISHED = new Set(['duration', 'categories', 'series', 'starts', 'circ
 // A special event left out for its unknown duration is the exception: two months before it, the pilots need it (2026-12-28).
 const SPECIAL_NOTICE_MS = 60 * 86_400_000;
 export function awaitsIracing(eventId: string | null | undefined, details: Row, timestamp = Date.now()) {
-  if (!eventId && details.reason === 'duration' && Date.parse(details.incoming?.dateStart) - timestamp <= SPECIAL_NOTICE_MS) return false;
+  if (!eventId && details.reason === 'duration') {
+    const start = Date.parse(details.incoming?.dateStart),
+      end = Date.parse(details.incoming?.dateEnd || details.incoming?.dateStart) + 86_400_000;
+    // Over, there is nothing left to complete.
+    if (start - timestamp <= SPECIAL_NOTICE_MS && timestamp < end) return false;
+  }
   if (Array.isArray(details.fields))
     return !details.fields.some((issue: Row) => applicableIssue(issue) || issue.reason === 'capacity' || issue.field === 'status');
   return UNPUBLISHED.has(details.reason) && (!eventId || !['cancelled', 'postponed'].includes(details.reason));
