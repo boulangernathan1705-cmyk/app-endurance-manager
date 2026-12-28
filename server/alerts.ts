@@ -163,7 +163,7 @@ export async function sendAlerts(env: Env, at = now()): Promise<number> {
     if (!members.has(row.user_id)) members.set(row.user_id, await membershipsPermissions(env, row.user_id));
     const community = members.get(row.user_id)!.get(row.community_id)?.community;
     // The same rule as the bell: nothing about a community the pilot has left.
-    if (!community && !row.official && !['official_lookalike', 'community_ready'].includes(row.kind)) continue;
+    if (!community && !['official_lookalike', 'community_ready'].includes(row.kind)) continue;
     const url = community ? communityUrl(env, community) : origin(env);
     const notice: Notice = {...JSON.parse(row.data || '{}'), kind: row.kind, eventId: row.event_id};
     const link = noticeLink(notice),

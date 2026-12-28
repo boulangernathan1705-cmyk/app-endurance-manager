@@ -314,17 +314,23 @@ test('unread count reuses complete visible lists but includes older unread notif
     return r.data.notifications;
   }
   await check(0, 0, 0);
-  // A notification of a community where he has no « Accès » must not affect the count.
+  // A notification of a community where he has no « Accès » must not affect the count, even for official races.
   DB.db.prepare("UPDATE community_role_permissions SET permissions='[]' WHERE community_id=?").run(TEST);
   insert.run('hidden', PILOT, TEST, 0, 999, null);
-  // An official notification from another community remains visible.
-  insert.run('official', PILOT, TEST, 1, 1, null);
+  insert.run('hidden-official', PILOT, TEST, 1, 998, null);
+  // An old official notification from an accessible community remains counted and paginated normally.
+  insert.run('official', PILOT, DEV, 1, 1, null);
   for (let i = 2; i <= 29; i++) insert.run('notice-' + i, PILOT, DEV, 0, i, i % 2 === 0 ? i : null);
   await check(29, 15, 0);
   insert.run('notice-30', PILOT, DEV, 0, 30, 30);
   await check(30, 15, 1);
   insert.run('notice-31', PILOT, DEV, 0, 31, 31);
   const items = await check(30, 15, 1);
+  assert.equal(
+    items.some(item => item.id === 'hidden-official'),
+    false,
+    'official notice from a community without access stays hidden'
+  );
   assert.equal(
     items.some(item => item.id === 'official'),
     false,
@@ -334,6 +340,7 @@ test('unread count reuses complete visible lists but includes older unread notif
   assert.equal((await req('/api/notifications/read', 'POST', {}, 'pilot')).status, 200);
   await check(30, 0, 1);
   assert.equal(DB.db.prepare("SELECT read_at FROM notifications WHERE id='hidden'").get().read_at, null);
+  assert.equal(DB.db.prepare("SELECT read_at FROM notifications WHERE id='hidden-official'").get().read_at, null);
 });
 
 test('the sign-ups of a race make one line, back up and unread with each new pilot (Nathan 2026-12-24)', async () => {

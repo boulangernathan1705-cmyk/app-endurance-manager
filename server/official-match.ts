@@ -284,6 +284,7 @@ export async function mergeIntoOfficial(env: Env, row: Row, officialId: string) 
   const to = (departure: string) => plan.map.get(departure);
   const statements = [
     env.DB.prepare('DELETE FROM events WHERE id=? AND community_id=? AND version=?').bind(row.id, row.community_id, row.version),
+    env.DB.prepare('INSERT INTO events(name) SELECT NULL WHERE changes() = 0'),
     ...inserts(env, 'crews', plan.crews, (crew: Row) => ({event_id: official.id, departure_id: to(crew.departure_id)})),
     ...inserts(env, 'registrations', plan.kept, (registration: Row) => ({
       event_id: official.id,
@@ -325,9 +326,22 @@ export async function mergeIntoOfficial(env: Env, row: Row, officialId: string) 
       ] as [string, Row[]][]
     ).flatMap(([table, rows]) => inserts(env, table, rows, () => ({event_id: official.id}), {ignore: true})),
     env.DB.prepare('UPDATE combo_notes SET event_id=? WHERE event_id=?').bind(official.id, row.id),
-    env.DB.prepare('UPDATE events SET version=version+1 WHERE id=?').bind(official.id)
+    env.DB.prepare('UPDATE events SET version=version+1 WHERE id=? AND community_id=? AND version=?').bind(
+      official.id,
+      OFFICIAL,
+      official.version
+    ),
+    env.DB.prepare('INSERT INTO events(name) SELECT NULL WHERE changes() = 0')
   ];
-  const [deleted] = await env.DB.batch(statements);
+  let deleted;
+  try {
+    [deleted] = await env.DB.batch(statements);
+  } catch (error) {
+    if (error instanceof Error && /NOT NULL constraint failed: events\.name/i.test(error.message)) {
+      fail(409, 'Cet événement a changé. Actualise avant de réessayer.');
+    }
+    throw error;
+  }
   if (!deleted.meta.changes) fail(409, 'Cet événement a changé. Actualise avant de réessayer.');
   return {ok: true, name: official.name, durationMinutes: minutesOf(official), mergedInto: official.id};
 }

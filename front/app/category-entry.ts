@@ -7,6 +7,7 @@ import {helpContext} from '../context-help.ts';
 import {weekdayLong, weekdayLabel, dayMonthShort, timeLabel, timeAt} from '../dates.ts';
 import {eventMinutes, raceFinishAt} from '../../shared/duration.ts';
 import {confirmDialog} from './confirm-dialog.ts';
+import {trapFocus} from '../focus-trap.ts';
 import {
   state,
   esc,
@@ -36,9 +37,11 @@ const severalStarts = (event: RaceEvent) => event?.format !== 'solo' && future(e
 export function categoryEntryOn(event: RaceEvent) {
   if (!severalStarts(event)) return false;
   const own = mine(event).map(({reg}) => reg.community?.id),
-    ids = event.official ? (own.length ? own : [entryCommunityId(event)]) : [],
+    ids = event.official ? (own.length ? own : [entryCommunityId(event)]) : event.site?.id ? [event.site.id] : [],
     entered = (state.communities || []).filter((item: Row) => ids.includes(item.id));
-  return entered.length ? entered.some((item: Row) => item.categoryEntry === true) : state.categoryEntry === true;
+  if (entered.length) return entered.some((item: Row) => item.categoryEntry === true);
+  if (!event.official && event.site && typeof event.site.categoryEntry === 'boolean') return event.site.categoryEntry;
+  return state.categoryEntry === true;
 }
 // The pilot's own entries on the race's starts still to come.
 function mine(event: RaceEvent) {
@@ -101,7 +104,10 @@ function days(event: RaceEvent) {
 }
 
 let draft: any = null;
+let releaseTrap: (() => void) | null = null;
+let openerElement: Element | null = null;
 export function openCategoryEntry(event: RaceEvent) {
+  openerElement = document.activeElement;
   const own = mine(event),
     community = own.length ? '' : entryCommunityId(event),
     // An official race and several communities: a first step asks which one, unless it is known.
@@ -124,7 +130,11 @@ export function openCategoryEntry(event: RaceEvent) {
 }
 export function closeCategoryEntry() {
   draft = null;
+  releaseTrap?.();
+  releaseTrap = null;
   document.querySelector('[data-category-entry]')?.remove();
+  if (openerElement instanceof HTMLElement && openerElement.isConnected) openerElement.focus({preventScroll: true});
+  openerElement = null;
 }
 const hoursText = (event: RaceEvent, status: string) =>
   status === 'whole' ? 'toute la course' : `${covered(event, status)} h sur ${raceHours(event)}`;
@@ -248,8 +258,14 @@ export function renderCategoryEntry(event: RaceEvent) {
       <section class="registration-step">${body}</section>
       <div class="ce-footer">${step > 1 ? tally : ''}<div class="registration-step-nav">${step > (draft.asks ? 0 : 1) ? button('category-entry-step', 'Retour', `data-step="${step - 1}"`, 'secondary-button registration-back') : ''}${next}</div>${step === 3 ? '<p class="ce-footnote">Une seule inscription, quel que soit le nombre de départs.</p>' : ''}</div>
     </div></section>`;
+  releaseTrap?.();
+  releaseTrap = null;
   document.getElementById('app')?.appendChild(overlay);
-  overlay.querySelector('.registration-sheet').scrollTop = keep;
+  const sheet = overlay.querySelector('.registration-sheet') as HTMLElement | null;
+  if (sheet) {
+    sheet.scrollTop = keep;
+    releaseTrap = trapFocus(sheet, {returnFocus: null});
+  }
 }
 export function categoryEntryAction(event: RaceEvent, action: string, target: any) {
   if (action === 'category-entry-peek') {
@@ -294,9 +310,9 @@ export function categoryEntryAction(event: RaceEvent, action: string, target: an
 }
 // The community step confirmed: his entry goes on with that community's settings, here or on each start of the page.
 export async function confirmEntryCommunity(event: RaceEvent) {
-  const always = document.querySelector('[data-category-entry] [name="entryAlways"]') as HTMLInputElement;
+  const always = document.querySelector('[data-category-entry] [name="entryAlways"]') as HTMLInputElement | null;
   const community = draft.picked || draft.community;
-  await chooseEntryCommunity(event, community, always.checked);
+  await chooseEntryCommunity(event, community, Boolean(always?.checked));
   Object.assign(draft, {community, step: draft.categories.length && matches(event).length ? 3 : 1});
   if (categoryEntryOn(event)) renderCategoryEntry(event);
   else closeCategoryEntry();

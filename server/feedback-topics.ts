@@ -57,7 +57,7 @@ export async function resolveFeedbackTopic(env: Env, community: Community, key: 
       return period(start, +next, row.car, key);
     }
   }
-  if (lmuSoloAvailable(env) && (parts[0] === 'lmu' || parts[0] === 'champ')) {
+  if (lmuSoloAvailable(env) && community.modules?.lmuWeeklySolo === true && (parts[0] === 'lmu' || parts[0] === 'champ')) {
     // Catalogue is official and shared; all writes remain in the authenticated community.
     const data = await getLmuWeeklySolo(env);
     for (const week of data?.weeks || []) {

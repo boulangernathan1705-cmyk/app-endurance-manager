@@ -1,6 +1,6 @@
 // First, so that a failure of the other modules is reported too.
 import './error-watch.ts';
-import {managedSite, rememberSites} from './app-site.ts';
+import {clearAppSite, managedSite, rememberSites} from './app-site.ts';
 import {pageSession} from './page-session.ts';
 import {installViewBar, quitView} from './view-as.ts';
 import type {Community, Row, Session} from './types.ts';
@@ -205,9 +205,7 @@ function showcaseBanner(platformDiscordUrl: string) {
 }
 
 // A tab left by a previous navigation version must not survive alongside Accueil.
-const legacySection = (item: Row) =>
-  item.matches('.nav-events-button,.nav-endurance-button,[data-list="endurance"],[data-list="solo"]') ||
-  /^(endurance?s?|event(?:s)?(?: tdz)?)$/i.test(item.textContent.trim());
+const legacySection = (item: Row) => item.matches('.nav-events-button,.nav-endurance-button,[data-list="endurance"],[data-list="solo"]');
 function removeObsoleteMemberTabs(session: Session) {
   const nav = document.getElementById('navigation');
   if (!nav || session.access !== 'member') return;
@@ -365,6 +363,7 @@ root?.addEventListener('click', async event => {
     const button = event.target!.closest('[data-account-logout]');
     button.disabled = true;
     quitView();
+    clearAppSite();
     try {
       await import('./alerts.ts').then(({forgetDevice}) => forgetDevice()).catch(() => {});
       await fetch('/api/auth/logout', {

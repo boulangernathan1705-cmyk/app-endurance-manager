@@ -8,6 +8,8 @@ import {absenceText, pilotAbsence, uncoveredText} from './crews-page.ts';
 import {pilotName, pilotCars, pilotNote, byPilot} from './pilot-card.ts';
 import {crewPlace, joinButton, slotPicker, startHasBegun, originInfo, SOLO_BADGE} from './crews.ts';
 import {gameForEvent, gameEnteredLabel, lmp2Car} from '../../shared/catalog.ts';
+import {clickedOutsideDialog} from '../confirm-dialog.ts';
+import {trapFocus} from '../focus-trap.ts';
 
 const actionsRow = (main: string, more = '') =>
   `${main ? `<div class="start-window-actions">${main}</div>` : ''}${more ? `<div class="start-window-more">${more}</div>` : ''}`;
@@ -112,14 +114,16 @@ export function showWindow(html: string, label: string, cls = '') {
   dialog.setAttribute('role', 'dialog');
   dialog.setAttribute('aria-label', label);
   dialog.innerHTML = `<button type="button" class="start-window-close" aria-label="Fermer">×</button>${html}`;
+  const releaseFocus = trapFocus(dialog);
   document.body.append(dialog);
   const listeners = new AbortController();
   dialog.addEventListener('close', () => {
     listeners.abort();
     dialog.remove();
+    releaseFocus();
   });
   dialog.addEventListener('click', click => {
-    if (click.target === dialog || click.target!.closest('button,a')) dialog.close();
+    if (clickedOutsideDialog(dialog, click) || (click.target instanceof Element && click.target.closest('button,a'))) dialog.close();
   });
   dialog.addEventListener('change', () => dialog.close());
   // Another page (back button, link of a notification): the window goes with the race.

@@ -1019,18 +1019,29 @@ async function pluginAccess(request: Request, env: Env) {
 // combo's laps several times: kept in the data centre's cache until the combo changes (its revision), at most
 // SHEET_CACHE seconds (the current race or game version can move on). Without a cache (tests), computed each time.
 const SHEET_CACHE = 1800;
-async function pluginSheet(env: Env, community: Community, userId: string, url: URL) {
+export async function cachedSheet(
+  env: Env,
+  community: Community,
+  userId: string,
+  url: URL,
+  {current = false, extra = {}}: {current?: boolean; extra?: Row} = {}
+) {
   const combo = comboOf(url),
     cache = typeof caches === 'undefined' ? null : caches.default;
-  if (!cache) return json(await sheet(env, community, userId, combo, url, true));
+  if (!cache) return json({...(await sheet(env, community, userId, combo, url, current)), ...extra});
   const rev = await env.DB.prepare('SELECT rev FROM combo_revisions WHERE community_id=? AND track=? AND car=?')
     .bind(community.id, combo.track, combo.car)
     .first();
   const list = await periods(env, community);
-  const selected = selection(list, url, combo.track, true);
-  const filterKey = JSON.stringify([selected, list, ...['setup', 'moment', 'tmin', 'tmax'].map(name => url.searchParams.get(name))]);
+  const selected = selection(list, url, combo.track, current);
+  const filterKey = JSON.stringify([
+    selected,
+    list,
+    ...['setup', 'moment', 'tmin', 'tmax', 'race', 'comparison'].map(name => url.searchParams.get(name)),
+    extra
+  ]);
   const key = new Request(
-    `https://combo-sheet.invalid/${[community.id, combo.track, combo.car, rev?.rev ?? 0, userId, await hash(filterKey)].map(encodeURIComponent).join('/')}`
+    `https://combo-sheet.invalid/${[community.id, combo.track, combo.car, rev?.rev ?? 0, userId, current ? 'plugin' : 'site', await hash(filterKey)].map(encodeURIComponent).join('/')}`
   );
   const hit = await cache.match(key);
   if (hit) {
@@ -1038,12 +1049,13 @@ async function pluginSheet(env: Env, community: Community, userId: string, url: 
     headers.set('Cache-Control', 'no-store');
     return new Response(hit.body, {status: hit.status, headers});
   }
-  const response = json(await sheet(env, community, userId, combo, url, true, list));
+  const response = json({...(await sheet(env, community, userId, combo, url, current, list)), ...extra});
   const headers = new Headers(response.headers);
   headers.set('Cache-Control', `max-age=${SHEET_CACHE}`);
   await cache.put(key, new Response(await response.clone().arrayBuffer(), {status: response.status, headers}));
   return response;
 }
+const pluginSheet = (env: Env, community: Community, userId: string, url: URL) => cachedSheet(env, community, userId, url, {current: true});
 
 export async function combosPlugin(path: string, request: Request, env: Env) {
   const method = request.method;
@@ -1183,10 +1195,9 @@ export async function combosApi(path: string, method: string, request: Request, 
   }
   if (path === '/api/combos/live/pass' && method === 'GET') return relayPass(env, community.id, {Role: 'viewer', User: userId});
   if (path === '/api/combos/sheet' && method === 'GET')
-    return json({
-      ...(await sheet(env, community, userId, comboOf(url), url)),
-      canManagePeriods: canManageMemo(actor),
-      canManageNotes: canManageMemo(actor)
+    return cachedSheet(env, community, userId, url, {
+      current: false,
+      extra: {canManagePeriods: canManageMemo(actor), canManageNotes: canManageMemo(actor)}
     });
   if (path === '/api/combos/history' && method === 'GET') return json(await history(env, community, comboOf(url), url));
   if (path === '/api/combos/export' && method === 'GET') return json(await exportPage(env, community, comboOf(url), url));

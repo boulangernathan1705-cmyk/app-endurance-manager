@@ -47,8 +47,11 @@ const loaded = new Set();
 let allowed = false;
 function show(panel: string, write = false) {
   if (!allowed) return;
-  for (const tab of document.querySelectorAll('.sh-tabs [data-panel]'))
-    tab.setAttribute('aria-selected', String(tab.dataset.panel === panel));
+  for (const tab of document.querySelectorAll<HTMLElement>('.sh-tabs [data-panel]')) {
+    const selected = tab.dataset.panel === panel;
+    tab.setAttribute('aria-selected', String(selected));
+    tab.tabIndex = selected ? 0 : -1;
+  }
   for (const part of document.querySelectorAll('[data-sh-panel]')) part.hidden = part.dataset.shPanel !== panel;
   if (write) history.replaceState(null, '', location.pathname + location.search + (panel === 'wall' ? '#mur' : '#memo'));
   if (!loaded.has(panel)) {
@@ -70,11 +73,27 @@ function show(panel: string, write = false) {
   document.dispatchEvent(new Event('sh-panel'));
 }
 const fromHash = () => (WALL.includes(location.hash.slice(1)) ? 'wall' : 'memo');
-document.querySelector('.sh-tabs').addEventListener('click', (event: any) => {
+const tablist = document.querySelector('.sh-tabs');
+tablist.addEventListener('click', (event: any) => {
   const tab = event.target.closest('[data-panel]');
   if (!tab) return;
   event.preventDefault();
   show(tab.dataset.panel, true);
+});
+tablist.addEventListener('keydown', (event: KeyboardEvent) => {
+  const tabs = [...tablist.querySelectorAll('[data-panel]')] as HTMLElement[];
+  const index = tabs.indexOf(event.target as HTMLElement);
+  if (index === -1) return;
+  let next = -1;
+  if (event.key === 'ArrowRight') next = (index + 1) % tabs.length;
+  else if (event.key === 'ArrowLeft') next = (index - 1 + tabs.length) % tabs.length;
+  else if (event.key === 'Home') next = 0;
+  else if (event.key === 'End') next = tabs.length - 1;
+  if (next === -1) return;
+  event.preventDefault();
+  const target = tabs[next];
+  show(target.dataset.panel!, true);
+  target.focus();
 });
 // The fiche's « Installer et relier le plugin » link (#installer) opens the pill.
 window.addEventListener('hashchange', () => {

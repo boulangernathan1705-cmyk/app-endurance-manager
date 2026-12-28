@@ -29,7 +29,7 @@ test('Gridfest send button works when race list omits the secret', async ({page}
   await page.goto('/lmu/');
   await page.waitForFunction(async () => {
     const {state} = await import('/front/app/core.mjs');
-    return Boolean(state.user) && state.participantsLoaded;
+    return Boolean(state.user) && state.loaded;
   });
   // The app's own first render follows its last request: let it land before drawing the race by hand.
   await page.waitForLoadState('networkidle');

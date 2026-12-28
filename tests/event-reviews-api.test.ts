@@ -488,6 +488,8 @@ test('published official solo discussions are private per community and availabl
   const T = Date.UTC(2026, 10, 20, 12),
     {db, call} = await setup(T);
   at(T);
+  const modules = JSON.stringify({eventReviews: true, eventReviewsSince: T - 30 * 86400000, soloRaces: true, lmuWeeklySolo: true});
+  db.prepare('UPDATE communities SET modules=? WHERE id IN (?,?)').run(modules, C1, C2);
   const week = '2026-11-24',
     race = {name: 'Sprint test', circuit: 'spa', durationMinutes: 30};
   db.prepare('INSERT INTO lmu_weekly_solo(week_start,payload,updated_at) VALUES(?,?,?)').run(

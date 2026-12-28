@@ -21,7 +21,9 @@ for (const identity of ['member', 'external'])
       name: 'Crew regression',
       format: 'endurance',
       circuit: 'portimao',
-      eventType: 'private',
+      // An official race: the crew's community is told apart from the site's one.
+      eventType: identity === 'member' ? 'official' : 'private',
+      official: identity === 'member',
       createdByMe: true,
       categories: ['LMP3', 'LMP2 ELMS', 'GT3'],
       durationHours: 4,
@@ -40,7 +42,7 @@ for (const identity of ['member', 'external'])
           discordReady: true,
           permissions: ['access', 'endurance', 'crews', 'manage_registrations', 'manage_races'],
           community: {id: 'test', slug: 'test', name: 'Test', appearance: {}},
-          communities: []
+          communities: [{id: 'test', slug: 'test', name: 'Test', games: ['lmu', 'iracing'], manageCrews: true}]
         };
       else if (['/api/events', '/api/races'].includes(path)) data = {events: [event]};
       else if (path === '/api/participants')
@@ -85,6 +87,10 @@ for (const identity of ['member', 'external'])
     await expect(crew.getByRole('button', {name: 'Continuer', exact: true})).toHaveCount(0);
     await crew.getByRole('button', {name: 'Inscrire un autre pilote', exact: true}).click();
     const modal = page.locator('[data-registration-modal]');
+    // The keyboard enters this window, over the crew's one, and stays in it.
+    await expect(modal.getByRole('button', {name: 'Fermer l’inscription'})).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(modal.locator(':focus')).toHaveCount(1);
     await modal
       .getByRole('combobox', {name: 'Pilote', exact: true})
       .selectOption(identity === 'member' ? '222222222222222222' : '__manual__');
@@ -117,5 +123,7 @@ for (const identity of ['member', 'external'])
     await expect(crew).toContainText('Bob');
     await expect(crew.locator('[data-crew-builder-submit]')).toHaveText('Créer l’équipage · 1 pilote');
     await expect(crew.getByRole('textbox', {name: 'Nom de l’équipage'})).toHaveValue('Team test');
+    // Then a second pilot, without closing the crew.
+    await expect(crew.getByRole('button', {name: 'Inscrire un autre pilote', exact: true})).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
   });

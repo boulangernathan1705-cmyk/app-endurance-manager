@@ -1,5 +1,11 @@
 # Nouveautés d'Endurance Manager
 
+## v3.0.27 — 28 décembre 2026
+
+- **Équipages iRacing** : la voiture choisie reste enregistrée, et seules les communautés qui roulent sur iRacing sont proposées.
+- **Téléphone** : les barres d'action ne passent plus sous le menu du bas.
+- **Notifications** : tu ne reçois plus celles d'une communauté que tu as quittée.
+
 ## v3.0.26 — 27 décembre 2026
 
 - **Plugin SimHub 0.5.2** : nouveau profil Stream Deck pour le stand, qui s'ouvre sur les pneus et l'énergie, et écran du plugin rangé avec une seule liste d'affichages. La mise à jour se propose toute seule dans SimHub.

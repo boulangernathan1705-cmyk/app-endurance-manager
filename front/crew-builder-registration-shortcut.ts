@@ -1,11 +1,13 @@
 import type {Row} from './types.ts';
-import {state, api, CARS} from './app/core.ts';
+import {state, api, CARS, ensureParticipants} from './app/core.ts';
+import {trapFocus} from './focus-trap.ts';
 import {renderRegistrationForm, submitRegistration} from './app/registration.ts';
 
 let activeBuilder = {mode: '', departureId: ''};
 let modalState = {departureId: '', category: ''};
 let modalSubmitting = false;
 let decorationTimer = 0;
+let releaseModalTrap: (() => void) | null = null;
 
 function currentEvent() {
   return state.events.find(item => item.id === state.currentEventId) || null;
@@ -76,16 +78,19 @@ function renderModalForm({focusSelector = '', preserveScroll = true} = {}) {
 function closeModal({discardDraft = true} = {}) {
   const departureId = modalState.departureId;
   modalRoot()?.remove();
+  releaseModalTrap?.();
+  releaseModalTrap = null;
   document.body.classList.remove('registration-modal-open');
   if (discardDraft && departureId) delete state.drafts[departureId];
   modalState = {departureId: '', category: ''};
   modalSubmitting = false;
 }
 
-function openModal(trigger: HTMLElement) {
+async function openModal(trigger: HTMLElement) {
   const event = currentEvent();
   const departure = event?.departures.find(item => item.id === trigger.dataset.departure);
   if (!event || !departure || departure.startsAt <= Date.now()) return;
+  await ensureParticipants().catch(() => []);
   closeModal();
   const category = trigger.dataset.category || '';
   state.pendingCrewJoin = null;
@@ -116,7 +121,9 @@ function openModal(trigger: HTMLElement) {
   </section>`;
   document.body.append(root);
   document.body.classList.add('registration-modal-open');
+  releaseModalTrap = trapFocus(root, {returnFocus: trigger});
   renderModalForm({preserveScroll: false});
+  root.querySelector('[data-registration-modal-close]')?.focus({preventScroll: true});
 }
 
 function toggleAvailability(action: Row) {
@@ -148,7 +155,7 @@ function selectCategory(action: Row) {
   draft.category = action.dataset.value;
   draft.cars = (draft.cars || []).filter((car: string) => CARS[draft.category]?.includes(car));
   draft.carAny = false;
-  renderModalForm();
+  renderModalForm({focusSelector: `[data-action="category"][data-value="${action.dataset.value}"]`});
 }
 
 async function saveModal(form: HTMLFormElement) {
@@ -247,7 +254,7 @@ document.addEventListener(
         draft.participantUserId = participant?.id || null;
         draft.participantId = participant?.participantId || null;
         draft.name = participant?.name || '';
-        renderModalForm();
+        renderModalForm({focusSelector: '[name="participant"]'});
         return;
       }
       if (field.name === 'carPreference' || field.name === 'carAny') {

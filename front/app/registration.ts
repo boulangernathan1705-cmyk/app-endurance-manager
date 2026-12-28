@@ -26,6 +26,7 @@ import {
   entryCommunities,
   communityChoice,
   entryCommunityId,
+  ensureParticipants,
   openedByLink
 } from './core.ts';
 import {timeInput} from './solo-form-fields.ts';
@@ -303,6 +304,13 @@ function registrationContext(event: RaceEvent, departure: Departure, stateDraft:
 }
 
 export function renderRegistrationForm(event: RaceEvent, departure: Departure, stateDraft = draftFor(departure)) {
+  if (state.user && state.access === 'member' && !state.participantsLoaded) {
+    void ensureParticipants()
+      .then(() => {
+        if (state.registrationOpen.has(departure.id)) rerenderRegistrationSection(event, departure);
+      })
+      .catch(() => {});
+  }
   const duration = event.durationHours || 6;
   const {selected, same, assigned, source} = registrationContext(event, departure, stateDraft);
   const contextName = stateDraft.name || source?.name || (!stateDraft.forOther ? state.user?.name : '') || '';

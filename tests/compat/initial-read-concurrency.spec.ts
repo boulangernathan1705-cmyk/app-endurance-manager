@@ -43,16 +43,23 @@ test('independent initial reads do not wait for the race response', async ({page
   });
   try {
     await page.goto('/lmu/#accueil', {waitUntil: 'domcontentloaded'});
-    await expect.poll(() => [...started].sort()).toEqual(['participants', 'races', 'time-attack']);
+    await expect.poll(() => [...started].sort()).toEqual(['races', 'time-attack']);
   } finally {
     release();
   }
   await expect(page.locator('#app > p[role="status"]')).toHaveCount(0);
-  expect(participantReads).toBe(1);
-  // A later load of the same session reuses the participants list.
+  expect(participantReads).toBe(0);
+  // A later load of the same session still avoids fetching participants.
   await page.evaluate(async () => {
     const {load} = await import('/front/app/core.mjs');
     await load();
+  });
+  expect(participantReads).toBe(0);
+  // Opening a form loads participants once and caches them for the session.
+  await page.evaluate(async () => {
+    const {ensureParticipants} = await import('/front/app/core.mjs');
+    await ensureParticipants();
+    await ensureParticipants();
   });
   expect(participantReads).toBe(1);
 });

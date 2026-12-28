@@ -178,10 +178,15 @@ export async function decideCrewRequestCard(
     if (isDevelopment(env) || !env.DISCORD_BOT_TOKEN || !row?.discord_message_id) return;
     let crew: Row | null = null;
     if (status === 'accepted' && crewId) {
-      const made = await env.DB.prepare('SELECT name, category, car FROM crews WHERE id=?').bind(crewId).first();
-      const members =
-        (await env.DB.prepare('SELECT registration_id FROM crew_members WHERE crew_id=? ORDER BY rowid').bind(crewId).all()).results || [];
-      if (made) crew = {...made, registrationIds: members.map(item => item.registration_id)};
+      const made = await env.DB.prepare('SELECT name, category, car FROM crews WHERE id=? AND community_id=? AND event_id=?')
+        .bind(crewId, community.id, row.event_id)
+        .first();
+      if (made) {
+        const members =
+          (await env.DB.prepare('SELECT registration_id FROM crew_members WHERE crew_id=? ORDER BY rowid').bind(crewId).all()).results ||
+          [];
+        crew = {...made, registrationIds: members.map(item => item.registration_id)};
+      }
     }
     const card = await cardOf(env, community, row, {status, by, crew});
     if (!card) return;

@@ -19,12 +19,10 @@ test('all logged in pilots can use the Discord pilot picker', () => {
   // Only the members of the community (its Discord server) can be picked.
   hasCode(eventList, /FROM memberships m JOIN users u ON u\.id=m\.user_id/);
   lacksCode(core, /if \(!manager\) fail\(403,'Seuls les organisateurs peuvent inscrire un autre pilote\.'/);
-  // The participant request is independent of the race request but stays session-scoped.
-  hasCode(
-    clientCore,
-    /participantsNeeded \? \(session\.user && member \? api\('\/api\/participants'\)\.then\(result=>result\.participants\) : \[\]\) : state\.participants/
-  );
-  hasCode(clientCore, /if \(participantsNeeded\) \{\s*state\.participants=participants;\s*state\.participantsLoaded=true;/);
+  // The participant list is loaded lazily when a registration form opens, scoped to the session.
+  hasCode(clientCore, /export async function ensureParticipants\(\): Promise<Row\[\]>/);
+  hasCode(clientCore, /api\('\/api\/participants'\)/);
+  hasCode(clientCore, /state\.participantsLoaded=true;/);
   hasCode(eventView, /Inscrire un autre pilote/);
   hasCode(registration, /name="participant"/);
   hasCode(registration, /participantUserId/);
