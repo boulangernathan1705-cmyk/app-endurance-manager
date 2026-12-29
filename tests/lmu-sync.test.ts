@@ -384,6 +384,44 @@ test('end-to-end D1 sync imports ONLY team endurances into events, populates wee
   assert.equal((await lmuSupervision(env)).conflicts.length, 0);
 });
 
+test('Weather LMU does not give stays unknown, and an old invented clear sky is removed unless edited by hand', async () => {
+  const DB = new D1();
+  const env: any = {DB};
+  await saveLmuConfig(env, {discordChannelId: '1329485710293847561'}, NOW);
+  // No weather in the message: nothing is written. « clear skies » in the message: five clear slots.
+  const silent = DISCORD_DEC_15.split('\n')
+    .filter(line => !/start time in-game/i.test(line))
+    .join('\n');
+  const read = parseDiscordWeeklyMessage(silent, {publishedAt: NOW});
+  assert.equal(read.teamEvents[0].input.details.weatherSlots, undefined);
+
+  await importPastedLmu(env, silent, {preview: false, timestamp: NOW});
+  const details = () => JSON.parse(DB.db.prepare("SELECT details FROM events WHERE circuit='watkins-glen'").get().details);
+  assert.equal(details().weatherSlots, undefined);
+
+  // A race imported by the previous version: five invented « clear », in the race and in its import reference.
+  const write = (sky: string[], reference: string[]) => {
+    const row = DB.db.prepare("SELECT id, details FROM events WHERE circuit='watkins-glen'").get();
+    DB.db.prepare('UPDATE events SET details=? WHERE id=?').run(JSON.stringify({...JSON.parse(row.details), weatherSlots: sky}), row.id);
+    for (const item of DB.db.prepare('SELECT external_id, source_snapshot FROM lmu_imports WHERE event_id=?').all(row.id)) {
+      const snapshot = JSON.parse(item.source_snapshot);
+      snapshot.details.weatherSlots = reference;
+      DB.db.prepare('UPDATE lmu_imports SET source_snapshot=? WHERE external_id=?').run(JSON.stringify(snapshot), item.external_id);
+    }
+  };
+  const clear = Array(5).fill('clear');
+  write(clear, clear);
+  await importPastedLmu(env, silent, {preview: false, timestamp: NOW + 60_000});
+  assert.equal(details().weatherSlots, undefined);
+  assert.equal(details().fairShare, true);
+
+  // Slots typed by an organiser stay, whatever the import says.
+  const typed = ['clear', 'clear', 'overcast', 'overcastRain', 'clear'];
+  write(typed, clear);
+  await importPastedLmu(env, silent, {preview: false, timestamp: NOW + 120_000});
+  assert.deepEqual(details().weatherSlots, typed);
+});
+
 test('Discord empty message content reports Message Content Intent diagnostic and copy-paste preview/import works', async () => {
   const DB = new D1();
   const env: any = {DB};

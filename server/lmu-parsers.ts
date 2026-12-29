@@ -268,12 +268,13 @@ function skyFromWeatherText(weather: string, raw = '') {
   if (/mostly\s*cloud/.test(norm)) return 'mostlyCloudy';
   if (/overcast|couvert/.test(norm)) return 'overcast';
   if (/light\s*cloud|cloud|nuage/.test(norm)) return 'lightClouds';
-  return 'clear';
+  if (/clear|sunny|\bdry\b|degage|ensoleille/.test(norm)) return 'clear';
+  return '';
 }
 
-export function uniformWeatherSlots(weather: string, raw = '') {
-  const sky = skyFromWeatherText(weather, raw);
-  return [sky, sky, sky, sky, sky];
+// Unknown weather stays unknown: no slots at all rather than an invented clear sky.
+function uniformWeatherSlots(sky: string): {weatherSlots?: string[]} {
+  return sky ? {weatherSlots: [sky, sky, sky, sky, sky]} : {};
 }
 
 function parseWeatherInfo(lines: string[]) {
@@ -529,7 +530,7 @@ export function parseDiscordWeeklyMessage(rawText: string, {publishedAt = Date.n
       const details: Row = {
         fairShare: true,
         trackLimits: ev.trackLimits === 'strict' || ev.trackLimits === 'normal' ? ev.trackLimits : 'normal',
-        weatherSlots: ev.sky ? [ev.sky, ev.sky, ev.sky, ev.sky, ev.sky] : uniformWeatherSlots(ev.weather, ev.weatherNote)
+        ...uniformWeatherSlots(ev.sky || skyFromWeatherText(ev.weather, ev.weatherNote))
       };
       if (ev.grid) details.grid = ev.grid;
       if (ev.tyres) details.tyres = ev.tyres;
@@ -669,7 +670,7 @@ export function parseSpecialEventsArticle(htmlOrText: string, {url = '', publish
         categories,
         driverChangeRequired: true,
         schedulePending: true,
-        details: {fairShare: true, trackLimits: 'normal', weatherSlots: uniformWeatherSlots('')},
+        details: {fairShare: true, trackLimits: 'normal'},
         departures: [parisDeparture(sundayUtc, true)]
       },
       metadata: {
@@ -845,8 +846,7 @@ export function parseChampionshipSeason(htmlOrText: string, {url = '', published
         const gridNum = Number(String(splitSize || '').match(/\b(\d{1,3})\b/)?.[1]) || null;
         const details: Row = {
           fairShare: true,
-          trackLimits: trackLimits === 'strict' || trackLimits === 'normal' ? trackLimits : 'normal',
-          weatherSlots: uniformWeatherSlots('')
+          trackLimits: trackLimits === 'strict' || trackLimits === 'normal' ? trackLimits : 'normal'
         };
         if (tyres) details.tyres = tyres;
         if (gridNum && gridNum >= 1 && gridNum <= 120) details.grid = gridNum;
