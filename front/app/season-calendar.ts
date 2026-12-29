@@ -144,8 +144,8 @@ function cellHtml({event, departure, departures = []}: Row, featured = false) {
   return opener(
     event,
     departure,
-    `cal-cell t-${type} ${colorClass(event)}${featured ? ' cal-feature' : ''}${trackCard ? ` is-endurance endurance-sim-${enduranceSim(event)}` : ''}`,
-    `<span class="cal-art" aria-hidden="true">${monthArtwork(event, false, !featured)}</span><span class="cal-copy"><b translate="no" title="${esc(event.name)}">${siteBadge(event, {official: true})}${esc(event.name)}</b><small><strong${monthShowsDuration(event) ? ' class="cal-duration" title="Durée de la course"' : ''}>${esc(time)}</strong>${streamMark}${info ? `<span class="cal-count">${esc(info)}</span>` : ''}${count > 1 ? `<span class="cal-count">${count} départs</span>` : ''}${mine}</small></span>`
+    `cal-cell t-${type} ${colorClass(event)}${featured || trackCard ? ' cal-feature' : ''}${featured ? '' : ' is-shared-day'}${trackCard ? ` is-endurance endurance-sim-${enduranceSim(event)}` : ''}`,
+    `<span class="cal-art" aria-hidden="true">${monthArtwork(event)}</span><span class="cal-copy"><b translate="no" title="${esc(event.name)}">${siteBadge(event, {official: true})}${esc(event.name)}</b><small><strong${monthShowsDuration(event) ? ' class="cal-duration" title="Durée de la course"' : ''}>${esc(time)}</strong>${streamMark}${info ? `<span class="cal-count">${esc(info)}</span>` : ''}${count > 1 ? `<span class="cal-count">${count} départs</span>` : ''}${mine}</small></span>`
   );
 }
 const shortName = (name: string) => String(name || '').replace(/^(OPEN|SAFE|BOULOULES|Training|Stream)\s+/i, '');
@@ -419,7 +419,7 @@ export function seasonCalendar(
   const selected = chosenDay(state.calendarMonth, byDay),
     day = byDay.get(selected) || [];
   const side = (detailRow: number) =>
-    `<aside style="--detail-row:${detailRow}" id="cal-selected-day" class="cal-side tdz-agenda" aria-label="${esc(dayTitle(selected))}"><h3 tabindex="-1">${esc(dayTitle(selected))} <small>${day.length} événement${day.length !== 1 ? 's' : ''}</small></h3>${day.length ? day.map(renderEntry!).join('') : '<p class="cal-none">Rien ce jour-là.</p>'}</aside>`;
+    `<aside style="--detail-row:${detailRow}" id="cal-selected-day" class="cal-side tdz-agenda" aria-label="${esc(dayTitle(selected))}"><h3 tabindex="-1">${esc(dayTitle(selected))} <small>${day.length} événement${day.length > 1 ? 's' : ''}</small></h3>${day.length ? day.map(renderEntry!).join('') : '<p class="cal-none">Rien ce jour-là.</p>'}</aside>`;
   const pending = later.length
     ? `<section class="cal-pending tdz-agenda"><h3 class="cal-later-title">Dates à confirmer <small>${later.length}</small></h3>${later.map(renderPending!).join('')}</section>`
     : '';
