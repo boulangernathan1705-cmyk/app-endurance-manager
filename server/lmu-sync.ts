@@ -60,6 +60,16 @@ function mergeRaceDetails(currentDetails: Row, baselineDetails: Row, incomingDet
     if (manuallyChanged) merged[key] = cur[key];
     else if (hasInc) merged[key] = inc[key];
     else if (hasCur) merged[key] = cur[key];
+    // Imports before 29/12/2026 wrote « Dégagé » five times when LMU gave no weather: drop it, unless edited or backed by a note.
+    if (
+      key === 'weatherSlots' &&
+      hasCur &&
+      !manuallyChanged &&
+      !hasInc &&
+      !cur.weatherNote &&
+      cur[key].every((sky: string) => sky === 'clear')
+    )
+      delete merged[key];
   }
   if (Array.isArray(merged.weatherSlots) && merged.weatherSlots.some(Boolean)) {
     delete merged.weather;
@@ -146,8 +156,9 @@ async function withLmuLock(env: Env, work: (token: string) => Promise<Row>): Pro
   }
 }
 
-// Raise when a parser change must reach already cached sources (2: « next day » starts at the end of a round, 21/12/2026).
-const LMU_PARSER_VERSION = 2;
+// Raise when a parser change must reach already cached sources (2: « next day » starts at the end of a round, 21/12/2026 ;
+// 3: unknown weather is no longer read as clear, 29/12/2026).
+const LMU_PARSER_VERSION = 3;
 
 function decodeCachedSource(raw: any) {
   if (!raw) return {url: '', data: null, parser: 0};

@@ -129,3 +129,7 @@ test('two steps: the last one saves, says what is missing under its title, and f
   );
   hasCode(registration, /\$\{planning\?'':streamField\(event,departure,stateDraft\)\}\$\{otherStartsField/);
 });
+
+test('the community comes before the numbered steps: « Étape 1 » is said once', () => {
+  assert.doesNotMatch(registration, /Étape 1 · Communauté/);
+});

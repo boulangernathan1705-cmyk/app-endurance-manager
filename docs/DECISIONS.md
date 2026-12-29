@@ -19,6 +19,16 @@ Répertoire concis des choix validés et des orientations en cours ; les règles
 
 Ne pas inventer de comportement à partir de ce résumé : pour les détails d'un module, consulter sa documentation et le code actuel.
 
+## Courses solo façon RaceControl (29 décembre 2026)
+
+- Demande de Nathan : reprendre la présentation de RaceControl pour les courses solo LMU. Rien n'est copié : tracés, drapeaux et pictos sont dessinés pour le site, et aucun appel ne part vers `racecontrol.gg`.
+- Liste de la semaine : des affiches (photo du circuit, SR demandé, catégories, tracé blanc, plaque avec le drapeau, durée, cadence des départs), une par ligne sur téléphone, quatre sur ordinateur. Les règles communes restent en tableau au-dessus, avec des pictos ; une affiche ne dit que ses propres règles.
+- Fiche d'une course : les informations de RaceControl dans le style du site (titre à gauche, couleur du SR, coin coupé en biais). Championnats : seul le tracé change.
+- Un circuit sans tracé (`shared/circuit-outlines.ts`) garde sa carte actuelle sur la fiche et n'a pas de tracé sur l'affiche.
+- **Refusé** : toucher aux endurances (tracés, pictos, panneau vert). « On garde comme actuellement pour les endus » (Nathan).
+- Météo : jamais inventée. Quand LMU ne la donne pas, elle est absente au lieu de « Dégagé » (`server/lmu-parsers.ts`, `server/lmu-sync.ts`).
+- Modules : `front/app/lmu-weekly-solo.ts`, `front/app/solo-look.ts`, `styles/pages/lmu-weekly-solo.css`. Statut : `En test`.
+
 ## Équipages – fiche événement (2 décembre 2026)
 
 - Création depuis le départ, y compris sans pilote ; gestion et suppression accessibles au responsable depuis la fiche. Préserver la présentation existante PC/mobile.
@@ -237,7 +247,7 @@ Statut : `En production` (`v3.0.16`).
 - « Inscrit dans LMU » / « Inscrit dans iRacing » se dit d'un équipage, « Tu es inscrit » du pilote.
 - Endurance : un seul « Absent pour cette course », au-dessus des départs, plus jamais un par horaire (demande de Nathan). Une fois dite, l'absence s'écrit une fois, au-dessus des départs, avec « Retirer mon absence ».
 - La barre des heures finit à la vraie fin (départ + 30 min + durée). Les créneaux enregistrés ne changent pas.
-- En-tête étroit (1000 px et moins) : « Fiche mémo » et « Copier le lien » sont dans le menu ⋯.
+- En-tête étroit (1000 px et moins) : « Fiche mémo » et « Partager » sont dans le menu ⋯.
 
 ### 23 décembre 2026 — Créer et gérer un équipage sur une seule page (choix de Nathan)
 
@@ -302,6 +312,27 @@ Statut : `En production` (`v3.0.19`). Choix de Nathan sur la page « Le lien col
 - Une page à partager a sa propre adresse, car Discord ne voit rien après un `#` : `/` (accueil), `/time-attack`, `/solo`,
   `/events/`. L'ajouter dans `isAppAddress`, le routeur et `run_worker_first` de `wrangler.prod.jsonc`.
 - Écartés : une affiche dessinée à chaque lien (doublon de l'affiche du jour), le code seul.
+- Sur X seulement, une image plus haute du circuit (`twitter:image`, 29/12/2026) : X coupait les côtés de la bande. Discord
+  garde la bande.
+
+## Partager une course en image (29 décembre 2026)
+
+Statut : `En test`. Choix de Nathan sur la page « Partager une course ».
+
+- « Partager » remplace « Copier le lien » : l'image, puis les boutons. Téléphone : la feuille de partage de l'appareil.
+  Ordinateur : copier ou télécharger. « Copier le lien » reste dans la fenêtre.
+- Image façon carte RaceControl : photo en plein, titre dessus, **tracé du circuit au milieu** (demande de Nathan), puis
+  circuit, date, départs, communauté et adresse courte. Dessinée dans le navigateur, rien sur le serveur.
+- Mêmes informations que l'aperçu du lien : jamais un pilote, un équipage, un nombre d'inscrits ou un mot de passe.
+- Un event solo qui a un logo (TDZ, Gridfest, logo de la communauté) montre ce logo à la place du tracé.
+- Mentions obligatoires en bas : OpenStreetMap pour le tracé, l'auteur pour une photo libre (`shared/photo-credits.ts`).
+- **Partager la semaine** (bouton sous le calendrier Semaine) : les courses affichées, filtres compris, sans celles des autres
+  communautés. Deux styles, au choix de l'admin dans Apparence : « Bandes » (jour par jour, par défaut) ou « Mosaïque » (la
+  plus longue course en grand). Bannière, couleur, logo et adresse viennent d'Apparence. Huit bandes ou sept cartes au plus,
+  puis « + 2 autres courses sur le site ». Écarté : le programme en liste.
+- Écartées : l'affiche coupée en biais (conseillée) et l'heure en géant.
+- Modules : `front/app/share-window.ts`, `share-card.ts`, `share-week.ts`, `share-paint.ts` (dessin commun),
+  `shared/circuit-outlines.ts`, `shared/week-style.ts`, `scripts/lmu-share-images.py`.
 
 ## Audit et consolidation (24 décembre 2026)
 
@@ -319,7 +350,7 @@ Statut : `En production` (`v3.0.19`).
 Règle commune : aucune nouvelle page, aucun geste de plus pour un pilote, rien d'allumé sans que le pilote ou l'admin le demande.
 
 - **Première course** : sur un event, une ligne au-dessus des pilotes nomme ceux qui n'ont encore roulé aucune course dans la communauté, vue par tous jusqu'au départ. Sur une endurance, seuls les responsables le voient, avec l'étiquette « 1re course » de la page Équipages. Inscrit à plusieurs courses : seule la plus proche compte. Modules : `server/first-race.ts`, `firstRaceLine` (`front/app/solo.ts`), `front/app/crews-page.ts`. Statut : `En test`.
-- **Synchro de l'agenda** : « Synchroniser mon agenda » dans le menu du compte, pas dans la fenêtre d'une course. Une vraie synchro à sens unique, par une adresse propre au pilote ; seulement ses courses, son équipage et sa voiture, jamais le nom d'un autre pilote. iPhone et Mac : agenda Apple ; ordinateur : Google Agenda ; téléphone Android : la fenêtre explique que Google n'accepte la synchro que depuis un ordinateur. « Supprimer la synchro » vide l'agenda à sa lecture suivante. Modules : `server/agenda.ts`, `front/agenda.ts`, migration 0134. Statut : `En test` ; vrai agenda à essayer après la mise en production (dev est privé, Google n'y lit rien).
+- **Synchro de l'agenda** : « Synchroniser mon agenda » dans le menu du compte, pas dans la fenêtre d'une course. Une vraie synchro à sens unique, par une adresse propre au pilote ; seulement ses courses, son équipage et sa voiture, jamais le nom d'un autre pilote. iPhone et Mac : agenda Apple ; ordinateur : Google Agenda ; « Copier le lien » partout, pour ajouter Google une fois depuis un ordinateur (28 décembre). « Supprimer la synchro » vide l'agenda à sa lecture suivante. Modules : `server/agenda.ts`, `front/agenda.ts`, migration 0134. Statut : `En test` ; vrai agenda à essayer après la mise en production (dev est privé, Google n'y lit rien).
 - **Chercher un pilote** : bouton dans la page Équipages, seulement quand l'équipage a des heures sans personne. Le responsable relit le message, puis le bot l'envoie, sans ping. Réglage « Recherche de pilotes » dans Administration › Discord : fil de la course (d'office, le bot l'ouvre même avant la semaine de la course), un salon (un message et son fil), ou ne pas publier. Une recherche par équipage ; le message suit l'équipage, passe au vert quand tout est couvert et disparaît si l'équipage est supprimé ou au départ. Modules : `server/crew-calls.ts`, `front/app/crew-call.ts`, migration 0135. Statut : `En test` ; vrai salon à essayer après la mise en production (rien n'est envoyé depuis dev).
 - **Notifications hors du site** : en bas de la cloche, « Me prévenir aussi » sur Discord (message privé du bot) et sur ce téléphone ou cet ordinateur. Éteintes au départ, mêmes messages que la cloche sauf les inscriptions des autres pilotes, envoyés dans la minute ; un message déjà lu sur le site n'est pas renvoyé. Allumer envoie un premier message : un refus de Discord ou du navigateur se voit tout de suite. iPhone : seulement depuis l'icône de l'écran d'accueil, la ligne l'explique. Se déconnecter éteint l'appareil. La clé d'envoi est créée par le site lui-même et gardée dans D1 (rien à coller dans Cloudflare) ; elle ne sert qu'à écrire aux appareils inscrits. Une copie de la base sur dev n'écrit à personne. Modules : `server/alerts.ts`, `server/web-push.ts`, `front/alerts.ts`, `shared/notification-text.ts`, `sw.ts`, migration 0136. Statut : `En test` ; vrai téléphone et vrai message Discord à essayer après la mise en production.
 - **Cloche** (Nathan, 24 décembre) : les 5 dernières notifications, puis 5 de plus à chaque « Afficher plus ». Au téléphone comme sur ordinateur, un petit panneau sous la cloche, qui s'arrête au-dessus de la barre du bas et se ferme en touchant à côté. Essayée puis refusée : la feuille en bas de l'écran.
@@ -407,7 +438,7 @@ course d'endurance, vue par un pilote » et « Inscription endurance et espaces 
 
 ### 26 décembre 2026 : Site complet : performances, bugs et ergonomie
 
-Statut : `Livré sur dev (en attente d'accord pour mise en production)` (lots D1 à D9 livrés un par un en PR dédiées vers `dev` ; D10 à D13 refusés cette fois).
+Statut : `Livré sur dev`, D1 à D8 repris dans la v3.0.27 (PR `#1307`) (lots D1 à D9 livrés un par un en PR dédiées vers `dev` ; D10 à D13 refusés cette fois).
 
 - **Corriger la perte de voiture sur un équipage iRacing** (D1, PR `#1290` fusionnée sur `dev`).
 - **Remonter les barres d'action masquées au téléphone** (D2, PR `#1291` fusionnée sur `dev`).
@@ -424,6 +455,18 @@ Statut : `Livré sur dev (en attente d'accord pour mise en production)` (lots D1
   - Créer une carte souvenir en fin d'endurance (D12).
   - Ouvrir un Paddock du soir quand des équipages roulent (D13).
 
-## 26/12/2026 — Google Agenda direct, bêta volontaire FMT
+### 28 décembre 2026 : Audit complet du site
 
-**Statut : En développement (lot 2 implémenté, DEV seulement).** Nathan retient Google Agenda pour la nouvelle intégration dans ses applications. Endurance Manager teste d'abord auprès de pilotes FMT volontaires sur le site DEV canonique, isolés par une liste dédiée et l'identifiant de la communauté de test côté serveur. Les anciens abonnements ICS restent disponibles. La connexion Google est distincte de Discord et limitée aux calendriers créés par l'application ; aucun accès aux autres agendas. Le lot 1 (OAuth + révocation, PR `#1300`) est complété par le lot 2 : création de l'agenda secondaire « Endurance Manager » (rouge en best-effort), projection stricte des inscriptions FMT (sans absent, annulée, TBD ni départ ambigu, sans noms d'autres pilotes), réconciliation idempotente, outbox D1 avec backoff, gestion de reconnexion après expiration et choix conserver/retirer à la déconnexion. La configuration Google Cloud OAuth DEV et la mise en production restent en attente de validation de Nathan. Voir [GOOGLE_AGENDA.md](GOOGLE_AGENDA.md) et [ticket #1298](https://github.com/boulangernathan1705-cmyk/app-endurance-manager/issues/1298).
+Statut : `En cours` (une PR par choix vers `dev`). Page de choix : 6 pris, 7 refusés.
+
+- **Corrections du 26 décembre en ligne** : D1 à D8 repris depuis `main` (v3.0.27, PR `#1307`), sans l'accueil TDZ ni l'agenda.
+- **Daytona 24 et Bathurst 12** : le nombre d'heures à la fin du nom est compris, une distance (« Bathurst 1000 ») jamais. Une
+  course spéciale écartée faute de durée apparaît dans « À vérifier » deux mois avant. « Dates à confirmer » dit « dès le 22 janv. ».
+- **Agenda** : seulement l'abonnement Apple et Google, sans compte Google à relier. La connexion Google directe du 26 décembre
+  (PR `#1300` et `#1301`, ticket `#1298`) est abandonnée et son code retiré ; elle n'a jamais été en production. Ses tables, vides,
+  restent dans la base de dev : les numéros 0139 et 0140 sont pris, la prochaine migration est 0141.
+- **Inscription** : le choix de la communauté n'est plus une « Étape 1 » ; les étapes se comptent à partir des catégories.
+- **« À vérifier »** : le message « ResizeObserver loop » des navigateurs, sans effet, n'est plus signalé.
+- **Refusé pour l'instant, à reproposer si ça redevient utile** : regrouper les séries iRacing sans inscrit, interrupteur pour
+  l'accueil TDZ, répondre seul aux demandes d'équipage oubliées, annoncer les nouveautés sur Discord, parrain de première course,
+  prévenir le prochain relais, duel entre deux communautés.

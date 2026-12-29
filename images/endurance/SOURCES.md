@@ -119,3 +119,5 @@ The local cover (640 × 640) and panorama (1280 × 720) are cropped, resized and
 - iracing-willow-springs: [Willow Springs - Big Track - Turn 4.jpg](https://commons.wikimedia.org/wiki/File:Willow_Springs_-_Big_Track_-_Turn_4.jpg) — Smsteve, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0).
 - iracing-winton: [Tim Slade 2010 Winton V8 Supercars Turn 2.jpg](https://commons.wikimedia.org/wiki/File:Tim_Slade_2010_Winton_V8_Supercars_Turn_2.jpg) — Kytabu, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0).
 - iracing-coronado: [Coronado Speedway Festival 2009 090927-N-OM347-005.jpg](https://commons.wikimedia.org/wiki/File:Coronado_Speedway_Festival_2009_090927-N-OM347-005.jpg) — US Navy, [Public domain](https://creativecommons.org/publicdomain/mark/1.0/).
+
+`lmu-share/` (previews of a race's link on X) holds plain crops of the `lmu/` covers, made by `scripts/lmu-share-images.py`; X gets the `iracing-pano/` picture for iRacing. A licence that asks for the author is also written on the shared picture of a race (`shared/photo-credits.ts`).

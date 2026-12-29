@@ -2,7 +2,11 @@
 // report theirs like the races.
 import {reportClientError} from './error-report.ts';
 
+// The browser postponing a measure to its next frame: nothing broke, nothing to report (Nathan 2026-12-28).
+const HARMLESS = /^ResizeObserver loop (?:completed with undelivered notifications|limit exceeded)\.?$/;
+
 addEventListener('error', event => {
+  if (HARMLESS.test(event.message || '')) return;
   if (event.error || event.message)
     reportClientError({
       kind: 'javascript',

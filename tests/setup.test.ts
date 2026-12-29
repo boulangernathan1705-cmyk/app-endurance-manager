@@ -276,14 +276,15 @@ test('appearance: a sentence, three https links and the visible part of the bann
   const send = (data, user = OWNER) => as(user, '/api/community/appearance', 'PATCH', {...base, ...data});
   const look = async () => (await as(OWNER, '/api/session')).data.community.appearance;
   assert.equal((await send({tagline: 'Bonjour'}, PILOT)).status, 403);
-  assert.equal((await send({tagline: 'On roule le samedi.', links: [link], bannerFocus: 70})).status, 200);
+  assert.equal((await send({tagline: 'On roule le samedi.', links: [link], bannerFocus: 70, weekStyle: 'mosaique'})).status, 200);
   const saved = await look();
-  assert.deepEqual([saved.tagline, saved.links, saved.bannerFocus], ['On roule le samedi.', [link], 70]);
+  assert.deepEqual([saved.tagline, saved.links, saved.bannerFocus, saved.weekStyle], ['On roule le samedi.', [link], 70, 'mosaique']);
   // What is not sent stays; a wrong value changes nothing.
   assert.equal((await send({})).status, 200);
   for (const wrong of [
     {tagline: 'x'.repeat(101)},
     {bannerFocus: 101},
+    {weekStyle: 'affiche'},
     {links: [link, link, link, link]},
     {links: [{label: 'Piège', url: 'javascript:alert(1)'}]},
     {links: [{label: '', url: link.url}]}
