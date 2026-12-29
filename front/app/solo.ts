@@ -47,14 +47,23 @@ const communityEventLogo = (event: RaceEvent): string =>
     ? (event.site ? event.site.eventLogoUrl : state.community?.appearance?.eventLogoUrl) || ''
     : '';
 // Supplied OPEN/SAFE artwork, shared by the calendar, event and personal entries.
-export function eventAccessLogo(event: RaceEvent, {header = false} = {}) {
+export function eventLogo(event: RaceEvent, {header = false} = {}): {src: string; alt: string} | null {
   const own = tdzEvent(event) ? '' : communityEventLogo(event);
-  if (own) return `<img class="event-access-logo" src="${esc(own)}" alt="" width="300" height="300" loading="lazy" decoding="async">`;
-  if ((!header && !tdzEvent(event)) || !isSolo(event) || isOfficialSolo(event) || isGrindfest(event) || isStream(event)) return '';
+  if (own) return {src: own, alt: ''};
+  if ((!header && !tdzEvent(event)) || !isSolo(event) || isOfficialSolo(event) || isGrindfest(event) || isStream(event)) return null;
   const sim = SIMS.find(item => item.id === simForEvent(event))!;
   const access = event.access === 'safe' ? 'safe' : 'open';
   const name = eventLogoName({sim: sim.id, access, type: event.details?.type});
-  return `<img class="event-access-logo" src="/images/event-access/${name}.png" alt="${name.startsWith('training') ? 'TRAINING' : access.toUpperCase()} · ${esc(sim.name)}" width="300" height="300" loading="lazy" decoding="async">`;
+  return {
+    src: `/images/event-access/${name}.png`,
+    alt: `${name.startsWith('training') ? 'TRAINING' : access.toUpperCase()} · ${sim.name}`
+  };
+}
+export function eventAccessLogo(event: RaceEvent, options = {}) {
+  const logo = eventLogo(event, options);
+  return logo
+    ? `<img class="event-access-logo" src="${esc(logo.src)}" alt="${esc(logo.alt)}" width="300" height="300" loading="lazy" decoding="async">`
+    : '';
 }
 
 export function simBadge(event: RaceEvent) {
