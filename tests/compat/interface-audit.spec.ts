@@ -1,6 +1,6 @@
 import {test, expect} from '@playwright/test';
 
-// Interface audit 2026-11-28: a finished event in rounds no longer offers to enter, and « Copier le lien » stays on one line.
+// Interface audit 2026-11-28: a finished event in rounds no longer offers to enter, and « Partager » stays on one line.
 const pilot = (id, name, extra = {}) => ({id, name, status: 'whole', category: 'GT3', ...extra});
 const session = {
   user: {id: '111111111111111111', name: 'Nathan', communityIntroSeen: true},
@@ -70,7 +70,7 @@ test('a finished event in rounds no longer offers to enter, but still tells the 
 });
 
 for (const width of [320, 390, 1366])
-  test(`« Copier le lien » stays on one line at ${width}px`, async ({page}) => {
+  test(`« Partager » stays on one line at ${width}px`, async ({page}) => {
     await page.setViewportSize({width, height: 900});
     const race = raceAt(Date.now() + 86400000, []);
     await open(page, race);
@@ -85,6 +85,28 @@ for (const width of [320, 390, 1366])
     expect(await share.evaluate((el: any) => getComputedStyle(el).whiteSpace)).toBe('nowrap');
     expect(box.height).toBeLessThan(lineHeight * 2 + 24);
   });
+
+test('« Partager » shows the picture of the race, saves it and closes', async ({page}) => {
+  await page.setViewportSize({width: 1366, height: 900});
+  const race = raceAt(Date.now() + 86400000, []);
+  await open(page, race);
+  await show(page, race);
+  await page.locator('.race-controls-actions > [data-action="share-event"]').click();
+  const share = page.locator('.share-window');
+  await expect(share.locator('canvas.share-picture')).toBeVisible();
+  // The whole picture and its buttons hold on the screen.
+  const box = await share.boundingBox();
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.y + box.height).toBeLessThanOrEqual(900);
+  await expect(share.locator('[data-share="link"]')).toHaveText('Copier le lien');
+  const save = share.locator('[data-share="save"]');
+  if (await save.count()) {
+    const [download] = await Promise.all([page.waitForEvent('download'), save.click()]);
+    expect(download.suggestedFilename()).toMatch(/\.png$/);
+  }
+  await share.locator('[data-share="close"]').click();
+  await expect(share).toHaveCount(0);
+});
 
 for (const width of [390, 1366])
   test(`an official race run with the streamer looks and enters like the others at ${width}px`, async ({page}) => {

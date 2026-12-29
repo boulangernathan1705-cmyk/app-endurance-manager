@@ -1,4 +1,4 @@
-import {openSite, siteAddress} from '../app-site.ts';
+import {openSite} from '../app-site.ts';
 import type {Crew, Departure, RaceEvent, Registration, Route, Row} from '../types.ts';
 import {renderTimeAttack} from './time-attack-preview.ts';
 import {renderLmuWeeklySolo} from './lmu-weekly-solo.ts';
@@ -53,7 +53,7 @@ const renderEventFormLazy = async (...args: Parameters<typeof import('./event-fo
 import {refresh, refreshAfterSave} from './refresh.ts';
 import {saveEvent} from './plan-data.ts';
 import {confirmMakeOfficial} from './make-official.ts';
-import {confirmDialog, promptDialog} from './confirm-dialog.ts';
+import {confirmDialog} from './confirm-dialog.ts';
 import {
   draftFor,
   registrationDraft,
@@ -84,7 +84,6 @@ import {
 } from './category-entry.ts';
 import {installRouter, routeFromLocation, applyRoute} from './router.ts';
 import {eventHref} from '../event-links.ts';
-import {racePath} from '../../shared/race-link.ts';
 import {installAutoRefresh} from './auto-refresh.ts';
 import {introduceCommunitiesOnce} from '../community-intro.ts';
 import {scrollBehavior} from '../motion.ts';
@@ -930,17 +929,7 @@ async function perform(action: string, target: any) {
     case 'share-event': {
       const race = state.events.find(item => item.id === target.dataset.id);
       if (!race) break;
-      const link = siteAddress() + racePath(race, state.events);
-      try {
-        await navigator.clipboard.writeText(link);
-      } catch {
-        await promptDialog('Copier le lien de la course', 'Sélectionne et copie cette adresse :', link, 'Fermer', {readOnly: true});
-        break;
-      }
-      target.textContent = 'Lien copié ✓';
-      setTimeout(() => {
-        if (target.isConnected) target.textContent = 'Copier le lien';
-      }, 2500);
+      await (await import('./share-window.ts')).openShare(race);
       break;
     }
   }

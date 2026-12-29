@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {existsSync, readFileSync} from 'node:fs';
 import {linkedRace, linksTo, racePath, raceSlug, readRacePath} from '../shared/race-link.ts';
 import {GAME_CATALOGS} from '../shared/catalog.ts';
-import {circuitBand, isAppAddress, previewOf, previewTags, withLinkPreview} from '../server/link-preview.ts';
+import {circuitBand, circuitTall, isAppAddress, previewOf, previewTags, withLinkPreview} from '../server/link-preview.ts';
 import {eventHash, eventTarget, focusHash, focusTarget} from '../front/event-links.ts';
 
 const SPA = '9f1c3b7e-52d4-4c0a-8e1b-6a7d90c2f514',
@@ -70,7 +70,8 @@ test('the preview of a race: name, day, starts, simulator and categories, nothin
     site: 'Ma communauté',
     title: '6 Heures de Spa',
     text: 'Samedi 2 janvier · départs 15h, 19h et 21h30\nLMU · Hypercar, LMP2 WEC, GT3',
-    image: {url: '/images/endurance/lmu-pano/spa.webp', width: 1280, height: 240}
+    image: {url: '/images/endurance/lmu-pano/spa.webp', width: 1280, height: 240},
+    tall: '/images/endurance/lmu-share/spa.webp'
   });
   const at = (...days: string[]) => JSON.stringify(days.map(day => ({id: day, startsAt: Date.parse(day)})));
   const when = (changes: object) => read(changes).text.split('\n')[0];
@@ -84,13 +85,20 @@ test('the preview of a race: name, day, starts, simulator and categories, nothin
   assert.match(read({circuit: 'random'}).image.url, /cdn\.discordapp\.com/);
 });
 
-test('every circuit of the catalogue has its band', () => {
+test('every circuit of the catalogue has its band, and its picture for X', () => {
   for (const catalog of Object.values(GAME_CATALOGS))
     for (const circuit of catalog.circuits) {
       const band = circuitBand(circuit.id);
       if (circuit.random || circuit.id.endsWith('-tbd')) assert.equal(band, null, circuit.id);
-      else assert.ok(existsSync(new URL(`..${band}`, import.meta.url)), circuit.id);
+      else for (const file of [band, circuitTall(circuit.id)]) assert.ok(existsSync(new URL(`..${file}`, import.meta.url)), String(file));
     }
+});
+
+test('X gets a taller picture of the circuit, Discord keeps the band', () => {
+  const spa = page('/c/spa-9f1c3b', previewOf(community, '/c/spa-9f1c3b', race()));
+  assert.match(spa, /twitter:image" content="https:\/\/ma-commu\.example\/images\/endurance\/lmu-share\/spa\.webp"/);
+  assert.match(spa, /og:image" content="[^"]+lmu-pano\/spa\.webp"/);
+  assert.doesNotMatch(page('/'), /twitter:image/);
 });
 
 test('the preview of the site presents the community, its banner or else its logo', () => {

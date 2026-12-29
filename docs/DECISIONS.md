@@ -237,7 +237,7 @@ Statut : `En production` (`v3.0.16`).
 - « Inscrit dans LMU » / « Inscrit dans iRacing » se dit d'un équipage, « Tu es inscrit » du pilote.
 - Endurance : un seul « Absent pour cette course », au-dessus des départs, plus jamais un par horaire (demande de Nathan). Une fois dite, l'absence s'écrit une fois, au-dessus des départs, avec « Retirer mon absence ».
 - La barre des heures finit à la vraie fin (départ + 30 min + durée). Les créneaux enregistrés ne changent pas.
-- En-tête étroit (1000 px et moins) : « Fiche mémo » et « Copier le lien » sont dans le menu ⋯.
+- En-tête étroit (1000 px et moins) : « Fiche mémo » et « Partager » sont dans le menu ⋯.
 
 ### 23 décembre 2026 — Créer et gérer un équipage sur une seule page (choix de Nathan)
 
@@ -302,6 +302,23 @@ Statut : `En production` (`v3.0.19`). Choix de Nathan sur la page « Le lien col
 - Une page à partager a sa propre adresse, car Discord ne voit rien après un `#` : `/` (accueil), `/time-attack`, `/solo`,
   `/events/`. L'ajouter dans `isAppAddress`, le routeur et `run_worker_first` de `wrangler.prod.jsonc`.
 - Écartés : une affiche dessinée à chaque lien (doublon de l'affiche du jour), le code seul.
+- Sur X seulement, une image plus haute du circuit (`twitter:image`, 29/12/2026) : X coupait les côtés de la bande. Discord
+  garde la bande.
+
+## Partager une course en image (29 décembre 2026)
+
+Statut : `En test`. Choix de Nathan sur la page « Partager une course ».
+
+- « Partager » remplace « Copier le lien » : l'image, puis les boutons. Téléphone : la feuille de partage de l'appareil.
+  Ordinateur : copier ou télécharger. « Copier le lien » reste dans la fenêtre.
+- Image façon carte RaceControl : photo en plein, titre dessus, **tracé du circuit au milieu** (demande de Nathan), puis
+  circuit, date, départs, communauté et adresse courte. Dessinée dans le navigateur, rien sur le serveur.
+- Mêmes informations que l'aperçu du lien : jamais un pilote, un équipage, un nombre d'inscrits ou un mot de passe.
+- Sans tracé (surprise, plusieurs manches, autre simulateur) : le logo de l'event au milieu, s'il en a un.
+- Mentions obligatoires en bas : OpenStreetMap pour le tracé, l'auteur pour une photo libre (`shared/photo-credits.ts`).
+- Écartées : l'affiche coupée en biais (conseillée) et l'heure en géant.
+- Modules : `front/app/share-window.ts`, `front/app/share-card.ts`, `shared/circuit-outlines.ts`,
+  `scripts/lmu-share-images.py`.
 
 ## Audit et consolidation (24 décembre 2026)
 
