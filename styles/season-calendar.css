@@ -177,6 +177,13 @@ main:not(.charte):has(.cal){max-width:2400px}
 .cal .cal-feature .cal-copy small strong{font-size:12px}
 .cal .cal-feature .cal-me{margin-inline-start:0}
 .cal .cal-feature.is-endurance .cal-art{padding:0}
+/* An endurance keeps the same card when it shares its day, with a lower photo. */
+.cal .cal-feature.is-shared-day{min-height:0}
+.cal .cal-feature.is-shared-day .cal-art{height:44px}
+.cal .cal-cell.is-endurance .cal-copy b{-webkit-line-clamp:3}
+/* An event that shares its day: logo and name, then time and entries over the whole width. */
+.cal .cal-cell.is-shared-day:not(.cal-feature) .cal-copy{display:contents}
+.cal .cal-cell.is-shared-day:not(.cal-feature) .cal-copy small{grid-column:1/-1}
 .cal .cal-day.past .cal-cell{opacity:.68}
 .cal .cal-day.past .cal-cell:hover,.cal .cal-day.past .cal-cell:focus-visible{opacity:1}
 @media(min-width:1101px){.cal .cal-body{grid-template-columns:minmax(0,1fr) 280px}}
@@ -295,10 +302,17 @@ main:not(.charte):has(.cal){max-width:2400px}
    2026-12-22): under the whole month, or beside it when the area is wide.
    No duplicate cards or second render for mobile. */
 .cal .cal-body{display:block;height:auto;container:monthly-calendar / inline-size}
-.cal .cal-main .cal-grid{grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:auto;grid-auto-rows:auto;overflow:visible}
+.cal .cal-main .cal-grid{grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:auto repeat(var(--weeks),auto);grid-auto-rows:auto;overflow:visible;position:relative;isolation:isolate;border-color:transparent;background:none}
+/* The month has its own frame, the chosen day has its own (Nathan 2026-12-29). */
+.cal .cal-main .cal-grid::before{content:"";position:absolute;inset:-1px;z-index:-1;grid-column:1/8;grid-row:1/-1;border:1px solid var(--border);border-radius:12px;background:var(--panel)}
+.cal .cal-main .cal-dow:first-child{border-top-left-radius:11px}
+.cal .cal-main .cal-dow:nth-child(7){border-top-right-radius:11px}
+.cal .cal-main .cal-day:nth-last-child(-n+8){border-bottom:0}
+.cal .cal-main .cal-day:nth-last-child(8){border-bottom-left-radius:11px}
+.cal .cal-main .cal-day:nth-last-child(2){border-bottom-right-radius:11px}
 .cal .cal-main .cal-day{min-height:76px}
 .cal .cal-main .cal-day:is(.is-busy-week,.is-crowded-week){min-height:150px}
-.cal .cal-side{grid-column:1/-1;grid-row:var(--detail-row);position:static;max-height:none;min-width:0;overflow:visible;align-self:start;margin:5px;border-radius:var(--em-radius-md);scroll-margin-block:var(--em-space-3) 88px}
+.cal .cal-side{grid-column:1/-1;grid-row:var(--detail-row);position:static;max-height:none;min-width:0;overflow:visible;align-self:start;margin:var(--em-space-3) -1px 0;border-radius:var(--em-radius-md);scroll-margin-block:var(--em-space-3) 88px}
 .cal .cal-side h3{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px}
 .cal .cal-side h3 small{font-size:var(--em-text-xs);color:var(--em-muted);font-weight:600}
 .cal .cal-pending{margin-top:var(--em-space-3);min-width:0}
@@ -307,16 +321,19 @@ main:not(.charte):has(.cal){max-width:2400px}
 .cal .cal-cell .cal-count{font-variant-numeric:tabular-nums}
 .cal .cal-cell:focus-visible,.cal .cal-tap:focus-visible,.cal .cal-num:focus-visible{outline:2px solid var(--em-accent);outline-offset:-2px}
 .cal .cal-day.today .cal-num span{font-weight:850}
+@container monthly-calendar (max-width:900px){
+  .cal .cal-cell .community-tag.is-official{letter-spacing:0;padding:0 2px}
+}
 @container monthly-calendar (min-width:1200px){
   .cal .cal-main .cal-grid{grid-template-columns:repeat(7,minmax(0,1fr)) minmax(340px,29%);grid-template-rows:auto var(--rows)}
   .cal .cal-main .cal-day{min-height:0}
-  .cal .cal-side{grid-column:8;grid-row:1/-1;position:sticky;top:var(--em-space-3);max-height:calc(100dvh - 24px);overflow-y:auto;margin:8px}
+  .cal .cal-side{grid-column:8;grid-row:1/-1;position:sticky;top:var(--em-space-3);max-height:calc(100dvh - 24px);overflow-y:auto;margin:-1px -1px 0 var(--em-space-3)}
 }
 @media(max-width:760px){
   .cal .cal-main .cal-day{min-height:44px}
   .cal .cal-main .cal-day.is-busy-week{min-height:98px}
   .cal .cal-main .cal-day.is-crowded-week{min-height:116px}
-  .cal .cal-side{padding:8px;margin:4px 2px}
+  .cal .cal-side{padding:8px;margin:var(--em-space-2) -1px 0}
   .cal .cal-line.has-stream{border-right:2px solid var(--em-kind-stream)}
   .cal .cal-mobile-foot{display:flex;flex-wrap:wrap;justify-content:center;gap:1px 2px;line-height:1.1}
   .cal .cal-mobile-count{font-size:9px;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
