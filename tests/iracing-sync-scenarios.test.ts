@@ -570,3 +570,29 @@ test('new season switched early: the ending season still syncs, and unpublished 
   assert.equal(second.awaitingCalendar, undefined);
   assert.deepEqual(second.errors, [], 'an ended season the feed no longer serves is not an error');
 });
+
+test('a special event left out for its unknown duration is told to the manager two months before, then forgotten once created', async () => {
+  const h = harness();
+  const special = name => [
+    {
+      name,
+      slug: 'big-race',
+      date_start: '2026-11-20',
+      date_end: '2026-11-22',
+      track_name: 'Daytona International Speedway',
+      car_class: 'GT3 Class'
+    }
+  ];
+  const told = async at => (await iracingSupervision(h.env, at)).conflicts.map(row => row.name);
+  h.feed.season.special_events = special('Daytona Classic');
+  await h.sync(Date.parse('2026-09-01T12:00:00Z'));
+  assert.deepEqual(await told(Date.parse('2026-09-01T12:00:00Z')), []);
+  assert.deepEqual(await told(NOW), ['Daytona Classic']);
+  assert.deepEqual(await told(Date.parse('2026-11-23T12:00:00Z')), []);
+  h.feed.season.special_events = special('Daytona 24');
+  await h.sync(NOW);
+  assert.deepEqual(await told(NOW), []);
+  const race = h.db.prepare("SELECT * FROM events WHERE name='Daytona 24'").get();
+  assert.equal(race.duration_minutes, 1440);
+  assert.equal(race.schedule_pending, 1);
+});

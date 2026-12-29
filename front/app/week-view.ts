@@ -43,6 +43,7 @@ import {streamMark} from './stream-mark.ts';
 import {isGrindfest} from '../../shared/grindfest.ts';
 import {simForEvent, SIMS, simCatalog, isTraining, trainingSpan} from '../../shared/catalog.ts';
 import {parisDay, weekStart, weekDays, type DayItem} from '../week-days.ts';
+import {dayMonthShort} from '../dates.ts';
 import {durationLabel} from '../../shared/duration.ts';
 import {TRACK_LIMITS} from '../../shared/catalog.ts';
 import {crewStarts} from './crews-page.ts';
@@ -255,7 +256,7 @@ function planOf(item: Row, {rich = false, selectedDeparture = false} = {}) {
         key: pending ? 1e4 + index : parisMinutes(start.startsAt),
         icon: solo ? '🏁' : '',
         label: solo ? (starts.length > 1 ? `Course ${index + 1}` : name) : '',
-        from: pending ? 'à définir' : hour(start.startsAt),
+        from: pending ? pendingDay(event, start.departure) : hour(start.startsAt),
         to: !solo || pending || !start.endsAt ? '' : hour(start.endsAt),
         slotPilots
       });
@@ -584,6 +585,12 @@ export function fitCalendarCards(root = app) {
   if (!root?.querySelectorAll) return;
   for (const scope of root.querySelectorAll('.home-week,.event-agenda.tdz-agenda')) scope.style.removeProperty('--calendar-equal-height');
 }
+
+// « Dates à confirmer » : the day is known before the hours. LMU's season only gives a week: nothing precise to say.
+const pendingDay = (event: RaceEvent, departure: Departure) =>
+  event.schedulePending && Number(departure.startsAt) > 0 && !(event.official && simOf(event) === 'lmu')
+    ? `dès le ${dayMonthShort(Number(departure.startsAt))}`
+    : 'à définir';
 
 export function pendingCalendarCard(event: RaceEvent, now: number, options = {}) {
   const departure: Departure = {...(event.departures?.[0] || ({} as Departure)), hideClock: true};

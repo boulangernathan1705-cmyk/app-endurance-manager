@@ -6,8 +6,8 @@ Dernière mise à jour vérifiée : **28 décembre 2026** (à actualiser après 
 
 | Environnement | Branche Git | Worker Cloudflare | Base D1 | État vérifié |
 | --- | --- | --- | --- | --- |
-| Production (`endurance-manager.app`, `*.endurance-manager.app`) | `main` | `endurance-manager-prod` | `endurance-manager-prod` | **v3.0.26** (modules par communauté, lancement plus rapide, notifications regroupées/panneau mobile, agenda, recherche de pilote, première course), migrations jusqu'à `0137` (`0137_entry_community.sql`) |
-| Développement (`dev.endurance-manager.app` et `dev2.endurance-manager.app`) | `dev` | `endurance-manager-dev` | `endurance-manager-dev` | **v3.0.26 + consolidation D1–D9 + accueil TDZ (attend l'accord de La Praline) + choix de l'audit du 28 décembre**, mode privé (`DEV_PRIVATE=on`), sans Cron, migrations jusqu'à `0138` (0139 et 0140 : tables vides de la connexion Google abandonnée, numéros à ne pas reprendre) |
+| Production (`endurance-manager.app`, `*.endurance-manager.app`) | `main` | `endurance-manager-prod` | `endurance-manager-prod` | **v3.0.27** (modules par communauté, lancement plus rapide, notifications regroupées/panneau mobile, agenda, recherche de pilote, première course), migrations jusqu'à `0138` (`0138_d1_read_indexes.sql`) |
+| Développement (`dev.endurance-manager.app` et `dev2.endurance-manager.app`) | `dev` | `endurance-manager-dev` | `endurance-manager-dev` | **v3.0.27 + accueil TDZ (attend l'accord de La Praline) + choix de l'audit du 28 décembre**, mode privé (`DEV_PRIVATE=on`), sans Cron, migrations jusqu'à `0138` (0139 et 0140 : tables vides de la connexion Google abandonnée, numéros à ne pas reprendre) |
 | Relais mur des stands, un par site | `main`, `dev` | `endurance-manager-relais`, `endurance-manager-relais-dev` | Aucune (Durable Objects `LiveRoom`) | En ligne depuis le 23 décembre 2026 (`wrangler.relay-*.jsonc`) |
 | Plugin SimHub servi par le site | `connectors/simhub-plugin/v0/` | — | — | Version publique `0.5.2` (code source dans le dépôt distinct `endurance-manager-plugin`) |
 
