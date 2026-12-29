@@ -1071,8 +1071,31 @@ export async function combosPlugin(path: string, request: Request, env: Env) {
     const result = await saveSession(env, link, await largeBody(request));
     return json(result, result.created ? 201 : 200);
   }
+  // The administrator's Collecte page: how many pilots' plugins have each revision of the pit catalogue (seen in
+  // the last 30 days, one per pilot, his newest). Plugins older than 0.5.5 say nothing and are not counted.
+  if (path === '/api/combos/plugin/pit-catalogue/pilots' && method === 'GET') {
+    const {user} = await pluginAccess(request, env);
+    if (!administrators(env).includes(user.id)) fail(403, 'Réservé aux administrateurs de la plateforme.');
+    const {results} = await env.DB.prepare(
+      `SELECT revision, COUNT(*) AS n FROM (SELECT user_id, MAX(pit_revision) AS revision FROM combo_links
+      WHERE pit_revision IS NOT NULL AND last_seen>=? GROUP BY user_id) GROUP BY revision`
+    )
+      .bind(now() - 30 * 86400)
+      .all();
+    const revisions: Record<string, number> = {};
+    let total = 0;
+    for (const row of results as Row[]) {
+      revisions[String(row.revision)] = Number(row.n);
+      total += Number(row.n);
+    }
+    return json({total, revisions});
+  }
   if (path === '/api/combos/plugin/status' && method === 'GET') {
-    const {community, user} = await pluginAccess(request, env);
+    const {community, user, link} = await pluginAccess(request, env);
+    // The pit catalogue revision this plugin uses (plugin 0.5.5), for the Collecte page above.
+    const pit = new URL(request.url).searchParams.get('pit');
+    if (pit && /^\d{1,9}$/.test(pit) && Number(pit) !== link.pit_revision)
+      await env.DB.prepare('UPDATE combo_links SET pit_revision=? WHERE token_hash=?').bind(Number(pit), link.token_hash).run();
     const name = await env.DB.prepare('SELECT nickname FROM memberships WHERE community_id=? AND user_id=?')
       .bind(community.id, user.id)
       .first();
