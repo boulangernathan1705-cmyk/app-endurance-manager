@@ -19,6 +19,16 @@ Répertoire concis des choix validés et des orientations en cours ; les règles
 
 Ne pas inventer de comportement à partir de ce résumé : pour les détails d'un module, consulter sa documentation et le code actuel.
 
+## Courses solo façon RaceControl (29 décembre 2026)
+
+- Demande de Nathan : reprendre la présentation de RaceControl pour les courses solo LMU. Rien n'est copié : tracés, drapeaux et pictos sont dessinés pour le site, et aucun appel ne part vers `racecontrol.gg`.
+- Liste de la semaine : des affiches (photo du circuit, SR demandé, catégories, tracé blanc, plaque avec le drapeau, durée, cadence des départs), une par ligne sur téléphone, quatre sur ordinateur. Les règles communes restent en tableau au-dessus, avec des pictos ; une affiche ne dit que ses propres règles.
+- Fiche d'une course : les informations de RaceControl dans le style du site (titre à gauche, couleur du SR, coin coupé en biais). Championnats : seul le tracé change.
+- Un circuit sans tracé (`shared/circuit-outlines.ts`) garde sa carte actuelle sur la fiche et n'a pas de tracé sur l'affiche.
+- **Refusé** : toucher aux endurances (tracés, pictos, panneau vert). « On garde comme actuellement pour les endus » (Nathan).
+- Météo : jamais inventée. Quand LMU ne la donne pas, elle est absente au lieu de « Dégagé » (`server/lmu-parsers.ts`, `server/lmu-sync.ts`).
+- Modules : `front/app/lmu-weekly-solo.ts`, `front/app/solo-look.ts`, `styles/pages/lmu-weekly-solo.css`. Statut : `En test`.
+
 ## Équipages – fiche événement (2 décembre 2026)
 
 - Création depuis le départ, y compris sans pilote ; gestion et suppression accessibles au responsable depuis la fiche. Préserver la présentation existante PC/mobile.
