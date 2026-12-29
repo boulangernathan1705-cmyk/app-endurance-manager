@@ -3,7 +3,7 @@ import {validateEvent, id, now} from './core.ts';
 import {sourceSnapshot, synchronizeKnown} from './iracing-sync.ts';
 import {GRID_SCHEDULE, IRJA_NEWS, corroboratedSlots} from './iracing-secondary.ts';
 import {OFFICIAL_SPECIAL_SUPPLEMENTS} from './iracing-special-supplements.ts';
-import {readIracingSource, runIracingSync, recordIracingConflict, conflictKey} from './iracing-supervision.ts';
+import {readIracingSource, runIracingSync, recordIracingConflict, clearIracingConflict, conflictKey} from './iracing-supervision.ts';
 
 const OFFICIAL = 'official';
 
@@ -22,6 +22,9 @@ const SOLO_SERIES = /imsa michelin pilot challenge|imsa sportscar endurance chal
 // More start times than this a day: the schedule says "see the event page" (special events), not real times.
 const MAX_TIMES_PER_DAY = 8;
 const MAX_DEPARTURES = 30;
+// « Spa 24HR », « 8 Hours of Indianapolis », and iRacing's short names « Daytona 24 » and « Bathurst 12 » (2026-12-28).
+// A distance (« Bathurst 1000 », « Daytona 500 ») never reads as hours.
+const hoursInName = (name: string) => (/\b(\d+)\s*(?:h\b|hr\b|hours?\b)/i.exec(name) || /\s(6|8|10|12|24)\s*$/.exec(name))?.[1];
 
 const normalize = (value: unknown) =>
   String(value || '')
@@ -395,7 +398,7 @@ export function planIracingEvents(
       dateEnd = event.date_end || dateStart;
     if (Date.parse(dateEnd) + DAY_MS * 2 <= timestamp) continue;
     const details = detailsFromSeries.get(event.slug) || {};
-    const hours = /\b(\d+)\s*(?:h\b|hr\b|hours?\b)/i.exec(event.name)?.[1];
+    const hours = hoursInName(event.name);
     const eventSlug = slug(event.slug || cleanName(event.name));
     const thread = /^https:\/\/forums\.iracing\.com\/discussion\/(\d+)(?:\/|$)/i.exec(event.link_url || '')?.[1];
     const special = {name: event.name, slug: eventSlug, dateStart, dateEnd, thread};
@@ -703,6 +706,11 @@ async function importOfficial(env: Env, plans: Row[], review: Row[], timestamp: 
       ...(row.source_identity ? [[row.source_identity, row] as [string, Row]] : [])
     ])
   );
+  const waiting = new Set(
+    (
+      await env.DB.prepare('SELECT source_key FROM iracing_sync_conflicts WHERE event_id IS NULL AND resolved_at IS NULL').all()
+    ).results.map((row: Row) => row.source_key)
+  );
   const current = new Set();
   const summary: Record<string, number> = {created: 0, completed: 0, updated: 0, conflicts: 0, initialized: 0, skipped: 0};
   const pending: Statement[] = [];
@@ -749,6 +757,8 @@ async function importOfficial(env: Env, plans: Row[], review: Row[], timestamp: 
       for (const field of ['updated', 'completed', 'conflicts', 'initialized']) summary[field] += result[field] || 0;
       continue;
     }
+    // Reported until now for a missing duration: created, there is nothing left to report.
+    if (waiting.has(key)) await clearIracingConflict(env, plan);
     const eventId = id(),
       race = data!;
     pending.push(

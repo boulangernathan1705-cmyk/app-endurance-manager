@@ -491,7 +491,7 @@ export function renderEvent(message = '') {
   const trash =
     '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>';
   const manageActions = `${canEditRace(event) ? button('edit-event', 'Modifier l’événement', `data-id="${event.id}"`, 'secondary-button') : ''}${state.manager && !event.official && !isSolo(event) ? button('make-official', 'Rendre officielle', `data-id="${event.id}"`, 'link-button') : ''}${canEditRace(event) ? button('delete-event', `${trash}<span>Supprimer l’événement</span>`, `data-id="${event.id}"`, 'danger-link') : ''}`;
-  const shareAction = button('share-event', 'Copier le lien', `data-id="${event.id}"`, 'link-button');
+  const shareAction = button('share-event', 'Partager', `data-id="${event.id}"`, 'link-button');
   const memo = state.combos ? memoHrefForEvent(event) : '';
   const memoLink = memo ? `<a class="secondary-button race-memo-link" href="${esc(memo)}">Fiche mémo</a>` : '';
   // On a narrow header, the memo and the link are in the « ⋯ » menu too: nothing lies over the date or the badges.

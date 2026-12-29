@@ -26,6 +26,7 @@ import {announceStream, sendAnnouncementPreview} from './discord-announce.ts';
 import {HttpError, fail, now, json, administrators, body, rateLimit, text} from './core.ts';
 import {TDZ_EVENT_TYPES, tdzOnly, eventsLabel} from '../shared/catalog.ts';
 import {isLinkUrl, LINK_LABEL_MAX, LINKS_MAX, TAGLINE_MAX} from '../shared/community-links.ts';
+import {isWeekStyle} from '../shared/week-style.ts';
 import {appearanceOf, communityUrl, soloRacesEnabled} from './community.ts';
 import {isDevelopment, lmuSoloAvailable} from './dev-environment.ts';
 import {
@@ -329,6 +330,10 @@ export async function communityApi(call: ApiCall) {
     if (input.bannerFocus !== undefined) {
       if (!Number.isInteger(input.bannerFocus) || input.bannerFocus < 0 || input.bannerFocus > 100) fail(400, 'Bande visible invalide.');
       appearance.bannerFocus = input.bannerFocus;
+    }
+    if (input.weekStyle !== undefined) {
+      if (!isWeekStyle(input.weekStyle)) fail(400, 'Style de la semaine invalide.');
+      appearance.weekStyle = input.weekStyle;
     }
     if (input.links !== undefined) {
       if (!Array.isArray(input.links) || input.links.length > LINKS_MAX) fail(400, `${LINKS_MAX} liens au plus.`);

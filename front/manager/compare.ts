@@ -54,6 +54,7 @@ export function conflictTitle(item: Row) {
   const {fields = [], reason = ''} = item.reason || {};
   if (reason === 'community') return `${item.name} ressemble à une course officielle`;
   if (['missing', 'absent'].includes(reason)) return `${item.name} : plus annoncée officiellement`;
+  if (reason === 'duration' && !item.eventId) return `${item.name} n’est pas au calendrier : durée inconnue`;
   if (reason === 'cancelled') return `${item.name} : annulée officiellement`;
   if (reason === 'postponed') return `${item.name} : reportée officiellement`;
   return `${item.name} : ${fields.length === 1 && CHANGES[fields[0]] ? CHANGES[fields[0]] : 'à comparer avec l’officiel'}`;
