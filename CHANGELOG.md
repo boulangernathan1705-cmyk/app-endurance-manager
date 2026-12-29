@@ -3,7 +3,7 @@
 ## v3.0.29 — 30 décembre 2026
 
 - **Vue Mois** : le mois a son propre cadre, et deux courses le même jour gardent des cartes lisibles.
-- **ELMS US Tour** : les départs du deuxième samedi s'ajoutent au calendrier, dès le 2 janvier pour Road Atlanta.
+- **ELMS US Tour** : chaque manche affiche ses deux samedis, dès le 2 janvier pour Road Atlanta.
 
 ## v3.0.28 — 29 décembre 2026
 
