@@ -139,6 +139,13 @@ test('month view aligns 760/761px breakpoints, shows year and Ce mois-ci, keeps 
   await expect(fujiCell.locator('.cal-duration')).toHaveText('12H');
   await expect(fujiCell.locator('.cal-stream-mark')).toBeVisible();
   await expect(fujiCell.locator('.cal-me')).toBeVisible();
+  // Sharing its day with another event, an endurance keeps the card it has alone.
+  const copyLook = cell =>
+    cell.locator('.cal-copy').evaluate(copy => {
+      const {backgroundColor, paddingLeft} = getComputedStyle(copy);
+      return {backgroundColor, paddingLeft, align: getComputedStyle(copy.querySelector('b')).textAlign};
+    });
+  expect(await copyLook(fujiCell)).toEqual(await copyLook(pastCell));
 
   // Unknown dates live outside the selected day. The detail uses complete shared cards.
   await page.locator('.cal-num[data-day="2026-12-19"]').click();

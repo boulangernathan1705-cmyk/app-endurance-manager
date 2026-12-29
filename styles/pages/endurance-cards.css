@@ -47,12 +47,6 @@
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
-.cal-cell.is-endurance { grid-template-columns: minmax(0,1fr); padding: 0 0 var(--em-space-1); background: var(--em-panel-2); border: 1px solid var(--em-border); overflow: hidden; }
-.cal-cell.is-endurance .endurance-card-head { min-height: 0; padding: 2px 4px; }
-.cal-cell.is-endurance .endurance-card-label { font-size: 10px; }
-.cal-cell.is-endurance .endurance-card-label svg { display: none; }
-.cal-cell.is-endurance .endurance-card-duration { font-size: 10px; padding: 0 3px; }
-.cal-cell.is-endurance > b, .cal-cell.is-endurance > small { margin-inline: var(--em-space-1); }
 
 /* Local circuit images for LMU, simulator images as fallback. */
 .endurance-sim-lmu { --endurance-photo: url('/images/endurance/lmu.webp'); --endurance-focus: 49% center; }
@@ -93,12 +87,6 @@
 @media (max-width: 760px) {
   .race-card.is-endurance .race-head { min-width: 0; overflow-wrap: anywhere; }
 }
-/* Month cells are intentionally text-only: images would compete with dates in a dense grid. */
-.cal-cell.is-endurance .endurance-card-head { min-height: 0; color: var(--em-text-strong); background: var(--em-panel); align-items: center; }
-.cal-cell.is-endurance .endurance-card-head::before { display: none; }
-.cal-cell.is-endurance .endurance-card-label { flex-direction: row; align-items: center; color: inherit; gap: 3px; }
-.cal-cell.is-endurance .endurance-card-brand { font-size: 10px; font-style: normal; letter-spacing: 0; }
-.cal-cell.is-endurance .endurance-card-kind { font-size: 9px; letter-spacing: 0; text-transform: none; }
 
 /* Endurance list only: the date sits above the name. */
 /* Same simulator border as the home agenda, independent of event type. */
@@ -184,12 +172,6 @@ html[data-game] #app button.race-card.is-endurance .race-card-top > .endurance-c
   .week-block.is-endurance > .endurance-card-head { padding: 0; align-items: stretch; }
   .week-block.is-endurance .endurance-card-caption { padding-right: 15%; }
 }
-.cal-cell.is-endurance .endurance-card-head { padding: 2px 4px; }
-.cal-cell.is-endurance .endurance-card-caption { padding: 0; background: none; }
-.cal-cell.is-endurance .endurance-card-caption .endurance-card-label { color: var(--em-text-strong); }
-.cal-cell.is-endurance .endurance-card-caption .endurance-card-brand { font-size: 10px; }
-.cal-cell.is-endurance .endurance-card-caption .endurance-card-kind { font-size: 9px; text-transform: none; }
-.cal-cell.is-endurance .endurance-card-caption .endurance-card-duration { color: var(--em-text-strong); }
 
 /* Keep the LMU home caption over the actual capture rather than a solid footer.
    iRacing's approved home artwork remains untouched. */
