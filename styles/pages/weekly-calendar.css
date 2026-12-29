@@ -4,6 +4,7 @@
    ===================================================================== */
 .home-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--em-space-3) var(--em-space-4); margin-bottom: var(--em-space-4); }
 .week-nav { display: flex; flex-wrap: wrap; align-items: center; gap: var(--em-space-2); }
+.week-share { display: flex; justify-content: flex-end; margin: var(--em-space-3) 0 0; }
 .week-nav .week-step { min-width: 38px; min-height: 36px; padding: 0 var(--em-space-3); font-size: var(--em-text-lg); }
 .week-label { display: grid; min-width: 170px; text-align: center; font-size: var(--em-text-md); font-weight: 800; color: var(--em-text); }
 .week-label small { font-size: 12px; font-weight: 600; color: var(--em-muted); }

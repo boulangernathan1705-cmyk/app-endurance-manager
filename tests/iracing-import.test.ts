@@ -106,6 +106,40 @@ test('names, tracks and classes of the schedule match the site catalog', () => {
   assert.deepEqual(weekStarts({date_start: '2026-10-17', date_end: '2026-10-18'}, {'5': ['10:00']}), [Date.parse('2026-10-17T10:00:00Z')]);
 });
 
+test('« Daytona 24 » and « Bathurst 12 » last 24 and 12 hours; a distance is never read as hours', () => {
+  const special = (name, slug) => ({
+    name,
+    slug,
+    date_start: '2099-01-22',
+    date_end: '2099-01-24',
+    track_name: null,
+    car_class: 'GT3 Class'
+  });
+  const plans = planIracingEvents(
+    {
+      championships: [],
+      special_events: [
+        special('Daytona 24', 'daytona-24'),
+        special('Bathurst 12', 'bathurst-12'),
+        special('Spa 24HR', 'spa-24'),
+        special('Bathurst 1000', 'bathurst-1000'),
+        special('Suzuka 1000km', 'suzuka-1000km')
+      ]
+    },
+    NOW
+  );
+  assert.deepEqual(
+    plans.map(plan => [plan.input.name, plan.input.durationMinutes]),
+    [
+      ['Daytona 24', 1440],
+      ['Bathurst 12', 720],
+      ['Spa 24HR', 1440],
+      ['Bathurst 1000', null],
+      ['Suzuka 1000km', null]
+    ]
+  );
+});
+
 test('the feed does not invent a special event or an unknown duration', () => {
   const plans = planIracingEvents(
     {

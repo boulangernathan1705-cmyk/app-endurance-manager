@@ -1,20 +1,18 @@
 # Feuille de route Endurance Manager
 
-Direction validée par Nathan (17 décembre 2026, confirmée le 24 décembre 2026) : **phase de consolidation**. Le site dispose déjà des fonctionnalités cœur pour plusieurs communautés et vient de livrer les refontes majeures `v3.0.14`–`v3.0.18` ; la priorité est la stabilité, la mesure terrain et la qualité avant d'ouvrir de nouvelles pages.
+Direction validée par Nathan (17 décembre 2026, confirmée les 24 et 26 décembre 2026) : **phase de consolidation**. Le site dispose déjà des fonctionnalités cœur pour plusieurs communautés et a livré en production `v3.0.14`–`v3.0.24` ; la priorité est la stabilité, la mesure terrain et la qualité avant d'ouvrir de nouvelles pages.
 
 ## Ordre d'exécution retenu
 
-### 1. Publier et stabiliser `v3.0.19`, puis pause fonctionnelle courte *(en cours)*
-- Finaliser les correctifs d'audit sur `dev` (liens courts `#1258`, modales, cache Edge des images communautaires, cliquet TypeScript, remplacement des popups navigateur `confirm`/`alert`/`prompt`).
-- Après validation sur `dev` et accord explicite de Nathan pour la mise en prod (`v3.0.19`), observer une **pause fonctionnelle courte** :
-  - laisser les pilotes et administrateurs utiliser `v3.0.14`–`v3.0.19` en conditions réelles ;
-  - recueillir les retours terrain et corriger uniquement les anomalies avérées ;
-  - relever les chiffres réels **Cloudflare D1 Insights / Workers Observability** (`request_usage`) et vérifier le rendu des aperçus Discord des liens `/c/...`.
-- Calendrier et lot `v3.0.13`–`v3.0.18` : livrés en production. Conserver PR `#1052` (modèle énergétique) en attente de validation terrain (`#1033` fermée).
+### 1. Stabiliser et publier les lots de consolidation D1–D9 *(en cours sur `dev`)*
+- `v3.0.19`–`v3.0.24` : **livrées en production** (liens courts, apparence par communauté, notifications regroupées/panneau mobile, agenda, recherche de pilote, lancement plus rapide, modules par communauté).
+- Lots de consolidation du 26 décembre 2026 (**D1–D9**) livrés sur `dev` (`#1290`–`#1297` + D9) : correctifs catalogue iRacing, barres d'action mobile, isolation inter-communautés, fiabilité modales/PWA/hors ligne, optimisation D1 + index `0138`, chargement/cache/veille mur, contrastes/clavier/traduction, bugs serveur fusion/avis/Solo, garde-fous CSS et documentation.
+- Mise en production `dev → main` **uniquement après accord explicite de Nathan**, puis suivi des relevés réels **Cloudflare D1 Insights / Workers Observability** (`request_usage`) et vérification sur un vrai iPhone (`Administration > Discord`).
+- Conserver PR `#1052` (modèle énergétique) en attente de validation terrain (`#1033` fermée).
 
 ### 2. Finir les dernières optimisations du site *(priorité immédiate suivante)*
 - Poursuivre la consolidation technique à coût Cloudflare constant (voir [OPTIMISATION.md](OPTIMISATION.md) et [REQUEST_USAGE.md](REQUEST_USAGE.md)).
-- Réduire progressivement la dette CSS (abaisser les plafonds de `tests/design-token-guard.test.ts`, résorber les 254 `!important` cumulés des 3 feuilles mobiles, alléger `styles/ux-refresh.css` à rendu constant via `scripts/css-compare.ts`).
+- Réduire progressivement la dette CSS : les plafonds de `tests/design-token-guard.test.ts` sont désormais resserrés exactement au réel (D9) ; reste notamment à résorber les **213 `!important`** cumulés des 3 feuilles mobiles (`mobile.css`, `mobile-density-v2.css`, `mobile-final.css`) et alléger `styles/ux-refresh.css` à rendu constant via `scripts/css-compare.ts`.
 - Réduire progressivement la dette TypeScript `any` (en partant de `front/types.ts` et des écrans actifs, sous contrôle de `tests/ts-any-guard.test.ts`).
 - Mutualiser les composants et découper au fil de l'eau les plus gros fichiers (`server/recap-discord.ts`, `front/app/time-attack-preview.ts`, `front/combos-page.ts`).
 

@@ -11,15 +11,21 @@ export function deviceOf({userAgent, maxTouchPoints}: Pick<Navigator, 'userAgent
 }
 export function agendaChoices(url: string, device: Device): string {
   const webcal = url.replace(/^https?:/, 'webcal:');
-  const apple = (label: string, css: string) => `<a class="${css}" href="${webcal}">${label}</a>`;
+  const apple = (label: string, css: string) => `<a class="${css}" href="${esc(webcal)}">${label}</a>`;
   const google = `<a class="primary-button" href="https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}" target="_blank" rel="noopener noreferrer">Google Agenda</a>`;
-  if (device === 'android')
-    return `<p>Google n’accepte la synchro que depuis un ordinateur. Ouvre ce menu une fois sur ton ordinateur, avec le même compte Google : tes courses arriveront aussi sur ce téléphone.</p>`;
-  if (device === 'iphone') return `<div class="agenda-actions">${apple('Ajouter à l’agenda de l’iPhone', 'primary-button')}</div>`;
-  return `<div class="agenda-actions">${google}${device === 'mac' ? apple('Agenda Apple', 'secondary-button') : ''}<button type="button" class="link-button" data-agenda-copy>Copier le lien</button></div><p class="community-intro-foot">Google peut mettre jusqu’à une journée à suivre un changement.</p>`;
+  const copy = '<button type="button" class="link-button" data-agenda-copy>Copier le lien</button>';
+  const mobile = device === 'android' || device === 'iphone';
+  const actions =
+    (device === 'iphone' ? apple('Calendrier Apple', 'primary-button') : mobile ? '' : google) +
+    (device === 'mac' ? apple('Calendrier Apple', 'secondary-button') : '') +
+    copy;
+  const note = mobile
+    ? 'Pour Google Agenda, copie le lien et ajoute-le une fois sur ordinateur : « Autres agendas », puis « À partir de l’URL ». Les courses apparaîtront aussi sur ton téléphone.'
+    : 'Google Agenda peut mettre plusieurs heures à actualiser un changement. Si le bouton ne suffit pas, colle le lien dans « Autres agendas », puis « À partir de l’URL ».';
+  return `<div class="agenda-actions">${actions}</div><p class="community-intro-foot">${note} Garde ce lien privé.</p>`;
 }
 const PROMISE =
-  'Tes courses s’ajoutent à ton agenda. Les nouvelles inscriptions, les changements d’heure et les désinscriptions suivent tout seuls.';
+  'Tes courses inscrites apparaissent dans ton calendrier Apple ou Google, en lecture seule. Les changements suivent lors de la prochaine actualisation.';
 
 const esc = (value: unknown) =>
   String(value ?? '').replace(
@@ -101,10 +107,15 @@ export async function openAgenda() {
     if (link.active)
       show(
         'Synchro agenda active',
-        `<p>${PROMISE}</p><details><summary>Ajouter un autre appareil</summary>${choices}</details>`,
+        `<p>${PROMISE}</p>${choices}`,
         '<button type="button" class="danger-link" data-agenda-remove>Supprimer la synchro</button>'
       );
-    else show('Synchroniser mon agenda', `<p>${PROMISE}</p>${choices}`);
+    else
+      show(
+        'Synchroniser mon agenda',
+        `<p>${PROMISE}</p>${choices}`,
+        '<button type="button" class="danger-link" data-agenda-remove>Supprimer le lien</button>'
+      );
   } catch (error) {
     const message = error instanceof Error && error.message ? error.message : 'Impossible pour le moment. Réessaie dans un instant.';
     show('Synchroniser mon agenda', `<p>${esc(message)}</p>`);

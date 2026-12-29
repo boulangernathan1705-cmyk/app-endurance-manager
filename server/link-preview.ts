@@ -24,6 +24,8 @@ export interface Preview {
   title: string;
   text: string;
   image: Picture;
+  // X only: a taller picture of the circuit, the sides of the band would be cut there (Nathan 2026-12-29).
+  tall?: string;
 }
 
 // Pages with an address of their own, all served by the game page (front/app/router.ts opens the right one).
@@ -97,13 +99,16 @@ function raceText(race: Row) {
   const what = [sim === 'stream' ? '' : SIMS.find(item => item.id === sim)?.short, categories.slice(0, 8).join(', ')].filter(Boolean);
   return [whenText(race), what.join(' · ')].filter(Boolean).join('\n');
 }
-// The band of the circuit, as on the site; none for a surprise, a circuit to come or a simulator without pictures.
-export function circuitBand(id: string): string | null {
+// The pictures of the circuit; none for a surprise, a circuit to come or a simulator without pictures.
+function circuitPicture(id: string, lmu: string, iracing: string): string | null {
   const circuit = CIRCUITS.find(item => item.id === id);
   if (!circuit || circuit.random || id.endsWith('-tbd')) return null;
   const file = circuit.assetId || circuit.id;
-  return `/images/endurance/${file.startsWith('iracing-') ? 'iracing-band' : 'lmu-pano'}/${file}.webp`;
+  return `/images/endurance/${file.startsWith('iracing-') ? iracing : lmu}/${file}.webp`;
 }
+// The band, as on the site, and the picture for X.
+export const circuitBand = (id: string) => circuitPicture(id, 'lmu-pano', 'iracing-band');
+export const circuitTall = (id: string) => circuitPicture(id, 'lmu-share', 'iracing-pano');
 
 // `community`: null on the main address, which presents the site itself.
 export function previewOf(community: Community | null, pathname: string, race: Row | null): Preview {
@@ -111,8 +116,14 @@ export function previewOf(community: Community | null, pathname: string, race: R
   const logo: Picture = {url: look?.logoUrl || '/images/app-icon-512.png', small: true};
   const site = community?.name || SITE_NAME;
   if (race) {
-    const band = circuitBand(String(race.circuit || ''));
-    return {site, title: race.name, text: raceText(race), image: band ? {url: band, ...BAND} : logo};
+    const circuit = String(race.circuit || ''),
+      band = circuitBand(circuit);
+    return {
+      site,
+      title: race.name,
+      text: raceText(race),
+      ...(band ? {image: {url: band, ...BAND}, tall: circuitTall(circuit)!} : {image: logo})
+    };
   }
   const image: Picture = !community
     ? {url: '/images/endurance-manager-banner.webp', width: 2048, height: 512}
@@ -142,7 +153,8 @@ export function previewTags(preview: Preview, url: URL) {
     ['property', 'og:image', new URL(image.url, url).href],
     ['property', 'og:image:width', image.width],
     ['property', 'og:image:height', image.height],
-    ['name', 'twitter:card', image.small ? 'summary' : 'summary_large_image']
+    ['name', 'twitter:card', image.small ? 'summary' : 'summary_large_image'],
+    ['name', 'twitter:image', preview.tall && new URL(preview.tall, url).href]
   ];
   return tags
     .filter(([, , content]) => content)

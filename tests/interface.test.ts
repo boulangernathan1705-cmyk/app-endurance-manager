@@ -87,7 +87,7 @@ test('la page événement garde les actions événement séparées des actions �
   // Background refresh replaced the manual "Actualiser" button; sharing comes first.
   lacksCode(eventView, /button\('refresh'/);
   const layout = compact(eventView);
-  const share = layout.indexOf("button('share-event','Copierlelien'");
+  const share = layout.indexOf("button('share-event','Partager'");
   const edit = layout.indexOf("button('edit-event','Modifierl’événement'");
   const remove = layout.indexOf("button('delete-event',`${trash}<span>Supprimerl’événement</span>`");
   // Deletion is a discreet red link, not a button with the same weight as the others.

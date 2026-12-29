@@ -72,6 +72,10 @@ for (const circuit of lmuAssetIds)
 for (const circuit of lmuAssetIds)
   await validateWebp(`images/endurance/lmu-pano/${circuit}.webp`, {minWidth: 400, minHeight: 120, maxBytes: 180000});
 
+// The previews of the shared links on X (scripts/lmu-share-images.py).
+for (const circuit of lmuAssetIds)
+  await validateWebp(`images/endurance/lmu-share/${circuit}.webp`, {minWidth: 1200, minHeight: 628, maxBytes: 120000, landscape: true});
+
 const validIracingIds = new Set(GAME_CATALOGS.iracing.circuits.filter(c => !c.random && !c.id.endsWith('-tbd')).map(c => c.id));
 const css = await readFile(root + 'styles/pages/endurance-cards.css', 'utf8');
 for (const [id, permission] of Object.entries(IRACING_ARTWORK)) {

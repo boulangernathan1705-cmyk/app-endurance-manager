@@ -19,6 +19,16 @@ Répertoire concis des choix validés et des orientations en cours ; les règles
 
 Ne pas inventer de comportement à partir de ce résumé : pour les détails d'un module, consulter sa documentation et le code actuel.
 
+## Courses solo façon RaceControl (29 décembre 2026)
+
+- Demande de Nathan : reprendre la présentation de RaceControl pour les courses solo LMU. Rien n'est copié : tracés, drapeaux et pictos sont dessinés pour le site, et aucun appel ne part vers `racecontrol.gg`.
+- Liste de la semaine : des affiches (photo du circuit, SR demandé, catégories, tracé blanc, plaque avec le drapeau, durée, cadence des départs), une par ligne sur téléphone, quatre sur ordinateur. Les règles communes restent en tableau au-dessus, avec des pictos ; une affiche ne dit que ses propres règles.
+- Fiche d'une course : les informations de RaceControl dans le style du site (titre à gauche, couleur du SR, coin coupé en biais). Championnats : seul le tracé change.
+- Un circuit sans tracé (`shared/circuit-outlines.ts`) garde sa carte actuelle sur la fiche et n'a pas de tracé sur l'affiche.
+- **Refusé** : toucher aux endurances (tracés, pictos, panneau vert). « On garde comme actuellement pour les endus » (Nathan).
+- Météo : jamais inventée. Quand LMU ne la donne pas, elle est absente au lieu de « Dégagé » (`server/lmu-parsers.ts`, `server/lmu-sync.ts`).
+- Modules : `front/app/lmu-weekly-solo.ts`, `front/app/solo-look.ts`, `styles/pages/lmu-weekly-solo.css`. Statut : `En test`.
+
 ## Équipages – fiche événement (2 décembre 2026)
 
 - Création depuis le départ, y compris sans pilote ; gestion et suppression accessibles au responsable depuis la fiche. Préserver la présentation existante PC/mobile.
@@ -39,6 +49,15 @@ Ne pas inventer de comportement à partir de ce résumé : pour les détails d'u
 - **Remplacé** le 23 décembre 2026 par les cartes à glisser (ci-dessus).
 - Regrouper les départs par événement uniquement sur la page Équipages ; période 14/30/60 jours ou toutes, 30 par défaut, mémorisée. Indicateurs cliquables (pilotes à affecter, demandes, équipages à compléter, prêts), préparation distincte du verrouillage. Prêt = fermé, voiture choisie, couverture intégrale.
 - Pilotes à gauche, équipages à droite (empilés dans cet ordre sur mobile) ; garder les disponibilités, préférences et demandes. Création vide ou présélection compatible, glisser-déposer facultatif sur PC via le même parcours que le sélecteur. Comparatif par catégorie, fermé par défaut, pour plusieurs départs datés, lecture seule et données déjà chargées. Distinguer indisponible et non renseigné ; heures cumulées ne garantissent pas la couverture. Transfert/affectation sur équipage fermé dépend du lot API fiche événement (#989).
+
+## Accueil des visiteurs de TDZ (24 décembre 2026)
+
+- Un visiteur non connecté de `tdz.endurance-manager.app` voit une page faite pour TDZ, sur le concept de La Praline : son portrait au centre, six univers autour (Streaming, YouTube, Évents, Coaching, Partenaires, Shop) qui s'ouvrent au survol ou au toucher. « Rejoindre le Discord » reste toujours visible. Un membre connecté garde le calendrier ; la page reste ouverte à `/tdz`.
+- La page a son propre style et ne suit pas la charte (choix de Nathan). Les autres communautés gardent leur accueil.
+- Écarts avec la maquette reçue : « Mes inscriptions » absent (page supprimée), et pas de lien qui ne mène un visiteur qu'à la connexion (Calendrier, Time attack, Équipages) : seulement « Se connecter », images non étirées, textes des cartes jamais coupés. Un lien sans adresse connue n'est pas affiché (shop, liens affiliés).
+- Sous le titre : « Créateur de la communauté des Tondeuz Agazon. » (mots de Nathan). Le lien collé dans Discord montre le titre, cette phrase et le portrait.
+- La carte Évents montre, sans connexion, le prochain évent OPEN : jour, heure, jeu, circuits, nombre d'inscrits ; jamais un pilote, un mot de passe ou une note, jamais un évent SAFE, un stream ou un évent « Pas publié ». Sans évent à venir, le texte d'origine reste. Accord de La Praline à demander avant la production.
+- Modules : `tdz.html` (textes, prix, liens), `styles/pages/tdz-home.css`, `front/tdz-home.ts`, `server/tdz-home.ts`. Statut : `En test`.
 
 ## Mes courses dans le calendrier (23 décembre 2026)
 
@@ -228,7 +247,7 @@ Statut : `En production` (`v3.0.16`).
 - « Inscrit dans LMU » / « Inscrit dans iRacing » se dit d'un équipage, « Tu es inscrit » du pilote.
 - Endurance : un seul « Absent pour cette course », au-dessus des départs, plus jamais un par horaire (demande de Nathan). Une fois dite, l'absence s'écrit une fois, au-dessus des départs, avec « Retirer mon absence ».
 - La barre des heures finit à la vraie fin (départ + 30 min + durée). Les créneaux enregistrés ne changent pas.
-- En-tête étroit (1000 px et moins) : « Fiche mémo » et « Copier le lien » sont dans le menu ⋯.
+- En-tête étroit (1000 px et moins) : « Fiche mémo » et « Partager » sont dans le menu ⋯.
 
 ### 23 décembre 2026 — Créer et gérer un équipage sur une seule page (choix de Nathan)
 
@@ -293,6 +312,27 @@ Statut : `En production` (`v3.0.19`). Choix de Nathan sur la page « Le lien col
 - Une page à partager a sa propre adresse, car Discord ne voit rien après un `#` : `/` (accueil), `/time-attack`, `/solo`,
   `/events/`. L'ajouter dans `isAppAddress`, le routeur et `run_worker_first` de `wrangler.prod.jsonc`.
 - Écartés : une affiche dessinée à chaque lien (doublon de l'affiche du jour), le code seul.
+- Sur X seulement, une image plus haute du circuit (`twitter:image`, 29/12/2026) : X coupait les côtés de la bande. Discord
+  garde la bande.
+
+## Partager une course en image (29 décembre 2026)
+
+Statut : `En test`. Choix de Nathan sur la page « Partager une course ».
+
+- « Partager » remplace « Copier le lien » : l'image, puis les boutons. Téléphone : la feuille de partage de l'appareil.
+  Ordinateur : copier ou télécharger. « Copier le lien » reste dans la fenêtre.
+- Image façon carte RaceControl : photo en plein, titre dessus, **tracé du circuit au milieu** (demande de Nathan), puis
+  circuit, date, départs, communauté et adresse courte. Dessinée dans le navigateur, rien sur le serveur.
+- Mêmes informations que l'aperçu du lien : jamais un pilote, un équipage, un nombre d'inscrits ou un mot de passe.
+- Un event solo qui a un logo (TDZ, Gridfest, logo de la communauté) montre ce logo à la place du tracé.
+- Mentions obligatoires en bas : OpenStreetMap pour le tracé, l'auteur pour une photo libre (`shared/photo-credits.ts`).
+- **Partager la semaine** (bouton sous le calendrier Semaine) : les courses affichées, filtres compris, sans celles des autres
+  communautés. Deux styles, au choix de l'admin dans Apparence : « Bandes » (jour par jour, par défaut) ou « Mosaïque » (la
+  plus longue course en grand). Bannière, couleur, logo et adresse viennent d'Apparence. Huit bandes ou sept cartes au plus,
+  puis « + 2 autres courses sur le site ». Écarté : le programme en liste.
+- Écartées : l'affiche coupée en biais (conseillée) et l'heure en géant.
+- Modules : `front/app/share-window.ts`, `share-card.ts`, `share-week.ts`, `share-paint.ts` (dessin commun),
+  `shared/circuit-outlines.ts`, `shared/week-style.ts`, `scripts/lmu-share-images.py`.
 
 ## Audit et consolidation (24 décembre 2026)
 
@@ -310,7 +350,7 @@ Statut : `En production` (`v3.0.19`).
 Règle commune : aucune nouvelle page, aucun geste de plus pour un pilote, rien d'allumé sans que le pilote ou l'admin le demande.
 
 - **Première course** : sur un event, une ligne au-dessus des pilotes nomme ceux qui n'ont encore roulé aucune course dans la communauté, vue par tous jusqu'au départ. Sur une endurance, seuls les responsables le voient, avec l'étiquette « 1re course » de la page Équipages. Inscrit à plusieurs courses : seule la plus proche compte. Modules : `server/first-race.ts`, `firstRaceLine` (`front/app/solo.ts`), `front/app/crews-page.ts`. Statut : `En test`.
-- **Synchro de l'agenda** : « Synchroniser mon agenda » dans le menu du compte, pas dans la fenêtre d'une course. Une vraie synchro à sens unique, par une adresse propre au pilote ; seulement ses courses, son équipage et sa voiture, jamais le nom d'un autre pilote. iPhone et Mac : agenda Apple ; ordinateur : Google Agenda ; téléphone Android : la fenêtre explique que Google n'accepte la synchro que depuis un ordinateur. « Supprimer la synchro » vide l'agenda à sa lecture suivante. Modules : `server/agenda.ts`, `front/agenda.ts`, migration 0134. Statut : `En test` ; vrai agenda à essayer après la mise en production (dev est privé, Google n'y lit rien).
+- **Synchro de l'agenda** : « Synchroniser mon agenda » dans le menu du compte, pas dans la fenêtre d'une course. Une vraie synchro à sens unique, par une adresse propre au pilote ; seulement ses courses, son équipage et sa voiture, jamais le nom d'un autre pilote. iPhone et Mac : agenda Apple ; ordinateur : Google Agenda ; « Copier le lien » partout, pour ajouter Google une fois depuis un ordinateur (28 décembre). « Supprimer la synchro » vide l'agenda à sa lecture suivante. Modules : `server/agenda.ts`, `front/agenda.ts`, migration 0134. Statut : `En test` ; vrai agenda à essayer après la mise en production (dev est privé, Google n'y lit rien).
 - **Chercher un pilote** : bouton dans la page Équipages, seulement quand l'équipage a des heures sans personne. Le responsable relit le message, puis le bot l'envoie, sans ping. Réglage « Recherche de pilotes » dans Administration › Discord : fil de la course (d'office, le bot l'ouvre même avant la semaine de la course), un salon (un message et son fil), ou ne pas publier. Une recherche par équipage ; le message suit l'équipage, passe au vert quand tout est couvert et disparaît si l'équipage est supprimé ou au départ. Modules : `server/crew-calls.ts`, `front/app/crew-call.ts`, migration 0135. Statut : `En test` ; vrai salon à essayer après la mise en production (rien n'est envoyé depuis dev).
 - **Notifications hors du site** : en bas de la cloche, « Me prévenir aussi » sur Discord (message privé du bot) et sur ce téléphone ou cet ordinateur. Éteintes au départ, mêmes messages que la cloche sauf les inscriptions des autres pilotes, envoyés dans la minute ; un message déjà lu sur le site n'est pas renvoyé. Allumer envoie un premier message : un refus de Discord ou du navigateur se voit tout de suite. iPhone : seulement depuis l'icône de l'écran d'accueil, la ligne l'explique. Se déconnecter éteint l'appareil. La clé d'envoi est créée par le site lui-même et gardée dans D1 (rien à coller dans Cloudflare) ; elle ne sert qu'à écrire aux appareils inscrits. Une copie de la base sur dev n'écrit à personne. Modules : `server/alerts.ts`, `server/web-push.ts`, `front/alerts.ts`, `shared/notification-text.ts`, `sw.ts`, migration 0136. Statut : `En test` ; vrai téléphone et vrai message Discord à essayer après la mise en production.
 - **Cloche** (Nathan, 24 décembre) : les 5 dernières notifications, puis 5 de plus à chaque « Afficher plus ». Au téléphone comme sur ordinateur, un petit panneau sous la cloche, qui s'arrête au-dessus de la barre du bas et se ferme en touchant à côté. Essayée puis refusée : la feuille en bas de l'écran.
@@ -398,19 +438,35 @@ course d'endurance, vue par un pilote » et « Inscription endurance et espaces 
 
 ### 26 décembre 2026 : Site complet : performances, bugs et ergonomie
 
-Statut : `En développement` (lots D1 à D9 livrés un par un en PR dédiées vers `dev` ; D10 à D13 refusés cette fois).
+Statut : `Livré sur dev`, D1 à D8 repris dans la v3.0.27 (PR `#1307`) (lots D1 à D9 livrés un par un en PR dédiées vers `dev` ; D10 à D13 refusés cette fois).
 
-- **Corriger la perte de voiture sur un équipage iRacing** (D1).
-- **Remonter les barres d'action masquées au téléphone** (D2).
-- **Fermer les fuites entre communautés côté serveur** (D3).
-- **Fiabiliser les fenêtres, la PWA et les retours d'action** (D4).
-- **Réduire les lectures D1 redondantes et protéger les quotas** (D5).
-- **Alléger le chargement, la veille et le mur des stands** (D6).
-- **Corriger les contrastes, le clavier et la traduction** (D7).
-- **Corriger quatre petits bugs serveur (fusion, avis, Solo)** (D8).
-- **Resserrer les garde-fous CSS et actualiser la documentation** (D9).
+- **Corriger la perte de voiture sur un équipage iRacing** (D1, PR `#1290` fusionnée sur `dev`).
+- **Remonter les barres d'action masquées au téléphone** (D2, PR `#1291` fusionnée sur `dev`).
+- **Fermer les fuites entre communautés côté serveur** (D3, PR `#1292` fusionnée sur `dev`).
+- **Fiabiliser les fenêtres, la PWA et les retours d'action** (D4, PR `#1293` fusionnée sur `dev`).
+- **Réduire les lectures D1 redondantes et protéger les quotas** (D5, PR `#1294` fusionnée sur `dev`).
+- **Alléger le chargement, la veille et le mur des stands** (D6, PR `#1295` fusionnée sur `dev`).
+- **Corriger les contrastes, le clavier et la traduction** (D7, PR `#1296` fusionnée sur `dev`).
+- **Corriger quatre petits bugs serveur (fusion, avis, Solo)** (D8, PR `#1297` fusionnée sur `dev`).
+- **Resserrer les garde-fous CSS et actualiser la documentation** (D9, PR dédiée sur `dev`).
 - **Refusé pour l'instant, à reproposer si ça redevient utile** :
   - Signaler les équipages à finir dans Équipages à former (D10).
   - Afficher un mémo Départ imminent dans Mes courses (D11).
   - Créer une carte souvenir en fin d'endurance (D12).
   - Ouvrir un Paddock du soir quand des équipages roulent (D13).
+
+### 28 décembre 2026 : Audit complet du site
+
+Statut : `En cours` (une PR par choix vers `dev`). Page de choix : 6 pris, 7 refusés.
+
+- **Corrections du 26 décembre en ligne** : D1 à D8 repris depuis `main` (v3.0.27, PR `#1307`), sans l'accueil TDZ ni l'agenda.
+- **Daytona 24 et Bathurst 12** : le nombre d'heures à la fin du nom est compris, une distance (« Bathurst 1000 ») jamais. Une
+  course spéciale écartée faute de durée apparaît dans « À vérifier » deux mois avant. « Dates à confirmer » dit « dès le 22 janv. ».
+- **Agenda** : seulement l'abonnement Apple et Google, sans compte Google à relier. La connexion Google directe du 26 décembre
+  (PR `#1300` et `#1301`, ticket `#1298`) est abandonnée et son code retiré ; elle n'a jamais été en production. Ses tables, vides,
+  restent dans la base de dev : les numéros 0139 et 0140 sont pris, la prochaine migration est 0141.
+- **Inscription** : le choix de la communauté n'est plus une « Étape 1 » ; les étapes se comptent à partir des catégories.
+- **« À vérifier »** : le message « ResizeObserver loop » des navigateurs, sans effet, n'est plus signalé.
+- **Refusé pour l'instant, à reproposer si ça redevient utile** : regrouper les séries iRacing sans inscrit, interrupteur pour
+  l'accueil TDZ, répondre seul aux demandes d'équipage oubliées, annoncer les nouveautés sur Discord, parrain de première course,
+  prévenir le prochain relais, duel entre deux communautés.

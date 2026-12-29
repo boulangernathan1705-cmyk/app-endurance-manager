@@ -113,7 +113,6 @@ function renderCommunityStep(departure: Departure, stateDraft: Row) {
       ? `Tu viens du Discord ${suggested.shortName || suggested.name} : confirme ou change.`
       : 'Course officielle : chaque pilote y court avec l’une de ses communautés, et rejoint les équipages de celle-ci.';
   return `<form class="form-section registration-form registration-stepper" data-kind="registration" data-departure="${departure.id}" data-step="0"${suggested ? ` data-selected-community="${esc(suggested.id)}"` : ''}>
-<p class="registration-step-label">Étape 1 · Communauté</p>
 ${communityChoice(entryCommunities(), {action: 'registration-community', attrs: `data-departure="${departure.id}"`, selected: suggested?.id || '', help, remember: true})}
 <div class="registration-step-nav">${button('registration-community-confirm', 'Continuer', `data-departure="${departure.id}"${suggested ? '' : ' disabled'}`, 'primary-button registration-next')}</div>
 </form>`;

@@ -42,7 +42,8 @@ import {calCard, RANK_LABEL} from './race-card.ts';
 import {streamMark} from './stream-mark.ts';
 import {isGrindfest} from '../../shared/grindfest.ts';
 import {simForEvent, SIMS, simCatalog, isTraining, trainingSpan} from '../../shared/catalog.ts';
-import {parisDay, weekStart, weekDays} from '../week-days.ts';
+import {parisDay, weekStart, weekDays, type DayItem} from '../week-days.ts';
+import {dayMonthShort} from '../dates.ts';
 import {durationLabel} from '../../shared/duration.ts';
 import {TRACK_LIMITS} from '../../shared/catalog.ts';
 import {crewStarts} from './crews-page.ts';
@@ -255,7 +256,7 @@ function planOf(item: Row, {rich = false, selectedDeparture = false} = {}) {
         key: pending ? 1e4 + index : parisMinutes(start.startsAt),
         icon: solo ? '🏁' : '',
         label: solo ? (starts.length > 1 ? `Course ${index + 1}` : name) : '',
-        from: pending ? 'à définir' : hour(start.startsAt),
+        from: pending ? pendingDay(event, start.departure) : hour(start.startsAt),
         to: !solo || pending || !start.endsAt ? '' : hour(start.endsAt),
         slotPilots
       });
@@ -585,6 +586,12 @@ export function fitCalendarCards(root = app) {
   for (const scope of root.querySelectorAll('.home-week,.event-agenda.tdz-agenda')) scope.style.removeProperty('--calendar-equal-height');
 }
 
+// « Dates à confirmer » : the day is known before the hours. LMU's season only gives a week: nothing precise to say.
+const pendingDay = (event: RaceEvent, departure: Departure) =>
+  event.schedulePending && Number(departure.startsAt) > 0 && !(event.official && simOf(event) === 'lmu')
+    ? `dès le ${dayMonthShort(Number(departure.startsAt))}`
+    : 'à définir';
+
 export function pendingCalendarCard(event: RaceEvent, now: number, options = {}) {
   const departure: Departure = {...(event.departures?.[0] || ({} as Departure)), hideClock: true};
   const start = {departure, startsAt: now, endsAt: null};
@@ -700,6 +707,10 @@ export function configureTdzViews(views: any) {
   tdzViews = views;
 }
 
+// What « Partager la semaine » draws (front/app/share-window.ts): the races shown, but those of the other communities.
+let shared: {monday: number; items: DayItem[]} = {monday: 0, items: []};
+export const sharedWeek = () => shared;
+
 export function renderWeek(message = '') {
   if (state.access !== 'member') {
     state.page = 'home';
@@ -769,6 +780,10 @@ export function renderWeek(message = '') {
     soon: day.day === today ? soonOf(day.items, now) : '',
     weight: day.items.length ? 1 : 0.3
   }));
+  shared = {monday, items: days.flatMap(day => day.items.filter(item => !foreignSite(item.event)))};
+  const shareWeek = shared.items.length
+    ? `<p class="week-share">${button('share-week', 'Partager la semaine', '', 'secondary-button')}</p>`
+    : '';
   const columns = shown
     .map(
       day => `<section class="week-day${day.day === today ? ' is-today' : ''}${day.day < today ? ' is-past' : ''}${day.items.length ? '' : ' is-empty'}${day.shown.length > 2 ? ' is-busy' : ''}" aria-labelledby="week-day-${day.day}">
@@ -807,7 +822,7 @@ export function renderWeek(message = '') {
       <section class="home-week" aria-label="${esc(weekLabel)}">
         ${fusedTdzHome() ? homeFilterBar() + homeAdvancedPanel() : `<div class="event-filter week-filters" role="group" aria-label="Filtrer la semaine">${filters}</div>`}
         <div class="week-grid${hasItems ? '' : ' is-quiet'}" style="--week-columns:${widths}">${columns}</div>
-        ${quietBanner}
+        ${quietBanner}${shareWeek}
       ${pendingBlock}</section>
       ${box}
     </div>`,
