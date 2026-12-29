@@ -252,8 +252,24 @@ test('Season Championship parser extracts Team Championship rounds and keeps Sol
   assert.equal(r2.input.durationMinutes, 240);
   assert.equal(r2.input.details.tyres, 10);
   assert.equal(r2.input.details.trackLimits, 'strict');
-  assert.equal(r2.input.departures.length, 3);
-  assert.equal(new Date(r2.input.departures[0].startsAt).toISOString(), '2026-12-26T01:00:00.000Z');
+  // Two attempts: the round comes back the Saturday after, in the « off » week, and after the season's last week too.
+  assert.deepEqual(
+    r2.input.departures.map(d => new Date(d.startsAt).toISOString().slice(0, 16)),
+    ['2026-12-26T01:00', '2026-12-26T12:00', '2026-12-26T18:00', '2027-01-02T01:00', '2027-01-02T12:00', '2027-01-02T18:00']
+  );
+  assert.deepEqual(
+    [r4, r6, r8].map(round => round.input.departures.length),
+    [6, 6, 6]
+  );
+  assert.equal(new Date(r8.input.departures[5].startsAt).toISOString(), '2027-02-13T18:00:00.000Z');
+  // Two rounds in a row: the first one does not run over the second.
+  const inARow = parseChampionshipSeason(
+    SEASON_14_FORUM.replace('Week 3: off | Week 4: 8 Hours', 'Week 3: 4 Hours of Imola (ELMS) | Week 4: 8 Hours'),
+    {
+      publishedAt: NOW
+    }
+  );
+  assert.equal(inARow.teamEvents[0].input.departures.length, 3);
 
   assert.equal(r4.input.circuit, 'daytona');
   assert.equal(r4.input.durationMinutes, 480);

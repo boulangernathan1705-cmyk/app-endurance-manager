@@ -841,7 +841,12 @@ export function parseChampionshipSeason(htmlOrText: string, {url = '', published
       const teamRounds = [];
       for (const round of rounds) {
         if (!round.circuit || !round.durationMinutes || !categories.length) continue;
-        const uniqueStarts = roundStartsFromRules(sessions.rules, round.weekStartMs, opensMinutes);
+        // Two attempts: the round runs again the week after it. LMU calls that week « off », and leaves it out after the last
+        // round (season 13: Daytona on 28 November and 5 December, for a season ending on 1 December).
+        const weekStarts = [round.weekStartMs];
+        if ((attempts || 0) > 1 && !rounds.some(r => r.weekNumber === round.weekNumber + 1))
+          weekStarts.push(round.weekStartMs + 7 * DAY_MS);
+        const uniqueStarts = weekStarts.flatMap(start => roundStartsFromRules(sessions.rules, start, opensMinutes));
         const tyres = tyresInfo.byMinutes[round.durationMinutes] || tyresInfo.defaultTyres || null;
         const gridNum = Number(String(splitSize || '').match(/\b(\d{1,3})\b/)?.[1]) || null;
         const details: Row = {
