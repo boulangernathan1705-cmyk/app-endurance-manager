@@ -1,5 +1,10 @@
 # Nouveautés d'Endurance Manager
 
+## v3.0.29 — 30 décembre 2026
+
+- **Vue Mois** : le mois a son propre cadre, et deux courses le même jour gardent des cartes lisibles.
+- **ELMS US Tour** : chaque manche affiche ses deux samedis, dès le 2 janvier pour Road Atlanta.
+
 ## v3.0.28 — 29 décembre 2026
 
 - **Partager** : envoie une course, ou toute la semaine, sous forme d'image sur Discord, Insta ou X.
