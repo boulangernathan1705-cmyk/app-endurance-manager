@@ -67,7 +67,8 @@ export async function drawWeek(entries: WeekEntry[], dates: string, look: WeekLo
           main: entry === main,
           color: simColor(facts.sim),
           name: facts.name.toUpperCase(),
-          times: facts.rows.flatMap(row => row.times),
+          // A race that is streamed: its start, the only hour that counts there.
+          times: facts.rows.filter(row => row.day !== 'STREAM').flatMap(row => row.times),
           weekday: weekday.format(entry.at).replace('.', '').toUpperCase(),
           day: dayNumber.format(entry.at)
         };

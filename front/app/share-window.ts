@@ -1,6 +1,6 @@
 // « Partager » on a race or on a week: its picture, then what to do with it. A phone opens its own sharing sheet (Instagram, X, Discord…).
 // Loaded on the first click only (front/app/actions.ts).
-import {siteAddress} from '../app-site.ts';
+import {siteAddress, sitePicture} from '../app-site.ts';
 import {isGrindfest} from '../../shared/grindfest.ts';
 import {racePath} from '../../shared/race-link.ts';
 import {joinableStream} from '../../shared/stream.ts';
@@ -52,7 +52,7 @@ export async function openShareWeek() {
   const canvas = await drawWeek(entries, dates, {
     name: state.community?.name || 'Endurance Manager',
     logoUrl: siteLogo(),
-    bannerUrl: look.bannerUrl,
+    bannerUrl: sitePicture(look.bannerUrl || ''),
     accent: look.accent,
     address: plainAddress(link),
     style: weekStyle(look.weekStyle)

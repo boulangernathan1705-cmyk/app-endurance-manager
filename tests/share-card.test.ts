@@ -78,6 +78,24 @@ test('events in rounds, trainings, other simulators and streams', () => {
     })
   );
   assert.deepEqual([stream.circuit, stream.when, stream.rows[0].times[0]], ['Mario Kart', 'Samedi 2 janvier', '20h30–23h']);
+  // A race on a stream keeps both hours, its start first.
+  const joined = cardFacts(
+    race({
+      sim: 'stream',
+      categories: [],
+      details: {activity: 'LMU', streamTime: '20:00', streamEnd: '22:00', raceTime: '21:00', isRace: true}
+    })
+  );
+  assert.deepEqual(joined.rows, [
+    {day: 'DÉPART', times: ['21h']},
+    {day: 'STREAM', times: ['20h–22h']}
+  ]);
+});
+
+test('a common start kept beside the real ones does not hide them', () => {
+  const [first, second] = at('01-02T13:00', '01-02T19:00');
+  assert.deepEqual(cardFacts(race({departures: [{...first, tbd: true}, second]})).rows, [{day: '', times: ['20h']}]);
+  assert.deepEqual(cardFacts(race({departures: [{...first, tbd: true}]})).rows[0].times, ['Horaire à venir']);
 });
 
 test('the week: the longest race large, eight bands or seven cards at most, « Bandes » unless chosen', () => {

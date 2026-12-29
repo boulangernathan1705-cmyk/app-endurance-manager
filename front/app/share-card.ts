@@ -4,7 +4,7 @@ import {SIMS, isTraining, parisHour, simCatalog, simForEvent, trainingSpan} from
 import {circuitOutline} from '../../shared/circuit-outlines.ts';
 import {durationLabel} from '../../shared/duration.ts';
 import {PHOTO_CREDITS} from '../../shared/photo-credits.ts';
-import {hourLabel, isStream, streamDetails, streamJoin, streamSpan} from '../../shared/stream.ts';
+import {isStream, streamDetails, streamJoin, streamSpan} from '../../shared/stream.ts';
 import type {Row} from '../types.ts';
 import {CARD, INK, SOFT, circuitPhoto, dark, face, loadFace, painter, picture, simColor} from './share-paint.ts';
 
@@ -36,12 +36,15 @@ export function cardFacts(race: Row) {
     rounds: Row[] = race.rounds?.length > 1 ? race.rounds : [],
     stream = isStream(race) ? streamDetails(race) : null,
     training = isTraining(race);
-  const starts: {at: number; tbd: boolean}[] = (race.departures || [])
+  const all: {at: number; tbd: boolean}[] = (race.departures || [])
     .map((item: Row) => ({at: Number(item.startsAt), tbd: Boolean(race.schedulePending || item.tbd)}))
     .filter((item: {at: number}) => item.at > 0)
     .sort((a: {at: number}, b: {at: number}) => a.at - b.at);
-  const several = new Set(starts.map(item => dayMonth.format(item.at))).size > 1,
-    pending = starts.some(item => item.tbd);
+  // A common start kept for its entries stays beside the real ones: only these count then.
+  const confirmed = all.filter(item => !item.tbd),
+    pending = !confirmed.length && all.length > 0,
+    starts = pending ? all : confirmed;
+  const several = new Set(starts.map(item => dayMonth.format(item.at))).size > 1;
   const first = (label: string) => label.replace(/\b1 /, '1er ');
   let date = starts.length ? longDay.format(starts[0].at) : '';
   if (several) {
@@ -51,8 +54,12 @@ export function cardFacts(race: Row) {
   }
   // One line per day when the race runs over several.
   const rows: {day: string; times: string[]}[] = [];
-  if (stream) rows.push({day: '', times: [streamSpan(stream.streamTime, stream.streamEnd) || hourLabel(stream.raceTime)].filter(Boolean)});
-  else if (pending) rows.push({day: '', times: ['Horaire à venir']});
+  if (stream) {
+    const live = streamSpan(stream.streamTime, stream.streamEnd),
+      start = streamSpan(stream.raceTime);
+    if (start) rows.push({day: live ? 'DÉPART' : '', times: [start]});
+    if (live) rows.push({day: start ? 'STREAM' : '', times: [live]});
+  } else if (pending) rows.push({day: '', times: ['Horaire à venir']});
   else
     for (const {at} of starts) {
       const day = several ? shortDay.format(at).toUpperCase() : '';
