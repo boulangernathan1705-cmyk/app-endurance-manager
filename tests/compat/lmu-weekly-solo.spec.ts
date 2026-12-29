@@ -134,7 +134,7 @@ async function noOverflow(page, width) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1);
   const clipped = await page
     .locator(
-      '.lmu-solo-page :is(.solo-card .calendar-card-main,.solo-card .calendar-card-top,.solo-card-cadence,.solo-card-next,.solo-hero-copy,.solo-rules > span,.solo-stats > span,.solo-round-text,.solo-week,.solo-tier,.solo-champ-header .race-head,.race-info-chip,.planning-day)'
+      '.lmu-solo-page :is(.solo-poster,.solo-poster > .solo-badges,.track-plate,.solo-hero .solo-badges,.solo-card .calendar-card-main,.solo-card .calendar-card-top,.solo-card-cadence,.solo-card-next,.solo-hero-copy,.solo-rules > span,.solo-stats > span,.solo-round-text,.solo-week,.solo-tier,.solo-champ-header .race-head,.race-info-chip,.planning-day)'
     )
     .evaluateAll(nodes =>
       nodes.filter(n => n.scrollWidth > n.clientWidth + 2).map(n => ({text: n.textContent, width: n.clientWidth, scroll: n.scrollWidth}))
@@ -156,25 +156,32 @@ for (const width of [320, 390, 768, 1024, 1440, 3440])
     const cards = root.locator('[data-lmu-open-race]');
     await expect(cards).toHaveCount(3);
     await expect(root.locator('.solo-week')).toContainText('Cette semaine');
-    await expect(cards.first().locator('.solo-card-cadence')).toContainText('Départ toutes les');
-    await expect(cards.first().locator('.solo-card-cadence b')).toHaveText('12 min');
-    await expect(cards.first()).toContainText('Circuit de Spa-Francorchamps (WEC)');
+    // Poster: photo, SR, circuit plate with its flag, outline, length and cadence.
+    await expect(cards.first().locator('.is-every')).toHaveText('Toutes les 12 min');
+    await expect(cards.first().locator('.solo-tag.is-rank')).toHaveText('SR Bronze');
+    await expect(cards.first().locator('.track-plate')).toHaveText('Spa WEC');
+    await expect(cards.first().locator('.track-plate')).toHaveAttribute('title', 'Circuit de Spa-Francorchamps (WEC)');
+    await expect(cards.first().locator('.track-flag')).toBeVisible();
+    await expect(cards.first().locator('.track-outline')).toBeVisible();
     await expect(cards.first().locator('.endurance-card-head')).toHaveCount(1);
-    await expect(cards.nth(1)).toContainText('Circuit futur (Variante B)');
+    // An unknown circuit keeps its name, without flag or outline.
+    await expect(cards.nth(1).locator('.track-plate')).toHaveText('Circuit futur Variante B');
+    await expect(cards.nth(1).locator('.track-outline,.track-flag')).toHaveCount(0);
     await expect(cards.nth(1)).toContainText('Fréquence non renseignée');
     // One race in a level: all its rules go in the table above it, not in the card.
     await expect(root.locator('.solo-section').first().locator('.solo-rules')).toContainText('Fixes');
-    await expect(cards.first().locator('.solo-card-facts')).toHaveCount(0);
+    await expect(cards.first().locator('.solo-poster-line')).toHaveCount(0);
     await expect(root.locator('.solo-level-head').first()).toContainText('SR Bronze');
     await expect(root.locator('[data-lmu-week]').first()).toBeDisabled();
     await expect(page.locator('header.site-hero')).toHaveCount(1);
     await noOverflow(page, width);
     await cards.first().click();
     await expect(root.locator('.solo-hero h1')).toHaveText('LMGT3 Fixe');
-    await expect(root.locator('.solo-hero')).toContainText('SR Bronze · Daily');
-    await expect(root.locator('.solo-hero img[data-circuit=spa]')).toHaveAttribute('src', /Spa-Francorchamps%20of%20Belgium\.svg$/);
-    await expect(root.locator('.solo-hero img[data-circuit=spa]')).toBeVisible();
-    await expect.poll(async () => (await root.locator('.solo-hero img[data-circuit=spa]').boundingBox())?.width ?? 0).toBeGreaterThan(40);
+    await expect(root.locator('.solo-hero .solo-sr')).toHaveText('Daily');
+    await expect(root.locator('.solo-hero .solo-tag.is-rank')).toHaveText('SR Bronze');
+    await expect(root.locator('.solo-hero .track-plate')).toHaveText('Spa WEC');
+    await expect(root.locator('.solo-hero .track-outline[data-outline=spa]')).toBeVisible();
+    await expect(root.locator('.solo-rules.is-open .solo-picto')).toHaveCount(await root.locator('.solo-rules.is-open > span').count());
     await expect(root.locator('.solo-stats .is-hot')).toContainText('12 min');
     await expect(rule(root, 'Pneus')).toHaveText('8');
     await expect(rule(root, 'Grille')).toHaveText('20 voitures');
@@ -184,10 +191,10 @@ for (const width of [320, 390, 768, 1024, 1440, 3440])
     await root.locator('[data-lmu-back]').click();
     await root.locator('[data-lmu-tier=weekly]').click();
     await expect(cards).toHaveCount(1);
-    await expect(cards.first().locator('.solo-card-cadence b')).toHaveText('2 départs');
+    await expect(cards.first().locator('.is-every')).toHaveText('2 départs');
     await expect(cards.first()).toContainText('00h30');
     await expect(cards.first()).toContainText('16h');
-    await expect(cards.first()).toContainText('Spa-Francorchamps (Endurance)');
+    await expect(cards.first().locator('.track-plate')).toHaveText('Spa Endurance');
     await cards.first().click();
     await expect(root.locator('.solo-starts')).toContainText('00h30');
     await expect(root.locator('.solo-starts')).toContainText('16h');
@@ -201,22 +208,22 @@ for (const width of [320, 390, 768, 1024, 1440, 3440])
     await root.getByRole('button', {name: 'Semaine suivante'}).click();
     await expect(root.locator('.solo-week')).toContainText('Semaine prochaine');
     await expect(cards).toHaveCount(2);
-    await expect(cards.nth(0).locator('.solo-card-cadence b')).toHaveText('30 min');
-    await expect(cards.nth(1).locator('.solo-card-cadence b')).toHaveText('45 min');
+    await expect(cards.nth(0).locator('.is-every')).toHaveText('Toutes les 30 min');
+    await expect(cards.nth(1).locator('.is-every')).toHaveText('Toutes les 45 min');
     await expect(root.locator('.solo-rules')).toContainText('Fixes');
     await expect(root.locator('.solo-rules')).not.toContainText('Aides');
     await expect(cards.nth(0)).not.toContainText('Réglages fixes');
     await expect(cards.nth(0)).toContainText('Aucune aide');
-    await expect(cards.nth(1).getByText('Aides faibles')).toBeVisible();
-    await expect(cards.nth(0).getByText('Aucune aide')).toBeVisible();
+    await expect(cards.nth(1).getByText(/Aides faibles/)).toBeVisible();
+    await expect(cards.nth(0).getByText(/Aucune aide/)).toBeVisible();
     await expect(cards.nth(1).locator('.event-category-badge')).toHaveCount(3);
-    // Calendar cards: two per row on a computer, one on a phone.
+    // Posters: one per row on a phone, four on a computer.
     const columns = await root
-      .locator('.solo-race-grid')
+      .locator('.solo-poster-grid')
       .first()
       .evaluate((el: any) => getComputedStyle(el).gridTemplateColumns.split(' ').length);
     if (width <= 390) expect(columns).toBe(1);
-    if (width >= 1440) expect(columns).toBe(2);
+    if (width === 1440) expect(columns).toBe(4);
     await noOverflow(page, width);
     await root.getByRole('button', {name: 'Semaine suivante'}).click();
     await expect(root.locator('.lmu-solo-empty')).toContainText('Aucune course annoncée pour cette semaine');
@@ -331,9 +338,12 @@ test('Hebdo sans départs datés : la cadence seule ne devient pas un nombre de 
   };
   await setup(page, 390, {weeks: [{weekStart: '2026-12-15', daily: {}, weekly: [cadenceOnly]}], season: null} as any);
   const card = page.locator('.lmu-solo-page [data-lmu-open-race]');
-  await expect(card.locator('.solo-card-cadence b')).toHaveText('—');
-  await expect(card.locator('.solo-card-cadence')).toContainText('toutes les heures');
+  await expect(card.locator('.is-every')).toHaveCount(0);
+  await expect(card.locator('.solo-poster-line')).toContainText('toutes les heures');
   await expect(card).not.toContainText('1 départ');
+  await card.click();
+  await expect(page.locator('.solo-stats .is-hot')).toContainText('Toutes les heures');
+  await expect(page.locator('.solo-starts')).toHaveCount(0);
 });
 
 test('Finitions Solo : colonnes stables, huit manches équilibrées et sélection visible', async ({page}) => {
@@ -363,18 +373,11 @@ test('Finitions Solo : colonnes stables, huit manches équilibrées et sélectio
   };
   await setup(page, 1440, fixture);
   const root = page.locator('.lmu-solo-page');
-  await expect(root.locator('.solo-card')).toHaveCount(3);
-  // Two cards per row: the departures column lines up from one row to the next.
-  const cols = await root
-    .locator('.solo-card')
-    .evaluateAll(cards =>
-      cards.map(card =>
-        Math.round(card.querySelector('.solo-card-cadence').getBoundingClientRect().left - card.getBoundingClientRect().left)
-      )
-    );
-  expect(cols).toHaveLength(3);
-  expect(cols[0]).toEqual(cols[1]);
-  expect(cols[0]).toEqual(cols[2]);
+  // Same height in a row, whatever the number of categories.
+  const posters = root.locator('.solo-poster');
+  await expect(posters).toHaveCount(3);
+  const heights = await posters.evaluateAll(cards => cards.map(card => Math.round(card.getBoundingClientRect().height)));
+  expect(new Set(heights).size).toBe(1);
   await root.locator('[data-lmu-tab=championships]').click();
   await expect(root.locator('.lmu-champ .endurance-card-duration').first()).toHaveText('Manche 2/8');
   for (const width of [1440, 768, 390, 320]) {

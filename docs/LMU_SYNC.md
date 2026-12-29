@@ -29,6 +29,7 @@ La synchronisation LMU tourne **automatiquement le mardi et le jeudi à 20 h (he
   - **2 onglets distincts** (`/lmu/#courses-solo` et `/lmu/#courses-solo=championnats`, API `GET /api/lmu/weekly-solo`) :
     1. **Courses de la semaine** : Daily (**Bronze / Argent / Or**) et Hebdomadaires Solo.
     2. **Championnats (saison complète)** : toutes les manches des championnats Solo (manches 1 à 8) + le Championnat Équipe avec liens directs vers les fiches Endurance du calendrier pour s’inscrire.
+  - **Affiches (29 décembre 2026)** pour les courses de la semaine, voir [DECISIONS.md](DECISIONS.md) ; la suite vaut pour les championnats.
   - **Présentation alignée Endurance** : circuit en fond façon Endurance, palette par rang (**Bronze**, **Argent**, **Or**, **Platine** pour les championnats), 100 % en français avec horaires convertis à l’heure de Paris et fiche complète en lecture seule au clic sur chaque carte.
 
 ## Protections et exploitations
