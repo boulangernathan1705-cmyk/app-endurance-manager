@@ -1253,7 +1253,7 @@ export async function combosApi(path: string, method: string, request: Request, 
       const key = token();
       await env.DB.prepare(
         `INSERT INTO combo_links(user_id,community_id,token_hash,created_at) VALUES(?,?,?,?)
-        ON CONFLICT(user_id,community_id) DO UPDATE SET token_hash=excluded.token_hash,created_at=excluded.created_at,last_seen=NULL`
+        ON CONFLICT(user_id,community_id) DO UPDATE SET token_hash=excluded.token_hash,created_at=excluded.created_at,last_seen=NULL,pit_revision=NULL`
       )
         .bind(userId, community.id, await hash(key), now())
         .run();

@@ -311,6 +311,11 @@ test('the plugin sends sessions with the pilot’s key, once each, and stops whe
   setMember(DB.db, NATHAN, [TEAM_ROLE]);
   // A new code replaces the old one; removing it stops the plugin.
   const second = keyOf((await req('/api/combos/link', 'POST', {}, NATHAN)).data.code);
+  assert.equal(
+    DB.db.prepare('SELECT pit_revision FROM combo_links WHERE user_id=?').get(NATHAN).pit_revision,
+    null,
+    'a new code forgets the old plugin’s catalogue'
+  );
   assert.equal((await plugin('/api/combos/plugin/status', key)).status, 401);
   assert.equal((await plugin('/api/combos/plugin/status', second)).status, 200);
   await req('/api/combos/link', 'DELETE', {}, NATHAN);
