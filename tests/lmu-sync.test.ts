@@ -252,8 +252,15 @@ test('Season Championship parser extracts Team Championship rounds and keeps Sol
   assert.equal(r2.input.durationMinutes, 240);
   assert.equal(r2.input.details.tyres, 10);
   assert.equal(r2.input.details.trackLimits, 'strict');
-  assert.equal(r2.input.departures.length, 3);
-  assert.equal(new Date(r2.input.departures[0].startsAt).toISOString(), '2026-12-26T01:00:00.000Z');
+  // Two attempts: the round comes back on the Saturday of the « off » week, not after the season's last week.
+  assert.deepEqual(
+    r2.input.departures.map(d => new Date(d.startsAt).toISOString().slice(0, 16)),
+    ['2026-12-26T01:00', '2026-12-26T12:00', '2026-12-26T18:00', '2027-01-02T01:00', '2027-01-02T12:00', '2027-01-02T18:00']
+  );
+  assert.deepEqual(
+    [r4, r6, r8].map(round => round.input.departures.length),
+    [6, 6, 3]
+  );
 
   assert.equal(r4.input.circuit, 'daytona');
   assert.equal(r4.input.durationMinutes, 480);
