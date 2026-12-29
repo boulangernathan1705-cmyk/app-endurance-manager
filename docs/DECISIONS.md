@@ -314,11 +314,15 @@ Statut : `En test`. Choix de Nathan sur la page « Partager une course ».
 - Image façon carte RaceControl : photo en plein, titre dessus, **tracé du circuit au milieu** (demande de Nathan), puis
   circuit, date, départs, communauté et adresse courte. Dessinée dans le navigateur, rien sur le serveur.
 - Mêmes informations que l'aperçu du lien : jamais un pilote, un équipage, un nombre d'inscrits ou un mot de passe.
-- Sans tracé (surprise, plusieurs manches, autre simulateur) : le logo de l'event au milieu, s'il en a un.
+- Un event solo qui a un logo (TDZ, Gridfest, logo de la communauté) montre ce logo à la place du tracé.
 - Mentions obligatoires en bas : OpenStreetMap pour le tracé, l'auteur pour une photo libre (`shared/photo-credits.ts`).
+- **Partager la semaine** (bouton sous le calendrier Semaine) : les courses affichées, filtres compris, sans celles des autres
+  communautés. Deux styles, au choix de l'admin dans Apparence : « Bandes » (jour par jour, par défaut) ou « Mosaïque » (la
+  plus longue course en grand). Bannière, couleur, logo et adresse viennent d'Apparence. Huit bandes ou sept cartes au plus,
+  puis « + 2 autres courses sur le site ». Écarté : le programme en liste.
 - Écartées : l'affiche coupée en biais (conseillée) et l'heure en géant.
-- Modules : `front/app/share-window.ts`, `front/app/share-card.ts`, `shared/circuit-outlines.ts`,
-  `scripts/lmu-share-images.py`.
+- Modules : `front/app/share-window.ts`, `share-card.ts`, `share-week.ts`, `share-paint.ts` (dessin commun),
+  `shared/circuit-outlines.ts`, `shared/week-style.ts`, `scripts/lmu-share-images.py`.
 
 ## Audit et consolidation (24 décembre 2026)
 

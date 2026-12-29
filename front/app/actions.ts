@@ -926,6 +926,9 @@ async function perform(action: string, target: any) {
     case 'crew-request-cancel':
       if (await cancelCrewRequest(target.dataset.id)) await refreshAfterSave('Demande annulée.');
       break;
+    case 'share-week':
+      await (await import('./share-window.ts')).openShareWeek();
+      break;
     case 'share-event': {
       const race = state.events.find(item => item.id === target.dataset.id);
       if (!race) break;

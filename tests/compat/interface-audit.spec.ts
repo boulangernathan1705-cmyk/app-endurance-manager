@@ -86,6 +86,18 @@ for (const width of [320, 390, 1366])
     expect(box.height).toBeLessThan(lineHeight * 2 + 24);
   });
 
+test('« Partager la semaine » opens on the screen, even from the bottom of the page', async ({page}) => {
+  await page.setViewportSize({width: 390, height: 664});
+  // An endurance: the one kept by the filter that the page of LMU opens with.
+  const {format: _format, rounds: _rounds, ...endurance} = raceAt(Date.now(), []);
+  await open(page, endurance);
+  await page.locator('[data-action="tdz-home-view"]', {hasText: 'Semaine'}).click();
+  await page.locator('[data-action="share-week"]').click();
+  await expect(page.locator('.share-window canvas.share-picture')).toHaveAttribute('aria-label', /^Image de La semaine du /);
+  const box = await page.locator('.share-window').boundingBox();
+  expect(box.y).toBeGreaterThanOrEqual(0);
+});
+
 test('« Partager » shows the picture of the race, saves it and closes', async ({page}) => {
   await page.setViewportSize({width: 1366, height: 900});
   const race = raceAt(Date.now() + 86400000, []);

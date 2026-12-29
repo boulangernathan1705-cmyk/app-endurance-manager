@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {PHOTO_CREDITS} from '../shared/photo-credits.ts';
 import {cardFacts} from '../front/app/share-card.ts';
+import {mainEntry, shownEntries} from '../front/app/share-week.ts';
+import {weekStyle} from '../shared/week-style.ts';
 
 const at = (...hours: string[]) => hours.map((hour, id) => ({id, startsAt: Date.parse(`2027-${hour}:00Z`)}));
 const race = (changes = {}) => ({
@@ -76,6 +78,16 @@ test('events in rounds, trainings, other simulators and streams', () => {
     })
   );
   assert.deepEqual([stream.circuit, stream.when, stream.rows[0].times[0]], ['Mario Kart', 'Samedi 2 janvier', '20h30–23h']);
+});
+
+test('the week: the longest race large, eight bands or seven cards at most, « Bandes » unless chosen', () => {
+  const entry = (name: string, durationMinutes?: number) => ({at: 0, race: race({name, durationMinutes})});
+  const week = [entry('a', 40), entry('b'), entry('c', 480), entry('d', 480)];
+  assert.equal(mainEntry(week)?.race.name, 'c');
+  assert.equal(mainEntry(week.slice(0, 2)), null);
+  const full = Array.from({length: 10}, (_, index) => entry(String(index), 60));
+  assert.deepEqual([shownEntries(full, 'bandes').left, shownEntries(full, 'mosaique').left, shownEntries(week, 'bandes').left], [2, 3, 0]);
+  assert.deepEqual([weekStyle(undefined), weekStyle('constructor'), weekStyle('mosaique')], ['bandes', 'bandes', 'mosaique']);
 });
 
 test('every photo whose licence asks for it is credited', () => {

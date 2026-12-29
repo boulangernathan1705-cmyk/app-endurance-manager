@@ -1,35 +1,70 @@
-// « Partager » on a race: its picture, then what to do with it. A phone opens its own sharing sheet (Instagram, X, Discord…).
+// « Partager » on a race or on a week: its picture, then what to do with it. A phone opens its own sharing sheet (Instagram, X, Discord…).
 // Loaded on the first click only (front/app/actions.ts).
 import {siteAddress} from '../app-site.ts';
 import {isGrindfest} from '../../shared/grindfest.ts';
 import {racePath} from '../../shared/race-link.ts';
 import {joinableStream} from '../../shared/stream.ts';
+import {weekStyle} from '../../shared/week-style.ts';
 import {trapFocus} from '../focus-trap.ts';
 import {clickedOutsideDialog} from '../confirm-dialog.ts';
 import type {RaceEvent} from '../types.ts';
 import {promptDialog} from './confirm-dialog.ts';
 import {state} from './core.ts';
 import {drawCard} from './share-card.ts';
+import {drawWeek} from './share-week.ts';
 import {eventLogo, joinedTitle} from './solo.ts';
+import {sharedWeek} from './week-view.ts';
+
+const badgeUrl = (event: RaceEvent) => (isGrindfest(event) ? '/images/event-access/gridfest-horizontal.png' : eventLogo(event)?.src);
+const named = (event: RaceEvent) => (joinableStream(event) ? {...event, name: joinedTitle(event)} : event);
+const plainAddress = (link: string) => link.replace(/^https?:\/\//, '').replace(/\/$/, '');
+const siteLogo = () => state.community?.appearance?.logoUrl || '/images/app-icon-512.png';
 
 export async function openShare(event: RaceEvent) {
   const path = racePath(event, state.events),
     link = siteAddress() + path,
-    name = joinableStream(event) ? joinedTitle(event) : event.name,
-    community = event.official ? null : state.community;
-  const canvas = await drawCard(
-    {...event, name},
-    {
-      name: community?.name || 'Endurance Manager',
-      logoUrl: community?.appearance?.logoUrl || '/images/app-icon-512.png',
-      address: link.replace(/^https?:\/\//, ''),
-      badgeUrl: isGrindfest(event) ? '/images/event-access/gridfest-horizontal.png' : eventLogo(event)?.src
-    }
-  );
+    race = named(event);
+  const canvas = await drawCard(race, {
+    name: (!event.official && state.community?.name) || 'Endurance Manager',
+    logoUrl: event.official ? '/images/app-icon-512.png' : siteLogo(),
+    address: plainAddress(link),
+    badgeUrl: badgeUrl(event)
+  });
+  return openPicture(canvas, race.name, link, path.slice(3));
+}
+const month = new Intl.DateTimeFormat('fr-FR', {timeZone: 'UTC', month: 'long'});
+export async function openShareWeek() {
+  const {monday, items} = sharedWeek(),
+    [from, to] = [monday, monday + 6].map(day => new Date(day * 86400000)),
+    date = (day: Date) => `${day.getUTCDate() === 1 ? '1er' : day.getUTCDate()} ${month.format(day)}`,
+    dates = `${from.getUTCMonth() === to.getUTCMonth() ? date(from).split(' ')[0] : date(from)} au ${date(to)}`,
+    look = state.community?.appearance || {},
+    link = siteAddress();
+  const entries = items.map(({event, starts, startsAt}) => ({
+    // The starts of that day only: a race over several days comes back on each of them.
+    race: {
+      ...named(event),
+      departures: starts.map(({departure, startsAt}) => ({...departure, startsAt, tbd: departure.tbd || departure.hideClock}))
+    },
+    at: startsAt,
+    badgeUrl: badgeUrl(event)
+  }));
+  const canvas = await drawWeek(entries, dates, {
+    name: state.community?.name || 'Endurance Manager',
+    logoUrl: siteLogo(),
+    bannerUrl: look.bannerUrl,
+    accent: look.accent,
+    address: plainAddress(link),
+    style: weekStyle(look.weekStyle)
+  });
+  return openPicture(canvas, `La semaine du ${dates}`, link, `semaine-${from.toISOString().slice(0, 10)}`);
+}
+
+async function openPicture(canvas: HTMLCanvasElement, name: string, link: string, fileName: string) {
   const blob = await new Promise<Blob>((resolve, reject) =>
     canvas.toBlob(value => (value ? resolve(value) : reject(new Error('Image impossible à créer.'))), 'image/png')
   );
-  const file = new File([blob], `${path.slice(3)}.png`, {type: 'image/png'}),
+  const file = new File([blob], `${fileName}.png`, {type: 'image/png'}),
     url = URL.createObjectURL(blob);
   const phone = matchMedia('(pointer: coarse)').matches && Boolean(navigator.canShare?.({files: [file]}));
   const choices = phone
@@ -72,7 +107,7 @@ export async function openShare(event: RaceEvent) {
         () => (target!.textContent = 'Lien copié ✓'),
         () => {
           dialog.close();
-          return promptDialog('Copier le lien de la course', 'Sélectionne et copie cette adresse :', link, 'Fermer', {readOnly: true});
+          return promptDialog('Copier le lien', 'Sélectionne et copie cette adresse :', link, 'Fermer', {readOnly: true});
         }
       );
   });
