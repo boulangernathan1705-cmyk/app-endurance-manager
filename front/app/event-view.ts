@@ -43,6 +43,8 @@ import {
   isSolo,
   isOfficialSolo,
   joinHero,
+  soloHero,
+  soloHeroClass,
   joinedTitle,
   joinHeaderClass,
   headerStream,
@@ -437,6 +439,10 @@ function soloHeaderTime(event: RaceEvent, next: any) {
     nextDay = isStream(event) && raceNextDay(streamTime, raceTime);
   return `${time ? `<span class="race-header-time">Départ · ${esc(timeLabel(time))}${nextDay ? ` (${esc(weekdayLabel(Number(departure.startsAt) + 864e5))})` : ''}</span>` : ''}${headerStream(event)}`;
 }
+const streamWho = (event: RaceEvent) => {
+  const {streamerName} = streamDetails(event);
+  return streamerName ? `Avec ${streamerName}` : '';
+};
 function eventTypePanel(event: RaceEvent) {
   if (isStream(event)) return `<span class="event-type-panel has-access-logo">${streamPanel(event)}</span>`;
   if (isGrindfest(event))
@@ -520,7 +526,7 @@ export function renderEvent(message = '') {
           quick: departure => quickActions(event, departure),
           cards: departure => roundCards(event, departure),
           // One date, already in the header.
-          dayHead: !(roundPage(event) && days.length === 1),
+          dayHead: !(isSolo(event) && days.length === 1),
           absence: isSolo(event) ? '' : absenceButton(event, 'Absent pour cette course')
         })
       : `<section class="departure-accordion" aria-label="Départs de la course">${upcoming}${renderPastDepartures(event, past)}</section>`;
@@ -539,17 +545,22 @@ export function renderEvent(message = '') {
   const gate = categoryEntryGate(full);
   const solo = isSolo(event),
     sim = game;
-  const tdzArtwork = tdzEvent(event) && solo && !isStream(event) && !isGrindfest(event) ? ' tdz-event-artwork' : '';
+  // Gridfest keeps its own header.
+  const soloPage = solo && !joined && !isGrindfest(event);
   const raceDate = raceDateBlock(event, !next && !undated.length);
-  const panorama = joined ? joinHeaderClass(event) : solo ? '' : endurancePanoramaClass(event, sim);
+  const panorama = joined ? joinHeaderClass(event) : soloPage ? soloHeroClass(event) : solo ? '' : endurancePanoramaClass(event, sim);
   const detailContent = `<div class="race-card-top endurance-detail-content"><div class="race-head"><div class="endurance-detail-meta">${raceDate}${badges}</div><h1 class="event-title event-name" translate="no">${esc(event.name)}</h1><span class="race-meta"><span>${trackFlag(event.circuit)}${esc(circuitLabel(event.circuit, game))}</span></span>${raceInfoChips(event)}</div></div>`;
+  // One round: its circuit is on its card, just below.
+  const meta = freeStream ? esc(streamWho(event)) : roundPage(event) && (event.rounds || []).length < 2 ? '' : soloCardTrack(event);
   const joinContent = () =>
-    `<div class="race-card-top endurance-detail-content"><div class="race-head"><div class="endurance-detail-meta">${raceDate}${soloHeaderTime(event, next)}</div><h1 class="event-title event-name" translate="no">${esc(joinedTitle(event))}</h1><span class="race-meta"><span>${soloCardTrack(event)}</span></span>${soloHeaderChips(event, {icons: true})}</div></div>`;
+    `<div class="race-card-top endurance-detail-content"><div class="race-head"><div class="endurance-detail-meta">${raceDate}${freeStream ? headerStream(event) : soloHeaderTime(event, next)}${joined ? '' : officialBadge(event)}${schedulePendingBadge(event)}</div><h1 class="event-title event-name" translate="no">${esc(joinedTitle(event))}</h1>${meta ? `<span class="race-meta"><span>${meta}</span></span>` : ''}${soloHeaderChips(event, {icons: true})}</div></div>`;
   const header = joined
     ? joinHero(event, joinContent())
-    : solo
-      ? `<div class="race-card-top"><div class="race-side">${raceDateBlock(event, !next && !undated.length)}${badges}</div><div class="race-head"><h1 class="event-title event-name" translate="no">${esc(event.name)}</h1><span class="race-meta">${(event.rounds || []).length > 1 ? soloCardMeta(event) : roundPage(event) ? '' : `<strong class="solo-header-circuit">${soloCardTrack(event)}</strong>`}${isStream(event) ? '' : soloHeaderTime(event, next)}</span>${soloHeaderChips(event, {icons: Boolean(tdzArtwork)})}</div>${eventTypePanel(event)}</div>${isSolo(event) && soloEventDetails(event) ? `<div class="race-header-footer">${soloEventDetails(event)}</div>` : ''}`
-      : `<div class="endurance-detail-hero">${enduranceHeader(event, sim)}${circuitDrawing(event.circuit)}${panorama ? detailContent : ''}</div>${panorama ? '' : detailContent}`;
+    : soloPage
+      ? `${soloHero(event, joinContent())}${soloEventDetails(event) ? `<div class="race-header-footer">${soloEventDetails(event)}</div>` : ''}`
+      : solo
+        ? `<div class="race-card-top"><div class="race-side">${raceDate}${badges}</div><div class="race-head"><h1 class="event-title event-name" translate="no">${esc(event.name)}</h1><span class="race-meta"><strong class="solo-header-circuit">${soloCardTrack(event)}</strong>${soloHeaderTime(event, next)}</span></div>${eventTypePanel(event)}</div>${soloEventDetails(event) ? `<div class="race-header-footer">${soloEventDetails(event)}</div>` : ''}`
+        : `<div class="endurance-detail-hero">${enduranceHeader(event, sim)}${circuitDrawing(event.circuit)}${panorama ? detailContent : ''}</div>${panorama ? '' : detailContent}`;
   const started =
     !event.schedulePending &&
     !event.officialScheduleStatus &&
@@ -580,7 +591,7 @@ export function renderEvent(message = '') {
         })
         .join('')}</section>`
     : '';
-  const markup = `${panorama ? '<div class="race-hero">' : ''}<div class="event-header event-header-compact race-header event-type-${event.eventType || 'private'}${joined ? panorama : solo ? ` is-solo-${event.access || 'open'} sim-${simForEvent(event)}` : ` is-endurance-detail endurance-sim-${sim}${panorama}`}${isGrindfest(event) ? ' is-gridfest' : ''}${tdzArtwork}"${solo ? ` data-race-kind="${calendarType(event)}"` : ''} data-event-id="${event.id}">${header}</div><div id="crew-builder-root"></div>${message ? `<p class="creation-success" role="status">${esc(message)}</p>` : ''}<div class="race-controls">${communityFilter(present, chosen)}<span class="race-controls-actions">${helpContext(isGrindfest(event) ? 'gridfest' : simForEvent(event) === 'acrally' ? 'rally' : isSolo(event) ? 'solo' : 'race')}${memoLink}${shareAction}${eventActions}</span></div>${panorama ? '</div>' : ''}${overlapNote}${linkedStreamsNote}${gate || `${categoryEntryBar(full)}${categoryEntryBoard(event)}${soloPasswordBlock(full)}${freeStream ? '' : absenceStatus(event)}${starts}${freeStream ? '' : absencesSection(event, !!(next || undated.length))}`}${hasReview || hasStream ? `<section class="review-event-bar" data-review-bar hidden aria-label="Commentaires et avis"></section>` : ''}`;
+  const markup = `${panorama ? '<div class="race-hero">' : ''}<div class="event-header event-header-compact race-header event-type-${event.eventType || 'private'}${joined || soloPage ? panorama : solo ? ` is-solo-${event.access || 'open'} sim-${simForEvent(event)}` : ` is-endurance-detail endurance-sim-${sim}${panorama}`}${isGrindfest(event) ? ' is-gridfest' : ''}"${solo ? ` data-race-kind="${calendarType(event)}"` : ''} data-event-id="${event.id}">${header}</div><div id="crew-builder-root"></div>${message ? `<p class="creation-success" role="status">${esc(message)}</p>` : ''}<div class="race-controls">${communityFilter(present, chosen)}<span class="race-controls-actions">${helpContext(isGrindfest(event) ? 'gridfest' : simForEvent(event) === 'acrally' ? 'rally' : isSolo(event) ? 'solo' : 'race')}${memoLink}${shareAction}${eventActions}</span></div>${panorama ? '</div>' : ''}${overlapNote}${linkedStreamsNote}${gate || `${categoryEntryBar(full)}${categoryEntryBoard(event)}${soloPasswordBlock(full)}${freeStream ? '' : absenceStatus(event)}${starts}${freeStream ? '' : absencesSection(event, !!(next || undated.length))}`}${hasReview || hasStream ? `<section class="review-event-bar" data-review-bar hidden aria-label="Commentaires et avis"></section>` : ''}`;
   // User-driven actions and mounted forms keep their full render lifecycle. Reviews have independent data.
   const interactive =
     state.busy ||

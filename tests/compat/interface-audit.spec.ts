@@ -75,8 +75,10 @@ for (const width of [320, 390, 1366])
     const race = raceAt(Date.now() + 86400000, []);
     await open(page, race);
     await show(page, race);
-    const share = page.locator('.race-controls-actions > [data-action="share-event"]');
-    await expect(share).toBeVisible();
+    // On a narrow header it is in the « ⋯ » menu, on an event as on an endurance.
+    if (width <= 1000) await page.locator('.race-actions-menu > summary').click();
+    const share = page.locator('.race-controls [data-action="share-event"]:visible');
+    await expect(share).toHaveCount(1);
     const lineHeight = await share.evaluate(
       (el: any) => parseFloat(getComputedStyle(el).lineHeight) || parseFloat(getComputedStyle(el).fontSize) * 1.4
     );

@@ -22,7 +22,6 @@ html[data-game] #app .tdz-event-artwork.week-block .week-block-head:has(.stream-
 html[data-game] #app .tdz-event-artwork .week-block-logo .stream-panel { width: 100%; height: 100%; }
 html[data-game] #app .tdz-event-artwork .week-block-logo :is(.stream-logo, .stream-panel svg) { width: 100%; height: 100%; max-height: none; object-fit: contain; }
 
-html[data-game] #app .tdz-event-artwork.race-header,
 html[data-game] #app .tdz-event-artwork .race-card-body,
 html[data-game] #app .tdz-event-artwork .week-block-band {
   background: var(--tdz-artwork);
@@ -348,150 +347,7 @@ html[data-game] #app article.race-card.tdz-event-artwork .race-head { padding: 0
   }
 }
 
-@media (max-width: 760px) {
-  html[data-game] #app .race-header.tdz-event-artwork {
-    padding: 0 !important;
-    border: 0;
-    background: none;
-  }
-
-  html[data-game] #app .race-header.tdz-event-artwork > .race-card-top {
-    position: relative;
-    isolation: isolate;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) clamp(66px, 25%, 104px);
-    grid-template-rows: repeat(4, auto) auto;
-    gap: var(--em-space-1) var(--em-space-2);
-  }
-
-  html[data-game] #app .race-header.tdz-event-artwork > .race-card-top::before {
-    content: "";
-    grid-area: 1 / 1 / -1 / -1;
-    align-self: stretch;
-    z-index: -1;
-    border: 1px solid color-mix(in srgb, var(--tdz-sim) 64%, var(--em-border));
-    border-radius: var(--em-radius-lg);
-    background: var(--tdz-artwork);
-  }
-
-  html[data-game] #app .race-header.tdz-event-artwork :is(.race-side, .race-head) {
-    display: contents;
-  }
-
-  html[data-game] #app .race-header.tdz-event-artwork :is(.race-badges, .race-date, .event-title, .race-meta) {
-    grid-column: 1;
-    margin-inline: var(--em-space-3);
-    min-width: 0;
-  }
-
-  html[data-game] #app .race-header.tdz-event-artwork .race-badges {
-    grid-row: 1;
-    width: auto;
-    flex-direction: row;
-    align-items: center;
-    margin-top: var(--em-space-3);
-  }
-
-  html[data-game] #app .race-header.tdz-event-artwork .race-side .race-badges > * {
-    width: auto;
-    max-width: 100%;
-  }
-
-  html[data-game] #app .race-header.tdz-event-artwork .race-side .event-badge-row {
-    display: flex;
-    flex-flow: row wrap;
-    justify-content: flex-start;
-    align-items: center;
-  }
-
-  html[data-game] #app .race-header.tdz-event-artwork .race-side .event-badge-row > * { width: auto; }
-
-  html[data-game] #app .race-header.tdz-event-artwork .race-date {
-    grid-row: 2;
-    width: auto !important;
-    height: auto;
-    min-height: 0;
-    padding: 0 !important;
-    flex-flow: row wrap;
-    justify-content: flex-start;
-    align-items: baseline;
-    gap: 0 4px;
-    border: 0;
-    background: none;
-  }
-
-  html[data-game] #app .race-header.tdz-event-artwork .race-date :is(small, strong) { font-size: var(--em-text-sm); }
-  html[data-game] #app .race-header.tdz-event-artwork .event-title {
-    grid-row: 3;
-    margin-block: 0;
-    padding: 0 !important;
-    border: 0;
-    color: var(--em-text-strong);
-    overflow-wrap: anywhere;
-  }
-
-  html[data-game] #app .race-header.tdz-event-artwork .event-title::before { content: none; }
-
-  html[data-game] #app .race-header.tdz-event-artwork .race-meta {
-    grid-row: 4;
-    gap: var(--em-space-1) var(--em-space-2);
-    margin-bottom: var(--em-space-3);
-    overflow-wrap: anywhere;
-  }
-
-  html[data-game] #app .race-header.tdz-event-artwork .solo-header-circuit { font-size: var(--em-text-md); }
-
-  html[data-game] #app .race-header.tdz-event-artwork .race-card-top > .event-type-panel {
-    grid-area: 1 / 2 / 5 / 3;
-    align-self: center !important;
-    box-sizing: border-box;
-    padding-right: var(--em-space-2);
-    height: auto !important;
-  }
-
-  html[data-game] #app .race-header.tdz-event-artwork .event-type-panel .event-access-logo {
-    width: 100%;
-    height: auto;
-    max-height: 94px;
-  }
-
-  html[data-game] #app .race-header.tdz-event-artwork .solo-session-chips {
-    grid-area: 5 / 1 / 6 / -1;
-    margin: 0 var(--em-space-3) var(--em-space-3);
-    padding: var(--em-space-2) 0 0;
-    border: 0;
-    border-top: 1px solid var(--em-border);
-    border-radius: 0;
-    background: transparent;
-  }
-
-  html[data-game] #app .race-header.tdz-event-artwork .solo-session-pill {
-    max-width: 100%;
-    box-sizing: border-box;
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 5px var(--em-space-2);
-    overflow-wrap: anywhere;
-    background: color-mix(in srgb, var(--em-panel) 70%, transparent);
-  }
-
-}
-
-/* Detail only: shared endurance hierarchy, without changing the calendar artwork. */
-html[data-game] #app .race-header.tdz-event-artwork .race-badges .event-badge-row {
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 5px;
-  width: fit-content;
-  max-width: 100%;
-  padding: 4px 6px;
-  border: 1px solid var(--em-border);
-  border-radius: var(--em-radius-md);
-  background: color-mix(in srgb, var(--em-panel) 85%, transparent);
-}
-html[data-game] #app .race-header:is(.tdz-event-artwork, .is-joined-race) .solo-session-pill > svg {
+html[data-game] #app .race-header.is-joined-race .solo-session-pill > svg {
   flex: 0 0 16px;
   width: 16px;
   height: 16px;
@@ -501,42 +357,6 @@ html[data-game] #app .race-header:is(.tdz-event-artwork, .is-joined-race) .solo-
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-@media (max-width: 760px) {
-  html[data-game] #app .race-header.tdz-event-artwork ~ .race-controls {
-    justify-content: center;
-  }
-  html[data-game] #app .race-header.tdz-event-artwork ~ .race-controls .race-controls-actions {
-    justify-content: center;
-    margin-inline: auto;
-    flex-wrap: wrap;
-  }
-  html[data-game] #app .race-header.tdz-event-artwork .solo-session-chips .solo-session-row {
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-}
-
-@media (max-width: 760px) {
-  html[data-game] #app .race-header.tdz-event-artwork ~ .race-controls .race-controls-actions {
-    display: flex !important;
-    flex-flow: row nowrap !important;
-    align-items: center;
-    width: auto !important;
-    max-width: 100%;
-    gap: 8px;
-  }
-  html[data-game] #app .race-header.tdz-event-artwork ~ .race-controls [data-action="share-event"] {
-    order: 0 !important;
-  }
-  html[data-game] #app .race-header.tdz-event-artwork ~ .race-controls .race-header-actions {
-    order: 1 !important;
-    width: auto !important;
-    min-width: 0;
-    margin: 0;
-    flex: 0 0 auto;
-  }
-}
-
 /* Every event of the calendar says its stream at the same place: next to the start, violet, on to the channel. */
 html[data-game] #app .race-header .race-header-stream {
   display: inline-flex;
@@ -567,4 +387,21 @@ html[data-game] #app .race-header .race-header-stream svg { fill: currentColor; 
   html[data-game] #app .race-header.is-joined-race .race-header-time { padding: 3px var(--em-space-2); font-size: var(--em-text-md); }
   html[data-game] #app .race-header.is-joined-race .endurance-detail-hero > .joined-race-streamer { width: 60px; }
   html[data-game] #app .race-header.is-joined-race .joined-race-streamer .stream-initials { width: 60px; height: 60px; font-size: var(--em-text-xl); }
+}
+
+/* Every event of the calendar: the header of the races, its circuit in the colour of the simulator as on its calendar
+   card, its logo where the endurances draw the track. A stream has its colour alone. */
+.is-event-hero.sim-lmu { --sim: var(--em-kind-lmu); }
+.is-event-hero.sim-iracing { --sim: var(--em-kind-iracing); }
+.is-event-hero.sim-stream { --sim: var(--em-kind-stream); }
+.is-event-hero { --endurance-color: var(--sim); }
+html[data-game] #app .race-header.is-event-hero:not(.sim-lmu) .endurance-card-brand { background: var(--sim); }
+html[data-game] #app .race-header.is-event-hero .endurance-detail-hero { background: linear-gradient(110deg, var(--em-panel) 40%, color-mix(in srgb, var(--sim) 34%, var(--em-panel))); }
+html[data-game] #app .race-header.is-event-hero.has-photo .endurance-detail-hero {
+  background: var(--panorama-shade), linear-gradient(color-mix(in srgb, var(--sim) 78%, var(--em-panel)) 0 0), linear-gradient(color-mix(in srgb, var(--em-text-strong) 58%, var(--em-bg)) 0 0), var(--event-backdrop) center 40% / cover;
+  background-blend-mode: normal, color, multiply, normal;
+}
+html[data-game] #app .race-header.is-event-hero .joined-race-streamer .event-access-logo { width: 100%; height: 100%; max-height: none; object-fit: contain; }
+@media (max-width: 760px) {
+  html[data-game] #app .race-header.is-event-hero .endurance-detail-hero > .joined-race-streamer { width: 88px; }
 }
