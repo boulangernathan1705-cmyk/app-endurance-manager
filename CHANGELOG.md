@@ -1,5 +1,9 @@
 # Nouveautés d'Endurance Manager
 
+## v3.0.33 — 30 décembre 2026
+
+- **Calendrier** : une course dont l'horaire n'est pas encore connu s'affiche à sa date, plus en bas de chaque semaine.
+
 ## v3.0.32 — 30 décembre 2026
 
 - **Circuits** : le tracé apparaît aussi sur les cartes et la page des endurances, avec des virages arrondis et un trait pour la ligne d'arrivée.
