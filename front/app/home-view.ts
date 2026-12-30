@@ -18,7 +18,7 @@ import {
   homeAdvancedPanel,
   hasActiveHomeFilters
 } from './tdz-home-state.ts';
-import {weekStart, parisDay} from '../week-days.ts';
+import {weekStart, parisDay, undatedEvents} from '../week-days.ts';
 import {parisMonth} from '../../shared/season.ts';
 import {eventSchedule} from '../schedule.ts';
 import {
@@ -843,10 +843,7 @@ export function renderTdzCalendar(message = '') {
         );
       })
       .join('');
-    const pending =
-      Number(state.weekOffset || 0) === 0
-        ? visible.filter(event => event.schedulePending || !event.departures.some(d => !d.tbd && d.date))
-        : [];
+    const pending = undatedEvents(visible, {from: monday, to: monday + 6, current: !Number(state.weekOffset)});
     const pendingList = pending.map(event => pendingCalendarCard(event, now, {rich: true})).join('');
     const box = homeSideBox(all, now);
     const body = list ? list : '';

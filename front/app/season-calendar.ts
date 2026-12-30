@@ -14,7 +14,7 @@ import {isGrindfest} from '../../shared/grindfest.ts';
 import {isStream, streamDetails, streamJoin, hourLabel} from '../../shared/stream.ts';
 import {eventAccessLogo, isSolo, isOfficialSolo, streamPanel} from './solo.ts';
 import {parisMonth, seasonMonths} from '../../shared/season.ts';
-import {calendarDayItems, calendarDepartureDay, type DayItem} from '../week-days.ts';
+import {calendarDayItems, undatedEvents, type DayItem} from '../week-days.ts';
 import {departureCalendarStreams} from '../calendar-streams.ts';
 import {homePriority} from './tdz-home-state.ts';
 import {soloEventCounts} from '../solo-card-counts.ts';
@@ -73,8 +73,11 @@ const calendarColor = (event: RaceEvent) =>
           ? simForEvent(event)
           : enduranceSim(event);
 const colorClass = (event: RaceEvent) => `cal-color sim-${calendarColor(event)}`;
-const undated = (event: RaceEvent) =>
-  event.schedulePending || !(event.departures || []).some((departure: Departure) => calendarDepartureDay(departure) !== null);
+// First and last day of a month, as day numbers.
+const monthDays = (month: string) => {
+  const [year, number] = month.split('-').map(Number);
+  return {from: Date.UTC(year, number - 1, 1) / 86400000, to: Date.UTC(year, number, 0) / 86400000};
+};
 // Use the same starts and counts as the other calendar views; view-specific decoration is day-scoped.
 function entries(events: RaceEvent[]) {
   const byDay: DayMap = new Map();
@@ -413,7 +416,7 @@ export function seasonCalendar(
     .join('');
   const shift = (step: number, label: string) =>
     `<button type="button" class="cal-shift" data-action="cal-step" data-step="${step}" aria-label="${label}">${step < 0 ? '‹' : '›'}</button>`;
-  const later = list.filter(undated);
+  const later = undatedEvents(list, {...monthDays(state.calendarMonth), current: !away});
   const legend = [...SIMS.map(sim => [sim.id, sim.short]), ['gridfest', 'Gridfest']]
     .filter(([id]) => list.some((event: RaceEvent) => calendarColor(event) === id || (id === 'stream' && hasMonthStream(event))))
     .map(([id, label]) => `<span class="cal-color sim-${id}">${esc(label)}</span>`)

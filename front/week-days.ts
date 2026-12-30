@@ -3,6 +3,7 @@
 import type {Departure, RaceEvent} from './types.ts';
 import {eventMinutes, raceFinishAt} from '../shared/duration.ts';
 import {isStream, streamMinutes} from '../shared/stream.ts';
+import {gameForEvent} from '../shared/catalog.ts';
 
 const DAY = 86400000;
 const paris = new Intl.DateTimeFormat('en-CA', {timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit'});
@@ -27,6 +28,29 @@ export function calendarDepartureDay(departure: Departure) {
   const day = Date.parse(date + 'T00:00:00Z') / DAY;
   return Number.isFinite(day) && new Date(day * DAY).toISOString().slice(0, 10) === date ? day : null;
 }
+// Hours not known yet (« Horaires à confirmer »): the time of its starts is only a placeholder.
+const waiting = (event: RaceEvent) =>
+  Boolean(event.schedulePending) || ((event.departures || []).length > 0 && event.departures.every(departure => departure.tbd));
+// LMU's season gives the week of an official race, not its day: its placeholder is the end of that week, in UTC.
+const weekOnly = (event: RaceEvent) => Boolean(event.official) && gameForEvent(event) === 'lmu';
+const waitingDay = (event: RaceEvent, departure: Departure) =>
+  calendarDepartureDay({
+    ...departure,
+    tbd: false,
+    ...(weekOnly(event) && departure.startsAt ? {startsAt: Number(departure.startsAt) - DAY / 2} : {})
+  });
+// « Dates à confirmer », under the days from…to: the races of these dates whose day is not known, and those without any
+// date only on the current week or month (Nathan 2026-12-30: a race of May is not to be seen every week).
+export function undatedEvents(events: RaceEvent[], {from, to, current}: {from: number; to: number; current: boolean}) {
+  return events.filter(event => {
+    if (event.archived) return false;
+    const days = (event.departures || [])
+      .map(departure => (waiting(event) ? waitingDay(event, departure) : calendarDepartureDay(departure)))
+      .filter(day => day !== null);
+    if (!days.length) return current;
+    return waiting(event) && weekOnly(event) && days.some(day => day >= from && day <= to);
+  });
+}
 // Un départ du jour, puis la course du jour avec tous ses départs.
 export interface DayStart {
   departure: Departure;
@@ -42,11 +66,13 @@ export interface DayItem extends DayStart {
 export function calendarDayItems(events: RaceEvent[], {includeArchived = false, from = -Infinity, to = Infinity} = {}) {
   const grouped = new Map<number, Map<unknown, {event: RaceEvent; starts: DayStart[]}>>();
   for (const event of events) {
-    if ((event.archived && !includeArchived) || event.schedulePending) continue;
+    if (event.archived && !includeArchived) continue;
+    const pending = waiting(event);
+    if (pending && weekOnly(event)) continue;
     for (const original of event.departures || []) {
-      const day = calendarDepartureDay(original);
+      const day = pending ? waitingDay(event, original) : calendarDepartureDay(original);
       if (day === null || day < from || day > to) continue;
-      const known = original.startsAt != null && Number.isFinite(Number(original.startsAt));
+      const known = !pending && original.startsAt != null && Number.isFinite(Number(original.startsAt));
       const departure = known ? original : {...original, hideClock: true};
       const startsAt = known ? Number(departure.startsAt) : day * DAY + 12 * 3600000;
       const minutes = (isStream(event) && streamMinutes(event)) || eventMinutes(event);
