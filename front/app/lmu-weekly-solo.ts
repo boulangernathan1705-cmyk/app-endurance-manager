@@ -3,7 +3,7 @@
 
 import type {RaceEvent, Row} from '../types.ts';
 import {app, state, activeGame, api, esc, badge, circuitLabel, circuitVisual, notifyRender} from './core.ts';
-import {enduranceArtwork, endurancePanoramaClass} from '../endurance-card.ts';
+import {enduranceArtworkClass, enduranceArtwork, endurancePanoramaClass} from '../endurance-card.ts';
 import {RACE_WEATHERS, RACE_SKIES} from '../../shared/catalog.ts';
 import {RACE_INFO_ICONS} from './race-info.ts';
 import {eventHref} from '../event-links.ts';
@@ -13,7 +13,7 @@ import {raceTopic, roundTopic} from '../../shared/feedback-topics.ts';
 import {dailyInterval, roundStartsFromRules, LMU_ROUND_OPENS_MINUTES} from '../../shared/lmu-schedule.ts';
 import {topicReviewMarkup, mountTopicReviews} from './event-review.ts';
 import {calCard, rankStyle, RANK_LABEL, RANK_TOKEN} from './race-card.ts';
-import {SOLO_PICTOS, trackOutline} from './solo-look.ts';
+import {trackFlag, trackOutline} from './solo-look.ts';
 
 const DAY_MS = 86_400_000;
 const dayFmt = new Intl.DateTimeFormat('fr-FR', {day: 'numeric', month: 'short', timeZone: 'Europe/Paris'});
@@ -340,8 +340,15 @@ const SHORT_RULES: Record<string, (v: string) => string> = {
   tyres: (v: string) => v.replace(/ pneus$/, ''),
   fuel: (v: string) => v.replace(/^Limite VE : (\d+) %$/, '$1 % VE')
 };
+const shared = (races: Row[]) =>
+  races.length === 1
+    ? raceFacts.filter(([, , read]) => read(races[0]))
+    : raceFacts.filter(([, , read]) => {
+        const values = races.map(race => read(race));
+        return values[0] && values.every((value: unknown) => value === values[0]);
+      });
 function rulesTable(facts: Fact[], item: Row, label = 'Règles') {
-  return `<div class="solo-rules has-pictos" role="list" aria-label="${esc(label)}">${facts.map(([id, name, read]: any[]) => `<span role="listitem">${SOLO_PICTOS[id] || ''}<small>${esc(name)}</small><b>${esc(cap((SHORT_RULES[id] || ((v: string) => v))(read(item))))}</b></span>`).join('')}</div>`;
+  return `<div class="solo-rules" role="list" aria-label="${esc(label)}">${facts.map(([id, name, read]: any[]) => `<span role="listitem"><small>${esc(name)}</small><b>${esc(cap((SHORT_RULES[id] || ((v: string) => v))(read(item))))}</b></span>`).join('')}</div>`;
 }
 function scheduleTable(rows: Row[], missing: string) {
   return `<div class="solo-rules solo-starts">${rows.map((r: Row) => `<span><small>${esc(r.dayLabel)}</small><b>${esc(r.times.join(' · '))}</b></span>`).join('') || `<span><b>${esc(missing)}</b></span>`}</div>`;
@@ -362,25 +369,34 @@ function cadence(race: Row, group: Row | null, weekStart: string, hebdo: boolean
   const minutes = dailyInterval(race, group);
   return minutes ? {label: 'Départ toutes les', value: formatDuration(minutes)} : {label: 'Fréquence non renseignée', value: '—'};
 }
-// A Hebdo without dated starts says its cadence, never a number of starts.
-function starts(race: Row, group: Row | null, weekStart: string, hebdo: boolean): {label: string; value: string; sub?: string} {
-  const row = hebdo && !parisStartsByDay(race.starts).length ? weeklyScheduleRows(race, weekStart)[0] : null;
-  return row ? {label: 'Départs', value: cap(row.times.join(' · ')), sub: row.dayLabel} : cadence(race, group, weekStart, hebdo);
-}
-const whenMarkup = (label: string, value: unknown, sub = '') =>
-  `<small>${esc(label)}</small><b>${esc(value)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}`;
-const raceName = (race: Row) => esc(translateRaceName(race.name || race.title));
-// A week is read like the pit wall (Nathan, 30/12): one line per race; on a wide screen the chosen race stays open beside.
-const WALL = typeof matchMedia === 'function' ? matchMedia('(min-width: 1240px)') : null;
-function raceRow(race: Row, key: string, group: Row | null, weekStart: string, rank: string, chosen: string) {
+// « Départ toutes les 48 min », « 2 départs · Ven. 18 23h »: always second to the length of the race.
+const startsLine = (c: Row) => {
+  if (c.value === '—') return c.sub || c.label;
+  return c.sub ? `${c.value} · ${c.sub}` : `${c.label} ${c.value}`;
+};
+// On a wide screen every race stays in view, the chosen one open beside (Nathan, 30/12).
+const WIDE = typeof matchMedia === 'function' ? matchMedia('(min-width: 1240px)') : null;
+function raceCard(race: Row, key: string, group: Row | null, weekStart: string, rank: string, common: Fact[], chosen: string) {
   const hebdo = key.startsWith('weekly:');
-  const c = starts(race, group, weekStart, hebdo);
-  const pressed = chosen ? ` aria-pressed="${key === chosen}"` : '';
-  return `<button type="button" class="wall-row${hebdo ? ' is-weekly' : ''}" ${rankStyle(rank)} data-lmu-open-race="${esc(key)}"${pressed}>
-    ${photo(race)}
-    <span class="wall-name">${hebdo ? `<span class="solo-sr">${esc(translateRequirement(race.requirement, ''))}</span>` : ''}<b translate="no">${raceName(race)}</b><small title="${esc(trackTitle(race))}">${esc(shortTrack(race))}</small></span>
-    ${categories(race.categories)}
-    <span class="wall-figures"><span>${whenMarkup('Course', duration(race))}</span><span class="is-hot">${whenMarkup(c.label, c.value, c.sub)}</span></span></button>`;
+  const c = cadence(race, group, weekStart, hebdo);
+  return calCard({
+    item: race,
+    attrs: `data-lmu-open-race="${esc(key)}"${chosen ? ` aria-pressed="${key === chosen}"` : ''}`,
+    rank,
+    kind: hebdo ? 'Hebdo' : 'Daily',
+    sr: translateRequirement(race.requirement, RANK_LABEL[rank] || ''),
+    name: translateRaceName(race.name || race.title),
+    track: trackTitle(race),
+    flag: trackFlag(race.circuit),
+    map: trackOutline(race.circuit),
+    list: race.categories,
+    // The open race shows its rules.
+    meta: (chosen ? [] : raceFacts)
+      .filter(([id]) => !common.some(([sharedId]) => sharedId === id))
+      .map(([, , read]) => read(race))
+      .filter(Boolean),
+    when: `<b>${esc(duration(race))}</b><small>${esc(startsLine(c))}</small>`
+  });
 }
 function tabs() {
   return `<div class="solo-tabs" role="group" aria-label="Affichage">${[
@@ -425,27 +441,28 @@ function renderWeekly(weeks: Row[]) {
   if (!active) return `<div class="solo-top">${tabs()}</div>` + empty('Aucun programme Solo annoncé.');
   const races = buildWeeklyRaceIndex(active);
   const shown = [...races.keys()].filter(key => tierFilter === 'all' || key.startsWith(`${tierFilter}:`));
-  const chosen = !WALL?.matches ? '' : shown.includes(detailView?.key) ? detailView.key : shown[0] || '';
+  const chosen = !WIDE?.matches ? '' : shown.includes(detailView?.key) ? detailView.key : shown[0] || '';
   const sections = [];
   for (const [rank, label] of LEVELS) {
     const group = active.daily?.[rank],
-      races = group?.races || [];
-    if (!races.length || (tierFilter !== 'all' && tierFilter !== rank)) continue;
+      list = group?.races || [];
+    if (!list.length || (tierFilter !== 'all' && tierFilter !== rank)) continue;
+    const common = shared(list);
     sections.push(
-      `<section class="solo-section" ${rankStyle(rank)}>${levelHead(label, RANK_LABEL[rank], races.length)}<div class="wall-rows">${races.map((r: Row, i: number) => raceRow(r, `${rank}:${i}`, group, active.weekStart, rank, chosen)).join('')}</div></section>`
+      `<section class="solo-section" ${rankStyle(rank)}>${levelHead(label, RANK_LABEL[rank], list.length)}${common.length && !chosen ? rulesTable(common, list[0], 'Règles communes') : ''}<div class="solo-race-grid event-agenda tdz-agenda">${list.map((r: Row, i: number) => raceCard(r, `${rank}:${i}`, group, active.weekStart, rank, common, chosen)).join('')}</div></section>`
     );
   }
   const hebdo = tierFilter === 'all' || tierFilter === 'weekly' ? active.weekly || [] : [];
   if (hebdo.length)
     sections.push(
-      `<section class="solo-section" ${rankStyle('weekly')}>${levelHead('Hebdo', '', hebdo.length)}<div class="wall-rows">${hebdo.map((r: Row, i: number) => raceRow(r, `weekly:${i}`, null, active.weekStart, rankFromRequirement(r.requirement, 'weekly'), chosen)).join('')}</div></section>`
+      `<section class="solo-section" ${rankStyle('weekly')}>${levelHead('Hebdo', '', hebdo.length)}<div class="solo-race-grid event-agenda tdz-agenda">${hebdo.map((r: Row, i: number) => raceCard(r, `weekly:${i}`, null, active.weekStart, rankFromRequirement(r.requirement, 'weekly'), [], chosen)).join('')}</div></section>`
     );
-  const list = `<div class="solo-list">${sections.join('') || empty(hasWeeklyContent(active) ? 'Aucune course pour ce filtre.' : 'Aucune course annoncée pour cette semaine.')}</div>`;
+  const cards = `<div class="solo-list">${sections.join('') || empty(hasWeeklyContent(active) ? 'Aucune course pour ce filtre.' : 'Aucune course annoncée pour cette semaine.')}</div>`;
   return (
     weeklyTop(available, active) +
     (chosen
-      ? `<div class="solo-wall">${list}<aside class="wall-screen" aria-label="Course choisie">${raceScreen(races.get(chosen))}</aside></div>`
-      : list)
+      ? `<div class="solo-beside">${cards}<aside class="solo-screen" aria-label="Course choisie">${raceScreen(races.get(chosen))}</aside></div>`
+      : cards)
   );
 }
 function buildWeeklyRaceIndex(week: Row) {
@@ -463,13 +480,13 @@ function buildWeeklyRaceIndex(week: Row) {
 function back(label: string) {
   return `<div class="solo-back"><button type="button" class="secondary-button solo-action" data-lmu-back>← ${esc(label)}</button></div>`;
 }
-// Circuit panorama, who can race, the race and its outline.
-function hero(race: Row, kind: string, sr: string) {
-  const map = trackOutline(race.circuit) || (race.circuit ? circuitVisual(race.circuit, false) : '');
-  return `<div class="solo-hero endurance-sim-lmu${endurancePanoramaClass(race as RaceEvent, 'lmu')}"><div class="solo-hero-copy"><span class="race-badges"><span class="event-type-badge solo-round-badge">${esc(kind)}</span><span class="event-type-badge solo-sr-badge">${esc(sr)} · Solo</span></span><h1 translate="no">${raceName(race)}</h1><span class="solo-track">${esc(trackTitle(race))}</span>${categories(race.categories)}</div>${map ? `<div class="solo-hero-map">${map}</div>` : ''}</div>`;
+// Shared by both detail pages: circuit panorama cut on a diagonal, kicker, big title.
+function hero(item: Row, kicker: string, title: string, extra: string, withMap = true) {
+  const map = withMap && item.circuit ? trackOutline(item.circuit) || circuitVisual(item.circuit, false) : '';
+  return `<div class="solo-hero endurance-pano endurance-sim-lmu${enduranceArtworkClass(item as RaceEvent, 'lmu')}"><div class="solo-hero-copy"><span class="solo-sr">${esc(kicker)}</span><h1>${esc(title)}</h1>${extra}</div>${map ? `<div class="solo-hero-map">${map}</div>` : ''}</div>`;
 }
 const stats = (list: any[]) =>
-  `<div class="solo-stats">${list.map(([label, value, hot, sub]) => `<span${hot ? ' class="is-hot"' : ''}>${whenMarkup(label, value, sub)}</span>`).join('')}</div>`;
+  `<div class="solo-stats">${list.map(([label, value, hot]) => `<span${hot ? ' class="is-hot"' : ''}><small>${esc(label)}</small><b>${esc(value)}</b></span>`).join('')}</div>`;
 const block = (title: string, content: string, note = '') =>
   `<section class="solo-block"><h2 class="solo-block-title">${esc(title)}${note ? ` <small>${esc(note)}</small>` : ''}</h2>${content}</section>`;
 export function sessionMinutes(item: Row) {
@@ -482,23 +499,19 @@ export function sessionMinutes(item: Row) {
 const raceDetail = (found: Row) => back('Retour aux courses') + raceScreen(found);
 function raceScreen({race, rank, group, hebdo}: Row) {
   const sr = translateRequirement(race.requirement, RANK_LABEL[rank] || 'Solo');
-  const c = starts(race, group, selectedWeek, hebdo);
+  const c = cadence(race, group, selectedWeek, hebdo);
   const {practice, quali} = sessionMinutes(race);
-  const list: [string, string, boolean?, string?][] = [
-    ['Course', duration(race)],
+  const list = [
+    ['Course', duration(race), true],
     ['Accès', sr]
   ];
+  if (c.value !== '—') list.push([c.label, c.value]);
   if (practice != null) list.push(['Essais', formatDuration(practice)]);
   if (quali != null) list.push(['Qualifs', formatDuration(quali)]);
   const facts = raceFacts.filter(([, , read]) => read(race));
-  // A Hebdo with dated starts lists them; with a cadence alone, the cadence is enough.
-  const rows = hebdo ? weeklyScheduleRows(race, selectedWeek) : [];
-  const dated = parisStartsByDay(race.starts).length > 0;
-  list.push([c.label, c.value, true, dated ? '' : c.sub]);
-  const calendar =
-    hebdo && (dated || !rows.length)
-      ? block('Départs de la semaine', scheduleTable(rows, 'Horaires non renseignés'), 'Heure de Paris')
-      : '';
+  const starts = hebdo
+    ? block('Départs de la semaine', scheduleTable(weeklyScheduleRows(race, selectedWeek), 'Horaires non renseignés'), 'Heure de Paris')
+    : '';
   const rules = block(
     'Règlement',
     (facts.length ? rulesTable(facts, race, 'Règlement') : empty('Règlement non renseigné.')) +
@@ -506,8 +519,8 @@ function raceScreen({race, rank, group, hebdo}: Row) {
   );
   return (
     `<div class="solo-detail" ${rankStyle(rank)}>
-    ${hero(race, hebdo ? 'Hebdo' : 'Daily', sr)}
-    ${stats(list)}${calendar}${rules}</div>` + topicReviewMarkup(raceTopic(selectedWeek, hebdo ? 'weekly' : rank, race))
+    ${hero(race, `${sr} · ${hebdo ? 'Hebdo' : 'Daily'}`, translateRaceName(race.name || race.title), `<span class="solo-track">${trackFlag(race.circuit)}${esc(trackTitle(race))}</span>${categories(race.categories)}`)}
+    ${stats(list)}${starts}${rules}</div>` + topicReviewMarkup(raceTopic(selectedWeek, hebdo ? 'weekly' : rank, race))
   );
 }
 function championshipEntries(season: any) {
@@ -751,9 +764,7 @@ function champDetail(entry: Row, season: any, selectedKey: string) {
     series.dropRounds != null ? text('Manches joker', String(series.dropRounds)) : ''
   ].join('');
   const art = round || {};
-  const outline = trackOutline(art.circuit);
-  const champMap = outline ? `<span class="circuit-visual has-outline">${outline}</span>` : art.circuit ? circuitVisual(art.circuit) : '';
-  const header = `<div class="event-header event-header-compact race-header event-type-official is-endurance-detail endurance-sim-lmu${endurancePanoramaClass(art, 'lmu')} solo-champ-header" ${rankStyle(rank)}><div class="endurance-detail-hero">${enduranceArtwork(art, 'lmu')}${champMap}<div class="race-card-top endurance-detail-content"><div class="race-head"><div class="endurance-detail-meta">${round ? roundDateBlock(round, solo, starts) : ''}<span class="race-badges"><span class="event-type-badge solo-round-badge">${esc(label)}</span><span class="event-type-badge solo-sr-badge">${esc(translateRequirement(series.requirement, RANK_LABEL[rank]))} · ${solo ? 'Solo' : 'Équipe'}</span></span></div><h1 class="event-title event-name" translate="no">${esc(series.name)}</h1><span class="race-meta" translate="no">${esc(round ? trackTitle(round) : '')}</span>${categories(series.categories)}<span class="race-info-chips">${chips}</span></div></div></div></div>`;
+  const header = `<div class="event-header event-header-compact race-header event-type-official is-endurance-detail endurance-sim-lmu${endurancePanoramaClass(art, 'lmu')} solo-champ-header" ${rankStyle(rank)}><div class="endurance-detail-hero">${enduranceArtwork(art, 'lmu')}${art.circuit ? circuitVisual(art.circuit) : ''}<div class="race-card-top endurance-detail-content"><div class="race-head"><div class="endurance-detail-meta">${round ? roundDateBlock(round, solo, starts) : ''}<span class="race-badges"><span class="event-type-badge solo-round-badge">${esc(label)}</span><span class="event-type-badge solo-sr-badge">${esc(translateRequirement(series.requirement, RANK_LABEL[rank]))} · ${solo ? 'Solo' : 'Équipe'}</span></span></div><h1 class="event-title event-name" translate="no">${esc(series.name)}</h1><span class="race-meta" translate="no">${esc(round ? trackTitle(round) : '')}</span>${categories(series.categories)}<span class="race-info-chips">${chips}</span></div></div></div></div>`;
   const teamLink =
     !solo && round?.eventId
       ? `<a class="secondary-button solo-action solo-primary" href="${esc(eventHref('lmu', round.eventId))}">Ouvrir la fiche Endurance →</a>`
@@ -791,7 +802,7 @@ function draw() {
   let body;
   if (loading && !data) body = '<p class="lmu-solo-empty" role="status">Chargement des courses Solo LMU…</p>';
   else if (loadError) body = `<p class="lmu-solo-empty" role="alert">${esc(loadError)}</p>`;
-  else if (detailView?.kind === 'race' && !WALL?.matches) body = raceDetail(detailView);
+  else if (detailView?.kind === 'race' && !WIDE?.matches) body = raceDetail(detailView);
   else if (detailView?.kind === 'champ') {
     const entry = championshipEntries(season).find(e => e.id === detailView.id);
     body = entry ? champDetail(entry, season, detailView.round) : renderChampionships(season);
@@ -863,12 +874,12 @@ function choose(key: string) {
   return found;
 }
 // The open race appears or leaves when the window crosses the wide layout.
-WALL?.addEventListener('change', () => {
+WIDE?.addEventListener('change', () => {
   if (state.page !== 'lmu-solo' || detailView?.kind === 'champ') return;
   // The same race keeps its discussion, with the message being written.
   const discussion = app.querySelector('.topic-discussion');
   const drafting = [...app.querySelectorAll('.topic-discussion textarea')].some(field => field.value.trim());
-  const key = app.querySelector('.wall-row[aria-pressed="true"]')?.dataset.lmuOpenRace;
+  const key = app.querySelector('[data-lmu-open-race][aria-pressed="true"]')?.dataset.lmuOpenRace;
   if (drafting && key && !detailView) choose(key);
   draw();
   const next = app.querySelector('.topic-discussion');
@@ -899,12 +910,12 @@ if (typeof document !== 'undefined')
     }
     if (d.lmuOpenRace) {
       const found = choose(d.lmuOpenRace);
-      const screen = app.querySelector('.wall-screen');
+      const screen = app.querySelector('.solo-screen');
       if (found && screen) {
         // Beside the list: only the open race changes, the page does not move.
         state.lmuSoloTarget = targetOf(found);
         if (target.getAttribute('aria-pressed') !== 'true') {
-          for (const row of app.querySelectorAll('.wall-row')) row.setAttribute('aria-pressed', String(row === target));
+          for (const row of app.querySelectorAll('[data-lmu-open-race]')) row.setAttribute('aria-pressed', String(row === target));
           screen.innerHTML = raceScreen(found);
           screen.scrollTop = 0;
           mountTopicReviews(screen);

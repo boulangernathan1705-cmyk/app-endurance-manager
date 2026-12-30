@@ -19,14 +19,15 @@ Répertoire concis des choix validés et des orientations en cours ; les règles
 
 Ne pas inventer de comportement à partir de ce résumé : pour les détails d'un module, consulter sa documentation et le code actuel.
 
-## Courses solo : le mur des stands (30 décembre 2026)
+## Courses solo : la présentation d'Endurance Manager (30 décembre 2026)
 
-- Choix de Nathan : un tableau, une ligne par course (photo du circuit coupée en biais, nom, circuit, catégories, durée, cadence des départs). Sur grand écran, la course choisie reste ouverte à droite ; ailleurs elle s'ouvre en page, comme avant. Les règles ne se lisent que dans la course ouverte.
-- « Attention à respecter la DA du site » (Nathan) : photo coupée en biais comme les manches des championnats, en-tête et étiquettes de la fiche Endurance, couleur du SR, cadre turquoise pour la course choisie. Le tracé du circuit reste dans l'en-tête.
-- **Abandonné** : la présentation façon RaceControl (affiches, drapeaux, plaques, `v3.0.28`). « On a perdu l'identité Endurance Manager » (Nathan). Refusés aussi : les circuits éclairés la nuit et les photos en grandes bandes. Ne pas reprendre le style d'un autre site.
-- Endurances et championnats : inchangés. « On garde comme actuellement pour les endus » (Nathan, 29 décembre).
-- Météo : jamais inventée. Quand LMU ne la donne pas, elle est absente au lieu de « Dégagé » (`server/lmu-parsers.ts`, `server/lmu-sync.ts`).
-- Modules : `front/app/lmu-weekly-solo.ts`, `front/app/solo-look.ts`, `styles/pages/lmu-weekly-solo.css`. Statut : `En test`.
+- La présentation reste celle du 21 décembre : cartes du calendrier avec la photo coupée en biais, règles en tableau, fiche en bandeau puis chiffres.
+- Sur grand écran, toutes les cartes restent à gauche et la course choisie est ouverte à droite ; ailleurs elle s'ouvre en page. La durée de la course ressort, la cadence des départs reste en petit (Nathan).
+- Drapeau devant le nom du circuit et tracé à droite de la durée : on reconnaît vite le circuit (Nathan).
+- **Abandonné** : le tableau « mur des stands » et la présentation façon RaceControl (affiches, plaques et pictos, `v3.0.28`). « On a perdu l'identité Endurance Manager » (Nathan). Ne pas reprendre le style d'un autre site.
+- Endurances : inchangées. « On garde comme actuellement pour les endus » (Nathan, 29 décembre).
+- Gardé : la météo n'est jamais inventée. Quand LMU ne la donne pas, elle est absente au lieu de « Dégagé » (`server/lmu-parsers.ts`, `server/lmu-sync.ts`).
+- Modules : `front/app/lmu-weekly-solo.ts`, `front/app/race-card.ts`, `front/app/solo-look.ts`, `styles/pages/lmu-weekly-solo.css`. Statut : `En test`.
 
 ## Équipages – fiche événement (2 décembre 2026)
 
