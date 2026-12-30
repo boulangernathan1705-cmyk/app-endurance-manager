@@ -354,7 +354,8 @@ Statut : `En test`. Choix de Nathan sur la page « Partager une course ».
 - Un event solo qui a un logo (TDZ, Gridfest, logo de la communauté) montre ce logo à la place du tracé.
 - Mentions obligatoires en bas : OpenStreetMap pour le tracé, l'auteur pour une photo libre (`shared/photo-credits.ts`).
 - **Partager la semaine** (bouton sous le calendrier Semaine) : les courses affichées, filtres compris, sans celles des autres
-  communautés. Une carte par course, deux colonnes : stream et départ. Huit au plus, puis « + 2 autres courses sur le site ».
+  communautés. Une carte par course ; sur chacune, le logo du stream
+  et le drapeau devant leurs heures, rien en tête de colonne (Nathan, 30/12/2026). Huit au plus, puis « + 2 autres courses sur le site ».
 - Modules : `front/app/share-window.ts`, `share-card.ts`, `share-week.ts`, `share-infos.ts` (réglages), `share-paint.ts` (dessin commun),
   `front/app/info-icons.ts` (pictos), `shared/circuit-outlines.ts`, `scripts/lmu-share-images.py`.
 

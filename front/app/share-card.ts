@@ -363,7 +363,7 @@ export async function drawCard(race: Row, look: ShareLook, badgeUrl?: string): P
   return paint.canvas;
 }
 // « 15h · 21h »; more than five: the first ones, then how many are left.
-const dotted = (times: string[]) => {
+export const dotted = (times: string[]): {text: string; color?: string}[] => {
   const shown = times.length > 5 ? [...times.slice(0, 4), `+${times.length - 4}`] : times;
   return shown.flatMap((time, index) => (index ? [{text: '·', color: 'rgba(255,255,255,.45)'}, {text: time}] : [{text: time}]));
 };
