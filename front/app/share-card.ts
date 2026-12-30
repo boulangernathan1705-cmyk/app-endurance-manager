@@ -6,7 +6,7 @@ import {durationLabel} from '../../shared/duration.ts';
 import {PHOTO_CREDITS} from '../../shared/photo-credits.ts';
 import {isStream, streamDetails, streamJoin, streamSpan} from '../../shared/stream.ts';
 import type {Row} from '../types.ts';
-import {CARD, INK, SOFT, circuitPhoto, dark, face, loadFace, painter, picture, simColor} from './share-paint.ts';
+import {CARD, INK, SOFT, circuitPhoto, dark, face, flagPicture, loadFace, painter, picture, simColor} from './share-paint.ts';
 
 export interface CardCommunity {
   name: string;
@@ -86,6 +86,7 @@ export function cardFacts(race: Row) {
     rows: rows.filter(row => row.times.length),
     circuit,
     layout,
+    flag: sim === 'acrally' || rounds.length || (stream && !join) ? '' : id || label,
     photo: shown ? shown.assetId || shown.id : '',
     // Several rounds are run on several circuits: no single track to draw.
     outline: shown && !rounds.length ? circuitOutline(shown.id) : '',
@@ -102,8 +103,9 @@ export async function drawCard(race: Row, community: CardCommunity): Promise<HTM
     paint = painter(),
     {c, text, measure, box} = paint;
   const infos = facts.categories.map(name => simCatalog(facts.sim === 'stream' ? 'lmu' : facts.sim)?.categories[name]);
-  const [photo, logo, badge, marks] = await Promise.all([
+  const [photo, flag, logo, badge, marks] = await Promise.all([
     circuitPhoto(facts.photo),
+    picture(flagPicture(facts.flag)),
     picture(community.logoUrl),
     picture(community.badgeUrl),
     Promise.all(infos.map(info => picture(info && `/images/${info.image}`))),
@@ -198,7 +200,9 @@ export async function drawCard(race: Row, community: CardCommunity): Promise<HTM
   const circuitLine = (x: number, y: number, size: number, width = W - M * 2) => {
     let fit = size;
     const tail = facts.layout ? ` ${facts.layout}` : '';
-    while (fit > 30 && measure(facts.circuit, face(800, fit)) + measure(tail, face(700, fit)) > width) fit -= 2;
+    while (fit > 30 && paint.flagWidth(flag, fit) + measure(facts.circuit, face(800, fit)) + measure(tail, face(700, fit)) > width)
+      fit -= 2;
+    x += paint.flag(flag, x, y, fit);
     const w = text(facts.circuit, x, y, face(800, fit));
     if (tail) text(tail, x + w, y, face(700, fit), SOFT);
   };

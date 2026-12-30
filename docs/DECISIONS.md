@@ -19,6 +19,13 @@ Répertoire concis des choix validés et des orientations en cours ; les règles
 
 Ne pas inventer de comportement à partir de ce résumé : pour les détails d'un module, consulter sa documentation et le code actuel.
 
+## Drapeau devant les circuits (30 décembre 2026)
+
+- Le drapeau du pays est devant le nom du circuit partout où il est affiché : calendrier, pages des courses, Time Attack,
+  images à partager, affiche du jour. Dans les messages Discord, il remplace 📍 (Nathan). Les tracés restent aux courses solo.
+- Aucun drapeau pour une surprise, un circuit à venir, un rallye ou un nom inconnu (Discord garde alors 📍).
+- Captures vues, « Oui, site et Discord » (Nathan, 30 décembre). Module : `shared/circuit-flags.ts`. Statut : `En test`.
+
 ## Courses solo : la présentation d'Endurance Manager (30 décembre 2026)
 
 - La présentation reste celle du 21 décembre : cartes du calendrier avec la photo coupée en biais, règles en tableau, fiche en bandeau puis chiffres.

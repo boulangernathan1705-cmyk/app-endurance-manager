@@ -7,7 +7,7 @@ import {PHOTO_CREDITS} from '../../shared/photo-credits.ts';
 import type {WeekStyle} from '../../shared/week-style.ts';
 import type {Row} from '../types.ts';
 import {cardFacts} from './share-card.ts';
-import {CARD, INK, SOFT, circuitPhoto, dark, face, loadFace, painter, picture, simColor} from './share-paint.ts';
+import {CARD, INK, SOFT, circuitPhoto, dark, face, flagPicture, loadFace, painter, picture, simColor} from './share-paint.ts';
 
 export interface WeekLook {
   name: string;
@@ -54,14 +54,16 @@ export async function drawWeek(entries: WeekEntry[], dates: string, look: WeekLo
       shown.map(async entry => {
         const facts = cardFacts(entry.race),
           marks = facts.categories.map(name => simCatalog(facts.sim === 'stream' ? 'lmu' : facts.sim)?.categories[name]);
-        const [photo, badge, ...images] = await Promise.all([
+        const [photo, flag, badge, ...images] = await Promise.all([
           circuitPhoto(facts.photo),
+          picture(flagPicture(facts.flag)),
           picture(entry.badgeUrl),
           ...marks.map(mark => picture(mark && `/images/${mark.image}`))
         ]);
         return {
           facts,
           photo,
+          flag,
           badge,
           marks: images.filter(image => image !== null),
           main: entry === main,
@@ -82,6 +84,10 @@ export async function drawWeek(entries: WeekEntry[], dates: string, look: WeekLo
   const emblem = (race: Race, x: number, y: number, w: number, h: number, width: number) => {
     if (race.badge) paint.contain(race.badge, x, y, w, h);
     else if (race.facts.outline) paint.track(race.facts.outline, x, y, w, h, width);
+  };
+  const circuitLine = (race: Race, x: number, y: number, size: number, width: number) => {
+    const before = paint.flag(race.flag, x, y, size);
+    text(race.facts.circuit, x + before, y, paint.fit(race.facts.circuit, 700, size, width - before), SOFT);
   };
   // The starts in white boxes, then the categories; what does not hold is left out.
   const line = (race: Race, x: number, y: number, h: number, timesWidth: number, end: number) => {
@@ -205,7 +211,7 @@ export async function drawWeek(entries: WeekEntry[], dates: string, look: WeekLo
           circuit = large && h > 330;
         line(race, x + 20, timesTop, times, wide ? 460 : w * 0.62, wide ? x + w * 0.62 : x + w - 14);
         text(race.name, x + 20, timesTop - 16 - (circuit ? 46 : 0), paint.fit(race.name, 900, size, wide ? w * 0.6 : w - 40));
-        if (circuit) text(race.facts.circuit, x + 20, timesTop - 18, paint.fit(race.facts.circuit, 700, 34, w * 0.55), SOFT);
+        if (circuit) circuitLine(race, x + 20, timesTop - 18, 34, w * 0.55);
         if (wide) emblem(race, x + w * 0.63, y + h * 0.1, w * 0.33, h * 0.78, large ? 9 : 6);
         else if (h < 215) emblem(race, x + w * 0.42, y + 12, w * 0.52, h - times - size - 52, 6);
         else emblem(race, x + 20, y + tag + 4, w - 40, h - tag - times - size - 50, 6);
@@ -257,7 +263,7 @@ export async function drawWeek(entries: WeekEntry[], dates: string, look: WeekLo
       veil(left - SLANT, y, W - left + SLANT, h, 0.94, 0.72, 0.28);
       c.restore();
       text(race.name, x, base, paint.fit(race.name, 900, size, width));
-      if (h > 165) text(race.facts.circuit, x, base + (large ? 56 : 36), paint.fit(race.facts.circuit, 700, large ? 42 : 29, 480), SOFT);
+      if (h > 165) circuitLine(race, x, base + (large ? 56 : 36), large ? 42 : 29, 480);
       line(race, x, y + h * 0.9 - times, times, 420, x + (large ? 440 : width));
       if (large) emblem(race, W - 420, y + h * 0.4, 370, h * 0.54, 9);
       else emblem(race, W - (h > 200 ? 300 : 250), y + h * 0.11, h > 200 ? 260 : 216, h * 0.78, Math.max(4, Math.min(8, h * 0.035)));
