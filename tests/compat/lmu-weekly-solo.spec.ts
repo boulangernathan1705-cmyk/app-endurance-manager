@@ -337,6 +337,11 @@ test('La course ouverte suit la largeur de la fenêtre et garde son adresse', as
   await expect(root.locator('[data-lmu-open-race="weekly:0"]')).toHaveAttribute('aria-pressed', 'true');
   await page.reload();
   await expect(root.locator('.wall-screen h1')).toHaveText('WEC Hebdo');
+  // The race open by default gets its address too once it is chosen.
+  await root.locator('[data-lmu-tier=bronze]').click();
+  await expect(page).not.toHaveURL(/detail=/);
+  await root.locator('[data-lmu-open-race="bronze:0"]').click();
+  await expect(page).toHaveURL(/detail=/);
 });
 
 test('Hebdo sans départs datés : la cadence seule ne devient pas un nombre de départs', async ({page}) => {
@@ -446,12 +451,18 @@ for (const width of [320, 1440])
       return route.fulfill({json: data});
     });
     const root = page.locator('.lmu-solo-page');
-    await root.locator('[data-lmu-open-race]').first().click();
+    if (width === 320) await root.locator('[data-lmu-open-race]').first().click();
     // Open from the start.
     const panel = root.locator('[data-topic-review]');
     await expect(panel.locator('[data-own-label]')).toHaveText('Donne ta note');
     await expect(panel.locator('.review-composer-form textarea')).toBeVisible();
     await panel.locator('.review-composer-form textarea').fill('Brouillon indépendant');
+    // Crossing the wide layout keeps the message being written.
+    for (const other of [width === 320 ? 1440 : 320, width]) {
+      await page.setViewportSize({width: other, height: 900});
+      await expect(root.locator('.wall-screen')).toHaveCount(other === 1440 ? 1 : 0);
+      await expect(panel.locator('.review-composer-form textarea')).toHaveValue('Brouillon indépendant');
+    }
     await panel.getByRole('button', {name: '3,5 sur 5', exact: true}).click();
     await expect(panel.locator('[data-own-label]')).toHaveText('Ta note : 3,5');
     expect(rating).toBe(3.5);

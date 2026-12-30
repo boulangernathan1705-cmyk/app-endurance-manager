@@ -857,9 +857,23 @@ function toTop() {
 function focusControl(selector: string) {
   app.querySelector(selector)?.focus({preventScroll: true});
 }
+function choose(key: string) {
+  const found = buildWeeklyRaceIndex(data?.weeks?.find((w: Row) => w.weekStart === selectedWeek)).get(key);
+  if (found) detailView = {kind: 'race', key, ...found};
+  return found;
+}
 // The open race appears or leaves when the window crosses the wide layout.
 WALL?.addEventListener('change', () => {
-  if (state.page === 'lmu-solo' && detailView?.kind !== 'champ') draw();
+  if (state.page !== 'lmu-solo' || detailView?.kind === 'champ') return;
+  // The same race keeps its discussion, with the message being written.
+  const discussion = app.querySelector('.topic-discussion');
+  const drafting = [...app.querySelectorAll('.topic-discussion textarea')].some(field => field.value.trim());
+  const key = app.querySelector('.wall-row[aria-pressed="true"]')?.dataset.lmuOpenRace;
+  if (drafting && key && !detailView) choose(key);
+  draw();
+  const next = app.querySelector('.topic-discussion');
+  const topic = (section: HTMLElement | null) => section?.querySelector('[data-topic-review]')?.dataset.topicReview;
+  if (discussion && next && topic(discussion) === topic(next)) next.replaceWith(discussion);
 });
 if (typeof document !== 'undefined')
   document.addEventListener('click', event => {
@@ -884,24 +898,20 @@ if (typeof document !== 'undefined')
       return;
     }
     if (d.lmuOpenRace) {
-      const week = data?.weeks?.find((w: Row) => w.weekStart === selectedWeek);
-      const found = buildWeeklyRaceIndex(week).get(d.lmuOpenRace);
+      const found = choose(d.lmuOpenRace);
       const screen = app.querySelector('.wall-screen');
       if (found && screen) {
         // Beside the list: only the open race changes, the page does not move.
-        if (target.getAttribute('aria-pressed') === 'true') return;
-        detailView = {kind: 'race', key: d.lmuOpenRace, ...found};
         state.lmuSoloTarget = targetOf(found);
-        for (const row of app.querySelectorAll('.wall-row')) row.setAttribute('aria-pressed', String(row === target));
-        screen.innerHTML = raceScreen(found);
-        screen.scrollTop = 0;
-        mountTopicReviews(screen);
+        if (target.getAttribute('aria-pressed') !== 'true') {
+          for (const row of app.querySelectorAll('.wall-row')) row.setAttribute('aria-pressed', String(row === target));
+          screen.innerHTML = raceScreen(found);
+          screen.scrollTop = 0;
+          mountTopicReviews(screen);
+        }
         notifyRender();
-        return;
-      }
-      if (found) {
+      } else if (found) {
         remember(`[data-lmu-open-race="${d.lmuOpenRace}"]`);
-        detailView = {kind: 'race', key: d.lmuOpenRace, ...found};
         draw();
         toTop();
         focusControl('[data-lmu-back]');
