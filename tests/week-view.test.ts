@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {parisDay, weekStart, weekDays, calendarDayItems, calendarDepartureDay} from '../front/week-days.ts';
+import {parisDay, weekStart, weekDays, calendarDayItems, calendarDepartureDay, undatedEvents} from '../front/week-days.ts';
 import {hasCode, lacksCode} from './source.ts';
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
@@ -283,4 +283,45 @@ test('month and week share Paris days, date-only starts, archives and unique pil
   assert.equal(calendarDayItems([{...event, archived: true} as any]).size, 0);
   assert.deepEqual(calendarDayItems([{...event, archived: true} as any], {includeArchived: true}).get(d)[0].starts, items.get(d)[0].starts);
   assert.deepEqual(weekDays([event as any], d - 5)[5].items, items.get(d));
+});
+
+test('a race without its hours stays on its own day, never under every week', () => {
+  const may = day('2027-05-07'),
+    monday = day('2027-05-03'),
+    range = (from: number, current = false) => ({from, to: from + 6, current});
+  const start = (at: string) => ({id: 'x', date: at.slice(0, 10), time: '20:00', startsAt: Date.parse(at), tbd: true});
+  const nurburgring: any = {
+    id: 'nur',
+    official: true,
+    schedulePending: true,
+    circuit: 'iracing-nordschleife',
+    durationMinutes: 1440,
+    departures: [start('2027-05-07T18:00:00Z')]
+  };
+  const [item] = weekDays([nurburgring], monday)[may - monday].items;
+  assert.equal(item.starts[0].departure.hideClock, true);
+  assert.equal(item.endsAt, null);
+  assert.equal(calendarDayItems([nurburgring]).size, 1);
+  assert.deepEqual(undatedEvents([nurburgring], range(day('2026-12-28'), true)), []);
+  assert.deepEqual(undatedEvents([nurburgring], range(monday)), []);
+  // Some hours published: the real starts with their time, the waiting one (same date) not counted.
+  const partial: any = {
+    ...nurburgring,
+    departures: [start('2027-05-07T18:00:00Z'), {id: 'real', startsAt: Date.parse('2027-05-07T18:00:00Z')}]
+  };
+  const real = weekDays([partial], monday)[may - monday].items[0].starts;
+  assert.deepEqual(
+    real.map(({departure}) => [departure.id, Boolean(departure.hideClock)]),
+    [['real', false]]
+  );
+  assert.deepEqual(undatedEvents([partial], range(monday, true)), []);
+  // LMU's season only gives the week: under that week, its Sunday 22h UTC being Monday in Paris in summer.
+  const lmu: any = {...nurburgring, id: 'lmu', circuit: 'spa', departures: [start('2027-05-09T22:00:00Z')]};
+  assert.equal(calendarDayItems([lmu]).size, 0);
+  assert.deepEqual(undatedEvents([lmu], range(monday)), [lmu]);
+  assert.deepEqual(undatedEvents([lmu], range(monday + 7, true)), []);
+  // No date at all: under the current week only.
+  const none: any = {id: 'none', schedulePending: true, departures: []};
+  assert.deepEqual(undatedEvents([none], range(monday, true)), [none]);
+  assert.deepEqual(undatedEvents([none], range(monday)), []);
 });

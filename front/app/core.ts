@@ -8,6 +8,7 @@ import {createRaceService} from './race-service.ts';
 import {dropLaunchReads, rememberLaunchReads} from './launch-reads.ts';
 import {CATEGORIES, EVENT_TYPES, CIRCUITS, categories, CARS, lmp2Car, gameForEvent, catalogForGame} from '../../shared/catalog.ts';
 import {countdown, dateLabel, groupEvents} from '../schedule.ts';
+import {waiting} from '../week-days.ts';
 import {renderAvailabilityTimeline} from '../timeline.ts';
 import {circuitMapConfig, circuitMapSource} from '../../shared/circuit-maps.ts';
 import {officialBadge} from './official-badge.ts';
@@ -316,15 +317,17 @@ export const {otherGameEvent, invalidateOtherEndurances, otherGameEndurances} = 
 // Common start of a race whose time is not known yet ("Horaire à définir"): its time reads "à définir"
 // everywhere; the stored time stays in departure.clock (event form).
 function markUndefinedStarts(events: RaceEvent[]) {
-  for (const event of events)
+  for (const event of events) {
+    // Also every start of a race marked "Horaires à confirmer": its time is only a placeholder.
+    const pending = waiting(event);
     for (const departure of event.departures || []) {
-      // Also every start of a race marked "Horaires à confirmer": its time is only a placeholder.
-      if ((departure.tbd || event.schedulePending) && !departure.clock) {
+      if ((departure.tbd || pending) && !departure.clock) {
         departure.clock = departure.time;
         departure.time = 'à définir';
         departure.hideClock = true;
       }
     }
+  }
   return events;
 }
 // Official slots a crew or a pilot of the common start can pick.

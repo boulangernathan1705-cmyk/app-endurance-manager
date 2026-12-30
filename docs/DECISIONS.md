@@ -485,3 +485,12 @@ Statut : `En cours` (une PR par choix vers `dev`). Page de choix : 6 pris, 7 ref
 - **Refusé pour l'instant, à reproposer si ça redevient utile** : regrouper les séries iRacing sans inscrit, interrupteur pour
   l'accueil TDZ, répondre seul aux demandes d'équipage oubliées, annoncer les nouveautés sur Discord, parrain de première course,
   prévenir le prochain relais, duel entre deux communautés.
+
+### 30 décembre 2026 : Courses sans horaire à leur date
+
+Statut : `En cours` (PR vers `dev`). Demande de Nathan : ne pas voir chaque semaine une course iRacing prévue en mai.
+
+- **Course dont le jour est connu, pas l'heure** : sur son jour (Semaine, Liste, Mois, Planning), avec « à définir » à la place de l'heure.
+  Remplace « dès le 22 janv. » sous « Dates à confirmer ».
+- **« Dates à confirmer »** : une course officielle LMU dont seule la semaine est connue, sous cette semaine ou ce mois ; une course
+  sans aucune date, sous la semaine ou le mois en cours.
