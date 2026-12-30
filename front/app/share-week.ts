@@ -1,6 +1,6 @@
 // The picture of a week to share: Paddock EM layout (Nathan 2026-12-30). Consecutive races on the same Paris day share one
 // date rail; each card shows its categories (no duration), the mark of the stream before its hours and the flag before the starts
-// (no column: Nathan, 2026-12-30). Never when a race ends, a pilot, a crew, a number of entries or a password.
+// (no column: Nathan, the same day). Never when a race ends, a pilot, a crew, a number of entries or a password.
 import {accentLook} from '../../shared/accent.ts';
 import {PHOTO_CREDITS} from '../../shared/photo-credits.ts';
 import type {Row} from '../types.ts';
@@ -13,6 +13,14 @@ export interface WeekEntry {
   at: number;
   badgeUrl?: string;
 }
+
+export type WeekFormat = 'post' | 'story' | 'obs';
+
+export const WEEK_FORMATS: Record<WeekFormat, {width: number; height: number; label: string; suffix: string}> = {
+  post: {width: 1080, height: 1350, label: 'Publication 4:5', suffix: ''},
+  story: {width: 1080, height: 1920, label: 'Story 9:16', suffix: '-story'},
+  obs: {width: 1920, height: 1080, label: 'OBS 16:9', suffix: '-obs'}
+};
 
 const {width: W, height: H} = CARD,
   X = 32,
@@ -51,7 +59,36 @@ export function groupWeekEntries<T extends {at: number}>(items: T[]): {dayKey: s
   return groups;
 }
 
-function spacedText(
+export async function prepareWeekRaces(entries: WeekEntry[], look: ShareLook) {
+  const {shown, left} = shownEntries(entries);
+  const [mark, races] = await Promise.all([
+    streamPicture(look.streamUrl),
+    Promise.all(
+      shown.map(async ({race, at, badgeUrl}) => {
+        const facts = cardFacts(race);
+        const streams = facts.streams.slice(0, 2),
+          [pictures, ...platforms] = await Promise.all([
+            cardPictures(facts, badgeUrl),
+            ...streams.map(stream => streamPicture(stream.url || look.streamUrl))
+          ]);
+        return {facts, at, streams, platforms, ...pictures};
+      })
+    )
+  ]);
+  return {shown, left, mark, races};
+}
+
+export type PreparedWeekRace = Awaited<ReturnType<typeof prepareWeekRaces>>['races'][number];
+
+export function weekCredits(races: Pick<PreparedWeekRace, 'facts' | 'badge'>[]) {
+  const photos = [...new Set(races.map(race => PHOTO_CREDITS[race.facts.photo]).filter(Boolean))];
+  return [
+    ...(races.some(race => race.facts.outline && !race.badge) ? ['Tracés : © contributeurs OpenStreetMap'] : []),
+    ...photos.map((author, index) => (index ? author : `Photos : ${author}`))
+  ];
+}
+
+export function spacedText(
   c: CanvasRenderingContext2D,
   value: string,
   x: number,
@@ -147,8 +184,8 @@ async function drawWeekFrame(paint: ReturnType<typeof painter>, look: ShareLook)
 }
 
 // Draws category logos only (no race duration: Nathan 2026-12-30).
-function drawCategories(
-  paint: ReturnType<typeof painter>,
+export function drawCategories(
+  paint: Pick<ReturnType<typeof painter>, 'c' | 'text' | 'measure' | 'contain'>,
   categories: string[],
   marks: (HTMLImageElement | null)[],
   x: number,
@@ -185,23 +222,8 @@ function drawCategories(
 
 export async function drawWeek(entries: WeekEntry[], dates: string, look: ShareLook): Promise<HTMLCanvasElement> {
   const paint = painter(),
-    {c, text} = paint,
-    {shown, left} = shownEntries(entries);
-  const [accent, mark, races] = await Promise.all([
-    drawWeekFrame(paint, look),
-    streamPicture(look.streamUrl),
-    Promise.all(
-      shown.map(async ({race, at, badgeUrl}) => {
-        const facts = cardFacts(race);
-        const streams = facts.streams.slice(0, 2),
-          [pictures, ...platforms] = await Promise.all([
-            cardPictures(facts, badgeUrl),
-            ...streams.map(stream => streamPicture(stream.url || look.streamUrl))
-          ]);
-        return {facts, at, streams, platforms, ...pictures};
-      })
-    )
-  ]);
+    {c, text} = paint;
+  const [accent, {left, mark, races}] = await Promise.all([drawWeekFrame(paint, look), prepareWeekRaces(entries, look)]);
 
   // Timing-board header (y = 254..404)
   c.fillStyle = accent.fill;
@@ -427,16 +449,6 @@ export async function drawWeek(entries: WeekEntry[], dates: string, look: ShareL
   ]);
   c.fill();
   text(look.address, 60, H - 25, paint.fit(look.address, 900, 32, 460), '#eef3f2');
-
-  const photos = [...new Set(races.map(race => PHOTO_CREDITS[race.facts.photo]).filter(Boolean))];
-  paint.credits(
-    [
-      ...(races.some(race => race.facts.outline && !race.badge) ? ['Tracés : © contributeurs OpenStreetMap'] : []),
-      ...photos.map((author, index) => (index ? author : `Photos : ${author}`))
-    ],
-    36,
-    15,
-    510
-  );
+  paint.credits(weekCredits(races), 36, 15, 510);
   return paint.canvas;
 }
