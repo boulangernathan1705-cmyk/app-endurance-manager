@@ -24,7 +24,7 @@ Ne pas inventer de comportement à partir de ce résumé : pour les détails d'u
 - Le drapeau du pays est devant le nom du circuit partout où il est affiché : calendrier, pages des courses, Time Attack,
   images à partager, affiche du jour. Dans les messages Discord, il remplace 📍 (Nathan). Les tracés restent aux courses solo.
 - Aucun drapeau pour une surprise, un circuit à venir, un rallye ou un nom inconnu (Discord garde alors 📍).
-- Module : `shared/circuit-flags.ts`. Statut : `En test`.
+- Captures vues, « Oui, site et Discord » (Nathan, 30 décembre). Module : `shared/circuit-flags.ts`. Statut : `En test`.
 
 ## Courses solo : la présentation d'Endurance Manager (30 décembre 2026)
 
