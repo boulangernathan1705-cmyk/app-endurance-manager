@@ -138,8 +138,8 @@ test('modules and look are changed on what the pilots see', async ({page}) => {
   await page.getByRole('button', {name: 'Discord', exact: true}).click();
   await expect(page.locator('.sp-discord-embed')).toContainText('Autre nom');
   await page.getByLabel('Couleur 3').check();
-  // The style of the shared week is drawn as soon as it is chosen.
-  await page.getByLabel('Mosaïque').check();
+  // The picture of the week to share, with the colour just chosen.
+  await page.locator('[data-look-view="semaine"]').click();
   await expect(page.locator('[data-look-week] canvas')).toBeVisible();
   await page.getByRole('button', {name: 'Enregistrer'}).click();
   await expect
@@ -153,8 +153,7 @@ test('modules and look are changed on what the pilots see', async ({page}) => {
         tagline: '',
         accent: '#e5484d',
         bannerFocus: 31,
-        links: [],
-        weekStyle: 'mosaique'
+        links: []
       }
     ]);
 });
