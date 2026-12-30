@@ -266,7 +266,7 @@ for (const game of ['lmu', 'iracing'])
       art,
       map,
       caption,
-      map.locator('img'),
+      map.locator('.track-outline'),
       caption.locator('.endurance-card-label'),
       caption.locator('.endurance-card-duration'),
       page.locator('.race-hero .race-controls-actions'),
@@ -302,13 +302,7 @@ for (const game of ['lmu', 'iracing'])
       })
     );
     expect(await header.evaluate((el: any) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
-    // Only the hero's map needs to settle here. Lazy crew images further down
-    // the page are outside this snapshot and may never start loading.
     await page.evaluate(() => document.fonts.ready);
-    await map.locator('img').evaluate(async (img: any) => {
-      img.loading = 'eager';
-      await img.decode();
-    });
     await expect(header).toHaveScreenshot('endurance-detail-' + game + '.png');
   });
 
