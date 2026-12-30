@@ -31,6 +31,7 @@ Ne pas inventer de comportement à partir de ce résumé : pour les détails d'u
 - « J'aime bien le nouveau tracé, on pourrait le mettre aussi sur les cartes endu et dans l'endu elle-même » (Nathan). Il remplace son choix du 29 décembre.
 - Carte d'une endurance : tracé en bas à droite, à côté des départs et des pilotes ; masqué si les textes ont besoin de la place. Page d'une course : il remplace l'ancien plan (numéros de virages, flèche du nord), qui ne reste que pour les circuits pas encore dessinés.
 - « De beaux angles arrondis en respectant le circuit exact » (Nathan) : chaque tracé est une courbe lissée, refaite depuis tous les points d'OpenStreetMap. L'écart avec la route reste dans l'épaisseur du trait.
+- Sens du dessin et ligne d'arrivée : Nathan a choisi circuit par circuit (30 décembre). La ligne d'arrivée est en bas, à plat ; le dessin reste plus large quand cela rendait le circuit trop petit (COTA, Bathurst…) et à Spa. Un petit trait de la couleur d'accent la montre, aussi sur les images à partager. Position approchée : Suzuka, Montréal, Motegi, Lédenon.
 - Modules : `shared/circuit-outlines.ts`, `front/app/solo-look.ts`, `front/app/week-view.ts`, `front/app/event-view.ts`, `styles/pages/endurance-cards.css`. Statut : `En test`.
 
 ## Courses solo : la présentation d'Endurance Manager (30 décembre 2026)

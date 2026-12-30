@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {GAME_CATALOGS} from '../shared/catalog.ts';
-import {OUTLINE_FRAME, circuitOutline} from '../shared/circuit-outlines.ts';
+import {OUTLINE_FRAME, circuitFinish, circuitOutline} from '../shared/circuit-outlines.ts';
 
 test('an outline is one closed curve that holds in its frame', () => {
   const drawn = Object.values(GAME_CATALOGS)
@@ -23,6 +23,19 @@ test('an outline is one closed curve that holds in its frame', () => {
       id
     );
     assert.deepEqual(ends.at(-1), start, `${id} closes`);
+    // The finish line crosses the road: its middle lies on the outline.
+    const [ax, ay, bx, by] = circuitFinish(id).slice(1).split(/[ L]/).map(Number),
+      middle = [(ax + bx) / 2, (ay + by) / 2];
+    const away = bends.flatMap((bend, index) => {
+      const [x0, y0] = bends.at(index - 1)!.slice(4);
+      return Array.from({length: 41}, (_, step) => {
+        const u = step / 40,
+          v = 1 - u,
+          at = (p0: number, p1: number, p2: number, p3: number) => v ** 3 * p0 + 3 * u * v * v * p1 + 3 * u * u * v * p2 + u ** 3 * p3;
+        return Math.hypot(at(x0, bend[0], bend[2], bend[4]) - middle[0], at(y0, bend[1], bend[3], bend[5]) - middle[1]);
+      });
+    });
+    assert.ok(Math.min(...away) < 1.6, `${id}, finish line: ${Math.min(...away)}`);
     // No broken angle: each bend leaves in the direction the previous one arrived.
     bends.forEach((bend, index) => {
       const before = bends.at(index - 1)!,
@@ -39,7 +52,7 @@ test('a layout never borrows the outline of another one', () => {
   assert.equal(circuitOutline('iracing-spa'), circuitOutline('spa'));
   assert.notEqual(circuitOutline('le-mans-mulsanne'), circuitOutline('le-mans'));
   for (const id of ['bahrain-outer', 'watkins-glen-short', 'random', 'iracing-tbd', '', null, 'constructor'])
-    assert.equal(circuitOutline(id), '', String(id));
+    assert.equal(circuitOutline(id) + circuitFinish(id), '', String(id));
 });
 
 test('OpenStreetMap is credited', () => {
