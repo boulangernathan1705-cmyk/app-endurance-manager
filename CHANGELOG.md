@@ -1,5 +1,11 @@
 # Nouveautés d'Endurance Manager
 
+## v3.0.31 — 30 décembre 2026
+
+- **Plugin SimHub 0.5.5** : pages plus simples, pneus usés sur le Stream Deck et nouveau profil pour le modèle XL. La mise à jour se propose toute seule dans SimHub.
+- **Stream Deck** : ton profil se met à jour sans créer de copie, avec « Mettre à jour mon profil » dans Commandes.
+- **Mon équipe** : le plugin montre qui de l'équipe roule en ce moment.
+
 ## v3.0.30 — 30 décembre 2026
 
 - **Courses solo LMU** : sur ordinateur, toutes les courses et le détail de celle que tu choisis tiennent sur une seule page.
