@@ -7,7 +7,9 @@ import {SIMS, simCatalog, simForEvent, eventLogoName, isTraining, trainingSpan} 
 import {trackFlag} from '../../shared/circuit-flags.ts';
 import {isGrindfest} from '../../shared/grindfest.ts';
 import {enduranceArtwork, endurancePanoramaClass} from '../endurance-card.ts';
+import {ICONS, TILE_ICONS, WEATHERS} from './info-icons.ts';
 import {pilotName} from './pilot-card.ts';
+export {WEATHERS};
 import {RANK_LABEL} from './race-card.ts';
 import {initials} from '../discord-display-identity.ts';
 import {streamMark} from './stream-mark.ts';
@@ -165,16 +167,6 @@ export function eventCircuitName(event: RaceEvent, id: string) {
 // Its flag; the stages of a rally have none.
 export const roundFlag = (event: RaceEvent, id?: string | null) => (simForEvent(event) === 'acrally' ? '' : trackFlag(id));
 
-// Line icons of the calendar card.
-const ICONS: Record<string, string> = {
-  time: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-  format: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6M12 2v3"/>',
-  fuel: '<path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M4 10h10M14 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-3-3"/>',
-  tyres: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="M12 3v5.5M12 15.5V21M3 12h5.5M15.5 12H21"/>',
-  car: '<path d="M3 16v-3l2.5-5h13l2.5 5v3"/><path d="M3 16h18"/><circle cx="7.5" cy="16.5" r="2"/><circle cx="16.5" cy="16.5" r="2"/>',
-  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
-  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>'
-};
 const infoChip = (icon: string, value: unknown, title: string, variant = '') =>
   `<span class="solo-info-chip${variant}" title="${esc(title)}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[icon]}</svg><span>${esc(value)}</span></span>`;
 // The event's details on the calendar card: per round its sessions, weather, multipliers and car, then the
@@ -241,11 +233,6 @@ export function roundPilots(event: RaceEvent, index: number, departure = event.d
 }
 // Event page: every detail shown at once, one tile with its icon each (« Essais 5 min », « Usure des pneus ×1 »);
 // several rounds side by side, each with its pilots.
-const TILE_ICONS = {
-  practice: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 14v7M10.2 11 3.5 9.5M13.8 11l6.7-1.5"/>',
-  qualifying: '<circle cx="12" cy="14" r="7"/><path d="M12 10.5V14l2 1.5M10 3h4M12 3v4M18.5 7.5l1.5-1.5"/>',
-  race: '<path d="M5 21V3"/><path d="M5 4h14v10H5z" fill="none"/><path d="M5 4h3.5v3.33H5zM12 4h3.5v3.33H12zM8.5 7.33H12v3.33H8.5zM15.5 7.33H19v3.33h-3.5zM5 10.67h3.5V14H5zM12 10.67h3.5V14H12z" fill="currentColor" stroke="none"/>'
-};
 // The race page shows the password only to its entered pilots.
 export function canSeePassword(event: RaceEvent) {
   return (
@@ -513,13 +500,6 @@ export function soloEntryList(
   return `<section class="solo-participants"><h3 class="solo-subtitle">${title} <span class="count-pill">${grid.length}${capacity ? ` / ${capacity}` : ''}</span></h3>${gridList}${waitingList}</section>`;
 }
 
-export const WEATHERS = [
-  ['random', '❓', 'Aléatoire'],
-  ['sun', '☀️', 'Soleil'],
-  ['cloud', '⛅', 'Nuageux'],
-  ['overcast', '☁️', 'Couvert'],
-  ['rain', '🌧️', 'Pluie']
-];
 // « P5/Q10/C40 »: the session lengths of a round.
 export function roundFormat(round: Row) {
   return [round.practice ? `P${round.practice}` : '', round.qualifying ? `Q${round.qualifying}` : '', `C${round.durationMinutes}`]

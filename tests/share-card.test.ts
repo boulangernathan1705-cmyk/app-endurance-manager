@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {PHOTO_CREDITS} from '../shared/photo-credits.ts';
 import {cardFacts} from '../front/app/share-card.ts';
-import {mainEntry, shownEntries} from '../front/app/share-week.ts';
-import {weekStyle} from '../shared/week-style.ts';
+import {raceInfos} from '../front/app/share-infos.ts';
+import {eventBackdrop} from '../front/endurance-card.ts';
+import {shownEntries} from '../front/app/share-week.ts';
 
 const at = (...hours: string[]) => hours.map((hour, id) => ({id, startsAt: Date.parse(`2027-${hour}:00Z`)}));
 const race = (changes = {}) => ({
@@ -18,17 +19,19 @@ const race = (changes = {}) => ({
   ...changes
 });
 
-test('the picture of a race says its name, day, length, starts, circuit and categories', () => {
+test('the picture of a race says its name, day, starts, circuit and categories, never when it ends', () => {
   const {outline, finish, ...facts} = cardFacts(race());
   assert.match(outline, /^M.*Z$/);
   assert.match(finish, /^M.*L/);
   assert.deepEqual(facts, {
     sim: 'lmu',
     name: '6h de Spa',
-    when: 'Samedi 2 janvier · 6 h',
-    rows: [{day: '', times: ['15h', '21h30']}],
-    circuit: 'Circuit de Spa-Francorchamps',
-    layout: 'WEC',
+    weekday: 'samedi',
+    date: '2 janvier',
+    streams: [],
+    starts: [{day: '', times: ['15h', '21h30']}],
+    pending: false,
+    circuit: 'Spa-Francorchamps WEC',
     flag: 'spa',
     photo: 'spa',
     categories: ['Hypercar', 'GT3']
@@ -53,12 +56,13 @@ test('nobody is named on it, no number of entries, no password', () => {
 
 test('several days, a schedule to come, a surprise', () => {
   const days = cardFacts(race({departures: at('01-30T19:00', '02-01T09:00', '02-01T15:00')}));
-  assert.equal(days.when, 'Du 30 janvier au 1er février · 6 h');
-  assert.deepEqual(
-    days.rows.map(row => row.times),
-    [['20h'], ['10h', '16h']]
-  );
-  assert.deepEqual(cardFacts(race({schedulePending: true})).rows, [{day: '', times: ['Horaire à venir']}]);
+  assert.deepEqual([days.weekday, days.date], ['', 'du 30 janvier au 1er février']);
+  assert.deepEqual(days.starts, [
+    {day: 'SAM 30', times: ['20h']},
+    {day: 'LUN 1', times: ['10h', '16h']}
+  ]);
+  const pending = cardFacts(race({schedulePending: true}));
+  assert.deepEqual([pending.pending, pending.starts], [true, []]);
   for (const [circuit, label] of [
     ['random', 'Circuit surprise'],
     ['', 'Circuit à venir']
@@ -68,50 +72,59 @@ test('several days, a schedule to come, a surprise', () => {
   }
 });
 
-test('events in rounds, trainings, other simulators and streams', () => {
+test('events in rounds, trainings, other simulators', () => {
   const rounds = cardFacts(race({rounds: [{circuit: 'monza'}, {circuit: 'spa'}]}));
-  assert.deepEqual([rounds.circuit, rounds.photo, rounds.outline, rounds.when], ['2 manches', 'monza', '', 'Samedi 2 janvier']);
+  assert.deepEqual([rounds.circuit, rounds.photo, rounds.outline], ['2 manches', 'monza', '']);
   const training = cardFacts(race({durationMinutes: 120, details: {type: 'TONDEUZ TRAINING'}, departures: at('01-02T19:00')}));
-  assert.deepEqual(training.rows[0].times, ['20h–22h']);
+  assert.deepEqual(training.starts[0].times, ['20h']);
   assert.equal(cardFacts(race({sim: 'ams2', circuit: 'Interlagos'})).circuit, 'Interlagos');
-  const stream = cardFacts(
-    race({
-      sim: 'stream',
-      circuit: '',
-      categories: [],
-      departures: at('01-02T19:30'),
-      details: {activity: 'Mario Kart', streamTime: '20:30', streamEnd: '23:00', isRace: false}
-    })
-  );
-  assert.deepEqual([stream.circuit, stream.when, stream.rows[0].times[0]], ['Mario Kart', 'Samedi 2 janvier', '20h30–23h']);
-  // A race on a stream keeps both hours, its start first.
-  const joined = cardFacts(
-    race({
-      sim: 'stream',
-      categories: [],
-      details: {activity: 'LMU', streamTime: '20:00', streamEnd: '22:00', raceTime: '21:00', isRace: true}
-    })
-  );
-  assert.deepEqual(joined.rows, [
-    {day: 'DÉPART', times: ['21h']},
-    {day: 'STREAM', times: ['20h–22h']}
+});
+
+test('a stream says when it starts and ends, the race when it starts', () => {
+  const hours = (changes: object) => {
+    const {streams, starts} = cardFacts(race(changes));
+    return [streams.map(({day, from, to}) => [day, from, to].filter(Boolean).join(' ')), starts.flatMap(row => row.times)];
+  };
+  const alone = {sim: 'stream', circuit: '', categories: [], departures: at('01-02T19:30')};
+  assert.deepEqual(hours({...alone, details: {activity: 'Mario Kart', streamTime: '20:30', streamEnd: '00:00', isRace: false}}), [
+    ['20h30 minuit'],
+    []
   ]);
+  assert.deepEqual(
+    hours({...alone, details: {activity: 'LMU', streamTime: '20:00', streamEnd: '22:00', raceTime: '21:00', isRace: true}}),
+    [['20h 22h'], ['21h']]
+  );
+  // An event of the community, streamed.
+  assert.deepEqual(hours({departures: at('01-02T20:00'), details: {streamTime: '20:00', streamEnd: '23:30'}}), [['20h 23h30'], ['21h']]);
+  // « Je streame ce départ »: by two pilots at the same hours, told once and without their names.
+  const [first, second] = at('01-02T14:00', '01-03T20:00'),
+    live = {status: 'whole', streamTime: '20:45', streamEnd: '00:00'};
+  assert.deepEqual(
+    hours({
+      departures: [
+        first,
+        {
+          ...second,
+          availability: [
+            {...live, name: 'Sara', streamUrl: 'https://twitch.tv/sara'},
+            {...live, name: 'Tom', streamUrl: 'https://twitch.tv/tom'}
+          ]
+        }
+      ]
+    }),
+    [['DIM 3 20h45 minuit'], ['15h', '21h']]
+  );
 });
 
 test('a common start kept beside the real ones does not hide them', () => {
   const [first, second] = at('01-02T13:00', '01-02T19:00');
-  assert.deepEqual(cardFacts(race({departures: [{...first, tbd: true}, second]})).rows, [{day: '', times: ['20h']}]);
-  assert.deepEqual(cardFacts(race({departures: [{...first, tbd: true}]})).rows[0].times, ['Horaire à venir']);
+  assert.deepEqual(cardFacts(race({departures: [{...first, tbd: true}, second]})).starts, [{day: '', times: ['20h']}]);
+  assert.equal(cardFacts(race({departures: [{...first, tbd: true}]})).pending, true);
 });
 
-test('the week: the longest race large, eight bands or seven cards at most, « Bandes » unless chosen', () => {
-  const entry = (name: string, durationMinutes?: number) => ({at: 0, race: race({name, durationMinutes})});
-  const week = [entry('a', 40), entry('b'), entry('c', 480), entry('d', 480)];
-  assert.equal(mainEntry(week)?.race.name, 'c');
-  assert.equal(mainEntry(week.slice(0, 2)), null);
-  const full = Array.from({length: 10}, (_, index) => entry(String(index), 60));
-  assert.deepEqual([shownEntries(full, 'bandes').left, shownEntries(full, 'mosaique').left, shownEntries(week, 'bandes').left], [2, 3, 0]);
-  assert.deepEqual([weekStyle(undefined), weekStyle('constructor'), weekStyle('mosaique')], ['bandes', 'bandes', 'mosaique']);
+test('the week: eight races at most, then how many are left', () => {
+  const week = Array.from({length: 10}, (_, at) => ({at, race: race()}));
+  assert.deepEqual([shownEntries(week).shown.length, shownEntries(week).left, shownEntries(week.slice(0, 3)).left], [8, 2, 0]);
 });
 
 test('every photo whose licence asks for it is credited', () => {
@@ -123,4 +136,49 @@ test('every photo whose licence asks for it is credited', () => {
   assert.ok(asked.length > 50);
   for (const [, id, licence] of asked) assert.ok(PHOTO_CREDITS[id]?.endsWith(`, ${licence}`), id);
   assert.equal(Object.keys(PHOTO_CREDITS).length, asked.length);
+});
+
+test('the settings filled in are told, places of the grid included, nothing for those left empty', () => {
+  const told = (event: object) => raceInfos(event).tiles.map(({label, value}) => `${label} ${value}`);
+  const solo = race({
+    format: 'solo',
+    capacity: 30,
+    rounds: [{circuit: 'spa', practice: 10, qualifying: 10, durationMinutes: 40, weather: 'cloud', fuel: 1, tyres: 2}],
+    details: {password: 'secret', note: 'note'}
+  });
+  assert.deepEqual(told(solo), [
+    'Essais 10 min',
+    'Qualifs 10 min',
+    'Course 40 min',
+    'Grille 30 places',
+    'Météo Nuageux',
+    'Carburant ×1',
+    'Usure pneus ×2'
+  ]);
+  const endurance = race({format: 'endurance', details: {grid: 44, tyres: 28, trackLimits: 'strict', fairShare: false}});
+  assert.deepEqual(told(endurance), ['Course 6 h', 'Grille 44 voitures', 'Pneus 28', 'Limites Strictes', 'Volant partagé Non']);
+  assert.deepEqual(told(race({format: 'endurance'})), ['Course 6 h']);
+  assert.ok(raceInfos(solo).tiles.every(tile => tile.icon.startsWith('<svg')));
+});
+
+test('several rounds: one line each, with its circuit and its sessions', () => {
+  const rounds = [
+    {circuit: 'monza', practice: 10, qualifying: 10, durationMinutes: 30},
+    {circuit: 'spa', durationMinutes: 40}
+  ];
+  assert.deepEqual(raceInfos(race({format: 'solo', rounds})), {
+    tiles: [],
+    rounds: [
+      {name: 'Monza WEC', flag: 'monza', format: '10 · 10 · 30 min'},
+      {name: 'Spa-Francorchamps WEC', flag: 'spa', format: '40 min'}
+    ]
+  });
+});
+
+test('behind the logo of an event: its circuit, else the night track of its simulator', () => {
+  const photo = (sim: string, circuit: string) => eventBackdrop({sim, format: 'solo', rounds: [{circuit}]} as never).photo;
+  assert.equal(photo('lmu', 'le-mans'), '/images/endurance/lmu/le-mans.webp');
+  assert.equal(photo('iracing', 'iracing-spa'), '/images/endurance/iracing/iracing-spa.webp');
+  assert.equal(photo('lmu', ''), '/images/time-attack/lmu-time-attack.webp');
+  assert.equal(photo('ace', 'spa'), '/images/time-attack/ace-time-attack.webp');
 });

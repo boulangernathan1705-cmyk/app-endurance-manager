@@ -5,7 +5,6 @@ import type {Row} from '../types.ts';
 import {applyBanner} from '../community-look.ts';
 import {saveDraft} from '../look-preview.ts';
 import {isLinkUrl, LINK_LABEL_MAX, LINKS_MAX, readLinks, TAGLINE_MAX, type CommunityLink} from '../../shared/community-links.ts';
-import {WEEK_STYLES, weekStyle, type WeekStyle} from '../../shared/week-style.ts';
 import {api, closeSheet, esc, openSheet, say, sheetError, sheetHead} from '../space-ui.ts';
 import {bannerImage, botImage, cropCanvas, eventLogoImage, openCropper, resetCropper, setZoom} from './image-cropper.ts';
 import {state, type Refresh} from './state.ts';
@@ -22,7 +21,6 @@ interface Look {
   accent: string;
   bannerFocus: number;
   links: CommunityLink[];
-  weekStyle: WeekStyle;
 }
 let draft: Look | null = null;
 let view: View = 'ordinateur';
@@ -35,8 +33,7 @@ const saved = (): Look => {
     tagline: look.tagline || '',
     accent: look.accent || OWN,
     bannerFocus: look.bannerFocus ?? 31,
-    links: readLinks(look.links),
-    weekStyle: weekStyle(look.weekStyle)
+    links: readLinks(look.links)
   };
 };
 const shown = () => draft || saved();
@@ -63,7 +60,7 @@ async function drawWeekStage() {
     };
   const canvas = await drawWeek(
     [
-      race(5, [21], {name: 'Sprint du mardi', circuit: 'monza', durationMinutes: 40, categories: ['GT3', 'LMP3']}),
+      race(5, [21], {name: 'Sprint du mardi', circuit: 'monza', details: {streamTime: '20:30', streamEnd: '23:00'}}),
       race(9, [8, 14, 20], {
         name: 'Nürburgring 4h',
         sim: 'iracing',
@@ -79,9 +76,9 @@ async function drawWeekStage() {
       name: now.name,
       logoUrl: look.logoUrl || '/images/app-icon-512.png',
       bannerUrl: sitePicture(look.bannerUrl || ''),
+      bannerFocus: now.bannerFocus,
       accent: now.accent,
-      address: location.host,
-      style: now.weekStyle
+      address: location.host
     }
   );
   // Drawn again meanwhile, or another preview chosen.
@@ -147,12 +144,6 @@ export function lookMarkup() {
       ${picture('banner', 'Bannière', sitePicture(look.bannerUrl || ''), !!look.bannerUrl, look.bannerUrl ? '' : 'Faite avec ton logo et ton nom')}
       ${look.bannerUrl ? `<label><span>Partie visible de la bannière</span><input type="range" name="bannerFocus" min="0" max="100" value="${now.bannerFocus}" aria-label="Partie visible de la bannière, du haut vers le bas"></label>` : ''}
       ${modules?.soloRaces && !modules.eventTdzAvailable ? picture('event', 'Logo des events', look.eventLogoUrl || '', !!look.eventLogoUrl, look.eventLogoUrl ? '' : 'Sur tes events solo') : ''}
-      <fieldset class="sp-week-style"><legend>Image de la semaine</legend>${Object.entries(WEEK_STYLES)
-        .map(
-          ([key, label]) =>
-            `<label><input type="radio" name="weekStyle" value="${key}" ${key === now.weekStyle ? 'checked' : ''}> ${label}</label>`
-        )
-        .join('')}</fieldset>
       <div class="sp-bot"><span><strong data-links-label>${linksLabel(now)}</strong><small>En touchant ton logo</small></span><button type="button" class="sp-button" data-look-links>Modifier</button></div>
       ${look.discordServer ? picture('bot', 'Logo du bot', look.botAvatarUrl || '/images/app-icon-192.png', !!look.botAvatarUrl, 'Sur ton serveur Discord') : ''}
       <p class="sp-muted">${look.logoUrl ? 'Ton logo est celui de ton serveur Discord : il se change là-bas.' : 'Ton serveur Discord n’a pas d’icône : ajoute-la là-bas, elle devient ton logo ici.'}</p>
@@ -179,12 +170,7 @@ export function lookInput(field: HTMLInputElement) {
     field.closest('.sp-colours')!.querySelector('.is-free')!.style.setProperty('--sp-color', field.value);
     for (const radio of form.querySelectorAll('[name="colour"]') as Iterable<HTMLInputElement>) radio.checked = radio.value === field.value;
   } else if (field.name === 'bannerFocus') next.bannerFocus = Number(field.value);
-  else if (field.name === 'weekStyle') {
-    next.weekStyle = weekStyle(field.value);
-    draft = next;
-    // Shown at once: the choice is about this picture only.
-    if (view !== 'semaine') chooseLookView(document.querySelector('[data-look-view="semaine"]')!);
-  } else if (field.name === 'name' || field.name === 'shortName' || field.name === 'tagline') next[field.name] = field.value;
+  else if (field.name === 'name' || field.name === 'shortName' || field.name === 'tagline') next[field.name] = field.value;
   follow(next);
   return true;
 }
