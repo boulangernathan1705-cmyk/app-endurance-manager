@@ -373,9 +373,12 @@ Statut : `En test`. Choix de Nathan sur la page « Partager une course ».
   drapeau restent devant leurs heures, rien en tête de colonne. Huit au plus, puis « + 2 autres courses sur le site ».
 - **Refusé le 30/12/2026** (à reproposer seulement si ça redevient utile) : harmoniser le cadre de l'image d'une course (Nathan
   souhaite garder le cadre actuel de `share-card.ts` aligné sur `dev`), copier un texte prêt à poster avec l'image.
-- **Maquettes demandées le 30/12/2026** (pas encore codées) : format Story 9:16 et export 16:9 transparent pour OBS.
-- Modules : `front/app/share-window.ts`, `share-card.ts`, `share-week.ts`, `share-infos.ts` (réglages), `share-paint.ts` (dessin commun),
-  `front/app/info-icons.ts` (pictos), `shared/circuit-outlines.ts`, `scripts/lmu-share-images.py`.
+- **Formats Story 9:16 et OBS 16:9** (Nathan, 30/12/2026, dans la fenêtre « Partager la semaine ») : sélecteur `Publication 4:5`,
+  `Story 9:16` (`Story Paddock`, `1080 × 1920`, marges de sécurité Instagram/TikTok, **sans compteur d'épreuves en haut**), et
+  `OBS 16:9` (`Panneau latéral transparent`, vrai PNG `1920 × 1080` avec canal alpha transparent, panneau sombre translucide à
+  droite, sans compteur d'épreuves). Catégories seules et regroupement par jour conservés. Aucun changement sur l'image d'une course.
+- Modules : `front/app/share-window.ts`, `share-card.ts`, `share-week.ts`, `share-week-formats.ts`, `share-infos.ts` (réglages),
+  `share-paint.ts` (dessin commun), `front/app/info-icons.ts` (pictos), `shared/circuit-outlines.ts`, `scripts/lmu-share-images.py`.
 
 ## Audit et consolidation (24 décembre 2026)
 

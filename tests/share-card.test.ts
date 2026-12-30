@@ -5,7 +5,7 @@ import {PHOTO_CREDITS} from '../shared/photo-credits.ts';
 import {cardFacts} from '../front/app/share-card.ts';
 import {raceInfos} from '../front/app/share-infos.ts';
 import {eventBackdrop} from '../front/endurance-card.ts';
-import {groupWeekEntries, shownEntries} from '../front/app/share-week.ts';
+import {WEEK_FORMATS, groupWeekEntries, shownEntries} from '../front/app/share-week.ts';
 
 const at = (...hours: string[]) => hours.map((hour, id) => ({id, startsAt: Date.parse(`2027-${hour}:00Z`)}));
 const race = (changes = {}) => ({
@@ -144,6 +144,17 @@ test('the week groups consecutive races on the same Paris day', () => {
     ]
   );
   assert.deepEqual(groupWeekEntries([]), []);
+});
+
+test('the week offers post 4:5, story 9:16 and transparent OBS 16:9 formats', () => {
+  assert.deepEqual(
+    Object.entries(WEEK_FORMATS).map(([id, spec]) => [id, spec.width, spec.height, spec.suffix]),
+    [
+      ['post', 1080, 1350, ''],
+      ['story', 1080, 1920, '-story'],
+      ['obs', 1920, 1080, '-obs']
+    ]
+  );
 });
 
 test('every photo whose licence asks for it is credited', () => {

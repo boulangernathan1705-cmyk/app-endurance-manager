@@ -12,7 +12,8 @@ import {promptDialog} from './confirm-dialog.ts';
 import {state} from './core.ts';
 import {drawCard} from './share-card.ts';
 import type {ShareLook} from './share-paint.ts';
-import {drawWeek} from './share-week.ts';
+import {drawWeekFormat} from './share-week-formats.ts';
+import {WEEK_FORMATS, type WeekFormat} from './share-week.ts';
 import {eventLogo, joinedTitle} from './solo.ts';
 import {sharedWeek} from './week-view.ts';
 
@@ -42,13 +43,17 @@ export async function openShare(event: RaceEvent) {
   const canvas = await drawCard({...race, departures: streamed.departures}, siteLook(), badgeUrl(event));
   return openPicture(canvas, race.name, link, path.slice(3));
 }
+
 const month = new Intl.DateTimeFormat('fr-FR', {timeZone: 'UTC', month: 'long'});
+const FORMAT_ORDER: WeekFormat[] = ['post', 'story', 'obs'];
+
 export async function openShareWeek() {
   const {monday, items} = sharedWeek(),
     [from, to] = [monday, monday + 6].map(day => new Date(day * 86400000)),
     date = (day: Date) => `${day.getUTCDate() === 1 ? '1er' : day.getUTCDate()} ${month.format(day)}`,
     dates = `${from.getUTCMonth() === to.getUTCMonth() ? date(from).split(' ')[0] : date(from)} au ${date(to)}`,
-    link = siteAddress();
+    link = siteAddress(),
+    look = siteLook();
   const entries = items.map(({event, starts, startsAt}) => ({
     // The starts of that day only: a race over several days comes back on each of them.
     race: {
@@ -58,49 +63,124 @@ export async function openShareWeek() {
     at: startsAt,
     badgeUrl: badgeUrl(event)
   }));
-  const canvas = await drawWeek(entries, dates, siteLook());
-  return openPicture(canvas, `La semaine du ${dates}`, link, `semaine-${from.toISOString().slice(0, 10)}`);
+  const canvas = await drawWeekFormat('post', entries, dates, look);
+  return openPicture(canvas, `La semaine du ${dates}`, link, `semaine-${from.toISOString().slice(0, 10)}`, format =>
+    drawWeekFormat(format, entries, dates, look)
+  );
 }
 
-async function openPicture(canvas: HTMLCanvasElement, name: string, link: string, fileName: string) {
+interface RenderedAsset {
+  canvas: HTMLCanvasElement;
+  blob: Blob;
+  file: File;
+  url: string;
+}
+
+async function canvasToAsset(canvas: HTMLCanvasElement, fileName: string): Promise<RenderedAsset> {
   const blob = await new Promise<Blob>((resolve, reject) =>
     canvas.toBlob(value => (value ? resolve(value) : reject(new Error('Image impossible à créer.'))), 'image/png')
   );
-  const file = new File([blob], `${fileName}.png`, {type: 'image/png'}),
-    url = URL.createObjectURL(blob);
-  const phone = matchMedia('(pointer: coarse)').matches && Boolean(navigator.canShare?.({files: [file]}));
+  return {canvas, blob, file: new File([blob], `${fileName}.png`, {type: 'image/png'}), url: URL.createObjectURL(blob)};
+}
+
+function attachPicture(canvas: HTMLCanvasElement, name: string, transparent: boolean) {
+  // The canvas itself: the site's security policy refuses a picture from a blob address.
+  canvas.className = transparent ? 'share-picture is-transparent' : 'share-picture';
+  canvas.setAttribute('role', 'img');
+  canvas.setAttribute('aria-label', `Image de ${name}`);
+}
+
+async function openPicture(
+  initialCanvas: HTMLCanvasElement,
+  name: string,
+  link: string,
+  baseFileName: string,
+  renderFormat?: (format: WeekFormat) => Promise<HTMLCanvasElement>
+) {
+  let activeFormat: WeekFormat = 'post';
+  let active = await canvasToAsset(initialCanvas, baseFileName);
+  const cache = new Map<WeekFormat, RenderedAsset>([['post', active]]);
+  const phone = matchMedia('(pointer: coarse)').matches && Boolean(navigator.canShare?.({files: [active.file]}));
   const choices = phone
     ? [['send', 'Partager l’image']]
     : [...('ClipboardItem' in window ? [['copy', 'Copier l’image']] : []), ['save', 'Télécharger l’image']];
+  const formatBar = renderFormat
+    ? `<div class="share-formats" role="group" aria-label="Format de l’image">${FORMAT_ORDER.map(
+        format => `<button type="button" data-format="${format}" aria-pressed="${format === 'post'}">${WEEK_FORMATS[format].label}</button>`
+      ).join('')}</div>`
+    : '';
   const dialog = document.createElement('dialog');
-  dialog.className = 'community-intro confirm-dialog share-window';
+  dialog.className = renderFormat
+    ? 'community-intro confirm-dialog share-window has-formats'
+    : 'community-intro confirm-dialog share-window';
   dialog.setAttribute('aria-labelledby', 'share-title');
-  dialog.innerHTML = `<h2 id="share-title">Partager</h2><div class="share-actions">${[...choices, ['link', 'Copier le lien']]
+  dialog.innerHTML = `<h2 id="share-title">Partager</h2>${formatBar}<p class="share-hint" hidden>PNG 1920×1080 à fond transparent pour OBS</p><div class="share-actions">${[
+    ...choices,
+    ['link', 'Copier le lien']
+  ]
     .map(
       ([action, label], index) =>
         `<button type="button" class="${index ? 'secondary' : 'primary'}-button" data-share="${action}">${label}</button>`
     )
     .join('')}</div><button type="button" class="share-close" data-share="close" aria-label="Fermer">✕</button>`;
-  // The canvas itself: the site's security policy refuses a picture from a blob address.
-  canvas.className = 'share-picture';
-  canvas.setAttribute('role', 'img');
-  canvas.setAttribute('aria-label', `Image de ${name}`);
-  dialog.querySelector('h2')!.after(canvas);
+
+  const hint = dialog.querySelector('.share-hint') as HTMLParagraphElement;
+  const actions = dialog.querySelector('.share-actions') as HTMLDivElement;
+  const copyButton = dialog.querySelector('[data-share="copy"]') as HTMLButtonElement | null;
+  const linkButton = dialog.querySelector('[data-share="link"]') as HTMLButtonElement | null;
+  attachPicture(active.canvas, name, false);
+  actions.before(active.canvas);
   document.body.append(dialog);
   const release = trapFocus(dialog);
+  let closed = false;
+  let switchToken = 0;
+
   dialog.addEventListener('close', () => {
-    URL.revokeObjectURL(url);
+    closed = true;
+    for (const item of cache.values()) URL.revokeObjectURL(item.url);
+    cache.clear();
     dialog.remove();
     release();
   });
+
   dialog.addEventListener('click', async click => {
-    const target = (click.target as Element).closest<HTMLElement>('[data-share]'),
+    const el = click.target as Element;
+    const formatBtn = el.closest<HTMLButtonElement>('[data-format]');
+    if (formatBtn && renderFormat) {
+      const next = formatBtn.dataset.format as WeekFormat;
+      if (next === activeFormat || !(next in WEEK_FORMATS)) return;
+      activeFormat = next;
+      const token = ++switchToken;
+      for (const btn of dialog.querySelectorAll<HTMLButtonElement>('[data-format]')) {
+        btn.setAttribute('aria-pressed', String(btn.dataset.format === next));
+      }
+      let nextAsset = cache.get(next);
+      if (!nextAsset) {
+        const rendered = await renderFormat(next);
+        nextAsset = await canvasToAsset(rendered, `${baseFileName}${WEEK_FORMATS[next].suffix}`);
+        if (closed) {
+          URL.revokeObjectURL(nextAsset.url);
+          return;
+        }
+        cache.set(next, nextAsset);
+      }
+      if (token !== switchToken || closed) return;
+      attachPicture(nextAsset.canvas, name, next === 'obs');
+      dialog.querySelector('canvas.share-picture')?.replaceWith(nextAsset.canvas);
+      active = nextAsset;
+      hint.hidden = next !== 'obs';
+      if (copyButton) copyButton.textContent = 'Copier l’image';
+      if (linkButton) linkButton.textContent = 'Copier le lien';
+      return;
+    }
+
+    const target = el.closest<HTMLElement>('[data-share]'),
       action = target?.dataset.share;
     if (action === 'close' || clickedOutsideDialog(dialog, click)) return dialog.close();
-    if (action === 'send') await navigator.share({files: [file], text: `${name}\n${link}`}).catch(() => {});
-    if (action === 'save') Object.assign(document.createElement('a'), {href: url, download: file.name}).click();
+    if (action === 'send') await navigator.share({files: [active.file], text: `${name}\n${link}`}).catch(() => {});
+    if (action === 'save') Object.assign(document.createElement('a'), {href: active.url, download: active.file.name}).click();
     if (action === 'copy')
-      await navigator.clipboard.write([new ClipboardItem({'image/png': blob})]).then(
+      await navigator.clipboard.write([new ClipboardItem({'image/png': active.blob})]).then(
         () => (target!.textContent = 'Image copiée ✓'),
         () => (target!.textContent = 'Copie refusée : télécharge l’image')
       );
