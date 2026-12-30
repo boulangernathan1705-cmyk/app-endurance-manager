@@ -266,7 +266,7 @@ for (const game of ['lmu', 'iracing'])
       art,
       map,
       caption,
-      map.locator('img'),
+      map.locator('.track-outline'),
       caption.locator('.endurance-card-label'),
       caption.locator('.endurance-card-duration'),
       page.locator('.race-hero .race-controls-actions'),
@@ -302,13 +302,7 @@ for (const game of ['lmu', 'iracing'])
       })
     );
     expect(await header.evaluate((el: any) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
-    // Only the hero's map needs to settle here. Lazy crew images further down
-    // the page are outside this snapshot and may never start loading.
     await page.evaluate(() => document.fonts.ready);
-    await map.locator('img').evaluate(async (img: any) => {
-      img.loading = 'eager';
-      await img.decode();
-    });
     await expect(header).toHaveScreenshot('endurance-detail-' + game + '.png');
   });
 
@@ -326,12 +320,12 @@ for (const game of ['lmu', 'iracing'])
     const count = await page.evaluate(
       async ({game, mapWidth, mapHeight}) => {
         const {GAME_CATALOGS} = await import('/shared/catalog.mjs');
-        const {circuitVisual} = await import('/front/app/core.mjs');
+        const {circuitDrawing} = await import('/front/app/solo-look.mjs');
         const circuits = GAME_CATALOGS[game].circuits.filter(c => !c.random && !c.id.endsWith('-tbd'));
         // The maps come from Wikimedia Commons, which refuses a burst of ~70 files (HTTP 429): put them in the browser
         // cache one by one first, with two more tries for a refused one. A real page shows only one or a few maps.
         const probe = document.createElement('div');
-        probe.innerHTML = circuits.map(c => circuitVisual(c.id)).join('');
+        probe.innerHTML = circuits.map(c => circuitDrawing(c.id)).join('');
         for (const src of new Set([...probe.querySelectorAll('img')].map(img => img.src))) {
           for (let attempt = 0; attempt < 3; attempt++) {
             if (attempt) await new Promise(resolve => setTimeout(resolve, 1500 * attempt));
@@ -359,7 +353,7 @@ for (const game of ['lmu', 'iracing'])
           hero.className = 'endurance-detail-hero';
           hero.style.cssText =
             'display:block;height:' + Math.round(mapHeight * Math.min(1, (innerWidth / 3 - 12) / mapWidth)) + 'px;width:100%';
-          hero.innerHTML = circuitVisual(circuit.id);
+          hero.innerHTML = circuitDrawing(circuit.id);
           item.append(label, hero);
           sheet.append(item);
         }
@@ -376,21 +370,21 @@ for (const game of ['lmu', 'iracing'])
       },
       {game, mapWidth: mapSize.width, mapHeight: mapSize.height}
     );
-    const images = page.locator('#circuit-audit-sheet img');
+    const images = page.locator('#circuit-audit-sheet :is(img,.track-outline)');
     await expect(images).toHaveCount(count);
     const audit = await images.evaluateAll(async imgs =>
       Promise.all(
         imgs.map(async (img: any) => {
           img.loading = 'eager';
           try {
-            await img.decode();
+            if (img instanceof HTMLImageElement) await img.decode();
           } catch {
-            return {id: img.dataset.circuit, loaded: false};
+            return {id: img.dataset.circuit || img.dataset.outline, loaded: false};
           }
           const m = img.parentElement.getBoundingClientRect(),
             p = img.getBoundingClientRect();
           return {
-            id: img.dataset.circuit,
+            id: img.dataset.circuit || img.dataset.outline,
             loaded: true,
             inside: p.left >= m.left + 3 && p.right <= m.right - 3 && p.top >= m.top + 3 && p.bottom <= m.bottom - 3,
             centered: Math.abs(p.x + p.width / 2 - m.x - m.width / 2) < 8 && Math.abs(p.y + p.height / 2 - m.y - m.height / 2) < 8

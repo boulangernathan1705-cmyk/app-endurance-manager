@@ -2,7 +2,7 @@
 // Identité Solo (refonte du 21/12) : lignes de course, règles en tableau, fiches avec bandeau coupé en biais.
 
 import type {RaceEvent, Row} from '../types.ts';
-import {app, state, activeGame, api, esc, badge, circuitLabel, circuitVisual, notifyRender} from './core.ts';
+import {app, state, activeGame, api, esc, badge, circuitLabel, notifyRender} from './core.ts';
 import {enduranceArtworkClass, enduranceArtwork, endurancePanoramaClass} from '../endurance-card.ts';
 import {RACE_WEATHERS, RACE_SKIES} from '../../shared/catalog.ts';
 import {RACE_INFO_ICONS} from './race-info.ts';
@@ -14,7 +14,7 @@ import {dailyInterval, roundStartsFromRules, LMU_ROUND_OPENS_MINUTES} from '../.
 import {topicReviewMarkup, mountTopicReviews} from './event-review.ts';
 import {calCard, rankStyle, RANK_LABEL, RANK_TOKEN} from './race-card.ts';
 import {trackFlag} from '../../shared/circuit-flags.ts';
-import {trackOutline} from './solo-look.ts';
+import {circuitDrawing, trackOutline} from './solo-look.ts';
 
 const DAY_MS = 86_400_000;
 const dayFmt = new Intl.DateTimeFormat('fr-FR', {day: 'numeric', month: 'short', timeZone: 'Europe/Paris'});
@@ -483,7 +483,7 @@ function back(label: string) {
 }
 // Shared by both detail pages: circuit panorama cut on a diagonal, kicker, big title.
 function hero(item: Row, kicker: string, title: string, extra: string, withMap = true) {
-  const map = withMap && item.circuit ? trackOutline(item.circuit) || circuitVisual(item.circuit, false) : '';
+  const map = withMap && item.circuit ? circuitDrawing(item.circuit) : '';
   return `<div class="solo-hero endurance-pano endurance-sim-lmu${enduranceArtworkClass(item as RaceEvent, 'lmu')}"><div class="solo-hero-copy"><span class="solo-sr">${esc(kicker)}</span><h1>${esc(title)}</h1>${extra}</div>${map ? `<div class="solo-hero-map">${map}</div>` : ''}</div>`;
 }
 const stats = (list: any[]) =>
@@ -765,7 +765,7 @@ function champDetail(entry: Row, season: any, selectedKey: string) {
     series.dropRounds != null ? text('Manches joker', String(series.dropRounds)) : ''
   ].join('');
   const art = round || {};
-  const header = `<div class="event-header event-header-compact race-header event-type-official is-endurance-detail endurance-sim-lmu${endurancePanoramaClass(art, 'lmu')} solo-champ-header" ${rankStyle(rank)}><div class="endurance-detail-hero">${enduranceArtwork(art, 'lmu')}${art.circuit ? circuitVisual(art.circuit) : ''}<div class="race-card-top endurance-detail-content"><div class="race-head"><div class="endurance-detail-meta">${round ? roundDateBlock(round, solo, starts) : ''}<span class="race-badges"><span class="event-type-badge solo-round-badge">${esc(label)}</span><span class="event-type-badge solo-sr-badge">${esc(translateRequirement(series.requirement, RANK_LABEL[rank]))} · ${solo ? 'Solo' : 'Équipe'}</span></span></div><h1 class="event-title event-name" translate="no">${esc(series.name)}</h1><span class="race-meta" translate="no"><span>${round ? trackFlag(round.circuit) + esc(trackTitle(round)) : ''}</span></span>${categories(series.categories)}<span class="race-info-chips">${chips}</span></div></div></div></div>`;
+  const header = `<div class="event-header event-header-compact race-header event-type-official is-endurance-detail endurance-sim-lmu${endurancePanoramaClass(art, 'lmu')} solo-champ-header" ${rankStyle(rank)}><div class="endurance-detail-hero">${enduranceArtwork(art, 'lmu')}${art.circuit ? circuitDrawing(art.circuit) : ''}<div class="race-card-top endurance-detail-content"><div class="race-head"><div class="endurance-detail-meta">${round ? roundDateBlock(round, solo, starts) : ''}<span class="race-badges"><span class="event-type-badge solo-round-badge">${esc(label)}</span><span class="event-type-badge solo-sr-badge">${esc(translateRequirement(series.requirement, RANK_LABEL[rank]))} · ${solo ? 'Solo' : 'Équipe'}</span></span></div><h1 class="event-title event-name" translate="no">${esc(series.name)}</h1><span class="race-meta" translate="no"><span>${round ? trackFlag(round.circuit) + esc(trackTitle(round)) : ''}</span></span>${categories(series.categories)}<span class="race-info-chips">${chips}</span></div></div></div></div>`;
   const teamLink =
     !solo && round?.eventId
       ? `<a class="secondary-button solo-action solo-primary" href="${esc(eventHref('lmu', round.eventId))}">Ouvrir la fiche Endurance →</a>`

@@ -30,11 +30,11 @@ import {
   circuitLabel,
   eventTypeBadge,
   schedulePendingBadge,
-  circuitVisual,
   pilotCount,
   notifyRender,
   pickableSlots
 } from './core.ts';
+import {circuitDrawing} from './solo-look.ts';
 import {filterStorageKey, filterSelection, readFilterState, writeFilterState} from '../filter-state.ts';
 import {eventCommunities, filterEventCommunities, hasMixedCommunities} from '../community-filters.ts';
 import {ownRegistration, renderRegistrationWorkspace, optionalRounds, hasChoice} from './registration.ts';
@@ -441,7 +441,7 @@ function eventTypePanel(event: RaceEvent) {
   if (isStream(event)) return `<span class="event-type-panel has-access-logo">${streamPanel(event)}</span>`;
   if (isGrindfest(event))
     return `<span class="event-type-panel has-gridfest-logo"><img class="gridfest-header-logo" src="/images/event-access/gridfest-horizontal.png" alt="Gridfest" width="640" height="360"></span>`;
-  if (isOfficialSolo(event)) return circuitVisual(event.circuit);
+  if (isOfficialSolo(event)) return circuitDrawing(event.circuit);
   const logo = eventAccessLogo(event, {header: true});
   if (logo) return `<span class="event-type-panel has-access-logo">${logo}</span>`;
   const type = event.details?.type;
@@ -549,7 +549,7 @@ export function renderEvent(message = '') {
     ? joinHero(event, joinContent())
     : solo
       ? `<div class="race-card-top"><div class="race-side">${raceDateBlock(event, !next && !undated.length)}${badges}</div><div class="race-head"><h1 class="event-title event-name" translate="no">${esc(event.name)}</h1><span class="race-meta">${(event.rounds || []).length > 1 ? soloCardMeta(event) : roundPage(event) ? '' : `<strong class="solo-header-circuit">${soloCardTrack(event)}</strong>`}${isStream(event) ? '' : soloHeaderTime(event, next)}</span>${soloHeaderChips(event, {icons: Boolean(tdzArtwork)})}</div>${eventTypePanel(event)}</div>${isSolo(event) && soloEventDetails(event) ? `<div class="race-header-footer">${soloEventDetails(event)}</div>` : ''}`
-      : `<div class="endurance-detail-hero">${enduranceHeader(event, sim)}${circuitVisual(event.circuit)}${panorama ? detailContent : ''}</div>${panorama ? '' : detailContent}`;
+      : `<div class="endurance-detail-hero">${enduranceHeader(event, sim)}${circuitDrawing(event.circuit)}${panorama ? detailContent : ''}</div>${panorama ? '' : detailContent}`;
   const started =
     !event.schedulePending &&
     !event.officialScheduleStatus &&
