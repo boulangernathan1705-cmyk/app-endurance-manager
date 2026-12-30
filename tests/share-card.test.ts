@@ -19,8 +19,9 @@ const race = (changes = {}) => ({
 });
 
 test('the picture of a race says its name, day, length, starts, circuit and categories', () => {
-  const {outline, ...facts} = cardFacts(race());
+  const {outline, finish, ...facts} = cardFacts(race());
   assert.match(outline, /^M.*Z$/);
+  assert.match(finish, /^M.*L/);
   assert.deepEqual(facts, {
     sim: 'lmu',
     name: '6h de Spa',
@@ -35,7 +36,11 @@ test('the picture of a race says its name, day, length, starts, circuit and cate
 });
 
 test('nobody is named on it, no number of entries, no password', () => {
-  const {outline: _, ...facts} = cardFacts(
+  const {
+    outline: _,
+    finish: __,
+    ...facts
+  } = cardFacts(
     race({
       capacity: 37,
       details: {password: 'secret', note: 'privé', streamerName: 'Lopes'},
