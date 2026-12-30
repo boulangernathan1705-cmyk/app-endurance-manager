@@ -3,7 +3,7 @@
 ## v3.0.30 — 30 décembre 2026
 
 - **Courses solo LMU** : sur ordinateur, toutes les courses et le détail de celle que tu choisis tiennent sur une seule page.
-- **Circuits** : le drapeau et le tracé sur chaque carte, pour les reconnaître d'un coup d'œil.
+- **Circuits** : le drapeau du pays devant chaque circuit, sur le site et sur Discord.
 
 ## v3.0.29 — 30 décembre 2026
 
