@@ -16,7 +16,7 @@ import {
   otherGameEvent,
   showError
 } from './core.ts';
-import {isSolo} from './solo.ts';
+import {isSolo, eventFlag} from './solo.ts';
 import {timeAt} from '../dates.ts';
 import {timeInput} from './solo-form-fields.ts';
 import {draftById, loadPlanning} from './plan-data.ts';
@@ -229,7 +229,7 @@ export function renderPlanPublish(chosen: PublishChoice | null = null) {
   const tick = (event: RaceEvent) => {
     const start = firstStart(event),
       {missing} = event.draft;
-    return `<label class="plan-row plan-tick"><input type="checkbox" name="planEvent" value="${esc(event.id)}" ${preset.has(event.id) ? 'checked' : ''} ${missing ? 'disabled' : ''}><span><strong>${esc(event.name)}</strong><small>${esc(`${longDay(parisDate(start))} · ${timeAt(start)}`)}</small><small${missing || state.planning.changes?.get(event.id) ? ' class="is-warn"' : ''}>${esc(stateLine(event))}</small></span></label>`;
+    return `<label class="plan-row plan-tick"><input type="checkbox" name="planEvent" value="${esc(event.id)}" ${preset.has(event.id) ? 'checked' : ''} ${missing ? 'disabled' : ''}><span><strong>${eventFlag(event)}${esc(event.name)}</strong><small>${esc(`${longDay(parisDate(start))} · ${timeAt(start)}`)}</small><small${missing || state.planning.changes?.get(event.id) ? ' class="is-warn"' : ''}>${esc(stateLine(event))}</small></span></label>`;
   };
   const week = ([monday, events]: any[]) =>
     `<fieldset class="plan-publish-week"><legend><label class="plan-week-tick"><input type="checkbox" data-plan-week ${events.some((event: RaceEvent) => !event.draft.missing) ? '' : 'disabled'}><strong>Du ${esc(dayMonth(monday))} au ${esc(dayMonth(addDays(monday, 6)))}</strong></label></legend>${events.map(tick).join('')}</fieldset>`;

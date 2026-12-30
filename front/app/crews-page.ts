@@ -15,6 +15,7 @@ import {eventMinutes, raceFinishAt} from '../../shared/duration.ts';
 import {raceDayGroups, LONG_RACE_HOURS} from '../timeline.ts';
 import {waitingCrewEntries, belongsToCommunity} from '../admin-todo.ts';
 import {crewColors} from './crew-colors.ts';
+import {eventFlag} from './solo.ts';
 import {crewReady, groupStarts, pilotKey, rosterAt} from '../crews-overview.ts';
 import {callOf, readCalls} from './crew-call.ts';
 
@@ -445,7 +446,7 @@ export function renderCrewsPage(focus = state.crewsFocus || '', {scroll = true} 
   const races = groups
     .map(item => {
       const first = item.starts.find(entry => toDo([entry])) || item.starts[0];
-      return `<button type="button" class="crews-race" data-crews-start="${esc(first.departure.id)}" data-sim-color="${item.game}" aria-pressed="${item === group}"><strong><i title="${SIM_NAME[item.game] || ''}"></i>${esc(item.event.name)}</strong><small>${[esc(dateOf(item.starts[0])), ...waitingText(item.starts)].join(' · ')}</small></button>`;
+      return `<button type="button" class="crews-race" data-crews-start="${esc(first.departure.id)}" data-sim-color="${item.game}" aria-pressed="${item === group}"><strong><i title="${SIM_NAME[item.game] || ''}"></i>${eventFlag(item.event)}${esc(item.event.name)}</strong><small>${[esc(dateOf(item.starts[0])), ...waitingText(item.starts)].join(' · ')}</small></button>`;
     })
     .join('');
   const starts =

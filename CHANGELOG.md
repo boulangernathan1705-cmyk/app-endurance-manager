@@ -1,5 +1,11 @@
 # Nouveautés d'Endurance Manager
 
+## v3.0.34 — 30 décembre 2026
+
+- **Partager** : l'image d'une course montre le circuit, le stream, le départ et les réglages ; celle de la semaine est refaite dans le même style.
+- **TDZ** · **Events** : le circuit de la course apparaît derrière le logo, dans la couleur du simulateur.
+- **Circuits** : le drapeau du pays s'affiche partout, du Mois à « Mes courses ».
+
 ## v3.0.33 — 30 décembre 2026
 
 - **Calendrier** : une course dont l'horaire n'est pas encore connu s'affiche à sa date, plus en bas de chaque semaine.

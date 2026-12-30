@@ -116,6 +116,7 @@ test('a championship is offered only on the days it races, and a prepared event 
   await expect(page.locator('form[data-kind="plan-solo"]')).toContainText('Golden Hour');
   // Its only start that day is taken: the stream follows it.
   const solo = page.locator('form[data-kind="plan-solo"]');
+  await expect(solo.locator('label:has([value^="championship"]) .track-flag')).toHaveCount(1);
   await solo.locator('label:has([value^="championship"])').click();
   await expect(solo.locator('[name="soloStart"]')).toBeChecked();
   await expect(solo.locator('[name="streamStart"]')).toHaveValue('18:30');

@@ -12,7 +12,7 @@ import {gameForEvent, normalizeTdzEventType, simForEvent, SIMS} from '../../shar
 import {trackFlag} from '../../shared/circuit-flags.ts';
 import {isGrindfest} from '../../shared/grindfest.ts';
 import {isStream, streamDetails, streamJoin, hourLabel} from '../../shared/stream.ts';
-import {eventAccessLogo, isSolo, isOfficialSolo, streamPanel} from './solo.ts';
+import {eventAccessLogo, isSolo, isOfficialSolo, eventFlag, soloCardMeta, streamPanel} from './solo.ts';
 import {parisMonth, seasonMonths} from '../../shared/season.ts';
 import {calendarDayItems, undatedEvents, type DayItem} from '../week-days.ts';
 import {departureCalendarStreams} from '../calendar-streams.ts';
@@ -149,7 +149,7 @@ function cellHtml({event, departure, departures = []}: Row, featured = false) {
     event,
     departure,
     `cal-cell t-${type} ${colorClass(event)}${featured || trackCard ? ' cal-feature' : ''}${featured ? '' : ' is-shared-day'}${trackCard ? ` is-endurance endurance-sim-${enduranceSim(event)}` : ''}`,
-    `<span class="cal-art" aria-hidden="true">${monthArtwork(event)}</span><span class="cal-copy"><b translate="no" title="${esc(event.name)}">${siteBadge(event, {official: true})}${esc(event.name)}</b><small><strong${monthShowsDuration(event) ? ' class="cal-duration" title="Durée de la course"' : ''}>${esc(time)}</strong>${streamMark}${info ? `<span class="cal-count">${esc(info)}</span>` : ''}${count > 1 ? `<span class="cal-count">${count} départs</span>` : ''}${mine}</small></span>`
+    `<span class="cal-art" aria-hidden="true">${monthArtwork(event)}</span><span class="cal-copy"><b translate="no" title="${esc(event.name)}">${siteBadge(event, {official: true})}${eventFlag(event)}${esc(event.name)}</b><small><strong${monthShowsDuration(event) ? ' class="cal-duration" title="Durée de la course"' : ''}>${esc(time)}</strong>${streamMark}${info ? `<span class="cal-count">${esc(info)}</span>` : ''}${count > 1 ? `<span class="cal-count">${count} départs</span>` : ''}${mine}</small></span>`
   );
 }
 const shortName = (name: string) => String(name || '').replace(/^(OPEN|SAFE|BOULOULES|Training|Stream)\s+/i, '');
@@ -180,7 +180,9 @@ function previewCellHtml({event, departure, departures, pilots}: Row, featured =
     simLabel = SIMS.find(s => s.id === sim)?.short || '';
   const categories = previewCategories(event);
   const circuit = event.circuit || event.rounds?.[0]?.circuit;
-  const circuitName = track && circuit ? circuitLabel(circuit, gameForEvent(event)) : '';
+  // A solo event names its circuit when it runs on one only.
+  const flag = track ? trackFlag(circuit) : eventFlag(event),
+    circuitName = track ? circuit && esc(circuitLabel(circuit, gameForEvent(event))) : flag && soloCardMeta(event);
   const identity = siteBadge(event, {official: true}) || (!event.official ? communityTag({community: event.site || state.community}) : '');
   const label = stream
     ? 'Stream'
@@ -225,9 +227,7 @@ function previewCellHtml({event, departure, departures, pilots}: Row, featured =
       '">' +
       esc(event.name) +
       '</span>' +
-      (circuitName
-        ? '<span class="cal-v4-circuit" title="' + esc(circuitName) + '">' + trackFlag(circuit) + esc(circuitName) + '</span>'
-        : '') +
+      (circuitName ? '<span class="cal-v4-circuit" title="' + circuitName + '">' + flag + circuitName + '</span>' : '') +
       (categories.length && !stream
         ? '<span class="cal-v4-categories">' + categories.map(c => categoryBadge(c, sim, {compact: true})).join('') + '</span>'
         : '') +

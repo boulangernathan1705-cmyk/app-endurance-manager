@@ -1,6 +1,6 @@
 import type {RaceEvent, Row} from './types.ts';
 import {durationLabel} from '../shared/duration.ts';
-import {gameForEvent, catalogForGame} from '../shared/catalog.ts';
+import {gameForEvent, catalogForGame, simForEvent} from '../shared/catalog.ts';
 
 const storedDuration = (event: RaceEvent) => Number(event?.durationMinutes) || Number(event?.durationHours) * 60;
 
@@ -110,6 +110,13 @@ function artworkTrack(event: RaceEvent, game?: string) {
     return typeof id === 'string' && /^iracing-[a-z0-9-]+$/.test(id) && Object.hasOwn(IRACING_ARTWORK, id) ? id : '';
   }
   return LMU_ARTWORK.get(id) || '';
+}
+// Behind the logo of an event: the photo of its circuit, else the night track of its simulator (Nathan 2026-12-30).
+export function eventBackdrop(event: RaceEvent) {
+  const sim = simForEvent(event),
+    circuit = String(event.rounds?.[0]?.circuit || event.circuit || ''),
+    track = sim === 'lmu' || sim === 'iracing' ? artworkTrack({...event, circuit}, sim) : '';
+  return {night: !track, photo: track ? `/images/endurance/${sim}/${track}.webp` : `/images/time-attack/${sim}-time-attack.webp`};
 }
 export function enduranceArtworkClass(event: RaceEvent, game?: string) {
   const track = artworkTrack(event, game);

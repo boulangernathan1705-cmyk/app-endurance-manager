@@ -2,7 +2,7 @@
 // it. Several: one line per start, unfolded on request; touching a line opens a small window to see, change or withdraw.
 import type {Crew, Departure, EventFocus, RaceEvent, Registration, Row} from '../types.ts';
 import {state, esc, button, badge, activeGame, coversHour, siteBadge, foreignSite, siteEventHref} from './core.ts';
-import {isSolo, ANY_CATEGORY} from './solo.ts';
+import {isSolo, ANY_CATEGORY, eventFlag} from './solo.ts';
 import {categoryEntryOn} from './category-entry.ts';
 import {showWindow} from './start-window.ts';
 import {crewReady} from '../crews-overview.ts';
@@ -118,7 +118,7 @@ function line(start: MyStart, now: number) {
     detail = [crew?.name, crew ? hoursRow(start) : ''].filter(Boolean).join(' · ');
   return `<li>${button(
     'my-race',
-    `<span class="my-race-when"><span>${esc(when(startsAt))}</span><b>${esc(startHour(start))}</b></span><span class="my-race-name"><strong translate="no">${siteBadge(event)}${esc(event.name)}</strong>${detail ? `<small>${esc(detail)}</small>` : ''}</span>${statusChip(start, now)}`,
+    `<span class="my-race-when"><span>${esc(when(startsAt))}</span><b>${esc(startHour(start))}</b></span><span class="my-race-name"><strong translate="no">${siteBadge(event)}${eventFlag(event)}${esc(event.name)}</strong>${detail ? `<small>${esc(detail)}</small>` : ''}</span>${statusChip(start, now)}`,
     `data-id="${esc(event.id)}" data-departure="${esc(departure.id)}"`,
     'my-race'
   )}</li>`;
@@ -171,7 +171,7 @@ export function openMyRace(event: RaceEvent | undefined, departureId: string) {
       : '';
   const more = memoLink(start, 'link-button', 'Fiche mémo') + withdraw;
   showWindow(
-    `<div class="start-window-head"><strong class="my-race-title" translate="no">${siteBadge(event)}${esc(event.name)}</strong>${statusChip(start, Date.now())}${categories.map(category => badge(category, simOf(event))).join('')}</div>
+    `<div class="start-window-head"><strong class="my-race-title" translate="no">${siteBadge(event)}${eventFlag(event)}${esc(event.name)}</strong>${statusChip(start, Date.now())}${categories.map(category => badge(category, simOf(event))).join('')}</div>
     ${rowsOf([
       ['Départ', `${when(startsAt)} · ${startHour(start)}`],
       ['Équipage', crew?.name],

@@ -26,7 +26,8 @@ import {
   enduranceCardIdentity,
   enduranceSim,
   endurancePreviewClass,
-  enduranceStartIcon
+  enduranceStartIcon,
+  eventBackdrop
 } from '../endurance-card.ts';
 // « Accueil » (audit R25 + R26): the week at a glance, the pilot's next race beside it (none if signed up nowhere), and
 // for those who may create races the « event » and « stream » buttons. The week: Monday to Sunday (Paris), every start of the community: its events (every simulator,
@@ -36,7 +37,7 @@ import {
 import {calendarType} from './season-calendar.ts';
 import {app, state, esc, button, notifyRender, activeGame, can, otherGameEndurances, loadArchive, siteBadge, tdzEvent} from './core.ts';
 import {gameForEvent} from '../../shared/catalog.ts';
-import {isSolo, isOfficialSolo, eventAccessLogo, soloCardMeta, streamPanel, eventCircuitName} from './solo.ts';
+import {isSolo, isOfficialSolo, eventAccessLogo, eventFlag, soloCardMeta, streamPanel, eventCircuitName} from './solo.ts';
 import {calendarEventsWithStreams, departureCalendarStreams} from '../calendar-streams.ts';
 import {isStream, streamDetails, streamJoin, streamSpan, streamPlatform, streamUrl} from '../../shared/stream.ts';
 import {calCard, RANK_LABEL} from './race-card.ts';
@@ -570,8 +571,13 @@ export function block(item: Row, now: number, {rich = false, selectedDeparture =
   const mark = logo ? `<span class="week-block-logo">${logo}</span>` : badge ? `<span class="week-badge">${esc(badge)}</span>` : '';
   // On a phone the card is an agenda row: the time on the left, the logo (or length) on the right, the rest between
   // them (Nathan 2026-11-01, option B); on a computer the body's lines follow the head as before.
+  // The events of TDZ: their circuit behind the logo, in the colour of the simulator. A stream keeps its own background.
+  const backdrop = tdzArtwork && !stream ? eventBackdrop(event) : null;
+  const head = backdrop
+    ? `<span class="week-block-head has-backdrop${backdrop.night ? ' is-night' : ''}" style="--backdrop:url('${esc(backdrop.photo)}')">`
+    : '<span class="week-block-head">';
   return `${open}
-    ${trackCard ? enduranceArtwork(event, enduSim) : `<span class="week-block-head"><span class="week-block-sim">${esc(sim)}</span>${mark || '<span class="week-badge">🏁</span>'}</span>`}
+    ${trackCard ? enduranceArtwork(event, enduSim) : `${head}<span class="week-block-sim">${esc(sim)}</span>${mark || '<span class="week-badge">🏁</span>'}</span>`}
     <span class="week-block-body">
       <span class="calendar-card-top"><span class="calendar-card-identity">${community}<span class="calendar-card-type">${trackCard ? enduranceCardIdentity(event, enduSim) : esc(kindLine)}</span>${listEventType}${liveStatus}</span>${trackCard ? enduranceCardDuration(event) : ''}</span>
       <span class="calendar-card-main"><span class="week-block-title"><span translate="no" class="week-block-name${event.name.length > 30 ? ' is-long-title' : ''}" title="${esc(event.name)}">${esc(event.name)}</span>
@@ -677,7 +683,7 @@ function crewsBox() {
   if (!can('crews')) return '';
   const starts = crewStarts().filter(start => start.alone.length || start.requests.length);
   const row = (start: Row) =>
-    `<li>${button('crews-page', `<span><strong>${esc(start.event.name)}</strong><small>${esc(when(start.startsAt))}${start.departure.hideClock ? '' : ` · ${esc(hour(start.startsAt))}`}</small></span><span class="week-chip ${start.requests.length ? 'is-warn' : 'is-alert'}">${start.requests.length ? `${start.requests.length} demande${start.requests.length > 1 ? 's' : ''}` : `${start.alone.length} seul${start.alone.length > 1 ? 's' : ''}`}</span>`, `data-departure="${esc(start.departure.id)}" data-game="${esc(gameForEvent(start.event))}"`, 'home-crews-row')}</li>`;
+    `<li>${button('crews-page', `<span><strong>${eventFlag(start.event)}${esc(start.event.name)}</strong><small>${esc(when(start.startsAt))}${start.departure.hideClock ? '' : ` · ${esc(hour(start.startsAt))}`}</small></span><span class="week-chip ${start.requests.length ? 'is-warn' : 'is-alert'}">${start.requests.length ? `${start.requests.length} demande${start.requests.length > 1 ? 's' : ''}` : `${start.alone.length} seul${start.alone.length > 1 ? 's' : ''}`}</span>`, `data-departure="${esc(start.departure.id)}" data-game="${esc(gameForEvent(start.event))}"`, 'home-crews-row')}</li>`;
   const count = starts.length;
   // Every pilot has a crew: no box, « Équipages » stays in the menu.
   if (!count) return '';

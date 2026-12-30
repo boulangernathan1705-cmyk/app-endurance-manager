@@ -23,6 +23,8 @@ Ne pas inventer de comportement à partir de ce résumé : pour les détails d'u
 
 - Le drapeau du pays est devant le nom du circuit partout où il est affiché : calendrier, pages des courses, Time Attack,
   images à partager, affiche du jour. Dans les messages Discord, il remplace 📍 (Nathan). Pour les tracés, voir la section suivante.
+- « Partout sur le site dès qu'une course n'a qu'une manche » (Nathan, 30 décembre) : là où le circuit n'est pas écrit (vue Mois, « Mes courses »,
+  Équipages, courses à publier), le drapeau est devant le nom de la course. Plusieurs circuits : pas de drapeau unique.
 - Aucun drapeau pour une surprise, un circuit à venir, un rallye ou un nom inconnu (Discord garde alors 📍).
 - Captures vues, « Oui, site et Discord » (Nathan, 30 décembre). Module : `shared/circuit-flags.ts`. Statut : `En test`.
 
@@ -336,18 +338,27 @@ Statut : `En test`. Choix de Nathan sur la page « Partager une course ».
 
 - « Partager » remplace « Copier le lien » : l'image, puis les boutons. Téléphone : la feuille de partage de l'appareil.
   Ordinateur : copier ou télécharger. « Copier le lien » reste dans la fenêtre.
-- Image façon carte RaceControl : photo en plein, titre dessus, **tracé du circuit au milieu** (demande de Nathan), puis
-  circuit, date, départs, communauté et adresse courte. Dessinée dans le navigateur, rien sur le serveur.
+- **La carte du calendrier en grand** (Nathan, 30/12/2026, à la place de la carte façon RaceControl et des styles « Bandes » et
+  « Mosaïque ») : bannière de la communauté, date, puis la carte. Un seul style pour toutes les communautés. Dessinée dans le
+  navigateur, rien sur le serveur.
+- **Photo du circuit teintée** dans la couleur du simulateur, coupée en biais ; sans circuit, l'affiche de nuit Time Attack du
+  simulateur. Écartés : le dégradé de couleur, les fonds neutres, la couleur pleine, la livrée de voiture.
+- **Heures** : le stream avec son début et sa fin (violet, logo de la plateforme), la course avec son départ seul (drapeau),
+  jamais sa fin. Aucun mot à côté des logos. Un départ d'endurance streamé par un pilote compte, sans son nom.
+- **Réglages de la course** sous les heures, seulement ceux remplis : essais, qualifs, course, grille (places ou voitures),
+  météo, carburant, pneus, limites, volant partagé ; plusieurs manches : une ligne par circuit, avec la durée de
+  la course seule. Les heures restent petites,
+  stream et départ sur une ligne.
+- **Sur le site**, le circuit teinté n'est que derrière le logo des events TDZ du calendrier (`eventBackdrop`,
+  `front/endurance-card.ts`) ; rien d'autre ne change sur les cartes (Nathan, 30/12/2026).
 - Mêmes informations que l'aperçu du lien : jamais un pilote, un équipage, un nombre d'inscrits ou un mot de passe.
 - Un event solo qui a un logo (TDZ, Gridfest, logo de la communauté) montre ce logo à la place du tracé.
 - Mentions obligatoires en bas : OpenStreetMap pour le tracé, l'auteur pour une photo libre (`shared/photo-credits.ts`).
 - **Partager la semaine** (bouton sous le calendrier Semaine) : les courses affichées, filtres compris, sans celles des autres
-  communautés. Deux styles, au choix de l'admin dans Apparence : « Bandes » (jour par jour, par défaut) ou « Mosaïque » (la
-  plus longue course en grand). Bannière, couleur, logo et adresse viennent d'Apparence. Huit bandes ou sept cartes au plus,
-  puis « + 2 autres courses sur le site ». Écarté : le programme en liste.
-- Écartées : l'affiche coupée en biais (conseillée) et l'heure en géant.
-- Modules : `front/app/share-window.ts`, `share-card.ts`, `share-week.ts`, `share-paint.ts` (dessin commun),
-  `shared/circuit-outlines.ts`, `shared/week-style.ts`, `scripts/lmu-share-images.py`.
+  communautés. Une carte par course ; sur chacune, le logo du stream
+  et le drapeau devant leurs heures, rien en tête de colonne (Nathan, 30/12/2026). Huit au plus, puis « + 2 autres courses sur le site ».
+- Modules : `front/app/share-window.ts`, `share-card.ts`, `share-week.ts`, `share-infos.ts` (réglages), `share-paint.ts` (dessin commun),
+  `front/app/info-icons.ts` (pictos), `shared/circuit-outlines.ts`, `scripts/lmu-share-images.py`.
 
 ## Audit et consolidation (24 décembre 2026)
 

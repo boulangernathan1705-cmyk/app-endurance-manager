@@ -1,92 +1,116 @@
-// The picture of a race to share (X, Instagram, Discord): drawn in the page, nothing on the server. Same facts as the link's
-// preview (server/link-preview.ts): never a pilot, a crew, a number of entries or a password.
-import {SIMS, isTraining, parisHour, simCatalog, simForEvent, trainingSpan} from '../../shared/catalog.ts';
+// The picture of a race to share (X, Instagram, Discord): the card of the calendar in large (Nathan 2026-12-30), drawn in the
+// page, nothing on the server. When the stream starts and ends, when the race starts, never when it ends; never a pilot, a
+// crew, a number of entries or a password.
+import {SIMS, parisHour, simCatalog, simForEvent} from '../../shared/catalog.ts';
 import {circuitFinish, circuitOutline} from '../../shared/circuit-outlines.ts';
-import {durationLabel} from '../../shared/duration.ts';
+import {shortCircuitName} from '../../shared/circuit-names.ts';
 import {PHOTO_CREDITS} from '../../shared/photo-credits.ts';
-import {isStream, streamDetails, streamJoin, streamSpan} from '../../shared/stream.ts';
+import {hourLabel, isStream, streamDetails, streamJoin} from '../../shared/stream.ts';
+import {departureCalendarStreams} from '../calendar-streams.ts';
 import type {Row} from '../types.ts';
-import {CARD, INK, SOFT, circuitPhoto, dark, face, flagPicture, loadFace, painter, picture, simColor} from './share-paint.ts';
+import {raceInfos} from './share-infos.ts';
+import {
+  CARD,
+  HEAD,
+  SOFT,
+  STREAM_TEXT,
+  circuitPhoto,
+  drawFrame,
+  face,
+  flagPicture,
+  markPicture,
+  nightPhoto,
+  painter,
+  picture,
+  simColor,
+  type ShareLook
+} from './share-paint.ts';
+import {streamMark} from './stream-mark.ts';
 
-export interface CardCommunity {
-  name: string;
-  logoUrl: string;
-  address: string;
-  // The logo of an event, in the place of the track (Nathan 2026-12-29).
-  badgeUrl?: string;
-}
-const {width: W, height: H} = CARD,
-  M = 76;
-const CATEGORY_COLORS: Record<string, string> = {
-  hyper: '#ed2420',
-  lmp2: '#2f86d6',
-  lmp3: '#b04fa2',
-  gt3: '#20b96b',
-  gte: '#f07808',
-  innovative: '#9a9a9a'
-};
+const {width: W, height: H} = CARD;
 const part = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('fr-FR', {timeZone: 'Europe/Paris', ...options});
-const longDay = part({weekday: 'long', day: 'numeric', month: 'long'}),
+const weekday = part({weekday: 'long'}),
   shortDay = part({weekday: 'short', day: 'numeric'}),
   dayMonth = part({day: 'numeric', month: 'long'});
+const first = (label: string) => label.replace(/^1 /, '1er ');
+const clock = (time: string) =>
+  time === '00:00' || time === '0h'
+    ? 'minuit'
+    : hourLabel(time)
+        .replace(/h00$/, 'h')
+        .replace(/^0(?=\d)/, '');
 
+export interface CardStream {
+  day: string;
+  from: string;
+  to: string;
+  url: string;
+}
 export function cardFacts(race: Row) {
   const sim = simForEvent(race),
     join = streamJoin(race),
     rounds: Row[] = race.rounds?.length > 1 ? race.rounds : [],
-    stream = isStream(race) ? streamDetails(race) : null,
-    training = isTraining(race);
-  const all: {at: number; tbd: boolean}[] = (race.departures || [])
-    .map((item: Row) => ({at: Number(item.startsAt), tbd: Boolean(race.schedulePending || item.tbd)}))
+    stream = isStream(race) ? streamDetails(race) : null;
+  const all: {at: number; tbd: boolean; departure: Row}[] = (race.departures || [])
+    .map((item: Row) => ({at: Number(item.startsAt), tbd: Boolean(race.schedulePending || item.tbd), departure: item}))
     .filter((item: {at: number}) => item.at > 0)
     .sort((a: {at: number}, b: {at: number}) => a.at - b.at);
   // A common start kept for its entries stays beside the real ones: only these count then.
   const confirmed = all.filter(item => !item.tbd),
     pending = !confirmed.length && all.length > 0,
     starts = pending ? all : confirmed;
-  const several = new Set(starts.map(item => dayMonth.format(item.at))).size > 1;
-  const first = (label: string) => label.replace(/\b1 /, '1er ');
-  let date = starts.length ? longDay.format(starts[0].at) : '';
+  const several = new Set(starts.map(item => dayMonth.format(item.at))).size > 1,
+    dayOf = (at: number) => (several ? shortDay.format(at).replace('.', '').toUpperCase() : '');
+  let date = starts.length ? first(dayMonth.format(starts[0].at)) : '';
   if (several) {
-    const [from, month] = dayMonth.format(starts[0].at).split(' '),
-      to = dayMonth.format(starts.at(-1)!.at);
-    date = `du ${from === '1' ? '1er' : from}${to.endsWith(` ${month}`) ? '' : ` ${month}`} au ${to}`;
+    const [from, month] = date.split(' '),
+      to = first(dayMonth.format(starts.at(-1)!.at));
+    date = `du ${from}${to.endsWith(` ${month}`) ? '' : ` ${month}`} au ${to}`;
   }
-  // One line per day when the race runs over several.
+  // The starts, one line per day when the race runs over several.
   const rows: {day: string; times: string[]}[] = [];
   if (stream) {
-    const live = streamSpan(stream.streamTime, stream.streamEnd),
-      start = streamSpan(stream.raceTime);
-    if (start) rows.push({day: live ? 'DÉPART' : '', times: [start]});
-    if (live) rows.push({day: start ? 'STREAM' : '', times: [live]});
-  } else if (pending) rows.push({day: '', times: ['Horaire à venir']});
-  else
+    if (stream.raceTime) rows.push({day: '', times: [clock(stream.raceTime)]});
+  } else if (!pending)
     for (const {at} of starts) {
-      const day = several ? shortDay.format(at).toUpperCase() : '';
+      const day = dayOf(at);
       if (rows.at(-1)?.day !== day) rows.push({day, times: []});
-      rows.at(-1)!.times.push(training ? trainingSpan(at, race.rounds?.[0]?.durationMinutes ?? race.durationMinutes) : parisHour(at));
+      rows.at(-1)!.times.push(clock(parisHour(at)));
     }
-  const id = String(join?.circuitId || rounds[0]?.circuit || race.circuit || ''),
+  // The streams: its own hours, else those of the starts that a member streams. The same hours are told once.
+  const live: CardStream[] = [];
+  const announce = (info: Row, day = '') => {
+    const [from, to] = [info.streamTime, info.streamEnd].map(time => (time ? clock(String(time)) : ''));
+    if ((from || to) && !live.some(item => item.day === day && item.from === from && item.to === to))
+      live.push({day, from, to, url: String(info.streamUrl || '')});
+  };
+  announce(stream || race.details || {});
+  if (!stream && !live.length)
+    for (const {at, departure} of starts) for (const entry of departureCalendarStreams(departure as never)) announce(entry, dayOf(at));
+  const id = String(join?.circuitId || rounds[0]?.circuit || race.rounds?.[0]?.circuit || race.circuit || ''),
     known = simCatalog(join ? 'lmu' : sim)?.circuits.find(item => item.id === id),
     shown = known && !known.random && !id.endsWith('-tbd') ? known : null;
-  const label: string = stream
+  const circuit: string = stream
     ? String(join?.circuit || stream.activity)
     : rounds.length
       ? `${rounds.length} ${sim === 'acrally' ? 'spéciales' : 'manches'}`
-      : shown?.name || (known?.random ? 'Circuit surprise' : known || sim === 'lmu' ? 'Circuit à venir' : id);
-  const [, circuit = '', layout = ''] = label.match(/^(.*?)(?:\s*\((.*)\))?$/) || [];
-  const minutes = stream || training || rounds.length ? 0 : Number(race.durationMinutes) || 0;
+      : shown
+        ? shortCircuitName(id, shown.name) || shown.name
+        : known?.random
+          ? 'Circuit surprise'
+          : known || sim === 'lmu'
+            ? 'Circuit à venir'
+            : id;
   return {
-    sim,
+    sim: join ? 'lmu' : sim,
     name: String(race.name),
-    when: [first(date), minutes ? durationLabel(minutes) : '']
-      .filter(Boolean)
-      .join(' · ')
-      .replace(/^./, letter => letter.toUpperCase()),
-    rows: rows.filter(row => row.times.length),
+    weekday: starts.length && !several ? weekday.format(starts[0].at) : '',
+    date,
+    streams: live,
+    starts: rows,
+    pending,
     circuit,
-    layout,
-    flag: sim === 'acrally' || rounds.length || (stream && !join) ? '' : id || label,
+    flag: sim === 'acrally' || rounds.length || (stream && !join) ? '' : id || circuit,
     photo: shown ? shown.assetId || shown.id : '',
     // Several rounds are run on several circuits: no single track to draw.
     outline: shown && !rounds.length ? circuitOutline(shown.id) : '',
@@ -98,164 +122,252 @@ export function cardFacts(race: Row) {
       : race.categories || []) as string[]
   };
 }
+export type CardFacts = ReturnType<typeof cardFacts>;
 
-export async function drawCard(race: Row, community: CardCommunity): Promise<HTMLCanvasElement> {
-  const facts = cardFacts(race),
-    paint = painter(),
-    {c, text, measure, box} = paint;
-  const infos = facts.categories.map(name => simCatalog(facts.sim === 'stream' ? 'lmu' : facts.sim)?.categories[name]);
-  const [photo, flag, logo, badge, marks] = await Promise.all([
+// What a race needs to be drawn, on its own picture as in a week.
+export async function cardPictures(facts: CardFacts, badgeUrl?: string) {
+  const [photo, flag, badge, ...marks] = await Promise.all([
     circuitPhoto(facts.photo),
     picture(flagPicture(facts.flag)),
-    picture(community.logoUrl),
-    picture(community.badgeUrl),
-    Promise.all(infos.map(info => picture(info && `/images/${info.image}`))),
-    loadFace()
+    picture(badgeUrl),
+    ...facts.categories.map(name => {
+      const info = simCatalog(facts.sim)?.categories[name];
+      return picture(info && `/images/${info.image}`);
+    })
   ]);
+  return {photo: photo || (await nightPhoto(facts.sim)), night: !photo, flag, badge, marks};
+}
+export const streamPicture = (url?: string) => markPicture(streamMark(url), STREAM_TEXT);
 
-  // The largest size at which the name holds on `max` lines.
-  const title = (value: string, width: number, size: number, max: number) => {
-    const words = value.toUpperCase().split(/\s+/);
-    for (; ; size -= 4) {
-      const lines: string[] = [];
-      for (const word of words) {
-        const line = lines.length ? `${lines.at(-1)} ${word}` : word;
-        if (lines.length && measure(line, face(900, size)) <= width) lines[lines.length - 1] = line;
-        else lines.push(word);
-      }
-      if (size <= 56 || (lines.length <= max && lines.every(line => measure(line, face(900, size)) <= width)))
-        return {lines: lines.slice(0, max), size, height: lines.length * size * 0.92};
-    }
-  };
-  const drawTitle = (block: ReturnType<typeof title>, x: number, y: number) =>
-    block.lines.forEach((line, index) => text(line, x, y + block.size * (0.8 + index * 0.92), face(900, block.size)));
-  const simChip = (x: number, y: number, h: number) => {
-    const label = (SIMS.find(item => item.id === facts.sim)?.short || facts.sim).toUpperCase(),
-      font = face(900, h * 0.68),
-      w = measure(label, font) + h * 0.7;
-    box(x, y, w, h, simColor(facts.sim));
-    text(label, x + h * 0.35, y + h * 0.74, font);
-    return w;
-  };
-  // Each category: its picture and, on LMU, which LMP2 it is.
-  const categories = (x: number, y: number, h: number, width: number) => {
-    let at = x;
-    facts.categories.forEach((name, index) => {
-      const mark = marks[index],
-        css = infos[index]?.css || '',
-        label = facts.sim === 'lmu' ? {'LMP2 ELMS': 'ELMS', 'LMP2 WEC': 'WEC'}[name] || '' : '';
-      // iRacing's pictures are badges already.
-      if (mark && facts.sim === 'iracing') {
-        c.drawImage(mark, at, y, h, h);
-        at += h + 12;
-        return;
-      }
-      const mw = mark ? Math.min(h * 1.5, (mark.width / mark.height) * h * 0.72) : 0,
-        font = face(800, h * 0.52),
-        lw = label || !mark ? measure(label || name, font) : 0,
-        w = mw + lw + (mw && lw ? h * 0.16 : 0) + h * 0.44;
-      if (at + w > x + width) {
-        at = x;
-        y += h + 12;
-      }
-      box(at, y, w, h, dark(0.86));
-      c.strokeStyle = CATEGORY_COLORS[css] || '#9aa6aa';
-      c.lineWidth = 4;
-      c.beginPath();
-      c.roundRect(at + 2, y + 2, w - 4, h - 4, 7);
-      c.stroke();
-      if (mark) c.drawImage(mark, at + h * 0.22, y + (h - (mw * mark.height) / mark.width) / 2, mw, (mw * mark.height) / mark.width);
-      if (lw) text(label || name, at + h * 0.22 + mw + (mw ? h * 0.16 : 0), y + h * 0.69, font);
-      at += w + 12;
-    });
-    return y + h;
-  };
-  // The starts, in white boxes; a race over more than three days ends with the number of starts left.
-  const GAP = 14;
-  const timeRows = () => {
-    if (facts.rows.length <= 3) return facts.rows;
-    const left = facts.rows.slice(2).reduce((sum, row) => sum + row.times.length, 0);
-    return [...facts.rows.slice(0, 2), {day: `+ ${left} AUTRES DÉPARTS`, times: []}];
-  };
-  const times = (x: number, y: number, h: number, width: number) => {
-    const font = face(900, h * 0.72),
-      dayFont = face(800, h * 0.6),
-      rows = timeRows(),
-      dayWidth = Math.max(...rows.map(row => (row.day && row.times.length ? measure(row.day, dayFont) + 22 : 0)));
-    for (const row of rows) {
-      if (row.day) text(row.day, x, y + h * 0.72, dayFont);
-      let at = x + dayWidth;
-      row.times.forEach((value, index) => {
-        const more = index === 5 && row.times.length > 6,
-          label = more ? `+ ${row.times.length - 5}` : value,
-          w = measure(label, font) + h * 0.5;
-        if (index > 5 || at + w > x + width) return;
-        box(at, y, w, h, '#fff');
-        text(label, at + h * 0.25, y + h * 0.755, font, INK);
-        at += w + GAP;
-      });
-      y += h + GAP;
-    }
-  };
-  const timesHeight = (h: number) => timeRows().length * (h + GAP) - GAP;
-  const circuitLine = (x: number, y: number, size: number, width = W - M * 2) => {
-    let fit = size;
-    const tail = facts.layout ? ` ${facts.layout}` : '';
-    while (fit > 30 && paint.flagWidth(flag, fit) + measure(facts.circuit, face(800, fit)) + measure(tail, face(700, fit)) > width)
-      fit -= 2;
-    x += paint.flag(flag, x, y, fit);
-    const w = text(facts.circuit, x, y, face(800, fit));
-    if (tail) text(tail, x + w, y, face(700, fit), SOFT);
-  };
-  const footer = (y: number) => {
-    const size = 76;
-    let x = M;
-    if (logo) {
-      const w = Math.min(size * 1.6, (logo.width / logo.height) * size);
-      c.drawImage(logo, x, y, w, (w * logo.height) / logo.width);
-      x += w + 22;
-    }
-    text(community.name, x, y + 33, face(800, 38));
-    text(community.address, x, y + 71, face(700, 32), SOFT);
-  };
-
-  paint.cover(photo, facts.sim, 0, 0, W, H);
-  paint.shade(
-    [0, 0, 0, H],
-    [
-      [0, dark(0.8)],
-      [0.46, dark(0.42)],
-      [1, dark(0.94)]
-    ],
-    [0, 0, W, H]
+const X = 32,
+  WIDTH = 1016,
+  TOP = 392,
+  BOTTOM = H - 104,
+  PHOTO = 440,
+  LINE = 126,
+  TILE = 124,
+  ROUND = 62,
+  // The least left to the photo, the name and the circuit.
+  RACE = 330;
+export async function drawCard(race: Row, look: ShareLook, badgeUrl?: string): Promise<HTMLCanvasElement> {
+  const facts = cardFacts(race),
+    paint = painter(),
+    {c, text, measure, box} = paint,
+    color = simColor(facts.sim),
+    streams = facts.streams.slice(0, 2),
+    infos = raceInfos(race);
+  // Its foot: the hours of the stream beside those of the starts, one line each when they are many; then the settings, as many
+  // as leave its room to the race itself.
+  const days = facts.starts.length > 3 ? facts.starts.slice(0, 2) : facts.starts,
+    later = facts.starts.slice(days.length).reduce((sum, row) => sum + row.times.length, 0),
+    startLines = days.length + (later ? 1 : 0) || (facts.pending ? 1 : 0),
+    beside = streams.length === 1 && startLines === 1 && !streams[0].day && (days[0]?.times.length || 0) < 4,
+    startsHigh = Math.max(LINE, startLines * 66 + 34),
+    hoursHigh = beside ? LINE : (streams.length ? LINE : 0) + (startLines ? startsHigh : 0),
+    spare = BOTTOM - TOP - RACE - hoursHigh,
+    tileLines = Math.min(2, Math.floor(spare / TILE)),
+    tiles = infos.tiles.slice(0, tileLines * 4),
+    columns = tiles.length > 4 ? Math.ceil(tiles.length / 2) : tiles.length,
+    infosHigh = columns ? Math.ceil(tiles.length / columns) * TILE : 0,
+    roundLines = Math.min(5, Math.floor((spare - 36) / ROUND)),
+    rounds = infos.rounds.length > roundLines ? infos.rounds.slice(0, roundLines - 1) : infos.rounds,
+    left = infos.rounds.length - rounds.length,
+    roundsHigh = rounds.length ? (rounds.length + (left ? 1 : 0)) * ROUND + 36 : 0,
+    foot = hoursHigh + infosHigh + roundsHigh,
+    up = BOTTOM - TOP - foot;
+  const [accent, {photo, night, flag, badge, marks}, twitch, icons, flags, ...platforms] = await Promise.all([
+    drawFrame(paint, look),
+    cardPictures(facts, badgeUrl),
+    streamPicture(look.streamUrl),
+    Promise.all(tiles.map(tile => markPicture(tile.icon, SOFT))),
+    Promise.all(rounds.map(round => picture(flagPicture(round.flag)))),
+    ...streams.map(stream => streamPicture(stream.url || look.streamUrl))
+  ]);
+  paint.run(
+    [{text: facts.weekday.toUpperCase()}, {text: facts.date.toUpperCase(), color: accent.text}].filter(item => item.text),
+    40,
+    HEAD + 78,
+    88,
+    W - 80
   );
-  const chip = simChip(M, M, 64),
-    below = categories(M + chip + 12, M, 64, W - M * 2 - chip - 12);
-  const high = facts.rows.length > 2 ? 76 : 88,
-    foot = H - M - 76,
-    startsAt = foot - 52 - timesHeight(high),
-    nameTop = below + 48,
-    track = badge ? '' : facts.outline;
-  times(M, startsAt, high, W - M * 2);
-  text(facts.when, M, startsAt - 40, face(800, 62));
-  circuitLine(M, startsAt - 116, 50);
-  // Between the title and the circuit: the track in one line, or the logo. A long name gives it some of its height.
-  let size = 168,
-    name = title(facts.name, W - M * 2, size, 3);
-  const roomUnder = () => startsAt - 196 - (nameTop + name.height + 36);
-  while ((track || badge) && roomUnder() < 330 && size > 96) name = title(facts.name, W - M * 2, (size -= 6), 3);
-  drawTitle(name, M, nameTop);
-  const top = nameTop + name.height + 36,
-    room = roomUnder();
-  if (track && room > 120) paint.track(track, facts.finish, M, top, W - M * 2, room, 11);
-  if (badge && room > 120) paint.contain(badge, M, top + Math.max(0, room - 420) / 2, W - M * 2, Math.min(room, 420));
-  footer(foot);
+
+  c.save();
+  c.beginPath();
+  c.roundRect(X, TOP, WIDTH, BOTTOM - TOP, 30);
+  c.clip();
+  paint.shade(
+    [X, TOP, X + WIDTH * 0.75, TOP + 300],
+    [
+      [0, '#161c1f'],
+      [1, '#0b0f11']
+    ],
+    [X, TOP, WIDTH, BOTTOM - TOP]
+  );
+  const slant = up * 0.15,
+    middle = X + (PHOTO - slant / 2) / 2,
+    centre = TOP + up / 2;
+  paint.tinted(photo, color, [X, TOP, PHOTO, up], {night});
+  // Over the photo: the logo of the event, or the track, or the mark of the stream.
+  const size = Math.min(378, up - 40);
+  if (badge) paint.logo(badge, middle - size / 2, centre - size / 2, size, size);
+  else if (facts.outline) paint.track(facts.outline, facts.finish, middle - 160, centre - 100, 320, 200, 7);
+  else if (facts.sim === 'stream' && twitch) paint.logo(twitch, middle - 105, centre - 105, 210, 210);
+
+  // Beside it: the simulator and the categories, the name, the circuit.
+  const x = X + PHOTO + 26,
+    width = X + WIDTH - 34 - x,
+    chip = 58,
+    labels = facts.categories.map((name, index) => {
+      // iRacing's pictures say it all; on LMU, which LMP2 it is.
+      const label = marks[index] ? ({'LMP2 ELMS': 'ELMS', 'LMP2 WEC': 'WEC'} as Record<string, string>)[name] || '' : name,
+        mark = marks[index],
+        w = mark ? Math.min(chip * 1.7, (mark.width / mark.height) * chip) : 0;
+      return {label, mark, w, full: w + (label ? measure(label, face(800, 32)) + (w ? 8 : 0) : 0)};
+    }),
+    sim = (SIMS.find(item => item.id === facts.sim)?.short || facts.sim).toUpperCase(),
+    simWidth = measure(sim, face(900, 42)) + 30;
+  const lines: (typeof labels)[] = [[]];
+  let room = width - simWidth - 14;
+  for (const label of labels) {
+    if (label.full > room && lines.at(-1)!.length) {
+      lines.push([]);
+      room = width;
+    }
+    lines.at(-1)!.push(label);
+    room -= label.full + 14;
+  }
+  const chips = lines.length * (chip + 12) - 12,
+    title = paint.wrap(facts.name.toUpperCase(), width, up * 0.52 - (lines.length - 1) * 70, 158),
+    circuit = facts.circuit ? 66 : 0;
+  let y = centre - (chips + 24 + title.height + circuit) / 2;
+  lines.forEach((line, index) => {
+    let at = x;
+    if (!index) {
+      box(x, y, simWidth, chip, color);
+      text(sim, x + 15, y + chip / 2 + 15, face(900, 42));
+      at += simWidth + 14;
+    }
+    for (const {label, mark, w, full} of line) {
+      if (mark) paint.contain(mark, at, y, w, chip);
+      if (label) text(label, at + (w ? w + 8 : 0), y + chip / 2 + 11, face(800, 32), SOFT);
+      at += full + 14;
+    }
+    y += chip + 12;
+  });
+  y += 12;
+  paint.words(title, x, y);
+  y += title.height;
+  if (facts.circuit) {
+    const flagWidth = paint.flag(flag, x, y + 58, 48);
+    text(facts.circuit, x + flagWidth, y + 58, paint.fit(facts.circuit, 800, 48, width - flagWidth));
+  }
+
+  // The hours.
+  y = TOP + up;
+  c.fillStyle = '#080b0c';
+  c.fillRect(X, y, WIDTH, foot);
+  c.fillStyle = color;
+  if (foot) c.fillRect(X, y, WIDTH, 4);
+  // The mark of the stream and the flag say it all: no word beside them (Nathan 2026-12-30).
+  const rule = (x: number, y: number, w: number, h: number) => {
+    c.fillStyle = 'rgba(255,255,255,.13)';
+    c.fillRect(x, y, w, h);
+  };
+  const half = WIDTH / 2,
+    big = 72,
+    icon = 54,
+    at = X + 32 + icon + 24;
+  streams.forEach((stream, index) => {
+    const line = y + LINE / 2 + 2,
+      from = index * half,
+      mark = platforms[index],
+      times = stream.from && stream.to ? [stream.from, '→', stream.to] : [stream.from || `jusqu’à ${stream.to}`];
+    if (mark) paint.contain(mark, X + 32 + from, line - icon / 2, icon, icon);
+    paint.run(
+      [
+        ...(stream.day ? [{text: stream.day, scale: 0.6}] : []),
+        ...times.map(text => ({text})),
+        ...(index && facts.streams.length > 2 ? [{text: `+${facts.streams.length - 2}`, scale: 0.6}] : [])
+      ].map(item => ({
+        ...item,
+        color: STREAM_TEXT
+      })),
+      at + from,
+      line,
+      big,
+      (beside || streams.length > 1 ? half : WIDTH) - 140
+    );
+  });
+  if (beside || streams.length > 1) rule(X + half, y + 22, 3, LINE - 40);
+  if (streams.length && !beside) {
+    y += LINE;
+    if (startLines) rule(X, y, WIDTH, 3);
+  }
+  if (startLines) {
+    const shift = beside ? half : 0,
+      line = y + startsHigh / 2 + 2,
+      x = at + shift,
+      end = WIDTH - shift - 140;
+    paint.chequer(X + 32 + shift, line - icon / 2, icon);
+    if (facts.pending) paint.run([{text: 'à venir', color: SOFT}], x, line, 60, end);
+    else if (startLines === 1) paint.run(dotted(days[0].times), x, line, big, end);
+    else {
+      const step = (startsHigh - 24) / startLines,
+        middle = (index: number) => y + 14 + step * (index + 0.5);
+      days.forEach((row, index) => {
+        text(row.day, x, middle(index) + 14, face(800, 40), SOFT);
+        paint.run(dotted(row.times), x + 130, middle(index), 58, end - 130);
+      });
+      if (later)
+        text(`+ ${later} autre${later > 1 ? 's' : ''} départ${later > 1 ? 's' : ''}`, x, middle(days.length) + 13, face(800, 38), SOFT);
+    }
+  }
+
+  // The settings, one tile each; the rounds, one line each.
+  y = TOP + up + hoursHigh;
+  tiles.forEach((tile, index) => {
+    const column = index % columns,
+      // The last line, shorter, fills the width too.
+      count = Math.min(columns, tiles.length - (index - column)),
+      w = WIDTH / count,
+      left = X + column * w,
+      top = y + Math.floor(index / columns) * TILE,
+      picto = icons[index];
+    if (!column) rule(X, top, WIDTH, 3);
+    else rule(left, top + 24, 3, TILE - 45);
+    if (picto) paint.contain(picto, left + 28, top + TILE / 2 - 21, 44, 44);
+    text(tile.label, left + 88, top + 50, face(700, 30), SOFT);
+    text(tile.value, left + 88, top + 94, paint.fit(tile.value, 900, 44, w - 100));
+  });
+  if (rounds.length) rule(X, y, WIDTH, 3);
+  y += 18;
+  rounds.forEach((round, index) => {
+    const line = y + ROUND * (index + 0.5) + 15;
+    text(String(index + 1), X + 44, line, face(900, 44), color);
+    const flagWidth = paint.flag(flags[index], X + 88, line, 44);
+    text(round.length, X + WIDTH - 34, line, face(800, 38), SOFT, 'right');
+    text(round.name, X + 88 + flagWidth, line, paint.fit(round.name, 800, 44, 560));
+  });
+  if (left) text(`+ ${left} autre${left > 1 ? 's' : ''}`, X + 44, y + ROUND * (rounds.length + 0.5) + 13, face(800, 38), SOFT);
+  c.restore();
+  c.strokeStyle = color;
+  c.lineWidth = 4;
+  c.beginPath();
+  c.roundRect(X + 2, TOP + 2, WIDTH - 4, BOTTOM - TOP - 4, 28);
+  c.stroke();
   paint.credits(
     [
-      ...(track ? ['Tracé : © contributeurs OpenStreetMap'] : []),
+      ...(facts.outline && !badge ? ['Tracé : © contributeurs OpenStreetMap'] : []),
       ...(PHOTO_CREDITS[facts.photo] ? [`Photo : ${PHOTO_CREDITS[facts.photo]}`] : [])
     ],
-    M
+    44,
+    17,
+    700
   );
   return paint.canvas;
 }
+// « 15h · 21h »; more than five: the first ones, then how many are left.
+export const dotted = (times: string[]): {text: string; color?: string}[] => {
+  const shown = times.length > 5 ? [...times.slice(0, 4), `+${times.length - 4}`] : times;
+  return shown.flatMap((time, index) => (index ? [{text: '·', color: 'rgba(255,255,255,.45)'}, {text: time}] : [{text: time}]));
+};

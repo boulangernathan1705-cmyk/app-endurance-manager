@@ -169,10 +169,6 @@ button.sp-line:hover { border-color: var(--em-line-strong); }
 .sp-link-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--em-space-2); }
 .sp-week-shot { width: min(420px, 100%); aspect-ratio: 4 / 5; margin: 0 auto; }
 .sp-week-shot canvas { display: block; width: 100%; height: auto; border-radius: var(--em-radius-card); }
-.sp-form .sp-week-style { display: flex; flex-wrap: wrap; gap: var(--em-space-2) var(--em-space-4); min-width: 0; margin: 0; padding: 0; border: 0; }
-.sp-week-style legend { padding: 0 0 var(--em-space-2); font-size: var(--em-text-sm); font-weight: 700; }
-.sp-form .sp-week-style label { display: flex; align-items: center; gap: var(--em-space-2); min-height: 36px; cursor: pointer; }
-.sp-form .sp-week-style input { width: 18px; height: 18px; min-height: 0; margin: 0; accent-color: var(--em-accent); }
 .sp-form .sp-colours { display: flex; flex-wrap: wrap; gap: 9px; min-width: 0; margin: 0; padding: 0; border: 0; }
 .sp-colours legend { padding: 0 0 var(--em-space-2); font-size: var(--em-text-sm); font-weight: 700; }
 .sp-form .sp-colours label { position: relative; width: 36px; height: 36px; border-radius: 50%; background: var(--sp-color); cursor: pointer; }
