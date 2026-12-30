@@ -9,6 +9,7 @@ import {state, esc, button, siteBadge, foreignSite, siteEventHref, circuitLabel,
 import {eventHref} from '../event-links.ts';
 import {mySituation} from '../race-filters.ts';
 import {gameForEvent, normalizeTdzEventType, simForEvent, SIMS} from '../../shared/catalog.ts';
+import {trackFlag} from '../../shared/circuit-flags.ts';
 import {isGrindfest} from '../../shared/grindfest.ts';
 import {isStream, streamDetails, streamJoin, hourLabel} from '../../shared/stream.ts';
 import {eventAccessLogo, isSolo, isOfficialSolo, streamPanel} from './solo.ts';
@@ -221,7 +222,9 @@ function previewCellHtml({event, departure, departures, pilots}: Row, featured =
       '">' +
       esc(event.name) +
       '</span>' +
-      (circuitName ? '<span class="cal-v4-circuit" title="' + esc(circuitName) + '">' + esc(circuitName) + '</span>' : '') +
+      (circuitName
+        ? '<span class="cal-v4-circuit" title="' + esc(circuitName) + '">' + trackFlag(circuit) + esc(circuitName) + '</span>'
+        : '') +
       (categories.length && !stream
         ? '<span class="cal-v4-categories">' + categories.map(c => categoryBadge(c, sim, {compact: true})).join('') + '</span>'
         : '') +

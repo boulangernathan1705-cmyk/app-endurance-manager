@@ -548,7 +548,9 @@ function mountThreads(panel: HTMLElement, path: string, data: any, {ratingSoon =
 }
 
 // Use the same rating, thread, reactions and moderation UI for catalogue topics.
-export function reviewCommunityLinks() {
+export function reviewCommunityLinks(topic = '') {
+  // On a wide screen a solo race opens by itself: its topic names it when the address does not yet.
+  const soloTarget = state.page === 'lmu-solo' ? state.lmuSoloTarget || topic : '';
   const here = state.community?.id;
   const options = (state.communities || []).filter(c => c.id !== here && c.member !== false && /^https:\/\//.test(c.url || ''));
   return options.length
@@ -562,11 +564,11 @@ export function reviewCommunityLinks() {
               esc(
                 c.url!.replace(/\/$/, '') +
                   location.pathname +
-                  (state.page === 'lmu-solo' && state.lmuSoloTarget
+                  (soloTarget
                     ? '#courses-solo=' +
                       (state.lmuSoloTab === 'championships' ? 'championnats' : 'daily') +
                       '&detail=' +
-                      encodeURIComponent(state.lmuSoloTarget)
+                      encodeURIComponent(soloTarget)
                     : location.hash)
               ) +
               '">' +
@@ -594,7 +596,7 @@ export function mountTopicReviews(root: HTMLElement) {
     const links = panel.parentElement.querySelector('[data-topic-community]');
     if (links)
       queueMicrotask(() => {
-        if (links.isConnected) links.innerHTML = reviewCommunityLinks();
+        if (links.isConnected) links.innerHTML = reviewCommunityLinks(panel.dataset.topicReview);
       });
     if (panel.dataset.loaded) continue;
     panel.dataset.loaded = '1';

@@ -104,7 +104,7 @@ const weekly = {
   season,
   updatedAt: now
 };
-async function setup(page, width, data = weekly, clock = now) {
+async function setup(page, width, data = weekly, clock = now, reviews = null) {
   await page.setViewportSize({width, height: 900});
   await page.clock.setFixedTime(clock);
   await page.route('https://commons.wikimedia.org/wiki/Special:Redirect/file/**', route =>
@@ -119,7 +119,7 @@ async function setup(page, width, data = weekly, clock = now) {
         access: 'member',
         permissions: ['access', 'endurance'],
         community: {id: 'test', slug: 'test', name: 'Test', appearance: {}},
-        communities: [],
+        communities: [{id: 'autre', name: 'Autre', member: true, url: 'https://autre.example'}],
         lmuWeeklySolo: true
       };
     else if (path === '/api/lmu/weekly-solo') payload = data;
@@ -128,13 +128,15 @@ async function setup(page, width, data = weekly, clock = now) {
     else if (path.includes('/notifications')) payload = {notifications: [], unread: 0};
     return route.fulfill({json: payload});
   });
+  // Before the page: on a wide screen the first race, with its reviews, opens by itself.
+  if (reviews) await page.route('**/api/feedback-topics/**', reviews);
   await page.goto('/lmu/#courses-solo');
 }
 async function noOverflow(page, width) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1);
   const clipped = await page
     .locator(
-      '.lmu-solo-page :is(.solo-poster,.solo-poster > .solo-badges,.track-plate,.solo-hero .solo-badges,.solo-card .calendar-card-main,.solo-card .calendar-card-top,.solo-card-cadence,.solo-card-next,.solo-hero-copy,.solo-rules > span,.solo-stats > span,.solo-round-text,.solo-week,.solo-tier,.solo-champ-header .race-head,.race-info-chip,.planning-day)'
+      '.lmu-solo-page :is(.solo-card .calendar-card-main,.solo-card .calendar-card-top,.solo-card-cadence,.solo-card-next,.solo-hero-copy,.solo-rules > span,.solo-stats > span,.solo-round-text,.solo-week,.solo-tier,.solo-champ-header .race-head,.race-info-chip,.planning-day)'
     )
     .evaluateAll(nodes =>
       nodes.filter(n => n.scrollWidth > n.clientWidth + 2).map(n => ({text: n.textContent, width: n.clientWidth, scroll: n.scrollWidth}))
@@ -154,47 +156,59 @@ for (const width of [320, 390, 768, 1024, 1440, 3440])
     await setup(page, width);
     const root = page.locator('.lmu-solo-page');
     const cards = root.locator('[data-lmu-open-race]');
+    // On a wide screen the chosen race stays open beside the cards; below, it opens as a page.
+    const wide = width >= 1240;
+    const goBack = async () => (wide ? expect(root.locator('[data-lmu-back]')).toHaveCount(0) : root.locator('[data-lmu-back]').click());
     await expect(cards).toHaveCount(3);
     await expect(root.locator('.solo-week')).toContainText('Cette semaine');
-    // Poster: photo, SR, circuit plate with its flag, outline, length and cadence.
-    await expect(cards.first().locator('.is-every')).toHaveText('Toutes les 12 min');
-    await expect(cards.first().locator('.solo-tag.is-rank')).toHaveText('SR Bronze');
-    await expect(cards.first().locator('.track-plate')).toHaveText('Spa WEC');
-    await expect(cards.first().locator('.track-plate')).toHaveAttribute('title', 'Circuit de Spa-Francorchamps (WEC)');
+    await expect(cards.first().locator('.solo-card-cadence')).toContainText('Départ toutes les 12 min');
+    // The length of the race comes first, its starts in small (Nathan, 30/12).
+    await expect(cards.first().locator('.solo-card-cadence b')).toHaveText('20 min');
+    await expect(cards.first()).toContainText('Circuit de Spa-Francorchamps (WEC)');
+    await expect(cards.first().locator('.endurance-card-head')).toHaveCount(1);
+    // The circuit is recognised at a glance: flag and outline; an unknown one keeps only its name.
     await expect(cards.first().locator('.track-flag')).toBeVisible();
     await expect(cards.first().locator('.track-outline')).toBeVisible();
-    await expect(cards.first().locator('.endurance-card-head')).toHaveCount(1);
-    // An unknown circuit keeps its name, without flag or outline.
-    await expect(cards.nth(1).locator('.track-plate')).toHaveText('Circuit futur Variante B');
-    await expect(cards.nth(1).locator('.track-outline,.track-flag')).toHaveCount(0);
+    await expect(cards.nth(1).locator('.track-flag,.track-outline')).toHaveCount(0);
+    await expect(cards.nth(1)).toContainText('Circuit futur (Variante B)');
     await expect(cards.nth(1)).toContainText('Fréquence non renseignée');
-    // One race in a level: all its rules go in the table above it, not in the card.
-    await expect(root.locator('.solo-section').first().locator('.solo-rules')).toContainText('Fixes');
-    await expect(cards.first().locator('.solo-poster-line')).toHaveCount(0);
+    // One race in a level: all its rules go in the table above it, not in the card; in the open race on a wide screen.
+    if (wide) await expect(root.locator('.solo-list .solo-rules')).toHaveCount(0);
+    else await expect(root.locator('.solo-section').first().locator('.solo-rules')).toContainText('Fixes');
+    await expect(root.locator('.solo-screen')).toHaveCount(wide ? 1 : 0);
+    await expect(root.locator('.solo-card[aria-pressed=true]')).toHaveCount(wide ? 1 : 0);
+    if (wide) {
+      // The first race is already open; another one replaces it without moving the page.
+      await expect(root.locator('.solo-hero h1')).toHaveText('LMGT3 Fixe');
+      await cards.nth(1).click();
+      await expect(root.locator('.solo-hero h1')).toHaveText('Circuit inconnu');
+      await expect(cards.nth(1)).toHaveAttribute('aria-pressed', 'true');
+      await expect(cards.nth(1)).toBeFocused();
+    }
+    await expect(cards.first().locator('.solo-card-facts')).toHaveCount(0);
     await expect(root.locator('.solo-level-head').first()).toContainText('SR Bronze');
     await expect(root.locator('[data-lmu-week]').first()).toBeDisabled();
     await expect(page.locator('header.site-hero')).toHaveCount(1);
     await noOverflow(page, width);
     await cards.first().click();
     await expect(root.locator('.solo-hero h1')).toHaveText('LMGT3 Fixe');
-    await expect(root.locator('.solo-hero .solo-sr')).toHaveText('Daily');
-    await expect(root.locator('.solo-hero .solo-tag.is-rank')).toHaveText('SR Bronze');
-    await expect(root.locator('.solo-hero .track-plate')).toHaveText('Spa WEC');
+    await expect(root.locator('.solo-hero')).toContainText('SR Bronze · Daily');
+    await expect(root.locator('.solo-stats')).toContainText('Départ toutes les12 min');
     await expect(root.locator('.solo-hero .track-outline[data-outline=spa]')).toBeVisible();
-    await expect(root.locator('.solo-rules.is-open .solo-picto')).toHaveCount(await root.locator('.solo-rules.is-open > span').count());
-    await expect(root.locator('.solo-stats .is-hot')).toContainText('12 min');
+    await expect(root.locator('.solo-hero .track-flag')).toBeVisible();
+    await expect(root.locator('.solo-stats .is-hot')).toContainText('20 min');
     await expect(rule(root, 'Pneus')).toHaveText('8');
     await expect(rule(root, 'Grille')).toHaveText('20 voitures');
     await expect(rule(root, 'Énergie')).toHaveText('70 % VE');
     await expect(root.locator('.topic-discussion')).toHaveCount(1);
     await noOverflow(page, width);
-    await root.locator('[data-lmu-back]').click();
+    await goBack();
     await root.locator('[data-lmu-tier=weekly]').click();
     await expect(cards).toHaveCount(1);
-    await expect(cards.first().locator('.is-every')).toHaveText('2 départs');
+    await expect(cards.first().locator('.solo-card-cadence small')).toContainText('2 départs');
     await expect(cards.first()).toContainText('00h30');
     await expect(cards.first()).toContainText('16h');
-    await expect(cards.first().locator('.track-plate')).toHaveText('Spa Endurance');
+    await expect(cards.first()).toContainText('Spa-Francorchamps (Endurance)');
     await cards.first().click();
     await expect(root.locator('.solo-starts')).toContainText('00h30');
     await expect(root.locator('.solo-starts')).toContainText('16h');
@@ -202,28 +216,30 @@ for (const width of [320, 390, 768, 1024, 1440, 3440])
     await expect(rule(root, 'Limites de piste')).toContainText('8 pts');
     await expect(rule(root, 'Énergie')).toContainText('exception réservoir');
     await noOverflow(page, width);
-    await root.locator('[data-lmu-back]').click();
+    await goBack();
     await expect(root.locator('[data-lmu-tier=weekly]')).toHaveAttribute('aria-pressed', 'true');
     await root.locator('[data-lmu-tier=all]').click();
     await root.getByRole('button', {name: 'Semaine suivante'}).click();
     await expect(root.locator('.solo-week')).toContainText('Semaine prochaine');
     await expect(cards).toHaveCount(2);
-    await expect(cards.nth(0).locator('.is-every')).toHaveText('Toutes les 30 min');
-    await expect(cards.nth(1).locator('.is-every')).toHaveText('Toutes les 45 min');
-    await expect(root.locator('.solo-rules')).toContainText('Fixes');
-    await expect(root.locator('.solo-rules')).not.toContainText('Aides');
-    await expect(cards.nth(0)).not.toContainText('Réglages fixes');
-    await expect(cards.nth(0)).toContainText('Aucune aide');
-    await expect(cards.nth(1).getByText(/Aides faibles/)).toBeVisible();
-    await expect(cards.nth(0).getByText(/Aucune aide/)).toBeVisible();
+    await expect(cards.nth(0).locator('.solo-card-cadence small')).toHaveText('Départ toutes les 30 min');
+    await expect(cards.nth(1).locator('.solo-card-cadence small')).toHaveText('Départ toutes les 45 min');
+    if (!wide) {
+      await expect(root.locator('.solo-rules')).toContainText('Fixes');
+      await expect(root.locator('.solo-rules')).not.toContainText('Aides');
+      await expect(cards.nth(0)).not.toContainText('Réglages fixes');
+      await expect(cards.nth(0)).toContainText('Aucune aide');
+      await expect(cards.nth(1).getByText('Aides faibles')).toBeVisible();
+      await expect(cards.nth(0).getByText('Aucune aide')).toBeVisible();
+    }
     await expect(cards.nth(1).locator('.event-category-badge')).toHaveCount(3);
-    // Posters: one per row on a phone, four on a computer.
+    // Calendar cards: two per row on a computer, one on a phone.
     const columns = await root
-      .locator('.solo-poster-grid')
+      .locator('.solo-race-grid')
       .first()
       .evaluate((el: any) => getComputedStyle(el).gridTemplateColumns.split(' ').length);
     if (width <= 390) expect(columns).toBe(1);
-    if (width === 1440) expect(columns).toBe(4);
+    if (width >= 1440) expect(columns).toBe(2);
     await noOverflow(page, width);
     await root.getByRole('button', {name: 'Semaine suivante'}).click();
     await expect(root.locator('.lmu-solo-empty')).toContainText('Aucune course annoncée pour cette semaine');
@@ -328,6 +344,27 @@ test('Hebdo et championnat : conversion heure été et état vide', async ({page
   await expect(root.locator('.lmu-solo-empty')).toContainText('Aucun championnat annoncé');
 });
 
+test('La course ouverte suit la largeur de la fenêtre et garde son adresse', async ({page}) => {
+  await setup(page, 1440);
+  const root = page.locator('.lmu-solo-page');
+  await root.locator('[data-lmu-open-race="weekly:0"]').click();
+  await expect(page).toHaveURL(/detail=/);
+  await page.setViewportSize({width: 390, height: 900});
+  await expect(root.locator('.solo-hero h1')).toHaveText('WEC Hebdo');
+  await expect(root.locator('.solo-card')).toHaveCount(0);
+  await page.setViewportSize({width: 1440, height: 900});
+  await expect(root.locator('[data-lmu-open-race="weekly:0"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.reload();
+  await expect(root.locator('.solo-screen h1')).toHaveText('WEC Hebdo');
+  // The race open by default gets its address too once it is chosen.
+  await root.locator('[data-lmu-tier=bronze]').click();
+  await expect(page).not.toHaveURL(/detail=/);
+  // Its other communities' reviews are those of this race, not of their own first one.
+  await expect(root.locator('.review-community-links a')).toHaveAttribute('href', /#courses-solo=daily&detail=.*bronze/);
+  await root.locator('[data-lmu-open-race="bronze:0"]').click();
+  await expect(page).toHaveURL(/detail=/);
+});
+
 test('Hebdo sans départs datés : la cadence seule ne devient pas un nombre de départs', async ({page}) => {
   const cadenceOnly = {
     name: 'Cadence seule',
@@ -338,12 +375,9 @@ test('Hebdo sans départs datés : la cadence seule ne devient pas un nombre de 
   };
   await setup(page, 390, {weeks: [{weekStart: '2026-12-15', daily: {}, weekly: [cadenceOnly]}], season: null} as any);
   const card = page.locator('.lmu-solo-page [data-lmu-open-race]');
-  await expect(card.locator('.is-every')).toHaveCount(0);
-  await expect(card.locator('.solo-poster-line')).toContainText('toutes les heures');
+  await expect(card.locator('.solo-card-cadence b')).toHaveText('20 min');
+  await expect(card.locator('.solo-card-cadence')).toContainText('toutes les heures');
   await expect(card).not.toContainText('1 départ');
-  await card.click();
-  await expect(page.locator('.solo-stats .is-hot')).toContainText('Toutes les heures');
-  await expect(page.locator('.solo-starts')).toHaveCount(0);
 });
 
 test('Finitions Solo : colonnes stables, huit manches équilibrées et sélection visible', async ({page}) => {
@@ -373,11 +407,18 @@ test('Finitions Solo : colonnes stables, huit manches équilibrées et sélectio
   };
   await setup(page, 1440, fixture);
   const root = page.locator('.lmu-solo-page');
-  // Same height in a row, whatever the number of categories.
-  const posters = root.locator('.solo-poster');
-  await expect(posters).toHaveCount(3);
-  const heights = await posters.evaluateAll(cards => cards.map(card => Math.round(card.getBoundingClientRect().height)));
-  expect(new Set(heights).size).toBe(1);
+  await expect(root.locator('.solo-card')).toHaveCount(3);
+  // Two cards per row: the departures column lines up from one row to the next.
+  const cols = await root
+    .locator('.solo-card')
+    .evaluateAll(cards =>
+      cards.map(card =>
+        Math.round(card.querySelector('.solo-card-cadence').getBoundingClientRect().left - card.getBoundingClientRect().left)
+      )
+    );
+  expect(cols).toHaveLength(3);
+  expect(cols[0]).toEqual(cols[1]);
+  expect(cols[0]).toEqual(cols[2]);
   await root.locator('[data-lmu-tab=championships]').click();
   await expect(root.locator('.lmu-champ .endurance-card-duration').first()).toHaveText('Manche 2/8');
   for (const width of [1440, 768, 390, 320]) {
@@ -405,10 +446,9 @@ test('Finitions Solo : colonnes stables, huit manches équilibrées et sélectio
 
 for (const width of [320, 1440])
   test('Solo LMU : avis compact et note modifiable à ' + width + 'px', async ({page}) => {
-    await setup(page, width);
     let rating = null,
       comment = '';
-    await page.route('**/api/feedback-topics/**', async route => {
+    await setup(page, width, weekly, now, async route => {
       const url = new URL(route.request().url()),
         method = route.request().method();
       let data: any = {ok: true};
@@ -436,12 +476,18 @@ for (const width of [320, 1440])
       return route.fulfill({json: data});
     });
     const root = page.locator('.lmu-solo-page');
-    await root.locator('[data-lmu-open-race]').first().click();
+    if (width === 320) await root.locator('[data-lmu-open-race]').first().click();
     // Open from the start.
     const panel = root.locator('[data-topic-review]');
     await expect(panel.locator('[data-own-label]')).toHaveText('Donne ta note');
     await expect(panel.locator('.review-composer-form textarea')).toBeVisible();
     await panel.locator('.review-composer-form textarea').fill('Brouillon indépendant');
+    // Crossing the wide layout keeps the message being written.
+    for (const other of [width === 320 ? 1440 : 320, width]) {
+      await page.setViewportSize({width: other, height: 900});
+      await expect(root.locator('.solo-screen')).toHaveCount(other === 1440 ? 1 : 0);
+      await expect(panel.locator('.review-composer-form textarea')).toHaveValue('Brouillon indépendant');
+    }
     await panel.getByRole('button', {name: '3,5 sur 5', exact: true}).click();
     await expect(panel.locator('[data-own-label]')).toHaveText('Ta note : 3,5');
     expect(rating).toBe(3.5);

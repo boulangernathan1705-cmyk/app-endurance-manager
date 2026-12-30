@@ -2,7 +2,7 @@ import type {Crew, Departure, RaceEvent, Registration, Round, Row} from '../type
 import {helpContext} from '../context-help.ts';
 import {isGrindfest, streamersOf} from '../../shared/grindfest.ts';
 import {streamerChoice} from './grindfest.ts';
-import {isSolo, ANY_CATEGORY, soloCounts, eventCircuitName} from './solo.ts';
+import {isSolo, ANY_CATEGORY, soloCounts, eventCircuitName, roundFlag} from './solo.ts';
 import {raceHourLabel, raceEndLabel, raceDayGroups, LONG_RACE_HOURS} from '../timeline.ts';
 import {shortDateLabel, timeAt, timeLabel, weekdayLabel} from '../dates.ts';
 import {simForEvent} from '../../shared/catalog.ts';
@@ -432,7 +432,7 @@ function renderSoloEntry(event: RaceEvent, departure: Departure, stateDraft: Row
     const choice = stateDraft.choices[index],
       many = rounds.length > 1,
       circuit = esc(eventCircuitName(event, round.circuit));
-    const title = `<span class="registration-round-title"><strong>${many ? `Manche ${index + 1} · ` : ''}${circuit}</strong>${round.durationMinutes ? `<small>${durationLabel(round.durationMinutes)}</small>` : ''}</span>`;
+    const title = `<span class="registration-round-title"><strong>${many ? `Manche ${index + 1} · ` : ''}${roundFlag(event, round.circuit)}${circuit}</strong>${round.durationMinutes ? `<small>${durationLabel(round.durationMinutes)}</small>` : ''}</span>`;
     const head = optional
       ? `<label class="registration-round-head">${title}<span class="registration-round-state">${choice.skip ? 'Je ne la fais pas' : 'Je la fais'}</span><span class="entry-switch"><input type="checkbox" role="switch" name="soloRound" data-departure="${departure.id}" data-round="${index}" aria-label="Manche ${index + 1} · ${circuit}" ${choice.skip ? '' : 'checked'}><i aria-hidden="true"></i></span></label>`
       : `<div class="registration-round-head">${title}</div>`;
@@ -498,7 +498,7 @@ function renderGridfestStepper(event: RaceEvent, departure: Departure, stateDraf
     const buttons = single ? '' : roundCategoryButtons(departure, choice, round, index);
     const heading =
       rounds.length > 1
-        ? `<p class="solo-round-heading">Manche ${index + 1} · ${esc(eventCircuitName(event, round.circuit!))}${round.durationMinutes ? ` · ${round.durationMinutes} min` : ''}</p>`
+        ? `<p class="solo-round-heading">Manche ${index + 1} · ${roundFlag(event, round.circuit)}${esc(eventCircuitName(event, round.circuit!))}${round.durationMinutes ? ` · ${round.durationMinutes} min` : ''}</p>`
         : '';
     // Random circuit and category: nothing to choose for this round.
     if (!round.categories.length)

@@ -5,6 +5,7 @@ import {siteOf} from './discord-weekly-snapshot.ts';
 import {isDevelopment} from './dev-environment.ts';
 import {timeAttackAvailable} from './time-attack.ts';
 import {EVENT_SIMS} from '../shared/catalog.ts';
+import {flagEmoji} from '../shared/circuit-flags.ts';
 import {parisMonth} from '../shared/season.ts';
 
 const clock = new Intl.DateTimeFormat('en-GB', {
@@ -26,7 +27,7 @@ export function timeAttackAnnouncementPayload(row: Row, site?: string) {
   );
   const content = [
     '🏁 **Time Attack TDZ — ' + month + '**',
-    sim + ' · ' + row.car + ' · ' + row.circuit,
+    sim + ' · ' + row.car + ' · ' + `${row.sim === 'acrally' ? '' : flagEmoji(row.circuit)} ${row.circuit}`.trim(),
     row.conditions ? 'Conditions : ' + row.conditions : '',
     row.announcement || row.description || 'À vos tondeuses ! Ajoute ton meilleur chrono sur Endurance Manager.',
     site ? site + '/lmu/#time-attack' : ''

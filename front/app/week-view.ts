@@ -1,4 +1,5 @@
 import type {Crew, Departure, EventStart, RaceEvent, Registration, Row} from '../types.ts';
+import {trackFlag} from '../../shared/circuit-flags.ts';
 import {shortCircuitName, calendarWeather, calendarOwnEntry, startsWithoutCrew} from '../calendar-card-labels.ts';
 import {afterRaceBox, afterRaceCard, loadAfterRace} from './after-race.ts';
 import {commitStaticHtml} from './static-render.ts';
@@ -330,14 +331,16 @@ function listRaceMeta(event: RaceEvent, solo: boolean, stream: boolean) {
   if (!solo) {
     const info = event.details || {};
     if (TRACK_LIMITS[info.trackLimits || '']) parts.push(info.trackLimits === 'strict' ? 'Limites strictes' : 'Limites normales');
-    if (info.tyres) parts.push(`${info.tyres} pneus`);
-    if (info.grid) parts.push(`${info.grid} voitures`);
+    if (info.tyres) parts.push(esc(`${info.tyres} pneus`));
+    if (info.grid) parts.push(esc(`${info.grid} voitures`));
     if (typeof info.fairShare === 'boolean') parts.push(`Fair share : ${info.fairShare ? 'oui' : 'non'}`);
   } else if (simForEvent(event) !== 'acrally') {
     const rounds = event.rounds || [];
     if (rounds.length > 1) {
-      const tracks = rounds.map((r: Row) => shortCircuitName(r.circuit, eventCircuitName(event, r.circuit))).filter(Boolean);
-      if (tracks.length) parts.push(tracks.join(' · '));
+      const tracks = rounds
+        .map((r: Row) => [r.circuit, shortCircuitName(r.circuit, eventCircuitName(event, r.circuit))])
+        .filter(([, name]: string[]) => name);
+      if (tracks.length) parts.push(tracks.map(([id, name]: string[]) => trackFlag(id) + esc(name)).join(' · '));
     } else {
       const round = rounds[0] || {durationMinutes: event.durationMinutes};
       if (Number(round.practice) > 0) parts.push(`Essais ${durationLabel(round.practice)}`);
@@ -345,7 +348,7 @@ function listRaceMeta(event: RaceEvent, solo: boolean, stream: boolean) {
       if (Number(round.durationMinutes) > 0) parts.push(`Course ${durationLabel(round.durationMinutes)}`);
     }
   }
-  return parts.length ? `<span class="calendar-list-meta">${parts.map(text => `<span>${esc(text)}</span>`).join('')}</span>` : '';
+  return parts.length ? `<span class="calendar-list-meta">${parts.map(html => `<span>${html}</span>`).join('')}</span>` : '';
 }
 function enduranceCategoryCounts(starts: EventStart[]) {
   const byCategory = new Map();
@@ -400,6 +403,7 @@ function joinedRaceCard({event, startsAt, endsAt, mine, pilots}: Row, join: any,
     attrs: `data-action="open" data-id="${esc(event.id)}" aria-label="${esc(label)}"`,
     name: join.race || event.name,
     track: join.circuit || 'Circuit à voir en stream',
+    flag: trackFlag(join.circuitId || join.circuit),
     list: String(join.category || '')
       .split(', ')
       .filter(Boolean),
@@ -571,7 +575,7 @@ export function block(item: Row, now: number, {rich = false, selectedDeparture =
     <span class="week-block-body">
       <span class="calendar-card-top"><span class="calendar-card-identity">${community}<span class="calendar-card-type">${trackCard ? enduranceCardIdentity(event, enduSim) : esc(kindLine)}</span>${listEventType}${liveStatus}</span>${trackCard ? enduranceCardDuration(event) : ''}</span>
       <span class="calendar-card-main"><span class="week-block-title"><span translate="no" class="week-block-name${event.name.length > 30 ? ' is-long-title' : ''}" title="${esc(event.name)}">${esc(event.name)}</span>
-      ${circuit ? `<span class="week-block-circuit" title="${circuit}"><span class="week-circuit-short">${shortCircuit}</span></span>` : stream ? `<span class="week-block-circuit">${esc([streamDetails(event).streamerName, streamDetails(event).activity].filter(Boolean).join(' · '))}</span>` : ''}</span>
+      ${circuit ? `<span class="week-block-circuit" title="${circuit}"><span class="week-circuit-short">${simForEvent(event) === 'acrally' ? '' : trackFlag(trackKey)}${shortCircuit}</span></span>` : stream ? `<span class="week-block-circuit">${esc([streamDetails(event).streamerName, streamDetails(event).activity].filter(Boolean).join(' · '))}</span>` : ''}</span>
       <span class="calendar-card-detail">${categoryLine}${extra ? `<span class="calendar-card-extra" title="${esc(extra)}">${esc(extra)}</span>` : ''}</span>${richMeta}</span>
       <span class="week-endurance-schedule">${plan.plan}</span>
       ${facts || situation || crewHint ? `<span class="week-block-facts"${facts ? ` title="${esc(facts)}"` : ''}>${facts ? `<span class="calendar-card-count"><svg class="calendar-count-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-3.87M15 3.13a4 4 0 0 1 0 7.75"/><circle cx="9" cy="7" r="4"/></svg>${esc(facts)}</span>` : ''}${crewHint}${situation}</span>` : ''}
