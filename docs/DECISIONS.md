@@ -332,6 +332,17 @@ Statut : `En production` (`v3.0.19`). Choix de Nathan sur la page « Le lien col
 - Sur X seulement, une image plus haute du circuit (`twitter:image`, 29/12/2026) : X coupait les côtés de la bande. Discord
   garde la bande.
 
+## Un seul en-tête pour toutes les pages de course (30 décembre 2026)
+
+Statut : `En test`, à valider par Nathan.
+
+- Endurance, Hebdo, events OPEN, SAFE et Training, rallye, stream : simulateur et type en haut à gauche, « ⋯ » dans le coin,
+  puis date, départ, stream, titre. À droite, le tracé (endurance) ou le logo (event). Même disposition sur ordinateur.
+- Event : la photo du circuit dans la couleur du simulateur, comme sur sa carte du calendrier. Sans photo : la couleur seule.
+- Le circuit d'une seule manche n'est que sur sa carte, juste dessous. La date n'est que dans l'en-tête.
+- Réglages d'une endurance : le nom écrit devant la valeur (« Pneus · 20 »), l'infobulle ne se voit pas au téléphone.
+- « Partager » est dans « ⋯ » à 1000 px et moins sur toutes les pages. Gridfest garde son en-tête.
+
 ## Partager une course en image (29 décembre 2026)
 
 Statut : `En test`. Choix de Nathan sur la page « Partager une course ».

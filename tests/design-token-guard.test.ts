@@ -64,7 +64,7 @@ const budgets = {
   'styles/pages/race-planning-extensions.css': {hex: 0, functions: 0, important: 0},
   // A page of its own, without /app.css nor its tokens (docs/DECISIONS.md, « Accueil des visiteurs de TDZ »).
   'styles/pages/tdz-home.css': {hex: 75, functions: 0, important: 3},
-  'styles/pages/tdz-event-artwork.css': {hex: 0, functions: 0, important: 49},
+  'styles/pages/tdz-event-artwork.css': {hex: 0, functions: 0, important: 37},
   'styles/pages/time-attack.css': {hex: 42, functions: 2, important: 4},
   'styles/pages/weekly-calendar.css': {hex: 17, functions: 11, important: 0},
   'styles/past-departures.css': {hex: 6, functions: 0, important: 0},

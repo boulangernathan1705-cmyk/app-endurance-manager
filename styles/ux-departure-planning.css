@@ -161,7 +161,7 @@ html[data-game] #app .departure-planning { margin-top: 12px; }
 
 /* ---------- Phone pass (≤ 760px): compact bar, race cards on fewer lines, categories on one row ---------- */
 @media (max-width: 760px) {
-  .site-nav-shell { gap: 6px !important; padding: 6px !important; }
+  .site-nav-shell { gap: 0 6px !important; padding: 6px !important; }
   .site-nav-shell #navigation .nav-game-switcher-button { min-height: 36px; font-size: 14px; }
   .site-nav-shell #navigation > .nav-sections { flex-wrap: wrap; gap: 4px; }
   .site-nav-shell #navigation > .nav-sections > .nav-section-button { flex: 1 1 auto; min-width: auto; min-height: 34px; padding: 0 8px; justify-content: center; font-size: 13px; white-space: nowrap; }
