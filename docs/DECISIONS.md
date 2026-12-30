@@ -334,7 +334,7 @@ Statut : `En production` (`v3.0.19`). Choix de Nathan sur la page « Le lien col
 
 ## Un seul en-tête pour toutes les pages de course (30 décembre 2026)
 
-Statut : `En test`, à valider par Nathan.
+Statut : `Fusionné` dans dev (PR #1340). Choix de Nathan (30/12/2026) : « Photo du circuit teintée ». Écarté : la couleur seule.
 
 - Endurance, Hebdo, events OPEN, SAFE et Training, rallye, stream : simulateur et type en haut à gauche, « ⋯ » dans le coin,
   puis date, départ, stream, titre. À droite, le tracé (endurance) ou le logo (event). Même disposition sur ordinateur.
