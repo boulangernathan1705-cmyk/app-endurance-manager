@@ -40,6 +40,7 @@ import {isSolo, isOfficialSolo, eventAccessLogo, soloCardMeta, streamPanel, even
 import {calendarEventsWithStreams, departureCalendarStreams} from '../calendar-streams.ts';
 import {isStream, streamDetails, streamJoin, streamSpan, streamPlatform, streamUrl} from '../../shared/stream.ts';
 import {calCard, RANK_LABEL} from './race-card.ts';
+import {trackOutline} from './solo-look.ts';
 import {streamMark} from './stream-mark.ts';
 import {isGrindfest} from '../../shared/grindfest.ts';
 import {simForEvent, SIMS, simCatalog, isTraining, trainingSpan} from '../../shared/catalog.ts';
@@ -578,6 +579,7 @@ export function block(item: Row, now: number, {rich = false, selectedDeparture =
       ${circuit ? `<span class="week-block-circuit" title="${circuit}"><span class="week-circuit-short">${simForEvent(event) === 'acrally' ? '' : trackFlag(trackKey)}${shortCircuit}</span></span>` : stream ? `<span class="week-block-circuit">${esc([streamDetails(event).streamerName, streamDetails(event).activity].filter(Boolean).join(' · '))}</span>` : ''}</span>
       <span class="calendar-card-detail">${categoryLine}${extra ? `<span class="calendar-card-extra" title="${esc(extra)}">${esc(extra)}</span>` : ''}</span>${richMeta}</span>
       <span class="week-endurance-schedule">${plan.plan}</span>
+      ${trackCard ? trackOutline(event.circuit) : ''}
       ${facts || situation || crewHint ? `<span class="week-block-facts"${facts ? ` title="${esc(facts)}"` : ''}>${facts ? `<span class="calendar-card-count"><svg class="calendar-count-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-3.87M15 3.13a4 4 0 0 1 0 7.75"/><circle cx="9" cy="7" r="4"/></svg>${esc(facts)}</span>` : ''}${crewHint}${situation}</span>` : ''}
     </span>
   ${foreign || event.otherGame ? '</a>' : '</button>'}`;

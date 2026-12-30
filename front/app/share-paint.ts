@@ -107,7 +107,7 @@ export function painter() {
       const scale = Math.min(w / image.width, h / image.height);
       c.drawImage(image, x + (w - image.width * scale) / 2, y + (h - image.height * scale) / 2, image.width * scale, image.height * scale);
     },
-    track(line: string, x: number, y: number, w: number, h: number, width: number) {
+    track(line: string, finish: string, x: number, y: number, w: number, h: number, width: number, accent = '#52d3d8') {
       const scale = Math.min(w / OUTLINE_FRAME.width, h / OUTLINE_FRAME.height),
         path = new Path2D(line);
       c.save();
@@ -119,6 +119,9 @@ export function painter() {
       c.lineJoin = 'round';
       c.strokeStyle = '#fff';
       c.stroke(path);
+      c.lineCap = 'round';
+      c.strokeStyle = accent;
+      c.stroke(new Path2D(finish));
       c.restore();
     },
     // The authors that the licences ask for, at the very bottom.

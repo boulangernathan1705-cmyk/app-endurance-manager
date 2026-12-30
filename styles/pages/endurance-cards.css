@@ -883,3 +883,24 @@ html[data-game] #app button.race-card.is-endurance .event-category-badge.lmu-cat
 html[data-game] #app button.race-card.is-endurance .event-category-badge.lmu-category-mark .category-logo {
   width:auto; height:var(--em-lmu-category-mark); flex:none; max-width:none;
 }
+
+/* Le tracé du circuit : cartes des courses, page d'une endurance, Courses Solo */
+.track-outline { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 1px 4px color-mix(in srgb,var(--em-bg) 70%,transparent)); }
+.track-outline path { fill: none; stroke: var(--em-text-strong); stroke-width: 3; stroke-linejoin: round; }
+.track-outline .track-finish { stroke: var(--em-accent); stroke-linecap: round; }
+.week-block .track-outline { width: 92px; height: 50px; }
+.week-block .track-outline path { stroke-width: 5; }
+/* Sur une carte d'endurance : à droite des départs et des pilotes ; masqué quand les textes ont besoin de la place */
+.week-block-body > .track-outline { display: none; grid-area: track; align-self: center; justify-self: end; width: 76px; height: 46px; }
+@container(min-width:300px) and (max-width:680.98px) {
+  .week-block-body > .track-outline { display: block; }
+  html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card .week-block-body:has(> .track-outline) {
+    grid-template-columns: minmax(0,1fr) auto; grid-template-areas: "head head" "main main" "schedule track" "facts track"; grid-template-rows: auto auto auto 1fr;
+  }
+}
+@container(min-width:900px) {
+  .week-block-body > .track-outline { display: block; width: 92px; height: 55px; }
+  html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card .week-block-body:has(> .track-outline) {
+    grid-template-columns: minmax(0,1.45fr) minmax(0,1.1fr) minmax(0,1.15fr) auto; grid-template-areas: "head head head head" "main schedule facts track";
+  }
+}

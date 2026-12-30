@@ -1,5 +1,9 @@
 # Nouveautés d'Endurance Manager
 
+## v3.0.32 — 30 décembre 2026
+
+- **Circuits** : le tracé apparaît aussi sur les cartes et la page des endurances, avec des virages arrondis et un trait pour la ligne d'arrivée.
+
 ## v3.0.31 — 30 décembre 2026
 
 - **Plugin SimHub 0.5.5** : pages plus simples, pneus usés sur le Stream Deck et nouveau profil pour le modèle XL. La mise à jour se propose toute seule dans SimHub.
