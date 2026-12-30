@@ -23,6 +23,8 @@ Ne pas inventer de comportement à partir de ce résumé : pour les détails d'u
 
 - Le drapeau du pays est devant le nom du circuit partout où il est affiché : calendrier, pages des courses, Time Attack,
   images à partager, affiche du jour. Dans les messages Discord, il remplace 📍 (Nathan). Pour les tracés, voir la section suivante.
+- « Partout sur le site dès qu'une course n'a qu'une manche » (Nathan, 30 décembre) : là où le circuit n'est pas écrit (vue Mois, « Mes courses »,
+  Équipages, courses à publier), le drapeau est devant le nom de la course. Plusieurs circuits : pas de drapeau unique.
 - Aucun drapeau pour une surprise, un circuit à venir, un rallye ou un nom inconnu (Discord garde alors 📍).
 - Captures vues, « Oui, site et Discord » (Nathan, 30 décembre). Module : `shared/circuit-flags.ts`. Statut : `En test`.
 

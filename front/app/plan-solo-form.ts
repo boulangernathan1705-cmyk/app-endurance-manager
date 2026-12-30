@@ -14,10 +14,14 @@ import {myChannel, streamerField, streamerIn} from './plan-streamer.ts';
 import {timeLabel} from '../dates.ts';
 import {addDays} from '../../shared/start-times.ts';
 import {raceNextDay, streamStart} from '../../shared/stream.ts';
+import {trackFlag} from '../../shared/circuit-flags.ts';
 
 const KINDS: Record<string, string> = {weekly: 'Hebdo', championship: 'Championnat'};
 let races: ReturnType<typeof racesOfDay> = {daily: {}, timed: [], known: false, season: false};
 const generic = (rank: string) => ({kind: 'daily', label: `Daily ${LEVELS.find(([key]) => key === rank)![1]}`, rank});
+// The circuit with its flag, then the rest: « Hebdo · 🇧🇪 Spa · 20h ».
+const raceText = (text: string, join?: Row | null, kind = '') =>
+  `<small>${kind ? `${esc(kind)} · ` : ''}${trackFlag(join?.circuitId) || trackFlag(join?.circuit)}${esc(text)}</small>`;
 const isLevel = (kind: string) => LEVELS.some(([rank]) => rank === kind);
 const savedJoin = (form: HTMLFormElement) => JSON.parse(form.dataset.join || 'null');
 function chosenJoin(form: HTMLFormElement) {
@@ -47,10 +51,10 @@ export async function renderPlanSolo(event: RaceEvent | null = null, day = '') {
     };
   const current = join && (join.kind === 'daily' ? join.rank : races.timed.find(race => race.join.label === join.label)?.key || 'kept');
   const row = (value: unknown, title: string, text: string) =>
-    `<label class="plan-row plan-tick"><input type="radio" name="soloKind" value="${esc(value)}" ${value === current ? 'checked' : ''}><span><strong>${esc(title)}</strong><small>${esc(text)}</small></span></label>`;
+    `<label class="plan-row plan-tick"><input type="radio" name="soloKind" value="${esc(value)}" ${value === current ? 'checked' : ''}><span><strong>${esc(title)}</strong>${text}</span></label>`;
   const timed = [
-    ...races.timed.map(race => row(race.key, race.name, `${KINDS[race.join.kind]} · ${race.text}`)),
-    ...(current === 'kept' ? [row('kept', join!.race || join!.label, [KINDS[join!.kind], join!.circuit].filter(Boolean).join(' · '))] : [])
+    ...races.timed.map(race => row(race.key, race.name, raceText(race.text, race.join, KINDS[race.join.kind]))),
+    ...(current === 'kept' ? [row('kept', join!.race || join!.label, raceText(join!.circuit || '', join, KINDS[join!.kind]))] : [])
   ].join('');
   const change = event ? officialChange(event, data) : '';
   body.innerHTML = `<form class="form-panel event-creation plan-sheet plan-event" data-kind="plan-solo" data-date="${esc(date)}" data-join="${esc(JSON.stringify(join || null))}" data-start="${esc(join && join.kind !== 'daily' ? details.raceTime || '' : '')}" novalidate><p class="plan-error" role="alert" data-plan-error ${change ? '' : 'hidden'}>${esc(change)}</p>
@@ -124,14 +128,14 @@ function drawRaces(form: HTMLFormElement) {
       : null;
   const rows = [
     ...list,
-    ...(saved === 'kept' ? [{key: 'kept', name: join.race, text: join.circuit || ''}] : []),
+    ...(saved === 'kept' ? [{key: 'kept', name: join.race, text: join.circuit || '', join}] : []),
     {key: '', name: 'On verra en stream', text: list.length ? '' : 'Les Daily de cette semaine ne sont pas encore annoncés'}
   ];
   const checked = saved ?? rows[0].key;
   box.innerHTML = rows
     .map(
       race =>
-        `<label class="plan-row plan-tick"><input type="radio" name="soloRace" value="${esc(race.key)}" ${race.key === checked ? 'checked' : ''}><span><strong>${esc(race.name)}</strong>${race.text ? `<small>${esc(race.text)}</small>` : ''}</span></label>`
+        `<label class="plan-row plan-tick"><input type="radio" name="soloRace" value="${esc(race.key)}" ${race.key === checked ? 'checked' : ''}><span><strong>${esc(race.name)}</strong>${race.text ? raceText(race.text, race.join) : ''}</span></label>`
     )
     .join('');
 }
