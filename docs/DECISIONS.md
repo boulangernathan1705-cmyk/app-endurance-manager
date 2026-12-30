@@ -534,12 +534,13 @@ Statut : `En cours` (PR `#1343` vers `dev`).
   une seule bordure extérieure continue (`--em-radius-md`), un seul trait horizontal de séparation et zéro encoche ; sur une course
   terminée, seule la carte reste désaturée.
 - **Hauteur des cadres de jour** : sur la vue Semaine de l'accueil (`.home-week .week-grid`), chaque colonne s'ajuste sur son propre
-  contenu (`align-items: start`, `min-height: 0`, jours vides à `120px`), sans toucher à `/planning`.
+  contenu (`align-items: start`, `min-height: 0`, jours sans course à `215px` pour s'aligner sur une carte simple), sans toucher à `/planning`.
 - **Survol PC des cartes Event TDZ** : au survol souris (`@media (hover: hover) and (pointer: fine)`), chaque carte Event TDZ
-  (hors streams) agrandit son circuit en fond plein cadre comme les endurances, avec l'image panoramique du circuit lorsqu'elle
-  existe ou la photo nocturne du simulateur en repli.
-- **Barre de filtres pleine largeur en haut** : sur ordinateur (vues Semaine et Liste), la barre de filtres et son panneau avancé
-  s'étendent sur toute la largeur au-dessus du panneau latéral (`TA PROCHAINE COURSE`) afin que le bouton **Filtres** reste sur
-  la même ligne même avec de nombreuses communautés. L'ordre mobile reste inchangé.
+  (hors streams) agrandit son circuit en fond plein cadre comme les endurances, **en conservant la teinte couleur de chaque simulateur**
+  (LMU, iRacing, AC Rally, AMS2, ACE, AC, ACC, stream via les jetons `--em-kind-*` et `background-blend-mode: color`), avec le panorama
+  du circuit ou la photo nocturne en repli.
+- **Barre de filtres pleine largeur et `Partager la semaine`** : sur ordinateur, `Partager la semaine` se place tout à gauche de la
+  ligne des filtres (directement sous `Semaine`), et la barre de filtres s'étend sur la largeur disponible au-dessus du panneau
+  latéral afin de garder **Filtres** sur une seule ligne. Sur téléphone, l'ordre reste inchangé (`Partager la semaine` sous la semaine).
 
 

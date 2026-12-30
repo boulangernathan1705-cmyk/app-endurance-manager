@@ -822,10 +822,11 @@ export function renderWeek(message = '') {
     `<div class="page-head home-head"><h1 class="page-title">${name ? `SALUT ${esc(name.toLocaleUpperCase('fr-FR'))}` : 'CALENDRIER'}</h1>${fusedTdzHome() ? homeViewSwitch() : ''}
       ${fusedTdzHome() ? homeWeekNav() : `<div class="week-nav" role="group" aria-label="Changer de semaine">${button('week', '‹', 'data-offset="-1" aria-label="Semaine précédente"', 'secondary-button week-step')}<span class="week-label">${esc(weekLabel)}<small>${esc(range)}</small><small class="week-range-short">${esc(shortWeekRange(monday))}</small></span>${button('week', '›', 'data-offset="1" aria-label="Semaine suivante"', 'secondary-button week-step')}${offset ? button('week', 'Revenir à cette semaine', 'data-offset="0"', 'link-button week-back') : ''}</div>`}</div>
     ${message ? `<p class="creation-success" role="status">${esc(message)}</p>` : ''}<div class="home-layout${box ? '' : ' is-full'}">
-      ${fusedTdzHome() ? homeFilterBar() + homeAdvancedPanel() : `<div class="event-filter week-filters" role="group" aria-label="Filtrer la semaine">${filters}</div>`}
+      <div class="week-toolbar">${shareWeek}${fusedTdzHome() ? homeFilterBar() : `<div class="event-filter week-filters" role="group" aria-label="Filtrer la semaine">${filters}</div>`}</div>
+      ${fusedTdzHome() ? homeAdvancedPanel() : ''}
       <section class="home-week" aria-label="${esc(weekLabel)}">
         <div class="week-grid${hasItems ? '' : ' is-quiet'}" style="--week-columns:${widths}">${columns}</div>
-        ${quietBanner}${shareWeek}
+        ${quietBanner}
       ${pendingBlock}</section>
       ${box}
     </div>`,
