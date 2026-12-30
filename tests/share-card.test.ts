@@ -161,7 +161,7 @@ test('the settings filled in are told, places of the grid included, nothing for 
   assert.ok(raceInfos(solo).tiles.every(tile => tile.icon.startsWith('<svg')));
 });
 
-test('several rounds: one line each, with its circuit and its sessions', () => {
+test('several rounds: one line each, with its circuit and the length of its race', () => {
   const rounds = [
     {circuit: 'monza', practice: 10, qualifying: 10, durationMinutes: 30},
     {circuit: 'spa', durationMinutes: 40}
@@ -169,8 +169,8 @@ test('several rounds: one line each, with its circuit and its sessions', () => {
   assert.deepEqual(raceInfos(race({format: 'solo', rounds})), {
     tiles: [],
     rounds: [
-      {name: 'Monza WEC', flag: 'monza', format: '10 · 10 · 30 min'},
-      {name: 'Spa-Francorchamps WEC', flag: 'spa', format: '40 min'}
+      {name: 'Monza WEC', flag: 'monza', length: '30 min'},
+      {name: 'Spa-Francorchamps WEC', flag: 'spa', length: '40 min'}
     ]
   });
 });

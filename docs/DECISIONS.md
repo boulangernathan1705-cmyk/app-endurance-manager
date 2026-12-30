@@ -346,7 +346,8 @@ Statut : `En test`. Choix de Nathan sur la page « Partager une course ».
 - **Heures** : le stream avec son début et sa fin (violet, logo de la plateforme), la course avec son départ seul (drapeau),
   jamais sa fin. Aucun mot à côté des logos. Un départ d'endurance streamé par un pilote compte, sans son nom.
 - **Réglages de la course** sous les heures, seulement ceux remplis : essais, qualifs, course, grille (places ou voitures),
-  météo, carburant, pneus, limites, volant partagé ; plusieurs manches : une ligne par circuit. Les heures restent petites,
+  météo, carburant, pneus, limites, volant partagé ; plusieurs manches : une ligne par circuit, avec la durée de
+  la course seule. Les heures restent petites,
   stream et départ sur une ligne.
 - **Sur le site**, le circuit teinté n'est que derrière le logo des events TDZ du calendrier (`eventBackdrop`,
   `front/endurance-card.ts`) ; rien d'autre ne change sur les cartes (Nathan, 30/12/2026).

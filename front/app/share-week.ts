@@ -117,6 +117,8 @@ export async function drawWeek(entries: WeekEntry[], dates: string, look: ShareL
       hours: ReturnType<typeof dotted>[] = streams.map(({from, to}) =>
         (from && to ? [from, '→', to] : [from || `jusqu’à ${to}`]).map(text => ({text, color: STREAM_TEXT}))
       );
+    // More than two streams: how many are left.
+    if (facts.streams.length > 2) hours[1].push({text: `+${facts.streams.length - 2}`, color: SOFT});
     if (facts.pending) hours.push([{text: 'à venir', color: SOFT}]);
     else if (starts.length) hours.push(dotted(starts));
     const line = Math.min(h / (Math.max(2, hours.length) + 0.3), 84),

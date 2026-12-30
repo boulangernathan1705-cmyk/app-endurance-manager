@@ -27,7 +27,7 @@ export interface RaceInfo {
 export interface RaceRound {
   name: string;
   flag: string;
-  format: string;
+  length: string;
 }
 export function raceInfos(race: Row): {tiles: RaceInfo[]; rounds: RaceRound[]} {
   if (isStream(race)) return {tiles: [], rounds: []};
@@ -49,7 +49,7 @@ export function raceInfos(race: Row): {tiles: RaceInfo[]; rounds: RaceRound[]} {
               ? shortCircuitName(id, known.name) || known.name
               : (sim !== 'lmu' && id) || 'À venir',
           flag: rally ? '' : id,
-          format: rally ? '' : [round.practice, round.qualifying, round.durationMinutes].filter(Number).join(' · ') + ' min'
+          length: rally ? '' : minutes(round.durationMinutes)
         };
       })
     };
