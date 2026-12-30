@@ -28,9 +28,13 @@ export function calendarDepartureDay(departure: Departure) {
   const day = Date.parse(date + 'T00:00:00Z') / DAY;
   return Number.isFinite(day) && new Date(day * DAY).toISOString().slice(0, 10) === date ? day : null;
 }
-// Hours not known yet (« Horaires à confirmer »): the time of its starts is only a placeholder.
-const waiting = (event: RaceEvent) =>
-  Boolean(event.schedulePending) || ((event.departures || []).length > 0 && event.departures.every(departure => departure.tbd));
+// Hours not known yet (« Horaires à confirmer »): the time of its starts is only a placeholder. Once some hours are
+// published, its real starts stand beside the waiting one (tbd) and are shown as those of any race.
+export const waiting = (event: RaceEvent) => {
+  const departures = event.departures || [],
+    tbd = departures.filter(departure => departure.tbd).length;
+  return tbd ? tbd === departures.length : Boolean(event.schedulePending);
+};
 // LMU's season gives the week of an official race, not its day: its placeholder is the end of that week, in UTC.
 const weekOnly = (event: RaceEvent) => Boolean(event.official) && gameForEvent(event) === 'lmu';
 const waitingDay = (event: RaceEvent, departure: Departure) =>

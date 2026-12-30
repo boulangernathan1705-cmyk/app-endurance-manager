@@ -304,6 +304,17 @@ test('a race without its hours stays on its own day, never under every week', ()
   assert.equal(calendarDayItems([nurburgring]).size, 1);
   assert.deepEqual(undatedEvents([nurburgring], range(day('2026-12-28'), true)), []);
   assert.deepEqual(undatedEvents([nurburgring], range(monday)), []);
+  // Some hours published: the real starts with their time, the waiting one (same date) not counted.
+  const partial: any = {
+    ...nurburgring,
+    departures: [start('2027-05-07T18:00:00Z'), {id: 'real', startsAt: Date.parse('2027-05-07T18:00:00Z')}]
+  };
+  const real = weekDays([partial], monday)[may - monday].items[0].starts;
+  assert.deepEqual(
+    real.map(({departure}) => [departure.id, Boolean(departure.hideClock)]),
+    [['real', false]]
+  );
+  assert.deepEqual(undatedEvents([partial], range(monday, true)), []);
   // LMU's season only gives the week: under that week, its Sunday 22h UTC being Monday in Paris in summer.
   const lmu: any = {...nurburgring, id: 'lmu', circuit: 'spa', departures: [start('2027-05-09T22:00:00Z')]};
   assert.equal(calendarDayItems([lmu]).size, 0);
