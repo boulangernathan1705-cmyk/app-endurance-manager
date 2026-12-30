@@ -1,5 +1,5 @@
-// Courses Solo: circuit outline, drawn for the site.
-import {esc} from './core.ts';
+// The outline of a circuit, drawn for the site: race cards, race pages, Courses Solo.
+import {circuitVisual, esc} from './core.ts';
 import {circuitOutline, OUTLINE_FRAME} from '../../shared/circuit-outlines.ts';
 
 // The white outline of a circuit, or '' when it is not drawn yet.
@@ -8,4 +8,9 @@ export function trackOutline(circuit?: string | null) {
   return d
     ? `<svg class="track-outline" viewBox="0 0 ${OUTLINE_FRAME.width} ${OUTLINE_FRAME.height}" data-outline="${esc(circuit)}" role="img" aria-label="Tracé du circuit"><path d="${d}"/></svg>`
     : '';
+}
+// On a race's page: the outline, else the plan of the circuit (rare layouts not drawn yet).
+export function circuitDrawing(circuit: string) {
+  const outline = trackOutline(circuit);
+  return outline ? `<span class="circuit-visual">${outline}</span>` : circuitVisual(circuit);
 }

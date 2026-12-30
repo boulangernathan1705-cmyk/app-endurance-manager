@@ -22,9 +22,16 @@ Ne pas inventer de comportement à partir de ce résumé : pour les détails d'u
 ## Drapeau devant les circuits (30 décembre 2026)
 
 - Le drapeau du pays est devant le nom du circuit partout où il est affiché : calendrier, pages des courses, Time Attack,
-  images à partager, affiche du jour. Dans les messages Discord, il remplace 📍 (Nathan). Les tracés restent aux courses solo.
+  images à partager, affiche du jour. Dans les messages Discord, il remplace 📍 (Nathan). Pour les tracés, voir la section suivante.
 - Aucun drapeau pour une surprise, un circuit à venir, un rallye ou un nom inconnu (Discord garde alors 📍).
 - Captures vues, « Oui, site et Discord » (Nathan, 30 décembre). Module : `shared/circuit-flags.ts`. Statut : `En test`.
+
+## Le même tracé de circuit partout (30 décembre 2026)
+
+- « J'aime bien le nouveau tracé, on pourrait le mettre aussi sur les cartes endu et dans l'endu elle-même » (Nathan). Il remplace son choix du 29 décembre.
+- Carte d'une endurance : tracé en bas à droite, à côté des départs et des pilotes ; masqué si les textes ont besoin de la place. Page d'une course : il remplace l'ancien plan (numéros de virages, flèche du nord), qui ne reste que pour les circuits pas encore dessinés.
+- « De beaux angles arrondis en respectant le circuit exact » (Nathan) : chaque tracé est une courbe lissée, refaite depuis tous les points d'OpenStreetMap. L'écart avec la route reste dans l'épaisseur du trait.
+- Modules : `shared/circuit-outlines.ts`, `front/app/solo-look.ts`, `front/app/week-view.ts`, `front/app/event-view.ts`, `styles/pages/endurance-cards.css`. Statut : `En test`.
 
 ## Courses solo : la présentation d'Endurance Manager (30 décembre 2026)
 
@@ -32,7 +39,7 @@ Ne pas inventer de comportement à partir de ce résumé : pour les détails d'u
 - Sur grand écran, toutes les cartes restent à gauche et la course choisie est ouverte à droite ; ailleurs elle s'ouvre en page. La durée de la course ressort, la cadence des départs reste en petit (Nathan).
 - Drapeau devant le nom du circuit et tracé à droite de la durée : on reconnaît vite le circuit (Nathan).
 - **Abandonné** : le tableau « mur des stands » et la présentation façon RaceControl (affiches, plaques et pictos, `v3.0.28`). « On a perdu l'identité Endurance Manager » (Nathan). Ne pas reprendre le style d'un autre site.
-- Endurances : inchangées. « On garde comme actuellement pour les endus » (Nathan, 29 décembre).
+- Endurances : elles ont aussi le tracé depuis le 30 décembre (section précédente).
 - Gardé : la météo n'est jamais inventée. Quand LMU ne la donne pas, elle est absente au lieu de « Dégagé » (`server/lmu-parsers.ts`, `server/lmu-sync.ts`).
 - Modules : `front/app/lmu-weekly-solo.ts`, `front/app/race-card.ts`, `front/app/solo-look.ts`, `styles/pages/lmu-weekly-solo.css`. Statut : `En production` (`v3.0.30`).
 

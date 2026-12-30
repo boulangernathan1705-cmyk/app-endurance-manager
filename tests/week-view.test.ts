@@ -218,7 +218,7 @@ test('multi-community calendar: official solo races stay distinct from community
   );
   hasCode(solo, /export const isOfficialSolo = \(event: RaceEvent\) => Boolean\(event\?\.official && isSolo\(event\)\);/);
   hasCode(solo, /if \(\(!header && !tdzEvent\(event\)\) \|\| !isSolo\(event\) \|\| isOfficialSolo\(event\)/);
-  hasCode(eventView, /if\(isOfficialSolo\(event\)\)return circuitVisual\(event\.circuit\);/);
+  hasCode(eventView, /if\(isOfficialSolo\(event\)\)return circuitDrawing\(event\.circuit\);/);
   // Official solo iRacing races filter under their simulator, not community Events, and use track artwork.
   hasCode(state, /const isCommunitySolo=\(event: RaceEvent\)=>event\?\.format==='solo'&&!event\?\.official;/);
   hasCode(view, /if\(isOfficialSolo\(event\)\)return \{key:'endurance',label:'Solo'\};/);
