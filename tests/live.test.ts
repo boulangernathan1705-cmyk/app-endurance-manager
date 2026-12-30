@@ -940,3 +940,15 @@ test('connection cap applies to the same user and role only in guarded rooms', a
   assert.equal(response.status, 429);
   assert.equal(response.headers.get('Retry-After'), '10');
 });
+
+test('« Mon équipe » of the plugin: who is driving now, without the one asking and without waking the plugins', async () => {
+  const at = Date.now(),
+    feeds = {};
+  ingest(feeds, cleanSnapshot(snap()), at, {id: 'u1', name: 'Max', color: null});
+  ingest(feeds, cleanSnapshot(snap({me: {row: {vehicle: 'FMT #18'}}})), at - 60_000, {id: 'u2', name: 'Leo', color: null});
+  const room: any = Object.assign(Object.create(LiveRoom.prototype), {feeds});
+  const ask = async (user: string) =>
+    (await room.fetch(new Request('https://live.invalid/drivers', {headers: {'X-Live-User': user}}))).json();
+  assert.deepEqual(await ask('u2'), {drivers: [{name: 'Max', track: TRACK, car: 'Ferrari 499P'}]}, 'Leo stopped a minute ago');
+  assert.deepEqual(await ask('u1'), {drivers: []});
+});
