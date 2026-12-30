@@ -3,7 +3,7 @@
 // de chaque communauté (LiveRoom, server/live.ts, le même que sur le site) et n'ouvre la porte qu'avec un laissez-passer
 // signé par le site (shared/relay-pass.ts). Aucune base de données, aucun compte : le site reste le seul à savoir qui a le
 // droit.
-import {openLive} from '../server/live.ts';
+import {drivingNow, openLive} from '../server/live.ts';
 import type {Env} from '../server/types.ts';
 import {readPass} from '../shared/relay-pass.ts';
 
@@ -16,10 +16,12 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname === '/') return text('Endurance Manager · relais du mur des stands');
-    if (url.pathname !== '/socket') return text('Introuvable.', 404);
+    if (url.pathname !== '/socket' && url.pathname !== '/drivers') return text('Introuvable.', 404);
     const pass = await readPass(env.RELAY_SECRET, url.searchParams.get('pass'));
     if (!pass) return text('Laissez-passer refusé ou expiré.', 403);
     try {
+      // « Mon équipe » of the plugin: who is driving now (same pass as a page, without opening a socket).
+      if (url.pathname === '/drivers') return await drivingNow(env, pass.c, pass.u || '');
       return await openLive(request, env, pass.c, {Role: pass.r, User: pass.u || '', Name: pass.n || '', Color: pass.col || ''});
     } catch (caught) {
       const error = caught as {message?: string; status?: number};
