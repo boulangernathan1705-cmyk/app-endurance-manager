@@ -1524,7 +1524,7 @@ test('« un fil par course »: the bot makes « Endurance Manager » under the c
   assert.ok(index.embeds[0].image.url.includes('banner'));
   assert.equal(card.title, '🏎️ LMU · 1 course à venir');
   assert.match(card.image.url, /\/images\/discord-spacer\.png$/);
-  assert.match(card.description, new RegExp(`^<#${spa}>\\n📍 .+ · ⏱️ .+\\nCatégories : .+\\n📅 \\*\\*\\S+ \\d+ \\S+\\*\\* · \\d+h`));
+  assert.match(card.description, new RegExp(`^<#${spa}>\\n🇧🇪 .+ · ⏱️ .+\\nCatégories : .+\\n📅 \\*\\*\\S+ \\d+ \\S+\\*\\* · \\d+h`));
   assert.match(card.url, /\/lmu\/$/);
   assert.deepEqual(index.components, [], 'a link, no button');
   // LMU and iRacing share the channel: the iRacing message has its card only, as wide.

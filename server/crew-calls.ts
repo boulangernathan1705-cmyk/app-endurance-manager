@@ -11,6 +11,7 @@ import {parseLayout} from './discord-layout.ts';
 import {clockLabel, startTimeLabel} from './discord-weekly-format.ts';
 import {botRecapSettings, discordRequest, hasRaceThread} from './recap-discord.ts';
 import {catalogForGame, gameForEvent} from '../shared/catalog.ts';
+import {flagEmoji} from '../shared/circuit-flags.ts';
 import {eventMinutes, raceFinishAt} from '../shared/duration.ts';
 import {racePath} from '../shared/race-link.ts';
 
@@ -99,7 +100,7 @@ async function crewCall(env: Env, community: Community, crewId: string, timestam
 export function callText({crew, event, startsAt, pilots, holes}: Omit<CrewCall, 'url'>, before: string[] = []) {
   const game = gameForEvent({circuit: event.circuit, sim: event.sim}),
     circuit = catalogForGame(game).circuits?.find(item => item.id === event.circuit)?.name;
-  const race = `**${safe(event.name) || 'Endurance'}** · ${[game === 'iracing' ? '🏁 iRacing' : '🏎️ LMU', safe(circuit)].filter(Boolean).join(' · ')}`,
+  const race = `**${safe(event.name) || 'Endurance'}** · ${[game === 'iracing' ? '🏁 iRacing' : '🏎️ LMU', circuit && `${flagEmoji(event.circuit)} ${safe(circuit)}`.trim()].filter(Boolean).join(' · ')}`,
     when = `🟢 ${startTimeLabel(startsAt)}`,
     name = safe(crew.name).slice(0, 80);
   if (!holes.length) {

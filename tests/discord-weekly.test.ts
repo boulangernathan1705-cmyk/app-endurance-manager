@@ -678,7 +678,7 @@ test('le calendrier du salon : une ligne par jour comme dans le fil, puis le nom
     monza,
     [
       '<#11>',
-      '📍 Autodromo Nazionale Monza (WEC) · ⏱️ 6 h · 🏷️ Événement spécial',
+      '🇮🇹 Autodromo Nazionale Monza (WEC) · ⏱️ 6 h · 🏷️ Événement spécial',
       '📅 **ven. 20 nov.** · 3h, 10h',
       '📅 **sam. 21 nov.** · 13h',
       '📅 **dim. 22 nov.** · 18h',

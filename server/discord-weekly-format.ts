@@ -3,6 +3,7 @@ import type {EventDetails} from '../shared/types.ts';
 import {racesPath} from './races-path.ts';
 import {durationLabel} from '../shared/duration.ts';
 import {catalogForGame, gameEnteredLabel, SIMS, TRACK_LIMITS} from '../shared/catalog.ts';
+import {flagEmoji} from '../shared/circuit-flags.ts';
 import {hourLabel as streamHour, streamPlatform} from '../shared/stream.ts';
 import {brandMark} from './discord-display-emojis.ts';
 
@@ -112,6 +113,8 @@ function eventTitleAndNote(eventName: string) {
   return {title: clean(match[1]), note: cap(clean(match[2]))};
 }
 
+// The flag of the circuit, or a pin when its country is not known.
+const pin = (circuit: string) => flagEmoji(circuit) || '📍';
 // Link of a race on the site of its community: the simulator space of the race, then the race itself.
 export function raceUrl(siteUrl: string, departure: Row) {
   if (!siteUrl) return undefined;
@@ -314,7 +317,7 @@ function raceEmbed(departures: Row[], siteUrl: string, compact = false, current 
   const circuit = circuitNames.get(first.circuit) || first.circuit || 'Circuit à préciser';
   const duration = first.durationMinutes || first.durationHours ? durationLabel(first.durationMinutes || first.durationHours * 60) : '';
   const details = [
-    `📍 ${clean(circuit)}`,
+    `${pin(first.circuit)} ${clean(circuit)}`,
     duration && `⏱️ ${duration}`,
     TYPE_LABELS[first.eventType] && `🏷️ ${TYPE_LABELS[first.eventType]}`
   ]
@@ -510,7 +513,11 @@ export function buildWeeklyDiscordPayload(
       ).size;
       return [
         `${live ? '🔴 **En cours** · ' : ''}${thread ? `<#${thread}>` : url ? `[${name}](${url})` : `**${name}**`}`,
-        [`📍 ${clean(circuit)}`, duration && `⏱️ ${duration}`, TYPE_LABELS[first.eventType] && `🏷️ ${TYPE_LABELS[first.eventType]}`]
+        [
+          `${pin(first.circuit)} ${clean(circuit)}`,
+          duration && `⏱️ ${duration}`,
+          TYPE_LABELS[first.eventType] && `🏷️ ${TYPE_LABELS[first.eventType]}`
+        ]
           .filter(Boolean)
           .join(' · '),
         raceCategories(first, emojis),
@@ -658,7 +665,10 @@ function enduranceBox(event: Row, siteUrl: string) {
       [
         url ? `**[${name}](${url})**` : `**${name}**`,
         info.streamTime && streamedLine(info.streamTime, info.streamEnd, info.streamUrl),
-        [`🎮 Endurance ${SIM_SHORT[event.sim] || (event.sim === 'iracing' ? 'iRacing' : 'LMU')}`, circuit && `📍 ${clean(circuit)}`]
+        [
+          `🎮 Endurance ${SIM_SHORT[event.sim] || (event.sim === 'iracing' ? 'iRacing' : 'LMU')}`,
+          circuit && `${pin(event.circuits[0])} ${clean(circuit)}`
+        ]
           .filter(Boolean)
           .join(' · '),
         info.crew && `👥 **${clean(info.crew.name)}**${info.crew.pilots.length ? ` · ${info.crew.pilots.map(clean).join(', ')}` : ''}`
@@ -680,8 +690,8 @@ function calendarBox(event: Row, siteUrl: string) {
   if (event.endurance) return enduranceBox(event, siteUrl);
   const name = clean(event.name),
     url = siteUrl ? `${siteUrl}/${event.sim === 'iracing' ? 'iracing' : 'lmu'}/#event=${encodeURIComponent(event.id)}` : '';
-  const circuits = [...new Set(event.circuits.map((circuit: string) => circuitNames.get(circuit) || circuit).filter(Boolean))]
-    .map(clean)
+  const circuits = [...new Set<string>(event.circuits.filter(Boolean))]
+    .map(circuit => `${pin(circuit)} ${clean(circuitNames.get(circuit) || circuit)}`)
     .join(', ');
   const when = startTimeLabel(event.startsAt, event.timePending);
   const places = event.capacity
@@ -695,7 +705,7 @@ function calendarBox(event: Row, siteUrl: string) {
       [
         url ? `**[${name}](${url})**` : `**${name}**`,
         event.streamed?.time && streamedLine(event.streamed.time, '', event.streamed.url),
-        [`🎮 ${SIM_SHORT[event.sim] || clean(event.sim)}`, circuits && `📍 ${circuits}`].filter(Boolean).join(' · '),
+        [`🎮 ${SIM_SHORT[event.sim] || clean(event.sim)}`, circuits].filter(Boolean).join(' · '),
         [places, event.access && (event.access === 'safe' ? '🔒 SAFE' : '🟢 OPEN')].filter(Boolean).join(' · '),
         event.capacity && event.entered < event.capacity ? `${event.capacity - event.entered} places disponibles` : ''
       ]

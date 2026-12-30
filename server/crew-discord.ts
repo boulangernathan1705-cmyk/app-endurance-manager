@@ -26,6 +26,7 @@ import {bellReminders, BELL_REMINDER_WINDOW} from './race-bell-reminders.ts';
 import {durationLabel, raceFinishAt, POSTPONED_HOLD} from '../shared/duration.ts';
 import {memoHref} from '../shared/memo-links.ts';
 import {catalogForGame, gameEnteredLabel, lmp2Car} from '../shared/catalog.ts';
+import {flagEmoji} from '../shared/circuit-flags.ts';
 import {carShortName} from '../shared/car-brands.ts';
 import {conditionFields, raceWeekOpen, startTimeLabel, clockLabel, categoryDisplay, categoryEmojiName} from './discord-weekly-format.ts';
 import {
@@ -194,7 +195,11 @@ export function recapPayload(env: Env, community: Community, row: Row, start: St
   ].filter(line => typeof line === 'string');
   const embed = {
     color: COLORS[sim],
-    author: {name: [`${sim === 'iracing' ? '🏁 iRacing' : '🏎️ LMU'}`, circuit].filter(Boolean).join(' · ')},
+    author: {
+      name: [`${sim === 'iracing' ? '🏁 iRacing' : '🏎️ LMU'}`, circuit && `${flagEmoji(row.circuit)} ${circuit}`.trim()]
+        .filter(Boolean)
+        .join(' · ')
+    },
     title: clip(safeText(row.event_name) || 'Endurance', 256),
     ...(link ? {url: link} : {}),
     description: clip(lines.join('\n'), 4096),

@@ -740,3 +740,6 @@ input {
 .legend span {
   margin-right: 10px;
 }
+
+/* Drapeau du pays devant le nom d'un circuit : il suit la taille du texte (shared/circuit-flags.ts). */
+.track-flag { display: inline-block; width: 1.5em; height: 1em; margin-inline-end: .45em; border-radius: 2px; overflow: hidden; vertical-align: -.12em; flex: none; }

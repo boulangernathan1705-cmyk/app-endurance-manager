@@ -1,6 +1,7 @@
 // What the shared pictures have in common (front/app/share-card.ts, front/app/share-week.ts): one format, one typeface, the
 // photo of a circuit, its track in one line, a logo.
 import {OUTLINE_FRAME} from '../../shared/circuit-outlines.ts';
+import {trackFlag} from '../../shared/circuit-flags.ts';
 
 export const CARD = {width: 1080, height: 1350};
 export const INK = '#07090a';
@@ -25,6 +26,10 @@ export const picture = (src?: string | null) =>
   });
 export const circuitPhoto = (file: string) =>
   picture(file && `/images/endurance/${file.startsWith('iracing-') ? 'iracing-pano' : 'lmu'}/${file}.webp`);
+export const flagPicture = (circuit: string) => {
+  const flag = trackFlag(circuit);
+  return flag && `data:image/svg+xml,${encodeURIComponent(flag.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"'))}`;
+};
 
 export function painter() {
   const canvas = document.createElement('canvas');
@@ -83,6 +88,19 @@ export function painter() {
         sw = w / scale,
         sh = h / scale;
       c.drawImage(photo, (photo.width - sw) / 2, (photo.height - sh) * 0.4, sw, sh, x, y, w, h);
+    },
+    // The flag before a circuit, on the line of a text of that size; the room it takes.
+    flagWidth: (flag: HTMLImageElement | null, size: number) => (flag ? size * 1.35 : 0),
+    flag(flag: HTMLImageElement | null, x: number, y: number, size: number) {
+      if (!flag) return 0;
+      const h = size * 0.7;
+      c.save();
+      c.beginPath();
+      c.roundRect(x, y - h, h * 1.5, h, h * 0.1);
+      c.clip();
+      c.drawImage(flag, x, y - h, h * 1.5, h);
+      c.restore();
+      return this.flagWidth(flag, size);
     },
     // A picture whole, in the middle of a rectangle.
     contain(image: HTMLImageElement, x: number, y: number, w: number, h: number) {
