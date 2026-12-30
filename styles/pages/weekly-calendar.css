@@ -407,3 +407,56 @@ main:not(.charte):has(.home-layout) { container: week-page / inline-size; }
     #app .week-grid .week-block.is-endurance .endurance-card-identity > span { font-size: 7px; letter-spacing: 0; }
   }
 }
+
+/* Each day column in the home week hugs its own cards instead of leaving dead space below a shorter day (Nathan 2026-12-30). */
+#app .home-week .week-grid { align-items: start; }
+#app .home-week .week-day { min-height: 0; }
+#app .home-week .week-day.is-empty { min-height: 120px; }
+
+/* Unified stacked frame: race card + comments strip share one continuous outer border (Nathan 2026-12-30). */
+html[data-game] #app .after-race-card:has(> .review-card-social:not([hidden])) {
+  border: 1px solid var(--em-border);
+  border-radius: var(--em-radius-md);
+  background: var(--em-bg);
+  overflow: hidden;
+}
+html[data-game] #app .after-race-card:has(> .review-card-social:not([hidden])):has(> .week-block.is-endurance:not(.is-past)) {
+  border-color: color-mix(in srgb, var(--em-kind-lmu) 40%, var(--em-border));
+}
+html[data-game] #app .after-race-card:has(> .review-card-social:not([hidden])):has(> .week-block.is-endurance.is-iracing:not(.is-past)) {
+  border-color: color-mix(in srgb, var(--em-kind-iracing) 40%, var(--em-border));
+}
+html[data-game] #app .after-race-card:has(> .review-card-social:not([hidden])):has(> .week-block.tdz-event-artwork.sim-lmu:not(.is-past)) {
+  border-color: color-mix(in srgb, var(--em-kind-lmu) 64%, var(--em-border));
+}
+html[data-game] #app .after-race-card:has(> .review-card-social:not([hidden])):has(> .week-block.tdz-event-artwork.sim-iracing:not(.is-past)) {
+  border-color: color-mix(in srgb, var(--em-kind-iracing) 64%, var(--em-border));
+}
+html[data-game] #app .after-race-card:has(> .review-card-social:not([hidden])):has(> .week-block.tdz-event-artwork.sim-stream:not(.is-past)) {
+  border-color: color-mix(in srgb, var(--em-kind-stream) 64%, var(--em-border));
+}
+html[data-game] #app .after-race-card:has(> .review-card-social:not([hidden])):has(> .week-block.is-mine:not(.is-past)) {
+  border-color: color-mix(in srgb, var(--em-ok) 60%, var(--em-border));
+}
+html[data-game] #app .after-race-card:has(> .review-card-social:not([hidden])) > :is(.week-block, .week-block.calendar-universal-card.is-endurance, .event-card, .cal-ev) {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+html[data-game] #app .after-race-card:has(> .review-card-social:not([hidden])) > .review-card-social .after-race-card-link {
+  border: 0;
+  border-top: 1px solid var(--em-border);
+  border-radius: 0;
+  padding: 6px 9px;
+}
+html[data-game] #app .week-grid .after-race-card:has(> .review-card-social:not([hidden])) > .review-card-social .after-race-card-link {
+  padding: 5px 8px;
+}
+html[data-game] #app .after-race-card.review-card-compact:has(> .review-card-social:not([hidden])) > .review-card-social .after-race-card-link {
+  padding: 3px 5px;
+}
+html[data-game] #app .after-race-card:has(> .review-card-social:not([hidden])) > :is(.week-block, .event-card, .cal-ev):focus-visible,
+html[data-game] #app .after-race-card:has(> .review-card-social:not([hidden])) > .review-card-social .after-race-card-link:focus-visible {
+  outline-offset: -2px;
+}
+
