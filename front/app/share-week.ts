@@ -83,7 +83,7 @@ export async function drawWeek(entries: WeekEntry[], dates: string, look: WeekLo
   // The track, or the logo of the event in its place.
   const emblem = (race: Race, x: number, y: number, w: number, h: number, width: number) => {
     if (race.badge) paint.contain(race.badge, x, y, w, h);
-    else if (race.facts.outline) paint.track(race.facts.outline, x, y, w, h, width);
+    else if (race.facts.outline) paint.track(race.facts.outline, race.facts.finish, x, y, w, h, width, fill);
   };
   const circuitLine = (race: Race, x: number, y: number, size: number, width: number) => {
     const before = paint.flag(race.flag, x, y, size);

@@ -1,7 +1,7 @@
 // The picture of a race to share (X, Instagram, Discord): drawn in the page, nothing on the server. Same facts as the link's
 // preview (server/link-preview.ts): never a pilot, a crew, a number of entries or a password.
 import {SIMS, isTraining, parisHour, simCatalog, simForEvent, trainingSpan} from '../../shared/catalog.ts';
-import {circuitOutline} from '../../shared/circuit-outlines.ts';
+import {circuitFinish, circuitOutline} from '../../shared/circuit-outlines.ts';
 import {durationLabel} from '../../shared/duration.ts';
 import {PHOTO_CREDITS} from '../../shared/photo-credits.ts';
 import {isStream, streamDetails, streamJoin, streamSpan} from '../../shared/stream.ts';
@@ -90,6 +90,7 @@ export function cardFacts(race: Row) {
     photo: shown ? shown.assetId || shown.id : '',
     // Several rounds are run on several circuits: no single track to draw.
     outline: shown && !rounds.length ? circuitOutline(shown.id) : '',
+    finish: shown && !rounds.length ? circuitFinish(shown.id) : '',
     categories: (join
       ? String(join.category || '')
           .split(', ')
@@ -246,7 +247,7 @@ export async function drawCard(race: Row, community: CardCommunity): Promise<HTM
   drawTitle(name, M, nameTop);
   const top = nameTop + name.height + 36,
     room = roomUnder();
-  if (track && room > 120) paint.track(track, M, top, W - M * 2, room, 11);
+  if (track && room > 120) paint.track(track, facts.finish, M, top, W - M * 2, room, 11);
   if (badge && room > 120) paint.contain(badge, M, top + Math.max(0, room - 420) / 2, W - M * 2, Math.min(room, 420));
   footer(foot);
   paint.credits(
