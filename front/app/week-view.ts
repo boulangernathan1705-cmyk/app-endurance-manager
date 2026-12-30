@@ -36,7 +36,7 @@ import {
 import {calendarType} from './season-calendar.ts';
 import {app, state, esc, button, notifyRender, activeGame, can, otherGameEndurances, loadArchive, siteBadge, tdzEvent} from './core.ts';
 import {gameForEvent} from '../../shared/catalog.ts';
-import {isSolo, isOfficialSolo, eventAccessLogo, soloCardMeta, streamPanel, eventCircuitName} from './solo.ts';
+import {isSolo, isOfficialSolo, eventAccessLogo, eventFlag, soloCardMeta, streamPanel, eventCircuitName} from './solo.ts';
 import {calendarEventsWithStreams, departureCalendarStreams} from '../calendar-streams.ts';
 import {isStream, streamDetails, streamJoin, streamSpan, streamPlatform, streamUrl} from '../../shared/stream.ts';
 import {calCard, RANK_LABEL} from './race-card.ts';
@@ -677,7 +677,7 @@ function crewsBox() {
   if (!can('crews')) return '';
   const starts = crewStarts().filter(start => start.alone.length || start.requests.length);
   const row = (start: Row) =>
-    `<li>${button('crews-page', `<span><strong>${esc(start.event.name)}</strong><small>${esc(when(start.startsAt))}${start.departure.hideClock ? '' : ` · ${esc(hour(start.startsAt))}`}</small></span><span class="week-chip ${start.requests.length ? 'is-warn' : 'is-alert'}">${start.requests.length ? `${start.requests.length} demande${start.requests.length > 1 ? 's' : ''}` : `${start.alone.length} seul${start.alone.length > 1 ? 's' : ''}`}</span>`, `data-departure="${esc(start.departure.id)}" data-game="${esc(gameForEvent(start.event))}"`, 'home-crews-row')}</li>`;
+    `<li>${button('crews-page', `<span><strong>${eventFlag(start.event)}${esc(start.event.name)}</strong><small>${esc(when(start.startsAt))}${start.departure.hideClock ? '' : ` · ${esc(hour(start.startsAt))}`}</small></span><span class="week-chip ${start.requests.length ? 'is-warn' : 'is-alert'}">${start.requests.length ? `${start.requests.length} demande${start.requests.length > 1 ? 's' : ''}` : `${start.alone.length} seul${start.alone.length > 1 ? 's' : ''}`}</span>`, `data-departure="${esc(start.departure.id)}" data-game="${esc(gameForEvent(start.event))}"`, 'home-crews-row')}</li>`;
   const count = starts.length;
   // Every pilot has a crew: no box, « Équipages » stays in the menu.
   if (!count) return '';

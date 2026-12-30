@@ -402,13 +402,15 @@ export function soloCardMeta(event: RaceEvent) {
   return rounds.length > 1 ? `${rounds.length} manches` : esc(eventCircuitName(event, rounds[0]?.circuit ?? event.circuit));
 }
 
-// The same with its flag, when it names one circuit.
-export function soloCardTrack(event: RaceEvent) {
+// The flag of a race that runs on one circuit whose country is known: before the circuit, or before the name of the race
+// where the circuit is not written (month, « Mes courses », Équipages).
+export function eventFlag(event: RaceEvent) {
   const rounds = event.rounds || [],
     join = streamJoin(event);
   const circuit = join ? join.circuitId || join.circuit : isStream(event) || rounds.length > 1 ? '' : (rounds[0]?.circuit ?? event.circuit);
-  return roundFlag(event, String(circuit || '')) + soloCardMeta(event);
+  return roundFlag(event, String(circuit || ''));
 }
+export const soloCardTrack = (event: RaceEvent) => eventFlag(event) + soloCardMeta(event);
 
 export function soloCounts(event: RaceEvent, departure: Departure) {
   const entries = (departure?.availability || []).filter((reg: Registration) => reg.status !== 'unavailable');
