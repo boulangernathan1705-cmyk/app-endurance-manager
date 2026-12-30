@@ -116,7 +116,11 @@ export function eventBackdrop(event: RaceEvent) {
   const sim = simForEvent(event),
     circuit = String(event.rounds?.[0]?.circuit || event.circuit || ''),
     track = sim === 'lmu' || sim === 'iracing' ? artworkTrack({...event, circuit}, sim) : '';
-  return {night: !track, photo: track ? `/images/endurance/${sim}/${track}.webp` : `/images/time-attack/${sim}-time-attack.webp`};
+  return {
+    night: !track,
+    photo: track ? `/images/endurance/${sim}/${track}.webp` : `/images/time-attack/${sim}-time-attack.webp`,
+    panorama: track ? `/images/endurance/${sim}-pano/${track}.webp` : `/images/time-attack/${sim}-time-attack.webp`
+  };
 }
 export function enduranceArtworkClass(event: RaceEvent, game?: string) {
   const track = artworkTrack(event, game);

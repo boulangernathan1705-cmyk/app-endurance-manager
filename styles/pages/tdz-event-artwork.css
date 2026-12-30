@@ -314,11 +314,46 @@ html[data-game] #app article.race-card.tdz-event-artwork .race-card-content > * 
 html[data-game] #app article.race-card.tdz-event-artwork .race-card-top { display: block !important; }
 html[data-game] #app article.race-card.tdz-event-artwork .race-head { padding: 0 !important; }
 
-/* A hover changes appearance, never geometry or the first touch action. */
+/* A hover changes appearance, never geometry or the first touch action. On PC, TDZ event cards expand their circuit
+   backdrop across the whole card on hover just like endurance cards (Nathan 2026-12-30). */
 @media (hover: hover) and (pointer: fine) {
   html[data-game] #app .tdz-event-artwork.week-block:hover,
   html[data-game] #app button.race-card.tdz-event-artwork:hover > .race-card-body {
     background: var(--tdz-card-tint);
+  }
+  html[data-game] #app .tdz-event-artwork.week-block.has-tdz-preview:hover,
+  html[data-game] #app button.race-card.tdz-event-artwork.has-tdz-preview:hover > .race-card-body {
+    background-color: var(--em-bg);
+    background-image:
+      linear-gradient(90deg, color-mix(in srgb, var(--em-bg) 22%, transparent), color-mix(in srgb, var(--em-bg) 78%, transparent) 40%, color-mix(in srgb, var(--em-bg) 88%, transparent)),
+      linear-gradient(0deg, color-mix(in srgb, var(--em-bg) 92%, transparent), transparent 70%),
+      var(--tdz-preview-pano);
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    color: var(--em-text-strong);
+  }
+  html[data-game] #app :is(.week-grid, .tdz-agenda) .week-block.calendar-universal-card.tdz-event-artwork.has-tdz-preview:hover > .week-block-head,
+  html[data-game] #app :is(.week-grid, .tdz-agenda) .week-block.calendar-universal-card.tdz-event-artwork.has-tdz-preview:hover > .week-block-head.has-backdrop,
+  html[data-game] #app .tdz-event-artwork.week-block.has-tdz-preview:hover > .week-block-head,
+  html[data-game] #app button.race-card.tdz-event-artwork.has-tdz-preview:hover .race-card-type-logo {
+    background: transparent;
+    border-color: transparent;
+    clip-path: none;
+  }
+  html[data-game] #app .tdz-event-artwork.week-block.has-tdz-preview:hover::before,
+  html[data-game] #app .tdz-event-artwork.week-block.has-tdz-preview:hover::after,
+  html[data-game] #app :is(.week-grid, .tdz-agenda) .week-block.calendar-universal-card.tdz-event-artwork.has-tdz-preview:hover > .week-block-head::after,
+  html[data-game] #app button.race-card.tdz-event-artwork.has-tdz-preview:hover .race-card-type-logo::after {
+    opacity: 0;
+  }
+  html[data-game] #app .tdz-event-artwork.week-block.has-tdz-preview:hover :is(.week-block-name, .week-block-circuit, .week-plan-row, .week-block-facts, .calendar-card-type, .calendar-card-extra, .calendar-weather-label, .calendar-list-meta),
+  html[data-game] #app button.race-card.tdz-event-artwork.has-tdz-preview:hover .race-head :is(.event-name, .race-meta) {
+    color: var(--em-text-strong);
+    text-shadow: 0 1px 3px var(--em-bg);
+  }
+  html[data-game] #app .tdz-event-artwork.week-block.has-tdz-preview:hover :is(.calendar-count-icon, .calendar-weather-icon) {
+    filter: drop-shadow(0 1px 2px var(--em-bg));
   }
 }
 @media (hover: none), (pointer: coarse) {

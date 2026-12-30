@@ -27,7 +27,8 @@ import {
   enduranceCardIdentity,
   enduranceSim,
   endurancePreviewClass,
-  enduranceStartIcon
+  enduranceStartIcon,
+  eventBackdrop
 } from '../endurance-card.ts';
 import {raceFilterKey, mySituation, emptyRaceFilters, normalizeRaceFilters, filteredCalendarEvents} from '../race-filters.ts';
 import {readFilterState, writeFilterState, setFilterDate} from '../filter-state.ts';
@@ -267,6 +268,7 @@ function eventCardMarkup({event, next, running, archived, end}: Row, {agenda = f
   const situation = `${schedulePendingBadge(event)}${situationBadge(event, archived)}`;
   const solo = isSolo(event) && !isOfficialSolo(event);
   const tdzArtwork = agenda && tdzEvent(event) && solo && !isGrindfest(event) ? ' tdz-event-artwork' : '';
+  const tdzBackdrop = tdzArtwork ? eventBackdrop(event) : null;
   const calendarDate = raceDateBlock(event, archived);
   const game = enduranceSim(event);
   const categoryCounts = solo ? null : eventCategoryCounts(event);
@@ -278,7 +280,7 @@ function eventCardMarkup({event, next, running, archived, end}: Row, {agenda = f
   // spanning several rows can be measured taller than their button in iOS WebKit.
   if (agenda && !solo)
     return `<button class="event-card event-card-harmonized race-card event-type-${event.eventType || 'private'} is-endurance endurance-sim-${game}${endurancePreviewClass(event)} agenda-endurance ${archived ? 'archived' : ''}" data-action="open" data-id="${event.id}"><span class="event-card-body race-card-body"><span class="race-card-top">${enduranceArtwork(event)}</span><span class="race-card-content"><span class="race-head">${enduranceDate}<span class="event-name" translate="no">${siteBadge(event)}${event.streamedBy ? `📺 Stream ${esc(String(event.streamedBy.streamTime || '').replace(':', 'h'))} · ` : ''}${esc(event.name)}</span><span class="race-meta" translate="no">${trackFlag(event.circuit)}${esc(circuitLabel(event.circuit, game))}</span>${classification}</span>${raceStarts(event, archived, true)}${situation ? `<span class="race-situation">${situation}</span>` : ''}<span class="race-fill"><span class="event-category-badges">${(event.categories || []).map((category: string) => eventBadge(category, categoryCounts!.get(category), game)).join('')}</span></span><span class="event-card-status"><span class="event-countdown ${statusClass}" ${displayNext && !archived ? `data-status-time="${displayNext.startsAt}"` : ''}>${status}</span></span></span></span></button>`;
-  return `<button class="event-card event-card-harmonized race-card event-type-${event.eventType || 'private'}${solo ? ` is-solo is-solo-${event.access || 'open'} sim-${simForEvent(event)}` : ` is-endurance endurance-sim-${enduranceSim(event)}${endurancePreviewClass(event)}`}${isGrindfest(event) ? ' is-gridfest' : ''}${tdzArtwork} ${archived ? 'archived' : ''}"${solo ? ` data-race-kind="${calendarType(event)}"` : ''} data-action="open" data-id="${event.id}"><span class="event-card-body race-card-body"><span class="race-card-content"><span class="race-card-top">${solo ? calendarDate : enduranceArtwork(event)}<span class="race-head">${enduranceDate}<span class="event-name" translate="no">${siteBadge(event)}${event.streamedBy ? `📺 Stream ${esc(String(event.streamedBy.streamTime || '').replace(':', 'h'))} · ` : ''}${esc(event.name)}</span><span class="race-meta" translate="no">${solo ? soloCardTrack(event) : trackFlag(event.circuit) + esc(circuitLabel(event.circuit, game))}</span>${classification}</span></span>${
+  return `<button class="event-card event-card-harmonized race-card event-type-${event.eventType || 'private'}${solo ? ` is-solo is-solo-${event.access || 'open'} sim-${simForEvent(event)}` : ` is-endurance endurance-sim-${enduranceSim(event)}${endurancePreviewClass(event)}`}${isGrindfest(event) ? ' is-gridfest' : ''}${tdzArtwork}${tdzBackdrop ? ' has-tdz-preview' : ''} ${archived ? 'archived' : ''}"${tdzBackdrop ? ` style="--tdz-preview-pano:url('${esc(tdzBackdrop.panorama)}')"` : ''}${solo ? ` data-race-kind="${calendarType(event)}"` : ''} data-action="open" data-id="${event.id}"><span class="event-card-body race-card-body"><span class="race-card-content"><span class="race-card-top">${solo ? calendarDate : enduranceArtwork(event)}<span class="race-head">${enduranceDate}<span class="event-name" translate="no">${siteBadge(event)}${event.streamedBy ? `📺 Stream ${esc(String(event.streamedBy.streamTime || '').replace(':', 'h'))} · ` : ''}${esc(event.name)}</span><span class="race-meta" translate="no">${solo ? soloCardTrack(event) : trackFlag(event.circuit) + esc(circuitLabel(event.circuit, game))}</span>${classification}</span></span>${
     isGrindfest(event)
       ? `<span class="gridfest-avatars" aria-hidden="true">${streamersOf(event)
           .map(streamer => streamerLogo(streamer))
@@ -858,9 +860,10 @@ export function renderTdzCalendar(message = '') {
         notice +
         '<div class="home-layout home-layout-list' +
         (box ? '' : ' is-full') +
-        '"><section class="home-week home-list-pane" aria-label="Liste de la semaine">' +
+        '">' +
         bar +
         advanced +
+        '<section class="home-week home-list-pane" aria-label="Liste de la semaine">' +
         '<div class="event-agenda tdz-agenda">' +
         body +
         (pendingList

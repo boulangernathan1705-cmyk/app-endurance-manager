@@ -351,13 +351,15 @@ main:not(.charte):has(.home-layout) { container: week-page / inline-size; }
   }
   #app .home-layout > .home-side > * { min-width: 0; margin-block: 0; }
 }
+#app .home-layout > :is(.week-filters, .race-filter-panel) { margin-bottom: 0; }
 @media (min-width:761px) {
   #app .week-grid { gap: 4px; }
   #app .week-day-list { padding: 5px; }
-  #app .home-layout-list { max-width: 1520px; margin-inline: auto; }
-  #app .home-layout-list.is-full { max-width: 1180px; }
+  #app .home-layout > :is(.week-filters, .race-filter-panel) { grid-column: 1 / -1; }
+  #app .home-layout-list { max-width: none; }
+  #app .home-layout-list.is-full { max-width: none; }
   @container week-page (min-width:1320px) {
-    #app .home-layout-list:not(.is-full) { grid-template-columns: minmax(0,1fr) 260px; gap: 16px; }
+    #app .home-layout-list:not(.is-full) { grid-template-columns: minmax(0,1fr) 260px; gap: 12px 16px; }
     #app .home-layout-list:not(.is-full) > .home-side { grid-template-columns: minmax(0,1fr); align-items: start; position: sticky; top: var(--em-space-3); }
   }
   @container week-page (min-width:1815px) {

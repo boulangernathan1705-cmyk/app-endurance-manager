@@ -525,3 +525,21 @@ Statut : `En cours` (PR vers `dev`). Demande de Nathan : ne pas voir chaque sema
   Remplace « dès le 22 janv. » sous « Dates à confirmer ».
 - **« Dates à confirmer »** : une course officielle LMU dont seule la semaine est connue, sous cette semaine ou ce mois ; une course
   sans aucune date, sous la semaine ou le mois en cours.
+
+### 30 décembre 2026 : Cadres du calendrier semaine, commentaires et survol des cartes Event TDZ
+
+Statut : `En cours` (PR `#1343` vers `dev`).
+
+- **Cadre continu carte + bandeau commentaires** : la carte de course et son bandeau `Discuter / Discussion` partagent désormais
+  une seule bordure extérieure continue (`--em-radius-md`), un seul trait horizontal de séparation et zéro encoche ; sur une course
+  terminée, seule la carte reste désaturée.
+- **Hauteur des cadres de jour** : sur la vue Semaine de l'accueil (`.home-week .week-grid`), chaque colonne s'ajuste sur son propre
+  contenu (`align-items: start`, `min-height: 0`, jours vides à `120px`), sans toucher à `/planning`.
+- **Survol PC des cartes Event TDZ** : au survol souris (`@media (hover: hover) and (pointer: fine)`), chaque carte Event TDZ
+  (hors streams) agrandit son circuit en fond plein cadre comme les endurances, avec l'image panoramique du circuit lorsqu'elle
+  existe ou la photo nocturne du simulateur en repli.
+- **Barre de filtres pleine largeur en haut** : sur ordinateur (vues Semaine et Liste), la barre de filtres et son panneau avancé
+  s'étendent sur toute la largeur au-dessus du panneau latéral (`TA PROCHAINE COURSE`) afin que le bouton **Filtres** reste sur
+  la même ligne même avec de nombreuses communautés. L'ordre mobile reste inchangé.
+
+
