@@ -1,8 +1,8 @@
-// The picture of a week to share: the cards of the calendar, one under the other (Nathan 2026-12-30). Two columns say when
-// the stream and the race start. Never when a race ends, a pilot, a crew, a number of entries or a password.
+// The picture of a week to share: the cards of the calendar, one under the other (Nathan 2026-12-30). On each, the mark of the
+// stream before its hours and the flag before the starts (no column: Nathan, the same day). Never when a race ends, a pilot, a crew, a number of entries or a password.
 import {PHOTO_CREDITS} from '../../shared/photo-credits.ts';
 import type {Row} from '../types.ts';
-import {cardFacts, cardPictures, streamPicture} from './share-card.ts';
+import {cardFacts, cardPictures, dotted, streamPicture} from './share-card.ts';
 import {CARD, HEAD, SOFT, STREAM_TEXT, drawFrame, face, painter, simColor, type ShareLook} from './share-paint.ts';
 
 // One race on one day, with its starts of that day.
@@ -16,8 +16,7 @@ const {width: W, height: H} = CARD,
   WIDTH = 1016,
   PHOTO = 232,
   LEFT = X + 122,
-  STREAM = 796,
-  START = 963,
+  HOURS = 716,
   TOP = 420;
 const MOST = 8;
 const weekday = new Intl.DateTimeFormat('fr-FR', {timeZone: 'Europe/Paris', weekday: 'short'});
@@ -35,14 +34,17 @@ export async function drawWeek(entries: WeekEntry[], dates: string, look: ShareL
     Promise.all(
       shown.map(async ({race, at, badgeUrl}) => {
         const facts = cardFacts(race);
-        return {facts, at, ...(await cardPictures(facts, badgeUrl))};
+        const streams = facts.streams.slice(0, 2),
+          [pictures, ...platforms] = await Promise.all([
+            cardPictures(facts, badgeUrl),
+            ...streams.map(stream => streamPicture(stream.url || look.streamUrl))
+          ]);
+        return {facts, at, streams, platforms, ...pictures};
       })
     )
   ]);
   text('LA SEMAINE', 40, HEAD + 86, face(900, 82));
   text(dates, 40, HEAD + 140, paint.fit(dates, 900, 46, 620), accent.text);
-  if (mark && races.some(race => race.facts.streams.length)) paint.contain(mark, STREAM - 36, HEAD + 58, 72, 72);
-  if (races.some(race => race.facts.starts.length || race.facts.pending)) paint.chequer(START - 36, HEAD + 58, 72);
 
   const gap = races.length > 6 ? 10 : 16,
     room = H - 100 - (left ? 48 : 0) - TOP,
@@ -50,9 +52,8 @@ export async function drawWeek(entries: WeekEntry[], dates: string, look: ShareL
     // One or two races: in the middle of the room left.
     top = TOP + (room - h * races.length - gap * (races.length - 1)) / 2,
     scale = Math.min(1, h / 280),
-    slant = h * 0.13,
-    hour = Math.min(h * 0.4, 62);
-  races.forEach(({facts, at, photo, night, flag, badge}, index) => {
+    slant = h * 0.13;
+  races.forEach(({facts, at, streams, platforms, photo, night, flag, badge}, index) => {
     const y = top + index * (h + gap),
       middle = y + h / 2,
       color = simColor(facts.sim);
@@ -70,7 +71,7 @@ export async function drawWeek(entries: WeekEntry[], dates: string, look: ShareL
     );
     paint.tinted(photo, color, [LEFT, y, PHOTO, h], {night, slant, left: slant, line: 9});
     c.fillStyle = 'rgba(7,9,10,.6)';
-    c.fillRect(STREAM - 84, y, W, h);
+    c.fillRect(HOURS, y, W, h);
     c.restore();
     c.strokeStyle = color;
     c.lineWidth = 3;
@@ -100,7 +101,7 @@ export async function drawWeek(entries: WeekEntry[], dates: string, look: ShareL
     } else if (facts.sim === 'stream' && mark) paint.logo(mark, emblem - h * 0.25, middle - h * 0.25, h * 0.5, h * 0.5);
 
     const x = LEFT + PHOTO + 20,
-      width = STREAM - 84 - 14 - x,
+      width = HOURS - 14 - x,
       small = 22 * scale + 18,
       name = paint.wrap(facts.name.toUpperCase(), width, h * (facts.circuit ? 0.58 : 0.8), 66 * scale + 22),
       nameTop = middle - (name.height + (facts.circuit ? small * 1.25 : 0)) / 2;
@@ -111,41 +112,26 @@ export async function drawWeek(entries: WeekEntry[], dates: string, look: ShareL
       text(facts.circuit, x + before, base, paint.fit(facts.circuit, 800, small, width - before), '#d5dde0');
     }
 
-    // One time large, its end under it; several, a line each: three at most, then how many are left.
-    const column = (times: {main: string; end?: string}[], centre: number, tone: string) => {
-      const lines = times.length > 3 ? [...times.slice(0, 2), {main: `+${times.length - 2}`}] : times,
-        size = lines.length > 2 ? Math.min(h * 0.26, 44) : lines.length > 1 ? Math.min(h * 0.32, 52) : hour;
-      lines.forEach(({main, end = ''}, index) => {
-        const line = middle + (index - (lines.length - 1) / 2) * size * 1.08,
-          alone = lines.length === 1 && end;
-        const range = [main, ...(end && !alone ? ['→', end] : [])].map(text => ({text, color: tone}));
-        paint.run(range, centre, alone ? line - size * 0.36 : line, size, 156, true);
-        if (alone)
-          paint.run(
-            [
-              {text: '→', color: tone},
-              {text: end, color: tone}
-            ],
-            centre,
-            line + size * 0.52,
-            size * 0.58,
-            150,
-            true
-          );
-      });
-    };
-    column(
-      facts.streams.map(({from, to}) => (from ? {main: from, end: to} : {main: `→ ${to}`})),
-      STREAM,
-      STREAM_TEXT
-    );
-    if (facts.pending) paint.run([{text: 'à venir', color: SOFT}], START, middle, hour * 0.7, 140, true);
-    else
-      column(
-        facts.starts.flatMap(row => row.times).map(main => ({main})),
-        START,
-        '#fff'
+    // A line for each stream, then one for the starts of the day.
+    const starts = facts.starts.flatMap(row => row.times),
+      hours: ReturnType<typeof dotted>[] = streams.map(({from, to}) =>
+        (from && to ? [from, '→', to] : [from || `jusqu’à ${to}`]).map(text => ({text, color: STREAM_TEXT}))
       );
+    // More than two streams: how many are left.
+    if (facts.streams.length > 2) hours[1].push({text: `+${facts.streams.length - 2}`, color: SOFT});
+    if (facts.pending) hours.push([{text: 'à venir', color: SOFT}]);
+    else if (starts.length) hours.push(dotted(starts));
+    const line = Math.min(h / (Math.max(2, hours.length) + 0.3), 84),
+      high = Math.min(line * 0.86, 52),
+      icon = high * 0.86;
+    hours.forEach((times, index) => {
+      const at = middle + (index - (hours.length - 1) / 2) * line,
+        platform = platforms[index],
+        after = HOURS + 24 + icon + 18;
+      if (index >= streams.length) paint.chequer(HOURS + 24, at - icon / 2, icon);
+      else if (platform) paint.contain(platform, HOURS + 24, at - icon / 2, icon, icon);
+      paint.run(times, after, at, high, X + WIDTH - 20 - after);
+    });
   });
   if (left)
     text(

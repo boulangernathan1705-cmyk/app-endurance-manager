@@ -284,7 +284,11 @@ export async function drawCard(race: Row, look: ShareLook, badgeUrl?: string): P
       times = stream.from && stream.to ? [stream.from, '→', stream.to] : [stream.from || `jusqu’à ${stream.to}`];
     if (mark) paint.contain(mark, X + 32 + from, line - icon / 2, icon, icon);
     paint.run(
-      [...(stream.day ? [{text: stream.day, scale: 0.6}] : []), ...times.map(text => ({text}))].map(item => ({
+      [
+        ...(stream.day ? [{text: stream.day, scale: 0.6}] : []),
+        ...times.map(text => ({text})),
+        ...(index && facts.streams.length > 2 ? [{text: `+${facts.streams.length - 2}`, scale: 0.6}] : [])
+      ].map(item => ({
         ...item,
         color: STREAM_TEXT
       })),
@@ -341,7 +345,7 @@ export async function drawCard(race: Row, look: ShareLook, badgeUrl?: string): P
     const line = y + ROUND * (index + 0.5) + 15;
     text(String(index + 1), X + 44, line, face(900, 44), color);
     const flagWidth = paint.flag(flags[index], X + 88, line, 44);
-    text(round.format, X + WIDTH - 34, line, face(800, 38), SOFT, 'right');
+    text(round.length, X + WIDTH - 34, line, face(800, 38), SOFT, 'right');
     text(round.name, X + 88 + flagWidth, line, paint.fit(round.name, 800, 44, 560));
   });
   if (left) text(`+ ${left} autre${left > 1 ? 's' : ''}`, X + 44, y + ROUND * (rounds.length + 0.5) + 13, face(800, 38), SOFT);
@@ -363,7 +367,7 @@ export async function drawCard(race: Row, look: ShareLook, badgeUrl?: string): P
   return paint.canvas;
 }
 // « 15h · 21h »; more than five: the first ones, then how many are left.
-const dotted = (times: string[]) => {
+export const dotted = (times: string[]): {text: string; color?: string}[] => {
   const shown = times.length > 5 ? [...times.slice(0, 4), `+${times.length - 4}`] : times;
   return shown.flatMap((time, index) => (index ? [{text: '·', color: 'rgba(255,255,255,.45)'}, {text: time}] : [{text: time}]));
 };
