@@ -104,7 +104,7 @@ const weekly = {
   season,
   updatedAt: now
 };
-async function setup(page, width, data = weekly, clock = now) {
+async function setup(page, width, data = weekly, clock = now, reviews = null) {
   await page.setViewportSize({width, height: 900});
   await page.clock.setFixedTime(clock);
   await page.route('https://commons.wikimedia.org/wiki/Special:Redirect/file/**', route =>
@@ -128,6 +128,8 @@ async function setup(page, width, data = weekly, clock = now) {
     else if (path.includes('/notifications')) payload = {notifications: [], unread: 0};
     return route.fulfill({json: payload});
   });
+  // Before the page: on a wide screen the first race, with its reviews, opens by itself.
+  if (reviews) await page.route('**/api/feedback-topics/**', reviews);
   await page.goto('/lmu/#courses-solo');
 }
 async function noOverflow(page, width) {
@@ -444,10 +446,9 @@ test('Finitions Solo : colonnes stables, huit manches équilibrées et sélectio
 
 for (const width of [320, 1440])
   test('Solo LMU : avis compact et note modifiable à ' + width + 'px', async ({page}) => {
-    await setup(page, width);
     let rating = null,
       comment = '';
-    await page.route('**/api/feedback-topics/**', async route => {
+    await setup(page, width, weekly, now, async route => {
       const url = new URL(route.request().url()),
         method = route.request().method();
       let data: any = {ok: true};
