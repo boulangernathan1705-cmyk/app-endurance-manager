@@ -34,7 +34,7 @@ Ne pas inventer de comportement à partir de ce résumé : pour les détails d'u
 - **Abandonné** : le tableau « mur des stands » et la présentation façon RaceControl (affiches, plaques et pictos, `v3.0.28`). « On a perdu l'identité Endurance Manager » (Nathan). Ne pas reprendre le style d'un autre site.
 - Endurances : inchangées. « On garde comme actuellement pour les endus » (Nathan, 29 décembre).
 - Gardé : la météo n'est jamais inventée. Quand LMU ne la donne pas, elle est absente au lieu de « Dégagé » (`server/lmu-parsers.ts`, `server/lmu-sync.ts`).
-- Modules : `front/app/lmu-weekly-solo.ts`, `front/app/race-card.ts`, `front/app/solo-look.ts`, `styles/pages/lmu-weekly-solo.css`. Statut : `En test`.
+- Modules : `front/app/lmu-weekly-solo.ts`, `front/app/race-card.ts`, `front/app/solo-look.ts`, `styles/pages/lmu-weekly-solo.css`. Statut : `En production` (`v3.0.30`).
 
 ## Équipages – fiche événement (2 décembre 2026)
 
