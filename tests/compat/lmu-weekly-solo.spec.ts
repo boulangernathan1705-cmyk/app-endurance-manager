@@ -254,6 +254,9 @@ for (const width of [320, 390, 768, 1024, 1440, 3440])
     await expect(champs.first().locator('.solo-card-cadence')).toContainText('En cours');
     await expect(champs.first().locator('.solo-card-cadence')).toContainText("Jusqu'au 21 déc.");
     await expect(champs.first().locator('.solo-card-next')).toContainText('Ensuite');
+    // The flag of the round's circuit, and of the next one.
+    await expect(champs.first().locator('.week-block-circuit .track-flag')).toHaveCount(1);
+    await expect(champs.first().locator('.solo-card-next .track-flag')).toHaveCount(1);
     await expect(champs.first().locator('.endurance-card-head')).toHaveCount(1);
     await expect(champs.first().locator('.solo-round')).toHaveCount(0);
     // A team round is « en cours » until its race, like a Solo round during its week.

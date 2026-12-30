@@ -25,7 +25,7 @@ Devise : « La simplicité, c'est la sophistication suprême » : interface la p
 | Partager une course ou la semaine en image | `front/app/share-window.ts` (fenêtre), `share-card.ts` (course), `share-week.ts` (semaine, style choisi dans Apparence), `share-paint.ts` ; tracés `shared/circuit-outlines.ts` |
 | Espace gestionnaire (À vérifier, Communautés, Calendriers, Modules, une communauté par onglet) | `gestionnaire.html`, `front/manager-page.ts` et `front/manager/` (onglet d’une communauté : `?commu=tdz`, `tabs.ts` ; tableau `modules.ts` ; « Voir comme » un pilote `front/view-as.ts`) ; `server/platform-todo.ts` (liste et chiffre du menu), `server/api-platform.ts` ; styles `styles/spaces.css` |
 | Données partagées front/serveur | `shared/` (catalogue voitures/circuits, durées, stream) |
-| Drapeau devant un circuit (site, Discord, affiche, partage) | `shared/circuit-flags.ts` ; un nouveau circuit y ajoute son pays |
+| Drapeau devant un circuit (site, Discord, affiche, partage) | `shared/circuit-flags.ts` ; un nouveau circuit y ajoute son pays ; une course entière : `eventFlag` dans `front/app/solo.ts` |
 | Styles | `styles/tokens.css` (valeurs de la charte), `styles/*.css` ; `ux-refresh.css` est la grosse couche finale : y retirer plutôt qu'y ajouter ; vérifier un changement avec `scripts/css-compare.ts` (styles calculés avant/après) |
 | Cloche (notifications du site) | `server/notifications.ts`, `front/notifications.ts`, phrases `shared/notification-text.ts` ; envoi sur Discord et sur les appareils `server/alerts.ts`, `front/alerts.ts` |
 | Page Équipages des responsables | `front/app/crews-page.ts` (dessin, heures), `front/app/crews-board.ts` (glisser, enregistrement, « Annuler ») ; assistant d'équipage `crew-builder.ts` |
