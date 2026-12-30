@@ -104,7 +104,7 @@ const weekly = {
   season,
   updatedAt: now
 };
-async function setup(page, width, data = weekly, clock = now) {
+async function setup(page, width, data = weekly, clock = now, reviews = null) {
   await page.setViewportSize({width, height: 900});
   await page.clock.setFixedTime(clock);
   await page.route('https://commons.wikimedia.org/wiki/Special:Redirect/file/**', route =>
@@ -119,7 +119,7 @@ async function setup(page, width, data = weekly, clock = now) {
         access: 'member',
         permissions: ['access', 'endurance'],
         community: {id: 'test', slug: 'test', name: 'Test', appearance: {}},
-        communities: [],
+        communities: [{id: 'autre', name: 'Autre', member: true, url: 'https://autre.example'}],
         lmuWeeklySolo: true
       };
     else if (path === '/api/lmu/weekly-solo') payload = data;
@@ -128,6 +128,8 @@ async function setup(page, width, data = weekly, clock = now) {
     else if (path.includes('/notifications')) payload = {notifications: [], unread: 0};
     return route.fulfill({json: payload});
   });
+  // Before the page: on a wide screen the first race, with its reviews, opens by itself.
+  if (reviews) await page.route('**/api/feedback-topics/**', reviews);
   await page.goto('/lmu/#courses-solo');
 }
 async function noOverflow(page, width) {
@@ -357,6 +359,8 @@ test('La course ouverte suit la largeur de la fenêtre et garde son adresse', as
   // The race open by default gets its address too once it is chosen.
   await root.locator('[data-lmu-tier=bronze]').click();
   await expect(page).not.toHaveURL(/detail=/);
+  // Its other communities' reviews are those of this race, not of their own first one.
+  await expect(root.locator('.review-community-links a')).toHaveAttribute('href', /#courses-solo=daily&detail=.*bronze/);
   await root.locator('[data-lmu-open-race="bronze:0"]').click();
   await expect(page).toHaveURL(/detail=/);
 });
@@ -442,10 +446,9 @@ test('Finitions Solo : colonnes stables, huit manches équilibrées et sélectio
 
 for (const width of [320, 1440])
   test('Solo LMU : avis compact et note modifiable à ' + width + 'px', async ({page}) => {
-    await setup(page, width);
     let rating = null,
       comment = '';
-    await page.route('**/api/feedback-topics/**', async route => {
+    await setup(page, width, weekly, now, async route => {
       const url = new URL(route.request().url()),
         method = route.request().method();
       let data: any = {ok: true};
