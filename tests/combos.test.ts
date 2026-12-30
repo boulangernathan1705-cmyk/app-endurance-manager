@@ -241,6 +241,16 @@ test('the plugin sends sessions with the pilot’s key, once each, and stops whe
 
   const community = DB.db.prepare('SELECT name FROM communities WHERE id=?').get(DEV_COMMUNITY).name;
   assert.deepEqual((await plugin('/api/combos/plugin/status', key)).data, {pilot: 'Nathan', community});
+  // Plugin 0.5.5 says which pit catalogue revision it uses; only an administrator reads the count.
+  assert.equal(DB.db.prepare('SELECT pit_revision FROM combo_links WHERE user_id=?').get(NATHAN).pit_revision, null);
+  await plugin('/api/combos/plugin/status?pit=4', key);
+  await plugin('/api/combos/plugin/status?pit=abc', key);
+  assert.equal(DB.db.prepare('SELECT pit_revision FROM combo_links WHERE user_id=?').get(NATHAN).pit_revision, 4);
+  assert.equal((await plugin('/api/combos/plugin/pit-catalogue/pilots', key)).status, 403);
+  signIn(MANAGER, 'Max', [TEAM_ROLE]);
+  const admin = keyOf((await req('/api/combos/link', 'POST', {}, MANAGER)).data.code);
+  await plugin('/api/combos/plugin/status?pit=3', admin);
+  assert.deepEqual((await plugin('/api/combos/plugin/pit-catalogue/pilots', admin)).data, {total: 2, revisions: {'3': 1, '4': 1}});
   const sent = await plugin('/api/combos/plugin/session', key, 'POST', session({at: 1_790_000_000_000, pitAt: 4} as any));
   assert.equal(sent.status, 201);
   const {id, receivedAt, ...receipt} = sent.data;
@@ -278,7 +288,7 @@ test('the plugin sends sessions with the pilot’s key, once each, and stops whe
   const path = `/api/platform/reports/${report.data.id}`;
   assert.equal((await req('/api/platform/todo', 'GET', null, NATHAN)).status, 403);
   assert.equal((await req(path, 'GET', null, NATHAN)).status, 403);
-  signIn(MANAGER, 'Max');
+  // Max is signed in above (pit catalogue count).
   const reports = async () => (await req('/api/platform/todo', 'GET', null, MANAGER)).data.items.filter(item => item.type === 'report');
   // The journal a plugin sends by itself after a session: accepted, not kept.
   const journal = await plugin('/api/combos/plugin/report', key, 'POST', {kind: 'journal', note: 'SimHub fermé', data: {}});
@@ -301,6 +311,11 @@ test('the plugin sends sessions with the pilot’s key, once each, and stops whe
   setMember(DB.db, NATHAN, [TEAM_ROLE]);
   // A new code replaces the old one; removing it stops the plugin.
   const second = keyOf((await req('/api/combos/link', 'POST', {}, NATHAN)).data.code);
+  assert.equal(
+    DB.db.prepare('SELECT pit_revision FROM combo_links WHERE user_id=?').get(NATHAN).pit_revision,
+    null,
+    'a new code forgets the old plugin’s catalogue'
+  );
   assert.equal((await plugin('/api/combos/plugin/status', key)).status, 401);
   assert.equal((await plugin('/api/combos/plugin/status', second)).status, 200);
   await req('/api/combos/link', 'DELETE', {}, NATHAN);
@@ -853,6 +868,11 @@ test('the Plugin SimHub page: one tab in the menu and the phone bar, the fiche a
   hasCode(simhub, /bêta/, 'a 0.x plugin is announced as a beta');
   hasCode(simhub, /memo:\(\) => import\(.*wall:\(\) => import\(/, 'each tab loads the first time it is shown');
   hasCode(simhub, /PAGES\[panel\]\(\)/);
+  // Linked but no session yet: the empty fiche never says that SimHub is not linked (Nathan, 30/12/2026).
+  const memo = readFileSync(new URL('../front/combos-page.ts', import.meta.url), 'utf8');
+  const cards = memo.match(/.{0,24}linkCard\(\)\}/g) || [];
+  assert.equal(cards.length, 5);
+  for (const card of cards) assert.match(card, /linked \? '' : linkCard\(\)\}$/);
   // Hidden, the wall stops asking the room for the cars.
   hasCode(readFileSync(new URL('../front/pit-wall.ts', import.meta.url), 'utf8'), /watch:shown\(\)/);
   hasCode(

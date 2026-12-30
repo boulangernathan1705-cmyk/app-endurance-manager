@@ -83,6 +83,14 @@ export async function openLive(request: Request, env: Env, communityId: string, 
   return room.fetch('https://live.invalid/socket', {headers});
 }
 
+// Who is driving right now, for the plugin's page « Mon équipe » (0.5.5): a plain request, no socket, so nobody's plugin
+// is told to send more. The one asking is left out.
+export async function drivingNow(env: Env, communityId: string, user: string): Promise<Response> {
+  if (!env.LIVE) return fail(503, 'Le direct n’est pas encore configuré sur ce site.');
+  const room = env.LIVE.get(env.LIVE.idFromName(communityId));
+  return room.fetch('https://live.invalid/drivers', {headers: {'X-Live-User': encodeURIComponent(user)}});
+}
+
 export class LiveRoom {
   declare state: DurableObjectState;
   declare env: Pick<Env, 'LIVE_GUARDS' | 'SITE_ENV'>;
@@ -132,8 +140,9 @@ export class LiveRoom {
   }
 
   async fetch(request: Request): Promise<Response> {
-    if (!wantsSocket(request)) return new Response('WebSocket attendu.', {status: 426});
     const read = (name: string): string => decodeURIComponent(request.headers.get(`X-Live-${name}`) || '');
+    if (new URL(request.url).pathname === '/drivers') return this.drivers(read('User'));
+    if (!wantsSocket(request)) return new Response('WebSocket attendu.', {status: 426});
     const role: Role = read('Role') === 'driver' ? 'driver' : 'viewer';
     const user = read('User'),
       guarded = request.headers.get('X-Live-Guard') === '1';
@@ -164,6 +173,18 @@ export class LiveRoom {
       await this.tellDrivers();
     }
     return new Response(null, {status: 101, webSocket: client} as ResponseInit);
+  }
+
+  // One line per car sending now: who drives, where, in what.
+  async drivers(asking: string): Promise<Response> {
+    const at = Date.now();
+    const drivers = Object.values(await this.load())
+      .filter((feed): feed is LiveFeed => Boolean(feed.snap) && at - feed.updated < LIVE_FOR)
+      .filter(feed => feed.pilot?.id !== asking)
+      .sort((a, b) => b.updated - a.updated)
+      .map(feed => ({name: feed.pilot?.name || '', track: feed.snap.track, car: feed.snap.me.car || ''}))
+      .filter(driver => driver.name);
+    return Response.json({drivers}, {headers: {'Cache-Control': 'no-store'}});
   }
 
   // A page opening (or shown again): every car's complete feed, and where the cars are.
