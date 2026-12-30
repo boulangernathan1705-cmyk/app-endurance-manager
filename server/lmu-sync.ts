@@ -158,7 +158,7 @@ async function withLmuLock(env: Env, work: (token: string) => Promise<Row>): Pro
 
 // Raise when a parser change must reach already cached sources (2: « next day » starts at the end of a round, 21/12/2026 ;
 // 3: unknown weather is no longer read as clear, 29/12/2026 ; 4: a team round runs again in the « off » week, 29/12/2026).
-const LMU_PARSER_VERSION = 4;
+const LMU_PARSER_VERSION = 5;
 
 function decodeCachedSource(raw: any) {
   if (!raw) return {url: '', data: null, parser: 0};

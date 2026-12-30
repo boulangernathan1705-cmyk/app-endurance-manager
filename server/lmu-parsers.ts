@@ -823,17 +823,13 @@ export function parseChampionshipSeason(htmlOrText: string, {url = '', published
     const fuel = field(/^Fuel\s+Use\s*&?\s*Tyre\s+Wear\s+Scalers?\s*:/i);
     const sessions = parseSeasonStartSessions(field(/^Sessions?\s+start(?:\s*\(UTC\))?\s*:/i));
     const weeksLine = block.lines.find(l => /^Week\s+1\s*:/i.test(l)) || '';
-    const rounds = [],
-      offWeeks = new Set<number>();
+    const rounds = [];
     for (const seg of weeksLine.split('|')) {
       const wm = seg.trim().match(/^Week\s+(\d+)\s*:\s*(.+)$/i);
       if (!wm) continue;
       const weekNumber = Number(wm[1]),
         label = wm[2].trim();
-      if (/^off$/i.test(label)) {
-        offWeeks.add(weekNumber);
-        continue;
-      }
+      if (/^off$/i.test(label)) continue;
       const weekStartMs = seasonStartMs + (weekNumber - 1) * 7 * DAY_MS;
       const circuit = matchLmuCircuit(label);
       const roundDuration = parseDurationMinutes(label) || parseDurationMinutes(sessionLengths.split(',').at(-1) || sessionLengths);
@@ -845,10 +841,11 @@ export function parseChampionshipSeason(htmlOrText: string, {url = '', published
       const teamRounds = [];
       for (const round of rounds) {
         if (!round.circuit || !round.durationMinutes || !categories.length) continue;
-        // Two attempts: the round runs again in the « off » week that follows it (seen on RaceControl for the seasons 13 and 14).
-        // Nothing is guessed after the last week of the season.
+        // Two attempts: the round runs again the week after it. LMU calls that week « off », and leaves it out after the last
+        // round (season 13: Daytona on 28 November and 5 December, for a season ending on 1 December).
         const weekStarts = [round.weekStartMs];
-        if ((attempts || 0) > 1 && offWeeks.has(round.weekNumber + 1)) weekStarts.push(round.weekStartMs + 7 * DAY_MS);
+        if ((attempts || 0) > 1 && !rounds.some(r => r.weekNumber === round.weekNumber + 1))
+          weekStarts.push(round.weekStartMs + 7 * DAY_MS);
         const uniqueStarts = weekStarts.flatMap(start => roundStartsFromRules(sessions.rules, start, opensMinutes));
         const tyres = tyresInfo.byMinutes[round.durationMinutes] || tyresInfo.defaultTyres || null;
         const gridNum = Number(String(splitSize || '').match(/\b(\d{1,3})\b/)?.[1]) || null;
