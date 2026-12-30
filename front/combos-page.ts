@@ -1309,7 +1309,7 @@ function render() {
       return;
     }
     app.innerHTML = `${message}
-      <p class="cb-empty">Aucune séance reçue pour l’instant. Relie SimHub et roule : la fiche de chaque voiture et de chaque circuit se remplit toute seule, avec les chiffres de chaque pilote.</p>${linkCard()}`;
+      <p class="cb-empty">Aucune séance reçue pour l’instant. ${view.link?.linked ? 'Roule' : 'Relie SimHub et roule'} : la fiche de chaque voiture et de chaque circuit se remplit toute seule, avec les chiffres de chaque pilote.</p>${view.link?.linked ? '' : linkCard()}`;
     return;
   }
   if (view.sheetLoading) {
@@ -1317,7 +1317,7 @@ function render() {
     return;
   }
   if (!view.sheet) {
-    app.innerHTML = `${header()}${message}<p class="cb-message is-error">${esc(view.error || 'Fiche indisponible.')}</p>${linkCard()}`;
+    app.innerHTML = `${header()}${message}<p class="cb-message is-error">${esc(view.error || 'Fiche indisponible.')}</p>${view.link?.linked ? '' : linkCard()}`;
     return;
   }
   const linked = Boolean(view.link?.linked);
