@@ -25,14 +25,19 @@ const TRACK_SHORT: Record<string, string> = {strict: 'Strict', normal: 'Normal'}
 export function raceInfoChips(event: RaceEvent) {
   const info = event?.details || {},
     chips = [];
-  const chip = (key: string, value: unknown, tip: string) =>
+  const chip = (key: string, value: unknown, tip: string, label = '') =>
     chips.push(
-      `<span class="race-info-chip" data-tip="${esc(tip)}" aria-label="${esc(tip)}">${RACE_INFO_ICONS[key]}<b>${esc(value)}</b></span>`
+      `<span class="race-info-chip" data-tip="${esc(tip)}" aria-label="${esc(tip)}">${RACE_INFO_ICONS[key]}${label ? `<span>${label} ·</span>` : ''}<b>${esc(value)}</b></span>`
     );
   if (TRACK_LIMITS[info.trackLimits || ''])
-    chip('trackLimits', TRACK_SHORT[info.trackLimits || ''], `Limites de piste : ${TRACK_LIMITS[info.trackLimits || ''].toLowerCase()}`);
-  if (info.tyres) chip('tyres', info.tyres, `Pneus disponibles pour la course : ${info.tyres}`);
-  if (info.grid) chip('grid', info.grid, `Voitures sur la piste : ${info.grid}`);
+    chip(
+      'trackLimits',
+      TRACK_SHORT[info.trackLimits || ''],
+      `Limites de piste : ${TRACK_LIMITS[info.trackLimits || ''].toLowerCase()}`,
+      'Limites'
+    );
+  if (info.tyres) chip('tyres', info.tyres, `Pneus disponibles pour la course : ${info.tyres}`, 'Pneus');
+  if (info.grid) chip('grid', info.grid, `Voitures sur la piste : ${info.grid}`, 'Grille');
   const slots = (info.weatherSlots || []).slice(0, WEATHER_SLOTS),
     last = slots.findLastIndex((sky: string) => RACE_SKIES[sky]);
   if (last >= 0) {
@@ -59,7 +64,7 @@ export function raceInfoChips(event: RaceEvent) {
         .join('')
     );
   if (typeof info.fairShare === 'boolean')
-    chip('fairShare', info.fairShare ? 'Oui' : 'Non', `Partage du volant : ${info.fairShare ? 'activé' : 'désactivé'}`);
+    chip('fairShare', info.fairShare ? 'Oui' : 'Non', `Partage du volant : ${info.fairShare ? 'activé' : 'désactivé'}`, 'Volant partagé');
   return chips.length ? `<span class="race-info-chips">${chips.join('')}</span>` : '';
 }
 

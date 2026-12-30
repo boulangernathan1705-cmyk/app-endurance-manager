@@ -2,11 +2,12 @@
 // OPEN / SAFE access. They reuse the race cards, the race page and the registration window; this module
 // only holds what differs from endurance events.
 import type {Departure, RaceEvent, Registration, Row} from '../types.ts';
+import {circuitDrawing} from './solo-look.ts';
 import {state, tdzEvent, esc, pilotNameTip, button, can, logo, badge, categories} from './core.ts';
 import {SIMS, simCatalog, simForEvent, eventLogoName, isTraining, trainingSpan} from '../../shared/catalog.ts';
 import {trackFlag} from '../../shared/circuit-flags.ts';
 import {isGrindfest} from '../../shared/grindfest.ts';
-import {enduranceArtwork, endurancePanoramaClass} from '../endurance-card.ts';
+import {enduranceArtwork, endurancePanoramaClass, eventBackdrop} from '../endurance-card.ts';
 import {ICONS, TILE_ICONS, WEATHERS} from './info-icons.ts';
 import {pilotName} from './pilot-card.ts';
 export {WEATHERS};
@@ -88,6 +89,29 @@ export function joinHero(event: RaceEvent, content: string) {
   const join = streamJoin(event)!;
   const caption = `<span class="endurance-card-caption"><span class="endurance-card-label"><span class="endurance-card-kind">${JOIN_KINDS[join.kind]}</span><span class="endurance-card-brand">LMU</span></span>${join.rank ? `<span class="endurance-card-duration">${RANK_LABEL[String(join.rank)]}</span>` : ''}</span>`;
   return `<div class="endurance-detail-hero">${enduranceArtwork(joinCircuit(event), 'lmu', caption)}<span class="joined-race-streamer">${streamPanel(event)}</span>${content}</div>`;
+}
+// Every other event of the calendar has the same header: its simulator and its type, then the circuit in the colour of
+// the simulator, as on its calendar card, and its logo where the endurances draw the track (Nathan 2026-12-30).
+// No photo of its circuit: the colour alone.
+const heroPhoto = (event: RaceEvent) => {
+  const {night, photo} = eventBackdrop(event);
+  return isStream(event) || night ? '' : photo;
+};
+export const soloHeroClass = (event: RaceEvent) =>
+  ` is-endurance-detail is-joined-race is-event-hero endurance-pano sim-${simForEvent(event)}${heroPhoto(event) ? ' has-photo' : ''}`;
+function soloKind(event: RaceEvent) {
+  if (isStream(event)) return streamDetails(event).activity;
+  if (!tdzEvent(event)) return 'Event';
+  const access = event.access === 'safe' ? 'SAFE' : 'OPEN',
+    type = String(event.details?.type || '');
+  return type && type.toUpperCase() !== access ? `${type} · ${access}` : access;
+}
+export function soloHero(event: RaceEvent, content: string) {
+  const sim = SIMS.find(item => item.id === simForEvent(event))!,
+    kind = soloKind(event),
+    logo = isStream(event) ? streamPanel(event) : eventAccessLogo(event, {header: true});
+  const photo = heroPhoto(event);
+  return `<div class="endurance-detail-hero"${photo ? ` style="--event-backdrop:url('${esc(photo)}')"` : ''}><span class="endurance-card-head"><span class="endurance-card-caption"><span class="endurance-card-label">${kind ? `<span class="endurance-card-kind">${esc(kind)}</span>` : ''}<span class="endurance-card-brand">${esc(sim.short)}</span></span></span></span>${logo ? `<span class="joined-race-streamer">${logo}</span>` : circuitDrawing(event.circuit)}${content}</div>`;
 }
 export const joinNote = (event: RaceEvent) =>
   joinableStream(event)
