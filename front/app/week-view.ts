@@ -44,8 +44,7 @@ import {trackOutline} from './solo-look.ts';
 import {streamMark} from './stream-mark.ts';
 import {isGrindfest} from '../../shared/grindfest.ts';
 import {simForEvent, SIMS, simCatalog, isTraining, trainingSpan} from '../../shared/catalog.ts';
-import {parisDay, weekStart, weekDays, type DayItem} from '../week-days.ts';
-import {dayMonthShort} from '../dates.ts';
+import {parisDay, undatedEvents, weekStart, weekDays, type DayItem} from '../week-days.ts';
 import {durationLabel} from '../../shared/duration.ts';
 import {TRACK_LIMITS} from '../../shared/catalog.ts';
 import {crewStarts} from './crews-page.ts';
@@ -258,7 +257,7 @@ function planOf(item: Row, {rich = false, selectedDeparture = false} = {}) {
         key: pending ? 1e4 + index : parisMinutes(start.startsAt),
         icon: solo ? '🏁' : '',
         label: solo ? (starts.length > 1 ? `Course ${index + 1}` : name) : '',
-        from: pending ? pendingDay(event, start.departure) : hour(start.startsAt),
+        from: pending ? 'à définir' : hour(start.startsAt),
         to: !solo || pending || !start.endsAt ? '' : hour(start.endsAt),
         slotPilots
       });
@@ -592,12 +591,6 @@ export function fitCalendarCards(root = app) {
   for (const scope of root.querySelectorAll('.home-week,.event-agenda.tdz-agenda')) scope.style.removeProperty('--calendar-equal-height');
 }
 
-// « Dates à confirmer » : the day is known before the hours. LMU's season only gives a week: nothing precise to say.
-const pendingDay = (event: RaceEvent, departure: Departure) =>
-  event.schedulePending && Number(departure.startsAt) > 0 && !(event.official && simOf(event) === 'lmu')
-    ? `dès le ${dayMonthShort(Number(departure.startsAt))}`
-    : 'à définir';
-
 export function pendingCalendarCard(event: RaceEvent, now: number, options = {}) {
   const departure: Departure = {...(event.departures?.[0] || ({} as Departure)), hideClock: true};
   const start = {departure, startsAt: now, endsAt: null};
@@ -805,10 +798,7 @@ export function renderWeek(message = '') {
       .trim()
       .split(/\s+/)[0],
     box = homeSideBox(all, now);
-  const pending =
-    offset === 0
-      ? filterHomeEvents(all).filter(event => event.schedulePending || !(event.departures || []).some(d => !d.tbd && d.date))
-      : [];
+  const pending = undatedEvents(filterHomeEvents(all), {from: monday, to: monday + 6, current: offset === 0});
   const pendingBlock = pending.length
     ? `<section class="tdz-agenda-day tdz-agenda tdz-agenda-pending"><h2 class="tdz-agenda-date">Dates à confirmer</h2><div class="event-list">${pending.map(event => pendingCalendarCard(event, now)).join('')}</div></section>`
     : '';
