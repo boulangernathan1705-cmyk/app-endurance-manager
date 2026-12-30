@@ -19,13 +19,12 @@ Répertoire concis des choix validés et des orientations en cours ; les règles
 
 Ne pas inventer de comportement à partir de ce résumé : pour les détails d'un module, consulter sa documentation et le code actuel.
 
-## Courses solo façon RaceControl (29 décembre 2026)
+## Courses solo : le mur des stands (30 décembre 2026)
 
-- Demande de Nathan : reprendre la présentation de RaceControl pour les courses solo LMU. Rien n'est copié : tracés, drapeaux et pictos sont dessinés pour le site, et aucun appel ne part vers `racecontrol.gg`.
-- Liste de la semaine : des affiches (photo du circuit, SR demandé, catégories, tracé blanc, plaque avec le drapeau, durée, cadence des départs), une par ligne sur téléphone, quatre sur ordinateur. Les règles communes restent en tableau au-dessus, avec des pictos ; une affiche ne dit que ses propres règles.
-- Fiche d'une course : les informations de RaceControl dans le style du site (titre à gauche, couleur du SR, coin coupé en biais). Championnats : seul le tracé change.
-- Un circuit sans tracé (`shared/circuit-outlines.ts`) garde sa carte actuelle sur la fiche et n'a pas de tracé sur l'affiche.
-- **Refusé** : toucher aux endurances (tracés, pictos, panneau vert). « On garde comme actuellement pour les endus » (Nathan).
+- Choix de Nathan : un tableau, une ligne par course (photo du circuit coupée en biais, nom, circuit, catégories, durée, cadence des départs). Sur grand écran, la course choisie reste ouverte à droite ; ailleurs elle s'ouvre en page, comme avant. Les règles ne se lisent que dans la course ouverte.
+- « Attention à respecter la DA du site » (Nathan) : photo coupée en biais comme les manches des championnats, en-tête et étiquettes de la fiche Endurance, couleur du SR, cadre turquoise pour la course choisie. Le tracé du circuit reste dans l'en-tête.
+- **Abandonné** : la présentation façon RaceControl (affiches, drapeaux, plaques, `v3.0.28`). « On a perdu l'identité Endurance Manager » (Nathan). Refusés aussi : les circuits éclairés la nuit et les photos en grandes bandes. Ne pas reprendre le style d'un autre site.
+- Endurances et championnats : inchangés. « On garde comme actuellement pour les endus » (Nathan, 29 décembre).
 - Météo : jamais inventée. Quand LMU ne la donne pas, elle est absente au lieu de « Dégagé » (`server/lmu-parsers.ts`, `server/lmu-sync.ts`).
 - Modules : `front/app/lmu-weekly-solo.ts`, `front/app/solo-look.ts`, `styles/pages/lmu-weekly-solo.css`. Statut : `En test`.
 

@@ -29,7 +29,7 @@ Devise : « La simplicité, c'est la sophistication suprême » : interface la p
 | Styles | `styles/tokens.css` (valeurs de la charte), `styles/*.css` ; `ux-refresh.css` est la grosse couche finale : y retirer plutôt qu'y ajouter ; vérifier un changement avec `scripts/css-compare.ts` (styles calculés avant/après) |
 | Cloche (notifications du site) | `server/notifications.ts`, `front/notifications.ts`, phrases `shared/notification-text.ts` ; envoi sur Discord et sur les appareils `server/alerts.ts`, `front/alerts.ts` |
 | Page Équipages des responsables | `front/app/crews-page.ts` (dessin, heures), `front/app/crews-board.ts` (glisser, enregistrement, « Annuler ») ; assistant d'équipage `crew-builder.ts` |
-| Courses solo LMU (affiches, fiche, championnats) | `front/app/lmu-weekly-solo.ts`, tracés, drapeaux et pictos `front/app/solo-look.ts`, styles `styles/pages/lmu-weekly-solo.css` |
+| Courses solo LMU (tableau, fiche, championnats) | `front/app/lmu-weekly-solo.ts`, tracés et pictos `front/app/solo-look.ts`, styles `styles/pages/lmu-weekly-solo.css` |
 | Première course d'un pilote (ligne d'un event, étiquette des responsables) | `server/first-race.ts`, `firstRaceLine` dans `front/app/solo.ts`, `front/app/crews-page.ts` |
 | Plugin SimHub | Dépôt à part `endurance-manager-plugin` (seule source du code, jamais une copie locale) ; ici seulement `connectors/simhub-plugin/` (DLL, `plugin.json` et installeur servis pour la mise à jour, voir son `README.md`) et le côté serveur (`server/combos.ts`, `server/live.ts`, `shared/live.ts`) |
 | Base D1 | `migrations/NNNN_nom.sql` (numéro suivant le dernier) |
