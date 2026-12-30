@@ -68,3 +68,25 @@ test('the files that rebuild the relay are all those it runs, and only those', (
     .split(', ');
   assert.deepEqual([...seen].filter(path => !path.startsWith('relay/')).sort(), listed.sort());
 });
+
+test('the relay says who is driving only with a pass, to the community of the pass', async () => {
+  const {default: relay} = await import('../relay/worker.ts');
+  const asked: string[] = [];
+  const env: any = {
+    RELAY_SECRET: 'x'.repeat(40),
+    LIVE: {
+      idFromName: (name: string) => name,
+      get: (name: string) => ({
+        fetch: async (url: string, init: any) => {
+          asked.push(`${name} ${new URL(url).pathname} ${init.headers['X-Live-User']}`);
+          return Response.json({drivers: []});
+        }
+      })
+    }
+  };
+  assert.equal((await relay.fetch(new Request('https://relais.test/drivers'), env)).status, 403);
+  const pass = await signPass(env.RELAY_SECRET, {c: 'fmt', r: 'viewer', u: 'u1'});
+  const answer = await relay.fetch(new Request(`https://relais.test/drivers?pass=${encodeURIComponent(pass)}`), env);
+  assert.deepEqual(await answer.json(), {drivers: []});
+  assert.deepEqual(asked, ['fmt /drivers u1']);
+});
