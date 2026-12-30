@@ -5,7 +5,7 @@ import {PHOTO_CREDITS} from '../shared/photo-credits.ts';
 import {cardFacts} from '../front/app/share-card.ts';
 import {raceInfos} from '../front/app/share-infos.ts';
 import {eventBackdrop} from '../front/endurance-card.ts';
-import {shownEntries} from '../front/app/share-week.ts';
+import {groupWeekEntries, shownEntries} from '../front/app/share-week.ts';
 
 const at = (...hours: string[]) => hours.map((hour, id) => ({id, startsAt: Date.parse(`2027-${hour}:00Z`)}));
 const race = (changes = {}) => ({
@@ -125,6 +125,25 @@ test('a common start kept beside the real ones does not hide them', () => {
 test('the week: eight races at most, then how many are left', () => {
   const week = Array.from({length: 10}, (_, at) => ({at, race: race()}));
   assert.deepEqual([shownEntries(week).shown.length, shownEntries(week).left, shownEntries(week.slice(0, 3)).left], [8, 2, 0]);
+});
+
+test('the week groups consecutive races on the same Paris day', () => {
+  const items = [
+    {id: 'a', at: Date.parse('2027-01-02T14:00:00Z')},
+    {id: 'b', at: Date.parse('2027-01-02T20:00:00Z')},
+    {id: 'c', at: Date.parse('2027-01-02T23:30:00Z')}, // 00:30 on Jan 3 in Paris
+    {id: 'd', at: Date.parse('2027-01-03T18:00:00Z')},
+    {id: 'e', at: Date.parse('2027-01-04T19:00:00Z')}
+  ];
+  assert.deepEqual(
+    groupWeekEntries(items).map(group => [group.dayKey, group.items.map(item => item.id)]),
+    [
+      ['2027-01-02', ['a', 'b']],
+      ['2027-01-03', ['c', 'd']],
+      ['2027-01-04', ['e']]
+    ]
+  );
+  assert.deepEqual(groupWeekEntries([]), []);
 });
 
 test('every photo whose licence asks for it is credited', () => {
