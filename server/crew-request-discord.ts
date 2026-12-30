@@ -8,6 +8,7 @@ import {discordRequest, botRecapSettings} from './recap-discord.ts';
 import {parseLayout} from './discord-layout.ts';
 import {communityUrl} from './community.ts';
 import {catalogForGame} from '../shared/catalog.ts';
+import {flagEmoji} from '../shared/circuit-flags.ts';
 import {startTimeLabel} from './discord-weekly-format.ts';
 import {isDevelopment} from './dev-environment.ts';
 
@@ -134,7 +135,7 @@ async function cardOf(
     car: source.car,
     pilots: await pilotNames(env, community.id, source.registrationIds),
     eventName: event.name,
-    circuit: catalogForGame(game).circuits?.find(item => item.id === event.circuit)?.name || '',
+    circuit: `${flagEmoji(event.circuit)} ${catalogForGame(game).circuits?.find(item => item.id === event.circuit)?.name || ''}`.trim(),
     game,
     startsAt: Number(departure.startsAt) || 0,
     timePending: Boolean(departure.timePending || event.schedule_pending),

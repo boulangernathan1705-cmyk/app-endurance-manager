@@ -116,7 +116,7 @@ test('a week card shows its simulator on top, its start time(s), the name and it
   lacksCode(view, /fin \$\{/);
   lacksCode(view, /Arrivée \$\{hour/);
   hasCode(view, /class="week-block-circuit" title="\$\{circuit\}"/);
-  hasCode(view, /class="week-circuit-short">\$\{shortCircuit\}/);
+  hasCode(view, /class="week-circuit-short">.*\$\{shortCircuit\}/);
   hasCode(view, /simCatalog\(event\.otherGame\|\|gameForEvent\(event\)\|\|activeGame\)/);
   // Every departure is rendered in the wrapping schedule.
   hasCode(view, /const compact=raceRows;/);

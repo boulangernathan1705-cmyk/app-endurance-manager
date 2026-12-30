@@ -13,7 +13,8 @@ import {raceTopic, roundTopic} from '../../shared/feedback-topics.ts';
 import {dailyInterval, roundStartsFromRules, LMU_ROUND_OPENS_MINUTES} from '../../shared/lmu-schedule.ts';
 import {topicReviewMarkup, mountTopicReviews} from './event-review.ts';
 import {calCard, rankStyle, RANK_LABEL, RANK_TOKEN} from './race-card.ts';
-import {trackFlag, trackOutline} from './solo-look.ts';
+import {trackFlag} from '../../shared/circuit-flags.ts';
+import {trackOutline} from './solo-look.ts';
 
 const DAY_MS = 86_400_000;
 const dayFmt = new Intl.DateTimeFormat('fr-FR', {day: 'numeric', month: 'short', timeZone: 'Europe/Paris'});
@@ -624,7 +625,7 @@ const teamWhen = (r: Row) =>
 const roundWhen = (round: Row, kind: string) => (kind === 'team' ? teamWhen(round) : shortRange(round.weekStart));
 function roundCell(entry: Row, round: Row, st: any, selected: Row | null = null) {
   const status = roundState(round, entry.kind, st);
-  return `<button type="button" title="${esc(trackTitle(round))}" class="solo-round${status ? ` is-${status}` : ''}${selected && selected.key === round.key ? ' is-selected' : ''}" ${champAttrs(entry, round)}${selected ? ` aria-pressed="${selected.key === round.key}"` : ''}>${photo(round)}<span class="solo-round-text"><small>Manche ${esc(round.number)}${status ? ` · ${ROUND_WORD[status]}` : ''}</small><b>${esc(shortTrack(round))}</b><i>${esc(roundWhen(round, entry.kind))}</i></span></button>`;
+  return `<button type="button" title="${esc(trackTitle(round))}" class="solo-round${status ? ` is-${status}` : ''}${selected && selected.key === round.key ? ' is-selected' : ''}" ${champAttrs(entry, round)}${selected ? ` aria-pressed="${selected.key === round.key}"` : ''}>${photo(round)}<span class="solo-round-text"><small>Manche ${esc(round.number)}${status ? ` · ${ROUND_WORD[status]}` : ''}</small><b>${trackFlag(round.circuit)}${esc(shortTrack(round))}</b><i>${esc(roundWhen(round, entry.kind))}</i></span></button>`;
 }
 const NEXT_ICON =
   '<svg class="calendar-count-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v18H3zM16 2v4M8 2v4M3 10h18"/></svg>';
@@ -764,7 +765,7 @@ function champDetail(entry: Row, season: any, selectedKey: string) {
     series.dropRounds != null ? text('Manches joker', String(series.dropRounds)) : ''
   ].join('');
   const art = round || {};
-  const header = `<div class="event-header event-header-compact race-header event-type-official is-endurance-detail endurance-sim-lmu${endurancePanoramaClass(art, 'lmu')} solo-champ-header" ${rankStyle(rank)}><div class="endurance-detail-hero">${enduranceArtwork(art, 'lmu')}${art.circuit ? circuitVisual(art.circuit) : ''}<div class="race-card-top endurance-detail-content"><div class="race-head"><div class="endurance-detail-meta">${round ? roundDateBlock(round, solo, starts) : ''}<span class="race-badges"><span class="event-type-badge solo-round-badge">${esc(label)}</span><span class="event-type-badge solo-sr-badge">${esc(translateRequirement(series.requirement, RANK_LABEL[rank]))} · ${solo ? 'Solo' : 'Équipe'}</span></span></div><h1 class="event-title event-name" translate="no">${esc(series.name)}</h1><span class="race-meta" translate="no">${esc(round ? trackTitle(round) : '')}</span>${categories(series.categories)}<span class="race-info-chips">${chips}</span></div></div></div></div>`;
+  const header = `<div class="event-header event-header-compact race-header event-type-official is-endurance-detail endurance-sim-lmu${endurancePanoramaClass(art, 'lmu')} solo-champ-header" ${rankStyle(rank)}><div class="endurance-detail-hero">${enduranceArtwork(art, 'lmu')}${art.circuit ? circuitVisual(art.circuit) : ''}<div class="race-card-top endurance-detail-content"><div class="race-head"><div class="endurance-detail-meta">${round ? roundDateBlock(round, solo, starts) : ''}<span class="race-badges"><span class="event-type-badge solo-round-badge">${esc(label)}</span><span class="event-type-badge solo-sr-badge">${esc(translateRequirement(series.requirement, RANK_LABEL[rank]))} · ${solo ? 'Solo' : 'Équipe'}</span></span></div><h1 class="event-title event-name" translate="no">${esc(series.name)}</h1><span class="race-meta" translate="no"><span>${round ? trackFlag(round.circuit) + esc(trackTitle(round)) : ''}</span></span>${categories(series.categories)}<span class="race-info-chips">${chips}</span></div></div></div></div>`;
   const teamLink =
     !solo && round?.eventId
       ? `<a class="secondary-button solo-action solo-primary" href="${esc(eventHref('lmu', round.eventId))}">Ouvrir la fiche Endurance →</a>`

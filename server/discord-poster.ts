@@ -9,6 +9,7 @@
 //   endurance gets one line per crew with its pilots (6 at most, then « + N autres »), a Gridfest its streamers.
 import type {Community, Env, Row, Site} from './types.ts';
 import {catalogForGame, normalizeTdzEventType} from '../shared/catalog.ts';
+import {drawFlags, flagEmoji} from '../shared/circuit-flags.ts';
 import {durationLabel} from '../shared/duration.ts';
 import {accentLook} from '../shared/accent.ts';
 import {streamPlatform} from '../shared/stream.ts';
@@ -54,7 +55,8 @@ const isGridfest = (type: string) => ['Gridfest', 'Grindfest'].includes(type);
 const crewLabel = (name: string) => (/^\d{1,3}$/.test(text(name)) ? `Équipage ${text(name)}` : text(name));
 const timeOf = (value: unknown) => (/^([01]\d|2[0-3]):[0-5]\d$/.test(String(value || '')) ? String(value).replace(':', 'h') : '');
 
-// A fact is [label, strong]: « 📍 » + « Portimão » in bold.
+// A fact is [label, strong]: « 🇵🇹 » + « Portimão » in bold; a pin when the country is not known.
+const pin = (circuit: string) => flagEmoji(circuit) || '📍';
 const roundCircuit = (round: Row) => text(circuitNames.get(round.circuit) || round.circuit);
 function eventBlock(event: Row, url: string) {
   const sim = SIMS[event.sim] ? event.sim : 'lmu',
@@ -79,7 +81,7 @@ function eventBlock(event: Row, url: string) {
     if (car) facts.push(['🚗', text(car), 'imposée']);
     if (event.rally.host) facts.push(['🏠 Hôte', text(event.rally.host)]);
   } else if (random) facts.push(['🎲', 'Circuit et catégorie surprise']);
-  else if (circuits.length === 1) facts.push(['📍', circuits[0]]);
+  else if (circuits.length === 1) facts.push([pin(rounds[0].circuit), circuits[0]]);
   const cars = [...new Set(rounds.map((round: Row) => [round.category, round.car].filter(Boolean).map(text).join(' · ')).filter(Boolean))];
   if (!event.rally && !random && cars.length === 1) facts.push(['🚗', cars[0]]);
   // A training: its window (« 20h–22h »), a moment to drop in rather than a start.
@@ -106,7 +108,7 @@ function eventBlock(event: Row, url: string) {
         time: event.timePending ? '' : hhmm(race),
         label: `Manche ${index + 1}`,
         text: [
-          circuits.length > 1 && roundCircuit(round),
+          circuits.length > 1 && [flagEmoji(round.circuit), roundCircuit(round)].filter(Boolean).join(' '),
           round.durationMinutes && `Course de ${durationLabel(round.durationMinutes)}`,
           [round.practice && `essais ${round.practice} min`, round.qualifying && `qualif ${round.qualifying} min`]
             .filter(Boolean)
@@ -180,7 +182,7 @@ function raceBlock(race: Row, url: string) {
         : race.eventType === 'private'
           ? 'PRIVÉE'
           : '';
-  const facts = [['📍', text(circuitNames.get(race.circuit) || race.circuit || 'Circuit à préciser')]];
+  const facts = [[pin(race.circuit), text(circuitNames.get(race.circuit) || race.circuit || 'Circuit à préciser')]];
   if (race.durationMinutes) facts.push(['⏱️', durationLabel(race.durationMinutes)]);
   const departures = race.departures || [];
   const last = departures.at(-1);
@@ -305,7 +307,7 @@ const CSS = `*{box-sizing:border-box;margin:0}body{width:720px;font-family:"Barl
 .row{display:flex;gap:14px;margin-top:12px;align-items:center;flex-wrap:wrap}
 .chip{background:var(--rc);padding:5px 14px;border-radius:8px;font-weight:800;font-size:21px;letter-spacing:1px}
 .chip.outline{background:transparent;border:2px solid var(--rc)}.chip.grey{background:#3a3f4b}.chip.red{background:#b91c1c}
-.fact{font-size:26px;color:#c9ccd6}.fact b{color:#fff}.note{margin-top:10px;font-size:25px;color:#c9ccd6;font-style:italic}
+.fact{font-size:26px;color:#c9ccd6}.fact b{color:#fff}.track-flag{width:1.35em;height:.9em;border-radius:3px;vertical-align:-.08em}.note{margin-top:10px;font-size:25px;color:#c9ccd6;font-style:italic}
 .line{display:flex;align-items:center;gap:18px;margin-top:14px}
 .time{background:#fff;color:#0b0d12;font-weight:900;font-size:25px;border-radius:8px;padding:4px 12px;min-width:92px;text-align:center;flex:none}
 .time.same{visibility:hidden}.time.tbd{background:#3a3f4b;color:#fff;font-size:18px;line-height:1.1}
@@ -318,7 +320,7 @@ const CSS = `*{box-sizing:border-box;margin:0}body{width:720px;font-family:"Barl
 .st.full{border-color:#555}.st span{display:flex;align-items:center;gap:16px;font-size:32px;font-weight:800}.st img{width:80px;height:80px}
 .st em{font-style:normal;font-size:28px;font-weight:800;color:#ffcf4d}.st.full em{color:#9aa0b0}`;
 const factHtml = ([label, strong, after]: Fact) =>
-  `<span class=fact>${html(label)} <b>${html(strong)}</b>${after ? ` ${html(after)}` : ''}</span>`;
+  `<span class=fact>${drawFlags(html(label))} <b>${html(strong)}</b>${after ? ` ${html(after)}` : ''}</span>`;
 function blockHtml(block: Row) {
   const [simLabel, color] = SIMS[block.sim] || SIMS.lmu;
   const color2 = block.streamers ? GRIDFEST : color;
@@ -328,7 +330,7 @@ function blockHtml(block: Row) {
       (
         line: Row
       ) => `<div class=line><span class="time${line.same ? ' same' : line.time ? '' : ' tbd'}">${line.time ? html(line.time.toUpperCase()) : 'HORAIRE<br>À CONFIRMER'}</span>
-<span class=cn>${html(line.label)}</span><span class=pi>${line.star ? `<b>📺 ${html(line.star)}</b>${line.text ? ' · ' : ''}` : ''}${html(line.text)}</span></div>`
+<span class=cn>${html(line.label)}</span><span class=pi>${line.star ? `<b>📺 ${html(line.star)}</b>${line.text ? ' · ' : ''}` : ''}${drawFlags(html(line.text))}</span></div>`
     )
     .join('');
   const more =

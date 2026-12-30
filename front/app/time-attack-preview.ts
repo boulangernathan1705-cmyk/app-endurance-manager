@@ -7,6 +7,7 @@ import {topicReviewMarkup, mountTopicReviews, unsentMessage} from './event-revie
 import {app, state, esc, notifyRender, can, api} from './core.ts';
 import {confirmDialog, promptDialog} from './confirm-dialog.ts';
 import {EVENT_SIMS, simCatalog} from '../../shared/catalog.ts';
+import {trackFlag} from '../../shared/circuit-flags.ts';
 import {parisMonth} from '../../shared/season.ts';
 import {parisDay} from '../week-days.ts';
 import {parseLap, lapLabel, rankLaps, formatLapInput, TIME_ATTACK_CATEGORIES} from '../../shared/time-attack.ts';
@@ -446,7 +447,7 @@ function liveHomeBox() {
     .slice(0, SIDE_LINES)
     .map(
       (c: Row) =>
-        `<li><button type="button" class="ta-home-row" style="${simStyle(c.sim)}" data-ta-window="${esc(keyOf(c))}"><span class="ta-home-name"><strong>${esc(displayComboLocation(c).circuit)}</strong><small>${esc(simShort(c.sim))} · ${esc(c.car)}</small></span><span class="ta-home-place">${homePlace(c)}</span></button></li>`
+        `<li><button type="button" class="ta-home-row" style="${simStyle(c.sim)}" data-ta-window="${esc(keyOf(c))}"><span class="ta-home-name"><strong>${comboFlag(c)}${esc(displayComboLocation(c).circuit)}</strong><small>${esc(simShort(c.sim))} · ${esc(c.car)}</small></span><span class="ta-home-place">${homePlace(c)}</span></button></li>`
     )
     .join('');
   const left = countdownLabel(active[0].month).replace(' restants', '');
@@ -459,7 +460,7 @@ function openHomeWindow(c: Row) {
     link = `href="#time-attack" data-ta-home="${esc(c.sim)}"`;
   showWindow(
     `${src ? `<img class="ta-window-poster" src="${esc(src)}" alt="Time Attack ${esc(simLabel(c.sim))}" width="1200" height="400">` : ''}
-    <div class="ta-window-title${src ? '' : ' is-plain'}"><strong>${esc(circuit)}</strong><span>${esc([src ? '' : simShort(c.sim), layout, c.car].filter(Boolean).join(' · '))}</span><span>${esc(countdownLabel(c.month))}${pilotsOf(c) ? ' · ' + pilotCount(pilotsOf(c)) : ''}</span></div>
+    <div class="ta-window-title${src ? '' : ' is-plain'}"><strong>${comboFlag(c)}${esc(circuit)}</strong><span>${esc([src ? '' : simShort(c.sim), layout, c.car].filter(Boolean).join(' · '))}</span><span>${esc(countdownLabel(c.month))}${pilotsOf(c) ? ' · ' + pilotCount(pilotsOf(c)) : ''}</span></div>
     ${board ? `<ol class="ta-home-board">${board}</ol>` : '<p class="ta-home-empty">Aucun chrono. Ouvre le bal !</p>'}
     <div class="start-window-actions"><a class="primary-button" ${link}>Voir le classement</a><a class="secondary-button" ${link} data-ta-home-lap="${esc(keyOf(c))}">Saisir un chrono</a></div>`,
     `Time Attack ${simLabel(c.sim)}`,
@@ -602,6 +603,7 @@ function displayComboLocation(c: Row) {
   }
   return {circuit, layout};
 }
+const comboFlag = (c: Row) => (isRally(c.sim) ? '' : trackFlag(displayComboLocation(c).circuit));
 // The driver just ahead: what it takes to gain one place.
 function nextTarget(rows: Row[]) {
   const own = rows.findIndex((r: Row) => r.id === 'self');
@@ -825,7 +827,8 @@ function simPage(c: Row) {
     '<div class="ta-poster-over ta-sheet"><h2 data-ta-detail="' +
     place +
     '">' +
-    taIcon(place, taLocationLabel(c.sim)) +
+    // The flag says it is a circuit.
+    (comboFlag(c) || taIcon(place, taLocationLabel(c.sim))) +
     '<span>' +
     esc(circuit) +
     '</span></h2>' +
@@ -936,6 +939,7 @@ function organizerRow(c: Row) {
       ? '<img src="' + esc(src) + '" alt="' + esc(simLabel(c.sim)) + '" width="1200" height="400" loading="lazy" decoding="async">'
       : '<span class="ta-organizer-sim">' + esc(simShort(c.sim)) + '</span>') +
     '<div class="ta-organizer-combo"><strong>' +
+    comboFlag(c) +
     esc(displayComboLocation(c).circuit) +
     '</strong><span>' +
     esc(simShort(c.sim) + ' · ' + c.car) +
@@ -1356,6 +1360,7 @@ function lastChallenges(archives: any) {
           '"><button type="button" data-ta-open-archive="' +
           esc(keyOf(c)) +
           '"><strong>' +
+          comboFlag(c) +
           esc(displayComboLocation(c).circuit || '') +
           '</strong><span>' +
           esc(monthLabel(c.month)) +

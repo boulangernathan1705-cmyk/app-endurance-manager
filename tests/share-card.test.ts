@@ -28,6 +28,7 @@ test('the picture of a race says its name, day, length, starts, circuit and cate
     rows: [{day: '', times: ['15h', '21h30']}],
     circuit: 'Circuit de Spa-Francorchamps',
     layout: 'WEC',
+    flag: 'spa',
     photo: 'spa',
     categories: ['Hypercar', 'GT3']
   });

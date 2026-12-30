@@ -4,6 +4,7 @@
 import type {Departure, RaceEvent, Registration, Row} from '../types.ts';
 import {state, tdzEvent, esc, pilotNameTip, button, can, logo, badge, categories} from './core.ts';
 import {SIMS, simCatalog, simForEvent, eventLogoName, isTraining, trainingSpan} from '../../shared/catalog.ts';
+import {trackFlag} from '../../shared/circuit-flags.ts';
 import {isGrindfest} from '../../shared/grindfest.ts';
 import {enduranceArtwork, endurancePanoramaClass} from '../endurance-card.ts';
 import {pilotName} from './pilot-card.ts';
@@ -161,6 +162,8 @@ export function eventCircuitName(event: RaceEvent, id: string) {
   if (circuit) return circuit.random ? 'Circuit aléatoire' : circuit.name;
   return (sim !== 'lmu' && id) || 'Circuit à préciser';
 }
+// Its flag; the stages of a rally have none.
+export const roundFlag = (event: RaceEvent, id?: string | null) => (simForEvent(event) === 'acrally' ? '' : trackFlag(id));
 
 // Line icons of the calendar card.
 const ICONS: Record<string, string> = {
@@ -194,7 +197,9 @@ export function soloCardInfo(event: RaceEvent) {
     const weather = WEATHERS.find(([value]) => value === round.weather);
     const car = [(round.categories || []).length ? '' : round.category, round.car].filter(Boolean).join(' · ');
     const chips = [
-      rounds.length > 1 ? `<span class="solo-info-circuit">${esc(eventCircuitName(event, round.circuit))}</span>` : '',
+      rounds.length > 1
+        ? `<span class="solo-info-circuit">${roundFlag(event, round.circuit)}${esc(eventCircuitName(event, round.circuit))}</span>`
+        : '',
       round.randomCategory
         ? '<span class="solo-info-chip" title="Catégorie aléatoire"><span aria-hidden="true">❓</span><span>Catégorie aléatoire</span></span>'
         : '',
@@ -215,7 +220,7 @@ export function soloCardInfo(event: RaceEvent) {
   };
   // Several rounds: one aligned line each (number, circuit, categories, sessions); the rest is on the event page.
   const roundLine = (round: Row, index: number) =>
-    `<span class="solo-round-line"><span class="solo-round-label">Manche ${index + 1}</span><span class="solo-round-name">${esc(eventCircuitName(event, round.circuit))}</span><span class="solo-round-cats">${round.randomCategory ? '<span class="solo-info-chip" title="Catégorie aléatoire">❓</span>' : (round.categories || []).map((category: string) => `<span class="solo-info-category" title="${esc(category)}">${logo(category)}</span>`).join('')}</span>${infoChip('format', roundFormat(round).replaceAll('/', ' · '), 'Essais · Qualifs · Course (min)')}</span>`;
+    `<span class="solo-round-line"><span class="solo-round-label">Manche ${index + 1}</span><span class="solo-round-name">${roundFlag(event, round.circuit)}${esc(eventCircuitName(event, round.circuit))}</span><span class="solo-round-cats">${round.randomCategory ? '<span class="solo-info-chip" title="Catégorie aléatoire">❓</span>' : (round.categories || []).map((category: string) => `<span class="solo-info-category" title="${esc(category)}">${logo(category)}</span>`).join('')}</span>${infoChip('format', roundFormat(round).replaceAll('/', ' · '), 'Essais · Qualifs · Course (min)')}</span>`;
   // The server password is not on the card: on the event page, for its pilots only.
   const extra = [
     details.streamTime
@@ -395,6 +400,14 @@ export function soloCardMeta(event: RaceEvent) {
     return stages.length > 1 ? `${stages.length} spéciales prévues` : esc(stages[0] || 'Spéciales à définir');
   }
   return rounds.length > 1 ? `${rounds.length} manches` : esc(eventCircuitName(event, rounds[0]?.circuit ?? event.circuit));
+}
+
+// The same with its flag, when it names one circuit.
+export function soloCardTrack(event: RaceEvent) {
+  const rounds = event.rounds || [],
+    join = streamJoin(event);
+  const circuit = join ? join.circuitId || join.circuit : isStream(event) || rounds.length > 1 ? '' : (rounds[0]?.circuit ?? event.circuit);
+  return roundFlag(event, String(circuit || '')) + soloCardMeta(event);
 }
 
 export function soloCounts(event: RaceEvent, departure: Departure) {
