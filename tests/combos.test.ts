@@ -853,6 +853,11 @@ test('the Plugin SimHub page: one tab in the menu and the phone bar, the fiche a
   hasCode(simhub, /bêta/, 'a 0.x plugin is announced as a beta');
   hasCode(simhub, /memo:\(\) => import\(.*wall:\(\) => import\(/, 'each tab loads the first time it is shown');
   hasCode(simhub, /PAGES\[panel\]\(\)/);
+  // Linked but no session yet: the empty fiche never says that SimHub is not linked (Nathan, 30/12/2026).
+  const memo = readFileSync(new URL('../front/combos-page.ts', import.meta.url), 'utf8');
+  const cards = memo.match(/.{0,24}linkCard\(\)\}/g) || [];
+  assert.equal(cards.length, 5);
+  for (const card of cards) assert.match(card, /linked \? '' : linkCard\(\)\}$/);
   // Hidden, the wall stops asking the room for the cars.
   hasCode(readFileSync(new URL('../front/pit-wall.ts', import.meta.url), 'utf8'), /watch:shown\(\)/);
   hasCode(
