@@ -7,7 +7,6 @@ import type {Community, Env, Row} from './types.ts';
 import {fail, communityLabel, baseDomain, origin} from './core.ts';
 import {isDevelopment} from './dev-environment.ts';
 import {readLinks, TAGLINE_MAX} from '../shared/community-links.ts';
-import {weekStyle} from '../shared/week-style.ts';
 
 export const DEFAULT_COMMUNITY_SLUG = 'commu-dev';
 
@@ -100,8 +99,7 @@ export function appearanceOf(community: Community) {
     bannerFocus,
     eventLogoUrl,
     tagline,
-    links: readLinks(appearance.links),
-    weekStyle: weekStyle(appearance.weekStyle)
+    links: readLinks(appearance.links)
   };
 }
 // The main address keeps the site's own banner; a community elsewhere without a banner gets its band (shared/community-band.ts).

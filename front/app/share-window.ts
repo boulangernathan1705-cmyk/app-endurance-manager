@@ -4,13 +4,14 @@ import {siteAddress, sitePicture} from '../app-site.ts';
 import {isGrindfest} from '../../shared/grindfest.ts';
 import {racePath} from '../../shared/race-link.ts';
 import {joinableStream} from '../../shared/stream.ts';
-import {weekStyle} from '../../shared/week-style.ts';
+import {calendarEventsWithStreams} from '../calendar-streams.ts';
 import {trapFocus} from '../focus-trap.ts';
 import {clickedOutsideDialog} from '../confirm-dialog.ts';
 import type {RaceEvent} from '../types.ts';
 import {promptDialog} from './confirm-dialog.ts';
 import {state} from './core.ts';
 import {drawCard} from './share-card.ts';
+import type {ShareLook} from './share-paint.ts';
 import {drawWeek} from './share-week.ts';
 import {eventLogo, joinedTitle} from './solo.ts';
 import {sharedWeek} from './week-view.ts';
@@ -18,18 +19,27 @@ import {sharedWeek} from './week-view.ts';
 const badgeUrl = (event: RaceEvent) => (isGrindfest(event) ? '/images/event-access/gridfest-horizontal.png' : eventLogo(event)?.src);
 const named = (event: RaceEvent) => (joinableStream(event) ? {...event, name: joinedTitle(event)} : event);
 const plainAddress = (link: string) => link.replace(/^https?:\/\//, '').replace(/\/$/, '');
-const siteLogo = () => state.community?.appearance?.logoUrl || '/images/app-icon-512.png';
+// The banner, the colour and the address of the community the page is on, whoever runs the race (Nathan 2026-12-30).
+const siteLook = (): ShareLook => {
+  const look = state.community?.appearance || {};
+  return {
+    name: state.community?.name || 'Endurance Manager',
+    logoUrl: look.logoUrl || '/images/app-icon-512.png',
+    bannerUrl: look.bannerUrl ? sitePicture(look.bannerUrl) : state.community?.name ? '' : '/images/endurance-manager-banner.webp',
+    bannerFocus: look.bannerFocus,
+    accent: look.accent,
+    address: plainAddress(siteAddress()),
+    streamUrl: state.communityStreamUrl
+  };
+};
 
 export async function openShare(event: RaceEvent) {
   const path = racePath(event, state.events),
     link = siteAddress() + path,
     race = named(event);
-  const canvas = await drawCard(race, {
-    name: (!event.official && state.community?.name) || 'Endurance Manager',
-    logoUrl: event.official ? '/images/app-icon-512.png' : siteLogo(),
-    address: plainAddress(link),
-    badgeUrl: badgeUrl(event)
-  });
+  // With the streams announced on their own that go with it, as on the calendar.
+  const streamed = calendarEventsWithStreams(state.events).find(item => item.id === event.id) || event;
+  const canvas = await drawCard({...race, departures: streamed.departures}, siteLook(), badgeUrl(event));
   return openPicture(canvas, race.name, link, path.slice(3));
 }
 const month = new Intl.DateTimeFormat('fr-FR', {timeZone: 'UTC', month: 'long'});
@@ -38,7 +48,6 @@ export async function openShareWeek() {
     [from, to] = [monday, monday + 6].map(day => new Date(day * 86400000)),
     date = (day: Date) => `${day.getUTCDate() === 1 ? '1er' : day.getUTCDate()} ${month.format(day)}`,
     dates = `${from.getUTCMonth() === to.getUTCMonth() ? date(from).split(' ')[0] : date(from)} au ${date(to)}`,
-    look = state.community?.appearance || {},
     link = siteAddress();
   const entries = items.map(({event, starts, startsAt}) => ({
     // The starts of that day only: a race over several days comes back on each of them.
@@ -49,14 +58,7 @@ export async function openShareWeek() {
     at: startsAt,
     badgeUrl: badgeUrl(event)
   }));
-  const canvas = await drawWeek(entries, dates, {
-    name: state.community?.name || 'Endurance Manager',
-    logoUrl: siteLogo(),
-    bannerUrl: sitePicture(look.bannerUrl || ''),
-    accent: look.accent,
-    address: plainAddress(link),
-    style: weekStyle(look.weekStyle)
-  });
+  const canvas = await drawWeek(entries, dates, siteLook());
   return openPicture(canvas, `La semaine du ${dates}`, link, `semaine-${from.toISOString().slice(0, 10)}`);
 }
 
