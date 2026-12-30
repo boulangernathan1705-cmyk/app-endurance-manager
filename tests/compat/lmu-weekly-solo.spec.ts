@@ -119,7 +119,7 @@ async function setup(page, width, data = weekly, clock = now) {
         access: 'member',
         permissions: ['access', 'endurance'],
         community: {id: 'test', slug: 'test', name: 'Test', appearance: {}},
-        communities: [],
+        communities: [{id: 'autre', name: 'Autre', member: true, url: 'https://autre.example'}],
         lmuWeeklySolo: true
       };
     else if (path === '/api/lmu/weekly-solo') payload = data;
@@ -357,6 +357,8 @@ test('La course ouverte suit la largeur de la fenêtre et garde son adresse', as
   // The race open by default gets its address too once it is chosen.
   await root.locator('[data-lmu-tier=bronze]').click();
   await expect(page).not.toHaveURL(/detail=/);
+  // Its other communities' reviews are those of this race, not of their own first one.
+  await expect(root.locator('.review-community-links a')).toHaveAttribute('href', /#courses-solo=daily&detail=.*bronze/);
   await root.locator('[data-lmu-open-race="bronze:0"]').click();
   await expect(page).toHaveURL(/detail=/);
 });
