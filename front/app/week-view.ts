@@ -501,8 +501,10 @@ export function block(item: Row, now: number, {rich = false, selectedDeparture =
     : tdzEvent(event) || isGrindfest(event) || stream
       ? calendarType(event)
       : '';
+  const backdrop = tdzArtwork && !stream ? eventBackdrop(event) : null;
   const panorama = trackCard ? endurancePreviewClass(event, enduSim) : '';
-  const cls = `week-block calendar-universal-card is-${kind.key}${sim2}${panorama}${tdzArtwork}${type ? ` t-${type}` : ''}${mine ? ' is-mine' : ''}${past ? ' is-past' : ''}${live ? ' is-live' : ''}`;
+  const cls = `week-block calendar-universal-card is-${kind.key}${sim2}${panorama}${tdzArtwork}${backdrop ? ' has-tdz-preview' : ''}${type ? ` t-${type}` : ''}${mine ? ' is-mine' : ''}${past ? ' is-past' : ''}${live ? ' is-live' : ''}`;
+  const previewStyle = backdrop ? ` style="--tdz-preview-pano:url('${esc(backdrop.panorama)}')"` : '';
   // Multi-start cards and special details may grow: never hide an actual start.
   const simple =
     starts.length === 1 &&
@@ -515,10 +517,10 @@ export function block(item: Row, now: number, {rich = false, selectedDeparture =
     departureId = selectedDeparture ? item.departure?.id : null;
   const destination = departureId ? {departureId} : {};
   const open = foreign
-    ? `<a class="${cls}" data-id="${esc(event.id)}" href="${esc(siteEventHref(event, event.otherGame || gameForEvent(event), destination))}" aria-label="${esc(label)}" data-week-simple="${simple}">`
+    ? `<a class="${cls}" data-id="${esc(event.id)}" href="${esc(siteEventHref(event, event.otherGame || gameForEvent(event), destination))}" aria-label="${esc(label)}" data-week-simple="${simple}"${previewStyle}>`
     : event.otherGame
-      ? `<a class="${cls}" data-id="${esc(event.id)}" href="${esc(eventHref(event.otherGame, event.id, destination))}" aria-label="${esc(label)}" data-week-simple="${simple}">`
-      : `<button type="button" class="${cls}" data-action="open" data-id="${esc(event.id)}"${departureId ? ` data-departure="${esc(departureId)}"` : ''} aria-label="${esc(label)}" data-week-simple="${simple}">`;
+      ? `<a class="${cls}" data-id="${esc(event.id)}" href="${esc(eventHref(event.otherGame, event.id, destination))}" aria-label="${esc(label)}" data-week-simple="${simple}"${previewStyle}>`
+      : `<button type="button" class="${cls}" data-action="open" data-id="${esc(event.id)}"${departureId ? ` data-departure="${esc(departureId)}"` : ''} aria-label="${esc(label)}" data-week-simple="${simple}"${previewStyle}>`;
   // « LMU · Training », « iRacing · Endurance », « Stream »: above the name on a phone.
   const access = tdzEvent(event) && solo && !stream ? (event.access === 'safe' ? 'SAFE' : 'OPEN') : '';
   const kindLine = [sim, solo ? kind.label : 'Endurance', access]
@@ -572,7 +574,6 @@ export function block(item: Row, now: number, {rich = false, selectedDeparture =
   // On a phone the card is an agenda row: the time on the left, the logo (or length) on the right, the rest between
   // them (Nathan 2026-11-01, option B); on a computer the body's lines follow the head as before.
   // The events of TDZ: their circuit behind the logo, in the colour of the simulator. A stream keeps its own background.
-  const backdrop = tdzArtwork && !stream ? eventBackdrop(event) : null;
   const head = backdrop
     ? `<span class="week-block-head has-backdrop${backdrop.night ? ' is-night' : ''}" style="--backdrop:url('${esc(backdrop.photo)}')">`
     : '<span class="week-block-head">';
@@ -821,8 +822,8 @@ export function renderWeek(message = '') {
     `<div class="page-head home-head"><h1 class="page-title">${name ? `SALUT ${esc(name.toLocaleUpperCase('fr-FR'))}` : 'CALENDRIER'}</h1>${fusedTdzHome() ? homeViewSwitch() : ''}
       ${fusedTdzHome() ? homeWeekNav() : `<div class="week-nav" role="group" aria-label="Changer de semaine">${button('week', '‹', 'data-offset="-1" aria-label="Semaine précédente"', 'secondary-button week-step')}<span class="week-label">${esc(weekLabel)}<small>${esc(range)}</small><small class="week-range-short">${esc(shortWeekRange(monday))}</small></span>${button('week', '›', 'data-offset="1" aria-label="Semaine suivante"', 'secondary-button week-step')}${offset ? button('week', 'Revenir à cette semaine', 'data-offset="0"', 'link-button week-back') : ''}</div>`}</div>
     ${message ? `<p class="creation-success" role="status">${esc(message)}</p>` : ''}<div class="home-layout${box ? '' : ' is-full'}">
+      ${fusedTdzHome() ? homeFilterBar() + homeAdvancedPanel() : `<div class="event-filter week-filters" role="group" aria-label="Filtrer la semaine">${filters}</div>`}
       <section class="home-week" aria-label="${esc(weekLabel)}">
-        ${fusedTdzHome() ? homeFilterBar() + homeAdvancedPanel() : `<div class="event-filter week-filters" role="group" aria-label="Filtrer la semaine">${filters}</div>`}
         <div class="week-grid${hasItems ? '' : ' is-quiet'}" style="--week-columns:${widths}">${columns}</div>
         ${quietBanner}${shareWeek}
       ${pendingBlock}</section>
