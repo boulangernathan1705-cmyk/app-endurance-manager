@@ -146,20 +146,40 @@ const X = 32,
   PHOTO = 440,
   LINE = 126,
   TILE = 124,
-  ROUND = 62;
+  ROUND = 62,
+  // The least left to the photo, the name and the circuit.
+  RACE = 330;
 export async function drawCard(race: Row, look: ShareLook, badgeUrl?: string): Promise<HTMLCanvasElement> {
   const facts = cardFacts(race),
     paint = painter(),
     {c, text, measure, box} = paint,
     color = simColor(facts.sim),
     streams = facts.streams.slice(0, 2),
-    infos = raceInfos(race),
-    rounds = infos.rounds.length > 5 ? infos.rounds.slice(0, 4) : infos.rounds;
+    infos = raceInfos(race);
+  // Its foot: the hours of the stream beside those of the starts, one line each when they are many; then the settings, as many
+  // as leave its room to the race itself.
+  const days = facts.starts.length > 3 ? facts.starts.slice(0, 2) : facts.starts,
+    later = facts.starts.slice(days.length).reduce((sum, row) => sum + row.times.length, 0),
+    startLines = days.length + (later ? 1 : 0) || (facts.pending ? 1 : 0),
+    beside = streams.length === 1 && startLines === 1 && !streams[0].day && (days[0]?.times.length || 0) < 4,
+    startsHigh = Math.max(LINE, startLines * 66 + 34),
+    hoursHigh = beside ? LINE : (streams.length ? LINE : 0) + (startLines ? startsHigh : 0),
+    spare = BOTTOM - TOP - RACE - hoursHigh,
+    tileLines = Math.min(2, Math.floor(spare / TILE)),
+    tiles = infos.tiles.slice(0, tileLines * 4),
+    columns = tiles.length > 4 ? Math.ceil(tiles.length / 2) : tiles.length,
+    infosHigh = columns ? Math.ceil(tiles.length / columns) * TILE : 0,
+    roundLines = Math.min(5, Math.floor((spare - 36) / ROUND)),
+    rounds = infos.rounds.length > roundLines ? infos.rounds.slice(0, roundLines - 1) : infos.rounds,
+    left = infos.rounds.length - rounds.length,
+    roundsHigh = rounds.length ? (rounds.length + (left ? 1 : 0)) * ROUND + 36 : 0,
+    foot = hoursHigh + infosHigh + roundsHigh,
+    up = BOTTOM - TOP - foot;
   const [accent, {photo, night, flag, badge, marks}, twitch, icons, flags, ...platforms] = await Promise.all([
     drawFrame(paint, look),
     cardPictures(facts, badgeUrl),
     streamPicture(look.streamUrl),
-    Promise.all(infos.tiles.map(tile => markPicture(tile.icon, SOFT))),
+    Promise.all(tiles.map(tile => markPicture(tile.icon, SOFT))),
     Promise.all(rounds.map(round => picture(flagPicture(round.flag)))),
     ...streams.map(stream => streamPicture(stream.url || look.streamUrl))
   ]);
@@ -171,19 +191,6 @@ export async function drawCard(race: Row, look: ShareLook, badgeUrl?: string): P
     W - 80
   );
 
-  // Its foot: the hours of the stream beside those of the starts, one line each when they are many; then the settings.
-  const days = facts.starts.length > 3 ? facts.starts.slice(0, 2) : facts.starts,
-    later = facts.starts.slice(days.length).reduce((sum, row) => sum + row.times.length, 0),
-    startLines = days.length + (later ? 1 : 0) || (facts.pending ? 1 : 0),
-    beside = streams.length === 1 && startLines === 1 && !streams[0].day && (days[0]?.times.length || 0) < 4,
-    startsHigh = Math.max(LINE, startLines * 66 + 34),
-    hoursHigh = beside ? LINE : streams.length * LINE + (startLines ? startsHigh : 0),
-    columns = infos.tiles.length > 4 ? Math.ceil(infos.tiles.length / 2) : infos.tiles.length,
-    infosHigh = columns ? Math.ceil(infos.tiles.length / columns) * TILE : 0,
-    left = infos.rounds.length - rounds.length,
-    roundsHigh = rounds.length ? (rounds.length + (left ? 1 : 0)) * ROUND + 36 : 0,
-    foot = hoursHigh + infosHigh + roundsHigh,
-    up = BOTTOM - TOP - foot;
   c.save();
   c.beginPath();
   c.roundRect(X, TOP, WIDTH, BOTTOM - TOP, 30);
@@ -272,23 +279,26 @@ export async function drawCard(race: Row, look: ShareLook, badgeUrl?: string): P
     at = X + 32 + icon + 24;
   streams.forEach((stream, index) => {
     const line = y + LINE / 2 + 2,
+      from = index * half,
       mark = platforms[index],
       times = stream.from && stream.to ? [stream.from, '→', stream.to] : [stream.from || `jusqu’à ${stream.to}`];
-    if (mark) paint.contain(mark, X + 32, line - icon / 2, icon, icon);
+    if (mark) paint.contain(mark, X + 32 + from, line - icon / 2, icon, icon);
     paint.run(
       [...(stream.day ? [{text: stream.day, scale: 0.6}] : []), ...times.map(text => ({text}))].map(item => ({
         ...item,
         color: STREAM_TEXT
       })),
-      at,
+      at + from,
       line,
       big,
-      (beside ? half : WIDTH) - 140
+      (beside || streams.length > 1 ? half : WIDTH) - 140
     );
-    if (beside) return rule(X + half, y + 22, 3, LINE - 40);
-    y += LINE;
-    if (startLines || index < streams.length - 1) rule(X, y, WIDTH, 3);
   });
+  if (beside || streams.length > 1) rule(X + half, y + 22, 3, LINE - 40);
+  if (streams.length && !beside) {
+    y += LINE;
+    if (startLines) rule(X, y, WIDTH, 3);
+  }
   if (startLines) {
     const shift = beside ? half : 0,
       line = y + startsHigh / 2 + 2,
@@ -311,10 +321,10 @@ export async function drawCard(race: Row, look: ShareLook, badgeUrl?: string): P
 
   // The settings, one tile each; the rounds, one line each.
   y = TOP + up + hoursHigh;
-  infos.tiles.forEach((tile, index) => {
+  tiles.forEach((tile, index) => {
     const column = index % columns,
       // The last line, shorter, fills the width too.
-      count = Math.min(columns, infos.tiles.length - (index - column)),
+      count = Math.min(columns, tiles.length - (index - column)),
       w = WIDTH / count,
       left = X + column * w,
       top = y + Math.floor(index / columns) * TILE,

@@ -111,14 +111,15 @@ export async function drawWeek(entries: WeekEntry[], dates: string, look: ShareL
       text(facts.circuit, x + before, base, paint.fit(facts.circuit, 800, small, width - before), '#d5dde0');
     }
 
-    // One time large, several one under the other: three at most, then how many are left.
+    // One time large, its end under it; several, a line each: three at most, then how many are left.
     const column = (times: {main: string; end?: string}[], centre: number, tone: string) => {
       const lines = times.length > 3 ? [...times.slice(0, 2), {main: `+${times.length - 2}`}] : times,
         size = lines.length > 2 ? Math.min(h * 0.26, 44) : lines.length > 1 ? Math.min(h * 0.32, 52) : hour;
       lines.forEach(({main, end = ''}, index) => {
         const line = middle + (index - (lines.length - 1) / 2) * size * 1.08,
           alone = lines.length === 1 && end;
-        paint.run([{text: main, color: tone}], centre, alone ? line - size * 0.36 : line, size, 144, true);
+        const range = [main, ...(end && !alone ? ['→', end] : [])].map(text => ({text, color: tone}));
+        paint.run(range, centre, alone ? line - size * 0.36 : line, size, 156, true);
         if (alone)
           paint.run(
             [
