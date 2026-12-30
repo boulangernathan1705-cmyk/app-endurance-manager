@@ -1,5 +1,10 @@
 # Nouveautés d'Endurance Manager
 
+## v3.0.30 — 30 décembre 2026
+
+- **Courses solo LMU** : sur ordinateur, toutes les courses et le détail de celle que tu choisis tiennent sur une seule page.
+- **Circuits** : le drapeau et le tracé sur chaque carte, pour les reconnaître d'un coup d'œil.
+
 ## v3.0.29 — 30 décembre 2026
 
 - **Vue Mois** : le mois a son propre cadre, et deux courses le même jour gardent des cartes lisibles.
@@ -8,7 +13,6 @@
 ## v3.0.28 — 29 décembre 2026
 
 - **Partager** : envoie une course, ou toute la semaine, sous forme d'image sur Discord, Insta ou X.
-- **Courses solo LMU** : de nouvelles affiches avec le tracé du circuit, et une fiche plus claire pour chaque course.
 - **Calendrier iRacing** : les 24 Heures de Daytona et les 12 Heures de Bathurst arrivent au calendrier.
 
 ## v3.0.27 — 28 décembre 2026
