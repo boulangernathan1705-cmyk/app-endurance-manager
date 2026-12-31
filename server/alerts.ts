@@ -156,7 +156,7 @@ export async function sendAlerts(env: Env, at = now()): Promise<number> {
       await env.DB.prepare(
         `INSERT OR IGNORE INTO alert_sent(notification_id,channel_id,sent_at)
       SELECT n.id,a.id,?1 FROM alert_channels a JOIN notifications n ON n.user_id=a.user_id AND n.created_at>=MAX(a.created_at,?1-${FRESH})
-      WHERE a.site=?2 AND n.read_at IS NULL AND n.kind!='entry' ${isDevelopment(env) ? "AND a.kind='push'" : ''}
+      WHERE a.site=?2 AND n.read_at IS NULL AND n.kind!='entry' AND COALESCE(json_extract(n.data,'$.readyAt'),0)<=?1 ${isDevelopment(env) ? "AND a.kind='push'" : ''}
         AND NOT EXISTS(SELECT 1 FROM alert_sent s WHERE s.notification_id=n.id AND s.channel_id=a.id)
       ORDER BY n.created_at,n.rowid LIMIT ${PER_RUN} RETURNING notification_id,channel_id`
       )

@@ -122,10 +122,11 @@ function sendMove(departureId: string, regId: string, from: string, to: string) 
         await api(`/api/crews/${from}/members/${regId}`, 'PATCH', {
           version: source.version,
           targetCrewId: to,
-          targetVersion: target.version
+          targetVersion: target.version,
+          composing: true
         });
       else if (source) await api(`/api/crews/${from}/members/${regId}`, 'DELETE', {version: source.version});
-      else if (target) await api(`/api/crews/${to}/members`, 'POST', {registrationId: regId, version: target.version});
+      else if (target) await api(`/api/crews/${to}/members`, 'POST', {registrationId: regId, version: target.version, composing: true});
       if (source) bump(source);
       if (target) bump(target);
     }
@@ -205,7 +206,12 @@ async function createCrew(category: string, key = '') {
     // Out of another crew: the new one is created empty, then the pilot goes from one to the other in one change.
     if (reg && from) {
       const source = versioned(crewStart, from.id);
-      await api(`/api/crews/${from.id}/members/${reg.id}`, 'PATCH', {version: source.version, targetCrewId: id, targetVersion: 1});
+      await api(`/api/crews/${from.id}/members/${reg.id}`, 'PATCH', {
+        version: source.version,
+        targetCrewId: id,
+        targetVersion: 1,
+        composing: true
+      });
       bump(source);
     }
     board.naming = id;
@@ -237,7 +243,8 @@ function create(
         const {id} = await api(`/api/events/${start.event.id}/departures/${departureId}/crews`, 'POST', {
           ...crew,
           join: false,
-          registrationIds
+          registrationIds,
+          composing: true
         });
         await after?.(id, start);
       } finally {
