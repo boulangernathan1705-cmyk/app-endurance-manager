@@ -80,6 +80,8 @@ export interface Actor {
     role?: string;
     communityIntroSeen?: boolean;
     alertsPromptDismissed?: boolean;
+    lmuName?: string;
+    lmuNamePromptDismissed?: boolean;
     homeCommunityId?: string;
     entryCommunityId?: string;
   } | null;

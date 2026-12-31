@@ -358,6 +358,9 @@ async function api(request: Request, env: Env, ctx?: ExecutionContext) {
           !openSite &&
           !actor.user!.alertsPromptDismissed &&
           !(await hasAlertChannel(env, actor.user!.id)),
+        // M1: ask once for the pilot's LMU name (shown only to crew organisers on LMU races).
+        askLmuName:
+          access.status === 'member' && Boolean(actor.user) && !openSite && !actor.user!.lmuName && !actor.user!.lmuNamePromptDismissed,
         // His communities, his main one first: an address where he is not a member leads him to his calendar there.
         elsewhere: ['not-member', 'forbidden'].includes(access.status)
           ? allowedCommunities
@@ -403,6 +406,22 @@ async function api(request: Request, env: Env, ctx?: ExecutionContext) {
       .bind(wanted || null, actor.user.id)
       .run();
     return json({ok: true, communityId: wanted});
+  }
+  // M1: pilot's exact Le Mans Ultimate name (used only by crew organisers when registering crews).
+  if (path === '/api/me/lmu-name' && method === 'PUT') {
+    if (!actor.user) fail(401, 'Connecte-toi avec Discord.');
+    const input = await body(request);
+    if (input.dismiss === true) {
+      await env.DB.prepare('UPDATE users SET lmu_name_prompt_dismissed=1 WHERE id=?').bind(actor.user.id).run();
+      return json({ok: true, lmuName: actor.user.lmuName || '', dismissed: true});
+    }
+    const raw = typeof input.lmuName === 'string' ? input.lmuName : '';
+    const cleaned = raw.trim();
+    if (/[\r\n\t]/.test(raw) || cleaned.length > 60) fail(400, 'Nom LMU invalide (60 caractères maximum).');
+    await env.DB.prepare('UPDATE users SET lmu_name=?, lmu_name_prompt_dismissed=1 WHERE id=?')
+      .bind(cleaned || null, actor.user.id)
+      .run();
+    return json({ok: true, lmuName: cleaned});
   }
   const agendaLink = await agendaApi(path, method, env, actor.user?.id);
   if (agendaLink) return agendaLink;

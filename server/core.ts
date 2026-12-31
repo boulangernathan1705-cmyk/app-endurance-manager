@@ -188,6 +188,9 @@ async function identity(request: Request, env: Env): Promise<Actor & {renew?: ()
     if (user) user.communityIntroSeen = Boolean(row!.community_intro_seen);
     // Alerts discovery window permanently dismissed by this account (migration 0144).
     if (user) user.alertsPromptDismissed = Boolean(row!.alerts_prompt_dismissed);
+    // M1: optional Le Mans Ultimate driver name, visible only to crew organisers (migration 0145).
+    if (user) user.lmuName = String(row!.lmu_name || '');
+    if (user) user.lmuNamePromptDismissed = Boolean(row!.lmu_name_prompt_dismissed);
     // His main community (migration 0120): its banner on every address.
     if (user) user.homeCommunityId = row!.home_community_id || '';
     // The community he always enters official races with, if he asked for it (migration 0137).

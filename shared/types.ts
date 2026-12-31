@@ -46,6 +46,8 @@ export interface Registration {
   roundChoices: RoundChoice[];
   streamerId: string | null;
   gameName?: string;
+  // Nom dans LMU, renvoyé uniquement aux gestionnaires d'équipages sur les courses LMU.
+  lmuName?: string;
   status: RegistrationStatus;
   preferredPilot: string;
   comment: string;
