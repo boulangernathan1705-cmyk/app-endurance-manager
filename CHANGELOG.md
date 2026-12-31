@@ -1,5 +1,10 @@
 # Nouveautés d'Endurance Manager
 
+## v3.0.37 — 31 décembre 2026
+
+- **Mur des stands** : alignement sur le modèle énergétique commun du plugin SimHub (autonomie, source, marge de sécurité, besoins et arrêts restants affichés sans être recalculés).
+- **Compatibilité** : prise en charge du protocole delta `v2` et du relais sans changement de comportement pour le plugin public `0.5.5` actuel.
+
 ## v3.0.36 — 31 décembre 2026
 
 - **Sécurité et réseau** : envois HTTP trop lourds bloqués avant la base, réponses LMU lues en flux, réponses `304` sur la cloche et l’agenda, liens agenda hachés progressivement (anciens liens conservés) et délai max sur les requêtes.
