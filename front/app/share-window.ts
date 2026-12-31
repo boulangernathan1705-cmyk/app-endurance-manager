@@ -134,6 +134,21 @@ async function openPicture(
   const release = trapFocus(dialog);
   let closed = false;
   let switchToken = 0;
+  let requested: WeekFormat = activeFormat;
+  const obsHint = hint.textContent;
+  hint.setAttribute('role', 'status');
+  const selectFormat = (format: WeekFormat) => {
+    for (const btn of dialog.querySelectorAll<HTMLButtonElement>('[data-format]'))
+      btn.setAttribute('aria-pressed', String(btn.dataset.format === format));
+  };
+  const setBusy = (busy: boolean) => {
+    actions.setAttribute('aria-busy', String(busy));
+    for (const btn of actions.querySelectorAll<HTMLButtonElement>('button:not([data-share="link"])')) btn.disabled = busy;
+    if (busy) {
+      hint.hidden = false;
+      hint.textContent = 'Préparation de l’image…';
+    }
+  };
 
   dialog.addEventListener('close', () => {
     closed = true;
@@ -148,29 +163,39 @@ async function openPicture(
     const formatBtn = el.closest<HTMLButtonElement>('[data-format]');
     if (formatBtn && renderFormat) {
       const next = formatBtn.dataset.format as WeekFormat;
-      if (next === activeFormat || !(next in WEEK_FORMATS)) return;
-      activeFormat = next;
+      if (next === requested || !Object.hasOwn(WEEK_FORMATS, next)) return;
+      requested = next;
       const token = ++switchToken;
-      for (const btn of dialog.querySelectorAll<HTMLButtonElement>('[data-format]')) {
-        btn.setAttribute('aria-pressed', String(btn.dataset.format === next));
-      }
-      let nextAsset = cache.get(next);
-      if (!nextAsset) {
-        const rendered = await renderFormat(next);
-        nextAsset = await canvasToAsset(rendered, `${baseFileName}${WEEK_FORMATS[next].suffix}`);
-        if (closed) {
-          URL.revokeObjectURL(nextAsset.url);
-          return;
+      selectFormat(next);
+      setBusy(true);
+      try {
+        let nextAsset = cache.get(next);
+        if (!nextAsset) {
+          const rendered = await renderFormat(next);
+          if (closed || token !== switchToken) return;
+          nextAsset = await canvasToAsset(rendered, `${baseFileName}${WEEK_FORMATS[next].suffix}`);
+          if (closed || token !== switchToken) {
+            URL.revokeObjectURL(nextAsset.url);
+            return;
+          }
+          cache.set(next, nextAsset);
         }
-        cache.set(next, nextAsset);
+        attachPicture(nextAsset.canvas, name, next === 'obs');
+        if (active !== nextAsset) active.canvas.replaceWith(nextAsset.canvas);
+        active = nextAsset;
+        activeFormat = next;
+        hint.hidden = next !== 'obs';
+        hint.textContent = obsHint;
+        if (copyButton) copyButton.textContent = 'Copier l’image';
+      } catch {
+        if (closed || token !== switchToken) return;
+        requested = activeFormat;
+        selectFormat(activeFormat);
+        hint.hidden = false;
+        hint.textContent = 'Image impossible à créer. Le format précédent reste disponible.';
+      } finally {
+        if (!closed && token === switchToken) setBusy(false);
       }
-      if (token !== switchToken || closed) return;
-      attachPicture(nextAsset.canvas, name, next === 'obs');
-      dialog.querySelector('canvas.share-picture')?.replaceWith(nextAsset.canvas);
-      active = nextAsset;
-      hint.hidden = next !== 'obs';
-      if (copyButton) copyButton.textContent = 'Copier l’image';
-      if (linkButton) linkButton.textContent = 'Copier le lien';
       return;
     }
 

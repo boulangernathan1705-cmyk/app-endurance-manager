@@ -1,3 +1,4 @@
+import {hasPlace} from '../../shared/solo-entry.ts';
 // « Mes courses » (Nathan 2026-12-23): the pilot's starts to come, on top of the calendar. One start: the box says all about
 // it. Several: one line per start, unfolded on request; touching a line opens a small window to see, change or withdraw.
 import type {Crew, Departure, EventFocus, RaceEvent, Registration, Row} from '../types.ts';
@@ -107,8 +108,9 @@ const alone = ({event, crew}: MyStart) => !isSolo(event) && !crew;
 function statusChip(start: MyStart, now: number) {
   const {event, departure, startsAt, crew} = start,
     chip = (kind: string, label: string) => `<span class="week-chip is-${kind}">${label}</span>`;
+  if (isSolo(event) && !hasPlace(driverOf(start), event.rounds)) return chip('warn', 'Liste d’attente');
   if (startsAt <= now && !departure.hideClock) return chip('live', '● En cours');
-  if (isSolo(event)) return driverOf(start).waitlistPosition ? chip('warn', 'Liste d’attente') : chip('ok', 'Inscrit');
+  if (isSolo(event)) return chip('ok', 'Inscrit');
   if (!crew) return chip('warn', 'Sans équipage');
   const own = {...departure, availability: (departure.availability || []).map(reg => ({...reg, foreign: undefined}))};
   return crewReady(event, own, crew) ? chip('ok', 'Prêt') : chip('warn', 'À compléter');

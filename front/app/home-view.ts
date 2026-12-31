@@ -1,3 +1,4 @@
+import {hasPlace} from '../../shared/solo-entry.ts';
 import type {Departure, RaceEvent, Registration, Row} from '../types.ts';
 import {afterRaceBox, afterRaceCard, loadAfterRace} from './after-race.ts';
 import {commitStaticHtml, invalidateStaticHtml} from './static-render.ts';
@@ -140,6 +141,8 @@ function situationBadge(event: RaceEvent, archived: boolean) {
   const when = (event.departures || []).length > 1 ? ` · ${esc(timeLabel(mine.departure.time))}` : '';
   if (isSolo(event)) {
     const categoryName = mine.reg.category === ANY_CATEGORY ? 'Peu importe' : mine.reg.category;
+    if (!mine.reg.waitlistPosition && !hasPlace(mine.reg, event.rounds))
+      return '<span class="event-situation is-waiting">Liste d’attente</span>';
     return mine.reg.waitlistPosition
       ? `<span class="event-situation is-waiting">Liste d’attente · ${mine.reg.waitlistPosition}${mine.reg.waitlistPosition === 1 ? 'er' : 'e'}</span>`
       : `<span class="event-situation is-crew">✓ Inscrit${categoryName ? ` · ${esc(categoryName)}` : ''}</span>`;

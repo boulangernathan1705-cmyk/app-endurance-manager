@@ -541,5 +541,6 @@ html[data-game] #app .cal-side.tdz-agenda .calendar-stream-crew{display:block;fl
 .share-picture.is-transparent { background: repeating-conic-gradient(var(--em-surface) 0 25%, var(--em-surface-raised) 0 50%) 0 0 / 16px 16px; border: 1px solid var(--em-line); }
 .share-hint { margin: 0; color: var(--em-muted); font-size: var(--em-text-xs); text-align: center; }
 .share-actions { display: grid; gap: var(--em-space-2); width: 100%; }
+.share-window .share-actions > button:disabled { opacity: .55; cursor: progress; }
 .share-window .share-actions > button { width: 100%; justify-self: stretch; }
 .share-close { position: absolute; top: 14px; right: 14px; width: 40px; height: 40px; border: 0; background: none; color: var(--em-text-soft); font-size: 18px; cursor: pointer; }

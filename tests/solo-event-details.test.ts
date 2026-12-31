@@ -93,3 +93,23 @@ test('D7: soloPasswordBlock hides separate box on roundPage events while keeping
   const grindfestOut = {...grindfest, departures: [baseDeparture([])]} as any;
   assert.equal(soloPasswordBlock(grindfestOut), '');
 });
+
+test('A skipped round cannot grant a password to a waiting pilot. A confirmed round can.', async () => {
+  const {canSeePassword, soloCounts, roundPilots} = await import('../front/app/solo.ts');
+  const check = (fields: object, expected: boolean) => {
+    const departure = baseDeparture([{mine: true, status: 'whole', ...fields}]);
+    const event = {rounds: [{}, {}], departures: [departure]} as any;
+    assert.equal(canSeePassword(event), expected);
+    assert.equal(soloCounts(event, departure).confirmed, Number(expected));
+    assert.equal(
+      [0, 1].some(index => roundPilots(event, index, departure) > 0),
+      expected
+    );
+  };
+  check({waitlistPosition: 1}, false);
+  check({roundWaitlist: [2, 1]}, false);
+  check({roundWaitlist: [null, 1], roundChoices: [{skip: true}, {}]}, false);
+  check({roundWaitlist: [null, 1]}, true);
+  check({status: 'unavailable'}, false);
+  assert.equal(canSeePassword({departures: [baseDeparture([{mine: false, status: 'whole'}])]} as any), false);
+});
