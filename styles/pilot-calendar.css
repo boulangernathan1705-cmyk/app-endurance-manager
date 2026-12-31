@@ -225,12 +225,11 @@ html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-
   background:linear-gradient(145deg,color-mix(in srgb,var(--kind) 25%,var(--em-panel)),var(--em-panel));
   clip-path:var(--em-compact-race-shape);
 }
-/* The circuit of an event of TDZ, in the colour of its simulator; is-night: the poster of Time Attack, its track on the right. */
+/* The circuit of an event of TDZ, in the colour of its simulator; is-night: the clean track-only crop of the simulator. */
 html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card:not(.is-endurance) > .week-block-head.has-backdrop {
   background:radial-gradient(95% 75% at 46% 46%,color-mix(in srgb,var(--em-bg) 10%,transparent),color-mix(in srgb,var(--em-bg) 72%,transparent)),linear-gradient(var(--kind) 0 0),linear-gradient(color-mix(in srgb,var(--em-text-strong) 66%,var(--em-bg)) 0 0),var(--backdrop) center 40% / cover;
   background-blend-mode:normal,color,multiply,normal;
 }
-html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card:not(.is-endurance) > .week-block-head.is-night {background-size:cover,cover,cover,auto 150%;background-position:center,center,center,84% 22%;}
 html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card:not(.is-endurance) > .week-block-head::after {
   content:"";position:absolute;inset:0;pointer-events:none;
   background:var(--kind);clip-path:var(--em-compact-race-divider);
@@ -533,7 +532,15 @@ html[data-game] #app .cal-side.tdz-agenda .calendar-stream-crew{display:block;fl
 /* « Partager »: the picture whole, whatever the height of the screen, and its actions under it. */
 .share-window { justify-items: center; width: min(420px, calc(100% - 24px)); }
 .share-window h2 { justify-self: start; }
+.share-formats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--em-space-1); width: 100%; }
+.share-formats button { min-height: 36px; padding: 0 var(--em-space-2); border: 1px solid var(--em-line); border-radius: var(--em-radius-filter); background: var(--em-surface); color: var(--em-text-soft); font-size: var(--em-text-sm); font-weight: 700; cursor: pointer; }
+.share-formats button[aria-pressed='true'] { border-color: var(--em-accent); background: var(--em-chosen); color: var(--em-text-strong); }
+.share-formats button:focus-visible { outline: 2px solid var(--em-accent); outline-offset: 2px; }
 .share-picture { width: auto; max-width: 100%; height: auto; max-height: min(62vh, 480px); border-radius: var(--em-radius-md); }
+.share-window.has-formats .share-picture { max-height: min(50vh, 420px); }
+.share-picture.is-transparent { background: repeating-conic-gradient(var(--em-surface) 0 25%, var(--em-surface-raised) 0 50%) 0 0 / 16px 16px; border: 1px solid var(--em-line); }
+.share-hint { margin: 0; color: var(--em-muted); font-size: var(--em-text-xs); text-align: center; }
 .share-actions { display: grid; gap: var(--em-space-2); width: 100%; }
+.share-window .share-actions > button:disabled { opacity: .55; cursor: progress; }
 .share-window .share-actions > button { width: 100%; justify-self: stretch; }
 .share-close { position: absolute; top: 14px; right: 14px; width: 40px; height: 40px; border: 0; background: none; color: var(--em-text-soft); font-size: 18px; cursor: pointer; }

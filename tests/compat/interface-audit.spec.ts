@@ -75,8 +75,10 @@ for (const width of [320, 390, 1366])
     const race = raceAt(Date.now() + 86400000, []);
     await open(page, race);
     await show(page, race);
-    const share = page.locator('.race-controls-actions > [data-action="share-event"]');
-    await expect(share).toBeVisible();
+    // On a narrow header it is in the « ⋯ » menu, on an event as on an endurance.
+    if (width <= 1000) await page.locator('.race-actions-menu > summary').click();
+    const share = page.locator('.race-controls [data-action="share-event"]:visible');
+    await expect(share).toHaveCount(1);
     const lineHeight = await share.evaluate(
       (el: any) => parseFloat(getComputedStyle(el).lineHeight) || parseFloat(getComputedStyle(el).fontSize) * 1.4
     );
@@ -154,3 +156,61 @@ for (const width of [390, 1366])
     expect((await header.boundingBox()).height).toBeLessThan(width < 500 ? 340 : 230);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
   });
+
+test('Waiting for both rounds, then admitted to one: status, tab markers and password agree', async ({page}) => {
+  const reg = pilot('me', 'Léo', {mine: true, roundWaitlist: [1, 1]});
+  const race = raceAt(Date.now() + 86400000, [reg]);
+  Object.assign(race, {
+    access: 'safe',
+    details: {type: 'SAFE', password: 'demo'},
+    capacity: null,
+    rounds: rounds.map(r => ({...r, capacity: 8}))
+  });
+  await open(page, race);
+  await show(page, race);
+  const entry = page.locator('.solo-entry-block');
+  await expect(entry).toHaveClass(/is-waiting/);
+  await expect(entry).toContainText('En liste d’attente');
+  await expect(page.locator('.solo-entry-password, .solo-round-tabs .planning-tab-mine')).toHaveCount(0);
+  Object.assign(reg, {roundWaitlist: [null, 1]});
+  await show(page, race);
+  await expect(entry).toContainText('Inscrit à la manche 1');
+  await expect(entry).toContainText('En attente · Manche 2 · n° 1');
+  await expect(page.locator('.solo-round-tabs .planning-tab-mine')).toHaveCount(1);
+  await expect(entry.locator('.solo-entry-password-value')).toHaveText('••••••••');
+});
+
+test('Week image actions wait for the requested PNG and recover if the export fails', async ({page}) => {
+  const {format: _format, rounds: _rounds, ...endurance} = raceAt(Date.now(), []);
+  await open(page, endurance);
+  await page.locator('[data-action="tdz-home-view"]', {hasText: 'Semaine'}).click();
+  await page.locator('[data-action="share-week"]').click();
+  const dialog = page.locator('.share-window');
+  const publish = dialog.locator('[data-share="send"], [data-share="save"], [data-share="copy"]').first();
+  await expect(publish).toBeEnabled();
+  await page.evaluate(() => {
+    const encode = HTMLCanvasElement.prototype.toBlob;
+    HTMLCanvasElement.prototype.toBlob = function (cb, ...args) {
+      (window as any).finishImage = (success: boolean) => (success ? encode.call(this, cb, ...args) : cb(null));
+    };
+  });
+  const switchTo = async (format: string, success: boolean) => {
+    await dialog.locator(`[data-format="${format}"]`).click();
+    await expect(publish).toBeDisabled();
+    await expect(dialog.locator('[data-share="link"]')).toBeEnabled();
+    await page.waitForFunction(() => !!(window as any).finishImage);
+    await page.evaluate(ok => {
+      (window as any).finishImage(ok);
+      delete (window as any).finishImage;
+    }, success);
+    await expect(publish).toBeEnabled();
+  };
+  await switchTo('story', true);
+  await expect(dialog.locator('canvas')).toHaveAttribute('height', '1920');
+  await switchTo('obs', false);
+  await expect(dialog.locator('[data-format="story"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(dialog.locator('.share-hint')).toContainText('impossible');
+  await switchTo('obs', true);
+  await expect(dialog.locator('canvas')).toHaveAttribute('width', '1920');
+  expect(await dialog.locator('canvas').evaluate((c: HTMLCanvasElement) => c.getContext('2d')!.getImageData(0, 0, 1, 1).data[3])).toBe(0);
+});

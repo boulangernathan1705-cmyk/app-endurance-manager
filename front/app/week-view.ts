@@ -1,3 +1,4 @@
+import {hasPlace} from '../../shared/solo-entry.ts';
 import type {Crew, Departure, EventStart, RaceEvent, Registration, Row} from '../types.ts';
 import {trackFlag} from '../../shared/circuit-flags.ts';
 import {shortCircuitName, calendarWeather, calendarOwnEntry, startsWithoutCrew} from '../calendar-card-labels.ts';
@@ -475,18 +476,19 @@ export function block(item: Row, now: number, {rich = false, selectedDeparture =
     ? `<span class="week-chip is-alert">${esc(lonely.map(start => (start.departure.hideClock ? 'horaire à définir' : hour(Number(start.departure.startsAt)))).join(', '))} sans équipage</span>`
     : '';
   const ownCar = rich && assigned?.crew?.car ? `<span class="calendar-own-car"> · ${esc(assigned.crew.car)}</span>` : '';
+  const waiting = solo && ownEntry && !hasPlace(ownEntry.reg, event.rounds);
   const situation =
     !mine || !ownEntry
       ? ''
       : solo
-        ? ownEntry.reg.waitlistPosition
-          ? ''
+        ? waiting
+          ? '<span class="week-chip is-warn">Liste d’attente</span>'
           : '<span class="week-chip is-ok">✓ Inscrit</span>'
         : assigned
           ? `<span class="week-chip is-ok" title="Ton équipage">✓ ${esc(assigned.crew.name)}${ownCar} · ${esc(hoursOf(assigned.departure, assigned.reg, event))}</span>${lonelyChip}`
           : '<span class="week-chip is-alert" title="Ton inscription personnelle">Tu es sans équipage</span>';
   const forecast = calendarWeather(event.details);
-  const label = `${pending ? 'Horaire à définir' : several ? starts.map((start: Row) => (start.departure.hideClock ? 'à définir' : hour(start.startsAt))).join(', ') : hour(startsAt)} · ${event.name}${forecast ? ' · Météo : ' + forecast.label : ''}${mine ? ' · tu es inscrit' : ''}`;
+  const label = `${pending ? 'Horaire à définir' : several ? starts.map((start: Row) => (start.departure.hideClock ? 'à définir' : hour(start.startsAt))).join(', ') : hour(startsAt)} · ${event.name}${forecast ? ' · Météo : ' + forecast.label : ''}${waiting ? ' · en liste d’attente' : mine ? ' · tu es inscrit' : ''}`;
   // An event takes its simulator's colour, as its card on the events page (Nathan 2026-11-01).
   const sim2 = trackCard ? ` is-${enduSim}` : kind.key === 'event' ? ` sim-${simForEvent(event)}` : stream ? ' sim-stream' : '';
   // Keep the kind for format-specific details. TDZ race artwork follows the simulator; a stream takes the same card,
@@ -501,8 +503,11 @@ export function block(item: Row, now: number, {rich = false, selectedDeparture =
     : tdzEvent(event) || isGrindfest(event) || stream
       ? calendarType(event)
       : '';
+  const rawBackdrop = tdzArtwork && !stream ? eventBackdrop(event) : null;
+  const backdrop = rawBackdrop?.panorama ? rawBackdrop : null;
   const panorama = trackCard ? endurancePreviewClass(event, enduSim) : '';
-  const cls = `week-block calendar-universal-card is-${kind.key}${sim2}${panorama}${tdzArtwork}${type ? ` t-${type}` : ''}${mine ? ' is-mine' : ''}${past ? ' is-past' : ''}${live ? ' is-live' : ''}`;
+  const cls = `week-block calendar-universal-card is-${kind.key}${sim2}${panorama}${tdzArtwork}${backdrop ? ' has-tdz-preview' : ''}${type ? ` t-${type}` : ''}${mine ? ' is-mine' : ''}${past ? ' is-past' : ''}${live ? ' is-live' : ''}`;
+  const previewStyle = backdrop ? ` style="--tdz-preview-pano:url('${esc(backdrop.panorama)}')"` : '';
   // Multi-start cards and special details may grow: never hide an actual start.
   const simple =
     starts.length === 1 &&
@@ -515,10 +520,10 @@ export function block(item: Row, now: number, {rich = false, selectedDeparture =
     departureId = selectedDeparture ? item.departure?.id : null;
   const destination = departureId ? {departureId} : {};
   const open = foreign
-    ? `<a class="${cls}" data-id="${esc(event.id)}" href="${esc(siteEventHref(event, event.otherGame || gameForEvent(event), destination))}" aria-label="${esc(label)}" data-week-simple="${simple}">`
+    ? `<a class="${cls}" data-id="${esc(event.id)}" href="${esc(siteEventHref(event, event.otherGame || gameForEvent(event), destination))}" aria-label="${esc(label)}" data-week-simple="${simple}"${previewStyle}>`
     : event.otherGame
-      ? `<a class="${cls}" data-id="${esc(event.id)}" href="${esc(eventHref(event.otherGame, event.id, destination))}" aria-label="${esc(label)}" data-week-simple="${simple}">`
-      : `<button type="button" class="${cls}" data-action="open" data-id="${esc(event.id)}"${departureId ? ` data-departure="${esc(departureId)}"` : ''} aria-label="${esc(label)}" data-week-simple="${simple}">`;
+      ? `<a class="${cls}" data-id="${esc(event.id)}" href="${esc(eventHref(event.otherGame, event.id, destination))}" aria-label="${esc(label)}" data-week-simple="${simple}"${previewStyle}>`
+      : `<button type="button" class="${cls}" data-action="open" data-id="${esc(event.id)}"${departureId ? ` data-departure="${esc(departureId)}"` : ''} aria-label="${esc(label)}" data-week-simple="${simple}"${previewStyle}>`;
   // « LMU · Training », « iRacing · Endurance », « Stream »: above the name on a phone.
   const access = tdzEvent(event) && solo && !stream ? (event.access === 'safe' ? 'SAFE' : 'OPEN') : '';
   const kindLine = [sim, solo ? kind.label : 'Endurance', access]
@@ -572,7 +577,6 @@ export function block(item: Row, now: number, {rich = false, selectedDeparture =
   // On a phone the card is an agenda row: the time on the left, the logo (or length) on the right, the rest between
   // them (Nathan 2026-11-01, option B); on a computer the body's lines follow the head as before.
   // The events of TDZ: their circuit behind the logo, in the colour of the simulator. A stream keeps its own background.
-  const backdrop = tdzArtwork && !stream ? eventBackdrop(event) : null;
   const head = backdrop
     ? `<span class="week-block-head has-backdrop${backdrop.night ? ' is-night' : ''}" style="--backdrop:url('${esc(backdrop.photo)}')">`
     : '<span class="week-block-head">';
@@ -787,7 +791,7 @@ export function renderWeek(message = '') {
   }));
   shared = {monday, items: days.flatMap(day => day.items.filter(item => !foreignSite(item.event)))};
   const shareWeek = shared.items.length
-    ? `<p class="week-share">${button('share-week', 'Partager la semaine', '', 'secondary-button')}</p>`
+    ? `<p class="week-share">${button('share-week', '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m-5 5 5-5 5 5M4 13v7h16v-7"/></svg>Partager la semaine', '', 'secondary-button')}</p>`
     : '';
   const columns = shown
     .map(
@@ -821,10 +825,11 @@ export function renderWeek(message = '') {
     `<div class="page-head home-head"><h1 class="page-title">${name ? `SALUT ${esc(name.toLocaleUpperCase('fr-FR'))}` : 'CALENDRIER'}</h1>${fusedTdzHome() ? homeViewSwitch() : ''}
       ${fusedTdzHome() ? homeWeekNav() : `<div class="week-nav" role="group" aria-label="Changer de semaine">${button('week', '‹', 'data-offset="-1" aria-label="Semaine précédente"', 'secondary-button week-step')}<span class="week-label">${esc(weekLabel)}<small>${esc(range)}</small><small class="week-range-short">${esc(shortWeekRange(monday))}</small></span>${button('week', '›', 'data-offset="1" aria-label="Semaine suivante"', 'secondary-button week-step')}${offset ? button('week', 'Revenir à cette semaine', 'data-offset="0"', 'link-button week-back') : ''}</div>`}</div>
     ${message ? `<p class="creation-success" role="status">${esc(message)}</p>` : ''}<div class="home-layout${box ? '' : ' is-full'}">
+      <div class="week-toolbar">${shareWeek}${fusedTdzHome() ? homeFilterBar() : `<div class="event-filter week-filters" role="group" aria-label="Filtrer la semaine">${filters}</div>`}</div>
+      ${fusedTdzHome() ? homeAdvancedPanel() : ''}
       <section class="home-week" aria-label="${esc(weekLabel)}">
-        ${fusedTdzHome() ? homeFilterBar() + homeAdvancedPanel() : `<div class="event-filter week-filters" role="group" aria-label="Filtrer la semaine">${filters}</div>`}
         <div class="week-grid${hasItems ? '' : ' is-quiet'}" style="--week-columns:${widths}">${columns}</div>
-        ${quietBanner}${shareWeek}
+        ${quietBanner}
       ${pendingBlock}</section>
       ${box}
     </div>`,

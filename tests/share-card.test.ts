@@ -4,8 +4,8 @@ import {readFileSync} from 'node:fs';
 import {PHOTO_CREDITS} from '../shared/photo-credits.ts';
 import {cardFacts} from '../front/app/share-card.ts';
 import {raceInfos} from '../front/app/share-infos.ts';
-import {eventBackdrop} from '../front/endurance-card.ts';
-import {shownEntries} from '../front/app/share-week.ts';
+import {artworkTrack, eventBackdrop} from '../front/endurance-card.ts';
+import {WEEK_FORMATS, groupWeekEntries, shownEntries} from '../front/app/share-week.ts';
 
 const at = (...hours: string[]) => hours.map((hour, id) => ({id, startsAt: Date.parse(`2027-${hour}:00Z`)}));
 const race = (changes = {}) => ({
@@ -127,6 +127,36 @@ test('the week: eight races at most, then how many are left', () => {
   assert.deepEqual([shownEntries(week).shown.length, shownEntries(week).left, shownEntries(week.slice(0, 3)).left], [8, 2, 0]);
 });
 
+test('the week groups consecutive races on the same Paris day', () => {
+  const items = [
+    {id: 'a', at: Date.parse('2027-01-02T14:00:00Z')},
+    {id: 'b', at: Date.parse('2027-01-02T20:00:00Z')},
+    {id: 'c', at: Date.parse('2027-01-02T23:30:00Z')}, // 00:30 on Jan 3 in Paris
+    {id: 'd', at: Date.parse('2027-01-03T18:00:00Z')},
+    {id: 'e', at: Date.parse('2027-01-04T19:00:00Z')}
+  ];
+  assert.deepEqual(
+    groupWeekEntries(items).map(group => [group.dayKey, group.items.map(item => item.id)]),
+    [
+      ['2027-01-02', ['a', 'b']],
+      ['2027-01-03', ['c', 'd']],
+      ['2027-01-04', ['e']]
+    ]
+  );
+  assert.deepEqual(groupWeekEntries([]), []);
+});
+
+test('the week offers post 4:5, story 9:16 and transparent OBS 16:9 formats', () => {
+  assert.deepEqual(
+    Object.entries(WEEK_FORMATS).map(([id, spec]) => [id, spec.width, spec.height, spec.suffix]),
+    [
+      ['post', 1080, 1350, ''],
+      ['story', 1080, 1920, '-story'],
+      ['obs', 1920, 1080, '-obs']
+    ]
+  );
+});
+
 test('every photo whose licence asks for it is credited', () => {
   const sources = readFileSync(new URL('../images/endurance/SOURCES.md', import.meta.url), 'utf8');
   const asked = sources
@@ -175,10 +205,34 @@ test('several rounds: one line each, with its circuit and the length of its race
   });
 });
 
-test('behind the logo of an event: its circuit, else the night track of its simulator', () => {
-  const photo = (sim: string, circuit: string) => eventBackdrop({sim, format: 'solo', rounds: [{circuit}]} as never).photo;
-  assert.equal(photo('lmu', 'le-mans'), '/images/endurance/lmu/le-mans.webp');
-  assert.equal(photo('iracing', 'iracing-spa'), '/images/endurance/iracing/iracing-spa.webp');
-  assert.equal(photo('lmu', ''), '/images/time-attack/lmu-time-attack.webp');
-  assert.equal(photo('ace', 'spa'), '/images/time-attack/ace-time-attack.webp');
+test('behind the logo of an event: its circuit, else the clean track-only backdrop of its simulator', () => {
+  const backdrop = (sim: string, circuit: string) => eventBackdrop({sim, format: 'solo', rounds: [{circuit}]} as never);
+  assert.equal(backdrop('lmu', 'le-mans').photo, '/images/endurance/lmu/le-mans.webp');
+  assert.equal(backdrop('iracing', 'iracing-spa').photo, '/images/endurance/iracing/iracing-spa.webp');
+  for (const sim of ['lmu', 'iracing', 'ams2', 'ace', 'acrally']) {
+    const res = backdrop(sim, sim === 'lmu' || sim === 'iracing' ? '' : 'spa');
+    assert.equal(res.night, true);
+    assert.equal(res.photo, `/images/event-track/${sim}.webp`);
+    assert.equal(res.panorama, `/images/event-track/${sim}.webp`);
+  }
+  // Free-text circuit names on iRacing and LMU resolve to the matching local artwork for events.
+  assert.equal(artworkTrack({sim: 'iracing', circuit: 'DAYTONA'} as never, 'iracing'), '');
+  assert.equal(artworkTrack({sim: 'iracing', circuit: 'DAYTONA'} as never, 'iracing', {allowFreeText: true}), 'iracing-daytona');
+  assert.equal(backdrop('iracing', 'DAYTONA').night, false);
+  assert.equal(backdrop('iracing', 'DAYTONA').photo, '/images/endurance/iracing/iracing-daytona.webp');
+  assert.equal(backdrop('iracing', 'Spa').photo, '/images/endurance/iracing/iracing-spa.webp');
+  assert.equal(backdrop('iracing', 'Spa-Francorchamps').photo, '/images/endurance/iracing/iracing-spa.webp');
+  assert.equal(backdrop('iracing', 'Sebring International').photo, '/images/endurance/iracing/iracing-sebring.webp');
+  assert.equal(backdrop('iracing', 'Mount Panorama').photo, '/images/endurance/iracing/iracing-bathurst.webp');
+  assert.equal(backdrop('iracing', 'Nürburgring Nordschleife').photo, '/images/endurance/iracing/iracing-nordschleife.webp');
+  assert.equal(backdrop('iracing', 'Circuit Inconnu').night, true);
+  assert.equal(backdrop('iracing', 'Circuit Inconnu').photo, '/images/event-track/iracing.webp');
+  assert.equal(backdrop('lmu', 'Le Mans').photo, '/images/endurance/lmu/le-mans.webp');
+  assert.equal(backdrop('lmu', 'Circuit de la Sarthe').photo, '/images/endurance/lmu/le-mans.webp');
+  assert.equal(backdrop('lmu', 'Spa').photo, '/images/endurance/lmu/spa.webp');
+  assert.equal(backdrop('lmu', 'spa-elms').photo, '/images/endurance/lmu/spa.webp');
+  assert.equal(backdrop('lmu', 'random').night, true);
+  assert.equal(backdrop('lmu', 'random').photo, '/images/event-track/lmu.webp');
+  assert.equal(backdrop('lmu', 'Circuit Inconnu').night, true);
+  assert.equal(backdrop('lmu', 'Circuit Inconnu').photo, '/images/event-track/lmu.webp');
 });

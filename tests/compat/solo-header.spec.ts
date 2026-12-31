@@ -65,32 +65,46 @@ for (const count of [1, 2])
         {race, tdz}
       );
       await expect(page.locator('.race-header .event-access-logo')).toBeVisible();
-      await expect(page.locator('.race-side .event-sim-badge')).toBeVisible();
-      if (tdz) await expect(page.locator('.race-side .event-access-badge')).toBeVisible();
-      const title = await page.locator('.race-head h1').boundingBox(),
-        date = await page.locator('.race-date').boundingBox();
-      if (tdz && page.viewportSize().width <= 760) {
-        const logo = await page.locator('.race-header .event-access-logo').boundingBox();
-        expect(title.y).toBeGreaterThanOrEqual(date.y + date.height);
-        expect(logo.x).toBeGreaterThan(title.x);
-        expect(logo.y).toBeLessThan(title.y + title.height);
-        expect(await page.locator('.race-header').evaluate((el: any) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
-        const share = await page.locator('.race-controls-actions > [data-action="share-event"]').boundingBox();
-        const menu = await page.locator('.race-controls .race-actions-menu > summary').boundingBox();
-        expect(share.x + share.width).toBeLessThan(menu.x);
-      } else expect(Math.abs(title.y - date.y)).toBeLessThan(15);
+      // The header of every race: its simulator and type, the date, the title, the logo on the right, the menu in the corner.
+      await expect(page.locator('.race-header .endurance-card-label')).toHaveText(tdz ? 'OPENLMU' : 'EventLMU');
+      const box = async (selector: string) => (await page.locator(selector).boundingBox())!;
+      const header = await box('.race-header'),
+        title = await box('.race-head h1'),
+        date = await box('.race-date'),
+        logo = await box('.race-header .event-access-logo'),
+        menu = await box('.race-controls .race-actions-menu > summary');
+      expect(title.y).toBeGreaterThanOrEqual(date.y + date.height);
+      expect(logo.x).toBeGreaterThan(title.x);
+      expect(menu.y).toBeGreaterThanOrEqual(header.y);
+      expect(menu.y + menu.height).toBeLessThanOrEqual(header.y + header.height);
+      expect(await page.locator('.race-header').evaluate((el: any) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
       await expect(page.locator('.race-header')).not.toContainText('test-password');
-      await expect(page.locator('.race-controls-actions > [data-action="share-event"]')).toBeVisible();
-      // The settings of each round are on its card, one round or several; the header keeps the date, the start and the stream.
+      // « Partager »: next to the menu, inside it on a narrow header, as on the endurances.
+      if (page.viewportSize()!.width <= 1000) await page.locator('.race-actions-menu > summary').click();
+      await expect(page.locator('.race-controls [data-action="share-event"]:visible')).toHaveCount(1);
+      // One round: circuit and compact chips live in the header; multi-round events put compact chips on each card without a photo.
       const cards = page.locator('.solo-round-card');
       await expect(cards).toHaveCount(count);
       await expect(page.locator('.race-header .solo-session-row')).toHaveCount(0);
       await expect(page.locator('.planning-day-head')).toHaveCount(0);
       if (count === 1) {
-        await expect(cards.locator('.round-info')).toContainText(/Essais\s*5 min/);
-        await expect(cards.locator('.round-info')).toContainText(/Qualifs\s*10 min/);
-        await expect(cards.locator('.round-info')).toContainText(/Carburant\s*×2/);
+        await expect(cards.locator('.solo-round-card-head')).toHaveCount(0);
+        await expect(page.locator('.race-header .solo-round-chips')).toContainText(/Essais\s*·\s*5 min/);
+        await expect(page.locator('.race-header .solo-round-chips')).toContainText(/Qualifs\s*·\s*10 min/);
+        await expect(page.locator('.race-header .solo-round-chips')).toContainText(/Carburant\s*·\s*×2/);
+      } else {
+        await expect(page.locator('.race-header .solo-round-chips')).toHaveCount(0);
+        await expect(cards.locator('.solo-round-card-head')).toHaveCount(count);
+        await expect(cards.first().locator('.solo-round-chips')).toContainText(/Essais\s*·\s*5 min/);
+        expect(
+          await cards
+            .first()
+            .locator('.solo-round-card-head')
+            .evaluate(el => getComputedStyle(el).backgroundImage)
+        ).toBe('none');
       }
+      await expect(page.locator('.solo-entry-password')).toHaveCount(0);
+      await expect(page.locator('body')).not.toContainText('test-password');
       await page.screenshot({path: `/tmp/solo-${count}-${tdz ? 'tdz' : 'plain'}-${test.info().project.name}.png`, fullPage: true});
       await page.evaluate(async () => {
         const {state} = await import('/front/app/core.mjs');
@@ -100,6 +114,17 @@ for (const count of [1, 2])
         const {renderEvent} = await import('/front/app/event-view.mjs');
         renderEvent();
       });
-      await expect(page.locator('.solo-password-near-entry')).toContainText('test-password');
+      const passBox = page.locator('.solo-entry-block.is-mine .solo-entry-password');
+      await expect(passBox).toBeVisible();
+      await expect(passBox.locator('.solo-entry-password-value')).toHaveText('••••••••');
+      await expect(page.locator('.solo-password-near-entry')).toHaveCount(0);
+      await expect(page.locator('body')).not.toContainText('test-password');
+      await passBox.locator('[data-action="solo-password-toggle"]').click();
+      await expect(passBox.locator('.solo-entry-password-value')).toHaveText('test-password');
+      await expect(passBox.locator('[data-action="solo-password-toggle"]')).toHaveText('Masquer');
+      await passBox.locator('[data-action="solo-password-toggle"]').click();
+      await expect(passBox.locator('.solo-entry-password-value')).toHaveText('••••••••');
+      await passBox.locator('[data-action="solo-password-copy"]').click();
+      await expect(passBox.locator('[data-action="solo-password-copy"]')).toHaveText('Copié ✓');
       await expect(page.locator('.race-header')).not.toContainText('test-password');
     });

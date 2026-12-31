@@ -19,6 +19,23 @@ Répertoire concis des choix validés et des orientations en cours ; les règles
 
 Ne pas inventer de comportement à partir de ce résumé : pour les détails d'un module, consulter sa documentation et le code actuel.
 
+## Attente par manche et partage de la semaine (31 décembre 2026)
+
+- En complément de la PR #1346, le pilote voit ses places confirmées et son rang par manche. L'attente seule apparaît en orange. Seule une place confirmée donne au pilote accès au mot de passe commun. Le serveur applique cette règle. Gridfest garde ses messages privés.
+- Le calendrier garde le partage de la semaine au second plan. Pendant la préparation d'un format, les actions sur l'image attendent le nouveau fichier. Si le rendu échoue, le dernier format disponible reste sélectionné.
+- Modules concernés : inscriptions individuelles, calendrier, Mes courses, API événements et partage. Statut : `En test`.
+
+## Cohérence entre pages Endurance et pages Event (31 décembre 2026)
+
+- **D1 · Option A (Calque Endurance)** — _Remplace le choix du 30 décembre qui gardait le circuit d'une manche unique dans sa carte dessous._ Sur un Event à 1 manche, le circuit et les réglages montent en puces compactes dans l'en-tête et la carte du bas s'ouvre directement sur `Pilotes`. Sur 2 manches ou plus, chaque carte de manche passe en puces compactes sans photo de fond (zéro double photo). Les logos de catégories restent à 18 px et Gridfest conserve son affichage propre.
+- **D2 · Option A (Carte sobre et menu unique)** — Le bloc d'inscription Event adopte le fond uni et la bordure fine `1 px` des départs Endurance ; le vert apparaît uniquement quand le pilote est inscrit. Le second menu `⋯` disparaît du bloc d'inscription ; `Inscrire un autre pilote` rejoint le menu `⋯` unique de l'en-tête pour les admins.
+- **D3 · Circuits saisis en texte libre** — `artworkTrack` (`front/endurance-card.ts`) normalise aussi les noms libres (ex. `DAYTONA`, `Spa-Francorchamps`, `Sebring`, `Mount Panorama`, `Circuit de la Sarthe`) vers les photos locales existantes. Les IDs officiels gardent la priorité et les circuits inconnus conservent le fond par simulateur.
+- **D4 · Bouton `Absent` sur les Events** — Laissé à côté de `M'inscrire` dans cette PR en attendant la confirmation explicite de Nathan (le libellé de la carte indiquait de le garder avec le conseil « ne rien changer », alors que la description proposait de le sortir au-dessus).
+- **D5 · Option A (Pastilles inscrits par catégorie)** — Sur un Event multiclasse (`>= 2` catégories et `>= 1` inscrit), la ligne `Pilotes` affiche à droite des pastilles compactes `[logo] N` pour les pilotes confirmés de chaque catégorie (`front/app/solo.ts`, `styles/pages/weekly-calendar.css`).
+- **D6 · Option A (Onglets multi-manches sur téléphone)** — Dès 2 manches, la version mobile (`<= 760 px`) affiche les onglets `.planning-tabs.solo-round-tabs` (nom court du circuit, nombre de pilotes, point cyan si inscrit) et une seule carte de manche à la fois ; sur ordinateur, les cartes restent côte à côte (`front/app/event-view.ts`, `front/app/actions.ts`, `front/types.ts`, `styles/pages/weekly-calendar.css`).
+- **D7 · Option B (Mot de passe masqué dans le bloc vert `Inscrit`)** — Sur les Events `roundPage`, le mot de passe serveur quitte la case séparée pour s'intégrer en bas du bloc vert `.solo-entry-block.is-mine`, masqué par défaut (`••••••••`) avec les boutons `Afficher`/`Masquer` et `Copier`. Il n'est jamais écrit en clair dans le DOM initial ni exposé aux non-inscrits ; Gridfest conserve `Par MP Discord`.
+- Modules : `front/app/solo.ts`, `front/app/event-view.ts`, `front/app/actions.ts`, `front/types.ts`, `front/endurance-card.ts`, `styles/pages/weekly-calendar.css`, `styles/pages/tdz-event-artwork.css`, `tests/share-card.test.ts`, `tests/solo-event-details.test.ts`, `tests/compat/solo-header.spec.ts`, `tests/compat/solo-rounds-entry.spec.ts`. Statut : `En test`.
+
 ## Drapeau devant les circuits (30 décembre 2026)
 
 - Le drapeau du pays est devant le nom du circuit partout où il est affiché : calendrier, pages des courses, Time Attack,
@@ -332,6 +349,17 @@ Statut : `En production` (`v3.0.19`). Choix de Nathan sur la page « Le lien col
 - Sur X seulement, une image plus haute du circuit (`twitter:image`, 29/12/2026) : X coupait les côtés de la bande. Discord
   garde la bande.
 
+## Un seul en-tête pour toutes les pages de course (30 décembre 2026)
+
+Statut : `Fusionné` dans dev (PR #1340). Choix de Nathan (30/12/2026) : « Photo du circuit teintée ». Écarté : la couleur seule.
+
+- Endurance, Hebdo, events OPEN, SAFE et Training, rallye, stream : simulateur et type en haut à gauche, « ⋯ » dans le coin,
+  puis date, départ, stream, titre. À droite, le tracé (endurance) ou le logo (event). Même disposition sur ordinateur.
+- Event : la photo du circuit dans la couleur du simulateur, comme sur sa carte du calendrier. Sans photo : la couleur seule.
+- Le circuit d'une seule manche n'est que sur sa carte, juste dessous. La date n'est que dans l'en-tête.
+- Réglages d'une endurance : le nom écrit devant la valeur (« Pneus · 20 »), l'infobulle ne se voit pas au téléphone.
+- « Partager » est dans « ⋯ » à 1000 px et moins sur toutes les pages. Gridfest garde son en-tête.
+
 ## Partager une course en image (29 décembre 2026)
 
 Statut : `En test`. Choix de Nathan sur la page « Partager une course ».
@@ -355,10 +383,19 @@ Statut : `En test`. Choix de Nathan sur la page « Partager une course ».
 - Un event solo qui a un logo (TDZ, Gridfest, logo de la communauté) montre ce logo à la place du tracé.
 - Mentions obligatoires en bas : OpenStreetMap pour le tracé, l'auteur pour une photo libre (`shared/photo-credits.ts`).
 - **Partager la semaine** (bouton sous le calendrier Semaine) : les courses affichées, filtres compris, sans celles des autres
-  communautés. Une carte par course ; sur chacune, le logo du stream
-  et le drapeau devant leurs heures, rien en tête de colonne (Nathan, 30/12/2026). Huit au plus, puis « + 2 autres courses sur le site ».
-- Modules : `front/app/share-window.ts`, `share-card.ts`, `share-week.ts`, `share-infos.ts` (réglages), `share-paint.ts` (dessin commun),
-  `front/app/info-icons.ts` (pictos), `shared/circuit-outlines.ts`, `scripts/lmu-share-images.py`.
+  communautés. Style **Paddock EM** (Nathan, 30/12/2026) : cartouche de synthèse, bordures fines `#2b3538`, barre verticale
+  simulateur, coupes obliques parallèles et pied structuré. **Catégories seules** (logos LMU/iRacing déjà chargés), **sans la
+  durée de la course** (masquées si la carte est trop compacte à 8 courses). **Regroupement par jour** : les courses consécutives
+  d'un même jour de Paris partagent un seul rail date avec leur nombre dès 2 courses. Sur chaque carte, le logo du stream et le
+  drapeau restent devant leurs heures, rien en tête de colonne. Huit au plus, puis « + 2 autres courses sur le site ».
+- **Refusé le 30/12/2026** (à reproposer seulement si ça redevient utile) : harmoniser le cadre de l'image d'une course (Nathan
+  souhaite garder le cadre actuel de `share-card.ts` aligné sur `dev`), copier un texte prêt à poster avec l'image.
+- **Formats Story 9:16 et OBS 16:9** (Nathan, 30/12/2026, dans la fenêtre « Partager la semaine ») : sélecteur `Publication 4:5`,
+  `Story 9:16` (`Story Paddock`, `1080 × 1920`, marges de sécurité Instagram/TikTok, **sans compteur d'épreuves en haut**), et
+  `OBS 16:9` (`Panneau latéral transparent`, vrai PNG `1920 × 1080` avec canal alpha transparent, panneau sombre translucide à
+  droite, sans compteur d'épreuves). Catégories seules et regroupement par jour conservés. Aucun changement sur l'image d'une course.
+- Modules : `front/app/share-window.ts`, `share-card.ts`, `share-week.ts`, `share-week-formats.ts`, `share-infos.ts` (réglages),
+  `share-paint.ts` (dessin commun), `front/app/info-icons.ts` (pictos), `shared/circuit-outlines.ts`, `scripts/lmu-share-images.py`.
 
 ## Audit et consolidation (24 décembre 2026)
 
@@ -505,3 +542,23 @@ Statut : `En cours` (PR vers `dev`). Demande de Nathan : ne pas voir chaque sema
   Remplace « dès le 22 janv. » sous « Dates à confirmer ».
 - **« Dates à confirmer »** : une course officielle LMU dont seule la semaine est connue, sous cette semaine ou ce mois ; une course
   sans aucune date, sous la semaine ou le mois en cours.
+
+### 30 décembre 2026 : Cadres du calendrier semaine, commentaires et survol des cartes Event TDZ
+
+Statut : `En cours` (PR `#1343` vers `dev`).
+
+- **Cadre continu carte + bandeau commentaires** : la carte de course et son bandeau `Discuter / Discussion` partagent désormais
+  une seule bordure extérieure continue (`--em-radius-md`), un seul trait horizontal de séparation et zéro encoche ; sur une course
+  terminée, seule la carte reste désaturée.
+- **Hauteur des cadres de jour** : sur la vue Semaine de l'accueil (`.home-week .week-grid`), chaque colonne s'ajuste sur son propre
+  contenu (`align-items: start`, `min-height: 0`, jours sans course à `215px` pour s'aligner sur une carte simple), sans toucher à `/planning`.
+- **Survol PC des cartes Event TDZ** : au survol souris (`@media (hover: hover) and (pointer: fine)`), chaque carte Event TDZ
+  (hors streams) agrandit son circuit en fond plein cadre comme les endurances, **en conservant la teinte couleur de chaque simulateur**
+  (LMU, iRacing, AC Rally, AMS2, ACE, AC, ACC, stream via les jetons `--em-kind-*` et `background-blend-mode: color`). Sans circuit reconnu,
+  le repli utilise désormais des recadrages propres de la piste seule (`images/event-track/*.webp`), sans jamais afficher le logo ni le
+  texte « Time Attack » en fond (au repos comme au survol).
+- **Barre de filtres pleine largeur et `Partager la semaine`** : sur ordinateur, `Partager la semaine` se place tout à gauche de la
+  ligne des filtres (directement sous `Semaine`), et la barre de filtres s'étend sur la largeur disponible au-dessus du panneau
+  latéral afin de garder **Filtres** sur une seule ligne. Sur téléphone, l'ordre reste inchangé (`Partager la semaine` sous la semaine).
+
+

@@ -2,11 +2,13 @@
 // OPEN / SAFE access. They reuse the race cards, the race page and the registration window; this module
 // only holds what differs from endurance events.
 import type {Departure, RaceEvent, Registration, Row} from '../types.ts';
+import {confirmedRound, hasPlace} from '../../shared/solo-entry.ts';
+import {circuitDrawing} from './solo-look.ts';
 import {state, tdzEvent, esc, pilotNameTip, button, can, logo, badge, categories} from './core.ts';
 import {SIMS, simCatalog, simForEvent, eventLogoName, isTraining, trainingSpan} from '../../shared/catalog.ts';
 import {trackFlag} from '../../shared/circuit-flags.ts';
 import {isGrindfest} from '../../shared/grindfest.ts';
-import {enduranceArtwork, endurancePanoramaClass} from '../endurance-card.ts';
+import {enduranceArtwork, endurancePanoramaClass, eventBackdrop} from '../endurance-card.ts';
 import {ICONS, TILE_ICONS, WEATHERS} from './info-icons.ts';
 import {pilotName} from './pilot-card.ts';
 export {WEATHERS};
@@ -88,6 +90,29 @@ export function joinHero(event: RaceEvent, content: string) {
   const join = streamJoin(event)!;
   const caption = `<span class="endurance-card-caption"><span class="endurance-card-label"><span class="endurance-card-kind">${JOIN_KINDS[join.kind]}</span><span class="endurance-card-brand">LMU</span></span>${join.rank ? `<span class="endurance-card-duration">${RANK_LABEL[String(join.rank)]}</span>` : ''}</span>`;
   return `<div class="endurance-detail-hero">${enduranceArtwork(joinCircuit(event), 'lmu', caption)}<span class="joined-race-streamer">${streamPanel(event)}</span>${content}</div>`;
+}
+// Every other event of the calendar has the same header: its simulator and its type, then the circuit in the colour of
+// the simulator, as on its calendar card, and its logo where the endurances draw the track (Nathan 2026-12-30).
+// No photo of its circuit: the colour alone.
+const heroPhoto = (event: RaceEvent) => {
+  const {night, photo} = eventBackdrop(event);
+  return isStream(event) || night ? '' : photo;
+};
+export const soloHeroClass = (event: RaceEvent) =>
+  ` is-endurance-detail is-joined-race is-event-hero endurance-pano sim-${simForEvent(event)}${heroPhoto(event) ? ' has-photo' : ''}`;
+function soloKind(event: RaceEvent) {
+  if (isStream(event)) return streamDetails(event).activity;
+  if (!tdzEvent(event)) return 'Event';
+  const access = event.access === 'safe' ? 'SAFE' : 'OPEN',
+    type = String(event.details?.type || '');
+  return type && type.toUpperCase() !== access ? `${type} · ${access}` : access;
+}
+export function soloHero(event: RaceEvent, content: string) {
+  const sim = SIMS.find(item => item.id === simForEvent(event))!,
+    kind = soloKind(event),
+    logo = isStream(event) ? streamPanel(event) : eventAccessLogo(event, {header: true});
+  const photo = heroPhoto(event);
+  return `<div class="endurance-detail-hero"${photo ? ` style="--event-backdrop:url('${esc(photo)}')"` : ''}><span class="endurance-card-head"><span class="endurance-card-caption"><span class="endurance-card-label">${kind ? `<span class="endurance-card-kind">${esc(kind)}</span>` : ''}<span class="endurance-card-brand">${esc(sim.short)}</span></span></span></span>${logo ? `<span class="joined-race-streamer">${logo}</span>` : circuitDrawing(event.circuit)}${content}</div>`;
 }
 export const joinNote = (event: RaceEvent) =>
   joinableStream(event)
@@ -226,10 +251,7 @@ export function soloCardInfo(event: RaceEvent) {
 }
 // Pilots doing a round (a pilot may leave a round out).
 export function roundPilots(event: RaceEvent, index: number, departure = event.departures?.[0]) {
-  return (departure?.availability || []).filter(
-    (reg: Registration) =>
-      reg.status !== 'unavailable' && !reg.waitlistPosition && !reg.roundWaitlist?.[index] && !reg.roundChoices?.[index]?.skip
-  ).length;
+  return (departure?.availability || []).filter((reg: Registration) => confirmedRound(reg, index)).length;
 }
 // Event page: every detail shown at once, one tile with its icon each (« Essais 5 min », « Usure des pneus ×1 »);
 // several rounds side by side, each with its pilots.
@@ -238,7 +260,7 @@ export function canSeePassword(event: RaceEvent) {
   return (
     !isGrindfest(event) &&
     (event.departures || []).some((departure: Departure) =>
-      (departure.availability || []).some((reg: Registration) => reg.mine && reg.status !== 'unavailable')
+      (departure.availability || []).some((reg: Registration) => reg.mine && hasPlace(reg, event.rounds))
     )
   );
 }
@@ -274,6 +296,32 @@ export function roundTiles(round: Row, training = '') {
   ].filter(Boolean);
   return items.length ? `<div class="round-info">${items.join('')}</div>` : '';
 }
+// Compact Endurance-style chips for Event rounds (single round in header, multi-round cards below).
+export function roundCompactChips(round: Row, training = '') {
+  const weather = WEATHERS.find(([value]) => value === round.weather);
+  const chip = (icon: string, label: string, value: unknown) =>
+    `<span class="race-info-chip" data-tip="${esc(label)} : ${esc(value)}" aria-label="${esc(label)} : ${esc(value)}">${icon}<span>${esc(label)} ·</span><b>${esc(value)}</b></span>`;
+  const minutes = (value: unknown) => (Number(value) > 0 ? `${Number(value)} min` : '');
+  const items = [
+    minutes(round.practice) && chip(detailSvg(TILE_ICONS.practice), 'Essais', minutes(round.practice)),
+    minutes(round.qualifying) && chip(detailSvg(TILE_ICONS.qualifying), 'Qualifs', minutes(round.qualifying)),
+    training
+      ? chip(detailSvg(ICONS.time), 'Entraînement', training)
+      : minutes(round.durationMinutes) && chip(detailSvg(TILE_ICONS.race), 'Course', minutes(round.durationMinutes)),
+    weather && chip(`<span class="round-chip-emoji" aria-hidden="true">${weather[1]}</span>`, 'Météo', weather[2]),
+    round.fuel != null && chip(detailSvg(ICONS.fuel), 'Carburant', `×${round.fuel}`),
+    round.tyres != null && chip(detailSvg(ICONS.tyres), 'Pneus', `×${round.tyres}`),
+    round.car && chip(detailSvg(ICONS.car), 'Voiture', round.car),
+    round.randomCategory
+      ? chip('<span class="round-chip-emoji" aria-hidden="true">❓</span>', 'Catégorie', 'Aléatoire')
+      : (round.categories || []).length
+        ? `<span class="race-info-chip solo-categories-chip" aria-label="Catégories">${round.categories.map((category: string) => `<span title="${esc(category)}">${logo(category)}</span>`).join('')}</span>`
+        : round.category
+          ? chip(detailSvg(ICONS.car), 'Catégorie', round.category)
+          : ''
+  ].filter(Boolean);
+  return items.length ? `<span class="race-info-chips solo-round-chips">${items.join('')}</span>` : '';
+}
 // Event page header: a single round shows its tiles; several rounds show theirs in their own cards, below.
 // Then the note, and the password for the pilots entered.
 export function soloEventDetails(event: RaceEvent) {
@@ -296,7 +344,7 @@ export function soloEventDetails(event: RaceEvent) {
   return extra ? `<div class="solo-event-details"><div class="solo-detail-grid solo-detail-extra">${extra}</div></div>` : '';
 }
 export function soloPasswordBlock(event: RaceEvent) {
-  if (!isSolo(event)) return '';
+  if (!isSolo(event) || roundPage(event)) return '';
   const entered = (event.departures || []).some((departure: Departure) =>
     (departure.availability || []).some((reg: Registration) => reg.mine && reg.status !== 'unavailable')
   );
@@ -401,7 +449,7 @@ export const soloCardTrack = (event: RaceEvent) => eventFlag(event) + soloCardMe
 
 export function soloCounts(event: RaceEvent, departure: Departure) {
   const entries = (departure?.availability || []).filter((reg: Registration) => reg.status !== 'unavailable');
-  const waiting = entries.filter((reg: Registration) => reg.waitlistPosition);
+  const waiting = entries.filter((reg: Registration) => !hasPlace(reg, event.rounds));
   return {entries, confirmed: entries.length - waiting.length, waiting: waiting.length, capacity: Number(event.capacity) || null};
 }
 
@@ -497,7 +545,19 @@ export function soloEntryList(
   const waitingList = waiting.length
     ? `<h3 class="solo-subtitle">Liste d’attente <span class="count-pill">${waiting.length}</span></h3><ol class="solo-entries is-waiting">${waiting.map((reg: Registration) => pill(reg, Number(waitOf(reg)))).join('')}</ol>`
     : '';
-  return `<section class="solo-participants"><h3 class="solo-subtitle">${title} <span class="count-pill">${grid.length}${capacity ? ` / ${capacity}` : ''}</span></h3>${gridList}${waitingList}</section>`;
+  const catCounts =
+    order.length >= 2 && grid.length
+      ? order
+          .map((cat: string) => ({
+            cat,
+            count: grid.filter((reg: Registration) => categoryOf(reg) === cat).length
+          }))
+          .filter((item: {count: number}) => item.count > 0)
+      : [];
+  const categoryBadges = catCounts.length
+    ? `<span class="solo-category-counts" aria-label="Inscrits par catégorie">${catCounts.map((item: {cat: string; count: number}) => `<span class="solo-category-count" title="${esc(item.cat)} : ${item.count}">${logo(item.cat)}<b>${item.count}</b></span>`).join('')}</span>`
+    : '';
+  return `<section class="solo-participants"><h3 class="solo-subtitle">${title} <span class="count-pill">${grid.length}${capacity ? ` / ${capacity}` : ''}</span>${categoryBadges}</h3>${gridList}${waitingList}</section>`;
 }
 
 // « P5/Q10/C40 »: the session lengths of a round.
