@@ -16,7 +16,7 @@ Object.assign(globalThis, {
   location: {pathname: '/lmu/', hostname: 'localhost', search: '', hash: '', href: 'http://localhost/lmu/', origin: 'http://localhost'},
   localStorage: {getItem: () => null, setItem() {}, removeItem() {}}
 });
-const {gainText, crewBar, pilotsToPlace, isTarget, pilotRegs, crewOf} = await import('../front/app/crews-page.ts');
+const {gainText, crewBar, crewCard, pilotsToPlace, isTarget, pilotRegs, crewOf} = await import('../front/app/crews-page.ts');
 
 const startsAt = Date.parse('2090-12-02T14:00:00Z');
 const event: any = {id: 'e', format: 'endurance', categories: ['GT3', 'Hypercar'], durationMinutes: 360};
@@ -75,4 +75,37 @@ test('a pilot of a request is not counted twice', () => {
     pilotsToPlace(start).map((pilot: any) => pilot.main.id),
     ['b']
   );
+});
+
+test('crewCard shows Car and Game entry checks without Coverage, and the validate button from 2 pilots (D2)', () => {
+  const p1 = reg('1', 'h1,h2'),
+    p2 = reg('2', 'h1,h2');
+  const make = (gameEntered: boolean, registrationIds: string[], game = 'lmu') => {
+    const crew: any = {
+      id: 'c1',
+      name: 'Team Dune',
+      category: 'GT3',
+      car: 'BMW M4 LMGT3',
+      gameEntered,
+      canManage: true,
+      registrationIds
+    };
+    const dep: any = {...departure, availability: [p1, p2], crews: [crew]};
+    return crewCard({event, game, departure: dep, crews: [crew], alone: [], requests: []} as any, crew, '');
+  };
+  const onePilot = make(false, ['1']);
+  assert.match(onePilot, /Voiture/);
+  assert.match(onePilot, /Inscrit dans LMU/);
+  assert.doesNotMatch(onePilot, /Couverture/);
+  assert.doesNotMatch(onePilot, /crews-enter-btn/);
+
+  // Two pilots with incomplete coverage still get the direct validate button (Nathan 2026-12-31).
+  const twoPilotsHole = make(false, ['1', '2']);
+  assert.match(twoPilotsHole, /crews-enter-btn/);
+  assert.match(twoPilotsHole, /Marquer « Inscrit dans LMU »/);
+
+  const entered = make(true, ['1', '2'], 'iracing');
+  assert.doesNotMatch(entered, /crews-enter-btn/);
+  assert.match(entered, /✓ Inscrit dans iRacing/);
+  assert.doesNotMatch(entered, /<span class="crew-entered"/);
 });
