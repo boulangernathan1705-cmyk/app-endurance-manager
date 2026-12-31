@@ -1,3 +1,4 @@
+import {hasPlace} from '../../shared/solo-entry.ts';
 import type {Crew, Departure, EventStart, RaceEvent, Registration, Row} from '../types.ts';
 import {trackFlag} from '../../shared/circuit-flags.ts';
 import {shortCircuitName, calendarWeather, calendarOwnEntry, startsWithoutCrew} from '../calendar-card-labels.ts';
@@ -475,18 +476,19 @@ export function block(item: Row, now: number, {rich = false, selectedDeparture =
     ? `<span class="week-chip is-alert">${esc(lonely.map(start => (start.departure.hideClock ? 'horaire à définir' : hour(Number(start.departure.startsAt)))).join(', '))} sans équipage</span>`
     : '';
   const ownCar = rich && assigned?.crew?.car ? `<span class="calendar-own-car"> · ${esc(assigned.crew.car)}</span>` : '';
+  const waiting = solo && ownEntry && !hasPlace(ownEntry.reg, event.rounds);
   const situation =
     !mine || !ownEntry
       ? ''
       : solo
-        ? ownEntry.reg.waitlistPosition
-          ? ''
+        ? waiting
+          ? '<span class="week-chip is-warn">Liste d’attente</span>'
           : '<span class="week-chip is-ok">✓ Inscrit</span>'
         : assigned
           ? `<span class="week-chip is-ok" title="Ton équipage">✓ ${esc(assigned.crew.name)}${ownCar} · ${esc(hoursOf(assigned.departure, assigned.reg, event))}</span>${lonelyChip}`
           : '<span class="week-chip is-alert" title="Ton inscription personnelle">Tu es sans équipage</span>';
   const forecast = calendarWeather(event.details);
-  const label = `${pending ? 'Horaire à définir' : several ? starts.map((start: Row) => (start.departure.hideClock ? 'à définir' : hour(start.startsAt))).join(', ') : hour(startsAt)} · ${event.name}${forecast ? ' · Météo : ' + forecast.label : ''}${mine ? ' · tu es inscrit' : ''}`;
+  const label = `${pending ? 'Horaire à définir' : several ? starts.map((start: Row) => (start.departure.hideClock ? 'à définir' : hour(start.startsAt))).join(', ') : hour(startsAt)} · ${event.name}${forecast ? ' · Météo : ' + forecast.label : ''}${waiting ? ' · en liste d’attente' : mine ? ' · tu es inscrit' : ''}`;
   // An event takes its simulator's colour, as its card on the events page (Nathan 2026-11-01).
   const sim2 = trackCard ? ` is-${enduSim}` : kind.key === 'event' ? ` sim-${simForEvent(event)}` : stream ? ' sim-stream' : '';
   // Keep the kind for format-specific details. TDZ race artwork follows the simulator; a stream takes the same card,
@@ -789,7 +791,7 @@ export function renderWeek(message = '') {
   }));
   shared = {monday, items: days.flatMap(day => day.items.filter(item => !foreignSite(item.event)))};
   const shareWeek = shared.items.length
-    ? `<p class="week-share">${button('share-week', 'Partager la semaine', '', 'secondary-button')}</p>`
+    ? `<p class="week-share">${button('share-week', '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m-5 5 5-5 5 5M4 13v7h16v-7"/></svg>Partager la semaine', '', 'secondary-button')}</p>`
     : '';
   const columns = shown
     .map(

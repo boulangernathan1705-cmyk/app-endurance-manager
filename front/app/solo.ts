@@ -2,6 +2,7 @@
 // OPEN / SAFE access. They reuse the race cards, the race page and the registration window; this module
 // only holds what differs from endurance events.
 import type {Departure, RaceEvent, Registration, Row} from '../types.ts';
+import {confirmedRound, hasPlace} from '../../shared/solo-entry.ts';
 import {circuitDrawing} from './solo-look.ts';
 import {state, tdzEvent, esc, pilotNameTip, button, can, logo, badge, categories} from './core.ts';
 import {SIMS, simCatalog, simForEvent, eventLogoName, isTraining, trainingSpan} from '../../shared/catalog.ts';
@@ -250,10 +251,7 @@ export function soloCardInfo(event: RaceEvent) {
 }
 // Pilots doing a round (a pilot may leave a round out).
 export function roundPilots(event: RaceEvent, index: number, departure = event.departures?.[0]) {
-  return (departure?.availability || []).filter(
-    (reg: Registration) =>
-      reg.status !== 'unavailable' && !reg.waitlistPosition && !reg.roundWaitlist?.[index] && !reg.roundChoices?.[index]?.skip
-  ).length;
+  return (departure?.availability || []).filter((reg: Registration) => confirmedRound(reg, index)).length;
 }
 // Event page: every detail shown at once, one tile with its icon each (« Essais 5 min », « Usure des pneus ×1 »);
 // several rounds side by side, each with its pilots.
@@ -262,7 +260,7 @@ export function canSeePassword(event: RaceEvent) {
   return (
     !isGrindfest(event) &&
     (event.departures || []).some((departure: Departure) =>
-      (departure.availability || []).some((reg: Registration) => reg.mine && reg.status !== 'unavailable')
+      (departure.availability || []).some((reg: Registration) => reg.mine && hasPlace(reg, event.rounds))
     )
   );
 }
@@ -451,7 +449,7 @@ export const soloCardTrack = (event: RaceEvent) => eventFlag(event) + soloCardMe
 
 export function soloCounts(event: RaceEvent, departure: Departure) {
   const entries = (departure?.availability || []).filter((reg: Registration) => reg.status !== 'unavailable');
-  const waiting = entries.filter((reg: Registration) => reg.waitlistPosition);
+  const waiting = entries.filter((reg: Registration) => !hasPlace(reg, event.rounds));
   return {entries, confirmed: entries.length - waiting.length, waiting: waiting.length, capacity: Number(event.capacity) || null};
 }
 

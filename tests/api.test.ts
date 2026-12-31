@@ -2496,3 +2496,37 @@ test('LMU 1.5: Innovative endurance, Camaro registration and crew, plus separate
     400
   );
 });
+
+test('SAFE server password is sent only after promotion from the waiting list', async () => {
+  const {req, login} = harness();
+  await login(ADMIN, 'admin');
+  await login(PILOT, 'pilot');
+  await login(OTHER, 'other');
+  grant(PILOT, [SAFE_ROLE]);
+  grant(OTHER, [SAFE_ROLE]);
+  const created = await req(
+    '/api/events',
+    'POST',
+    {
+      ...soloInput,
+      access: 'safe',
+      details: {type: 'SAFE', password: 'demo'}
+    },
+    'admin'
+  );
+  assert.equal(created.status, 201, JSON.stringify(created.data));
+  const read = async (actor: string) => (await req('/api/events', 'GET', null, actor)).data.events.find(e => e.id === created.data.id);
+  const event = await read('admin');
+  const path = `/api/events/${event.id}/departures/${event.departures[0].id}/registrations`;
+  for (const actor of ['admin', 'other', 'pilot']) {
+    const entry = await req(path, 'POST', {name: actor, choices: [{category: '*'}, {category: '*'}]}, actor);
+    assert.equal(entry.status, 201, JSON.stringify(entry.data));
+  }
+  const waiting = await read('pilot');
+  assert.deepEqual(waiting.departures[0].availability.find(r => r.mine).roundWaitlist, [1, 1]);
+  assert.equal(waiting.details.password, undefined);
+  const first = (await read('admin')).departures[0].availability.find(r => r.mine);
+  assert.equal((await req('/api/registrations/' + first.id, 'DELETE', {version: first.version}, 'admin')).status, 200);
+  assert.equal((await read('pilot')).details.password, 'demo');
+  assert.equal((await read('admin')).details.password, undefined);
+});

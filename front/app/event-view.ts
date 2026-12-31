@@ -1,3 +1,4 @@
+import {confirmedRound} from '../../shared/solo-entry.ts';
 import type {Crew, Departure, RaceEvent, Registration, Row} from '../types.ts';
 import {reviewCommunityLinks} from './event-review.ts';
 import {commitStaticHtml, invalidateStaticHtml} from './static-render.ts';
@@ -260,7 +261,7 @@ function roundEntries(event: RaceEvent, departure: Departure, index: number) {
     {
       round: index,
       capacity: capacity || Number(event.capacity) || null,
-      waitOf: capacity ? reg => reg.roundWaitlist?.[index] : reg => reg.waitlistPosition
+      waitOf: reg => reg.waitlistPosition || reg.roundWaitlist?.[index]
     }
   );
 }
@@ -299,9 +300,9 @@ function roundCards(event: RaceEvent, departure: Departure) {
   if (!roundPage(event)) {
     const pilots = roundPilots(event, 0, departure),
       own = ownRegistration(departure),
-      mine = own && own.status !== 'unavailable',
+      mine = own && confirmedRound(own, 0),
       capacity = Number(event.capacity) || null;
-    return `<div class="solo-round-starts" id="departure-${departure.id}"><details class="planning-start solo-round-start is-single has-quick${mine ? ' is-mine' : ''}" open><summary><span class="planning-start-head solo-round-head"><span class="solo-subtitle">Pilotes <span class="count-pill">${pilots}${capacity ? ` / ${capacity}` : ''}</span></span>${mine ? '<span class="planning-tag is-mine">Tu es inscrit</span>' : ''}</span>${quickActions(event, departure)}</summary><div class="departure-fold planning-body"><div class="departure-fold-body">${editor}${firstRaceLine(departure)}${soloEntryList(
+    return `<div class="solo-round-starts" id="departure-${departure.id}"><details class="planning-start solo-round-start is-single has-quick${mine ? ' is-mine' : ''}" open><summary><span class="planning-start-head solo-round-head"><span class="solo-subtitle">Pilotes <span class="count-pill">${pilots}${capacity ? ` / ${capacity}` : ''}</span></span>${mine ? '<span class="planning-tag is-mine">Tu es inscrit</span>' : own?.waitlistPosition ? '<span class="week-chip is-warn">Liste d’attente</span>' : ''}</span>${quickActions(event, departure)}</summary><div class="departure-fold planning-body"><div class="departure-fold-body">${editor}${firstRaceLine(departure)}${soloEntryList(
       event,
       departure,
       (departure.availability || []).filter((reg: Registration) => reg.status !== 'unavailable'),
@@ -319,7 +320,7 @@ function roundCards(event: RaceEvent, departure: Departure) {
     ? `<div class="planning-tabs solo-round-tabs" role="tablist" aria-label="Manches de l’événement">${rounds
         .map((round, index) => {
           const pilots = roundPilots(event, index, departure);
-          const inRound = Boolean(mine && mine.status !== 'unavailable' && !mine.roundChoices?.[index]?.skip);
+          const inRound = Boolean(mine && confirmedRound(mine, index));
           const active = index === activeIndex;
           return `<button type="button" role="tab" class="planning-tab${active ? ' is-active' : ''}" data-action="solo-round-tab" data-event="${esc(event.id)}" data-round="${index}" aria-selected="${active}"><small>Manche ${index + 1}</small><strong>${esc(shortRoundCircuit(eventCircuitName(event, round.circuit)))}</strong><small>${pilots} pilote${pilots > 1 ? 's' : ''}</small>${inRound ? '<i class="planning-tab-mine" aria-label="inscrit"></i>' : ''}</button>`;
         })
@@ -350,15 +351,35 @@ function entryBlock(event: RaceEvent, departure: Departure, rounds: Row[]) {
     : confirmed
       ? `${confirmed} pilote${confirmed > 1 ? 's' : ''}`
       : 'Inscriptions ouvertes';
-  const done = rounds.map((_: unknown, index: number) => index).filter((index: number) => !mine?.roundChoices?.[index]?.skip);
-  const where = !many ? '' : done.length === rounds.length ? ` aux ${rounds.length} manches` : ` ${roundList(done)}`;
-  const title = !mine ? pilots : mine.waitlistPosition ? `En liste d’attente (${mine.waitlistPosition})` : `✓ Inscrit${where}`;
-  const note = mine ? pilots : many && optionalRounds(event) ? 'Une ou plusieurs manches' : '';
-  const showPass = Boolean(mine && canSeePassword(event) && event.details?.password);
+  const selected = rounds.map((_, i) => i).filter(i => mine && !mine.roundChoices?.[i]?.skip);
+  const done = selected.filter(i => mine && confirmedRound(mine, i));
+  const pending = selected.filter(i => mine && (mine.waitlistPosition || mine.roundWaitlist?.[i]));
+  const waiting = pending.map(i => `Manche ${i + 1} · n° ${mine?.waitlistPosition || mine?.roundWaitlist?.[i]}`).join(' / ');
+  const waitingOnly = !!mine && !done.length;
+  const where = !many || !done.length ? '' : done.length === rounds.length ? ` aux ${rounds.length} manches` : ` ${roundList(done)}`;
+  const title = !mine
+    ? pilots
+    : !selected.length
+      ? 'Aucune manche choisie'
+      : waitingOnly
+        ? mine.waitlistPosition
+          ? `En liste d’attente (n° ${mine.waitlistPosition})`
+          : 'En liste d’attente'
+        : `✓ Inscrit${where}`;
+  const note = !mine
+    ? many && optionalRounds(event)
+      ? 'Une ou plusieurs manches'
+      : ''
+    : waiting && !mine.waitlistPosition
+      ? waitingOnly
+        ? waiting
+        : `En attente · ${waiting}`
+      : pilots;
+  const showPass = Boolean(done.length && canSeePassword(event) && event.details?.password);
   const passRow = showPass
     ? `<div class="solo-entry-password"><span class="solo-entry-password-label">${ICON_LOCK}<span>Mot de passe serveur</span></span><code class="solo-entry-password-value" data-password-state="hidden">••••••••</code><span class="solo-entry-password-actions"><button type="button" class="secondary-button solo-password-btn" data-action="solo-password-toggle" aria-pressed="false">Afficher</button><button type="button" class="secondary-button solo-password-btn" data-action="solo-password-copy">Copier</button></span></div>`
     : '';
-  return `<section class="solo-entry-block${mine ? ' is-mine' : ''}${showPass ? ' has-password' : ''}"><span class="solo-entry-copy"><strong>${esc(title)}</strong>${note ? `<small>${esc(note)}</small>` : ''}</span>${quickActions(event, departure)}${passRow}</section>`;
+  return `<section class="solo-entry-block${waitingOnly ? ' is-waiting' : mine ? ' is-mine' : ''}${showPass ? ' has-password' : ''}"><span class="solo-entry-copy"><strong>${esc(title)}</strong>${note ? `<small>${esc(note)}</small>` : ''}</span>${quickActions(event, departure)}${passRow}</section>`;
 }
 function roundCard(event: RaceEvent, departure: Departure, round: Row, index: number, many: boolean, active = true) {
   if (!many) return `<section class="solo-round-card">${roundEntries(event, departure, index)}</section>`;

@@ -1,3 +1,5 @@
+import {hasPlace} from '../shared/solo-entry.ts';
+import type {Registration} from '../shared/types.ts';
 import type {Actor, Community, Env, Row} from './types.ts';
 import {assignStreamerWaitlist, grindfestEnabled, isGrindfest, streamersOf} from '../shared/grindfest.ts';
 import {lmp2Car, normalizeTdzDetails, simForEvent} from '../shared/catalog.ts';
@@ -425,7 +427,7 @@ function hidePassword(event: Row, actor: Actor) {
   if (!event.details?.password) return event;
   const entered =
     !isGrindfest(event) &&
-    event.departures.some((departure: Row) => departure.availability.some((reg: Row) => reg.mine && reg.status !== 'unavailable'));
+    event.departures.some((departure: Row) => departure.availability.some((reg: Registration) => reg.mine && hasPlace(reg, event.rounds)));
   if (entered) return event;
   const {password, ...details} = event.details;
   return {...event, details};
