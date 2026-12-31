@@ -422,51 +422,62 @@ export default {
       return;
     }
     const slot = Math.floor(at.getUTCMinutes() / 15);
-    // Expired sessions, OAuth states and rate-limit counters are purged here too, not only on Discord login.
-    run('Scheduled cleanup failed', () => cleanup(env));
-    // Notifications of the bell older than 30 days.
-    run('Notifications cleanup failed', () => purgeNotifications(env));
-    run('Alerts cleanup failed', () => purgeAlerts(env));
-    run('Agenda links cleanup failed', () => purgeAgendaLinks(env));
-    run('Planning reminder failed', () => remindUnpublished(env, at.getTime()));
-    run('Planning cleanup failed', () => purgeDrafts(env, at.getTime()));
-    run('Event review solicitations failed', () => solicitEventReviews(env, at.getTime()));
-    run('Unified feedback expiry failed', () => purgeUnifiedFeedback(env, at.getTime()));
-    run('Event review expiry failed', () => purgeEventDiscussions(env, at.getTime()));
-    run('Stream review expiry failed', () => purgeStreamReviews(env, at.getTime()));
-    // Races changed in a community whose Discord does not follow the site (no recap set): forgotten after a day.
-    run('Discord queue cleanup failed', () =>
-      env.DB.prepare('DELETE FROM discord_pending_races WHERE queued_at<?')
-        .bind(at.getTime() - 86400000)
-        .run()
-    );
-    // Crew sync has its own minutes, so it is not duplicated here.
+    if (slot === 0) {
+      // Expired sessions, OAuth states and rate-limit counters are purged here too, not only on Discord login.
+      run('Scheduled cleanup failed', () => cleanup(env));
+      // Notifications of the bell older than 30 days.
+      run('Notifications cleanup failed', () => purgeNotifications(env));
+      run('Alerts cleanup failed', () => purgeAlerts(env));
+      run('Agenda links cleanup failed', () => purgeAgendaLinks(env));
+      // :07 Members and Discord roles not checked for a day are checked again by the bot, a few at a time.
+      if (env.DISCORD_BOT_TOKEN) run('Membership check failed', async () => refreshMemberships(env, await allCommunities(env), 12));
+      // The roles that open the site, compared with Discord: renamed, deleted or become administrator.
+      if (env.DISCORD_BOT_TOKEN) run('Role check failed', async () => checkAccessRoles(env, await allCommunities(env)));
+      return;
+    }
+    if (slot === 1) {
+      run('Planning reminder failed', () => remindUnpublished(env, at.getTime()));
+      run('Planning cleanup failed', () => purgeDrafts(env, at.getTime()));
+      run('Event review solicitations failed', () => solicitEventReviews(env, at.getTime()));
+      run('Unified feedback expiry failed', () => purgeUnifiedFeedback(env, at.getTime()));
+      // The existing trigger checks every 30 minutes; the calendar itself is due every six hours.
+      if (env.IRACING_IMPORT !== 'off')
+        run('iRacing calendar failed', async () => {
+          const result = await importNextCommunity(env, at);
+          if (result.deferred) await syncIracingEvents(env, {timestamp: at.getTime(), scheduled: true, specialOnly: true});
+        });
+      // Official LMU calendar: Tuesday and Thursday at 20:00 Paris time (server/lmu-sync.ts).
+      if (env.LMU_SYNC !== 'off')
+        run('LMU calendar failed', async () => {
+          if (await lmuAutoSyncDue(env, at.getTime())) await syncLmuEvents(env, {timestamp: at.getTime(), mode: 'auto'});
+        });
+      return;
+    }
+    if (slot === 2) {
+      run('Event review expiry failed', () => purgeEventDiscussions(env, at.getTime()));
+      run('Stream review expiry failed', () => purgeStreamReviews(env, at.getTime()));
+      // Races changed in a community whose Discord does not follow the site (no recap set): forgotten after a day.
+      run('Discord queue cleanup failed', () =>
+        env.DB.prepare('DELETE FROM discord_pending_races WHERE queued_at<?')
+          .bind(at.getTime() - 86400000)
+          .run()
+      );
+      // :37 The weekly Discord recaps checked longest ago.
+      run('Discord weekly scheduled sync failed', () => syncDueRecaps(env, 3));
+      return;
+    }
+    // slot === 3 (:53): crew/recap cleanups and continuation passes.
     run('Orphan crew Discord cleanup failed', () => cleanupOrphanCrewDiscord(env, at.getTime()));
     run('Event recap cleanup failed', () => cleanupEventRecaps(env, at.getTime()));
     // The Discord cards of crew requests no longer useful (start passed, pilot placed or gone).
     if (env.DISCORD_BOT_TOKEN) run('Crew request cards cleanup failed', () => cleanCrewRequestCards(env, at.getTime()));
     run('Crew calls cleanup failed', () => followAllCrewCalls(env));
-    // :07 Members and Discord roles not checked for a day are checked again by the bot, a few at a time.
-    if (slot === 0 && env.DISCORD_BOT_TOKEN)
-      run('Membership check failed', async () => refreshMemberships(env, await allCommunities(env), 12));
-    // The roles that open the site, compared with Discord: renamed, deleted or become administrator.
-    if (slot === 0 && env.DISCORD_BOT_TOKEN) run('Role check failed', async () => checkAccessRoles(env, await allCommunities(env)));
-    // The existing trigger checks every 30 minutes; the calendar itself is due every six hours.
-    if (slot === 1 && env.IRACING_IMPORT !== 'off')
-      run('iRacing calendar failed', async () => {
-        const result = await importNextCommunity(env, at);
-        if (result.deferred) await syncIracingEvents(env, {timestamp: at.getTime(), scheduled: true, specialOnly: true});
-      });
-    // :37 The weekly Discord recaps checked longest ago.
-    if (slot === 2) run('Discord weekly scheduled sync failed', () => syncDueRecaps(env, 3));
-    // :07 and :53: a Discord setting still being put in place (or taken off) goes on (not next to the iRacing import).
-    else if (slot !== 1) run('Discord pending sync failed', () => syncDueRecaps(env, 1, at.getTime(), {pending: true}));
-    if (slot === 3 && env.IRACING_IMPORT !== 'off')
+    run('Discord pending sync failed', () => syncDueRecaps(env, 1, at.getTime(), {pending: true}));
+    if (env.IRACING_IMPORT !== 'off')
       run('iRacing special event times failed', () =>
         syncIracingEvents(env, {timestamp: at.getTime(), scheduled: true, specialOnly: true})
       );
-    if (slot === 3) run('Showcase refresh failed', () => refreshShowcaseIfDue(env, at));
-    // Official LMU calendar: Tuesday and Thursday at 20:00 Paris time (server/lmu-sync.ts).
+    run('Showcase refresh failed', () => refreshShowcaseIfDue(env, at));
     if (env.LMU_SYNC !== 'off')
       run('LMU calendar failed', async () => {
         if (await lmuAutoSyncDue(env, at.getTime())) await syncLmuEvents(env, {timestamp: at.getTime(), mode: 'auto'});
