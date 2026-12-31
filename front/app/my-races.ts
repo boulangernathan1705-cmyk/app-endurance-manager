@@ -113,7 +113,9 @@ function statusChip(start: MyStart, now: number) {
   if (isSolo(event)) return chip('ok', 'Inscrit');
   if (!crew) return chip('warn', 'Sans équipage');
   const own = {...departure, availability: (departure.availability || []).map(reg => ({...reg, foreign: undefined}))};
-  return crewReady(event, own, crew) ? chip('ok', 'Prêt') : chip('warn', 'À compléter');
+  const sim = gameForEvent(event) === 'iracing' ? 'iRacing' : 'LMU';
+  if (crew.gameEntered) return chip('ok', `Inscrit ${sim}`);
+  return crewReady(event, own, crew) ? chip('warn', 'Équipage prêt') : chip('warn', 'À compléter');
 }
 function line(start: MyStart, now: number) {
   const {event, departure, startsAt, crew} = start,
@@ -180,6 +182,10 @@ export function openMyRace(event: RaceEvent | undefined, departureId: string) {
       ['Avec', mates.map((item: Row) => item.name).join(', ')],
       ['Tes heures', hoursRow(start)],
       ['Voiture', crew?.car],
+      [
+        `Inscription ${gameForEvent(event) === 'iracing' ? 'iRacing' : 'LMU'}`,
+        !isSolo(event) && crew ? (crew.gameEntered ? 'Confirmée' : 'En attente du responsable') : undefined
+      ],
       ['Météo', isSolo(event) ? '' : weatherOf(event)]
     ])}
     <div class="start-window-actions"><a class="primary-button" href="${raceHref(start, {departureId, crewId: crew?.id})}">Voir la course</a>${editable ? `<a class="secondary-button" href="${edit}">Modifier</a>` : ''}</div>

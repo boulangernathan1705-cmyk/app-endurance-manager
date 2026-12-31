@@ -31,6 +31,7 @@ export function crewWindow(event: RaceEvent, departure: Departure, crew: Crew) {
   // Once a start has begun, its crews are frozen by the server.
   const open = !startHasBegun(departure) && !event.officialScheduleStatus,
     manage = open && crew.canManage;
+  const promoteEntered = manage && !crew.gameEntered && regs.length > 0;
   const main = [
     free ? joinButton(departure, crew, entry) : '',
     open && own
@@ -41,6 +42,7 @@ export function crewWindow(event: RaceEvent, departure: Departure, crew: Crew) {
           'secondary-button'
         )
       : '',
+    promoteEntered ? button('crew-entered', `Marquer « ${entered} »`, attrs, 'primary-button') : '',
     manage ? button('edit-crew', 'Gérer', `${attrs} aria-label="Gérer l’équipage ${esc(crew.name)}"`, 'secondary-button') : ''
   ].join('');
   // « Inscrit dans LMU »: said, or taken back.
@@ -52,7 +54,7 @@ export function crewWindow(event: RaceEvent, departure: Departure, crew: Crew) {
           version: crew.version,
           label: departure.tbd ? 'Choisir notre départ' : 'Changer de départ'
         }),
-        crew.gameEntered || regs.length
+        !promoteEntered && (crew.gameEntered || regs.length)
           ? button('crew-entered', `${crew.gameEntered ? 'Retirer' : 'Marquer'} « ${entered} »`, attrs, 'link-button')
           : '',
         button('delete-crew', 'Supprimer l’équipage', attrs, 'danger-link')

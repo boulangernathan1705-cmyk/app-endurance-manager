@@ -96,7 +96,7 @@ for (const width of [1440, 390])
     await expect(lines).toHaveCount(5);
     await expect(toggle).toHaveText(/Réduire/);
     await expect(lines.first()).toContainText('Apex Racing #7 · toute la course');
-    await expect(lines.first()).toContainText('Prêt');
+    await expect(lines.first()).toContainText('Équipage prêt');
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
     // Two own starts the same day: the crew of one, and the other still without any.
     const card = page.locator('.week-block').first();
@@ -107,6 +107,8 @@ for (const width of [1440, 390])
     const sheet = page.locator('dialog.start-window');
     await expect(sheet).toContainText('Porsche 963');
     await expect(sheet).toContainText('Leo');
+    await expect(sheet).toContainText('Inscription LMU');
+    await expect(sheet).toContainText('En attente du responsable');
     await expect(sheet.getByRole('link', {name: 'Voir la course'})).toHaveAttribute(
       'href',
       new RegExp(`event=${SPA}&departure=${uuid('1')}`)
