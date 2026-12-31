@@ -8,7 +8,12 @@ const tick = () => (typeof performance !== 'undefined' ? performance.now() : Dat
 // Refused by the server: its words, and its status for the pages that act on it (409: changed meanwhile).
 const refusal = (result: Row, status: number) => Object.assign(Error(result.error || `Cette action a échoué (${status}).`), {status});
 function networkFailure(error: any) {
-  return error instanceof TypeError || /networkerror|failed to fetch|load failed/i.test(String(error?.message || error || ''));
+  return (
+    error instanceof TypeError ||
+    error?.name === 'TimeoutError' ||
+    error?.name === 'AbortError' ||
+    /networkerror|failed to fetch|load failed|timed out|timeout/i.test(String(error?.message || error || ''))
+  );
 }
 function onlineLabel() {
   return typeof navigator === 'undefined' ? 'inconnu' : navigator.onLine ? 'oui' : 'non';

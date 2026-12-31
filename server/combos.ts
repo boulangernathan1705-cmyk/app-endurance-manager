@@ -1006,11 +1006,12 @@ async function pluginAccess(request: Request, env: Env, ctx?: ExecutionContext) 
   const user = await env.DB.prepare('SELECT id, name FROM users WHERE id=?').bind(link.user_id).first();
   if (!user) fail(403, 'Les fiches combo ne sont pas ouvertes dans cette communauté.');
   // His rights now, not when the code was made: a pilot who left the team or lost the role sends nothing more.
+  const write = request.method !== 'GET' && request.method !== 'HEAD';
   const access = await communityAccess(
     env,
     {user: user as Actor['user']},
     community,
-    ctx?.waitUntil ? {later: work => ctx.waitUntil(work)} : undefined
+    write ? {write: true} : ctx?.waitUntil ? {later: work => ctx.waitUntil(work)} : undefined
   );
   if (access.status !== 'member' || !access.permissions.has('combos'))
     fail(403, 'Tu n’as plus accès aux fiches combo de cette communauté.');

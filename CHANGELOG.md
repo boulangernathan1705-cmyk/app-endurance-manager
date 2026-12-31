@@ -1,5 +1,11 @@
 # Nouveautés d'Endurance Manager
 
+## v3.0.36 — 31 décembre 2026
+
+- **Sécurité et réseau** : envois HTTP trop lourds bloqués avant la base, réponses LMU lues en flux, réponses `304` sur la cloche et l’agenda, liens agenda hachés progressivement (anciens liens conservés) et délai max sur les requêtes.
+- **Performances et fiabilité** : index D1 pour les streams, tâches automatiques étalées sur 4 créneaux, archives chargées à la demande, lecture multi-communautés groupée, Smart Placement et alerte Discord optionnelle après deux échecs de synchro (sans cloche).
+- **Nettoyage** : retrait de l’ancien mur des stands (`/mur-des-stands.html` redirige vers `/mur.html`), utilitaire partagé et garde-fou TypeScript renforcé.
+
 ## v3.0.35 — 31 décembre 2026
 
 - **Pages Event** : même en-tête épuré que les Endurances (circuit et réglages en puces compactes sur une manche, zéro double photo), bloc d'inscription sobre avec un seul menu « ⋯ », photos des circuits saisis à la main (Daytona, Spa, Sebring…), pastilles d'inscrits par catégorie en multiclasse, onglets par manche sur téléphone, mot de passe serveur masqué (« Afficher » / « Copier ») dans le bloc vert des inscrits confirmés et places confirmées vérifiées par manche (pas d'accès au mot de passe en liste d'attente).
