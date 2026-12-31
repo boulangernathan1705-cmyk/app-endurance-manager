@@ -35,7 +35,8 @@ export const NOTIFICATION_KINDS = [
   'race_official',
   'official_lookalike',
   'community_ready',
-  'roles_changed'
+  'roles_changed',
+  'sync_failed'
 ];
 
 const all = async (env: Env, sql: string, ...params: unknown[]) =>
@@ -136,7 +137,7 @@ export async function notify(
 // « official_lookalike » goes to the platform managers only, about any community (« Rendre officielle »);
 // « community_ready » to whoever asked for a space, member of nothing yet.
 const VISIBLE =
-  "user_id=? AND (community_id IN (SELECT value FROM json_each(?)) OR kind IN ('official_lookalike','community_ready')) AND (kind NOT IN ('event_review','event_review_reply') OR EXISTS(SELECT 1 FROM communities c WHERE c.id=notifications.community_id AND json_extract(c.modules,'$.eventReviews')=1))";
+  "user_id=? AND (community_id IN (SELECT value FROM json_each(?)) OR kind IN ('official_lookalike','community_ready','sync_failed')) AND (kind NOT IN ('event_review','event_review_reply') OR EXISTS(SELECT 1 FROM communities c WHERE c.id=notifications.community_id AND json_extract(c.modules,'$.eventReviews')=1))";
 
 // The sign-ups of a race make one line, counted once: « Alex, Sami et 9 autres ». It comes back up, unread, with each new pilot.
 const LINE = "CASE WHEN kind='entry' THEN COALESCE(event_id,id)||'/'||community_id ELSE id END";

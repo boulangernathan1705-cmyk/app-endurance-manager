@@ -10,6 +10,7 @@ import {discordFetch as botDiscordFetch, botToken} from './discord-api.ts';
 import {lmuSoloAvailable} from './dev-environment.ts';
 import {sameRace} from '../shared/official-match.ts';
 import {COMMUNITY_KEY, mergeCommunityRaces, mergeReportedRace} from './lmu-community-merge.ts';
+import {alertSyncFailure} from './sync-alerts.ts';
 import {
   discoverOfficialLmuLinks,
   parseChampionshipSeason,
@@ -1074,6 +1075,16 @@ export async function syncLmuEvents(
       ),
       env.DB.prepare('DELETE FROM lmu_sync_runs WHERE started_at < ?').bind(timestamp - 14 * DAY)
     ]);
+    if (status === 'failed' && mode === 'auto') {
+      await alertSyncFailure(env, {
+        key: 'sync:lmu:auto',
+        label: 'LMU (calendrier officiel)',
+        runsTable: 'lmu_sync_runs',
+        mode: 'auto',
+        detail: String(errors[0] || ''),
+        atMs: timestamp
+      });
+    }
     return {status, ...summary};
   });
 }

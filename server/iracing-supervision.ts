@@ -1,6 +1,7 @@
 import type {Env, Row} from './types.ts';
 import {fail, id, validateEvent} from './core.ts';
 import {entriesOf, moveToOfficialStarts, usedCategories} from './official-starts.ts';
+import {alertSyncFailure} from './sync-alerts.ts';
 
 const MINUTE = 60_000;
 const DAY = 1_440 * MINUTE;
@@ -118,6 +119,16 @@ export async function runIracingSync(env: Env, mode: string, timestamp: number, 
       ),
       env.DB.prepare('DELETE FROM iracing_sync_runs WHERE started_at < ?').bind(timestamp - 14 * DAY)
     ]);
+    if (status === 'failed') {
+      await alertSyncFailure(env, {
+        key: `sync:iracing:${mode}`,
+        label: mode === 'special' ? 'iRacing (événements spéciaux)' : 'iRacing (calendrier)',
+        runsTable: 'iracing_sync_runs',
+        mode,
+        detail: Array.isArray(summary.errors) ? String(summary.errors[0] || '') : '',
+        atMs: timestamp
+      });
+    }
     if (error) throw error;
     return summary;
   });
