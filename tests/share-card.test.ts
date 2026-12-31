@@ -205,10 +205,14 @@ test('several rounds: one line each, with its circuit and the length of its race
   });
 });
 
-test('behind the logo of an event: its circuit, else the night track of its simulator', () => {
-  const photo = (sim: string, circuit: string) => eventBackdrop({sim, format: 'solo', rounds: [{circuit}]} as never).photo;
-  assert.equal(photo('lmu', 'le-mans'), '/images/endurance/lmu/le-mans.webp');
-  assert.equal(photo('iracing', 'iracing-spa'), '/images/endurance/iracing/iracing-spa.webp');
-  assert.equal(photo('lmu', ''), '/images/time-attack/lmu-time-attack.webp');
-  assert.equal(photo('ace', 'spa'), '/images/time-attack/ace-time-attack.webp');
+test('behind the logo of an event: its circuit, else the clean track-only backdrop of its simulator', () => {
+  const backdrop = (sim: string, circuit: string) => eventBackdrop({sim, format: 'solo', rounds: [{circuit}]} as never);
+  assert.equal(backdrop('lmu', 'le-mans').photo, '/images/endurance/lmu/le-mans.webp');
+  assert.equal(backdrop('iracing', 'iracing-spa').photo, '/images/endurance/iracing/iracing-spa.webp');
+  for (const sim of ['lmu', 'iracing', 'ams2', 'ace', 'acrally']) {
+    const res = backdrop(sim, sim === 'lmu' || sim === 'iracing' ? '' : 'spa');
+    assert.equal(res.night, true);
+    assert.equal(res.photo, `/images/event-track/${sim}.webp`);
+    assert.equal(res.panorama, `/images/event-track/${sim}.webp`);
+  }
 });

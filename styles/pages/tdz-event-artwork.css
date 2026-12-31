@@ -15,6 +15,11 @@ html[data-game] #app .tdz-event-artwork {
 
 html[data-game] #app .tdz-event-artwork.sim-lmu { --tdz-sim: var(--em-kind-lmu); }
 html[data-game] #app .tdz-event-artwork.sim-iracing { --tdz-sim: var(--em-kind-iracing); }
+html[data-game] #app .tdz-event-artwork.sim-acrally { --tdz-sim: var(--em-kind-acrally); }
+html[data-game] #app .tdz-event-artwork.sim-ams2 { --tdz-sim: var(--em-kind-ams2); }
+html[data-game] #app .tdz-event-artwork.sim-ace { --tdz-sim: var(--em-kind-ace); }
+html[data-game] #app .tdz-event-artwork.sim-ac { --tdz-sim: var(--em-kind-ac); }
+html[data-game] #app .tdz-event-artwork.sim-acc { --tdz-sim: var(--em-kind-acc); }
 html[data-game] #app .tdz-event-artwork.sim-stream { --tdz-sim: var(--em-kind-stream); }
 html[data-game] #app .tdz-event-artwork .stream-panel .stream-initials { flex: 0 0 auto; width: min(100%, 64px); height: auto; aspect-ratio: 1; box-sizing: border-box; font-size: var(--em-text-xl); }
 /* A stream's own logo (or its initials) fills the panel like an event's artwork. */
@@ -327,7 +332,10 @@ html[data-game] #app article.race-card.tdz-event-artwork .race-head { padding: 0
     background-image:
       linear-gradient(90deg, color-mix(in srgb, var(--em-bg) 22%, transparent), color-mix(in srgb, var(--em-bg) 78%, transparent) 40%, color-mix(in srgb, var(--em-bg) 88%, transparent)),
       linear-gradient(0deg, color-mix(in srgb, var(--em-bg) 92%, transparent), transparent 70%),
+      linear-gradient(var(--tdz-sim) 0 0),
+      linear-gradient(color-mix(in srgb, var(--em-text-strong) 66%, var(--em-bg)) 0 0),
       var(--tdz-preview-pano);
+    background-blend-mode: normal, normal, color, multiply, normal;
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;
@@ -428,6 +436,11 @@ html[data-game] #app .race-header .race-header-stream svg { fill: currentColor; 
    card, its logo where the endurances draw the track. A stream has its colour alone. */
 .is-event-hero.sim-lmu { --sim: var(--em-kind-lmu); }
 .is-event-hero.sim-iracing { --sim: var(--em-kind-iracing); }
+.is-event-hero.sim-acrally { --sim: var(--em-kind-acrally); }
+.is-event-hero.sim-ams2 { --sim: var(--em-kind-ams2); }
+.is-event-hero.sim-ace { --sim: var(--em-kind-ace); }
+.is-event-hero.sim-ac { --sim: var(--em-kind-ac); }
+.is-event-hero.sim-acc { --sim: var(--em-kind-acc); }
 .is-event-hero.sim-stream { --sim: var(--em-kind-stream); }
 .is-event-hero { --endurance-color: var(--sim); }
 html[data-game] #app .race-header.is-event-hero:not(.sim-lmu) .endurance-card-brand { background: var(--sim); }

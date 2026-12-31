@@ -225,12 +225,11 @@ html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-
   background:linear-gradient(145deg,color-mix(in srgb,var(--kind) 25%,var(--em-panel)),var(--em-panel));
   clip-path:var(--em-compact-race-shape);
 }
-/* The circuit of an event of TDZ, in the colour of its simulator; is-night: the poster of Time Attack, its track on the right. */
+/* The circuit of an event of TDZ, in the colour of its simulator; is-night: the clean track-only crop of the simulator. */
 html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card:not(.is-endurance) > .week-block-head.has-backdrop {
   background:radial-gradient(95% 75% at 46% 46%,color-mix(in srgb,var(--em-bg) 10%,transparent),color-mix(in srgb,var(--em-bg) 72%,transparent)),linear-gradient(var(--kind) 0 0),linear-gradient(color-mix(in srgb,var(--em-text-strong) 66%,var(--em-bg)) 0 0),var(--backdrop) center 40% / cover;
   background-blend-mode:normal,color,multiply,normal;
 }
-html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card:not(.is-endurance) > .week-block-head.is-night {background-size:cover,cover,cover,auto 150%;background-position:center,center,center,84% 22%;}
 html[data-game] #app :is(.week-grid,.tdz-agenda) .week-block.calendar-universal-card:not(.is-endurance) > .week-block-head::after {
   content:"";position:absolute;inset:0;pointer-events:none;
   background:var(--kind);clip-path:var(--em-compact-race-divider);
