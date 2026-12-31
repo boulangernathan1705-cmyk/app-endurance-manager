@@ -631,6 +631,13 @@ export async function crewsApi({path, method, request, env, actor, community}: A
           .bind(input.gameEntered ? 1 : 0, crew.id, input.version)
           .run();
         if (!result.meta.changes) fail(409, 'Cet équipage a changé. Actualise avant de réessayer.');
+        if (input.gameEntered && !crew.game_entered)
+          await notify(env, await crewPilots(env, crew.id), 'crew_entered', event, {
+            departure,
+            skip: [actor.user!.id],
+            crewName: crew.name,
+            by: actor.user!.name
+          });
         return json({ok: true, gameEntered: input.gameEntered});
       }
       const name = text(input.name, 60, 'Nom de l’équipage');
