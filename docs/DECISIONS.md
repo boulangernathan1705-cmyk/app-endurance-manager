@@ -573,4 +573,13 @@ Statut : `En cours` (PR `#1343` vers `dev`).
   ligne des filtres (directement sous `Semaine`), et la barre de filtres s'étend sur la largeur disponible au-dessus du panneau
   latéral afin de garder **Filtres** sur une seule ligne. Sur téléphone, l'ordre reste inchangé (`Partager la semaine` sous la semaine).
 
+### 31 décembre 2026 : Audit technique (`v3.0.36`) et modèle énergétique commun (`v3.0.37`)
+
+Statut : `Validé` par Nathan (`#1350`–`#1359`, remplacement de `#1052`).
+
+- **Audit technique (`v3.0.36`, `#1358`)** : livrés en production D1 (bornes de taille avant D1), D2 (index `registrations_community_user`), D3 (étalement du Cron + `waitUntil`), D4 (ETag `304` cloche, `request_usage`, délai max `fetch`, `token_hash` agenda doux, placement/workers_dev prod), D5 option b (`ts-any-guard` réparé, `esc()` mutualisé dans `shared/html.ts`, retrait de l'ancien mur `mur-des-stands.html` avec `301 → /mur.html`), D6 (archives à la demande et lecture multi-communautés groupée), D11 (alerte salon Discord `SYNC_ALERT_CHANNEL_ID` après 2 échecs consécutifs, jamais sur `dev` ; **notification cloche retirée** sur demande de Nathan via `#1357`).
+- **Modèle énergétique commun (`v3.0.37`, remplace `#1052`)** : portage TypeScript strict de `cleanEnergyModel` dans `shared/live.ts` (version 1, préservation de `0` et `null`, compatibilité delta `v2` et aucun nouvel import pour le relais) et intégration dans `front/pit-wall.ts` (`energyOf`, `litresPer`, `tank`, `Ravitaillement`). Rétrocompatibilité totale avec les trames du plugin public `0.5.5` tant que `MakeEnergyModel` reste derrière `#if EM_DEV` dans `endurance-manager-plugin`.
+- **Reporté** : D10 (bouton pour déconnecter tous les appareils) reste à représenter plus tard.
+- **Accueil TDZ** : conservé uniquement sur `dev` (non inclus dans `v3.0.36` ni `v3.0.37`).
+
 
