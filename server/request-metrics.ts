@@ -51,7 +51,14 @@ export function measuredDatabase(database: Database) {
 
 export async function measureRequest(request: Request, env: Env, handler: (env: Env) => Promise<Response>): Promise<Response> {
   const path = new URL(request.url).pathname;
-  const route = path === '/api/session' ? 'session' : ['/api/races', '/api/events'].includes(path) ? 'events' : null;
+  const route =
+    path === '/api/session'
+      ? 'session'
+      : ['/api/races', '/api/events'].includes(path)
+        ? 'events'
+        : path === '/api/notifications'
+          ? 'notifications'
+          : null;
   if (!route || request.method !== 'GET' || env.REQUEST_METRICS !== 'on' || !env.DB) return handler(env);
   const measured = measuredDatabase(env.DB),
     started = Date.now();

@@ -170,3 +170,22 @@ test('each device is offered what works on it', () => {
   assert.match(agendaChoices(url, 'computer'), /cid=webcal%3A%2F%2Fsite\.example/);
   assert.doesNotMatch(agendaChoices(url, 'computer'), /Apple/);
 });
+
+test('agenda feed stores token_hash, backfills legacy links and answers 304 when unchanged', async () => {
+  const {db, env, race, enter, link} = setup();
+  race('aaaaaaaa-0000-4000-8000-000000000001', '6h de Spa');
+  enter('Alice', 'aaaaaaaa-0000-4000-8000-000000000001');
+  const url = (await link()).url;
+  const path = new URL(url).pathname;
+  const stored = db.prepare('SELECT token_hash FROM agenda_links WHERE user_id=?').get(PILOT);
+  assert.match(String(stored?.token_hash || ''), /^[a-f0-9]{64}$/);
+  db.prepare('UPDATE agenda_links SET token_hash=NULL WHERE user_id=?').run(PILOT);
+  const first = (await agendaFeed(path, 'GET', env, new Request(url)))!;
+  assert.equal(first.status, 200);
+  const tag = first.headers.get('ETag');
+  assert.ok(tag && tag.startsWith('W/"a-'));
+  const backfilled = db.prepare('SELECT token_hash FROM agenda_links WHERE user_id=?').get(PILOT);
+  assert.equal(backfilled?.token_hash, stored?.token_hash);
+  const unchanged = (await agendaFeed(path, 'GET', env, new Request(url, {headers: {'If-None-Match': tag}})))!;
+  assert.equal(unchanged.status, 304);
+});
