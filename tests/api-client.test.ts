@@ -68,3 +68,41 @@ test('a read started too early and lost is asked again', async t => {
   globalThis.__EM_LAUNCH_READS__ = {'/api/races': lost};
   assert.deepEqual(await api('/api/races'), {name: 'serveur'});
 });
+
+test('a timed-out write is never retried and warns that it may have been saved', async t => {
+  const fetched = t.mock.method(globalThis, 'fetch', async () => {
+    throw new DOMException('The operation timed out.', 'TimeoutError');
+  });
+  await assert.rejects(api('/api/races', 'POST', {name: 'Test'}), /n’a peut-être pas été enregistrée/);
+  assert.equal(fetched.mock.callCount(), 1);
+});
+
+test('a timed-out read retries once and then falls back to XHR', async t => {
+  const fetched = t.mock.method(globalThis, 'fetch', async () => {
+    throw new DOMException('The operation timed out.', 'TimeoutError');
+  });
+  const originalXhr = globalThis.XMLHttpRequest;
+  let xhrCalls = 0;
+  class FakeXHR {
+    status = 200;
+    responseText = '{"ok":true}';
+    timeout = 0;
+    withCredentials = false;
+    onload: (() => void) | null = null;
+    onerror: (() => void) | null = null;
+    ontimeout: (() => void) | null = null;
+    open() {}
+    setRequestHeader() {}
+    send() {
+      xhrCalls++;
+      this.onload?.();
+    }
+  }
+  globalThis.XMLHttpRequest = FakeXHR as unknown as typeof XMLHttpRequest;
+  t.after(() => {
+    globalThis.XMLHttpRequest = originalXhr;
+  });
+  assert.deepEqual(await api('/api/races', 'GET'), {ok: true});
+  assert.equal(fetched.mock.callCount(), 2);
+  assert.equal(xhrCalls, 1);
+});

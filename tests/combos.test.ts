@@ -1168,3 +1168,31 @@ test('website endurance reference excludes qualifying, warmup and short best lap
   assert.equal(prep.drivers[0].ve, 8);
   assert.equal(prep.compounds.Medium.laps, 7);
 });
+
+test('plugin writes reject a stale pilot who left Discord synchronously even when ctx.waitUntil is provided', async t => {
+  const {signIn, req, DB, env} = harness();
+  env.DISCORD_BOT_TOKEN = 'bot-token';
+  signIn(NATHAN, 'Nathan', [TEAM_ROLE]);
+  const key = keyOf((await req('/api/combos/link', 'POST', {}, NATHAN)).data.code);
+  const staleAt = Math.floor(Date.now() / 1000) - 700;
+  DB.db.prepare('UPDATE memberships SET checked_at=? WHERE user_id=? AND community_id=?').run(staleAt, NATHAN, DEV_COMMUNITY);
+  const pending: Promise<unknown>[] = [];
+  const ctx = {
+    waitUntil(work: Promise<unknown>) {
+      pending.push(work);
+    }
+  } as unknown as ExecutionContext;
+  t.mock.method(globalThis, 'fetch', async () => new Response(JSON.stringify({code: 10007, message: 'Unknown Member'}), {status: 404}));
+  const response = await worker.fetch(
+    new Request(`${ROOT}/api/combos/plugin/report`, {
+      method: 'POST',
+      headers: {Authorization: `Bearer ${key}`, 'Content-Type': 'application/json'},
+      body: JSON.stringify({kind: 'signal', message: 'test'})
+    }),
+    env,
+    ctx
+  );
+  assert.equal(response.status, 403);
+  assert.equal(DB.db.prepare('SELECT COUNT(*) AS n FROM plugin_reports').get()!.n, 0);
+  await Promise.all(pending);
+});
