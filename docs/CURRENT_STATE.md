@@ -6,7 +6,7 @@ Dernière mise à jour vérifiée : **31 décembre 2026** (à actualiser après 
 
 | Environnement | Branche Git | Worker Cloudflare | Base D1 | État vérifié |
 | --- | --- | --- | --- | --- |
-| Production (`endurance-manager.app`, `*.endurance-manager.app`) | `main` | `endurance-manager-prod` | `endurance-manager-prod` | **v3.0.36** (`0121f2c2`, audit technique D1–D6 + alerte synchro Discord D11 sans cloche ; **v3.0.37** modèle énergétique commun en cours d'envoi), migrations jusqu'à `0142` |
+| Production (`endurance-manager.app`, `*.endurance-manager.app`) | `main` | `endurance-manager-prod` | `endurance-manager-prod` | **v3.0.37** (modèle énergétique commun plugin / mur des stands + audit technique D1–D6 + alerte synchro Discord D11 sans cloche), migrations jusqu'à `0142` |
 | Développement (`dev.endurance-manager.app` et `dev2.endurance-manager.app`) | `dev` | `endurance-manager-dev` | `endurance-manager-dev` | **v3.0.36 + accueil TDZ** (`450116a5`), mode privé (`DEV_PRIVATE=on`), sans Cron |
 | Relais mur des stands, un par site | `main`, `dev` | `endurance-manager-relais`, `endurance-manager-relais-dev` | Aucune (Durable Objects `LiveRoom`) | En ligne depuis le 23 décembre 2026 (`wrangler.relay-*.jsonc`) ; reconstruction prévue avec `shared/live.ts` (`v3.0.37`) |
 | Plugin SimHub servi par le site | `connectors/simhub-plugin/v0/` | — | — | Version publique `0.5.5` (code source dans le dépôt distinct `endurance-manager-plugin` ; `MakeEnergyModel` derrière `#if EM_DEV`) |
