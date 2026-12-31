@@ -6,14 +6,21 @@ import {streamCrew, streamCrews} from '../server/stream-crew.ts';
 test('bulk stream lookup preserves community, simulator, nearest start and teammate visibility', async () => {
   const db = new DatabaseSync(':memory:');
   try {
-    db.exec(`CREATE TABLE events(id TEXT,name TEXT,departures TEXT,format TEXT,circuit TEXT);
+    db.exec(`CREATE TABLE events(id TEXT,name TEXT,departures TEXT,format TEXT,circuit TEXT,last_start INTEGER);
       CREATE TABLE crews(id TEXT,event_id TEXT,name TEXT,departure_id TEXT);
       CREATE TABLE registrations(id TEXT,user_id TEXT,community_id TEXT,status TEXT,participant_id TEXT,name TEXT,created_at INTEGER);
       CREATE TABLE crew_members(crew_id TEXT,registration_id TEXT);
       CREATE TABLE participants(id TEXT,name TEXT);`);
     const at = Date.now() + 86400000 * 2;
     const make = (id, circuit, community, users, startsAt = at) => {
-      db.prepare('INSERT INTO events VALUES(?,?,?,?,?)').run(id, id, JSON.stringify([{id: 'dep', startsAt}]), 'endurance', circuit);
+      db.prepare('INSERT INTO events VALUES(?,?,?,?,?,?)').run(
+        id,
+        id,
+        JSON.stringify([{id: 'dep', startsAt}]),
+        'endurance',
+        circuit,
+        startsAt
+      );
       db.prepare('INSERT INTO crews VALUES(?,?,?,?)').run(id, id, 'Crew ' + id, 'dep');
       users.forEach((user, i) => {
         const reg = id + i;
