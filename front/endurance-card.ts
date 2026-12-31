@@ -104,12 +104,49 @@ export const IRACING_ARTWORK = Object.freeze({
   'iracing-winton': 'Wikimedia Commons — Kytabu, CC BY-SA 4.0',
   'iracing-coronado': 'Wikimedia Commons — US Navy, Public domain'
 });
-function artworkTrack(event: RaceEvent, game?: string) {
-  const id = event?.circuit;
-  if (enduranceSim(event, game) === 'iracing') {
-    return typeof id === 'string' && /^iracing-[a-z0-9-]+$/.test(id) && Object.hasOwn(IRACING_ARTWORK, id) ? id : '';
+const ARTWORK_ALIASES: Record<string, string> = Object.freeze({
+  'mount-panorama': 'bathurst',
+  bahrein: 'bahrain',
+  'gilles-villeneuve': 'montreal',
+  hockenheimring: 'hockenheim',
+  nuerburgring: 'nurburgring-gp',
+  nurburgring: 'nurburgring-gp',
+  catalunya: 'barcelona',
+  sarthe: 'le-mans',
+  'hermanos-rodriguez': 'mexico',
+  algarve: 'portimao',
+  americas: 'cota',
+  virginia: 'vir'
+});
+const buildArtworkLookup = (entries: [string, string][]) => {
+  const byKey = new Map<string, string>(entries);
+  for (const [alias, target] of Object.entries(ARTWORK_ALIASES)) {
+    const asset = byKey.get(target);
+    if (asset && !byKey.has(alias)) byKey.set(alias, asset);
   }
-  return LMU_ARTWORK.get(id) || '';
+  return [...byKey.entries()].sort((a, b) => b[0].length - a[0].length);
+};
+const IRACING_ARTWORK_LOOKUP = buildArtworkLookup(Object.keys(IRACING_ARTWORK).map(id => [id.replace(/^iracing-/, ''), id]));
+const LMU_ARTWORK_LOOKUP = buildArtworkLookup([...new Set(LMU_ARTWORK.values())].map(id => [id, id]));
+function matchFreeTextArtwork(raw: string, lookup: [string, string][]) {
+  const slug = raw
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  if (!slug || slug === 'random') return '';
+  const words = `-${slug}-`;
+  return lookup.find(([key]) => words.includes(`-${key}-`))?.[1] || '';
+}
+export function artworkTrack(event: RaceEvent, game?: string, {allowFreeText = false} = {}) {
+  const id = event?.circuit;
+  if (typeof id !== 'string' || !id.trim()) return '';
+  if (enduranceSim(event, game) === 'iracing') {
+    if (/^iracing-[a-z0-9-]+$/.test(id) && Object.hasOwn(IRACING_ARTWORK, id)) return id;
+    return allowFreeText ? matchFreeTextArtwork(id, IRACING_ARTWORK_LOOKUP) : '';
+  }
+  return LMU_ARTWORK.get(id) || (allowFreeText ? matchFreeTextArtwork(id, LMU_ARTWORK_LOOKUP) : '');
 }
 const EVENT_TRACK_BACKDROPS: Record<string, string> = Object.freeze({
   lmu: '/images/event-track/lmu.webp',
@@ -124,7 +161,7 @@ const EVENT_TRACK_BACKDROPS: Record<string, string> = Object.freeze({
 export function eventBackdrop(event: RaceEvent) {
   const sim = simForEvent(event),
     circuit = String(event.rounds?.[0]?.circuit || event.circuit || ''),
-    track = sim === 'lmu' || sim === 'iracing' ? artworkTrack({...event, circuit}, sim) : '',
+    track = sim === 'lmu' || sim === 'iracing' ? artworkTrack({...event, circuit}, sim, {allowFreeText: true}) : '',
     fallback = EVENT_TRACK_BACKDROPS[sim] || '';
   return {
     night: !track,

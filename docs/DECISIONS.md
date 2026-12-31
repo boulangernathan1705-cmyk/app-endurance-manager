@@ -19,6 +19,15 @@ Répertoire concis des choix validés et des orientations en cours ; les règles
 
 Ne pas inventer de comportement à partir de ce résumé : pour les détails d'un module, consulter sa documentation et le code actuel.
 
+## Cohérence entre pages Endurance et pages Event (31 décembre 2026)
+
+- **D1 · Option A (Calque Endurance)** — _Remplace le choix du 30 décembre qui gardait le circuit d'une manche unique dans sa carte dessous._ Sur un Event à 1 manche, le circuit et les réglages montent en puces compactes dans l'en-tête et la carte du bas s'ouvre directement sur `Pilotes`. Sur 2 manches ou plus, chaque carte de manche passe en puces compactes sans photo de fond (zéro double photo). Les logos de catégories restent à 18 px et Gridfest conserve son affichage propre.
+- **D2 · Option A (Carte sobre et menu unique)** — Le bloc d'inscription Event adopte le fond uni et la bordure fine `1 px` des départs Endurance ; le vert apparaît uniquement quand le pilote est inscrit. Le second menu `⋯` disparaît du bloc d'inscription ; `Inscrire un autre pilote` rejoint le menu `⋯` unique de l'en-tête pour les admins.
+- **D3 · Circuits saisis en texte libre** — `artworkTrack` (`front/endurance-card.ts`) normalise aussi les noms libres (ex. `DAYTONA`, `Spa-Francorchamps`, `Sebring`, `Mount Panorama`, `Circuit de la Sarthe`) vers les photos locales existantes. Les IDs officiels gardent la priorité et les circuits inconnus conservent le fond par simulateur.
+- **D4 · Bouton `Absent` sur les Events** — Laissé à côté de `M'inscrire` dans cette PR en attendant la confirmation explicite de Nathan (le libellé de la carte indiquait de le garder avec le conseil « ne rien changer », alors que la description proposait de le sortir au-dessus).
+- **D5, D6 et D7 · Idées à capturer avant implémentation** — Compteurs par catégorie sur Events multiclasses, onglets de manche sur téléphone et mot de passe intégré au bloc vert `Inscrit` : livrés en prototypes réels et page de choix Tour 2 avant tout code sur `dev`.
+- Modules : `front/app/solo.ts`, `front/app/event-view.ts`, `front/app/actions.ts`, `front/endurance-card.ts`, `styles/pages/weekly-calendar.css`, `styles/pages/tdz-event-artwork.css`, `tests/share-card.test.ts`, `tests/compat/solo-header.spec.ts`, `tests/compat/solo-rounds-entry.spec.ts`. Statut : `En test`.
+
 ## Drapeau devant les circuits (30 décembre 2026)
 
 - Le drapeau du pays est devant le nom du circuit partout où il est affiché : calendrier, pages des courses, Time Attack,
