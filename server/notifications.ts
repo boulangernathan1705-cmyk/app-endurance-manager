@@ -2,7 +2,7 @@
 // he is entered in. Only players with a Discord account are told, never the one who did the action, and a
 // notification never stops the action itself (an error is only written to the logs).
 import type {Actor, Community, Env, Row} from './types.ts';
-import {id, now, fail, json} from './core.ts';
+import {id, now, fail, json, hash} from './core.ts';
 import {readerPermissions} from './access.ts';
 import {communityUrl} from './community.ts';
 
@@ -188,7 +188,7 @@ async function pilotSites(env: Env, actor: Actor, community: Community) {
   return sites;
 }
 
-export async function notificationsApi(path: string, method: string, env: Env, actor: Actor, community: Community) {
+export async function notificationsApi(path: string, method: string, env: Env, actor: Actor, community: Community, request?: Request) {
   if (path !== '/api/notifications' && path !== '/api/notifications/read') return null;
   if (!actor.user) fail(401, 'Connecte-toi avec Discord pour voir tes notifications.');
   const sites = await pilotSites(env, actor, community),
@@ -227,7 +227,19 @@ export async function notificationsApi(path: string, method: string, env: Env, a
               .bind(actor.user.id, ids)
               .first()
           )?.n || 0;
-    return json({unread: Number(unread), notifications: items});
+    const payload = JSON.stringify({unread: Number(unread), notifications: items});
+    const tag = `W/"n-${(await hash(payload)).slice(0, 16)}"`;
+    if (request?.headers.get('If-None-Match') === tag)
+      return new Response(null, {status: 304, headers: {ETag: tag, 'Cache-Control': 'no-store'}});
+    return new Response(payload, {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        ETag: tag,
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff'
+      }
+    });
   }
   if (path === '/api/notifications/read' && method === 'POST') {
     // Opening the bell: everything shown is read.

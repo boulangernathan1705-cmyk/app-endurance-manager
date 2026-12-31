@@ -78,13 +78,14 @@ function harness() {
     ASSETS: {fetch: async () => new Response('static')}
   };
   const jars = new Map();
-  async function req(path, method = 'GET', data, actor = 'guest') {
+  async function req(path, method = 'GET', data, actor = 'guest', extraHeaders: Record<string, string> = {}) {
     const jar = jars.get(actor) || {};
     const headers: any = {
       'CF-Connecting-IP': actor,
       Cookie: Object.entries(jar)
         .map(([k, v]) => `${k}=${v}`)
-        .join('; ')
+        .join('; '),
+      ...extraHeaders
     };
     if (method !== 'GET') {
       headers.Origin = ROOT;
@@ -105,6 +106,7 @@ function harness() {
     jars.set(actor, jar);
     return {
       status: response.status,
+      response,
       data: await response
         .clone()
         .json()
@@ -434,4 +436,16 @@ test('the messages are short, and the hours written as on the calendar', () => {
   assert.equal(noticeText({kind: 'entry', pilots: ['Alex', 'Sami'], others: 1}), 'Alex, Sami et 1 autre se sont inscrits sur ta course');
   assert.equal(noticeStart({kind: 'entry', startsAt: Date.parse('2026-12-26T20:00:00Z')}), 'sam. 26 déc. 21h');
   assert.equal(noticeStart({kind: 'entry', startsAt: Date.parse('2026-12-26T08:30:00Z')}), 'sam. 26 déc. 9h30');
+});
+
+test('GET /api/notifications returns an ETag and answers 304 when nothing changed', async () => {
+  const {req, login} = harness();
+  await login(PILOT, 'pilot', 'Alice');
+  const first = await req('/api/notifications', 'GET', null, 'pilot');
+  assert.equal(first.status, 200);
+  const tag = first.response.headers.get('ETag');
+  assert.ok(tag && tag.startsWith('W/"n-'));
+  const unchanged = await req('/api/notifications', 'GET', null, 'pilot', {'If-None-Match': tag});
+  assert.equal(unchanged.status, 304);
+  assert.equal(unchanged.response.headers.get('ETag'), tag);
 });
