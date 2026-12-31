@@ -90,7 +90,9 @@ for (const width of [1366, 390])
         .nth(1)
         .locator('.solo-round-card-head')
         .evaluate(el => getComputedStyle(el).backgroundImage)
-    ).toContain('spa.webp');
+    ).toBe('none');
+    await expect(cards.nth(1).locator('.solo-round-card-head')).toContainText('Spa-Francorchamps');
+    await expect(cards.nth(1).locator('.solo-round-chips')).toContainText(/Course\s*·\s*25 min/);
     await expect(page.locator('.planning-day-head')).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
     // Entering: one screen, both rounds ticked. Unticking them all is said in the window, nothing is sent.

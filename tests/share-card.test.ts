@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {PHOTO_CREDITS} from '../shared/photo-credits.ts';
 import {cardFacts} from '../front/app/share-card.ts';
 import {raceInfos} from '../front/app/share-infos.ts';
-import {eventBackdrop} from '../front/endurance-card.ts';
+import {artworkTrack, eventBackdrop} from '../front/endurance-card.ts';
 import {WEEK_FORMATS, groupWeekEntries, shownEntries} from '../front/app/share-week.ts';
 
 const at = (...hours: string[]) => hours.map((hour, id) => ({id, startsAt: Date.parse(`2027-${hour}:00Z`)}));
@@ -215,4 +215,24 @@ test('behind the logo of an event: its circuit, else the clean track-only backdr
     assert.equal(res.photo, `/images/event-track/${sim}.webp`);
     assert.equal(res.panorama, `/images/event-track/${sim}.webp`);
   }
+  // Free-text circuit names on iRacing and LMU resolve to the matching local artwork for events.
+  assert.equal(artworkTrack({sim: 'iracing', circuit: 'DAYTONA'} as never, 'iracing'), '');
+  assert.equal(artworkTrack({sim: 'iracing', circuit: 'DAYTONA'} as never, 'iracing', {allowFreeText: true}), 'iracing-daytona');
+  assert.equal(backdrop('iracing', 'DAYTONA').night, false);
+  assert.equal(backdrop('iracing', 'DAYTONA').photo, '/images/endurance/iracing/iracing-daytona.webp');
+  assert.equal(backdrop('iracing', 'Spa').photo, '/images/endurance/iracing/iracing-spa.webp');
+  assert.equal(backdrop('iracing', 'Spa-Francorchamps').photo, '/images/endurance/iracing/iracing-spa.webp');
+  assert.equal(backdrop('iracing', 'Sebring International').photo, '/images/endurance/iracing/iracing-sebring.webp');
+  assert.equal(backdrop('iracing', 'Mount Panorama').photo, '/images/endurance/iracing/iracing-bathurst.webp');
+  assert.equal(backdrop('iracing', 'Nürburgring Nordschleife').photo, '/images/endurance/iracing/iracing-nordschleife.webp');
+  assert.equal(backdrop('iracing', 'Circuit Inconnu').night, true);
+  assert.equal(backdrop('iracing', 'Circuit Inconnu').photo, '/images/event-track/iracing.webp');
+  assert.equal(backdrop('lmu', 'Le Mans').photo, '/images/endurance/lmu/le-mans.webp');
+  assert.equal(backdrop('lmu', 'Circuit de la Sarthe').photo, '/images/endurance/lmu/le-mans.webp');
+  assert.equal(backdrop('lmu', 'Spa').photo, '/images/endurance/lmu/spa.webp');
+  assert.equal(backdrop('lmu', 'spa-elms').photo, '/images/endurance/lmu/spa.webp');
+  assert.equal(backdrop('lmu', 'random').night, true);
+  assert.equal(backdrop('lmu', 'random').photo, '/images/event-track/lmu.webp');
+  assert.equal(backdrop('lmu', 'Circuit Inconnu').night, true);
+  assert.equal(backdrop('lmu', 'Circuit Inconnu').photo, '/images/event-track/lmu.webp');
 });
