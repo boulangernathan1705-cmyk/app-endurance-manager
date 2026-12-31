@@ -200,8 +200,27 @@ async function readCachedSource(
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const contentLength = Number(response.headers.get('Content-Length'));
     if (contentLength > MAX_SOURCE_BYTES) throw new Error('réponse trop volumineuse');
-    const raw = await response.text();
-    if (new TextEncoder().encode(raw).length > MAX_SOURCE_BYTES) throw new Error('réponse trop volumineuse');
+    const reader = response.body?.getReader();
+    let raw = '';
+    if (reader) {
+      const decoder = new TextDecoder();
+      let bytes = 0;
+      try {
+        for (;;) {
+          const {done, value} = await reader.read();
+          if (done) break;
+          bytes += value.byteLength;
+          if (bytes > MAX_SOURCE_BYTES) {
+            void reader.cancel().catch(() => {});
+            throw new Error('réponse trop volumineuse');
+          }
+          raw += decoder.decode(value, {stream: true});
+        }
+      } finally {
+        reader.releaseLock();
+      }
+      raw += decoder.decode();
+    }
     const data = parseFn(format === 'json' ? JSON.parse(raw) : raw, previous);
     const payload = JSON.stringify({__lmuSourceUrl: url, __lmuParser: LMU_PARSER_VERSION, data});
     const etag = response.headers.get('ETag')?.slice(0, 512) ?? null;
