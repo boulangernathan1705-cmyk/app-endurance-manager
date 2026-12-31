@@ -1121,3 +1121,41 @@ test('the manager sees the admins of a community, by their Discord server or by 
   setMember(DB.db, PILOT, ['900000000000000777'], {communityId: TEST});
   assert.deepEqual(await admins(), [`Pilot ${PILOT}`]);
 });
+
+test('listPilotCalendar reads events in a single batched query across three communities', async () => {
+  const {DB, env} = harness();
+  const THIRD = '33333333-3333-4333-8333-333333333333';
+  DB.db.prepare("INSERT INTO communities(id,slug,name,short_name,created_at) VALUES(?,'commu-tri','Commu Tri','TRI',0)").run(THIRD);
+  const {listPilotCalendar} = await import('../server/event-list.ts');
+  const {communityById} = await import('../server/community.ts');
+  const c1 = (await communityById(env, DEV))!;
+  const c2 = (await communityById(env, TEST))!;
+  const c3 = (await communityById(env, THIRD))!;
+  const granted = new Map([
+    [DEV, {community: c1, permissions: new Set(['access'])}],
+    [TEST, {community: c2, permissions: new Set(['access'])}],
+    [THIRD, {community: c3, permissions: new Set(['access'])}]
+  ]);
+  const eventQueries: string[] = [];
+  const countedEnv = {
+    ...env,
+    DB: {
+      prepare(sql: string) {
+        if (/SELECT e\.\* FROM events e\b/.test(sql)) eventQueries.push(sql);
+        return DB.prepare(sql);
+      },
+      batch: (statements: any[]) => DB.batch(statements)
+    }
+  };
+  await listPilotCalendar(
+    countedEnv,
+    {user: {id: PILOT, name: 'Alice'}, permissions: new Set(['access'])} as any,
+    'lmu',
+    'upcoming',
+    c1,
+    Date.now(),
+    granted as any,
+    item => ({slug: item.slug, shortName: item.shortName})
+  );
+  assert.equal(eventQueries.length, 1, `expected 1 batched events query, got ${eventQueries.length}`);
+});

@@ -84,7 +84,7 @@ export function createRaceService(activeGame: string) {
   }
   const launchPaths = () => ({
     upcoming: racesPath(activeGame, 'upcoming'),
-    home: [racesPath(activeGame, 'archived'), racesPath(otherGame, 'upcoming'), racesPath(otherGame, 'archived')]
+    home: [racesPath(otherGame, 'upcoming')]
   });
 
   function setSession(sessionKey: string, {pilotCalendar = false} = {}) {

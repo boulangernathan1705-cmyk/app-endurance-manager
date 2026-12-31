@@ -9,7 +9,7 @@ import {readerPermissions} from './access.ts';
 import {OFFICIAL, can, canManageRegistration, isRegistrationManager} from './api-shared.ts';
 import {canManageCrew, categoryCrewManaged} from './api-crews.ts';
 import {isDevelopment} from './dev-environment.ts';
-import {iracingSoloSql} from './iracing-visibility.ts';
+import {iracingSoloEnabled, iracingSoloSql} from './iracing-visibility.ts';
 import {publicIdentity} from './discord-display-identity.ts';
 import {streamCrews} from './stream-crew.ts';
 import {firstRaceEntries} from './first-race.ts';
@@ -437,6 +437,22 @@ function hidePassword(event: Row, actor: Actor) {
 // (each read with his permissions there, never more), plus the official races once. Each race of a community carries
 // its site (badge, address); an official race keeps the copy of the open address. Nothing is read for the communities
 // he does not belong to. granted: membershipsPermissions of the pilot.
+function eventVisibleInCommunity(env: Env, community: Community, row: Row) {
+  const isOfficial = row.community_id === 'official';
+  const isIracingCircuit = String(row.circuit || '').startsWith('iracing-');
+  if (row.community_id !== community.id && !(isOfficial && (community.modules?.iracingImport === true || !isIracingCircuit))) return false;
+  if (!iracingSoloEnabled(env, community) && isOfficial && row.format === 'solo' && row.created_by === 'system:iracing') return false;
+  if (!soloRacesEnabled(env, community) && (row.format || 'endurance') === 'solo') return false;
+  if (!grindfestEnabled(community, isDevelopment(env))) {
+    let type = '';
+    try {
+      type = String(JSON.parse(row.details || '{}')?.type || '');
+    } catch {}
+    if (type === 'Gridfest' || type === 'Grindfest') return false;
+  }
+  return true;
+}
+
 export async function listPilotCalendar(
   env: Env,
   actor: Actor,
@@ -453,12 +469,31 @@ export async function listPilotCalendar(
     {community, actor},
     ...others.map(item => ({community: item.community as Community, actor: {...actor, permissions: item.permissions} as Actor}))
   ];
-  const found = await Promise.all(readers.map(reader => eventRows(env, game, scope, reader.community, at)));
+  // Read events for all granted communities and official races once instead of N queries.
+  const communityIds = readers.map(reader => reader.community.id);
+  const filters = [
+    `(e.community_id IN (SELECT value FROM json_each(?)) OR e.community_id='official')`,
+    game === 'iracing'
+      ? "(e.format='solo' OR e.circuit LIKE 'iracing-%')"
+      : game === 'lmu'
+        ? "(e.format='solo' OR e.circuit NOT LIKE 'iracing-%')"
+        : '',
+    eventScopeFilter(scope, at)
+  ].filter(Boolean);
+  const allRows = (
+    await env.DB.prepare(`SELECT e.* FROM events e WHERE ${filters.join(' AND ')} ORDER BY e.created_at DESC, e.id DESC`)
+      .bind(JSON.stringify(communityIds))
+      .all()
+  ).results as Row[];
   // An official race is in every community's list: only its first copy is kept, so its entries are read once.
-  const seen = new Set();
-  const kept = found.map(rows => rows.filter(row => !seen.has(row.id) && seen.add(row.id)));
+  const seen = new Set<string>();
+  const kept = readers.map(reader =>
+    allRows.filter(row => !seen.has(row.id) && eventVisibleInCommunity(env, reader.community, row) && Boolean(seen.add(row.id)))
+  );
   const lists = await Promise.all(
-    readers.map((reader, index) => describeEvents(env, reader.actor, reader.community, kept[index], at, granted, streamUrls))
+    readers.map((reader, index) =>
+      kept[index].length ? describeEvents(env, reader.actor, reader.community, kept[index], at, granted, streamUrls) : Promise.resolve([])
+    )
   );
   const events: Row[] = [];
   lists.forEach((list, index) => {
