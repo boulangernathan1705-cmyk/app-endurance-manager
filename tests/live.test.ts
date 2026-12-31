@@ -653,7 +653,7 @@ test('the plugin and the pages reach the room only through their checks', async 
   const combos = readFileSync(new URL('../server/combos.ts', import.meta.url), 'utf8');
   hasCode(
     combos,
-    /path === '\/api\/combos\/plugin\/live' \|\| path === '\/api\/combos\/plugin\/live\/pass'\) \{\n\s+const \{community, user\} = await pluginAccess\(request, env\);/
+    /path === '\/api\/combos\/plugin\/live' \|\| path === '\/api\/combos\/plugin\/live\/pass'\) \{\n\s+const \{community, user\} = await pluginAccess\(request, env(?:, ctx)?\);/
   );
   // The relay (second Cloudflare account) opens a room only with a pass the site signed after those same checks.
   const relay = readFileSync(new URL('../relay/worker.ts', import.meta.url), 'utf8');
