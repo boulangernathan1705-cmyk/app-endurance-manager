@@ -187,10 +187,12 @@ html[data-game] #app .my-races-toggle { display: flex; align-items: center; just
   .week-quiet-banner { display: none; }
   .home-layout { grid-template-columns: minmax(0, 1fr); gap: var(--em-space-3); }
   /* My races and the crews to form first, Time Attack then the reviews after the calendar. */
-  #app .home-layout > .home-side { display: contents; }
-  .home-side > * { order: -1; }
-  .home-side > :is(.ta-home-box, .ta-home-card) { order: 1; }
-  .home-side > .after-race-box { order: 2; }
+  #app .home-layout > .home-side, #app .home-layout > .week-toolbar { display: contents; }
+  .home-side > * { order: -2; }
+  .home-layout .week-filters, .home-layout > .race-filter-panel { order: -1; }
+  .home-layout .week-share { order: 1; margin-top: 0; }
+  .home-side > :is(.ta-home-box, .ta-home-card) { order: 2; }
+  .home-side > .after-race-box { order: 3; }
   .week-filters { flex-wrap: wrap; overflow: visible; }
   .week-filters .week-filter { flex: none; white-space: nowrap; }
   .week-grid { grid-template-columns: minmax(0, 1fr); }
@@ -351,11 +353,16 @@ main:not(.charte):has(.home-layout) { container: week-page / inline-size; }
   }
   #app .home-layout > .home-side > * { min-width: 0; margin-block: 0; }
 }
-#app .home-layout > :is(.week-filters, .race-filter-panel) { margin-bottom: 0; }
+#app .home-layout > :is(.week-filters, .race-filter-panel),
+#app .home-layout .week-toolbar > .week-filters { margin-bottom: 0; }
 @media (min-width:761px) {
   #app .week-grid { gap: 4px; }
   #app .week-day-list { padding: 5px; }
-  #app .home-layout > :is(.week-filters, .race-filter-panel) { grid-column: 1 / -1; }
+  #app .home-layout > :is(.week-toolbar, .week-filters, .race-filter-panel) { grid-column: 1 / -1; }
+  #app .week-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--em-space-2); min-width: 0; }
+  #app .week-toolbar > .week-share { flex: none; margin: 0; justify-content: flex-start; }
+  #app .week-toolbar > .week-share > button { min-height: 46px; white-space: nowrap; }
+  #app .week-toolbar > .week-filters { flex: 0 1 auto; min-width: 0; }
   #app .home-layout-list { max-width: none; }
   #app .home-layout-list.is-full { max-width: none; }
   @container week-page (min-width:1320px) {
@@ -411,9 +418,9 @@ main:not(.charte):has(.home-layout) { container: week-page / inline-size; }
 }
 
 /* Each day column in the home week hugs its own cards instead of leaving dead space below a shorter day (Nathan 2026-12-30). */
-#app .home-week .week-grid { align-items: start; }
-#app .home-week .week-day { min-height: 0; }
-#app .home-week .week-day.is-empty { min-height: 120px; }
+#app .home-week:not(.plan-page) .week-grid { align-items: start; }
+#app .home-week:not(.plan-page) .week-day { min-height: 0; }
+#app .home-week:not(.plan-page) .week-day.is-empty { min-height: 215px; }
 
 /* Unified stacked frame: race card + comments strip share one continuous outer border (Nathan 2026-12-30). */
 html[data-game] #app .after-race-card:has(> .review-card-social:not([hidden])) {
@@ -433,6 +440,21 @@ html[data-game] #app .after-race-card:has(> .review-card-social:not([hidden])):h
 }
 html[data-game] #app .after-race-card:has(> .review-card-social:not([hidden])):has(> .week-block.tdz-event-artwork.sim-iracing:not(.is-past)) {
   border-color: color-mix(in srgb, var(--em-kind-iracing) 64%, var(--em-border));
+}
+html[data-game] #app .after-race-card:has(> .review-card-social:not([hidden])):has(> .week-block.tdz-event-artwork.sim-acrally:not(.is-past)) {
+  border-color: color-mix(in srgb, var(--em-kind-acrally) 64%, var(--em-border));
+}
+html[data-game] #app .after-race-card:has(> .review-card-social:not([hidden])):has(> .week-block.tdz-event-artwork.sim-ams2:not(.is-past)) {
+  border-color: color-mix(in srgb, var(--em-kind-ams2) 64%, var(--em-border));
+}
+html[data-game] #app .after-race-card:has(> .review-card-social:not([hidden])):has(> .week-block.tdz-event-artwork.sim-ace:not(.is-past)) {
+  border-color: color-mix(in srgb, var(--em-kind-ace) 64%, var(--em-border));
+}
+html[data-game] #app .after-race-card:has(> .review-card-social:not([hidden])):has(> .week-block.tdz-event-artwork.sim-ac:not(.is-past)) {
+  border-color: color-mix(in srgb, var(--em-kind-ac) 64%, var(--em-border));
+}
+html[data-game] #app .after-race-card:has(> .review-card-social:not([hidden])):has(> .week-block.tdz-event-artwork.sim-acc:not(.is-past)) {
+  border-color: color-mix(in srgb, var(--em-kind-acc) 64%, var(--em-border));
 }
 html[data-game] #app .after-race-card:has(> .review-card-social:not([hidden])):has(> .week-block.tdz-event-artwork.sim-stream:not(.is-past)) {
   border-color: color-mix(in srgb, var(--em-kind-stream) 64%, var(--em-border));
