@@ -77,10 +77,10 @@ const TOPICS: Record<string, HelpTopic> = {
 
   // Organisers and admins
   crews: [
-    'Placer les pilotes',
+    'Placer et valider les équipages',
     [
-      'Glisse un pilote dans un équipage, ou sur « Nouvel équipage ».',
-      'Sans glisser : touche le pilote, puis son équipage.',
+      'Glisse un pilote dans un équipage, ou touche-le pour choisir sa place.',
+      'Dès 2 pilotes, marque « Inscrit dans LMU / iRacing » pour prévenir l’équipage.',
       'Tout s’enregistre seul. « Annuler » reprend le dernier geste.'
     ]
   ],

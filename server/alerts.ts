@@ -39,7 +39,21 @@ const discordCard = (title: string, text: string, url: string) => ({
 const pushText = (title: string, body: string, url: string, tag: string, site = '') =>
   JSON.stringify({title: title.slice(0, 120), body: body.slice(0, 400), url, tag, site});
 
+export async function hasAlertChannel(env: Env, userId: string): Promise<boolean> {
+  return Boolean(
+    await env.DB.prepare('SELECT 1 FROM alert_channels WHERE user_id=? AND site=? LIMIT 1')
+      .bind(userId, origin(env))
+      .first()
+      .catch(() => null)
+  );
+}
+
 export async function alertsApi(path: string, method: string, request: Request, env: Env, userId?: string): Promise<Response | null> {
+  if (path === '/api/me/alerts/dismiss' && method === 'POST') {
+    if (!userId) fail(401, 'Connecte-toi avec Discord.');
+    await env.DB.prepare('UPDATE users SET alerts_prompt_dismissed=1 WHERE id=?').bind(userId).run();
+    return json({ok: true});
+  }
   if (path !== '/api/me/alerts' || !['GET', 'POST', 'DELETE'].includes(method)) return null;
   if (!userId) fail(401, 'Connecte-toi avec Discord.');
   if (method === 'GET') {

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createECDH, createDecipheriv, hkdfSync, randomBytes, verify, createPublicKey} from 'node:crypto';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync, readdirSync} from 'node:fs';
-import {alertsApi, purgeAlerts, sendAlerts} from '../server/alerts.ts';
+import {alertsApi, hasAlertChannel, purgeAlerts, sendAlerts} from '../server/alerts.ts';
 import {encryptPush, fromBase64Url, pushAddress, toBase64Url} from '../server/web-push.ts';
 import {deviceAlerts} from '../front/alerts.ts';
 import {noticeText} from '../shared/notification-text.ts';
@@ -304,4 +304,23 @@ test('alerts API refuses oversized chunked bodies with 413', async () => {
     () => alertsApi('/api/me/alerts', 'POST', request, env, PILOT),
     (error: any) => error?.status === 413
   );
+});
+
+test('alerts prompt dismiss sets flag on user and hasAlertChannel reflects saved channels (D4)', async () => {
+  const {db, env} = setup();
+  assert.equal(await hasAlertChannel(env, PILOT), false);
+  const req = new Request('https://site.example/api/me/alerts/dismiss', {method: 'POST', body: '{}'});
+  await assert.rejects(
+    () => alertsApi('/api/me/alerts/dismiss', 'POST', req, env),
+    (error: any) => error?.status === 401
+  );
+  const res = await alertsApi('/api/me/alerts/dismiss', 'POST', req, env, PILOT);
+  assert.equal(res?.status, 200);
+  assert.equal(db.prepare('SELECT alerts_prompt_dismissed FROM users WHERE id=?').get(PILOT).alerts_prompt_dismissed, 1);
+  db.prepare("INSERT INTO alert_channels(id,user_id,kind,address,site,created_at) VALUES('c1',?,'discord','123456789012345678',?,?)").run(
+    PILOT,
+    'https://site.example',
+    NOW
+  );
+  assert.equal(await hasAlertChannel(env, PILOT), true);
 });

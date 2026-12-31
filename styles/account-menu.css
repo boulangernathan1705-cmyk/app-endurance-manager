@@ -683,3 +683,9 @@ a.notif-item:focus-visible {
     top: 44px;
   }
 }
+
+/* D4: alerts discovery modal on first/next connection (token-only CSS). */
+.alerts-prompt-switches { display: grid; gap: var(--em-space-1); margin: var(--em-space-3) 0; padding: var(--em-space-2) var(--em-space-3); border: 1px solid var(--em-line); border-radius: var(--em-radius-md); background: var(--em-panel); }
+.alerts-prompt-actions { display: grid; gap: var(--em-space-2); justify-items: center; }
+.alerts-prompt-actions .primary-button { width: 100%; min-height: 44px; }
+.alerts-prompt-actions .link-button { min-height: 40px; color: var(--em-muted); font-size: var(--em-text-sm); }

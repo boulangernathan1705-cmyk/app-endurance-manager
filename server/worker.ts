@@ -37,7 +37,7 @@ import {racesPath} from './races-path.ts';
 import {eventListTag, matchesEventTag} from './event-revision.ts';
 import {measureRequest} from './request-metrics.ts';
 import {agendaApi, agendaFeed} from './agenda.ts';
-import {alertsApi} from './alerts.ts';
+import {alertsApi, hasAlertChannel} from './alerts.ts';
 import {crewCallsApi} from './crew-calls.ts';
 import {TDZ_EVENT_TYPES, normalizeTdzDetails, tdzOnly, eventsLabel} from '../shared/catalog.ts';
 import {
@@ -351,6 +351,13 @@ async function api(request: Request, env: Env, ctx?: ExecutionContext) {
           Boolean(actor.user) &&
           !actor.user!.homeCommunityId &&
           allowedCommunities.filter(item => item.member).length >= 2,
+        // D4: ask once on first/next sign-in how the pilot wants to be notified outside the site.
+        askAlerts:
+          access.status === 'member' &&
+          Boolean(actor.user) &&
+          !openSite &&
+          !actor.user!.alertsPromptDismissed &&
+          !(await hasAlertChannel(env, actor.user!.id)),
         // His communities, his main one first: an address where he is not a member leads him to his calendar there.
         elsewhere: ['not-member', 'forbidden'].includes(access.status)
           ? allowedCommunities

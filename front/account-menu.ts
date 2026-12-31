@@ -286,6 +286,7 @@ async function loadSession() {
       if (session.access === 'member') installNotifications(root);
       // Several communities and no main one yet: he chooses it (first sign-in).
       if (session.askHome === true && Array.isArray(session.communities)) askHomeCommunity(session.communities);
+      else if (session.askAlerts === true && !session.openSite) void import('./alerts.ts').then(({askAlerts}) => askAlerts());
     } else renderDisconnected(!!session.discordReady);
   } catch {
     root.innerHTML = '<span class="account-discord-unavailable">Compte indisponible</span>';
