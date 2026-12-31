@@ -23,7 +23,7 @@ const PILOT: Question[] = [
   ],
   [
     'Comment suis-je prévenu ?',
-    'La cloche te dit ce qui change dans tes courses et ton équipage. Le bot peut aussi écrire sur le Discord de ta communauté.'
+    'La cloche te dit ce qui change dans tes courses et ton équipage, y compris quand il est inscrit dans le jeu. Ouvre la cloche pour allumer les alertes en message privé Discord ou en notification sur ce téléphone ou cet ordinateur.'
   ],
   [
     'J’ai plusieurs communautés, comment ça marche ?',
@@ -31,9 +31,16 @@ const PILOT: Question[] = [
   ]
 ];
 
+const CREWS: Question[] = [
+  ['Comment placer les pilotes ?', 'Dans « Équipages », glisse chaque pilote dans un équipage.'],
+  [
+    'Comment prévenir un équipage qu’il est inscrit dans le jeu ?',
+    'Dès que l’équipage est inscrit dans LMU ou iRacing, clique sur « Marquer Inscrit dans LMU / iRacing » sur sa carte. Ses pilotes sont aussitôt prévenus.'
+  ]
+];
+
 const ADMIN: Question[] = [
   ['Comment ajouter une course ?', 'Dans « Planning », touche ＋ sur le jour voulu. Quand la semaine est prête, touche « Publier ».'],
-  ['Comment placer les pilotes ?', 'Dans « Équipages », glisse chaque pilote dans un équipage.'],
   [
     'Comment donner des droits à un pilote ?',
     'Dans « Administration », choisis ce que chaque rôle permet. Donne ensuite le rôle au pilote, sur Discord.'
@@ -50,9 +57,11 @@ const list = (questions: Question[], open = false) =>
     .join('')}</div>`;
 
 export function renderHelp(session: Session | null = null) {
+  const managesCrews = session?.user?.role === 'admin' || (Array.isArray(session?.permissions) && session.permissions.includes('crews'));
   document.getElementById('app').innerHTML = `<section class="help-page">
     <h1>Aide</h1>
     ${list(PILOT, true)}
+    ${managesCrews ? `<h2>Pour les responsables d’équipages</h2>${list(CREWS)}` : ''}
     ${session?.user?.role === 'admin' ? `<h2>Pour les admins</h2>${list(ADMIN)}` : ''}
     <p class="help-end">Pas trouvé ? <a href="/api/contact">Pose ta question sur le Discord officiel</a>.</p>
   </section>`;

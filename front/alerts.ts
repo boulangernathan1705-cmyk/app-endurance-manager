@@ -54,10 +54,13 @@ export async function forgetDevice() {
   await current.unsubscribe();
 }
 
+const DISMISSED_KEY = 'em_alerts_prompt_dismissed_v1';
+const LATER_KEY = 'em_alerts_prompt_later_v1';
 let alerts: Alerts | null = null;
 let loading: Promise<void> | null = null;
 let pushKey = '';
-export async function showAlerts(foot: HTMLElement) {
+
+async function loadAlerts(): Promise<Alerts | null> {
   if (!alerts) {
     if (!loading) {
       loading = call('GET')
@@ -70,15 +73,23 @@ export async function showAlerts(foot: HTMLElement) {
     }
     await loading;
   }
-  if (!alerts) return;
-  const {discord, devices, key} = alerts;
+  return alerts;
+}
+
+async function renderSwitches(container: HTMLElement): Promise<Alerts | null> {
+  const data = await loadAlerts();
+  if (!data) return null;
+  const {discord, devices, key} = data;
   pushKey = key;
   const here = deviceAlerts(deviceOf(navigator), able());
   const current = here?.ready ? await subscription().catch(() => null) : null;
-  foot.innerHTML = `<p>Me prévenir aussi</p>${row('discord', 'Sur Discord', 'En message privé', discord)}${
+  container.innerHTML = `${row('discord', 'Sur Discord', 'En message privé', discord)}${
     here ? row('push', here.label, here.note, Boolean(current && devices.includes(current.endpoint)), here.ready) : ''
   }`;
-  foot.hidden = false;
+  return data;
+}
+
+function bindSwitches(foot: HTMLElement, onChanged?: (kind: Kind, on: boolean) => void) {
   if (foot.dataset.alertsBound) return;
   foot.dataset.alertsBound = 'true';
   foot.addEventListener('change', async event => {
@@ -86,18 +97,99 @@ export async function showAlerts(foot: HTMLElement) {
       kind = input.dataset.alert as Kind,
       note = input.closest('.notif-switch')?.querySelector('small'),
       on = input.checked;
+    if (!kind) return;
     input.disabled = true;
     try {
       if (kind === 'push') await (on ? subscribe(pushKey) : forgetDevice());
       else await call(on ? 'POST' : 'DELETE', {kind});
-      // Kept for the next opening of the bell, which draws the switches again.
       if (kind === 'discord') alerts!.discord = on;
       else if (on) alerts!.devices.push((await subscription())?.endpoint || '');
+      else {
+        const endpoint = (await subscription())?.endpoint || '';
+        alerts!.devices = alerts!.devices.filter(item => item !== endpoint);
+      }
       if (note) note.textContent = on ? 'Allumé, un premier message arrive' : kind === 'push' ? 'Une notification' : 'En message privé';
+      onChanged?.(kind, on);
     } catch (error) {
       input.checked = !on;
       if (note) note.textContent = error instanceof Error ? error.message : 'Réessaie dans un instant.';
     }
     input.disabled = false;
   });
+}
+
+export async function showAlerts(foot: HTMLElement) {
+  const data = await loadAlerts();
+  if (!data) return;
+  foot.innerHTML = '<p>Me prévenir aussi</p><div data-alerts-switches></div>';
+  const holder = foot.querySelector('[data-alerts-switches]') as HTMLElement;
+  await renderSwitches(holder);
+  foot.hidden = false;
+  bindSwitches(holder);
+}
+
+// D4 (Nathan 2026-12-31): shown once on first/next connection when both alerts are off and not dismissed.
+export async function askAlerts() {
+  if (document.documentElement.classList.contains('is-viewing-as')) return;
+  if (document.querySelector('[data-home-choice],[data-community-intro],[data-alerts-prompt]')) return;
+  try {
+    if (localStorage.getItem(DISMISSED_KEY) === '1' || sessionStorage.getItem(LATER_KEY) === '1') return;
+  } catch {}
+  const data = await loadAlerts();
+  if (!data || data.discord || data.devices.length) return;
+  const overlay = document.createElement('div');
+  overlay.className = 'community-intro-overlay';
+  overlay.dataset.alertsPrompt = 'true';
+  overlay.innerHTML = `<section class="community-intro alerts-prompt" role="dialog" aria-modal="true" aria-labelledby="alerts-prompt-title">
+    <h2 id="alerts-prompt-title">Être prévenu de tes équipages ?</h2>
+    <p>Choisis comment recevoir les nouvelles de tes courses et équipages. Tu pourras changer d’avis sous la cloche.</p>
+    <div class="alerts-prompt-switches" data-alerts-switches></div>
+    <div class="alerts-prompt-actions">
+      <button type="button" class="primary-button" data-alerts-later>Plus tard</button>
+      <button type="button" class="link-button" data-alerts-dismiss>Ne plus me le demander</button>
+    </div>
+  </section>`;
+  const holder = overlay.querySelector('[data-alerts-switches]') as HTMLElement;
+  await renderSwitches(holder);
+  const later = overlay.querySelector('[data-alerts-later]') as HTMLButtonElement;
+  bindSwitches(holder, () => {
+    const active = Boolean(alerts?.discord || alerts?.devices.length);
+    later.textContent = active ? 'C’est bon' : 'Plus tard';
+  });
+  const close = () => {
+    overlay.remove();
+    document.removeEventListener('keydown', onKey, true);
+  };
+  const closeLater = () => {
+    try {
+      sessionStorage.setItem(LATER_KEY, '1');
+    } catch {}
+    close();
+  };
+  const dismiss = () => {
+    try {
+      localStorage.setItem(DISMISSED_KEY, '1');
+    } catch {}
+    void fetch('/api/me/alerts/dismiss', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {'Content-Type': 'application/json'},
+      body: '{}'
+    }).catch(() => {});
+    close();
+  };
+  const onKey = (event: KeyboardEvent) => {
+    if (event.key === 'Escape') {
+      event.stopPropagation();
+      closeLater();
+    }
+  };
+  overlay.addEventListener('click', event => {
+    const target = event.target as Element | null;
+    if (target?.closest('[data-alerts-dismiss]')) dismiss();
+    else if (target?.closest('[data-alerts-later]') || target === overlay) closeLater();
+  });
+  document.addEventListener('keydown', onKey, true);
+  document.body.append(overlay);
+  later.focus();
 }
