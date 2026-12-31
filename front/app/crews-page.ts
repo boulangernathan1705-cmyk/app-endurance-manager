@@ -280,7 +280,9 @@ function crewState(start: CrewStart, crew: Crew, regs: Registration[]) {
   if (!regs.length) return ['Aucun pilote', 'is-hole'];
   const holes = uncoveredText(start.event, start.departure, regs);
   if (holes) return [holes, 'is-hole'];
-  return crewReady(start.event, start.departure, crew) ? ['Prêt', 'is-ok'] : ['Voiture à choisir', 'is-warn'];
+  const sim = start.game === 'iracing' ? 'iRacing' : 'LMU';
+  if (crew.gameEntered) return [`✓ ${gameEnteredLabel(start.game)}`, 'is-ok'];
+  return crewReady(start.event, start.departure, crew) ? [`À inscrire dans ${sim}`, 'is-warn'] : ['Voiture à choisir', 'is-warn'];
 }
 
 const wishedCars = (reg: Registration): string[] => (reg.carAny ? [] : reg.cars?.length ? reg.cars : reg.car ? [reg.car] : []);
@@ -319,7 +321,7 @@ function carChoice(start: CrewStart, crew: Crew, regs: Registration[]) {
   return `<select class="crews-car${crew.car ? '' : ' is-todo'}" data-crews-car="${esc(crew.id)}" aria-label="${esc(`Voiture de ${crew.name}`)}"><option value="">Choisir la voiture</option>${first.length ? `<optgroup label="Voulues par les pilotes">${options(first)}</optgroup><optgroup label="Autres">${options(rest)}</optgroup>` : options(rest)}</select>`;
 }
 
-function crewCard(start: CrewStart, crew: Crew, color: string) {
+export function crewCard(start: CrewStart, crew: Crew, color: string) {
   const {event, departure, game} = start,
     regs = rosterAt(departure, crew),
     id = esc(crew.id),
@@ -331,6 +333,18 @@ function crewCard(start: CrewStart, crew: Crew, color: string) {
   const call = looking
     ? `<button type="button" class="${looking === 'open' ? 'link-button' : 'secondary-button'} crews-call" data-crews-do="call" data-id="${id}">${looking === 'open' ? 'Recherche en cours' : 'Chercher un pilote'}</button>`
     : '';
+  // Two readiness checks (Nathan 2026-12-31): car and game entry (coverage stays in the bar below).
+  const carOk = Boolean(crew.car || lmp2Car(crew.category));
+  const entryCheck =
+    open && (regs.length || crew.gameEntered)
+      ? `<button type="button" class="crew-check crew-check-btn ${crew.gameEntered ? 'is-ok' : 'is-warn'}" data-crews-do="entered" data-id="${id}">${crew.gameEntered ? '✓' : '○'} ${esc(entered)}</button>`
+      : `<span class="crew-check ${crew.gameEntered ? 'is-ok' : 'is-warn'}">${crew.gameEntered ? '✓' : '○'} ${esc(entered)}</span>`;
+  const checks = `<div class="crew-readiness crews-card-checks" aria-label="Préparation de l’équipage"><span class="crew-check ${carOk ? 'is-ok' : 'is-warn'}">${carOk ? '✓' : '○'} Voiture</span>${entryCheck}</div>`;
+  // Direct validate button as soon as at least 2 pilots are in the crew (coverage does not gate it).
+  const enterBtn =
+    open && !crew.gameEntered && regs.length >= 2
+      ? `<button type="button" class="secondary-button crews-enter-btn" data-crews-do="entered" data-id="${id}">Marquer « ${esc(entered)} »</button>`
+      : '';
   // Another start of the race, for the whole crew.
   const others = open
     ? (event.departures || []).filter(item => item.id !== departure.id && !item.tbd && Number(item.startsAt) > Date.now())
@@ -343,11 +357,12 @@ function crewCard(start: CrewStart, crew: Crew, color: string) {
         <button type="button" class="is-danger" data-crews-do="delete" data-id="${id}">Supprimer</button></div></details>`
     : '';
   return `<article class="crew-box crews-crew ${color}" ${open ? `data-crews-drop="${id}"` : ''}>
-    <div class="crews-crew-head">${logo(crew.category, game, crew.category)}${open ? `<input class="crews-name" data-crews-name="${id}" value="${name}" maxlength="60" aria-label="Nom de l’équipage" autocomplete="off">` : `<strong class="crews-name" translate="no">${name}</strong>`}${crew.gameEntered ? `<span class="crew-entered" title="${entered}">✓ Inscrit</span>` : ''}${menu}</div>
+    <div class="crews-crew-head">${logo(crew.category, game, crew.category)}${open ? `<input class="crews-name" data-crews-name="${id}" value="${name}" maxlength="60" aria-label="Nom de l’équipage" autocomplete="off">` : `<strong class="crews-name" translate="no">${name}</strong>`}${menu}</div>
+    ${checks}
     ${open ? carChoice(start, crew, regs) : `<span class="crew-car">${carLabel(crew.car || '', 'Voiture à choisir')}</span>`}
     <div class="crews-cards">${regs.map(reg => pilotCard(start, [reg], {inCrew: true, still: !open})).join('') || '<p class="crews-empty">Glisse un pilote ici</p>'}</div>
     <div data-crews-bar>${crewBar(event, departure, regs)}</div>
-    <p class="crews-state ${tone}" data-crews-state>${esc(text)}</p>${call}
+    <p class="crews-state ${tone}" data-crews-state>${esc(text)}</p>${enterBtn}${call}
   </article>`;
 }
 

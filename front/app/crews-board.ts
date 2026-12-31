@@ -318,8 +318,14 @@ async function act(button: HTMLElement) {
       say(text);
       draw();
     });
-  } else if (what === 'entered' && crew) changeCrew(id, {gameEntered: !crew.gameEntered});
-  else if (what === 'start') void moveCrew(id, departure);
+  } else if (what === 'entered' && crew) {
+    const next = !crew.gameEntered,
+      sim = start.game === 'iracing' ? 'iRacing' : 'LMU';
+    changeCrew(id, {gameEntered: next});
+    say(next ? `${crew.name} inscrit dans ${sim} · pilotes prévenus` : `Inscription retirée pour ${crew.name}`, () =>
+      changeCrew(id, {gameEntered: !next})
+    );
+  } else if (what === 'start') void moveCrew(id, departure);
   else if (what === 'delete' && crew) {
     if (!(await confirmDialog(`Supprimer « ${crew.name} » ?`, 'Ses pilotes restent inscrits.', 'Supprimer'))) return;
     if (await removeCrew(start.departure.id, id)) say(`${crew.name} supprimé`);
