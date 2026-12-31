@@ -1,7 +1,9 @@
 {
   "name": "endurance-manager-prod",
   "main": "server/worker-with-migrations.ts",
-  "compatibility_date": "2026-09-07",
+  "compatibility_date": "2026-12-31",
+  "workers_dev": false,
+  "placement": { "mode": "smart" },
   "keep_vars": true,
   "minify": true,
   "observability": {"enabled": true, "head_sampling_rate": 0.1, "redact_query_string": true, "traces": {"enabled": true, "head_sampling_rate": 0.1}},

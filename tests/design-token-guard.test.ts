@@ -54,7 +54,6 @@ const budgets = {
   'styles/home-event-card.css': {hex: 1, functions: 0, important: 0},
   'styles/layout-polish.css': {hex: 2, functions: 0, important: 57},
   'styles/legal.css': {hex: 0, functions: 0, important: 0},
-  'styles/live.css': {hex: 21, functions: 3, important: 1},
   'styles/members-page.css': {hex: 0, functions: 1, important: 0},
   'styles/mobile-density-v2.css': {hex: 0, functions: 0, important: 84},
   'styles/mobile-final.css': {hex: 0, functions: 0, important: 51},

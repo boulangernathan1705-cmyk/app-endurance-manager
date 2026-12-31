@@ -1,7 +1,6 @@
 // « FMT · TDZ »: which community a page of organisers is about, for those who have it in several communities.
 import type {Community, Row} from './types.ts';
-const esc = (value: unknown) =>
-  String(value ?? '').replace(/[&<>"']/g, char => (({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}) as Row)[char]);
+import {esc} from '../shared/html.ts';
 
 export type CommunityPage = 'createRaces' | 'manageCrews';
 const address = (item: Community) => (/^https?:\/\//.test(item.url || '') ? item.url!.replace(/\/$/, '') : '');

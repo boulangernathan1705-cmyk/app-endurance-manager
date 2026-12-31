@@ -50,16 +50,17 @@ export async function streamCrews(env: Env, communityId: string, rows: Row[]) {
     const group = targets.filter(item => item.sim === sim);
     if (!group.length) continue;
     const users = [...new Set(group.map(item => item.row.created_by))];
+    const minStart = Math.min(...group.map(item => item.target)) - 86400000;
     const candidates =
       (
         await env.DB.prepare(
           `SELECT r.user_id,e.id AS event_id,e.name AS event_name,e.departures,c.id AS crew_id,c.name AS crew_name,c.departure_id FROM registrations r
       JOIN crew_members cm ON cm.registration_id=r.id JOIN crews c ON c.id=cm.crew_id JOIN events e ON e.id=c.event_id
-      WHERE r.user_id IN (SELECT value FROM json_each(?)) AND r.community_id=? AND COALESCE(e.format,'endurance')<>'solo' AND COALESCE(r.status,'')<>'unavailable'
+      WHERE r.user_id IN (SELECT value FROM json_each(?)) AND r.community_id=? AND (e.last_start IS NULL OR e.last_start>=?) AND COALESCE(e.format,'endurance')<>'solo' AND COALESCE(r.status,'')<>'unavailable'
         AND ${sim === 'iracing' ? "e.circuit LIKE 'iracing-%'" : "e.circuit NOT LIKE 'iracing-%'"}
       ORDER BY r.created_at,r.id,c.id`
         )
-          .bind(JSON.stringify(users), communityId)
+          .bind(JSON.stringify(users), communityId, minStart)
           .all()
       ).results || [];
     const byUser = new Map<string, Row[]>();

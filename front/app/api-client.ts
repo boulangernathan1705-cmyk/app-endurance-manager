@@ -8,7 +8,12 @@ const tick = () => (typeof performance !== 'undefined' ? performance.now() : Dat
 // Refused by the server: its words, and its status for the pages that act on it (409: changed meanwhile).
 const refusal = (result: Row, status: number) => Object.assign(Error(result.error || `Cette action a échoué (${status}).`), {status});
 function networkFailure(error: any) {
-  return error instanceof TypeError || /networkerror|failed to fetch|load failed/i.test(String(error?.message || error || ''));
+  return (
+    error instanceof TypeError ||
+    error?.name === 'TimeoutError' ||
+    error?.name === 'AbortError' ||
+    /networkerror|failed to fetch|load failed|timed out|timeout/i.test(String(error?.message || error || ''))
+  );
 }
 function onlineLabel() {
   return typeof navigator === 'undefined' ? 'inconnu' : navigator.onLine ? 'oui' : 'non';
@@ -86,12 +91,15 @@ export async function api(path: string, method = 'GET', data?: unknown, conditio
         method === 'GET' ? {Accept: 'application/json'} : {Accept: 'application/json', 'Content-Type': 'application/json'};
       if (method === 'GET' && conditional?.tag && conditional.data) headers['If-None-Match'] = conditional.tag;
       const early = method === 'GET' ? takeLaunchRead(path) : undefined;
+      const signal =
+        typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(10000) : undefined;
       const response = await (early ??
         fetch(path, {
           method,
           credentials: 'same-origin',
           cache: 'no-store',
           headers,
+          ...(signal ? {signal} : {}),
           body: method === 'GET' ? undefined : JSON.stringify(data || {})
         }));
       if (response.status === 304 && conditional?.tag && conditional.data) return structuredClone(conditional.data);

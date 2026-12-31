@@ -7,7 +7,7 @@
 import type {Env, Row} from './types.ts';
 import {communityById, communityUrl} from './community.ts';
 import {memberPermissions} from './access.ts';
-import {now} from './core.ts';
+import {HttpError, now, readLimitedText} from './core.ts';
 import {tdzOnly} from '../shared/catalog.ts';
 import {isDevelopment} from './dev-environment.ts';
 
@@ -57,9 +57,20 @@ const undoButton = (eventId: string) => ({type: 2, style: 2, label: 'Annuler', c
 
 export async function discordInteraction(request: Request, env: Env) {
   if (request.method !== 'POST') return new Response(null, {status: 405});
-  const body = await request.text();
+  let body: string;
+  try {
+    body = await readLimitedText(request, 65536);
+  } catch (error) {
+    if (error instanceof HttpError) return new Response(error.message, {status: error.status});
+    return new Response('Requête invalide.', {status: 400});
+  }
   if (!(await signed(request, env, body))) return new Response('Signature invalide.', {status: 401});
-  const interaction = JSON.parse(body);
+  let interaction: Row;
+  try {
+    interaction = JSON.parse(body);
+  } catch {
+    return new Response('Requête invalide.', {status: 400});
+  }
   if (interaction.type === PING) return answer({type: PING});
   if (interaction.type !== COMPONENT) return reply('Action inconnue.');
   const [action, eventId] = String(interaction.data?.custom_id || '').split(':');

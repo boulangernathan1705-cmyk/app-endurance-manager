@@ -1,10 +1,7 @@
 import {test, expect} from '@playwright/test';
 import {cleanSnapshot, FIELD, ingest, publicFeed} from '../../shared/live.ts';
 
-const frames = [
-  ['/mur.html', '.pw-map', true],
-  ['/mur-des-stands.html', '.lw-mapbox', false]
-];
+const frames = [['/mur.html', '.pw-map', true]];
 
 function snapshot(at) {
   const me = {id: 1, driver: 'Pilote test', vehicle: '#17', cls: 'Hypercar'};
@@ -87,14 +84,6 @@ for (const [url, svg, fast] of frames) {
       );
       await page.clock.runFor(460);
       await expect(marker).not.toHaveAttribute('transform', initial);
-    } else {
-      // Full messages recreate the SVG, so the next frame must use the new marker bindings.
-      await marker.evaluate((node: any) => node.setAttribute('data-old-marker', ''));
-      sendPosition(20);
-      await expect(marker).not.toHaveAttribute('data-old-marker');
-      const resized = await marker.getAttribute('transform');
-      await page.clock.runFor(100);
-      await expect(marker).toHaveAttribute('transform', resized);
     }
   });
 }

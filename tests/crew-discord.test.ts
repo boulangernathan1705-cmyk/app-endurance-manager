@@ -415,6 +415,30 @@ test('crew vocals sync on their own minutes while quarter-hour maintenance stays
   assert.equal(created(discord.calls, 0).length, 1, 'the same vocal is retained across ticks');
 });
 
+test('maintenance tasks are spread across the four quarter-hour slots instead of bursting in one minute', async () => {
+  const {env} = harness();
+  const base = Date.UTC(2090, 9, 14, 12, 0);
+  const counts: number[] = [];
+  for (const minute of [7, 23, 37, 53]) {
+    const tasks: Promise<unknown>[] = [];
+    await scheduledWorker.scheduled(
+      {cron: '* * * * *', scheduledTime: base + minute * 60_000} as any,
+      {...env, DISCORD_BOT_TOKEN: 'test-token', IRACING_IMPORT: 'on', LMU_SYNC: 'on'},
+      {waitUntil: (p: Promise<unknown>) => tasks.push(p)} as any
+    );
+    await Promise.allSettled(tasks);
+    counts.push(tasks.length);
+  }
+  assert.ok(
+    counts.every(n => n <= 10),
+    `expected at most 10 concurrent tasks per maintenance slot, got ${counts.join(', ')}`
+  );
+  assert.ok(
+    counts.reduce((a, b) => a + b, 0) >= 20,
+    `expected all maintenance tasks to still run across the hour, got ${counts.join(', ')}`
+  );
+});
+
 test('voice channel setup detects missing Connect even when the bot can manage text channels', async () => {
   const {req, login, discord} = harness();
   await login(ADMIN, 'admin', 'Orga');

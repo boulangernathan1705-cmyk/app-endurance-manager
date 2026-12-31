@@ -3,11 +3,7 @@
 // functions draw it and follow the pointer.
 import type {Row} from './types.ts';
 
-const esc = (value: any) =>
-  String(value ?? '').replace(
-    /[&<>"']/g,
-    char => (({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}) as Record<string, string>)[char]
-  );
+import {esc} from '../shared/html.ts';
 const known = (value: any) => value !== null && value !== undefined && Number.isFinite(Number(value));
 const fr = (value: any, digits = 1) =>
   known(value) ? Number(value).toLocaleString('fr-FR', {minimumFractionDigits: digits, maximumFractionDigits: digits}) : '—';

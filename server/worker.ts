@@ -162,9 +162,9 @@ async function api(request: Request, env: Env, ctx?: ExecutionContext) {
   const canonical = siteOrigin(request, env);
   if (url.origin !== canonical) fail(403, 'Utilise l’adresse principale du site pour cette action.');
   // The SimHub plugin of the fiches combo (server/combos.ts): no browser, only the pilot's own key.
-  if (path.startsWith('/api/combos/plugin/')) return combosPlugin(path, request, env);
+  if (path.startsWith('/api/combos/plugin/')) return combosPlugin(path, request, env, ctx);
   // The pilot's races, read by the calendar of his phone (server/agenda.ts): no browser either, its address is the key.
-  const agenda = await agendaFeed(path, method, env);
+  const agenda = await agendaFeed(path, method, env, request);
   if (agenda) return agenda;
   if (!['GET', 'HEAD'].includes(method)) {
     if (request.headers.get('Origin') !== canonical) fail(403, 'Origine de la requête refusée.');
@@ -191,7 +191,11 @@ async function api(request: Request, env: Env, ctx?: ExecutionContext) {
         'X-Content-Type-Options': 'nosniff'
       }
     });
-    if (cache && cacheKey) await cache.put(cacheKey, response.clone()).catch(() => {});
+    if (cache && cacheKey) {
+      const put = cache.put(cacheKey, response.clone()).catch(() => {});
+      if (ctx?.waitUntil) ctx.waitUntil(put);
+      else await put;
+    }
     return response;
   };
   // Banner of the community: public (shown on the welcome screen too), cached for good (its address changes with it),
@@ -430,7 +434,7 @@ async function api(request: Request, env: Env, ctx?: ExecutionContext) {
         : 'L’accès à cette communauté ne peut pas être vérifié pour le moment. Réessaie plus tard.'
     );
   // The bell next to the account (server/notifications.ts).
-  const notifications = await notificationsApi(path, method, env, actor, community);
+  const notifications = await notificationsApi(path, method, env, actor, community, request);
   if (notifications) return notifications;
   // Private DEV access is not conditioned on Discord. Only these screens need the optional decoration.
   if (
@@ -446,7 +450,7 @@ async function api(request: Request, env: Env, ctx?: ExecutionContext) {
   const reviews = await eventReviewsApi(path, method, request, env, actor, community);
   if (reviews) return reviews;
   // Fiches combo (server/combos.ts).
-  const combos = await combosApi(path, method, request, env, actor, community);
+  const combos = await combosApi(path, method, request, env, actor, community, ctx);
   if (combos) return combos;
   if (path === '/api/lmu/weekly-solo' && method === 'GET') {
     // Without the page (module off, or not open yet in production), the streamer still finds his race in the planning

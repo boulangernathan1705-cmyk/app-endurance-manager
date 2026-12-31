@@ -1185,3 +1185,36 @@ test('A message that only says « None this week » empties the Weekly races', (
   assert.deepEqual(parsed.weeklySolo.sections, ['weekly']);
   assert.equal(parsed.weeklySolo.weekly.length, 0);
 });
+
+test('LMU sync rejects oversized chunked responses without buffering the whole body', async () => {
+  const DB = new D1(),
+    env = {DB};
+  await saveLmuConfig(env as any, {enabled: true, sources: {weeklyScheduleUrl: 'https://lmu.example/weekly.json'}});
+  let reads = 0,
+    cancelled = false,
+    calls = 0;
+  const chunk = new Uint8Array(1_000_000);
+  const result = await syncLmuEvents(env as any, {
+    timestamp: NOW,
+    mode: 'manual',
+    fetchImpl: async () => {
+      calls++;
+      if (calls > 1) return new Response('', {status: 404});
+      const stream = new ReadableStream({
+        pull(controller) {
+          reads++;
+          if (reads > 20) controller.close();
+          else controller.enqueue(chunk);
+        },
+        cancel() {
+          cancelled = true;
+        }
+      });
+      return new Response(stream, {status: 200, headers: {'Content-Type': 'application/json'}});
+    }
+  });
+  assert.equal(cancelled, true, 'expected reader.cancel() to be called on overflow');
+  assert.ok(reads <= 5, `expected stream to abort early, got ${reads}`);
+  assert.equal(result.sources.news.status, 'unavailable');
+  assert.ok(result.errors.some(err => /lemansultimate\.com/.test(err)));
+});

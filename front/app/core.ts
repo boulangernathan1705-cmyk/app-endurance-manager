@@ -84,11 +84,8 @@ try {
   state.pilotName = localStorage.getItem('em_pilot_name') || '';
 } catch {}
 
-export const esc = (value: unknown) =>
-  String(value ?? '').replace(
-    /[&<>"']/g,
-    c => (({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}) as Record<string, string>)[c]
-  );
+import {esc} from '../../shared/html.ts';
+export {esc};
 // The API only supplies alternate nicknames from the reader's accessible communities.
 export const pilotNameTip = (reg: Registration) =>
   reg.otherNames?.length ? `data-tip="${esc(reg.otherNames.map((item: Row) => `${item.name} · ${item.communityName}`).join('\n'))}"` : '';
@@ -538,13 +535,10 @@ export async function load({background = false, home = false} = {}) {
   dropLaunchReads();
   return {sessionChanged: !sameTimeAttackScope};
 }
-// The past races, once the other simulator's are here too; null when they could not be read (the calendar asks again).
+// Preload only the other simulator's upcoming races; past/archived races load on demand via loadArchive().
 async function loadBeside() {
-  launchArchive = races.fetchArchive().finally(() => {
-    launchArchive = null;
-  });
-  const [past] = await Promise.all([launchArchive.catch(() => null), races.otherGameReady('upcoming'), races.otherGameReady('archived')]);
-  return past;
+  await races.otherGameReady('upcoming');
+  return null;
 }
 export async function loadArchive() {
   if (state.archiveLoaded) return;

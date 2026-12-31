@@ -63,3 +63,13 @@ test('the alert dispatcher finds active channels through alert_channels_site', (
   assert.match(steps, /alert_channels_site/);
   assert.doesNotMatch(steps, /SCAN a\b/);
 });
+
+test('stream crew lookups use registrations_community_user instead of scanning the whole community', () => {
+  const sql = source('stream-crew.ts')
+    .match(/`(SELECT r\.user_id,e\.id AS event_id[\s\S]+?ORDER BY r\.created_at,r\.id,c\.id)`/)![1]
+    .replace(/\$\{sim === 'iracing' \? "[^"]+" : "[^"]+"\}/, "e.circuit NOT LIKE 'iracing-%'");
+  const steps = plan(sql);
+  assert.match(steps, /registrations_community_user/);
+  assert.doesNotMatch(steps, /SCAN r\b/);
+  assert.doesNotMatch(steps, /USING INDEX registrations_community\b/);
+});
