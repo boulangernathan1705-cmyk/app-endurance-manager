@@ -285,3 +285,23 @@ test('a touched notification opens its page at the app’s own address, named wi
   }
   assert.deepEqual(opened, ['/lmu/?dans=tdz#event=spa', '/lmu/?x=1&dans=fmt#event=spa', 'https://discord.com/channels/1/2', '/']);
 });
+
+test('alerts API refuses oversized chunked bodies with 413', async () => {
+  const {env} = setup();
+  const payload = JSON.stringify({kind: 'push', address: 'x'.repeat(9000)});
+  const stream = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode(payload));
+      controller.close();
+    }
+  });
+  const request = new Request('https://site.example/api/me/alerts', {
+    method: 'POST',
+    body: stream,
+    duplex: 'half'
+  } as RequestInit);
+  await assert.rejects(
+    () => alertsApi('/api/me/alerts', 'POST', request, env, PILOT),
+    (error: any) => error?.status === 413
+  );
+});
