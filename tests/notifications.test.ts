@@ -223,6 +223,18 @@ test('the pilots of a start and of a crew are told what happens, never the one w
     200
   );
   assert.equal((await kinds(req, 'pilot')).filter(kind => kind === 'crew_car').length, 1);
+  // Marking the crew entered in the game tells its pilots once; taking it back tells nobody.
+  crewRow = (await req('/api/events', 'GET', null, 'admin')).data.events[0].departures[0].crews[0];
+  assert.equal((await req(`/api/crews/${crew.data.id}`, 'PATCH', {gameEntered: true, version: crewRow.version}, 'admin')).status, 200);
+  list = (await req('/api/notifications', 'GET', null, 'pilot')).data;
+  assert.equal(list.notifications[0].kind, 'crew_entered');
+  assert.equal(list.notifications[0].crewName, 'Tondeuz');
+  assert.equal(noticeText(list.notifications[0]), 'Ton équipage Tondeuz est inscrit dans LMU');
+  assert.equal(noticeText({kind: 'crew_entered', crewName: 'Apex', game: 'iracing'}), 'Ton équipage Apex est inscrit dans iRacing');
+  assert.equal((await kinds(req, 'admin')).filter(kind => kind === 'crew_entered').length, 0);
+  crewRow = (await req('/api/events', 'GET', null, 'admin')).data.events[0].departures[0].crews[0];
+  assert.equal((await req(`/api/crews/${crew.data.id}`, 'PATCH', {gameEntered: false, version: crewRow.version}, 'admin')).status, 200);
+  assert.equal((await kinds(req, 'pilot')).filter(kind => kind === 'crew_entered').length, 1);
   // Bell opened: everything read.
   assert.equal((await req('/api/notifications/read', 'POST', {}, 'pilot')).status, 200);
   assert.equal((await req('/api/notifications', 'GET', null, 'pilot')).data.unread, 0);

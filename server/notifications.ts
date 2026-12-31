@@ -19,6 +19,7 @@ export const NOTIFICATION_KINDS = [
   'crew_deleted',
   'crew_start',
   'crew_car',
+  'crew_entered',
   'withdrawn',
   'removed_by',
   'race_changed',
