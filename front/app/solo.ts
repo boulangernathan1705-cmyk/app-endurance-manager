@@ -346,7 +346,7 @@ export function soloEventDetails(event: RaceEvent) {
   return extra ? `<div class="solo-event-details"><div class="solo-detail-grid solo-detail-extra">${extra}</div></div>` : '';
 }
 export function soloPasswordBlock(event: RaceEvent) {
-  if (!isSolo(event)) return '';
+  if (!isSolo(event) || roundPage(event)) return '';
   const entered = (event.departures || []).some((departure: Departure) =>
     (departure.availability || []).some((reg: Registration) => reg.mine && reg.status !== 'unavailable')
   );
@@ -547,7 +547,19 @@ export function soloEntryList(
   const waitingList = waiting.length
     ? `<h3 class="solo-subtitle">Liste d’attente <span class="count-pill">${waiting.length}</span></h3><ol class="solo-entries is-waiting">${waiting.map((reg: Registration) => pill(reg, Number(waitOf(reg)))).join('')}</ol>`
     : '';
-  return `<section class="solo-participants"><h3 class="solo-subtitle">${title} <span class="count-pill">${grid.length}${capacity ? ` / ${capacity}` : ''}</span></h3>${gridList}${waitingList}</section>`;
+  const catCounts =
+    order.length >= 2 && grid.length
+      ? order
+          .map((cat: string) => ({
+            cat,
+            count: grid.filter((reg: Registration) => categoryOf(reg) === cat).length
+          }))
+          .filter((item: {count: number}) => item.count > 0)
+      : [];
+  const categoryBadges = catCounts.length
+    ? `<span class="solo-category-counts" aria-label="Inscrits par catégorie">${catCounts.map((item: {cat: string; count: number}) => `<span class="solo-category-count" title="${esc(item.cat)} : ${item.count}">${logo(item.cat)}<b>${item.count}</b></span>`).join('')}</span>`
+    : '';
+  return `<section class="solo-participants"><h3 class="solo-subtitle">${title} <span class="count-pill">${grid.length}${capacity ? ` / ${capacity}` : ''}</span>${categoryBadges}</h3>${gridList}${waitingList}</section>`;
 }
 
 // « P5/Q10/C40 »: the session lengths of a round.

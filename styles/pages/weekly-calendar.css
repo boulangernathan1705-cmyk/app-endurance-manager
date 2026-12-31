@@ -270,12 +270,30 @@ html[data-game] #app .my-races-toggle { display: flex; align-items: center; just
 .solo-round-chips .solo-categories-chip :is(.category-logo, img) { display: block; width: auto; height: 18px; }
 .solo-round-card .solo-participants { padding: var(--em-space-3) var(--em-space-4); }
 .solo-round-card .solo-participants > .solo-subtitle:first-child { margin-top: 0; }
+.solo-round-card .solo-participants > .solo-subtitle { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.solo-category-counts { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-left: auto; }
+.solo-category-count { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border: 1px solid var(--em-border); border-radius: var(--em-radius-pill); background: var(--em-panel-2); color: var(--em-text-strong); font-size: var(--em-text-xs); font-variant-numeric: tabular-nums; }
+.solo-category-count :is(.category-logo, img) { display: block; width: auto; height: 15px; }
+.solo-category-count b { font-weight: 800; }
+.solo-entry-block.has-password { gap: var(--em-space-3); }
+.solo-entry-password { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding-top: var(--em-space-3); border-top: 1px solid color-mix(in srgb, var(--em-ok) 32%, transparent); }
+.solo-entry-password-label { display: inline-flex; align-items: center; gap: 6px; font-size: var(--em-text-xs); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--em-ok); }
+.solo-entry-password-label svg { width: 15px; height: 15px; flex: none; }
+.solo-entry-password-value { padding: 4px 10px; border: 1px solid color-mix(in srgb, var(--em-ok) 35%, transparent); border-radius: var(--em-radius-sm); background: var(--em-bg); color: var(--em-text-strong); font-family: ui-monospace, Menlo, monospace; font-size: var(--em-text-sm); font-weight: 700; letter-spacing: .04em; overflow-wrap: anywhere; }
+.solo-entry-password-actions { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-left: auto; }
+.solo-password-btn { min-height: 34px; padding: 0 12px; font-size: var(--em-text-xs); }
 .solo-round-card-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px var(--em-space-2); margin: 0; }
 .solo-round-card-title small { flex-basis: 100%; font-size: var(--em-text-xs); font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--em-accent); }
 .solo-round-card-title strong { font-size: var(--em-text-lg); color: var(--em-text-strong); overflow-wrap: anywhere; }
 @media (max-width: 760px) {
   .solo-entry-block .planning-quick { margin-left: 0; width: 100%; justify-content: flex-start; }
+  .solo-entry-password-actions { margin-left: 0; }
   .solo-round-chips { gap: 5px; }
+  .solo-round-tabs { margin-bottom: var(--em-space-2); }
+  .solo-round-tabs .planning-tab { min-width: 0; padding: 8px 6px; }
+  .solo-round-tabs .planning-tab strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .solo-round-starts.has-round-tabs .solo-round-cards { grid-template-columns: minmax(0, 1fr); }
+  .solo-round-starts.has-round-tabs .solo-round-card:not(.is-round-active) { display: none; }
 }
 
 /* « Équipages à former » on the home page (organisers), under « Ta prochaine course ». */

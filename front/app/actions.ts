@@ -9,6 +9,7 @@ import {entryCommunities, chooseEntryCommunity, ensureParticipants, ensureTimeAt
 import {app, state, api, load, loadArchive, showError, countdown, CARS, inCommunity, can, activeGame} from './core.ts';
 import {renderNav, renderHome, setCalendarView, toggleRaceFilter, resetRaceFilters, simChosen, openSimChooser} from './home-view.ts';
 import {communityView, renderEvent, togglePlanningCommunity} from './event-view.ts';
+import {canSeePassword} from './solo.ts';
 import {showPlanningDay, scrollPlanning, goToDeparture, setPlanningSpan, toggleQuickMenu} from './planning.ts';
 import {openMyRace, when, hour} from './my-races.ts';
 import {renderReviewsPage} from './after-race.ts';
@@ -848,6 +849,46 @@ async function perform(action: string, target: any) {
     case 'planning-day':
       showPlanningDay(target);
       break;
+    case 'solo-round-tab': {
+      const eventId = String(target.dataset.event || '');
+      const round = Number(target.dataset.round);
+      if (!eventId || !Number.isInteger(round) || round < 0) break;
+      state.soloRoundTab = {...state.soloRoundTab, [eventId]: round};
+      const root = target.closest('.solo-round-starts');
+      if (root) {
+        root.querySelectorAll('[data-action="solo-round-tab"]').forEach((btn: Element) => {
+          const active = Number((btn as HTMLElement).dataset.round) === round;
+          btn.classList.toggle('is-active', active);
+          btn.setAttribute('aria-selected', String(active));
+        });
+        root.querySelectorAll('.solo-round-cards > .solo-round-card').forEach((card: Element, index: number) => {
+          card.classList.toggle('is-round-active', index === round);
+        });
+      }
+      break;
+    }
+    case 'solo-password-toggle': {
+      if (!event || !canSeePassword(event) || !event.details?.password) break;
+      const box = target.closest('.solo-entry-password');
+      const valueEl = box?.querySelector('.solo-entry-password-value');
+      if (!valueEl) break;
+      const hidden = valueEl.getAttribute('data-password-state') !== 'visible';
+      valueEl.textContent = hidden ? String(event.details.password) : '••••••••';
+      valueEl.setAttribute('data-password-state', hidden ? 'visible' : 'hidden');
+      target.textContent = hidden ? 'Masquer' : 'Afficher';
+      target.setAttribute('aria-pressed', String(hidden));
+      break;
+    }
+    case 'solo-password-copy': {
+      if (!event || !canSeePassword(event) || !event.details?.password) break;
+      const password = String(event.details.password);
+      navigator.clipboard?.writeText(password).catch(() => {});
+      target.textContent = 'Copié ✓';
+      globalThis.setTimeout(() => {
+        if (target.isConnected) target.textContent = 'Copier';
+      }, 1800);
+      break;
+    }
     case 'planning-scroll':
       scrollPlanning(target);
       break;
