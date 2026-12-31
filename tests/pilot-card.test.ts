@@ -124,9 +124,9 @@ test('a crew: a clock on its card, the hours in its window, « Inscrit dans LMU 
   assert.match(card, /data-action="start-window" data-departure="d" data-id="c"/);
   assert.match(before, /Absent 18h–21h30.*Personne 18h–21h30/s);
   assert.match(before, /data-action="edit-crew"/);
-  assert.match(before, /Marquer « Inscrit dans LMU »/);
+  assert.match(before, /start-window-actions.*Marquer « Inscrit dans LMU ».*start-window-more/s);
   assert.match(after, /✓<span class="crew-entered-text"> Inscrit dans LMU</);
-  assert.match(after, /Retirer « Inscrit dans LMU »/);
+  assert.match(after, /start-window-more.*Retirer « Inscrit dans LMU »/s);
   assert.doesNotMatch(show(crew(false, {canManage: false})), /edit-crew|delete-crew|crew-entered"/);
   assert.doesNotMatch(card + before + after, /Ouvert|Fermé|crews-bar/);
 });
