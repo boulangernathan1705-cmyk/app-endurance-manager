@@ -85,6 +85,22 @@ for (const width of [1366, 390])
     await expect(cards.locator('[data-action]')).toHaveCount(0);
     await expect(cards.nth(0).locator('.solo-entry')).toHaveCount(3);
     await expect(cards.nth(1).locator('.solo-entry')).toHaveCount(3);
+    const tabs = page.locator('.solo-round-tabs .planning-tab');
+    if (width === 390) {
+      await expect(tabs).toHaveCount(2);
+      await expect(tabs.nth(0)).toBeVisible();
+      await expect(cards.nth(0)).toBeVisible();
+      await expect(cards.nth(1)).toBeHidden();
+      await tabs.nth(1).click();
+      await expect(cards.nth(0)).toBeHidden();
+      await expect(cards.nth(1)).toBeVisible();
+      await tabs.nth(0).click();
+      await expect(cards.nth(0)).toBeVisible();
+    } else {
+      await expect(page.locator('.solo-round-tabs')).toBeHidden();
+      await expect(cards.nth(0)).toBeVisible();
+      await expect(cards.nth(1)).toBeVisible();
+    }
     expect(
       await cards
         .nth(1)
@@ -118,6 +134,10 @@ for (const width of [1366, 390])
     await expect(block).toContainText('✓ Inscrit à la manche 1');
     await expect(cards.nth(0).locator('.solo-entry.is-mine')).toHaveCount(1);
     await expect(cards.nth(1).locator('.solo-entry.is-mine')).toHaveCount(0);
+    if (width === 390) {
+      await expect(tabs.nth(0).locator('.planning-tab-mine')).toHaveCount(1);
+      await expect(tabs.nth(1).locator('.planning-tab-mine')).toHaveCount(0);
+    }
     await block.locator('[data-action="delete-registration"]').click();
     const confirm = page.locator('dialog.confirm-dialog');
     await expect(confirm).toContainText('Te désinscrire ?');

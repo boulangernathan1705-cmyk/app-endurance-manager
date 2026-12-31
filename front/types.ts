@@ -169,6 +169,7 @@ export interface AppState {
   closedRounds?: any;
   planEntry?: any;
   roundFocus?: any;
+  soloRoundTab?: Record<string, number>;
   // Espace Équipages
   crewsFocus: string;
   crewsDeparture: string;
