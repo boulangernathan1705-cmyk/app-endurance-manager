@@ -29,7 +29,7 @@ Statut : `En test` (PR dédiées vers `dev`, publication `dev → main` uniqueme
 - **D4 (accepté)** : `ETag`/304 et métriques `request_usage` sur `/api/notifications`, `AbortSignal.timeout(10s)` dans `api-client.ts`, `token_hash` doux (`0143`) + `rateLimit` + `ETag`/304 sur l'agenda, `workers_dev: false` + `placement: smart` + `compatibility_date: 2026-12-31` dans `wrangler.prod.jsonc`.
 - **D5 · Option b (accepté)** : réparer `tests/ts-any-guard.test.ts` (détection `@ts-*` avant retrait des commentaires et `any` génériques), mutualiser `esc()` dans `shared/html.ts`, mettre à jour la doc en `v3.0.35`, et **retirer l'ancien mur des stands** (`mur-des-stands.html`, `front/live-page.ts`, `styles/live.css`) avec redirection `301` vers `/mur.html`.
 - **D6 (accepté)** : ne plus pré-charger automatiquement `archived` à l'accueil et regrouper `eventRows` multi-communautés dans `listPilotCalendar`.
-- **D11 (idée retenue)** : alerte si une tâche de synchro échoue deux fois (propositions d'interface à valider avant développement).
+- **D11 (accepté, affiné le 31 décembre)** : alerte sur le salon Discord staff (`SYNC_ALERT_CHANNEL_ID`, jamais sur `dev`) après deux échecs consécutifs de synchro iRacing ou LMU `auto`, **sans notification dans la cloche**.
 
 ## Attente par manche et partage de la semaine (31 décembre 2026)
 

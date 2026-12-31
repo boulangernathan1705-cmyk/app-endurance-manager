@@ -4,7 +4,6 @@ import {DatabaseSync} from 'node:sqlite';
 import {readFileSync, readdirSync} from 'node:fs';
 import {alertSyncFailure} from '../server/sync-alerts.ts';
 import {NOTIFICATION_KINDS} from '../server/notifications.ts';
-import {noticeLink, noticeText} from '../shared/notification-text.ts';
 import type {Database, Env, Statement} from '../server/types.ts';
 
 const MANAGER = '111111111111111111';
@@ -86,10 +85,8 @@ function mockDiscord(t: test.TestContext): {url: string; body: string}[] {
   return sent;
 }
 
-test('sync_failed est bien déclaré dans les notifications et pointe vers le gestionnaire', () => {
-  assert.ok(NOTIFICATION_KINDS.includes('sync_failed'));
-  assert.equal(noticeLink({kind: 'sync_failed', eventId: 'sync:iracing:calendar'}), '/gestionnaire.html');
-  assert.match(noticeText({kind: 'sync_failed', eventName: 'iRacing', message: 'HTTP 503'}), /deux fois de suite.*HTTP 503/);
+test('sync_failed n’est plus dans la cloche', () => {
+  assert.equal(NOTIFICATION_KINDS.includes('sync_failed'), false);
 });
 
 test('1 seul échec iRacing ne déclenche aucune alerte', async t => {
@@ -105,12 +102,12 @@ test('1 seul échec iRacing ne déclenche aucune alerte', async t => {
     detail: 'HTTP 503',
     atMs: BASE_MS + 1000
   });
-  assert.equal(result.alerted, false);
-  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM notifications WHERE kind='sync_failed'").get()!.n, 0);
+  assert.deepEqual(result, {alerted: false, channelSent: false});
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM notifications').get()!.n, 0);
   assert.equal(sent.length, 0);
 });
 
-test('2 échecs consécutifs notifient le gestionnaire et postent sur le salon Discord, puis anti-spam 24 h', async t => {
+test('2 échecs consécutifs postent sur le salon Discord sans rien mettre dans la cloche, puis ignorent le 3e échec', async t => {
   const {db, DB} = createDb();
   const sent = mockDiscord(t);
   const env = makeEnv(DB);
@@ -125,13 +122,13 @@ test('2 échecs consécutifs notifient le gestionnaire et postent sur le salon D
     detail: 'HTTP 503',
     atMs: BASE_MS + 61_000
   });
-  assert.deepEqual(first, {alerted: true, notified: 1, channelSent: true});
-  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM notifications WHERE kind='sync_failed' AND user_id=?").get(MANAGER)!.n, 1);
+  assert.deepEqual(first, {alerted: true, channelSent: true});
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM notifications').get()!.n, 0);
   assert.equal(sent.length, 1);
   assert.ok(sent[0].url.endsWith(`/channels/${CHANNEL}/messages`));
   assert.match(sent[0].body, /iRacing \(calendrier\)/);
 
-  // 3e échec dans les 24 h : aucune alerte en double.
+  // 3e échec consécutif : pas de répétition.
   db.prepare('INSERT INTO iracing_sync_runs VALUES(?,?,?,?,?,?)').run(
     'r3',
     'calendar',
@@ -148,8 +145,7 @@ test('2 échecs consécutifs notifient le gestionnaire et postent sur le salon D
     detail: 'HTTP 503',
     atMs: BASE_MS + 121_000
   });
-  assert.equal(second.alerted, false);
-  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM notifications WHERE kind='sync_failed'").get()!.n, 1);
+  assert.deepEqual(second, {alerted: false, channelSent: false});
   assert.equal(sent.length, 1);
 });
 
@@ -167,7 +163,8 @@ test('sur dev, aucun message n’est envoyé au salon Discord', async t => {
     detail: 'HTTP 500',
     atMs: BASE_MS + 61_000
   });
-  assert.deepEqual(result, {alerted: true, notified: 1, channelSent: false});
+  assert.deepEqual(result, {alerted: false, channelSent: false});
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM notifications').get()!.n, 0);
   assert.equal(sent.length, 0);
 });
 
@@ -191,7 +188,7 @@ test('LMU auto : un succès entre deux échecs remet le compteur à zéro', asyn
     detail: 'source indisponible',
     atMs: BASE_MS + 121_000
   });
-  assert.equal(interrupted.alerted, false);
+  assert.deepEqual(interrupted, {alerted: false, channelSent: false});
   assert.equal(sent.length, 0);
 
   insert('l4', 180_000, 'failed');
@@ -203,6 +200,7 @@ test('LMU auto : un succès entre deux échecs remet le compteur à zéro', asyn
     detail: 'source indisponible',
     atMs: BASE_MS + 181_000
   });
-  assert.deepEqual(alerted, {alerted: true, notified: 1, channelSent: true});
+  assert.deepEqual(alerted, {alerted: true, channelSent: true});
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM notifications').get()!.n, 0);
   assert.equal(sent.length, 1);
 });
