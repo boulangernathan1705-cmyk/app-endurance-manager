@@ -19,6 +19,18 @@ Répertoire concis des choix validés et des orientations en cours ; les règles
 
 Ne pas inventer de comportement à partir de ce résumé : pour les détails d'un module, consulter sa documentation et le code actuel.
 
+## Audit technique : code, architecture, réseau et dette (31 décembre 2026)
+
+Statut : `En test` (PR dédiées vers `dev`, publication `dev → main` uniquement après accord explicite de Nathan).
+
+- **D1 (accepté)** : borner les lectures HTTP avant toute requête D1 (`discordMutationTarget`), sur `/api/me/alerts`, `/discord/interactions` et en flux sur `lmu-sync`.
+- **D2 (accepté)** : index `registrations_community_user(community_id, user_id, created_at)` (`0142`) et borne `e.last_start` dans `streamCrews()`, verrouillé par `tests/read-budget.test.ts`.
+- **D3 (accepté)** : étaler les 16 tâches de maintenance du Cron sur les 4 créneaux (`:07`, `:23`, `:37`, `:53`) et passer `cache.put` / `pluginAccess` dans `ctx.waitUntil`.
+- **D4 (accepté)** : `ETag`/304 et métriques `request_usage` sur `/api/notifications`, `AbortSignal.timeout(10s)` dans `api-client.ts`, `token_hash` doux (`0143`) + `rateLimit` + `ETag`/304 sur l'agenda, `workers_dev: false` + `placement: smart` + `compatibility_date: 2026-12-31` dans `wrangler.prod.jsonc`.
+- **D5 · Option b (accepté)** : réparer `tests/ts-any-guard.test.ts` (détection `@ts-*` avant retrait des commentaires et `any` génériques), mutualiser `esc()` dans `shared/html.ts`, mettre à jour la doc en `v3.0.35`, et **retirer l'ancien mur des stands** (`mur-des-stands.html`, `front/live-page.ts`, `styles/live.css`) avec redirection `301` vers `/mur.html`.
+- **D6 (accepté)** : ne plus pré-charger automatiquement `archived` à l'accueil et regrouper `eventRows` multi-communautés dans `listPilotCalendar`.
+- **D11 (idée retenue)** : alerte si une tâche de synchro échoue deux fois (propositions d'interface à valider avant développement).
+
 ## Attente par manche et partage de la semaine (31 décembre 2026)
 
 - En complément de la PR #1346, le pilote voit ses places confirmées et son rang par manche. L'attente seule apparaît en orange. Seule une place confirmée donne au pilote accès au mot de passe commun. Le serveur applique cette règle. Gridfest garde ses messages privés.

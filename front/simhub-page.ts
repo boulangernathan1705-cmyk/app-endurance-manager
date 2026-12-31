@@ -10,11 +10,7 @@ import {confirmDialog} from './confirm-dialog.ts';
 
 const body = document.getElementById('simhub-body');
 const pill = document.getElementById('simhub-pill');
-const esc = (value: any) =>
-  String(value ?? '').replace(
-    /[&<>"']/g,
-    char => (({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}) as Record<string, string>)[char]
-  );
+import {esc} from '../shared/html.ts';
 const dayTime = (seconds: number) =>
   new Date(seconds * 1000).toLocaleString('fr-FR', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'});
 

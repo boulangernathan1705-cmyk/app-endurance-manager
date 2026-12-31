@@ -3,11 +3,7 @@
 import {pageSession} from './page-session.ts';
 import type {Row} from './types.ts';
 const app: HTMLElement = document.getElementById('request-app');
-const esc = (value: unknown) =>
-  String(value ?? '').replace(
-    /[&<>"']/g,
-    char => (({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}) as Record<string, string>)[char]
-  );
+import {esc} from '../shared/html.ts';
 const BASE = 'endurance-manager.app';
 const STATUS: Record<string, string[]> = {
   pending: ['En attente', 'request-pending'],

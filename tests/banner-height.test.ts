@@ -19,9 +19,7 @@ test('the banner height comes from the charte tokens only', () => {
     /@media \(min-width: 761px\) \{\n  \.hero-picture \{ aspect-ratio: auto; height: var\(--em-banner-height-thin\); \}\n\}/
   );
   assert.doesNotMatch(media, /aspect-ratio: \d/);
-  const others = readdirSync('styles').filter(
-    name => name.endsWith('.css') && !['banner-media.css', 'live.css', 'tokens.css'].includes(name)
-  );
+  const others = readdirSync('styles').filter(name => name.endsWith('.css') && !['banner-media.css', 'tokens.css'].includes(name));
   for (const name of [...others.map(name => `styles/${name}`), 'styles.css']) {
     lacksCode(readFileSync(name, 'utf8'), /\.hero-picture[^{]*\{[^}]*(height|aspect-ratio)/, `${name} must not size the banner`);
   }

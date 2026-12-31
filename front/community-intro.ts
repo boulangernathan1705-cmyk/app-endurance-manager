@@ -2,11 +2,7 @@
 // entry or a crew, a window he closes with « J'ai compris ». He finds it again in his account menu (« Les communautés »).
 import type {Community, Row} from './types.ts';
 const SEEN_KEY = 'em_community_intro_seen_v1';
-const esc = (value: unknown) =>
-  String(value ?? '').replace(
-    /[&<>"']/g,
-    char => (({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}) as Record<string, string>)[char]
-  );
+import {esc} from '../shared/html.ts';
 
 function seen() {
   try {
