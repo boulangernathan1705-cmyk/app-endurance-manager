@@ -4,11 +4,10 @@ Direction validée par Nathan (17 décembre 2026, confirmée les 24 et 26 décem
 
 ## Ordre d'exécution retenu
 
-### 1. Consolidation livrée (`v3.0.14`–`v3.0.35`) et audit technique du 31 décembre
-- `v3.0.19`–`v3.0.35` : **livrées en production** (lots D1–D9 du 26 décembre repris dès `v3.0.27` `#1307`, modules par communauté, lancement plus rapide, agenda, notifications regroupées, pages Event alignées sur l'Endurance, partage Story/OBS, tracés de circuits, plugin SimHub `0.5.5`).
-- Audit technique du 31 décembre 2026 (**D1–D6** en PR vers `dev`) : lectures HTTP bornées avant D1, index `registrations_community_user`, étalement du Cron + `waitUntil`, ETag cloche/agenda + `token_hash` doux + placement prod, réparation du garde-fou TS + mutualisation `esc()` + retrait de l'ancien mur des stands (`301 → /mur.html`), allègement du chargement initial multi-communautés.
-- Mise en production `dev → main` **uniquement après accord explicite de Nathan**, puis suivi des relevés réels **Cloudflare D1 Insights / Workers Observability** (`request_usage`) et vérification sur un vrai iPhone (`Administration > Discord`).
-- Conserver PR `#1052` (modèle énergétique) en attente de validation terrain (`#1033` fermée).
+### 1. Consolidation livrée (`v3.0.14`–`v3.0.37`) et audit technique du 31 décembre
+- `v3.0.19`–`v3.0.36` : **livrées en production** (lots D1–D9 du 26 décembre repris dès `v3.0.27` `#1307`, modules par communauté, lancement plus rapide, agenda, notifications regroupées, pages Event alignées sur l'Endurance, partage Story/OBS, tracés de circuits, plugin SimHub `0.5.5`, audit technique D1–D6 + alerte synchro Discord D11 sans cloche via `#1358`).
+- Modèle énergétique commun plugin / mur des stands (**remplace `#1052`**) : porté en TypeScript strict dans `shared/live.ts` et `front/pit-wall.ts`, rétrocompatible avec les trames du plugin public `0.5.5` (en attente de l'activation hors `#if EM_DEV` côté dépôt plugin).
+- Suivre les relevés réels **Cloudflare D1 Insights / Workers Observability** (`request_usage`) et la vérification sur un vrai iPhone (`Administration > Discord`).
 
 ### 2. Finir les dernières optimisations du site *(priorité immédiate suivante)*
 - Poursuivre la consolidation technique à coût Cloudflare constant (voir [OPTIMISATION.md](OPTIMISATION.md) et [REQUEST_USAGE.md](REQUEST_USAGE.md)).
