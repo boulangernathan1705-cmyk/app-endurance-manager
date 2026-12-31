@@ -84,3 +84,21 @@ test('disabled metrics and unrelated routes pass through the original binding', 
     return new Response();
   });
 });
+
+test('GET /api/notifications is tracked under the fixed route name notifications', async t => {
+  const logs: any[] = [],
+    previous = console.log;
+  console.log = entry => logs.push(entry);
+  t.after(() => {
+    console.log = previous;
+  });
+  const response = await measureRequest(
+    new Request('https://site.example/api/notifications'),
+    {DB: database() as any, REQUEST_METRICS: 'on'} as any,
+    async () => new Response(null, {status: 304})
+  );
+  assert.equal(response.status, 304);
+  assert.equal(logs.length, 1);
+  assert.equal(logs[0].route, 'notifications');
+  assert.equal(logs[0].status, 304);
+});

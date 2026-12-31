@@ -1,7 +1,7 @@
 // « Synchroniser mon agenda » (Nathan 2026-12-24): the races of a pilot, read by the calendar of his phone or computer at an
 // address of his own (iCalendar, RFC 5545). One way only, from the site to his calendar, and nobody else's name in it.
 import type {Env, Row} from './types.ts';
-import {fail, json, now, origin, token} from './core.ts';
+import {fail, hash, json, now, origin, rateLimit, token} from './core.ts';
 import {membershipsPermissions} from './access.ts';
 import {CIRCUITS} from '../shared/catalog.ts';
 import {eventMinutes, raceFinishAt} from '../shared/duration.ts';
@@ -126,19 +126,32 @@ async function racesOf(env: Env, userId: string, at: number): Promise<AgendaRace
 }
 
 // Read by Google, Apple… : no session, the address itself is the key.
-export async function agendaFeed(path: string, method: string, env: Env): Promise<Response | null> {
+export async function agendaFeed(path: string, method: string, env: Env, request?: Request): Promise<Response | null> {
   const key = FEED.exec(path)?.[1];
   if (!key || !['GET', 'HEAD'].includes(method)) return null;
-  const link = await env.DB.prepare('SELECT user_id,read_at,removed_at FROM agenda_links WHERE token=?').bind(key).first();
+  if (request) await rateLimit(request, env, 'agenda', 60);
+  const keyHash = await hash(key);
+  const link = await env.DB.prepare(
+    'SELECT token,user_id,read_at,removed_at,token_hash FROM agenda_links WHERE token_hash=? OR token=? LIMIT 1'
+  )
+    .bind(keyHash, key)
+    .first();
   if (!link) fail(404, 'Agenda introuvable.');
   const time = now();
+  if (!link.token_hash) await env.DB.prepare('UPDATE agenda_links SET token_hash=? WHERE token=?').bind(keyHash, link.token).run();
   if (!link.removed_at && Number(link.read_at || 0) < time - DAY)
-    await env.DB.prepare('UPDATE agenda_links SET read_at=? WHERE token=?').bind(time, key).run();
+    await env.DB.prepare('UPDATE agenda_links SET read_at=? WHERE token=?').bind(time, link.token).run();
+  const site = origin(env);
   const races = link.removed_at ? [] : await racesOf(env, link.user_id, time * 1000);
-  return new Response(agendaText(races, origin(env), time * 1000), {
+  // ETag built without the volatile DTSTAMP so Apple/Google Calendar get 304 when no race changed.
+  const tag = `W/"a-${(await hash(agendaText(races, site, 0))).slice(0, 16)}"`;
+  if (request?.headers.get('If-None-Match') === tag)
+    return new Response(null, {status: 304, headers: {ETag: tag, 'Cache-Control': 'private, no-store'}});
+  return new Response(agendaText(races, site, time * 1000), {
     headers: {
       'Content-Type': 'text/calendar; charset=utf-8',
       'Content-Disposition': 'inline; filename="endurance-manager.ics"',
+      ETag: tag,
       'Cache-Control': 'private, no-store',
       'X-Robots-Tag': 'noindex',
       'X-Content-Type-Options': 'nosniff'
@@ -154,7 +167,10 @@ export async function agendaApi(path: string, method: string, env: Env, userId?:
     await env.DB.prepare('UPDATE agenda_links SET removed_at=? WHERE user_id=? AND removed_at IS NULL').bind(now(), userId).run();
     return json({ok: true});
   }
-  await env.DB.prepare('INSERT OR IGNORE INTO agenda_links(token,user_id,created_at) VALUES(?,?,?)').bind(token(), userId, now()).run();
+  const fresh = token();
+  await env.DB.prepare('INSERT OR IGNORE INTO agenda_links(token,token_hash,user_id,created_at) VALUES(?,?,?,?)')
+    .bind(fresh, await hash(fresh), userId, now())
+    .run();
   const link = await env.DB.prepare('SELECT token,read_at FROM agenda_links WHERE user_id=? AND removed_at IS NULL').bind(userId).first();
   return json({url: `${origin(env)}/api/agenda/${link!.token}.ics`, active: Boolean(link!.read_at)});
 }
