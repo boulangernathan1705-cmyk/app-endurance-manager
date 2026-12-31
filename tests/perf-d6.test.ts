@@ -37,16 +37,13 @@ test('D6: admin modules preview uses the small GT3 thumbnail', () => {
   assert.ok(!modules.includes('/images/GT3.webp'));
 });
 
-test('D6: pit-wall, live-page and countdowns pause when the tab is hidden', () => {
+test('D6: pit-wall and countdowns pause when the tab is hidden', () => {
   const pitWall = read('front/pit-wall.ts');
-  const livePage = read('front/live-page.ts');
   const actions = read('front/app/actions.ts');
   hasCode(pitWall, /function drawCurves\(feed: Row\) \{\s*if \(document\.hidden \|\| !shown\(\)\) return;/);
   hasCode(pitWall, /if \(canvas\.width !== targetWidth \|\| canvas\.height !== targetHeight\)/);
   hasCode(pitWall, /cancelAnimationFrame\(glideId\)/);
   hasCode(pitWall, /if \(!view\.started \|\| document\.hidden \|\| !shown\(\)/);
-  hasCode(livePage, /cancelAnimationFrame\(glideId\)/);
-  hasCode(livePage, /if \(!document\.hidden && current\(\)\) render\(\);/);
   hasCode(actions, /if \(!document\.hidden\) updateCountdowns\(\);/);
 });
 

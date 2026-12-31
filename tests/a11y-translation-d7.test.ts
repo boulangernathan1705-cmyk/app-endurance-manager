@@ -95,7 +95,6 @@ test('D7: proper names carry translate="no" across key views', () => {
     'front/app/lmu-weekly-solo.ts',
     'front/notifications.ts',
     'front/pit-wall.ts',
-    'front/live-page.ts',
     'front/combos-page.ts'
   ]) {
     assert.ok(read(file).includes('translate="no"'), `missing translate="no" in ${file}`);

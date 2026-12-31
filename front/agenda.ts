@@ -27,11 +27,7 @@ export function agendaChoices(url: string, device: Device): string {
 const PROMISE =
   'Tes courses inscrites apparaissent dans ton calendrier Apple ou Google, en lecture seule. Les changements suivent lors de la prochaine actualisation.';
 
-const esc = (value: unknown) =>
-  String(value ?? '').replace(
-    /[&<>"']/g,
-    character => (({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}) as Record<string, string>)[character]
-  );
+import {esc} from '../shared/html.ts';
 
 export async function openAgenda() {
   document.querySelector('[data-agenda]')?.remove();

@@ -20,11 +20,7 @@ const root: HTMLElement = document.getElementById('account-menu-root');
 
 const roleLabel = (role: string) =>
   (({admin: 'Administrateur', organizer: 'Organisateur', pilot: 'Pilote'}) as Record<string, string>)[role] || 'Pilote';
-const esc = (value: unknown) =>
-  String(value ?? '').replace(
-    /[&<>"']/g,
-    char => (({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}) as Record<string, string>)[char]
-  );
+import {esc} from '../shared/html.ts';
 const isHub = location.pathname === '/' || location.pathname.endsWith('/index.html');
 const isMembers = location.pathname.endsWith('/members.html');
 const isHelp = location.pathname.endsWith('/help.html');

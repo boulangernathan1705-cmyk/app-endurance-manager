@@ -6,11 +6,7 @@
 
 import {pageSession} from './page-session.ts';
 
-const esc = (value: unknown) =>
-  String(value ?? '').replace(
-    /[&<>"']/g,
-    char => (({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}) as Record<string, string>)[char]
-  );
+import {esc} from '../shared/html.ts';
 
 // "Se connecter avec Discord" is only for visitors who are not signed in yet.
 async function showSignIn() {

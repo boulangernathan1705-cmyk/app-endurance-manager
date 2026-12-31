@@ -21,11 +21,7 @@ import {
 import {analysisBody, distanceUnder, prepare, showCursor} from './combos-analysis.ts';
 
 const app = document.getElementById('combos-app');
-const esc = (value: any) =>
-  String(value ?? '').replace(
-    /[&<>"']/g,
-    char => (({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}) as Record<string, string>)[char]
-  );
+import {esc} from '../shared/html.ts';
 const fr = (value: any, digits = 2) =>
   known(value) ? Number(value).toLocaleString('fr-FR', {minimumFractionDigits: digits, maximumFractionDigits: digits}) : '—';
 const lapTime = (seconds: number) => {

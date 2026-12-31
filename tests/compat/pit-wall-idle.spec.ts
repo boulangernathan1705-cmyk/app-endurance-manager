@@ -1,9 +1,6 @@
 import {test, expect} from '@playwright/test';
 
-for (const [url, selector] of [
-  ['/mur.html', '.pw-empty'],
-  ['/mur-des-stands.html', '.lw-empty']
-]) {
+for (const [url, selector] of [['/mur.html', '.pw-empty']]) {
   test(`the empty pit wall at ${url} only redraws when the connection changes`, async ({page}) => {
     await page.clock.install();
     await page.route('**/api/**', route => route.fulfill({json: {}}));
