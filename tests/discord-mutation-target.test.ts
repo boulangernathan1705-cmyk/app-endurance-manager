@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {discordMutationTarget, flushDiscord, queueWeeklySync} from '../server/worker-with-migrations.ts';
+import workerWithMigrations, {discordMutationTarget, flushDiscord, queueWeeklySync} from '../server/worker-with-migrations.ts';
 const event = '11111111-1111-4111-8111-111111111111',
   registration = '22222222-2222-4222-8222-222222222222';
 test('official entry from another community syncs that community without consuming the body', async () => {
@@ -156,4 +156,49 @@ test('official updates enqueue enabled Discord configurations in one database op
   );
   await Promise.all(pending);
   assert.equal(calls, 1);
+});
+
+test('unauthenticated POST skips discordMutationTarget without reading JSON or D1', async () => {
+  const queries: string[] = [];
+  const env: any = {
+    APP_ORIGIN: 'https://site.example',
+    DB: {
+      prepare(sql: string) {
+        queries.push(sql);
+        return {
+          bind() {
+            return {
+              first: async () => (/rate_limits/.test(sql) ? {count: 1} : null),
+              all: async () => ({results: []}),
+              run: async () => ({meta: {changes: 0}})
+            };
+          }
+        };
+      }
+    }
+  };
+  const request = new Request(`https://site.example/api/events/${event}`, {
+    method: 'DELETE',
+    headers: {Origin: 'https://site.example'}
+  });
+  const response = await workerWithMigrations.fetch(request, env, {waitUntil() {}} as any);
+  assert.ok([401, 404].includes(response.status));
+  assert.equal(
+    queries.some(sql => /SELECT event_id,community_id|SELECT community_id FROM events/.test(sql)),
+    false,
+    `unexpected pre-auth D1 query: ${queries.join('; ')}`
+  );
+  const bigRequest = new Request('https://site.example/api/events', {
+    method: 'POST',
+    headers: {Origin: 'https://site.example', 'Content-Type': 'application/json', Cookie: `__Host-em_session=${'a'.repeat(64)}`},
+    body: JSON.stringify({official: true, pad: 'x'.repeat(100_000)})
+  });
+  queries.length = 0;
+  const bigResponse = await workerWithMigrations.fetch(bigRequest, env, {waitUntil() {}} as any);
+  assert.ok([401, 404, 413].includes(bigResponse.status));
+  assert.equal(
+    queries.some(sql => /SELECT community_id FROM (events|registrations)/.test(sql)),
+    false,
+    `unexpected oversized pre-auth D1 query: ${queries.join('; ')}`
+  );
 });

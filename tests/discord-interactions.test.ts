@@ -152,3 +152,21 @@ test('a signed click is refused once it is more than five minutes old', async ()
   assert.equal(absent(), 0);
   assert.equal((await click(button(`absent:${EVENT}`), {age: 120})).status, 200);
 });
+
+test('oversized chunked interaction bodies are rejected with 413 before signature verification', async () => {
+  const {env} = await setup();
+  const payload = 'a'.repeat(70_000);
+  const stream = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode(payload));
+      controller.close();
+    }
+  });
+  const request = new Request('https://site.example/discord/interactions', {
+    method: 'POST',
+    body: stream,
+    duplex: 'half'
+  } as RequestInit);
+  const response = await worker.fetch(request, env, {waitUntil() {}} as any);
+  assert.equal(response.status, 413);
+});

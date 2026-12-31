@@ -6,7 +6,18 @@ import {followAllCrewCalls, followCrewCalls} from './crew-calls.ts';
 import {homePage} from './home.ts';
 import {isWeeklyDiscordMutation, mutationTarget} from './discord-weekly-format.ts';
 import {syncWeeklyDiscord, syncDueRecaps} from './discord-weekly.ts';
-import {cleanup, communityLabel, origin, privateDevelopment, devAccountAllowed, identity} from './core.ts';
+import {
+  cleanup,
+  communityLabel,
+  cookie,
+  cookieNames,
+  origin,
+  privateDevelopment,
+  devAccountAllowed,
+  identity,
+  readLimitedText,
+  siteOrigin
+} from './core.ts';
 import {importNextCommunity, syncIracingEvents} from './iracing-import.ts';
 import {lmuAutoSyncDue, syncLmuEvents} from './lmu-sync.ts';
 import {refreshShowcaseIfDue} from './demo.ts';
@@ -40,7 +51,8 @@ export async function discordMutationTarget(env: Env, request: Request) {
   if (!target) {
     if (request.method === 'POST' && /\/api\/(?:events|races)$/.test(new URL(request.url).pathname)) {
       try {
-        if ((await request.clone().json<Row>()).official === true) return {eventId: null, communityId: null, shared: true};
+        if ((JSON.parse(await readLimitedText(request.clone(), 96000)) as Row)?.official === true)
+          return {eventId: null, communityId: null, shared: true};
       } catch {}
     }
     return null;
@@ -50,7 +62,7 @@ export async function discordMutationTarget(env: Env, request: Request) {
     let communityId = null;
     if (/^(POST .*\/(registrations|crews)|PUT .*\/entries)$/.test(`${request.method} ${new URL(request.url).pathname}`)) {
       try {
-        const input = await request.clone().json<Row>();
+        const input = JSON.parse(await readLimitedText(request.clone(), 96000)) as Row;
         communityId = input.communityId || null;
         // Entries already there keep their community (server/entries.ts), read before they are removed.
         const known = [input.items, input.remove].flat().find(item => item?.id)?.id;
@@ -345,7 +357,13 @@ export default {
       return development ? markDevelopmentResponse(home, env) : home;
     }
     const weeklyMutation = isWeeklyDiscordMutation(request);
-    const target = weeklyMutation && env?.DB ? await discordMutationTarget(env, request) : null;
+    const mayReadTarget =
+      weeklyMutation &&
+      env?.DB &&
+      request.headers.get('Origin') === siteOrigin(request, env) &&
+      /^[a-f0-9]{64}$/.test(cookie(request, cookieNames(env).session)) &&
+      Number(request.headers.get('Content-Length') || 0) <= 96000;
+    const target = mayReadTarget ? await discordMutationTarget(env, request) : null;
     const response = framedForPreview(asked, await preview(withCommunityLook(await worker.fetch(request, env, ctx), lookOf)));
     if (weeklyMutation && response.ok) queueWeeklySync(env, ctx, request, target?.eventId, target?.communityId, target?.shared);
     // A WebSocket opening (mur des stands) goes back untouched: a copied response would lose its socket.
