@@ -10,6 +10,34 @@
 export type Raw = Record<string, unknown>;
 export type Num = number | null;
 export type Point = [x: number, z: number];
+export type EnergyLapsSource = 'HUD' | 'LMU_EXPECTED_USAGE' | 'EM';
+export interface EnergyModel {
+  version: 1;
+  hasVe: boolean;
+  fuelAvg: Num;
+  veAvg: Num;
+  fuelLast: Num;
+  veLast: Num;
+  ratio: Num;
+  ratioSamples: Num;
+  fuelSamples: Num;
+  veSamples: Num;
+  fuelStrategic: Num;
+  veStrategic: Num;
+  fuelStrategicSamples: Num;
+  veStrategicSamples: Num;
+  fuelLaps: Num;
+  veLaps: Num;
+  fuelLapsSource: EnergyLapsSource | null;
+  veLapsSource: EnergyLapsSource | null;
+  safeLaps: Num;
+  pacePerformance: Num;
+  paceStrategic: Num;
+  raceLapsLeft: Num;
+  fuelNeeded: Num;
+  veNeeded: Num;
+  remainingStops: Num;
+}
 
 // One car of the field (its row, FIELD below, once read).
 export interface FieldCar {
@@ -301,6 +329,41 @@ function cleanStop(input: unknown) {
   };
 }
 
+// DEV plugin's versioned energy snapshot: preserve nulls and zero, never recalculate a supplied estimate.
+function cleanEnergyModel(input: unknown): EnergyModel | null {
+  if (!record(input) || input.version !== 1 || typeof input.hasVe !== 'boolean') return null;
+  const count = (key: string): Num => (Number.isInteger(input[key]) ? num(input[key], 0, 5) : null);
+  const source = (key: string): EnergyLapsSource | null =>
+    input[key] === 'HUD' || input[key] === 'LMU_EXPECTED_USAGE' || input[key] === 'EM' ? (input[key] as EnergyLapsSource) : null;
+  return {
+    version: 1,
+    hasVe: input.hasVe,
+    fuelAvg: num(input.fuelAvg, 0, 500),
+    veAvg: num(input.veAvg, 0, 100),
+    fuelLast: num(input.fuelLast, 0, 500),
+    veLast: num(input.veLast, 0, 100),
+    ratio: num(input.ratio, 0, 500),
+    ratioSamples: count('ratioSamples'),
+    fuelSamples: count('fuelSamples'),
+    veSamples: count('veSamples'),
+    fuelStrategic: num(input.fuelStrategic, 0, 500),
+    veStrategic: num(input.veStrategic, 0, 100),
+    fuelStrategicSamples: count('fuelStrategicSamples'),
+    veStrategicSamples: count('veStrategicSamples'),
+    fuelLaps: num(input.fuelLaps, 0, 10000),
+    veLaps: num(input.veLaps, 0, 10000),
+    fuelLapsSource: source('fuelLapsSource'),
+    veLapsSource: source('veLapsSource'),
+    safeLaps: num(input.safeLaps, 0, 10000),
+    pacePerformance: time(input.pacePerformance),
+    paceStrategic: time(input.paceStrategic),
+    raceLapsLeft: num(input.raceLapsLeft, 0, 10000),
+    fuelNeeded: num(input.fuelNeeded, 0, 5000000),
+    veNeeded: num(input.veNeeded, 0, 1000000),
+    remainingStops: Number.isInteger(input.remainingStops) ? num(input.remainingStops, 0, 10000) : null
+  };
+}
+
 const CONTROL = ['tc', 'cut', 'slip', 'abs', 'map', 'mig', 'arbF', 'arbR', 'bias'];
 const SERVICE = ['connect', 'energyRate', 'fuelRate', 'tyres4', 'tyresAlong', 'driver', 'driverAlong', 'repair'];
 
@@ -352,6 +415,7 @@ export function cleanSnapshot(input: unknown) {
   const control = record(settings)
     ? (Object.fromEntries(CONTROL.map(key => [key, num(settings[key], 0, key === 'bias' ? 100 : 50)])) as Record<string, Num>)
     : null;
+  const energyModel = cleanEnergyModel(me.energyModel);
   return {
     v: LIVE_VERSION,
     track,
@@ -393,6 +457,7 @@ export function cleanSnapshot(input: unknown) {
       ve: num(me.ve, -1, 100),
       fuel: num(me.fuel, 0, 500),
       capacity: num(me.capacity, 0, 500),
+      ...(energyModel ? {energyModel} : {}),
       wheels: [0, 1, 2, 3].map(index => cleanWheel((me.wheels as unknown[] | undefined)?.[index])),
       damage: num(me.damage, 0, 100),
       dents: cleanDents(me.dents),
@@ -788,7 +853,8 @@ export function publicFeed(feed: LiveFeed, gaps: Gaps | null = null) {
   }
   const ours = feed.ours,
     laps = cleanLaps(ours.laps),
-    five = laps.slice(-5);
+    five = laps.slice(-5),
+    model = snap.me.energyModel?.version === 1 ? snap.me.energyModel : null;
   const stint = ours.stints.at(-1);
   const stintLaps = stint ? ours.laps.filter(lap => lap.n > stint.from) : [];
   const avgOf = <Item>(list: Item[], pick: (item: Item) => unknown): Num => {
@@ -806,7 +872,7 @@ export function publicFeed(feed: LiveFeed, gaps: Gaps | null = null) {
     mapFromGame: Boolean(feed.mapFromGame),
     cars,
     ours: {
-      avg5: avgOf(five, lap => lap.t),
+      avg5: model ? model.pacePerformance : avgOf(five, lap => lap.t),
       sd5: round(spread(five.map(lap => lap.t))),
       sectors5: [0, 1, 2].map(index =>
         avgOf(
@@ -814,11 +880,12 @@ export function publicFeed(feed: LiveFeed, gaps: Gaps | null = null) {
           lap => lap.s![index]
         )
       ),
-      ve5: avgOf(ours.laps.slice(-5), lap => lap.ve),
-      fuel5: avgOf(ours.laps.slice(-5), lap => lap.fuel),
+      ve5: model ? model.veAvg : avgOf(ours.laps.slice(-5), lap => lap.ve),
+      fuel5: model ? model.fuelAvg : avgOf(ours.laps.slice(-5), lap => lap.fuel),
+      ...(model ? {ratioPaired: model.ratio, ratioSamples: model.ratioSamples} : {}),
       wear5: [0, 1, 2, 3].map(index => avgOf(ours.laps.slice(-5), lap => lap.wear[index])),
-      lastVe: ours.laps.at(-1)?.ve ?? null,
-      lastFuel: ours.laps.at(-1)?.fuel ?? null,
+      lastVe: model ? model.veLast : (ours.laps.at(-1)?.ve ?? null),
+      lastFuel: model ? model.fuelLast : (ours.laps.at(-1)?.fuel ?? null),
       lastWear: ours.laps.at(-1)?.wear ?? null,
       stintVe: avgOf(stintLaps, lap => lap.ve),
       stintFuel: avgOf(stintLaps, lap => lap.fuel),
@@ -978,6 +1045,7 @@ export function readFeed(input: PublicFeed, previous: PageFeed | null = null): P
 // Laps still to drive: by time, at our 5-lap pace (the lap under way when the clock runs out is driven to the line); or
 // by the session's lap count.
 export function lapsLeft(snap: Snapshot, lap: Num | undefined): Num {
+  if (snap.me?.energyModel?.version === 1) return snap.me.energyModel.raceLapsLeft;
   if (snap.maxLaps && snap.maxLaps < 10000) return Math.max(0, snap.maxLaps - Math.max(...snap.field.map(car => car.laps)));
   if (!snap.end || !lap) return null;
   const me = snap.field.find(car => car.id === snap.me.id);

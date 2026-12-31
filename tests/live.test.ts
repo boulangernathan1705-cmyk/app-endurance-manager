@@ -961,3 +961,126 @@ test('retired /mur-des-stands addresses redirect 301 to /mur.html', async () => 
     assert.equal(response.headers.get('Location'), '/mur.html', path);
   }
 });
+
+test('energy model v1: preserves averages, zero and null, sanitizes bounds, merges deltas and keeps legacy fallback', () => {
+  const model = {
+    version: 1,
+    hasVe: true,
+    fuelAvg: 3.1,
+    veAvg: 4.2,
+    fuelLast: 3.2,
+    veLast: 4.1,
+    ratio: 0.75,
+    ratioSamples: 5,
+    fuelSamples: 5,
+    veSamples: 5,
+    fuelStrategic: 3.05,
+    veStrategic: 4.15,
+    fuelStrategicSamples: 4,
+    veStrategicSamples: 4,
+    fuelLaps: 12.3,
+    veLaps: 0,
+    fuelLapsSource: 'EM',
+    veLapsSource: 'HUD',
+    safeLaps: 0,
+    pacePerformance: 120,
+    paceStrategic: 124,
+    raceLapsLeft: 0,
+    fuelNeeded: 0,
+    veNeeded: 0,
+    remainingStops: 0
+  };
+  const clean = cleanSnapshot(snap({me: {energyModel: model}} as any));
+  assert.deepEqual(clean.me.energyModel, model);
+  assert.equal(lapsLeft(clean, 120), 0);
+
+  const feeds = {};
+  const feed = ingest(feeds, clean, 100_000);
+  const out = publicFeed(feed);
+  assert.equal(out.ours.fuel5, 3.1);
+  assert.equal(out.ours.ve5, 4.2);
+  assert.equal(out.ours.lastFuel, 3.2);
+  assert.equal(out.ours.lastVe, 4.1);
+  assert.equal(out.ours.ratioPaired, 0.75);
+  assert.equal(out.ours.ratioSamples, 5);
+  assert.equal(out.ours.avg5, 120);
+
+  // Null values inside a valid v1 model are never recomputed by legacy formulas.
+  const missing = cleanSnapshot(
+    snap({
+      me: {
+        energyModel: {
+          ...model,
+          veAvg: null,
+          veLaps: null,
+          safeLaps: null,
+          raceLapsLeft: null,
+          remainingStops: null,
+          fuelStrategic: null
+        }
+      }
+    } as any)
+  );
+  assert.equal(missing.me.energyModel.veLaps, null);
+  assert.equal(missing.me.energyModel.fuelStrategic, null);
+  assert.equal(lapsLeft(missing, 120), null);
+  const missingOut = publicFeed(ingest({}, missing, 100_000));
+  assert.equal(missingOut.ours.ve5, null);
+
+  // Legacy frames without energyModel keep historical behavior unchanged.
+  const legacy = cleanSnapshot(snap());
+  assert.equal(legacy.me.energyModel, undefined);
+  const legacyOut = publicFeed(ingest({}, legacy, 100_000));
+  assert.equal('ratioPaired' in legacyOut.ours, false);
+
+  // Invalid bounds or malformed payloads are sanitized / rejected cleanly.
+  const invalid = cleanSnapshot(
+    snap({
+      me: {
+        energyModel: {
+          ...model,
+          fuelLaps: -2,
+          ratioSamples: 50,
+          fuelStrategicSamples: 6,
+          veLapsSource: 'untrusted',
+          remainingStops: 1.5
+        }
+      }
+    } as any)
+  );
+  assert.equal(invalid.me.energyModel.fuelLaps, null);
+  assert.equal(invalid.me.energyModel.ratioSamples, null);
+  assert.equal(invalid.me.energyModel.fuelStrategicSamples, null);
+  assert.equal(invalid.me.energyModel.veLapsSource, null);
+  assert.equal(invalid.me.energyModel.remainingStops, null);
+  assert.equal(cleanSnapshot(snap({me: {energyModel: {...model, hasVe: 'yes'}}} as any)).me.energyModel, undefined);
+  assert.equal(cleanSnapshot(snap({me: {energyModel: {...model, version: 2}}} as any)).me.energyModel, undefined);
+
+  // Delta protocol (v2) + page diff/patch/readFeed keep and update energyModel cleanly.
+  const base = mergeSnapshot(null, {...snap({v: 2, me: {energyModel: model}} as any), full: 1});
+  assert.deepEqual(cleanSnapshot(base).me.energyModel, model);
+  const unchanged = mergeSnapshot(base, {v: 2, et: 1001, me: {cur: 12}});
+  assert.deepEqual(cleanSnapshot(unchanged).me.energyModel, model);
+  const updatedModel = {...model, veLaps: 5.5, remainingStops: 2};
+  const updated = mergeSnapshot(unchanged, {v: 2, et: 1002, me: {energyModel: updatedModel}});
+  const out2 = publicFeed(ingest({}, cleanSnapshot(updated), 102_000));
+  const patched = patch(JSON.parse(JSON.stringify(out)), diff(out, out2));
+  assert.deepEqual(readFeed(patched).snap.me.energyModel, updatedModel);
+
+  // Pit wall consumes the shared energy model fields without bypassing them.
+  const wallCode = readFileSync(new URL('../front/pit-wall.ts', import.meta.url), 'utf8');
+  for (const field of [
+    'energyModel',
+    'hasVe',
+    'veNeeded',
+    'fuelNeeded',
+    'remainingStops',
+    'safeLaps',
+    'veLaps',
+    'fuelLaps',
+    'veLapsSource',
+    'fuelLapsSource'
+  ]) {
+    hasCode(wallCode, new RegExp(`\\.${field}\\b`));
+  }
+});

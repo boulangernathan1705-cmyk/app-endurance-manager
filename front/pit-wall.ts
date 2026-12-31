@@ -287,17 +287,35 @@ const timeLeft = (feed: Row) => (feed.snap.end ? feed.snap.end - feed.snap.et - 
 function energyOf(feed: Row) {
   const me = feed.snap.me,
     ours = feed.ours,
-    ve = known(me.ve);
-  const have = ve ? me.ve : me.fuel,
-    perLap = ve ? ours.ve5 : ours.fuel5,
-    last = ve ? ours.lastVe : ours.lastFuel;
-  const room = ve ? 100 - me.ve : known(me.capacity) && known(me.fuel) ? me.capacity - me.fuel : null;
-  const left = lapsLeft(feed.snap, ourPace(feed));
-  const need = known(left) && known(perLap) ? left * perLap : null;
+    model = me.energyModel?.version === 1 ? me.energyModel : null,
+    ve: boolean = model ? model.hasVe : known(me.ve);
+  const have: number | null = ve ? me.ve : me.fuel,
+    perLap: number | null = ve ? ours.ve5 : ours.fuel5,
+    last: number | null = ve ? ours.lastVe : ours.lastFuel;
+  const room: number | null = ve
+    ? known(me.ve)
+      ? 100 - me.ve
+      : null
+    : known(me.capacity) && known(me.fuel)
+      ? me.capacity - me.fuel
+      : null;
+  const left: number | null = lapsLeft(feed.snap, ourPace(feed));
+  const need: number | null = model ? (ve ? model.veNeeded : model.fuelNeeded) : known(left) && known(perLap) ? left * perLap : null;
   // What is missing to reach the flag, and how many full refills that takes (a stop refills one tank at most).
-  const missing = known(need) && known(have) ? Math.max(0, need - have) : null,
-    full = ve ? 100 : me.capacity;
-  const stops = known(missing) && full > 0 ? Math.ceil(missing / full - 1e-9) : null;
+  const missing: number | null = known(need) && known(have) ? Math.max(0, need - have) : null,
+    full: number | null = ve ? 100 : me.capacity;
+  const stops: number | null = model
+    ? model.remainingStops
+    : known(missing) && full !== null && full > 0
+      ? Math.ceil(missing / full - 1e-9)
+      : null;
+  const laps: number | null = model
+    ? ve
+      ? model.veLaps
+      : model.fuelLaps
+    : known(have) && perLap !== null && perLap > 0
+      ? have / perLap
+      : null;
   return {
     ve,
     unit: ve ? '%' : 'L',
@@ -309,7 +327,9 @@ function energyOf(feed: Row) {
     need,
     missing,
     stops,
-    laps: known(have) && perLap > 0 ? have / perLap : null
+    laps,
+    safeLaps: model ? model.safeLaps : null,
+    source: model ? (ve ? model.veLapsSource : model.fuelLapsSource) : null
   };
 }
 
@@ -410,7 +430,8 @@ function litresPer(feed: Row, car: any) {
   const me = feed.snap.me,
     cls = car.cls || '';
   if (onEnergy(cls)) return null;
-  if (cls === me.cls && !known(me.ve) && me.capacity > 0) return me.capacity / 100;
+  const hasVe: boolean = me.energyModel?.version === 1 ? me.energyModel.hasVe : known(me.ve);
+  if (cls === me.cls && !hasVe && me.capacity > 0) return me.capacity / 100;
   return /p2/i.test(cls) ? LMP2_TANK / 100 : null;
 }
 // The game gives 0 for a car whose tank it does not share (other players online): shown as unknown.
@@ -694,9 +715,10 @@ function car(feed: Row) {
     pace = ourPace(feed),
     now = lastFrame(feed);
   const service = me.service,
+    model = me.energyModel?.version === 1 ? me.energyModel : null,
     stops = feed.ours.stops || [];
   const stopFor = (kind: string) =>
-    stationary(kind, {service, energy: known(me.ve) ? me.ve : null, fuel: me.fuel, capacity: me.capacity, stops});
+    stationary(kind, {service, energy: energy.ve && known(me.ve) ? me.ve : null, fuel: me.fuel, capacity: me.capacity, stops});
   const gauge = (icon: string, label: string, value: any, max: number) =>
     `<div class="pw-gauge"><span>${icon} ${label}</span><i style="--level:${known(value) ? Math.max(0, Math.min(100, (value / max) * 100)) : 0}%"></i><b>${known(value) ? `${fr(value, 0)}°C` : '—'}</b></div>`;
   const setting = (label: string, value: any, tone: string, text = value) =>
@@ -759,39 +781,53 @@ function car(feed: Row) {
       : '',
     'pw-damage-card'
   );
-  // Fuel and virtual energy side by side, each with what it lasts at the 5-lap average.
-  const tank = (title: string, icon: string, value: any, unit: string, full: any, last: any, perLap: any, cls: string) => {
-    const laps = known(value) && perLap > 0 ? value / perLap : null;
+  // Fuel and virtual energy side by side, each with what it lasts at the 5-lap average (or plugin's energyModel).
+  const tank = (
+    title: string,
+    icon: string,
+    value: number | null,
+    unit: string,
+    full: number | null,
+    last: number | null,
+    perLap: number | null,
+    cls: string,
+    modelLaps: number | null = null,
+    source: string | null = null
+  ) => {
+    const laps = model ? modelLaps : known(value) && perLap && perLap > 0 ? value / perLap : null;
+    const lapsText = known(laps) ? `${model && source !== 'HUD' ? '≈ ' : ''}${fr(laps, 1)} t` : '—';
+    const tankPace: number | null = model?.paceStrategic ?? pace;
     return `<div class="pw-tank-card ${cls}"><div class="pw-tank-head"><span>${icon} ${title}</span><b>${known(value) ? `${fr(value, 1)} ${unit}` : '—'}</b></div>
-      <i class="pw-level" style="--level:${known(value) && full > 0 ? Math.max(0, Math.min(100, (value / full) * 100)) : 0}%"></i>
+      <i class="pw-level" style="--level:${known(value) && full && full > 0 ? Math.max(0, Math.min(100, (value / full) * 100)) : 0}%"></i>
       <div class="pw-row2">${box('Dernier tour', known(last) ? `${fr(last, 2)} ${unit}` : '—')}${box('Moyenne 5 tours', known(perLap) ? `${fr(perLap, 2)} ${unit}/t` : '—')}
-        ${box('Tours estimés', known(laps) ? `${fr(laps, 1)} t` : '—')}${box('Temps restant', known(laps) && pace ? clock(laps * pace) : '—')}</div></div>`;
+        ${box('Tours estimés', lapsText)}${box('Temps restant', known(laps) && tankPace ? clock(laps * tankPace) : '—')}</div></div>`;
   };
   const ours = feed.ours,
-    ve = known(me.ve);
+    ve = energy.ve;
   // From our own stops: the pit lane without the time stopped, and what a stop costs on top of the same stretch at racing
   // speed (drive, measured by the plugin) once the car is filled up and on 4 new tyres. The deadline is the last lap the
-  // tank still covers at our 5-lap average.
+  // tank still covers at our 5-lap average (or the plugin's safeLaps).
   const recent = stops.slice(-5),
     traverse = recent.length ? median(recent.map((stop: Row) => stop.lane - stop.stopped)) : null;
   const drives = recent.map((stop: Row) => stop.drive).filter(known),
     lost = drives.length && known(stopFor('tyres')) ? median(drives)! + stopFor('tyres')! : null;
-  const before = known(energy.laps) ? Math.floor(energy.laps) : null,
-    finish = known(energy.missing) && energy.missing <= 0;
+  const pitLaps = model ? energy.safeLaps : energy.laps,
+    before = known(pitLaps) ? Math.floor(pitLaps) : null,
+    finish = model ? energy.stops === 0 : known(energy.missing) && energy.missing <= 0;
   const energyCard = card(
     '⚡ Énergie et consommation',
     `<div class="pw-row2 pw-tanks${ve ? '' : ' single'}">
-      ${tank('Carburant', '⛽', me.fuel, 'L', me.capacity, ours.lastFuel, ours.fuel5, 'fuel')}
-      ${ve ? tank('Énergie virtuelle', '⚡', me.ve, '%', 100, ours.lastVe, ours.ve5, 've') : ''}
+      ${tank('Carburant', '⛽', me.fuel, 'L', me.capacity, ours.lastFuel, ours.fuel5, 'fuel', model?.fuelLaps ?? null, model?.fuelLapsSource ?? null)}
+      ${ve ? tank('Énergie virtuelle', '⚡', me.ve, '%', 100, ours.lastVe, ours.ve5, 've', model?.veLaps ?? null, model?.veLapsSource ?? null) : ''}
     </div>
     <h3>🧮 Ravitaillement</h3>
     <div class="pw-row3">
-      ${box('Pour finir', known(energy.need) ? `${fr(energy.need, 1)} ${energy.unit}` : '—', known(energy.left) ? `${fr(energy.left, 1)} tours à notre moyenne` : 'à notre moyenne')}
+      ${box('Pour finir', known(energy.need) ? `${fr(energy.need, 1)} ${energy.unit}` : '—', known(energy.left) ? `${fr(energy.left, 1)} tours${known(energy.stops) ? ` · ${energy.stops} arrêt${energy.stops > 1 ? 's' : ''}` : ' à notre moyenne'}` : 'à notre moyenne')}
       ${box('Arrêt plein', known(stopFor('energy')) ? `${fr(stopFor('energy'), 1)} s` : '—', 'immobile')}
       ${box('Plein + 4 pneus', known(stopFor('tyres')) ? `${fr(stopFor('tyres'), 1)} s` : '—', 'immobile')}
       ${box('Traversée des stands', known(traverse) ? `${fr(traverse, 1)} s` : '—', known(traverse) ? 'voie des stands, sans l’arrêt' : 'après notre 1er arrêt')}
       ${box('Temps perdu par arrêt', known(lost) ? `${fr(lost, 1)} s` : '—', known(lost) ? 'plein + 4 pneus, contre un tour normal' : 'après notre 1er arrêt')}
-      ${box('Rentrer au plus tard', finish ? 'Pas besoin' : known(before) ? `T ${(meOf(feed)?.laps || 0) + before}` : '—', finish ? 'assez pour finir' : known(before) ? `dans ${before} tour${before > 1 ? 's' : ''}` : 'à notre moyenne', finish ? 'good' : known(before) && before <= 2 ? 'warn' : '')}
+      ${box('Rentrer au plus tard', finish ? 'Pas besoin' : known(before) ? `T ${(meOf(feed)?.laps || 0) + before}` : '—', finish ? 'assez pour finir' : known(before) ? (before === 0 ? 'ce tour' : `dans ${before} tour${before > 1 ? 's' : ''}`) : 'à notre moyenne', finish ? 'good' : known(before) && before <= 2 ? 'warn' : '')}
     </div>`
   );
   // The tread's three temperatures as the game shows them (plugin 2.4), laid out as on the car (outer side out), their

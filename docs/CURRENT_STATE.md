@@ -6,19 +6,17 @@ Dernière mise à jour vérifiée : **31 décembre 2026** (à actualiser après 
 
 | Environnement | Branche Git | Worker Cloudflare | Base D1 | État vérifié |
 | --- | --- | --- | --- | --- |
-| Production (`endurance-manager.app`, `*.endurance-manager.app`) | `main` | `endurance-manager-prod` | `endurance-manager-prod` | **v3.0.35** (`d7dd4a7`, pages Event alignées sur l'Endurance, partage Story/OBS, tracés de circuits, plugin SimHub 0.5.5, cours solo, modules par communauté), migrations jusqu'à `0141` |
-| Développement (`dev.endurance-manager.app` et `dev2.endurance-manager.app`) | `dev` | `endurance-manager-dev` | `endurance-manager-dev` | **v3.0.35 + accueil TDZ** (`22ab9f7`, + PR D1–D6 de l'audit technique du 31/12), mode privé (`DEV_PRIVATE=on`), sans Cron |
-| Relais mur des stands, un par site | `main`, `dev` | `endurance-manager-relais`, `endurance-manager-relais-dev` | Aucune (Durable Objects `LiveRoom`) | En ligne depuis le 23 décembre 2026 (`wrangler.relay-*.jsonc`) |
-| Plugin SimHub servi par le site | `connectors/simhub-plugin/v0/` | — | — | Version publique `0.5.5` (code source dans le dépôt distinct `endurance-manager-plugin`) |
+| Production (`endurance-manager.app`, `*.endurance-manager.app`) | `main` | `endurance-manager-prod` | `endurance-manager-prod` | **v3.0.36** (`0121f2c2`, audit technique D1–D6 + alerte synchro Discord D11 sans cloche ; **v3.0.37** modèle énergétique commun en cours d'envoi), migrations jusqu'à `0142` |
+| Développement (`dev.endurance-manager.app` et `dev2.endurance-manager.app`) | `dev` | `endurance-manager-dev` | `endurance-manager-dev` | **v3.0.36 + accueil TDZ** (`450116a5`), mode privé (`DEV_PRIVATE=on`), sans Cron |
+| Relais mur des stands, un par site | `main`, `dev` | `endurance-manager-relais`, `endurance-manager-relais-dev` | Aucune (Durable Objects `LiveRoom`) | En ligne depuis le 23 décembre 2026 (`wrangler.relay-*.jsonc`) ; reconstruction prévue avec `shared/live.ts` (`v3.0.37`) |
+| Plugin SimHub servi par le site | `connectors/simhub-plugin/v0/` | — | — | Version publique `0.5.5` (code source dans le dépôt distinct `endurance-manager-plugin` ; `MakeEnergyModel` derrière `#if EM_DEV`) |
 
 > Note : `dev2` n'est pas une branche Git ni une base D1 séparée ; c'est un second sous-domaine de test servi par le Worker `endurance-manager-dev` (branche `dev`).
 
 ## Travaux en cours et PR ouvertes
 
-| PR | Direction | Statut | Sujet et remarque |
-| --- | --- | --- | --- |
-| `#1052` | `feature/energy-model-dev-parity → dev` | Draft (8 déc.) | Modèle énergétique commun plugin / mur équipage. Validation terrain encore requise. |
-| `#1350`–`#1355` | `audit/d1..d6 → dev` | En revue | Lots de l'audit technique du 31 décembre 2026 (lectures bornées D1, index streams D2, Cron D3, ETag/agenda/placement D4, garde-fou TS + `esc()` + retrait ancien mur D5, accueil multi-communautés D6). |
+- Les PR de l'audit technique (`#1350`–`#1357`), la mise en production `v3.0.36` (`#1358`) et la resynchronisation `main → dev` (`#1359`) sont fusionnées.
+- L'ancienne PR draft `#1052` (modèle énergétique commun pré-TypeScript sur `front/live-page.mjs`) est remplacée par le portage TypeScript sur `shared/live.ts` et `front/pit-wall.ts` (`v3.0.37`).
 
 ## Points à vérifier hors dépôt
 
