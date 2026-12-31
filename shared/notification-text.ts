@@ -66,7 +66,7 @@ export function noticeText(item: Notice, mark: Mark = plain): string {
     case 'crew_join':
       return `${b(item.pilot)} a rejoint ton équipage ${crew}`;
     case 'crew_added':
-      return `${b(item.by)} t’a ajouté à l’équipage ${crew}`;
+      return `${b(item.by)} t’a ajouté à l’équipage ${crew}${item.car ? ` (${b(item.car)})` : ''}`;
     case 'crew_leave':
       return `${b(item.pilot)} a quitté ton équipage ${crew}`;
     case 'crew_removed':

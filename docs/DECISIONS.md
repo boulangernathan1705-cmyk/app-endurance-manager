@@ -19,6 +19,19 @@ Répertoire concis des choix validés et des orientations en cours ; les règles
 
 Ne pas inventer de comportement à partir de ce résumé : pour les détails d'un module, consulter sa documentation et le code actuel.
 
+## Parcours des gestionnaires d’équipages et suivi des pilotes (31 décembre 2026)
+
+Statut : `En test` (PR dédiées vers `dev`, publication `dev → main` uniquement après accord explicite de Nathan).
+
+- **D1 (validé, PR #1363)** : passer `gameEntered` à `true` envoie aussitôt la notification `crew_entered` (« Ton équipage … est inscrit dans LMU / iRacing ») aux pilotes de l’équipage sauf l’auteur ; retirer la coche ne renvoie rien. Les alertes MP Discord et téléphone la relaient automatiquement si le pilote les a allumées.
+- **D2 (validé avec remarque, PR #1364)** : deux coches de préparation sur les cartes `#equipages` (**Voiture** et **Inscrit dans LMU / iRacing**, **sans coche Couverture**), suppression du doublon `✓ Inscrit` en haut à droite, bouton de validation directe dès **2 pilotes** (sans exiger la couverture), et message de confirmation avec **Annuler**.
+- **D3 (validé, PR #1365)** : distinguer **Équipage prêt** (orange) et **Inscrit LMU / iRacing** (vert) dans **Mes courses**, ajouter la ligne **Inscription LMU / iRacing** (`Confirmée` / `En attente du responsable`), et promouvoir `Marquer « Inscrit dans LMU / iRacing »` en action principale de la fenêtre d’équipage tant que l’équipage n’est pas inscrit.
+- **D4 (validé avec remarque, PR #1366)** : afficher une fenêtre discrète une seule fois lors de la prochaine connexion aux pilotes n’ayant aucune alerte externe active (**Plus tard**, **Ne plus me le demander**, ou activation immédiate MP Discord / appareil), en gardant les alertes **éteintes par défaut**. Compléter l’Aide (`help.ts`, section Équipages pour admins et droit `crews`) et les aides contextuelles « ? ».
+- **D5 (validé)** : pendant la composition sur `#equipages` (`composing: true`), différer `crew_added` de 2 minutes (`readyAt`) pour fusionner le renommage et le choix de voiture dans une seule notification finale, publier immédiatement au passage `gameEntered = true`, et annuler sans bruit si l’équipage ou l’ajout est retiré entre-temps.
+- **À trancher sur maquettes réelles** : enregistrement unique du **nom LMU** du pilote (le nom Discord reste affiché partout sur le site), **D6** (copier un résumé d’équipage prêt pour Discord depuis `⋯`), et **D8** (tiroir « Inscrire dans LMU » pour enchaîner les équipages).
+- **D7 (refusé pour cette fois)** : bouton « J’ai vu, je suis prêt » côté pilote. Ne pas réaliser ; à reproposer seulement si un besoin concret réapparaît.
+- **Invariants conservés** : alertes MP Discord et téléphone éteintes par défaut (24 décembre), enregistrement immédiat avec **Annuler** sur `#equipages` (23 décembre), aucun bot Discord réel sur `dev`.
+
 ## Audit technique : code, architecture, réseau et dette (31 décembre 2026)
 
 Statut : `En test` (PR dédiées vers `dev`, publication `dev → main` uniquement après accord explicite de Nathan).
