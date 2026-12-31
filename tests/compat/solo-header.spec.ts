@@ -103,6 +103,8 @@ for (const count of [1, 2])
             .evaluate(el => getComputedStyle(el).backgroundImage)
         ).toBe('none');
       }
+      await expect(page.locator('.solo-entry-password')).toHaveCount(0);
+      await expect(page.locator('body')).not.toContainText('test-password');
       await page.screenshot({path: `/tmp/solo-${count}-${tdz ? 'tdz' : 'plain'}-${test.info().project.name}.png`, fullPage: true});
       await page.evaluate(async () => {
         const {state} = await import('/front/app/core.mjs');
@@ -112,6 +114,17 @@ for (const count of [1, 2])
         const {renderEvent} = await import('/front/app/event-view.mjs');
         renderEvent();
       });
-      await expect(page.locator('.solo-password-near-entry')).toContainText('test-password');
+      const passBox = page.locator('.solo-entry-block.is-mine .solo-entry-password');
+      await expect(passBox).toBeVisible();
+      await expect(passBox.locator('.solo-entry-password-value')).toHaveText('••••••••');
+      await expect(page.locator('.solo-password-near-entry')).toHaveCount(0);
+      await expect(page.locator('body')).not.toContainText('test-password');
+      await passBox.locator('[data-action="solo-password-toggle"]').click();
+      await expect(passBox.locator('.solo-entry-password-value')).toHaveText('test-password');
+      await expect(passBox.locator('[data-action="solo-password-toggle"]')).toHaveText('Masquer');
+      await passBox.locator('[data-action="solo-password-toggle"]').click();
+      await expect(passBox.locator('.solo-entry-password-value')).toHaveText('••••••••');
+      await passBox.locator('[data-action="solo-password-copy"]').click();
+      await expect(passBox.locator('[data-action="solo-password-copy"]')).toHaveText('Copié ✓');
       await expect(page.locator('.race-header')).not.toContainText('test-password');
     });

@@ -57,6 +57,7 @@ import {
   firstRaceLine,
   soloEventDetails,
   soloPasswordBlock,
+  canSeePassword,
   soloHeaderChips,
   soloCounts,
   roundPage,
@@ -278,6 +279,14 @@ function grindfestRounds(event: RaceEvent, departure: Departure) {
       : '';
   return `<div class="solo-round-starts is-gridfest" id="departure-${departure.id}"><details class="planning-start solo-round-start is-single has-quick${mine ? ' is-mine' : ''}" open><summary><span class="planning-start-head solo-round-head"><span class="solo-subtitle">Pilotes <span class="count-pill">${pilots} / ${event.capacity}</span></span>${mine ? '<span class="planning-tag is-mine">Tu es inscrit</span>' : ''}</span>${quickActions(event, departure)}</summary><div class="departure-fold planning-body"><div class="departure-fold-body">${editor}${streamerColumns(event, departure)}</div></div></details>${program}${gridfestPasswordPanel(event)}</div>`;
 }
+function shortRoundCircuit(name: string) {
+  const short = name
+    .replace(/^Circuit (de |des |de la )?/i, '')
+    .replace(/^Autodromo (Nazionale |Enzo e Dino Ferrari )?/i, '')
+    .replace(/\s*\([^)]*\)\s*/g, '')
+    .trim();
+  return short || name;
+}
 function roundCards(event: RaceEvent, departure: Departure) {
   if (!isSolo(event)) return '';
   if (isGrindfest(event)) return grindfestRounds(event, departure);
@@ -302,7 +311,21 @@ function roundCards(event: RaceEvent, departure: Departure) {
   const rounds: Row[] = event.rounds?.length
     ? event.rounds
     : [{circuit: event.circuit, durationMinutes: event.durationMinutes, categories: event.categories}];
-  return `<div class="solo-round-starts is-rounds" id="departure-${departure.id}">${entryBlock(event, departure, rounds)}${editor}${firstRaceLine(departure)}<div class="solo-round-cards">${rounds.map((round, index) => roundCard(event, departure, round, index, rounds.length > 1)).join('')}</div></div>`;
+  const many = rounds.length > 1;
+  const saved = state.soloRoundTab?.[event.id] ?? 0;
+  const activeIndex = Math.min(Math.max(0, saved), rounds.length - 1);
+  const mine = ownRegistration(departure);
+  const tabs = many
+    ? `<div class="planning-tabs solo-round-tabs" role="tablist" aria-label="Manches de l’événement">${rounds
+        .map((round, index) => {
+          const pilots = roundPilots(event, index, departure);
+          const inRound = Boolean(mine && mine.status !== 'unavailable' && !mine.roundChoices?.[index]?.skip);
+          const active = index === activeIndex;
+          return `<button type="button" role="tab" class="planning-tab${active ? ' is-active' : ''}" data-action="solo-round-tab" data-event="${esc(event.id)}" data-round="${index}" aria-selected="${active}"><small>Manche ${index + 1}</small><strong>${esc(shortRoundCircuit(eventCircuitName(event, round.circuit)))}</strong><small>${pilots} pilote${pilots > 1 ? 's' : ''}</small>${inRound ? '<i class="planning-tab-mine" aria-label="inscrit"></i>' : ''}</button>`;
+        })
+        .join('')}</div>`
+    : '';
+  return `<div class="solo-round-starts is-rounds${many ? ' has-round-tabs' : ''}" id="departure-${departure.id}">${entryBlock(event, departure, rounds)}${editor}${firstRaceLine(departure)}${tabs}<div class="solo-round-cards">${rounds.map((round, index) => roundCard(event, departure, round, index, many, index === activeIndex)).join('')}</div></div>`;
 }
 
 // The entry in ONE block at the top (« M'inscrire », « Absent »), then a card per round: its circuit, its format and its
@@ -314,6 +337,7 @@ const roundList = (indexes: number[]) =>
         .slice(0, -1)
         .map((i: number) => i + 1)
         .join(', ')} et ${indexes.at(-1)! + 1}`;
+const ICON_LOCK = QUICK_ICON('M6 11h12a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2ZM8 11V7a4 4 0 0 1 8 0v4');
 function entryBlock(event: RaceEvent, departure: Departure, rounds: Row[]) {
   const own = ownRegistration(departure),
     mine = own && own.status !== 'unavailable' ? own : null,
@@ -330,12 +354,16 @@ function entryBlock(event: RaceEvent, departure: Departure, rounds: Row[]) {
   const where = !many ? '' : done.length === rounds.length ? ` aux ${rounds.length} manches` : ` ${roundList(done)}`;
   const title = !mine ? pilots : mine.waitlistPosition ? `En liste d’attente (${mine.waitlistPosition})` : `✓ Inscrit${where}`;
   const note = mine ? pilots : many && optionalRounds(event) ? 'Une ou plusieurs manches' : '';
-  return `<section class="solo-entry-block${mine ? ' is-mine' : ''}"><span class="solo-entry-copy"><strong>${esc(title)}</strong>${note ? `<small>${esc(note)}</small>` : ''}</span>${quickActions(event, departure)}</section>`;
+  const showPass = Boolean(mine && canSeePassword(event) && event.details?.password);
+  const passRow = showPass
+    ? `<div class="solo-entry-password"><span class="solo-entry-password-label">${ICON_LOCK}<span>Mot de passe serveur</span></span><code class="solo-entry-password-value" data-password-state="hidden">••••••••</code><span class="solo-entry-password-actions"><button type="button" class="secondary-button solo-password-btn" data-action="solo-password-toggle" aria-pressed="false">Afficher</button><button type="button" class="secondary-button solo-password-btn" data-action="solo-password-copy">Copier</button></span></div>`
+    : '';
+  return `<section class="solo-entry-block${mine ? ' is-mine' : ''}${showPass ? ' has-password' : ''}"><span class="solo-entry-copy"><strong>${esc(title)}</strong>${note ? `<small>${esc(note)}</small>` : ''}</span>${quickActions(event, departure)}${passRow}</section>`;
 }
-function roundCard(event: RaceEvent, departure: Departure, round: Row, index: number, many: boolean) {
+function roundCard(event: RaceEvent, departure: Departure, round: Row, index: number, many: boolean, active = true) {
   if (!many) return `<section class="solo-round-card">${roundEntries(event, departure, index)}</section>`;
   const training = isTraining(event) ? trainingSpan(departure.startsAt, round.durationMinutes) : '';
-  return `<section class="solo-round-card"><div class="solo-round-card-head"><p class="solo-round-card-title" role="heading" aria-level="2"><small>Manche ${index + 1}</small><strong>${roundFlag(event, round.circuit)}${esc(eventCircuitName(event, round.circuit))}</strong></p>${roundCompactChips(round, training)}</div>${roundEntries(event, departure, index)}</section>`;
+  return `<section class="solo-round-card${active ? ' is-round-active' : ''}"><div class="solo-round-card-head"><p class="solo-round-card-title" role="heading" aria-level="2"><small>Manche ${index + 1}</small><strong>${roundFlag(event, round.circuit)}${esc(eventCircuitName(event, round.circuit))}</strong></p>${roundCompactChips(round, training)}</div>${roundEntries(event, departure, index)}</section>`;
 }
 
 // Buttons of a start (enter, enter another pilot, create a crew) and what an opened start shows.
