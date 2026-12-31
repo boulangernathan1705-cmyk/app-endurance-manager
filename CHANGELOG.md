@@ -1,5 +1,11 @@
 # Nouveautés d'Endurance Manager
 
+## v3.0.35 — 31 décembre 2026
+
+- **Pages Event** : même en-tête épuré que les Endurances (circuit et réglages en puces compactes sur une manche, zéro double photo), bloc d'inscription sobre avec un seul menu « ⋯ », photos des circuits saisis à la main (Daytona, Spa, Sebring…), pastilles d'inscrits par catégorie en multiclasse, onglets par manche sur téléphone, mot de passe serveur masqué (« Afficher » / « Copier ») dans le bloc vert des inscrits confirmés et places confirmées vérifiées par manche (pas d'accès au mot de passe en liste d'attente).
+- **Image de la semaine** : nouveau style Paddock EM avec catégories et jours regroupés, nouveaux formats Story 9:16 et export OBS 16:9 transparent, et attente du bon format avant téléchargement.
+- **Calendrier** : cadre continu avec les commentaires, survol teinté sur tous les simulateurs, jours vides plus lisibles et bouton « Partager la semaine » aligné avec les filtres.
+
 ## v3.0.34 — 30 décembre 2026
 
 - **Partager** : l'image d'une course montre le circuit, le stream, le départ et les réglages ; celle de la semaine est refaite dans le même style.
