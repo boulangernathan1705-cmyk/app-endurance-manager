@@ -204,3 +204,64 @@ test('LMU auto : un succès entre deux échecs remet le compteur à zéro', asyn
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM notifications').get()!.n, 0);
   assert.equal(sent.length, 1);
 });
+
+test('si Discord répond 503 au 2e échec, l’alerte est retentée au 3e puis bloquée au 4e', async t => {
+  const {db, DB} = createDb();
+  const env = makeEnv(DB);
+  let calls = 0;
+  let status = 503;
+  const original = globalThis.fetch;
+  globalThis.fetch = (async () => {
+    calls++;
+    return new Response(JSON.stringify(status === 200 ? {id: 'msg-ok'} : {message: 'down'}), {
+      status,
+      headers: {'Content-Type': 'application/json'}
+    });
+  }) as typeof fetch;
+  t.after(() => {
+    globalThis.fetch = original;
+  });
+
+  const insert = (id: string, offset: number) =>
+    db
+      .prepare('INSERT INTO iracing_sync_runs VALUES(?,?,?,?,?,?)')
+      .run(id, 'calendar', BASE_MS + offset, BASE_MS + offset + 1000, 'failed', '{}');
+
+  insert('f1', 0);
+  insert('f2', 60_000);
+  const first = await alertSyncFailure(env, {
+    key: 'sync:iracing:calendar',
+    label: 'iRacing (calendrier)',
+    runsTable: 'iracing_sync_runs',
+    mode: 'calendar',
+    detail: 'HTTP 503',
+    atMs: BASE_MS + 61_000
+  });
+  assert.deepEqual(first, {alerted: false, channelSent: false});
+  assert.equal(calls, 1);
+
+  status = 200;
+  insert('f3', 120_000);
+  const retried = await alertSyncFailure(env, {
+    key: 'sync:iracing:calendar',
+    label: 'iRacing (calendrier)',
+    runsTable: 'iracing_sync_runs',
+    mode: 'calendar',
+    detail: 'HTTP 503',
+    atMs: BASE_MS + 121_000
+  });
+  assert.deepEqual(retried, {alerted: true, channelSent: true});
+  assert.equal(calls, 2);
+
+  insert('f4', 180_000);
+  const deduped = await alertSyncFailure(env, {
+    key: 'sync:iracing:calendar',
+    label: 'iRacing (calendrier)',
+    runsTable: 'iracing_sync_runs',
+    mode: 'calendar',
+    detail: 'HTTP 503',
+    atMs: BASE_MS + 181_000
+  });
+  assert.deepEqual(deduped, {alerted: false, channelSent: false});
+  assert.equal(calls, 2);
+});
