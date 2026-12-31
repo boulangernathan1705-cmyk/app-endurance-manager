@@ -111,15 +111,25 @@ function artworkTrack(event: RaceEvent, game?: string) {
   }
   return LMU_ARTWORK.get(id) || '';
 }
-// Behind the logo of an event: the photo of its circuit, else the night track of its simulator (Nathan 2026-12-30).
+const EVENT_TRACK_BACKDROPS: Record<string, string> = Object.freeze({
+  lmu: '/images/event-track/lmu.webp',
+  iracing: '/images/event-track/iracing.webp',
+  ams2: '/images/event-track/ams2.webp',
+  ace: '/images/event-track/ace.webp',
+  acrally: '/images/event-track/acrally.webp',
+  ac: '/images/event-track/ac.webp',
+  acc: '/images/event-track/acc.webp'
+});
+// Behind the logo of an event: the photo of its circuit, else the track-only backdrop of its simulator (no Time Attack text).
 export function eventBackdrop(event: RaceEvent) {
   const sim = simForEvent(event),
     circuit = String(event.rounds?.[0]?.circuit || event.circuit || ''),
-    track = sim === 'lmu' || sim === 'iracing' ? artworkTrack({...event, circuit}, sim) : '';
+    track = sim === 'lmu' || sim === 'iracing' ? artworkTrack({...event, circuit}, sim) : '',
+    fallback = EVENT_TRACK_BACKDROPS[sim] || '';
   return {
     night: !track,
-    photo: track ? `/images/endurance/${sim}/${track}.webp` : `/images/time-attack/${sim}-time-attack.webp`,
-    panorama: track ? `/images/endurance/${sim}-pano/${track}.webp` : `/images/time-attack/${sim}-time-attack.webp`
+    photo: track ? `/images/endurance/${sim}/${track}.webp` : fallback,
+    panorama: track ? `/images/endurance/${sim}-pano/${track}.webp` : fallback
   };
 }
 export function enduranceArtworkClass(event: RaceEvent, game?: string) {

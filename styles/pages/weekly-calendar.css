@@ -418,9 +418,9 @@ main:not(.charte):has(.home-layout) { container: week-page / inline-size; }
 }
 
 /* Each day column in the home week hugs its own cards instead of leaving dead space below a shorter day (Nathan 2026-12-30). */
-#app .home-week .week-grid { align-items: start; }
-#app .home-week .week-day { min-height: 0; }
-#app .home-week .week-day.is-empty { min-height: 215px; }
+#app .home-week:not(.plan-page) .week-grid { align-items: start; }
+#app .home-week:not(.plan-page) .week-day { min-height: 0; }
+#app .home-week:not(.plan-page) .week-day.is-empty { min-height: 215px; }
 
 /* Unified stacked frame: race card + comments strip share one continuous outer border (Nathan 2026-12-30). */
 html[data-game] #app .after-race-card:has(> .review-card-social:not([hidden])) {

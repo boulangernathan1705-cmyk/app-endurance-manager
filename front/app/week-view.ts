@@ -501,7 +501,8 @@ export function block(item: Row, now: number, {rich = false, selectedDeparture =
     : tdzEvent(event) || isGrindfest(event) || stream
       ? calendarType(event)
       : '';
-  const backdrop = tdzArtwork && !stream ? eventBackdrop(event) : null;
+  const rawBackdrop = tdzArtwork && !stream ? eventBackdrop(event) : null;
+  const backdrop = rawBackdrop?.panorama ? rawBackdrop : null;
   const panorama = trackCard ? endurancePreviewClass(event, enduSim) : '';
   const cls = `week-block calendar-universal-card is-${kind.key}${sim2}${panorama}${tdzArtwork}${backdrop ? ' has-tdz-preview' : ''}${type ? ` t-${type}` : ''}${mine ? ' is-mine' : ''}${past ? ' is-past' : ''}${live ? ' is-live' : ''}`;
   const previewStyle = backdrop ? ` style="--tdz-preview-pano:url('${esc(backdrop.panorama)}')"` : '';

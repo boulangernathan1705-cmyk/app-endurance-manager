@@ -537,8 +537,9 @@ Statut : `En cours` (PR `#1343` vers `dev`).
   contenu (`align-items: start`, `min-height: 0`, jours sans course à `215px` pour s'aligner sur une carte simple), sans toucher à `/planning`.
 - **Survol PC des cartes Event TDZ** : au survol souris (`@media (hover: hover) and (pointer: fine)`), chaque carte Event TDZ
   (hors streams) agrandit son circuit en fond plein cadre comme les endurances, **en conservant la teinte couleur de chaque simulateur**
-  (LMU, iRacing, AC Rally, AMS2, ACE, AC, ACC, stream via les jetons `--em-kind-*` et `background-blend-mode: color`), avec le panorama
-  du circuit ou la photo nocturne en repli.
+  (LMU, iRacing, AC Rally, AMS2, ACE, AC, ACC, stream via les jetons `--em-kind-*` et `background-blend-mode: color`). Sans circuit reconnu,
+  le repli utilise désormais des recadrages propres de la piste seule (`images/event-track/*.webp`), sans jamais afficher le logo ni le
+  texte « Time Attack » en fond (au repos comme au survol).
 - **Barre de filtres pleine largeur et `Partager la semaine`** : sur ordinateur, `Partager la semaine` se place tout à gauche de la
   ligne des filtres (directement sous `Semaine`), et la barre de filtres s'étend sur la largeur disponible au-dessus du panneau
   latéral afin de garder **Filtres** sur une seule ligne. Sur téléphone, l'ordre reste inchangé (`Partager la semaine` sous la semaine).
