@@ -993,7 +993,7 @@ async function exportPage(env: Env, community: Community, combo: Combo, url: URL
 
 // ---------- The plugin (no browser, no cookie: the pilot's own key) ----------
 
-async function pluginAccess(request: Request, env: Env) {
+async function pluginAccess(request: Request, env: Env, ctx?: ExecutionContext) {
   const raw = request.headers.get('Authorization') || '';
   if (!/^Bearer [a-f0-9]{64}$/.test(raw)) fail(401, 'Liaison requise.');
   await rateLimit(request, env, 'combos-plugin', 120);
@@ -1006,7 +1006,12 @@ async function pluginAccess(request: Request, env: Env) {
   const user = await env.DB.prepare('SELECT id, name FROM users WHERE id=?').bind(link.user_id).first();
   if (!user) fail(403, 'Les fiches combo ne sont pas ouvertes dans cette communauté.');
   // His rights now, not when the code was made: a pilot who left the team or lost the role sends nothing more.
-  const access = await communityAccess(env, {user: user as Actor['user']}, community);
+  const access = await communityAccess(
+    env,
+    {user: user as Actor['user']},
+    community,
+    ctx?.waitUntil ? {later: work => ctx.waitUntil(work)} : undefined
+  );
   if (access.status !== 'member' || !access.permissions.has('combos'))
     fail(403, 'Tu n’as plus accès aux fiches combo de cette communauté.');
   const seenAt = now();
@@ -1024,7 +1029,7 @@ export async function cachedSheet(
   community: Community,
   userId: string,
   url: URL,
-  {current = false, extra = {}}: {current?: boolean; extra?: Row} = {}
+  {current = false, extra = {}, ctx}: {current?: boolean; extra?: Row; ctx?: ExecutionContext} = {}
 ) {
   const combo = comboOf(url),
     cache = typeof caches === 'undefined' ? null : caches.default;
@@ -1043,7 +1048,7 @@ export async function cachedSheet(
   const key = new Request(
     `https://combo-sheet.invalid/${[community.id, combo.track, combo.car, rev?.rev ?? 0, userId, current ? 'plugin' : 'site', await hash(filterKey)].map(encodeURIComponent).join('/')}`
   );
-  const hit = await cache.match(key);
+  const hit = await cache.match(key).catch(() => undefined);
   if (hit) {
     const headers = new Headers(hit.headers);
     headers.set('Cache-Control', 'no-store');
@@ -1052,29 +1057,36 @@ export async function cachedSheet(
   const response = json({...(await sheet(env, community, userId, combo, url, current, list)), ...extra});
   const headers = new Headers(response.headers);
   headers.set('Cache-Control', `max-age=${SHEET_CACHE}`);
-  await cache.put(key, new Response(await response.clone().arrayBuffer(), {status: response.status, headers}));
+  const put = response
+    .clone()
+    .arrayBuffer()
+    .then(bytes => cache.put(key, new Response(bytes, {status: response.status, headers})))
+    .catch(() => {});
+  if (ctx?.waitUntil) ctx.waitUntil(put);
+  else await put;
   return response;
 }
-const pluginSheet = (env: Env, community: Community, userId: string, url: URL) => cachedSheet(env, community, userId, url, {current: true});
+const pluginSheet = (env: Env, community: Community, userId: string, url: URL, ctx?: ExecutionContext) =>
+  cachedSheet(env, community, userId, url, {current: true, ctx});
 
-export async function combosPlugin(path: string, request: Request, env: Env) {
+export async function combosPlugin(path: string, request: Request, env: Env, ctx?: ExecutionContext) {
   const method = request.method;
   if (path === '/api/combos/plugin/pit-catalogue') {
     if (method !== 'POST') fail(405, 'Méthode non prise en charge.');
-    const {user} = await pluginAccess(request, env);
+    const {user} = await pluginAccess(request, env, ctx);
     if (!administrators(env).includes(user.id)) fail(403, 'Publication réservée aux administrateurs de la plateforme.');
     return json(await publishPitCatalogue(request, env, user.id));
   }
   if (path === '/api/combos/plugin/session') {
     if (method !== 'POST') fail(405, 'Méthode non prise en charge.');
-    const {link} = await pluginAccess(request, env);
+    const {link} = await pluginAccess(request, env, ctx);
     const result = await saveSession(env, link, await largeBody(request));
     return json(result, result.created ? 201 : 200);
   }
   // The administrator's Collecte page: how many pilots' plugins have each revision of the pit catalogue (seen in
   // the last 30 days, one per pilot, his newest). Plugins older than 0.5.5 say nothing and are not counted.
   if (path === '/api/combos/plugin/pit-catalogue/pilots' && method === 'GET') {
-    const {user} = await pluginAccess(request, env);
+    const {user} = await pluginAccess(request, env, ctx);
     if (!administrators(env).includes(user.id)) fail(403, 'Réservé aux administrateurs de la plateforme.');
     const {results} = await env.DB.prepare(
       `SELECT revision, COUNT(*) AS n FROM (SELECT user_id, MAX(pit_revision) AS revision FROM combo_links
@@ -1091,7 +1103,7 @@ export async function combosPlugin(path: string, request: Request, env: Env) {
     return json({total, revisions});
   }
   if (path === '/api/combos/plugin/status' && method === 'GET') {
-    const {community, user, link} = await pluginAccess(request, env);
+    const {community, user, link} = await pluginAccess(request, env, ctx);
     // The pit catalogue revision this plugin uses (plugin 0.5.5), for the Collecte page above.
     const pit = new URL(request.url).searchParams.get('pit');
     if (pit && /^\d{1,9}$/.test(pit) && Number(pit) !== link.pit_revision)
@@ -1104,7 +1116,7 @@ export async function combosPlugin(path: string, request: Request, env: Env) {
   // Mur des stands: the pilot at the wheel shares his car live with the team (server/live.ts). With a relay (a second
   // Cloudflare account, relay/worker.ts), the plugin asks here for a pass and connects there; else straight here.
   if (path === '/api/combos/plugin/live' || path === '/api/combos/plugin/live/pass') {
-    const {community, user} = await pluginAccess(request, env);
+    const {community, user} = await pluginAccess(request, env, ctx);
     const row = await env.DB.prepare(
       `SELECT NULLIF(m.nickname,'') AS nickname, c.color FROM users u LEFT JOIN memberships m ON m.user_id=u.id AND m.community_id=?
       LEFT JOIN combo_colors c ON c.user_id=u.id AND c.community_id=? WHERE u.id=?`
@@ -1117,7 +1129,7 @@ export async function combosPlugin(path: string, request: Request, env: Env) {
   }
   // The mur in SimHub (plugin 2.5, Wall.cs): a teammate's plugin follows the team's cars as a page does (viewer).
   if (path === '/api/combos/plugin/live/watch' || path === '/api/combos/plugin/live/watch/pass') {
-    const {community, user} = await pluginAccess(request, env);
+    const {community, user} = await pluginAccess(request, env, ctx);
     const who = {Role: 'viewer', User: user.id};
     if (path.endsWith('/pass')) return relayPass(env, community.id, who);
     return openLive(request, env, community.id, who);
@@ -1125,12 +1137,12 @@ export async function combosPlugin(path: string, request: Request, env: Env) {
   // Module « Aide au développement » (Report.cs): a problem the pilot reports, kept REPORT_DAYS days.
   if (path === '/api/combos/plugin/report') {
     if (method !== 'POST') fail(405, 'Méthode non prise en charge.');
-    const {community, user} = await pluginAccess(request, env);
+    const {community, user} = await pluginAccess(request, env, ctx);
     return json(await saveReport(env, community.id, user.id, await largeBody(request)), 201);
   }
   if (path === '/api/combos/plugin/sheet' && method === 'GET') {
-    const {community, user} = await pluginAccess(request, env);
-    return pluginSheet(env, community, user.id, new URL(request.url));
+    const {community, user} = await pluginAccess(request, env, ctx);
+    return pluginSheet(env, community, user.id, new URL(request.url), ctx);
   }
   notFound();
 }
@@ -1179,7 +1191,15 @@ async function relayPass(env: Env, communityId: string, who: Row) {
 
 // ---------- The site (signed in, « combos » permission) ----------
 
-export async function combosApi(path: string, method: string, request: Request, env: Env, actor: Actor, community: Community) {
+export async function combosApi(
+  path: string,
+  method: string,
+  request: Request,
+  env: Env,
+  actor: Actor,
+  community: Community,
+  ctx?: ExecutionContext
+) {
   if (path !== '/api/combos' && !path.startsWith('/api/combos/')) return null;
   if (!combosEnabled(community)) fail(404, 'Les fiches combo ne sont pas ouvertes dans cette communauté.');
   requirePermission(actor, 'combos', 'Les fiches combo sont réservées aux pilotes de l’équipe.');
@@ -1220,7 +1240,8 @@ export async function combosApi(path: string, method: string, request: Request, 
   if (path === '/api/combos/sheet' && method === 'GET')
     return cachedSheet(env, community, userId, url, {
       current: false,
-      extra: {canManagePeriods: canManageMemo(actor), canManageNotes: canManageMemo(actor)}
+      extra: {canManagePeriods: canManageMemo(actor), canManageNotes: canManageMemo(actor)},
+      ctx
     });
   if (path === '/api/combos/history' && method === 'GET') return json(await history(env, community, comboOf(url), url));
   if (path === '/api/combos/export' && method === 'GET') return json(await exportPage(env, community, comboOf(url), url));
