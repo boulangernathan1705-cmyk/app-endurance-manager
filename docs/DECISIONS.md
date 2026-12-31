@@ -19,6 +19,12 @@ Répertoire concis des choix validés et des orientations en cours ; les règles
 
 Ne pas inventer de comportement à partir de ce résumé : pour les détails d'un module, consulter sa documentation et le code actuel.
 
+## Attente par manche et partage de la semaine (31 décembre 2026)
+
+- En complément de la PR #1346, le pilote voit ses places confirmées et son rang par manche. L'attente seule apparaît en orange. Seule une place confirmée donne au pilote accès au mot de passe commun. Le serveur applique cette règle. Gridfest garde ses messages privés.
+- Le calendrier garde le partage de la semaine au second plan. Pendant la préparation d'un format, les actions sur l'image attendent le nouveau fichier. Si le rendu échoue, le dernier format disponible reste sélectionné.
+- Modules concernés : inscriptions individuelles, calendrier, Mes courses, API événements et partage. Statut : `En test`.
+
 ## Cohérence entre pages Endurance et pages Event (31 décembre 2026)
 
 - **D1 · Option A (Calque Endurance)** — _Remplace le choix du 30 décembre qui gardait le circuit d'une manche unique dans sa carte dessous._ Sur un Event à 1 manche, le circuit et les réglages montent en puces compactes dans l'en-tête et la carte du bas s'ouvre directement sur `Pilotes`. Sur 2 manches ou plus, chaque carte de manche passe en puces compactes sans photo de fond (zéro double photo). Les logos de catégories restent à 18 px et Gridfest conserve son affichage propre.

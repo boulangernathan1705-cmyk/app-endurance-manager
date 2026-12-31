@@ -4,6 +4,7 @@
    ===================================================================== */
 .home-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--em-space-3) var(--em-space-4); margin-bottom: var(--em-space-4); }
 .week-nav { display: flex; flex-wrap: wrap; align-items: center; gap: var(--em-space-2); }
+.week-share > button[data-action="share-week"] { display: inline-flex; align-items: center; gap: 6px; font-size: var(--em-text-sm); }
 .week-share { display: flex; justify-content: flex-end; margin: var(--em-space-3) 0 0; }
 .week-nav .week-step { min-width: 38px; min-height: 36px; padding: 0 var(--em-space-3); font-size: var(--em-text-lg); }
 .week-label { display: grid; min-width: 170px; text-align: center; font-size: var(--em-text-md); font-weight: 800; color: var(--em-text); }
@@ -251,6 +252,8 @@ html[data-game] #app .my-races-toggle { display: flex; align-items: center; just
 .solo-entry-block { display: flex; flex-wrap: wrap; align-items: center; gap: var(--em-space-3); padding: var(--em-space-3) var(--em-space-4);
   border: 1px solid var(--em-border); border-radius: var(--em-radius-lg); background: var(--em-panel); }
 .solo-entry-block.is-mine { border-color: color-mix(in srgb, var(--em-ok) 55%, transparent); background: linear-gradient(90deg, color-mix(in srgb, var(--em-ok) 10%, transparent), var(--em-panel) 60%); }
+.solo-entry-block.is-waiting { border-color: color-mix(in srgb, var(--em-warn) 55%, var(--em-border)); background: linear-gradient(90deg, color-mix(in srgb, var(--em-warn) 10%, transparent), var(--em-panel) 60%); }
+.solo-entry-block.is-waiting .solo-entry-copy strong { color: var(--em-warn); }
 .solo-entry-copy { display: grid; gap: 2px; min-width: 0; }
 .solo-entry-copy strong { font-size: var(--em-text-lg); color: var(--em-text-strong); }
 .solo-entry-copy small { color: var(--em-muted); font-size: var(--em-text-sm); }
@@ -384,7 +387,7 @@ main:not(.charte):has(.home-layout) { container: week-page / inline-size; }
   #app .home-layout > :is(.week-toolbar, .week-filters, .race-filter-panel) { grid-column: 1 / -1; }
   #app .week-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--em-space-2); min-width: 0; }
   #app .week-toolbar > .week-share { flex: none; margin: 0; justify-content: flex-start; }
-  #app .week-toolbar > .week-share > button { min-height: 46px; white-space: nowrap; }
+  #app .week-toolbar > .week-share > button { width: 179px; justify-content: center; min-height: 46px; white-space: nowrap; }
   #app .week-toolbar > .week-filters { flex: 0 1 auto; min-width: 0; }
   #app .home-layout-list { max-width: none; }
   #app .home-layout-list.is-full { max-width: none; }

@@ -127,7 +127,8 @@ async function fixtureServer(directory: string) {
     }
     if (path === '/telemetry/client-error') return send(204, '');
     try {
-      let file = resolve(root, '.' + decodeURIComponent(path));
+      // Signed-in calendars use / after the router normalizes /lmu/#accueil. Serve the game shell there, as the Worker does.
+      let file = resolve(root, '.' + (path === '/' ? '/lmu/' : decodeURIComponent(path)));
       if (file !== root && !file.startsWith(root + sep)) return send(403, '');
       if ((await stat(file)).isDirectory()) file = resolve(file, 'index.html');
       const body = await readFile(file),
