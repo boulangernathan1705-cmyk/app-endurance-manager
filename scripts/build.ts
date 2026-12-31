@@ -144,7 +144,6 @@ const sourceHelp = await readFile(root + 'help.html', 'utf8');
 const sourceRequest = await readFile(root + 'demande-communaute.html', 'utf8');
 const sourceCombos = await readFile(root + 'fiches-combo.html', 'utf8');
 const sourceSimhub = await readFile(root + 'simhub.html', 'utf8');
-const sourceLive = await readFile(root + 'mur-des-stands.html', 'utf8');
 const sourceWall = await readFile(root + 'mur.html', 'utf8');
 const sourceCharte = await readFile(root + 'charte.html', 'utf8');
 // One stylesheet shared by every page (/app.css, in the browser's cache once), plus a small one for the few pages
@@ -159,14 +158,12 @@ const PAGES = [
   ['demande-communaute.html', sourceRequest],
   ['fiches-combo.html', sourceCombos],
   ['simhub.html', sourceSimhub],
-  ['mur-des-stands.html', sourceLive],
   ['mur.html', sourceWall],
   ['charte.html', sourceCharte]
 ];
 const PAGE_ONLY: Record<string, string> = {
   'styles/combos.css': 'combos',
   'styles/simhub.css': 'combos',
-  'styles/live.css': 'live',
   'styles/pit-wall.css': 'wall',
   'styles/charte.css': 'charte',
   'styles/spaces.css': 'spaces',
@@ -216,7 +213,6 @@ for (const name of [
   'demande-communaute.html',
   'fiches-combo.html',
   'simhub.html',
-  'mur-des-stands.html',
   'mur.html',
   'charte.html'
 ])
@@ -394,9 +390,6 @@ await writeFile(
 /simhub.html
   X-Robots-Tag: noindex, nofollow
 
-/mur-des-stands.html
-  X-Robots-Tag: noindex, nofollow
-
 /mur.html
   X-Robots-Tag: noindex, nofollow
 
@@ -427,7 +420,6 @@ Disallow: /members.html
 Disallow: /gestionnaire.html
 Disallow: /fiches-combo.html
 Disallow: /simhub.html
-Disallow: /mur-des-stands.html
 Disallow: /mur.html
 Disallow: /mur
 Disallow: /charte

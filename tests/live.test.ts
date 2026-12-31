@@ -678,11 +678,7 @@ test('the plugin and the pages reach the room only through their checks', async 
     assert.match(config, /"durable_objects": \{ "bindings": \[\{ "name": "LIVE", "class_name": "LiveRoom" \}\] \}/, file);
     assert.match(config, /"new_sqlite_classes": \["LiveRoom"\]/, file);
   }
-  const page = readFileSync(new URL('../mur-des-stands.html', import.meta.url), 'utf8');
-  assert.match(page, /<main id="live-app"/);
-  assert.doesNotMatch(page, /<script>|\son[a-z]+=/i, 'no inline script nor handler (CSP)');
-  assert.doesNotMatch(readFileSync(new URL('../front/live-page.ts', import.meta.url), 'utf8'), /\son[a-z]+="/i);
-  // The new mur (PitData's organisation): full screen, five tabs, the same checks.
+  // The mur (PitData's organisation): full screen, five tabs, CSP checks.
   const wall = readFileSync(new URL('../mur.html', import.meta.url), 'utf8');
   assert.match(wall, /<main id="pw-app"/);
   assert.doesNotMatch(wall, /<script>|\son[a-z]+=/i);
@@ -951,4 +947,17 @@ test('« Mon équipe » of the plugin: who is driving now, without the one askin
     (await room.fetch(new Request('https://live.invalid/drivers', {headers: {'X-Live-User': user}}))).json();
   assert.deepEqual(await ask('u2'), {drivers: [{name: 'Max', track: TRACK, car: 'Ferrari 499P'}]}, 'Leo stopped a minute ago');
   assert.deepEqual(await ask('u1'), {drivers: []});
+});
+
+test('retired /mur-des-stands addresses redirect 301 to /mur.html', async () => {
+  const {default: workerWithMigrations} = await import('../server/worker-with-migrations.ts');
+  for (const path of ['/mur-des-stands', '/mur-des-stands.html']) {
+    const response = await workerWithMigrations.fetch(
+      new Request(`https://endurance-manager.app${path}`, {headers: {Accept: 'text/html'}}),
+      {APP_ORIGIN: 'https://endurance-manager.app', ASSETS: {fetch: async () => new Response('ok')}} as any,
+      {waitUntil() {}} as any
+    );
+    assert.equal(response.status, 301, path);
+    assert.equal(response.headers.get('Location'), '/mur.html', path);
+  }
 });

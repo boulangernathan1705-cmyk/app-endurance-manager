@@ -16,6 +16,13 @@ function walkTs(dir: string): string[] {
   return out.sort();
 }
 
+function stripStrings(source: string) {
+  return source.replace(
+    /(\/\*[\s\S]*?\*\/|\/\/.*$)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)/gm,
+    (_match, comment: string | undefined) => comment || "''"
+  );
+}
+
 function stripComments(source: string) {
   return source.replace(
     /("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|\/\*[\s\S]*?\*\/|\/\/.*$/gm,
@@ -23,10 +30,17 @@ function stripComments(source: string) {
   );
 }
 
-const ANY_PATTERN = /:\s*any\b|\bas\s+any\b|@ts-ignore|@ts-expect-error|@ts-nocheck/g;
+const TS_DIRECTIVE = /@ts-ignore|@ts-expect-error|@ts-nocheck/g;
+const ANY_PATTERN = /:\s*any\b|\bas\s+any\b|<\s*any\b|\bany\s*[,>]/g;
+
+// Directives (@ts-*) live inside comments, so they must be counted BEFORE stripComments().
+// Generic any forms (Record<string, any>, Promise<any>, etc.) are counted on comment-free code.
+export function countAnyInSource(source: string) {
+  return (stripStrings(source).match(TS_DIRECTIVE) || []).length + (stripComments(source).match(ANY_PATTERN) || []).length;
+}
 
 function countAny(path: string) {
-  return (stripComments(read(path)).match(ANY_PATTERN) || []).length;
+  return countAnyInSource(read(path));
 }
 
 // Per-file anti-regression ceilings for production TypeScript files (mirrors tests/design-token-guard.test.ts).
@@ -42,25 +56,25 @@ const budgets: Record<string, number> = {
   'front/admin/reviews.ts': 4,
   'front/admin/welcome.ts': 5,
   'front/app/actions.ts': 4,
-  'front/app/api-client.ts': 1,
+  'front/app/api-client.ts': 2,
   'front/app/category-entry.ts': 4,
   'front/app/core.ts': 4,
   'front/app/crew-request.ts': 1,
   'front/app/crews.ts': 1,
   'front/app/event-form.ts': 2,
-  'front/app/event-review.ts': 9,
+  'front/app/event-review.ts': 10,
   'front/app/event-view.ts': 3,
   'front/app/grindfest.ts': 1,
   'front/app/home-view.ts': 2,
   'front/app/lmu-weekly-solo.ts': 15,
   'front/app/plan-entry.ts': 1,
   'front/app/plan-event-form.ts': 1,
-  'front/app/plan-official.ts': 2,
+  'front/app/plan-official.ts': 3,
   'front/app/plan-preview.ts': 2,
   'front/app/plan-sheets.ts': 3,
   'front/app/planning.ts': 1,
   'front/app/registration.ts': 3,
-  'front/app/router.ts': 1,
+  'front/app/router.ts': 2,
   'front/app/solo-form-fields.ts': 4,
   'front/app/solo-form.ts': 1,
   'front/app/static-render.ts': 1,
@@ -71,12 +85,12 @@ const budgets: Record<string, number> = {
   'front/combos-analysis.ts': 54,
   'front/combos-page.ts': 81,
   'front/combos-picker.ts': 6,
-  'front/combos-stats.ts': 20,
+  'front/combos-stats.ts': 21,
   'front/compat.ts': 5,
   'front/context-help.ts': 1,
   'front/endurance-card.ts': 1,
   'front/game-context.ts': 1,
-  'front/live-page.ts': 82,
+  'front/lazy-load.ts': 1,
   'front/look-preview.ts': 1,
   'front/manager-page.ts': 1,
   'front/manager/calendars.ts': 3,
@@ -86,15 +100,16 @@ const budgets: Record<string, number> = {
   'front/manager/verify.ts': 3,
   'front/members-page.ts': 6,
   'front/notifications.ts': 1,
-  'front/pit-wall.ts': 100,
+  'front/pit-wall.ts': 109,
   'front/simhub-page.ts': 9,
-  'front/types.ts': 33,
-  'scripts/audit-codebase.ts': 1,
+  'front/types.ts': 36,
+  'scripts/audit-codebase.ts': 2,
   'scripts/benchmark-browser.ts': 21,
   'scripts/css-compare.ts': 4,
   'scripts/pit-catalog.ts': 2,
   'scripts/plugin-edition.ts': 1,
-  'scripts/seed-local.ts': 5,
+  'scripts/plugin-manifest.ts': 1,
+  'scripts/seed-local.ts': 6,
   'server/combos.ts': 7,
   'server/community-look.ts': 8,
   'server/core.ts': 2,
@@ -113,12 +128,13 @@ const budgets: Record<string, number> = {
   'server/gridfest-discord.ts': 1,
   'server/iracing-import.ts': 6,
   'server/iracing-secondary.ts': 1,
-  'server/iracing-supervision.ts': 3,
+  'server/iracing-supervision.ts': 4,
   'server/link-preview.ts': 4,
   'server/lmu-community-merge.ts': 1,
   'server/lmu-parsers.ts': 5,
-  'server/lmu-sync.ts': 4,
+  'server/lmu-sync.ts': 5,
   'server/notifications.ts': 1,
+  'server/official-discord.ts': 1,
   'server/official-match.ts': 1,
   'server/official-starts.ts': 1,
   'server/planning.ts': 3,
@@ -126,9 +142,17 @@ const budgets: Record<string, number> = {
   'server/review-rules.ts': 1,
   'server/stream-crew.ts': 2,
   'server/stream-reviews.ts': 2,
-  'server/types.ts': 2,
+  'server/types.ts': 8,
+  'shared/grindfest.ts': 1,
   'sw.ts': 4
 };
+
+test('TypeScript guard detects @ts-* directives in comments and generic any forms', () => {
+  assert.equal(countAnyInSource('// @ts-ignore\nconst x = 1;'), 1);
+  assert.equal(countAnyInSource('/* @ts-expect-error */\nconst y = 2;'), 1);
+  assert.equal(countAnyInSource('const r: Record<string, any> = {};'), 1);
+  assert.equal(countAnyInSource('const s = "// @ts-ignore";'), 0);
+});
 
 test('TypeScript: no production file increases any or @ts-* suppression debt', () => {
   const files = [

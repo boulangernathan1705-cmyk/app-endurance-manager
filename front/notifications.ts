@@ -2,11 +2,7 @@
 // number of notifications not read yet. Opening it marks them read; each one opens its race.
 import {noticeLink, noticeStart, noticeText, type Notice} from '../shared/notification-text.ts';
 import {isIdle, onWake} from './idle.ts';
-const esc = (value: unknown) =>
-  String(value ?? '').replace(
-    /[&<>"']/g,
-    char => (({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}) as Record<string, string>)[char]
-  );
+import {esc} from '../shared/html.ts';
 const REFRESH_MS = 60000;
 const RETURN_STALE_MS = 20000;
 // The latest ones first, then as many again at each « Afficher plus » (Nathan 2026-12-24).

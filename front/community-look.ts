@@ -7,7 +7,7 @@ import {communityBand} from '../shared/community-band.ts';
 import {readLinks} from '../shared/community-links.ts';
 
 const SITE_BANNER = '/images/endurance-manager-banner.webp?v=39-optimized';
-const esc = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, char => `&#${char.charCodeAt(0)};`);
+import {esc} from '../shared/html.ts';
 
 export function applyAccent(accent: string | null | undefined) {
   const root = document.documentElement;
