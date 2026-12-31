@@ -2,7 +2,7 @@
 // he is entered in. Only players with a Discord account are told, never the one who did the action, and a
 // notification never stops the action itself (an error is only written to the logs).
 import type {Actor, Community, Env, Row} from './types.ts';
-import {id, now, fail, json} from './core.ts';
+import {id, now, fail, json, hash} from './core.ts';
 import {readerPermissions} from './access.ts';
 import {communityUrl} from './community.ts';
 
@@ -35,7 +35,8 @@ export const NOTIFICATION_KINDS = [
   'race_official',
   'official_lookalike',
   'community_ready',
-  'roles_changed'
+  'roles_changed',
+  'sync_failed'
 ];
 
 const all = async (env: Env, sql: string, ...params: unknown[]) =>
@@ -136,7 +137,7 @@ export async function notify(
 // « official_lookalike » goes to the platform managers only, about any community (« Rendre officielle »);
 // « community_ready » to whoever asked for a space, member of nothing yet.
 const VISIBLE =
-  "user_id=? AND (community_id IN (SELECT value FROM json_each(?)) OR kind IN ('official_lookalike','community_ready')) AND (kind NOT IN ('event_review','event_review_reply') OR EXISTS(SELECT 1 FROM communities c WHERE c.id=notifications.community_id AND json_extract(c.modules,'$.eventReviews')=1))";
+  "user_id=? AND (community_id IN (SELECT value FROM json_each(?)) OR kind IN ('official_lookalike','community_ready','sync_failed')) AND (kind NOT IN ('event_review','event_review_reply') OR EXISTS(SELECT 1 FROM communities c WHERE c.id=notifications.community_id AND json_extract(c.modules,'$.eventReviews')=1))";
 
 // The sign-ups of a race make one line, counted once: « Alex, Sami et 9 autres ». It comes back up, unread, with each new pilot.
 const LINE = "CASE WHEN kind='entry' THEN COALESCE(event_id,id)||'/'||community_id ELSE id END";
@@ -188,7 +189,7 @@ async function pilotSites(env: Env, actor: Actor, community: Community) {
   return sites;
 }
 
-export async function notificationsApi(path: string, method: string, env: Env, actor: Actor, community: Community) {
+export async function notificationsApi(path: string, method: string, env: Env, actor: Actor, community: Community, request?: Request) {
   if (path !== '/api/notifications' && path !== '/api/notifications/read') return null;
   if (!actor.user) fail(401, 'Connecte-toi avec Discord pour voir tes notifications.');
   const sites = await pilotSites(env, actor, community),
@@ -227,7 +228,19 @@ export async function notificationsApi(path: string, method: string, env: Env, a
               .bind(actor.user.id, ids)
               .first()
           )?.n || 0;
-    return json({unread: Number(unread), notifications: items});
+    const payload = JSON.stringify({unread: Number(unread), notifications: items});
+    const tag = `W/"n-${(await hash(payload)).slice(0, 16)}"`;
+    if (request?.headers.get('If-None-Match') === tag)
+      return new Response(null, {status: 304, headers: {ETag: tag, 'Cache-Control': 'no-store'}});
+    return new Response(payload, {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        ETag: tag,
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff'
+      }
+    });
   }
   if (path === '/api/notifications/read' && method === 'POST') {
     // Opening the bell: everything shown is read.

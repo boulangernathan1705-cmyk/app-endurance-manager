@@ -84,11 +84,8 @@ try {
   state.pilotName = localStorage.getItem('em_pilot_name') || '';
 } catch {}
 
-export const esc = (value: unknown) =>
-  String(value ?? '').replace(
-    /[&<>"']/g,
-    c => (({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}) as Record<string, string>)[c]
-  );
+import {esc} from '../../shared/html.ts';
+export {esc};
 // The API only supplies alternate nicknames from the reader's accessible communities.
 export const pilotNameTip = (reg: Registration) =>
   reg.otherNames?.length ? `data-tip="${esc(reg.otherNames.map((item: Row) => `${item.name} · ${item.communityName}`).join('\n'))}"` : '';

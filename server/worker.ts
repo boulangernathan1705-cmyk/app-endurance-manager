@@ -164,7 +164,7 @@ async function api(request: Request, env: Env, ctx?: ExecutionContext) {
   // The SimHub plugin of the fiches combo (server/combos.ts): no browser, only the pilot's own key.
   if (path.startsWith('/api/combos/plugin/')) return combosPlugin(path, request, env, ctx);
   // The pilot's races, read by the calendar of his phone (server/agenda.ts): no browser either, its address is the key.
-  const agenda = await agendaFeed(path, method, env);
+  const agenda = await agendaFeed(path, method, env, request);
   if (agenda) return agenda;
   if (!['GET', 'HEAD'].includes(method)) {
     if (request.headers.get('Origin') !== canonical) fail(403, 'Origine de la requête refusée.');
@@ -434,7 +434,7 @@ async function api(request: Request, env: Env, ctx?: ExecutionContext) {
         : 'L’accès à cette communauté ne peut pas être vérifié pour le moment. Réessaie plus tard.'
     );
   // The bell next to the account (server/notifications.ts).
-  const notifications = await notificationsApi(path, method, env, actor, community);
+  const notifications = await notificationsApi(path, method, env, actor, community, request);
   if (notifications) return notifications;
   // Private DEV access is not conditioned on Discord. Only these screens need the optional decoration.
   if (

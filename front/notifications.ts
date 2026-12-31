@@ -2,11 +2,7 @@
 // number of notifications not read yet. Opening it marks them read; each one opens its race.
 import {noticeLink, noticeStart, noticeText, type Notice} from '../shared/notification-text.ts';
 import {isIdle, onWake} from './idle.ts';
-const esc = (value: unknown) =>
-  String(value ?? '').replace(
-    /[&<>"']/g,
-    char => (({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}) as Record<string, string>)[char]
-  );
+import {esc} from '../shared/html.ts';
 const REFRESH_MS = 60000;
 const RETURN_STALE_MS = 20000;
 // The latest ones first, then as many again at each « Afficher plus » (Nathan 2026-12-24).
@@ -14,7 +10,8 @@ const PAGE = 5;
 let shown = PAGE;
 let lastSuccessfulRead: number | null = null;
 let lastBellLabel: string | null = null,
-  lastListMarkup: string | null = null;
+  lastListMarkup: string | null = null,
+  lastTag = '';
 let wrap: any = null,
   items: Notice[] = [],
   unread = 0,
@@ -71,8 +68,17 @@ async function load() {
   if (loading || document.hidden || isIdle()) return;
   loading = true;
   try {
-    const response = await fetch('/api/notifications', {credentials: 'same-origin', cache: 'no-store'});
+    const response = await fetch('/api/notifications', {
+      credentials: 'same-origin',
+      cache: 'no-store',
+      ...(lastTag ? {headers: {'If-None-Match': lastTag}} : {})
+    });
+    if (response.status === 304) {
+      lastSuccessfulRead = Date.now();
+      return;
+    }
     if (!response.ok) return;
+    lastTag = response.headers?.get('ETag') || '';
     const data = await response.json();
     items = Array.isArray(data.notifications) ? data.notifications : [];
     unread = Number(data.unread) || 0;
@@ -100,6 +106,7 @@ function setOpen(open: boolean) {
   if (open) void import('./alerts.ts').then(({showAlerts}) => showAlerts(wrap.querySelector('.notif-foot')));
   if (open && unread) {
     unread = 0;
+    lastTag = '';
     render();
     fetch('/api/notifications/read', {
       method: 'POST',

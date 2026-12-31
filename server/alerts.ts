@@ -3,7 +3,7 @@
 // once: a refusal is known right then. A message already read on the site is not sent, nor are the sign-ups of the other
 // pilots (8 notifications in 10): they stay in the bell.
 import type {Env, Row} from './types.ts';
-import {fail, id, json, now, origin} from './core.ts';
+import {HttpError, fail, id, json, now, origin, readLimitedText} from './core.ts';
 import {membershipsPermissions} from './access.ts';
 import {communityUrl} from './community.ts';
 import {isDevelopment} from './dev-environment.ts';
@@ -54,7 +54,13 @@ export async function alertsApi(path: string, method: string, request: Request, 
       key: keys.publicKey
     });
   }
-  const body: Row = await request.json<Row>().catch(() => ({}));
+  let body: Row = {};
+  try {
+    const parsed = JSON.parse(await readLimitedText(request, 8192));
+    if (parsed && !Array.isArray(parsed) && typeof parsed === 'object') body = parsed;
+  } catch (error) {
+    if (error instanceof HttpError && error.status === 413) throw error;
+  }
   if (!['discord', 'push'].includes(body?.kind)) fail(400, 'Notification inconnue.');
   if (method === 'DELETE') {
     await (
@@ -163,7 +169,7 @@ export async function sendAlerts(env: Env, at = now()): Promise<number> {
     if (!members.has(row.user_id)) members.set(row.user_id, await membershipsPermissions(env, row.user_id));
     const community = members.get(row.user_id)!.get(row.community_id)?.community;
     // The same rule as the bell: nothing about a community the pilot has left.
-    if (!community && !['official_lookalike', 'community_ready'].includes(row.kind)) continue;
+    if (!community && !['official_lookalike', 'community_ready', 'sync_failed'].includes(row.kind)) continue;
     const url = community ? communityUrl(env, community) : origin(env);
     const notice: Notice = {...JSON.parse(row.data || '{}'), kind: row.kind, eventId: row.event_id};
     const link = noticeLink(notice),

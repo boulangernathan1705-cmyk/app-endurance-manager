@@ -86,7 +86,6 @@ async function snap(file: string) {
     ['/demande-communaute.html', pilot],
     ['/fiches-combo.html', admin],
     ['/simhub.html', admin],
-    ['/mur-des-stands.html', admin],
     ['/mur.html', admin],
     ['/', null]
   ];

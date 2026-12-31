@@ -46,6 +46,7 @@ export interface Env {
   DISCORD_TEST_WEBHOOK?: string;
   PLATFORM_DISCORD_URL?: string;
   COMMUNITY_REQUESTS_WEBHOOK_URL?: string;
+  SYNC_ALERT_CHANNEL_ID?: string;
   CF_ACCOUNT_ID?: string;
   BROWSER_RENDERING_TOKEN?: string;
   IRACING_IMPORT?: string;

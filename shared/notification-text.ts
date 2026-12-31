@@ -123,6 +123,8 @@ export function noticeText(item: Notice, mark: Mark = plain): string {
       return item.reason ? `Pas publié à l’heure prévue : ${esc(item.reason)}` : 'Pas encore publié : les pilotes ne le voient pas';
     case 'race_reminder':
       return `Départ dans moins de 24 h${item.crewName ? ` avec ${crew}` : ''}`;
+    case 'sync_failed':
+      return `La synchro ${b(item.eventName || 'automatique')} a échoué deux fois de suite${item.message ? ` : ${esc(item.message)}` : ''}`;
     default:
       return 'Du nouveau sur une de tes courses';
   }
@@ -147,6 +149,7 @@ export function noticeLink(item: Notice) {
   // The bot in trouble: its setting, in the administration.
   if (item.kind === 'discord_error') return '/members#discord';
   if (item.kind === 'roles_changed') return '/members#acces';
+  if (item.kind === 'sync_failed') return '/gestionnaire.html';
   // The space just made: its address, or the page that says how to install it.
   if (item.kind === 'community_ready') return '/demande-communaute.html';
   if (!item.eventId || item.kind === 'race_deleted') return '';

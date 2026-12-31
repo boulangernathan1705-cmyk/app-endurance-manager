@@ -16,11 +16,7 @@ const app = document.getElementById('pw-app');
 const embed = app.closest('.sh-wall');
 if (!embed) installViewBar();
 const shown = () => document.visibilityState !== 'hidden' && !app.closest('[hidden]');
-const esc = (value: any) =>
-  String(value ?? '').replace(
-    /[&<>"']/g,
-    char => (({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}) as Record<string, string>)[char]
-  );
+import {esc} from '../shared/html.ts';
 const known = (value: any): value is number => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value));
 // One formatter per number of decimals: making one is slow, and a redraw writes hundreds of numbers.
 const formats = new Map<any, any>();
