@@ -61,6 +61,7 @@ import {
   soloCounts,
   roundPage,
   roundTiles,
+  roundCompactChips,
   roundPilots,
   soloEntryList,
   eventCircuitName,
@@ -173,7 +174,7 @@ function quickActions(event: RaceEvent, departure: Departure) {
       main = {action: 'my-registration', label: 'Mon inscription', extra: ''};
       leave = {action: 'delete-registration', label: 'Me désinscrire', extra: `data-id="${own.id}"`};
     } else if (!blocked) main = {action: 'my-registration', label: 'M’inscrire', extra: ''};
-    if (!main && blocked && !can('manage_registrations'))
+    if (!main && blocked && (!can('manage_registrations') || roundPage(event)))
       return `<span class="planning-quick">${safeGuideLink(event) || `<span class="solo-blocked">${esc(blocked)}</span>`}</span>`;
   } else {
     // Entered: « Me désinscrire » in red, as on the events; the entry is changed from the « … » menu.
@@ -185,7 +186,8 @@ function quickActions(event: RaceEvent, departure: Departure) {
     // « Inscription par catégorie »: entering is done once, above the starts.
     else if (can('endurance') && !categoryEntryOn(event)) main = {action: 'my-registration', label: 'M’inscrire', extra: ''};
   }
-  if (can('manage_registrations')) more.push({action: 'new-registration', label: 'Inscrire un autre pilote', extra: 'data-mode="pilot"'});
+  if (can('manage_registrations') && !(solo && roundPage(event)))
+    more.push({action: 'new-registration', label: 'Inscrire un autre pilote', extra: 'data-mode="pilot"'});
   // Nobody on the start: it has no cards, so « + Créer un équipage » is here.
   const crew = !(departure.crews || []).length && !pilotCount(departure.availability || []) ? crewButton(event, departure) : null;
   if (crew?.kind === 'builder') more.push({action: '', label: crew.label, extra: crew.attrs});
@@ -331,9 +333,9 @@ function entryBlock(event: RaceEvent, departure: Departure, rounds: Row[]) {
   return `<section class="solo-entry-block${mine ? ' is-mine' : ''}"><span class="solo-entry-copy"><strong>${esc(title)}</strong>${note ? `<small>${esc(note)}</small>` : ''}</span>${quickActions(event, departure)}</section>`;
 }
 function roundCard(event: RaceEvent, departure: Departure, round: Row, index: number, many: boolean) {
-  const photo = endurancePanoramaClass({circuit: round.circuit} as RaceEvent, simForEvent(event)),
-    training = isTraining(event) ? trainingSpan(departure.startsAt, round.durationMinutes) : '';
-  return `<section class="solo-round-card${photo}"><div class="solo-round-card-head"><p class="solo-round-card-title" role="heading" aria-level="2">${many ? `<small>Manche ${index + 1}</small>` : ''}<strong>${roundFlag(event, round.circuit)}${esc(eventCircuitName(event, round.circuit))}</strong></p>${roundTiles(round, training)}</div>${roundEntries(event, departure, index)}</section>`;
+  if (!many) return `<section class="solo-round-card">${roundEntries(event, departure, index)}</section>`;
+  const training = isTraining(event) ? trainingSpan(departure.startsAt, round.durationMinutes) : '';
+  return `<section class="solo-round-card"><div class="solo-round-card-head"><p class="solo-round-card-title" role="heading" aria-level="2"><small>Manche ${index + 1}</small><strong>${roundFlag(event, round.circuit)}${esc(eventCircuitName(event, round.circuit))}</strong></p>${roundCompactChips(round, training)}</div>${roundEntries(event, departure, index)}</section>`;
 }
 
 // Buttons of a start (enter, enter another pilot, create a crew) and what an opened start shows.
@@ -499,7 +501,7 @@ export function renderEvent(message = '') {
   // secondary button, deletion as a discreet red link (it still asks for confirmation).
   const trash =
     '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>';
-  const manageActions = `${canEditRace(event) ? button('edit-event', 'Modifier l’événement', `data-id="${event.id}"`, 'secondary-button') : ''}${state.manager && !event.official && !isSolo(event) ? button('make-official', 'Rendre officielle', `data-id="${event.id}"`, 'link-button') : ''}${canEditRace(event) ? button('delete-event', `${trash}<span>Supprimer l’événement</span>`, `data-id="${event.id}"`, 'danger-link') : ''}`;
+  const manageActions = `${roundPage(event) && next && can('manage_registrations') ? button('new-registration', 'Inscrire un autre pilote', `data-departure="${next.id}" data-mode="pilot"`, 'secondary-button') : ''}${canEditRace(event) ? button('edit-event', 'Modifier l’événement', `data-id="${event.id}"`, 'secondary-button') : ''}${state.manager && !event.official && !isSolo(event) ? button('make-official', 'Rendre officielle', `data-id="${event.id}"`, 'link-button') : ''}${canEditRace(event) ? button('delete-event', `${trash}<span>Supprimer l’événement</span>`, `data-id="${event.id}"`, 'danger-link') : ''}`;
   const shareAction = button('share-event', 'Partager', `data-id="${event.id}"`, 'link-button');
   const memo = state.combos ? memoHrefForEvent(event) : '';
   const memoLink = memo ? `<a class="secondary-button race-memo-link" href="${esc(memo)}">Fiche mémo</a>` : '';
@@ -550,10 +552,17 @@ export function renderEvent(message = '') {
   const raceDate = raceDateBlock(event, !next && !undated.length);
   const panorama = joined ? joinHeaderClass(event) : soloPage ? soloHeroClass(event) : solo ? '' : endurancePanoramaClass(event, sim);
   const detailContent = `<div class="race-card-top endurance-detail-content"><div class="race-head"><div class="endurance-detail-meta">${raceDate}${badges}</div><h1 class="event-title event-name" translate="no">${esc(event.name)}</h1><span class="race-meta"><span>${trackFlag(event.circuit)}${esc(circuitLabel(event.circuit, game))}</span></span>${raceInfoChips(event)}</div></div>`;
-  // One round: its circuit is on its card, just below.
-  const meta = freeStream ? esc(streamWho(event)) : roundPage(event) && (event.rounds || []).length < 2 ? '' : soloCardTrack(event);
+  const singleRound = roundPage(event) && (event.rounds || []).length < 2;
+  const singleRoundData: Row | null = singleRound
+    ? event.rounds?.[0] || {circuit: event.circuit, durationMinutes: event.durationMinutes, categories: event.categories}
+    : null;
+  const singleTraining =
+    singleRoundData && isTraining(event)
+      ? trainingSpan((next || (event.departures || []).at(-1))?.startsAt, singleRoundData.durationMinutes)
+      : '';
+  const meta = freeStream ? esc(streamWho(event)) : soloCardTrack(event);
   const joinContent = () =>
-    `<div class="race-card-top endurance-detail-content"><div class="race-head"><div class="endurance-detail-meta">${raceDate}${freeStream ? headerStream(event) : soloHeaderTime(event, next)}${joined ? '' : officialBadge(event)}${schedulePendingBadge(event)}</div><h1 class="event-title event-name" translate="no">${esc(joinedTitle(event))}</h1>${meta ? `<span class="race-meta"><span>${meta}</span></span>` : ''}${soloHeaderChips(event, {icons: true})}</div></div>`;
+    `<div class="race-card-top endurance-detail-content"><div class="race-head"><div class="endurance-detail-meta">${raceDate}${freeStream ? headerStream(event) : soloHeaderTime(event, next)}${joined ? '' : officialBadge(event)}${schedulePendingBadge(event)}</div><h1 class="event-title event-name" translate="no">${esc(joinedTitle(event))}</h1>${meta ? `<span class="race-meta"><span>${meta}</span></span>` : ''}${singleRoundData ? roundCompactChips(singleRoundData, singleTraining) : soloHeaderChips(event, {icons: true})}</div></div>`;
   const header = joined
     ? joinHero(event, joinContent())
     : soloPage

@@ -82,15 +82,26 @@ for (const count of [1, 2])
       // « Partager »: next to the menu, inside it on a narrow header, as on the endurances.
       if (page.viewportSize()!.width <= 1000) await page.locator('.race-actions-menu > summary').click();
       await expect(page.locator('.race-controls [data-action="share-event"]:visible')).toHaveCount(1);
-      // The settings of each round are on its card, one round or several; the header keeps the date, the start and the stream.
+      // One round: circuit and compact chips live in the header; multi-round events put compact chips on each card without a photo.
       const cards = page.locator('.solo-round-card');
       await expect(cards).toHaveCount(count);
       await expect(page.locator('.race-header .solo-session-row')).toHaveCount(0);
       await expect(page.locator('.planning-day-head')).toHaveCount(0);
       if (count === 1) {
-        await expect(cards.locator('.round-info')).toContainText(/Essais\s*5 min/);
-        await expect(cards.locator('.round-info')).toContainText(/Qualifs\s*10 min/);
-        await expect(cards.locator('.round-info')).toContainText(/Carburant\s*×2/);
+        await expect(cards.locator('.solo-round-card-head')).toHaveCount(0);
+        await expect(page.locator('.race-header .solo-round-chips')).toContainText(/Essais\s*·\s*5 min/);
+        await expect(page.locator('.race-header .solo-round-chips')).toContainText(/Qualifs\s*·\s*10 min/);
+        await expect(page.locator('.race-header .solo-round-chips')).toContainText(/Carburant\s*·\s*×2/);
+      } else {
+        await expect(page.locator('.race-header .solo-round-chips')).toHaveCount(0);
+        await expect(cards.locator('.solo-round-card-head')).toHaveCount(count);
+        await expect(cards.first().locator('.solo-round-chips')).toContainText(/Essais\s*·\s*5 min/);
+        expect(
+          await cards
+            .first()
+            .locator('.solo-round-card-head')
+            .evaluate(el => getComputedStyle(el).backgroundImage)
+        ).toBe('none');
       }
       await page.screenshot({path: `/tmp/solo-${count}-${tdz ? 'tdz' : 'plain'}-${test.info().project.name}.png`, fullPage: true});
       await page.evaluate(async () => {

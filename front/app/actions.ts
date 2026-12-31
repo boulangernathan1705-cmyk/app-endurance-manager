@@ -546,6 +546,7 @@ async function perform(action: string, target: any) {
       } else renderEvent();
       break;
     case 'new-registration': {
+      target.closest('details.race-actions-menu')?.removeAttribute('open');
       state.pendingCrewJoin = null;
       state.selectedDepartureId = target.dataset.departure;
       const departure = event.departures.find(item => item.id === target.dataset.departure)!;

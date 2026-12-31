@@ -298,6 +298,32 @@ export function roundTiles(round: Row, training = '') {
   ].filter(Boolean);
   return items.length ? `<div class="round-info">${items.join('')}</div>` : '';
 }
+// Compact Endurance-style chips for Event rounds (single round in header, multi-round cards below).
+export function roundCompactChips(round: Row, training = '') {
+  const weather = WEATHERS.find(([value]) => value === round.weather);
+  const chip = (icon: string, label: string, value: unknown) =>
+    `<span class="race-info-chip" data-tip="${esc(label)} : ${esc(value)}" aria-label="${esc(label)} : ${esc(value)}">${icon}<span>${esc(label)} ·</span><b>${esc(value)}</b></span>`;
+  const minutes = (value: unknown) => (Number(value) > 0 ? `${Number(value)} min` : '');
+  const items = [
+    minutes(round.practice) && chip(detailSvg(TILE_ICONS.practice), 'Essais', minutes(round.practice)),
+    minutes(round.qualifying) && chip(detailSvg(TILE_ICONS.qualifying), 'Qualifs', minutes(round.qualifying)),
+    training
+      ? chip(detailSvg(ICONS.time), 'Entraînement', training)
+      : minutes(round.durationMinutes) && chip(detailSvg(TILE_ICONS.race), 'Course', minutes(round.durationMinutes)),
+    weather && chip(`<span class="round-chip-emoji" aria-hidden="true">${weather[1]}</span>`, 'Météo', weather[2]),
+    round.fuel != null && chip(detailSvg(ICONS.fuel), 'Carburant', `×${round.fuel}`),
+    round.tyres != null && chip(detailSvg(ICONS.tyres), 'Pneus', `×${round.tyres}`),
+    round.car && chip(detailSvg(ICONS.car), 'Voiture', round.car),
+    round.randomCategory
+      ? chip('<span class="round-chip-emoji" aria-hidden="true">❓</span>', 'Catégorie', 'Aléatoire')
+      : (round.categories || []).length
+        ? `<span class="race-info-chip solo-categories-chip" aria-label="Catégories">${round.categories.map((category: string) => `<span title="${esc(category)}">${logo(category)}</span>`).join('')}</span>`
+        : round.category
+          ? chip(detailSvg(ICONS.car), 'Catégorie', round.category)
+          : ''
+  ].filter(Boolean);
+  return items.length ? `<span class="race-info-chips solo-round-chips">${items.join('')}</span>` : '';
+}
 // Event page header: a single round shows its tiles; several rounds show theirs in their own cards, below.
 // Then the note, and the password for the pilots entered.
 export function soloEventDetails(event: RaceEvent) {
