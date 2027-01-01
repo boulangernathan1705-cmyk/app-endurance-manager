@@ -463,8 +463,9 @@ export async function crewsApi({path, method, request, env, actor, community}: A
           nextOwner = replacement?.user_id || null;
         }
         const crewUpdate = Object.prototype.hasOwnProperty.call(crew, 'owner_user_id')
-          ? env.DB.prepare('UPDATE crews SET version=version+1,game_entered=?,owner_user_id=? WHERE id=? AND version=?').bind(
+          ? env.DB.prepare('UPDATE crews SET version=version+1,game_entered=?,game_review=?,owner_user_id=? WHERE id=? AND version=?').bind(
               selfLeave ? 0 : crew.game_entered,
+              selfLeave ? 0 : crew.game_review,
               nextOwner,
               crew.id,
               input.version

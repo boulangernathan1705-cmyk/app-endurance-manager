@@ -19,6 +19,14 @@ Répertoire concis des choix validés et des orientations en cours ; les règles
 
 Ne pas inventer de comportement à partir de ce résumé : pour les détails d'un module, consulter sa documentation et le code actuel.
 
+## Audit des inscriptions du 1er janvier 2027
+
+Nathan a validé les dix corrections. Elles remplacent les points correspondants de M1, D2, D4, D6 et D8 ci-dessous.
+
+- **Nom LMU (D01, D02, D05 à D07)**. Le pilote peut reprendre son pseudo Discord et vérifier la valeur avant de l’enregistrer. Une ancienne fermeture ne renseigne aucun nom. La demande concerne une endurance LMU rejointe à venir. Le report reste propre au compte et à la session, distinct des alertes facultatives. La suppression passe par une confirmation dans le compte. Le résumé Discord contient uniquement les pseudos. La copie du nom LMU reste réservée aux responsables dans l’aide à l’inscription.
+- **Confirmation (D03, D04, D08, D10)**. Le responsable inscrit manuellement l’équipage dans le jeu, puis confirme dans EM. Le serveur vérifie la version et le nombre de pilotes. Deux pilotes suffisent même sans couverture complète. À un pilote, une confirmation explicite est requise dans le menu. À zéro, seul le retrait est possible. Le retrait reste silencieux. Après un changement de pilotes par un responsable, de voiture, de catégorie ou de départ, le statut devient « À revérifier ». Un transfert touche les deux équipages confirmés. Un renommage conserve le statut. Un départ volontaire le retire.
+- **Fenêtres (D03, D09)**. Conserver la photo de course, la diagonale du simulateur et les couleurs de la communauté. Afficher la course, l’horaire et le nombre restant. Attendre la réponse avant de changer de fiche, conserver le même équipage en cas de refus et signaler les erreurs de copie.
+
 ## Parcours des gestionnaires d’équipages et suivi des pilotes (31 décembre 2026 – 1er janvier 2027)
 
 Statut : `En test` sur `dev` (publication `dev → main` uniquement après accord explicite de Nathan).

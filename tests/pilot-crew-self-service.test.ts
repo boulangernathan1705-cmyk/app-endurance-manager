@@ -242,5 +242,6 @@ test('registered pilots can create join leave and manage crews without event org
   assert.equal(left.status, 200);
   listing = (await req('/api/events', 'GET', null, 'pilot')).data.events[0].departures[0].crews[0];
   assert.equal(listing.gameEntered, false);
+  assert.equal(listing.gameReview, undefined);
   assert.deepEqual(listing.registrationIds, [mine.data.id]);
 });

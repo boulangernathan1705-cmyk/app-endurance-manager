@@ -655,6 +655,7 @@ export function renderEvent(message = '') {
     !solo &&
     !gate &&
     sim === 'lmu' &&
+    simForEvent(full) === 'lmu' &&
     !document.documentElement.classList.contains('is-viewing-as') &&
     full.departures.some(d => (d.tbd || Number(d.startsAt) > now) && d.availability?.some(r => r.mine && r.status !== 'unavailable'));
   const nameAction = needsName ? '<button type="button" class="link-button" data-lmu-entry>Renseigner mon nom LMU</button>' : '';
