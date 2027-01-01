@@ -329,13 +329,33 @@ async function describeEvents(
   const firsts = firstCandidates.length ? await firstRaceEntries(env, firstCandidates, eventsById, community.id, at) : new Set<string>();
   const showsFirst = (reg: Row) =>
     firsts.has(String(reg.id)) && (eventsById.get(reg.event_id)?.format === 'solo' || can(actor, 'crews') || can(actor, 'admin'));
+  // M1 (Nathan 2027-01-01): LMU driver names are strictly restricted to crew organisers on LMU races.
+  const canSeeLmuName = (reg: Row) => {
+    const ev = eventsById.get(reg.event_id);
+    return Boolean(ev && simForEvent(ev) === 'lmu' && can(actorForRegistration(reg, actor, community, perms), 'crews'));
+  };
+  const lmuPilotIds = [
+    ...new Set(registrations.filter(reg => reg.participant_user_id && canSeeLmuName(reg)).map(reg => reg.participant_user_id))
+  ];
+  const lmuNames = new Map<string, string>(
+    lmuPilotIds.length
+      ? (
+          await byPilots(
+            lmuPilotIds,
+            (ids: string) => `SELECT id, lmu_name FROM users WHERE id IN (${ids}) AND lmu_name IS NOT NULL AND lmu_name != ''`
+          ).catch(() => [])
+        ).map(row => [String(row.id), String(row.lmu_name)])
+      : []
+  );
   const grouped = new Map();
   for (const reg of registrations) {
     const key = `${reg.event_id}:${reg.departure_id}`;
     if (!grouped.has(key)) grouped.set(key, []);
+    const lmuName = canSeeLmuName(reg) ? lmuNames.get(String(reg.participant_user_id || '')) || '' : '';
     grouped.get(key).push({
       ...publicRegistration(reg, actor, community, names, perms, official, pilotNames, streamUrls),
-      ...(showsFirst(reg) ? {firstRace: true} : {})
+      ...(showsFirst(reg) ? {firstRace: true} : {}),
+      ...(lmuName ? {lmuName} : {})
     });
   }
   const crewsByDeparture = new Map();
