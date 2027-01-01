@@ -19,6 +19,43 @@ Répertoire concis des choix validés et des orientations en cours ; les règles
 
 Ne pas inventer de comportement à partir de ce résumé : pour les détails d'un module, consulter sa documentation et le code actuel.
 
+## Page de profil pilote · 1er janvier 2027 · abandonnée
+
+Nathan n’en veut pas : page, noms soulignés, pré-cochage et table `pilot_profiles` (#1374) retirés de `dev` avant toute mise en production. Ne pas la reproposer telle quelle.
+
+## Bouton « Inscrire dans LMU » · 1er janvier 2027 (midi)
+
+Nathan remplace la case et l’aide à l’inscription (D8) par un petit bouton à droite du nom, sur la carte et dans la fenêtre de l’équipage. Il dit quoi faire dans le jeu : « Inscrire dans LMU », « Vérifier dans LMU » après un changement, puis « ✓ Inscrit », qu’un appui retire. Un nom long le fait passer dessous. Les noms LMU se copient dans le menu ⋯. Droits, confirmation à un pilote, « Annuler » et notification : inchangés.
+
+## Commande d’inscription en jeu · 1er janvier 2027 · remplacée
+
+À la demande de Nathan, une seule case « Inscrit dans LMU » ou « Inscrit dans iRacing » se trouve sous le nom de l’équipage dans le tableau, la fenêtre de course et l’aide à l’inscription. Elle reste au même endroit pour confirmer, revérifier ou retirer le statut. Plus de doublon dans le menu ou en bas de carte. L’exception à un pilote conserve sa confirmation supplémentaire au même emplacement. Ces choix remplacent les dispositions correspondantes de D2 du 31 décembre et de D08 et D09 de l’audit concernant l’emplacement des commandes.
+
+Seul le droit « Équipages » de la communauté de l’équipage autorise la commande, en lecture de la liste comme en écriture. Être propriétaire de l’équipage suffit toujours pour la gestion de sa composition, mais ne donne pas ce droit. Les pilotes conservent le statut en lecture seule. La case atteste d’une inscription manuelle dans le simulateur.
+
+## Audit des inscriptions du 1er janvier 2027
+
+Nathan a validé les dix corrections. Elles remplacent les points correspondants de M1, D2, D4, D6 et D8 ci-dessous.
+
+- **Nom LMU (D01, D02, D05 à D07)**. Le pilote peut reprendre son pseudo Discord et vérifier la valeur avant de l’enregistrer. Une ancienne fermeture ne renseigne aucun nom. La demande concerne une endurance LMU rejointe à venir. Le report reste propre au compte et à la session, distinct des alertes facultatives. La suppression passe par une confirmation dans le compte. Le résumé Discord contient uniquement les pseudos. La copie du nom LMU reste réservée aux responsables dans l’aide à l’inscription.
+- **Confirmation (D03, D04, D08, D10)**. Le responsable inscrit manuellement l’équipage dans le jeu, puis confirme dans EM. Le serveur vérifie la version et le nombre de pilotes. Deux pilotes suffisent même sans couverture complète. À un pilote, une confirmation explicite est requise dans le menu. À zéro, seul le retrait est possible. Le retrait reste silencieux. Après un changement de pilotes par un responsable, de voiture, de catégorie ou de départ, le statut devient « À revérifier ». Un transfert touche les deux équipages confirmés. Un renommage conserve le statut. Un départ volontaire le retire.
+- **Fenêtres (D03, D09)**. Conserver la photo de course, la diagonale du simulateur et les couleurs de la communauté. Afficher la course, l’horaire et le nombre restant. Attendre la réponse avant de changer de fiche, conserver le même équipage en cas de refus et signaler les erreurs de copie.
+
+## Parcours des gestionnaires d’équipages et suivi des pilotes (31 décembre 2026 – 1er janvier 2027)
+
+Statut : `En test` sur `dev` (publication `dev → main` uniquement après accord explicite de Nathan).
+
+- **D1 (fusionné sur `dev`, PR #1363)** : passer `gameEntered` à `true` envoie aussitôt la notification `crew_entered` (« Ton équipage … est inscrit dans LMU / iRacing ») aux pilotes de l’équipage sauf l’auteur ; retirer la coche ne renvoie rien. Les alertes MP Discord et téléphone la relaient automatiquement si le pilote les a allumées.
+- **D2 (fusionné sur `dev`, PR #1364)** : deux coches de préparation sur les cartes `#equipages` (**Voiture** et **Inscrit dans LMU / iRacing**, **sans coche Couverture**), suppression du doublon `✓ Inscrit` en haut à droite, bouton de validation directe dès **2 pilotes** (sans exiger la couverture), et message de confirmation avec **Annuler**.
+- **D3 (fusionné sur `dev`, PR #1365)** : distinguer **Équipage prêt** (orange) et **Inscrit LMU / iRacing** (vert) dans **Mes courses**, ajouter la ligne **Inscription LMU / iRacing** (`Confirmée` / `En attente du responsable`), et promouvoir `Marquer « Inscrit dans LMU / iRacing »` en action principale de la fenêtre d’équipage tant que l’équipage n’est pas inscrit.
+- **D4 (fusionné sur `dev`, PR #1366)** : afficher une fenêtre discrète une seule fois lors de la prochaine connexion aux pilotes n’ayant aucune alerte externe active (**Plus tard**, **Ne plus me le demander**, ou activation immédiate MP Discord / appareil), en gardant les alertes **éteintes par défaut**. Compléter l’Aide (`help.ts`, section Équipages pour admins et droit `crews`) et les aides contextuelles « ? ».
+- **D5 (fusionné sur `dev`, PR #1367)** : pendant la composition sur `#equipages` (`composing: true`), différer `crew_added` de 2 minutes (`readyAt`) pour fusionner le renommage et le choix de voiture dans une seule notification finale, publier immédiatement au passage `gameEntered = true`, et annuler sans bruit si l’équipage ou l’ajout est retiré entre-temps.
+- **M1 · Option B (fusionné sur `dev`, PR #1368)** : chaque pilote peut enregistrer une fois son **nom LMU** (fenêtre unique et entrée **Nom dans LMU** dans le menu du compte) ; le nom Discord reste affiché partout sur le site et les cartes restent épurées. Le serveur ne renvoie `lmuName` qu’aux gestionnaires `crews` sur les courses LMU.
+- **D6 · Option A (fusionné sur `dev`, PR #1369)** : entrée **Copier pour Discord** dans le menu `⋯` d’un équipage sur `#equipages` avec copie directe en un clic et confirmation en bas (nom, catégorie, course/horaire, voiture, pilotes avec nom LMU si connu côté gestionnaire, et lien).
+- **D8 · Option B (validé, PR #1370)** : bouton **Inscrire dans LMU / iRacing (N)** en haut de `#equipages` ouvrant un tiroir guidé **un équipage à la fois** (`Équipage 1 sur N`), avec boutons **Copier nom**, **Copier LMU** / **Copier**, **Passer** et **✓ Fait, suivant →** (qui marque l’équipage inscrit et déclenche D1).
+- **D7 (refusé pour cette fois)** : bouton « J’ai vu, je suis prêt » côté pilote. Ne pas réaliser ; à reproposer seulement si un besoin concret réapparaît.
+- **Invariants conservés** : alertes MP Discord et téléphone éteintes par défaut (24 décembre), enregistrement immédiat avec **Annuler** sur `#equipages` (23 décembre), aucun bot Discord réel sur `dev`.
+
 ## Audit technique : code, architecture, réseau et dette (31 décembre 2026)
 
 Statut : `En test` (PR dédiées vers `dev`, publication `dev → main` uniquement après accord explicite de Nathan).

@@ -7,7 +7,8 @@ import {crewHead} from './crew-head.ts';
 import {absenceText, pilotAbsence, uncoveredText} from './crews-page.ts';
 import {pilotName, pilotCars, pilotNote, byPilot} from './pilot-card.ts';
 import {crewPlace, joinButton, slotPicker, startHasBegun, originInfo, SOLO_BADGE} from './crews.ts';
-import {gameForEvent, gameEnteredLabel, lmp2Car} from '../../shared/catalog.ts';
+import {crewEntry} from './crew-entry.ts';
+import {gameForEvent, lmp2Car} from '../../shared/catalog.ts';
 import {clickedOutsideDialog} from '../confirm-dialog.ts';
 import {trapFocus} from '../focus-trap.ts';
 
@@ -16,11 +17,10 @@ const actionsRow = (main: string, more = '') =>
 
 export function crewWindow(event: RaceEvent, departure: Departure, crew: Crew) {
   const {regs, own, free, entry} = crewPlace(event, departure, crew),
-    entered = gameEnteredLabel(gameForEvent(event)),
     missing = regs.length ? uncoveredText(event, departure, regs) : '',
     attrs = `data-id="${crew.id}" data-departure="${departure.id}" data-version="${crew.version}"`;
   const badge = crew.ownedByMe
-    ? '<span class="crew-owner-badge" data-tip="Tu as créé cet équipage : tu gères ses pilotes, sa voiture et son inscription dans le jeu.">Responsable</span>'
+    ? '<span class="crew-owner-badge" data-tip="Tu gères les pilotes et la voiture de cet équipage.">Responsable</span>'
     : '';
   const pilots = regs
     .map(reg => {
@@ -31,6 +31,7 @@ export function crewWindow(event: RaceEvent, departure: Departure, crew: Crew) {
   // Once a start has begun, its crews are frozen by the server.
   const open = !startHasBegun(departure) && !event.officialScheduleStatus,
     manage = open && crew.canManage;
+  const control = crewEntry(crew, gameForEvent(event), regs.length, manage ? `data-action="crew-entered" ${attrs}` : '');
   const main = [
     free ? joinButton(departure, crew, entry) : '',
     open && own
@@ -43,7 +44,6 @@ export function crewWindow(event: RaceEvent, departure: Departure, crew: Crew) {
       : '',
     manage ? button('edit-crew', 'Gérer', `${attrs} aria-label="Gérer l’équipage ${esc(crew.name)}"`, 'secondary-button') : ''
   ].join('');
-  // « Inscrit dans LMU »: said, or taken back.
   const more = manage
     ? [
         slotPicker(event, departure, {
@@ -52,20 +52,17 @@ export function crewWindow(event: RaceEvent, departure: Departure, crew: Crew) {
           version: crew.version,
           label: departure.tbd ? 'Choisir notre départ' : 'Changer de départ'
         }),
-        crew.gameEntered || regs.length
-          ? button('crew-entered', `${crew.gameEntered ? 'Retirer' : 'Marquer'} « ${entered} »`, attrs, 'link-button')
-          : '',
         button('delete-crew', 'Supprimer l’équipage', attrs, 'danger-link')
       ].join('')
     : '';
-  // Three readiness checks before the start (Nathan 2026-12-24): car, coverage and game entry.
+  // What is ready, then the entry in the game, on one line.
   const carOk = Boolean(crew.car || lmp2Car(crew.category));
   const coverOk = Boolean(regs.length && !missing);
   const checklist = open
-    ? `<div class="crew-readiness" aria-label="Préparation de l’équipage"><span class="crew-check ${carOk ? 'is-ok' : 'is-warn'}">${carOk ? '✓' : '○'} Voiture</span><span class="crew-check ${coverOk ? 'is-ok' : 'is-warn'}">${coverOk ? '✓' : '○'} Couverture</span><span class="crew-check ${crew.gameEntered ? 'is-ok' : 'is-warn'}">${crew.gameEntered ? '✓' : '○'} ${esc(entered)}</span></div>`
+    ? `<span class="crew-check ${carOk ? 'is-ok' : 'is-warn'}">${carOk ? '✓' : '○'} Voiture</span><span class="crew-check ${coverOk ? 'is-ok' : 'is-warn'}">${coverOk ? '✓' : '○'} Couverture</span>`
     : '';
-  return `<div class="start-window-head">${crewHead(event, crew, {mine: Boolean(own), badges: badge, noCar: 'Voiture à choisir'})}</div>
-    ${checklist}
+  return `<div class="start-window-head">${crewHead(event, crew, {mine: Boolean(own), badges: badge, noCar: 'Voiture à choisir', showEntry: false})}</div>
+    ${checklist || control ? `<div class="crew-readiness">${checklist}${control}</div>` : ''}
     <div class="start-window-pilots">${pilots || '<span class="planning-no-pilot">Aucun pilote</span>'}</div>
     ${missing ? `<p class="crew-missing">${esc(missing)}</p>` : ''}
     ${actionsRow(main, more)}`;
@@ -130,7 +127,10 @@ export function showWindow(html: string, label: string, cls = '') {
   const close = () => dialog.close();
   addEventListener('popstate', close, {signal: listeners.signal});
   addEventListener('hashchange', close, {signal: listeners.signal});
+  // The window takes the focus, not its cross: a phone would frame it.
+  dialog.tabIndex = -1;
   dialog.showModal();
+  dialog.focus({preventScroll: true});
 }
 // Opens the window of a crew or of a pilot (the id of one of his entries).
 export function openStartWindow(event: RaceEvent, departureId: string, id: string) {

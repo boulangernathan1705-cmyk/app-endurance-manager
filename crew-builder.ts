@@ -264,7 +264,7 @@ function panelMarkup(event: RaceEvent) {
       ? 'Créer un nouvel équipage'
       : 'Créer mon équipage';
   const enteredNote = builderState.gameEntered
-    ? '<p class="crew-builder-warning">Cet équipage est déjà inscrit dans le jeu : pense à y faire aussi tes changements.</p>'
+    ? '<p class="crew-builder-warning">Pense à reporter tes changements dans le jeu. Si tu modifies les pilotes ou la voiture, un gestionnaire devra confirmer à nouveau dans EM.</p>'
     : '';
   const categoryNote = memberCategoryLocked
     ? '<small class="crew-builder-help">Pour changer, retire d’abord tous les pilotes.</small>'

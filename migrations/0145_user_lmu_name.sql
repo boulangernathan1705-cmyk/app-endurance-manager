@@ -1,0 +1,2 @@
+ALTER TABLE users ADD COLUMN lmu_name TEXT;
+ALTER TABLE users ADD COLUMN lmu_name_prompt_dismissed INTEGER NOT NULL DEFAULT 0;

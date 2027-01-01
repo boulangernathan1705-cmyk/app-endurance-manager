@@ -77,10 +77,10 @@ const TOPICS: Record<string, HelpTopic> = {
 
   // Organisers and admins
   crews: [
-    'Placer les pilotes',
+    'Placer et valider les équipages',
     [
-      'Glisse un pilote dans un équipage, ou sur « Nouvel équipage ».',
-      'Sans glisser : touche le pilote, puis son équipage.',
+      'Glisse un pilote dans un équipage, ou touche-le pour choisir sa place.',
+      'Après l’inscription dans le jeu, touche « Inscrire dans LMU » à côté du nom de l’équipage.',
       'Tout s’enregistre seul. « Annuler » reprend le dernier geste.'
     ]
   ],

@@ -112,6 +112,7 @@ html[data-game] #app .planning-ask { align-self: start; width: auto; min-height:
    screen on a phone. */
 .start-window { width: min(400px, calc(100% - 32px)); max-height: calc(100dvh - 32px); padding: var(--em-space-4); overflow: auto; border: 1px solid var(--em-line-strong); border-top: 2px solid var(--crew-color, var(--em-line-strong)); border-radius: 16px; background: var(--em-surface); color: var(--em-text); box-shadow: var(--em-shadow-menu-compact); }
 .start-window::backdrop { background: color-mix(in srgb, var(--em-bg) 72%, transparent); }
+.start-window:focus { outline: none; }
 .start-window[open] { display: grid; gap: var(--em-space-3); }
 .start-window-close { position: absolute; top: var(--em-space-2); right: var(--em-space-2); display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--em-radius-sm); background: none; color: var(--em-muted); font-size: 22px; cursor: pointer; }
 .start-window-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--em-space-2); min-height: 28px; padding-right: 40px; }
@@ -141,7 +142,8 @@ html[data-game] #app .absence-status > button { width: auto; min-height: var(--e
 .absence-status p { display: grid; flex: 1 1 200px; margin: 0; }
 .absence-status small { color: var(--em-muted); font-size: var(--em-text-sm); }
 @media (max-width: 760px) { html[data-game] #app .absence-status > button { min-height: 44px; } }
-.crew-readiness { display: flex; flex-wrap: wrap; gap: var(--em-space-2); }
+.crew-readiness { display: flex; flex-wrap: wrap; align-items: center; gap: var(--em-space-2); }
+html[data-game] :is(#app, .start-window) .crew-readiness > button.crew-entry-button { margin: 0 0 0 auto; }
 .crew-check { display: inline-flex; align-items: center; gap: var(--em-space-1); padding: 2px var(--em-space-2); border: 1px solid var(--em-line); border-radius: var(--em-radius-pill); font-size: var(--em-text-xs); font-weight: 600; }
 .crew-check.is-ok { color: var(--em-ok); border-color: color-mix(in srgb, var(--em-ok) 40%, var(--em-line)); background: color-mix(in srgb, var(--em-ok) 8%, transparent); }
 .crew-check.is-warn { color: var(--em-warn); border-color: color-mix(in srgb, var(--em-warn) 40%, var(--em-line)); background: color-mix(in srgb, var(--em-warn) 8%, transparent); }

@@ -4,6 +4,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {readFileSync, readdirSync} from 'node:fs';
 import worker from '../server/worker.ts';
 import {notify, purgeNotifications} from '../server/notifications.ts';
+import {sendAlerts} from '../server/alerts.ts';
 import {noticeStart, noticeText} from '../shared/notification-text.ts';
 import {linkTestServer, allowCrews, setMember, ORGA_ROLE} from './fixtures/discord-server.ts';
 
@@ -223,6 +224,22 @@ test('the pilots of a start and of a crew are told what happens, never the one w
     200
   );
   assert.equal((await kinds(req, 'pilot')).filter(kind => kind === 'crew_car').length, 1);
+  // Marking the crew entered in the game tells its pilots once; taking it back tells nobody.
+  crewRow = (await req('/api/events', 'GET', null, 'admin')).data.events[0].departures[0].crews[0];
+  assert.equal(
+    (await req(`/api/crews/${crew.data.id}`, 'PATCH', {gameEntered: true, singlePilotConfirmed: true, version: crewRow.version}, 'admin'))
+      .status,
+    200
+  );
+  list = (await req('/api/notifications', 'GET', null, 'pilot')).data;
+  assert.equal(list.notifications[0].kind, 'crew_entered');
+  assert.equal(list.notifications[0].crewName, 'Tondeuz');
+  assert.equal(noticeText(list.notifications[0]), 'Ton équipage Tondeuz est inscrit dans LMU');
+  assert.equal(noticeText({kind: 'crew_entered', crewName: 'Apex', game: 'iracing'}), 'Ton équipage Apex est inscrit dans iRacing');
+  assert.equal((await kinds(req, 'admin')).filter(kind => kind === 'crew_entered').length, 0);
+  crewRow = (await req('/api/events', 'GET', null, 'admin')).data.events[0].departures[0].crews[0];
+  assert.equal((await req(`/api/crews/${crew.data.id}`, 'PATCH', {gameEntered: false, version: crewRow.version}, 'admin')).status, 200);
+  assert.equal((await kinds(req, 'pilot')).filter(kind => kind === 'crew_entered').length, 1);
   // Bell opened: everything read.
   assert.equal((await req('/api/notifications/read', 'POST', {}, 'pilot')).status, 200);
   assert.equal((await req('/api/notifications', 'GET', null, 'pilot')).data.unread, 0);
@@ -448,4 +465,161 @@ test('GET /api/notifications returns an ETag and answers 304 when nothing change
   const unchanged = await req('/api/notifications', 'GET', null, 'pilot', {'If-None-Match': tag});
   assert.equal(unchanged.status, 304);
   assert.equal(unchanged.response.headers.get('ETag'), tag);
+});
+
+test('composing a crew defers and merges rename/car into one crew_added, flushes on gameEntered, and cancels silently (D5)', async () => {
+  const {DB, env, req, login} = harness();
+  await login(ADMIN, 'admin', 'Orga');
+  await login(PILOT, 'pilot', 'Alice');
+  await login(MATE, 'mate', 'Bob');
+  const pilotId = DB.db.prepare("SELECT id FROM users WHERE name='Alice'").get().id;
+  DB.db
+    .prepare("INSERT INTO alert_channels(id,user_id,kind,address,site,created_at) VALUES('ch-pilot',?,'discord','123456789012345678',?,0)")
+    .run(pilotId, ROOT);
+  assert.equal((await req('/api/events', 'POST', race, 'admin')).status, 201);
+  const event = (await req('/api/events', 'GET', null, 'admin')).data.events[0];
+  const departure = event.departures[0];
+  const base = `/api/events/${event.id}/departures/${departure.id}`;
+  const alice = await req(base + '/registrations', 'POST', {name: 'Alice', category: 'GT3', status: 'whole'}, 'pilot');
+  const bob = await req(base + '/registrations', 'POST', {name: 'Bob', category: 'GT3', status: 'whole'}, 'mate');
+  assert.equal(alice.status, 201);
+  assert.equal(bob.status, 201);
+  // Clear entry notifications so only crew notifications are inspected.
+  DB.db.exec('DELETE FROM notifications');
+
+  // 1. Create with composing: true -> rename -> set car
+  const crew = await req(
+    base + '/crews',
+    'POST',
+    {name: 'Équipage 1', category: 'GT3', car: '', join: false, registrationIds: [alice.data.id], composing: true},
+    'admin'
+  );
+  assert.equal(crew.status, 201);
+  let crewRow = (await req('/api/events', 'GET', null, 'admin')).data.events[0].departures[0].crews.find(c => c.id === crew.data.id);
+  assert.equal(
+    (await req(`/api/crews/${crew.data.id}`, 'PATCH', {name: 'Team Dune #92', category: 'GT3', car: '', version: crewRow.version}, 'admin'))
+      .status,
+    200
+  );
+  crewRow = (await req('/api/events', 'GET', null, 'admin')).data.events[0].departures[0].crews.find(c => c.id === crew.data.id);
+  assert.equal(
+    (
+      await req(
+        `/api/crews/${crew.data.id}`,
+        'PATCH',
+        {name: 'Team Dune #92', category: 'GT3', car: 'Ferrari 296 LMGT3', version: crewRow.version},
+        'admin'
+      )
+    ).status,
+    200
+  );
+
+  // Hidden during grace period, mark-as-read does not consume it, and sendAlerts skips it.
+  let list = (await req('/api/notifications', 'GET', null, 'pilot')).data;
+  assert.equal(list.notifications.length, 0);
+  assert.equal(list.unread, 0);
+  assert.equal((await req('/api/notifications/read', 'POST', {}, 'pilot')).status, 200);
+  assert.equal(await sendAlerts(env), 0);
+  const rawPending = DB.db.prepare("SELECT read_at, data FROM notifications WHERE kind='crew_added'").all();
+  assert.equal(rawPending.length, 1);
+  assert.equal(rawPending[0].read_at, null);
+
+  // Once readyAt expires, a single merged crew_added shows final name and car, without duplicate crew_car.
+  DB.db
+    .prepare("UPDATE notifications SET data=json_set(data,'$.readyAt',?) WHERE kind='crew_added'")
+    .run(Math.floor(Date.now() / 1000) - 1);
+  list = (await req('/api/notifications', 'GET', null, 'pilot')).data;
+  assert.equal(list.unread, 1);
+  assert.deepEqual(
+    list.notifications.map(item => item.kind),
+    ['crew_added']
+  );
+  assert.equal(list.notifications[0].crewName, 'Team Dune #92');
+  assert.equal(list.notifications[0].car, 'Ferrari 296 LMGT3');
+  assert.equal(noticeText(list.notifications[0]), 'Orga t’a ajouté à l’équipage Team Dune #92 (Ferrari 296 LMGT3)');
+
+  // 2. Add Bob with composing: true -> remove Bob during grace period -> 0 notifications for Bob.
+  DB.db.exec('DELETE FROM notifications');
+  crewRow = (await req('/api/events', 'GET', null, 'admin')).data.events[0].departures[0].crews.find(c => c.id === crew.data.id);
+  assert.equal(
+    (
+      await req(
+        `/api/crews/${crew.data.id}/members`,
+        'POST',
+        {registrationId: bob.data.id, version: crewRow.version, composing: true},
+        'admin'
+      )
+    ).status,
+    200
+  );
+  crewRow = (await req('/api/events', 'GET', null, 'admin')).data.events[0].departures[0].crews.find(c => c.id === crew.data.id);
+  assert.equal((await req(`/api/crews/${crew.data.id}/members/${bob.data.id}`, 'DELETE', {version: crewRow.version}, 'admin')).status, 200);
+  assert.deepEqual(await kinds(req, 'mate'), []);
+
+  // 3. Create with composing: true -> delete crew during grace period -> 0 notifications for Bob.
+  DB.db.exec('DELETE FROM notifications');
+  const temp = await req(
+    base + '/crews',
+    'POST',
+    {name: 'Équipage 2', category: 'GT3', car: '', join: false, registrationIds: [bob.data.id], composing: true},
+    'admin'
+  );
+  assert.equal(temp.status, 201);
+  const tempRow = (await req('/api/events', 'GET', null, 'admin')).data.events[0].departures[0].crews.find(c => c.id === temp.data.id);
+  assert.equal((await req(`/api/crews/${temp.data.id}`, 'DELETE', {version: tempRow.version}, 'admin')).status, 200);
+  assert.deepEqual(await kinds(req, 'mate'), []);
+
+  // 4. gameEntered=true flushes pending crew_added immediately.
+  DB.db.exec('DELETE FROM notifications');
+  const entered = await req(
+    base + '/crews',
+    'POST',
+    {name: 'Équipage 3', category: 'GT3', car: '', join: false, registrationIds: [bob.data.id], composing: true},
+    'admin'
+  );
+  assert.equal(entered.status, 201);
+  assert.deepEqual(await kinds(req, 'mate'), []);
+  const enteredRow = (await req('/api/events', 'GET', null, 'admin')).data.events[0].departures[0].crews.find(
+    c => c.id === entered.data.id
+  );
+  assert.equal(
+    (
+      await req(
+        `/api/crews/${entered.data.id}`,
+        'PATCH',
+        {gameEntered: true, singlePilotConfirmed: true, version: enteredRow.version},
+        'admin'
+      )
+    ).status,
+    200
+  );
+  assert.deepEqual((await kinds(req, 'mate')).sort(), ['crew_added', 'crew_entered']);
+});
+
+test('a pilot who leaves the race during the grace period is never told he joined the crew', async () => {
+  const {DB, req, login} = harness();
+  await login(ADMIN, 'admin', 'Orga');
+  await login(PILOT, 'pilot', 'Alice');
+  await login(MATE, 'mate', 'Bob');
+  assert.equal((await req('/api/events', 'POST', race, 'admin')).status, 201);
+  const event = (await req('/api/events', 'GET', null, 'admin')).data.events[0];
+  const base = `/api/events/${event.id}/departures/${event.departures[0].id}`;
+  const pending = () => DB.db.prepare("SELECT COUNT(*) n FROM notifications WHERE kind='crew_added'").get().n;
+  const version = entry => DB.db.prepare('SELECT version FROM registrations WHERE id=?').get(entry).version;
+  const leave = [
+    entry => req(`/api/registrations/${entry}`, 'DELETE', {version: version(entry)}, 'pilot'),
+    entry => req(`/api/races/${event.id}/entries`, 'PUT', {name: 'Alice', remove: [{id: entry, version: version(entry)}]}, 'pilot')
+  ];
+  const bob = (await req(base + '/registrations', 'POST', {name: 'Bob', category: 'GT3', status: 'whole'}, 'mate')).data.id;
+  for (const [index, quit] of leave.entries()) {
+    const entry = (await req(base + '/registrations', 'POST', {name: 'Alice', category: 'GT3', status: 'whole'}, 'pilot')).data.id;
+    DB.db.exec('DELETE FROM notifications');
+    const pilots = index ? [entry] : [entry, bob];
+    const body = {name: `Équipage ${index}`, category: 'GT3', car: '', join: false, registrationIds: pilots, composing: true};
+    assert.equal((await req(base + '/crews', 'POST', body, 'admin')).status, 201);
+    assert.equal(pending(), pilots.length);
+    assert.equal((await quit(entry)).status, 200);
+    // Only his own message goes: Bob is still told.
+    assert.equal(pending(), pilots.length - 1);
+  }
 });

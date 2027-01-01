@@ -25,6 +25,24 @@ const isHub = location.pathname === '/' || location.pathname.endsWith('/index.ht
 const isMembers = location.pathname.endsWith('/members.html');
 const isHelp = location.pathname.endsWith('/help.html');
 let myCommunities: Community[] = [];
+let currentLmuName = '';
+
+function updateLmuNameMenu(name: string) {
+  currentLmuName = name;
+  document.querySelector('[data-lmu-entry]')?.remove();
+  document.dispatchEvent(new CustomEvent('endurance:lmu-saved'));
+  const item = root?.querySelector('[data-lmu-name-open]');
+  if (!item) return;
+  let badge = item.querySelector('small');
+  if (name) {
+    if (!badge) {
+      badge = document.createElement('small');
+      badge.setAttribute('translate', 'no');
+      item.append(badge);
+    }
+    badge.textContent = name;
+  } else badge?.remove();
+}
 
 function discordMark() {
   return `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.5 5.3A16.3 16.3 0 0 0 15.4 4l-.5 1.1a14.6 14.6 0 0 0-5.8 0L8.6 4a16.1 16.1 0 0 0-4.1 1.3C1.9 9.2 1.2 13 1.6 16.8A16.8 16.8 0 0 0 6.7 19l1.2-1.7c-.7-.3-1.4-.7-2-1.2l.5-.4c3.8 1.8 7.8 1.8 11.6 0l.5.4c-.6.5-1.3.9-2 1.2l1.2 1.7a16.7 16.7 0 0 0 5.1-2.2c.5-4.4-.9-8.2-3.3-11.5ZM8.5 14.7c-1.2 0-2.1-1.1-2.1-2.4 0-1.4.9-2.4 2.1-2.4s2.1 1.1 2.1 2.4-.9 2.4-2.1 2.4Zm7 0c-1.2 0-2.1-1.1-2.1-2.4 0-1.4.9-2.4 2.1-2.4s2.1 1.1 2.1 2.4-.9 2.4-2.1 2.4Z"/></svg>`;
@@ -120,7 +138,7 @@ function renderConnected(user: Row, communities: Community[] = [], manager = fal
     </button>
     <div class="account-popover" role="menu" hidden>
       <div class="account-popover-profile">${avatarMarkup(user)}<span><strong translate="no">${esc(user.name)}</strong><small>${roleLabel(user.role)}</small></span></div>
-      ${manage}${manager ? '<a class="account-menu-item" href="/gestionnaire.html">Espace gestionnaire <b class="nav-count" data-manager-count hidden></b></a>' : ''}<button type="button" class="account-menu-item" data-agenda-open>Synchroniser mon agenda</button>${communitiesMarkup(communities)}
+      ${manage}${manager ? '<a class="account-menu-item" href="/gestionnaire.html">Espace gestionnaire <b class="nav-count" data-manager-count hidden></b></a>' : ''}<button type="button" class="account-menu-item" data-agenda-open>Synchroniser mon agenda</button><button type="button" class="account-menu-item account-lmu-item" data-lmu-name-open><span>Nom dans LMU</span>${user.lmuName ? `<small translate="no">${esc(user.lmuName)}</small>` : ''}</button>${communitiesMarkup(communities)}
       <span class="account-menu-separator" aria-hidden="true"></span>
       <button type="button" class="account-menu-item account-menu-logout" data-account-logout>Déconnexion</button>
     </div>
@@ -280,12 +298,39 @@ async function loadSession() {
     removeObsoleteMemberTabs(session);
     myCommunities = Array.isArray(session.communities) ? session.communities : [];
     if (session.user) {
+      currentLmuName = String(session.user.lmuName || '');
       renderConnected(session.user, Array.isArray(session.communities) ? session.communities : [], session.manager === true);
       if (session.manager === true) void countManagerPoints();
       // The bell of the races the player is entered in, next to his account (members of the community only).
       if (session.access === 'member') installNotifications(root);
-      // Several communities and no main one yet: he chooses it (first sign-in).
+      const accountId = String(session.user.id);
+      const nameOptions = {accountId, discord: String(session.user.name || ''), onSaved: updateLmuNameMenu};
+      const editName = () => {
+        closeMenu();
+        void import('./lmu-name.ts').then(({openLmuNameDialog}) => openLmuNameDialog(currentLmuName, nameOptions));
+      };
+      document.addEventListener('click', event => {
+        if ((event.target as Element).closest('[data-lmu-entry],[data-lmu-name-open]')) editName();
+      });
+      // One prompt per visit to a registered LMU endurance. A busy screen keeps the inline link.
+      let seen = '';
+      const onRace = () => {
+        const marker = document.querySelector('[data-lmu-entry]');
+        if (!marker) {
+          seen = '';
+          return;
+        }
+        const id = (document.querySelector('.event-header[data-event-id]') as HTMLElement | null)?.dataset.eventId;
+        if (!id || seen === id || currentLmuName) return;
+        seen = id;
+        void import('./lmu-name.ts').then(({askLmuName}) => {
+          if (marker.isConnected && !currentLmuName) askLmuName(nameOptions);
+        });
+      };
+      document.addEventListener('endurance:render', onRace);
       if (session.askHome === true && Array.isArray(session.communities)) askHomeCommunity(session.communities);
+      else if (session.askAlerts === true && !session.openSite) void import('./alerts.ts').then(({askAlerts}) => askAlerts(accountId));
+      onRace();
     } else renderDisconnected(!!session.discordReady);
   } catch {
     root.innerHTML = '<span class="account-discord-unavailable">Compte indisponible</span>';
