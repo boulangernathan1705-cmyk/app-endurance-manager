@@ -39,7 +39,7 @@ const CREWS: Question[] = [
   ['Comment placer les pilotes ?', 'Dans « Équipages », glisse chaque pilote dans un équipage.'],
   [
     'Comment prévenir un équipage qu’il est inscrit dans le jeu ?',
-    'Inscris d’abord ton équipage dans le jeu. Dans « Équipages », confirme ensuite sur la carte ou dans l’aide à l’inscription. À un seul pilote, passe par le menu ⋯. Si la composition ou la voiture change, vérifie dans le jeu puis confirme à nouveau.'
+    'Avec le droit « Équipages », inscris d’abord l’équipage dans le jeu, puis coche « Inscrit dans LMU » ou « Inscrit dans iRacing » sous son nom. La case se trouve au même endroit sur la carte, dans la fiche et dans l’aide à l’inscription. À un seul pilote, confirme une seconde fois. Si la composition ou la voiture change, vérifie dans le jeu puis coche à nouveau.'
   ]
 ];
 

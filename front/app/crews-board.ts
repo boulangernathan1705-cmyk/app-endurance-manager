@@ -303,7 +303,7 @@ const removeCrew = (departureId: string, id: string) =>
 const confirming = new Set<string>();
 async function changeEntry(start: CrewStart, crew: Crew, entered: boolean, inDrawer = false) {
   const {id, version} = crew;
-  if (confirming.has(id)) return false;
+  if (!crew.canConfirmEntry || confirming.has(id)) return false;
   confirming.add(id);
   try {
     if (!inDrawer && entered && !(await allowEntryChange(crew))) return false;
@@ -314,7 +314,7 @@ async function changeEntry(start: CrewStart, crew: Crew, entered: boolean, inDra
       () => {},
       async current => {
         const row = versioned(current, id);
-        if (row.version !== version) throw Error('Cet équipage a changé. Vérifie sa composition.');
+        if (!row.canConfirmEntry || row.version !== version) throw Error('Cet équipage a changé. Vérifie sa composition.');
         await api('/api/crews/' + id, 'PATCH', {version, gameEntered: entered, ...(singlePilotConfirmed ? {singlePilotConfirmed} : {})});
         row.gameEntered = entered;
         row.gameReview = false;

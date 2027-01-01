@@ -913,7 +913,6 @@ dialog.entry-dialog::backdrop {
   padding-left: var(--em-space-3);
   border-left: 2px solid var(--em-accent);
 }
-.entry-exception summary { cursor: pointer; color: var(--em-text-soft); }
 @media (max-width: 520px) {
   .entry-heading { grid-template-columns: 24% minmax(0, 1fr) 40px; gap: var(--em-space-2); min-height: 88px; }
   .entry-heading h2 { font-size: var(--em-figure-sm); }
