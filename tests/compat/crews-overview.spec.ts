@@ -2,7 +2,7 @@ import {test, expect} from '@playwright/test';
 
 // « Équipages » (organisers): the pilots' cards are dragged into the crews. The server is a small copy kept in the test.
 const DAY = 86400000;
-async function board(page, {twice = false} = {}) {
+async function board(page, {twice = false, partial = false, slow = false, splitFails = false, review = false, poolEmpty = false} = {}) {
   const start = Date.now() + 2 * DAY;
   const reg = (id, name, category, status = 'whole') => ({id, participantId: 'p-' + id, name, category, status, version: 1, carAny: true});
   const crew = (id, name, category, registrationIds) => ({
@@ -28,6 +28,9 @@ async function board(page, {twice = false} = {}) {
     ],
     crews: [crew('dune', 'Team Dune', 'GT3', ['sara', 'nico']), crew('apex', 'Apex Racing', 'Hypercar', ['alex'])]
   };
+  if (review) departure.crews[0].gameReview = true;
+  if (slow) departure.crews[0].gameEntered = true;
+  if (poolEmpty) departure.availability = departure.availability.filter(reg => reg.id !== 'jules');
   // The same pilot, entered in a second category.
   if (twice) departure.availability.push({...reg('jules-2', 'Jules Martin', 'Hypercar'), participantId: 'p-jules'});
   const event = {
@@ -50,11 +53,20 @@ async function board(page, {twice = false} = {}) {
       category: 'GT3',
       car: '',
       requester: 'Inès Roche',
-      registrationIds: ['ines']
+      registrationIds: partial ? ['ines', 'sara'] : ['ines']
     }
   ];
   const calls: string[] = [];
   const find = id => departure.crews.find(item => item.id === id);
+  const entryStates = (...rows) =>
+    rows.filter(Boolean).map(row => ({id: row.id, version: row.version, gameEntered: !!row.gameEntered, gameReview: !!row.gameReview}));
+  const markReview = row => {
+    if (row.gameEntered) {
+      row.gameEntered = false;
+      row.gameReview = true;
+    }
+  };
+  const receipts = new Map();
   await page.route('**/api/**', async route => {
     const request = route.request(),
       url = new URL(request.url()),
@@ -67,24 +79,63 @@ async function board(page, {twice = false} = {}) {
       if (path[0] === 'crew-requests') requests = [];
       else if (path[0] === 'events') {
         const id = 'new' + calls.length;
-        departure.crews.push(crew(id, body.name, body.category, body.registrationIds));
-        requests = requests.filter(item => !body.registrationIds.includes(item.registrationIds[0]));
-        data = {id};
+        let members = body.registrationIds || [],
+          source = null;
+        if (body.transferFrom) {
+          source = find(body.transferFrom.crewId);
+          if (
+            splitFails ||
+            source?.version !== body.transferFrom.version ||
+            !source.registrationIds.includes(body.transferFrom.registrationId)
+          )
+            return route.fulfill({status: 409, json: {error: 'L’équipage d’origine a changé. Aucun équipage créé.'}});
+          members = [body.transferFrom.registrationId];
+          source.registrationIds = source.registrationIds.filter(r => !members.includes(r));
+          source.version++;
+          markReview(source);
+        }
+        departure.crews.push(crew(id, body.name, body.category, members));
+        requests = requests.filter(item => !members.includes(item.registrationIds[0]));
+        data = {id, entryStates: entryStates(source, find(id))};
       } else {
         const current = find(path[1]);
         if (current?.version !== body.version) return route.fulfill({status: 409, json: {error: 'Version dépassée'}});
+        if (slow && path[2] === 'members') await new Promise(resolve => setTimeout(resolve, 1000));
         current.version++;
         if (path[2] === 'members') {
+          markReview(current);
+          let target = null;
           if (method === 'POST') current.registrationIds.push(body.registrationId);
           else {
             current.registrationIds = current.registrationIds.filter(id => id !== path[3]);
             if (method === 'PATCH') {
-              find(body.targetCrewId).registrationIds.push(path[3]);
-              find(body.targetCrewId).version++;
+              target = find(body.targetCrewId);
+              target.registrationIds.push(path[3]);
+              target.version++;
+              markReview(target);
             }
           }
+          data = {ok: true, entryStates: entryStates(current, target)};
         } else if (method === 'DELETE') departure.crews = departure.crews.filter(item => item !== current);
-        else Object.assign(current, body, {version: current.version});
+        else if (typeof body.gameEntered === 'boolean') {
+          const previous = {gameEntered: !!current.gameEntered, gameReview: !!current.gameReview};
+          const receipt = body.undoToken ? receipts.get(body.undoToken) : null;
+          current.gameEntered = body.gameEntered;
+          current.gameReview = !!receipt?.gameReview;
+          const undoToken = 'undo-' + current.id + '-' + current.version;
+          receipts.set(undoToken, previous);
+          data = {
+            ok: true,
+            gameEntered: current.gameEntered,
+            gameReview: current.gameReview,
+            version: current.version,
+            undoToken: body.undoToken ? null : undoToken
+          };
+        } else {
+          if (body.car !== undefined && body.car !== current.car) markReview(current);
+          Object.assign(current, body, {version: current.version});
+          data = {ok: true, entryStates: entryStates(current)};
+        }
       }
     } else if (path[0] === 'session')
       data = {
@@ -107,7 +158,7 @@ async function board(page, {twice = false} = {}) {
   });
   await page.goto('/lmu/#equipages');
   await expect(page.locator('[data-crews-page]')).toBeVisible();
-  await expect(page.locator('.crews-pool h2 span')).toHaveText('1');
+  await expect(page.locator('.crews-pool h2 span')).toHaveText(poolEmpty ? '0' : '1');
   return {calls, members: id => find(id)?.registrationIds, crews: () => departure.crews};
 }
 const card = (page, name) => page.locator('button.crews-card').filter({hasText: name});
@@ -316,4 +367,52 @@ test('« Inscrire dans LMU » sits beside the name, says what is left to do and 
   await page.locator('[data-confirm="no"]').click();
   await expect(solo).toHaveText('Inscrire dans LMU');
   expect(mock.crews()[0].gameEntered).toBe(false);
+});
+
+test('D1 D2 D3 D4 D6 D7: actual board shows contextual states and disables confirmation during a mutation', async ({page}) => {
+  const mock = await board(page, {slow: true, partial: true, poolEmpty: false});
+  const dune = crewBox(page, 'dune');
+  await expect(page.locator('.crews-race small')).toContainText(/\d+h/);
+  await expect(page.locator('.crews-request')).toContainText('Sara Lopes');
+  await expect(page.locator('.crews-request')).toContainText('plus disponible');
+  await page.locator('.crews-request').getByRole('button', {name: 'Créer'}).click();
+  await expect(page.locator('.confirm-dialog')).toContainText('avec 1 pilote');
+  await page.locator('[data-confirm="no"]').click();
+  await card(page, 'Jules Martin').click();
+  await page
+    .locator('.crews-place')
+    .getByRole('button', {name: /Team Dune/})
+    .click();
+  const pending = dune.locator('.crew-entry-button');
+  await expect(pending).toBeDisabled();
+  await expect(pending).toHaveText('Enregistrement…');
+  await saved(page);
+  await expect(pending).toHaveText('Vérifier dans LMU');
+  await expect(dune.locator('[data-crews-state]')).toHaveText('Horaires couverts');
+  await pending.click();
+  await saved(page);
+  await expect(pending).toHaveText('✓ Inscrit');
+  await page.locator('[data-crews-undo]').click();
+  await saved(page);
+  await expect(pending).toHaveText('Vérifier dans LMU');
+  expect(mock.crews()[0].gameReview).toBe(true);
+});
+
+test('D5: failed atomic split leaves the source untouched and no empty crew', async ({page}) => {
+  const mock = await board(page, {splitFails: true});
+  await card(page, 'Sara Lopes').click();
+  await page.locator('.crews-place [data-crews-to="new"]').click();
+  await expect(page.locator('[data-ux-error-modal]')).toBeVisible();
+  expect(mock.calls).toEqual(['POST events/race/departures/start/crews']);
+  expect(mock.crews()).toHaveLength(2);
+  expect(mock.members('dune')).toEqual(['sara', 'nico']);
+  await page.locator('[data-ux-error-modal] button').last().click();
+  await saved(page);
+  await expect(crewBox(page, 'dune').locator('.crews-card')).toHaveCount(2);
+});
+
+test('D2: a nonempty pending request is not a completed crew', async ({page}) => {
+  await board(page, {poolEmpty: true});
+  await expect(page.locator('.crews-pool')).toContainText('Aucun pilote à placer. Une demande à traiter.');
+  await expect(page.locator('.crews-pool')).not.toContainText('Tout le monde a un équipage');
 });

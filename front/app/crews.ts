@@ -113,10 +113,21 @@ export async function allowEntryChange(crew: Crew) {
     {danger: false}
   );
 }
-export async function toggleCrewEntered(crew: Crew) {
-  await api(`/api/crews/${crew.id}`, 'PATCH', {
-    gameEntered: !crew.gameEntered,
+export interface CrewEntryChange {
+  gameEntered: boolean;
+  gameReview: boolean;
+  version: number;
+  undoToken?: string | null;
+}
+export async function changeCrewEntry(crew: Crew, entered: boolean, undoToken?: string): Promise<CrewEntryChange> {
+  return api(`/api/crews/${crew.id}`, 'PATCH', {
+    gameEntered: entered,
     version: crew.version,
-    ...(!crew.gameEntered && crew.registrationIds.length === 1 ? {singlePilotConfirmed: true} : {})
+    ...(undoToken ? {undoToken} : entered && crew.registrationIds.length === 1 ? {singlePilotConfirmed: true} : {})
   });
 }
+export async function toggleCrewEntered(crew: Crew): Promise<CrewEntryChange> {
+  return changeCrewEntry(crew, !crew.gameEntered);
+}
+export const undoEntryMessage = (result: CrewEntryChange) =>
+  result.gameReview ? 'Inscription à vérifier.' : entryChangeMessage(result.gameEntered);
