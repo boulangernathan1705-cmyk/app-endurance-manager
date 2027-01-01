@@ -595,3 +595,31 @@ test('composing a crew defers and merges rename/car into one crew_added, flushes
   );
   assert.deepEqual((await kinds(req, 'mate')).sort(), ['crew_added', 'crew_entered']);
 });
+
+test('a pilot who leaves the race during the grace period is never told he joined the crew', async () => {
+  const {DB, req, login} = harness();
+  await login(ADMIN, 'admin', 'Orga');
+  await login(PILOT, 'pilot', 'Alice');
+  await login(MATE, 'mate', 'Bob');
+  assert.equal((await req('/api/events', 'POST', race, 'admin')).status, 201);
+  const event = (await req('/api/events', 'GET', null, 'admin')).data.events[0];
+  const base = `/api/events/${event.id}/departures/${event.departures[0].id}`;
+  const pending = () => DB.db.prepare("SELECT COUNT(*) n FROM notifications WHERE kind='crew_added'").get().n;
+  const version = entry => DB.db.prepare('SELECT version FROM registrations WHERE id=?').get(entry).version;
+  const leave = [
+    entry => req(`/api/registrations/${entry}`, 'DELETE', {version: version(entry)}, 'pilot'),
+    entry => req(`/api/races/${event.id}/entries`, 'PUT', {name: 'Alice', remove: [{id: entry, version: version(entry)}]}, 'pilot')
+  ];
+  const bob = (await req(base + '/registrations', 'POST', {name: 'Bob', category: 'GT3', status: 'whole'}, 'mate')).data.id;
+  for (const [index, quit] of leave.entries()) {
+    const entry = (await req(base + '/registrations', 'POST', {name: 'Alice', category: 'GT3', status: 'whole'}, 'pilot')).data.id;
+    DB.db.exec('DELETE FROM notifications');
+    const pilots = index ? [entry] : [entry, bob];
+    const body = {name: `Équipage ${index}`, category: 'GT3', car: '', join: false, registrationIds: pilots, composing: true};
+    assert.equal((await req(base + '/crews', 'POST', body, 'admin')).status, 201);
+    assert.equal(pending(), pilots.length);
+    assert.equal((await quit(entry)).status, 200);
+    // Only his own message goes: Bob is still told.
+    assert.equal(pending(), pilots.length - 1);
+  }
+});
