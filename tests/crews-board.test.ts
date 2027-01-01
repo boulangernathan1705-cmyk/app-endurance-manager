@@ -146,3 +146,46 @@ test('crewDiscordSummary formats crew details, optional LMU names, and link for 
   assert.doesNotMatch(iracing, /LMU :/);
   assert.match(iracing, /https:\/\/endurance-manager\.app\/iracing\/#event=e/);
 });
+
+test('crewsToRegister and drawerMarkup support LMU names, Discord fallback, and iRacing labels (D8)', async () => {
+  const {crewsToRegister} = await import('../front/app/crews-page.ts');
+  const {drawerMarkup} = await import('../front/app/crews-register-drawer.ts');
+  const p1 = {...reg('1', 'whole'), name: 'Camille', lmuName: 'Cam_Laurent#42'};
+  const p2 = {...reg('2', 'whole'), name: 'Yann'};
+  const readyCrew: any = {
+    id: 'c1',
+    name: 'Team Dune #92',
+    category: 'GT3',
+    car: 'BMW M4 LMGT3',
+    gameEntered: false,
+    canManage: true,
+    registrationIds: ['1', '2']
+  };
+  const alreadyEntered: any = {...readyCrew, id: 'c2', gameEntered: true};
+  const soloCrew: any = {...readyCrew, id: 'c3', registrationIds: ['1']};
+  const notManaged: any = {...readyCrew, id: 'c4', canManage: false};
+  const dep: any = {...departure, availability: [p1, p2], crews: [readyCrew, alreadyEntered, soloCrew, notManaged]};
+  const startLmu: any = {event, game: 'lmu', departure: dep, startsAt, crews: dep.crews, alone: [], requests: []};
+
+  assert.deepEqual(
+    crewsToRegister(startLmu).map(crew => crew.id),
+    ['c1']
+  );
+  assert.deepEqual(crewsToRegister({...startLmu, event: {...event, officialScheduleStatus: 'suspended'}}), []);
+
+  const multi = drawerMarkup(startLmu, readyCrew, 1, 3);
+  assert.match(multi, /Inscrire dans LMU/);
+  assert.match(multi, /Équipage 1 sur 3/);
+  assert.match(multi, /data-drawer-copy="Team Dune #92"/);
+  assert.match(multi, /data-drawer-copy="Cam_Laurent#42"/);
+  assert.match(multi, /Copier LMU/);
+  assert.match(multi, /data-drawer-copy="Yann"/);
+  assert.match(multi, /Nom LMU non renseigné/);
+  assert.match(multi, /Passer/);
+  assert.match(multi, /✓ Fait, suivant →/);
+
+  const singleIracing = drawerMarkup({...startLmu, game: 'iracing'}, readyCrew, 1, 1);
+  assert.match(singleIracing, /Inscrire dans iRacing/);
+  assert.doesNotMatch(singleIracing, /LMU/);
+  assert.match(singleIracing, /✓ Fait, terminer/);
+});
