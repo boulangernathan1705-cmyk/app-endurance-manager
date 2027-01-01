@@ -45,6 +45,7 @@ export function crewPlace(event: RaceEvent, departure: Departure, crew: Crew) {
     !elsewhere &&
     !otherCommunity &&
     !crew.gameEntered &&
+    !crew.gameReview &&
     // « Inscription par catégorie »: the TM places the pilots, they don't join by themselves.
     (crew.selfJoinAllowed ?? (!categoryMode(event) || crew.canManage))
   );
@@ -102,6 +103,20 @@ export async function pickSlot(select: any) {
   return true;
 }
 // « Inscrit dans LMU » on or off (one click: it can be taken back).
+export const entryChangeMessage = (entered: boolean) => (entered ? 'Inscription confirmée dans EM.' : 'Inscription retirée.');
+export async function allowEntryChange(crew: Crew) {
+  if (crew.registrationIds.length !== 1) return crew.registrationIds.length >= 2;
+  return confirmDialog(
+    'Un seul pilote dans cet équipage',
+    `As-tu bien inscrit « ${crew.name} » dans le jeu avec un seul pilote ? Cette confirmation préviendra le pilote.`,
+    'Confirmer à un pilote',
+    {danger: false}
+  );
+}
 export async function toggleCrewEntered(crew: Crew) {
-  await api(`/api/crews/${crew.id}`, 'PATCH', {gameEntered: !crew.gameEntered, version: crew.version});
+  await api(`/api/crews/${crew.id}`, 'PATCH', {
+    gameEntered: !crew.gameEntered,
+    version: crew.version,
+    ...(!crew.gameEntered && crew.registrationIds.length === 1 ? {singlePilotConfirmed: true} : {})
+  });
 }

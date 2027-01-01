@@ -26,7 +26,7 @@ function canSeeRegistrationCreator(reg: Row, actor: Actor) {
   );
 }
 
-function actorForRegistration(
+function actorForCommunity(
   reg: Row,
   actor: Actor,
   community: Community | null,
@@ -73,7 +73,7 @@ function publicRegistration(
   const otherNames = knownNames
     .filter((item: Row) => item.name !== displayName)
     .map(({communityId, communityName, name}: Row) => ({communityId, communityName, name}));
-  const canSeeCreator = canSeeRegistrationCreator(reg, actorForRegistration(reg, actor, community, perms));
+  const canSeeCreator = canSeeRegistrationCreator(reg, actorForCommunity(reg, actor, community, perms));
   const showStream = Boolean(
     reg.stream_time &&
     ((!foreign && (!community || reg.community_id === community.id)) ||
@@ -255,7 +255,7 @@ async function describeEvents(
       [
         ...registrations.map(reg => reg.participant_user_id),
         ...registrations
-          .filter(reg => canSeeRegistrationCreator(reg, actorForRegistration(reg, actor, community, perms)))
+          .filter(reg => canSeeRegistrationCreator(reg, actorForCommunity(reg, actor, community, perms)))
           .map(reg => reg.owner_user_id),
         ...absenceRows.map(item => item.user_id)
       ].filter(Boolean)
@@ -299,8 +299,7 @@ async function describeEvents(
     ...registrations
       .filter(
         reg =>
-          canSeeRegistrationCreator(reg, actorForRegistration(reg, actor, community, perms)) &&
-          lacksName(reg.owner_user_id, reg.community_id)
+          canSeeRegistrationCreator(reg, actorForCommunity(reg, actor, community, perms)) && lacksName(reg.owner_user_id, reg.community_id)
       )
       .map(reg => reg.owner_user_id),
     ...absenceRows.filter(item => lacksName(item.user_id, community.id)).map(item => item.user_id)
@@ -310,7 +309,7 @@ async function describeEvents(
   );
   for (const reg of registrations) {
     reg.participant_global_name = globalNames.get(reg.participant_user_id) || '';
-    if (canSeeRegistrationCreator(reg, actorForRegistration(reg, actor, community, perms)))
+    if (canSeeRegistrationCreator(reg, actorForCommunity(reg, actor, community, perms)))
       reg.creator_name = nameIn(reg.owner_user_id, reg.community_id);
   }
   const absences = new Map();
@@ -329,13 +328,35 @@ async function describeEvents(
   const firsts = firstCandidates.length ? await firstRaceEntries(env, firstCandidates, eventsById, community.id, at) : new Set<string>();
   const showsFirst = (reg: Row) =>
     firsts.has(String(reg.id)) && (eventsById.get(reg.event_id)?.format === 'solo' || can(actor, 'crews') || can(actor, 'admin'));
+  // M1 (Nathan 2027-01-01): LMU driver names are strictly restricted to crew organisers on LMU races.
+  const canSeeLmuName = (reg: Row) => {
+    const ev = eventsById.get(reg.event_id);
+    return Boolean(
+      ev && ev.format !== 'solo' && simForEvent(ev) === 'lmu' && can(actorForCommunity(reg, actor, community, perms), 'crews')
+    );
+  };
+  const lmuPilotIds = [
+    ...new Set(registrations.filter(reg => reg.participant_user_id && canSeeLmuName(reg)).map(reg => reg.participant_user_id))
+  ];
+  const lmuNames = new Map<string, string>(
+    lmuPilotIds.length
+      ? (
+          await byPilots(
+            lmuPilotIds,
+            (ids: string) => `SELECT id, lmu_name FROM users WHERE id IN (${ids}) AND lmu_name IS NOT NULL AND lmu_name != ''`
+          ).catch(() => [])
+        ).map(row => [String(row.id), String(row.lmu_name)])
+      : []
+  );
   const grouped = new Map();
   for (const reg of registrations) {
     const key = `${reg.event_id}:${reg.departure_id}`;
     if (!grouped.has(key)) grouped.set(key, []);
+    const lmuName = canSeeLmuName(reg) ? lmuNames.get(String(reg.participant_user_id || '')) || '' : '';
     grouped.get(key).push({
       ...publicRegistration(reg, actor, community, names, perms, official, pilotNames, streamUrls),
-      ...(showsFirst(reg) ? {firstRace: true} : {})
+      ...(showsFirst(reg) ? {firstRace: true} : {}),
+      ...(lmuName ? {lmuName} : {})
     });
   }
   const crewsByDeparture = new Map();
@@ -348,11 +369,14 @@ async function describeEvents(
       category: crew.category,
       car: crew.car || lmp2Car(crew.category),
       gameEntered: Boolean(crew.game_entered),
+      canConfirmEntry: can(actorForCommunity(crew, actor, community, perms), 'crews'),
+      ...(crew.game_review ? {gameReview: true} : {}),
       selfJoinAllowed:
-        !categoryCrewManaged(eventsById.get(crew.event_id)!, communitySettings.get(crew.community_id)!, at) ||
-        (crew.community_id === community.id
-          ? canManageCrew(crew, actor)
-          : perms.has(crew.community_id) && canManageCrew(crew, {...actor, permissions: perms.get(crew.community_id)})),
+        !crew.game_review &&
+        (!categoryCrewManaged(eventsById.get(crew.event_id)!, communitySettings.get(crew.community_id)!, at) ||
+          (crew.community_id === community.id
+            ? canManageCrew(crew, actor)
+            : perms.has(crew.community_id) && canManageCrew(crew, {...actor, permissions: perms.get(crew.community_id)}))),
       version: crew.version,
       registrationIds: JSON.parse(crew.member_ids || '[]'),
       canManage:

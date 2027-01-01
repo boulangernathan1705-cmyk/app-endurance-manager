@@ -9,7 +9,7 @@ import {showWindow} from './start-window.ts';
 import {crewReady} from '../crews-overview.ts';
 import {eventHref} from '../event-links.ts';
 import {memoHref} from '../../shared/memo-links.ts';
-import {gameForEvent, simForEvent, RACE_WEATHERS} from '../../shared/catalog.ts';
+import {gameEnteredLabel, gameForEvent, simForEvent, RACE_WEATHERS} from '../../shared/catalog.ts';
 import {eventMinutes, raceFinishAt} from '../../shared/duration.ts';
 
 // The boxes around the calendar (Nathan 2026-12-23): same head (title, « Tout voir » on the right) and three lines at most.
@@ -113,7 +113,10 @@ function statusChip(start: MyStart, now: number) {
   if (isSolo(event)) return chip('ok', 'Inscrit');
   if (!crew) return chip('warn', 'Sans équipage');
   const own = {...departure, availability: (departure.availability || []).map(reg => ({...reg, foreign: undefined}))};
-  return crewReady(event, own, crew) ? chip('ok', 'Prêt') : chip('warn', 'À compléter');
+  const sim = gameForEvent(event) === 'iracing' ? 'iRacing' : 'LMU';
+  if (crew.gameReview) return chip('warn', `À revérifier · ${sim}`);
+  if (crew.gameEntered) return chip('ok', gameEnteredLabel(gameForEvent(event)));
+  return crewReady(event, own, crew) ? chip('warn', 'Équipage prêt') : chip('warn', 'À compléter');
 }
 function line(start: MyStart, now: number) {
   const {event, departure, startsAt, crew} = start,
@@ -180,6 +183,16 @@ export function openMyRace(event: RaceEvent | undefined, departureId: string) {
       ['Avec', mates.map((item: Row) => item.name).join(', ')],
       ['Tes heures', hoursRow(start)],
       ['Voiture', crew?.car],
+      [
+        `Inscription ${gameForEvent(event) === 'iracing' ? 'iRacing' : 'LMU'}`,
+        !isSolo(event) && crew
+          ? crew.gameEntered
+            ? 'Confirmée'
+            : crew.gameReview
+              ? 'À revérifier par le responsable'
+              : 'En attente du responsable'
+          : undefined
+      ],
       ['Météo', isSolo(event) ? '' : weatherOf(event)]
     ])}
     <div class="start-window-actions"><a class="primary-button" href="${raceHref(start, {departureId, crewId: crew?.id})}">Voir la course</a>${editable ? `<a class="secondary-button" href="${edit}">Modifier</a>` : ''}</div>

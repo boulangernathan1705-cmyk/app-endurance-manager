@@ -1,5 +1,14 @@
 # Nouveautés d'Endurance Manager
 
+## v3.0.38 — 1er janvier 2027
+
+- **Équipages** : la cloche te prévient quand ton équipage est inscrit dans le jeu.
+- **Nom dans LMU** : indique ton nom en jeu dans « Mon compte », seuls les responsables d’équipages le voient.
+
+### 🛠️ Pour les admins
+
+- **Équipages** : un bouton « Inscrire dans LMU » à côté du nom ; il devient « Vérifier dans LMU » si l’équipage change.
+
 ## v3.0.37 — 31 décembre 2026
 
 - **Mur des stands** : alignement sur le modèle énergétique commun du plugin SimHub (autonomie, source, marge de sécurité, besoins et arrêts restants affichés sans être recalculés).

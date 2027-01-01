@@ -22,8 +22,12 @@ const PILOT: Question[] = [
     'Tes droits viennent de tes rôles sur le Discord de ta communauté. Demande le bon rôle à un admin : il compte ici en quelques minutes.'
   ],
   [
+    'Quel nom utiliser pour une endurance LMU ?',
+    'Dans « Mon compte », ouvre « Nom dans LMU ». Indique le nom affiché en jeu, même s’il est identique à ton pseudo Discord. Tu peux aussi le renseigner plus tard ou l’effacer. Seuls les responsables d’équipages y ont accès pour les inscriptions.'
+  ],
+  [
     'Comment suis-je prévenu ?',
-    'La cloche te dit ce qui change dans tes courses et ton équipage. Le bot peut aussi écrire sur le Discord de ta communauté.'
+    'La cloche te dit ce qui change dans tes courses et ton équipage, y compris quand il est inscrit dans le jeu. Ouvre la cloche pour allumer les alertes en message privé Discord ou en notification sur ce téléphone ou cet ordinateur.'
   ],
   [
     'J’ai plusieurs communautés, comment ça marche ?',
@@ -31,9 +35,16 @@ const PILOT: Question[] = [
   ]
 ];
 
+const CREWS: Question[] = [
+  ['Comment placer les pilotes ?', 'Dans « Équipages », glisse chaque pilote dans un équipage.'],
+  [
+    'Comment prévenir un équipage qu’il est inscrit dans le jeu ?',
+    'Avec le droit « Équipages », inscris d’abord l’équipage dans le jeu, puis touche « Inscrire dans LMU » (ou iRacing) à côté de son nom. Si les pilotes ou la voiture changent, le bouton devient « Vérifier dans LMU ». Le menu ⋯ copie les noms LMU.'
+  ]
+];
+
 const ADMIN: Question[] = [
   ['Comment ajouter une course ?', 'Dans « Planning », touche ＋ sur le jour voulu. Quand la semaine est prête, touche « Publier ».'],
-  ['Comment placer les pilotes ?', 'Dans « Équipages », glisse chaque pilote dans un équipage.'],
   [
     'Comment donner des droits à un pilote ?',
     'Dans « Administration », choisis ce que chaque rôle permet. Donne ensuite le rôle au pilote, sur Discord.'
@@ -50,9 +61,11 @@ const list = (questions: Question[], open = false) =>
     .join('')}</div>`;
 
 export function renderHelp(session: Session | null = null) {
+  const managesCrews = session?.user?.role === 'admin' || (Array.isArray(session?.permissions) && session.permissions.includes('crews'));
   document.getElementById('app').innerHTML = `<section class="help-page">
     <h1>Aide</h1>
     ${list(PILOT, true)}
+    ${managesCrews ? `<h2>Pour les responsables d’équipages</h2>${list(CREWS)}` : ''}
     ${session?.user?.role === 'admin' ? `<h2>Pour les admins</h2>${list(ADMIN)}` : ''}
     <p class="help-end">Pas trouvé ? <a href="/api/contact">Pose ta question sur le Discord officiel</a>.</p>
   </section>`;

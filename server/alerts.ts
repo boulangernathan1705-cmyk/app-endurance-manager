@@ -39,7 +39,21 @@ const discordCard = (title: string, text: string, url: string) => ({
 const pushText = (title: string, body: string, url: string, tag: string, site = '') =>
   JSON.stringify({title: title.slice(0, 120), body: body.slice(0, 400), url, tag, site});
 
+export async function hasAlertChannel(env: Env, userId: string): Promise<boolean> {
+  return Boolean(
+    await env.DB.prepare('SELECT 1 FROM alert_channels WHERE user_id=? AND site=? LIMIT 1')
+      .bind(userId, origin(env))
+      .first()
+      .catch(() => null)
+  );
+}
+
 export async function alertsApi(path: string, method: string, request: Request, env: Env, userId?: string): Promise<Response | null> {
+  if (path === '/api/me/alerts/dismiss' && method === 'POST') {
+    if (!userId) fail(401, 'Connecte-toi avec Discord.');
+    await env.DB.prepare('UPDATE users SET alerts_prompt_dismissed=1 WHERE id=?').bind(userId).run();
+    return json({ok: true});
+  }
   if (path !== '/api/me/alerts' || !['GET', 'POST', 'DELETE'].includes(method)) return null;
   if (!userId) fail(401, 'Connecte-toi avec Discord.');
   if (method === 'GET') {
@@ -142,7 +156,7 @@ export async function sendAlerts(env: Env, at = now()): Promise<number> {
       await env.DB.prepare(
         `INSERT OR IGNORE INTO alert_sent(notification_id,channel_id,sent_at)
       SELECT n.id,a.id,?1 FROM alert_channels a JOIN notifications n ON n.user_id=a.user_id AND n.created_at>=MAX(a.created_at,?1-${FRESH})
-      WHERE a.site=?2 AND n.read_at IS NULL AND n.kind!='entry' ${isDevelopment(env) ? "AND a.kind='push'" : ''}
+      WHERE a.site=?2 AND n.read_at IS NULL AND n.kind!='entry' AND COALESCE(json_extract(n.data,'$.readyAt'),0)<=?1 ${isDevelopment(env) ? "AND a.kind='push'" : ''}
         AND NOT EXISTS(SELECT 1 FROM alert_sent s WHERE s.notification_id=n.id AND s.channel_id=a.id)
       ORDER BY n.created_at,n.rowid LIMIT ${PER_RUN} RETURNING notification_id,channel_id`
       )

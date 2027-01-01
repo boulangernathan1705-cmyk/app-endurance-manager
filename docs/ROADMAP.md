@@ -24,7 +24,7 @@ Direction validée par Nathan (17 décembre 2026, confirmée les 24 et 26 décem
 - Maquettes HTML représentatives **PC et téléphone** obligatoires et validées par Nathan avant développement.
 
 ### 4. Chantiers produit en suivi continu
-- **Organisation des équipages** : recueillir les retours des responsables sur la nouvelle vue en cartes à glisser (`v3.0.16`) et la fiche d'une course (`v3.0.17`).
+- **Organisation des équipages** : recueillir les retours des responsables sur la nouvelle vue en cartes à glisser (`v3.0.16`) et la fiche d'une course (`v3.0.17`). Sur `dev`, vérifier aussi le nom facultatif du pilote, la copie dans le jeu et la nouvelle confirmation après transfert.
 - **Automatisation des courses** :
   - *iRacing* : fiabiliser les sources secondaires (`IRACING_SECONDARY_SOURCES=on`), les horaires manquants, la déduplication et le suivi des erreurs.
   - *Le Mans Ultimate* : suivre la synchro automatique (mardi et jeudi à 20 h heure de Paris) et la détection des conflits/fusions depuis l'Espace gestionnaire.

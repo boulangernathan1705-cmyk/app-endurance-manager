@@ -66,7 +66,7 @@ export function noticeText(item: Notice, mark: Mark = plain): string {
     case 'crew_join':
       return `${b(item.pilot)} a rejoint ton équipage ${crew}`;
     case 'crew_added':
-      return `${b(item.by)} t’a ajouté à l’équipage ${crew}`;
+      return `${b(item.by)} t’a ajouté à l’équipage ${crew}${item.car ? ` (${b(item.car)})` : ''}`;
     case 'crew_leave':
       return `${b(item.pilot)} a quitté ton équipage ${crew}`;
     case 'crew_removed':
@@ -77,6 +77,8 @@ export function noticeText(item: Notice, mark: Mark = plain): string {
       return `Ton équipage ${crew} a choisi son départ`;
     case 'crew_car':
       return item.car ? `Ton équipage ${crew} roulera en ${b(item.car)}` : `Ton équipage ${crew} n’a plus de voiture choisie`;
+    case 'crew_entered':
+      return `Ton équipage ${crew} est inscrit dans ${item.game === 'iracing' ? 'iRacing' : 'LMU'}`;
     case 'withdrawn':
       return `${b(item.pilot)} s’est désinscrit : une place se libère dans ton équipage ${crew}`;
     case 'removed_by':

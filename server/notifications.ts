@@ -9,6 +9,7 @@ import {communityUrl} from './community.ts';
 const KEEP_DAYS = 30;
 const LIST_SIZE = 30;
 const MAX_RECIPIENTS = 200;
+export const COMPOSE_GRACE_SECONDS = 120;
 export const NOTIFICATION_KINDS = [
   'entry',
   'entered_by',
@@ -19,6 +20,7 @@ export const NOTIFICATION_KINDS = [
   'crew_deleted',
   'crew_start',
   'crew_car',
+  'crew_entered',
   'withdrawn',
   'removed_by',
   'race_changed',
@@ -136,7 +138,7 @@ export async function notify(
 // « official_lookalike » goes to the platform managers only, about any community (« Rendre officielle »);
 // « community_ready » to whoever asked for a space, member of nothing yet.
 const VISIBLE =
-  "user_id=? AND (community_id IN (SELECT value FROM json_each(?)) OR kind IN ('official_lookalike','community_ready')) AND (kind NOT IN ('event_review','event_review_reply') OR EXISTS(SELECT 1 FROM communities c WHERE c.id=notifications.community_id AND json_extract(c.modules,'$.eventReviews')=1))";
+  "user_id=? AND COALESCE(json_extract(data,'$.readyAt'),0)<=? AND (community_id IN (SELECT value FROM json_each(?)) OR kind IN ('official_lookalike','community_ready')) AND (kind NOT IN ('event_review','event_review_reply') OR EXISTS(SELECT 1 FROM communities c WHERE c.id=notifications.community_id AND json_extract(c.modules,'$.eventReviews')=1))";
 
 // The sign-ups of a race make one line, counted once: « Alex, Sami et 9 autres ». It comes back up, unread, with each new pilot.
 const LINE = "CASE WHEN kind='entry' THEN COALESCE(event_id,id)||'/'||community_id ELSE id END";
@@ -201,6 +203,7 @@ export async function notificationsApi(path: string, method: string, env: Env, a
         CASE WHEN kind='entry' THEN json_group_array(json_array(created_at,json_extract(data,'$.pilot'),json_extract(data,'$.startsAt'))) END AS entries
       FROM notifications WHERE ${VISIBLE} GROUP BY ${LINE} ORDER BY created_at DESC, rowid DESC LIMIT ${LIST_SIZE}`,
       actor.user.id,
+      now(),
       ids
     );
     const todo = await stillToDo(env, rows);
@@ -224,7 +227,7 @@ export async function notificationsApi(path: string, method: string, env: Env, a
         ? rows.filter(row => row.fresh).length
         : (
             await env.DB.prepare(`SELECT COUNT(DISTINCT ${LINE}) AS n FROM notifications WHERE ${VISIBLE} AND read_at IS NULL`)
-              .bind(actor.user.id, ids)
+              .bind(actor.user.id, now(), ids)
               .first()
           )?.n || 0;
     const payload = JSON.stringify({unread: Number(unread), notifications: items});
@@ -243,7 +246,10 @@ export async function notificationsApi(path: string, method: string, env: Env, a
   }
   if (path === '/api/notifications/read' && method === 'POST') {
     // Opening the bell: everything shown is read.
-    await env.DB.prepare(`UPDATE notifications SET read_at=? WHERE ${VISIBLE} AND read_at IS NULL`).bind(now(), actor.user.id, ids).run();
+    const time = now();
+    await env.DB.prepare(`UPDATE notifications SET read_at=? WHERE ${VISIBLE} AND read_at IS NULL`)
+      .bind(time, actor.user.id, time, ids)
+      .run();
     return json({ok: true});
   }
   fail(404, 'Action introuvable.');

@@ -46,6 +46,8 @@ export interface Registration {
   roundChoices: RoundChoice[];
   streamerId: string | null;
   gameName?: string;
+  // Nom dans LMU, renvoyé uniquement aux gestionnaires d'équipages sur les courses LMU.
+  lmuName?: string;
   status: RegistrationStatus;
   preferredPilot: string;
   comment: string;
@@ -74,6 +76,8 @@ export interface Crew {
   car: string;
   // « Inscrit dans LMU » : validé par le responsable, plus personne ne rejoint l’équipage tout seul.
   gameEntered: boolean;
+  gameReview?: boolean;
+  canConfirmEntry?: boolean;
   selfJoinAllowed: boolean;
   version: number;
   registrationIds: string[];

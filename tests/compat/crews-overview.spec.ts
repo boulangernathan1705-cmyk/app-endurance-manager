@@ -5,7 +5,16 @@ const DAY = 86400000;
 async function board(page, {twice = false} = {}) {
   const start = Date.now() + 2 * DAY;
   const reg = (id, name, category, status = 'whole') => ({id, participantId: 'p-' + id, name, category, status, version: 1, carAny: true});
-  const crew = (id, name, category, registrationIds) => ({id, name, category, car: '', version: 1, canManage: true, registrationIds});
+  const crew = (id, name, category, registrationIds) => ({
+    id,
+    name,
+    category,
+    car: '',
+    version: 1,
+    canManage: true,
+    canConfirmEntry: true,
+    registrationIds
+  });
   const departure: any = {
     id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
     startsAt: start,
@@ -280,4 +289,31 @@ test('phone: a card held with the finger is dragged, a quick move scrolls the pa
   await expect(page.locator('html')).not.toHaveClass(/crews-dragging/);
   await touch('touchEnd');
   expect(mock.calls).toHaveLength(1);
+});
+
+test('« Inscrire dans LMU » sits beside the name, says what is left to do and can be taken back', async ({page}) => {
+  const mock = await board(page);
+  const dune = crewBox(page, 'dune');
+  const entry = dune.locator('.crews-title > [data-crews-do="entered"]');
+  await expect(dune.locator('[data-crews-do="entered"]')).toHaveCount(1);
+  await expect(entry).toHaveText('Inscrire dans LMU');
+  await entry.click();
+  await expect(entry).toHaveText('✓ Inscrit');
+  await saved(page);
+  await entry.click();
+  await expect(entry).toHaveText('Inscrire dans LMU');
+  await saved(page);
+  // Changed by someone else meanwhile: nothing is confirmed.
+  mock.crews()[0].version++;
+  await entry.click();
+  await expect(page.locator('[data-ux-error-modal]')).toBeVisible();
+  await page.locator('[data-ux-error-modal] button').last().click();
+  await expect(page.locator('[data-ux-error-modal]')).toHaveCount(0);
+  await expect(entry).toHaveText('Inscrire dans LMU');
+  const solo = crewBox(page, 'apex').locator('[data-crews-do="entered"]');
+  await solo.click();
+  await expect(page.locator('.confirm-dialog')).toContainText('Un seul pilote');
+  await page.locator('[data-confirm="no"]').click();
+  await expect(solo).toHaveText('Inscrire dans LMU');
+  expect(mock.crews()[0].gameEntered).toBe(false);
 });

@@ -10,7 +10,7 @@ Les droits restent enregistrés rôle par rôle (`community_role_permissions`, s
 | Endurances | S’inscrire aux endurances et rejoindre un équipage |
 | Événements OPEN | S’inscrire aux événements OPEN |
 | Événements SAFE | S’inscrire aux événements SAFE et OPEN |
-| Équipages | Créer et gérer les équipages |
+| Équipages | Créer et gérer les équipages, confirmer ou retirer leur inscription dans le jeu. La propriété seule ne permet pas de confirmer ou de retirer ce statut. |
 | Administrer | Administrer la communauté, ses réglages, ses courses et ses inscriptions |
 
 ## Réserver l’espace à certains rôles
