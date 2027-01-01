@@ -230,7 +230,7 @@ export const organiserIsBusy = () =>
     board.choosing ||
     document.documentElement.matches('.crews-dragging,.crews-saving') ||
     document.activeElement?.matches?.('.crews-page input,.crews-page select') ||
-    document.querySelector('.crews-more[open],[data-crew-builder-panel]')
+    document.querySelector('.crews-more[open],[data-crew-builder-panel],[data-crews-register-drawer]')
   );
 
 // Entries closed by the simulator, or a crew the organiser may not touch: its cards stay in place.
@@ -461,6 +461,12 @@ const startLabel = (start: CrewStart) =>
     ? 'Horaire à définir'
     : `${day(start.startsAt)} · ${start.departure.hideClock ? 'horaire à définir' : hour(start.startsAt)}`;
 
+// D8 (Nathan 2027-01-01): manageable unentered crews with at least 2 pilots, ready to copy into the simulator.
+export const crewsToRegister = (start: CrewStart): Crew[] =>
+  isLocked(start)
+    ? []
+    : start.crews.filter(crew => Boolean(crew.canManage) && !crew.gameEntered && rosterAt(start.departure, crew).length >= 2);
+
 export function renderCrewsPage(focus = state.crewsFocus || '', {scroll = true} = {}) {
   if (state.access !== 'member' || !can('crews')) {
     state.page = 'home';
@@ -481,6 +487,10 @@ export function renderCrewsPage(focus = state.crewsFocus || '', {scroll = true} 
   if (scroll || state.busy) invalidateStaticHtml(app);
   const pool = start ? pilotsToPlace(start) : [],
     colors = start ? crewColors(start.event) : () => '';
+  const pendingToRegister = start ? crewsToRegister(start) : [];
+  const registerBtn = pendingToRegister.length
+    ? `<button type="button" class="secondary-button crews-register-btn" data-crews-do="register-drawer">Inscrire dans ${start!.game === 'iracing' ? 'iRacing' : 'LMU'} (${pendingToRegister.length})</button>`
+    : '';
   const kept = app.querySelector('.crews-pool')?.scrollTop || 0;
   const races = groups
     .map(item => {
@@ -500,7 +510,7 @@ export function renderCrewsPage(focus = state.crewsFocus || '', {scroll = true} 
   commitStaticHtml(
     app,
     `<div class="crews-page" data-crews-page>
-    <div class="crews-head"><h1 class="page-title">ÉQUIPAGES</h1>${helpContext('crews')}${start ? `<a class="link-button" href="${esc(eventHref(start.game, start.event.id, {departureId: start.departure.id, view: 'crews'}))}">Voir la course →</a>` : ''}</div>
+    <div class="crews-head"><h1 class="page-title">ÉQUIPAGES</h1>${helpContext('crews')}<span class="crews-head-actions">${registerBtn}${start ? `<a class="link-button" href="${esc(eventHref(start.game, start.event.id, {departureId: start.departure.id, view: 'crews'}))}">Voir la course →</a>` : ''}</span></div>
     ${communitySwitch(state.communities, 'manageCrews', `/${activeGame}/#equipages`)}
     <div class="crews-races" role="group" aria-label="Courses">${races}</div>
     <div class="crews-starts" role="group" aria-label="Départs" ${starts ? '' : 'hidden'}>${starts}</div>

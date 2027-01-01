@@ -8,6 +8,7 @@ import {invalidateStaticHtml} from './static-render.ts';
 import {confirmDialog} from './confirm-dialog.ts';
 import {refresh} from './refresh.ts';
 import {openCall} from './crew-call.ts';
+import {openRegisterDrawer} from './crews-register-drawer.ts';
 import {blockedPilots, concurrentEntries} from '../crews-overview.ts';
 import {
   board,
@@ -286,10 +287,10 @@ const removeCrew = (departureId: string, id: string) =>
       start.departure.crews = (start.departure.crews || []).filter(crew => crew.id !== id);
     }
   );
-function changeCrew(id: string, change: Row) {
+function changeCrew(id: string, change: Row): Promise<boolean> {
   const start = currentStart();
-  if (!start) return;
-  void save(
+  if (!start) return Promise.resolve(false);
+  return save(
     start.departure.id,
     item => Object.assign(item.crews.find(crew => crew.id === id) || {}, change),
     async item => {
@@ -344,6 +345,11 @@ async function act(button: HTMLElement) {
   else if (what === 'cancel') {
     board.choosing = null;
     draw();
+  } else if (what === 'register-drawer') {
+    openRegisterDrawer({
+      markEntered: crewId => changeCrew(crewId, {gameEntered: true}),
+      say: text => say(text)
+    });
   } else if (what === 'call' && crew) {
     void openCall(id, text => {
       say(text);
