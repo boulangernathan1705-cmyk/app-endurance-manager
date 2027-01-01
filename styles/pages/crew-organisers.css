@@ -817,43 +817,52 @@ html[data-game] #app .crews-place-list button {
   color: var(--em-accent-soft);
 }
 
-/* D2: readiness checks (car + game entry) and direct validate button on #equipages cards. */
-html[data-game] #app .crews-enter-btn {
+/* Même case sous le nom sur la carte, dans la fiche et dans l’aide. */
+html[data-game] :is(#app, .start-window, .crews-drawer) button.crew-entry-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: var(--em-space-2);
   width: 100%;
-  min-height: 40px;
-  border-color: color-mix(in srgb, var(--em-warn) 55%, var(--em-line));
-  color: var(--em-warn);
-  font-size: var(--em-text-sm);
-  font-weight: 700;
-}
-html[data-game] #app .crews-enter-btn:hover {
-  border-color: var(--em-warn);
-  background: color-mix(in srgb, var(--em-warn) 10%, var(--em-panel));
-}
-.crews-card-checks {
-  gap: 6px;
-  margin-bottom: 2px;
-}
-html[data-game] #app button.crew-check-btn {
-  width: auto;
-  min-height: 28px;
+  min-height: 44px;
   margin: 0;
-  padding: 2px var(--em-space-2);
-  border-radius: var(--em-radius-pill);
+  padding: var(--em-space-2) var(--em-space-3);
+  border: 1px solid var(--em-line-strong);
+  border-radius: var(--em-radius-md);
   box-shadow: none;
-  font-size: var(--em-text-xs);
+  background: var(--em-panel-2);
+  color: var(--em-text-strong);
+  font-family: inherit;
+  line-height: 1.3;
+  font-size: var(--em-text-sm);
   font-weight: 700;
   cursor: pointer;
 }
-html[data-game] #app button.crew-check-btn.is-warn {
-  border-color: color-mix(in srgb, var(--em-warn) 55%, var(--em-line));
-  background: color-mix(in srgb, var(--em-warn) 12%, transparent);
-  color: var(--em-warn);
+.crew-entry-box {
+  display: inline-grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  border: 2px solid currentColor;
+  border-radius: 4px;
+  color: var(--em-accent);
+  line-height: 1;
 }
-html[data-game] #app button.crew-check-btn.is-ok {
-  border-color: color-mix(in srgb, var(--em-ok) 50%, var(--em-line));
-  background: color-mix(in srgb, var(--em-ok) 12%, transparent);
+.crew-entry-toggle small { margin-left: auto; font-size: var(--em-text-xs); color: var(--em-warn); }
+.crew-entry-status { color: var(--em-text-soft); font-size: var(--em-text-sm); font-weight: 700; }
+.crew-entry-status.is-ok { color: var(--em-ok); }
+.crew-entry-status.is-review, .crew-entry-toggle.is-review .crew-entry-box { color: var(--em-warn); }
+html[data-game] :is(#app, .start-window, .crews-drawer) button.crew-entry-toggle[aria-checked="true"] {
+  background: color-mix(in srgb, var(--em-ok) 10%, var(--em-panel));
+  border-color: color-mix(in srgb, var(--em-ok) 48%, var(--em-line));
   color: var(--em-ok);
+}
+.crew-entry-toggle[aria-checked="true"] .crew-entry-box { background: var(--em-ok); border-color: var(--em-ok); color: var(--em-bg); }
+html[data-game] :is(#app, .start-window, .crews-drawer) button.crew-entry-toggle:is(:hover, :focus-visible) {
+  border-color: var(--em-accent);
+  outline: 2px solid var(--em-accent);
+  outline-offset: 1px;
 }
 
 /* D8: guided « Inscrire dans LMU / iRacing » drawer (token-only CSS). */
@@ -907,6 +916,8 @@ html[data-game] #app .crews-register-btn {
   justify-content: space-between;
   gap: var(--em-space-2);
 }
+.crews-drawer-head { margin-bottom: var(--em-space-2); }
+.crews-drawer-card .crews-drawer-meta { margin-top: var(--em-space-2); }
 .crews-drawer-head strong { font-size: var(--em-text-lg); }
 .crews-drawer-meta {
   justify-content: start;

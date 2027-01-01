@@ -23,7 +23,9 @@ test('un pilote peut rejoindre quitter gérer et supprimer son équipage depuis 
   hasCode(crewWindow, /button\('edit-crew','Gérer'/);
   hasCode(crewWindow, /button\('delete-crew','Supprimer l’équipage',attrs,'danger-link'\)/);
   hasCode(crewWindow, /crew\.canManage/);
-  hasCode(crewWindow, /crew\.gameEntered/);
+  hasCode(crewWindow, /crewEntry\(crew,gameForEvent\(event\)/);
+  hasCode(read('front/app/crew-entry.ts'), /crew\.gameEntered/);
+  hasCode(read('front/app/crew-entry.ts'), /crew\.canConfirmEntry/);
   hasCode(actions, /case 'join-crew'/);
   hasCode(actions, /case 'leave-crew'/);
   hasCode(actions, /case 'delete-crew'/);

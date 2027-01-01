@@ -8,7 +8,8 @@ import {helpContext} from '../context-help.ts';
 // This file draws the page, and holds the hours of a pilot and of a crew used by the race page too.
 import {pilotName, pilotCars, pilotNote} from './pilot-card.ts';
 import {activeGame, app, state, esc, coversHour, can, logo, notifyRender, carLabel, otherGameEndurances, foreignSite} from './core.ts';
-import {gameForEvent, gameEnteredLabel, catalogForGame, lmp2Car} from '../../shared/catalog.ts';
+import {crewEntry} from './crew-entry.ts';
+import {gameForEvent, catalogForGame, lmp2Car} from '../../shared/catalog.ts';
 import {carModelName} from '../../shared/car-brands.ts';
 import {eventHref} from '../event-links.ts';
 import {eventMinutes, raceFinishAt} from '../../shared/duration.ts';
@@ -280,10 +281,7 @@ function crewState(start: CrewStart, crew: Crew, regs: Registration[]) {
   if (!regs.length) return ['Aucun pilote', 'is-hole'];
   const holes = uncoveredText(start.event, start.departure, regs);
   if (holes) return [holes, 'is-hole'];
-  const sim = start.game === 'iracing' ? 'iRacing' : 'LMU';
-  if (crew.gameReview) return [`À revérifier dans ${sim}`, 'is-warn'];
-  if (crew.gameEntered) return [`✓ ${gameEnteredLabel(start.game)}`, 'is-ok'];
-  return crewReady(start.event, start.departure, crew) ? [`À inscrire dans ${sim}`, 'is-warn'] : ['Voiture à choisir', 'is-warn'];
+  return crewReady(start.event, start.departure, crew) ? ['Horaires couverts', 'is-ok'] : ['Voiture à choisir', 'is-warn'];
 }
 
 const wishedCars = (reg: Registration): string[] => (reg.carAny ? [] : reg.cars?.length ? reg.cars : reg.car ? [reg.car] : []);
@@ -345,24 +343,11 @@ export function crewCard(start: CrewStart, crew: Crew, color: string) {
     name = esc(crew.name);
   const open = Boolean(crew.canManage) && !isLocked(start);
   const [text, tone] = crewState(start, crew, regs),
-    entered = gameEnteredLabel(game),
     looking = open && !departure.tbd && !departure.hideClock && uncoveredText(event, departure, regs) ? callOf(crew.id) : '';
   const call = looking
     ? `<button type="button" class="${looking === 'open' ? 'link-button' : 'secondary-button'} crews-call" data-crews-do="call" data-id="${id}">${looking === 'open' ? 'Recherche en cours' : 'Chercher un pilote'}</button>`
     : '';
-  // Two readiness checks (Nathan 2026-12-31): car and game entry (coverage stays in the bar below).
-  const carOk = Boolean(crew.car || lmp2Car(crew.category));
-  const checkLabel = crew.gameReview ? 'À revérifier' : entered;
-  const entryCheck =
-    open && (regs.length >= 2 || crew.gameEntered)
-      ? `<button type="button" class="crew-check crew-check-btn ${crew.gameEntered ? 'is-ok' : 'is-warn'}" data-crews-do="entered" data-id="${id}">${crew.gameEntered ? '✓' : '○'} ${esc(checkLabel)}</button>`
-      : `<span class="crew-check ${crew.gameEntered ? 'is-ok' : 'is-warn'}">${crew.gameEntered ? '✓' : '○'} ${esc(checkLabel)}</span>`;
-  const checks = `<div class="crew-readiness crews-card-checks" aria-label="Préparation de l’équipage"><span class="crew-check ${carOk ? 'is-ok' : 'is-warn'}">${carOk ? '✓' : '○'} Voiture</span>${entryCheck}</div>`;
-  // Direct validate button as soon as at least 2 pilots are in the crew (coverage does not gate it).
-  const enterBtn =
-    open && !crew.gameEntered && regs.length >= 2
-      ? `<button type="button" class="secondary-button crews-enter-btn" data-crews-do="entered" data-id="${id}">Marquer « ${esc(entered)} »</button>`
-      : '';
+  const entry = crewEntry(crew, game, regs.length, open ? `data-crews-do="entered" data-id="${id}"` : '');
   // Another start of the race, for the whole crew.
   const others = open
     ? (event.departures || []).filter(item => item.id !== departure.id && !item.tbd && Number(item.startsAt) > Date.now())
@@ -371,17 +356,16 @@ export function crewCard(start: CrewStart, crew: Crew, color: string) {
     ? `<details class="crews-more"><summary aria-label="Autres actions pour ${name}">⋯</summary><div>
         <button type="button" data-action="edit-crew" data-id="${id}" data-event="${esc(event.id)}" data-game="${game}">Gérer</button>
         <button type="button" data-crews-do="copy-discord" data-id="${id}">Copier pour Discord</button>
-        ${open && (regs.length || crew.gameEntered) ? `<button type="button" data-crews-do="entered" data-id="${id}">${crew.gameEntered ? 'Retirer' : 'Marquer'} « ${entered} »</button>` : ''}
         ${others.map(item => `<button type="button" data-crews-do="start" data-id="${id}" data-departure="${esc(item.id)}">Passer au ${esc(day(item.startsAt))} · ${esc(hour(item.startsAt))}</button>`).join('')}
         <button type="button" class="is-danger" data-crews-do="delete" data-id="${id}">Supprimer</button></div></details>`
     : '';
   return `<article class="crew-box crews-crew ${color}" ${open ? `data-crews-drop="${id}"` : ''}>
     <div class="crews-crew-head">${logo(crew.category, game, crew.category)}${open ? `<input class="crews-name" data-crews-name="${id}" value="${name}" maxlength="60" aria-label="Nom de l’équipage" autocomplete="off">` : `<strong class="crews-name" translate="no">${name}</strong>`}${menu}</div>
-    ${checks}
+    ${entry}
     ${open ? carChoice(start, crew, regs) : `<span class="crew-car">${carLabel(crew.car || '', 'Voiture à choisir')}</span>`}
     <div class="crews-cards">${regs.map(reg => pilotCard(start, [reg], {inCrew: true, still: !open})).join('') || '<p class="crews-empty">Glisse un pilote ici</p>'}</div>
     <div data-crews-bar>${crewBar(event, departure, regs)}</div>
-    <p class="crews-state ${tone}" data-crews-state>${esc(text)}</p>${enterBtn}${call}
+    <p class="crews-state ${tone}" data-crews-state>${esc(text)}</p>${call}
   </article>`;
 }
 
@@ -460,7 +444,9 @@ export const startLabel = (start: CrewStart) =>
 export const crewsToRegister = (start: CrewStart): Crew[] =>
   isLocked(start)
     ? []
-    : start.crews.filter(crew => Boolean(crew.canManage) && !crew.gameEntered && rosterAt(start.departure, crew).length >= 2);
+    : start.crews.filter(
+        crew => crew.canConfirmEntry && crew.canManage && !crew.gameEntered && rosterAt(start.departure, crew).length >= 2
+      );
 
 export function renderCrewsPage(focus = state.crewsFocus || '', {scroll = true} = {}) {
   if (state.access !== 'member' || !can('crews')) {

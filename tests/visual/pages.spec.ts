@@ -72,6 +72,7 @@ const SPA = race(
       gameEntered: true,
       version: 1,
       canManage: true,
+      canConfirmEntry: true,
       registrationIds: ['r1', 'r2', 'r3', 'r4'],
       pilots: ['Alex Moreau', 'Léa Fontaine', 'Tom Weber', 'Max']
     },
@@ -83,6 +84,7 @@ const SPA = race(
       gameEntered: false,
       version: 1,
       canManage: true,
+      canConfirmEntry: true,
       registrationIds: ['r5', 'r6'],
       pilots: ['Sara Lopes', 'Nico Varga']
     }

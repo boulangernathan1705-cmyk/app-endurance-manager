@@ -78,16 +78,18 @@ test('a pilot of a request is not counted twice', () => {
   );
 });
 
-test('crewCard shows Car and Game entry checks without Coverage, and the validate button from 2 pilots (D2)', () => {
+test('only organisers have one game entry control, immediately below the crew name', () => {
   const p1 = reg('1', 'h1,h2'),
     p2 = reg('2', 'h1,h2');
-  const make = (gameEntered: boolean, registrationIds: string[], game = 'lmu') => {
+  const make = (gameEntered: boolean, registrationIds: string[], game = 'lmu', canConfirmEntry = true, gameReview = false) => {
     const crew: any = {
       id: 'c1',
       name: 'Team Dune',
       category: 'GT3',
       car: 'BMW M4 LMGT3',
       gameEntered,
+      canConfirmEntry,
+      gameReview,
       canManage: true,
       registrationIds
     };
@@ -95,22 +97,21 @@ test('crewCard shows Car and Game entry checks without Coverage, and the validat
     return crewCard({event, game, departure: dep, crews: [crew], alone: [], requests: []} as any, crew, '');
   };
   const onePilot = make(false, ['1']);
-  assert.match(onePilot, /Voiture/);
-  assert.match(onePilot, /Inscrit dans LMU/);
-  assert.doesNotMatch(onePilot, /Couverture/);
-  assert.doesNotMatch(onePilot, /crews-enter-btn|crew-check-btn/);
+  assert.match(onePilot, /1 pilote/);
+  assert.doesNotMatch(onePilot, /crews-enter-btn|crew-check-btn|Marquer «/);
   assert.equal(onePilot.match(/data-crews-do="entered"/g)?.length, 1);
   assert.doesNotMatch(make(false, []), /data-crews-do="entered"/);
-
-  // Two pilots with incomplete coverage still get the direct validate button (Nathan 2026-12-31).
+  assert.match(make(true, []), /aria-checked="true"/);
   const twoPilotsHole = make(false, ['1', '2']);
-  assert.match(twoPilotsHole, /crews-enter-btn/);
-  assert.match(twoPilotsHole, /Marquer « Inscrit dans LMU »/);
-
+  assert.match(twoPilotsHole, /<\/details><\/div>\s*<button[^>]*aria-checked="false"[^>]*data-crews-do="entered"/);
+  assert.equal(twoPilotsHole.match(/data-crews-do="entered"/g)?.length, 1);
+  assert.match(twoPilotsHole, /Inscrit dans LMU/);
+  assert.doesNotMatch(make(false, ['1', '2'], 'lmu', false), /data-crews-do="entered"|role="checkbox"/);
+  assert.match(make(false, ['1', '2'], 'lmu', true, true), /À revérifier/);
   const entered = make(true, ['1', '2'], 'iracing');
-  assert.doesNotMatch(entered, /crews-enter-btn/);
-  assert.match(entered, /✓ Inscrit dans iRacing/);
-  assert.doesNotMatch(entered, /<span class="crew-entered"/);
+  assert.match(entered, /aria-checked="true"/);
+  assert.match(entered, /Inscrit dans iRacing/);
+  assert.equal(entered.match(/data-crews-do="entered"/g)?.length, 1);
   assert.match(entered, /data-crews-do="copy-discord"/);
 });
 
@@ -162,11 +163,12 @@ test('crewsToRegister and drawerMarkup support LMU names, Discord fallback, and 
     car: 'BMW M4 LMGT3',
     gameEntered: false,
     canManage: true,
+    canConfirmEntry: true,
     registrationIds: ['1', '2']
   };
   const alreadyEntered: any = {...readyCrew, id: 'c2', gameEntered: true};
   const soloCrew: any = {...readyCrew, id: 'c3', registrationIds: ['1']};
-  const notManaged: any = {...readyCrew, id: 'c4', canManage: false};
+  const notManaged: any = {...readyCrew, id: 'c4', canConfirmEntry: false, ownedByMe: true};
   const dep: any = {...departure, availability: [p1, p2], crews: [readyCrew, alreadyEntered, soloCrew, notManaged]};
   const startLmu: any = {
     event: {...event, name: '6h de Spa', circuit: 'spa'},
@@ -193,7 +195,9 @@ test('crewsToRegister and drawerMarkup support LMU names, Discord fallback, and 
   assert.match(multi, /data-drawer-copy="Yann"/);
   assert.match(multi, /Nom LMU à vérifier/);
   assert.match(multi, /Passer/);
-  assert.match(multi, /Je confirme l’inscription/);
+  assert.match(multi, /crews-drawer-head.*?role="checkbox"[^>]*data-drawer-done.*?crews-drawer-meta/s);
+  assert.equal(multi.match(/data-drawer-done/g)?.length, 1);
+  assert.doesNotMatch(drawerMarkup(startLmu, notManaged, 1), /data-drawer-done/);
 
   const singleIracing = drawerMarkup({...startLmu, game: 'iracing'}, readyCrew, 1);
   assert.match(singleIracing, /iRacing/);

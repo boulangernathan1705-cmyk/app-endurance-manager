@@ -189,6 +189,7 @@ test('registered pilots can create join leave and manage crews without event org
 
   let listing = (await req('/api/events', 'GET', null, 'pilot')).data.events[0].departures[0].crews[0];
   assert.equal(listing.ownedByMe, true);
+  assert.equal(listing.canConfirmEntry, true);
   assert.equal(listing.canManage, true);
   assert.deepEqual(listing.registrationIds, [mine.data.id]);
 
@@ -233,10 +234,24 @@ test('registered pilots can create join leave and manage crews without event org
   );
 
   listing = (await req('/api/events', 'GET', null, 'pilot')).data.events[0].departures[0].crews[0];
-  assert.equal((await req(`/api/crews/${created.data.id}`, 'PATCH', {gameEntered: true, version: listing.version}, 'pilot')).status, 200);
+  // A former organiser can still edit the crew they own. Neither entry action survives role loss.
+  setMember(DB.db, PILOT, []);
+  const path = `/api/crews/${created.data.id}`;
+  const current = async () => (await req('/api/events', 'GET', null, 'pilot')).data.events[0].departures[0].crews[0];
+  const owner = await current();
+  assert.equal(owner.canManage, true);
+  assert.equal(owner.canConfirmEntry, false);
+  assert.equal((await req(path, 'PATCH', {gameEntered: true, version: owner.version}, 'pilot')).status, 403);
+  assert.equal((await current()).gameEntered, false);
+  assert.equal((await req(path, 'PATCH', {gameEntered: true, version: owner.version}, 'admin')).status, 200);
+  const confirmed = await current();
+  assert.equal((await req(path, 'PATCH', {gameEntered: false, version: confirmed.version}, 'pilot')).status, 403);
+  assert.equal((await current()).gameEntered, true);
+  setMember(DB.db, PILOT, [CREW_ROLE]);
   listing = (await req('/api/events', 'GET', null, 'teammate')).data.events[0].departures[0].crews[0];
   assert.equal(listing.gameEntered, true);
   assert.equal(listing.canManage, false);
+  assert.equal(listing.canConfirmEntry, false);
 
   const left = await req(`/api/crews/${created.data.id}/members/${teammate.data.id}`, 'DELETE', {version: listing.version}, 'teammate');
   assert.equal(left.status, 200);

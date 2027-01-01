@@ -19,6 +19,12 @@ Répertoire concis des choix validés et des orientations en cours ; les règles
 
 Ne pas inventer de comportement à partir de ce résumé : pour les détails d'un module, consulter sa documentation et le code actuel.
 
+## Commande d’inscription en jeu · 1er janvier 2027
+
+À la demande de Nathan, une seule case « Inscrit dans LMU » ou « Inscrit dans iRacing » se trouve sous le nom de l’équipage dans le tableau, la fenêtre de course et l’aide à l’inscription. Elle reste au même endroit pour confirmer, revérifier ou retirer le statut. Plus de doublon dans le menu ou en bas de carte. L’exception à un pilote conserve sa confirmation supplémentaire au même emplacement. Ces choix remplacent les dispositions correspondantes de D2 du 31 décembre et de D08 et D09 de l’audit concernant l’emplacement des commandes.
+
+Seul le droit « Équipages » de la communauté de l’équipage autorise la commande, en lecture de la liste comme en écriture. Être propriétaire de l’équipage suffit toujours pour la gestion de sa composition, mais ne donne pas ce droit. Les pilotes conservent le statut en lecture seule. La case atteste d’une inscription manuelle dans le simulateur.
+
 ## Audit des inscriptions du 1er janvier 2027
 
 Nathan a validé les dix corrections. Elles remplacent les points correspondants de M1, D2, D4, D6 et D8 ci-dessous.

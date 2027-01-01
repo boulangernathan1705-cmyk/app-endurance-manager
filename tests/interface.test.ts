@@ -137,7 +137,7 @@ test('Équipages est intégré directement dans chaque départ avec actions pilo
   hasCode(eventView, /Créer un équipage/);
   hasCode(eventView, /data-crew-builder-open/);
   hasCode(crewWindow, /crew\.canManage/);
-  hasCode(crewWindow, /'crew-entered'/);
+  hasCode(crewWindow, /data-action="crew-entered"/);
   hasCode(crews, /button\('join-crew','Rejoindre'/);
   hasCode(crewWindow, /'leave-crew','Quitter'/);
   hasCode(crewWindow, /button\('edit-crew','Gérer'/);

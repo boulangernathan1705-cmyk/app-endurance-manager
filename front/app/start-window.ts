@@ -7,7 +7,8 @@ import {crewHead} from './crew-head.ts';
 import {absenceText, pilotAbsence, uncoveredText} from './crews-page.ts';
 import {pilotName, pilotCars, pilotNote, byPilot} from './pilot-card.ts';
 import {crewPlace, joinButton, slotPicker, startHasBegun, originInfo, SOLO_BADGE} from './crews.ts';
-import {gameForEvent, gameEnteredLabel, lmp2Car} from '../../shared/catalog.ts';
+import {crewEntry} from './crew-entry.ts';
+import {gameForEvent, lmp2Car} from '../../shared/catalog.ts';
 import {clickedOutsideDialog} from '../confirm-dialog.ts';
 import {trapFocus} from '../focus-trap.ts';
 
@@ -16,11 +17,10 @@ const actionsRow = (main: string, more = '') =>
 
 export function crewWindow(event: RaceEvent, departure: Departure, crew: Crew) {
   const {regs, own, free, entry} = crewPlace(event, departure, crew),
-    entered = gameEnteredLabel(gameForEvent(event)),
     missing = regs.length ? uncoveredText(event, departure, regs) : '',
     attrs = `data-id="${crew.id}" data-departure="${departure.id}" data-version="${crew.version}"`;
   const badge = crew.ownedByMe
-    ? '<span class="crew-owner-badge" data-tip="Tu as créé cet équipage : tu gères ses pilotes, sa voiture et son inscription dans le jeu.">Responsable</span>'
+    ? '<span class="crew-owner-badge" data-tip="Tu gères les pilotes et la voiture de cet équipage.">Responsable</span>'
     : '';
   const pilots = regs
     .map(reg => {
@@ -31,7 +31,7 @@ export function crewWindow(event: RaceEvent, departure: Departure, crew: Crew) {
   // Once a start has begun, its crews are frozen by the server.
   const open = !startHasBegun(departure) && !event.officialScheduleStatus,
     manage = open && crew.canManage;
-  const promoteEntered = manage && !crew.gameEntered && regs.length >= 2;
+  const control = crewEntry(crew, gameForEvent(event), regs.length, manage ? `data-action="crew-entered" ${attrs}` : '');
   const main = [
     free ? joinButton(departure, crew, entry) : '',
     open && own
@@ -42,10 +42,8 @@ export function crewWindow(event: RaceEvent, departure: Departure, crew: Crew) {
           'secondary-button'
         )
       : '',
-    promoteEntered ? button('crew-entered', `Marquer « ${entered} »`, attrs, 'primary-button') : '',
     manage ? button('edit-crew', 'Gérer', `${attrs} aria-label="Gérer l’équipage ${esc(crew.name)}"`, 'secondary-button') : ''
   ].join('');
-  // « Inscrit dans LMU »: said, or taken back.
   const more = manage
     ? [
         slotPicker(event, departure, {
@@ -54,21 +52,17 @@ export function crewWindow(event: RaceEvent, departure: Departure, crew: Crew) {
           version: crew.version,
           label: departure.tbd ? 'Choisir notre départ' : 'Changer de départ'
         }),
-        crew.gameEntered
-          ? button('crew-entered', `Retirer « ${entered} »`, attrs, 'link-button')
-          : regs.length === 1
-            ? `<details class="entry-exception"><summary>Autres actions</summary>${button('crew-entered', `Marquer « ${entered} » à un pilote`, attrs, 'link-button')}</details>`
-            : '',
         button('delete-crew', 'Supprimer l’équipage', attrs, 'danger-link')
       ].join('')
     : '';
-  // Three readiness checks before the start (Nathan 2026-12-24): car, coverage and game entry.
+  // The registration status has its own row, separate from car and coverage.
   const carOk = Boolean(crew.car || lmp2Car(crew.category));
   const coverOk = Boolean(regs.length && !missing);
   const checklist = open
-    ? `<div class="crew-readiness" aria-label="Préparation de l’équipage"><span class="crew-check ${carOk ? 'is-ok' : 'is-warn'}">${carOk ? '✓' : '○'} Voiture</span><span class="crew-check ${coverOk ? 'is-ok' : 'is-warn'}">${coverOk ? '✓' : '○'} Couverture</span><span class="crew-check ${crew.gameEntered ? 'is-ok' : 'is-warn'}">${crew.gameEntered ? '✓' : '○'} ${esc(crew.gameReview ? 'À revérifier' : entered)}</span></div>`
+    ? `<div class="crew-readiness" aria-label="Préparation de l’équipage"><span class="crew-check ${carOk ? 'is-ok' : 'is-warn'}">${carOk ? '✓' : '○'} Voiture</span><span class="crew-check ${coverOk ? 'is-ok' : 'is-warn'}">${coverOk ? '✓' : '○'} Couverture</span></div>`
     : '';
-  return `<div class="start-window-head">${crewHead(event, crew, {mine: Boolean(own), badges: badge, noCar: 'Voiture à choisir'})}</div>
+  return `<div class="start-window-head">${crewHead(event, crew, {mine: Boolean(own), badges: badge, noCar: 'Voiture à choisir', showEntry: false})}</div>
+    ${control}
     ${checklist}
     <div class="start-window-pilots">${pilots || '<span class="planning-no-pilot">Aucun pilote</span>'}</div>
     ${missing ? `<p class="crew-missing">${esc(missing)}</p>` : ''}

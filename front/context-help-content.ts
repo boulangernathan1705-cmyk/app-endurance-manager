@@ -80,7 +80,7 @@ const TOPICS: Record<string, HelpTopic> = {
     'Placer et valider les équipages',
     [
       'Glisse un pilote dans un équipage, ou touche-le pour choisir sa place.',
-      'Après l’inscription dans le jeu, confirme sur la carte dès 2 pilotes. À un seul pilote, ouvre le menu ⋯.',
+      'Après l’inscription dans le jeu, coche la case sous le nom de l’équipage. À un seul pilote, confirme une seconde fois.',
       'Tout s’enregistre seul. « Annuler » reprend le dernier geste.'
     ]
   ],

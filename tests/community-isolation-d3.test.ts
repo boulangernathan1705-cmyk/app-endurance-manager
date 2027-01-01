@@ -144,6 +144,8 @@ test('les garde-fous multi-communautés D3 sont en place sur api-shared, api-cre
   hasCode(read('server/api-shared.ts'), /communityAccess\(env,actor,target,\{write:true\}\)/);
   hasCode(read('server/worker.ts'), /else if\(solo&&!tdzOnly\(here,isDevelopment\(env\)\)\)/);
   hasCode(read('server/api-crews.ts'), /SELECT id FROM crews WHERE id=\? AND event_id=\? AND community_id=\?/);
-  hasCode(read('server/event-list.ts'), /function actorForRegistration\(/);
-  hasCode(read('server/event-list.ts'), /canSeeRegistrationCreator\(reg,actorForRegistration\(reg,actor,community,perms\)\)/);
+  hasCode(read('server/event-list.ts'), /function actorForCommunity\(/);
+  hasCode(read('server/event-list.ts'), /canSeeRegistrationCreator\(reg,actorForCommunity\(reg,actor,community,perms\)\)/);
+  hasCode(read('server/event-list.ts'), /canConfirmEntry:can\(actorForCommunity\(crew,actor,community,perms\),'crews'\)/);
+  hasCode(read('server/api-crews.ts'), /if\(!can\(who,'crews'\)\)fail\(403/);
 });

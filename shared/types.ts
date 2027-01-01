@@ -77,6 +77,7 @@ export interface Crew {
   // « Inscrit dans LMU » : validé par le responsable, plus personne ne rejoint l’équipage tout seul.
   gameEntered: boolean;
   gameReview?: boolean;
+  canConfirmEntry?: boolean;
   selfJoinAllowed: boolean;
   version: number;
   registrationIds: string[];

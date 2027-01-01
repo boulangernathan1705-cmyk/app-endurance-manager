@@ -9,7 +9,7 @@ import {showWindow} from './start-window.ts';
 import {crewReady} from '../crews-overview.ts';
 import {eventHref} from '../event-links.ts';
 import {memoHref} from '../../shared/memo-links.ts';
-import {gameForEvent, simForEvent, RACE_WEATHERS} from '../../shared/catalog.ts';
+import {gameEnteredLabel, gameForEvent, simForEvent, RACE_WEATHERS} from '../../shared/catalog.ts';
 import {eventMinutes, raceFinishAt} from '../../shared/duration.ts';
 
 // The boxes around the calendar (Nathan 2026-12-23): same head (title, « Tout voir » on the right) and three lines at most.
@@ -115,7 +115,7 @@ function statusChip(start: MyStart, now: number) {
   const own = {...departure, availability: (departure.availability || []).map(reg => ({...reg, foreign: undefined}))};
   const sim = gameForEvent(event) === 'iracing' ? 'iRacing' : 'LMU';
   if (crew.gameReview) return chip('warn', `À revérifier · ${sim}`);
-  if (crew.gameEntered) return chip('ok', `Inscrit ${sim}`);
+  if (crew.gameEntered) return chip('ok', gameEnteredLabel(gameForEvent(event)));
   return crewReady(event, own, crew) ? chip('warn', 'Équipage prêt') : chip('warn', 'À compléter');
 }
 function line(start: MyStart, now: number) {

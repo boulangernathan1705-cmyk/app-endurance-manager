@@ -678,6 +678,8 @@ export async function crewsApi({path, method, request, env, actor, community}: A
         return json({ok: true, departureId: target.id});
       }
       if (typeof input.gameEntered === 'boolean' && input.name === undefined && input.category === undefined && input.car === undefined) {
+        if (!can(who, 'crews'))
+          fail(403, 'Seuls les gestionnaires d’équipages de cette communauté peuvent confirmer ou retirer l’inscription dans le jeu.');
         if (input.gameEntered && event.official_schedule_status) fail(409, 'Les inscriptions sont suspendues.');
         // Check the roster in the write itself, even if a registration was deleted since the page loaded.
         const result = await env.DB.prepare(
@@ -686,7 +688,8 @@ export async function crewsApi({path, method, request, env, actor, community}: A
         )
           .bind(input.gameEntered ? 1 : 0, crew.id, input.version, input.gameEntered ? 1 : 0, input.singlePilotConfirmed === true ? 1 : 2)
           .run();
-        if (!result.meta.changes) fail(409, 'Vérifie la composition de cet équipage. Pour un seul pilote, confirme depuis le menu ⋯.');
+        if (!result.meta.changes)
+          fail(409, 'Vérifie la composition de cet équipage. Pour un seul pilote, une confirmation supplémentaire est nécessaire.');
         if (input.gameEntered)
           await env.DB.prepare(
             `UPDATE notifications SET data=json_remove(data,'$.readyAt')

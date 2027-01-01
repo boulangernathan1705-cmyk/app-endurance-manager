@@ -5,7 +5,16 @@ const DAY = 86400000;
 async function board(page, {twice = false} = {}) {
   const start = Date.now() + 2 * DAY;
   const reg = (id, name, category, status = 'whole') => ({id, participantId: 'p-' + id, name, category, status, version: 1, carAny: true});
-  const crew = (id, name, category, registrationIds) => ({id, name, category, car: '', version: 1, canManage: true, registrationIds});
+  const crew = (id, name, category, registrationIds) => ({
+    id,
+    name,
+    category,
+    car: '',
+    version: 1,
+    canManage: true,
+    canConfirmEntry: true,
+    registrationIds
+  });
   const departure: any = {
     id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
     startsAt: start,
@@ -298,4 +307,26 @@ test('entry help waits for the server and retries the same crew after a version 
   await expect(dialog).toBeHidden();
   expect(mock.calls).toEqual(['PATCH crews/dune', 'PATCH crews/dune']);
   expect(mock.crews()[0].gameEntered).toBe(true);
+});
+
+test('one entry checkbox per crew stays below its name when checked or cleared', async ({page}) => {
+  const mock = await board(page);
+  const dune = crewBox(page, 'dune');
+  const box = dune.getByRole('checkbox', {name: /Inscrit dans LMU.*Team Dune/});
+  await expect(dune.locator('[data-crews-do="entered"]')).toHaveCount(1);
+  await expect(dune.locator('.crews-crew-head + .crew-entry-toggle')).toBeVisible();
+  await expect(box).not.toBeChecked();
+  await box.click();
+  await expect(box).toBeChecked();
+  await saved(page);
+  await expect(dune.locator('.crews-crew-head + .crew-entry-toggle')).toBeChecked();
+  await box.click();
+  await expect(box).not.toBeChecked();
+  await saved(page);
+  const solo = crewBox(page, 'apex').getByRole('checkbox', {name: /Inscrit dans LMU/});
+  await solo.click();
+  await expect(page.locator('.confirm-dialog')).toContainText('Un seul pilote');
+  await page.locator('[data-confirm="no"]').click();
+  await expect(solo).not.toBeChecked();
+  expect(mock.calls).toEqual(['PATCH crews/dune', 'PATCH crews/dune']);
 });

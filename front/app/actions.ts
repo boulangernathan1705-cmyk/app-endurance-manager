@@ -714,7 +714,8 @@ async function perform(action: string, target: any) {
     case 'crew-entered': {
       const departure = event?.departures.find(item => item.id === target.dataset.departure),
         crew = departure?.crews.find(item => item.id === target.dataset.id);
-      if (!crew?.canManage) throw Error('Équipage introuvable. Actualise la page.');
+      if (!crew?.canConfirmEntry || !crew.canManage || crew.version !== Number(target.dataset.version))
+        throw Error('Vérifie tes droits et actualise cet équipage.');
       state.selectedDepartureId = departure!.id;
       if (!crew.gameEntered && !(await allowEntryChange(crew))) break;
       await toggleCrewEntered(crew);
