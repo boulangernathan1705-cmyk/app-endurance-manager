@@ -97,20 +97,21 @@ test('only organisers have one game entry control, immediately below the crew na
     return crewCard({event, game, departure: dep, crews: [crew], alone: [], requests: []} as any, crew, '');
   };
   const onePilot = make(false, ['1']);
-  assert.match(onePilot, /1 pilote/);
+  assert.match(onePilot, />Inscrire dans LMU</);
   assert.doesNotMatch(onePilot, /crews-enter-btn|crew-check-btn|Marquer «/);
   assert.equal(onePilot.match(/data-crews-do="entered"/g)?.length, 1);
   assert.doesNotMatch(make(false, []), /data-crews-do="entered"/);
-  assert.match(make(true, []), /aria-checked="true"/);
+  assert.match(make(true, []), /✓ Inscrit</);
   const twoPilotsHole = make(false, ['1', '2']);
-  assert.match(twoPilotsHole, /<\/details><\/div>\s*<button[^>]*aria-checked="false"[^>]*data-crews-do="entered"/);
+  assert.match(twoPilotsHole, /crews-title.*data-crews-do="entered"[^>]*>Inscrire dans LMU<\/button><\/div><details/s);
   assert.equal(twoPilotsHole.match(/data-crews-do="entered"/g)?.length, 1);
-  assert.match(twoPilotsHole, /Inscrit dans LMU/);
-  assert.doesNotMatch(make(false, ['1', '2'], 'lmu', false), /data-crews-do="entered"|role="checkbox"/);
-  assert.match(make(false, ['1', '2'], 'lmu', true, true), /À revérifier/);
+  assert.match(twoPilotsHole, /data-crews-do="copy-lmu"/);
+  assert.doesNotMatch(make(false, ['1', '2'], 'lmu', false), /data-crews-do="(?:entered|copy-lmu)"/);
+  assert.match(make(false, ['1', '2'], 'lmu', true, true), />Vérifier dans LMU</);
   const entered = make(true, ['1', '2'], 'iracing');
-  assert.match(entered, /aria-checked="true"/);
-  assert.match(entered, /Inscrit dans iRacing/);
+  assert.match(entered, />✓ Inscrit</);
+  assert.doesNotMatch(entered, /LMU/);
+  assert.match(make(false, ['1', '2'], 'iracing'), />Inscrire dans iRacing</);
   assert.equal(entered.match(/data-crews-do="entered"/g)?.length, 1);
   assert.match(entered, /data-crews-do="copy-discord"/);
 });
@@ -149,58 +150,4 @@ test('crewDiscordSummary formats crew details, Discord names only, and link for 
   assert.match(iracing, /Voiture à choisir/);
   assert.doesNotMatch(iracing, /LMU :/);
   assert.match(iracing, /https:\/\/endurance-manager\.app\/iracing\/#event=e/);
-});
-
-test('crewsToRegister and drawerMarkup support LMU names, Discord fallback, and iRacing labels (D8)', async () => {
-  const {crewsToRegister} = await import('../front/app/crews-page.ts');
-  const {drawerMarkup} = await import('../front/app/crews-register-drawer.ts');
-  const p1 = {...reg('1', 'whole'), name: 'Camille', lmuName: 'Cam_Laurent#42'};
-  const p2 = {...reg('2', 'whole'), name: 'Yann'};
-  const readyCrew: any = {
-    id: 'c1',
-    name: 'Team Dune #92',
-    category: 'GT3',
-    car: 'BMW M4 LMGT3',
-    gameEntered: false,
-    canManage: true,
-    canConfirmEntry: true,
-    registrationIds: ['1', '2']
-  };
-  const alreadyEntered: any = {...readyCrew, id: 'c2', gameEntered: true};
-  const soloCrew: any = {...readyCrew, id: 'c3', registrationIds: ['1']};
-  const notManaged: any = {...readyCrew, id: 'c4', canConfirmEntry: false, ownedByMe: true};
-  const dep: any = {...departure, availability: [p1, p2], crews: [readyCrew, alreadyEntered, soloCrew, notManaged]};
-  const startLmu: any = {
-    event: {...event, name: '6h de Spa', circuit: 'spa'},
-    game: 'lmu',
-    departure: dep,
-    startsAt,
-    crews: dep.crews,
-    alone: [],
-    requests: []
-  };
-
-  assert.deepEqual(
-    crewsToRegister(startLmu).map(crew => crew.id),
-    ['c1']
-  );
-  assert.deepEqual(crewsToRegister({...startLmu, event: {...event, officialScheduleStatus: 'suspended'}}), []);
-
-  const multi = drawerMarkup(startLmu, readyCrew, 3);
-  assert.match(multi, /Le Mans Ultimate/);
-  assert.match(multi, /3 équipages à traiter/);
-  assert.match(multi, /data-drawer-copy="Team Dune #92"/);
-  assert.match(multi, /data-drawer-copy="Cam_Laurent#42"/);
-  assert.match(multi, /Copier LMU/);
-  assert.match(multi, /data-drawer-copy="Yann"/);
-  assert.match(multi, /Nom LMU à vérifier/);
-  assert.match(multi, /Passer/);
-  assert.match(multi, /crews-drawer-head.*?role="checkbox"[^>]*data-drawer-done.*?crews-drawer-meta/s);
-  assert.equal(multi.match(/data-drawer-done/g)?.length, 1);
-  assert.doesNotMatch(drawerMarkup(startLmu, notManaged, 1), /data-drawer-done/);
-
-  const singleIracing = drawerMarkup({...startLmu, game: 'iracing'}, readyCrew, 1);
-  assert.match(singleIracing, /iRacing/);
-  assert.doesNotMatch(singleIracing, /LMU/);
-  assert.match(singleIracing, /1 équipage à traiter/);
 });

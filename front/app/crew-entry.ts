@@ -2,7 +2,7 @@ import type {Crew} from '../types.ts';
 import {gameEnteredLabel} from '../../shared/catalog.ts';
 import {esc} from '../../shared/html.ts';
 
-// One control directly under the crew name, regardless of the screen.
+// One small button beside the crew name, the same on its card and in its window.
 // Owning a crew allows editing it, not attesting to its entry in the simulator.
 export function crewEntry(crew: Crew, game: string, count: number, attributes: string) {
   const sim = game === 'iracing' ? 'iRacing' : 'LMU';
@@ -14,9 +14,10 @@ export function crewEntry(crew: Crew, game: string, count: number, attributes: s
     const status = checked ? '✓ ' + label : review ? 'À revérifier dans ' + sim : 'Inscription ' + sim + ' en attente';
     return `<span class="crew-entry-status${checked ? ' is-ok' : review ? ' is-review' : ''}">${status}</span>`;
   }
-  const hint = review ? 'À revérifier' : !checked && count === 1 ? '1 pilote' : '';
-  const action = checked ? 'Retirer la confirmation' : 'Confirmer après inscription dans le jeu';
-  return `<button type="button" class="crew-entry-toggle${review ? ' is-review' : ''}" role="checkbox" aria-checked="${checked}" aria-label="${label} · ${esc(crew.name)}${hint ? ' · ' + hint : ''}" title="${action}" ${attributes}>
-    <span class="crew-entry-box" aria-hidden="true">${checked ? '✓' : ''}</span><span>${label}</span>${hint ? `<small>${hint}</small>` : ''}
-  </button>`;
+  // The button says what to do in the game (Nathan 2027-01-01); once done, one click takes it back.
+  const text = checked ? '✓ Inscrit' : `${review ? 'Vérifier' : 'Inscrire'} dans ${sim}`;
+  const title = checked
+    ? label + ' : un clic pour le retirer'
+    : 'À toucher une fois l’équipage ' + (review ? 'vérifié' : 'inscrit') + ' dans le jeu';
+  return `<button type="button" class="crew-entry-button${checked ? ' is-ok' : review ? ' is-review' : ''}" aria-label="${text} · ${esc(crew.name)}" title="${title}" ${attributes}>${text}</button>`;
 }

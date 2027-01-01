@@ -417,6 +417,9 @@ html.crews-dragging #app * {
   min-width: 0;
   min-height: 36px;
 }
+.crews-crew-head:has(.crews-title) {
+  align-items: flex-start;
+}
 .crews-crew-head .category-logo {
   flex: none;
   width: 24px;
@@ -517,7 +520,7 @@ html[data-game] #app .crews-car.is-todo {
 .crews-more > summary {
   display: grid;
   place-items: center;
-  width: 36px;
+  width: 28px;
   height: 36px;
   border-radius: var(--em-radius-sm);
   color: var(--em-muted);
@@ -817,126 +820,58 @@ html[data-game] #app .crews-place-list button {
   color: var(--em-accent-soft);
 }
 
-/* Même case sous le nom sur la carte, dans la fiche et dans l’aide. */
-html[data-game] :is(#app, .start-window, .crews-drawer) button.crew-entry-toggle {
+/* Le nom puis « Inscrire dans LMU » : à sa droite, ou dessous quand le nom est long. */
+.crews-crew-head:has(.crews-title) > .category-logo {
+  margin-top: 6px;
+}
+.crews-title {
   display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  flex-wrap: wrap;
-  gap: var(--em-space-2);
-  width: 100%;
-  min-height: 44px;
-  margin: 0;
-  padding: var(--em-space-2) var(--em-space-3);
-  border: 1px solid var(--em-line-strong);
-  border-radius: var(--em-radius-md);
-  box-shadow: none;
-  background: var(--em-panel-2);
-  color: var(--em-text-strong);
-  font-family: inherit;
-  line-height: 1.3;
-  font-size: var(--em-text-sm);
-  font-weight: 700;
-  cursor: pointer;
-}
-.crew-entry-box {
-  display: inline-grid;
-  place-items: center;
-  width: 19px;
-  height: 19px;
-  border: 2px solid currentColor;
-  border-radius: 4px;
-  color: var(--em-accent);
-  line-height: 1;
-}
-.crew-entry-toggle small { margin-left: auto; font-size: var(--em-text-xs); color: var(--em-warn); }
-.crew-entry-status { color: var(--em-text-soft); font-size: var(--em-text-sm); font-weight: 700; }
-.crew-entry-status.is-ok { color: var(--em-ok); }
-.crew-entry-status.is-review, .crew-entry-toggle.is-review .crew-entry-box { color: var(--em-warn); }
-html[data-game] :is(#app, .start-window, .crews-drawer) button.crew-entry-toggle[aria-checked="true"] {
-  background: color-mix(in srgb, var(--em-ok) 10%, var(--em-panel));
-  border-color: color-mix(in srgb, var(--em-ok) 48%, var(--em-line));
-  color: var(--em-ok);
-}
-.crew-entry-toggle[aria-checked="true"] .crew-entry-box { background: var(--em-ok); border-color: var(--em-ok); color: var(--em-bg); }
-html[data-game] :is(#app, .start-window, .crews-drawer) button.crew-entry-toggle:is(:hover, :focus-visible) {
-  border-color: var(--em-accent);
-  outline: 2px solid var(--em-accent);
-  outline-offset: 1px;
-}
-
-/* D8: guided « Inscrire dans LMU / iRacing » drawer (token-only CSS). */
-.crews-head-actions {
-  display: inline-flex;
+  flex: 1 1 0;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-end;
-  gap: var(--em-space-2);
-  margin-left: auto;
+  gap: 0 var(--em-space-1);
+  min-width: 0;
 }
-html[data-game] #app .crews-register-btn {
-  width: auto;
-  min-height: 38px;
-  margin: 0;
-  padding: 0 var(--em-space-3);
-  border-color: color-mix(in srgb, var(--em-accent) 55%, var(--em-line));
-  color: var(--em-accent-soft);
-  font-size: var(--em-text-sm);
-  font-weight: 700;
-  white-space: nowrap;
+html[data-game] #app .crews-title > .crews-name {
+  flex: 1 1 calc(var(--name) * .95ch + 10px);
+  max-width: 100%;
 }
-.crews-copy-chip {
+html[data-game] :is(#app, .start-window) button.crew-entry-button {
+  position: relative;
   flex: none;
-  min-height: 40px;
-  margin: 0;
+  justify-self: start;
+  width: auto;
+  min-height: 28px;
+  margin: 4px 0;
   padding: 0 var(--em-space-2);
   border: 1px solid var(--em-line-strong);
-  border-radius: var(--em-radius-filter);
-  background: var(--em-surface-raised);
+  border-radius: var(--em-radius-pill);
+  box-shadow: none;
+  background: none;
   color: var(--em-text-soft);
-  font-size: var(--em-text-sm);
+  font-size: var(--em-text-xs);
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
 }
-.crews-copy-chip:hover, .crews-copy-chip:focus-visible {
+html[data-game] :is(#app, .start-window) button.crew-entry-button.is-review {
+  border-color: color-mix(in srgb, var(--em-warn) 50%, transparent);
+  color: var(--em-warn);
+}
+html[data-game] :is(#app, .start-window) button.crew-entry-button.is-ok {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--em-ok) 12%, transparent);
+  color: var(--em-ok);
+}
+html[data-game] :is(#app, .start-window) button.crew-entry-button:is(:hover, :focus-visible) {
   border-color: var(--em-accent);
-  color: var(--em-text);
 }
-.crews-drawer-card {
-  padding: var(--em-space-3);
-  border: 1px solid var(--em-line-strong);
-  border-radius: var(--em-radius-card);
-  background: var(--em-panel);
-  overflow-wrap: anywhere;
-}
-.crews-drawer-head, .crews-drawer-pilot, .crews-drawer-meta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--em-space-2);
-}
-.crews-drawer-head { margin-bottom: var(--em-space-2); }
-.crews-drawer-card .crews-drawer-meta { margin-top: var(--em-space-2); }
-.crews-drawer-head strong { font-size: var(--em-text-lg); }
-.crews-drawer-meta {
-  justify-content: start;
-  margin: var(--em-space-1) 0 var(--em-space-3);
-  color: var(--em-text-soft);
-  font-size: var(--em-text-sm);
-}
-.crews-drawer-meta .category-logo { width: auto; height: 18px; max-width: 62px; object-fit: contain; }
-.crews-drawer-meta .car-brand { width: 30px; height: 22px; object-fit: contain; }
-.crews-drawer-pilot {
-  padding: var(--em-space-2) 0;
-  border-top: 1px solid var(--em-line);
-}
-.crews-drawer-pilot:last-child { padding-bottom: 0; }
-.crews-drawer-pilot small { display: block; font-size: var(--em-text-sm); color: var(--em-accent); }
-.crews-drawer-pilot .is-unknown { color: var(--em-warn); }
-@media (max-width: 760px) {
-  .crews-head { flex-wrap: wrap; }
-  .crews-head-actions { width: 100%; justify-content: space-between; margin-left: 0; }
-  .crews-drawer-card { padding: var(--em-space-2); }
-  .crews-copy-chip { min-height: 44px; }
+.crew-entry-status { color: var(--em-text-soft); font-size: var(--em-text-sm); font-weight: 700; }
+.crew-entry-status.is-ok { color: var(--em-ok); }
+.crew-entry-status.is-review { color: var(--em-warn); }
+/* Petit à l'œil, 44 px sous le doigt. */
+html[data-game] :is(#app, .start-window) button.crew-entry-button::after {
+  content: "";
+  position: absolute;
+  inset: -8px -4px;
 }

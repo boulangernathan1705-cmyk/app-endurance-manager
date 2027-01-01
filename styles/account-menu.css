@@ -857,7 +857,7 @@ dialog.entry-dialog::backdrop {
   line-height: 1.4;
 }
 .entry-body p { margin: 0; }
-.entry-actions, .entry-progress {
+.entry-actions {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -877,8 +877,7 @@ dialog.entry-dialog::backdrop {
 .entry-actions .link-button { padding: 0; color: var(--em-text-soft); }
 .entry-actions button.primary-button { min-width: 0; padding: 0 var(--em-space-3); }
 .entry-actions button.primary-button:disabled { opacity: .58; cursor: default; }
-.entry-progress, .entry-note { font-size: var(--em-text-sm); color: var(--em-text-soft); }
-.entry-progress span { font-weight: 750; color: var(--em-warn); }
+.entry-note { font-size: var(--em-text-sm); color: var(--em-text-soft); }
 .entry-error { color: var(--em-danger-text); font-size: var(--em-text-sm); font-weight: 700; }
 .lmu-name-field {
   display: grid;

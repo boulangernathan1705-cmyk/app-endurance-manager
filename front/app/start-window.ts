@@ -55,14 +55,13 @@ export function crewWindow(event: RaceEvent, departure: Departure, crew: Crew) {
         button('delete-crew', 'Supprimer l’équipage', attrs, 'danger-link')
       ].join('')
     : '';
-  // The registration status has its own row, separate from car and coverage.
+  // The registration is at the top, separate from car and coverage.
   const carOk = Boolean(crew.car || lmp2Car(crew.category));
   const coverOk = Boolean(regs.length && !missing);
   const checklist = open
     ? `<div class="crew-readiness" aria-label="Préparation de l’équipage"><span class="crew-check ${carOk ? 'is-ok' : 'is-warn'}">${carOk ? '✓' : '○'} Voiture</span><span class="crew-check ${coverOk ? 'is-ok' : 'is-warn'}">${coverOk ? '✓' : '○'} Couverture</span></div>`
     : '';
-  return `<div class="start-window-head">${crewHead(event, crew, {mine: Boolean(own), badges: badge, noCar: 'Voiture à choisir', showEntry: false})}</div>
-    ${control}
+  return `<div class="start-window-head">${crewHead(event, crew, {mine: Boolean(own), badges: badge, noCar: 'Voiture à choisir', showEntry: false})}${control}</div>
     ${checklist}
     <div class="start-window-pilots">${pilots || '<span class="planning-no-pilot">Aucun pilote</span>'}</div>
     ${missing ? `<p class="crew-missing">${esc(missing)}</p>` : ''}
