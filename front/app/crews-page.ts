@@ -321,6 +321,29 @@ function carChoice(start: CrewStart, crew: Crew, regs: Registration[]) {
   return `<select class="crews-car${crew.car ? '' : ' is-todo'}" data-crews-car="${esc(crew.id)}" aria-label="${esc(`Voiture de ${crew.name}`)}"><option value="">Choisir la voiture</option>${first.length ? `<optgroup label="Voulues par les pilotes">${options(first)}</optgroup><optgroup label="Autres">${options(rest)}</optgroup>` : options(rest)}</select>`;
 }
 
+// D6 (Nathan 2027-01-01): ready-to-paste Discord summary, with LMU driver names when available.
+export function crewDiscordSummary(start: CrewStart, crew: Crew, originUrl = globalThis.location?.origin || ''): string {
+  const regs = rosterAt(start.departure, crew);
+  const car = crew.car || lmp2Car(crew.category) || 'Voiture à choisir';
+  const pilots = regs.length
+    ? regs
+        .map(reg => {
+          const lmu = start.game === 'lmu' ? String((reg as {lmuName?: string}).lmuName || '').trim() : '';
+          return lmu && lmu !== reg.name ? `${reg.name} (LMU : ${lmu})` : reg.name;
+        })
+        .join(', ')
+    : 'Aucun pilote';
+  const href = eventHref(start.game, start.event.id, {departureId: start.departure.id, view: 'crews'});
+  const link = originUrl ? new URL(href, originUrl).href : href;
+  return [
+    `🏎️ **${crew.name}** · ${crew.category}`,
+    `📅 ${start.event.name} · ${startLabel(start)}`,
+    `🚗 ${car}`,
+    `👥 ${pilots}`,
+    `🔗 ${link}`
+  ].join('\n');
+}
+
 export function crewCard(start: CrewStart, crew: Crew, color: string) {
   const {event, departure, game} = start,
     regs = rosterAt(departure, crew),
@@ -352,6 +375,7 @@ export function crewCard(start: CrewStart, crew: Crew, color: string) {
   const menu = crew.canManage
     ? `<details class="crews-more"><summary aria-label="Autres actions pour ${name}">⋯</summary><div>
         <button type="button" data-action="edit-crew" data-id="${id}" data-event="${esc(event.id)}" data-game="${game}">Gérer</button>
+        <button type="button" data-crews-do="copy-discord" data-id="${id}">Copier pour Discord</button>
         ${regs.length || crew.gameEntered ? `<button type="button" data-crews-do="entered" data-id="${id}">${crew.gameEntered ? 'Retirer' : 'Marquer'} « ${entered} »</button>` : ''}
         ${others.map(item => `<button type="button" data-crews-do="start" data-id="${id}" data-departure="${esc(item.id)}">Passer au ${esc(day(item.startsAt))} · ${esc(hour(item.startsAt))}</button>`).join('')}
         <button type="button" class="is-danger" data-crews-do="delete" data-id="${id}">Supprimer</button></div></details>`

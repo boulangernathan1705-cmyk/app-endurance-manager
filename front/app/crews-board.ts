@@ -15,6 +15,7 @@ import {
   currentStart,
   renderCrewsPage,
   crewBar,
+  crewDiscordSummary,
   crewOf,
   crewRegs,
   day,
@@ -23,6 +24,29 @@ import {
   isTarget,
   pilotRegs
 } from './crews-page.ts';
+
+export async function copyToClipboard(value: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(value);
+      return true;
+    }
+  } catch {}
+  try {
+    const area = document.createElement('textarea');
+    area.value = value;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.append(area);
+    area.select();
+    const ok = document.execCommand('copy');
+    area.remove();
+    return ok;
+  } catch {
+    return false;
+  }
+}
 
 type Undo = (() => void) | null;
 const draw = () => state.page === 'crews' && renderCrewsPage(state.crewsFocus, {scroll: false});
@@ -325,6 +349,12 @@ async function act(button: HTMLElement) {
       say(text);
       draw();
     });
+  } else if (what === 'copy-discord' && crew) {
+    const ok = await copyToClipboard(crewDiscordSummary(start, crew));
+    if (ok) {
+      const count = crewRegs(start, crew).length;
+      say(`Résumé copié pour Discord : ${crew.name} (${count} pilote${count > 1 ? 's' : ''}, lien inclus)`);
+    } else showError(new Error('Impossible de copier le résumé.'));
   } else if (what === 'entered' && crew) {
     const next = !crew.gameEntered,
       sim = start.game === 'iracing' ? 'iRacing' : 'LMU';
