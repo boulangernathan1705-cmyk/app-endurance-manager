@@ -125,13 +125,13 @@ test('a crew: a clock on its card, the hours in its window, « Inscrit dans LMU 
   assert.match(card, /data-action="start-window" data-departure="d" data-id="c"/);
   assert.match(before, /Absent 18h–21h30.*Personne 18h–21h30/s);
   assert.match(before, /data-action="edit-crew"/);
-  for (const [html, checked] of [
-    [before, 'false'],
-    [after, 'true']
+  for (const [html, text] of [
+    [before, 'Inscrire dans LMU'],
+    [after, '✓ Inscrit']
   ]) {
     assert.equal(html.match(/data-action="crew-entered"/g)?.length, 1);
-    assert.match(html, /start-window-head.*role="checkbox".*data-action="crew-entered".*crew-readiness/s);
-    assert.ok(html.includes('aria-checked="' + checked + '"'));
+    assert.match(html, /start-window-head.*data-action="crew-entered".*crew-readiness/s);
+    assert.ok(html.includes('>' + text + '</button>'));
     assert.doesNotMatch(html, /Marquer «|Retirer «|crew-entered-text/);
   }
   const owner = show(crew(true, {canConfirmEntry: false, ownedByMe: true}));

@@ -9,7 +9,6 @@ import {confirmDialog} from './confirm-dialog.ts';
 import {refresh} from './refresh.ts';
 import {openCall} from './crew-call.ts';
 import {entryChangeMessage, allowEntryChange} from './crews.ts';
-import {openRegisterDrawer} from './crews-register-drawer.ts';
 import {blockedPilots, concurrentEntries} from '../crews-overview.ts';
 import {
   board,
@@ -301,14 +300,14 @@ const removeCrew = (departureId: string, id: string) =>
   );
 // Entry confirmation must use exactly the crew and version the manager saw.
 const confirming = new Set<string>();
-async function changeEntry(start: CrewStart, crew: Crew, entered: boolean, inDrawer = false) {
+async function changeEntry(start: CrewStart, crew: Crew, entered: boolean) {
   const {id, version} = crew;
   if (!crew.canConfirmEntry || confirming.has(id)) return false;
   confirming.add(id);
   try {
-    if (!inDrawer && entered && !(await allowEntryChange(crew))) return false;
-    const singlePilotConfirmed = entered && !inDrawer && crew.registrationIds.length === 1;
-    if (!inDrawer) say('Enregistrement…');
+    if (entered && !(await allowEntryChange(crew))) return false;
+    const singlePilotConfirmed = entered && crew.registrationIds.length === 1;
+    say('Enregistrement…');
     const saved = await save(
       start.departure.id,
       () => {},
@@ -320,8 +319,7 @@ async function changeEntry(start: CrewStart, crew: Crew, entered: boolean, inDra
         row.gameReview = false;
         bump(row);
         draw();
-      },
-      inDrawer ? () => {} : showError
+      }
     );
     if (!saved && start.game !== activeGame) await otherGameReady('upcoming');
     return saved;
@@ -401,12 +399,6 @@ async function act(button: HTMLElement) {
   else if (what === 'cancel') {
     board.choosing = null;
     draw();
-  } else if (what === 'register-drawer') {
-    openRegisterDrawer({
-      markEntered: (dep, crew) => changeEntry(dep, crew, true, true),
-      copy: copyToClipboard,
-      say: text => say(text)
-    });
   } else if (what === 'call' && crew) {
     void openCall(id, text => {
       say(text);
@@ -418,6 +410,12 @@ async function act(button: HTMLElement) {
       const count = crewRegs(start, crew).length;
       say(`Résumé copié pour Discord : ${crew.name} (${count} pilote${count > 1 ? 's' : ''}, lien inclus)`);
     } else showError(new Error('Impossible de copier le résumé.'));
+  } else if (what === 'copy-lmu' && crew) {
+    const regs = crewRegs(start, crew),
+      unknown = regs.filter(reg => !reg.lmuName?.trim()).map(reg => reg.name);
+    if (await copyToClipboard(regs.map(reg => reg.lmuName?.trim() || reg.name).join('\n')))
+      say(unknown.length ? `Noms copiés. Nom LMU inconnu, pseudo Discord à la place : ${unknown.join(', ')}` : 'Noms LMU copiés');
+    else showError(new Error('Impossible de copier les noms.'));
   } else if (what === 'entered' && crew) {
     await toggleEntry(start, crew);
   } else if (what === 'start') void moveCrew(id, departure);

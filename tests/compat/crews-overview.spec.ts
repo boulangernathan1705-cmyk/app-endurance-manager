@@ -291,42 +291,26 @@ test('phone: a card held with the finger is dragged, a quick move scrolls the pa
   expect(mock.calls).toHaveLength(1);
 });
 
-test('entry help waits for the server and retries the same crew after a version conflict', async ({page}) => {
-  const mock = await board(page);
-  await page.locator('[data-crews-do="register-drawer"]').click();
-  const dialog = page.locator('[data-crews-register-drawer]');
-  await expect(dialog.locator('h2')).toBeFocused();
-  await page.keyboard.press('Enter');
-  await expect(dialog).toContainText('Team Dune');
-  expect(mock.calls).toHaveLength(0);
-  mock.crews()[0].version++;
-  await dialog.locator('[data-drawer-done]').click();
-  await expect(dialog.locator('[data-drawer-error]')).toBeVisible();
-  await expect(dialog).toContainText('Team Dune');
-  await dialog.locator('[data-drawer-done]').click();
-  await expect(dialog).toBeHidden();
-  expect(mock.calls).toEqual(['PATCH crews/dune', 'PATCH crews/dune']);
-  expect(mock.crews()[0].gameEntered).toBe(true);
-});
-
-test('one entry checkbox per crew stays below its name when checked or cleared', async ({page}) => {
+test('« Inscrire dans LMU » sits beside the name, says what is left to do and can be taken back', async ({page}) => {
   const mock = await board(page);
   const dune = crewBox(page, 'dune');
-  const box = dune.getByRole('checkbox', {name: /Inscrit dans LMU.*Team Dune/});
+  const entry = dune.locator('.crews-title > [data-crews-do="entered"]');
   await expect(dune.locator('[data-crews-do="entered"]')).toHaveCount(1);
-  await expect(dune.locator('.crews-crew-head + .crew-entry-toggle')).toBeVisible();
-  await expect(box).not.toBeChecked();
-  await box.click();
-  await expect(box).toBeChecked();
+  await expect(entry).toHaveText('Inscrire dans LMU');
+  await entry.click();
+  await expect(entry).toHaveText('✓ Inscrit');
   await saved(page);
-  await expect(dune.locator('.crews-crew-head + .crew-entry-toggle')).toBeChecked();
-  await box.click();
-  await expect(box).not.toBeChecked();
+  await entry.click();
+  await expect(entry).toHaveText('Inscrire dans LMU');
   await saved(page);
-  const solo = crewBox(page, 'apex').getByRole('checkbox', {name: /Inscrit dans LMU/});
+  // Changed by someone else meanwhile: nothing is confirmed.
+  mock.crews()[0].version++;
+  await entry.click();
+  await expect(entry).toHaveText('Inscrire dans LMU');
+  const solo = crewBox(page, 'apex').locator('[data-crews-do="entered"]');
   await solo.click();
   await expect(page.locator('.confirm-dialog')).toContainText('Un seul pilote');
   await page.locator('[data-confirm="no"]').click();
-  await expect(solo).not.toBeChecked();
-  expect(mock.calls).toEqual(['PATCH crews/dune', 'PATCH crews/dune']);
+  await expect(solo).toHaveText('Inscrire dans LMU');
+  expect(mock.crews()[0].gameEntered).toBe(false);
 });

@@ -19,7 +19,11 @@ Répertoire concis des choix validés et des orientations en cours ; les règles
 
 Ne pas inventer de comportement à partir de ce résumé : pour les détails d'un module, consulter sa documentation et le code actuel.
 
-## Commande d’inscription en jeu · 1er janvier 2027
+## Bouton « Inscrire dans LMU » · 1er janvier 2027 (midi)
+
+Nathan remplace la case et l’aide à l’inscription (D8) par un petit bouton à droite du nom, sur la carte et dans la fenêtre de l’équipage. Il dit quoi faire dans le jeu : « Inscrire dans LMU », « Vérifier dans LMU » après un changement, puis « ✓ Inscrit », qu’un appui retire. Un nom long le fait passer dessous. Les noms LMU se copient dans le menu ⋯. Droits, confirmation à un pilote, « Annuler » et notification : inchangés.
+
+## Commande d’inscription en jeu · 1er janvier 2027 · remplacée
 
 À la demande de Nathan, une seule case « Inscrit dans LMU » ou « Inscrit dans iRacing » se trouve sous le nom de l’équipage dans le tableau, la fenêtre de course et l’aide à l’inscription. Elle reste au même endroit pour confirmer, revérifier ou retirer le statut. Plus de doublon dans le menu ou en bas de carte. L’exception à un pilote conserve sa confirmation supplémentaire au même emplacement. Ces choix remplacent les dispositions correspondantes de D2 du 31 décembre et de D08 et D09 de l’audit concernant l’emplacement des commandes.
 

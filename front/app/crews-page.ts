@@ -231,7 +231,7 @@ export const organiserIsBusy = () =>
     board.choosing ||
     document.documentElement.matches('.crews-dragging,.crews-saving') ||
     document.activeElement?.matches?.('.crews-page input,.crews-page select') ||
-    document.querySelector('.crews-more[open],[data-crew-builder-panel],[data-crews-register-drawer]')
+    document.querySelector('.crews-more[open],[data-crew-builder-panel]')
   );
 
 // Entries closed by the simulator, or a crew the organiser may not touch: its cards stay in place.
@@ -356,12 +356,12 @@ export function crewCard(start: CrewStart, crew: Crew, color: string) {
     ? `<details class="crews-more"><summary aria-label="Autres actions pour ${name}">⋯</summary><div>
         <button type="button" data-action="edit-crew" data-id="${id}" data-event="${esc(event.id)}" data-game="${game}">Gérer</button>
         <button type="button" data-crews-do="copy-discord" data-id="${id}">Copier pour Discord</button>
+        ${game === 'lmu' && crew.canConfirmEntry && regs.length ? `<button type="button" data-crews-do="copy-lmu" data-id="${id}">Copier les noms LMU</button>` : ''}
         ${others.map(item => `<button type="button" data-crews-do="start" data-id="${id}" data-departure="${esc(item.id)}">Passer au ${esc(day(item.startsAt))} · ${esc(hour(item.startsAt))}</button>`).join('')}
         <button type="button" class="is-danger" data-crews-do="delete" data-id="${id}">Supprimer</button></div></details>`
     : '';
   return `<article class="crew-box crews-crew ${color}" ${open ? `data-crews-drop="${id}"` : ''}>
-    <div class="crews-crew-head">${logo(crew.category, game, crew.category)}${open ? `<input class="crews-name" data-crews-name="${id}" value="${name}" maxlength="60" aria-label="Nom de l’équipage" autocomplete="off">` : `<strong class="crews-name" translate="no">${name}</strong>`}${menu}</div>
-    ${entry}
+    <div class="crews-crew-head">${logo(crew.category, game, crew.category)}<div class="crews-title" style="--name:${crew.name.length}">${open ? `<input class="crews-name" data-crews-name="${id}" value="${name}" maxlength="60" aria-label="Nom de l’équipage" autocomplete="off">` : `<strong class="crews-name" translate="no">${name}</strong>`}${entry}</div>${menu}</div>
     ${open ? carChoice(start, crew, regs) : `<span class="crew-car">${carLabel(crew.car || '', 'Voiture à choisir')}</span>`}
     <div class="crews-cards">${regs.map(reg => pilotCard(start, [reg], {inCrew: true, still: !open})).join('') || '<p class="crews-empty">Glisse un pilote ici</p>'}</div>
     <div data-crews-bar>${crewBar(event, departure, regs)}</div>
@@ -440,14 +440,6 @@ export const startLabel = (start: CrewStart) =>
     ? 'Horaire à définir'
     : `${day(start.startsAt)} · ${start.departure.hideClock ? 'horaire à définir' : hour(start.startsAt)}`;
 
-// D8 (Nathan 2027-01-01): manageable unentered crews with at least 2 pilots, ready to copy into the simulator.
-export const crewsToRegister = (start: CrewStart): Crew[] =>
-  isLocked(start)
-    ? []
-    : start.crews.filter(
-        crew => crew.canConfirmEntry && crew.canManage && !crew.gameEntered && rosterAt(start.departure, crew).length >= 2
-      );
-
 export function renderCrewsPage(focus = state.crewsFocus || '', {scroll = true} = {}) {
   if (state.access !== 'member' || !can('crews')) {
     state.page = 'home';
@@ -468,10 +460,6 @@ export function renderCrewsPage(focus = state.crewsFocus || '', {scroll = true} 
   if (scroll || state.busy) invalidateStaticHtml(app);
   const pool = start ? pilotsToPlace(start) : [],
     colors = start ? crewColors(start.event) : () => '';
-  const pendingToRegister = start ? crewsToRegister(start) : [];
-  const registerBtn = pendingToRegister.length
-    ? `<button type="button" class="secondary-button crews-register-btn" data-crews-do="register-drawer">Aide à l’inscription ${start!.game === 'iracing' ? 'iRacing' : 'LMU'} (${pendingToRegister.length})</button>`
-    : '';
   const kept = app.querySelector('.crews-pool')?.scrollTop || 0;
   const races = groups
     .map(item => {
@@ -491,7 +479,7 @@ export function renderCrewsPage(focus = state.crewsFocus || '', {scroll = true} 
   commitStaticHtml(
     app,
     `<div class="crews-page" data-crews-page>
-    <div class="crews-head"><h1 class="page-title">ÉQUIPAGES</h1>${helpContext('crews')}<span class="crews-head-actions">${registerBtn}${start ? `<a class="link-button" href="${esc(eventHref(start.game, start.event.id, {departureId: start.departure.id, view: 'crews'}))}">Voir la course →</a>` : ''}</span></div>
+    <div class="crews-head"><h1 class="page-title">ÉQUIPAGES</h1>${helpContext('crews')}${start ? `<a class="link-button" href="${esc(eventHref(start.game, start.event.id, {departureId: start.departure.id, view: 'crews'}))}">Voir la course →</a>` : ''}</div>
     ${communitySwitch(state.communities, 'manageCrews', `/${activeGame}/#equipages`)}
     <div class="crews-races" role="group" aria-label="Courses">${races}</div>
     <div class="crews-starts" role="group" aria-label="Départs" ${starts ? '' : 'hidden'}>${starts}</div>
