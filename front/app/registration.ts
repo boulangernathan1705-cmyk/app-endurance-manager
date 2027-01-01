@@ -6,6 +6,8 @@ import {isSolo, ANY_CATEGORY, soloCounts, eventCircuitName, roundFlag} from './s
 import {raceHourLabel, raceEndLabel, raceDayGroups, LONG_RACE_HOURS} from '../timeline.ts';
 import {shortDateLabel, timeAt, timeLabel, weekdayLabel} from '../dates.ts';
 import {simForEvent} from '../../shared/catalog.ts';
+import {carModelName} from '../../shared/car-brands.ts';
+import {preferredRegistrationDefaults} from '../../shared/pilot-profile.ts';
 import {durationLabel, eventMinutes, driverChangeRequired} from '../../shared/duration.ts';
 import {
   CARS,
@@ -175,7 +177,7 @@ export function pilotEntries(departure: Departure, reg: Row | undefined) {
 }
 export const isAssigned = (departure: Departure, regs: Row[]) =>
   (departure.crews || []).some((crew: Crew) => (crew.registrationIds || []).some((id: string) => regs.some(reg => reg.id === id)));
-export function prepareEntries(departure: Departure, draft: Row) {
+export function prepareEntries(departure: Departure, draft: Row, event?: RaceEvent) {
   if (draft.categories) return draft;
   const saved = pilotEntries(departure, draft.id ? draft : undefined),
     active = saved.filter(reg => reg.category);
@@ -191,6 +193,18 @@ export function prepareEntries(departure: Departure, draft: Row) {
   }
   // In a crew: its category is the only one until he leaves it. Joining a crew: that crew's category.
   draft.locked = Boolean(draft.locked) || isAssigned(departure, saved);
+  // Pre-fill preferred categories & cars from pilot profile ONLY on a brand-new self-registration.
+  if (!draft.id && !draft.forOther && !draft.locked && !saved.length && !draft.profilePrefilled) {
+    const race = event || state.events.find(item => item.id === state.currentEventId);
+    if (race && !isSolo(race) && state.pilotProfile) {
+      const pref = preferredRegistrationDefaults(state.pilotProfile, race);
+      if (pref.categories.length) {
+        draft.categories = [...pref.categories];
+        for (const [category, cars] of Object.entries(pref.carsBy)) draft.carsBy[category] = [...cars];
+        draft.profilePrefilled = pref;
+      }
+    }
+  }
   // There all along unless he says otherwise.
   if (!draft.status || draft.status === 'unavailable') draft.status = 'whole';
   syncEntryDraft(draft);
@@ -627,7 +641,20 @@ export function renderSteppedRegistration(event: RaceEvent, departure: Departure
   const planning = fromPlanning(departure) && canStream(event, stateDraft),
     other = Boolean(stateDraft.forOther),
     steps = [REGISTRATION_STEPS[0], planning ? 'Stream et présence' : other ? 'Ses heures' : REGISTRATION_STEPS[1]];
-  prepareEntries(departure, stateDraft);
+  prepareEntries(departure, stateDraft, event);
+  const prefill =
+    !stateDraft.id && !stateDraft.forOther && stateDraft.profilePrefilled?.categories?.length ? stateDraft.profilePrefilled : null;
+  const prefillSummary = prefill
+    ? (prefill.categories as string[])
+        .map(category => {
+          const car = prefill.carsBy?.[category]?.[0];
+          return car ? `${category} · ${carModelName(car)}` : category;
+        })
+        .join(', ')
+    : '';
+  const prefillNotice = prefillSummary
+    ? `<p class="registration-profile-prefill" role="status">Pré-coché depuis ton profil (<strong>${esc(prefillSummary)}</strong>) · modifiable en un clic</p>`
+    : '';
   const linkedOther = other && !!(stateDraft.participantUserId || stateDraft.discordLinked);
   const manualOther = other && !linkedOther && !!stateDraft.manualOther,
     guestSelf = !other && !state.user;
@@ -674,7 +701,7 @@ export function renderSteppedRegistration(event: RaceEvent, departure: Departure
 <div class="registration-progress" aria-hidden="true">${steps.map((_, index) => `<span class="${index < step ? 'done' : ''}"></span>`).join('')}</div>
 <p class="registration-step-label">Étape ${step} sur ${last} · ${step === 1 && identity ? 'Pilote et catégories' : steps[step - 1]}</p>
 ${communityLine(event, departure, stateDraft)}
-${pane(1, `${identity}<div class="category-area"><div class="entry-categories-head"><span class="form-label">Dans quelles catégories ${other ? 'ce pilote veut-il' : 'veux-tu'} rouler ?</span>${several ? button('category', 'Toutes', `data-departure="${departure.id}" data-value="*" aria-pressed="${all}"`, `race-filter-chip${all ? ' active' : ''}`) : ''}</div><div class="categories registration-category-list is-compact">${categoryButtons}</div></div>${stateDraft.locked && stateDraft.id ? `<p class="registration-step-help">${other ? 'Ce pilote est' : 'Tu es'} dans un équipage : sa catégorie ne change pas.</p>` : ''}${entryCars(departure, stateDraft)}`)}
+${pane(1, `${identity}${prefillNotice}<div class="category-area"><div class="entry-categories-head"><span class="form-label">Dans quelles catégories ${other ? 'ce pilote veut-il' : 'veux-tu'} rouler ?</span>${several ? button('category', 'Toutes', `data-departure="${departure.id}" data-value="*" aria-pressed="${all}"`, `race-filter-chip${all ? ' active' : ''}`) : ''}</div><div class="categories registration-category-list is-compact">${categoryButtons}</div></div>${stateDraft.locked && stateDraft.id ? `<p class="registration-step-help">${other ? 'Ce pilote est' : 'Tu es'} dans un équipage : sa catégorie ne change pas.</p>` : ''}${entryCars(departure, stateDraft)}`)}
 ${pane(2, `${planning ? streamField(event, departure, stateDraft) : ''}<div class="registration-choices"><span class="form-label">${other ? 'Ses heures' : 'Tes heures'} (${durationLabel(eventMinutes(event))})</span><p class="availability-hint">${hint}</p>${renderAvailabilityTimeline({departure, duration, status: stateDraft.status, interactive: true, absence: true, finishAt: raceFinishAt(departure.startsAt, eventMinutes(event)), label: 'Heures de présence'})}${finishNote(event, departure)}<p class="entry-hours${away ? ' is-away' : ''}"><strong>${esc(hours)}</strong>${solo}${away ? button('availability', 'Présent toute la course', `data-departure="${departure.id}" data-value="whole"`, 'link-button') : ''}</p>${allAway}<div class="special-availability">${button('solo-driver', 'Je la fais tout seul', `data-departure="${departure.id}" aria-pressed="${!!stateDraft.soloDriver}"`, `special-button solo-driver ${stateDraft.soloDriver ? 'active' : ''}`)}</div>${soloDriverNotice(event, stateDraft)}</div>${planning ? '' : streamField(event, departure, stateDraft)}${otherStartsField(event, departure, stateDraft)}${moreFields(departure, stateDraft)}${stateDraft.id ? `<div class="registration-danger-zone">${button('delete-registration', other ? 'Supprimer l’inscription' : 'Me désinscrire', `data-id="${stateDraft.id}" data-departure="${departure.id}"`, 'danger-button')}</div>` : ''}`)}
 <div class="registration-step-nav">${step > 1 ? button('registration-step', 'Retour', `data-departure="${departure.id}" data-step="${step - 1}"`, 'secondary-button registration-back') : ''}${next}</div>
 </form>`;

@@ -78,7 +78,9 @@ export const state: AppState = {
   // « Demander un équipage »: the open requests (all of them for the organisers, his own for a pilot).
   crewRequests: [],
   crewsFocus: '',
-  crewsDeparture: ''
+  crewsDeparture: '',
+  pilotProfile: null,
+  currentPilotId: ''
 };
 try {
   state.pilotName = localStorage.getItem('em_pilot_name') || '';
@@ -474,6 +476,7 @@ export async function load({background = false, home = false} = {}) {
   }
   state.user = session.user;
   state.askLmuName = session.askLmuName === true && !session.openSite;
+  state.pilotProfile = member && session.pilotProfile && typeof session.pilotProfile === 'object' ? session.pilotProfile : null;
   state.discordReady = session.discordReady;
   // Solo races and SAFE drivers only where the site enables them (dev for now).
   state.soloRaces = session.soloRaces === true;

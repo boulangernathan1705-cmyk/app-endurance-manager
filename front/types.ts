@@ -4,6 +4,7 @@
 import type * as Shared from '../shared/types.ts';
 import type {Crew} from '../shared/types.ts';
 import type {RaceLink} from '../shared/race-link.ts';
+import type {PilotProfilePrefs} from '../shared/pilot-profile.ts';
 
 export type {Registration, Round, Crew, Sim, EventDetails, Streamer, CommunityBadge} from '../shared/types.ts';
 
@@ -91,6 +92,7 @@ export interface Route extends EventFocus {
   list?: string;
   target?: string;
   tab?: string;
+  pilotId?: string;
   forceWeek?: boolean;
   // Réglages de l'accueil quitté, retrouvés avec le bouton Retour.
   restore?: Row | null;
@@ -104,6 +106,8 @@ export interface AppState {
   // Session
   user: Row | null;
   askLmuName?: boolean;
+  pilotProfile?: PilotProfilePrefs | null;
+  currentPilotId?: string;
   access: string;
   permissions: string[];
   manager?: boolean;

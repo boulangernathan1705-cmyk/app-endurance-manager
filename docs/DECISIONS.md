@@ -611,4 +611,19 @@ Statut : `Validé` par Nathan (`#1350`–`#1359`, remplacement de `#1052`).
 - **Reporté** : D10 (bouton pour déconnecter tous les appareils) reste à représenter plus tard.
 - **Accueil TDZ** : conservé uniquement sur `dev` (non inclus dans `v3.0.36` ni `v3.0.37`).
 
+### 1 janvier 2027 : Fiche pilote (tours 1 et 2)
+
+Statut : `En cours` (PR dédiée vers `dev`).
+
+- **Visibilité (D1 tour 1)** : réservée aux membres de la communauté et aux communautés en commun sur une course officielle (`401` si non connecté, `403` sans communauté partagée). Aucune course privée ni brouillon n'est exposé. `privacy.html` mis à jour.
+- **Mise en page « Stand paddock » (D1 tour 2, remplace le 780 px du tour 1)** : page dédiée `/#profil` (et `/#profil=<participantId>`) centrée jusqu'à `1100 px`, en-tête large (avatar 76 px / 64 px mobile, nom 30 px / 24 px mobile, simulateurs à droite), grille 2 colonnes (bio, catégories 28 px avec voiture préférée par catégorie et créneaux à gauche ; 3 prochaines courses en commun à droite). Édition directe sur sa propre fiche. Feuille `styles/pages/pilot-profile.css` à `0` hex, `0` rgba et `0` `!important`.
+- **Contenu « Essentiel paddock » (D3 tour 1 + remarque D3 tour 2)** : simulateurs, catégories préférées, voiture préférée par simulateur et catégorie, créneaux habituels, bio bornée à 160 caractères échappée et lien de chaîne facultatif en `https://` limité à Twitch, YouTube ou Kick. Zéro statistique de course, zéro chrono, zéro compteur, zéro appel Discord supplémentaire et aucune image stockée pour l'avatar. `users.lmu_name` reste strictement réservé aux gestionnaires d'équipages et n'est jamais lu ni exposé par `/api/pilots`.
+- **Accès et noms cliquables (D4 tour 1 + remarque D2 tour 2)** : entrée « Mon profil » ajoutée dans le menu du compte (`front/account-menu.ts`), aucun nouvel onglet dans `front/tab-bar.ts`. Sur les Event solo, les cartes d'équipages et les fenêtres de départ (`front/app/start-window.ts`), le nom des pilotes liés à Discord devient un lien souligné discret conservant exactement la proximité et l'espacement existants (pas de flèche ni pastille ajoutée). Un bouton « Voir le profil » est aussi présent dans la fenêtre d'un pilote sans équipage.
+- **Prochaines courses en commun (D5 tour 1)** : jusqu'à 3 prochaines courses publiées et visibles par le lecteur (ordre chronologique, drapeau SVG 22 × 14 px, simulateur, catégories, équipage), filtrées sur les droits `SAFE`. Zéro course passée, zéro compteur, zéro absence.
+- **Pré-cochage à l'inscription (D6 tour 1 + D3 tour 2)** : sur une nouvelle inscription personnelle en endurance, les catégories préférées et la voiture préférée correspondantes sont pré-cochées d'office avec un bandeau explicatif (« modifiable en un clic »). Les catégories absentes de la course sont ignorées. Ne s'applique jamais à la modification d'une inscription existante ni à l'inscription d'un autre pilote.
+- **Refusé pour l'instant, à reproposer seulement si ça redevient utile** :
+  - Repère « Ouvert aux équipages » (D7 tour 1).
+  - Commande Discord `/profil` (D8 tour 1).
+  - Flèches/pastilles élargissant les listes de noms de pilotes sur les cartes de course (D2 tour 2 : remplacé par le nom simplement souligné).
+
 

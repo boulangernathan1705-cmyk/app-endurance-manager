@@ -138,6 +138,7 @@ function renderConnected(user: Row, communities: Community[] = [], manager = fal
     </button>
     <div class="account-popover" role="menu" hidden>
       <div class="account-popover-profile">${avatarMarkup(user)}<span><strong translate="no">${esc(user.name)}</strong><small>${roleLabel(user.role)}</small></span></div>
+      <a class="account-menu-item" href="/#profil" data-pilot-profile-link>Mon profil</a>
       ${manage}${manager ? '<a class="account-menu-item" href="/gestionnaire.html">Espace gestionnaire <b class="nav-count" data-manager-count hidden></b></a>' : ''}<button type="button" class="account-menu-item" data-agenda-open>Synchroniser mon agenda</button><button type="button" class="account-menu-item account-lmu-item" data-lmu-name-open><span>Nom dans LMU</span>${user.lmuName ? `<small translate="no">${esc(user.lmuName)}</small>` : ''}</button>${communitiesMarkup(communities)}
       <span class="account-menu-separator" aria-hidden="true"></span>
       <button type="button" class="account-menu-item account-menu-logout" data-account-logout>Déconnexion</button>
@@ -350,7 +351,9 @@ function loginReturnPath() {
   if (/^\/(?:simhub|fiches-combo)(?:\.html)?$/.test(location.pathname)) return location.pathname + location.search + location.hash;
   return (
     location.pathname +
-    (/^#(?:(?:event|departure|crew|registration|view)=[a-z0-9&=-]+|inscriptions)$/.test(location.hash) ? location.hash : '')
+    (/^#(?:(?:event|departure|crew|registration|view)=[a-z0-9&=-]+|profil(?:=(?:me|[a-f0-9-]{36}))?|inscriptions)$/i.test(location.hash)
+      ? location.hash
+      : '')
   );
 }
 
@@ -368,6 +371,10 @@ root?.addEventListener('click', async event => {
     menu.classList.toggle('is-open', open);
     trigger.setAttribute('aria-expanded', String(open));
     popover.hidden = !open;
+    return;
+  }
+  if (event.target!.closest('[data-pilot-profile-link]')) {
+    closeMenu();
     return;
   }
   const homeToggle = event.target!.closest('[data-home-community]');

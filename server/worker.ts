@@ -71,6 +71,7 @@ import {iracingSoloEnabled} from './iracing-visibility.ts';
 import {communityApi} from './api-community.ts';
 import {platformApi} from './api-platform.ts';
 import {crewsApi, listCrewRequests} from './api-crews.ts';
+import {pilotsApi, readOwnPilotProfilePrefs} from './api-pilots.ts';
 import {isStreamer, registrationStream, mayStream, saveEntries} from './entries.ts';
 import {OFFICIAL, eventById, actingCommunity, departureById, slotFor, can, canManageRegistration, requireShown} from './api-shared.ts';
 import {listEvents, listPilotCalendar} from './event-list.ts';
@@ -361,6 +362,7 @@ async function api(request: Request, env: Env, ctx?: ExecutionContext) {
         // M1: ask once for the pilot's LMU name (shown only to crew organisers on LMU races).
         askLmuName:
           access.status === 'member' && Boolean(actor.user) && !openSite && !actor.user!.lmuName && !actor.user!.lmuNamePromptDismissed,
+        ...(access.status === 'member' && actor.user ? {pilotProfile: await readOwnPilotProfilePrefs(env, actor.user!.id)} : {}),
         // His communities, his main one first: an address where he is not a member leads him to his calendar there.
         elsewhere: ['not-member', 'forbidden'].includes(access.status)
           ? allowedCommunities
@@ -1076,8 +1078,9 @@ async function api(request: Request, env: Env, ctx?: ExecutionContext) {
     }
     return json({ok: true});
   }
-  // The community's settings (server/api-community.ts), then the platform managers' actions (server/api-platform.ts).
+  // Pilot profiles (server/api-pilots.ts), community settings, then platform managers' actions.
   const settings =
+    (await pilotsApi({path, method, request, env, actor, community})) ||
     (await communityApi({path, method, request, env, actor, community})) ||
     (await platformApi({path, method, request, env, actor, community, mainAddress}));
   if (settings) return settings;
