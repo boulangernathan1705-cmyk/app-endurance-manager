@@ -8,7 +8,9 @@ import {invalidateStaticHtml} from './static-render.ts';
 import {confirmDialog} from './confirm-dialog.ts';
 import {refresh} from './refresh.ts';
 import {openCall} from './crew-call.ts';
-import {entryChangeMessage, allowEntryChange} from './crews.ts';
+import {entryChangeMessage, allowEntryChange, changeCrewEntry, undoEntryMessage} from './crews.ts';
+import type {CrewEntryChange} from './crews.ts';
+import {entryPending} from './crew-entry.ts';
 import {blockedPilots, concurrentEntries} from '../crews-overview.ts';
 import {
   board,
@@ -23,7 +25,8 @@ import {
   gainText,
   hour,
   isTarget,
-  pilotRegs
+  pilotRegs,
+  requestAvailable
 } from './crews-page.ts';
 
 export async function copyToClipboard(value: string): Promise<boolean> {
@@ -71,8 +74,10 @@ function save(
   departureId: string,
   show: (start: CrewStart) => void,
   send: (start: CrewStart) => Promise<unknown>,
+  entryIds: string[] = [],
   onFailure: (error: unknown) => void = showError
 ) {
+  for (const id of entryIds.filter(Boolean)) entryPending.set(id, 'saving');
   const now = startOf(departureId);
   if (now) show(now);
   waiting++;
@@ -98,8 +103,17 @@ function save(
     await doneTyping();
     if (waiting) return;
     invalidateOtherEndurances();
-    await refresh().catch(showError);
-    if (!waiting) document.documentElement.classList.remove('crews-saving');
+    try {
+      await refresh();
+      if (!waiting) entryPending.clear();
+    } catch (error) {
+      if (!waiting) for (const id of entryPending.keys()) entryPending.set(id, 'unknown');
+      showError(error);
+    }
+    if (!waiting) {
+      document.documentElement.classList.remove('crews-saving');
+      draw();
+    }
   });
   const refreshed = queue;
   return result.then(async saved => {
@@ -117,7 +131,7 @@ function hideToast() {
   toast?.replaceChildren();
   lastUndo = null;
 }
-function say(text: string, undo: Undo = null) {
+export function say(text: string, undo: Undo = null) {
   if (!toast) {
     toast = document.createElement('div');
     toast.className = 'crews-toast';
@@ -145,6 +159,14 @@ const versioned = (start: CrewStart, id: string) => {
   return crew;
 };
 const bump = (crew: Crew) => (crew.version = Number(crew.version) + 1);
+// The version ties the returned status to the composed roster; a newer server state requires a refresh.
+export function reconcileEntry(crew: Crew, states: Row[] = []) {
+  const entry = states.find(row => row.id === crew.id && row.version === crew.version);
+  if (entry) {
+    crew.gameEntered = Boolean(entry.gameEntered);
+    crew.gameReview = Boolean(entry.gameReview);
+  }
+}
 
 // Sends one move. `from` and `to` are crew ids, '' for « À placer ».
 function sendMove(departureId: string, regId: string, from: string, to: string) {
@@ -154,18 +176,24 @@ function sendMove(departureId: string, regId: string, from: string, to: string) 
     async start => {
       const source = from ? versioned(start, from) : null,
         target = to ? versioned(start, to) : null;
+      let result: Row = {};
       if (source && target)
-        await api(`/api/crews/${from}/members/${regId}`, 'PATCH', {
+        result = await api(`/api/crews/${from}/members/${regId}`, 'PATCH', {
           version: source.version,
           targetCrewId: to,
           targetVersion: target.version,
           composing: true
         });
-      else if (source) await api(`/api/crews/${from}/members/${regId}`, 'DELETE', {version: source.version});
-      else if (target) await api(`/api/crews/${to}/members`, 'POST', {registrationId: regId, version: target.version, composing: true});
-      if (source) bump(source);
-      if (target) bump(target);
-    }
+      else if (source) result = await api(`/api/crews/${from}/members/${regId}`, 'DELETE', {version: source.version});
+      else if (target)
+        result = await api(`/api/crews/${to}/members`, 'POST', {registrationId: regId, version: target.version, composing: true});
+      for (const crew of [source, target])
+        if (crew) {
+          bump(crew);
+          reconcileEntry(crew, result.entryStates);
+        }
+    },
+    [from, to]
   );
 }
 // Placed in a crew, a pilot leaves his other categories and his other starts of the day (server/api-crews.ts): asked
@@ -238,33 +266,30 @@ async function createCrew(category: string, key = '') {
   if (reg && !(await confirmLoss(reg, category, entries))) return void draw();
   const name = freeName(start),
     departureId = start.departure.id;
-  return create(departureId, {name, category, car: ''}, reg && !from ? [reg.id] : [], async (id, crewStart) => {
-    // Out of another crew: the new one is created empty, then the pilot goes from one to the other in one change.
-    if (reg && from) {
-      const source = versioned(crewStart, from.id);
-      await api(`/api/crews/${from.id}/members/${reg.id}`, 'PATCH', {
-        version: source.version,
-        targetCrewId: id,
-        targetVersion: 1,
-        composing: true
-      });
-      bump(source);
+  return create(departureId, {name, category, car: ''}, reg && !from ? [reg.id] : [], {
+    ...(reg && from ? {transfer: {crewId: from.id, registrationId: reg.id}} : {}),
+    after: id => {
+      board.naming = id;
+      say(
+        reg ? `${reg.name} rejoint ${name}` : `${name} créé`,
+        entries.length ? null : () => void (from && reg ? undoSplit(departureId, reg.id, id, from.id) : removeCrew(departureId, id))
+      );
     }
-    board.naming = id;
-    say(
-      reg ? `${reg.name} rejoint ${name}` : `${name} créé`,
-      entries.length ? null : () => void (from && reg ? undoSplit(departureId, reg.id, id, from.id) : removeCrew(departureId, id))
-    );
   });
 }
 async function undoSplit(departureId: string, regId: string, id: string, back: string) {
-  if (await sendMove(departureId, regId, id, back)) void removeCrew(departureId, id);
+  if (await sendMove(departureId, regId, id, back)) void removeCrew(departureId, id, true);
 }
 function create(
   departureId: string,
   crew: {name: string; category: string; car: string},
   registrationIds: string[],
-  after?: (id: string, start: CrewStart) => Promise<void>
+  options: {
+    transfer?: {crewId: string; registrationId: string};
+    requestId?: string;
+    requestPartialConfirmed?: boolean;
+    after?: (id: string) => void;
+  } = {}
 ) {
   return save(
     departureId,
@@ -276,83 +301,113 @@ function create(
     },
     async start => {
       try {
-        const {id} = await api(`/api/events/${start.event.id}/departures/${departureId}/crews`, 'POST', {
+        const source = options.transfer ? versioned(start, options.transfer.crewId) : null;
+        const result = await api(`/api/events/${start.event.id}/departures/${departureId}/crews`, 'POST', {
           ...crew,
           join: false,
           registrationIds,
+          ...(source ? {transferFrom: {...options.transfer, version: source.version}} : {}),
+          ...(options.requestId ? {requestId: options.requestId, requestPartialConfirmed: options.requestPartialConfirmed === true} : {}),
           composing: true
         });
-        await after?.(id, start);
+        if (source) {
+          without(source, options.transfer!.registrationId);
+          bump(source);
+          reconcileEntry(source, result.entryStates);
+        }
+        options.after?.(result.id);
       } finally {
         start.departure.crews = (start.departure.crews || []).filter(item => item.id !== DRAFT);
       }
-    }
+    },
+    options.transfer ? [options.transfer.crewId] : []
   );
 }
-const removeCrew = (departureId: string, id: string) =>
+const removeCrew = (departureId: string, id: string, onlyEmpty = false) =>
   save(
     departureId,
     () => {},
     async start => {
-      await api(`/api/crews/${id}`, 'DELETE', {version: versioned(start, id).version});
+      const crew = versioned(start, id);
+      if (onlyEmpty && crew.registrationIds.length) return;
+      await api(`/api/crews/${id}`, 'DELETE', {version: crew.version});
       start.departure.crews = (start.departure.crews || []).filter(crew => crew.id !== id);
     }
   );
 // Entry confirmation must use exactly the crew and version the manager saw.
 const confirming = new Set<string>();
-async function changeEntry(start: CrewStart, crew: Crew, entered: boolean) {
+async function changeEntry(start: CrewStart, crew: Crew, entered: boolean, undoToken?: string): Promise<CrewEntryChange | null> {
   const {id, version} = crew;
-  if (!crew.canConfirmEntry || confirming.has(id)) return false;
+  if (!crew.canConfirmEntry || confirming.has(id) || entryPending.has(id)) return null;
   confirming.add(id);
   try {
-    if (entered && !(await allowEntryChange(crew))) return false;
-    const singlePilotConfirmed = entered && crew.registrationIds.length === 1;
+    if (entered && !undoToken && !(await allowEntryChange(crew))) return null;
     say('Enregistrement…');
+    let result: CrewEntryChange | null = null;
     const saved = await save(
       start.departure.id,
       () => {},
       async current => {
         const row = versioned(current, id);
         if (!row.canConfirmEntry || row.version !== version) throw Error('Cet équipage a changé. Vérifie sa composition.');
-        await api('/api/crews/' + id, 'PATCH', {version, gameEntered: entered, ...(singlePilotConfirmed ? {singlePilotConfirmed} : {})});
-        row.gameEntered = entered;
-        row.gameReview = false;
-        bump(row);
-        draw();
-      }
+        result = await changeCrewEntry(row, entered, undoToken);
+        row.gameEntered = result.gameEntered;
+        row.gameReview = result.gameReview;
+        row.version = result.version;
+      },
+      [id]
     );
     if (!saved && start.game !== activeGame) await otherGameReady('upcoming');
-    return saved;
+    return saved ? result : null;
   } finally {
     confirming.delete(id);
   }
 }
 async function toggleEntry(start: CrewStart, crew: Crew) {
   const entered = !crew.gameEntered;
-  if (!(await changeEntry(start, crew, entered))) return;
-  const confirmedVersion = crew.version;
-  say(crew.name + ' · ' + entryChangeMessage(entered), () => {
-    const latest = startOf(start.departure.id),
-      item = latest?.crews.find(c => c.id === crew.id);
-    if (!latest || !item || item.version !== confirmedVersion || item.gameEntered !== entered)
-      return say('Cet équipage a changé. Vérifie sa composition.');
-    void changeEntry(latest, item, !entered).then(ok => {
-      if (ok) say(entryChangeMessage(!entered));
-    });
-  });
+  const result = await changeEntry(start, crew, entered);
+  if (!result) return;
+  const undoToken = result.undoToken;
+  say(
+    crew.name + ' · ' + entryChangeMessage(entered),
+    undoToken
+      ? () => {
+          const latest = startOf(start.departure.id),
+            item = latest?.crews.find(c => c.id === crew.id);
+          if (!latest || !item || item.version !== result.version || item.gameEntered !== entered)
+            return say('Cet équipage a changé. Vérifie sa composition.');
+          // Wait until the board has reconciled its pending save; a queued undo must not bypass that version check.
+          void queue.then(async () => {
+            const current = startOf(start.departure.id),
+              row = current?.crews.find(c => c.id === crew.id);
+            if (!current || !row || row.version !== result.version || row.gameEntered !== entered || entryPending.has(row.id))
+              return say('Cet équipage a changé. Vérifie sa composition.');
+            const changed = await changeEntry(current, row, !entered, undoToken);
+            if (changed) say(undoEntryMessage(changed));
+          });
+        }
+      : null
+  );
 }
+
 function changeCrew(id: string, change: Row): Promise<boolean> {
   const start = currentStart();
   if (!start) return Promise.resolve(false);
+  const initial = start.crews.find(crew => crew.id === id);
+  const affectsEntry =
+    initial &&
+    ((change.car !== undefined && change.car !== initial.car) || (change.category !== undefined && change.category !== initial.category));
   return save(
     start.departure.id,
     item => Object.assign(item.crews.find(crew => crew.id === id) || {}, change),
     async item => {
       const crew = versioned(item, id);
       const body = {name: crew.name, category: crew.category, car: crew.car || ''};
-      await api(`/api/crews/${id}`, 'PATCH', {...body, version: crew.version});
+      const result = await api(`/api/crews/${id}`, 'PATCH', {...body, version: crew.version});
       bump(crew);
-    }
+      reconcileEntry(crew, result.entryStates);
+    },
+    affectsEntry ? [id] : []
   );
 }
 async function moveCrew(id: string, departureId: string) {
@@ -374,10 +429,14 @@ async function moveCrew(id: string, departureId: string) {
     start.departure.id,
     () => {},
     async item => {
-      await api(`/api/crews/${id}`, 'PATCH', {departureId, version: versioned(item, id).version});
+      const source = versioned(item, id);
+      const result = await api(`/api/crews/${id}`, 'PATCH', {departureId, version: source.version});
+      bump(source);
+      reconcileEntry(source, result.entryStates);
       state.crewsFocus = '';
       state.crewsDeparture = departureId;
-    }
+    },
+    [id]
   );
 }
 
@@ -423,19 +482,36 @@ async function act(button: HTMLElement) {
     if (!(await confirmDialog(`Supprimer « ${crew.name} » ?`, 'Ses pilotes restent inscrits.', 'Supprimer'))) return;
     if (await removeCrew(start.departure.id, id)) say(`${crew.name} supprimé`);
   } else if (what === 'accept' && request) {
-    const ids = request.registrationIds.filter((item: string) =>
-      start.alone.some((pilot: Row) => pilot.regs.some((reg: Registration) => String(reg.id) === String(item)))
-    );
-    const entries = start.alone
-      .flatMap((pilot: Row) => pilot.regs.filter((reg: Registration) => ids.includes(reg.id)))
-      .flatMap((reg: Registration) => lost(start, reg).map(text => `${reg.name} (${text})`));
-    if (
-      entries.length &&
-      !(await confirmDialog(`Créer « ${request.name} » ?`, `Ces autres inscriptions seront retirées : ${entries.join(', ')}.`, 'Créer'))
-    )
-      return;
+    const regs = requestAvailable(start, request);
+    const ids = regs.map(reg => reg.id);
+    if (!ids.length || !ids.includes(String(request.registrationIds[0])))
+      return showError(new Error('Le pilote demandeur n’est plus disponible. Actualise la page.'));
+    const partial = ids.length !== request.registrationIds.length;
+    const entries = regs.flatMap(reg => lost(start, reg).map(text => `${reg.name} (${text})`));
+    if (partial || entries.length) {
+      const message = [
+        partial ? `Certains invités ne sont plus disponibles. Composition restante : ${regs.map(reg => reg.name).join(', ')}.` : '',
+        entries.length ? `Ces autres inscriptions seront retirées : ${entries.join(', ')}.` : ''
+      ]
+        .filter(Boolean)
+        .join(' ');
+      if (
+        !(await confirmDialog(
+          partial ? `Créer « ${request.name} » avec ${ids.length} pilote${ids.length === 1 ? '' : 's'} ?` : `Créer « ${request.name} » ?`,
+          message,
+          'Créer'
+        ))
+      )
+        return;
+    }
     const {name, category: asked, car} = request;
-    if (await create(start.departure.id, {name, category: asked, car: car || ''}, ids)) say(`${name} créé`);
+    if (
+      await create(start.departure.id, {name, category: asked, car: car || ''}, ids, {
+        requestId: String(request.id),
+        requestPartialConfirmed: partial
+      })
+    )
+      say(`${name} créé`);
   } else if (what === 'refuse' && request) {
     if (!(await confirmDialog(`Refuser la demande de ${request.requester} ?`, 'Le pilote est prévenu sur le site.', 'Refuser'))) return;
     void save(

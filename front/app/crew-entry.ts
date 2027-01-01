@@ -4,7 +4,16 @@ import {esc} from '../../shared/html.ts';
 
 // One small button beside the crew name, the same on its card and in its window.
 // Owning a crew allows editing it, not attesting to its entry in the simulator.
+export const entryPending = new Map<string, 'saving' | 'unknown'>();
+export function clearUnknownEntries() {
+  for (const [id, status] of entryPending) if (status === 'unknown') entryPending.delete(id);
+}
 export function crewEntry(crew: Crew, game: string, count: number, attributes: string) {
+  const pending = entryPending.get(crew.id);
+  if (pending && crew.canConfirmEntry && crew.canManage && attributes) {
+    const text = pending === 'saving' ? 'Enregistrement…' : 'À actualiser';
+    return `<button type="button" class="crew-entry-button" aria-label="${text} · ${esc(crew.name)}" ${pending === 'saving' ? 'aria-busy="true"' : ''} disabled>${text}</button>`;
+  }
   const sim = game === 'iracing' ? 'iRacing' : 'LMU';
   const checked = Boolean(crew.gameEntered);
   const review = !checked && crew.gameReview;

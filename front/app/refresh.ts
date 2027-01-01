@@ -6,6 +6,7 @@ import {state, load, ensureTimeAttackFresh, can} from './core.ts';
 import {renderNav, renderHome} from './home-view.ts';
 import {renderEvent} from './event-view.ts';
 import {renderWeek} from './week-view.ts';
+import {clearUnknownEntries} from './crew-entry.ts';
 import {renderCrewsPage} from './crews-page.ts';
 import {renderReviewsPage} from './after-race.ts';
 import {renderLmuWeeklySolo} from './lmu-weekly-solo.ts';
@@ -13,6 +14,7 @@ import {renderLmuWeeklySolo} from './lmu-weekly-solo.ts';
 export async function refreshAfterSave(message: string | (() => string), firstId?: string | null) {
   invalidateOtherEndurances();
   await load();
+  clearUnknownEntries();
   if (typeof message === 'function') message = message();
   renderNav();
   state.drafts = {};
@@ -39,6 +41,7 @@ export async function refreshAfterSave(message: string | (() => string), firstId
 // A changed access/session scope must always update the UI, even if a form is open.
 export async function refresh({background = false, canRender = () => true}: {background?: boolean; canRender?: () => boolean} = {}) {
   const {sessionChanged} = await load({background});
+  clearUnknownEntries();
   const defer = () => background && !sessionChanged && !canRender();
   if (defer()) return false;
   if (

@@ -15,7 +15,7 @@ import {openMyRace, when, hour} from './my-races.ts';
 import {renderReviewsPage} from './after-race.ts';
 import {renderWeek, toggleWeekFilter, otherGameEvent} from './week-view.ts';
 import {renderCrewsPage} from './crews-page.ts';
-import './crews-board.ts';
+import {say} from './crews-board.ts';
 import {openCrewRequest, cancelCrewRequest} from './crew-request.ts';
 import {readRaceInfo} from './race-info.ts';
 
@@ -72,7 +72,7 @@ import {
   enterInOneClick,
   checkEntryStream
 } from './registration.ts';
-import {toggleCrewEntered, pickSlot, allowEntryChange, entryChangeMessage} from './crews.ts';
+import {toggleCrewEntered, pickSlot, allowEntryChange, entryChangeMessage, changeCrewEntry, undoEntryMessage} from './crews.ts';
 import {openStartWindow} from './start-window.ts';
 import {
   openCategoryEntry,
@@ -718,8 +718,25 @@ async function perform(action: string, target: any) {
         throw Error('Vérifie tes droits et actualise cet équipage.');
       state.selectedDepartureId = departure!.id;
       if (!crew.gameEntered && !(await allowEntryChange(crew))) break;
-      await toggleCrewEntered(crew);
-      await refreshAfterSave(entryChangeMessage(!crew.gameEntered));
+      const previous = Boolean(crew.gameEntered);
+      const result = await toggleCrewEntered(crew);
+      await refreshAfterSave('');
+      const token = result.undoToken;
+      say(
+        crew.name + ' · ' + entryChangeMessage(result.gameEntered),
+        token
+          ? () => {
+              void (async () => {
+                const changed = await changeCrewEntry({...crew, version: result.version}, previous, token);
+                await refreshAfterSave('');
+                say(undoEntryMessage(changed));
+              })().catch(async error => {
+                showError(error);
+                await refresh().catch(showError);
+              });
+            }
+          : null
+      );
       break;
     }
     case 'start-window':

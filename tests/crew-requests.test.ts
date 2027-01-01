@@ -481,3 +481,210 @@ test('the setting of the calls: the thread by default, off or a channel; never o
     start = Date.UTC(2026, 11, 26, 14);
   assert.deepEqual(openHours(race, start, ['h2']), ['15h00–16h00', '17h00–18h00'], '2 h 30, then 30 minutes before the green flag');
 });
+
+test('D3/D4: authoritative transfer states and a version-bound, silent entry undo', async () => {
+  const {DB, req, login} = harness();
+  await login(ADMIN, 'admin');
+  await login(ORGA, 'orga', [ORGA_ROLE]);
+  await login(PILOT, 'pilot');
+  await login(MATE, 'mate');
+  assert.equal(
+    (
+      await req(
+        '/api/events',
+        'POST',
+        {name: 'Confirmation', categories: ['GT3'], departures: [{date: '2090-10-15', time: '15:00'}]},
+        'admin'
+      )
+    ).status,
+    201
+  );
+  const event = (await req('/api/events', 'GET', null, 'admin')).data.events[0];
+  const base = `/api/events/${event.id}/departures/${event.departures[0].id}`;
+  const ids = [];
+  for (const actor of ['pilot', 'mate', 'admin', 'orga']) {
+    const result = await req(base + '/registrations', 'POST', {name: actor, category: 'GT3', status: 'whole'}, actor);
+    assert.equal(result.status, 201);
+    ids.push(result.data.id);
+  }
+  const create = async (name, registrationIds) => {
+    const result = await req(base + '/crews', 'POST', {name, category: 'GT3', car: 'BMW M4 LMGT3', join: false, registrationIds}, 'admin');
+    assert.equal(result.status, 201, JSON.stringify(result.data));
+    return result.data.id;
+  };
+  const a = await create('Source', ids.slice(0, 2)),
+    b = await create('Target', ids.slice(2));
+  const current = async id => (await req('/api/events', 'GET', null, 'admin')).data.events[0].departures[0].crews.find(c => c.id === id);
+  const patch = async (id, input, actor = 'admin') =>
+    req('/api/crews/' + id, 'PATCH', {version: (await current(id)).version, ...input}, actor);
+  const count = () => Number(DB.db.prepare("SELECT COUNT(*) AS n FROM notifications WHERE kind='crew_entered'").get().n);
+  assert.equal((await patch(a, {gameEntered: true})).status, 200);
+  assert.equal((await patch(b, {gameEntered: true})).status, 200);
+  const moved = await req(
+    `/api/crews/${a}/members/${ids[1]}`,
+    'PATCH',
+    {version: (await current(a)).version, targetCrewId: b, targetVersion: (await current(b)).version},
+    'admin'
+  );
+  assert.equal(moved.status, 200);
+  assert.deepEqual(
+    moved.data.entryStates.map(s => [s.id, s.gameEntered, s.gameReview]).sort(),
+    [
+      [a, false, true],
+      [b, false, true]
+    ].sort()
+  );
+  assert.equal((await current(a)).gameReview, true);
+  // A one-pilot crew still requires explicit confirmation, even after invalidation.
+  assert.equal((await patch(a, {gameEntered: true})).status, 409);
+  const confirmed = await patch(a, {gameEntered: true, singlePilotConfirmed: true});
+  assert.equal(confirmed.status, 200);
+  assert.ok(confirmed.data.undoToken);
+  const beforeUndo = count();
+  assert.equal((await patch(a, {gameEntered: false, undoToken: confirmed.data.undoToken}, 'pilot')).status, 403);
+  assert.equal(
+    (await patch(a, {gameEntered: false, undoToken: confirmed.data.undoToken}, 'orga')).status,
+    409,
+    'receipt belongs to its manager'
+  );
+  assert.equal((await patch(a, {gameEntered: false, undoToken: confirmed.data.undoToken + 'tampered'})).status, 409);
+  const undone = await patch(a, {gameEntered: false, undoToken: confirmed.data.undoToken});
+  assert.equal(undone.status, 200);
+  assert.equal(undone.data.gameReview, true);
+  assert.equal((await current(a)).gameReview, true);
+  assert.equal(count(), beforeUndo);
+  assert.equal((await patch(a, {gameEntered: false, undoToken: confirmed.data.undoToken})).status, 409, 'cannot replay');
+  // Undo the voluntary withdrawal by a manager without another notification.
+  assert.equal((await patch(a, {gameEntered: true, singlePilotConfirmed: true})).status, 200);
+  const withdrew = await patch(a, {gameEntered: false});
+  assert.equal(withdrew.status, 200);
+  const beforeRestore = count();
+  const restored = await patch(a, {gameEntered: true, undoToken: withdrew.data.undoToken});
+  assert.equal(restored.status, 200);
+  assert.equal(restored.data.gameEntered, true);
+  assert.equal(count(), beforeRestore);
+  // A rename keeps confirmation but invalidates a receipt of the preceding version.
+  const again = await patch(a, {gameEntered: false});
+  const old = await current(a);
+  const renamed = await patch(a, {name: 'Renamed', category: old.category, car: old.car});
+  assert.equal(renamed.status, 200);
+  assert.equal(renamed.data.entryStates[0].gameEntered, false);
+  assert.equal((await patch(a, {gameEntered: true, undoToken: again.data.undoToken})).status, 409);
+  // A detail change returns the database-triggered status.
+  const initial = await current(b);
+  assert.equal((await patch(b, {gameEntered: true})).status, 200);
+  const renamedConfirmed = await patch(b, {name: 'Renamed target', category: initial.category, car: initial.car});
+  assert.equal(renamedConfirmed.data.entryStates[0].gameEntered, true);
+  const car = await patch(b, {name: 'Renamed target', category: initial.category, car: 'Ferrari 296 LMGT3'});
+  assert.equal(car.data.entryStates[0].gameReview, true);
+});
+
+test('D5: splitting a crew is atomic, rejects a competing version and preserves voluntary empty crews', async () => {
+  const {DB, req, login} = harness();
+  await login(ADMIN, 'admin');
+  await login(PILOT, 'pilot');
+  await login(MATE, 'mate');
+  await req('/api/events', 'POST', {name: 'Split', categories: ['GT3'], departures: [{date: '2090-10-15', time: '15:00'}]}, 'admin');
+  const event = (await req('/api/events', 'GET', null, 'admin')).data.events[0];
+  const base = `/api/events/${event.id}/departures/${event.departures[0].id}`;
+  const a = (await req(base + '/registrations', 'POST', {name: 'Pilot', category: 'GT3', status: 'whole'}, 'pilot')).data.id;
+  const b = (await req(base + '/registrations', 'POST', {name: 'Mate', category: 'GT3', status: 'whole'}, 'mate')).data.id;
+  const created = await req(base + '/crews', 'POST', {name: 'Source', category: 'GT3', registrationIds: [a, b], join: false}, 'admin');
+  assert.equal(created.status, 201);
+  const id = created.data.id;
+  const get = async () => (await req('/api/events', 'GET', null, 'admin')).data.events[0].departures[0].crews;
+  const start = (await get())[0];
+  assert.equal((await req('/api/crews/' + id, 'PATCH', {version: start.version, gameEntered: true}, 'admin')).status, 200);
+  const current = async () => (await get()).find(c => c.id === id);
+  const request = async (version, actor = 'admin') =>
+    req(
+      base + '/crews',
+      'POST',
+      {name: 'Split', category: 'GT3', registrationIds: [], join: false, transferFrom: {crewId: id, registrationId: a, version}},
+      actor
+    );
+  assert.equal((await request((await current()).version, 'pilot')).status, 403);
+  assert.equal((await request((await current()).version - 1)).status, 409);
+  assert.equal((await get()).length, 1);
+  // A competing edit arrives between the source lookup and the atomic batch.
+  const original = DB.batch.bind(DB);
+  DB.batch = async statements => {
+    DB.batch = original;
+    DB.db.prepare('UPDATE crews SET version=version+1 WHERE id=?').run(id);
+    return original(statements);
+  };
+  assert.equal((await request((await current()).version)).status, 409);
+  assert.equal((await get()).length, 1);
+  assert.deepEqual((await current()).registrationIds.sort(), [a, b].sort());
+  // A SQL failure during the second statement rolls back the insert.
+  DB.db.exec(
+    "CREATE TRIGGER test_split_failure BEFORE UPDATE OF crew_id ON crew_members BEGIN SELECT RAISE(ABORT,'test split failure'); END"
+  );
+  assert.equal((await request((await current()).version)).status, 503);
+  DB.db.exec('DROP TRIGGER test_split_failure');
+  assert.equal((await get()).length, 1);
+  assert.deepEqual((await current()).registrationIds.sort(), [a, b].sort());
+  const version = (await current()).version;
+  const moved = await request(version);
+  assert.equal(moved.status, 201, JSON.stringify(moved.data));
+  assert.deepEqual((await current()).registrationIds, [b]);
+  assert.equal((await current()).gameReview, true);
+  assert.deepEqual((await get()).find(c => c.id === moved.data.id).registrationIds, [a]);
+  assert.equal((await request(version)).status, 409);
+  assert.equal((await get()).length, 2);
+  assert.equal(
+    (await req(base + '/crews', 'POST', {name: 'Voluntary empty', category: 'GT3', join: false, registrationIds: []}, 'admin')).status,
+    201
+  );
+  assert.equal((await get()).length, 3);
+  assert.deepEqual((await get()).find(c => c.name === 'Voluntary empty').registrationIds, []);
+});
+
+test('D6: partial request must be explicit, with the current free composition checked transactionally', async () => {
+  const {DB, req, login} = harness();
+  await login(ADMIN, 'admin');
+  await login(PILOT, 'pilot');
+  await login(MATE, 'mate');
+  await req('/api/events', 'POST', {name: 'Request', categories: ['GT3'], departures: [{date: '2090-10-15', time: '15:00'}]}, 'admin');
+  const event = (await req('/api/events', 'GET', null, 'admin')).data.events[0];
+  const base = `/api/events/${event.id}/departures/${event.departures[0].id}`;
+  const mine = (await req(base + '/registrations', 'POST', {name: 'Pilot', category: 'GT3', status: 'whole'}, 'pilot')).data.id;
+  const mate = (await req(base + '/registrations', 'POST', {name: 'Mate', category: 'GT3', status: 'whole'}, 'mate')).data.id;
+  const requested = await req(base + '/crew-requests', 'POST', {name: 'Les Tortues', category: 'GT3', registrationIds: [mate]}, 'pilot');
+  assert.equal(requested.status, 201);
+  const requestId = requested.data.id;
+  const get = async () => (await req('/api/events', 'GET', null, 'admin')).data.events[0].departures[0].crews;
+  const create = (registrationIds, requestPartialConfirmed = false) =>
+    req(
+      base + '/crews',
+      'POST',
+      {name: 'Les Tortues', category: 'GT3', join: false, registrationIds, requestId, requestPartialConfirmed},
+      'admin'
+    );
+  // An invitation that is still free must not be silently skipped.
+  assert.equal((await create([mine], true)).status, 409);
+  const other = await req(base + '/crews', 'POST', {name: 'Other', category: 'GT3', registrationIds: [mate], join: false}, 'admin');
+  assert.equal(other.status, 201);
+  assert.equal((await create([mine])).status, 409);
+  assert.equal((await create([mine, mate])).status, 409);
+  assert.equal((await get()).length, 1);
+  // Simulate the invited member becoming free at the last moment.
+  const original = DB.batch.bind(DB);
+  DB.batch = async statements => {
+    DB.batch = original;
+    DB.db.prepare('DELETE FROM crew_members WHERE registration_id=?').run(mate);
+    return original(statements);
+  };
+  assert.equal((await create([mine], true)).status, 409);
+  assert.equal((await get()).length, 1);
+  const origin = (await get())[0];
+  assert.equal(
+    (await req('/api/crews/' + origin.id + '/members', 'POST', {version: origin.version, registrationId: mate}, 'admin')).status,
+    200
+  );
+  const partial = await create([mine], true);
+  assert.equal(partial.status, 201, JSON.stringify(partial.data));
+  assert.deepEqual((await get()).find(c => c.id === other.data.id).registrationIds, [mate]);
+  assert.deepEqual((await get()).find(c => c.id === partial.data.id).registrationIds, [mine]);
+  assert.equal((await req('/api/crew-requests', 'GET', null, 'admin')).data.requests.length, 0);
+});
