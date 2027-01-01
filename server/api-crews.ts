@@ -25,7 +25,7 @@ const pendingCrewAddedUsers = async (env: Env, crewId: string, at: number): Prom
         .catch(() => null)
     )?.results || []
   ).map((row: Row) => String(row.user_id));
-const deletePendingCrewAdded = async (env: Env, crewId: string, at: number, userId?: string | null) => {
+export const deletePendingCrewAdded = async (env: Env, crewId: string, at: number, userId?: string | null) => {
   const result = await (
     userId
       ? env.DB.prepare(

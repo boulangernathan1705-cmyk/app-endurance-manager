@@ -17,6 +17,7 @@ import {botRecapSettings} from './recap-discord.ts';
 import {parseLayout} from './discord-layout.ts';
 import {entryStreamEndWrong} from '../shared/stream.ts';
 import {eventMinutes} from '../shared/duration.ts';
+import {deletePendingCrewAdded} from './api-crews.ts';
 import {crewPilots, departurePilots, notify} from './notifications.ts';
 
 // « Je streame ce départ »: {stream:{start:'20:00', end:'23:00'}} or {stream:null}.
@@ -275,13 +276,15 @@ export async function saveEntries({
       category: [...new Set(fresh.map(({data}) => data.category))].join(', ')
     });
   // He leaves a crew, or someone else takes him off.
-  for (const crew of leftCrews)
+  for (const crew of leftCrews) {
+    if (userId) await deletePendingCrewAdded(env, String(crew.id), now(), userId);
     await notify(env, await crewPilots(env, crew.id), 'withdrawn', event, {
       departure: departureById(event, crew.departure_id),
       skip: [actor.user?.id, userId],
       pilot: name,
       crewName: crew.name
     });
+  }
   if (own.length && forOther && remove.length && !items.length)
     await notify(env, own, 'removed_by', event, {
       departure: departureById(event, byId.get(remove[0].id)!.departure_id),
