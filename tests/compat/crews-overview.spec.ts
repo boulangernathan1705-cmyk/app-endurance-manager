@@ -416,3 +416,32 @@ test('D2: a nonempty pending request is not a completed crew', async ({page}) =>
   await expect(page.locator('.crews-pool')).toContainText('Aucun pilote à placer. Une demande à traiter.');
   await expect(page.locator('.crews-pool')).not.toContainText('Tout le monde a un équipage');
 });
+
+test('D5: undo a successful transfer into a new crew without losing its pilot', async ({page}) => {
+  const mock = await board(page);
+  await card(page, 'Sara Lopes').click();
+  await page.locator('.crews-place [data-crews-to="new"]').click();
+  await expect(page.locator('input.crews-name:focus')).toHaveValue('Équipage 1');
+  await page.locator('input.crews-name:focus').press('Enter');
+  await saved(page);
+  expect(mock.crews()).toHaveLength(3);
+  expect(mock.members('dune')).toEqual(['nico']);
+  await page.locator('[data-crews-undo]').click();
+  await expect.poll(() => mock.crews().length).toBe(2);
+  await saved(page);
+  expect(mock.members('dune')).toEqual(['nico', 'sara']);
+});
+
+test('D4: race window has the same undo and restores the review status when reopened', async ({page}) => {
+  const mock = await board(page, {review: true});
+  await page.goto('/lmu/#event=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
+  const line = page.locator('[data-crew-line]').filter({hasText: 'Team Dune'});
+  await line.click();
+  await page.locator('.start-window .crew-entry-button').click();
+  await expect(page.locator('.crews-toast')).toContainText('Inscription confirmée dans EM.');
+  await page.locator('[data-crews-undo]').click();
+  await expect(page.locator('.crews-toast')).toContainText('Inscription à vérifier.');
+  await line.click();
+  await expect(page.locator('.start-window .crew-entry-button')).toHaveText('Vérifier dans LMU');
+  expect(mock.crews()[0].gameReview).toBe(true);
+});
