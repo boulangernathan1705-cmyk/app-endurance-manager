@@ -25,7 +25,7 @@ export function crewWindow(event: RaceEvent, departure: Departure, crew: Crew) {
   const pilots = regs
     .map(reg => {
       const absence = absenceText(event, departure, reg);
-      return `<div class="start-window-pilot">${pilotName(reg, {tag: event.mixedCommunities && !crew.community, link: true})}${originInfo(reg)}${absence ? `<span class="pilot-absence">${esc(absence)}</span>` : ''}</div>`;
+      return `<div class="start-window-pilot">${pilotName(reg, {tag: event.mixedCommunities && !crew.community})}${originInfo(reg)}${absence ? `<span class="pilot-absence">${esc(absence)}</span>` : ''}</div>`;
     })
     .join('');
   // Once a start has begun, its crews are frozen by the server.
@@ -55,14 +55,14 @@ export function crewWindow(event: RaceEvent, departure: Departure, crew: Crew) {
         button('delete-crew', 'Supprimer l’équipage', attrs, 'danger-link')
       ].join('')
     : '';
-  // The registration is at the top, separate from car and coverage.
+  // What is ready, then the entry in the game, on one line.
   const carOk = Boolean(crew.car || lmp2Car(crew.category));
   const coverOk = Boolean(regs.length && !missing);
   const checklist = open
-    ? `<div class="crew-readiness" aria-label="Préparation de l’équipage"><span class="crew-check ${carOk ? 'is-ok' : 'is-warn'}">${carOk ? '✓' : '○'} Voiture</span><span class="crew-check ${coverOk ? 'is-ok' : 'is-warn'}">${coverOk ? '✓' : '○'} Couverture</span></div>`
+    ? `<span class="crew-check ${carOk ? 'is-ok' : 'is-warn'}">${carOk ? '✓' : '○'} Voiture</span><span class="crew-check ${coverOk ? 'is-ok' : 'is-warn'}">${coverOk ? '✓' : '○'} Couverture</span>`
     : '';
-  return `<div class="start-window-head">${crewHead(event, crew, {mine: Boolean(own), badges: badge, noCar: 'Voiture à choisir', showEntry: false})}${control}</div>
-    ${checklist}
+  return `<div class="start-window-head">${crewHead(event, crew, {mine: Boolean(own), badges: badge, noCar: 'Voiture à choisir', showEntry: false})}</div>
+    ${checklist || control ? `<div class="crew-readiness">${checklist}${control}</div>` : ''}
     <div class="start-window-pilots">${pilots || '<span class="planning-no-pilot">Aucun pilote</span>'}</div>
     ${missing ? `<p class="crew-missing">${esc(missing)}</p>` : ''}
     ${actionsRow(main, more)}`;
@@ -83,10 +83,6 @@ export function pilotWindow(event: RaceEvent, departure: Departure, regs: Regist
   const [reg] = regs,
     absence = pilotAbsence(event, departure, regs),
     editable = startHasBegun(departure) ? undefined : regs.find(item => item.canEdit);
-  const profileLink =
-    reg.discordLinked && reg.participantId
-      ? `<a class="secondary-button" href="/#profil=${encodeURIComponent(reg.participantId)}" data-action="open-pilot" data-pilot="${esc(reg.participantId)}">Voir le profil</a>`
-      : '';
   const edit = editable
     ? button('edit-registration', 'Modifier l’inscription', `data-id="${editable.id}" data-departure="${departure.id}"`, 'secondary-button')
     : '';
@@ -101,11 +97,11 @@ export function pilotWindow(event: RaceEvent, departure: Departure, regs: Regist
   const more = startHasBegun(departure)
     ? ''
     : `${event.officialScheduleStatus ? '' : assignControl(event, departure, regs)}${editable ? slotPicker(event, departure, {kind: 'registration', id: editable.id, version: editable.version, label: 'Choisir le départ'}) : ''}${remove}`;
-  return `<div class="start-window-head">${event.mixedCommunities ? communityTag(reg) : ''}${pilotName(reg, {link: true})}${reg.mine ? '<span class="planning-tag is-mine">Toi</span>' : ''}${regs.some(item => item.soloDriver) ? SOLO_BADGE : ''}${originInfo(reg)}</div>
+  return `<div class="start-window-head">${event.mixedCommunities ? communityTag(reg) : ''}${pilotName(reg)}${reg.mine ? '<span class="planning-tag is-mine">Toi</span>' : ''}${regs.some(item => item.soloDriver) ? SOLO_BADGE : ''}${originInfo(reg)}</div>
     ${pilotCars(regs)}
     ${absence ? `<p class="pilot-absence">${esc(absence)}</p>` : ''}
     ${pilotNote(regs)}
-    ${actionsRow(`${profileLink}${edit}`, more)}`;
+    ${actionsRow(edit, more)}`;
 }
 
 // A window over the page. Any choice made in it closes it first: what follows (another window, a message) is never under it.
@@ -131,7 +127,10 @@ export function showWindow(html: string, label: string, cls = '') {
   const close = () => dialog.close();
   addEventListener('popstate', close, {signal: listeners.signal});
   addEventListener('hashchange', close, {signal: listeners.signal});
+  // The window takes the focus, not its cross: a phone would frame it.
+  dialog.tabIndex = -1;
   dialog.showModal();
+  dialog.focus({preventScroll: true});
 }
 // Opens the window of a crew or of a pilot (the id of one of his entries).
 export function openStartWindow(event: RaceEvent, departureId: string, id: string) {

@@ -17,7 +17,7 @@ export function openLmuNameDialog(current: string, {accountId, discord, prompt =
   dialog.dataset.lmuNameDialog = 'true';
   dialog.setAttribute('aria-labelledby', 'lmu-name-title');
   dialog.innerHTML =
-    entryHeader('lmu-name-title', 'Ton nom dans LMU', 'Profil pilote · Facultatif') +
+    entryHeader('lmu-name-title', 'Ton nom dans LMU', 'Facultatif') +
     `
  <form data-lmu-name-form class="entry-body">
  <p>Quel nom les responsables doivent-ils chercher dans le jeu pour t’inscrire ?</p>

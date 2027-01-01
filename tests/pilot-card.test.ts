@@ -130,7 +130,7 @@ test('a crew: a clock on its card, the hours in its window, « Inscrit dans LMU 
     [after, '✓ Inscrit']
   ]) {
     assert.equal(html.match(/data-action="crew-entered"/g)?.length, 1);
-    assert.match(html, /start-window-head.*data-action="crew-entered".*crew-readiness/s);
+    assert.match(html, /start-window-head.*crew-readiness.*data-action="crew-entered"/s);
     assert.ok(html.includes('>' + text + '</button>'));
     assert.doesNotMatch(html, /Marquer «|Retirer «|crew-entered-text/);
   }
@@ -331,9 +331,9 @@ test('crewWindow shows a read-only entry status to pilots before start, includin
   const crewMissing: any = {id: 'c2', name: 'Dune', category: 'GT3', car: '', gameEntered: false, version: 1, registrationIds: ['2']};
   const crewLmp2: any = {id: 'c3', name: 'Nova', category: 'LMP2 ELMS', car: '', gameEntered: false, version: 1, registrationIds: []};
   const htmlReady = crewWindow(event, start([full], [crewReady]), crewReady);
-  assert.match(htmlReady, /✓ Inscrit dans LMU<.*crew-check is-ok">✓ Voiture<.*crew-check is-ok">✓ Couverture</s);
+  assert.match(htmlReady, /crew-check is-ok">✓ Voiture<.*crew-check is-ok">✓ Couverture<.*✓ Inscrit dans LMU</s);
   const htmlMissing = crewWindow(event, start([partial], [crewMissing]), crewMissing);
-  assert.match(htmlMissing, /Inscription LMU en attente<.*crew-check is-warn">○ Voiture<.*crew-check is-warn">○ Couverture</s);
+  assert.match(htmlMissing, /crew-check is-warn">○ Voiture<.*crew-check is-warn">○ Couverture<.*Inscription LMU en attente</s);
   const htmlLmp2 = crewWindow(event, start([], [crewLmp2]), crewLmp2);
   assert.match(htmlLmp2, /crew-check is-ok">✓ Voiture</);
 });
