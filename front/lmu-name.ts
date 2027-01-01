@@ -1,132 +1,114 @@
-// M1 (Nathan 2027-01-01): optional one-time prompt and account-menu dialog for the pilot's LMU name.
-// The Discord name stays displayed everywhere on the site; crew organisers see the LMU name only to register crews.
-const DISMISSED_KEY = 'em_lmu_name_dismissed_v1';
-const LATER_KEY = 'em_lmu_name_later_v1';
+import {esc} from '../shared/html.ts';
+import {entryHeader, mountEntryDialog} from './entry-dialog.ts';
+import {confirmDialog} from './confirm-dialog.ts';
 
-interface DialogOptions {
+interface NameOptions {
+  accountId: string;
+  discord: string;
   prompt?: boolean;
-  onSaved?: (name: string) => void;
+  onSaved: (name: string) => void;
 }
+const laterKey = (id: string) => 'em_lmu_name_later_v2:' + id;
 
-const escAttr = (value: string) =>
-  value.replace(/[&<>"']/g, char => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[char] || char);
-
-export function openLmuNameDialog(current = '', {prompt = false, onSaved}: DialogOptions = {}) {
-  document.querySelector('[data-lmu-name-dialog]')?.remove();
-  const overlay = document.createElement('div');
-  overlay.className = 'community-intro-overlay';
-  overlay.dataset.lmuNameDialog = 'true';
-  overlay.innerHTML = `<section class="community-intro lmu-name-dialog" role="dialog" aria-modal="true" aria-labelledby="lmu-name-title">
-    <h2 id="lmu-name-title">Ton nom dans LMU</h2>
-    <p>Les responsables s’en servent uniquement pour inscrire ton équipage. Ton nom Discord reste affiché partout sur le site.</p>
-    <form data-lmu-name-form>
-      <label class="lmu-name-field">
-        <span>Nom exact dans Le Mans Ultimate</span>
-        <input type="text" name="lmuName" maxlength="60" value="${escAttr(current)}" placeholder="Ex. Prenom Nom #42" autocomplete="off">
-      </label>
-      <p class="lmu-name-error" data-lmu-name-error hidden></p>
-      <div class="alerts-prompt-actions">
-        <button type="submit" class="primary-button" data-lmu-name-save>Enregistrer</button>
-        ${
-          prompt
-            ? '<button type="button" class="link-button" data-lmu-name-later>Plus tard</button><button type="button" class="link-button" data-lmu-name-dismiss>Même nom que Discord</button>'
-            : '<button type="button" class="link-button" data-lmu-name-cancel>Annuler</button>'
-        }
-      </div>
-    </form>
-  </section>`;
-
-  const form = overlay.querySelector('[data-lmu-name-form]') as HTMLFormElement;
-  const input = form.querySelector('input[name="lmuName"]') as HTMLInputElement;
-  const errorBox = form.querySelector('[data-lmu-name-error]') as HTMLElement;
-  const buttons = () => [...overlay.querySelectorAll('button')];
-
-  const close = () => {
-    overlay.remove();
-    document.removeEventListener('keydown', onKey, true);
-  };
-  const closeLater = () => {
-    if (prompt) {
+export function openLmuNameDialog(current: string, {accountId, discord, prompt = false, onSaved}: NameOptions) {
+  if (document.querySelector('[data-lmu-name-dialog]') || document.documentElement.classList.contains('is-viewing-as')) return;
+  const dialog = document.createElement('dialog');
+  dialog.className = 'community-intro entry-dialog lmu-name-dialog';
+  dialog.dataset.lmuNameDialog = 'true';
+  dialog.setAttribute('aria-labelledby', 'lmu-name-title');
+  dialog.innerHTML =
+    entryHeader('lmu-name-title', 'Ton nom dans LMU', 'Profil pilote · Facultatif') +
+    `
+ <form data-lmu-name-form class="entry-body">
+ <p>Quel nom les responsables doivent-ils chercher dans le jeu pour t’inscrire ?</p>
+ <label class="lmu-name-field"><span>Nom affiché en jeu</span>
+ <input name="lmuName" maxlength="60" required value="${esc(current)}" placeholder="Ex. Camille Martin" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="lmu-help"></label>
+ ${discord && discord.length <= 60 ? `<button type="button" class="secondary-button entry-discord" data-lmu-use-discord>Utiliser mon pseudo Discord <strong translate="no">${esc(discord)}</strong></button>` : ''}
+ <p id="lmu-help" class="entry-note">Seuls les responsables d’équipages ont accès à ce nom pour l’inscription. Tu peux le modifier dans Mon compte.</p>
+ ${current ? '<button type="button" class="danger-link" data-lmu-clear>Effacer mon nom LMU</button>' : ''}
+ <p class="entry-error" data-lmu-name-error role="alert" hidden></p>
+ <div class="entry-actions"><button type="button" class="link-button" data-lmu-cancel>${prompt ? 'Plus tard' : 'Annuler'}</button>
+ <button type="submit" class="primary-button" data-lmu-name-save disabled>Enregistrer</button></div>
+ </form>`;
+  const form = dialog.querySelector('form') as HTMLFormElement;
+  const input = form.querySelector('input')!;
+  const save = form.querySelector('[data-lmu-name-save]') as HTMLButtonElement;
+  const error = form.querySelector('[data-lmu-name-error]') as HTMLElement;
+  let busy = false;
+  function cancel() {
+    if (busy) return;
+    if (prompt)
       try {
-        sessionStorage.setItem(LATER_KEY, '1');
+        sessionStorage.setItem(laterKey(accountId), '1');
       } catch {}
-    }
-    close();
+    dialog.close();
+  }
+  const sync = () => {
+    save.disabled = busy || !input.value.trim() || input.value.trim() === current;
   };
-  const showError = (message: string) => {
-    errorBox.textContent = message;
-    errorBox.hidden = false;
-  };
-  const setBusy = (busy: boolean) => {
-    for (const btn of buttons()) btn.disabled = busy;
-    input.disabled = busy;
-  };
-  const onKey = (event: KeyboardEvent) => {
-    if (event.key === 'Escape') {
-      event.stopPropagation();
-      closeLater();
-    }
-  };
-
-  form.addEventListener('submit', async event => {
-    event.preventDefault();
-    const cleaned = input.value.trim();
-    errorBox.hidden = true;
-    setBusy(true);
+  input.addEventListener('input', sync);
+  form.querySelector('[data-lmu-cancel]')!.addEventListener('click', cancel);
+  form.querySelector('[data-lmu-use-discord]')?.addEventListener('click', () => {
+    input.value = discord;
+    sync();
+    input.focus();
+    input.select();
+  });
+  async function submit(clear: boolean) {
+    if (busy || (!clear && save.disabled)) return;
+    busy = true;
+    error.hidden = true;
+    dialog.querySelectorAll('button,input').forEach(el => ((el as HTMLButtonElement).disabled = true));
+    save.textContent = 'Enregistrement…';
     try {
       const response = await fetch('/api/me/lmu-name', {
         method: 'PUT',
         credentials: 'same-origin',
         headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({lmuName: cleaned})
+        body: JSON.stringify(clear ? {clear: true} : {lmuName: input.value.trim()})
       });
-      const payload = (await response.json().catch(() => null)) as {lmuName?: string; error?: string} | null;
-      if (!response.ok) {
-        showError(payload?.error || 'Impossible d’enregistrer ce nom.');
-        setBusy(false);
-        return;
-      }
-      try {
-        localStorage.setItem(DISMISSED_KEY, '1');
-      } catch {}
-      onSaved?.(payload?.lmuName ?? cleaned);
-      close();
-    } catch {
-      showError('Connexion impossible. Réessaie dans un instant.');
-      setBusy(false);
+      const data = await response.json().catch(() => null);
+      if (!response.ok || typeof data?.lmuName !== 'string')
+        throw new Error(data?.error || 'Nom non enregistré. Réessaie dans un instant.');
+      onSaved(data.lmuName);
+      dialog.close();
+    } catch (e) {
+      error.textContent = e instanceof Error && !(e instanceof TypeError) ? e.message : 'Connexion impossible. Réessaie dans un instant.';
+      error.hidden = false;
+      busy = false;
+      dialog.querySelectorAll('button,input').forEach(el => ((el as HTMLButtonElement).disabled = false));
+      save.textContent = 'Enregistrer';
+      sync();
+      input.focus();
     }
+  }
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    void submit(false);
   });
-
-  overlay.addEventListener('click', event => {
-    const target = event.target as Element | null;
-    if (target?.closest('[data-lmu-name-dismiss]')) {
-      try {
-        localStorage.setItem(DISMISSED_KEY, '1');
-      } catch {}
-      void fetch('/api/me/lmu-name', {
-        method: 'PUT',
-        credentials: 'same-origin',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({dismiss: true})
-      }).catch(() => {});
-      close();
-    } else if (target?.closest('[data-lmu-name-later]') || target?.closest('[data-lmu-name-cancel]') || target === overlay) {
-      closeLater();
-    }
+  form.querySelector('[data-lmu-clear]')?.addEventListener('click', async () => {
+    if (
+      await confirmDialog(
+        'Effacer ton nom LMU ?',
+        'Les responsables ne pourront plus le copier pour tes prochaines inscriptions.',
+        'Effacer'
+      )
+    )
+      await submit(true);
   });
-
-  document.addEventListener('keydown', onKey, true);
-  document.body.append(overlay);
-  input.focus();
-  input.select();
+  mountEntryDialog(dialog, cancel);
 }
 
-export function askLmuName(current = '', onSaved?: (name: string) => void) {
-  if (current.trim()) return;
-  if (document.documentElement.classList.contains('is-viewing-as')) return;
-  if (document.querySelector('[data-home-choice],[data-community-intro],[data-alerts-prompt],[data-lmu-name-dialog]')) return;
+export function askLmuName(options: NameOptions) {
+  if (
+    !document.querySelector('[data-lmu-entry]') ||
+    document.querySelector(
+      'dialog[open],[role="dialog"][aria-modal="true"],[data-home-choice],[data-community-intro],[data-alerts-prompt],[data-crew-builder-panel]'
+    )
+  )
+    return;
   try {
-    if (localStorage.getItem(DISMISSED_KEY) === '1' || sessionStorage.getItem(LATER_KEY) === '1') return;
+    if (sessionStorage.getItem(laterKey(options.accountId))) return;
   } catch {}
-  openLmuNameDialog('', {prompt: true, onSaved});
+  openLmuNameDialog('', {...options, prompt: true});
 }

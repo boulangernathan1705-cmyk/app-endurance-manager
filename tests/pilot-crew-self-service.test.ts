@@ -47,7 +47,8 @@ const MIGRATIONS = [
   '0063_registration_comment.sql',
   '0065_gridfest_registration.sql',
   '0118_discord_display_identity.sql',
-  '0128_crew_game_entered.sql'
+  '0128_crew_game_entered.sql',
+  '0146_crew_game_review.sql'
 ];
 
 class D1 {
@@ -241,5 +242,6 @@ test('registered pilots can create join leave and manage crews without event org
   assert.equal(left.status, 200);
   listing = (await req('/api/events', 'GET', null, 'pilot')).data.events[0].departures[0].crews[0];
   assert.equal(listing.gameEntered, false);
+  assert.equal(listing.gameReview, undefined);
   assert.deepEqual(listing.registrationIds, [mine.data.id]);
 });

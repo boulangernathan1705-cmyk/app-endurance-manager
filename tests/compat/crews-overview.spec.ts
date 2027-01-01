@@ -281,3 +281,21 @@ test('phone: a card held with the finger is dragged, a quick move scrolls the pa
   await touch('touchEnd');
   expect(mock.calls).toHaveLength(1);
 });
+
+test('entry help waits for the server and retries the same crew after a version conflict', async ({page}) => {
+  const mock = await board(page);
+  await page.locator('[data-crews-do="register-drawer"]').click();
+  const dialog = page.locator('[data-crews-register-drawer]');
+  await expect(dialog.locator('h2')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(dialog).toContainText('Team Dune');
+  expect(mock.calls).toHaveLength(0);
+  mock.crews()[0].version++;
+  await dialog.locator('[data-drawer-done]').click();
+  await expect(dialog.locator('[data-drawer-error]')).toBeVisible();
+  await expect(dialog).toContainText('Team Dune');
+  await dialog.locator('[data-drawer-done]').click();
+  await expect(dialog).toBeHidden();
+  expect(mock.calls).toEqual(['PATCH crews/dune', 'PATCH crews/dune']);
+  expect(mock.crews()[0].gameEntered).toBe(true);
+});

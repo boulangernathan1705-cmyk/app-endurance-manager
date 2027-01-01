@@ -46,7 +46,7 @@ const event = {
   departures: [start('08', ['Alpha', 'Bravo', 'Zoulou']), start('09', ['Zoulou'])]
 };
 
-async function open(page, width, race: any = event) {
+async function open(page, width, race: any = event, askLmuName = false) {
   await page.setViewportSize({width, height: 844});
   await page.clock.setFixedTime(Date.parse('2030-11-06T09:00:00Z'));
   await page.route('**/api/**', route => {
@@ -56,6 +56,7 @@ async function open(page, width, race: any = event) {
       return route.fulfill({
         json: {
           access: 'member',
+          askLmuName,
           user: {id: '1', name: 'Pilote', communityIntroSeen: true},
           permissions: ['access', 'endurance', 'crews'],
           community: {id: 'test', name: 'Test', slug: 'test', appearance: {}},
@@ -382,4 +383,33 @@ test('an empty start says so beside its hour, « Créer un équipage » in its m
   await empty.locator('.planning-quick-menu-wrap > button').click();
   await empty.locator('[data-crew-builder-open]').click();
   await expect(page.locator('[data-crew-builder-panel]')).toBeVisible();
+});
+
+test('LMU name is optional on a joined endurance and Discord is saved only after confirmation', async ({page}) => {
+  const race = structuredClone(event);
+  Object.assign(race.departures[0].availability[0], {mine: true});
+  await open(page, 390, race, true);
+  const dialog = page.locator('[data-lmu-name-dialog]');
+  await expect(dialog).toBeVisible();
+  await dialog.locator('input').fill('   ');
+  await expect(dialog.locator('[data-lmu-name-save]')).toBeDisabled();
+  await dialog.locator('[data-lmu-cancel]').click();
+  await page.goto('/lmu/#event=' + id);
+  await expect(page.locator('[data-lmu-entry]')).toBeVisible();
+  await expect(dialog).toBeHidden();
+  await page.locator('[data-lmu-entry]').click();
+  const sent: unknown[] = [];
+  await page.route('**/api/me/lmu-name', route => {
+    sent.push(route.request().postDataJSON());
+    return sent.length === 1 ? route.fulfill({status: 503, json: {error: 'Réessaie'}}) : route.fulfill({json: {lmuName: 'Pilote'}});
+  });
+  await dialog.locator('[data-lmu-use-discord]').click();
+  await expect(dialog.locator('input')).toHaveValue('Pilote');
+  expect(sent).toHaveLength(0);
+  await dialog.locator('[data-lmu-name-save]').click();
+  await expect(dialog.locator('[role="alert"]')).toBeVisible();
+  await dialog.locator('[data-lmu-name-save]').click();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator('[data-lmu-entry]')).toHaveCount(0);
+  expect(sent).toEqual([{lmuName: 'Pilote'}, {lmuName: 'Pilote'}]);
 });

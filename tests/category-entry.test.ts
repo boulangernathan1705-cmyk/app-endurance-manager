@@ -47,7 +47,8 @@ const MIGRATIONS = [
   '0063_registration_comment.sql',
   '0065_gridfest_registration.sql',
   '0118_discord_display_identity.sql',
-  '0128_crew_game_entered.sql'
+  '0128_crew_game_entered.sql',
+  '0146_crew_game_review.sql'
 ];
 
 class D1 {
@@ -242,7 +243,7 @@ test('without the module, the starts of another day keep their entries', async (
   assert.deepEqual(await entriesOf(req, event.id), [['Hypercar'], ['Hypercar']]);
 });
 
-test('category mode blocks self-join, but managers can add pilots to a closed crew', async () => {
+test('category mode blocks self-join and an empty crew cannot be confirmed', async () => {
   const {req, login} = harness();
   await login(ADMIN, 'admin');
   await login(PILOT, 'pilot');
@@ -260,8 +261,10 @@ test('category mode blocks self-join, but managers can add pilots to a closed cr
     (await req(path + '/members', 'POST', {registrationId: registration.data.id, version: 1, selfJoin: true}, 'pilot')).status,
     403
   );
-  assert.equal((await req(path, 'PATCH', {gameEntered: true, version: 1}, 'admin')).status, 200);
-  assert.equal((await req(path + '/members', 'POST', {registrationId: registration.data.id, version: 2}, 'admin')).status, 200);
+  assert.equal((await req(path, 'PATCH', {gameEntered: true, singlePilotConfirmed: true, version: 1}, 'admin')).status, 409);
+  assert.equal((await req(path + '/members', 'POST', {registrationId: registration.data.id, version: 1}, 'admin')).status, 200);
+  assert.equal((await req(path, 'PATCH', {gameEntered: true, version: 2}, 'admin')).status, 409);
+  assert.equal((await req(path, 'PATCH', {gameEntered: true, singlePilotConfirmed: true, version: 2}, 'admin')).status, 200);
   assert.equal((await req(path + '/members/' + registration.data.id, 'DELETE', {version: 3}, 'pilot')).status, 200);
   assert.deepEqual(await entriesOf(req, event.id), [['Hypercar'], []]);
 });
@@ -278,15 +281,35 @@ test('managers can transfer a pilot between compatible closed crews without losi
   const pathA = `/api/crews/${a.data.id}`,
     pathB = `/api/crews/${b.data.id}`;
   assert.equal((await req(pathA + '/members', 'POST', {registrationId: reg.data.id, version: 1}, 'admin')).status, 200);
-  assert.equal((await req(pathB, 'PATCH', {gameEntered: true, version: 1}, 'admin')).status, 200);
+  await login(TEAMMATE, 'mate');
+  const second = await req(
+    '/api/events/' + event.id + '/departures/' + first.id + '/registrations',
+    'POST',
+    {name: 'Mate', category: 'Hypercar', status: 'whole'},
+    'mate'
+  );
+  assert.equal((await req(pathB + '/members', 'POST', {registrationId: second.data.id, version: 1}, 'admin')).status, 200);
+  for (const path of [pathA, pathB])
+    assert.equal((await req(path, 'PATCH', {gameEntered: true, singlePilotConfirmed: true, version: 2}, 'admin')).status, 200);
   const move = pathA + '/members/' + reg.data.id;
-  assert.equal((await req(move, 'PATCH', {version: 2, targetCrewId: b.data.id, targetVersion: 2}, 'pilot')).status, 403);
-  assert.equal((await req(move, 'PATCH', {version: 2, targetCrewId: b.data.id, targetVersion: 1}, 'admin')).status, 409);
-  assert.equal((await req(move, 'PATCH', {version: 2, targetCrewId: b.data.id, targetVersion: 2}, 'admin')).status, 200);
+  assert.equal((await req(move, 'PATCH', {version: 3, targetCrewId: b.data.id, targetVersion: 3}, 'pilot')).status, 403);
+  assert.equal((await req(move, 'PATCH', {version: 3, targetCrewId: b.data.id, targetVersion: 1}, 'admin')).status, 409);
+  assert.equal((await req(move, 'PATCH', {version: 3, targetCrewId: b.data.id, targetVersion: 3}, 'admin')).status, 200);
   const crews = (await req('/api/events', 'GET', null, 'admin')).data.events[0].departures[0].crews;
   assert.deepEqual(crews.find(c => c.id === a.data.id).registrationIds, []);
-  assert.deepEqual(crews.find(c => c.id === b.data.id).registrationIds, [reg.data.id]);
-  assert.equal(crews.find(c => c.id === b.data.id).gameEntered, true);
+  assert.deepEqual(crews.find(c => c.id === b.data.id).registrationIds.sort(), [reg.data.id, second.data.id].sort());
+  for (const c of crews) {
+    assert.equal(c.gameEntered, false);
+    assert.equal(c.gameReview, true);
+  }
+  assert.equal((await req(pathB, 'PATCH', {gameEntered: true, version: 4}, 'admin')).status, 200);
+  const again = async () =>
+    (await req('/api/events', 'GET', null, 'admin')).data.events[0].departures[0].crews.find(c => c.id === b.data.id);
+  assert.equal((await again()).gameReview, undefined);
+  assert.equal((await req(pathB, 'PATCH', {name: 'Renamed', category: 'Hypercar', car: '', version: 5}, 'admin')).status, 200);
+  assert.equal((await again()).gameEntered, true);
+  assert.equal((await req(pathB, 'PATCH', {name: 'Renamed', category: 'Hypercar', car: 'Ferrari 499P', version: 6}, 'admin')).status, 200);
+  assert.equal((await again()).gameReview, true);
   assert.deepEqual(await entriesOf(req, event.id), [['Hypercar'], []]);
 });
 

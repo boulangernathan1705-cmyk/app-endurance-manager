@@ -87,6 +87,7 @@ function harness(withParticipants = true) {
   DB.db.exec(readFileSync(new URL('../migrations/0095_season_months.sql', import.meta.url), 'utf8'));
   DB.db.exec(readFileSync(new URL('../migrations/0015_crew_lock.sql', import.meta.url), 'utf8'));
   DB.db.exec(readFileSync(new URL('../migrations/0128_crew_game_entered.sql', import.meta.url), 'utf8'));
+  DB.db.exec(readFileSync(new URL('../migrations/0146_crew_game_review.sql', import.meta.url), 'utf8'));
   DB.db.exec(readFileSync(new URL('../migrations/0016_client_errors.sql', import.meta.url), 'utf8'));
   // The crews' owner column of migration 0016_crew_ownership (its backfill needs no data here).
   DB.db.exec(

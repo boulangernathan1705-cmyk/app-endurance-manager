@@ -309,7 +309,7 @@ export function coversHour(reg: Registration, index: number) {
 }
 
 const races = createRaceService(activeGame);
-export const {otherGameEvent, invalidateOtherEndurances, otherGameEndurances} = races;
+export const {otherGameEvent, invalidateOtherEndurances, otherGameEndurances, otherGameReady} = races;
 
 // Common start of a race whose time is not known yet ("Horaire à définir"): its time reads "à définir"
 // everywhere; the stored time stays in departure.clock (event form).
@@ -473,6 +473,7 @@ export async function load({background = false, home = false} = {}) {
     }
   }
   state.user = session.user;
+  state.askLmuName = session.askLmuName === true && !session.openSite;
   state.discordReady = session.discordReady;
   // Solo races and SAFE drivers only where the site enables them (dev for now).
   state.soloRaces = session.soloRaces === true;

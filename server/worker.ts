@@ -416,7 +416,8 @@ async function api(request: Request, env: Env, ctx?: ExecutionContext) {
       return json({ok: true, lmuName: actor.user.lmuName || '', dismissed: true});
     }
     const raw = typeof input.lmuName === 'string' ? input.lmuName : '';
-    const cleaned = raw.trim();
+    const cleaned = input.clear === true ? '' : raw.trim();
+    if (!cleaned && input.clear !== true) fail(400, 'Indique ton nom dans LMU ou choisis Plus tard.');
     if (/[\r\n\t]/.test(raw) || cleaned.length > 60) fail(400, 'Nom LMU invalide (60 caractères maximum).');
     await env.DB.prepare('UPDATE users SET lmu_name=?, lmu_name_prompt_dismissed=1 WHERE id=?')
       .bind(cleaned || null, actor.user.id)

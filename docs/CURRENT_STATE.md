@@ -2,6 +2,10 @@
 
 Dernière mise à jour vérifiée : **31 décembre 2026** (à actualiser après chaque jalon ou mise en production ; toujours revérifier les PR ouvertes et la CI avant d'intervenir).
 
+## Inscriptions sur `dev` · 1er janvier 2027
+
+Le lot validé après les PR #1363 à #1370 conserve l’inscription manuelle dans le jeu. Les fenêtres reprennent les cartes EM. La migration 0146 ajoute la revérification des équipages et la 0147 actualise les listes après modification du nom LMU. Les noms LMU sont exclus du résumé Discord. Voir les [décisions](DECISIONS.md). La production reste inchangée.
+
 ## Versions et environnements
 
 | Environnement | Branche Git | Worker Cloudflare | Base D1 | État vérifié |

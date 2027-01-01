@@ -22,6 +22,10 @@ const PILOT: Question[] = [
     'Tes droits viennent de tes rôles sur le Discord de ta communauté. Demande le bon rôle à un admin : il compte ici en quelques minutes.'
   ],
   [
+    'Quel nom utiliser pour une endurance LMU ?',
+    'Dans « Mon compte », ouvre « Nom dans LMU ». Indique le nom affiché en jeu, même s’il est identique à ton pseudo Discord. Tu peux aussi le renseigner plus tard ou l’effacer. Seuls les responsables d’équipages y ont accès pour les inscriptions.'
+  ],
+  [
     'Comment suis-je prévenu ?',
     'La cloche te dit ce qui change dans tes courses et ton équipage, y compris quand il est inscrit dans le jeu. Ouvre la cloche pour allumer les alertes en message privé Discord ou en notification sur ce téléphone ou cet ordinateur.'
   ],
@@ -35,7 +39,7 @@ const CREWS: Question[] = [
   ['Comment placer les pilotes ?', 'Dans « Équipages », glisse chaque pilote dans un équipage.'],
   [
     'Comment prévenir un équipage qu’il est inscrit dans le jeu ?',
-    'Dès que l’équipage est inscrit dans LMU ou iRacing, clique sur « Marquer Inscrit dans LMU / iRacing » sur sa carte. Ses pilotes sont aussitôt prévenus.'
+    'Inscris d’abord ton équipage dans le jeu. Dans « Équipages », confirme ensuite sur la carte ou dans l’aide à l’inscription. À un seul pilote, passe par le menu ⋯. Si la composition ou la voiture change, vérifie dans le jeu puis confirme à nouveau.'
   ]
 ];
 

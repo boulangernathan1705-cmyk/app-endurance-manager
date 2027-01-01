@@ -103,6 +103,7 @@ export type Session = Row;
 export interface AppState {
   // Session
   user: Row | null;
+  askLmuName?: boolean;
   access: string;
   permissions: string[];
   manager?: boolean;

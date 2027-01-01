@@ -72,7 +72,7 @@ import {
   enterInOneClick,
   checkEntryStream
 } from './registration.ts';
-import {toggleCrewEntered, pickSlot} from './crews.ts';
+import {toggleCrewEntered, pickSlot, allowEntryChange, entryChangeMessage} from './crews.ts';
 import {openStartWindow} from './start-window.ts';
 import {
   openCategoryEntry,
@@ -716,8 +716,9 @@ async function perform(action: string, target: any) {
         crew = departure?.crews.find(item => item.id === target.dataset.id);
       if (!crew?.canManage) throw Error('Équipage introuvable. Actualise la page.');
       state.selectedDepartureId = departure!.id;
+      if (!crew.gameEntered && !(await allowEntryChange(crew))) break;
       await toggleCrewEntered(crew);
-      await refreshAfterSave('Équipage mis à jour.');
+      await refreshAfterSave(entryChangeMessage(!crew.gameEntered));
       break;
     }
     case 'start-window':

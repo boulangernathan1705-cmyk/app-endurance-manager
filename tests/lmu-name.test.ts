@@ -122,11 +122,11 @@ function harness() {
     }
     setMember(DB.db, discordId, discordId === ORGA ? [ORGA_ROLE] : [], {communityId: COMMU});
   }
-  return {req, login};
+  return {req, login, revision: () => DB.db.prepare('SELECT revision FROM event_list_revision WHERE id=1').get()!.revision};
 }
 
 test('M1: PUT /api/me/lmu-name validates input, dismisses prompt, and updates session', async () => {
-  const {req, login} = harness();
+  const {req, login, revision} = harness();
   assert.equal((await req('/api/me/lmu-name', 'PUT', {lmuName: 'Cam_42'}, 'guest')).status, 401);
   await login(PILOT, 'pilot', 'Camille');
 
@@ -141,15 +141,20 @@ test('M1: PUT /api/me/lmu-name validates input, dismisses prompt, and updates se
   assert.equal(dismissed.status, 200);
   assert.equal((await req('/api/session', 'GET', undefined, 'pilot')).data?.askLmuName, false);
 
+  const before = revision();
   const saved = await req('/api/me/lmu-name', 'PUT', {lmuName: '  Cam_Laurent#42  '}, 'pilot');
   assert.equal(saved.status, 200);
+  const edited = revision();
+  assert.notEqual(before, edited);
   assert.equal(saved.data?.lmuName, 'Cam_Laurent#42');
   const afterSave = await req('/api/session', 'GET', undefined, 'pilot');
   assert.equal((afterSave.data?.user as Record<string, unknown>)?.lmuName, 'Cam_Laurent#42');
   assert.equal(afterSave.data?.askLmuName, false);
 
-  const cleared = await req('/api/me/lmu-name', 'PUT', {lmuName: '   '}, 'pilot');
+  assert.equal((await req('/api/me/lmu-name', 'PUT', {lmuName: '   '}, 'pilot')).status, 400);
+  const cleared = await req('/api/me/lmu-name', 'PUT', {clear: true}, 'pilot');
   assert.equal(cleared.status, 200);
+  assert.notEqual(revision(), edited);
   assert.equal(cleared.data?.lmuName, '');
 });
 

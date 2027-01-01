@@ -80,7 +80,7 @@ const TOPICS: Record<string, HelpTopic> = {
     'Placer et valider les équipages',
     [
       'Glisse un pilote dans un équipage, ou touche-le pour choisir sa place.',
-      'Dès 2 pilotes, marque « Inscrit dans LMU / iRacing » pour prévenir l’équipage.',
+      'Après l’inscription dans le jeu, confirme sur la carte dès 2 pilotes. À un seul pilote, ouvre le menu ⋯.',
       'Tout s’enregistre seul. « Annuler » reprend le dernier geste.'
     ]
   ],

@@ -3,11 +3,12 @@ import type {Crew, CrewStart, Registration, Row} from '../types.ts';
 // mouse, or held with the finger, and dropped in a crew, back in « À placer » or on « Nouvel équipage ». Without
 // dragging: touch the pilot, then choose his crew. Every change is saved at once, one after the other, and « Annuler »
 // takes the last one back; a question is asked only when something would be lost for good.
-import {app, state, api, esc, showError, invalidateOtherEndurances} from './core.ts';
+import {app, state, api, esc, showError, invalidateOtherEndurances, otherGameReady, activeGame} from './core.ts';
 import {invalidateStaticHtml} from './static-render.ts';
 import {confirmDialog} from './confirm-dialog.ts';
 import {refresh} from './refresh.ts';
 import {openCall} from './crew-call.ts';
+import {entryChangeMessage, allowEntryChange} from './crews.ts';
 import {openRegisterDrawer} from './crews-register-drawer.ts';
 import {blockedPilots, concurrentEntries} from '../crews-overview.ts';
 import {
@@ -39,11 +40,13 @@ export async function copyToClipboard(value: string): Promise<boolean> {
     area.setAttribute('readonly', '');
     area.style.position = 'fixed';
     area.style.opacity = '0';
-    document.body.append(area);
+    (document.querySelector('dialog[open]') || document.body).append(area);
     area.select();
-    const ok = document.execCommand('copy');
-    area.remove();
-    return ok;
+    try {
+      return document.execCommand('copy');
+    } finally {
+      area.remove();
+    }
   } catch {
     return false;
   }
@@ -65,7 +68,12 @@ const doneTyping = () =>
     check();
   });
 // `show` puts the change on the page at once; it is applied again before `send`, as a reload may have come between.
-function save(departureId: string, show: (start: CrewStart) => void, send: (start: CrewStart) => Promise<unknown>) {
+function save(
+  departureId: string,
+  show: (start: CrewStart) => void,
+  send: (start: CrewStart) => Promise<unknown>,
+  onFailure: (error: unknown) => void = showError
+) {
   const now = startOf(departureId);
   if (now) show(now);
   waiting++;
@@ -80,7 +88,7 @@ function save(departureId: string, show: (start: CrewStart) => void, send: (star
       return true;
     } catch (error) {
       hideToast();
-      showError(error);
+      onFailure(error);
       return false;
     } finally {
       waiting--;
@@ -94,7 +102,11 @@ function save(departureId: string, show: (start: CrewStart) => void, send: (star
     await refresh().catch(showError);
     if (!waiting) document.documentElement.classList.remove('crews-saving');
   });
-  return result;
+  const refreshed = queue;
+  return result.then(async saved => {
+    if (!saved) await refreshed;
+    return saved;
+  });
 }
 
 /* ---------- « Jules Martin rejoint Team Dune · Annuler » ---------- */
@@ -287,6 +299,50 @@ const removeCrew = (departureId: string, id: string) =>
       start.departure.crews = (start.departure.crews || []).filter(crew => crew.id !== id);
     }
   );
+// Entry confirmation must use exactly the crew and version the manager saw.
+const confirming = new Set<string>();
+async function changeEntry(start: CrewStart, crew: Crew, entered: boolean, inDrawer = false) {
+  const {id, version} = crew;
+  if (confirming.has(id)) return false;
+  confirming.add(id);
+  try {
+    if (!inDrawer && entered && !(await allowEntryChange(crew))) return false;
+    const singlePilotConfirmed = entered && !inDrawer && crew.registrationIds.length === 1;
+    if (!inDrawer) say('Enregistrement…');
+    const saved = await save(
+      start.departure.id,
+      () => {},
+      async current => {
+        const row = versioned(current, id);
+        if (row.version !== version) throw Error('Cet équipage a changé. Vérifie sa composition.');
+        await api('/api/crews/' + id, 'PATCH', {version, gameEntered: entered, ...(singlePilotConfirmed ? {singlePilotConfirmed} : {})});
+        row.gameEntered = entered;
+        row.gameReview = false;
+        bump(row);
+        draw();
+      },
+      inDrawer ? () => {} : showError
+    );
+    if (!saved && start.game !== activeGame) await otherGameReady('upcoming');
+    return saved;
+  } finally {
+    confirming.delete(id);
+  }
+}
+async function toggleEntry(start: CrewStart, crew: Crew) {
+  const entered = !crew.gameEntered;
+  if (!(await changeEntry(start, crew, entered))) return;
+  const confirmedVersion = crew.version;
+  say(crew.name + ' · ' + entryChangeMessage(entered), () => {
+    const latest = startOf(start.departure.id),
+      item = latest?.crews.find(c => c.id === crew.id);
+    if (!latest || !item || item.version !== confirmedVersion || item.gameEntered !== entered)
+      return say('Cet équipage a changé. Vérifie sa composition.');
+    void changeEntry(latest, item, !entered).then(ok => {
+      if (ok) say(entryChangeMessage(!entered));
+    });
+  });
+}
 function changeCrew(id: string, change: Row): Promise<boolean> {
   const start = currentStart();
   if (!start) return Promise.resolve(false);
@@ -295,7 +351,7 @@ function changeCrew(id: string, change: Row): Promise<boolean> {
     item => Object.assign(item.crews.find(crew => crew.id === id) || {}, change),
     async item => {
       const crew = versioned(item, id);
-      const body = 'gameEntered' in change ? change : {name: crew.name, category: crew.category, car: crew.car || ''};
+      const body = {name: crew.name, category: crew.category, car: crew.car || ''};
       await api(`/api/crews/${id}`, 'PATCH', {...body, version: crew.version});
       bump(crew);
     }
@@ -347,7 +403,8 @@ async function act(button: HTMLElement) {
     draw();
   } else if (what === 'register-drawer') {
     openRegisterDrawer({
-      markEntered: crewId => changeCrew(crewId, {gameEntered: true}),
+      markEntered: (dep, crew) => changeEntry(dep, crew, true, true),
+      copy: copyToClipboard,
       say: text => say(text)
     });
   } else if (what === 'call' && crew) {
@@ -362,12 +419,7 @@ async function act(button: HTMLElement) {
       say(`Résumé copié pour Discord : ${crew.name} (${count} pilote${count > 1 ? 's' : ''}, lien inclus)`);
     } else showError(new Error('Impossible de copier le résumé.'));
   } else if (what === 'entered' && crew) {
-    const next = !crew.gameEntered,
-      sim = start.game === 'iracing' ? 'iRacing' : 'LMU';
-    changeCrew(id, {gameEntered: next});
-    say(next ? `${crew.name} inscrit dans ${sim} · pilotes prévenus` : `Inscription retirée pour ${crew.name}`, () =>
-      changeCrew(id, {gameEntered: !next})
-    );
+    await toggleEntry(start, crew);
   } else if (what === 'start') void moveCrew(id, departure);
   else if (what === 'delete' && crew) {
     if (!(await confirmDialog(`Supprimer « ${crew.name} » ?`, 'Ses pilotes restent inscrits.', 'Supprimer'))) return;
@@ -580,8 +632,13 @@ if (typeof document !== 'undefined') {
     if (field.matches?.('[data-crews-car]')) changeCrew(field.dataset.crewsCar, {car: field.value});
     else if (field.matches?.('[data-crews-name]')) {
       const name = field.value.trim();
-      if (name) changeCrew(field.dataset.crewsName, {name});
-      else field.value = field.defaultValue;
+      if (name) {
+        const crew = currentStart()?.crews.find(c => c.id === field.dataset.crewsName);
+        const remind = crew?.gameEntered && name !== crew.name;
+        void changeCrew(field.dataset.crewsName, {name}).then(ok => {
+          if (ok && remind) say('Nom modifié. Pense à le mettre à jour dans le jeu.');
+        });
+      } else field.value = field.defaultValue;
     }
   });
   document.addEventListener('keydown', event => {
