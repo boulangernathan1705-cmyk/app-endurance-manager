@@ -98,7 +98,9 @@ test('crewCard shows Car and Game entry checks without Coverage, and the validat
   assert.match(onePilot, /Voiture/);
   assert.match(onePilot, /Inscrit dans LMU/);
   assert.doesNotMatch(onePilot, /Couverture/);
-  assert.doesNotMatch(onePilot, /crews-enter-btn/);
+  assert.doesNotMatch(onePilot, /crews-enter-btn|crew-check-btn/);
+  assert.equal(onePilot.match(/data-crews-do="entered"/g)?.length, 1);
+  assert.doesNotMatch(make(false, []), /data-crews-do="entered"/);
 
   // Two pilots with incomplete coverage still get the direct validate button (Nathan 2026-12-31).
   const twoPilotsHole = make(false, ['1', '2']);
@@ -112,7 +114,7 @@ test('crewCard shows Car and Game entry checks without Coverage, and the validat
   assert.match(entered, /data-crews-do="copy-discord"/);
 });
 
-test('crewDiscordSummary formats crew details, optional LMU names, and link for Discord (D6)', () => {
+test('crewDiscordSummary formats crew details, Discord names only, and link for Discord (D6)', () => {
   const race = {...event, name: '6h de Spa'};
   const p1 = {...reg('1', 'whole'), name: 'Camille', lmuName: 'Cam_Laurent#42'};
   const p2 = {...reg('2', 'whole'), name: 'Nico', lmuName: 'Nico'};
@@ -134,7 +136,8 @@ test('crewDiscordSummary formats crew details, optional LMU names, and link for 
   assert.match(lmu, /\*\*Team Dune #92\*\* · GT3/);
   assert.match(lmu, /6h de Spa/);
   assert.match(lmu, /BMW M4 LMGT3/);
-  assert.match(lmu, /Camille \(LMU : Cam_Laurent#42\), Nico, Sara/);
+  assert.match(lmu, /Camille, Nico, Sara/);
+  assert.doesNotMatch(lmu, /Cam_Laurent|LMU :/);
   assert.match(lmu, /https:\/\/endurance-manager\.app\/lmu\/#event=e/);
 
   const iracing = crewDiscordSummary(
@@ -165,7 +168,15 @@ test('crewsToRegister and drawerMarkup support LMU names, Discord fallback, and 
   const soloCrew: any = {...readyCrew, id: 'c3', registrationIds: ['1']};
   const notManaged: any = {...readyCrew, id: 'c4', canManage: false};
   const dep: any = {...departure, availability: [p1, p2], crews: [readyCrew, alreadyEntered, soloCrew, notManaged]};
-  const startLmu: any = {event, game: 'lmu', departure: dep, startsAt, crews: dep.crews, alone: [], requests: []};
+  const startLmu: any = {
+    event: {...event, name: '6h de Spa', circuit: 'spa'},
+    game: 'lmu',
+    departure: dep,
+    startsAt,
+    crews: dep.crews,
+    alone: [],
+    requests: []
+  };
 
   assert.deepEqual(
     crewsToRegister(startLmu).map(crew => crew.id),
@@ -173,19 +184,19 @@ test('crewsToRegister and drawerMarkup support LMU names, Discord fallback, and 
   );
   assert.deepEqual(crewsToRegister({...startLmu, event: {...event, officialScheduleStatus: 'suspended'}}), []);
 
-  const multi = drawerMarkup(startLmu, readyCrew, 1, 3);
-  assert.match(multi, /Inscrire dans LMU/);
-  assert.match(multi, /Équipage 1 sur 3/);
+  const multi = drawerMarkup(startLmu, readyCrew, 3);
+  assert.match(multi, /Le Mans Ultimate/);
+  assert.match(multi, /3 équipages à traiter/);
   assert.match(multi, /data-drawer-copy="Team Dune #92"/);
   assert.match(multi, /data-drawer-copy="Cam_Laurent#42"/);
   assert.match(multi, /Copier LMU/);
   assert.match(multi, /data-drawer-copy="Yann"/);
-  assert.match(multi, /Nom LMU non renseigné/);
+  assert.match(multi, /Nom LMU à vérifier/);
   assert.match(multi, /Passer/);
-  assert.match(multi, /✓ Fait, suivant →/);
+  assert.match(multi, /Je confirme l’inscription/);
 
-  const singleIracing = drawerMarkup({...startLmu, game: 'iracing'}, readyCrew, 1, 1);
-  assert.match(singleIracing, /Inscrire dans iRacing/);
+  const singleIracing = drawerMarkup({...startLmu, game: 'iracing'}, readyCrew, 1);
+  assert.match(singleIracing, /iRacing/);
   assert.doesNotMatch(singleIracing, /LMU/);
-  assert.match(singleIracing, /✓ Fait, terminer/);
+  assert.match(singleIracing, /1 équipage à traiter/);
 });

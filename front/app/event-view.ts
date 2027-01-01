@@ -649,7 +649,16 @@ export function renderEvent(message = '') {
         })
         .join('')}</section>`
     : '';
-  const markup = `${panorama ? '<div class="race-hero">' : ''}<div class="event-header event-header-compact race-header event-type-${event.eventType || 'private'}${joined || soloPage ? panorama : solo ? ` is-solo-${event.access || 'open'} sim-${simForEvent(event)}` : ` is-endurance-detail endurance-sim-${sim}${panorama}`}${isGrindfest(event) ? ' is-gridfest' : ''}"${solo ? ` data-race-kind="${calendarType(event)}"` : ''} data-event-id="${event.id}">${header}</div><div id="crew-builder-root"></div>${message ? `<p class="creation-success" role="status">${esc(message)}</p>` : ''}<div class="race-controls">${communityFilter(present, chosen)}<span class="race-controls-actions">${helpContext(isGrindfest(event) ? 'gridfest' : simForEvent(event) === 'acrally' ? 'rally' : isSolo(event) ? 'solo' : 'race')}${memoLink}${shareAction}${eventActions}</span></div>${panorama ? '</div>' : ''}${overlapNote}${linkedStreamsNote}${gate || `${categoryEntryBar(full)}${categoryEntryBoard(event)}${soloPasswordBlock(full)}${freeStream ? '' : absenceStatus(event)}${starts}${freeStream ? '' : absencesSection(event, !!(next || undated.length))}`}${hasReview || hasStream ? `<section class="review-event-bar" data-review-bar hidden aria-label="Commentaires et avis"></section>` : ''}`;
+  const needsName =
+    state.askLmuName &&
+    state.user &&
+    !solo &&
+    !gate &&
+    sim === 'lmu' &&
+    !document.documentElement.classList.contains('is-viewing-as') &&
+    full.departures.some(d => (d.tbd || Number(d.startsAt) > now) && d.availability?.some(r => r.mine && r.status !== 'unavailable'));
+  const nameAction = needsName ? '<button type="button" class="link-button" data-lmu-entry>Renseigner mon nom LMU</button>' : '';
+  const markup = `${panorama ? '<div class="race-hero">' : ''}<div class="event-header event-header-compact race-header event-type-${event.eventType || 'private'}${joined || soloPage ? panorama : solo ? ` is-solo-${event.access || 'open'} sim-${simForEvent(event)}` : ` is-endurance-detail endurance-sim-${sim}${panorama}`}${isGrindfest(event) ? ' is-gridfest' : ''}"${solo ? ` data-race-kind="${calendarType(event)}"` : ''} data-event-id="${event.id}">${header}</div><div id="crew-builder-root"></div>${message ? `<p class="creation-success" role="status">${esc(message)}</p>` : ''}<div class="race-controls">${communityFilter(present, chosen)}<span class="race-controls-actions">${nameAction}${helpContext(isGrindfest(event) ? 'gridfest' : simForEvent(event) === 'acrally' ? 'rally' : isSolo(event) ? 'solo' : 'race')}${memoLink}${shareAction}${eventActions}</span></div>${panorama ? '</div>' : ''}${overlapNote}${linkedStreamsNote}${gate || `${categoryEntryBar(full)}${categoryEntryBoard(event)}${soloPasswordBlock(full)}${freeStream ? '' : absenceStatus(event)}${starts}${freeStream ? '' : absencesSection(event, !!(next || undated.length))}`}${hasReview || hasStream ? `<section class="review-event-bar" data-review-bar hidden aria-label="Commentaires et avis"></section>` : ''}`;
   // User-driven actions and mounted forms keep their full render lifecycle. Reviews have independent data.
   const interactive =
     state.busy ||
@@ -669,6 +678,11 @@ export function renderEvent(message = '') {
   if (days.length) syncPlanning(app);
   notifyRender();
 }
+
+if (typeof document !== 'undefined')
+  document.addEventListener('endurance:lmu-saved', () => {
+    state.askLmuName = false;
+  });
 
 // The rounds are open by default; the ones the player closes stay closed when the page is drawn again.
 if (typeof document !== 'undefined')

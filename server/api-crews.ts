@@ -321,7 +321,8 @@ export async function crewsApi({path, method, request, env, actor, community}: A
     if (membership && crew) {
       if (method === 'POST' && !crewRoute[2]) {
         const manager = canManageCrew(crew, who);
-        if (crew.game_entered && (input.selfJoin === true || !manager)) fail(409, 'Cet équipage est déjà inscrit dans le jeu.');
+        if ((crew.game_entered || crew.game_review) && (input.selfJoin === true || !manager))
+          fail(409, 'Cet équipage est déjà inscrit dans le jeu.');
         if (input.selfJoin === true && !manager && categoryCrewManaged(event, here))
           fail(403, 'Les responsables composent les équipages de cette course.');
         if (!/^[a-f0-9-]{36}$/.test(input.registrationId || '')) fail(400, 'Sélectionne un pilote inscrit.');
@@ -676,10 +677,15 @@ export async function crewsApi({path, method, request, env, actor, community}: A
         return json({ok: true, departureId: target.id});
       }
       if (typeof input.gameEntered === 'boolean' && input.name === undefined && input.category === undefined && input.car === undefined) {
-        const result = await env.DB.prepare('UPDATE crews SET game_entered=?,version=version+1 WHERE id=? AND version=?')
-          .bind(input.gameEntered ? 1 : 0, crew.id, input.version)
+        if (input.gameEntered && event.official_schedule_status) fail(409, 'Les inscriptions sont suspendues.');
+        // Check the roster in the write itself, even if a registration was deleted since the page loaded.
+        const result = await env.DB.prepare(
+          `UPDATE crews SET game_entered=?,game_review=0,version=version+1 WHERE id=? AND version=?
+          AND (?=0 OR (SELECT COUNT(*) FROM crew_members WHERE crew_id=crews.id)>=?)`
+        )
+          .bind(input.gameEntered ? 1 : 0, crew.id, input.version, input.gameEntered ? 1 : 0, input.singlePilotConfirmed === true ? 1 : 2)
           .run();
-        if (!result.meta.changes) fail(409, 'Cet équipage a changé. Actualise avant de réessayer.');
+        if (!result.meta.changes) fail(409, 'Vérifie la composition de cet équipage. Pour un seul pilote, confirme depuis le menu ⋯.');
         if (input.gameEntered)
           await env.DB.prepare(
             `UPDATE notifications SET data=json_remove(data,'$.readyAt')

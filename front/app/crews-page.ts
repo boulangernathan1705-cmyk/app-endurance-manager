@@ -281,6 +281,7 @@ function crewState(start: CrewStart, crew: Crew, regs: Registration[]) {
   const holes = uncoveredText(start.event, start.departure, regs);
   if (holes) return [holes, 'is-hole'];
   const sim = start.game === 'iracing' ? 'iRacing' : 'LMU';
+  if (crew.gameReview) return [`À revérifier dans ${sim}`, 'is-warn'];
   if (crew.gameEntered) return [`✓ ${gameEnteredLabel(start.game)}`, 'is-ok'];
   return crewReady(start.event, start.departure, crew) ? [`À inscrire dans ${sim}`, 'is-warn'] : ['Voiture à choisir', 'is-warn'];
 }
@@ -321,18 +322,11 @@ function carChoice(start: CrewStart, crew: Crew, regs: Registration[]) {
   return `<select class="crews-car${crew.car ? '' : ' is-todo'}" data-crews-car="${esc(crew.id)}" aria-label="${esc(`Voiture de ${crew.name}`)}"><option value="">Choisir la voiture</option>${first.length ? `<optgroup label="Voulues par les pilotes">${options(first)}</optgroup><optgroup label="Autres">${options(rest)}</optgroup>` : options(rest)}</select>`;
 }
 
-// D6 (Nathan 2027-01-01): ready-to-paste Discord summary, with LMU driver names when available.
+// The Discord summary is shareable. In-game names stay inside the registration assistant.
 export function crewDiscordSummary(start: CrewStart, crew: Crew, originUrl = globalThis.location?.origin || ''): string {
   const regs = rosterAt(start.departure, crew);
   const car = crew.car || lmp2Car(crew.category) || 'Voiture à choisir';
-  const pilots = regs.length
-    ? regs
-        .map(reg => {
-          const lmu = start.game === 'lmu' ? String((reg as {lmuName?: string}).lmuName || '').trim() : '';
-          return lmu && lmu !== reg.name ? `${reg.name} (LMU : ${lmu})` : reg.name;
-        })
-        .join(', ')
-    : 'Aucun pilote';
+  const pilots = regs.map(reg => reg.name).join(', ') || 'Aucun pilote';
   const href = eventHref(start.game, start.event.id, {departureId: start.departure.id, view: 'crews'});
   const link = originUrl ? new URL(href, originUrl).href : href;
   return [
@@ -358,10 +352,11 @@ export function crewCard(start: CrewStart, crew: Crew, color: string) {
     : '';
   // Two readiness checks (Nathan 2026-12-31): car and game entry (coverage stays in the bar below).
   const carOk = Boolean(crew.car || lmp2Car(crew.category));
+  const checkLabel = crew.gameReview ? 'À revérifier' : entered;
   const entryCheck =
-    open && (regs.length || crew.gameEntered)
-      ? `<button type="button" class="crew-check crew-check-btn ${crew.gameEntered ? 'is-ok' : 'is-warn'}" data-crews-do="entered" data-id="${id}">${crew.gameEntered ? '✓' : '○'} ${esc(entered)}</button>`
-      : `<span class="crew-check ${crew.gameEntered ? 'is-ok' : 'is-warn'}">${crew.gameEntered ? '✓' : '○'} ${esc(entered)}</span>`;
+    open && (regs.length >= 2 || crew.gameEntered)
+      ? `<button type="button" class="crew-check crew-check-btn ${crew.gameEntered ? 'is-ok' : 'is-warn'}" data-crews-do="entered" data-id="${id}">${crew.gameEntered ? '✓' : '○'} ${esc(checkLabel)}</button>`
+      : `<span class="crew-check ${crew.gameEntered ? 'is-ok' : 'is-warn'}">${crew.gameEntered ? '✓' : '○'} ${esc(checkLabel)}</span>`;
   const checks = `<div class="crew-readiness crews-card-checks" aria-label="Préparation de l’équipage"><span class="crew-check ${carOk ? 'is-ok' : 'is-warn'}">${carOk ? '✓' : '○'} Voiture</span>${entryCheck}</div>`;
   // Direct validate button as soon as at least 2 pilots are in the crew (coverage does not gate it).
   const enterBtn =
@@ -376,7 +371,7 @@ export function crewCard(start: CrewStart, crew: Crew, color: string) {
     ? `<details class="crews-more"><summary aria-label="Autres actions pour ${name}">⋯</summary><div>
         <button type="button" data-action="edit-crew" data-id="${id}" data-event="${esc(event.id)}" data-game="${game}">Gérer</button>
         <button type="button" data-crews-do="copy-discord" data-id="${id}">Copier pour Discord</button>
-        ${regs.length || crew.gameEntered ? `<button type="button" data-crews-do="entered" data-id="${id}">${crew.gameEntered ? 'Retirer' : 'Marquer'} « ${entered} »</button>` : ''}
+        ${open && (regs.length || crew.gameEntered) ? `<button type="button" data-crews-do="entered" data-id="${id}">${crew.gameEntered ? 'Retirer' : 'Marquer'} « ${entered} »</button>` : ''}
         ${others.map(item => `<button type="button" data-crews-do="start" data-id="${id}" data-departure="${esc(item.id)}">Passer au ${esc(day(item.startsAt))} · ${esc(hour(item.startsAt))}</button>`).join('')}
         <button type="button" class="is-danger" data-crews-do="delete" data-id="${id}">Supprimer</button></div></details>`
     : '';
@@ -456,7 +451,7 @@ const waitingText = (starts: CrewStart[]) => {
   ].filter(Boolean);
 };
 const dateOf = (start: CrewStart) => (start.departure.tbd ? 'Date à confirmer' : day(start.startsAt));
-const startLabel = (start: CrewStart) =>
+export const startLabel = (start: CrewStart) =>
   start.departure.tbd
     ? 'Horaire à définir'
     : `${day(start.startsAt)} · ${start.departure.hideClock ? 'horaire à définir' : hour(start.startsAt)}`;
@@ -489,7 +484,7 @@ export function renderCrewsPage(focus = state.crewsFocus || '', {scroll = true} 
     colors = start ? crewColors(start.event) : () => '';
   const pendingToRegister = start ? crewsToRegister(start) : [];
   const registerBtn = pendingToRegister.length
-    ? `<button type="button" class="secondary-button crews-register-btn" data-crews-do="register-drawer">Inscrire dans ${start!.game === 'iracing' ? 'iRacing' : 'LMU'} (${pendingToRegister.length})</button>`
+    ? `<button type="button" class="secondary-button crews-register-btn" data-crews-do="register-drawer">Aide à l’inscription ${start!.game === 'iracing' ? 'iRacing' : 'LMU'} (${pendingToRegister.length})</button>`
     : '';
   const kept = app.querySelector('.crews-pool')?.scrollTop || 0;
   const races = groups

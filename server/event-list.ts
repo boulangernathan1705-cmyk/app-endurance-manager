@@ -332,7 +332,9 @@ async function describeEvents(
   // M1 (Nathan 2027-01-01): LMU driver names are strictly restricted to crew organisers on LMU races.
   const canSeeLmuName = (reg: Row) => {
     const ev = eventsById.get(reg.event_id);
-    return Boolean(ev && simForEvent(ev) === 'lmu' && can(actorForRegistration(reg, actor, community, perms), 'crews'));
+    return Boolean(
+      ev && ev.format !== 'solo' && simForEvent(ev) === 'lmu' && can(actorForRegistration(reg, actor, community, perms), 'crews')
+    );
   };
   const lmuPilotIds = [
     ...new Set(registrations.filter(reg => reg.participant_user_id && canSeeLmuName(reg)).map(reg => reg.participant_user_id))
@@ -368,11 +370,13 @@ async function describeEvents(
       category: crew.category,
       car: crew.car || lmp2Car(crew.category),
       gameEntered: Boolean(crew.game_entered),
+      ...(crew.game_review ? {gameReview: true} : {}),
       selfJoinAllowed:
-        !categoryCrewManaged(eventsById.get(crew.event_id)!, communitySettings.get(crew.community_id)!, at) ||
-        (crew.community_id === community.id
-          ? canManageCrew(crew, actor)
-          : perms.has(crew.community_id) && canManageCrew(crew, {...actor, permissions: perms.get(crew.community_id)})),
+        !crew.game_review &&
+        (!categoryCrewManaged(eventsById.get(crew.event_id)!, communitySettings.get(crew.community_id)!, at) ||
+          (crew.community_id === community.id
+            ? canManageCrew(crew, actor)
+            : perms.has(crew.community_id) && canManageCrew(crew, {...actor, permissions: perms.get(crew.community_id)}))),
       version: crew.version,
       registrationIds: JSON.parse(crew.member_ids || '[]'),
       canManage:

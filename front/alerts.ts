@@ -54,8 +54,6 @@ export async function forgetDevice() {
   await current.unsubscribe();
 }
 
-const DISMISSED_KEY = 'em_alerts_prompt_dismissed_v1';
-const LATER_KEY = 'em_alerts_prompt_later_v1';
 let alerts: Alerts | null = null;
 let loading: Promise<void> | null = null;
 let pushKey = '';
@@ -129,11 +127,16 @@ export async function showAlerts(foot: HTMLElement) {
 }
 
 // D4 (Nathan 2026-12-31): shown once on first/next connection when both alerts are off and not dismissed.
-export async function askAlerts() {
+export async function askAlerts(accountId: string) {
+  const laterKey = 'em_alerts_later_v2:' + accountId;
+  const occupied = () =>
+    document.querySelector(
+      'dialog[open],[data-lmu-entry],[data-lmu-name-dialog],[data-home-choice],[data-community-intro],[data-alerts-prompt]'
+    );
   if (document.documentElement.classList.contains('is-viewing-as')) return;
-  if (document.querySelector('[data-home-choice],[data-community-intro],[data-alerts-prompt]')) return;
+  if (occupied()) return;
   try {
-    if (localStorage.getItem(DISMISSED_KEY) === '1' || sessionStorage.getItem(LATER_KEY) === '1') return;
+    if (sessionStorage.getItem(laterKey) === '1') return;
   } catch {}
   const data = await loadAlerts();
   if (!data || data.discord || data.devices.length) return;
@@ -144,7 +147,7 @@ export async function askAlerts() {
     <h2 id="alerts-prompt-title">Être prévenu de tes équipages ?</h2>
     <p>Choisis comment recevoir les nouvelles de tes courses et équipages. Tu pourras changer d’avis sous la cloche.</p>
     <div class="alerts-prompt-switches" data-alerts-switches></div>
-    <div class="alerts-prompt-actions">
+    <p role="alert" class="entry-error" hidden>Choix non enregistré. Réessaie dans un instant.</p><div class="alerts-prompt-actions">
       <button type="button" class="primary-button" data-alerts-later>Plus tard</button>
       <button type="button" class="link-button" data-alerts-dismiss>Ne plus me le demander</button>
     </div>
@@ -160,23 +163,33 @@ export async function askAlerts() {
     overlay.remove();
     document.removeEventListener('keydown', onKey, true);
   };
+  let saving = false;
   const closeLater = () => {
+    if (saving) return;
     try {
-      sessionStorage.setItem(LATER_KEY, '1');
+      sessionStorage.setItem(laterKey, '1');
     } catch {}
     close();
   };
-  const dismiss = () => {
+  const dismiss = async () => {
+    if (saving) return;
+    saving = true;
+    const dismissBtn = overlay.querySelector('[data-alerts-dismiss]') as HTMLButtonElement;
+    dismissBtn.disabled = true;
     try {
-      localStorage.setItem(DISMISSED_KEY, '1');
-    } catch {}
-    void fetch('/api/me/alerts/dismiss', {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: {'Content-Type': 'application/json'},
-      body: '{}'
-    }).catch(() => {});
-    close();
+      const response = await fetch('/api/me/alerts/dismiss', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {'Content-Type': 'application/json'},
+        body: '{}'
+      });
+      if (!response.ok) throw Error();
+      close();
+    } catch {
+      saving = false;
+      dismissBtn.disabled = false;
+      (overlay.querySelector('[role=alert]') as HTMLElement).hidden = false;
+    }
   };
   const onKey = (event: KeyboardEvent) => {
     if (event.key === 'Escape') {
@@ -189,6 +202,7 @@ export async function askAlerts() {
     if (target?.closest('[data-alerts-dismiss]')) dismiss();
     else if (target?.closest('[data-alerts-later]') || target === overlay) closeLater();
   });
+  if (occupied()) return;
   document.addEventListener('keydown', onKey, true);
   document.body.append(overlay);
   later.focus();

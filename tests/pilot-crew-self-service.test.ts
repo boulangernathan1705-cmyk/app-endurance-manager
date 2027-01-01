@@ -47,7 +47,8 @@ const MIGRATIONS = [
   '0063_registration_comment.sql',
   '0065_gridfest_registration.sql',
   '0118_discord_display_identity.sql',
-  '0128_crew_game_entered.sql'
+  '0128_crew_game_entered.sql',
+  '0146_crew_game_review.sql'
 ];
 
 class D1 {

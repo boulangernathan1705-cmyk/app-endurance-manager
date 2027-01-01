@@ -878,116 +878,54 @@ html[data-game] #app .crews-register-btn {
 }
 .crews-copy-chip {
   flex: none;
-  min-height: 32px;
-  padding: 2px var(--em-space-2);
+  min-height: 40px;
+  margin: 0;
+  padding: 0 var(--em-space-2);
   border: 1px solid var(--em-line-strong);
-  border-radius: var(--em-radius-pill);
-  background: var(--em-panel);
+  border-radius: var(--em-radius-filter);
+  background: var(--em-surface-raised);
   color: var(--em-text-soft);
-  font-size: var(--em-text-xs);
+  font-size: var(--em-text-sm);
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
 }
-.crews-copy-chip:hover {
+.crews-copy-chip:hover, .crews-copy-chip:focus-visible {
   border-color: var(--em-accent);
   color: var(--em-text);
 }
-.crews-drawer {
-  max-width: 560px;
-  width: min(560px, calc(100vw - 24px));
-  max-height: calc(100vh - 32px);
-  display: flex;
-  flex-direction: column;
-  gap: var(--em-space-3);
-  text-align: left;
-  overflow: auto;
-}
-.crews-drawer-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--em-space-3);
-}
-.crews-drawer-top h2,
-.crews-drawer-top p {
-  margin: 0;
-}
-.crews-drawer-top p {
-  margin-top: 2px;
-  color: var(--em-muted);
-  font-size: var(--em-text-sm);
-}
 .crews-drawer-card {
-  display: grid;
-  gap: var(--em-space-2);
   padding: var(--em-space-3);
-  border: 1px solid color-mix(in srgb, var(--em-accent) 50%, var(--em-line));
+  border: 1px solid var(--em-line-strong);
   border-radius: var(--em-radius-card);
   background: var(--em-panel);
+  overflow-wrap: anywhere;
 }
-.crews-drawer-head {
+.crews-drawer-head, .crews-drawer-pilot, .crews-drawer-meta {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--em-space-2);
 }
-.crews-drawer-head strong {
-  font-size: var(--em-text-lg);
-  overflow-wrap: anywhere;
-}
+.crews-drawer-head strong { font-size: var(--em-text-lg); }
 .crews-drawer-meta {
-  margin: 0;
-  color: var(--em-muted);
+  justify-content: start;
+  margin: var(--em-space-1) 0 var(--em-space-3);
+  color: var(--em-text-soft);
   font-size: var(--em-text-sm);
 }
-.crews-drawer-pilots {
-  display: grid;
-  gap: 6px;
-}
+.crews-drawer-meta .category-logo { width: auto; height: 18px; max-width: 62px; object-fit: contain; }
+.crews-drawer-meta .car-brand { width: 30px; height: 22px; object-fit: contain; }
 .crews-drawer-pilot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--em-space-2);
-  padding: 6px var(--em-space-2);
-  border: 1px solid var(--em-line);
-  border-radius: var(--em-radius-sm);
-  background: var(--em-surface-raised);
+  padding: var(--em-space-2) 0;
+  border-top: 1px solid var(--em-line);
 }
-.crews-drawer-pilot > span:first-child {
-  display: grid;
-  min-width: 0;
-}
-.crews-drawer-pilot strong {
-  overflow-wrap: anywhere;
-}
-.crews-drawer-pilot small {
-  color: var(--em-muted);
-  font-size: var(--em-text-xs);
-  overflow-wrap: anywhere;
-}
-.crews-drawer-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--em-space-2);
-}
-.crews-drawer-actions button {
-  width: auto;
-  min-height: 44px;
-  margin: 0;
-}
+.crews-drawer-pilot:last-child { padding-bottom: 0; }
+.crews-drawer-pilot small { display: block; font-size: var(--em-text-sm); color: var(--em-accent); }
+.crews-drawer-pilot .is-unknown { color: var(--em-warn); }
 @media (max-width: 760px) {
-  .crews-head {
-    flex-wrap: wrap;
-  }
-  .crews-head-actions {
-    width: 100%;
-    justify-content: space-between;
-    margin-left: 0;
-  }
-  .crews-drawer-actions button {
-    flex: 1 1 auto;
-  }
+  .crews-head { flex-wrap: wrap; }
+  .crews-head-actions { width: 100%; justify-content: space-between; margin-left: 0; }
+  .crews-drawer-card { padding: var(--em-space-2); }
+  .crews-copy-chip { min-height: 44px; }
 }

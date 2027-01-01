@@ -148,7 +148,8 @@ test('M1: PUT /api/me/lmu-name validates input, dismisses prompt, and updates se
   assert.equal((afterSave.data?.user as Record<string, unknown>)?.lmuName, 'Cam_Laurent#42');
   assert.equal(afterSave.data?.askLmuName, false);
 
-  const cleared = await req('/api/me/lmu-name', 'PUT', {lmuName: '   '}, 'pilot');
+  assert.equal((await req('/api/me/lmu-name', 'PUT', {lmuName: '   '}, 'pilot')).status, 400);
+  const cleared = await req('/api/me/lmu-name', 'PUT', {clear: true}, 'pilot');
   assert.equal(cleared.status, 200);
   assert.equal(cleared.data?.lmuName, '');
 });

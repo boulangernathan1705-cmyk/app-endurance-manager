@@ -31,7 +31,7 @@ export function crewWindow(event: RaceEvent, departure: Departure, crew: Crew) {
   // Once a start has begun, its crews are frozen by the server.
   const open = !startHasBegun(departure) && !event.officialScheduleStatus,
     manage = open && crew.canManage;
-  const promoteEntered = manage && !crew.gameEntered && regs.length > 0;
+  const promoteEntered = manage && !crew.gameEntered && regs.length >= 2;
   const main = [
     free ? joinButton(departure, crew, entry) : '',
     open && own
@@ -54,9 +54,11 @@ export function crewWindow(event: RaceEvent, departure: Departure, crew: Crew) {
           version: crew.version,
           label: departure.tbd ? 'Choisir notre départ' : 'Changer de départ'
         }),
-        !promoteEntered && (crew.gameEntered || regs.length)
-          ? button('crew-entered', `${crew.gameEntered ? 'Retirer' : 'Marquer'} « ${entered} »`, attrs, 'link-button')
-          : '',
+        crew.gameEntered
+          ? button('crew-entered', `Retirer « ${entered} »`, attrs, 'link-button')
+          : regs.length === 1
+            ? `<details class="entry-exception"><summary>Autres actions</summary>${button('crew-entered', `Marquer « ${entered} » à un pilote`, attrs, 'link-button')}</details>`
+            : '',
         button('delete-crew', 'Supprimer l’équipage', attrs, 'danger-link')
       ].join('')
     : '';
@@ -64,7 +66,7 @@ export function crewWindow(event: RaceEvent, departure: Departure, crew: Crew) {
   const carOk = Boolean(crew.car || lmp2Car(crew.category));
   const coverOk = Boolean(regs.length && !missing);
   const checklist = open
-    ? `<div class="crew-readiness" aria-label="Préparation de l’équipage"><span class="crew-check ${carOk ? 'is-ok' : 'is-warn'}">${carOk ? '✓' : '○'} Voiture</span><span class="crew-check ${coverOk ? 'is-ok' : 'is-warn'}">${coverOk ? '✓' : '○'} Couverture</span><span class="crew-check ${crew.gameEntered ? 'is-ok' : 'is-warn'}">${crew.gameEntered ? '✓' : '○'} ${esc(entered)}</span></div>`
+    ? `<div class="crew-readiness" aria-label="Préparation de l’équipage"><span class="crew-check ${carOk ? 'is-ok' : 'is-warn'}">${carOk ? '✓' : '○'} Voiture</span><span class="crew-check ${coverOk ? 'is-ok' : 'is-warn'}">${coverOk ? '✓' : '○'} Couverture</span><span class="crew-check ${crew.gameEntered ? 'is-ok' : 'is-warn'}">${crew.gameEntered ? '✓' : '○'} ${esc(crew.gameReview ? 'À revérifier' : entered)}</span></div>`
     : '';
   return `<div class="start-window-head">${crewHead(event, crew, {mine: Boolean(own), badges: badge, noCar: 'Voiture à choisir'})}</div>
     ${checklist}

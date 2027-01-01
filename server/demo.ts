@@ -246,6 +246,7 @@ export async function resetShowcase(env: Env, community: Community) {
     statements: Statement[] = [];
   const run = (sql: string, ...values: any[]) => statements.push(env.DB.prepare(sql).bind(...values));
   // Rows of each table, inserted together at the end (one statement per table).
+  const confirmed: string[] = [];
   const rows: Record<string, string[]> = {participants: [], events: [], crews: [], registrations: [], crew_members: []};
   const add = (table: string, ...values: any[]) => rows[table].push(`(${values.map(literal).join(',')})`);
   statements.push(...clearCommunity(env, cid));
@@ -321,7 +322,8 @@ export async function resetShowcase(env: Env, community: Community) {
     for (const crew of race.crews) {
       const crewId = id(),
         departureId = departures[crew.start].id;
-      add('crews', crewId, eventId, departureId, crew.name, crew.category, crew.car, crew.gameEntered ? 1 : 0, time, cid);
+      add('crews', crewId, eventId, departureId, crew.name, crew.category, crew.car, 0, time, cid);
+      if (crew.gameEntered) confirmed.push(crewId);
       for (const [name, status] of crew.pilots)
         add('crew_members', entry(eventId, departureId, name, crew.category, status, crew.car), crewId);
     }
@@ -374,6 +376,10 @@ export async function resetShowcase(env: Env, community: Community) {
   };
   for (const table of ['participants', 'events', 'crews', 'registrations', 'crew_members'])
     statements.push(env.DB.prepare(`INSERT INTO ${table}(${columns[table]}) VALUES ${rows[table].join(',')}`));
+  if (confirmed.length)
+    statements.push(
+      env.DB.prepare('UPDATE crews SET game_entered=1 WHERE id IN (SELECT value FROM json_each(?))').bind(JSON.stringify(confirmed))
+    );
   await env.DB.batch(statements);
   return {races: count, pilots: PILOTS.length};
 }
