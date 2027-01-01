@@ -15,7 +15,6 @@ import {openMyRace, when, hour} from './my-races.ts';
 import {renderReviewsPage} from './after-race.ts';
 import {renderWeek, toggleWeekFilter, otherGameEvent} from './week-view.ts';
 import {renderCrewsPage} from './crews-page.ts';
-import {renderPilotProfile} from './pilot-profile.ts';
 import './crews-board.ts';
 import {openCrewRequest, cancelCrewRequest} from './crew-request.ts';
 import {readRaceInfo} from './race-info.ts';
@@ -726,9 +725,6 @@ async function perform(action: string, target: any) {
     case 'start-window':
       openStartWindow(communityView(event).shown, target.dataset.departure, target.dataset.id);
       break;
-    case 'open-pilot':
-      await renderPilotProfile(target.dataset.pilot || 'me');
-      break;
     // A finished start: its cards are folded under its title line.
     case 'start-fold': {
       const id = target.dataset.departure;
@@ -1273,7 +1269,6 @@ async function start() {
       renderEvent,
       renderWeek,
       renderCrewsPage,
-      renderPilotProfile,
       renderTimeAttack,
       renderLmuWeeklySolo,
       renderEventForm: renderEventFormLazy,

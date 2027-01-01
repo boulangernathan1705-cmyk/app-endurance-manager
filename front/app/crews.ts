@@ -103,8 +103,7 @@ export async function pickSlot(select: any) {
   return true;
 }
 // « Inscrit dans LMU » on or off (one click: it can be taken back).
-export const entryChangeMessage = (entered: boolean) =>
-  entered ? 'Inscription confirmée dans EM.' : 'Statut retiré. Les pilotes ont déjà pu voir la confirmation.';
+export const entryChangeMessage = (entered: boolean) => (entered ? 'Inscription confirmée dans EM.' : 'Inscription retirée.');
 export async function allowEntryChange(crew: Crew) {
   if (crew.registrationIds.length !== 1) return crew.registrationIds.length >= 2;
   return confirmDialog(

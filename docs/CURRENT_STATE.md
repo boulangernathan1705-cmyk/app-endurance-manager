@@ -21,7 +21,6 @@ Le lot validé après les PR #1363 à #1370 conserve l’inscription manuelle da
 
 - Les PR de l'audit technique (`#1350`–`#1357`), la mise en production `v3.0.36` (`#1358`) et la resynchronisation `main → dev` (`#1359`) sont fusionnées.
 - L'ancienne PR draft `#1052` (modèle énergétique commun pré-TypeScript sur `front/live-page.mjs`) est remplacée par le portage TypeScript sur `shared/live.ts` et `front/pit-wall.ts` (`v3.0.37`).
-- **Fiche pilote (`feat/pilot-profile` vers `dev`)** : table `pilot_profiles` (migration `0148`), API `/api/pilots` isolée par communauté et sans `lmu_name`, page « Stand paddock » (`/#profil`, 2 colonnes, `1100 px`), noms soulignés cliquables et pré-cochage des catégories/voitures préférées sur les nouvelles inscriptions endurance.
 
 ## Points à vérifier hors dépôt
 
