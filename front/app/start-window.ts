@@ -25,7 +25,7 @@ export function crewWindow(event: RaceEvent, departure: Departure, crew: Crew) {
   const pilots = regs
     .map(reg => {
       const absence = absenceText(event, departure, reg);
-      return `<div class="start-window-pilot">${pilotName(reg, {tag: event.mixedCommunities && !crew.community})}${originInfo(reg)}${absence ? `<span class="pilot-absence">${esc(absence)}</span>` : ''}</div>`;
+      return `<div class="start-window-pilot">${pilotName(reg, {tag: event.mixedCommunities && !crew.community, link: true})}${originInfo(reg)}${absence ? `<span class="pilot-absence">${esc(absence)}</span>` : ''}</div>`;
     })
     .join('');
   // Once a start has begun, its crews are frozen by the server.
@@ -90,6 +90,10 @@ export function pilotWindow(event: RaceEvent, departure: Departure, regs: Regist
   const [reg] = regs,
     absence = pilotAbsence(event, departure, regs),
     editable = startHasBegun(departure) ? undefined : regs.find(item => item.canEdit);
+  const profileLink =
+    reg.discordLinked && reg.participantId
+      ? `<a class="secondary-button" href="/#profil=${encodeURIComponent(reg.participantId)}" data-action="open-pilot" data-pilot="${esc(reg.participantId)}">Voir le profil</a>`
+      : '';
   const edit = editable
     ? button('edit-registration', 'Modifier l’inscription', `data-id="${editable.id}" data-departure="${departure.id}"`, 'secondary-button')
     : '';
@@ -104,11 +108,11 @@ export function pilotWindow(event: RaceEvent, departure: Departure, regs: Regist
   const more = startHasBegun(departure)
     ? ''
     : `${event.officialScheduleStatus ? '' : assignControl(event, departure, regs)}${editable ? slotPicker(event, departure, {kind: 'registration', id: editable.id, version: editable.version, label: 'Choisir le départ'}) : ''}${remove}`;
-  return `<div class="start-window-head">${event.mixedCommunities ? communityTag(reg) : ''}${pilotName(reg)}${reg.mine ? '<span class="planning-tag is-mine">Toi</span>' : ''}${regs.some(item => item.soloDriver) ? SOLO_BADGE : ''}${originInfo(reg)}</div>
+  return `<div class="start-window-head">${event.mixedCommunities ? communityTag(reg) : ''}${pilotName(reg, {link: true})}${reg.mine ? '<span class="planning-tag is-mine">Toi</span>' : ''}${regs.some(item => item.soloDriver) ? SOLO_BADGE : ''}${originInfo(reg)}</div>
     ${pilotCars(regs)}
     ${absence ? `<p class="pilot-absence">${esc(absence)}</p>` : ''}
     ${pilotNote(regs)}
-    ${actionsRow(edit, more)}`;
+    ${actionsRow(`${profileLink}${edit}`, more)}`;
 }
 
 // A window over the page. Any choice made in it closes it first: what follows (another window, a message) is never under it.

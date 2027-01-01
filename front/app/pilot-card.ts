@@ -7,9 +7,13 @@ import {initials, reviewAvatarUrl, roleTextStyle} from '../discord-display-ident
 // How a pilot is shown on a race and on « Équipages » (Nathan 2026-12-22): his Discord photo (else his initials),
 // his name in the colour of his Discord role, then his categories. `tag`: his community's logo, only where several
 // communities show together (event.mixedCommunities).
-export function pilotName(reg: Registration, {tag = false} = {}) {
+export function pilotName(reg: Registration, {tag = false, link = false} = {}) {
   const photo = reviewAvatarUrl(reg, state.user!);
-  return `<span class="pilot-id"><span class="pilot-avatar" aria-hidden="true">${esc(initials(reg.name))}${photo ? `<img src="${esc(photo)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : ''}</span>${tag ? communityTag(reg) : ''}<strong class="pilot-id-name" translate="no" ${pilotNameTip(reg)}${roleTextStyle(reg)}>${esc(reg.name)}</strong></span>`;
+  const canLink = link && reg.discordLinked && Boolean(reg.participantId);
+  const nameMarkup = canLink
+    ? `<a class="pilot-id-name" href="/#profil=${encodeURIComponent(reg.participantId!)}" data-action="open-pilot" data-pilot="${esc(reg.participantId!)}" translate="no" ${pilotNameTip(reg)}${roleTextStyle(reg)}>${esc(reg.name)}</a>`
+    : `<strong class="pilot-id-name" translate="no" ${pilotNameTip(reg)}${roleTextStyle(reg)}>${esc(reg.name)}</strong>`;
+  return `<span class="pilot-id"><span class="pilot-avatar" aria-hidden="true">${esc(initials(reg.name))}${photo ? `<img src="${esc(photo)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : ''}</span>${tag ? communityTag(reg) : ''}${nameMarkup}</span>`;
 }
 
 // The entries of a list pilot by pilot: one in several categories shows once.

@@ -76,7 +76,7 @@ export function startCrews(event: RaceEvent, departure: Departure, crewAction: C
       const {regs, entry} = crewPlace(event, departure, crew),
         missing = regs.length ? uncoveredText(event, departure, regs) : '';
       const pilots = regs
-        .map(reg => `<span class="planning-pilot">${pilotName(reg)}${clock(absenceText(event, departure, reg))}</span>`)
+        .map(reg => `<span class="planning-pilot">${pilotName(reg, {link: true})}${clock(absenceText(event, departure, reg))}</span>`)
         .join('');
       return `<div class="planning-row crew-box ${colorOf(crew)}" data-crew-line data-crew-id="${esc(crew.id)}" ${attrs(crew.id)}>${crewHead(event, crew, {mine: regs.some(reg => reg.mine), open: attrs(crew.id)})}<div class="planning-pilot-names">${pilots || '<span class="planning-no-pilot">Aucun pilote</span>'}</div>${missing ? `<p class="crew-missing" data-tip="${esc(missing)}">${esc(missing)}</p>` : ''}${entry ? joinButton(departure, crew, entry) : ''}</div>`;
     })

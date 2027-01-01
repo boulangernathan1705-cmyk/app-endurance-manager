@@ -19,6 +19,8 @@ const OLD_WEEK_HASH = '#semaine';
 const OLD_ENTRIES_HASH = '#inscriptions';
 // The organisers' « Équipages » page, opened on a start with #equipages=<start id>.
 const CREWS_HASH = /^#equipages(?:=([a-f0-9-]{36}))?$/i;
+// Pilot profile page: #profil (own) or #profil=<participant id>.
+const PILOT_HASH = /^#profil(?:=(me|[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}))?$/i;
 const EVENTS_PATH = '/events/';
 const HOME_PATH = '/';
 const TIME_ATTACK_PATH = '/time-attack';
@@ -95,6 +97,8 @@ export function routeFromLocation() {
   if (hash === '#avis') return {page: 'reviews'};
   const crews = location.hash.match(CREWS_HASH);
   if (crews) return {page: 'crews', departureId: crews[1] || ''};
+  const pilot = location.hash.match(PILOT_HASH);
+  if (pilot) return {page: 'pilot', pilotId: pilot[1] || 'me'};
   const link = readRacePath(location.pathname);
   if (link) return {page: 'event', link, ...focusTarget(location.hash)};
   if (onPath(TIME_ATTACK_PATH)) return {page: 'time-attack'};
@@ -120,6 +124,8 @@ function addressFor(detail: Row) {
   if (detail.page === 'reviews') return `${here}#avis`;
   if (detail.page === 'planning') return `${here}#planning`;
   if (detail.page === 'crews') return `${here}#equipages${state.crewsFocus ? `=${state.crewsFocus}` : ''}`;
+  if (detail.page === 'pilot')
+    return `${HOME_PATH}#profil${state.currentPilotId && state.currentPilotId !== 'me' ? `=${state.currentPilotId}` : ''}`;
   if (detail.page === 'home') return detail.list === 'solo' ? EVENTS_PATH + location.search : here;
   return null; // Event form: keep the current address.
 }
@@ -133,6 +139,7 @@ function namesPage(detail: Row) {
   }
   if (detail.page === 'week') return [WEEK_HASH, OLD_WEEK_HASH, OLD_ENTRIES_HASH].includes(hash);
   if (detail.page === 'time-attack') return hash === '#time-attack';
+  if (detail.page === 'pilot') return PILOT_HASH.test(location.hash);
   return detail.page === 'lmu-solo' && (hash === '#courses-solo' || (hash.startsWith('#courses-solo=') && !onPath(LMU_SOLO_PATH)));
 }
 
@@ -237,6 +244,14 @@ export async function applyRoute(route: Route, message = '') {
     views.renderWeek(message);
     return;
   }
+  if (route.page === 'pilot') {
+    if (state.access !== 'member') {
+      views.renderHome(message || 'Connecte-toi avec Discord pour consulter une fiche pilote.');
+      return;
+    }
+    await views.renderPilotProfile(route.pilotId || 'me', message);
+    return;
+  }
   if (route.page === 'crews' && views.renderCrewsPage(route.departureId)) return;
   if (route.page === 'crews') await ensureTimeAttackFresh();
   if (route.page === 'week') {
@@ -271,7 +286,7 @@ export async function applyRoute(route: Route, message = '') {
 // addresses no longer differing by their # only.
 function followLink(event: MouseEvent) {
   const link = event.target!.closest('a[href]') as HTMLAnchorElement | null;
-  if (!link || state.access !== 'member' || event.defaultPrevented || event.button) return;
+  if (!link || link.hasAttribute('data-action') || state.access !== 'member' || event.defaultPrevented || event.button) return;
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.target || link.hasAttribute('download')) return;
   const url = new URL(link.href);
   const inPlace = [HOME_PATH, TIME_ATTACK_PATH].includes(url.pathname) || (url.pathname === `/${activeGame}/` && Boolean(url.hash));
