@@ -306,6 +306,9 @@ test('« Inscrire dans LMU » sits beside the name, says what is left to do and 
   // Changed by someone else meanwhile: nothing is confirmed.
   mock.crews()[0].version++;
   await entry.click();
+  await expect(page.locator('[data-ux-error-modal]')).toBeVisible();
+  await page.locator('[data-ux-error-modal] button').last().click();
+  await expect(page.locator('[data-ux-error-modal]')).toHaveCount(0);
   await expect(entry).toHaveText('Inscrire dans LMU');
   const solo = crewBox(page, 'apex').locator('[data-crews-do="entered"]');
   await solo.click();
