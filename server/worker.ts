@@ -70,7 +70,7 @@ import {
 import {iracingSoloEnabled} from './iracing-visibility.ts';
 import {communityApi} from './api-community.ts';
 import {platformApi} from './api-platform.ts';
-import {crewsApi, listCrewRequests} from './api-crews.ts';
+import {crewsApi, deletePendingCrewAdded, listCrewRequests} from './api-crews.ts';
 import {isStreamer, registrationStream, mayStream, saveEntries} from './entries.ts';
 import {OFFICIAL, eventById, actingCommunity, departureById, slotFor, can, canManageRegistration, requireShown} from './api-shared.ts';
 import {listEvents, listPilotCalendar} from './event-list.ts';
@@ -1060,6 +1060,7 @@ async function api(request: Request, env: Env, ctx?: ExecutionContext) {
     if (!result.meta.changes) fail(409, 'Les données ont changé. Actualise avant de réessayer.');
     if (method === 'DELETE') {
       const pilot = reg.participant_name || reg.name;
+      if (crewOfEntry && reg.participant_user_id) await deletePendingCrewAdded(env, crewOfEntry.id, now(), reg.participant_user_id);
       if (crewOfEntry)
         await notify(env, await crewPilots(env, crewOfEntry.id), 'withdrawn', event, {
           departure,
