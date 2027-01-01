@@ -17,7 +17,7 @@ import {raceDayGroups, LONG_RACE_HOURS} from '../timeline.ts';
 import {waitingCrewEntries, belongsToCommunity} from '../admin-todo.ts';
 import {crewColors} from './crew-colors.ts';
 import {eventFlag} from './solo.ts';
-import {crewReady, groupStarts, pilotKey, rosterAt} from '../crews-overview.ts';
+import {groupStarts, pilotKey, rosterAt} from '../crews-overview.ts';
 import {callOf, readCalls} from './crew-call.ts';
 
 const DAY = 86400000,
@@ -277,11 +277,11 @@ export function gainText(event: RaceEvent, departure: Departure, regs: Registrat
     left = texts(index => free(index) && !coversHour(reg, index));
   return !left ? (added ? 'Toute la course couverte' : 'Pilote en plus') : added ? `Couvre ${added}` : `Reste vide ${left}`;
 }
-function crewState(start: CrewStart, crew: Crew, regs: Registration[]) {
+function crewState(start: CrewStart, regs: Registration[]) {
   if (!regs.length) return ['Aucun pilote', 'is-hole'];
   const holes = uncoveredText(start.event, start.departure, regs);
   if (holes) return [holes, 'is-hole'];
-  return crewReady(start.event, start.departure, crew) ? ['Horaires couverts', 'is-ok'] : ['Voiture à choisir', 'is-warn'];
+  return ['Horaires couverts', 'is-ok'];
 }
 
 const wishedCars = (reg: Registration): string[] => (reg.carAny ? [] : reg.cars?.length ? reg.cars : reg.car ? [reg.car] : []);
@@ -342,7 +342,7 @@ export function crewCard(start: CrewStart, crew: Crew, color: string) {
     id = esc(crew.id),
     name = esc(crew.name);
   const open = Boolean(crew.canManage) && !isLocked(start);
-  const [text, tone] = crewState(start, crew, regs),
+  const [text, tone] = crewState(start, regs),
     looking = open && !departure.tbd && !departure.hideClock && uncoveredText(event, departure, regs) ? callOf(crew.id) : '';
   const call = looking
     ? `<button type="button" class="${looking === 'open' ? 'link-button' : 'secondary-button'} crews-call" data-crews-do="call" data-id="${id}">${looking === 'open' ? 'Recherche en cours' : 'Chercher un pilote'}</button>`
@@ -370,18 +370,26 @@ export function crewCard(start: CrewStart, crew: Crew, color: string) {
 }
 
 // A pilot's request (« Demander un équipage »): the crew as it would be, to create or to refuse.
+export function requestAvailable(start: CrewStart, request: Row): Registration[] {
+  const wanted = new Set(request.registrationIds.map(String));
+  return start.alone.flatMap((pilot: Row) =>
+    pilot.regs.filter((reg: Registration) => wanted.has(String(reg.id)) && reg.category === request.category)
+  );
+}
 function requestCard(start: CrewStart, request: Row) {
-  const {event, departure, game, alone} = start,
-    wanted = new Set(request.registrationIds.map(String));
-  const regs = alone.flatMap((pilot: Row) => pilot.regs.filter((reg: Registration) => wanted.has(String(reg.id))));
-  const [text, tone] = crewState(start, {...request, registrationIds: request.registrationIds} as unknown as Crew, regs);
+  const {event, departure, game} = start;
+  const regs = requestAvailable(start, request);
+  const missing: string[] = request.registrationIds.filter((id: string) => !regs.some(reg => String(reg.id) === String(id)));
+  const unavailable = missing.map(id => departure.availability.find(reg => String(reg.id) === String(id))?.name || 'Invité');
+  const [text, tone] = crewState(start, regs);
   return `<article class="crews-crew crews-request" id="request-${esc(request.id)}">
     <div class="crews-crew-head">${logo(request.category, game, request.category)}<strong class="crews-name" translate="no">${esc(request.name)}</strong></div>
     <p class="crews-asked">Demande de ${esc(request.requester)}${request.car ? ` · ${esc(carModelName(request.car))}` : ''}</p>
     <div class="crews-cards">${regs.map((reg: Registration) => pilotCard(start, [reg], {inCrew: true, still: true})).join('')}</div>
+    ${missing.length ? `<p class="crews-unavailable" role="status">⚠ <span translate="no">${esc(unavailable.join(', '))}</span> : ${missing.length === 1 ? 'plus disponible' : 'plus disponibles'}</p>` : ''}
     <div>${crewBar(event, departure, regs)}</div>
     <p class="crews-state ${tone}">${esc(text)}</p>
-    <div class="crews-request-actions"><button type="button" class="primary-button" data-crews-do="accept" data-id="${esc(request.id)}" ${isLocked(start) ? 'disabled' : ''}>Créer</button><button type="button" class="secondary-button" data-crews-do="refuse" data-id="${esc(request.id)}">Refuser</button></div>
+    <div class="crews-request-actions"><button type="button" class="primary-button" data-crews-do="accept" data-id="${esc(request.id)}" ${isLocked(start) || !regs.length ? 'disabled' : ''}>Créer</button><button type="button" class="secondary-button" data-crews-do="refuse" data-id="${esc(request.id)}">Refuser</button></div>
   </article>`;
 }
 
@@ -435,6 +443,15 @@ const waitingText = (starts: CrewStart[]) => {
   ].filter(Boolean);
 };
 const dateOf = (start: CrewStart) => (start.departure.tbd ? 'Date à confirmer' : day(start.startsAt));
+export const raceStartDate = (starts: CrewStart[]) => {
+  const first = starts[0];
+  return dateOf(first) + (starts.length === 1 && !first.departure.tbd && !first.departure.hideClock ? ' · ' + hour(first.startsAt) : '');
+};
+export function emptyPoolText(start: CrewStart) {
+  const count = start.requests.length;
+  if (count) return 'Aucun pilote à placer. ' + (count === 1 ? 'Une demande à traiter.' : count + ' demandes à traiter.');
+  return start.crews.some(crew => rosterAt(start.departure, crew).length) ? 'Tout le monde a un équipage' : 'Aucun inscrit';
+}
 export const startLabel = (start: CrewStart) =>
   start.departure.tbd
     ? 'Horaire à définir'
@@ -464,7 +481,7 @@ export function renderCrewsPage(focus = state.crewsFocus || '', {scroll = true} 
   const races = groups
     .map(item => {
       const first = item.starts.find(entry => toDo([entry])) || item.starts[0];
-      return `<button type="button" class="crews-race" data-crews-start="${esc(first.departure.id)}" data-sim-color="${item.game}" aria-pressed="${item === group}"><strong><i title="${SIM_NAME[item.game] || ''}"></i>${eventFlag(item.event)}${esc(item.event.name)}</strong><small>${[esc(dateOf(item.starts[0])), ...waitingText(item.starts)].join(' · ')}</small></button>`;
+      return `<button type="button" class="crews-race" data-crews-start="${esc(first.departure.id)}" data-sim-color="${item.game}" aria-pressed="${item === group}"><strong><i title="${SIM_NAME[item.game] || ''}"></i>${eventFlag(item.event)}${esc(item.event.name)}</strong><small>${[esc(raceStartDate(item.starts)), ...waitingText(item.starts)].join(' · ')}</small></button>`;
     })
     .join('');
   const starts =
@@ -485,7 +502,7 @@ export function renderCrewsPage(focus = state.crewsFocus || '', {scroll = true} 
     <div class="crews-starts" role="group" aria-label="Départs" ${starts ? '' : 'hidden'}>${starts}</div>
     <div class="crews-board">${
       start
-        ? `<section class="crews-pool" data-crews-drop="pool"><h2>À placer <span>${pool.length}</span></h2><div class="crews-cards">${pool.map((pilot: Row) => pilotCard(start, pilot.regs, {still: isLocked(start)})).join('') || `<p class="crews-empty">${start.crews.length || start.requests.length ? 'Tout le monde a un équipage' : 'Aucun inscrit'}</p>`}</div></section>
+        ? `<section class="crews-pool" data-crews-drop="pool"><h2>À placer <span>${pool.length}</span></h2><div class="crews-cards">${pool.map((pilot: Row) => pilotCard(start, pilot.regs, {still: isLocked(start)})).join('') || `<p class="crews-empty">${emptyPoolText(start)}</p>`}</div></section>
       <section class="crews-teams" aria-label="Équipages">${isLocked(start) ? '<p class="crews-locked">Les inscriptions sont suspendues par iRacing pour cette course.</p>' : ''}${start.requests.map((request: Row) => requestCard(start, request)).join('')}${start.crews.map(crew => crewCard(start, crew, colors(crew))).join('')}${newCrewCard(start)}</section>`
         : '<p class="crews-empty">Aucune endurance à venir avec des inscrits.</p>'
     }</div>

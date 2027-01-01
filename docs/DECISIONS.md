@@ -620,3 +620,17 @@ Statut : `Validé` par Nathan (`#1350`–`#1359`, remplacement de `#1052`).
 - **Accueil TDZ** : conservé uniquement sur `dev` (non inclus dans `v3.0.36` ni `v3.0.37`).
 
 
+
+## Équipages : validation des corrections D1 à D7 (1er janvier 2027)
+
+Après comparaisons avant/après sur PC et téléphone, Nathan valide les sept corrections suivantes, uniquement sur DEV :
+
+- **D1** : heure visible pour un départ unique daté, jamais si l'heure reste à définir ou est masquée.
+- **D2** : distinguer demandes à traiter, équipages effectivement remplis et absence d'inscrits.
+- **D3** : désactiver la confirmation d'inscription pendant une modification de composition, de voiture ou de départ ; réconcilier la version et les statuts serveur des équipages touchés avant de rendre la commande accessible. Un renommage ne déclenche pas de revérification.
+- **D4** : le même retour d'action avec Annuler dans l'atelier et la fenêtre course. Restaurer l'état précédent sur reçu signé, limité au responsable, à la version et à la composition ; ne pas émettre de nouvelle notification à l'annulation.
+- **D5** : création par transfert en une seule transaction D1 contrôlée par version ; une erreur ne laisse pas d'équipage vide. Conserver la création vide volontaire et la possibilité d'annuler.
+- **D6** : montrer les invités qui ne sont plus disponibles. Confirmer explicitement la composition restante, puis vérifier sa disponibilité et la demande au moment de la création.
+- **D7** : couverture horaire indépendante de la voiture, qui conserve son propre sélecteur.
+
+**Refusés lors de cette validation** : D8 (raccourci Nouvel équipage, cartes compactes), D9 (note pilote après placement), D10 (compteur d'inscriptions restantes). Conserver la présentation et l'ordre existants. I1 (lien exact), I2 (briefing à partager), I3 (motif de revérification) restent écartés. Ne pas publier sur MAIN sans accord explicite.

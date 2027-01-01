@@ -875,3 +875,10 @@ html[data-game] :is(#app, .start-window) button.crew-entry-button::after {
   position: absolute;
   inset: -8px -4px;
 }
+
+/* A request's invited pilot is no longer available. */
+.crews-unavailable {
+  color: var(--em-warn);
+  font-size: var(--em-text-sm);
+  margin: 0;
+}
