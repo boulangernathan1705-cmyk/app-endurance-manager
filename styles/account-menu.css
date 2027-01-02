@@ -744,10 +744,22 @@ a.notif-item:focus-visible {
 }
 
 /* D4: alerts discovery modal on first/next connection (token-only CSS). */
+dialog.alerts-prompt {
+  position: relative;
+  text-align: left;
+  outline: none;
+}
+dialog.alerts-prompt h2 {
+  padding-right: 36px;
+}
+dialog.alerts-prompt::backdrop {
+  background: color-mix(in srgb, var(--em-bg) 72%, transparent);
+  backdrop-filter: blur(3px);
+}
 .alerts-prompt-switches {
   display: grid;
   gap: var(--em-space-1);
-  margin: var(--em-space-3) 0;
+  margin: var(--em-space-2) 0;
   padding: var(--em-space-2) var(--em-space-3);
   border: 1px solid var(--em-line);
   border-radius: var(--em-radius-md);
@@ -758,13 +770,20 @@ a.notif-item:focus-visible {
   gap: var(--em-space-2);
   justify-items: center;
 }
-.alerts-prompt-actions .primary-button {
+.alerts-prompt-actions :is(.primary-button, .secondary-button) {
   width: 100%;
   min-height: 44px;
 }
 .alerts-prompt-actions .link-button {
   min-height: 40px;
   color: var(--em-muted);
+  font-size: var(--em-text-sm);
+}
+.lmu-name-bar {
+  border-color: color-mix(in srgb, var(--em-accent) 45%, var(--em-line));
+}
+.lmu-name-bar strong {
+  color: var(--em-text);
   font-size: var(--em-text-sm);
 }
 
