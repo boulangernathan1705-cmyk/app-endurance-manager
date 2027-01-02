@@ -298,6 +298,7 @@ html[data-game] #app .crews-starts button {
 .crews-teams {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr));
+  align-items: start;
   gap: var(--em-space-3);
   min-width: 0;
 }
@@ -785,6 +786,9 @@ html[data-game] #app .crews-place-list button {
   .crews-toast {
     bottom: calc(80px + env(safe-area-inset-bottom, 0px));
     width: max-content;
+  }
+  .crews-toast button {
+    min-height: 44px;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
