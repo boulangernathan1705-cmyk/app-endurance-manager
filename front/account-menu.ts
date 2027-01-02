@@ -29,7 +29,8 @@ let currentLmuName = '';
 
 function updateLmuNameMenu(name: string) {
   currentLmuName = name;
-  document.querySelector('[data-lmu-entry]')?.remove();
+  const entry = document.querySelector('[data-lmu-entry]');
+  (entry?.closest('.lmu-name-bar') || entry)?.remove();
   document.dispatchEvent(new CustomEvent('endurance:lmu-saved'));
   const item = root?.querySelector('[data-lmu-name-open]');
   if (!item) return;
