@@ -73,6 +73,9 @@ for (const node of cloud.querySelectorAll<HTMLElement>('.node')) {
     if (event.detail === 0) part(node, '.close-card').focus({preventScroll: true});
     if (phone.matches) requestAnimationFrame(() => node.scrollIntoView({block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth'}));
   });
+  part(node, '.details').addEventListener('click', event => {
+    if (active === node && !(event.target as Element).closest('.close-card')) pinned = true;
+  });
   part(node, '.close-card').addEventListener('click', close);
   node.querySelectorAll<HTMLElement>('[data-slide]').forEach(dot =>
     dot.addEventListener('click', () => {
