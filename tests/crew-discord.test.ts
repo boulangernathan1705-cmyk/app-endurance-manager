@@ -2051,3 +2051,36 @@ test('voice reminders reserve bits before POST: ambiguous 500 avoids duplicates 
   assert.equal(repeated.length, 0, 'no duplicate voice reminder after ambiguous 500');
   assert.ok(afterFail > before);
 });
+
+test('a closed crew voice row reopens cleanly if its crew moves to a new future departure in the active week', async () => {
+  const {DB, req, login, sync} = harness();
+  await login(ADMIN, 'admin', 'Orga');
+  await login(PILOT, 'pilot', 'Alice');
+  await req('/api/community/modules', 'PATCH', {crewChannels: true}, 'admin');
+  await req('/api/events', 'POST', race, 'admin');
+  const event = (await req('/api/events', 'GET', null, 'admin')).data.events[0],
+    departure = event.departures[0];
+  const base = `/api/events/${event.id}/departures/${departure.id}`;
+  await req(base + '/registrations', 'POST', {name: 'x', category: 'GT3', status: 'whole'}, 'pilot');
+  const crew = await req(base + '/crews', 'POST', {name: 'Reopen Crew', category: 'GT3'}, 'pilot');
+
+  assert.equal((await sync(RACE_MONDAY)).opened, 1);
+  const firstVoice = DB.db.prepare('SELECT voice_id FROM crew_discord WHERE crew_id=?').get(crew.data.id).voice_id;
+  assert.ok(firstVoice);
+
+  // Close the voice 2 h after the initial departure finishes (includes 30 min pre-race buffer).
+  const finish = departure.startsAt + 7 * HOUR + CLOSE_AFTER + 60_000;
+  assert.equal((await sync(finish)).closed, 1);
+  assert.ok(DB.db.prepare('SELECT closed_at FROM crew_discord WHERE crew_id=?').get(crew.data.id).closed_at);
+
+  // Reschedule the departure to the following week (e.g. postponed or adjusted start).
+  const nextStart = departure.startsAt + 7 * 24 * HOUR;
+  const rescheduled = {...departure, date: '2026-10-17', time: '14:00', startsAt: nextStart};
+  DB.db.prepare('UPDATE events SET departures=? WHERE id=?').run(JSON.stringify([rescheduled]), event.id);
+
+  assert.equal((await sync(nextStart - 24 * HOUR)).opened, 1, 'closed crew row reopens for the new departure');
+  const reopened = DB.db.prepare('SELECT * FROM crew_discord WHERE crew_id=?').get(crew.data.id);
+  assert.equal(reopened.closed_at, null);
+  assert.ok(reopened.voice_id && reopened.voice_id !== firstVoice, 'a new voice channel is created');
+  assert.equal(reopened.starts_at, nextStart);
+});

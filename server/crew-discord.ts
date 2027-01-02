@@ -372,7 +372,7 @@ export async function syncCrewDiscord(
         await env.DB.prepare(
           `SELECT ${CREW_COLUMNS} FROM crews c JOIN events e ON e.id=c.event_id
       WHERE c.community_id IN (${enabled.map(() => '?').join(',')}) AND e.schedule_pending=0
-        AND NOT EXISTS(SELECT 1 FROM crew_discord d WHERE d.crew_id=c.id)
+        AND NOT EXISTS(SELECT 1 FROM crew_discord d WHERE d.crew_id=c.id AND (d.closed_at IS NULL OR d.archived_id IS NOT NULL))
         AND EXISTS(SELECT 1 FROM json_each(e.departures) j WHERE json_extract(j.value,'$.id')=c.departure_id
           AND COALESCE(json_extract(j.value,'$.tbd'),0)=0 AND json_extract(j.value,'$.startsAt') > ? AND json_extract(j.value,'$.startsAt') <= ?)
       LIMIT 20`
@@ -387,12 +387,15 @@ export async function syncCrewDiscord(
     if (fresh.length)
       await env.DB.batch(
         fresh.map(row =>
-          env.DB.prepare('INSERT OR IGNORE INTO crew_discord(crew_id,community_id,guild_id,created_at) VALUES(?,?,?,?)').bind(
-            row.crew_id,
-            row.community_id,
-            communities.get(row.community_id)!.discordGuildId,
-            timestamp
-          )
+          env.DB.prepare(
+            `INSERT INTO crew_discord(crew_id,community_id,guild_id,created_at) VALUES(?,?,?,?)
+            ON CONFLICT(crew_id) DO UPDATE SET
+              guild_id=excluded.guild_id, category_id=NULL, text_id=NULL, voice_id=NULL, message_id=NULL,
+              parent_id=NULL, recap_hash='', members='[]', starts_at=NULL, reminded=0, lock_until=0,
+              checked_at=0, created_at=excluded.created_at, closed_at=NULL
+            WHERE crew_discord.closed_at IS NOT NULL AND crew_discord.voice_id IS NULL
+              AND crew_discord.text_id IS NULL AND crew_discord.category_id IS NULL AND crew_discord.archived_id IS NULL`
+          ).bind(row.crew_id, row.community_id, communities.get(row.community_id)!.discordGuildId, timestamp)
         )
       );
   }
