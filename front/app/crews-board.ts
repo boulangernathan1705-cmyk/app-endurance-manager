@@ -499,7 +499,8 @@ async function act(button: HTMLElement) {
         !(await confirmDialog(
           partial ? `Créer « ${request.name} » avec ${ids.length} pilote${ids.length === 1 ? '' : 's'} ?` : `Créer « ${request.name} » ?`,
           message,
-          'Créer'
+          'Créer',
+          {danger: false}
         ))
       )
         return;

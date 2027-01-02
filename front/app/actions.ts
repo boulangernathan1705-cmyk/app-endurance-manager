@@ -73,6 +73,8 @@ import {
   checkEntryStream
 } from './registration.ts';
 import {toggleCrewEntered, pickSlot, allowEntryChange, entryChangeMessage, changeCrewEntry, undoEntryMessage} from './crews.ts';
+import type {CrewEntryChange} from './crews.ts';
+import {entryPending} from './crew-entry.ts';
 import {openStartWindow} from './start-window.ts';
 import {
   openCategoryEntry,
@@ -716,19 +718,48 @@ async function perform(action: string, target: any) {
         crew = departure?.crews.find(item => item.id === target.dataset.id);
       if (!crew?.canConfirmEntry || !crew.canManage || crew.version !== Number(target.dataset.version))
         throw Error('Vérifie tes droits et actualise cet équipage.');
+      if (entryPending.has(crew.id)) break;
       state.selectedDepartureId = departure!.id;
       if (!crew.gameEntered && !(await allowEntryChange(crew))) break;
+      if (entryPending.has(crew.id)) break;
       const previous = Boolean(crew.gameEntered);
-      const result = await toggleCrewEntered(crew);
-      await refreshAfterSave('');
+      entryPending.set(crew.id, 'saving');
+      let result: CrewEntryChange;
+      try {
+        result = await toggleCrewEntered(crew);
+      } catch (error) {
+        entryPending.delete(crew.id);
+        throw error;
+      }
+      try {
+        await refreshAfterSave('');
+        entryPending.delete(crew.id);
+      } catch (error) {
+        entryPending.set(crew.id, 'unknown');
+        throw error;
+      }
       const token = result.undoToken;
       say(
         crew.name + ' · ' + entryChangeMessage(result.gameEntered),
         token
           ? () => {
+              if (entryPending.has(crew.id)) return;
+              entryPending.set(crew.id, 'saving');
               void (async () => {
-                const changed = await changeCrewEntry({...crew, version: result.version}, previous, token);
-                await refreshAfterSave('');
+                let changed: CrewEntryChange;
+                try {
+                  changed = await changeCrewEntry({...crew, version: result.version}, previous, token);
+                } catch (error) {
+                  entryPending.delete(crew.id);
+                  throw error;
+                }
+                try {
+                  await refreshAfterSave('');
+                  entryPending.delete(crew.id);
+                } catch (error) {
+                  entryPending.set(crew.id, 'unknown');
+                  throw error;
+                }
                 say(undoEntryMessage(changed));
               })().catch(async error => {
                 showError(error);

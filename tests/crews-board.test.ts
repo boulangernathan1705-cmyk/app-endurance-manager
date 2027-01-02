@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 
 Object.assign(globalThis, {
   addEventListener() {},
@@ -16,7 +17,7 @@ Object.assign(globalThis, {
   location: {pathname: '/lmu/', hostname: 'localhost', search: '', hash: '', href: 'http://localhost/lmu/', origin: 'http://localhost'},
   localStorage: {getItem: () => null, setItem() {}, removeItem() {}}
 });
-const {entryPending} = await import('../front/app/crew-entry.ts');
+const {entryPending, clearUnknownEntries} = await import('../front/app/crew-entry.ts');
 const {
   gainText,
   crewBar,
@@ -197,4 +198,16 @@ test('D1 D2 D6 D7: correct context and independent coverage', () => {
   } finally {
     entryPending.delete(crew.id);
   }
+  entryPending.set(crew.id, 'unknown');
+  try {
+    assert.match(crewCard(populated, crew, ''), /disabled>À actualiser</);
+    clearUnknownEntries();
+    assert.equal(entryPending.has(crew.id), false);
+  } finally {
+    entryPending.delete(crew.id);
+  }
+  const actionsSource = readFileSync(new URL('../front/app/actions.ts', import.meta.url), 'utf8');
+  assert.match(actionsSource, /entryPending\.has\(crew\.id\)/);
+  assert.match(actionsSource, /entryPending\.set\(crew\.id, 'saving'\)/);
+  assert.match(actionsSource, /entryPending\.set\(crew\.id, 'unknown'\)/);
 });
