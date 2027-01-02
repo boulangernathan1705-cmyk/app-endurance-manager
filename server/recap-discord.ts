@@ -1261,10 +1261,39 @@ async function publish(
   entry: WeekEntry | null = null
 ) {
   const isEvent = isRaceRow(row);
-  if (isEvent)
-    await env.DB.prepare('UPDATE discord_recap_publications SET delete_after=? WHERE community_id=? AND event_id=?')
-      .bind(eventDeletionTime(event), community.id, row.event_id)
-      .run();
+  if (isEvent) {
+    const deleteAt = eventDeletionTime(event);
+    // A race previously closed after its first weekend can gain new starts (e.g. a second ELMS attempt or a
+    // rescheduled race): clear the deleted channel references so a fresh thread/category is opened.
+    if (row.closed_at && event && deleteAt !== null && timestamp < deleteAt) {
+      await env.DB.batch([
+        env.DB.prepare(
+          `UPDATE discord_recap_publications
+          SET guild_id=?,category_id=NULL,channel_id=NULL,message_id=NULL,content_hash='',in_thread=0,thread_parent=NULL,
+            members_checked_at=0,thread_notice_gone=0,closed_at=NULL,delete_after=?
+          WHERE community_id=? AND event_id=?`
+        ).bind(settings.guild_id, deleteAt, community.id, row.event_id),
+        env.DB.prepare('DELETE FROM discord_thread_members WHERE community_id=? AND event_id=?').bind(community.id, row.event_id)
+      ]);
+      Object.assign(row, {
+        guild_id: settings.guild_id,
+        category_id: null,
+        channel_id: null,
+        message_id: null,
+        content_hash: '',
+        in_thread: 0,
+        thread_parent: null,
+        members_checked_at: 0,
+        thread_notice_gone: 0,
+        closed_at: null,
+        delete_after: deleteAt
+      });
+    } else {
+      await env.DB.prepare('UPDATE discord_recap_publications SET delete_after=? WHERE community_id=? AND event_id=?')
+        .bind(deleteAt, community.id, row.event_id)
+        .run();
+    }
+  }
   if (row.closed_at) return;
   let channel = row.channel_id;
   const kind = isEvent ? null : row.event_id.slice(5);
