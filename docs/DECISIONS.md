@@ -140,6 +140,7 @@ Statut : `En test` (PR dédiées vers `dev`, publication `dev → main` uniqueme
 - Écarts avec la maquette reçue : « Mes inscriptions » absent (page supprimée), et pas de lien qui ne mène un visiteur qu'à la connexion (Calendrier, Time attack, Équipages) : seulement « Se connecter », images non étirées, textes des cartes jamais coupés. Un lien sans adresse connue n'est pas affiché (shop, liens affiliés).
 - Sous le titre : « Créateur de la communauté des Tondeuz Agazon. » (mots de Nathan). Le lien collé dans Discord montre le titre, cette phrase et le portrait.
 - La carte Évents montre, sans connexion, le prochain évent OPEN : jour, heure, jeu, circuits, nombre d'inscrits ; jamais un pilote, un mot de passe ou une note, jamais un évent SAFE, un stream ou un évent « Pas publié ». Sans évent à venir, le texte d'origine reste. Accord de La Praline à demander avant la production.
+- 2 janvier 2027 (D9 · Option A) : sur ordinateur, un clic dans une carte déjà ouverte au survol l'épingle silencieusement (sans icône ni pastille) ; elle se referme via la croix, Échap ou un clic à l'extérieur.
 - Modules : `tdz.html` (textes, prix, liens), `styles/pages/tdz-home.css`, `front/tdz-home.ts`, `server/tdz-home.ts`. Statut : `En test`.
 
 ## Mes courses dans le calendrier (23 décembre 2026)

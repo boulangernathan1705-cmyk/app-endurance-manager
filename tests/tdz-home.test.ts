@@ -151,3 +151,209 @@ test('the next event: the first one open to all, without a pilot, a password or 
     '<h2>Prochain évent</h2><p class="next-when">a</p><p>&#60;img src=x&#62;</p>'
   );
 });
+
+test('clicking inside a hover-opened card pins it silently on desktop', async () => {
+  type Handler = (event: any) => void;
+  class FakeClasses {
+    set = new Set<string>();
+    add(name: string) {
+      this.set.add(name);
+    }
+    remove(name: string) {
+      this.set.delete(name);
+    }
+    toggle(name: string) {
+      if (this.set.has(name)) {
+        this.set.delete(name);
+        return false;
+      }
+      this.set.add(name);
+      return true;
+    }
+    contains(name: string) {
+      return this.set.has(name);
+    }
+  }
+  class FakeElement {
+    dataset: Record<string, string> = {};
+    attrs = new Map<string, string>();
+    classList = new FakeClasses();
+    handlers = new Map<string, Handler[]>();
+    children: FakeElement[] = [];
+    parent: FakeElement | null = null;
+    inert = false;
+    hidden = false;
+    textContent = '';
+    focused = false;
+    classes: string[];
+    id: string;
+    constructor(classes: string[] = [], id = '') {
+      this.classes = classes;
+      this.id = id;
+      for (const name of classes) this.classList.add(name);
+    }
+    add(child: FakeElement) {
+      child.parent = this;
+      this.children.push(child);
+      return child;
+    }
+    addEventListener(type: string, handler: Handler) {
+      const list = this.handlers.get(type) ?? [];
+      list.push(handler);
+      this.handlers.set(type, list);
+    }
+    dispatch(type: string, event: Record<string, unknown> = {}) {
+      const payload = {target: this, pointerType: 'mouse', detail: 1, ...event};
+      let current: FakeElement | null = this;
+      while (current) {
+        for (const handler of current.handlers.get(type) ?? []) handler(payload);
+        current = current.parent;
+      }
+      if (type === 'click') {
+        for (const handler of docHandlers.get('click') ?? []) handler(payload);
+      }
+    }
+    setAttribute(name: string, value: string) {
+      this.attrs.set(name, value);
+    }
+    getAttribute(name: string) {
+      return this.attrs.get(name) ?? null;
+    }
+    contains(target: unknown): boolean {
+      if (target === this) return true;
+      return this.children.some(child => child.contains(target));
+    }
+    closest(selector: string): FakeElement | null {
+      const wanted = selector.replace(/^\./, '');
+      let current: FakeElement | null = this;
+      while (current) {
+        if (current.classList.contains(wanted)) return current;
+        current = current.parent;
+      }
+      return null;
+    }
+    matches(selector: string): boolean {
+      if (selector === '[data-slide]') return 'slide' in this.dataset;
+      if (selector === '[data-copy]') return 'copy' in this.dataset;
+      if (selector.startsWith('.')) return this.classList.contains(selector.slice(1));
+      return false;
+    }
+    querySelectorAll(selector: string): FakeElement[] {
+      const found: FakeElement[] = [];
+      const walk = (el: FakeElement) => {
+        for (const child of el.children) {
+          if (child.matches(selector)) found.push(child);
+          walk(child);
+        }
+      };
+      walk(this);
+      return found;
+    }
+    querySelector(selector: string): FakeElement | null {
+      return this.querySelectorAll(selector)[0] ?? null;
+    }
+    focus() {
+      this.focused = true;
+      doc.activeElement = this;
+    }
+  }
+
+  const makeCard = () => {
+    const node = new FakeElement(['node']);
+    const cover = node.add(new FakeElement(['cover']));
+    const details = node.add(new FakeElement(['details']));
+    const body = details.add(new FakeElement(['card-body']));
+    const closeBtn = details.add(new FakeElement(['close-card']));
+    details.add(new FakeElement(['slide']));
+    return {node, cover, details, body, closeBtn};
+  };
+
+  const docHandlers = new Map<string, Handler[]>();
+  const cloud = new FakeElement([], 'cloud');
+  const card1 = makeCard();
+  const card2 = makeCard();
+  cloud.add(card1.node);
+  cloud.add(card2.node);
+  const toast = new FakeElement([], 'toast');
+  const nav = new FakeElement([], 'tdz-nav');
+  const menu = new FakeElement(['menu-toggle']);
+  const outside = new FakeElement(['outside']);
+  const byId = new Map<string, FakeElement>([
+    ['cloud', cloud],
+    ['toast', toast],
+    ['tdz-nav', nav]
+  ]);
+  const doc = {
+    activeElement: null as FakeElement | null,
+    getElementById: (id: string) => byId.get(id) ?? null,
+    querySelector: (selector: string) => (selector === '.menu-toggle' ? menu : null),
+    querySelectorAll: () => [],
+    addEventListener: (type: string, handler: Handler) => {
+      const list = docHandlers.get(type) ?? [];
+      list.push(handler);
+      docHandlers.set(type, list);
+    }
+  };
+  const saved = {
+    document: Object.getOwnPropertyDescriptor(globalThis, 'document'),
+    window: Object.getOwnPropertyDescriptor(globalThis, 'window'),
+    matchMedia: Object.getOwnPropertyDescriptor(globalThis, 'matchMedia'),
+    location: Object.getOwnPropertyDescriptor(globalThis, 'location')
+  };
+  const restore = (key: keyof typeof saved) => {
+    const descriptor = saved[key];
+    if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+    else delete (globalThis as Record<string, unknown>)[key];
+  };
+
+  try {
+    Object.defineProperty(globalThis, 'document', {value: doc, configurable: true, writable: true});
+    Object.defineProperty(globalThis, 'window', {value: {setInterval, setTimeout}, configurable: true, writable: true});
+    Object.defineProperty(globalThis, 'matchMedia', {
+      value: (query: string) => ({matches: query.includes('hover: hover') || query.includes('reduced-motion')}),
+      configurable: true,
+      writable: true
+    });
+    Object.defineProperty(globalThis, 'location', {
+      value: {pathname: '/tdz', search: '', hash: '', replace: () => {}},
+      configurable: true,
+      writable: true
+    });
+    await import('../front/tdz-home.ts');
+
+    // Hover opens card 1, leaving closes it while unpinned.
+    card1.node.dispatch('pointerenter');
+    assert.equal(card1.node.classList.contains('active'), true);
+    card1.node.dispatch('pointerleave');
+    assert.equal(card1.node.classList.contains('active'), false);
+
+    // Clicking inside .details (outside .close-card) silently pins card 1.
+    card1.node.dispatch('pointerenter');
+    assert.equal(card1.node.classList.contains('active'), true);
+    card1.body.dispatch('click');
+    card1.node.dispatch('pointerleave');
+    assert.equal(card1.node.classList.contains('active'), true);
+    card2.node.dispatch('pointerenter');
+    assert.equal(card1.node.classList.contains('active'), true);
+    assert.equal(card2.node.classList.contains('active'), false);
+
+    // Close button closes and unpins card 1 so hover works normally again.
+    card1.closeBtn.dispatch('click');
+    assert.equal(card1.node.classList.contains('active'), false);
+    card1.node.dispatch('pointerenter');
+    assert.equal(card1.node.classList.contains('active'), true);
+    card1.node.dispatch('pointerleave');
+    assert.equal(card1.node.classList.contains('active'), false);
+
+    // Clicking outside closes a pinned card.
+    card1.node.dispatch('pointerenter');
+    card1.body.dispatch('click');
+    for (const handler of docHandlers.get('click') ?? []) handler({target: outside});
+    assert.equal(card1.node.classList.contains('active'), false);
+  } finally {
+    restore('document');
+    restore('window');
+    restore('matchMedia');
+    restore('location');
+  }
+});
