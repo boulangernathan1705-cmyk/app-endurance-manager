@@ -7,6 +7,12 @@ import {postCrewRequestCard, decideCrewRequestCard, deleteCrewRequestCard} from 
 import {notify, crewPilots, COMPOSE_GRACE_SECONDS} from './notifications.ts';
 import {closeDeletedCrewDiscord} from './crew-discord.ts';
 import {eventById, actingCommunity, departureById, slotFor, can} from './api-shared.ts';
+import {makeCrewEntryUndo, readCrewEntryUndo} from './crew-entry-undo.ts';
+
+const entryStates = async (env: Env, ids: string[]) =>
+  (
+    (await env.DB.prepare('SELECT * FROM crews WHERE id IN (SELECT value FROM json_each(?))').bind(JSON.stringify(ids)).all()).results || []
+  ).map(row => ({id: row.id, version: row.version, gameEntered: Boolean(row.game_entered), gameReview: Boolean(row.game_review)}));
 
 const composeData = (crewId: string, car: string, composing: boolean) => ({
   crewId,
@@ -370,7 +376,7 @@ export async function crewsApi({path, method, request, env, actor, community}: A
             by: actor.user!.name,
             ...composeData(crew.id, crew.car || '', input.composing === true)
           });
-        return json({ok: true, removedRegistrations: results[2].meta.changes});
+        return json({ok: true, removedRegistrations: results[2].meta.changes, entryStates: await entryStates(env, [crew.id])});
       }
       // Transfer within the same start, category and community. Both versions must match.
       if (method === 'PATCH' && crewRoute[2] && input.targetCrewId) {
@@ -435,7 +441,7 @@ export async function crewsApi({path, method, request, env, actor, community}: A
             ...composeData(target.id, target.car || '', input.composing === true)
           });
         }
-        return json({ok: true});
+        return json({ok: true, entryStates: await entryStates(env, [crew.id, target.id])});
       }
       if (method === 'DELETE' && crewRoute[2]) {
         const selected = await env.DB.prepare(registrationSelect + ' WHERE r.id=? AND r.community_id=?')
@@ -492,7 +498,7 @@ export async function crewsApi({path, method, request, env, actor, community}: A
             crewName: crew.name,
             by: actor.user!.name
           });
-        return json({ok: true});
+        return json({ok: true, entryStates: await entryStates(env, [crew.id])});
       }
       fail(404, 'Action introuvable.');
     }
@@ -638,7 +644,7 @@ export async function crewsApi({path, method, request, env, actor, community}: A
             crewName: crew.name,
             by: actor.user!.name
           });
-          return json({ok: true, departureId: target.id});
+          return json({ok: true, departureId: target.id, entryStates: await entryStates(env, [crew.id])});
         }
         // One atomic batch: the crew assignment guards forbid moving an assigned entry, so the members leave
         // the crew, their entries and the crew move, then they join it again. Every step checks the crew
@@ -675,22 +681,59 @@ export async function crewsApi({path, method, request, env, actor, community}: A
           crewName: crew.name,
           by: actor.user!.name
         });
-        return json({ok: true, departureId: target.id});
+        return json({ok: true, departureId: target.id, entryStates: await entryStates(env, [crew.id])});
       }
       if (typeof input.gameEntered === 'boolean' && input.name === undefined && input.category === undefined && input.car === undefined) {
         if (!can(who, 'crews'))
           fail(403, 'Seuls les gestionnaires d’équipages de cette communauté peuvent confirmer ou retirer l’inscription dans le jeu.');
         if (input.gameEntered && event.official_schedule_status) fail(409, 'Les inscriptions sont suspendues.');
-        // Check the roster in the write itself, even if a registration was deleted since the page loaded.
-        const result = await env.DB.prepare(
-          `UPDATE crews SET game_entered=?,game_review=0,version=version+1 WHERE id=? AND version=?
-          AND (?=0 OR (SELECT COUNT(*) FROM crew_members WHERE crew_id=crews.id)>=?)`
+        // A signed receipt, valid only for the exact version and roster, restores an earlier confirmation.
+        const undo = input.undoToken === undefined ? null : await readCrewEntryUndo(env, input.undoToken);
+        if (
+          input.undoToken !== undefined &&
+          (!undo ||
+            undo.actorId !== actor.user!.id ||
+            undo.communityId !== here.id ||
+            undo.crewId !== crew.id ||
+            undo.version !== input.version ||
+            undo.entered !== Boolean(crew.game_entered) ||
+            undo.review !== Boolean(crew.game_review) ||
+            undo.previousEntered !== input.gameEntered)
         )
-          .bind(input.gameEntered ? 1 : 0, crew.id, input.version, input.gameEntered ? 1 : 0, input.singlePilotConfirmed === true ? 1 : 2)
+          fail(409, 'Cette annulation n’est plus disponible. Vérifie la composition de cet équipage.');
+        const roster = (
+          (await env.DB.prepare('SELECT registration_id FROM crew_members WHERE crew_id=? ORDER BY registration_id').bind(crew.id).all())
+            .results || []
+        ).map(row => String(row.registration_id));
+        if (undo && JSON.stringify(undo.roster) !== JSON.stringify(roster)) fail(409, 'La composition a changé. Vérifie cet équipage.');
+        const entered = input.gameEntered,
+          review = Boolean(undo?.previousReview) && !entered;
+        const previousEntered = Boolean(crew.game_entered),
+          previousReview = Boolean(crew.game_review);
+        // Protect against cascading registration deletions as well as an explicit version conflict.
+        const result = await env.DB.prepare(
+          `UPDATE crews SET game_entered=?,game_review=?,version=version+1 WHERE id=? AND version=?
+          AND game_entered=? AND game_review=?
+          AND (?=0 OR (SELECT COUNT(*) FROM crew_members WHERE crew_id=crews.id)>=?)
+          AND (SELECT COUNT(*) FROM crew_members WHERE crew_id=crews.id)=?
+          AND NOT EXISTS(SELECT 1 FROM crew_members cm WHERE cm.crew_id=crews.id AND cm.registration_id NOT IN (SELECT value FROM json_each(?)))`
+        )
+          .bind(
+            entered ? 1 : 0,
+            review ? 1 : 0,
+            crew.id,
+            input.version,
+            previousEntered ? 1 : 0,
+            previousReview ? 1 : 0,
+            entered ? 1 : 0,
+            undo || input.singlePilotConfirmed === true ? 1 : 2,
+            roster.length,
+            JSON.stringify(roster)
+          )
           .run();
         if (!result.meta.changes)
           fail(409, 'Vérifie la composition de cet équipage. Pour un seul pilote, une confirmation supplémentaire est nécessaire.');
-        if (input.gameEntered)
+        if (entered && !undo)
           await env.DB.prepare(
             `UPDATE notifications SET data=json_remove(data,'$.readyAt')
             WHERE kind='crew_added' AND read_at IS NULL AND json_extract(data,'$.crewId')=? AND COALESCE(json_extract(data,'$.readyAt'),0)>?`
@@ -698,14 +741,29 @@ export async function crewsApi({path, method, request, env, actor, community}: A
             .bind(crew.id, now())
             .run()
             .catch(() => null);
-        if (input.gameEntered && !crew.game_entered)
+        if (entered && !previousEntered && !undo)
           await notify(env, await crewPilots(env, crew.id), 'crew_entered', event, {
             departure,
             skip: [actor.user!.id],
             crewName: crew.name,
             by: actor.user!.name
           });
-        return json({ok: true, gameEntered: input.gameEntered});
+        const version = Number(input.version) + 1;
+        const undoToken =
+          !undo && (previousEntered !== entered || previousReview !== review)
+            ? await makeCrewEntryUndo(env, {
+                actorId: actor.user!.id,
+                communityId: here.id,
+                crewId: crew.id,
+                version,
+                entered,
+                review,
+                previousEntered,
+                previousReview,
+                roster
+              }).catch(() => null)
+            : null;
+        return json({ok: true, gameEntered: entered, gameReview: review, version, undoToken});
       }
       const name = text(input.name, 60, 'Nom de l’équipage');
       if (!JSON.parse(event.categories).includes(input.category)) fail(400, 'Choisis une catégorie de cet événement.');
@@ -749,7 +807,7 @@ export async function crewsApi({path, method, request, env, actor, community}: A
           by: actor.user!.name
         });
       }
-      return json({id: crew.id});
+      return json({id: crew.id, entryStates: await entryStates(env, [crew.id])});
     }
     const name = text(input.name, 60, 'Nom de l’équipage');
     if (!JSON.parse(event.categories).includes(input.category)) fail(400, 'Choisis une catégorie de cet événement.');
@@ -758,7 +816,88 @@ export async function crewsApi({path, method, request, env, actor, community}: A
     // « Équipages »: a crew is created by whoever has that permission. Entered on this start and category, they
     // lead it and join it; otherwise (or as an administrator) the crew starts empty, to be composed.
     requirePermission(who, 'crews', 'Tu n’as pas l’autorisation de créer un équipage dans cette communauté.');
+    // Splitting a crew from the board: a single guarded D1 batch. No empty crew survives a failed transfer.
+    if (input.transferFrom !== undefined) {
+      const transfer = input.transferFrom;
+      if (
+        !transfer ||
+        typeof transfer !== 'object' ||
+        !/^[a-f0-9-]{36}$/.test(transfer.crewId || '') ||
+        !/^[a-f0-9-]{36}$/.test(transfer.registrationId || '') ||
+        !Number.isInteger(transfer.version) ||
+        input.requestId !== undefined ||
+        (Array.isArray(input.registrationIds) && input.registrationIds.length)
+      )
+        fail(400, 'Transfert invalide.');
+      const source = await env.DB.prepare(
+        'SELECT * FROM crews WHERE id=? AND event_id=? AND departure_id=? AND category=? AND community_id=?'
+      )
+        .bind(transfer.crewId, event.id, departure.id, input.category, here.id)
+        .first();
+      if (!source || source.version !== transfer.version) fail(409, 'L’équipage d’origine a changé. Aucun équipage créé.');
+      if (!canManageCrew(source, who)) fail(403, 'Tu ne peux pas gérer cet équipage.');
+      const selected = await env.DB.prepare(
+        registrationSelect + ' WHERE r.id=? AND r.event_id=? AND r.departure_id=? AND r.community_id=? AND r.category=? AND r.status!=?'
+      )
+        .bind(transfer.registrationId, event.id, departure.id, here.id, input.category, 'unavailable')
+        .first();
+      if (!selected) fail(409, 'Ce pilote n’est plus disponible.');
+      const sourceOwner = Boolean(source.owner_user_id && source.owner_user_id === selected.participant_user_id);
+      const results = await env.DB.batch([
+        env.DB.prepare(
+          `INSERT INTO crews(id,event_id,departure_id,name,category,car,created_at,community_id)
+          SELECT ?,?,?,?,?,?,?,? FROM events WHERE id=? AND version=?
+          AND EXISTS(SELECT 1 FROM crews c JOIN crew_members cm ON cm.crew_id=c.id JOIN registrations r ON r.id=cm.registration_id
+            WHERE c.id=? AND c.version=? AND cm.registration_id=? AND r.version=? AND r.status!='unavailable')`
+        ).bind(
+          crewId,
+          event.id,
+          departure.id,
+          name,
+          input.category,
+          car,
+          now(),
+          here.id,
+          event.id,
+          event.version,
+          source.id,
+          transfer.version,
+          selected.id,
+          selected.version
+        ),
+        env.DB.prepare('UPDATE crew_members SET crew_id=? WHERE registration_id=? AND crew_id=? AND changes()=1').bind(
+          crewId,
+          selected.id,
+          source.id
+        ),
+        env.DB.prepare(
+          `UPDATE crews SET version=version+1,owner_user_id=CASE WHEN ?=1 THEN (
+            SELECT p.user_id FROM crew_members cm JOIN registrations r ON r.id=cm.registration_id JOIN participants p ON p.id=r.participant_id
+            WHERE cm.crew_id=crews.id AND p.user_id IS NOT NULL ORDER BY r.created_at,r.id LIMIT 1
+          ) ELSE owner_user_id END WHERE id=? AND version=? AND changes()=1`
+        ).bind(sourceOwner ? 1 : 0, source.id, transfer.version)
+      ]);
+      if (!results[0].meta.changes) fail(409, 'L’équipage d’origine a changé. Aucun équipage créé.');
+      await notify(env, await crewPilots(env, source.id), 'crew_leave', event, {
+        departure,
+        skip: [actor.user!.id, selected.participant_user_id],
+        pilot: selected.participant_name || selected.name,
+        crewName: source.name
+      });
+      if (selected.participant_user_id) {
+        await deletePendingCrewAdded(env, source.id, now(), selected.participant_user_id);
+        await notify(env, [{user_id: selected.participant_user_id, community_id: here.id}], 'crew_added', event, {
+          departure,
+          skip: [actor.user!.id],
+          crewName: name,
+          by: actor.user!.name,
+          ...composeData(crewId, car || '', input.composing === true)
+        });
+      }
+      return json({id: crewId, joined: false, entryStates: await entryStates(env, [source.id, crewId])}, 201);
+    }
     // New clients submit the entire selection. D1 batches are transactional: no empty orphan crew on failure.
+    if (input.requestId !== undefined && !Array.isArray(input.registrationIds)) fail(400, 'Sélection de pilotes invalide.');
     if (Array.isArray(input.registrationIds)) {
       const wanted = [...new Set(input.registrationIds)];
       if (wanted.length > 24 || wanted.some(value => typeof value !== 'string' || !/^[a-f0-9-]{36}$/.test(value)))
@@ -774,6 +913,45 @@ export async function crewsApi({path, method, request, env, actor, community}: A
       const selected = wanted.map(value => rows.find((reg: Row) => reg.id === value)!);
       if (selected.some(reg => !reg) || new Set(selected.map(reg => reg.participant_id)).size !== selected.length)
         fail(409, 'Un pilote sélectionné n’est plus disponible dans cette catégorie.');
+      let requestGuard = '',
+        requestParams: unknown[] = [];
+      if (input.requestId !== undefined) {
+        if (!/^[a-f0-9-]{36}$/.test(input.requestId || '')) fail(400, 'Demande invalide.');
+        const asked = await env.DB.prepare(
+          "SELECT * FROM crew_requests WHERE id=? AND community_id=? AND event_id=? AND departure_id=? AND status='pending'"
+        )
+          .bind(input.requestId, here.id, event.id, departure.id)
+          .first();
+        if (!asked || asked.name !== name || asked.category !== input.category || (asked.car || '') !== (car || ''))
+          fail(409, 'La demande a changé. Actualise avant de créer cet équipage.');
+        const requested: string[] = JSON.parse(asked.registration_ids);
+        if (
+          !wanted.includes(requested[0]) ||
+          wanted.some(value => !requested.includes(value)) ||
+          (wanted.length !== requested.length && input.requestPartialConfirmed !== true)
+        )
+          fail(409, 'Vérifie et confirme les pilotes encore disponibles dans cette demande.');
+        // Reject a changed request or an omitted pilot who is now free, as part of the guarded insert.
+        requestGuard = ` AND EXISTS(SELECT 1 FROM crew_requests q WHERE q.id=? AND q.status='pending' AND q.registration_ids=?
+          AND q.name=? AND q.category=? AND COALESCE(q.car,'')=?
+          AND NOT EXISTS(SELECT 1 FROM json_each(q.registration_ids) j JOIN registrations r ON r.id=j.value
+            WHERE r.event_id=? AND r.departure_id=? AND r.community_id=? AND r.category=? AND r.status!='unavailable'
+              AND NOT EXISTS(SELECT 1 FROM crew_members cm JOIN registrations other ON other.id=cm.registration_id
+                WHERE other.event_id=r.event_id AND other.departure_id=r.departure_id AND other.participant_id=r.participant_id)
+              AND r.id NOT IN (SELECT value FROM json_each(?))))`;
+        requestParams = [
+          asked.id,
+          asked.registration_ids,
+          name,
+          input.category,
+          car || '',
+          event.id,
+          departure.id,
+          here.id,
+          input.category,
+          JSON.stringify(wanted)
+        ];
+      }
       const snapshot = JSON.stringify(selected.map(reg => ({id: reg.id, version: reg.version})));
       const owner = input.join !== false && selected.some(reg => personal(reg, actor)) ? actor.user!.id : null;
       const statements = [
@@ -782,7 +960,7 @@ export async function crewsApi({path, method, request, env, actor, community}: A
         SELECT ?,?,?,?,?,?,?,?,? FROM events WHERE id=? AND version=?
         AND NOT EXISTS(SELECT 1 FROM json_each(?) j LEFT JOIN registrations r ON r.id=json_extract(j.value,'$.id')
           WHERE r.id IS NULL OR r.version!=json_extract(j.value,'$.version') OR r.event_id!=? OR r.departure_id!=? OR r.community_id!=? OR r.category!=? OR r.status='unavailable'
-          OR EXISTS(SELECT 1 FROM crew_members cm JOIN registrations other ON other.id=cm.registration_id WHERE other.event_id=r.event_id AND other.departure_id=r.departure_id AND other.participant_id=r.participant_id))`
+          OR EXISTS(SELECT 1 FROM crew_members cm JOIN registrations other ON other.id=cm.registration_id WHERE other.event_id=r.event_id AND other.departure_id=r.departure_id AND other.participant_id=r.participant_id))${requestGuard}`
         ).bind(
           crewId,
           event.id,
@@ -799,7 +977,8 @@ export async function crewsApi({path, method, request, env, actor, community}: A
           event.id,
           departure.id,
           here.id,
-          input.category
+          input.category,
+          ...requestParams
         )
       ];
       if (wanted.length) {

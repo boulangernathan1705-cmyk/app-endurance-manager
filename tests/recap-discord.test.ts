@@ -2864,3 +2864,61 @@ test('the summary counts the crews’ voices and says what is lost; a missing ri
   await assert.rejects(plan({under: '999999999999999999'}), /existe/);
   assert.equal((await as(env, '/api/community/discord/plan', 'POST', {layout: answers})).status, 200);
 });
+
+test('a closed race publication reopens a fresh thread when new future departures are added (ELMS second weekend)', async t => {
+  const {DB, env, channels, messages} = setup(t);
+  const {cleanupEventRecaps, eventDeletionTime} = await import('../server/recap-discord.ts');
+  const firstStart = NOW + DAY;
+  race(DB, 'elms-ra', 'ELMS US Tour — 4 Hours of Road Atlanta (RC)', 'road-atlanta', [{id: 'start-w1', startsAt: firstStart}]);
+  await layout(env, COMMUNITY, {mode: 'events', sims: 'lmu', under: 'top'});
+  await syncBotRecaps(env, NOW, COMMUNITY);
+  await syncBotRecaps(env, NOW, COMMUNITY);
+  const firstRow = DB.db.prepare("SELECT * FROM discord_recap_publications WHERE event_id='elms-ra'").get();
+  assert.ok(firstRow.channel_id && firstRow.message_id && !firstRow.closed_at, 'first weekend thread opens normally');
+  DB.db
+    .prepare("INSERT INTO discord_thread_members(community_id,event_id,user_id,added_at) VALUES(?,'elms-ra','111111111111111111',?)")
+    .run(DEV_COMMUNITY, NOW);
+
+  // Monday 7:30 Paris after the first weekend: thread is deleted and marked closed.
+  const firstEvent = DB.db.prepare("SELECT * FROM events WHERE id='elms-ra'").get();
+  const closedAt = eventDeletionTime(firstEvent)!;
+  assert.equal(await cleanupEventRecaps(env, closedAt), 1);
+  const closedRow = DB.db.prepare("SELECT * FROM discord_recap_publications WHERE event_id='elms-ra'").get();
+  assert.ok(closedRow.closed_at, 'publication is marked closed after first weekend');
+  assert.ok(!channels.some(item => item.id === firstRow.channel_id), 'first thread was deleted on Discord');
+
+  // Without new departures, syncing again never reopens the expired publication.
+  await syncBotRecaps(env, closedAt + 3_600_000, COMMUNITY);
+  assert.ok(DB.db.prepare("SELECT closed_at FROM discord_recap_publications WHERE event_id='elms-ra'").get().closed_at);
+
+  // Second weekend added (e.g. ELMS second Saturday): next sync clears stale ids and opens a fresh thread.
+  const secondStart = closedAt + 5 * DAY;
+  DB.db.prepare("UPDATE events SET departures=? WHERE id='elms-ra'").run(
+    JSON.stringify([
+      {id: 'start-w1', startsAt: firstStart},
+      {id: 'start-w2', startsAt: secondStart}
+    ])
+  );
+  await syncBotRecaps(env, closedAt + 2 * DAY, COMMUNITY);
+  const reopened = DB.db.prepare("SELECT * FROM discord_recap_publications WHERE event_id='elms-ra'").get();
+  assert.equal(reopened.closed_at, null, 'publication is reopened');
+  assert.ok(reopened.channel_id && reopened.channel_id !== firstRow.channel_id, 'a brand new thread is created');
+  assert.ok(reopened.message_id && reopened.message_id !== firstRow.message_id, 'a fresh race card message is posted');
+  assert.equal(reopened.in_thread, 1);
+  assert.equal(reopened.members_checked_at, 0);
+  assert.equal(
+    DB.db.prepare("SELECT COUNT(*) AS n FROM discord_thread_members WHERE event_id='elms-ra'").get().n,
+    0,
+    'previous thread membership cache is cleared for the new thread'
+  );
+  assert.ok(
+    channels.some(item => item.id === reopened.channel_id && item.type === 11),
+    'new thread exists on Discord'
+  );
+  const weekRow = DB.db.prepare("SELECT message_id FROM discord_recap_publications WHERE event_id='week:lmu'").get();
+  const weekMessage = messages.get(weekRow.message_id);
+  assert.ok(
+    JSON.stringify(weekMessage?.embeds || []).includes(`<#${reopened.channel_id}>`),
+    'weekly recap message links to the newly reopened thread'
+  );
+});

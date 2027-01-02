@@ -324,3 +324,16 @@ test('alerts prompt dismiss sets flag on user and hasAlertChannel reflects saved
   );
   assert.equal(await hasAlertChannel(env, PILOT), true);
 });
+
+test('askAlerts uses a native dialog with focus trap, close button, nbsp and neutral Plus tard (D3)', () => {
+  const source = readFileSync(new URL('../front/alerts.ts', import.meta.url), 'utf8');
+  assert.match(source, /document\.createElement\('dialog'\)/);
+  assert.match(source, /trapFocus\(dialog\)/);
+  assert.match(source, /clickedOutsideDialog\(dialog, event\)/);
+  assert.match(source, /dialog\.showModal\(\)/);
+  assert.match(source, /dialog\.focus\(\{preventScroll: true\}\)/);
+  assert.match(source, /Être prévenu de tes équipages&nbsp;\?/);
+  assert.match(source, /class="secondary-button" data-alerts-later data-alerts-done>Plus tard</);
+  assert.match(source, /doneBtn\.className = active \? 'primary-button' : 'secondary-button'/);
+  assert.match(source, /\[role="dialog"\]\[aria-modal="true"\],\[data-crew-builder-panel\]/);
+});

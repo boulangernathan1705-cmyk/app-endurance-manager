@@ -298,6 +298,7 @@ html[data-game] #app .crews-starts button {
 .crews-teams {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr));
+  align-items: start;
   gap: var(--em-space-3);
   min-width: 0;
 }
@@ -786,6 +787,9 @@ html[data-game] #app .crews-place-list button {
     bottom: calc(80px + env(safe-area-inset-bottom, 0px));
     width: max-content;
   }
+  .crews-toast button {
+    min-height: 44px;
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
   .crews-page :is(.crews-crew, .crews-pool, .crews-new, .crews-card) {
@@ -874,4 +878,11 @@ html[data-game] :is(#app, .start-window) button.crew-entry-button::after {
   content: "";
   position: absolute;
   inset: -8px -4px;
+}
+
+/* A request's invited pilot is no longer available. */
+.crews-unavailable {
+  color: var(--em-warn);
+  font-size: var(--em-text-sm);
+  margin: 0;
 }

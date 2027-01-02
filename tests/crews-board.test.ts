@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 
 Object.assign(globalThis, {
   addEventListener() {},
@@ -16,8 +17,20 @@ Object.assign(globalThis, {
   location: {pathname: '/lmu/', hostname: 'localhost', search: '', hash: '', href: 'http://localhost/lmu/', origin: 'http://localhost'},
   localStorage: {getItem: () => null, setItem() {}, removeItem() {}}
 });
-const {gainText, crewBar, crewCard, crewDiscordSummary, pilotsToPlace, isTarget, pilotRegs, crewOf} =
-  await import('../front/app/crews-page.ts');
+const {entryPending, clearUnknownEntries} = await import('../front/app/crew-entry.ts');
+const {
+  gainText,
+  crewBar,
+  crewCard,
+  crewDiscordSummary,
+  pilotsToPlace,
+  isTarget,
+  pilotRegs,
+  crewOf,
+  raceStartDate,
+  emptyPoolText,
+  requestAvailable
+} = await import('../front/app/crews-page.ts');
 
 const startsAt = Date.parse('2090-12-02T14:00:00Z');
 const event: any = {id: 'e', format: 'endurance', categories: ['GT3', 'Hypercar'], durationMinutes: 360};
@@ -150,4 +163,51 @@ test('crewDiscordSummary formats crew details, Discord names only, and link for 
   assert.match(iracing, /Voiture à choisir/);
   assert.doesNotMatch(iracing, /LMU :/);
   assert.match(iracing, /https:\/\/endurance-manager\.app\/iracing\/#event=e/);
+});
+
+test('D1 D2 D6 D7: correct context and independent coverage', () => {
+  const first: any = {startsAt, departure: {...departure, startsAt}, event, alone: [], crews: [], requests: []};
+  assert.match(raceStartDate([first]), /15h/);
+  assert.doesNotMatch(raceStartDate([first, first]), /15h/);
+  assert.doesNotMatch(raceStartDate([{...first, departure: {...first.departure, hideClock: true}}]), /15h/);
+  assert.equal(raceStartDate([{...first, departure: {...first.departure, tbd: true}}]), 'Date à confirmer');
+  assert.equal(emptyPoolText(first), 'Aucun inscrit');
+  assert.match(emptyPoolText({...first, requests: [{}]}), /Une demande à traiter/);
+  const alice = reg('a', 'whole'),
+    bob = reg('b', 'whole');
+  const crew: any = {id: 'a', name: 'Crew', category: 'GT3', car: '', canManage: true, canConfirmEntry: true, registrationIds: ['a']};
+  const populated = {
+    ...first,
+    game: 'lmu',
+    departure: {...departure, availability: [alice, bob], crews: [crew]},
+    crews: [crew],
+    alone: [{main: bob, regs: [bob]}]
+  };
+  assert.equal(emptyPoolText(populated), 'Tout le monde a un équipage');
+  assert.deepEqual(
+    requestAvailable(populated, {registrationIds: ['a', 'b'], category: 'GT3'}).map(reg => reg.id),
+    ['b']
+  );
+  const html = crewCard(populated, crew, '');
+  assert.match(html, /Choisir la voiture/);
+  assert.match(html, /Horaires couverts/);
+  entryPending.set(crew.id, 'saving');
+  try {
+    assert.match(crewCard(populated, crew, ''), /aria-busy="true" disabled>Enregistrement…/);
+    assert.doesNotMatch(crewCard(populated, crew, ''), /data-crews-do="entered"/);
+  } finally {
+    entryPending.delete(crew.id);
+  }
+  entryPending.set(crew.id, 'unknown');
+  try {
+    assert.match(crewCard(populated, crew, ''), /disabled>À actualiser</);
+    clearUnknownEntries();
+    assert.equal(entryPending.has(crew.id), false);
+  } finally {
+    entryPending.delete(crew.id);
+  }
+  const actionsSource = readFileSync(new URL('../front/app/actions.ts', import.meta.url), 'utf8');
+  assert.match(actionsSource, /entryPending\.has\(crew\.id\)/);
+  assert.match(actionsSource, /entryPending\.set\(crew\.id, 'saving'\)/);
+  assert.match(actionsSource, /entryPending\.set\(crew\.id, 'unknown'\)/);
 });

@@ -43,7 +43,7 @@ Nathan a validé les dix corrections. Elles remplacent les points correspondants
 
 ## Parcours des gestionnaires d’équipages et suivi des pilotes (31 décembre 2026 – 1er janvier 2027)
 
-Statut : `En test` sur `dev` (publication `dev → main` uniquement après accord explicite de Nathan).
+Statut : `En production` (`v3.0.38`, PR `#1377`), complété sur `dev` par `#1379`.
 
 - **D1 (fusionné sur `dev`, PR #1363)** : passer `gameEntered` à `true` envoie aussitôt la notification `crew_entered` (« Ton équipage … est inscrit dans LMU / iRacing ») aux pilotes de l’équipage sauf l’auteur ; retirer la coche ne renvoie rien. Les alertes MP Discord et téléphone la relaient automatiquement si le pilote les a allumées.
 - **D2 (fusionné sur `dev`, PR #1364)** : deux coches de préparation sur les cartes `#equipages` (**Voiture** et **Inscrit dans LMU / iRacing**, **sans coche Couverture**), suppression du doublon `✓ Inscrit` en haut à droite, bouton de validation directe dès **2 pilotes** (sans exiger la couverture), et message de confirmation avec **Annuler**.
@@ -51,8 +51,8 @@ Statut : `En test` sur `dev` (publication `dev → main` uniquement après accor
 - **D4 (fusionné sur `dev`, PR #1366)** : afficher une fenêtre discrète une seule fois lors de la prochaine connexion aux pilotes n’ayant aucune alerte externe active (**Plus tard**, **Ne plus me le demander**, ou activation immédiate MP Discord / appareil), en gardant les alertes **éteintes par défaut**. Compléter l’Aide (`help.ts`, section Équipages pour admins et droit `crews`) et les aides contextuelles « ? ».
 - **D5 (fusionné sur `dev`, PR #1367)** : pendant la composition sur `#equipages` (`composing: true`), différer `crew_added` de 2 minutes (`readyAt`) pour fusionner le renommage et le choix de voiture dans une seule notification finale, publier immédiatement au passage `gameEntered = true`, et annuler sans bruit si l’équipage ou l’ajout est retiré entre-temps.
 - **M1 · Option B (fusionné sur `dev`, PR #1368)** : chaque pilote peut enregistrer une fois son **nom LMU** (fenêtre unique et entrée **Nom dans LMU** dans le menu du compte) ; le nom Discord reste affiché partout sur le site et les cartes restent épurées. Le serveur ne renvoie `lmuName` qu’aux gestionnaires `crews` sur les courses LMU.
-- **D6 · Option A (fusionné sur `dev`, PR #1369)** : entrée **Copier pour Discord** dans le menu `⋯` d’un équipage sur `#equipages` avec copie directe en un clic et confirmation en bas (nom, catégorie, course/horaire, voiture, pilotes avec nom LMU si connu côté gestionnaire, et lien).
-- **D8 · Option B (validé, PR #1370)** : bouton **Inscrire dans LMU / iRacing (N)** en haut de `#equipages` ouvrant un tiroir guidé **un équipage à la fois** (`Équipage 1 sur N`), avec boutons **Copier nom**, **Copier LMU** / **Copier**, **Passer** et **✓ Fait, suivant →** (qui marque l’équipage inscrit et déclenche D1).
+- **D6 · Option A (fusionné sur `dev`, PR #1369, affiné par `#1372`)** : entrée **Copier pour Discord** dans le menu `⋯` d’un équipage sur `#equipages` avec copie directe en un clic et confirmation en bas (nom, catégorie, course/horaire, voiture, **pseudos Discord uniquement — noms LMU exclus du résumé Discord**, et lien).
+- **D8 · Option B (remplacé par `#1375`)** : le tiroir guidé ouvert par **Inscrire dans LMU / iRacing (N)** (PR `#1370`) est remplacé par le petit bouton direct à droite du nom et **Copier les noms LMU** dans le menu `⋯`.
 - **D7 (refusé pour cette fois)** : bouton « J’ai vu, je suis prêt » côté pilote. Ne pas réaliser ; à reproposer seulement si un besoin concret réapparaît.
 - **Invariants conservés** : alertes MP Discord et téléphone éteintes par défaut (24 décembre), enregistrement immédiat avec **Annuler** sur `#equipages` (23 décembre), aucun bot Discord réel sur `dev`.
 
@@ -620,3 +620,32 @@ Statut : `Validé` par Nathan (`#1350`–`#1359`, remplacement de `#1052`).
 - **Accueil TDZ** : conservé uniquement sur `dev` (non inclus dans `v3.0.36` ni `v3.0.37`).
 
 
+
+## Équipages : validation des corrections D1 à D7 (1er janvier 2027)
+
+Après comparaisons avant/après sur PC et téléphone, Nathan valide les sept corrections suivantes, uniquement sur DEV :
+
+- **D1** : heure visible pour un départ unique daté, jamais si l'heure reste à définir ou est masquée.
+- **D2** : distinguer demandes à traiter, équipages effectivement remplis et absence d'inscrits.
+- **D3** : désactiver la confirmation d'inscription pendant une modification de composition, de voiture ou de départ ; réconcilier la version et les statuts serveur des équipages touchés avant de rendre la commande accessible. Un renommage ne déclenche pas de revérification.
+- **D4** : le même retour d'action avec Annuler dans l'atelier et la fenêtre course. Restaurer l'état précédent sur reçu signé, limité au responsable, à la version et à la composition ; ne pas émettre de nouvelle notification à l'annulation.
+- **D5** : création par transfert en une seule transaction D1 contrôlée par version ; une erreur ne laisse pas d'équipage vide. Conserver la création vide volontaire et la possibilité d'annuler.
+- **D6** : montrer les invités qui ne sont plus disponibles. Confirmer explicitement la composition restante, puis vérifier sa disponibilité et la demande au moment de la création.
+- **D7** : couverture horaire indépendante de la voiture, qui conserve son propre sélecteur.
+
+**Refusés lors de cette validation** : D8 (raccourci Nouvel équipage, cartes compactes), D9 (note pilote après placement), D10 (compteur d'inscriptions restantes). Conserver la présentation et l'ordre existants. I1 (lien exact), I2 (briefing à partager), I3 (motif de revérification) restent écartés. Ne pas publier sur MAIN sans accord explicite.
+
+### 2 janvier 2027 : Point complet sur les PR de dev et la DA
+
+Statut : `En cours` (PR `#1371` fusionnée sur `dev`, PR Lot 1 `#1380` et Lot 2 `fix/audit-equipages-doc` vers `dev` uniquement ; aucune publication sur `main` ni modification de l'accueil TDZ).
+
+- **D1 · Sortir le badge À revérifier de la colonne droite** (Lot 1, PR `#1380`).
+- **D2 · Déplacer le lien du nom LMU sous la bannière** (Lot 1, PR `#1380`).
+- **D3 · Harmoniser la fenêtre d'alertes avec la charte** (Lot 1, PR `#1380`).
+- **D4 · Passer le bouton Créer en cyan dans la confirmation D6** (Lot 2).
+- **D5 · Cadrer les cartes de demande et agrandir Annuler sur mobile** (Lot 2).
+- **D6 · Protéger le bouton d'inscription sur la page course** (Lot 2).
+- **D7 · Mettre à jour la documentation et fusionner Dependabot** (PR `#1371` fusionnée sur `dev`, docs actualisées dans le Lot 2).
+- **Idée retenue à approfondir** : **D9 · Permettre d'épingler une carte TDZ au clic souris** (non codée tant que l'accueil TDZ attend l'accord de La Praline ; deux variantes à comparer).
+- **Refusé pour l'instant, à reproposer si ça redevient utile** :
+  - **D8 · Afficher le compte de noms LMU dans le menu**.

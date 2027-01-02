@@ -350,3 +350,20 @@ test('without a crew, the viewer is first and marked « Toi »; the others keep 
   // A solo event has no crews: its list does not change.
   assert.doesNotMatch(startCrews({...event, format: 'solo'}, start([...others, mine])), />Toi</);
 });
+
+test('a crew marked À revérifier shows its tag below the name, never inside crew-facts (D1)', () => {
+  const crewReview: any = {
+    id: 'c-review',
+    name: 'Apex Racing #7',
+    category: 'Hypercar',
+    car: 'Alpine A424',
+    gameEntered: false,
+    gameReview: true,
+    version: 1,
+    registrationIds: ['1']
+  };
+  const html = startCrews(event, start([reg('1', 'Max', 'Hypercar', 'whole', {mine: true})], [crewReview]));
+  assert.match(html, /planning-tag crew-check is-warn">À revérifier<\/span>/);
+  const facts = html.match(/<span class="crew-facts">([\s\S]*?)<\/span>/)?.[1] || '';
+  assert.doesNotMatch(facts, /À revérifier/);
+});

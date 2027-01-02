@@ -1,5 +1,7 @@
 // Under the bell (Nathan 2026-12-24): « Me prévenir aussi » on Discord, and on this phone or computer. Both off at first.
 import {deviceOf} from './agenda.ts';
+import {clickedOutsideDialog} from './confirm-dialog.ts';
+import {trapFocus} from './focus-trap.ts';
 interface Alerts {
   discord: boolean;
   devices: string[];
@@ -131,7 +133,7 @@ export async function askAlerts(accountId: string) {
   const laterKey = 'em_alerts_later_v2:' + accountId;
   const occupied = () =>
     document.querySelector(
-      'dialog[open],[data-lmu-entry],[data-lmu-name-dialog],[data-home-choice],[data-community-intro],[data-alerts-prompt]'
+      'dialog[open],[role="dialog"][aria-modal="true"],[data-crew-builder-panel],[data-lmu-entry],[data-lmu-name-dialog],[data-home-choice],[data-community-intro],[data-alerts-prompt]'
     );
   if (document.documentElement.classList.contains('is-viewing-as')) return;
   if (occupied()) return;
@@ -140,41 +142,43 @@ export async function askAlerts(accountId: string) {
   } catch {}
   const data = await loadAlerts();
   if (!data || data.discord || data.devices.length) return;
-  const overlay = document.createElement('div');
-  overlay.className = 'community-intro-overlay';
-  overlay.dataset.alertsPrompt = 'true';
-  overlay.innerHTML = `<section class="community-intro alerts-prompt" role="dialog" aria-modal="true" aria-labelledby="alerts-prompt-title">
-    <h2 id="alerts-prompt-title">Être prévenu de tes équipages ?</h2>
+  const dialog = document.createElement('dialog');
+  dialog.className = 'community-intro confirm-dialog alerts-prompt';
+  dialog.dataset.alertsPrompt = 'true';
+  dialog.setAttribute('aria-labelledby', 'alerts-prompt-title');
+  dialog.innerHTML = `<button type="button" class="start-window-close" data-alerts-later aria-label="Fermer">×</button>
+    <h2 id="alerts-prompt-title">Être prévenu de tes équipages&nbsp;?</h2>
     <p>Choisis comment recevoir les nouvelles de tes courses et équipages. Tu pourras changer d’avis sous la cloche.</p>
     <div class="alerts-prompt-switches" data-alerts-switches></div>
-    <p role="alert" class="entry-error" hidden>Choix non enregistré. Réessaie dans un instant.</p><div class="alerts-prompt-actions">
-      <button type="button" class="primary-button" data-alerts-later>Plus tard</button>
+    <p role="alert" class="entry-error" hidden>Choix non enregistré. Réessaie dans un instant.</p>
+    <div class="alerts-prompt-actions">
+      <button type="button" class="secondary-button" data-alerts-later data-alerts-done>Plus tard</button>
       <button type="button" class="link-button" data-alerts-dismiss>Ne plus me le demander</button>
-    </div>
-  </section>`;
-  const holder = overlay.querySelector('[data-alerts-switches]') as HTMLElement;
+    </div>`;
+  const holder = dialog.querySelector('[data-alerts-switches]') as HTMLElement;
   await renderSwitches(holder);
-  const later = overlay.querySelector('[data-alerts-later]') as HTMLButtonElement;
+  const doneBtn = dialog.querySelector('[data-alerts-done]') as HTMLButtonElement;
   bindSwitches(holder, () => {
     const active = Boolean(alerts?.discord || alerts?.devices.length);
-    later.textContent = active ? 'C’est bon' : 'Plus tard';
+    doneBtn.textContent = active ? 'C’est bon' : 'Plus tard';
+    doneBtn.className = active ? 'primary-button' : 'secondary-button';
   });
-  const close = () => {
-    overlay.remove();
-    document.removeEventListener('keydown', onKey, true);
-  };
   let saving = false;
+  const controller = new AbortController();
+  const leave = () => dialog.close();
+  for (const event of ['hashchange', 'popstate']) window.addEventListener(event, leave, {signal: controller.signal});
+  const releaseFocus = trapFocus(dialog);
   const closeLater = () => {
     if (saving) return;
     try {
       sessionStorage.setItem(laterKey, '1');
     } catch {}
-    close();
+    dialog.close();
   };
   const dismiss = async () => {
     if (saving) return;
     saving = true;
-    const dismissBtn = overlay.querySelector('[data-alerts-dismiss]') as HTMLButtonElement;
+    const dismissBtn = dialog.querySelector('[data-alerts-dismiss]') as HTMLButtonElement;
     dismissBtn.disabled = true;
     try {
       const response = await fetch('/api/me/alerts/dismiss', {
@@ -184,26 +188,38 @@ export async function askAlerts(accountId: string) {
         body: '{}'
       });
       if (!response.ok) throw Error();
-      close();
+      dialog.close();
     } catch {
       saving = false;
       dismissBtn.disabled = false;
-      (overlay.querySelector('[role=alert]') as HTMLElement).hidden = false;
+      (dialog.querySelector('[role=alert]') as HTMLElement).hidden = false;
     }
   };
-  const onKey = (event: KeyboardEvent) => {
-    if (event.key === 'Escape') {
-      event.stopPropagation();
-      closeLater();
-    }
-  };
-  overlay.addEventListener('click', event => {
+  dialog.addEventListener('cancel', event => {
+    event.preventDefault();
+    closeLater();
+  });
+  dialog.addEventListener('click', event => {
     const target = event.target as Element | null;
     if (target?.closest('[data-alerts-dismiss]')) dismiss();
-    else if (target?.closest('[data-alerts-later]') || target === overlay) closeLater();
+    else if (target?.closest('[data-alerts-later]') || clickedOutsideDialog(dialog, event)) closeLater();
   });
-  if (occupied()) return;
-  document.addEventListener('keydown', onKey, true);
-  document.body.append(overlay);
-  later.focus();
+  dialog.addEventListener(
+    'close',
+    () => {
+      controller.abort();
+      dialog.remove();
+      releaseFocus();
+    },
+    {once: true}
+  );
+  if (occupied()) {
+    controller.abort();
+    releaseFocus();
+    return;
+  }
+  dialog.tabIndex = -1;
+  document.body.append(dialog);
+  dialog.showModal();
+  dialog.focus({preventScroll: true});
 }
