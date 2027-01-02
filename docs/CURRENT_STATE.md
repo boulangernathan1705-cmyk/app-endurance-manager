@@ -10,8 +10,8 @@ Le lot validé après les PR #1363 à #1370 (`#1372`, `#1373`, `#1375`, `#1376`)
 
 | Environnement | Branche Git | Worker Cloudflare | Base D1 | État vérifié |
 | --- | --- | --- | --- | --- |
-| Production (`endurance-manager.app`, `*.endurance-manager.app`) | `main` | `endurance-manager-prod` | `endurance-manager-prod` | **v3.0.38** (inscription des équipages dans le jeu, nom LMU ; modèle énergétique commun plugin / mur des stands + audit technique D1–D6 + alerte synchro Discord D11 sans cloche), migrations jusqu’à `0148` |
-| Développement (`dev.endurance-manager.app` et `dev2.endurance-manager.app`) | `dev` | `endurance-manager-dev` | `endurance-manager-dev` | **v3.0.38 + D1–D7 Équipages (`#1379`) + outils dev (`#1371`) + accueil TDZ** (en attente d’accord La Praline), mode privé (`DEV_PRIVATE=on`), sans Cron |
+| Production (`endurance-manager.app`, `*.endurance-manager.app`) | `main` | `endurance-manager-prod` | `endurance-manager-prod` | **v3.0.39** (réouverture des fils/vocaux Discord lors de nouveaux départs `#1383`, Équipages D1–D7 `#1379`, retouches DA/alertes/Équipages `#1380`–`#1381`, outils dev `#1371`), migrations jusqu’à `0148` |
+| Développement (`dev.endurance-manager.app` et `dev2.endurance-manager.app`) | `dev` | `endurance-manager-dev` | `endurance-manager-dev` | **v3.0.39 + accueil TDZ** (en attente d’accord La Praline), mode privé (`DEV_PRIVATE=on`), sans Cron |
 | Relais mur des stands, un par site | `main`, `dev` | `endurance-manager-relais`, `endurance-manager-relais-dev` | Aucune (Durable Objects `LiveRoom`) | En ligne depuis le 23 décembre 2026 (`wrangler.relay-*.jsonc`) ; reconstruction prévue avec `shared/live.ts` (`v3.0.37`) |
 | Plugin SimHub servi par le site | `connectors/simhub-plugin/v0/` | — | — | Version publique `0.5.5` (code source dans le dépôt distinct `endurance-manager-plugin` ; `MakeEnergyModel` derrière `#if EM_DEV`) |
 
@@ -19,8 +19,7 @@ Le lot validé après les PR #1363 à #1370 (`#1372`, `#1373`, `#1375`, `#1376`)
 
 ## Travaux en cours et PR ouvertes
 
-- **Audit DA et fiabilité du 2 janvier 2027 (vers `dev` uniquement)** : Lot 1 `#1380` (D1 badge « À revérifier », D2 bandeau nom LMU, D3 fenêtre d’alertes native) et Lot 2 (`fix/audit-equipages-doc` : D4 bouton Créer cyan, D5 cartes demande + `Annuler` 44 px, D6 verrou `entryPending`, D7 doc/mémoire).
-- Les PR `#1379` (D1–D7 Équipages, dev uniquement) et `#1371` (Dependabot `wrangler` et `@cloudflare/workers-types`) sont fusionnées sur `dev`.
+- **Accueil TDZ** (`#1272`, `#1274`, `#1382`) : reste uniquement sur `dev` en attente d’accord de La Praline.
 - L'ancienne PR draft `#1052` (modèle énergétique commun pré-TypeScript sur `front/live-page.mjs`) est remplacée par le portage TypeScript sur `shared/live.ts` et `front/pit-wall.ts` (`v3.0.37`).
 
 ## Points à vérifier hors dépôt

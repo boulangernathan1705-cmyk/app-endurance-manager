@@ -1,5 +1,11 @@
 # Nouveautés d'Endurance Manager
 
+## v3.0.39 — 2 janvier 2027
+
+- **Discord** : une endurance déjà clôturée rouvre automatiquement son fil dédié (et le vocal d’équipage si besoin) lorsque de nouveaux départs à venir lui sont ajoutés (ex. deuxième samedi ELMS US Tour).
+- **Équipages** : tableau et fenêtre de course fiabilisés (statuts serveur, annulation d’action, transfert d’équipage sécurisé, demandes partielles, badge « À revérifier » et retouches visuelles PC/téléphone).
+- **Mon compte et alertes** : bandeau nom LMU et fenêtre d’alertes harmonisés avec le reste du site.
+
 ## v3.0.38 — 1er janvier 2027
 
 - **Équipages** : la cloche te prévient quand ton équipage est inscrit dans le jeu.
